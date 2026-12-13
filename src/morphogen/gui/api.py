@@ -186,7 +186,7 @@ MODEL_FAMILIES = {
         "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
         "conditional_dead_leaves", "gaussian_excursion", "reconstruction",
         "image", "boolean_function", "dead_leaves_function", "alternate_function",
-        "dilution_function",
+        "dilution_function", "multivariate_function", "hybrid_tokens",
     ),
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "boolean_varieties", "hardcore_fibers",

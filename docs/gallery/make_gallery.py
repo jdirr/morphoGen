@@ -233,6 +233,10 @@ FAMILIES = [
              "median."),
             ("dilution_function", "Random tokens (Jeulin 2021, ch. 15): the number of "
              "cylinders over each point, its levels 1, 2 and 3 the phases."),
+            ("multivariate_function", "Multivariate Boolean random function (Jeulin 2021, "
+             "§9.14): two components on shared germs, each cut at its level, four phases."),
+            ("hybrid_tokens", "Hybrid tokens (Jeulin 2021, ex. 15.12.3): the points under one "
+             "sphere or one vertical cylinder alone."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
             ("reconstruction", "A Boolean model of spheres rebuilt from its two-point and "

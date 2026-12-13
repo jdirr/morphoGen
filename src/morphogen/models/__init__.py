@@ -84,6 +84,10 @@
 ``alternate_function``       Sequential alternate random function: deposits and abrasions
 ``dilution_function``        Dilution random function: the sum of primary functions (shot
                              noise, random tokens, the number of grains over a point)
+``multivariate_function``    Multivariate random function: components on the same germs
+                             (Boolean, dead leaves or dilution), their levels the phases
+``hybrid_tokens``            Poisson spheres and vertical cylinders, tokens of value 1: the
+                             points under one sphere or one cylinder alone
 ``reconstruction``           Annealed to the two-point probability and lineal path of a
                              Debye medium, a model or an image (Yeong-Torquato)
 ``combination``              Union, intersection, difference or complement of models,
@@ -298,6 +302,12 @@ from morphogen.models.long_fibers import LongFibers
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import Microgen, MicrogenStructure
 from morphogen.models.multi_boolean import MultiBoolean
+from morphogen.models.multivariate_functions import (
+    HybridTokens,
+    HybridTokensStructure,
+    MultivariateFunction,
+    MultivariateRandomFunction,
+)
 from morphogen.models.nacre import Nacre, NacreStructure
 from morphogen.models.nested import (
     ClusteredSpheres,
@@ -442,6 +452,8 @@ __all__ = [
     "Honeycomb",
     "Hybrid",
     "HybridStructure",
+    "HybridTokens",
+    "HybridTokensStructure",
     "ImageModel",
     "ImageStructure",
     "InfluenceTessellation",
@@ -460,6 +472,8 @@ __all__ = [
     "Microstructure",
     "Model",
     "MultiBoolean",
+    "MultivariateFunction",
+    "MultivariateRandomFunction",
     "Nacre",
     "NacreStructure",
     "NestedGrainStructure",

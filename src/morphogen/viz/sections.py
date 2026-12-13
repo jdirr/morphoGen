@@ -100,6 +100,10 @@ from morphogen.models.laminate import Laminate
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.levelset_foam import DistanceFieldFoam
 from morphogen.models.microgen import MicrogenStructure
+from morphogen.models.multivariate_functions import (
+    HybridTokensStructure,
+    MultivariateRandomFunction,
+)
 from morphogen.models.nacre import NacreStructure
 from morphogen.models.nested import ClusteredSpheres, CoatedStructure, FractalStructure
 from morphogen.models.nested_grains import NestedGrainStructure
@@ -222,6 +226,8 @@ _POINTWISE = (
     InfluenceTessellation,
     PolyhedronUnion,  # the faces of the grains at the centres of any grid
     SlabUnion,
+    MultivariateRandomFunction,
+    HybridTokensStructure,
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)

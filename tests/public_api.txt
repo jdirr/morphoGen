@@ -5878,6 +5878,8 @@ morphogen.models: Hierarchy
 morphogen.models: Honeycomb
 morphogen.models: Hybrid
 morphogen.models: HybridStructure
+morphogen.models: HybridTokens
+morphogen.models: HybridTokensStructure
 morphogen.models: ImageModel
 morphogen.models: ImageStructure
 morphogen.models: InfluenceTessellation
@@ -5896,6 +5898,8 @@ morphogen.models: MicrogenStructure
 morphogen.models: Microstructure
 morphogen.models: Model
 morphogen.models: MultiBoolean
+morphogen.models: MultivariateFunction
+morphogen.models: MultivariateRandomFunction
 morphogen.models: Nacre
 morphogen.models: NacreStructure
 morphogen.models: NestedGrainStructure
@@ -7203,6 +7207,60 @@ morphogen.models.multi_boolean.MultiBoolean.singles(self)
 morphogen.models.multi_boolean.MultiBoolean.theory(self, domain=None)
 morphogen.models.multi_boolean.MultiBoolean.theta
 morphogen.models.multi_boolean.lens_volume(a, b, d)
+morphogen.models.multivariate_functions.HybridTokens(sphere_radius, cylinder_radius, sphere_coverage=0.3, cylinder_coverage=0.3)
+morphogen.models.multivariate_functions.HybridTokens.covariances(self, h, horizontal=None)
+morphogen.models.multivariate_functions.HybridTokens.expected_count(self, domain)
+morphogen.models.multivariate_functions.HybridTokens.fractions(self)
+morphogen.models.multivariate_functions.HybridTokens.generate(self, domain, seed=None)
+morphogen.models.multivariate_functions.HybridTokens.has_level_set
+morphogen.models.multivariate_functions.HybridTokens.theory(self, domain=None)
+morphogen.models.multivariate_functions.HybridTokensStructure(domain, sphere_centers, sphere_radii, axis_points, cylinder_radii, **kwargs)
+morphogen.models.multivariate_functions.HybridTokensStructure.contains(self, points)
+morphogen.models.multivariate_functions.HybridTokensStructure.counts(self, grid)
+morphogen.models.multivariate_functions.HybridTokensStructure.implicit_phases(self)
+morphogen.models.multivariate_functions.HybridTokensStructure.n_phases
+morphogen.models.multivariate_functions.HybridTokensStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.multivariate_functions.HybridTokensStructure.phase_names
+morphogen.models.multivariate_functions.HybridTokensStructure.phases_at(self, points)
+morphogen.models.multivariate_functions.HybridTokensStructure.summary(self)
+morphogen.models.multivariate_functions.HybridTokensStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.multivariate_functions.MULTI_COMBINATIONS
+morphogen.models.multivariate_functions.MultivariateFunction(radius, heights=(1.0, 1.0), combination='sup', primary='power', exponent=1.0, germs='points', intensity=None, coverage=None, single_intensities=None, thresholds=None, volume_fractions=None, rule='bits')
+morphogen.models.multivariate_functions.MultivariateFunction.active_phases(self)
+morphogen.models.multivariate_functions.MultivariateFunction.bivariate(self, i, j, h, z1, z2)
+morphogen.models.multivariate_functions.MultivariateFunction.component(self, i)
+morphogen.models.multivariate_functions.MultivariateFunction.covariance(self, i, j, h)
+morphogen.models.multivariate_functions.MultivariateFunction.expected_count(self, domain)
+morphogen.models.multivariate_functions.MultivariateFunction.field_thresholds(self)
+morphogen.models.multivariate_functions.MultivariateFunction.generate(self, domain, seed=None)
+morphogen.models.multivariate_functions.MultivariateFunction.has_level_set
+morphogen.models.multivariate_functions.MultivariateFunction.joint_distribution(self, levels)
+morphogen.models.multivariate_functions.MultivariateFunction.mean_support
+morphogen.models.multivariate_functions.MultivariateFunction.means(self)
+morphogen.models.multivariate_functions.MultivariateFunction.n_components
+morphogen.models.multivariate_functions.MultivariateFunction.phase_fractions(self)
+morphogen.models.multivariate_functions.MultivariateFunction.supports_periodic
+morphogen.models.multivariate_functions.MultivariateFunction.theory(self, domain=None)
+morphogen.models.multivariate_functions.MultivariateFunction.theta
+morphogen.models.multivariate_functions.MultivariateRandomFunction(domain, centers, directions, radii, heights, mask, *, germs, primary, exponent, combination, thresholds, rule, scale=1.0, **kwargs)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.contains(self, points)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.field(self, shape=None, *, voxel_size=None, grid=None, component=0)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.implicit_phases(self)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.level_set_at(self, points, reach=inf)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.n_components
+morphogen.models.multivariate_functions.MultivariateRandomFunction.n_functions
+morphogen.models.multivariate_functions.MultivariateRandomFunction.n_phases
+morphogen.models.multivariate_functions.MultivariateRandomFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.phase_names
+morphogen.models.multivariate_functions.MultivariateRandomFunction.phases_at(self, points)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.summary(self)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.values_at(self, points)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.multivariate_functions.RULES
+morphogen.models.multivariate_functions.phase_codes(z, thresholds, rule)
+morphogen.models.multivariate_functions.phase_functions(z, thresholds, rule, scale)
 morphogen.models.nacre.ARRANGEMENTS
 morphogen.models.nacre.Nacre(tablet_size=1.0, tablet_thickness=0.2, mortar_thickness=0.02, gap=None, arrangement='voronoi', regularity=0.7, aspect=1.0, overlap=0.5, stagger='uv', axis=2)
 morphogen.models.nacre.Nacre.brick_sides
