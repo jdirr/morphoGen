@@ -1,0 +1,24 @@
+# Random function of a stationary random function restricted to random balls (Jeulin 2021,
+# §14.2.7): independent random-phase fields of eight cosines (unit variance) on Poisson balls
+# covering a point 1.5 times on average, their supremum over a floor. Its upper 30 % the
+# phase 1. Its law and bivariate law are exact.
+model:
+  type: restricted_function
+  radius: 0.1
+  combination: sup
+  correlation_length: 0.04
+  modes: 8
+  coverage: 1.5
+  volume_fraction: 0.3
+domain:
+  size: 1.0
+  periodic: true
+seed: 1427
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/restricted_function
+  name: rsf
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

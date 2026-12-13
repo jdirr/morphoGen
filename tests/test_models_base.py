@@ -248,6 +248,16 @@ CONFIGS = {
         {"correlation_length": 1.0, "support_fraction": 0.3, "volume_fraction": 0.4},
         True,
     ),
+    "restricted_function": (
+        {
+            "radius": 1.0,
+            "combination": "sup",
+            "correlation_length": 0.5,
+            "coverage": 1.5,
+            "volume_fraction": 0.3,
+        },
+        True,
+    ),
     "hybrid_tokens": (
         {
             "sphere_radius": 0.9,

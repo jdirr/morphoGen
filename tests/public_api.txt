@@ -5938,6 +5938,8 @@ morphogen.models: RandomWalkFibers
 morphogen.models: ReactionDiffusionModel
 morphogen.models: Reconstruction
 morphogen.models: RemodelledBone
+morphogen.models: RestrictedFunction
+morphogen.models: RestrictedRandomFunction
 morphogen.models: RopeStructure
 morphogen.models: RotatingUnits
 morphogen.models: Sandwich
@@ -7798,6 +7800,20 @@ morphogen.models.remodelling.deposition_probability(rule, s, constants)
 morphogen.models.remodelling.mineral_content(age, primary=17.5, primary_time=3.0, rate=1.23, secondary_time=16.5)
 morphogen.models.remodelling.random_bmdd(calcium, turnover=4.0, primary=17.5, rate=1.23, secondary_time=16.5)
 morphogen.models.remodelling.resorption_probability(rule, s, constants)
+morphogen.models.restricted_functions.RestrictedFunction(radius, combination='sup', correlation_length=1.0, modes=8, mean=0.0, amplitude=1.0, intensity=None, coverage=None, thresholds=None, volume_fraction=None)
+morphogen.models.restricted_functions.RestrictedFunction.active_phases(self)
+morphogen.models.restricted_functions.RestrictedFunction.bivariate(self, h, z1, z2)
+morphogen.models.restricted_functions.RestrictedFunction.distribution(self, z)
+morphogen.models.restricted_functions.RestrictedFunction.field_bivariate(self, h, y1, y2, samples=400000)
+morphogen.models.restricted_functions.RestrictedFunction.field_tail(self, y)
+morphogen.models.restricted_functions.RestrictedFunction.field_thresholds(self)
+morphogen.models.restricted_functions.RestrictedFunction.floor
+morphogen.models.restricted_functions.RestrictedFunction.generate(self, domain, seed=None)
+morphogen.models.restricted_functions.RestrictedFunction.mean_coverage
+morphogen.models.restricted_functions.RestrictedFunction.same_function_probability(self, h)
+morphogen.models.restricted_functions.RestrictedFunction.theory(self, domain=None)
+morphogen.models.restricted_functions.RestrictedRandomFunction(domain, centers, radii, waves, phases, *, modes, mean, amplitude, combination, thresholds, floor, scale=1.0, **kwargs)
+morphogen.models.restricted_functions.RestrictedRandomFunction.values_at(self, points)
 morphogen.models.sandwich.FABRICS
 morphogen.models.sandwich.FELT_GIRDLE
 morphogen.models.sandwich.FIBRE_LENGTH

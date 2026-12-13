@@ -94,6 +94,8 @@
                              Poisson-Voronoi tessellation, one per class
 ``markov_jump_function``     Gaussian fields falling one after another, each point keeping the
                              first value above a level that it receives (Markovian jumps)
+``restricted_function``      Random-phase Gaussian-like fields restricted to Poisson balls:
+                             their supremum (Boolean) or the first over a point (dead leaves)
 ``reconstruction``           Annealed to the two-point probability and lineal path of a
                              Debye medium, a model or an image (Yeong-Torquato)
 ``combination``              Union, intersection, difference or complement of models,
@@ -348,6 +350,7 @@ from morphogen.models.random_functions import (
 from morphogen.models.random_tree import RandomTree
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.remodelling import BoneRemodelling, RemodelledBone
+from morphogen.models.restricted_functions import RestrictedFunction, RestrictedRandomFunction
 from morphogen.models.sandwich import Sandwich, SandwichStructure
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
@@ -524,6 +527,8 @@ __all__ = [
     "ReactionDiffusionModel",
     "Reconstruction",
     "RemodelledBone",
+    "RestrictedFunction",
+    "RestrictedRandomFunction",
     "RopeStructure",
     "RotatingUnits",
     "Sandwich",

@@ -140,3 +140,37 @@ def test_trivariate_law_of_the_number_of_grains():
     # far apart: independent Poisson numbers
     far = model.count_trivariate((30.0, 0, 0), (0, 30.0, 0), 1, 1, 1)
     assert far == pytest.approx((1.2 * np.exp(-1.2)) ** 3, rel=1e-6)
+
+
+def test_restricted_random_functions():
+    """§14.2.7: random-phase fields restricted to Poisson balls, their supremum over a floor
+    (Boolean) or the first over each point (dead leaves): the law, the floor and the bivariate
+    law against realizations; the grid and the points agree."""
+    from morphogen.domain import Grid
+
+    for combo, extra, n in (("sup", {"coverage": 1.5}, 10), ("first", {}, 6)):
+        model = model_from_config({"type": "restricted_function", "radius": 1.0,
+                                   "combination": combo, "correlation_length": 0.5,
+                                   "volume_fraction": 0.3, **extra})  # fmt: skip
+        t = model.field_thresholds()[0]
+        zs, floors = [], []
+        for seed in range(n):
+            s = model.generate(mg.Domain.cube(8.0, periodic=True), seed=seed)
+            z, lab = s._evaluate(Grid(s.domain, (64, 64, 64)))
+            zs.append(z)
+            floors.append(np.mean(lab < 0))
+            if seed == 0:
+                idx = np.random.default_rng(0).integers(0, 64, (300, 3))
+                pts = np.asarray(s.domain.lower) + (idx + 0.5) * 0.125
+                assert np.allclose(s.values_at(pts), z[tuple(idx.T)])
+        assert np.mean([np.mean(z > t) for z in zs]) == pytest.approx(0.3, abs=0.02)
+        floor = model.theory().get("floor_fraction", 0.0)
+        assert np.mean(floors) == pytest.approx(floor, abs=0.03)
+        for k in (2, 4, 8):
+            biv = np.mean([np.mean((z > t) & (np.roll(z, -k, axis=a) > t))
+                           for z in zs for a in range(3)])  # fmt: skip
+            assert biv == pytest.approx(model.bivariate(k * 0.125, t, t), abs=0.012)
+        assert model.bivariate(50.0, t, t) == pytest.approx(0.09, abs=1e-3)
+    with pytest.raises(ValueError):  # above the fraction of the balls, 1 - exp(-1.5)
+        model_from_config({"type": "restricted_function", "radius": 1.0, "coverage": 1.5,
+                           "volume_fraction": 0.9})  # fmt: skip

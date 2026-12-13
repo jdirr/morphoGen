@@ -243,6 +243,8 @@ FAMILIES = [
              "9.15.2): cones of a random intensity in each Voronoi class."),
             ("markov_jump_function", "Markov jump function (Jeulin 2021, §11.10): each point "
              "keeps the first Gaussian field above its level, its upper level the phase 1."),
+            ("restricted_function", "Random-phase fields restricted to Poisson balls (Jeulin "
+             "2021, §14.2.7): their supremum over a floor, its upper level the phase 1."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
             ("reconstruction", "A Boolean model of spheres rebuilt from its two-point and "

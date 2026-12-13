@@ -613,6 +613,30 @@ morphogen run markov_jump_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-restricted-function
+
+```{image} _static/gallery/restricted_function.png
+:alt: restricted_function
+:loading: lazy
+```
+
+**`restricted_function`** — Random-phase fields restricted to Poisson balls (Jeulin 2021, §14.2.7): their supremum over a floor, its upper level the phase 1.
+
+```bash
+morphogen template restricted_function -o restricted_function.yaml
+morphogen run restricted_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/restricted_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-gaussian-excursion
 
 ```{image} _static/gallery/gaussian_excursion.png
