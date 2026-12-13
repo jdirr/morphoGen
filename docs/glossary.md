@@ -399,6 +399,20 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+flower of a set
+  The union, over the points of a set, of the places where a germ would win them from the
+  germ of a class: the set lies in that class when no germ falls in its flower; its measure
+  gives the probability (`function_tessellation`, `compact_probability`; [theory
+  notes](theory.md), §262).
+
+eroded tessellation
+  A tessellation whose classes are eroded by a ball: the points near a boundary form thick
+  boundaries (`function_tessellation`, `erosion`; [theory notes](theory.md), §262).
+
+thick slice image
+  The image in transmission of grains deposited in a slice: the sum of their chords along the
+  beam, a dilution random function (`thick_slice`; [theory notes](theory.md), §264).
+
 STIT tessellation
   A tessellation made by dividing cells at random times by random planes, each cell living an
   exponential time of rate proportional to its mean width: stable under iteration (Nagel &

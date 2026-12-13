@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.43 |
+| Version | 2.44 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -151,6 +151,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G89 | Superpositions of independent tessellations: the intersections of their cells, each class of a phase; the probability of a set in one class as the product of the components', the covariance in closed form | S | Done |
 | FR-G90 | Boolean, dead leaves, sequential alternate and dilution random functions (Jeulin 2021, ch. 9, 11, 13, 15): primary functions of random radii and heights (cones and powers, half spheres, cylinders, Gaussian bumps and their Laplacian) on Poisson points, lines or planes, combined by supremum or infimum, the last to fall, deposits and abrasions in turn, or sum; their phases the thresholds of the functions; their laws, bivariate laws, laws over balls, summits, moments, the random tokens and the levels of the number of grains over a point, exact | S | Done |
 | FR-G91 | Random tessellations of random functions (Jeulin 2021, ch. 10): Voronoi, Johnson–Mehl and Laguerre cells in local metrics of random spheroids, with rough boundaries and thick boundaries from a growth stopped at a level; the fraction not reached and the probability of two points in one cell | S | Done |
+| FR-G92 | The tessellations of random functions beyond pairs of points: the probability that any set of points lies in one class by the measure of its flower (Jeulin 2021, Theorem 10.2), rough boundaries included; the classes eroded by a ball, exact for Voronoi and Laguerre cells of the Euclidean metric, with the eroded Poisson-Voronoi cells in closed form; two scales, composite primary functions (10.22) or fine cells given to the class of their germ; the watersheds of the function and of its erosions by segments | S | Done |
+| FR-G93 | Three-phase media by a Boolean random function of flat primary functions of two levels (cores, coated cores, grains of the second phase; Jeulin 2021, §9.11.2): the fractions, the bivariate law of the three phases and the lineal path functions in closed form | S | Done |
+| FR-G94 | Grains deposited at random in a thick slice and their image in transmission (Jeulin 2021, §15.6): a dilution random function of their chords along the beam, its mean and covariance from the transitive covariogram of the chords, closed or by the numerical method of §15.6.3 | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -618,6 +621,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.41 | 2026-12-13 | Models of Jeulin (2021), chapters 5, 6, 14 and 16: Boolean models on Poisson varieties and of several components, random trees, Poisson polyhedra and random parallelepipeds as grains, the reaction–diffusion systems of chapter 16, Matérn's hard-core processes (FR-G80 to FR-G85) |
 | 2.42 | 2026-12-13 | The random tessellations of Jeulin (2021), ch. 7–8: STIT and Cauwe tessellations, zones of influence of L^p and geodesic distances with Johnson–Mehl germs, superpositions of tessellations, with their closed forms checked on realizations (FR-G86 to FR-G89) |
 | 2.43 | 2026-12-13 | Jeulin's random functions: the Boolean, dead leaves, sequential alternate and dilution random functions on Poisson points, lines and planes, and the random tessellations they define, with their closed forms against simulations and the book corrected where it errs (FR-G90, FR-G91) |
+| 2.44 | 2026-12-13 | The tessellations of random functions of Jeulin (2021) beyond pairs of points (the flower of any set, eroded classes, two scales, watersheds), the three-phase media of current collectors, the images of thick slices, and the rough surfaces of shot peening and electro-discharge texturing (FR-G92 to FR-G94) |
 
 ## 14. References
 

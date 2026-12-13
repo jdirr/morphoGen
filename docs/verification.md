@@ -60,7 +60,9 @@ Euler characteristic as a test of connectivity (Arns et al. 2001), the tests of 
 Boolean model by its capacities (Jeulin 2021, §6.8: 40 Boolean realizations pass them,
 hard spheres and packs fail), the random functions of Jeulin (2021), ch. 9–15 (their closed forms against
 simulations, the book corrected in exercises 9.15.1 and §13.8, Theorems 15.4–15.5
-and §15.9.5) and the tessellations of random functions of ch. 10, the dead leaves
+and §15.9.5) and the tessellations of random functions of ch. 10, the flowers of the tessellations of random functions, their eroded cells in
+closed form, the three-phase media of current collectors and the images of thick slices of
+Jeulin (2021), the dead leaves
 and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on

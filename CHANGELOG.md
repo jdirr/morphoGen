@@ -6,6 +6,26 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* More of Jeulin (2021), ch. 9, 10, 13 and 15:
+  - **The tessellations of random functions beyond pairs of points**
+    (`function_tessellation`): the probability that any set of points lies in one class, by
+    the measure of its flower (`compact_probability`), rough boundaries included (the
+    two-point probability now works with them); classes eroded by a ball (`erosion`: thick
+    boundaries, the eroded Poisson-Voronoi cells in closed form); two scales (`fine_intensity`,
+    composite primary functions or fine cells given to the class of their germ); the
+    watersheds of the function and of its erosions by segments (`watershed_labels`).
+  - **Three-phase media of current collectors** (`three_phase_boolean`): a Boolean random
+    function of flat primary functions of two levels, cores, coated cores and grains of the
+    second phase; the fractions, the bivariate law of the three phases and the lineal path
+    functions in closed form (the book's cross covariance corrected by its factor 4π/3).
+  - **Images of thick slices** (`thick_slice`): grains deposited at random in a slice and their
+    image in transmission, a dilution random function of their chords; its mean and
+    covariance from the transitive covariogram of the chords, closed for aligned boxes and
+    spheres, by the numerical method of §15.6.3 for turned boxes.
+  - **Rough surfaces** (`examples/rough_surfaces.py`): the Hertz pressures of shot peening, a
+    Boolean random function of half ellipsoids against its law, and electro-discharge textures
+    of craters and rims, whose variogram overshoots its sill.
+
 * Random functions of Jeulin (2021), ch. 9, 10, 11, 13 and 15:
   - **Boolean random functions** (`boolean_function`): the supremum (or infimum) of primary
     functions — cones and powers, half spheres, cylinders, Gaussian bumps — of random radii
