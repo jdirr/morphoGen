@@ -6,6 +6,46 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* **Synthetic images for digital volume correlation** (`morphogen.imaging`,
+  [docs/imaging.md](docs/imaging.md), `examples/dvc_synthetic.py`), after the DVC Challenge
+  2.0 of Tong et al. (2026):
+  - **Images:** any structure is imaged as an instrument would: realizations of the models,
+    voxel images of phases, or fluorescent beads placed at a minimum distance. The grey
+    levels of the phases are averaged over each voxel, blurred by a Gaussian point spread
+    function (given, or matched to widefield and confocal microscopes), and recorded in 8 or
+    16 bits with shot noise and the Gaussian noise of the paper.
+  - **Deformations:** the deformed images are rendered from the exact geometry mapped back
+    through the displacement field, never resampled from the reference image. The fields
+    are translations, rotations, stretches, the paper's sinusoidal field, fields on grids,
+    and the elastic field of the microstructure itself under a macroscopic strain (the FFT
+    solver, through the new `FFTElasticProblem.fluctuation`).
+  - **Series:** a reference and its deformed images, each with its own noise, the ground
+    truth in voxels, and the cases of the paper (translations, rotations, stretches,
+    sinusoid). They are written as the paper's datasets: TIFF stacks, MATLAB or NumPy
+    files, the ground truth and the metadata.
+  - **Texture:** the radial autocorrelation of grey levels, its lengths at 1/e, 0.10 and
+    0.01, and the representative volume of the texture by the criterion of the paper's
+    Supplementary Material; the subset of its fit.
+  - **Digital volume correlation** (`imaging.correlation`): displacement fields measured on
+    a grid of subsets by the inverse compositional Gauss-Newton method, started from the
+    affine map of the whole images or a previous field. Subsets without texture, not
+    converged, of low correlation or failing the normalized median test are rejected. An
+    optional compatible field fits the subsets in the metric of their Hessians (the fixed
+    point of ALDVC with quadratic costs), which lowers the error of the gradients. Strains,
+    series against the reference or image after image, subsets matched on threads.
+  - **Noise floor:** the bias and noise floor of a measurement, and the noise floor in
+    closed form, which the measurements match within 12 %. With the paper's noise clipped
+    at 0 and 255, the closed form takes the clipped variance and the shift of its mean.
+  - **The paper's data** (`validation.dvc_challenge`, `examples/dvc_challenge.py`): its 37
+    volumes fetched from the NIST repository at run time, checked against their SHA-256
+    sums and read from their archives, with its tables and its authors' noise floors. On
+    its synthetic wood and beads, the autocorrelation lengths are found again within 0.8
+    voxel at 1/e and 2.3 at 0.10. The noise floors measured match their closed form, and the
+    paper's are 1 to 2.4 times larger, except its balsa (3 to 6, unexplained). The paper's
+    x and y are morphoGen's y and x. The model `wood_cells`, built from the cell size and the
+    lumen fraction alone, gives the lengths of its spruce and birch within 8 %. The field of
+    its beads is measured; the bundle holds no ground truth to check it against.
+
 * [From tomographies and micrographs to stochastic models](docs/tutorial_images.md)
   (`morphogen.morphology.identification`, `morphogen.validation.digital_rocks`):
   - **Candidates:** the Poisson mosaic joins them.

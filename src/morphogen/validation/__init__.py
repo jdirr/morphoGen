@@ -25,6 +25,10 @@ with them.
   run time (:func:`fetch_mechanical_mnist`): heterogeneous blocks of handwritten digits
   pulled by finite elements, their reaction forces against the sections of pixels of
   morphoGen (:func:`uniaxial_reaction`);
+* :mod:`morphogen.validation.dvc_challenge`: the volumes of the DVC Challenge 2.0 (Tong et al.
+  2026) on the NIST Public Data Repository, fetched at run time (:func:`fetch`) and read
+  from their archives, the values of the paper's tables (``TABLE``) and the noise floors its
+  authors computed, against which :mod:`morphogen.imaging` is checked;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

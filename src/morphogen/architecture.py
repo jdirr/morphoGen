@@ -65,8 +65,9 @@ LAYERS: tuple[Layer, ...] = (
           ("mesh", "io", "interop", "viz")),
     Layer("measures", "Measures",
           "measures of voxel images and of the exact geometry, segmentation, models "
-          "fitted to images, crystallographic textures",
-          ("analysis", "morphology", "texture")),
+          "fitted to images, crystallographic textures, synthetic images for digital "
+          "volume correlation",
+          ("analysis", "morphology", "texture", "imaging")),
     Layer("materials", "Materials and behaviours",
           "the materials of the phases by name, their constitutive behaviours assembled "
           "from bricks and identified on tests, behaviours learned from data",
