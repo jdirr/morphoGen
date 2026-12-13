@@ -5802,12 +5802,14 @@ morphogen.models: AccumulativeStacking
 morphogen.models: ActivatorInhibitorModel
 morphogen.models: AffineStructure
 morphogen.models: AggregationModel
+morphogen.models: AlternateFunction
 morphogen.models: Anisotropy
 morphogen.models: AperiodicTiling
 morphogen.models: ArchimedeanKirigami
 morphogen.models: AuxeticLattice
 morphogen.models: BoneRemodelling
 morphogen.models: BooleanCylinders
+morphogen.models: BooleanFunction
 morphogen.models: BooleanPolyhedra
 morphogen.models: BooleanSpheres
 morphogen.models: BooleanVarieties
@@ -5842,12 +5844,14 @@ morphogen.models: CrossedLamellar
 morphogen.models: CrossedLamellarStructure
 morphogen.models: CurvedFibers
 morphogen.models: DeadLeaves
+morphogen.models: DeadLeavesFunction
 morphogen.models: DeadLeavesModel
 morphogen.models: DeadLeavesPacking
 morphogen.models: DefectivePolycrystal
 morphogen.models: DefectivePolycrystalModel
 morphogen.models: DelaunayNetwork
 morphogen.models: Dendrites
+morphogen.models: DilutionFunction
 morphogen.models: DistanceFieldFoam
 morphogen.models: EndospermStructure
 morphogen.models: FoamCoreStructure
@@ -5856,6 +5860,7 @@ morphogen.models: FractalSponge
 morphogen.models: FractalStructure
 morphogen.models: FruitTissue
 morphogen.models: FruitTissueStructure
+morphogen.models: FunctionTessellation
 morphogen.models: GaussianExcursion
 morphogen.models: GaussianField
 morphogen.models: GeodesicVoronoi
@@ -5875,6 +5880,7 @@ morphogen.models: Hybrid
 morphogen.models: HybridStructure
 morphogen.models: ImageModel
 morphogen.models: ImageStructure
+morphogen.models: InfluenceTessellation
 morphogen.models: Interlocking
 morphogen.models: Kirigami
 morphogen.models: KirigamiSheet
@@ -5915,6 +5921,7 @@ morphogen.models: PrimitiveUnion
 morphogen.models: PrismaticCells
 morphogen.models: PrismaticLayer
 morphogen.models: PrismaticStructure
+morphogen.models: RandomFunction
 morphogen.models: RandomLaminate
 morphogen.models: RandomLattice
 morphogen.models: RandomTree
@@ -6670,6 +6677,30 @@ morphogen.models.fruit.honeycomb_porosity(rho, spacing)
 morphogen.models.fruit.rounded_distance(d1, d2, c, rho)
 morphogen.models.fruit.stretches(elongation, axis)
 morphogen.models.fruit.turgid_tissue_moduli(wall_young, wall_poisson, wall_fraction, turgor=0.0, liquid_fraction=1.0)
+morphogen.models.function_tessellation.FunctionTessellation(intensity=None, n_cells=None, growth='voronoi', birth_time=1.0, radius=None, aspect_ratio=1.0, orientation=Isotropic(), roughness=0.0, modes=6, reach=None, phase_fractions=(0.5, 0.5), boundary_phase=None)
+morphogen.models.function_tessellation.FunctionTessellation.active_phases(self)
+morphogen.models.function_tessellation.FunctionTessellation.boundary
+morphogen.models.function_tessellation.FunctionTessellation.expected_count(self, domain)
+morphogen.models.function_tessellation.FunctionTessellation.generate(self, domain, seed=None)
+morphogen.models.function_tessellation.FunctionTessellation.mean_reached_volume(self, level)
+morphogen.models.function_tessellation.FunctionTessellation.n_phases
+morphogen.models.function_tessellation.FunctionTessellation.phase_covariance(self, h, phase=1, domain=None, samples=4096, seed=0)
+morphogen.models.function_tessellation.FunctionTessellation.same_class_probability(self, h, domain=None, samples=4096, seed=0)
+morphogen.models.function_tessellation.FunctionTessellation.theory(self, domain=None)
+morphogen.models.function_tessellation.FunctionTessellation.theta(self, domain=None)
+morphogen.models.function_tessellation.FunctionTessellation.unreached_fraction(self, domain=None)
+morphogen.models.function_tessellation.GROWTHS
+morphogen.models.function_tessellation.InfluenceTessellation(domain, centers, axes, aspects, frames, times, weights, cell_phases, *, growth, roughness, modes, reach, boundary_phase, n_phases, **kwargs)
+morphogen.models.function_tessellation.InfluenceTessellation.has_labels
+morphogen.models.function_tessellation.InfluenceTessellation.implicit_phases(self)
+morphogen.models.function_tessellation.InfluenceTessellation.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.function_tessellation.InfluenceTessellation.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.function_tessellation.InfluenceTessellation.n_cells
+morphogen.models.function_tessellation.InfluenceTessellation.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.function_tessellation.InfluenceTessellation.phase_names
+morphogen.models.function_tessellation.InfluenceTessellation.summary(self)
+morphogen.models.function_tessellation.InfluenceTessellation.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.function_tessellation.modulation_moments(modes)
 morphogen.models.gaussian.GaussianExcursion(correlation_length=1.0, volume_fraction=None, threshold=None, *, anisotropy=None)
 morphogen.models.gaussian.GaussianExcursion.covariance(self, h)
 morphogen.models.gaussian.GaussianExcursion.generate(self, domain, seed=None)
@@ -7534,6 +7565,64 @@ morphogen.models.prismatic.PrismaticStructure.section(self, k)
 morphogen.models.prismatic.PrismaticStructure.summary(self)
 morphogen.models.prismatic.PrismaticStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.prismatic.RADIUS_RATIO
+morphogen.models.random_functions.AlternateFunction(radius, height=None, primary='power', exponent=1.0, germs='points', thresholds=None, volume_fraction=None, phase_fractions=None, deposit_fraction=0.5, top=None, abrasion_radius=None, abrasion_height=None, *, anisotropy=None)
+morphogen.models.random_functions.AlternateFunction.bivariate(self, h, z1, z2)
+morphogen.models.random_functions.AlternateFunction.distribution(self, z)
+morphogen.models.random_functions.AlternateFunction.exceedance(self, z)
+morphogen.models.random_functions.AlternateFunction.generate(self, domain, seed=None)
+morphogen.models.random_functions.AlternateFunction.theory(self, domain=None)
+morphogen.models.random_functions.AlternateFunction.top_level
+morphogen.models.random_functions.BooleanFunction(radius, height=None, primary='power', exponent=1.0, germs='points', thresholds=None, volume_fraction=None, phase_fractions=None, operation='sup', intensity=None, coverage=None, *, anisotropy=None)
+morphogen.models.random_functions.BooleanFunction.bivariate(self, h, z1, z2)
+morphogen.models.random_functions.BooleanFunction.distribution(self, z)
+morphogen.models.random_functions.BooleanFunction.excursion_covariance(self, h, threshold=None)
+morphogen.models.random_functions.BooleanFunction.expected_count(self, domain)
+morphogen.models.random_functions.BooleanFunction.generate(self, domain, seed=None)
+morphogen.models.random_functions.BooleanFunction.mean_coverage
+morphogen.models.random_functions.BooleanFunction.supremum_on_ball(self, rho, z)
+morphogen.models.random_functions.BooleanFunction.theory(self, domain=None)
+morphogen.models.random_functions.BooleanFunction.theta
+morphogen.models.random_functions.COMBINATIONS
+morphogen.models.random_functions.DeadLeavesFunction(radius, height=None, primary='power', exponent=1.0, germs='points', thresholds=None, volume_fraction=None, phase_fractions=None, coverage=None, *, anisotropy=None)
+morphogen.models.random_functions.DeadLeavesFunction.bivariate(self, h, z1, z2)
+morphogen.models.random_functions.DeadLeavesFunction.distribution(self, z)
+morphogen.models.random_functions.DeadLeavesFunction.exceedance(self, z, strict=True)
+morphogen.models.random_functions.DeadLeavesFunction.generate(self, domain, seed=None)
+morphogen.models.random_functions.DeadLeavesFunction.infimum_on_ball(self, rho, z)
+morphogen.models.random_functions.DeadLeavesFunction.same_function_probability(self, h)
+morphogen.models.random_functions.DeadLeavesFunction.summit_density(self)
+morphogen.models.random_functions.DeadLeavesFunction.theory(self, domain=None)
+morphogen.models.random_functions.DilutionFunction(radius, height=None, primary='power', exponent=1.0, germs='points', thresholds=None, volume_fraction=None, phase_fractions=None, intensity=None, coverage=None, *, anisotropy=None)
+morphogen.models.random_functions.DilutionFunction.count_covariance(self, h, m)
+morphogen.models.random_functions.DilutionFunction.covariance(self, h)
+morphogen.models.random_functions.DilutionFunction.distribution(self, z)
+morphogen.models.random_functions.DilutionFunction.expected_count(self, domain)
+morphogen.models.random_functions.DilutionFunction.generate(self, domain, seed=None)
+morphogen.models.random_functions.DilutionFunction.level_on_ball(self, rho, m)
+morphogen.models.random_functions.DilutionFunction.mean(self)
+morphogen.models.random_functions.DilutionFunction.mean_coverage
+morphogen.models.random_functions.DilutionFunction.theory(self, domain=None)
+morphogen.models.random_functions.DilutionFunction.theta
+morphogen.models.random_functions.RandomFunction(domain, centers, directions, radii, heights, deposits=None, *, germs, primary, exponent, combination, thresholds, sign=1.0, top=0.0, floor=0.0, scale=1.0, **kwargs)
+morphogen.models.random_functions.RandomFunction.contains(self, points)
+morphogen.models.random_functions.RandomFunction.field(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.random_functions.RandomFunction.implicit_phases(self)
+morphogen.models.random_functions.RandomFunction.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.random_functions.RandomFunction.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.random_functions.RandomFunction.level_set_at(self, points, reach=inf)
+morphogen.models.random_functions.RandomFunction.n_functions
+morphogen.models.random_functions.RandomFunction.n_phases
+morphogen.models.random_functions.RandomFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.random_functions.RandomFunction.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.random_functions.RandomFunction.phase_names
+morphogen.models.random_functions.RandomFunction.phases_at(self, points)
+morphogen.models.random_functions.RandomFunction.summary(self)
+morphogen.models.random_functions.RandomFunction.values_at(self, points)
+morphogen.models.random_functions.RandomFunction.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.random_functions.cross_covariogram(germs, h, r1, r2)
+morphogen.models.random_functions.measure(germs, r)
+morphogen.models.random_functions.profile_values(primary, exponent, u)
+morphogen.models.random_functions.section_fraction(primary, exponent, s, strict=True)
 morphogen.models.random_tree.ROOTS
 morphogen.models.random_tree.RandomTree(branching_probability=0.45, walk='gaussian', step=1.0, length=Constant(value=1.0), radius=0.15, taper=1.0, generations=10, trees=1, roots='volume')
 morphogen.models.random_tree.RandomTree.expected_count(self, domain)

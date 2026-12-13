@@ -185,7 +185,8 @@ MODEL_FAMILIES = {
         "cox_spheres", "multi_boolean",
         "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
         "conditional_dead_leaves", "gaussian_excursion", "reconstruction",
-        "image",
+        "image", "boolean_function", "dead_leaves_function", "alternate_function",
+        "dilution_function",
     ),
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "boolean_varieties", "hardcore_fibers",
@@ -199,7 +200,7 @@ MODEL_FAMILIES = {
         "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "stit_tessellation",
         "cauwe_tessellation", "geodesic_voronoi", "superposed_tessellation", "nested_grains",
         "ebsd",
-        "open_foam", "level_set_foam", "honeycomb",
+        "open_foam", "level_set_foam", "honeycomb", "function_tessellation",
     ),
     "Lattices and TPMS": (
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",

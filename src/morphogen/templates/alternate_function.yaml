@@ -1,0 +1,22 @@
+# Sequential alternate random function (Jeulin 2021, ch. 13): cones deposited and pits
+# dug at random, half each, a rough surface worn and rebuilt over and over; the function
+# above its median (an auto-dual texture). Its law and bivariate law are exact.
+model:
+  type: alternate_function
+  radius: {type: lognormal, mean: 0.08, std: 0.03}
+  primary: power
+  exponent: 1.0
+  deposit_fraction: 0.5
+  volume_fraction: 0.5
+domain:
+  size: 1.0
+  periodic: true
+seed: 1979
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/alternate_function
+  name: sarf
+  image: [vti]
+analysis: [volume_fraction, specific_surface, connectivity]
