@@ -25,6 +25,27 @@ g)^3]``, ``r`` the reach (Voronoi), ``reach - t`` (Johnson-Mehl) or ``sqrt(reach
 (Laguerre), ``E[(1 + ρ g)^3] = 1 + 3 ρ^2 E[g^2]``, the local metrics keeping volumes.
 
 The cells take independent phases of probabilities ``phase_fractions``.
+
+Thick boundaries by erosion (§10.4.3): ``erosion = r`` erodes every class by the ball of
+radius ``r``, ``C'_k = C_k ⊖ B_r``; the points within ``r`` of the boundary of their class are
+the boundary phase. Exact for the Voronoi and Laguerre tessellations of the Euclidean metric,
+whose cells are convex: the distance to the boundary is the least distance to the bisecting
+planes. The probability that a set lies in one eroded class is that of the set dilated by the
+ball in the tessellation (Jeulin 2021, p. 326): for the Voronoi cells and a ball, a quadrature
+(:meth:`FunctionTessellation.eroded_probability`).
+
+Two scales (§10.4.2): Poisson germs of a second, finer intensity ``fine_intensity`` carry the
+same primary functions. ``two_scale: composite``: each germ's function is completed by those of
+the fine germs of its zone of influence, raised by ``fine_offset`` (10.22), ``Z''_k = Z_k(x -
+x_k) ∧ (∧_l Z_l(x - x_l) + z_2)``, and each point goes to the germ of the least composite
+function: the classes take the rough boundaries of the fine cells near their own. ``two_scale:
+germs``: the combination of two tessellations, each fine class given whole to the class of its
+germ.
+
+The probability ``P(K)`` that a compact set ``K`` lies in one class (10.21) is the integral over
+the germ ``y`` of its class and its function of ``exp(-θ E μ(F(K, y)))``, ``F(K, y) = ∪_{x ∈ K}
+B_l(Z_k(x - y))_x`` the flower of ``K`` (10.19): :meth:`FunctionTessellation.compact_probability`
+computes it for any set of points, rough boundaries included.
 """
 
 from __future__ import annotations
@@ -42,6 +63,7 @@ from morphogen._utils import check_fraction, check_positive
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
+from morphogen.kernels.flowers import boundary_distance, flower_measures, least_at
 from morphogen.kernels.primary import influence
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.orientations import Isotropic, OrientationDistribution
@@ -49,6 +71,8 @@ from morphogen.seeding import SeedLike, make_rng
 
 #: Growths of the germs.
 GROWTHS = ("voronoi", "johnson_mehl", "laguerre")
+#: Constructions of two scales (§10.4.2).
+TWO_SCALES = ("composite", "germs")
 
 
 def modulation_moments(modes: int) -> tuple[float, float]:
@@ -72,6 +96,7 @@ class InfluenceTessellation(Microstructure):
     def __init__(self, domain: Domain, centers, axes, aspects, frames, times, weights,
                  cell_phases, *, growth: str, roughness: float, modes: int,
                  reach: float | None, boundary_phase: int, n_phases: int,
+                 erosion: float | None = None, fine: dict | None = None,
                  **kwargs) -> None:  # fmt: skip
         super().__init__(domain, **kwargs)
         self.centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
@@ -88,6 +113,26 @@ class InfluenceTessellation(Microstructure):
         self.reach = None if reach is None else float(reach)
         self.boundary_phase = int(boundary_phase)
         self.n_phases = int(n_phases)
+        self.erosion = None if erosion is None else float(erosion)
+        self.fine = None
+        if fine is not None:
+            m = len(np.asarray(fine["centers"], dtype=float).reshape(-1, 3))
+            self.fine = {
+                "centers": np.ascontiguousarray(fine["centers"], dtype=float).reshape(m, 3),
+                "axes": np.ascontiguousarray(fine["axes"], dtype=float).reshape(m, 3),
+                "aspects": np.ascontiguousarray(fine["aspects"], dtype=float).reshape(m),
+                "frames": np.ascontiguousarray(fine["frames"], dtype=float).reshape(m, 3, 3),
+                "times": np.ascontiguousarray(fine["times"], dtype=float).reshape(m),
+                "weights": np.ascontiguousarray(fine["weights"], dtype=float).reshape(m),
+                "owner": np.ascontiguousarray(fine["owner"], dtype=np.int64).reshape(m),
+                "offset": float(fine.get("offset", 0.0)),
+                "mode": str(fine.get("mode", "composite")),
+            }
+
+    @property
+    def has_boundary(self) -> bool:
+        """Whether some points belong to no class (a reach or an erosion)."""
+        return self.reach is not None or self.erosion is not None
 
     @property
     def n_cells(self) -> int:
@@ -106,18 +151,19 @@ class InfluenceTessellation(Microstructure):
         hi = float(np.max(1.0 / np.minimum(a, c))) / (1.0 - self.roughness)
         return lo, hi
 
-    def _nearest_bound(self, grid: Grid) -> float:
+    def _nearest_bound(self, grid: Grid, centers=None) -> float:
         """A bound of the Euclidean distance from any voxel of the grid to its nearest germ
         (from a grid of at most 48 points a side, plus half the diagonal of its cells)."""
+        centers = self.centers if centers is None else centers
         coarse = Grid(grid.domain, tuple(min(int(n), 48) for n in grid.shape))
         pts = coarse.center_points()
         margin = 0.5 * float(np.linalg.norm(coarse.spacing))
         if self.domain.periodic:
             lengths = np.asarray(self.domain.lengths, dtype=float)
-            tree = cKDTree(np.mod(self.centers - self.domain.lower, lengths), boxsize=lengths)
+            tree = cKDTree(np.mod(centers - self.domain.lower, lengths), boxsize=lengths)
             d0, _ = tree.query(np.mod(pts - self.domain.lower, lengths))
         else:
-            d0, _ = cKDTree(self.centers).query(pts)
+            d0, _ = cKDTree(centers).query(pts)
         return float(np.max(d0)) + margin
 
     def _radius_of(self, value: float) -> float:
@@ -127,51 +173,117 @@ class InfluenceTessellation(Microstructure):
             return math.sqrt(max(value + float(self.weights.max(initial=0.0)), 0.0)) / lo
         return max(value, 0.0) / lo
 
+    def _influence(self, grid: Grid, centers, axes, aspects, frames, times, weights, phases,
+                   cap: float | None) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+        """The least values of the phases and of all, and the labels, of a set of germs at
+        the voxels: over a first radius (beyond the nearest germ of every voxel), then over
+        the shell where they could still win, from the largest of the least values found
+        (at most ``cap``)."""
+        shape = grid.shape
+        best = np.full((self.n_phases + 1, *shape), np.inf)
+        label = np.full(shape, -1, dtype=np.int64)
+        if len(centers):
+            growth = {"voronoi": 0, "johnson_mehl": 1, "laguerre": 2}[self.growth]
+            args = (growth, centers, axes, aspects, frames, self.roughness, self.modes, times,
+                    weights, phases)  # fmt: skip
+            where = (np.asarray(grid.domain.lower, dtype=float),
+                     np.asarray(grid.spacing, dtype=float), np.asarray(shape, dtype=np.int64),
+                     np.asarray(self.domain.lengths, dtype=float), self.domain.periodic, best,
+                     label)  # fmt: skip
+            first = 1.5 * self._nearest_bound(grid, centers)
+            influence(*args, 0.0, first, *where)
+            top = float(np.max(best[-1]))
+            if cap is not None:
+                top = min(top, cap)
+            second = self._radius_of(top) * 1.0001 + 1e-12
+            if second > first:
+                influence(*args, first, second, *where)
+        return best, label
+
     def _evaluate(self, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
-        """The least values of the phases and of all, and the labels, at the voxels: the
-        germs over a first radius (beyond the nearest germ of every voxel), then over the
-        shell where they could still win, from the largest of the least values found."""
+        """The least values of the phases and of all, and the labels (the germs of the
+        classes), at the voxels; with two scales, those of the composite functions (10.22)
+        or of the fine cells given to the classes of their germs."""
         key = (grid.shape, tuple(np.asarray(grid.domain.lower, dtype=float)),
                tuple(np.asarray(grid.spacing, dtype=float)))  # fmt: skip
         cached = getattr(self, "_cache", None)
         if cached is not None and cached[0] == key:
             return cached[1], cached[2]
-        shape = grid.shape
-        best = np.full((self.n_phases + 1, *shape), np.inf)
-        label = np.full(shape, -1, dtype=np.int64)
-        if self.n_cells:
-            args = ({"voronoi": 0, "johnson_mehl": 1, "laguerre": 2}[self.growth], self.centers,
-                    self.axes, self.aspects, self.frames, self.roughness, self.modes,
-                    self.times, self.weights, self.cell_phases)  # fmt: skip
-            where = (np.asarray(grid.domain.lower, dtype=float),
-                     np.asarray(grid.spacing, dtype=float), np.asarray(shape, dtype=np.int64),
-                     np.asarray(self.domain.lengths, dtype=float), self.domain.periodic, best,
-                     label)  # fmt: skip
-            first = 1.5 * self._nearest_bound(grid)
-            influence(*args, 0.0, first, *where)
-            top = float(np.max(best[-1]))
-            if self.reach is not None:
-                top = min(top, self.reach)
-            second = self._radius_of(top) * 1.0001 + 1e-12
-            if second > first:
-                influence(*args, first, second, *where)
+        f = self.fine
+        cap = self.reach
+        best, label = self._influence(grid, self.centers, self.axes, self.aspects, self.frames,
+                                      self.times, self.weights, self.cell_phases,
+                                      None if f is not None else cap)  # fmt: skip
+        if f is not None and len(f["centers"]):
+            phases = self.cell_phases[f["owner"]] if self.n_cells else f["owner"] * 0
+            fine_best, fine_label = self._influence(grid, f["centers"], f["axes"],
+                                                    f["aspects"], f["frames"], f["times"],
+                                                    f["weights"], phases, None)  # fmt: skip
+            owner = f["owner"][np.maximum(fine_label, 0)]
+            if f["mode"] == "germs":
+                best, label = fine_best, owner
+            else:
+                shifted = fine_best + f["offset"]
+                label = np.where(best[-1] <= shifted[-1], label, owner)
+                best = np.minimum(best, shifted)
         self._cache = (key, best, label)
         return best, label
+
+    def boundary_distances(self, shape=None, *, voxel_size=None,
+                           grid: Grid | None = None) -> np.ndarray:  # fmt: skip
+        """The Euclidean distance from each voxel to the boundary of its class (Voronoi and
+        Laguerre cells of the Euclidean metric: convex), at most twice the erosion."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        key = ("distance", grid.shape, tuple(np.asarray(grid.domain.lower, dtype=float)),
+               tuple(np.asarray(grid.spacing, dtype=float)))  # fmt: skip
+        cached = getattr(self, "_distance_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        _, label = self._evaluate(grid)
+        bound = 2.0 * (self.erosion or 1.0)
+        out = np.full(grid.shape, bound)
+        if self.n_cells > 1:
+            pts = grid.center_points().reshape(-1, 3)
+            v = pts - self.centers[label.reshape(-1)]
+            if self.domain.periodic:
+                lengths = np.asarray(self.domain.lengths, dtype=float)
+                v -= lengths * np.round(v / lengths)
+            dmax = float(np.sqrt(np.max(np.sum(v * v, axis=1))))
+            wmax = float(np.max(self.weights)) if self.growth == "laguerre" else 0.0
+            reach = bound + math.sqrt((dmax + bound) ** 2 + wmax) + 1e-9
+            weights = self.weights if self.growth == "laguerre" else np.zeros(self.n_cells)
+            boundary_distance(self.centers, weights, label, reach,
+                              np.asarray(grid.domain.lower, dtype=float),
+                              np.asarray(grid.spacing, dtype=float),
+                              np.asarray(grid.shape, dtype=np.int64),
+                              np.asarray(self.domain.lengths, dtype=float),
+                              self.domain.periodic, out)  # fmt: skip
+        self._distance_cache = (key, out)
+        return out
+
+    def _outside(self, grid: Grid, best) -> np.ndarray:
+        """The voxels of no class: beyond the reach, or within the erosion of a boundary."""
+        out = np.zeros(grid.shape, dtype=bool)
+        if self.reach is not None:
+            out |= best[-1] > self.reach
+        if self.erosion is not None:
+            out |= self.boundary_distances(grid=grid) < self.erosion
+        return out
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The class of each voxel (the index of its germ; the points beyond the reach:
         ``n_cells``)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         best, label = self._evaluate(grid)
-        if self.reach is not None:
-            label = np.where(best[-1] > self.reach, self.n_cells, label)
+        if self.has_boundary:
+            label = np.where(self._outside(grid, best), self.n_cells, label)
         return VoxelImage.from_grid(label.astype(np.int32), grid, name="cell",
                                     metadata=self.image_metadata())  # fmt: skip
 
-    def _phase_image(self, best, label) -> np.ndarray:
-        out = self.cell_phases[np.maximum(label, 0)]
-        if self.reach is not None:
-            out = np.where(best[-1] > self.reach, self.boundary_phase, out)
+    def _phase_image(self, best, label, grid: Grid) -> np.ndarray:
+        out = self.cell_phases[np.maximum(label, 0)] if self.n_cells else np.zeros(grid.shape)
+        if self.has_boundary:
+            out = np.where(self._outside(grid, best), self.boundary_phase, out)
         return out.astype(np.uint8)
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
@@ -179,28 +291,28 @@ class InfluenceTessellation(Microstructure):
         ss = int(supersampling)
         if ss == 1:
             best, label = self._evaluate(grid)
-            return VoxelImage.from_grid(self._phase_image(best, label), grid, name="phase",
+            return VoxelImage.from_grid(self._phase_image(best, label, grid), grid, name="phase",
                                         metadata=self.image_metadata())  # fmt: skip
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
         fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
         best, label = self._evaluate(fine)
-        ph = (self._phase_image(best, label) == 1).astype(np.float32)
+        ph = (self._phase_image(best, label, fine) == 1).astype(np.float32)
         nx, ny, nz = grid.shape
         data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
     def implicit_phases(self) -> list[int]:
         phases = set(range(self.n_phases)) & set(np.unique(self.cell_phases).tolist())
-        if self.reach is not None:
+        if self.has_boundary:
             phases.add(self.boundary_phase)
         return sorted(phases) if phases else [0]
 
     @property
     def phase_names(self) -> dict[int, str]:
         names = {k: f"cells of phase {k}" for k in self.implicit_phases()}
-        if self.reach is not None:
-            names[self.boundary_phase] = "not reached (boundaries)"
+        if self.has_boundary:
+            names[self.boundary_phase] = "boundaries (not reached or eroded)"
         return names
 
     def _scale(self) -> float:
@@ -231,7 +343,14 @@ class InfluenceTessellation(Microstructure):
                 data = np.maximum(data, own - self.reach)
         if self.reach is not None and phase == self.boundary_phase:
             data = np.minimum(data, self.reach - best[-1])
-        data = np.nan_to_num(data * self._scale(), nan=1e3, posinf=1e3, neginf=-1e3)
+        data = data * self._scale()
+        if self.erosion is not None:  # lengths: the distance to the boundary of the class
+            dist = self.boundary_distances(grid=grid)
+            if phase < self.n_phases:
+                data = np.maximum(data, self.erosion - dist)
+            if phase == self.boundary_phase:
+                data = np.minimum(data, dist - self.erosion)
+        data = np.nan_to_num(data, nan=1e3, posinf=1e3, neginf=-1e3)
         return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
                                     metadata=self.image_metadata())  # fmt: skip
 
@@ -260,6 +379,12 @@ class InfluenceTessellation(Microstructure):
             "reach": self.reach,
             "boundary_phase": self.boundary_phase,
             "n_phases": self.n_phases,
+            "erosion": self.erosion,
+            "fine": None
+            if self.fine is None
+            else {
+                k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in self.fine.items()
+            },
         }
 
     @classmethod
@@ -269,7 +394,7 @@ class InfluenceTessellation(Microstructure):
                    g["weights"], g["cell_phases"], growth=g["growth"],
                    roughness=g["roughness"], modes=g["modes"], reach=g["reach"],
                    boundary_phase=g["boundary_phase"], n_phases=g["n_phases"],
-                   **kwargs)  # fmt: skip
+                   erosion=g.get("erosion"), fine=g.get("fine"), **kwargs)  # fmt: skip
 
 
 @register
@@ -319,8 +444,23 @@ class FunctionTessellation(Model):
         (0.5, 0.5), doc="Probabilities of the phases of the cells", kind="floats"
     )
     boundary_phase: int | None = param(
-        None, doc="Phase of the points not reached (default: after those of the cells)",
-        kind="int",
+        None, doc="Phase of the points not reached or eroded (default: after those of the "
+        "cells)", kind="int",
+    )  # fmt: skip
+    erosion: float | None = param(
+        None, doc="Radius of the ball that erodes every class: thick boundaries (Voronoi or "
+        "Laguerre cells of the Euclidean metric)", unit="length",
+    )  # fmt: skip
+    fine_intensity: float | None = param(
+        None, doc="Intensity of the germs of the second, finer scale (§10.4.2)",
+        unit="1/volume",
+    )  # fmt: skip
+    fine_offset: float = param(
+        0.0, doc="Composite functions: the fine functions raised by this level (z2)",
+    )  # fmt: skip
+    two_scale: str = param(
+        "composite", doc="composite (the fine functions of each zone of influence join its "
+        "germ's, 10.22) or germs (each fine cell to the class of its germ)", kind="str",
     )  # fmt: skip
 
     def _validate(self) -> None:
@@ -345,6 +485,21 @@ class FunctionTessellation(Model):
             raise ValueError("phase_fractions: fractions summing to 1")
         if self.reach is not None and self.growth != "laguerre":
             check_positive(self.reach, "reach")
+        if self.erosion is not None:
+            check_positive(self.erosion, "erosion")
+            if self.growth == "johnson_mehl" or self.roughness or self.fine_intensity:
+                raise ValueError(
+                    "erosion: Voronoi or Laguerre cells of the Euclidean metric, "
+                    "without roughness nor two scales (convex cells)"
+                )
+            nodes = np.append(np.asarray(self.aspect_ratio.quadrature(16)[0], dtype=float),
+                              float(self.aspect_ratio.upper()))  # fmt: skip
+            if np.any(nodes != 1.0):
+                raise ValueError("erosion: the Euclidean metric (aspect_ratio 1)")
+        if self.fine_intensity is not None:
+            check_positive(self.fine_intensity, "fine_intensity")
+        if self.two_scale not in TWO_SCALES:
+            raise ValueError(f"two_scale: one of {', '.join(TWO_SCALES)}, got {self.two_scale!r}")
 
     @property
     def n_phases(self) -> int:
@@ -356,8 +511,8 @@ class FunctionTessellation(Model):
 
     def active_phases(self) -> dict[int, str]:
         out = {k: f"cells of phase {k}" for k, p in enumerate(self.phase_fractions) if p > 0}
-        if self.reach is not None:
-            out[self.boundary] = "not reached (boundaries)"
+        if self.reach is not None or self.erosion is not None:
+            out[self.boundary] = "boundaries (not reached or eroded)"
         return out
 
     def theta(self, domain: Domain | None = None) -> float:
@@ -552,8 +707,160 @@ class FunctionTessellation(Model):
         determinant): ``z_2`` depends on ``r`` and on the cosine of ``u`` with ``A_k h``, both
         integrated by Gauss-Legendre (40 and 16 nodes); the times (Johnson-Mehl) or radii
         (Laguerre) on 16 nodes of their laws, the axes and aspect ratios drawn (``samples``
-        functions ``k``). ``h``: a distance along ``z`` or a vector. Without roughness."""
+        functions ``k``). ``h``: a distance along ``z`` or a vector. With rough boundaries,
+        :meth:`compact_probability` of the two points."""
+        if self.roughness:
+            hv = np.asarray(h, dtype=float)
+            hv = np.array([0.0, 0.0, float(hv)]) if hv.ndim == 0 else hv.reshape(3)
+            return self.compact_probability(np.array([np.zeros(3), hv]), domain, seed=seed)
         return self._two_point(h, domain, samples, seed)[0]
+
+    def _function_pool(self, rng, n: int):
+        """``n`` primary functions (metrics, frames, times, weights) and the volume of the set
+        of radius 1 of each metric (a spherical quadrature of its extent)."""
+        axes, aspects, times, weights = self._metrics(rng, n)
+        # the times or weights at their quantiles, shuffled: stratified
+        level = rng.permutation((np.arange(n) + 0.5) / n)
+        if self.growth == "johnson_mehl":
+            times = self.birth_time * level
+        elif self.growth == "laguerre":
+            lo, hi = np.zeros(n), np.full(n, float(self.radius.upper()))
+            for _ in range(60):  # the quantiles of the radii, by bisection of their law
+                mid = 0.5 * (lo + hi)
+                below = np.asarray(self.radius.cdf(mid), dtype=float) < level
+                lo, hi = np.where(below, mid, lo), np.where(below, hi, mid)
+            weights = (0.5 * (lo + hi)) ** 2
+        frames = Rotation.random(n, random_state=rng).as_matrix()
+        k = np.arange(2048) + 0.5  # a Fibonacci sphere
+        z = 1.0 - 2.0 * k / 2048
+        phi = math.pi * (1.0 + 5**0.5) * k
+        s = np.sqrt(1.0 - z * z)
+        u = np.stack([s * np.cos(phi), s * np.sin(phi), z], axis=1)
+        volumes = np.empty(n)
+        for i in range(n):
+            t = u @ axes[i]
+            q = aspects[i]
+            d = np.sqrt((1.0 - t * t) * q ** (2.0 / 3.0) + t * t * q ** (-4.0 / 3.0))
+            if self.roughness:
+                w = u @ frames[i].T
+                g = np.hypot(w[:, 0], w[:, 1]) ** self.modes * np.cos(
+                    self.modes * np.arctan2(w[:, 1], w[:, 0])
+                )
+                d = d / (1.0 + self.roughness * g)
+            volumes[i] = 4.0 * math.pi * float(np.mean(d**-3.0)) / 3.0
+        if self.roughness:  # the mean over the frames, exact: (4/3) π E[(1 + ρ g)^3]
+            m2, m3 = modulation_moments(int(self.modes))
+            r = self.roughness
+            volumes *= 4.0 / 3.0 * math.pi * (1.0 + 3.0 * r * r * m2 + r**3 * m3) / volumes.mean()
+        return axes, aspects, frames, times, weights, volumes
+
+    def compact_probability(self, points, domain: Domain | None = None, *,
+                            directions: int | None = None, radial: int = 48,
+                            samples: int = 128, pool: int | None = None,
+                            seed: int = 0) -> float:  # fmt: skip
+        """``P(K)``, the probability that the set of ``points`` lies in one class (Jeulin 2021,
+        Theorem 10.2, (10.21), p. 320): ``θ ∫ E_k exp(-θ E_l μ(F_lk(K, y))) dy`` over the germ
+        ``y`` and its function ``k``, the flower ``F_lk(K, y) = ∪_{x ∈ K} {c : Z_l(x - c) <
+        Z_k(x - y)}`` (10.19). The germ is at ``y = c - A_k^{-1} ρ u`` from the centre ``c`` of
+        the points in the metric of ``k`` (``dy = ρ^2 dρ du``): ``radial`` Gauss-Legendre
+        nodes in ``ρ``, ``directions`` pairs of a direction ``u`` (a Fibonacci sphere) and a
+        function ``k`` (512, or 2048 with rough boundaries). The mean measure of the flower is
+        estimated by ``samples`` draws of the estimator of Karp and Luby over a ``pool`` of
+        functions ``l`` (by default ``samples`` of them, so that each estimate goes through
+        the whole pool; :func:`~morphogen.kernels.flowers.flower_measures`); the times or
+        weights of the functions at their quantiles (stratified), and with rough boundaries
+        the volumes of the pool scaled to their exact mean. Local metrics and rough
+        boundaries included; with a reach, every point of ``K`` reached. A compact set by a
+        dense sampling of its points; in convex classes (Voronoi, Laguerre), its extreme
+        points suffice. A single point gives 1 (without a reach), two points
+        :meth:`same_class_probability`."""
+        theta = self.theta(domain)
+        if directions is None:  # rough boundaries: the frames of the functions k vary more
+            directions = 2048 if self.roughness else 512
+        pts = np.asarray(points, dtype=float).reshape(-1, 3)
+        centre = pts.mean(axis=0)
+        rng = np.random.default_rng(seed)
+        growth = {"voronoi": 0, "johnson_mehl": 1, "laguerre": 2}[self.growth]
+        pool_fns = self._function_pool(rng, int(samples if pool is None else pool))
+        axes, aspects, frames, times, weights = self._function_pool(rng, int(directions))[:5]
+        k = np.arange(directions) + 0.5
+        z = 1.0 - 2.0 * k / directions
+        phi = math.pi * (1.0 + 5**0.5) * k
+        sz = np.sqrt(1.0 - z * z)
+        u = np.stack([sz * np.cos(phi), sz * np.sin(phi), z], axis=1)
+        # the reach of the integral: the radius where a single point has e^-40 of its own
+        r0 = (40.0 / (theta * 4.0 / 3.0 * math.pi)) ** (1.0 / 3.0)
+        q = np.asarray(aspects, dtype=float)
+        stretch = float(np.max(np.maximum(q ** (-1.0 / 3.0), q ** (2.0 / 3.0))))
+        stretch *= 1.0 + self.roughness
+        extra = self.birth_time if self.growth == "johnson_mehl" else 0.0
+        if self.growth == "laguerre":
+            extra = float(np.sqrt(np.max(pool_fns[4]))) + float(np.sqrt(np.max(weights)))
+        size = float(np.max(np.linalg.norm(pts - centre, axis=1))) if len(pts) > 1 else 0.0
+        rmax = (r0 + extra) * stretch + 2.0 * size
+        x, w = np.polynomial.legendre.leggauss(int(radial))
+        rho = 0.5 * rmax * (x + 1.0)
+        wr = 0.5 * rmax * w * rho * rho
+        values = np.empty((directions * len(rho), len(pts)))
+        alive = np.ones(directions * len(rho), dtype=bool)
+        row = 0
+        for i in range(directions):
+            a, qa = axes[i], aspects[i]
+            # y = c - A^-1 ρ u: A^-1 = q^(-1/3) (I - a a^T) + q^(2/3) a a^T
+            along = a * (u[i] @ a)
+            back = qa ** (-1.0 / 3.0) * (u[i] - along) + qa ** (2.0 / 3.0) * along
+            for r in rho:
+                y = centre - r * back
+                for j, xj in enumerate(pts):
+                    dv = xj - y
+                    t = dv @ a
+                    d = math.sqrt(max(dv @ dv - t * t, 0.0) * qa ** (2.0 / 3.0)
+                                  + t * t * qa ** (-4.0 / 3.0))  # fmt: skip
+                    if self.roughness and dv @ dv > 0.0:
+                        e = frames[i] @ (dv / np.linalg.norm(dv))
+                        g = math.hypot(e[0], e[1]) ** self.modes * math.cos(
+                            self.modes * math.atan2(e[1], e[0])
+                        )
+                        d /= 1.0 + self.roughness * g
+                    values[row, j] = (d if growth == 0 else d + times[i] if growth == 1
+                                      else d * d - weights[i])  # fmt: skip
+                if self.reach is not None and np.any(values[row] > self.reach):
+                    alive[row] = False
+                row += 1
+        measures = np.zeros(len(values))
+        live = np.flatnonzero(alive)
+        if len(live):
+            out = np.empty(len(live))
+            flower_measures(growth, pts, np.ascontiguousarray(values[live]), pool_fns[0],
+                            pool_fns[1], pool_fns[2], pool_fns[3], pool_fns[4], pool_fns[5],
+                            float(self.roughness), int(self.modes), int(samples),
+                            int(rng.integers(2**31)), out)  # fmt: skip
+            measures[live] = out
+        f = np.where(alive, np.exp(-theta * measures), 0.0).reshape(directions, len(rho))
+        return float(theta * 4.0 * math.pi * np.mean(f @ wr))
+
+    def eroded_probability(self, radius: float, domain: Domain | None = None) -> float:
+        """``P(B_r)``: the probability that a ball of radius ``r`` lies in one cell of the
+        Poisson-Voronoi tessellation, the fraction of the classes eroded by it (§10.4.3; the
+        dilated set in (10.21)). The flower of the ball seen from the germ ``y`` at ``s`` from
+        its centre is star-shaped about ``y``, of radius ``2 (u·(c - y) + r)^+`` along ``u``:
+        its volume ``4π/(3s) ((s + r)^4 - ((r - s)^+)^4)``, and ``P(B_r) = θ ∫ 4π s^2
+        exp(-θ μ(F)) ds`` by quadrature."""
+        if self.growth != "voronoi" or self.roughness:
+            raise NotImplementedError(
+                "eroded_probability: Poisson-Voronoi cells (see compact_probability for the others)"
+            )
+        theta = self.theta(domain)
+        r = float(radius)
+        top = (60.0 / (theta * 4.0 / 3.0 * math.pi)) ** (1.0 / 3.0) + r
+        x, w = np.polynomial.legendre.leggauss(200)
+        s = 0.5 * top * (x + 1.0)
+        flower = np.where(
+            s < r, 32.0 * math.pi / 3.0 * (r**3 + r * s * s),
+            4.0 * math.pi / (3.0 * np.maximum(s, 1e-300)) * (s + r) ** 4,
+        )  # fmt: skip
+        ds = 0.5 * top * w
+        return float(theta * np.sum(ds * 4.0 * math.pi * s * s * np.exp(-theta * flower)))
 
     def phase_covariance(self, h, phase: int = 1, domain: Domain | None = None,
                          samples: int = 4096, seed: int = 0) -> float:  # fmt: skip
@@ -582,10 +889,30 @@ class FunctionTessellation(Model):
         frames = Rotation.random(n, random_state=rng).as_matrix() if n else np.zeros((0, 3, 3))
         p = np.asarray(self.phase_fractions, dtype=float)
         cell_phases = rng.choice(len(p), size=n, p=p / p.sum())
+        fine = None
+        if self.fine_intensity is not None:
+            m = int(rng.poisson(self.fine_intensity * window.volume))
+            f_centers = window.lower + rng.random((m, 3)) * window.lengths
+            f_axes, f_aspects, f_times, f_weights = self._metrics(rng, m)
+            f_frames = (Rotation.random(m, random_state=rng).as_matrix() if m
+                        else np.zeros((0, 3, 3)))  # fmt: skip
+            # the zone of influence of each fine germ: the germ of the least function there
+            owner = np.zeros(m, dtype=np.int64)
+            if m and n:
+                least = np.empty(m)
+                growth = {"voronoi": 0, "johnson_mehl": 1, "laguerre": 2}[self.growth]
+                least_at(growth, f_centers, centers, axes, aspects, frames,
+                         float(self.roughness), int(self.modes), times, weights,
+                         np.asarray(domain.lengths, dtype=float), domain.periodic, least,
+                         owner)  # fmt: skip
+            fine = {"centers": f_centers, "axes": f_axes, "aspects": f_aspects,
+                    "frames": f_frames, "times": f_times, "weights": f_weights, "owner": owner,
+                    "offset": float(self.fine_offset), "mode": self.two_scale}  # fmt: skip
         return InfluenceTessellation(
             domain, centers, axes, aspects, frames, times, weights, cell_phases,
             growth=self.growth, roughness=self.roughness, modes=self.modes, reach=self.reach,
-            boundary_phase=self.boundary, n_phases=self.n_phases, model=self, seed=seed_info,
+            boundary_phase=self.boundary, n_phases=self.n_phases, erosion=self.erosion,
+            fine=fine, model=self, seed=seed_info,
         )  # fmt: skip
 
     def expected_count(self, domain: Domain) -> float:
@@ -598,8 +925,12 @@ class FunctionTessellation(Model):
             out["intensity"] = theta
             out["mean_cell_volume"] = 1.0 / theta
             q = self.unreached_fraction(domain)
-            for k, p in enumerate(self.phase_fractions):
-                out[f"phase_fraction_{k}"] = (1.0 - q) * float(p)
+            if self.erosion is not None and self.growth == "voronoi":
+                q = 1.0 - self.eroded_probability(self.erosion, domain)
+                out["eroded_boundary_fraction"] = q
+            if self.erosion is None or self.growth == "voronoi":
+                for k, p in enumerate(self.phase_fractions):
+                    out[f"phase_fraction_{k}"] = (1.0 - q) * float(p)
             if self.reach is not None:
                 out["unreached_fraction"] = q
         return out

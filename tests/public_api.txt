@@ -6677,9 +6677,11 @@ morphogen.models.fruit.honeycomb_porosity(rho, spacing)
 morphogen.models.fruit.rounded_distance(d1, d2, c, rho)
 morphogen.models.fruit.stretches(elongation, axis)
 morphogen.models.fruit.turgid_tissue_moduli(wall_young, wall_poisson, wall_fraction, turgor=0.0, liquid_fraction=1.0)
-morphogen.models.function_tessellation.FunctionTessellation(intensity=None, n_cells=None, growth='voronoi', birth_time=1.0, radius=None, aspect_ratio=1.0, orientation=Isotropic(), roughness=0.0, modes=6, reach=None, phase_fractions=(0.5, 0.5), boundary_phase=None)
+morphogen.models.function_tessellation.FunctionTessellation(intensity=None, n_cells=None, growth='voronoi', birth_time=1.0, radius=None, aspect_ratio=1.0, orientation=Isotropic(), roughness=0.0, modes=6, reach=None, phase_fractions=(0.5, 0.5), boundary_phase=None, erosion=None, fine_intensity=None, fine_offset=0.0, two_scale='composite')
 morphogen.models.function_tessellation.FunctionTessellation.active_phases(self)
 morphogen.models.function_tessellation.FunctionTessellation.boundary
+morphogen.models.function_tessellation.FunctionTessellation.compact_probability(self, points, domain=None, *, directions=None, radial=48, samples=128, pool=None, seed=0)
+morphogen.models.function_tessellation.FunctionTessellation.eroded_probability(self, radius, domain=None)
 morphogen.models.function_tessellation.FunctionTessellation.expected_count(self, domain)
 morphogen.models.function_tessellation.FunctionTessellation.generate(self, domain, seed=None)
 morphogen.models.function_tessellation.FunctionTessellation.mean_reached_volume(self, level)
@@ -6690,7 +6692,9 @@ morphogen.models.function_tessellation.FunctionTessellation.theory(self, domain=
 morphogen.models.function_tessellation.FunctionTessellation.theta(self, domain=None)
 morphogen.models.function_tessellation.FunctionTessellation.unreached_fraction(self, domain=None)
 morphogen.models.function_tessellation.GROWTHS
-morphogen.models.function_tessellation.InfluenceTessellation(domain, centers, axes, aspects, frames, times, weights, cell_phases, *, growth, roughness, modes, reach, boundary_phase, n_phases, **kwargs)
+morphogen.models.function_tessellation.InfluenceTessellation(domain, centers, axes, aspects, frames, times, weights, cell_phases, *, growth, roughness, modes, reach, boundary_phase, n_phases, erosion=None, fine=None, **kwargs)
+morphogen.models.function_tessellation.InfluenceTessellation.boundary_distances(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.function_tessellation.InfluenceTessellation.has_boundary
 morphogen.models.function_tessellation.InfluenceTessellation.has_labels
 morphogen.models.function_tessellation.InfluenceTessellation.implicit_phases(self)
 morphogen.models.function_tessellation.InfluenceTessellation.labels(self, shape=None, *, voxel_size=None, grid=None)
@@ -6700,6 +6704,7 @@ morphogen.models.function_tessellation.InfluenceTessellation.phase_level_set(sel
 morphogen.models.function_tessellation.InfluenceTessellation.phase_names
 morphogen.models.function_tessellation.InfluenceTessellation.summary(self)
 morphogen.models.function_tessellation.InfluenceTessellation.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.function_tessellation.TWO_SCALES
 morphogen.models.function_tessellation.modulation_moments(modes)
 morphogen.models.gaussian.GaussianExcursion(correlation_length=1.0, volume_fraction=None, threshold=None, *, anisotropy=None)
 morphogen.models.gaussian.GaussianExcursion.covariance(self, h)

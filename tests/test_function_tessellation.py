@@ -89,8 +89,10 @@ def test_errors():
             FunctionTessellation(**bad)
     with pytest.raises(ValueError, match="domain"):
         FunctionTessellation(n_cells=10).theta()
-    with pytest.raises(NotImplementedError):
-        FunctionTessellation(intensity=0.1, roughness=0.2).same_class_probability(1.0)
+    rough = FunctionTessellation(intensity=0.1, roughness=0.2)  # by the flower of the points
+    pair = rough.compact_probability([[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]], directions=64,
+                                     radial=24, samples=16)  # fmt: skip
+    assert 0.0 < pair < 1.0
     micro = FunctionTessellation(n_cells=20, phase_fractions=(0.3, 0.3, 0.4)).generate(
         mg.Domain.cube(6.0, periodic=True), seed=1
     )
