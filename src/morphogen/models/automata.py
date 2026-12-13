@@ -455,8 +455,9 @@ MAX_ATTEMPTS = 5
 @dataclass(frozen=True)
 class ReactionDiffusionModel(_LatticeModel):
     """Turing patterns of the Gray-Scott reaction-diffusion system, or of the systems of
-    Jeulin (2021, §16.4): Schlögl, Brusselator, Maginu, complex Ginzburg–Landau, propeller
-    and membrane (``kinetics``; :mod:`morphogen.automata.kinetics`, on square lattices).
+    Jeulin (2021, §16.4): Schlögl, Walgraef, Brusselator, Maginu, complex Ginzburg–Landau,
+    propeller and membrane (``kinetics``; :mod:`morphogen.automata.kinetics`, on square
+    lattices).
 
     Spots, worms, labyrinths or holes, thresholded on the activator concentration.
     With the default diffusion coefficients, the patterns have a period of about 12
@@ -471,8 +472,8 @@ class ReactionDiffusionModel(_LatticeModel):
 
     kinetics: str = param(
         "gray_scott",
-        doc="gray_scott, or schlogl, brusselator, maginu, ginzburg_landau, propeller or "
-        "membrane (the systems of Jeulin 2021, §16.4; square lattices)",
+        doc="gray_scott, or schlogl, walgraef, brusselator, maginu, ginzburg_landau, propeller "
+        "or membrane (the systems of Jeulin 2021, §16.4; square lattices)",
         kind="str",
     )
     pattern: str | None = param(

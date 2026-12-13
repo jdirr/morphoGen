@@ -182,7 +182,7 @@ MODEL_FAMILIES = {
     "Random sets and particles": (
         "boolean_spheres", "boolean_polyhedra", "penetrable_spheres", "hardcore_spheres",
         "sphere_chains",
-        "cox_spheres", "multi_boolean",
+        "cox_spheres", "multi_boolean", "germ_grain",
         "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
         "conditional_dead_leaves", "gaussian_excursion", "reconstruction",
         "image", "boolean_function", "dead_leaves_function", "alternate_function",
@@ -224,8 +224,8 @@ MODEL_FAMILIES = {
         "coconut_endocarp",
     ),
     "Growth and patterns": (
-        "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
-        "aggregation", "branching", "random_tree", "spinodal",
+        "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "lattice_gas",
+        "nucleation_growth", "aggregation", "branching", "random_tree", "spinodal",
     ),
     "Assemblies and combinations": (
         "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy", "graded",

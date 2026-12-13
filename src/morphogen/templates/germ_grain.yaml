@@ -1,0 +1,26 @@
+# Spheres on the germs of a hard-core Gibbs process (Jeulin 2021, §5.7): a Strauss process
+# whose pairs closer than the interaction radius are forbidden (interaction 0), simulated by
+# a birth-death Metropolis-Hastings chain, its activity set by the Poisson-saddlepoint
+# approximation of the intensity. Other germs: poisson (the Boolean model), determinantal
+# (Gaussian kernel, of exact intensity and pair correlation), gradient (an intensity
+# varying along z) or cox (Poisson points in the phase 1 of a directing model).
+model:
+  type: germ_grain
+  germs: strauss
+  interaction: 0.0             # gamma: 0 hard core, 1 Poisson
+  interaction_radius: 2.2
+  intensity: 0.04
+  radius: {type: uniform, low: 0.8, high: 1.1}
+domain:
+  size: 30.0
+  periodic: true
+  unit: um
+seed: 2021
+voxels:
+  shape: 96
+outputs:
+  directory: out/germ_grain
+  name: spheres
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions, specific_surface]

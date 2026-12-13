@@ -202,6 +202,8 @@ FAMILIES = [
              "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "
              "phases, homogenized by FFT."),
+            ("germ_grain", "Spheres on the germs of a hard-core Gibbs process, by "
+             "birth and death of points (Jeulin 2021, §5.7)."),
             ("multi_boolean", "A Boolean model of two components: each germ carries a "
              "ball of both, the second seen out of the first, with single balls of the "
              "second (Jeulin 2021)."),
@@ -591,6 +593,8 @@ FAMILIES = [
              "Vichniac's annealing rule."),
             ("activator_inhibitor", "Turing patterns of Young's activator–inhibitor "
              "automaton."),
+            ("lattice_gas", "Three species of a reactive lattice gas separating on a "
+             "hexagonal lattice (Jeulin 2021, §16.5)."),
             ("reaction_diffusion", "Turing patterns of the Gray–Scott reaction–diffusion "
              "system (Pearson 1993)."),
             ("tile_assembly", "A compatible assembly of pipe tiles drawn by wave function "

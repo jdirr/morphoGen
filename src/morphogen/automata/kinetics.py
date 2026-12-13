@@ -1,6 +1,6 @@
 """Non-linear reaction–diffusion systems of random media (Jeulin 2021, §16.4; Decker 1999):
-the Schlögl model, Turing structures (Brusselator, Maginu), the complex Ginzburg–Landau
-equation and its propeller and membrane variants.
+the Schlögl model, Turing structures (Walgraef, Brusselator, Maginu), the complex
+Ginzburg–Landau equation and its propeller and membrane variants.
 
 Each system ``∂Z_i/∂t = D_i ΔZ_i + F_i(Z)`` starts from a homogeneous state of its kinetics
 perturbed by a weak white noise and is integrated on a periodic lattice by a semi-implicit
@@ -15,6 +15,14 @@ the book's figures:
   ``β = 3.4``, ``D₂/D₁ = 8``: the homogeneous state ``(α, β/α)`` is Turing-unstable for ``β >
   (1 + α √(D₁/D₂))²`` and oscillates for ``β > 1 + α²`` (thresholded at ``Z₁ > 3``: the
   book's 3.7 is that of its run of 50000 steps in space);
+* **Walgraef** (16.21): ``F₁ = f``, ``F₂ = -f``, ``f = β Z₁² Z₂ - α Z₁``, a transfer
+  between a slow species and a fast one that keeps their total ``m = Z₁ + Z₂`` (the
+  dislocations of Walgraef & Aifantis 1985: immobile and mobile). The homogeneous state
+  ``Z₁ Z₂ = α/β``, ``Z₁ = (m + √(m² - 4α/β))/2``, is Turing-unstable for ``1 < Z₁/Z₂ <
+  D₂/D₁`` (the determinant of ``J - k² D`` is ``k² (β Z₁² D₁ - α D₂) + D₁ D₂ k⁴``: the band
+  ``k² < (α D₂ - β Z₁² D₁) / (D₁ D₂)`` grows; the total, kept, leaves a zero eigenvalue at
+  ``k = 0``). The book gives no coefficients: ``α = β = 1``, ``m = 2.5`` (``Z₁ = 2``, ``Z₂ =
+  1/2``), ``D₂/D₁ = 20`` here, the fastest wavelength 13.1 cells;
 * **Maginu** (16.22): ``F₁ = Z₁ - Z₁³/3 - Z₂``, ``F₂ = (Z₁ - k Z₂)/c``, ``k = 0.9``, ``c =
   0.45``, ``D₂/D₁ = 6``: ``(0, 0)``, Turing-unstable for ``√(D₁/D₂) <= (1 - √(1 - k)) √c / k``
   (``0 < c < k``);
@@ -50,6 +58,12 @@ def _brusselator(z, c):
     a, b = c
     x2y = z[0] * z[0] * z[1]
     return [a - (b + 1.0) * z[0] + x2y, b * z[0] - x2y]
+
+
+def _walgraef(z, c):
+    a, b = c[0], c[1]  # c[2], the total mass, sets the homogeneous state
+    f = b * z[0] * z[0] * z[1] - a * z[0]
+    return [f, -f]
 
 
 def _maginu(z, c):
@@ -110,6 +124,13 @@ class Kinetics:
             return np.array([roots[1]])
         if self.name == "brusselator":
             return np.array([c[0], c[1] / c[0]])
+        if self.name == "walgraef":  # Z1 Z2 = α/β on the line Z1 + Z2 = m, Z1 the larger
+            a, b, m = c
+            disc = m * m - 4.0 * a / b
+            if disc <= 0.0:
+                raise ValueError("walgraef: the mass m must exceed 2 √(α/β)")
+            z1 = 0.5 * (m + math.sqrt(disc))
+            return np.array([z1, m - z1])
         return np.zeros(self.species)
 
     def jacobian(self, z0, coefficients, eps: float = 1e-6) -> np.ndarray:
@@ -131,6 +152,8 @@ KINETICS = {
                  (0.1,), 0.5, 0, 1.45, _schlogl, 0.3),
         Kinetics("brusselator", 2, (2.3, 3.4), ("alpha", "beta"), (1.0, 8.0), 0.05, 0, 3.0,
                  _brusselator, 0.01),
+        Kinetics("walgraef", 2, (1.0, 1.0, 2.5), ("alpha", "beta", "mass"), (1.0, 20.0), 0.05,
+                 0, 2.0, _walgraef),
         Kinetics("maginu", 2, (0.9, 0.45), ("k", "c"), (1.0, 6.0), 0.05, 0, 0.6, _maginu),
         Kinetics("ginzburg_landau", 2, (1.0, 0.0, 1.0, 1.2), ("alpha", "gamma", "beta", "delta"),
                  (1.0, 1.0), 0.05, 0, 0.0, _ginzburg_landau),
@@ -158,7 +181,11 @@ def turing(kinetics: Kinetics, coefficients, diffusion) -> tuple[bool, float]:
     unstable to some wavelength) and the wavelength of the fastest growing mode (cells)."""
     k = np.linspace(1e-3, math.pi, 4096)
     growth = dispersion(kinetics, coefficients, diffusion, k)
-    uniform = float(dispersion(kinetics, coefficients, diffusion, np.array([0.0]))[0])
+    # stable to uniform perturbations; a total that the kinetics keeps (Walgraef) leaves a
+    # zero eigenvalue at k = 0, which is no instability
+    ev = np.linalg.eigvals(kinetics.jacobian(kinetics.homogeneous(coefficients), coefficients))
+    ev = ev[np.abs(ev) > 1e-8 * max(1.0, float(np.abs(ev).max()))]
+    uniform = float(ev.real.max()) if ev.size else -math.inf
     best = int(np.argmax(growth))
     unstable = uniform < 0.0 < float(growth[best])
     return unstable, (2.0 * math.pi / float(k[best]) if unstable else math.nan)

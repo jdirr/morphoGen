@@ -11,6 +11,7 @@ mapping with a ``type`` key::
     radius: {type: lsw, mean: 0.02}   # coarsened precipitates (Lifshitz-Slyozov-Wagner)
     radius: {type: power_law, exponent: 3.0, low: 0.1, high: 10.0}  # fractures of rocks
     radius: {type: gamma, mean: 1.0, std: 0.5}
+    length: {type: weibull, shape: 2.0, scale: 1.0}   # lengths of branches (Jeulin 2021)
     radius: {type: radius_of_volume, volume: {type: gamma, mean: 1.0, std: 2.0}}
                                       # spheres of gamma volumes (Redenbach 2009)
 
@@ -280,10 +281,57 @@ class Gamma(Distribution):
         return {"type": "gamma", "mean": self.mean_value, "std": self.std_value}
 
 
+@dataclass(frozen=True)
+class Weibull(Distribution):
+    """Weibull distribution of shape ``k`` (its modulus) and scale ``λ``:
+    ``P(X <= x) = 1 - exp(-(x / λ)^k)``, ``E[X^a] = λ^a Γ(1 + a / k)`` for any real
+    ``a > -k``; exponential for ``k = 1`` (the lengths of the branches of the trees of
+    Jeulin 2021, §5.9.4, and the strengths of brittle materials)."""
+
+    shape_value: float
+    scale_value: float
+    kind = "weibull"
+
+    def __post_init__(self) -> None:
+        k = check_positive(self.shape_value, "weibull.shape")
+        lam = check_positive(self.scale_value, "weibull.scale")
+        object.__setattr__(self, "shape_value", k)
+        object.__setattr__(self, "scale_value", lam)
+
+    @property
+    def _frozen(self):
+        return stats.weibull_min(c=self.shape_value, scale=self.scale_value)
+
+    def sample(self, rng, n):
+        x = self.scale_value * rng.weibull(self.shape_value, int(n))
+        return np.minimum(x, self.upper())
+
+    def moment(self, k):
+        k = float(k)
+        return math.exp(k * math.log(self.scale_value) + math.lgamma(1.0 + k / self.shape_value))
+
+    def upper(self):
+        return float(self.scale_value * (-math.log1p(-TAIL_QUANTILE)) ** (1.0 / self.shape_value))
+
+    def quadrature(self, n=128):
+        u = (np.arange(n) + 0.5) / n
+        return self._frozen.ppf(u), np.full(n, 1.0 / n)
+
+    def cdf(self, x):
+        x = np.maximum(np.asarray(x, dtype=float), 0.0)
+        return 1.0 - np.exp(-((x / self.scale_value) ** self.shape_value))
+
+    def _scaled(self, factor):
+        return Weibull(self.shape_value, factor * self.scale_value)
+
+    def to_config(self):
+        return {"type": "weibull", "shape": self.shape_value, "scale": self.scale_value}
+
+
 def _real_moment(law: Distribution, a: float) -> float:
     """``E[X^a]`` for a real ``a``: in closed form for the laws whose moments take real
     orders, from the quadrature of the law otherwise."""
-    if isinstance(law, (Constant, Uniform, LogNormal, Gamma, Discrete, PowerLaw)):
+    if isinstance(law, (Constant, Uniform, LogNormal, Gamma, Weibull, Discrete, PowerLaw)):
         return float(law.moment(a))
     return law.expect(lambda x: x**a, 512)
 
@@ -599,7 +647,8 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
     if not isinstance(value, dict) or "type" not in value:
         raise ValueError(
             f"{name}: expected a number or a mapping with a 'type' key (constant, uniform, "
-            f"lognormal, gamma, normal, discrete, lsw, power_law, radius_of_volume), got "
+            f"lognormal, gamma, weibull, normal, discrete, lsw, power_law, radius_of_volume), "
+            f"got "
             f"{value!r}"
         )
     cfg = dict(value)
@@ -609,6 +658,7 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
         "uniform": {"low", "high"},
         "lognormal": {"mean", "std"},
         "gamma": {"mean", "std"},
+        "weibull": {"shape", "scale"},
         "normal": {"mean", "std", "low", "high"},
         "discrete": {"values", "weights"},
         "lsw": {"mean"},
@@ -634,6 +684,8 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
             return LogNormal(cfg["mean"], cfg["std"])
         if kind == "gamma":
             return Gamma(cfg["mean"], cfg["std"])
+        if kind == "weibull":
+            return Weibull(cfg["shape"], cfg["scale"])
         if kind == "radius_of_volume":
             return RadiusOfVolume(distribution_from_config(cfg["volume"], f"{name}.volume"))
         if kind == "normal":
