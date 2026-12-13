@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.42 |
+| Version | 2.43 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -149,6 +149,8 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G87 | Cauwe tessellations: Poisson planes doubled with a probability by parallel planes at random distances of any law; their capacity (Jeulin 2021, Theorem 7.5), covariance, lineal path functions, law of the chords and of the spacing along lines, walls | S | Done |
 | FR-G88 | Zones of influence of Poisson germs for the L^p metrics (exact) and for geodesic distances on a lattice (a medium of speeds, a Gaussian relief), with Johnson–Mehl germs born at random delays; Theorem 7.2 on the lattice | S | Done |
 | FR-G89 | Superpositions of independent tessellations: the intersections of their cells, each class of a phase; the probability of a set in one class as the product of the components', the covariance in closed form | S | Done |
+| FR-G90 | Boolean, dead leaves, sequential alternate and dilution random functions (Jeulin 2021, ch. 9, 11, 13, 15): primary functions of random radii and heights (cones and powers, half spheres, cylinders, Gaussian bumps and their Laplacian) on Poisson points, lines or planes, combined by supremum or infimum, the last to fall, deposits and abrasions in turn, or sum; their phases the thresholds of the functions; their laws, bivariate laws, laws over balls, summits, moments, the random tokens and the levels of the number of grains over a point, exact | S | Done |
+| FR-G91 | Random tessellations of random functions (Jeulin 2021, ch. 10): Voronoi, Johnson–Mehl and Laguerre cells in local metrics of random spheroids, with rough boundaries and thick boundaries from a growth stopped at a level; the fraction not reached and the probability of two points in one cell | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -615,6 +617,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.40 | 2026-12-13 | The dead leaves and sequential models of Jeulin (2021): packings of the intact grains of the dead leaves, dead leaves of rank m, sequential Cox Boolean models and conditional dead leaves, with the book's theory corrected where it disagrees with the simulations (FR-G77 to FR-G79) |
 | 2.41 | 2026-12-13 | Models of Jeulin (2021), chapters 5, 6, 14 and 16: Boolean models on Poisson varieties and of several components, random trees, Poisson polyhedra and random parallelepipeds as grains, the reaction–diffusion systems of chapter 16, Matérn's hard-core processes (FR-G80 to FR-G85) |
 | 2.42 | 2026-12-13 | The random tessellations of Jeulin (2021), ch. 7–8: STIT and Cauwe tessellations, zones of influence of L^p and geodesic distances with Johnson–Mehl germs, superpositions of tessellations, with their closed forms checked on realizations (FR-G86 to FR-G89) |
+| 2.43 | 2026-12-13 | Jeulin's random functions: the Boolean, dead leaves, sequential alternate and dilution random functions on Poisson points, lines and planes, and the random tessellations they define, with their closed forms against simulations and the book corrected where it errs (FR-G90, FR-G91) |
 
 ## 14. References
 

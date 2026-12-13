@@ -367,6 +367,34 @@ Boolean model
   phase 1. Its volume fraction, covariance and integral range are closed forms
   ([theory notes](theory.md), §1).
 
+primary function
+  A random function of bounded support about a germ, a profile of the distance to it
+  (cone, paraboloid, half sphere, cylinder, Gaussian bump), dropped on the germs of a
+  Poisson process to build random functions (`boolean_function`, `dead_leaves_function`,
+  `alternate_function`, `dilution_function`; [theory notes](theory.md), §260).
+
+Boolean random function
+  The supremum (or infimum) of primary functions on Poisson germs; its thresholds are
+  Boolean models (`boolean_function`; [theory notes](theory.md), §260).
+
+dead leaves random function
+  The value at each point of the last primary function to cover it, in a sequence falling
+  one on another (`dead_leaves_function`; [theory notes](theory.md), §260).
+
+sequential alternate random function
+  A random function worn and rebuilt by primary functions deposited (supremum) and dug
+  (infimum) in turn (`alternate_function`; [theory notes](theory.md), §260).
+
+dilution random function
+  The sum of primary functions on Poisson germs (shot noise); with cylinders of height 1,
+  the number of grains over a point (random tokens) (`dilution_function`; [theory
+  notes](theory.md), §260).
+
+zones of influence of random functions
+  The cells of a tessellation defined by primary functions: each point goes to the germ of
+  least value (Voronoi, Johnson–Mehl, Laguerre cells in local metrics;
+  `function_tessellation`; [theory notes](theory.md), §261).
+
 tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.

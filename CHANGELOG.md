@@ -6,6 +6,32 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Random functions of Jeulin (2021), ch. 9, 10, 11, 13 and 15:
+  - **Boolean random functions** (`boolean_function`): the supremum (or infimum) of primary
+    functions — cones and powers, half spheres, cylinders, Gaussian bumps — of random radii
+    and heights on Poisson points, lines or planes; their thresholds are the phases, each a
+    Boolean model of the sections; the law, the bivariate law and the law of the supremum
+    over a ball are exact.
+  - **Dead leaves random functions** (`dead_leaves_function`): the last primary function to
+    fall at each point, simulated backwards until every point is settled; the law, the
+    bivariate law, the infimum over a ball and the density of the visible summits.
+  - **Sequential alternate random functions** (`alternate_function`): bumps deposited and
+    pits dug in turn, simulated backwards by composing their clamps; the law (uniform for
+    cones of power n) and the bivariate law.
+  - **Dilution random functions** (`dilution_function`): the sum of primary functions
+    (shot noise), and the random tokens: the number of grains over each point and its
+    levels; the mean and covariance, the Poisson law of the number and its bivariate law,
+    the balls inside a level.
+  - **Tessellations of random functions** (`function_tessellation`): the zones of influence
+    of cones, of cones raised by birth times or of paraboloids, in local metrics of random
+    spheroids, with rough boundaries and thick boundaries from a growth stopped at a level;
+    the fraction not reached and the probability of two points in one cell.
+  - Seven formulas of the book corrected against the simulations (exercises 9.15.1 and
+    §13.8, Theorems 15.4 and 15.5, the specific surface of §15.9.5, the modulation of
+    §10.4.2), `examples/random_functions.py` ([theory notes](docs/theory.md) §260, §261).
+* The sections of the random functions and tessellations are computed on their planes
+  alone (`viz.sections`), and their kernels evaluate any grid of the box.
+
 * Random tessellations after Jeulin (2021), ch. 7–8 (`examples/random_tessellations.py`; [theory notes](docs/theory.md) §256 to §259):
   - **STIT tessellations** (`stit_tessellation`): a box divided by random planes at random
     times, the tessellations stable under iteration of Nagel & Weiss, a model of networks of
