@@ -61,6 +61,7 @@ the steps of a study:
 | | [`morphogen.distributions`](api/morphogen.distributions.rst), [`morphogen.orientations`](api/morphogen.orientations.rst), [`morphogen.seeding`](api/morphogen.seeding.rst) | laws of sizes and of orientations, reproducible random numbers |
 | | [`morphogen.settings`](api/morphogen.settings.rst), [`morphogen.stopping`](api/morphogen.stopping.rst) | threads, and the stop of long computations |
 | | [`morphogen.architecture`](api/morphogen.architecture.rst) | the map of the program: its layers of packages, the themes of their modules, the stages of a study and their commands |
+| | [`morphogen.doctor`](api/morphogen.doctor.rst) | the programs and Python packages that morphoGen uses when they are installed: those found, where and their versions, how to install the others |
 
 ## Modules
 

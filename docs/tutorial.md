@@ -30,6 +30,7 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows; source .venv/bin/activate on macOS and Linux
 python -m pip install -e ".[all]"
 morphogen info                  # versions, threads, the mesher, the GPU and MFront found
+morphogen doctor                # the other programs and packages found, how to install them
 ```
 
 ## 2. Generate a morphology

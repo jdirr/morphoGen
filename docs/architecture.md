@@ -26,7 +26,7 @@ by theme). A test keeps this table in step with that map.
 | Measures | `analysis`, `morphology`, `texture`, `imaging` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, crystallographic textures, synthetic images for digital volume correlation |
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
-| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program |
+| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture`, `doctor` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program and the programs and packages it finds |
 | Applications | `structures`, `lattices`, `printing`, `laser`, `kirigami`, `laminates`, `shells`, `dynamics` | complete studies of one application: parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
@@ -40,7 +40,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `radioss`; in the interface, *Simulate*
 * **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes, the analysis of parts checked on published references): `export`, `amitex`, `calculix`, `code-aster`, `openfoam`, `cad`, `benchmark`, `verify`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
-* **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the map of the program): `gui`, `desktop`, `info`, `map`
+* **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the programs and packages found, the map of the program): `gui`, `desktop`, `info`, `doctor`, `map`
 
 From Python, `import morphogen as mg` reaches every package: the most used at once,
 the others (`mg.behaviours`, `mg.fracture`, ...) on first use.

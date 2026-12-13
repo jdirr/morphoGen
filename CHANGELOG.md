@@ -6,6 +6,18 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* **`morphogen doctor`** (`morphogen.doctor`): the programs and Python packages that
+  morphoGen uses when they are installed, checked in one place. The programs are MMG,
+  CalculiX, ParaView, Xvfb, Code_Aster, OpenFOAM, OpenRadioss, MPI, AMITEX_FFTP, MFront,
+  Blender and ffmpeg; the packages are those of the extras, MGIS, FEniCSx, mpi4py and h5py.
+  Each program is found as the module that runs it finds it (its environment variable,
+  then the path) and run to print its version; an environment variable that names nothing
+  is reported, where a run would fail or silently pass it over. The packages that can fail
+  to load (gmsh without the GLU library, CuPy without a GPU, MGIS, FEniCSx) are imported.
+  Each one missing comes with how to install it. `morphogen doctor calculix gmsh` checks
+  only those and exits with status 1 when one is missing; `--quick` only looks for them,
+  `--json` writes the same as JSON. `morphogen info` points to it.
+
 * **Synthetic images for digital volume correlation** (`morphogen.imaging`,
   [docs/imaging.md](docs/imaging.md), `examples/dvc_synthetic.py`), after the DVC Challenge
   2.0 of Tong et al. (2026):

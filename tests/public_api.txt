@@ -1475,6 +1475,17 @@ morphogen.distributions.Uniform.to_config(self)
 morphogen.distributions.Uniform.upper(self)
 morphogen.distributions.distribution_from_config(value, name='distribution')
 morphogen.distributions.ks_statistic(values, law)
+morphogen.doctor.Finding(item, found, where='', version='', detail='')
+morphogen.doctor.Finding.as_dict(self)
+morphogen.doctor.ITEMS
+morphogen.doctor.Item(key, title, kind, name, purpose, install, variables=(), systems=())
+morphogen.doctor.Item.used_here(self)
+morphogen.doctor.KINDS
+morphogen.doctor.TIMEOUT
+morphogen.doctor.check(names=None, *, run=True)
+morphogen.doctor.find(it, *, run=True)
+morphogen.doctor.item(name)
+morphogen.doctor.report(findings=None, *, versions=None, width=100)
 morphogen.domain.Domain(size, origin=(0.0, 0.0, 0.0), periodic=True, unit='')
 morphogen.domain.Domain.center
 morphogen.domain.Domain.contains(self, points)

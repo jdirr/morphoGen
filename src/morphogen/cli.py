@@ -4081,7 +4081,32 @@ def cmd_info(args) -> int:
         print(f"{'mfront':>10s}: TFEL {behaviours['tfel']} and MGIS ({behaviours['mfront']})")
     print(f"{'rhino':>10s}: {_rhino_info()}")
     print(f"{'models':>10s}: {', '.join(list_models())}")
+    print(
+        f"{'programs':>10s}: morphogen doctor (the programs and packages found, how to "
+        "install the others)"
+    )
     return 0
+
+
+def cmd_doctor(args) -> int:
+    import shutil
+
+    from morphogen import doctor
+
+    try:
+        findings = doctor.check(args.names or None, run=not args.quick)
+    except KeyError as exc:
+        print(f"error: {exc.args[0]}", file=sys.stderr)
+        return 2
+    if args.json:
+        out = {"versions": pipeline.versions(), "items": [f.as_dict() for f in findings]}
+        print(json.dumps(out, indent=2))
+    else:
+        width = max(min(shutil.get_terminal_size((100, 20)).columns, 110), 60)
+        text = doctor.report(findings, width=width)
+        encoding = sys.stdout.encoding or "utf-8"  # a path that the console cannot show
+        sys.stdout.write(text.encode(encoding, "replace").decode(encoding))
+    return 1 if args.names and not all(f.found for f in findings) else 0
 
 
 def _rhino_info() -> str:
@@ -6121,6 +6146,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("info", help="versions and settings")
     p.set_defaults(func=cmd_info)
+
+    p = sub.add_parser(
+        "doctor",
+        help="the programs and Python packages that morphoGen uses when they are installed: "
+        "those found, where and their versions, how to install the others",
+    )
+    p.add_argument("names", nargs="*", help="only these (calculix, gmsh, mfront...); the exit "
+                   "status is then 1 when one of them is missing")  # fmt: skip
+    p.add_argument("--quick", action="store_true", help="look for them without running the "
+                   "programs or importing the packages: no versions of the programs, and a "
+                   "package that does not load is not seen")  # fmt: skip
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_doctor)
 
     p = sub.add_parser(
         "map",
