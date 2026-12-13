@@ -137,7 +137,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `cellular_automaton` | Two-phase structures grown by a cellular automaton from noise: annealing (bicontinuous), majority, conserved volume fraction, any `B/S` rule; on squares or cubes, triangles, hexagons, Penrose rhombi, Ammann–Beenker tiles, prisms, BCC or FCC cells, golden rhombohedra (quasi-periodic tilings in periodic boxes: their periodic approximants) |
 | `activator_inhibitor` | Turing patterns of Young's activator–inhibitor automaton (spots, stripes, labyrinths) |
-| `reaction_diffusion` | Gray–Scott reaction–diffusion patterns (spots, worms, labyrinths, holes), on the grid or the cells of any tiling |
+| `reaction_diffusion` | Gray–Scott reaction–diffusion patterns (spots, worms, labyrinths, holes), on the grid or the cells of any tiling; or the reaction–diffusion systems of Jeulin (2021, §16.4) on square lattices (`kinetics`): Schlögl's bistable kinetics, the Brusselator and Maginu's Turing structures, the complex Ginzburg–Landau equation and its propeller and membrane variants, with their homogeneous states and the Turing condition and wavelength of their dispersion relations (`morphogen.automata.kinetics`) |
 | `nucleation_growth` | Nucleation and growth of grains (JMAK kinetics): Voronoi or Johnson–Mehl polycrystals, partially crystallized structures, faceted grains, Potts coarsening |
 | `aggregation` | Diffusion-limited, Eden and ballistic aggregates: fractal clusters and deposits |
 | `tile_assembly` | Compatible assemblies of building blocks: polarized blocks (combinatorial metamaterials), pipe networks |

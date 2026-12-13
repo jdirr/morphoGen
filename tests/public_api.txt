@@ -345,6 +345,14 @@ morphogen.automata.growth.aggregate(shape, rng, *, process='dla', geometry='clus
 morphogen.automata.growth.grow_grains(shape, cell_size, nuclei, times, *, growth_rate=1.0, growth_shape='sphere', rotations=None, periodic=True, dims=3)
 morphogen.automata.growth.potts_coarsening(labels, steps, *, temperature=0.5, seed=0, dims=3, callback=None)
 morphogen.automata.growth.shape_volume_coefficient(shape, dims=3)
+morphogen.automata.kinetics.KINETICS
+morphogen.automata.kinetics.Kinetics(name, species, coefficients, names, diffusion, time_step, threshold_species, threshold, reaction, noise=0.05)
+morphogen.automata.kinetics.Kinetics.homogeneous(self, coefficients)
+morphogen.automata.kinetics.Kinetics.jacobian(self, z0, coefficients, eps=1e-06)
+morphogen.automata.kinetics.Kinetics.rates(self, z, coefficients)
+morphogen.automata.kinetics.dispersion(kinetics, coefficients, diffusion, wavenumbers)
+morphogen.automata.kinetics.integrate(kinetics, shape, rng, *, coefficients=None, diffusion=None, time_step=None, steps=1000, noise=None, callback=None)
+morphogen.automata.kinetics.turing(kinetics, coefficients, diffusion)
 morphogen.automata.lattice.NEIGHBOURHOODS
 morphogen.automata.lattice.kernel_sum(field, offs, weights=None, *, periodic=True, boundary=0.0)
 morphogen.automata.lattice.neighbour_counts(state, offs, *, periodic=True, boundary=0)
@@ -6044,9 +6052,11 @@ morphogen.models.automata.CellularAutomatonModel.generate(self, domain, seed=Non
 morphogen.models.automata.CellularAutomatonModel.theory(self, domain=None)
 morphogen.models.automata.MAX_ATTEMPTS
 morphogen.models.automata.MAX_MARGIN
-morphogen.models.automata.ReactionDiffusionModel(cell_size=1.0, dimension=3, smoothing=0.0, pattern='labyrinth', feed=None, kill=None, diffusion_u=0.16, diffusion_v=0.08, steps=4000, volume_fraction=None, threshold=0.2, seed_fraction=0.1, lattice='square', approximant=None)
+morphogen.models.automata.ReactionDiffusionModel(cell_size=1.0, dimension=3, smoothing=0.0, kinetics='gray_scott', pattern='labyrinth', feed=None, kill=None, diffusion_u=0.16, diffusion_v=0.08, steps=4000, volume_fraction=None, threshold=None, coefficients=None, diffusion=None, time_step=None, species=None, seed_fraction=0.1, lattice='square', approximant=None)
 morphogen.models.automata.ReactionDiffusionModel.generate(self, domain, seed=None)
 morphogen.models.automata.ReactionDiffusionModel.rates(self)
+morphogen.models.automata.ReactionDiffusionModel.system(self)
+morphogen.models.automata.ReactionDiffusionModel.theory(self, domain=None)
 morphogen.models.auxetics.AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=2)
 morphogen.models.auxetics.AuxeticLattice.first_order_fraction(self)
 morphogen.models.auxetics.AuxeticLattice.free_length
