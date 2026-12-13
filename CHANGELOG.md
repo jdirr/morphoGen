@@ -6,6 +6,27 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Models of the dead leaves and of sequential implantations, after Jeulin (2021), ch. 11–12:
+  - **Packings of the intact grains of the dead leaves** (`dead_leaves_packing`): spheres
+    falling on Poisson germs of space and time, kept when no sphere fallen before overlaps
+    them; constant sizes (Matérn's hard-core process of type II, at most 1/8 of space) or
+    sizes shrinking with time (denser packings). The volume fraction, numbers and sizes of
+    the grains are exact. The pair correlation of their centres follows Matérn's formula,
+    which the simulations confirm where the book's Corollary 11.1 overshoots it.
+  - **Dead leaves of rank m** (`dead_leaves`, `rank`): each point takes the m-th leaf over
+    it, a more fragmented tessellation; the probability of one leaf reproduces the book's for
+    m = 2 to 6, and the covariances come from the order of the leaves over two points (the
+    book's do not tend to p² at long range).
+  - **Sequential Cox Boolean models** (`sequential_cox_boolean`): spheres of two kinds falling
+    inside or outside the union of those already there, at their own intensities and
+    sizes: aggregates or repulsion; two variants mixed with a Boolean model.
+  - **Conditional dead leaves** (`conditional_dead_leaves`): spheres of n colours whose germs
+    fall on the uncovered points or on each colour at the intensities of a matrix, each point
+    keeping the first or the last colour over it.
+  - **Their theory**: the book's first-order theory, exact without conditions, and a closure
+    on pairs of points within a few per cent of the simulations where the first order is 10
+    to 70 % off (`examples/dead_leaves_sequences.py`; [theory notes](docs/theory.md) §247 to §249).
+
 * **`morphogen doctor`** (`morphogen.doctor`): the programs and Python packages that
   morphoGen uses when they are installed, checked in one place. The programs are MMG,
   CalculiX, ParaView, Xvfb, Code_Aster, OpenFOAM, OpenRadioss, MPI, AMITEX_FFTP, MFront,

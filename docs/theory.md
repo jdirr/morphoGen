@@ -11,7 +11,7 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
@@ -28476,6 +28476,133 @@ displacements has `∂u_x/∂y = −0.047` and `∂u_y/∂x = 0.020`, a shear of
 guess fails (the images averaged into blocks decorrelate) and subsets of 25 voxels cannot
 follow it from the reference.
 
+## 247. Packings of the intact grains of the dead leaves (`models.dead_leaves_packing`)
+
+Spheres fall one after the other on the Poisson germs of space and time (Jeulin 2021,
+§11.3). Seen from below, a sphere is intact when no sphere fallen before it overlaps it,
+whether that one is intact or not. The intact spheres never overlap: a random packing whose
+statistics follow from the Boolean model of all the spheres fallen before each one.
+
+**The fall.** The germs come at the intensity `θ(u)` per unit volume and time, with
+`θ(u) μ(A'_0) = θ g(u)`, `μ(A'_0) = E[(4/3) π S^3]`, and the spheres have the radius
+`S λ(u)`: `S` from a law, `λ(0) = 1`. Schedules (`schedule`): constant (`λ = g = 1`);
+`power`, `λ = (1 + u)^-α`, `g = (1 + u)^β`; `exponential`, `λ = e^{-αu}`, `g = e^{βu}`. The
+default `β = 3α` is the book's constant rate of implantation: the spheres falling per unit
+time cover a constant fraction of space.
+
+**The theory, exact.** The sphere fallen at `u` with the factor `S` is intact when no germ of
+`[0, u)` lies within the sum of the radii: the probability `exp(-∫_0^u θ(v) E_{S'}[V(S λ(u)
++ S' λ(v))] dv)`, the inner expectation a polynomial in the moments of `S`. Hence
+(11.26)–(11.29), p. 344–345:
+- the volume fraction `p(t) = ∫_0^t θ(u) E_S[V(S λ(u)) P(intact)] du`; for one radius at a
+  constant intensity `p(t) = (1 - e^{-8 θ t}) / 8` (Matérn's hard-core process of type II),
+  at most 1/8 of space, and less for a population of radii;
+- the number of intact spheres per unit volume, and the moments of their radii counted by
+  number and by volume;
+- the pair correlation of their centres, for one radius at each time: the two spheres
+  fallen at `w < u` and `h` apart, both intact when no germ of `[0, u)` comes near the later
+  and none of `[0, w)` near the earlier, with `h >= R(u) + R(w)`. For one radius at a constant
+  intensity it is Matérn's type II, `g(h) = 2 (U (1 - e^{-aV}) - V (1 - e^{-aU})) / (V U (U -
+  V) ρ^2)`, `V` the volume of the ball of radius `2R`, `U(h)` that of the union of two of
+  them `h` apart, `a` the germs per unit volume, `ρ = (1 - e^{-aV}) / V`.
+
+The book's Theorem 11.4 and Corollary 11.1 (p. 349–351) keep the earlier sphere clear of the
+germs until `u` instead of `w`. That gives `(2 / (2 - r_2(h)))^2` as `a` grows, where Matérn's
+formula gives `2 / (2 - r_2(h))`: near contact, 1.36 against 1.17, and 1.155 ± 0.017 in the
+simulations. Its disks (p. 352) lack the factor `2/π` of their covariogram.
+
+Shrinking sizes fill more space: `power` with `α = 1`, `θ = 0.5` and `t = 3` fills 0.166;
+`exponential` with `α = 0.5`, `θ = 0.2` and `t = 4`, 0.201. The book's fractions near 1
+(p. 346–349) need sizes over a hundred orders of magnitude.
+
+**Checked** (`tests/test_sequential_models.py`, `examples/dead_leaves_sequences.py`):
+- the intact grains against a brute-force search;
+- the number of grains and the fraction of Matérn's type II in closed form, and 1/8 as
+  `t → ∞`, less for a population of radii;
+- the pair correlation of the general formula against Matérn's closed form (1e-6), and
+  against the simulations near contact (slow);
+- the volume fraction, number and mean radius of realizations of four schedules within a
+  few per cent; no two spheres overlap.
+
+## 248. Dead leaves of rank m (`models.deadleaves`, `rank`)
+
+Each point takes the `m`-th leaf that covers it instead of the first (Jeulin 2021, §11.7):
+a more fragmented tessellation, the cells pieces of the leaves between the `(m - 1)`-th and
+the `m`-th layer. The simulation draws the leaves until every centre of a check grid has
+`m` of them; complete coverage only, voxel images only beyond rank 1.
+
+**The theory.** A connected `K` lies in one cell with the probability `(μ(A' ⊖ Ǩ) / μ(A' ⊕
+Ǩ))^m` (11.144), p. 395, and the phases keep their fractions. For two points, the leaves
+over them come in a sequence of three kinds: over both (rate `a = Σ q_i κ_i(h)`), over one
+or the other (`b` each, `a + b = 1`). The `m`-th leaf over each point is one leaf when a leaf
+over both brings both counts to `m` at once; otherwise each is a leaf over both points or
+over that one only. A recursion over the two counts gives the probability of one leaf,
+`P_m(h)`, the book's polynomials for `m = 2` to 6 (p. 397), and the types of the `m`-th
+leaves, whose families have the probabilities `q_i κ_i / a` and `q_i (1 - κ_i) / b`: the
+bivariate law of the phases. The book's covariances of rank `m` (p. 397–398) multiply those
+of rank 1 by `P_m / r`, which does not tend to `p^2` at long range for `m >= 2`.
+
+**Checked**: rank 1 gives back the closed forms; `P_m` is the book's for `m = 2` to 6;
+realizations of rank 2 and 3 against the covariance and the probability of one leaf.
+
+## 249. Sequential Cox Boolean models and conditional dead leaves (`models.sequential`)
+
+Spheres fall one after the other, and the state of the space where the germ of each falls
+decides whether it is kept and of which kind it is (Jeulin 2021, ch. 12): the models
+condition the grains on those already there.
+
+**Sequential Cox Boolean** (`sequential_cox_boolean`, §12.2): grains of the first kind fall
+where the union of the grains (or an initial set) already is, at the coverage `c1 = θ1 E[V1]
+t`, and grains of the second kind outside it at `c2`. The union aggregates as the first kind
+prevails, and repels as the second does. Variants: a standard Boolean model of the first
+kind, the second kind kept outside its grains (§12.2.4) or outside all the grains (§12.2.5).
+
+**Conditional dead leaves** (`conditional_dead_leaves`, §12.4–12.5): spheres of `n`
+colours, whose germs fall on the uncovered points or on each colour at the coverages of a
+matrix `c_ji` (row: the state where the germ falls; column: the colour of the grain). Each
+point keeps the first colour over it (definition i: germination in a melt) or the last
+(definition ii: the coverage of the dead leaves). The grains are the cells of a
+tessellation, their colours the phases, the uncovered points a phase 0. With the same
+coverages in every state, the colour dead leaves of a finite coverage come back exactly.
+
+The simulation implants the candidates of each kind at its largest intensity, in their order
+of time, and keeps each with the probability of the state of its germ. The kept grains are
+found through cells of the size of the largest radius. It is exact in a periodic box; a
+window three radii wider reduces the effects of the edges of a box that is not periodic.
+
+**The theory.** The book neglects the fluctuations of `μ(A'_i ⊕ Ǩ ∩ A_j(t))`, so that a germ
+falls in the state `j` with the probability `P_j(t)` whatever the points around it.
+- For the Cox model this gives closed forms: `q = c1 e^{-c1} / ((c1 - c2) q0 e^{-c1} + c1 -
+  (c1 - c2) q0)` with `q0` the space outside the initial set ((12.8), (12.10), (12.11),
+  p. 422–428; the book's "q0 = P{x ∈ A0}", p. 424, means outside it). Each compact set
+  follows: `Q(K) = exp(-c1 k1(K) J1 - c2 k2(K) J2)`, `k = μ(A' ⊕ Ǩ) / μ(A')` and `J` the
+  integrals of the probabilities that a germ of each kind is kept ((12.4), (12.13)).
+- For the conditional dead leaves it gives equations for the `P_i` ((12.72), (12.74),
+  p. 465–467), and, with the same rates, equations for the bivariate probabilities. Those
+  of definition ii) are the book's covariances (12.79)–(12.80). Those of definition i)
+  correct (12.77)–(12.78), whose factor `1 - r_i(h)` leaves out the grains over both points
+  that colour the uncovered one: even without conditions, where the covariances are those
+  of the colour dead leaves, the book's are 20 to 45 % low.
+
+The simulations confirm the shape of a Boolean model, `Q(h) = q^{2 - r(h)}` with the measured
+`q`, which the book checks (p. 423, 425, 430). But at the first order the fractions are 10 to
+70 % off as soon as the intensities depend on the state: the germ of a grain over an
+uncovered point is more likely uncovered than a point taken at random. A closure on pairs
+takes the germ at the distance `d` from the point it covers: in the state `j`, knowing the
+point's state `a`, with the probability `E[P_aj(d)] / P_a`. The pair probabilities come from
+the first-order form of a Boolean model (Cox) or are solved along (conditional dead leaves).
+The fractions come within a few per cent of the simulations, against 0.02 to 0.14 off at the
+first order (tables in `examples/dead_leaves_sequences.py`).
+
+**Checked**:
+- the kernel against a brute-force implantation, in its three states (first colour, last
+  colour, set of kinds), periodic or not;
+- the first-order equations against the book's closed forms, and the Boolean model when
+  the intensities are equal;
+- the colour dead leaves exactly when the coverages do not depend on the state (fractions,
+  bivariate law, one grain);
+- realizations against the closure (0.02).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -29094,6 +29221,8 @@ See [specification.md](specification.md#14-references). In addition:
   networks of non-identical beams. *J. Mech. Phys. Solids* 87, 38–50.
 * Chiu, S. N., Stoyan, D., Kendall, W. S., Mecke, J. (2013). *Stochastic Geometry and its
   Applications*, 3rd ed. Wiley, Chichester.
+* Matérn, B. (1986). *Spatial Variation*, 2nd ed. Lecture Notes in Statistics 36,
+  Springer, Berlin.
 * Miles, R. E. (1970). On the homogeneous planar Poisson point process. *Math. Biosci.* 6,
   85–127.
 * Peyrega, C., Jeulin, D., Delisée, C., Malvestio, J. (2009). 3D morphological modelling

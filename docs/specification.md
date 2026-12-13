@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.39 |
+| Version | 2.40 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -136,6 +136,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G74 | Multilayer composite laminates: plies of unidirectional composites, fabrics, mats, 3D weaves, metals, ceramics and foams at their angles, stacked along an axis as slabs of their phases, symmetric or not; the classical lamination theory as their theory | S | Done |
 | FR-G75 | Dense packings of spheres by the force-biased algorithm of Mościński and Bargieł for any law of the diameters (Bezrukov, Bargieł & Stoyan 2002): hard-core and penetrable spheres packed to a fraction, the germs of Laguerre tessellations packed by it or by the Lubachevsky–Stillinger algorithm, the radii of spheres of lognormal or gamma volumes, the numbers of contacts of a packing | S | Done |
 | FR-G76 | Layers of fibres: independent layers one fibre diameter thick, each a Boolean model of horizontal fibres from Poisson germs of the layer, straight or curved by three autoregressive processes (straight, left- and right-curved parts, the fit of Gaiselmann et al. 2012 to a non-woven gas-diffusion layer), plus sampled or wrapped in a periodic box; the fibre fraction, specific surface and length densities in closed form | S | Done |
+| FR-G77 | Random packings of the intact grains of the dead leaves: spheres falling on Poisson germs of space and time, constant or shrinking with time, kept when no sphere fallen before overlaps them; their exact volume fraction, number, sizes by number and by volume, and pair correlation | S | Done |
+| FR-G78 | Dead leaves of rank m: each point the m-th leaf over it; the probability of one leaf and the covariances of the phases | S | Done |
+| FR-G79 | Sequential Cox Boolean models (two kinds of grains conditioned on the union, two variants, an initial set) and conditional dead leaves (n colours conditioned on the state of their germs, the first or the last colour kept), with the book's first-order theory and a closure on pairs | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -599,6 +602,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.37 | 2026-12-12 | Synthetic images for digital volume correlation after the DVC Challenge 2.0 of Tong et al. (2026): any structure imaged through the optics and the noise of an instrument, deformed by known fields from its exact geometry, its elastic field among them, written as the paper's datasets with their ground truth; the texture of grey images and the representative volume of the paper; subsets measured by inverse compositional Gauss-Newton and their noise floor in closed form (FR-X1 to FR-X4) |
 | 2.38 | 2026-12-12 | Digital volume correlation in morphoGen: local subsets on a grid, their compatible field in the metric of their Hessians, strains and series; the volumes of the DVC Challenge 2.0 fetched from the NIST repository, the paper's texture and noise floors computed again on its synthetic wood, beads and fibres, the noise floor of clipped noise in closed form (FR-X5, FR-X6) |
 | 2.39 | 2026-12-13 | The programs and Python packages found, their versions and how to install the others, checked in one place: `morphogen doctor` (FR-I17) |
+| 2.40 | 2026-12-13 | The dead leaves and sequential models of Jeulin (2021): packings of the intact grains of the dead leaves, dead leaves of rank m, sequential Cox Boolean models and conditional dead leaves, with the book's theory corrected where it disagrees with the simulations (FR-G77 to FR-G79) |
 
 ## 14. References
 

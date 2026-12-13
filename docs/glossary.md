@@ -371,6 +371,25 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+intact grains
+  The grains of a dead leaves model that no grain fallen before them overlaps, seen from
+  below: a random packing of non-overlapping grains (`dead_leaves_packing`; [theory
+  notes](theory.md), §247).
+
+dead leaves of rank m
+  Dead leaves in which each point takes the m-th leaf that covers it, not the first: a more
+  fragmented tessellation (`dead_leaves`, `rank`; [theory notes](theory.md), §248).
+
+sequential Cox Boolean model
+  Grains implanted one after the other at intensities that depend on whether their germ falls
+  in the union of those already there: aggregates or repulsion (`sequential_cox_boolean`;
+  [theory notes](theory.md), §249).
+
+conditional dead leaves
+  Dead leaves whose grains of each colour fall at intensities that depend on the colour of the
+  point where their germ falls, the first or the last colour kept (`conditional_dead_leaves`;
+  [theory notes](theory.md), §249).
+
 configuration
   A YAML file that describes a run: the model, the domain, the voxels or the mesh, the
   outputs, the measures, the homogenization, an RVE study (`morphogen run`; the keys are
