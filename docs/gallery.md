@@ -541,6 +541,78 @@ morphogen run hybrid_tokens.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-cox-function
+
+```{image} _static/gallery/cox_function.png
+:alt: cox_function
+:loading: lazy
+```
+
+**`cox_function`** — Two-scale Cox Boolean random function (Jeulin 2021, §9.12): cones gathered in large Boolean spheres.
+
+```bash
+morphogen template cox_function -o cox_function.yaml
+morphogen run cox_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cox_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hierarchical-function
+
+```{image} _static/gallery/hierarchical_function.png
+:alt: hierarchical_function
+:loading: lazy
+```
+
+**`hierarchical_function`** — Hierarchical Boolean random function (Jeulin 2021, ex. 9.15.2): cones of a random intensity in each Voronoi class.
+
+```bash
+morphogen template hierarchical_function -o hierarchical_function.yaml
+morphogen run hierarchical_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchical_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-markov-jump-function
+
+```{image} _static/gallery/markov_jump_function.png
+:alt: markov_jump_function
+:loading: lazy
+```
+
+**`markov_jump_function`** — Markov jump function (Jeulin 2021, §11.10): each point keeps the first Gaussian field above its level, its upper level the phase 1.
+
+```bash
+morphogen template markov_jump_function -o markov_jump_function.yaml
+morphogen run markov_jump_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/markov_jump_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-gaussian-excursion
 
 ```{image} _static/gallery/gaussian_excursion.png

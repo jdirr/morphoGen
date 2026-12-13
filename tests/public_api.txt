@@ -5836,6 +5836,7 @@ morphogen.models: Combination
 morphogen.models: Combined
 morphogen.models: CompositeLaminate
 morphogen.models: ConditionalDeadLeaves
+morphogen.models: CoxFunction
 morphogen.models: CoxSpheres
 morphogen.models: CrackNetwork
 morphogen.models: Cracks
@@ -5872,6 +5873,8 @@ morphogen.models: HardcoreFibers
 morphogen.models: HardcoreSpheres
 morphogen.models: Harmonic
 morphogen.models: HarmonicStructure
+morphogen.models: HierarchicalFunction
+morphogen.models: HierarchicalFunctionStructure
 morphogen.models: HierarchicalLattice
 morphogen.models: HierarchicalStructure
 morphogen.models: Hierarchy
@@ -5892,6 +5895,8 @@ morphogen.models: LatticeField
 morphogen.models: LayeredFibers
 morphogen.models: LevelSetFoam
 morphogen.models: LongFibers
+morphogen.models: MarkovJump
+morphogen.models: MarkovJumpFunction
 morphogen.models: MeshParticles
 morphogen.models: Microgen
 morphogen.models: MicrogenStructure
@@ -6372,6 +6377,28 @@ morphogen.models.composite_laminate.CompositeLaminate.laminate
 morphogen.models.composite_laminate.CompositeLaminate.stack(self)
 morphogen.models.composite_laminate.CompositeLaminate.theory(self, domain=None)
 morphogen.models.composite_laminate.CompositeLaminate.thickness
+morphogen.models.cox_functions.CoxFunction(function, aggregates, outside_ratio=0.0)
+morphogen.models.cox_functions.CoxFunction.active_phases(self)
+morphogen.models.cox_functions.CoxFunction.aggregate_fraction(self)
+morphogen.models.cox_functions.CoxFunction.combination
+morphogen.models.cox_functions.CoxFunction.distribution(self, z)
+morphogen.models.cox_functions.CoxFunction.expected_count(self, domain)
+morphogen.models.cox_functions.CoxFunction.field_thresholds(self)
+morphogen.models.cox_functions.CoxFunction.generate(self, domain, seed=None)
+morphogen.models.cox_functions.CoxFunction.has_level_set
+morphogen.models.cox_functions.CoxFunction.mean(self)
+morphogen.models.cox_functions.CoxFunction.supports_periodic
+morphogen.models.cox_functions.CoxFunction.theory(self, domain=None)
+morphogen.models.cox_functions.CoxFunction.variance(self)
+morphogen.models.cox_functions.HierarchicalFunction(radius, height=None, primary='power', exponent=1.0, germs='points', thresholds=None, volume_fraction=None, phase_fractions=None, cell_intensity=1.0, intensity=0.2)
+morphogen.models.cox_functions.HierarchicalFunction.bivariate(self, h, z1, z2)
+morphogen.models.cox_functions.HierarchicalFunction.distribution(self, z)
+morphogen.models.cox_functions.HierarchicalFunction.generate(self, domain, seed=None)
+morphogen.models.cox_functions.HierarchicalFunction.laplace(self, lam)
+morphogen.models.cox_functions.HierarchicalFunction.same_class_probability(self, h)
+morphogen.models.cox_functions.HierarchicalFunction.theory(self, domain=None)
+morphogen.models.cox_functions.HierarchicalFunctionStructure(domain, centers, directions, radii, heights, cell_germs, classes, **kwargs)
+morphogen.models.cox_functions.HierarchicalFunctionStructure.values_at(self, points)
 morphogen.models.cracks.CRACK_PLACEMENTS
 morphogen.models.cracks.CRACK_SHAPES
 morphogen.models.cracks.CrackNetwork(domain, bodies, matrix_phase=0, matrix_orientation=None, crystals=None, **kwargs)
@@ -7176,6 +7203,33 @@ morphogen.models.long_fibers.START_FRACTION
 morphogen.models.long_fibers.chain_volumes(nodes, h, radii)
 morphogen.models.long_fibers.secant_mean(theta)
 morphogen.models.long_fibers.segment_angles(nodes, h)
+morphogen.models.markov_jump.MarkovJump(correlation_length=1.0, support_fraction=0.3, thresholds=None, volume_fraction=None, phase_fractions=None)
+morphogen.models.markov_jump.MarkovJump.active_phases(self)
+morphogen.models.markov_jump.MarkovJump.bivariate(self, h, z1, z2)
+morphogen.models.markov_jump.MarkovJump.exceedance(self, z)
+morphogen.models.markov_jump.MarkovJump.field_thresholds(self)
+morphogen.models.markov_jump.MarkovJump.generate(self, domain, seed=None)
+morphogen.models.markov_jump.MarkovJump.has_level_set
+morphogen.models.markov_jump.MarkovJump.level
+morphogen.models.markov_jump.MarkovJump.n_thresholds
+morphogen.models.markov_jump.MarkovJump.same_event_probability(self, h)
+morphogen.models.markov_jump.MarkovJump.theory(self, domain=None)
+morphogen.models.markov_jump.MarkovJumpFunction(domain, events, *, level, thresholds, scale=1.0, **kwargs)
+morphogen.models.markov_jump.MarkovJumpFunction.contains(self, points)
+morphogen.models.markov_jump.MarkovJumpFunction.field(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.markov_jump.MarkovJumpFunction.implicit_phases(self)
+morphogen.models.markov_jump.MarkovJumpFunction.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.markov_jump.MarkovJumpFunction.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.markov_jump.MarkovJumpFunction.level_set_at(self, points, reach=inf)
+morphogen.models.markov_jump.MarkovJumpFunction.n_events
+morphogen.models.markov_jump.MarkovJumpFunction.n_phases
+morphogen.models.markov_jump.MarkovJumpFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.markov_jump.MarkovJumpFunction.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.markov_jump.MarkovJumpFunction.phase_names
+morphogen.models.markov_jump.MarkovJumpFunction.phases_at(self, points)
+morphogen.models.markov_jump.MarkovJumpFunction.summary(self)
+morphogen.models.markov_jump.MarkovJumpFunction.values_at(self, points)
+morphogen.models.markov_jump.MarkovJumpFunction.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.mesh_particles.MeshParticles(domain, surfaces=(), **kwargs)
 morphogen.models.mesh_particles.MeshParticles.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.mesh_particles.MeshParticles.summary(self)
@@ -7647,24 +7701,31 @@ morphogen.models.random_functions.DeadLeavesFunction.distribution(self, z)
 morphogen.models.random_functions.DeadLeavesFunction.exceedance(self, z, strict=True)
 morphogen.models.random_functions.DeadLeavesFunction.generate(self, domain, seed=None)
 morphogen.models.random_functions.DeadLeavesFunction.infimum_on_ball(self, rho, z)
+morphogen.models.random_functions.DeadLeavesFunction.intact_density(self)
+morphogen.models.random_functions.DeadLeavesFunction.intact_mean_radius(self)
 morphogen.models.random_functions.DeadLeavesFunction.same_function_probability(self, h)
 morphogen.models.random_functions.DeadLeavesFunction.summit_density(self)
 morphogen.models.random_functions.DeadLeavesFunction.theory(self, domain=None)
 morphogen.models.random_functions.DilutionFunction(radius, height=None, primary='power', exponent=1.0, germs='points', thresholds=None, volume_fraction=None, phase_fractions=None, intensity=None, coverage=None, *, anisotropy=None)
 morphogen.models.random_functions.DilutionFunction.count_covariance(self, h, m)
+morphogen.models.random_functions.DilutionFunction.count_trivariate(self, h1, h2, n1, n2, n3)
 morphogen.models.random_functions.DilutionFunction.covariance(self, h)
+morphogen.models.random_functions.DilutionFunction.cumulant(self, order)
 morphogen.models.random_functions.DilutionFunction.distribution(self, z)
+morphogen.models.random_functions.DilutionFunction.excess_kurtosis(self)
 morphogen.models.random_functions.DilutionFunction.expected_count(self, domain)
 morphogen.models.random_functions.DilutionFunction.generate(self, domain, seed=None)
 morphogen.models.random_functions.DilutionFunction.level_on_ball(self, rho, m)
 morphogen.models.random_functions.DilutionFunction.mean(self)
 morphogen.models.random_functions.DilutionFunction.mean_coverage
+morphogen.models.random_functions.DilutionFunction.skewness(self)
 morphogen.models.random_functions.DilutionFunction.theory(self, domain=None)
 morphogen.models.random_functions.DilutionFunction.theta
 morphogen.models.random_functions.RandomFunction(domain, centers, directions, radii, heights, deposits=None, *, germs, primary, exponent, combination, thresholds, sign=1.0, top=0.0, floor=0.0, scale=1.0, **kwargs)
 morphogen.models.random_functions.RandomFunction.contains(self, points)
 morphogen.models.random_functions.RandomFunction.field(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.random_functions.RandomFunction.implicit_phases(self)
+morphogen.models.random_functions.RandomFunction.intact(self)
 morphogen.models.random_functions.RandomFunction.labels(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.random_functions.RandomFunction.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.random_functions.RandomFunction.level_set_at(self, points, reach=inf)

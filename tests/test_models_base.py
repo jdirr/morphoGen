@@ -222,6 +222,32 @@ CONFIGS = {
         },
         True,
     ),
+    "cox_function": (
+        {
+            "function": {
+                "type": "boolean_function",
+                "radius": 0.5,
+                "intensity": 2.0,
+                "volume_fraction": 0.15,
+            },
+            "aggregates": {"type": "boolean_spheres", "radius": 1.5, "volume_fraction": 0.3},
+            "outside_ratio": 0.1,
+        },
+        True,
+    ),
+    "hierarchical_function": (
+        {
+            "radius": 0.8,
+            "cell_intensity": 0.05,
+            "intensity": {"type": "uniform", "low": 0.0, "high": 0.5},
+            "volume_fraction": 0.3,
+        },
+        True,
+    ),
+    "markov_jump_function": (
+        {"correlation_length": 1.0, "support_fraction": 0.3, "volume_fraction": 0.4},
+        True,
+    ),
     "hybrid_tokens": (
         {
             "sphere_radius": 0.9,
