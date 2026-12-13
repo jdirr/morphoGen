@@ -6,6 +6,26 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* More of Jeulin (2021), the random sets left out of the first models:
+  - **Three phases of Gaussian fields** (`gaussian_excursion` with `thresholds` or
+    `phase_fractions`, and `fields: 2`): two levels of one field, or the excursions of two
+    independent fields (§4.4, §9.11.3); every covariance and cross covariance in closed
+    form (`theory.bivariate_normal_box`).
+  - **Boolean models in the cells of a tessellation** (`hierarchical_boolean`, exercise
+    6.15.2): independent Boolean models of spheres in the cells of Poisson planes, STITs,
+    Cauwe or Voronoi tessellations, at intensities drawn per cell: clusters at the scale of
+    the cells, their fraction and covariance from the Laplace transform of the intensity.
+  - **Boolean models of aggregates** (`boolean_aggregates`, §14.2.5): balls cut out of
+    independent realizations of any random set, or spheres whose germs fall in balls.
+  - **Poisson polyhedra of random intensities** (`boolean_polyhedra`, `chord_law`, (14.25))
+    and **several components on Poisson planes and lines** (`multi_boolean`, `variety`,
+    §6.14.5): coated strata and coated fibres.
+  - **Dead leaves:** of rank m in a finite fall (`rank` with `coverage`), and Cox dead leaves
+    whose fall is thinned by the phase of another model (`cox`, `contrast`, §11.2.10).
+  - **The components of the multi-component sequential Cox Boolean model**
+    (`conditional_dead_leaves`, `output: components`, §12.2.6): each point of the phase of
+    the set of colours over it.
+
 * More tessellations of Jeulin (2021), ch. 7–8:
   - **STITs started from a tessellation** (`stit_tessellation`, `initial: poisson | stit`,
     Remark 7.2): from a STIT, the STIT of the summed density (stability under iteration);

@@ -68,7 +68,9 @@ ch. 5 and 16 (the Strauss intensity against the saddlepoint approximation, the
 determinantal pair correlation, the fractal dimension of lattice-gas aggregates, the maxima
 of Boolean random functions), the tessellations of Jeulin (2021), ch. 7–8, left out before (the openings of
 exact typical Poisson polyhedra against Eq. 7.35, corrected; the started and modified STITs;
-the hierarchical mosaic against its covariance), the dead leaves
+the hierarchical mosaic against its covariance), the random sets of Jeulin (2021) left out at first (the three-phase
+Gaussian covariances, the hierarchical Boolean model and the aggregates against their
+fractions and covariances, the background of rank m in a finite fall), the dead leaves
 and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on

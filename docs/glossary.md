@@ -399,6 +399,23 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+hierarchical Boolean model
+  Boolean models implanted independently in the cells of a random tessellation, each at
+  its own intensity: clusters of grains at the scale of the cells
+  (`hierarchical_boolean`; [theory notes](theory.md), §277).
+
+random aggregate
+  A grain made of many: a ball cut out of a random set, or the spheres whose germs fall in a
+  ball (`boolean_aggregates`; [theory notes](theory.md), §277).
+
+Cox dead leaves
+  Dead leaves falling at an intensity that depends on the place, the phase of another
+  model: a multiscale tessellation (`dead_leaves`, `cox`; [theory notes](theory.md), §278).
+
+truncated Gaussian random set
+  The set of the points where a Gaussian field exceeds a level; two levels, or two fields,
+  cut three phases (`gaussian_excursion`; [theory notes](theory.md), §276).
+
 opening size distribution
   The share of the volume of the cells of a tessellation removed by the opening of each
   cell by balls of a radius: for Poisson polyhedra a polynomial times an exponential
