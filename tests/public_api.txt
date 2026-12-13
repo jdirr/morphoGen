@@ -5971,6 +5971,8 @@ morphogen.models: Tessellation
 morphogen.models: Tesserae
 morphogen.models: TesseraeStructure
 morphogen.models: TextileStructure
+morphogen.models: ThickSlice
+morphogen.models: ThreePhaseBoolean
 morphogen.models: TileAssembly
 morphogen.models: TilingField
 morphogen.models: TissueGrowth
@@ -8450,6 +8452,27 @@ morphogen.models.textile.process_spectrum(period, length, covariance='gaussian',
 morphogen.models.textile.process_values(spectrum, coefficients, s)
 morphogen.models.textile.profile(levels, first, spacing, transition=1.0, radius=None)
 morphogen.models.textile.section_area(a, c, section='ellipse', power=2.0)
+morphogen.models.thick_slice.GRAINS
+morphogen.models.thick_slice.ORIENTATIONS
+morphogen.models.thick_slice.ThickSlice(intensity=0.05, grain='box', length=3.0, width=1.5, thickness=0.6, radius=1.0, orientation='planar', absorption=1.0)
+morphogen.models.thick_slice.ThickSlice.area_intensity(self, domain)
+morphogen.models.thick_slice.ThickSlice.covariance(self, h, domain)
+morphogen.models.thick_slice.ThickSlice.expected_count(self, domain)
+morphogen.models.thick_slice.ThickSlice.generate(self, domain, seed=None)
+morphogen.models.thick_slice.ThickSlice.mean(self, domain)
+morphogen.models.thick_slice.ThickSlice.mean_volume(self)
+morphogen.models.thick_slice.ThickSlice.projection(self, structure, shape)
+morphogen.models.thick_slice.ThickSlice.theory(self, domain=None)
+morphogen.models.thick_slice.ThickSlice.transitive_covariogram(self, h, *, samples=400, resolution=None, seed=0)
+morphogen.models.thick_slice.box_chords(x, y, centre, frame, half)
+morphogen.models.three_phase_boolean.ThreePhaseBoolean(core_radius=1.0, shell_thickness=0.4, grain_radius=0.8, core_intensity=0.02, coated_intensity=0.04, grain_intensity=0.03)
+morphogen.models.three_phase_boolean.ThreePhaseBoolean.bivariate(self, h)
+morphogen.models.three_phase_boolean.ThreePhaseBoolean.covariance(self, h, phase=1)
+morphogen.models.three_phase_boolean.ThreePhaseBoolean.expected_count(self, domain)
+morphogen.models.three_phase_boolean.ThreePhaseBoolean.fractions(self)
+morphogen.models.three_phase_boolean.ThreePhaseBoolean.generate(self, domain, seed=None)
+morphogen.models.three_phase_boolean.ThreePhaseBoolean.lineal_path(self, length, phase=0)
+morphogen.models.three_phase_boolean.ThreePhaseBoolean.theory(self, domain=None)
 morphogen.models.tiling_field.TilingField(domain, tiling, phases, *, cells=None, attributes=None, **kwargs)
 morphogen.models.tiling_field.TilingField.binary
 morphogen.models.tiling_field.TilingField.cell_image(self, shape=None, *, voxel_size=None, grid=None)

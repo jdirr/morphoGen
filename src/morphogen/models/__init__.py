@@ -9,6 +9,10 @@
                              parallelepipeds, aligned or turned (Jeulin)
 ``multi_boolean``            Boolean model of several components: Poisson germs carrying a
                              ball of each component at once (dependent phases, Jeulin)
+``three_phase_boolean``      Three phases of a Boolean random function of flat primary
+                             functions: cores, coated cores and grains (current collectors)
+``thick_slice``              Grains deposited in a thick slice and their image in
+                             transmission, a dilution random function of their chords
 ``boolean_varieties``        Boolean models on Poisson varieties: strata (dilated Poisson
                              planes), strips, and balls on Poisson points of Poisson lines
                              or planes, or on Poisson lines in Poisson planes (Jeulin)
@@ -346,6 +350,8 @@ from morphogen.models.swelling import SwellingHoneycomb, SwellingStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.tesserae import Tesserae, TesseraeStructure
 from morphogen.models.textile import TextileStructure, WovenTextile
+from morphogen.models.thick_slice import ThickSlice
+from morphogen.models.three_phase_boolean import ThreePhaseBoolean
 from morphogen.models.tiling_field import TilingField
 from morphogen.models.tissue import TissueGrowth, TissueStructure
 from morphogen.models.titanium import Titanium
@@ -535,6 +541,8 @@ __all__ = [
     "Tesserae",
     "TesseraeStructure",
     "TextileStructure",
+    "ThickSlice",
+    "ThreePhaseBoolean",
     "TileAssembly",
     "TilingField",
     "TissueGrowth",

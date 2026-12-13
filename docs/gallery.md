@@ -268,6 +268,54 @@ morphogen run multi_boolean.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-three-phase-boolean
+
+```{image} _static/gallery/three_phase_boolean.png
+:alt: three_phase_boolean
+:loading: lazy
+```
+
+**`three_phase_boolean`** — Three phases of a Boolean random function of flat primary functions: cores, coated cores and grains of a current collector (Jeulin 2021, §9.11.2).
+
+```bash
+morphogen template three_phase_boolean -o three_phase_boolean.yaml
+morphogen run three_phase_boolean.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/three_phase_boolean.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-thick-slice
+
+```{image} _static/gallery/thick_slice.png
+:alt: thick_slice
+:loading: lazy
+```
+
+**`thick_slice`** — Flat boxes deposited at random in a thick slice, whose image in transmission is a dilution random function of their chords (Jeulin 2021, §15.6).
+
+```bash
+morphogen template thick_slice -o thick_slice.yaml
+morphogen run thick_slice.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/thick_slice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Dead leaves, Gaussian fields and reconstructions

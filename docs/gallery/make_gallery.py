@@ -205,6 +205,12 @@ FAMILIES = [
             ("multi_boolean", "A Boolean model of two components: each germ carries a "
              "ball of both, the second seen out of the first, with single balls of the "
              "second (Jeulin 2021)."),
+            ("three_phase_boolean", "Three phases of a Boolean random function of flat "
+             "primary functions: cores, coated cores and grains of a current collector "
+             "(Jeulin 2021, §9.11.2)."),
+            ("thick_slice", "Flat boxes deposited at random in a thick slice, whose image in "
+             "transmission is a dilution random function of their chords (Jeulin 2021, "
+             "§15.6)."),
         ],
     ),
     (

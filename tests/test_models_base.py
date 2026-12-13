@@ -29,6 +29,8 @@ CONFIGS = {
         False,
     ),
     "boolean_polyhedra": ({"grain": "poisson", "mean_volume": 0.3, "volume_fraction": 0.25}, True),
+    "three_phase_boolean": ({}, True),
+    "thick_slice": ({"intensity": 0.04, "length": 2.0, "width": 1.0, "thickness": 0.5}, True),
     "multi_boolean": (
         {
             "radii": [0.8, {"type": "uniform", "low": 0.3, "high": 0.6}],

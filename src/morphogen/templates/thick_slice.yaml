@@ -1,0 +1,25 @@
+# Grains deposited at random in a thick slice (Jeulin 2021, §15.6): flat boxes turned about
+# the axis of the beam, on Poisson points of the slice. Their image in transmission, the
+# logarithm of the intensity, is a dilution random function of their chords along z: its
+# mean and covariance follow from the transitive covariogram of the chords.
+model:
+  type: thick_slice
+  intensity: 0.05
+  grain: box
+  length: 3.0
+  width: 1.5
+  thickness: 0.6
+  orientation: planar
+domain:
+  size: [30.0, 30.0, 6.0]
+  periodic: true
+  unit: nm
+seed: 2021
+voxels:
+  shape: [120, 120, 24]
+outputs:
+  directory: out/thick_slice
+  name: slice
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions]
