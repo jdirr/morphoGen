@@ -1,0 +1,27 @@
+# Cauwe tessellation (Cauwe 1973; Matheron 1971; Jeulin 2021, §7.8): Poisson planes, each
+# doubled by a parallel plane at a random distance (uniform from 0, as Cauwe's fits of
+# milled ores), which cuts thin slabs: more short chords than Poisson planes give for the
+# same surface density, the same number of cells. Each cell is of a phase drawn
+# independently. Its capacity on convex sets is in closed form (Theorem 7.5), and so the
+# covariance, the lineal path functions and the law of the chords.
+model:
+  type: cauwe_tessellation
+  surface_density: 0.8         # area of all the planes per unit volume
+  spacing: {type: uniform, low: 0.0, high: 2.0}
+  doublets: 1.0                # probability that a plane is doubled (0: Poisson planes)
+  phase_fractions: [0.6, 0.4]
+domain:
+  size: 40.0
+  periodic: false
+  unit: um
+seed: 1973
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/cauwe_tessellation
+  name: cauwe
+  geometry: [json]
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction, specific_surface, chords, euler, cells]

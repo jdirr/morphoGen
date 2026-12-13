@@ -1,0 +1,28 @@
+# STIT tessellation (Nagel & Weiss 2005; Jeulin 2021, §7.9): a box divided at random
+# times by random planes, each cell living an exponential time of rate the surface
+# density times its mean width, until time 1. Its cells are Poisson polyhedra, as those of
+# Poisson planes of the same surface density, with the same covariance and chords, but
+# they are not face to face: a face of a cell is shared with several cells beyond it (14
+# neighbours on average against 6), as in networks of cracks. Each cell is of a phase
+# drawn independently (the STIT mosaic), with walls of a third phase along the faces, the
+# cracks. Made in the box itself: not periodic.
+model:
+  type: stit_tessellation
+  surface_density: 0.4         # area of the faces per unit volume (or n_cells, intensity)
+  phase_fractions: [0.6, 0.4]
+  boundary_thickness: 0.4      # walls along the faces (a third phase)
+domain:
+  size: 40.0
+  periodic: false
+  unit: um
+seed: 2005
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/stit_tessellation
+  name: stit
+  geometry: [json]
+  image: [vti]
+  labels: [vti]                # the cells (the leaves of the tree of their divisions)
+analysis: [volume_fraction, specific_surface, chords, cells]

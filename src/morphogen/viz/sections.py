@@ -116,7 +116,9 @@ from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.stacking import StackedStructure
 from morphogen.models.staggered import StaggeredStructure
+from morphogen.models.stit import StitStructure
 from morphogen.models.strand import StrandStructure
+from morphogen.models.superposition import SuperposedStructure
 from morphogen.models.sutures import SutureStructure
 from morphogen.models.swelling import SwellingStructure
 from morphogen.models.tessellation import Tessellation
@@ -180,6 +182,8 @@ _POINTWISE = (
     PartStructure,
     Tessellation,
     PoissonMosaicStructure,
+    StitStructure,
+    SuperposedStructure,
     GaussianField,
     LatticeField,
     Laminate,

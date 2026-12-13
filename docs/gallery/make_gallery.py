@@ -327,6 +327,18 @@ FAMILIES = [
             ("poisson_mosaic", "A Poisson mosaic (Matheron 1975): the cells of isotropic "
              "Poisson planes, each of a phase drawn independently; its covariance is "
              "exactly exponential."),
+            ("stit_tessellation", "A STIT tessellation (Nagel & Weiss 2005): a box divided at "
+             "random times by random planes, Poisson polyhedra that are not face to face, "
+             "with walls of a third phase along their faces, like cracks."),
+            ("cauwe_tessellation", "A Cauwe tessellation (Matheron 1971): Poisson planes "
+             "doubled by parallel planes at random distances, the thin slabs of the "
+             "fragments of milled ores."),
+            ("geodesic_voronoi", "Zones of influence for a geodesic distance: grains grown "
+             "five times slower in Boolean spheres than in their matrix, their boundaries "
+             "bent around the spheres."),
+            ("superposed_tessellation", "Two independent STIT tessellations superposed: their "
+             "cells intersected, each class of a phase drawn independently; no STIT any more, "
+             "its cells still Poisson polyhedra."),
             ("seeded_laguerre", "Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): "
              "the Laguerre cells of the spheres that fill each seed gathered "
              "into its grain, elongated along x as the seeds."),

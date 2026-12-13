@@ -33,6 +33,14 @@
                              germs or of the centres of packed spheres (foams)
 ``poisson_mosaic``           Poisson mosaic: the cells of Poisson planes (polyhedra, prisms of
                              polygons, cuboids, columns, layers), each of a random phase
+``stit_tessellation``        STIT tessellation (Nagel & Weiss): cells divided by random planes
+                             until time 1, Poisson polyhedra not face to face (cracks)
+``cauwe_tessellation``       Cauwe tessellation: Poisson planes doubled by parallel planes at
+                             random distances (fragments of milled ores, Matheron)
+``geodesic_voronoi``         Zones of influence of Poisson germs for an L^p metric or a
+                             geodesic distance (speeds of a medium, a random relief)
+``superposed_tessellation``  Superposition of independent tessellations: the intersections of
+                             their cells, of random phases (STIT on STIT, Voronoi on planes)
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the
                              Laguerre cells of the spheres of each seed gathered into its grain
 ``gaussian_excursion``       Excursion set of a Gaussian random field
@@ -223,6 +231,7 @@ from morphogen.models.base import (
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
+from morphogen.models.cauwe import CauweStructure, CauweTessellation
 from morphogen.models.chocolate import (
     Chocolate,
     ChocolateBar,
@@ -253,6 +262,7 @@ from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.foam_core import FoamCoreStructure, FoamCoreTube
 from morphogen.models.fruit import FruitTissue, FruitTissueStructure
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
+from morphogen.models.geodesic import GeodesicVoronoi
 from morphogen.models.graded import Graded, GradedStructure
 from morphogen.models.granular import Granular, GranularAssembly
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
@@ -311,8 +321,10 @@ from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
 from morphogen.models.staggered import StaggeredComposite, StaggeredStructure
 from morphogen.models.steel import Steel
+from morphogen.models.stit import StitStructure, StitTessellation
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
 from morphogen.models.superalloy import Superalloy
+from morphogen.models.superposition import SuperposedStructure, SuperposedTessellation
 from morphogen.models.sutures import Suture, SutureStructure
 from morphogen.models.swelling import SwellingHoneycomb, SwellingStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
@@ -350,6 +362,8 @@ __all__ = [
     "Bouligand",
     "BouligandStructure",
     "BranchingNetwork",
+    "CauweStructure",
+    "CauweTessellation",
     "CellularAutomatonModel",
     "Chocolate",
     "ChocolateBar",
@@ -392,6 +406,7 @@ __all__ = [
     "FruitTissueStructure",
     "GaussianExcursion",
     "GaussianField",
+    "GeodesicVoronoi",
     "Graded",
     "GradedStructure",
     "Granular",
@@ -478,10 +493,14 @@ __all__ = [
     "StaggeredComposite",
     "StaggeredStructure",
     "Steel",
+    "StitStructure",
+    "StitTessellation",
     "Strand",
     "StrandStructure",
     "StrutLattice",
     "Superalloy",
+    "SuperposedStructure",
+    "SuperposedTessellation",
     "Suture",
     "SutureStructure",
     "SwellingHoneycomb",
