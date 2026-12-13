@@ -5804,6 +5804,8 @@ morphogen.models: BooleanSpheres
 morphogen.models: Bouligand
 morphogen.models: BouligandStructure
 morphogen.models: BranchingNetwork
+morphogen.models: CauweStructure
+morphogen.models: CauweTessellation
 morphogen.models: CellularAutomatonModel
 morphogen.models: Chocolate
 morphogen.models: ChocolateBar
@@ -5844,6 +5846,7 @@ morphogen.models: FruitTissue
 morphogen.models: FruitTissueStructure
 morphogen.models: GaussianExcursion
 morphogen.models: GaussianField
+morphogen.models: GeodesicVoronoi
 morphogen.models: Graded
 morphogen.models: GradedStructure
 morphogen.models: Granular
@@ -5925,6 +5928,8 @@ morphogen.models: StackedStructure
 morphogen.models: StaggeredComposite
 morphogen.models: StaggeredStructure
 morphogen.models: Steel
+morphogen.models: StitStructure
+morphogen.models: StitTessellation
 morphogen.models: Strand
 morphogen.models: StrandStructure
 morphogen.models: StrutLattice
@@ -6157,6 +6162,16 @@ morphogen.models.branching.BranchingNetwork.kill_distance
 morphogen.models.branching.BranchingNetwork.theory(self, domain=None)
 morphogen.models.branching.ROOT_POSITIONS
 morphogen.models.branching.murray_radii(parents, tip, exponent)
+morphogen.models.cauwe.CauweStructure(domain, normals, offsets, keys, periods=None, fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=0, **kwargs)
+morphogen.models.cauwe.CauweTessellation(n_cells=None, intensity=None, surface_density=None, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None, spacing=Uniform(low=0.0, high=1.0), doublets=1.0)
+morphogen.models.cauwe.CauweTessellation.cell_capacity(self, h, direction=None, *, domain=None)
+morphogen.models.cauwe.CauweTessellation.choquet_capacity(self, element, size, direction=None, *, phase=1, domain=None)
+morphogen.models.cauwe.CauweTessellation.chord_survival(self, length, direction=None, *, domain=None)
+morphogen.models.cauwe.CauweTessellation.event_density
+morphogen.models.cauwe.CauweTessellation.generate(self, domain, seed=None)
+morphogen.models.cauwe.CauweTessellation.spacing_on_lines(self, h)
+morphogen.models.cauwe.CauweTessellation.theory(self, domain=None)
+morphogen.models.cauwe.cauwe_planes(rng, lower, upper, surface_density, spacing, doublets=1.0, *, normals=None, axes=None, periodic=False, margin=0.0)
 morphogen.models.chocolate.AIR
 morphogen.models.chocolate.CHOCOLATE
 morphogen.models.chocolate.CHOCOLATE_SECTION
@@ -6638,6 +6653,15 @@ morphogen.models.gaussian.GaussianField.values_at(self, points)
 morphogen.models.gaussian.GaussianField.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.gaussian.K_CUTOFF
 morphogen.models.gaussian.MARGIN
+morphogen.models.geodesic.GeodesicVoronoi(n_cells=None, intensity=None, metric='speed', p=2.0, medium=None, speeds=(1.0, 1.0), correlation_length=1.0, relief=1.0, delay=0.0, cell_size=None, dimension=3, phase_fractions=(0.5, 0.5))
+morphogen.models.geodesic.GeodesicVoronoi.expected_count(self, domain)
+morphogen.models.geodesic.GeodesicVoronoi.generate(self, domain, seed=None)
+morphogen.models.geodesic.GeodesicVoronoi.has_level_set
+morphogen.models.geodesic.GeodesicVoronoi.theory(self, domain=None)
+morphogen.models.geodesic.GeodesicVoronoi.theta(self, domain=None)
+morphogen.models.geodesic.METRICS
+morphogen.models.geodesic.flower_probability(cost, a, b, intensity, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False)
+morphogen.models.geodesic.zones(cost, sources, delays=None, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False)
 morphogen.models.graded.BANDS
 morphogen.models.graded.GRADED_KINDS
 morphogen.models.graded.Graded(model, parameter, values, profile='linear', exponent=2.0, centre=0.5, width=0.1, bands=None, axis=2, radial=False, radius=None, seeds='shared')
@@ -7819,6 +7843,45 @@ morphogen.models.steel.Steel.constituents(self)
 morphogen.models.steel.Steel.expected_count(self, domain)
 morphogen.models.steel.Steel.generate(self, domain, seed=None)
 morphogen.models.steel.Steel.theory(self, domain=None)
+morphogen.models.stit.Cell(normals, offsets, ids, vertices, active)
+morphogen.models.stit.Cell.box(cls, lower, upper)
+morphogen.models.stit.Cell.clip(self, normal, offset, ident)
+morphogen.models.stit.Cell.edges(self)
+morphogen.models.stit.Cell.facets(self)
+morphogen.models.stit.Cell.mean_width(self)
+morphogen.models.stit.Cell.volume_area(self)
+morphogen.models.stit.Cell.widths(self, directions)
+morphogen.models.stit.MAX_CELLS
+morphogen.models.stit.StitStructure(domain, normals, offsets, children, keys, fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=0, cells=None, **kwargs)
+morphogen.models.stit.StitStructure.boundary_nodes(self)
+morphogen.models.stit.StitStructure.cell_count(self)
+morphogen.models.stit.StitStructure.cell_statistics(self)
+morphogen.models.stit.StitStructure.cells
+morphogen.models.stit.StitStructure.cells_at(self, points)
+morphogen.models.stit.StitStructure.contacts(self)
+morphogen.models.stit.StitStructure.contains(self, points)
+morphogen.models.stit.StitStructure.implicit_phases(self)
+morphogen.models.stit.StitStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.stit.StitStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.stit.StitStructure.level_set_at(self, points, reach=inf)
+morphogen.models.stit.StitStructure.n_cells
+morphogen.models.stit.StitStructure.nodes(self)
+morphogen.models.stit.StitStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.stit.StitStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.stit.StitStructure.phase_names
+morphogen.models.stit.StitStructure.phases_at(self, points)
+morphogen.models.stit.StitStructure.summary(self)
+morphogen.models.stit.StitStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.stit.StitStructure.walls
+morphogen.models.stit.StitTessellation(n_cells=None, intensity=None, surface_density=None, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None)
+morphogen.models.stit.StitTessellation.covariance(self, h, direction=None, *, phase=1, domain=None)
+morphogen.models.stit.StitTessellation.expected_count(self, domain)
+morphogen.models.stit.StitTessellation.generate(self, domain, seed=None)
+morphogen.models.stit.StitTessellation.theory(self, domain=None)
+morphogen.models.stit.StitTessellation.zetas(self)
+morphogen.models.stit.mean_values(surface_density, zeta2=0.7853981633974483, zeta3=0.39269908169872414)
+morphogen.models.stit.planar_mean_values(length_density, zeta=0.6366197723675814)
+morphogen.models.stit.simulate(lower, upper, surface_density, rng, *, normals=None, axes=None, limit=2000000)
 morphogen.models.strand.DEFAULT_LAYERS
 morphogen.models.strand.DEFAULT_ROPE_STRAND
 morphogen.models.strand.DIRECTIONS

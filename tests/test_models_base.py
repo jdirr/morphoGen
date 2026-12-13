@@ -52,6 +52,20 @@ CONFIGS = {
     ),
     "voronoi": ({"n_cells": 30, "phase_fractions": [0.5, 0.5], "crystal_orientations": True}, True),
     "poisson_mosaic": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
+    "stit_tessellation": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
+    "cauwe_tessellation": (
+        {"surface_density": 1.2, "spacing": {"type": "uniform", "low": 0.0, "high": 0.6}},
+        False,
+    ),
+    "geodesic_voronoi": (
+        {
+            "n_cells": 20,
+            "medium": {"type": "boolean_spheres", "radius": 0.8, "volume_fraction": 0.3},
+            "speeds": [1.0, 0.3],
+            "cell_size": 0.25,
+        },
+        False,
+    ),
     "laguerre": (
         {"intensity": 0.05, "radius": {"type": "uniform", "low": 0.5, "high": 1.0}},
         False,

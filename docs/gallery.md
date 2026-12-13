@@ -976,6 +976,78 @@ morphogen run poisson_mosaic.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-stit-tessellation
+
+```{image} _static/gallery/stit_tessellation.png
+:alt: stit_tessellation
+:loading: lazy
+```
+
+**`stit_tessellation`** — A STIT tessellation (Nagel & Weiss 2005): a box divided at random times by random planes, Poisson polyhedra that are not face to face, with walls of a third phase along their faces, like cracks.
+
+```bash
+morphogen template stit_tessellation -o stit_tessellation.yaml
+morphogen run stit_tessellation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/stit_tessellation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-cauwe-tessellation
+
+```{image} _static/gallery/cauwe_tessellation.png
+:alt: cauwe_tessellation
+:loading: lazy
+```
+
+**`cauwe_tessellation`** — A Cauwe tessellation (Matheron 1971): Poisson planes doubled by parallel planes at random distances, the thin slabs of the fragments of milled ores.
+
+```bash
+morphogen template cauwe_tessellation -o cauwe_tessellation.yaml
+morphogen run cauwe_tessellation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cauwe_tessellation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-geodesic-voronoi
+
+```{image} _static/gallery/geodesic_voronoi.png
+:alt: geodesic_voronoi
+:loading: lazy
+```
+
+**`geodesic_voronoi`** — Zones of influence for a geodesic distance: grains grown five times slower in Boolean spheres than in their matrix, their boundaries bent around the spheres.
+
+```bash
+morphogen template geodesic_voronoi -o geodesic_voronoi.yaml
+morphogen run geodesic_voronoi.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/geodesic_voronoi.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-seeded-laguerre
 
 ```{image} _static/gallery/seeded_laguerre.png
