@@ -399,6 +399,30 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+Strauss process
+  Points whose density holds a factor γ for each pair closer than a distance: Poisson
+  points at γ = 1, the hard-core Gibbs process at γ = 0 (`germ_grain`, `voronoi`; [theory
+  notes](theory.md), §268).
+
+determinantal point process
+  Points whose joint densities are determinants of a kernel, a covariance: repulsive, of
+  exact intensity and pair correlation (the Gaussian kernel: `1 - exp(-2 r²/α²)`)
+  (`germ_grain`, `voronoi`; [theory notes](theory.md), §268).
+
+Cox–Voronoi tessellation
+  The Voronoi cells of Poisson germs drawn in the phase of a random set, small cells there
+  and large ones elsewhere (`voronoi`, `germs: cox`; [theory notes](theory.md), §268).
+
+lattice gas
+  Particles of unit speed moving between the nodes of a lattice, at most one per velocity,
+  whose collisions keep the mass and momentum of each node; with reactions, textures of
+  species (`lattice_gas`; [theory notes](theory.md), §269).
+
+flooding tree
+  The tree of the catchment basins of a function flooded from its lowest level: its minima
+  are the leaves, the levels where basins meet the nodes (`analysis.flooding_tree`; [theory
+  notes](theory.md), §270).
+
 multivariate random function
   Random functions of several components built on the same Poisson germs, each germ carrying
   a primary function of every component: the components are correlated by the germs they

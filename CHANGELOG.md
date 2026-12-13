@@ -6,6 +6,21 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Point processes, lattice gases and flooding trees of Jeulin (2021), ch. 5 and 16:
+  - **Interacting germs** (`germ_grain`, and `germs` of `voronoi`): spheres or Voronoi cells
+    on Strauss and hard-core Gibbs processes (a birth–death Metropolis–Hastings chain), on
+    the Gaussian determinantal process (its spectral algorithm: exact intensity and pair
+    correlation), on Poisson points of an intensity varying along an axis, or on Cox points
+    in the phase of another model (the Cox–Voronoi tessellation).
+  - **Lattice gases** (`lattice_gas`): particles on a hexagonal lattice whose collisions keep
+    the mass and momentum of each node; the Schlögl reaction (two states of density), the
+    decomposition of three species, and aggregates of a suspension growing from a seed with
+    the fractal dimension of the book (1.74).
+  - **Walgraef's model** (`reaction_diffusion`, `kinetics: walgraef`), the **Weibull law**
+    (`{type: weibull, shape, scale}`) and **flooding trees** of functions
+    (`analysis.flooding_tree`), whose leaves for a Boolean random function number `θ E[F(H)]`
+    per unit volume ([theory notes](docs/theory.md) §268 to §270).
+
 * More random functions of Jeulin (2021):
   - **Multivariate random functions** (`multivariate_function`, §9.14, §11.6, §15.2):
     components on the same Poisson germs (a common support, heights of their own) and on

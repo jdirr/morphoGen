@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.45 |
+| Version | 2.46 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -158,6 +158,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G96 | Hybrid tokens of spheres and vertical cylinders: the points under one sphere or one cylinder alone; their fractions and covariances | S | Done |
 | FR-G97 | Multiscale random functions: Cox functions whose germs gather in the phase of another model (a compact support when none fall outside), hierarchical Boolean functions of random intensities in the classes of a Voronoi tessellation; Markov jump functions of Gaussian fields; the intact functions of the dead leaves function, the cumulants of the dilution function and the trivariate law of the number of grains | S | Done |
 | FR-G98 | A stationary random function restricted to random balls: random-phase fields on Poisson balls, their supremum or the first over each point; their law and bivariate law | S | Done |
+| FR-G99 | Germs of interacting and varying point processes: Strauss and hard-core Gibbs processes by a birth–death Metropolis–Hastings chain (the saddlepoint approximation of their intensity), the Gaussian determinantal process by its spectral algorithm (exact intensity and pair correlation), Poisson points of an intensity varying along an axis, Cox points in the phase of a directing model; spheres on them (`germ_grain`) and Voronoi cells of them (the Cox–Voronoi tessellation) | S | Done |
+| FR-G100 | Lattice gases of random media on a hexagonal lattice, collisions keeping the mass and momentum of each node: the Schlögl reaction of creation and annihilation, the reactive decomposition of several species, the aggregation of a suspension by the rules A, B and C | S | Done |
+| FR-G101 | Walgraef's reaction–diffusion model, the Weibull law of lengths and sizes, and the flooding trees of functions on grids, with the density of the maxima of a Boolean random function | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -627,6 +630,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.43 | 2026-12-13 | Jeulin's random functions: the Boolean, dead leaves, sequential alternate and dilution random functions on Poisson points, lines and planes, and the random tessellations they define, with their closed forms against simulations and the book corrected where it errs (FR-G90, FR-G91) |
 | 2.44 | 2026-12-13 | The tessellations of random functions of Jeulin (2021) beyond pairs of points (the flower of any set, eroded classes, two scales, watersheds), the three-phase media of current collectors, the images of thick slices, and the rough surfaces of shot peening and electro-discharge texturing (FR-G92 to FR-G94) |
 | 2.45 | 2026-12-13 | The random functions of Jeulin (2021) left out at first: multivariate Boolean, dead leaves and dilution functions, hybrid tokens, Cox, hierarchical, Markov jump and restricted functions, the intact functions of the dead leaves function, the cumulants and trivariate law of the dilution function (FR-G95 to FR-G98) |
+| 2.46 | 2026-12-13 | Point processes, lattice gases and flooding trees of Jeulin (2021): Strauss, hard-core Gibbs, determinantal, varying and Cox germs of spheres and Voronoi cells, lattice gases of the Schlögl reaction, of the decomposition of species and of aggregation, Walgraef's model, the Weibull law and flooding trees (FR-G99 to FR-G101) |
 
 ## 14. References
 
