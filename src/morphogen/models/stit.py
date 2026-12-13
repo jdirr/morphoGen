@@ -38,7 +38,7 @@ edge length ``L_V = γ^2 ζ2`` (twice); on the boundary of the typical cell, 24 
 edges and 14 faces (8, 12 and 6 for Poisson planes); a face has ``36/7`` edges and the mean
 area ``6 / (7 γ^2 ζ3)``, an edge the mean length ``ζ2 / (2 γ ζ3)``; 4 edges, 6 faces and 4
 cells meet at a node. In the plane (the sections of a STIT are STIT, of edge length
-``L_A``, ``ζ = E|sin∠(u1, u2)|``, ``2/π`` isotropic; Nagel & Weiss 2004): ``N0 = L_A^2 ζ``
+``L_A``, ``ζ = E|sin∠(u1, u2)|``, ``2/π`` isotropic; Nagel & Weiss 2008): ``N0 = L_A^2 ζ``
 nodes, all T-shaped, ``N2 = L_A^2 ζ / 2`` cells, each with 6 nodes and edges on its
 boundary for 4 corners. The STIT is the only tessellation stable under iteration: nested
 in the cells of a STIT, independent STITs scaled down make a STIT again (Nagel & Weiss
@@ -103,11 +103,12 @@ def mean_values(surface_density: float, zeta2: float = math.pi / 4.0,
 
 def planar_mean_values(length_density: float, zeta: float = 2.0 / math.pi) -> dict[str, float]:
     """The mean values of a planar STIT of edge length ``L_A`` per unit area and law of
-    directions with ``ζ = E|sin∠(u1, u2)|`` (``2/π`` isotropic; Nagel & Weiss 2004, as
-    recalled in 2008): ``N0 = L_A^2 ζ`` nodes (all T-shaped), ``N1 = 3 L_A^2 ζ / 2``
-    edges, ``N2 = L_A^2 ζ / 2`` cells; the typical edge's length ``U1 = 2 / (3 L_A ζ)``,
-    the typical cell's perimeter ``U2 = 4 / (L_A ζ)`` and area ``A2 = 2 / (L_A^2 ζ)``; 3
-    edges and cells at a node, 6 nodes and edges on the boundary of a cell (4 corners)."""
+    directions with ``ζ = E|sin∠(u1, u2)|`` (``2/π`` isotropic; Nagel & Weiss 2008, and
+    their corrigendum of 2015 for ``U1``): ``N0 = L_A^2 ζ`` nodes (all T-shaped), ``N1 = 3
+    L_A^2 ζ / 2`` edges, ``N2 = L_A^2 ζ / 2`` cells; the typical edge's length ``U1 = 2 /
+    (3 L_A ζ)``, two thirds of that of Poisson lines of the same ``L_A``, the typical
+    cell's perimeter ``U2 = 4 / (L_A ζ)`` and area ``A2 = 2 / (L_A^2 ζ)``; 3 edges and
+    cells at a node, 6 nodes and edges on the boundary of a cell (4 corners)."""
     a = float(length_density)
     c = a * a * zeta
     return {"N0": c, "N1": 1.5 * c, "N2": 0.5 * c, "U1": 2.0 / (3.0 * a * zeta),

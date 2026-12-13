@@ -65,6 +65,10 @@ def test_mean_values_of_nagel_and_weiss():
     assert nw["L_V"] == pytest.approx(math.pi * s * s / 4)  # twice that of Poisson planes
     flat = planar_mean_values(1.5)
     assert flat["N0"] == pytest.approx(2.0 * flat["N2"]) and flat["N20"] == 6.0
+    # the edges make the length (the corrigendum of 2015: U1 is 2/3 of that of Poisson lines)
+    assert flat["N1"] * flat["U1"] == pytest.approx(1.5)
+    assert flat["U1"] == pytest.approx(2.0 / 3.0 / (1.5 * 2.0 / math.pi))
+    assert flat["N0"] - flat["N1"] + flat["N2"] == pytest.approx(0.0, abs=1e-12)
     model = StitTessellation(surface_density=s)
     theory = model.theory()
     assert theory["intensity"] == pytest.approx(nw["N3"])
