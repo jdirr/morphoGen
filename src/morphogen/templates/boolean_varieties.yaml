@@ -1,0 +1,27 @@
+# Boolean model on Poisson varieties (Jeulin 2021, §6.13 and §5.6): isotropic Poisson
+# planes, Poisson lines drawn in each plane, and balls on Poisson points of those lines -
+# grains aligned in rows, the rows coplanar. Also: planes or lines dilated by the balls
+# (strata, fibres; strips in the plane with dimension: 2), balls on points of planes or of
+# lines. The theory gives the volume fraction and the Choquet capacity of balls by the
+# generating functions of the book, the specific surface, and the exponent of the variance
+# of the volume fraction (1/3 for planes: an infinite integral range).
+model:
+  type: boolean_varieties
+  variety: points_on_lines_in_planes
+  radius: 0.8
+  density: 0.2                 # area of the planes per unit volume
+  line_density: 0.3            # length of the lines per unit area of a plane
+  point_density: 1.5           # points per unit length of a line
+domain:
+  size: 40.0
+  periodic: false
+  unit: um
+seed: 1999
+voxels:
+  shape: 96
+outputs:
+  directory: out/boolean_varieties
+  name: varieties
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface, chords]

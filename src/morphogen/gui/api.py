@@ -181,12 +181,13 @@ def examples() -> dict[str, dict]:
 MODEL_FAMILIES = {
     "Random sets and particles": (
         "boolean_spheres", "penetrable_spheres", "hardcore_spheres", "sphere_chains",
-        "cox_spheres",
+        "cox_spheres", "multi_boolean",
         "dead_leaves", "transparent_dead_leaves", "gaussian_excursion", "reconstruction",
         "image",
     ),
     "Fibres and layers": (
-        "boolean_cylinders", "poisson_fibers", "hardcore_fibers", "curved_fibers",
+        "boolean_cylinders", "poisson_fibers", "boolean_varieties", "hardcore_fibers",
+        "curved_fibers",
         "random_walk_fibers", "layered_fibers", "long_fibers", "cross_linked_fibers",
         "delaunay_network",
         "random_laminate", "woven_textile", "sandwich", "composite_laminate", "strand",
@@ -219,7 +220,7 @@ MODEL_FAMILIES = {
     ),
     "Growth and patterns": (
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
-        "aggregation", "branching", "spinodal",
+        "aggregation", "branching", "random_tree", "spinodal",
     ),
     "Assemblies and combinations": (
         "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy", "graded",

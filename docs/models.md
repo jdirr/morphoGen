@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 96 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 99 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -31,6 +31,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `boolean_spheres` | Boolean model of spheres, constant or random radii (porous and granular media) |
 | `penetrable_spheres` | Penetrable spheres with impenetrable cores: Torquato's cherry-pit model, between the Boolean model and hard spheres |
+| `multi_boolean` | Boolean model of several components (Jeulin 2021, §6.14): Poisson germs each carrying a ball of every component at once, of independent radii, and germs of single balls; the components are dependent Boolean models, the phases each component out of those before it; the fractions, specific surfaces and cross covariances in closed form (`morphogen.models.multi_boolean`) |
 | `hardcore_spheres` | Non-overlapping spheres by random sequential addition, or dense random packings grown by the Lubachevsky–Stillinger algorithm or pushed apart by the force-biased algorithm of Mościński and Bargieł (`method: force_biased`; up to about 0.64) |
 | `sphere_chains` | Chains of equal spheres along an axis, their axes placed at random in the plane across them: the particles that a field aligned before the matrix set (magnetorheological elastomers cured in a field); one chain in a periodic box is a lattice of chains, cubic in a cube |
 
@@ -40,6 +41,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `boolean_cylinders` | Boolean model of finite fibres (cylinders or spherocylinders) of any law of the axes, with its exact covariance along any direction (Peyrega et al. 2009) and integral range; their sections meshed in the plane by their exact contours, flat caps, coatings and shells included |
 | `poisson_fibers` | Infinite fibres on Poisson lines (Dirrenberger et al. 2014), isotropic or of any law of directions, with their exact covariance along any direction |
+| `boolean_varieties` | Boolean models on Poisson varieties (Jeulin 2021, §6.13, §5.6): Poisson planes dilated by random balls (strata), Poisson lines (fibres; strips in the plane), balls on Poisson points of Poisson lines or planes, or of Poisson lines drawn in Poisson planes (grains aligned in rows, coplanar); the volume fraction, Choquet capacities of balls, specific surface, covariance of the strata and fibres, and the exponent of the variance in closed form (`morphogen.models.varieties`) |
 | `curved_fibers` | Curved fibres: worm-like chains whose tangents decorrelate along the contour (nonwovens, entangled networks), circular arcs of distributed radii of curvature or helices (crimp); a Boolean model or fibres without overlap; hollow (lumens); their sections meshed in the plane by their exact contours |
 | `layered_fibers` | Layers of fibres, the model of non-woven gas-diffusion layers (Thiedmann et al. 2008; Gaiselmann et al. 2012): independent layers one fibre diameter thick, each a Boolean model of horizontal fibres whose courses start at Poisson germs of the layer, straight or curved by three autoregressive processes (straight, left- and right-curved parts; the published fit to a carbon-fibre layer as default), in any of the three axes; plus sampling of long fibres, wrapped courses in periodic boxes; the fibre fraction, specific surface and length densities in closed form ([theory notes](theory.md) §241) |
 | `hardcore_fibers` | Non-overlapping fibres (spherocylinders) by random sequential addition, isotropic, aligned or planar, with a minimal gap; hollow (lumens); their sections meshed in the plane by their exact contours |
@@ -139,6 +141,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `aggregation` | Diffusion-limited, Eden and ballistic aggregates: fractal clusters and deposits |
 | `tile_assembly` | Compatible assemblies of building blocks: polarized blocks (combinatorial metamaterials), pipe networks |
 | `branching` | Vascular trees, roots and corals grown by space colonization, radii by Murray's law |
+| `random_tree` | Random trees of a binary branching process (Galton–Watson; Markov with exponential lengths) embedded in space by random walks (normal, directed along z, isotropic), as tubes tapering by generations (Jeulin 2021, §5.9); the generations, extinction and size of the trees and the laws of the distances between nodes in closed form (`morphogen.models.random_tree`) |
 | `spinodal` | Spinodal decomposition by the Cahn–Hilliard equation (spectral, semi-implicit): bicontinuous or droplet patterns of two phases at a fraction of the lever rule and an age of their coarsening (as `t^(1/3)`), the wavelength of the early decomposition as the unit of length (§113) |
 
 ### Bio-inspired structures

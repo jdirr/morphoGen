@@ -5801,6 +5801,7 @@ morphogen.models: AuxeticLattice
 morphogen.models: BoneRemodelling
 morphogen.models: BooleanCylinders
 morphogen.models: BooleanSpheres
+morphogen.models: BooleanVarieties
 morphogen.models: Bouligand
 morphogen.models: BouligandStructure
 morphogen.models: BranchingNetwork
@@ -5874,6 +5875,7 @@ morphogen.models: Microgen
 morphogen.models: MicrogenStructure
 morphogen.models: Microstructure
 morphogen.models: Model
+morphogen.models: MultiBoolean
 morphogen.models: Nacre
 morphogen.models: NacreStructure
 morphogen.models: NestedGrainStructure
@@ -5900,6 +5902,7 @@ morphogen.models: PrismaticLayer
 morphogen.models: PrismaticStructure
 morphogen.models: RandomLaminate
 morphogen.models: RandomLattice
+morphogen.models: RandomTree
 morphogen.models: RandomWalkFibers
 morphogen.models: ReactionDiffusionModel
 morphogen.models: Reconstruction
@@ -5916,6 +5919,7 @@ morphogen.models: SeedCalibration
 morphogen.models: SeededLaguerre
 morphogen.models: SeededTessellation
 morphogen.models: ShapeStructure
+morphogen.models: SlabUnion
 morphogen.models: SphereChains
 morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
@@ -7092,6 +7096,20 @@ morphogen.models.microgen.MicrogenStructure.summary(self)
 morphogen.models.microgen.MicrogenStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.microgen.PARTS
 morphogen.models.microgen.build_shape(description, seed=None)
+morphogen.models.multi_boolean.MultiBoolean(radii=(1.0, 0.6), intensity=None, volume_fraction=None, single_intensities=None)
+morphogen.models.multi_boolean.MultiBoolean.active_phases(self)
+morphogen.models.multi_boolean.MultiBoolean.complement_covariance(self, i, j, h)
+morphogen.models.multi_boolean.MultiBoolean.component_fraction(self, i)
+morphogen.models.multi_boolean.MultiBoolean.cross_covariance(self, i, j, h)
+morphogen.models.multi_boolean.MultiBoolean.expected_count(self, domain)
+morphogen.models.multi_boolean.MultiBoolean.generate(self, domain, seed=None)
+morphogen.models.multi_boolean.MultiBoolean.m
+morphogen.models.multi_boolean.MultiBoolean.missed(self, components)
+morphogen.models.multi_boolean.MultiBoolean.phase_fractions(self)
+morphogen.models.multi_boolean.MultiBoolean.singles(self)
+morphogen.models.multi_boolean.MultiBoolean.theory(self, domain=None)
+morphogen.models.multi_boolean.MultiBoolean.theta
+morphogen.models.multi_boolean.lens_volume(a, b, d)
 morphogen.models.nacre.ARRANGEMENTS
 morphogen.models.nacre.Nacre(tablet_size=1.0, tablet_thickness=0.2, mortar_thickness=0.02, gap=None, arrangement='voronoi', regularity=0.7, aspect=1.0, overlap=0.5, stagger='uv', axis=2)
 morphogen.models.nacre.Nacre.brick_sides
@@ -7436,6 +7454,22 @@ morphogen.models.prismatic.PrismaticStructure.section(self, k)
 morphogen.models.prismatic.PrismaticStructure.summary(self)
 morphogen.models.prismatic.PrismaticStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.prismatic.RADIUS_RATIO
+morphogen.models.random_tree.ROOTS
+morphogen.models.random_tree.RandomTree(branching_probability=0.45, walk='gaussian', step=1.0, length=Constant(value=1.0), radius=0.15, taper=1.0, generations=10, trees=1, roots='volume')
+morphogen.models.random_tree.RandomTree.expected_count(self, domain)
+morphogen.models.random_tree.RandomTree.extinction_probability(self)
+morphogen.models.random_tree.RandomTree.generate(self, domain, seed=None)
+morphogen.models.random_tree.RandomTree.generation_mean(self, k)
+morphogen.models.random_tree.RandomTree.generation_variance(self, k)
+morphogen.models.random_tree.RandomTree.markov_moments(self, t)
+morphogen.models.random_tree.RandomTree.mean_branches(self)
+morphogen.models.random_tree.RandomTree.mean_offspring
+morphogen.models.random_tree.RandomTree.nodes(self, rng, domain)
+morphogen.models.random_tree.RandomTree.theory(self, domain=None)
+morphogen.models.random_tree.RandomTree.total_law(self, n)
+morphogen.models.random_tree.WALKS
+morphogen.models.random_tree.catalan(n)
+morphogen.models.random_tree.grow(rng, n_trees, p, generations)
 morphogen.models.reconstruction.METHODS
 morphogen.models.reconstruction.Reconstruction(reference=None, image=None, correlation_length=None, volume_fraction=None, lineal_path=0.0, method='annealing', max_lag=None, sweeps=100, cooling=0.98, tolerance=1e-10, iterations=2000, cell_size=1.0, dimension=3, smoothing=0.0)
 morphogen.models.reconstruction.Reconstruction.descriptors(self, domain, seed=None)
@@ -8323,6 +8357,24 @@ morphogen.models.union.PrimitiveUnion.level_set_at(self, points, reach=inf)
 morphogen.models.union.PrimitiveUnion.signed_distance(self, points, band)
 morphogen.models.union.PrimitiveUnion.summary(self)
 morphogen.models.union.PrimitiveUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.varieties.BooleanVarieties(variety='planes', radius=Constant(value=1.0), density=None, volume_fraction=None, line_density=None, point_density=None, dimension=3)
+morphogen.models.varieties.BooleanVarieties.choquet_capacity(self, element, size)
+morphogen.models.varieties.BooleanVarieties.covariance(self, h)
+morphogen.models.varieties.BooleanVarieties.expected_count(self, domain)
+morphogen.models.varieties.BooleanVarieties.flat_density(self)
+morphogen.models.varieties.BooleanVarieties.generate(self, domain, seed=None)
+morphogen.models.varieties.BooleanVarieties.grain_intensity(self)
+morphogen.models.varieties.BooleanVarieties.specific_surface(self)
+morphogen.models.varieties.BooleanVarieties.theory(self, domain=None)
+morphogen.models.varieties.PLANAR
+morphogen.models.varieties.SlabUnion(domain, normals, offsets, half_thickness, **kwargs)
+morphogen.models.varieties.SlabUnion.contains(self, points)
+morphogen.models.varieties.SlabUnion.level_set(self, shape=None, *, voxel_size=None, grid=None, band=None)
+morphogen.models.varieties.SlabUnion.level_set_at(self, points, reach=inf)
+morphogen.models.varieties.SlabUnion.signed_distance(self, points, band=inf)
+morphogen.models.varieties.SlabUnion.summary(self)
+morphogen.models.varieties.SlabUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.varieties.VARIETIES
 morphogen.models.wheat.EndospermStructure(domain, cells, granules, granule_types, wall_thickness, coating=None, gap=0.0, **kwargs)
 morphogen.models.wheat.EndospermStructure.cell_phases
 morphogen.models.wheat.EndospermStructure.contains(self, points)

@@ -1,0 +1,25 @@
+# Boolean model of two components (Jeulin 2021, §6.14): each Poisson germ carries a ball of
+# each component at once, of independent radii, and germs of single small balls add to the
+# second. The components are dependent Boolean models; the phase 1 is the first component,
+# the phase 2 the second out of the first. The theory gives the fraction and specific
+# surface of each component, the fractions of the phases, and the cross covariances (6.61).
+model:
+  type: multi_boolean
+  radii:
+    - {type: uniform, low: 1.0, high: 2.0}
+    - {type: uniform, low: 1.0, high: 2.2}
+  volume_fraction: 0.4         # of the union of the components
+  single_intensities: [0.0, 0.01]
+domain:
+  size: 30.0
+  periodic: true
+  unit: um
+seed: 2021
+voxels:
+  shape: 96
+outputs:
+  directory: out/multi_boolean
+  name: components
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions, specific_surface]

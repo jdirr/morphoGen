@@ -4,6 +4,11 @@
 ``boolean_spheres``          Boolean model of spheres (Poisson germs, random radii)
 ``boolean_cylinders``        Boolean model of finite fibres (cylinders / spherocylinders)
 ``poisson_fibers``           Infinite fibres on isotropic Poisson lines (non-periodic)
+``multi_boolean``            Boolean model of several components: Poisson germs carrying a
+                             ball of each component at once (dependent phases, Jeulin)
+``boolean_varieties``        Boolean models on Poisson varieties: strata (dilated Poisson
+                             planes), strips, and balls on Poisson points of Poisson lines
+                             or planes, or on Poisson lines in Poisson planes (Jeulin)
 ``hardcore_spheres``         Non-overlapping spheres: random sequential addition, or dense
                              packings grown by the Lubachevsky-Stillinger algorithm or
                              pushed apart by the force-biased algorithm
@@ -85,6 +90,8 @@
                              al.), in space or in a plane
 ``level_set_foam``           Foams as level sets of distance fields: Plateau borders, nodes
 ``branching``                Vascular trees grown by space colonization (Murray's law)
+``random_tree``              Random trees of a binary branching process (Galton-Watson,
+                             Markov) embedded in space by random walks, as tubes (Jeulin)
 ``ebsd``                     Polycrystal of a measured orientation map (EBSD): its grains
                              and their orientations, in windows of the map
 ``image``                    The microstructure of an image (a tomography, a stack of
@@ -261,6 +268,7 @@ from morphogen.models.levelset_foam import (
 from morphogen.models.long_fibers import LongFibers
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import Microgen, MicrogenStructure
+from morphogen.models.multi_boolean import MultiBoolean
 from morphogen.models.nacre import Nacre, NacreStructure
 from morphogen.models.nested import (
     ClusteredSpheres,
@@ -278,6 +286,7 @@ from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaic, PoissonMosaicStructure
 from morphogen.models.precipitates import Precipitates
 from morphogen.models.prismatic import PrismaticLayer, PrismaticStructure
+from morphogen.models.random_tree import RandomTree
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.remodelling import BoneRemodelling, RemodelledBone
 from morphogen.models.sandwich import Sandwich, SandwichStructure
@@ -305,6 +314,7 @@ from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
 from morphogen.models.tubules import Tubules, TubuleStructure
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.varieties import BooleanVarieties, SlabUnion
 from morphogen.models.wheat import EndospermStructure, WheatEndosperm
 from morphogen.models.widmanstatten import Widmanstatten
 from morphogen.models.wood import WoodCells, WoodCellStructure
@@ -323,6 +333,7 @@ __all__ = [
     "BoneRemodelling",
     "BooleanCylinders",
     "BooleanSpheres",
+    "BooleanVarieties",
     "Bouligand",
     "BouligandStructure",
     "BranchingNetwork",
@@ -396,6 +407,7 @@ __all__ = [
     "MicrogenStructure",
     "Microstructure",
     "Model",
+    "MultiBoolean",
     "Nacre",
     "NacreStructure",
     "NestedGrainStructure",
@@ -422,6 +434,7 @@ __all__ = [
     "PrismaticStructure",
     "RandomLaminate",
     "RandomLattice",
+    "RandomTree",
     "RandomWalkFibers",
     "ReactionDiffusionModel",
     "Reconstruction",
@@ -438,6 +451,7 @@ __all__ = [
     "SeededLaguerre",
     "SeededTessellation",
     "ShapeStructure",
+    "SlabUnion",
     "SphereChains",
     "Spinodal",
     "SpinodalStructure",

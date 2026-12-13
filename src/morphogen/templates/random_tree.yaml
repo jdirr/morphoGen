@@ -1,0 +1,28 @@
+# Random trees of a binary branching process (Jeulin 2021, §5.9 and exercise 5.10.2): each
+# branch splits into two with the probability p, or stops (Galton-Watson); its vector is
+# directed upward (an exponential height, normal sideways), and its radius tapers by
+# Murray's law. The theory gives the mean and variance of the branches of each generation
+# ((2p)^k), the extinction probability min(1, q/p) and the law of the size of the trees.
+model:
+  type: random_tree
+  branching_probability: 0.7
+  walk: directed
+  step: 3.0
+  radius: 1.0
+  taper: 0.87                  # 2^(-1/3) = 0.794 by Murray's law
+  generations: 7
+  trees: 5
+  roots: bottom
+domain:
+  size: 40.0
+  periodic: false
+  unit: um
+seed: 1940
+voxels:
+  shape: 96
+outputs:
+  directory: out/random_tree
+  name: trees
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]
