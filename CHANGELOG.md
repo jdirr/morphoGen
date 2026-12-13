@@ -6,6 +6,26 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* More tessellations of Jeulin (2021), ch. 7–8:
+  - **STITs started from a tessellation** (`stit_tessellation`, `initial: poisson | stit`,
+    Remark 7.2): from a STIT, the STIT of the summed density (stability under iteration);
+    from Poisson planes, cells of the summed density not face to face. **Modified STITs**
+    (León et al. 2020): Gaussian divisions (`division: gaussian`) and lives set by the
+    volumes (`lifetime: volume`, exactly `E N_0 + N_V V` cells), more regular cells.
+  - **The random trees of the divisions of a STIT** (`stit_tree`): a branch from each cell
+    to its two halves, tapering by generations.
+  - **Hierarchical mosaics** (`hierarchical_mosaic`, §8.9.3): each cell of a STIT with its own
+    realization of a model of a parameter drawn per cell, and their covariance in closed form.
+  - **Concrete of Poisson polyhedra** (`concrete`, §7.7): classes of typical Poisson polyhedra
+    sieved by their inscribed balls and packed, the largest first; the granulometry of the
+    book's fit.
+  - **Laguerre cells of the L^p metrics and crystals growing at the speeds of their births**
+    (`geodesic_voronoi`, `radius`, `growth_exponent`; Eq. 7.7).
+  - **Opening size distributions** of Poisson polyhedra and of their sections
+    (`PoissonMosaic.opening_distribution`, `opening_survival`; the book's Eq. 7.35 writes
+    π⁴/6 for π⁴/2, checked on exact typical cells) and of the sections of Cauwe cells
+    (Matheron).
+
 * Point processes, lattice gases and flooding trees of Jeulin (2021), ch. 5 and 16:
   - **Interacting germs** (`germ_grain`, and `germs` of `voronoi`): spheres or Voronoi cells
     on Strauss and hard-core Gibbs processes (a birth–death Metropolis–Hastings chain), on
@@ -575,6 +595,9 @@ What changed from one version of morphoGen to the next, newest first.
   the modulus at the measured density stays within 4 % of the mean of three.
 
 ### Changed
+
+* `Model.parameters()` writes a model used as the default of a parameter (the inner model
+  of `hierarchical_mosaic`) as its configuration, so that the interface can save it.
 
 * `reaction_diffusion`: `threshold` defaults to `None`, the default of each kinetics
   (0.2 for Gray–Scott, as before).

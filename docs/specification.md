@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.46 |
+| Version | 2.47 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -161,6 +161,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G99 | Germs of interacting and varying point processes: Strauss and hard-core Gibbs processes by a birth–death Metropolis–Hastings chain (the saddlepoint approximation of their intensity), the Gaussian determinantal process by its spectral algorithm (exact intensity and pair correlation), Poisson points of an intensity varying along an axis, Cox points in the phase of a directing model; spheres on them (`germ_grain`) and Voronoi cells of them (the Cox–Voronoi tessellation) | S | Done |
 | FR-G100 | Lattice gases of random media on a hexagonal lattice, collisions keeping the mass and momentum of each node: the Schlögl reaction of creation and annihilation, the reactive decomposition of several species, the aggregation of a suspension by the rules A, B and C | S | Done |
 | FR-G101 | Walgraef's reaction–diffusion model, the Weibull law of lengths and sizes, and the flooding trees of functions on grids, with the density of the maxima of a Boolean random function | S | Done |
+| FR-G102 | STIT tessellations started from Poisson planes or a STIT (one-cell probabilities and typical cell of the summed density; a STIT again from a STIT), and the modified STITs of León et al. (2020) (Gaussian divisions, lives by volume: `E N = E N_0 + N_V V`); the random tree of the divisions of a STIT | S | Done |
+| FR-G103 | Hierarchical mosaics: the cells of a STIT or of Poisson planes, each with its own realization of a model of a parameter drawn per cell; the covariance `p² + r_1(h)(E_θ C_θ(h) − p²)` | S | Done |
+| FR-G104 | Concrete of Poisson polyhedra: classes of typical Poisson polyhedra sieved by their inscribed balls, packed without overlap, the largest first; the granulometry of the book's fit | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -631,6 +634,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.44 | 2026-12-13 | The tessellations of random functions of Jeulin (2021) beyond pairs of points (the flower of any set, eroded classes, two scales, watersheds), the three-phase media of current collectors, the images of thick slices, and the rough surfaces of shot peening and electro-discharge texturing (FR-G92 to FR-G94) |
 | 2.45 | 2026-12-13 | The random functions of Jeulin (2021) left out at first: multivariate Boolean, dead leaves and dilution functions, hybrid tokens, Cox, hierarchical, Markov jump and restricted functions, the intact functions of the dead leaves function, the cumulants and trivariate law of the dilution function (FR-G95 to FR-G98) |
 | 2.46 | 2026-12-13 | Point processes, lattice gases and flooding trees of Jeulin (2021): Strauss, hard-core Gibbs, determinantal, varying and Cox germs of spheres and Voronoi cells, lattice gases of the Schlögl reaction, of the decomposition of species and of aggregation, Walgraef's model, the Weibull law and flooding trees (FR-G99 to FR-G101) |
+| 2.47 | 2026-12-13 | The tessellations of Jeulin (2021), ch. 7–8, left out before: STITs started from a tessellation, modified STITs and their trees, hierarchical mosaics, concrete of Poisson polyhedra, Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, the opening size distributions of Poisson polyhedra (Eq. 7.35 corrected) and of Cauwe sections (FR-G102 to FR-G104) |
 
 ## 14. References
 

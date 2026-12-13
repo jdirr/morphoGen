@@ -399,6 +399,21 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+opening size distribution
+  The share of the volume of the cells of a tessellation removed by the opening of each
+  cell by balls of a radius: for Poisson polyhedra a polynomial times an exponential
+  (`opening_distribution`; [theory notes](theory.md), §272).
+
+hierarchical mosaic
+  A tessellation whose cells each hold their own realization of a model, its parameter drawn
+  for the cell: a structure of two scales (`hierarchical_mosaic`; [theory notes](theory.md),
+  §274).
+
+modified STIT
+  A STIT whose dividing planes fall near the middle of the cells, or whose cells live by
+  their volumes: more regular cells, no longer a STIT (`stit_tessellation`; [theory
+  notes](theory.md), §273).
+
 Strauss process
   Points whose density holds a factor γ for each pair closer than a distance: Poisson
   points at γ = 1, the hard-core Gibbs process at γ = 0 (`germ_grain`, `voronoi`; [theory
