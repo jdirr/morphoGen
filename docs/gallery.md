@@ -541,6 +541,150 @@ morphogen run dilution_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-multivariate-function
+
+```{image} _static/gallery/multivariate_function.png
+:alt: multivariate_function
+:loading: lazy
+```
+
+**`multivariate_function`** — Multivariate Boolean random function (Jeulin 2021, §9.14): two components on shared germs, each cut at its level, four phases.
+
+```bash
+morphogen template multivariate_function -o multivariate_function.yaml
+morphogen run multivariate_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/multivariate_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hybrid-tokens
+
+```{image} _static/gallery/hybrid_tokens.png
+:alt: hybrid_tokens
+:loading: lazy
+```
+
+**`hybrid_tokens`** — Hybrid tokens (Jeulin 2021, ex. 15.12.3): the points under one sphere or one vertical cylinder alone.
+
+```bash
+morphogen template hybrid_tokens -o hybrid_tokens.yaml
+morphogen run hybrid_tokens.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hybrid_tokens.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-cox-function
+
+```{image} _static/gallery/cox_function.png
+:alt: cox_function
+:loading: lazy
+```
+
+**`cox_function`** — Two-scale Cox Boolean random function (Jeulin 2021, §9.12): cones gathered in large Boolean spheres.
+
+```bash
+morphogen template cox_function -o cox_function.yaml
+morphogen run cox_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cox_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hierarchical-function
+
+```{image} _static/gallery/hierarchical_function.png
+:alt: hierarchical_function
+:loading: lazy
+```
+
+**`hierarchical_function`** — Hierarchical Boolean random function (Jeulin 2021, ex. 9.15.2): cones of a random intensity in each Voronoi class.
+
+```bash
+morphogen template hierarchical_function -o hierarchical_function.yaml
+morphogen run hierarchical_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchical_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-markov-jump-function
+
+```{image} _static/gallery/markov_jump_function.png
+:alt: markov_jump_function
+:loading: lazy
+```
+
+**`markov_jump_function`** — Markov jump function (Jeulin 2021, §11.10): each point keeps the first Gaussian field above its level, its upper level the phase 1.
+
+```bash
+morphogen template markov_jump_function -o markov_jump_function.yaml
+morphogen run markov_jump_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/markov_jump_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-restricted-function
+
+```{image} _static/gallery/restricted_function.png
+:alt: restricted_function
+:loading: lazy
+```
+
+**`restricted_function`** — Random-phase fields restricted to Poisson balls (Jeulin 2021, §14.2.7): their supremum over a floor, its upper level the phase 1.
+
+```bash
+morphogen template restricted_function -o restricted_function.yaml
+morphogen run restricted_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/restricted_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-gaussian-excursion
 
 ```{image} _static/gallery/gaussian_excursion.png

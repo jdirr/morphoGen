@@ -214,6 +214,61 @@ CONFIGS = {
         True,
     ),
     "function_tessellation": ({"n_cells": 30, "aspect_ratio": 2.0, "roughness": 0.3}, True),
+    "multivariate_function": (
+        {
+            "radius": {"type": "uniform", "low": 0.6, "high": 1.2},
+            "heights": [1.0, {"type": "uniform", "low": 0.5, "high": 1.5}],
+            "coverage": 1.0,
+            "single_intensities": [0.0, 0.05],
+            "volume_fractions": [0.4, 0.3],
+        },
+        True,
+    ),
+    "cox_function": (
+        {
+            "function": {
+                "type": "boolean_function",
+                "radius": 0.5,
+                "intensity": 2.0,
+                "volume_fraction": 0.15,
+            },
+            "aggregates": {"type": "boolean_spheres", "radius": 1.5, "volume_fraction": 0.3},
+            "outside_ratio": 0.1,
+        },
+        True,
+    ),
+    "hierarchical_function": (
+        {
+            "radius": 0.8,
+            "cell_intensity": 0.05,
+            "intensity": {"type": "uniform", "low": 0.0, "high": 0.5},
+            "volume_fraction": 0.3,
+        },
+        True,
+    ),
+    "markov_jump_function": (
+        {"correlation_length": 1.0, "support_fraction": 0.3, "volume_fraction": 0.4},
+        True,
+    ),
+    "restricted_function": (
+        {
+            "radius": 1.0,
+            "combination": "sup",
+            "correlation_length": 0.5,
+            "coverage": 1.5,
+            "volume_fraction": 0.3,
+        },
+        True,
+    ),
+    "hybrid_tokens": (
+        {
+            "sphere_radius": 0.9,
+            "cylinder_radius": 0.6,
+            "sphere_coverage": 0.4,
+            "cylinder_coverage": 0.4,
+        },
+        True,
+    ),
     "dead_leaves": (
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.5}, "phase_fractions": [0.3, 0.7]},
         True,

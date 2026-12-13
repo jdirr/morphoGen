@@ -88,6 +88,18 @@
 ``alternate_function``       Sequential alternate random function: deposits and abrasions
 ``dilution_function``        Dilution random function: the sum of primary functions (shot
                              noise, random tokens, the number of grains over a point)
+``multivariate_function``    Multivariate random function: components on the same germs
+                             (Boolean, dead leaves or dilution), their levels the phases
+``hybrid_tokens``            Poisson spheres and vertical cylinders, tokens of value 1: the
+                             points under one sphere or one cylinder alone
+``cox_function``             A Boolean, dilution or dead leaves function whose germs gather
+                             in the phase 1 of another model (multiscale Cox functions)
+``hierarchical_function``    Boolean functions of random intensities in the classes of a
+                             Poisson-Voronoi tessellation, one per class
+``markov_jump_function``     Gaussian fields falling one after another, each point keeping the
+                             first value above a level that it receives (Markovian jumps)
+``restricted_function``      Random-phase Gaussian-like fields restricted to Poisson balls:
+                             their supremum (Boolean) or the first over a point (dead leaves)
 ``reconstruction``           Annealed to the two-point probability and lineal path of a
                              Debye medium, a model or an image (Yeong-Torquato)
 ``combination``              Union, intersection, difference or complement of models,
@@ -255,6 +267,11 @@ from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.composite_laminate import CompositeLaminate
+from morphogen.models.cox_functions import (
+    CoxFunction,
+    HierarchicalFunction,
+    HierarchicalFunctionStructure,
+)
 from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
 from morphogen.models.dead_leaves_packing import DeadLeavesPacking
@@ -299,9 +316,16 @@ from morphogen.models.levelset_foam import (
     calibrate_seeds,
 )
 from morphogen.models.long_fibers import LongFibers
+from morphogen.models.markov_jump import MarkovJump, MarkovJumpFunction
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import Microgen, MicrogenStructure
 from morphogen.models.multi_boolean import MultiBoolean
+from morphogen.models.multivariate_functions import (
+    HybridTokens,
+    HybridTokensStructure,
+    MultivariateFunction,
+    MultivariateRandomFunction,
+)
 from morphogen.models.nacre import Nacre, NacreStructure
 from morphogen.models.nested import (
     ClusteredSpheres,
@@ -330,6 +354,7 @@ from morphogen.models.random_functions import (
 from morphogen.models.random_tree import RandomTree
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.remodelling import BoneRemodelling, RemodelledBone
+from morphogen.models.restricted_functions import RestrictedFunction, RestrictedRandomFunction
 from morphogen.models.sandwich import Sandwich, SandwichStructure
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
@@ -406,6 +431,7 @@ __all__ = [
     "Combined",
     "CompositeLaminate",
     "ConditionalDeadLeaves",
+    "CoxFunction",
     "CoxSpheres",
     "CrackNetwork",
     "Cracks",
@@ -442,12 +468,16 @@ __all__ = [
     "HardcoreSpheres",
     "Harmonic",
     "HarmonicStructure",
+    "HierarchicalFunction",
+    "HierarchicalFunctionStructure",
     "HierarchicalLattice",
     "HierarchicalStructure",
     "Hierarchy",
     "Honeycomb",
     "Hybrid",
     "HybridStructure",
+    "HybridTokens",
+    "HybridTokensStructure",
     "ImageModel",
     "ImageStructure",
     "InfluenceTessellation",
@@ -460,12 +490,16 @@ __all__ = [
     "LayeredFibers",
     "LevelSetFoam",
     "LongFibers",
+    "MarkovJump",
+    "MarkovJumpFunction",
     "MeshParticles",
     "Microgen",
     "MicrogenStructure",
     "Microstructure",
     "Model",
     "MultiBoolean",
+    "MultivariateFunction",
+    "MultivariateRandomFunction",
     "Nacre",
     "NacreStructure",
     "NestedGrainStructure",
@@ -499,6 +533,8 @@ __all__ = [
     "ReactionDiffusionModel",
     "Reconstruction",
     "RemodelledBone",
+    "RestrictedFunction",
+    "RestrictedRandomFunction",
     "RopeStructure",
     "RotatingUnits",
     "Sandwich",
