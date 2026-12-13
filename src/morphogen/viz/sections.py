@@ -109,6 +109,7 @@ from morphogen.models.particles import ParticleStructure
 from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaicStructure
+from morphogen.models.polyhedra import PolyhedronUnion
 from morphogen.models.prismatic import PrismaticStructure
 from morphogen.models.random_functions import RandomFunction
 from morphogen.models.sandwich import SandwichStructure
@@ -131,6 +132,7 @@ from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves
 from morphogen.models.tubules import TubuleStructure
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.varieties import SlabUnion
 from morphogen.models.wheat import EndospermStructure
 from morphogen.models.wood import WoodCellStructure
 from morphogen.viz.png import PALETTE, label_colors
@@ -218,6 +220,8 @@ _POINTWISE = (
     ShapeStructure,
     RandomFunction,  # kernels of any grid of the box, periodic or not
     InfluenceTessellation,
+    PolyhedronUnion,  # the faces of the grains at the centres of any grid
+    SlabUnion,
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)
