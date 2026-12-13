@@ -11,7 +11,7 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
@@ -29548,6 +29548,166 @@ Two textures of surfaces made by random impacts (Jeulin 2021, §9.10.1 and §13.
   it.
 
 The book's (9.30)–(9.31) give `p0 = E a / Rb`, Hertz's contact `2 E* a / (π R)`.
+
+## 266. Multivariate random functions and hybrid tokens (`models.multivariate_functions`)
+
+A multivariate random function has `m` components built on the same Poisson germs (Jeulin
+2021, §9.14, §11.6, §15.2). Each germ carries a primary function of every component about the
+same centre: a common support of radius `R` and a height `H_i` of each component, drawn
+independently. Germs of single primary functions carry one component only. Each component is
+then a scalar random function of §260, and the components are correlated through the germs
+they share. They are independent when every germ is single (Proposition 9.8, p. 302).
+
+**The combinations.** `multivariate_function` combines each component as one model of §260:
+- `sup` (§9.14): the supremum of its primary functions, a multivariate Boolean random
+  function;
+- `first` (§11.6): the dead leaves of the composite functions, complete coverage, every germ
+  carrying all the components (the common support of Proposition 11.12, p. 388);
+- `sum` (§15.2): the sums, a multivariate dilution random function.
+
+The phases come from one threshold per component: `bits` makes each combination of levels a
+phase (`Σ_i 2^i [Z_i > t_i]`), `priority` gives the phase of the first component above its
+threshold. The thresholds are given, or set by the fraction of each component above its own.
+
+**The theory.** With `r_i(z) = R f^-1(z / H_i)` the radius of the section `{H_i f > z}`, `θ` the
+intensity of the germs of all the components and `θ_i` that of the single ones:
+- **sup** (9.42–9.44, p. 302–303): the sections of one germ are concentric, so their union is
+  the largest. At a point, `P(Z_1 <= z_1, ..., Z_m <= z_m) = exp(-θ E[m(max_i r_i(z_i))] - Σ_i
+  θ_i E[m(r_i(z_i))])`. Between the component `i` at `x` and `j` at `x + h`, `F_ij = F_i(z_1)
+  F_j(z_2) exp(θ E[J(h; r_i, r_j)])` (`θ + θ_i` for `i = j`): never below the product of the
+  marginals, so no negative correlation (p. 303).
+- **first** (11.127, p. 389): at a point the components are those of the same leaf, at a
+  uniform point of its support, `P(Z_1 > z_1, ..., Z_m > z_m) = E[m(min_i r_i(z_i))] / E[m(R)]`;
+  between two points, the law (11.79) of §260 with the sections of the two components, which
+  (11.131) reduces to for a common support.
+- **sum** (15.12–15.14, p. 535–536): the means `(θ + θ_i) E[H_i] E[R^k] ∫ f` and the cross
+  covariances `θ E[H_i] E[H_j] E[R^k] g(h / R)` (`θ + θ_i` and `E[H_i^2]` for `i = j`), `g` the
+  transitive covariogram of the unit profile; the joint law at a point from 2·10^5 draws.
+
+The fractions of the phases follow from the joint law at a point by inclusion and exclusion.
+
+**Hybrid tokens** (`hybrid_tokens`, exercise 15.12.3, p. 553): Poisson spheres of space and
+vertical Poisson cylinders (discs of the horizontal plane extruded), each a token of value 1,
+the inclusions of the elastic media of Jeulin's model. Phase 1 holds the points under one sphere
+and no cylinder, phase 2 those under one cylinder and no sphere. With `θ'_S` and `θ'_C` the mean
+numbers of spheres and cylinders over a point, `θ' = θ'_S + θ'_C`, and `r_S`, `r_d` the reduced
+covariograms of a sphere and of a disc (at `h` and its horizontal projection):
+- `p_s = θ'_S e^{-θ'}`, `p_c = θ'_C e^{-θ'}`;
+- `C_sc(h) = p_s p_c (1 - r_S)(1 - r_d) e^{θ' r}`, `θ' r = θ'_S r_S + θ'_C r_d`;
+- `C_ss(h) = e^{θ' r} (p_s² (1 - r_S)² + p_s r_S e^{-θ'})`, and `C_cc` the same with `r_d`.
+
+The book's answer (p. 554) has only the first term of `C_ss` and `C_cc`: two different tokens
+over the two points. It leaves out one token over both, so that its covariance falls to 0 at
+`h = 0` instead of `p_s`. The simulations give 0.0577 at `h = 0.75`, against 0.0549 here and
+0.0109 for the book's.
+
+**Checked** (`tests/test_multivariate_functions.py`):
+- the rules of the phases;
+- single germs alone give the product of the marginals (Proposition 9.8), shared germs a joint
+  law above it, and none between points beyond the supports;
+- for each combination, the fractions of the four phases of two components within 0.02 of 6
+  realizations, the bivariate law (sup, first) or the cross covariance (sum) of the two
+  components 1.8 apart, and the means of a sum;
+- the fractions and the three covariances of the hybrid tokens, `C_ss` reaching `p_s` at 0.
+
+## 267. Multiscale, sequential and restricted random functions (`models.cox_functions`, `models.markov_jump`, `models.restricted_functions`, `models.random_functions`)
+
+**Cox random functions** (`cox_function`, §9.12, exercise 15.12.2). The germs of a Boolean,
+dilution or dead leaves function (a finite coverage) are Poisson of its intensity `θ` in the
+phase 1 of another model, the aggregates, and of `θ r` outside it; the primary functions are
+whole. These are the two-scale Cox functions of Fig. 9.9 and the Cox dilution functions of
+exercise 15.12.2. With `r = 0` they are the Boolean and dead leaves functions with a compact
+support of §14.2.9–14.2.10, the support the aggregates. The law of `Z(x)` is the Laplace
+transform of the measure of the sections in the aggregates (p. 298). When the functions are
+small beside the aggregates, it is the mixture `F(z) = p F_θ(z) + (1 - p) F_θr(z)`, `p` the
+fraction of the aggregates, and the thresholds of the phases are taken from it. For a dilution
+function the mean is exact, `E[θ(x)] E[∫ Z']`, and the variance is `E[θ] g(0) + (W^2 * ǧ)(0)`
+(p. 552), `W^2` the covariance of the intensity; for small functions, `(W^2 * ǧ)(0) = (θ (1 -
+r))^2 p (1 - p) (∫ Z')^2`.
+
+**Hierarchical Boolean random function** (`hierarchical_function`, exercise 9.15.2, p. 306).
+The classes of a Poisson-Voronoi tessellation each hold a Boolean random function of their
+own random intensity `Y`, independent from class to class and restricted to the class. With
+`Φ(λ) = E[e^{-λ Y}]` and `r(h)` the probability that two points share a class (10.21, §261):
+- `F(z) = Φ(E[m(r(z))])`;
+- `F(h, z_1, z_2) = r(h) Φ(E[m(r_1) + m(r_2) - J(h; r_1, r_2)]) + (1 - r(h)) Φ(E[m(r_1)])
+  Φ(E[m(r_2)])`.
+
+The germs of a class are drawn about its extent (found on a grid of a quarter of the spacing of
+the cells), dilated by the largest radius; each class is evaluated on its own voxels.
+
+**Markov jump functions** (`markov_jump_function`, §11.10, Theorem 11.21). Events fall one after
+the other; each brings an independent Gaussian field `Y_k` (unit variance, covariance
+`exp(-h^2 / 2 l^2)`) on its support `{Y_k > z_0}`, and each point keeps the first value it
+receives: the coverage is limited to the outside of what is defined. With `p_0 = P(Y > z_0)`:
+- `P(Z > z) = P(Y > z) / p_0` above `z_0` (11.166): the law of `Y` above its level;
+- between two points, the first event reaching either settles it, and the other later if it
+  misses it: `P(Z(x) > z_1, Z(x + h) > z_2) = [B(z_1, z_2) + (P(Y > z_1) - B(z_1, z_0)) T(z_2) +
+  (P(Y > z_2) - B(z_0, z_2)) T(z_1)] / (1 - D)`, `B(a, b) = P(Y(x) > a, Y(x + h) > b)` of the
+  bivariate normal law, `T(z) = P(Y > z) / p_0`, `D` the probability that an event misses both;
+- both points take their values from one event with the probability `B(z_0, z_0) / (2 p_0 -
+  B(z_0, z_0))`.
+
+The events are drawn until a grid of a third of the correlation length is defined, then a
+third more; each is a field of Fourier modes, exact at any resolution.
+
+**A stationary random function restricted to random balls** (`restricted_function`, §14.2.7).
+Each primary function is an independent stationary field `m + a Y_k` on a ball of random radius
+about a Poisson germ, independent of the ball. `Y_k` is a random-phase field of `M` cosines,
+`sqrt(2 / M) Σ_j cos(κ_j · x + φ_j)`: wave vectors normal of variance `1 / l^2` (the covariance
+`exp(-h^2 / 2 l^2)` on average), uniform phases, unit variance. At a point its law is that of a
+sum of `M` arcsine variables, tabulated from 10^6 draws. Following (14.48)–(14.53), replace the
+tail `T(z)` of a primary function by that of the field and its bivariate law `T_2(h, z_1, z_2)`:
+- `sup`, the Boolean function over the floor `m - a sqrt(2 M)`: `P(Z <= z) = exp(-c T(z))`, `c`
+  the coverage of the balls; `P(Z(x) <= z_1, Z(x + h) <= z_2) = exp(-θ [E m(B) (T(z_1) +
+  T(z_2)) - E K(h) T_2(h, z_1, z_2)])`, `K` the geometric covariogram of the balls;
+- `first`, the dead leaves of the restricted fields: `Z` has the law of the field, and
+  `P(Z(x) > z_1, Z(x + h) > z_2) = s(h) T_2 + (1 - s(h)) T(z_1) T(z_2)`, `s(h) = r / (2 - r)` the
+  probability that one leaf shows at both points (§260).
+
+`T_2` is estimated from 4·10^5 pairs of fields.
+
+**Intact primary functions of the dead leaves function** (§11.5.6, (11.109)–(11.110)). A
+function fallen at `u` is intact at `t` when no later one overlaps its support. Its intact
+functions per unit volume are `E_R[(1 - e^{-c M(R) / E[m(R)]}) / M(R)]`, `M(R) = E_R'[m(R + R')]`,
+`c` the coverage; `E_R[1 / M(R)]` for a complete one, an eighth of the visible summits for one
+radius. Their radii are biased to the small, which the large hide less. `RandomFunction.intact()`
+lists them in a realization.
+
+**The number of grains over three points** (§15.9.3, (15.21)–(15.22)). The numbers `N(x_1)`,
+`N(x_2)`, `N(x_3)` of grains of a Boolean model over three points are sums of the Poisson
+numbers of germs in the seven parts of the union of the three reflected grains, `n_1 + n_12 +
+n_13 + n_123` for `N(x_1)` and so on, each of mean `θ` times the mean measure of its part. The
+measures of the pairs are those of §260; that of the three, by quasi Monte Carlo in the ball.
+`DilutionFunction.count_trivariate` gives `P(N(x_1) = n_1, N(x_2) = n_2, N(x_3) = n_3)` for
+points in line or not.
+
+**Cumulants of the dilution function and its convergence to a Gaussian** (§15.10). The
+cumulant of order `l` of `Z(x)` is `θ E[H^l R^k] ∫ f^l` (15.25), so its skewness falls as
+`θ^{-1/2}` and its excess kurtosis as `1/θ`: many small functions make a Gaussian function, the
+random tokens approach of §15.10.
+
+**Checked** (`tests/test_random_function_extensions.py`):
+- the intact functions per unit volume (0.0307 ± 0.0006 against 0.0310 for radii uniform on
+  [0.6, 1.4]; 0.0293 against 0.0298 for a coverage of 1.5) and their mean radius (0.928 against
+  0.922), an eighth of the summits for one radius;
+- the skewness of a dilution of Gaussian bumps (3.89 and 1.94 simulated for coverages 1 and 4,
+  3.78 and 1.89 in theory) and its excess kurtosis (18.5, 4.6 against 17.0, 4.3);
+- a Cox Boolean function at a fraction of 0.15 and a Cox dilution function of the aggregates of
+  a Boolean model of spheres of radius 2 (mean 0.02652 against 0.02628, variance 0.003270
+  against 0.003270);
+- the hierarchical function's fraction (0.401 ± 0.022 against 0.4) and bivariate law (0.391
+  against 0.388), independent classes far apart;
+- the Markov jump function's fraction (0.4008 against 0.4), its bivariate law at 0.5, 1 and 2
+  correlation lengths (0.2339, 0.1817, 0.1630 against 0.2338, 0.1815, 0.1615) and the
+  probability of one event (0.631, 0.406, 0.215 against 0.632, 0.408, 0.216);
+- the trivariate law of the numbers of grains over three points in line and in a triangle,
+  within 0.0025 of the counts in realizations;
+- the restricted functions:
+  - the fraction above the threshold (0.3045 Boolean, 0.2975 dead leaves, against 0.3);
+  - the floor of the Boolean one (0.233 against 0.223);
+  - the bivariate law at 0.25 to 2 within 0.006 (Boolean) and 0.002 (dead leaves);
+  - the grid against the points, to 1e-14.
 
 ## References
 

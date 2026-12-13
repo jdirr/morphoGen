@@ -6,6 +6,36 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* More random functions of Jeulin (2021):
+  - **Multivariate random functions** (`multivariate_function`, §9.14, §11.6, §15.2):
+    components on the same Poisson germs (a common support, heights of their own) and on
+    germs of their own, each the supremum, the last to fall or the sum of its primary
+    functions; the phases the combinations of their levels, or the first component above its
+    level. The joint law at a point and the laws or covariances between two components are
+    exact; Boolean components never correlate negatively.
+  - **Hybrid tokens** (`hybrid_tokens`, exercise 15.12.3): Poisson spheres and vertical
+    cylinders, the points under one sphere or one cylinder alone; their fractions and
+    covariances in closed form, the book's covariance of the spheres corrected (it leaves out
+    one sphere over both points).
+  - **Cox random functions** (`cox_function`, §9.12, ex. 15.12.2): Boolean, dilution or dead
+    leaves functions whose germs gather in the phase 1 of another model: two-scale functions,
+    or functions with a compact support (§14.2.9–14.2.10); the exact mean and the variance of
+    a Cox dilution function.
+  - **Hierarchical Boolean random functions** (`hierarchical_function`, ex. 9.15.2): Boolean
+    functions of random intensities in the classes of a Poisson-Voronoi tessellation; their
+    law and bivariate law exact.
+  - **Markov jump functions** (`markov_jump_function`, §11.10): Gaussian fields falling one
+    after another, each point keeping the first value above a level it receives; the law, the
+    bivariate law and the probability of one event over two points exact.
+  - **Restricted random functions** (`restricted_function`, §14.2.7): independent
+    random-phase fields on Poisson balls, their supremum over a floor or the first over each
+    point; their law and bivariate law.
+  - **The intact primary functions** of the dead leaves function (§11.5.6:
+    `RandomFunction.intact`, `DeadLeavesFunction.intact_density`), the **cumulants** of the
+    dilution function (§15.10: `cumulant`, `skewness`, `excess_kurtosis`), its convergence
+    towards a Gaussian function, and the **trivariate law** of the number of grains over three
+    points (§15.9.3: `DilutionFunction.count_trivariate`).
+
 * More of Jeulin (2021), ch. 9, 10, 13 and 15:
   - **The tessellations of random functions beyond pairs of points**
     (`function_tessellation`): the probability that any set of points lies in one class, by

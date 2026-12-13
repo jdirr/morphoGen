@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.44 |
+| Version | 2.45 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -154,6 +154,10 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G92 | The tessellations of random functions beyond pairs of points: the probability that any set of points lies in one class by the measure of its flower (Jeulin 2021, Theorem 10.2), rough boundaries included; the classes eroded by a ball, exact for Voronoi and Laguerre cells of the Euclidean metric, with the eroded Poisson-Voronoi cells in closed form; two scales, composite primary functions (10.22) or fine cells given to the class of their germ; the watersheds of the function and of its erosions by segments | S | Done |
 | FR-G93 | Three-phase media by a Boolean random function of flat primary functions of two levels (cores, coated cores, grains of the second phase; Jeulin 2021, §9.11.2): the fractions, the bivariate law of the three phases and the lineal path functions in closed form | S | Done |
 | FR-G94 | Grains deposited at random in a thick slice and their image in transmission (Jeulin 2021, §15.6): a dilution random function of their chords along the beam, its mean and covariance from the transitive covariogram of the chords, closed or by the numerical method of §15.6.3 | S | Done |
+| FR-G95 | Multivariate random functions: germs carrying a primary function of every component about the same centre, and germs of single functions; each component the supremum, the last to fall or the sum of its functions; the phases from one threshold per component (each combination of levels, or the first component above its level); the joint law at a point and the cross laws or covariances between two points | S | Done |
+| FR-G96 | Hybrid tokens of spheres and vertical cylinders: the points under one sphere or one cylinder alone; their fractions and covariances | S | Done |
+| FR-G97 | Multiscale random functions: Cox functions whose germs gather in the phase of another model (a compact support when none fall outside), hierarchical Boolean functions of random intensities in the classes of a Voronoi tessellation; Markov jump functions of Gaussian fields; the intact functions of the dead leaves function, the cumulants of the dilution function and the trivariate law of the number of grains | S | Done |
+| FR-G98 | A stationary random function restricted to random balls: random-phase fields on Poisson balls, their supremum or the first over each point; their law and bivariate law | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -622,6 +626,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.42 | 2026-12-13 | The random tessellations of Jeulin (2021), ch. 7–8: STIT and Cauwe tessellations, zones of influence of L^p and geodesic distances with Johnson–Mehl germs, superpositions of tessellations, with their closed forms checked on realizations (FR-G86 to FR-G89) |
 | 2.43 | 2026-12-13 | Jeulin's random functions: the Boolean, dead leaves, sequential alternate and dilution random functions on Poisson points, lines and planes, and the random tessellations they define, with their closed forms against simulations and the book corrected where it errs (FR-G90, FR-G91) |
 | 2.44 | 2026-12-13 | The tessellations of random functions of Jeulin (2021) beyond pairs of points (the flower of any set, eroded classes, two scales, watersheds), the three-phase media of current collectors, the images of thick slices, and the rough surfaces of shot peening and electro-discharge texturing (FR-G92 to FR-G94) |
+| 2.45 | 2026-12-13 | The random functions of Jeulin (2021) left out at first: multivariate Boolean, dead leaves and dilution functions, hybrid tokens, Cox, hierarchical, Markov jump and restricted functions, the intact functions of the dead leaves function, the cumulants and trivariate law of the dilution function (FR-G95 to FR-G98) |
 
 ## 14. References
 
