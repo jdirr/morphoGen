@@ -144,6 +144,15 @@ CONFIGS = {
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.5}, "phase_fractions": [0.3, 0.7]},
         True,
     ),
+    "dead_leaves_packing": (
+        {"radius": 0.8, "intensity": 0.5, "time": 2.0, "schedule": "power"},
+        True,
+    ),
+    "sequential_cox_boolean": ({"radius_2": 0.8, "coverage_2": 1.0, "coverage_1": 0.5}, True),
+    "conditional_dead_leaves": (
+        {"coverage": [[2.0, 1.0], [0.0, 2.0], [1.0, 0.0]], "radius": 0.8, "keep": "last"},
+        True,
+    ),
     "combination": (
         {
             "operation": "inclusions",

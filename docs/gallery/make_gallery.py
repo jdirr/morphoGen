@@ -193,6 +193,10 @@ FAMILIES = [
              "Lubachevsky–Stillinger algorithm."),
             ("cox_nanocomposite", "Particles clustered in the aggregates of a Boolean model "
              "(a Cox model), with a bound-rubber phase: carbon black in an elastomer."),
+            ("sequential_cox_boolean", "Spheres falling five times as often in the union of "
+             "those already there as outside it: chains and clusters (Jeulin 2021)."),
+            ("dead_leaves_packing", "The intact grains of dead leaves shrinking with time: "
+             "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "
              "phases, homogenized by FFT."),
         ],
@@ -206,6 +210,10 @@ FAMILIES = [
              "with random crystal orientations (Jeulin 1997)."),
             ("sequential_dead_leaves", "Two families of spheroidal leaves, prolate and flat, "
              "falling on a background until it is covered 1.5 times."),
+            ("dead_leaves_rank", "Dead leaves of rank 3: each point takes the third leaf "
+             "that covers it, a more fragmented mosaic."),
+            ("conditional_dead_leaves", "Conditional dead leaves: one colour nucleates in the "
+             "melt, the other only on the first; the uncovered points a third phase."),
             ("transparent_dead_leaves", "The random function of transparent leaves of random "
              "grey levels, thresholded to a volume fraction of 0.35."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "

@@ -52,8 +52,14 @@
 ``random_lattice``           Strut lattices with missing struts and displaced nodes
 ``random_laminate``          Layers of random thicknesses with holes (nanolayered films)
 ``dead_leaves``              Dead leaves of spheres or spheroids, of families of their own
-                             sizes, over a background (finite coverage)
+                             sizes, over a background (finite coverage), of rank m
 ``transparent_dead_leaves``  Excursion of the random function of transparent leaves
+``dead_leaves_packing``      Packings of the intact grains of the dead leaves: spheres kept
+                             when none fallen before overlaps them, shrinking with time
+``sequential_cox_boolean``   Spheres falling inside or outside the union of those already
+                             there at intensities of their own: aggregates or repulsion
+``conditional_dead_leaves``  Coloured spheres whose germs fall on the uncovered points or on
+                             each colour at their own intensities, the first or last kept
 ``reconstruction``           Annealed to the two-point probability and lineal path of a
                              Debye medium, a model or an image (Yeong-Torquato)
 ``combination``              Union, intersection, difference or complement of models,
@@ -220,6 +226,7 @@ from morphogen.models.combination import Combination, Combined
 from morphogen.models.composite_laminate import CompositeLaminate
 from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
+from morphogen.models.dead_leaves_packing import DeadLeavesPacking
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
 from morphogen.models.defects import DefectivePolycrystal, DefectivePolycrystalModel
 from morphogen.models.dendrites import Dendrites
@@ -284,6 +291,7 @@ from morphogen.models.sandwich import Sandwich, SandwichStructure
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
+from morphogen.models.sequential import ConditionalDeadLeaves, SequentialCoxBoolean
 from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
@@ -343,6 +351,7 @@ __all__ = [
     "Combination",
     "Combined",
     "CompositeLaminate",
+    "ConditionalDeadLeaves",
     "CoxSpheres",
     "CrackNetwork",
     "Cracks",
@@ -352,6 +361,7 @@ __all__ = [
     "CurvedFibers",
     "DeadLeaves",
     "DeadLeavesModel",
+    "DeadLeavesPacking",
     "DefectivePolycrystal",
     "DefectivePolycrystalModel",
     "DelaunayNetwork",
@@ -437,6 +447,7 @@ __all__ = [
     "SeedCalibration",
     "SeededLaguerre",
     "SeededTessellation",
+    "SequentialCoxBoolean",
     "ShapeStructure",
     "SphereChains",
     "Spinodal",

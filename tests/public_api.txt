@@ -5821,6 +5821,7 @@ morphogen.models: CoffeeBedStructure
 morphogen.models: Combination
 morphogen.models: Combined
 morphogen.models: CompositeLaminate
+morphogen.models: ConditionalDeadLeaves
 morphogen.models: CoxSpheres
 morphogen.models: CrackNetwork
 morphogen.models: Cracks
@@ -5830,6 +5831,7 @@ morphogen.models: CrossedLamellarStructure
 morphogen.models: CurvedFibers
 morphogen.models: DeadLeaves
 morphogen.models: DeadLeavesModel
+morphogen.models: DeadLeavesPacking
 morphogen.models: DefectivePolycrystal
 morphogen.models: DefectivePolycrystalModel
 morphogen.models: DelaunayNetwork
@@ -5915,6 +5917,7 @@ morphogen.models: ScaleRichStructure
 morphogen.models: SeedCalibration
 morphogen.models: SeededLaguerre
 morphogen.models: SeededTessellation
+morphogen.models: SequentialCoxBoolean
 morphogen.models: ShapeStructure
 morphogen.models: SphereChains
 morphogen.models: Spinodal
@@ -6387,7 +6390,21 @@ morphogen.models.crossed_lamellar.ORGANIC
 morphogen.models.crossed_lamellar.PLUS
 morphogen.models.crossed_lamellar.laminate_stiffness(stiffnesses, fractions, normal)
 morphogen.models.crossed_lamellar.lath_frame(direction, dip, sign, axis=2)
-morphogen.models.deadleaves.DeadLeaves(domain, centers, radii, leaf_phases, orientations=None, *, axes=None, aspect=1.0, background=None, **kwargs)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking(radius, intensity=1.0, time=2.0, schedule='constant', size_exponent=1.0, rate_exponent=None)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.beta
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.expected_count(self, domain)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.generate(self, domain, seed=None)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.germ_density(self, u)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.matern_pair_correlation(self, h)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.mean_initial_volume
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.number_density(self, t=None)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.pair_correlation(self, h)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.radius_moment(self, k, weighting='number')
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.size(self, u)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.theory(self, domain=None)
+morphogen.models.dead_leaves_packing.DeadLeavesPacking.volume_fraction(self, t=None)
+morphogen.models.dead_leaves_packing.SCHEDULES
+morphogen.models.deadleaves.DeadLeaves(domain, centers, radii, leaf_phases, orientations=None, *, axes=None, aspect=1.0, background=None, rank=1, **kwargs)
 morphogen.models.deadleaves.DeadLeaves.contains(self, points)
 morphogen.models.deadleaves.DeadLeaves.implicit_phases(self)
 morphogen.models.deadleaves.DeadLeaves.labels(self, shape=None, *, voxel_size=None, grid=None)
@@ -6399,7 +6416,7 @@ morphogen.models.deadleaves.DeadLeaves.phase_level_set(self, phase, shape=None, 
 morphogen.models.deadleaves.DeadLeaves.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.deadleaves.DeadLeaves.summary(self)
 morphogen.models.deadleaves.DeadLeaves.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
-morphogen.models.deadleaves.DeadLeavesModel(radius=None, phase_fractions=(0.5, 0.5), phase_radius=None, shape='sphere', aspect_ratio=1.0, orientation=Isotropic(), coverage=None, background=0, crystal_orientations=False, *, anisotropy=None)
+morphogen.models.deadleaves.DeadLeavesModel(radius=None, phase_fractions=(0.5, 0.5), phase_radius=None, shape='sphere', aspect_ratio=1.0, orientation=Isotropic(), coverage=None, background=0, crystal_orientations=False, rank=1, *, anisotropy=None)
 morphogen.models.deadleaves.DeadLeavesModel.active_phases(self)
 morphogen.models.deadleaves.DeadLeavesModel.aspect
 morphogen.models.deadleaves.DeadLeavesModel.bivariate(self, h, direction=None)
@@ -7634,6 +7651,33 @@ morphogen.models.seeded.SeededTessellation.summary(self)
 morphogen.models.seeded.box_spheres(a, b, c, *, spacing=0.5, most=256, planar=False)
 morphogen.models.seeded.ellipsoid_spheres(a, b, c, *, spacing=0.5, most=256)
 morphogen.models.seeded.overlap_tolerance(volumes, dimension=3)
+morphogen.models.sequential.ConditionalDeadLeaves(coverage, radius=None, phase_radius=None, keep='first')
+morphogen.models.sequential.ConditionalDeadLeaves.active_phases(self)
+morphogen.models.sequential.ConditionalDeadLeaves.bivariate(self, h, order='pair')
+morphogen.models.sequential.ConditionalDeadLeaves.covariance(self, h, phase=1, order='pair')
+morphogen.models.sequential.ConditionalDeadLeaves.fractions(self, order='pair')
+morphogen.models.sequential.ConditionalDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.sequential.ConditionalDeadLeaves.has_level_set
+morphogen.models.sequential.ConditionalDeadLeaves.laws(self)
+morphogen.models.sequential.ConditionalDeadLeaves.matrix(self)
+morphogen.models.sequential.ConditionalDeadLeaves.n_colours
+morphogen.models.sequential.ConditionalDeadLeaves.same_grain_probability(self, h, order='pair')
+morphogen.models.sequential.ConditionalDeadLeaves.theory(self, domain=None)
+morphogen.models.sequential.ConditionalDeadLeaves.uncovered_capacity(self, element, size, order='pair')
+morphogen.models.sequential.ELEMENTS
+morphogen.models.sequential.KEEP
+morphogen.models.sequential.MARGIN
+morphogen.models.sequential.SequentialCoxBoolean(radius_2, coverage_2, coverage_1=0.0, radius_1=None, variant='cox', initial=None)
+morphogen.models.sequential.SequentialCoxBoolean.choquet_capacity(self, element, size, order='pair')
+morphogen.models.sequential.SequentialCoxBoolean.covariance(self, h, order='pair')
+morphogen.models.sequential.SequentialCoxBoolean.exposures(self, order='pair')
+morphogen.models.sequential.SequentialCoxBoolean.generate(self, domain, seed=None)
+morphogen.models.sequential.SequentialCoxBoolean.laws(self)
+morphogen.models.sequential.SequentialCoxBoolean.matrix_capacity(self, element, size, order='pair')
+morphogen.models.sequential.SequentialCoxBoolean.theory(self, domain=None)
+morphogen.models.sequential.SequentialCoxBoolean.uncovered(self, tau=1.0)
+morphogen.models.sequential.VARIANTS
+morphogen.models.sequential.dilation_ratio(law, element, size)
 morphogen.models.shapes.ARM
 morphogen.models.shapes.ARM_STIFFNESS
 morphogen.models.shapes.CellGraph(period, nodes, edges, shifts, widths, roles)

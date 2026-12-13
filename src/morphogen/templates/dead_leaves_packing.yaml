@@ -1,0 +1,23 @@
+# Intact grains of the dead leaves (Jeulin 2021, §11.3): spheres fall one after the other,
+# shrinking with time (radius 0.08 / (1 + u)), and a sphere is kept when no sphere fallen
+# before it overlaps it. The intact spheres never overlap: a random packing whose volume
+# fraction, numbers of grains, sizes and pair correlation the theory gives exactly.
+model:
+  type: dead_leaves_packing
+  radius: 0.08
+  intensity: 0.3               # grains falling per unit time per volume of the first ones
+  time: 3.0                    # radii from 0.08 down to 0.02
+  schedule: power              # lambda(u) = (1 + u)^-alpha, a constant rate of implantation
+  size_exponent: 1.0
+domain:
+  size: 1.0
+  periodic: true
+seed: 2021
+voxels:
+  shape: 128
+outputs:
+  directory: out/dead_leaves_packing
+  name: packing
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

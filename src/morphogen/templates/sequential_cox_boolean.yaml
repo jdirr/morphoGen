@@ -1,0 +1,21 @@
+# Sequential Cox Boolean model (Jeulin 2021, §12.2): spheres fall one after the other,
+# five times as often where the union of those already there is as outside it, so that
+# they gather into chains and clusters. The book's first-order theory and a closure on
+# pairs of points give the volume fraction and the covariance.
+model:
+  type: sequential_cox_boolean
+  radius_2: 0.05               # grains whose germ falls outside the union
+  coverage_2: 0.4              # theta2 E[V2] t
+  coverage_1: 2.0              # theta1 E[V1] t: the grains whose germ falls in the union
+domain:
+  size: 1.0
+  periodic: true
+seed: 12
+voxels:
+  shape: 128
+outputs:
+  directory: out/sequential_cox_boolean
+  name: grains
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface, connectivity]

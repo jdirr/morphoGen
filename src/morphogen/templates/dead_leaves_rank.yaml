@@ -1,0 +1,20 @@
+# Dead leaves of rank 3 (Jeulin 2021, §11.7): each point takes the third leaf that covers
+# it, not the first, which fragments the mosaic. The phases keep their fractions; the
+# theory gives the probability that two points see one leaf and the covariances.
+model:
+  type: dead_leaves
+  radius: 0.08
+  phase_fractions: [0.5, 0.5]
+  rank: 3
+domain:
+  size: 1.0
+  periodic: true
+seed: 393
+voxels:
+  shape: 128
+outputs:
+  directory: out/dead_leaves_rank
+  name: leaves
+  image: [vti]
+  labels: [vti]                # the visible leaves
+analysis: [volume_fraction, specific_surface, cells]

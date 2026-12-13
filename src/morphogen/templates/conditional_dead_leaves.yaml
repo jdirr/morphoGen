@@ -1,0 +1,24 @@
+# Conditional dead leaves (Jeulin 2021, §12.4-12.5): grains of colour 1 nucleate on the
+# uncovered points (phase 0) and grains of colour 2 only on those of colour 1; each point
+# keeps the first colour that covers it (germination in a melt). The grains are the cells
+# of a tessellation; the theory gives the fractions of the phases and their covariances.
+model:
+  type: conditional_dead_leaves
+  coverage:                    # rows: the state of the germ (uncovered, colour 1, colour 2)
+    - [3.0, 0.0]               # columns: the colour of the grain (1, 2)
+    - [0.0, 3.0]
+    - [0.0, 0.0]
+  radius: 0.06
+  keep: first
+domain:
+  size: 1.0
+  periodic: true
+seed: 452
+voxels:
+  shape: 128
+outputs:
+  directory: out/conditional_dead_leaves
+  name: leaves
+  image: [vti]
+  labels: [vti]                # the grains, cells of the tessellation
+analysis: [phase_fractions, specific_surface, cells]

@@ -149,6 +149,54 @@ morphogen run cox_nanocomposite.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-sequential-cox-boolean
+
+```{image} _static/gallery/sequential_cox_boolean.png
+:alt: sequential_cox_boolean
+:loading: lazy
+```
+
+**`sequential_cox_boolean`** — Spheres falling five times as often in the union of those already there as outside it: chains and clusters (Jeulin 2021).
+
+```bash
+morphogen template sequential_cox_boolean -o sequential_cox_boolean.yaml
+morphogen run sequential_cox_boolean.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sequential_cox_boolean.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-dead-leaves-packing
+
+```{image} _static/gallery/dead_leaves_packing.png
+:alt: dead_leaves_packing
+:loading: lazy
+```
+
+**`dead_leaves_packing`** — The intact grains of dead leaves shrinking with time: spheres that never overlap, a random packing of exact theory.
+
+```bash
+morphogen template dead_leaves_packing -o dead_leaves_packing.yaml
+morphogen run dead_leaves_packing.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/dead_leaves_packing.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-coated-spheres
 
 ```{image} _static/gallery/coated_spheres.png
@@ -222,6 +270,54 @@ morphogen run sequential_dead_leaves.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/sequential_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-dead-leaves-rank
+
+```{image} _static/gallery/dead_leaves_rank.png
+:alt: dead_leaves_rank
+:loading: lazy
+```
+
+**`dead_leaves_rank`** — Dead leaves of rank 3: each point takes the third leaf that covers it, a more fragmented mosaic.
+
+```bash
+morphogen template dead_leaves_rank -o dead_leaves_rank.yaml
+morphogen run dead_leaves_rank.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/dead_leaves_rank.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-conditional-dead-leaves
+
+```{image} _static/gallery/conditional_dead_leaves.png
+:alt: conditional_dead_leaves
+:loading: lazy
+```
+
+**`conditional_dead_leaves`** — Conditional dead leaves: one colour nucleates in the melt, the other only on the first; the uncovered points a third phase.
+
+```bash
+morphogen template conditional_dead_leaves -o conditional_dead_leaves.yaml
+morphogen run conditional_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/conditional_dead_leaves.yaml
 :language: yaml
 ```
 

@@ -130,3 +130,67 @@ def transparent_cover(centers, radii, values, alpha, lower, spacing, shape, peri
                         if weight * keep <= tol:
                             left -= 1
     return left
+
+
+@njit(cache=True)
+def mth_cover(centers, radii, axes, aspect, rank, first, lower, spacing, shape, periodic, out,
+              count, last):  # fmt: skip
+    """Dead leaves of rank ``rank`` (Jeulin 2021, §11.7): give each voxel of ``out`` (-1: not
+    yet) the index (from ``first``) of the ``rank``-th leaf containing its centre, counting
+    in ``count`` the leaves found so far and keeping in ``last`` the latest of them; returns
+    the number of voxels still short of ``rank`` leaves. The leaves are spheres, or
+    spheroids as in :func:`first_cover`."""
+    n = np.array([shape[0], shape[1], shape[2]], dtype=np.int64)
+    length = np.array([n[0] * spacing[0], n[1] * spacing[1], n[2] * spacing[2]])
+    sphere = aspect == 1.0
+    left = 0
+    for i in range(n[0]):
+        for j in range(n[1]):
+            for k in range(n[2]):
+                if out[i, j, k] < 0:
+                    left += 1
+    lo = np.empty(3, dtype=np.int64)
+    hi = np.empty(3, dtype=np.int64)
+    half = np.empty(3)
+    for s in range(len(radii)):
+        if left == 0:
+            break
+        r = radii[s]
+        r2 = r * r
+        c2 = (aspect * r) ** 2
+        for a in range(3):
+            u2 = 0.0 if sphere else axes[s, a] ** 2
+            half[a] = r if sphere else math.sqrt(r2 * (1.0 - u2) + c2 * u2)
+            lo[a] = math.ceil((centers[s, a] - half[a] - lower[a]) / spacing[a] - 0.5)
+            hi[a] = math.floor((centers[s, a] + half[a] - lower[a]) / spacing[a] - 0.5)
+            if not periodic:
+                lo[a] = max(lo[a], 0)
+                hi[a] = min(hi[a], n[a] - 1)
+            elif hi[a] - lo[a] >= n[a]:
+                hi[a] = lo[a] + n[a] - 1
+        for i in range(lo[0], hi[0] + 1):
+            dx = _offset(i, 0, s, centers, lower, spacing, length[0], periodic)
+            ii = i % n[0] if periodic else i
+            for j in range(lo[1], hi[1] + 1):
+                dy = _offset(j, 1, s, centers, lower, spacing, length[1], periodic)
+                d2 = dx * dx + dy * dy
+                if sphere and d2 > r2:
+                    continue
+                jj = j % n[1] if periodic else j
+                for k in range(lo[2], hi[2] + 1):
+                    dz = _offset(k, 2, s, centers, lower, spacing, length[2], periodic)
+                    if sphere:
+                        if d2 + dz * dz > r2:
+                            continue
+                    else:
+                        t = dx * axes[s, 0] + dy * axes[s, 1] + dz * axes[s, 2]
+                        if (d2 + dz * dz - t * t) / r2 + t * t / c2 > 1.0:
+                            continue
+                    kk = k % n[2] if periodic else k
+                    if out[ii, jj, kk] < 0:
+                        count[ii, jj, kk] += 1
+                        last[ii, jj, kk] = first + s
+                        if count[ii, jj, kk] == rank:
+                            out[ii, jj, kk] = first + s
+                            left -= 1
+    return left

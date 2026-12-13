@@ -24,6 +24,15 @@ cell label of a voxel is the index of its leaf (the background, if any, is the l
 label), and the leaves can carry crystal orientations (polycrystals of interpenetrating
 grains).
 
+Of rank ``m`` (Jeulin 2021, §11.7): each point takes the ``m``-th leaf that covers it
+instead of the first, a more fragmented tessellation (complete coverage). Its phases keep
+their fractions; two points lie in one leaf with the probability ``P_m(h)``, (11.144)
+and p. 397 for ``m`` up to 6, here for any ``m`` from the order in which the leaves
+cover the two points (:meth:`DeadLeavesModel.bivariate`). The book's covariances of the
+phases of rank ``m`` (p. 397–398) multiply those of rank 1 by ``P_m / r``, which does not
+tend to ``p^2`` at long range for ``m >= 2``; the covariances here go back to the types of
+the leaves that cover each point for the ``m``-th time (one leaf over both, or over one).
+
 Theory (Jeulin 1997). Let ``K_i(h)`` be the mean geometric covariogram of the leaves of
 family ``i`` (``K_i(0) = E[V_i]``), ``κ_i = K_i / K_i(0)`` and ``c_i = c q_i`` the mean
 number of its leaves over a point. Going back in time, the leaves hitting both ``x`` and
@@ -61,7 +70,7 @@ from morphogen._utils import check_positive
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.kernels.leaves import first_cover
+from morphogen.kernels.leaves import first_cover, mth_cover
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.orientations import (
@@ -115,6 +124,33 @@ def _visible_levels(offsets, ptr, leaves, radii, axes, aspect, leaf_phases, back
             out[p, ph] = min(max(best[ph], -reach), reach)
 
 
+def _cover_rank(centers, radii, axes, aspect, rank: int, grid: Grid, periodic: bool, state=None,
+                first: int = 0):  # fmt: skip
+    """Labels of the ``rank``-th leaves covering the voxel centres of a grid (-1: none yet),
+    with the counts of the leaves found and the latest of them (``state``: the three arrays
+    of an earlier call)."""
+    if state is None:
+        state = (np.full(grid.shape, -1, dtype=np.int32), np.zeros(grid.shape, dtype=np.int32),
+                 np.full(grid.shape, -1, dtype=np.int32))  # fmt: skip
+    out, count, last = state
+    left = mth_cover(
+        np.ascontiguousarray(centers, dtype=float),
+        np.ascontiguousarray(radii, dtype=float),
+        _NO_AXES if axes is None else np.ascontiguousarray(axes, dtype=float),
+        float(aspect),
+        int(rank),
+        first,
+        np.asarray(grid.domain.lower, dtype=float),
+        np.asarray(grid.spacing, dtype=float),
+        np.asarray(grid.shape, dtype=np.int64),
+        periodic,
+        out,
+        count,
+        last,
+    )
+    return state, left
+
+
 def _cover(centers, radii, axes, aspect, grid: Grid, periodic: bool, out=None, first: int = 0):
     """Labels of the first leaves covering the voxel centres of a grid (-1: none)."""
     if out is None:
@@ -153,9 +189,11 @@ class DeadLeaves(Microstructure):
         axes=None,
         aspect: float = 1.0,
         background: int | None = None,
+        rank: int = 1,
         **kwargs,
     ) -> None:
         super().__init__(domain, **kwargs)
+        self.rank = int(rank)
         self.centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
         self.radii = np.asarray(radii, dtype=float).reshape(-1)
         self.leaf_phases = np.asarray(leaf_phases, dtype=np.uint8).reshape(-1)
@@ -204,11 +242,21 @@ class DeadLeaves(Microstructure):
         return self._nearest(points)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        """Image of the visible leaves (int32 leaf indices; the background: ``n_leaves``)."""
+        """Image of the visible leaves (int32 leaf indices; the background: ``n_leaves``).
+        Of rank ``m``: the ``m``-th leaf covering each voxel (a voxel short of ``m`` leaves
+        takes the last that covers it)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        out, left = _cover(self.centers, self.radii, self.axes, self.aspect, grid,
-                           self.domain.periodic)  # fmt: skip
-        if left:
+        if self.rank > 1:
+            (out, count, last), left = _cover_rank(self.centers, self.radii, self.axes,
+                                                   self.aspect, self.rank, grid,
+                                                   self.domain.periodic)  # fmt: skip
+            if left:
+                short = (out < 0) & (count > 0)
+                out[short] = last[short]
+        else:
+            out, left = _cover(self.centers, self.radii, self.axes, self.aspect, grid,
+                               self.domain.periodic)  # fmt: skip
+        if np.any(out < 0):
             missing = out < 0
             out[missing] = self._uncovered(grid.center_points()[missing.ravel()])
         return VoxelImage.from_grid(out, grid, name="cell", metadata=self.image_metadata())
@@ -251,9 +299,9 @@ class DeadLeaves(Microstructure):
                 d = tree.data[cand] - p[i]
                 if self.domain.periodic:
                     d -= self.domain.lengths * np.round(d / self.domain.lengths)
-                inside = cand[self._inside(cand, d)]
+                inside = np.sort(cand[self._inside(cand, d)])
                 if inside.size:
-                    out[i] = inside.min()
+                    out[i] = inside[min(self.rank, inside.size) - 1]
         missing = out < 0
         if missing.any():
             out[missing] = self._uncovered(pts[missing]) if self.n_leaves else self.n_leaves
@@ -336,6 +384,7 @@ class DeadLeaves(Microstructure):
         its sphere (spheroids: a function that vanishes on them), clipped to a band of
         four voxels."""
         phase = int(phase)
+        self._first_rank_only()
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
@@ -362,6 +411,7 @@ class DeadLeaves(Microstructure):
         """The functions of all the phases at the points: the visible parts of the leaves
         of each phase (the uncovered points: of the background phase, or of none), see
         :func:`_visible_levels`, within ``[-reach, reach]`` (default: the largest radius)."""
+        self._first_rank_only()
         n_phases = max(int(self.cell_phases.max(initial=0)), 1) + 1
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         rmax = float(self.radii.max(initial=0.0)) * max(1.0, self.aspect)
@@ -394,6 +444,11 @@ class DeadLeaves(Microstructure):
                             phases, background, reach, out[s : s + chunk])  # fmt: skip
         return {k: np.ascontiguousarray(out[:, k]) for k in self.implicit_phases()}
 
+    def _first_rank_only(self) -> None:
+        if self.rank > 1:
+            raise NotImplementedError("dead leaves of rank m > 1: voxel images only (no "
+                                      "implicit functions)")  # fmt: skip
+
     def summary(self) -> dict:
         return {"n_leaves": self.n_leaves}
 
@@ -409,6 +464,8 @@ class DeadLeaves(Microstructure):
             geo.update(axes=self.axes.tolist(), aspect=self.aspect)
         if self.background is not None:
             geo["background"] = self.background
+        if self.rank > 1:
+            geo["rank"] = self.rank
         return geo
 
     @classmethod
@@ -422,6 +479,7 @@ class DeadLeaves(Microstructure):
             axes=geometry.get("axes"),
             aspect=geometry.get("aspect", 1.0),
             background=geometry.get("background"),
+            rank=geometry.get("rank", 1),
             **kwargs,
         )
 
@@ -453,8 +511,8 @@ class DeadLeavesModel(Model):
 
     @property
     def has_level_set(self) -> bool:
-        """Leaves of the phase 1 among those of the phase 0: one level set."""
-        return sorted(self.active_phases()) == [0, 1]
+        """Leaves of the phase 1 among those of the phase 0: one level set (of rank 1)."""
+        return sorted(self.active_phases()) == [0, 1] and self.rank == 1
 
     radius: Distribution | None = param(
         None,
@@ -495,6 +553,12 @@ class DeadLeavesModel(Model):
     crystal_orientations: bool = param(
         False, doc="Draw a uniformly random crystal orientation per leaf", kind="bool"
     )
+    rank: int = param(
+        1,
+        doc="Rank m: each point takes the m-th leaf covering it, not the first (complete "
+        "coverage; voxel images only beyond 1)",
+        kind="int",
+    )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
 
     def _validate(self) -> None:
@@ -516,6 +580,11 @@ class DeadLeavesModel(Model):
             check_positive(self.coverage, "coverage")
         if not 0 <= self.background <= 255:
             raise ValueError("background: a phase between 0 and 255")
+        if self.rank < 1:
+            raise ValueError("rank: a positive integer")
+        if self.rank > 1 and self.coverage is not None:
+            raise ValueError("rank: beyond 1, the dead leaves cover the space completely "
+                             "(no coverage)")  # fmt: skip
 
     @property
     def aspect(self) -> float:
@@ -586,12 +655,17 @@ class DeadLeavesModel(Model):
             shape = tuple(int(np.clip(math.ceil(s / step), 8, 128)) for s in domain.lengths)
             check = Grid(domain, shape)
             cover = np.full(shape, -1, dtype=np.int32)
-            batch = max(64, int(0.5 * window.volume / mean_volume))
+            state = None
+            batch = max(64, int(0.5 * self.rank * window.volume / mean_volume))
             n, left = 0, cover.size
             while left:
                 c, r, ph = self._draw(rng, window, batch)
                 u = self.orientation.sample(rng, batch) if spheroid else None
-                cover, left = _cover(c, r, u, aspect, check, periodic, cover, n)
+                if self.rank > 1:  # m leaves over every centre of the check grid
+                    state, left = _cover_rank(c, r, u, aspect, self.rank, check, periodic,
+                                              state, n)  # fmt: skip
+                else:
+                    cover, left = _cover(c, r, u, aspect, check, periodic, cover, n)
                 centers.append(c)
                 radii.append(r)
                 phases.append(ph)
@@ -624,6 +698,7 @@ class DeadLeavesModel(Model):
             axes=np.concatenate(axes) if spheroid and n else None,
             aspect=aspect,
             background=background,
+            rank=self.rank,
             model=self,
             seed=seed_info,
         )
@@ -675,6 +750,8 @@ class DeadLeavesModel(Model):
         F + 1)``."""
         q, kappa = self._rates(h, direction)
         f = len(q)
+        if self.rank > 1:
+            return self._rank_bivariate(q, kappa)
         if self.coverage is None:  # the rates are those of a unit coverage
             lam = np.sum(q * (2.0 - kappa), axis=-1)[..., None]
             same, cross = q * kappa / lam, q * (1.0 - kappa) / lam
@@ -698,6 +775,72 @@ class DeadLeavesModel(Model):
         out[..., f, f] = np.exp(-lam[..., 0])
         return out
 
+    def _rank_events(self, a, b):
+        """The order in which the leaves cover two points (rank ``m``): the probability that
+        the ``m``-th leaf over each is the same leaf, and the joint probabilities of the
+        types of the ``m``-th leaves when they differ (index 0: a leaf over both points,
+        1: over that point only), ``a`` and ``b`` the rates of the leaves over both and
+        over one point (``a + b = 1``, unit coverage)."""
+        m = self.rank
+        a = np.asarray(a, dtype=float)
+        b = np.asarray(b, dtype=float)
+        lam = a + 2.0 * b
+        p_both, p_one = a / lam, b / lam
+        rest = a / (a + b)  # the m-th leaf of the point still waiting: over both points
+        mass = np.zeros((*a.shape, m, m))
+        mass[..., 0, 0] = 1.0
+        same = np.zeros(a.shape)
+        joint = np.zeros((*a.shape, 2, 2))
+        for total in range(2 * m - 1):  # i + j grows by one or two at each leaf
+            for i in range(max(0, total - m + 1), min(total, m - 1) + 1):
+                j = total - i
+                w = mass[..., i, j]
+                done_x, done_y = i + 1 == m, j + 1 == m
+                both = w * p_both
+                if done_x and done_y:
+                    same += both
+                elif done_x:  # x by a leaf over both; y later by either kind
+                    joint[..., 0, 0] += both * rest
+                    joint[..., 0, 1] += both * (1.0 - rest)
+                elif done_y:
+                    joint[..., 0, 0] += both * rest
+                    joint[..., 1, 0] += both * (1.0 - rest)
+                else:
+                    mass[..., i + 1, j + 1] += both
+                one = w * p_one
+                if done_x:  # a leaf over x alone
+                    joint[..., 1, 0] += one * rest
+                    joint[..., 1, 1] += one * (1.0 - rest)
+                else:
+                    mass[..., i + 1, j] += one
+                if done_y:
+                    joint[..., 0, 1] += one * rest
+                    joint[..., 1, 1] += one * (1.0 - rest)
+                else:
+                    mass[..., i, j + 1] += one
+        return same, joint
+
+    def _rank_bivariate(self, q, kappa) -> np.ndarray:
+        """The joint probabilities of the families at two points, rank ``m`` (complete
+        coverage): the ``m``-th leaves over the points, one leaf or two of their types."""
+        a_i = q * kappa  # leaves of each family over both points
+        b_i = q * (1.0 - kappa)  # over one point
+        a, b = a_i.sum(axis=-1), b_i.sum(axis=-1)
+        same, joint = self._rank_events(a, b)
+        safe_a = np.where(a > 0, a, 1.0)[..., None]
+        safe_b = np.where(b > 0, b, 1.0)[..., None]
+        colour = np.stack(
+            [
+                np.where(a[..., None] > 0, a_i / safe_a, q),
+                np.where(b[..., None] > 0, b_i / safe_b, q),
+            ],
+            axis=-2,
+        )  # (..., 2, F)
+        out = np.einsum("...st,...si,...tj->...ij", joint, colour, colour)
+        f = q.shape[-1]
+        out[..., range(f), range(f)] += same[..., None] * colour[..., 0, :]
+        return out
+
     def _cells_of(self, phase: int) -> list[int]:
         """The indices of the families (and of the background) of a phase in
         :meth:`bivariate`."""
@@ -716,8 +859,12 @@ class DeadLeavesModel(Model):
 
     def same_leaf_probability(self, h, direction=None) -> np.ndarray:
         """Probability that two points at the distance ``h`` see the same leaf:
-        ``Σ a_i / λ`` (times ``1 - e^{-λ}`` with a finite coverage)."""
+        ``Σ a_i / λ`` (times ``1 - e^{-λ}`` with a finite coverage); of rank ``m``,
+        ``P_m(h)`` (p. 397)."""
         q, kappa = self._rates(h, direction)
+        if self.rank > 1:
+            a = np.sum(q * kappa, axis=-1)
+            return self._rank_events(a, 1.0 - a)[0]
         lam = np.sum(q * (2.0 - kappa), axis=-1)
         same = np.sum(q * kappa, axis=-1) / lam
         if self.coverage is None:

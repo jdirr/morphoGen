@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 96 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 99 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -33,6 +33,8 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `penetrable_spheres` | Penetrable spheres with impenetrable cores: Torquato's cherry-pit model, between the Boolean model and hard spheres |
 | `hardcore_spheres` | Non-overlapping spheres by random sequential addition, or dense random packings grown by the Lubachevsky–Stillinger algorithm or pushed apart by the force-biased algorithm of Mościński and Bargieł (`method: force_biased`; up to about 0.64) |
 | `sphere_chains` | Chains of equal spheres along an axis, their axes placed at random in the plane across them: the particles that a field aligned before the matrix set (magnetorheological elastomers cured in a field); one chain in a periodic box is a lattice of chains, cubic in a cube |
+| `dead_leaves_packing` | Random packings of the intact grains of the dead leaves (Jeulin 2021, §11.3): spheres falling on Poisson germs of space and time, kept when no sphere fallen before overlaps them; constant sizes (Matérn's hard-core process of type II, at most 1/8 of space) or sizes shrinking with time and an intensity growing with it (dense packings); the exact volume fraction, numbers and sizes of the grains by number and by volume, and pair correlation of their centres |
+| `sequential_cox_boolean` | Sequential Cox Boolean models (Jeulin 2021, §12.2): spheres of two kinds implanted one after the other, the first where the union of the grains (or an initial set) already is, the second outside it, at their own intensities and sizes: aggregates and chains, or repulsion; two variants mixed with a standard Boolean model; the book's first-order theory and a closure on pairs of points within a few per cent of the simulations |
 
 ### Fibres and layers
 
@@ -91,7 +93,8 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | Model | Description |
 |---|---|
 | `gaussian_excursion` | Excursions of Gaussian random fields (bicontinuous porous media) |
-| `dead_leaves` | Dead leaves of spheres or spheroids: mosaics of non-convex grains, families of leaves of their own sizes, finite coverage over a background, with their exact covariances (Jeulin 1997) |
+| `dead_leaves` | Dead leaves of spheres or spheroids: mosaics of non-convex grains, families of leaves of their own sizes, finite coverage over a background, of rank m (each point the m-th leaf over it, Jeulin 2021, §11.7), with their exact covariances (Jeulin 1997) |
+| `conditional_dead_leaves` | Conditional dead leaves (Jeulin 2021, §12.4–12.5): spheres of n colours whose germs fall on the uncovered points or on each colour at the intensities of a matrix, each point keeping the first colour over it (germination in a melt) or the last; the grains are the cells of a tessellation, the uncovered points a phase; the fractions and covariances of the phases by the book's first order and by a closure on pairs within 0.02 of the simulations |
 | `transparent_dead_leaves` | Excursions of the random function of transparent leaves (Galerne & Gousseau 2012), with its exact covariance |
 | `reconstruction` | Stochastic reconstruction (Yeong & Torquato 1998): a lattice annealed to the two-point probability and lineal-path function of a Debye medium, a model or an image; or (`method: gradient`, after Seibert et al. 2022) its cells relaxed and descended to the two-point probability at every lag, from the closed forms of a model or from an image, a volume from a planar section (§114) |
 | `image` | The microstructure of an image — a tomography, a stack of sections, a section — segmented into its phases (Otsu's thresholds, or its own phases) and described by implicit functions at any point (the iso-surfaces of its interpolated grey levels), in windows at its origin or drawn at random for each realization; a tomography of a particulate composite comes with morphoGen ([theory notes](theory.md) §107) |
