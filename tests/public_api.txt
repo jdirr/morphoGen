@@ -6753,7 +6753,12 @@ morphogen.models.hardcore.ForceBiasedPacking(positions, radii, factor, fraction,
 morphogen.models.hardcore.HardcoreSpheres(radius=Constant(value=1.0), volume_fraction=None, number=None, min_gap=0.0, max_attempts=None, method='rsa', growth_rate=0.01, contraction=3200.0, *, anisotropy=None)
 morphogen.models.hardcore.HardcoreSpheres.expected_count(self, domain)
 morphogen.models.hardcore.HardcoreSpheres.generate(self, domain, seed=None)
+morphogen.models.hardcore.HardcoreSpheres.hard_core
+morphogen.models.hardcore.HardcoreSpheres.matern_limit(self)
+morphogen.models.hardcore.HardcoreSpheres.matern_theta(self)
+morphogen.models.hardcore.HardcoreSpheres.pair_correlation(self, r)
 morphogen.models.hardcore.HardcoreSpheres.theory(self, domain=None)
+morphogen.models.hardcore.MATERN
 morphogen.models.hardcore.METHODS
 morphogen.models.hardcore.PenetrableSpheres(radius=Constant(value=1.0), impenetrability=0.5, reduced_density=None, number=None, method='rsa', growth_rate=0.01, max_attempts=None, contraction=3200.0, *, anisotropy=None)
 morphogen.models.hardcore.PenetrableSpheres.expected_count(self, domain)
@@ -6767,6 +6772,8 @@ morphogen.models.hardcore.contact_numbers(positions, radii, box, tolerance)
 morphogen.models.hardcore.force_biased_packing(radii, box, rng, *, nominal=None, scaling=0.6, contraction=3200.0, target=None, max_steps=None, positions=None)
 morphogen.models.hardcore.grown_packing(radii, box, rng, *, growth_rate=0.01, max_events=None)
 morphogen.models.hardcore.largest_first(radii, box, gap, rng, max_attempts)
+morphogen.models.hardcore.matern_fraction(theta, hard_core, radius, kind)
+morphogen.models.hardcore.matern_thinning(points, marks, hard_core, kind, boxsize=None)
 morphogen.models.hardcore.pushed_packing(radii, box, rng, contraction, max_steps=None)
 morphogen.models.harmonic.Harmonic(particle_diameter=Constant(value=1.0), shell_thickness=None, shell_fraction=None, fine_grain_size=0.05, coarse_grain_size=0.3, packing_fraction=0.35, crystal_orientations=True, texture=None)
 morphogen.models.harmonic.Harmonic.expected_count(self, domain)

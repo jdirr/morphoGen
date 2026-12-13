@@ -1,7 +1,21 @@
 """Hard-core (non-overlapping) spheres: random sequential addition, dense packings grown
 by the Lubachevsky–Stillinger algorithm or pushed apart by the force-biased algorithm of
-Mościński and Bargieł, and penetrable spheres with impenetrable cores (the cherry-pit
-model of Torquato)."""
+Mościński and Bargieł, the Matérn hard-core processes, and penetrable spheres with
+impenetrable cores (the cherry-pit model of Torquato).
+
+**Matérn's hard-core processes** (Matérn 1960; Jeulin 2021, §5.4, definitions i and ii)
+thin Poisson points of intensity ``θ`` so that none is closer than ``d`` (here ``2R`` plus
+the gap) to another: the first deletes every point that has a neighbour within ``d``, the
+second gives each point a uniform mark and keeps those whose neighbours within ``d`` all
+have larger marks (the intact grains of a dead leaves model). With ``V = (4/3) π d³`` and
+``U(r) = 2V - L(r)`` the volume of two balls of radius ``d`` whose centres are ``r`` apart
+(``L`` their lens), the intensities and pair correlation functions are (Stoyan & Stoyan
+1985):
+
+* Matérn I: ``λ = θ exp(-θV)``, ``g(r) = exp(θ L(r))`` beyond ``d``: at most ``1/(e V)``
+  points per unit volume, spheres filling ``1/(8e) = 0.046`` of space;
+* Matérn II: ``λ = (1 - exp(-θV)) / V``, ``ρ₂(r) = 2 [U(r) (1 - e^(-θV)) - V (1 - e^(-θ
+  U(r)))] / (V U(r) (U(r) - V))`` beyond ``d``: at most ``1/V``, a fraction of ``1/8``."""
 
 from __future__ import annotations
 
@@ -32,6 +46,32 @@ from morphogen.seeding import SeedLike, make_rng
 
 #: Methods of the hard-core spheres.
 METHODS = ("rsa", "lubachevsky_stillinger", "force_biased")
+#: Matérn's thinnings of Poisson points (hard-core spheres only)
+MATERN = ("matern_i", "matern_ii")
+
+
+def matern_fraction(theta: float, hard_core: float, radius: float, kind: str) -> float:
+    """The volume fraction of balls of ``radius`` on Matérn's points thinned from Poisson
+    points of intensity ``theta`` at the distance ``hard_core``."""
+    v = 4.0 / 3.0 * math.pi * hard_core**3
+    lam = theta * math.exp(-theta * v) if kind == "matern_i" else -math.expm1(-theta * v) / v
+    return lam * 4.0 / 3.0 * math.pi * radius**3
+
+
+def matern_thinning(points, marks, hard_core: float, kind: str, boxsize=None) -> np.ndarray:
+    """The points kept by Matérn's thinning I (no neighbour within ``hard_core``) or II
+    (no neighbour within it of a smaller mark); ``boxsize``: a periodic box."""
+    from scipy.spatial import cKDTree
+
+    tree = cKDTree(points, boxsize=boxsize)
+    keep = np.ones(len(points), dtype=bool)
+    pairs = tree.query_pairs(hard_core, output_type="ndarray")
+    if kind == "matern_i":
+        keep[pairs.ravel()] = False
+    else:
+        later = np.where(marks[pairs[:, 0]] < marks[pairs[:, 1]], pairs[:, 1], pairs[:, 0])
+        keep[later] = False
+    return keep
 
 
 def largest_first(radii, box, gap: float, rng, max_attempts: int) -> np.ndarray:
@@ -278,6 +318,9 @@ class HardcoreSpheres(Model):
 
     Generation always takes place in a periodic box; for non-periodic domains the box
     is enlarged by two grain diameters and cropped, which avoids wall effects.
+
+    ``matern_i`` and ``matern_ii`` thin Poisson points of the intensity that gives the
+    volume fraction (equal spheres; see the module): sparse, at most 0.046 and 0.125.
     """
 
     name = "hardcore_spheres"
@@ -303,8 +346,9 @@ class HardcoreSpheres(Model):
     method: str = param(
         "rsa",
         doc="rsa (random sequential addition, up to about 0.38), lubachevsky_stillinger "
-        "(growing spheres: dense packings, up to about 0.64 for equal spheres) or "
-        "force_biased (spheres pushed apart: dense packings, up to about 0.63 to 0.65)",
+        "(growing spheres: dense packings, up to about 0.64 for equal spheres), "
+        "force_biased (spheres pushed apart: dense packings, up to about 0.63 to 0.65), or "
+        "matern_i or matern_ii (Poisson points thinned: up to 0.046 or 0.125)",
         kind="str",
     )
     growth_rate: float = param(
@@ -328,10 +372,66 @@ class HardcoreSpheres(Model):
         check_positive(self.min_gap, "min_gap", allow_zero=True)
         if self.max_attempts is not None and self.max_attempts < 1:
             raise ValueError("max_attempts: must be positive")
-        if self.method not in METHODS:
-            raise ValueError(f"method: {' or '.join(METHODS)}, got {self.method!r}")
+        if self.method not in METHODS + MATERN:
+            raise ValueError(f"method: {' or '.join(METHODS + MATERN)}, got {self.method!r}")
         check_positive(self.growth_rate, "growth_rate")
         check_positive(self.contraction, "contraction")
+        if self.method in MATERN:
+            if not getattr(self.radius, "is_constant", False):
+                raise ValueError(f"method {self.method}: spheres of one radius")
+            if self.volume_fraction is None:
+                raise ValueError(f"method {self.method}: give the volume fraction")
+            if self.volume_fraction >= self.matern_limit():
+                raise ValueError(f"volume_fraction: below {self.matern_limit():.4f} for "
+                                 f"{self.method}")  # fmt: skip
+
+    @property
+    def hard_core(self) -> float:
+        """The distance of the centres below which the spheres would overlap."""
+        return 2.0 * float(self.radius.upper()) + self.min_gap
+
+    def matern_limit(self) -> float:
+        """The largest volume fraction of Matérn's spheres (over the parent intensities)."""
+        ratio = (float(self.radius.upper()) / self.hard_core) ** 3
+        return ratio / math.e if self.method == "matern_i" else ratio
+
+    def matern_theta(self) -> float:
+        """The intensity of the Poisson points thinned to the volume fraction (Matérn I: on
+        the side of the low intensities, below ``1/V``)."""
+        from scipy import optimize
+
+        v = 4.0 / 3.0 * math.pi * self.hard_core**3
+        r = float(self.radius.upper())
+
+        def gap(t):
+            return matern_fraction(t, self.hard_core, r, self.method) - self.volume_fraction
+
+        hi = 1.0 / v
+        while self.method == "matern_ii" and gap(hi) < 0.0:
+            hi *= 2.0
+        return float(optimize.brentq(gap, 0.0, hi, xtol=1e-14, rtol=1e-12))
+
+    def pair_correlation(self, r) -> np.ndarray:
+        """``g(r)`` of the centres of Matérn's spheres (0 within the hard core)."""
+        if self.method not in MATERN:
+            raise ValueError("pair_correlation: Matérn's methods")
+        from morphogen.models.multi_boolean import lens_volume
+
+        r = np.asarray(r, dtype=float)
+        d = self.hard_core
+        v = 4.0 / 3.0 * math.pi * d**3
+        theta = self.matern_theta()
+        lens = lens_volume(d, d, r)
+        if self.method == "matern_i":
+            g = np.exp(theta * lens)
+        else:
+            u = 2.0 * v - lens
+            lam = -math.expm1(-theta * v) / v
+            with np.errstate(divide="ignore", invalid="ignore"):
+                rho2 = 2.0 * (u * -math.expm1(-theta * v) + v * np.expm1(-theta * u)) / (
+                    v * u * (u - v))  # fmt: skip
+            g = np.where(u > v, rho2 / lam**2, 1.0)
+        return np.where(r >= d, g, 0.0)
 
     def _draw_radii(self, rng, box_volume: float) -> np.ndarray:
         if self.number is not None:
@@ -350,8 +450,25 @@ class HardcoreSpheres(Model):
         n = k + 1 if k == 0 or cum[k] - target <= target - cum[k - 1] else k
         return radii[:n]
 
+    def _matern(self, domain: Domain, rng, seed_info) -> PrimitiveUnion:
+        r, d = float(self.radius.upper()), self.hard_core
+        box = domain if domain.periodic else domain.dilated(r + d)
+        if domain.periodic and d >= min(domain.size) / 2.0:
+            raise ValueError("hardcore_spheres: spheres are too large for the periodic box")
+        n = int(rng.poisson(self.matern_theta() * box.volume))
+        points = rng.random((n, 3)) * box.lengths
+        keep = matern_thinning(points, rng.random(n), d, self.method,
+                               boxsize=box.lengths if domain.periodic else None)  # fmt: skip
+        centres = box.lower + points[keep]
+        spheres = Spheres(centres, np.full(len(centres), r))
+        if not domain.periodic:
+            spheres = spheres.subset(domain.distance_to_box(centres) <= r)
+        return PrimitiveUnion(domain, spheres=spheres, model=self, seed=seed_info)
+
     def generate(self, domain: Domain, seed: SeedLike = None) -> PrimitiveUnion:
         rng, seed_info = make_rng(seed)
+        if self.method in MATERN:
+            return self._matern(domain, rng, seed_info)
         rmax = self.radius.upper()
         if domain.periodic:
             if 2.0 * rmax + self.min_gap >= min(domain.size) / 2.0:
@@ -387,6 +504,13 @@ class HardcoreSpheres(Model):
         return self.volume_fraction * domain.volume / (4.0 / 3.0 * math.pi * self.radius.moment(3))
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        if self.method in MATERN:
+            r = float(self.radius.upper())
+            return {"parent_intensity": self.matern_theta(),
+                    "intensity": self.volume_fraction / (4.0 / 3.0 * math.pi * r**3),
+                    "volume_fraction": self.volume_fraction,
+                    "specific_surface": 3.0 * self.volume_fraction / r,
+                    "largest_fraction": self.matern_limit()}  # fmt: skip
         jammed = theory.RSA_JAMMING_FRACTION if self.method == "rsa" else theory.MRJ_FRACTION
         out = {"jamming_fraction_equal_spheres": jammed}
         if self.volume_fraction is not None:
