@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.38 |
-| Date | 2026-12-12 |
+| Version | 2.39 |
+| Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -226,6 +226,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-I14 | The printability of a part by a process in the interface: its limits, build direction, fixes and files | S | Done |
 | FR-I15 | A map of the program by layers and stages of a study (`morphogen map`, the help of the command line by stages), the interface by the same stages, a tab of behaviours of bricks (catalogue, assembly, identification on curves) and the command `morphogen behaviour` | S | Done |
 | FR-I16 | The command `morphogen periodic` and a tool of the periodic element in the interface: the law of a cell, a loading, the links and equations of its nodes | S | Done |
+| FR-I17 | The programs and Python packages that morphoGen uses when they are installed, checked in one place (`morphogen doctor`, `morphogen.doctor`): each one found as the module that runs it finds it, with its path and version, an environment variable that names nothing reported, a package that does not load reported, how to install those missing; an exit status for those named | S | Done |
 | FR-B1 | Multithreaded kernels, with a thread-count option | M | Done |
 | FR-B2 | Studies split across cluster jobs (task id and count), with per-task results and a merge step | M | Done |
 | FR-B3 | Optional GPU backend (NVIDIA, CuPy) for the FFT solvers, linear and along loading paths | S | Done |
@@ -597,6 +598,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.36 | 2026-12-12 | The tests of the World-Wide Failure Exercise as Soden, Hinton & Kaddour (2002) tabulate them: the 294 tests of its envelopes, scored like its ranking cases, and the ranking strengths checked against them (FR-C5) |
 | 2.37 | 2026-12-12 | Synthetic images for digital volume correlation after the DVC Challenge 2.0 of Tong et al. (2026): any structure imaged through the optics and the noise of an instrument, deformed by known fields from its exact geometry, its elastic field among them, written as the paper's datasets with their ground truth; the texture of grey images and the representative volume of the paper; subsets measured by inverse compositional Gauss-Newton and their noise floor in closed form (FR-X1 to FR-X4) |
 | 2.38 | 2026-12-12 | Digital volume correlation in morphoGen: local subsets on a grid, their compatible field in the metric of their Hessians, strains and series; the volumes of the DVC Challenge 2.0 fetched from the NIST repository, the paper's texture and noise floors computed again on its synthetic wood, beads and fibres, the noise floor of clipped noise in closed form (FR-X5, FR-X6) |
+| 2.39 | 2026-12-13 | The programs and Python packages found, their versions and how to install the others, checked in one place: `morphogen doctor` (FR-I17) |
 
 ## 14. References
 

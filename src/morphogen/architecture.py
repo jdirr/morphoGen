@@ -80,9 +80,10 @@ LAYERS: tuple[Layer, ...] = (
     Layer("studies", "Studies",
           "configuration files, runs of realizations (processes, job arrays, MPI), "
           "statistics of volume elements, databases of results, the benchmarks open to "
-          "other codes, simulations compared with experiments, the map of the program",
+          "other codes, simulations compared with experiments, the map of the program and "
+          "the programs and packages it finds",
           ("config", "pipeline", "parallel", "rve", "results", "benchmarks", "validation",
-           "architecture")),
+           "architecture", "doctor")),
     Layer("applications", "Applications",
           "complete studies of one application: parts from CAD files, lattice structures "
           "of struts, additive manufacturing, laser-treated sheets, kirigami sheets, "
@@ -182,7 +183,8 @@ STAGES: tuple[Stage, ...] = (
           "of results and Ashby charts", ("submit", "status", "merge", "fit", "db", "ashby")),
     Stage("interfaces", "Interfaces and settings",
           "the interface in the browser or in a window, the versions and settings, the "
-          "map of the program", ("gui", "desktop", "info", "map")),
+          "programs and packages found, the map of the program",
+          ("gui", "desktop", "info", "doctor", "map")),
 )  # fmt: skip
 
 

@@ -62,6 +62,7 @@ _LAZY = (
     "contact",
     "continua",
     "coupling",
+    "doctor",
     "dynamics",
     "fracture",
     "gpu",

@@ -216,3 +216,18 @@ shows the version of morphoGen, of Python and of its dependencies, the optional
 components it finds (the mesher, OpenRadioss, the GPU, MGIS and MFront) and the models.
 The first call of each kernel compiles it (a few seconds);
 compiled code is cached. In a clone of the repository, `python -m pytest` runs the tests.
+
+```bash
+morphogen doctor                    # every program and package of this page
+morphogen doctor calculix gmsh      # only these: exit status 1 when one is missing
+```
+
+lists every program and Python package of this page that morphoGen uses when it is
+installed, found as the module that runs it finds it (the environment variable first,
+then the path): for each one, what it serves, where it is and its version, or how to
+install it. It also tells an environment variable that names nothing (a
+`MORPHOGEN_CCX` left pointing to a removed environment) and a package that is installed
+but does not load (gmsh without the GLU library of Linux). `--quick` only looks for them,
+without running the programs or importing the packages, and `--json` writes the same for
+other programs; `morphogen.doctor.check()` gives it to a script. None of them is
+required: each one missing turns off only what it serves.
