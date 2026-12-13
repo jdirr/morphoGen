@@ -1,0 +1,193 @@
+"""Concrete as Poisson polyhedra of several sizes packed without overlap (Jeulin 2021, §7.7;
+Escoda et al. 2015).
+
+**The aggregates.** Each class of aggregates (sand, fine gravels, gravels) is a population
+of typical Poisson polyhedra, the cells of isotropic Poisson planes of a chord intensity
+``λ_i`` (planes met per unit length of a line), sampled exactly
+(:func:`~morphogen.models.polyhedra.typical_poisson_polyhedron`), and sieved: a polyhedron
+is kept in class ``i`` when the radius of its largest inscribed ball, the size of the
+largest ball that opens it, lies between the sieves ``Λ_(i-1)`` and ``Λ_i`` (``Λ_0 = 0``,
+the last class open). The classes take the shares ``w_i`` of the volume of the aggregates.
+
+**The packing.** The polyhedra are placed one after another, the largest first, where they
+overlap none placed before (random sequential addition of the convex particles,
+:func:`~morphogen.models.particles.random_addition`), until the aggregates fill the
+fraction asked. The book's packing moves each polyhedron towards the others to reach 64 %;
+random addition stops below, about 30 to 40 %.
+
+**The granulometry of the book's fit** (Eq. 7.35, Fig. 7.7). The size distribution by
+openings of the mix is that of three truncated populations of Poisson polyhedra, each the
+opening size distribution ``G_i`` of its cells (:func:`~morphogen.models.poisson_mosaic.
+opening_survival`, the corrected Eq. 7.35) restricted to its interval of sizes:
+``G(r) = Σ_i w_i (G_i(min(r, Λ_i)) - G_i(Λ_(i-1)))⁺ / (G_i(Λ_i) - G_i(Λ_(i-1)))``. The
+book's fit: ``λ_3 = 0.518``, ``0.0695`` and ``0.0418`` per mm in its units (``λ = π λ_3``: 1.63,
+0.218 and 0.131 per mm here), ``Λ_1 = 2.41`` mm, ``Λ_2 = 6.15`` mm, shares 0.41, 0.17, 0.42.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import ClassVar
+
+import numpy as np
+from scipy import optimize
+from scipy.spatial import ConvexHull
+
+from morphogen._utils import check_fraction, check_positive
+from morphogen.domain import Domain
+from morphogen.kernels import convex as K
+from morphogen.models.base import Model, param, register
+from morphogen.models.particles import Bodies, ParticleStructure, PolyhedronTable, random_addition
+from morphogen.models.poisson_mosaic import opening_survival
+from morphogen.models.polyhedra import _facets, typical_poisson_polyhedron
+from morphogen.seeding import SeedLike, make_rng
+
+
+def inradius(vertices) -> tuple[np.ndarray, float]:
+    """The centre and radius of the largest ball inside the hull of ``vertices``."""
+    n, d = _facets(vertices)
+    a = np.column_stack([n, np.ones(len(n))])
+    bounds = [(None, None)] * 3 + [(0.0, None)]
+    res = optimize.linprog(np.array([0.0, 0.0, 0.0, -1.0]), A_ub=a, b_ub=d, bounds=bounds,
+                           method="highs")  # fmt: skip
+    if not res.success:
+        return np.asarray(vertices, dtype=float).mean(axis=0), 0.0
+    return res.x[:3], float(res.x[3])
+
+
+@register
+@dataclass(frozen=True)
+class Concrete(Model):
+    """Concrete of Poisson polyhedra (Jeulin 2021, §7.7): classes of aggregates, each of
+    typical Poisson polyhedra of a chord intensity sieved by the radius of their largest
+    inscribed ball, packed without overlap, the largest first, in a matrix."""
+
+    name = "concrete"
+    phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "aggregates"}
+    count_label = "aggregates"
+
+    volume_fraction: float = param(0.3, doc="Volume fraction of the aggregates", kind="fraction")
+    chord_intensities: tuple[float, ...] = param(
+        (2.5, 1.4, 0.9), doc="Chord intensity of the Poisson planes of each class (planes met "
+        "per unit length; π times the book's λ_3)", kind="floats", unit="1/length",
+    )  # fmt: skip
+    shares: tuple[float, ...] = param(
+        (0.41, 0.17, 0.42), doc="Share of each class in the volume of the aggregates",
+        kind="floats",
+    )  # fmt: skip
+    sieves: tuple[float, ...] = param(
+        (0.25, 0.45), doc="The sieves between the classes: bounds of the radius of the largest "
+        "inscribed ball", kind="floats", unit="length",
+    )  # fmt: skip
+    gap: float = param(0.0, doc="Least distance between two aggregates", unit="length")
+    max_attempts: int = param(400_000, doc="Most trials of the packing", kind="int")
+
+    def _validate(self) -> None:
+        check_fraction(self.volume_fraction, "volume_fraction")
+        lam = np.asarray(self.chord_intensities, dtype=float)
+        w = np.asarray(self.shares, dtype=float)
+        s = np.asarray(self.sieves, dtype=float)
+        if len(lam) < 1 or len(w) != len(lam) or len(s) != len(lam) - 1:
+            raise ValueError("shares: one per class; sieves: one between two classes")
+        if np.any(lam <= 0) or np.any(w < 0) or abs(w.sum() - 1.0) > 1e-9:
+            raise ValueError("chord_intensities positive; shares non-negative, summing to 1")
+        if np.any(s <= 0) or np.any(np.diff(s) <= 0):
+            raise ValueError("sieves: positive and increasing")
+        check_positive(self.gap, "gap", allow_zero=True)
+
+    def bounds(self, i: int) -> tuple[float, float]:
+        s = (0.0, *(float(v) for v in self.sieves), math.inf)
+        return s[i], s[i + 1]
+
+    def _draw(self, rng, i: int, volume: float, largest: float) -> list:
+        polys, total, tries = [], 0.0, 0
+        lo, hi = self.bounds(i)
+        while total < volume:
+            tries += 1
+            if tries > 200_000:
+                raise ValueError(f"concrete: class {i} yields too few polyhedra between its "
+                                 "sieves; widen them or change its chord intensity")  # fmt: skip
+            p = typical_poisson_polyhedron(rng, float(self.chord_intensities[i]))
+            centre, rho = inradius(p)
+            if not lo <= rho < hi:
+                continue
+            p = p - centre
+            if float(np.max(np.linalg.norm(p, axis=1))) > largest:
+                continue
+            polys.append(p)
+            total += float(ConvexHull(p).volume)
+        return polys
+
+    def generate(self, domain: Domain, seed: SeedLike = None) -> ParticleStructure:
+        rng, seed_info = make_rng(seed)
+        target = float(self.volume_fraction) * domain.volume
+        largest = 0.25 * float(np.min(domain.lengths)) if domain.periodic else math.inf
+        polys, classes = [], []
+        for i, w in enumerate(self.shares):
+            got = self._draw(rng, i, float(w) * target, largest)
+            polys += got
+            classes += [i] * len(got)
+        n = len(polys)
+        table = PolyhedronTable.build(polys)
+        bodies = Bodies(np.zeros((n, 3)), np.tile(np.eye(3), (n, 1, 1)), np.ones(n),
+                        np.arange(n), np.ones(n), np.full(n, K.POLYHEDRON),
+                        np.tile([1.0, 1.0, 1.0, 1.0], (n, 1)), np.zeros((n, 3)),
+                        np.tile(np.eye(3), (n, 1, 1)), np.arange(n), table)  # fmt: skip
+        try:
+            pos = random_addition(bodies, domain.lengths, periodic=domain.periodic,
+                                  gap=float(self.gap), rng=rng,
+                                  max_attempts=int(self.max_attempts))  # fmt: skip
+        except RuntimeError as exc:
+            raise ValueError(f"concrete: {exc}") from None
+        bodies.centers = np.asarray(domain.lower) + pos
+        micro = ParticleStructure(domain, bodies, 0, model=self, seed=seed_info)
+        vols = np.array([ConvexHull(p).volume for p in polys]) if n else np.zeros(0)
+        counts = {f"class_{i}": int(np.sum(np.asarray(classes) == i))
+                  for i in range(len(self.shares))}  # fmt: skip
+        micro.metadata["summary"] = {
+            "aggregates": n,
+            **counts,
+            "aggregate_fraction": float(vols.sum() / domain.volume),
+        }
+        return micro
+
+    def granulometry(self, r) -> np.ndarray:
+        """``G(r)``, the size distribution by openings of the mix of the truncated classes,
+        the fit of the book's Fig. 7.7 (module docstring)."""
+        r = np.asarray(r, dtype=float)
+        out = np.zeros(r.shape)
+        for i, w in enumerate(self.shares):
+            lam = float(self.chord_intensities[i])
+            lo, hi = self.bounds(i)
+
+            def g(x, lam=lam):
+                return 1.0 - opening_survival(np.asarray(x, dtype=float), 2.0 * lam, 3)
+
+            top = 1.0 if math.isinf(hi) else float(g(hi))
+            span = top - float(g(lo))
+            part = (g(np.minimum(r, hi)) - float(g(lo))) / span if span > 0 else 0.0
+            out += float(w) * np.clip(part, 0.0, 1.0)
+        return out
+
+    def expected_count(self, domain: Domain) -> float:
+        return (
+            float(self.volume_fraction)
+            * domain.volume
+            / sum(
+                float(w) * 6.0 / (math.pi * float(lam) ** 3)
+                for w, lam in zip(self.shares, self.chord_intensities, strict=True)
+            )
+        )
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        out = {"volume_fraction": float(self.volume_fraction),
+               "volume_fraction_1": float(self.volume_fraction),
+               "volume_fraction_0": 1.0 - float(self.volume_fraction)}  # fmt: skip
+        for i, lam in enumerate(self.chord_intensities):
+            out[f"class_{i}_mean_cell_volume"] = 6.0 / (math.pi * float(lam) ** 3)
+            out[f"class_{i}_share"] = float(self.shares[i])
+        return out
+
+
+__all__ = ["Concrete", "inradius"]

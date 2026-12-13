@@ -344,6 +344,14 @@ FAMILIES = [
             ("stit_tessellation", "A STIT tessellation (Nagel & Weiss 2005): a box divided at "
              "random times by random planes, Poisson polyhedra that are not face to face, "
              "with walls of a third phase along their faces, like cracks."),
+            ("stit_tree", "The random tree of the divisions of a STIT (Jeulin 2021, Remark "
+             "7.2): a branch from each cell to its two halves, tapering by generations."),
+            ("hierarchical_mosaic", "A hierarchical mosaic (Jeulin 2021, §8.9.3): each cell "
+             "of a STIT filled with its own Boolean model of spheres, of a fraction drawn "
+             "for the cell."),
+            ("concrete", "Concrete of Poisson polyhedra (Jeulin 2021, §7.7): three classes "
+             "of aggregates, typical Poisson cells sieved by their inscribed balls, packed "
+             "without overlap, the largest first."),
             ("cauwe_tessellation", "A Cauwe tessellation (Matheron 1971): Poisson planes "
              "doubled by parallel planes at random distances, the thin slabs of the "
              "fragments of milled ores."),

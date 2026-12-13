@@ -270,6 +270,39 @@ class CauweTessellation(PoissonMosaic):
         c = (np.arange(2048) + 0.5) / 2048.0  # the midpoints: F_3 may jump
         return (2.0 * c * self.spacing.cdf(h * c)).mean(axis=-1)
 
+    def section_spacing(self, h) -> np.ndarray:
+        """``F_2(h)``: the law of the distance between the two lines of a doublet in a plane
+        section, isotropic normals, a single plane a doublet of zero spacing (the atom
+        ``1 - p`` at 0): ``(4/π) ∫_0^1 u² (1 - u²)^(-1/2) F_3(hu) du`` (Eq. 7.36, ``k = 1``)."""
+        h = np.asarray(h, dtype=float)[..., None]
+        t = (np.arange(4096) + 0.5) / 4096.0 * (0.5 * math.pi)  # u = sin t: a smooth weight
+        u = np.sin(t)
+        p = float(self.doublets)
+        f3 = (1.0 - p) + p * self.spacing.cdf(h * u)
+        return (4.0 / math.pi) * (u * u * f3).mean(axis=-1) * (0.5 * math.pi)
+
+    def opening_distribution(self, r, dimension: int = 2, *, domain: Domain | None = None):
+        """``G(r)``: the share of the area of the cells of a plane section removed by the
+        opening of each cell by the discs of radius ``r`` (Matheron 1971; Jeulin 2021, p. 252,
+        whose ``G(r)`` is ``1 - G(r)``): ``1 - G(r) = [1 + L r (2 - F_2(2r))]² exp(-L ∫_0^2r
+        (2 - F_2(x)) dx)``, ``L = π γ_e / 4`` the length of the lines of the doublets (one per
+        doublet) per unit area of the section, isotropic normals. Without doublets, the
+        Poisson polygons of Eq. 7.35."""
+        if dimension != 2:
+            raise NotImplementedError("the opening of Cauwe cells: plane sections (dimension 2)")
+        if not self.law().isotropic:
+            raise NotImplementedError("the opening size distribution: isotropic normals")
+        r = np.asarray(r, dtype=float)
+        la = 0.25 * math.pi * self.gamma(domain) * self.event_density
+        x = np.linspace(0.0, 1.0, 513)
+        out = np.empty(r.shape)
+        for i, rr in enumerate(r.reshape(-1)):
+            grid = 2.0 * rr * x
+            integral = np.trapezoid(2.0 - self.section_spacing(grid), grid) if rr > 0 else 0.0
+            f = float(self.section_spacing(2.0 * rr))
+            out.reshape(-1)[i] = (1.0 + la * rr * (2.0 - f)) ** 2 * math.exp(-la * integral)
+        return 1.0 - out
+
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         out = super().theory(domain)
         if self.surface_density is None and self.intensity is None and domain is None:

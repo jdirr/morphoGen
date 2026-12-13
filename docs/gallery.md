@@ -1288,6 +1288,78 @@ morphogen run stit_tessellation.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-stit-tree
+
+```{image} _static/gallery/stit_tree.png
+:alt: stit_tree
+:loading: lazy
+```
+
+**`stit_tree`** — The random tree of the divisions of a STIT (Jeulin 2021, Remark 7.2): a branch from each cell to its two halves, tapering by generations.
+
+```bash
+morphogen template stit_tree -o stit_tree.yaml
+morphogen run stit_tree.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/stit_tree.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hierarchical-mosaic
+
+```{image} _static/gallery/hierarchical_mosaic.png
+:alt: hierarchical_mosaic
+:loading: lazy
+```
+
+**`hierarchical_mosaic`** — A hierarchical mosaic (Jeulin 2021, §8.9.3): each cell of a STIT filled with its own Boolean model of spheres, of a fraction drawn for the cell.
+
+```bash
+morphogen template hierarchical_mosaic -o hierarchical_mosaic.yaml
+morphogen run hierarchical_mosaic.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchical_mosaic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-concrete
+
+```{image} _static/gallery/concrete.png
+:alt: concrete
+:loading: lazy
+```
+
+**`concrete`** — Concrete of Poisson polyhedra (Jeulin 2021, §7.7): three classes of aggregates, typical Poisson cells sieved by their inscribed balls, packed without overlap, the largest first.
+
+```bash
+morphogen template concrete -o concrete.yaml
+morphogen run concrete.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/concrete.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-cauwe-tessellation
 
 ```{image} _static/gallery/cauwe_tessellation.png

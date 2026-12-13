@@ -37,6 +37,22 @@ period and grow at one speed: a germ ``k`` starts at the delay ``τ_k`` (its bir
 speed, uniform in ``[0, delay]``), the cell of ``x`` that of the least ``d(x, x_k) + τ_k``,
 and a germ that a grain reaches before its birth is not born. In a medium of speeds, the
 times of growth are the geodesic distances.
+
+**Speeds of growth varying with the birth** (Eq. 7.7, ``growth_exponent``). The germ born
+at the delay ``τ_k`` grows at the speed ``α_k = (1 + τ_k / delay)^γ`` (``γ = 0``: one
+speed). For the ``L^p`` metrics the cell of ``x`` is that of the least ``d(x, x_k) / α_k +
+τ_k`` among the germs born outside the grains (Eq. 7.7, exactly: a fast crystal may pass
+beyond a slow one, and its cell then has several pieces). In a medium, each crystal
+grows at its speed along the geodesics and stops where it meets another (the growth of
+Definition 7.4, computed by the same Dijkstra's algorithm, each edge weighed by the
+slowness of the crystal that crosses it): its cell is connected.
+
+**Laguerre cells of the ``L^p`` metrics** (``radius``, §7.4.2). Each germ has a random
+radius ``R_k``, and the cell of ``x`` is that of the least ``d_p(x, x_k)^p - R_k^p`` (the
+power of Eq. 7.8 for ``p = 2``, the Laguerre tessellation, whose faces are planes; curved
+faces otherwise). Some germs have no cell. A Laguerre cell for a geodesic distance is not
+computed: the power is not additive along paths, so the zones would need one search per
+germ over the whole lattice.
 """
 
 from __future__ import annotations
@@ -49,6 +65,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from morphogen._utils import check_positive
+from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.kernels import geodesic as _kernels
 from morphogen.models.base import Model, param, register
@@ -62,21 +79,27 @@ _DEFAULT_CELLS = 64
 
 
 def zones(cost, sources, delays=None, *, spacing=(1.0, 1.0, 1.0), field=None,
-          relief: float = 0.0, periodic: bool = False) -> tuple[np.ndarray, ...]:  # fmt: skip
+          relief: float = 0.0, periodic: bool = False,
+          speeds=None) -> tuple[np.ndarray, ...]:  # fmt: skip
     """The zones of influence of germs on the voxels of a lattice: ``cost`` the cost per
     unit length of each voxel (3D array), ``sources`` the indices ``(i, j, k)`` of the voxels
     of the germs (rows), ``delays`` their starting delays (0), ``field`` and ``relief`` the
-    function whose variations cost ``relief`` per unit. Returns the label of the nearest
-    germ of each voxel and its geodesic distance (module docstring)."""
+    function whose variations cost ``relief`` per unit, ``speeds`` the speeds of growth of
+    the germs (1: the geodesic distance itself; else each germ's crystal grows at its
+    speed and stops where it meets another, the growth of Definition 7.4). Returns the
+    label of the nearest germ of each voxel and its time of arrival (module docstring)."""
     cost = np.ascontiguousarray(cost, dtype=float)
     src = np.ascontiguousarray(sources, dtype=np.int64).reshape(-1, 3)
     flat = np.ravel_multi_index(tuple(src.T), cost.shape).astype(np.int64)
     delays = np.zeros(len(flat)) if delays is None else np.asarray(delays, dtype=float)
     f = np.zeros_like(cost) if field is None else np.ascontiguousarray(field, dtype=float)
+    slowness = (np.ones(len(flat)) if speeds is None
+                else 1.0 / np.asarray(speeds, dtype=float).reshape(len(flat)))  # fmt: skip
     labels = np.empty(cost.size, dtype=np.int64)
     dist = np.empty(cost.size)
     _kernels.zones(cost, f, float(relief), np.asarray(spacing, dtype=float), bool(periodic), flat,
-                   np.ascontiguousarray(delays, dtype=float), labels, dist)  # fmt: skip
+                   np.ascontiguousarray(delays, dtype=float),
+                   np.ascontiguousarray(slowness, dtype=float), labels, dist)  # fmt: skip
     return labels.reshape(cost.shape), dist.reshape(cost.shape)
 
 
@@ -97,6 +120,34 @@ def flower_probability(cost, a, b, intensity: float, *, spacing=(1.0, 1.0, 1.0),
     count = below_a + below_b - both
     q = -math.expm1(-float(intensity) * float(np.prod(spacing)))
     return float(np.sum(q * np.exp(count * math.log1p(-q))))
+
+
+def _born(germs, delays, speeds, p: float, box=None) -> np.ndarray:
+    """The germs born outside the grains (Eq. 7.7): taken in the order of their delays, a
+    germ is born unless a crystal born before it has reached its site, ``d(x_j, x_k) / α_k +
+    τ_k < τ_j``. Returns their indices."""
+    order = np.argsort(delays, kind="stable")
+    pts = np.mod(germs, box) if box is not None else germs
+    tree = cKDTree(pts, boxsize=box)
+    born = np.zeros(len(germs), dtype=bool)
+    fastest = float(np.max(speeds))
+    for j in order:
+        reach = fastest * float(delays[j])  # the farthest a crystal can come from by τ_j
+        near = tree.query_ball_point(pts[j], reach, p=p) if reach > 0 else []
+        near = [k for k in near if born[k] and k != j]
+        if near:
+            d = np.array([_dist(pts[j], pts[k], p, box) for k in near])
+            if np.any(d / speeds[near] + delays[near] < delays[j]):
+                continue
+        born[j] = True
+    return np.flatnonzero(born)
+
+
+def _dist(a, b, p: float, box=None) -> float:
+    delta = np.abs(np.asarray(a, dtype=float) - np.asarray(b, dtype=float))
+    if box is not None:
+        delta = np.minimum(delta, np.asarray(box) - delta)
+    return float(np.max(delta)) if math.isinf(p) else float(np.sum(delta**p) ** (1.0 / p))
 
 
 @register
@@ -144,6 +195,15 @@ class GeodesicVoronoi(Model):
         0.0, doc="Johnson-Mehl germs: largest delay of a germ, a distance of growth (0: "
         "Voronoi)", unit="length",
     )  # fmt: skip
+    growth_exponent: float = param(
+        0.0, doc="Johnson-Mehl germs: the germ born at the delay t grows at the speed (1 + "
+        "t / delay)^γ, γ this exponent (0: one speed)",
+    )  # fmt: skip
+    radius: Distribution | None = param(
+        None, doc="Metric lp: the law of the radii of Laguerre germs, the cell of x that of "
+        "the least d_p(x, x_k)^p - R_k^p (none: Voronoi)", kind="distribution",
+        unit="length",
+    )  # fmt: skip
     cell_size: float | None = param(
         None, doc="Spacing of the lattice of the distances (default: 64 voxels along the "
         "longest side)", unit="length",
@@ -169,6 +229,13 @@ class GeodesicVoronoi(Model):
         check_positive(self.correlation_length, "correlation_length")
         check_positive(self.relief, "relief", allow_zero=True)
         check_positive(self.delay, "delay", allow_zero=True)
+        if self.growth_exponent != 0.0 and self.delay <= 0.0:
+            raise ValueError("growth_exponent: for Johnson-Mehl germs (a positive delay)")
+        if self.radius is not None:
+            if self.metric != "lp" or not math.isfinite(float(self.p)):
+                raise ValueError("radius: Laguerre germs for the metric lp of a finite p")
+            if self.delay > 0.0:
+                raise ValueError("radius: Laguerre germs or Johnson-Mehl germs, not both")
         if self.cell_size is not None:
             check_positive(self.cell_size, "cell_size")
         if self.dimension not in (2, 3):
@@ -255,13 +322,19 @@ class GeodesicVoronoi(Model):
         local = np.random.default_rng(seeds[1])
         germs = self._germs(local, window, domain)
         delays = local.uniform(0.0, float(self.delay), len(germs)) if self.delay > 0 else None
+        speeds = None
+        if delays is not None and self.growth_exponent != 0.0:
+            speeds = (1.0 + delays / float(self.delay)) ** float(self.growth_exponent)
+        radii = None
+        if self.radius is not None:
+            radii = np.asarray(self.radius.sample(local, len(germs)), dtype=float)
         p = np.asarray(self.phase_fractions, dtype=float)
         germ_phases = local.choice(len(p), size=len(germs), p=p / p.sum()).astype(np.uint8)
         if len(germs) == 0:
             labels = np.zeros(grid.shape, dtype=np.int64)
             germ_phases = np.array([local.choice(len(p), p=p / p.sum())], dtype=np.uint8)
         elif self.metric == "lp":
-            labels = self._lp_labels(germs, delays, grid, domain.periodic)
+            labels = self._lp_labels(germs, delays, grid, domain.periodic, speeds, radii)
         else:
             cost, field, relief = self._metric_fields(window, grid, seeds[0])
             idx = np.floor((germs - window.lower) / grid.spacing).astype(np.int64)
@@ -269,7 +342,7 @@ class GeodesicVoronoi(Model):
             if self.dimension == 2:
                 idx[:, 2] = 0
             labels, _ = zones(cost, idx, delays, spacing=grid.spacing, field=field,
-                              relief=relief, periodic=domain.periodic)  # fmt: skip
+                              relief=relief, periodic=domain.periodic, speeds=speeds)  # fmt: skip
         nx, ny, nz = grid.shape
         core = labels[pad[0] : nx - pad[0], pad[1] : ny - pad[1], pad[2] : nz - pad[2]]
         present, relabelled = np.unique(core, return_inverse=True)
@@ -282,33 +355,55 @@ class GeodesicVoronoi(Model):
             model=self, seed=seed_info,
         )  # fmt: skip
 
-    def _lp_labels(self, germs, delays, grid: Grid, periodic: bool) -> np.ndarray:
-        """The cell of each voxel for the ``L^p`` metric, exactly at its centre (germs of
-        delays: among the nearest germs, those that may still win)."""
+    def _lp_labels(self, germs, delays, grid: Grid, periodic: bool, speeds=None,
+                   radii=None) -> np.ndarray:  # fmt: skip
+        """The cell of each voxel for the ``L^p`` metric, exactly at its centre: the least
+        score ``d``, ``d / α_k + τ_k`` (Johnson-Mehl germs) or ``d^p - R_k^p`` (Laguerre germs)
+        among the germs that may still win, the nearest ones searched farther and farther."""
         axes = 3 if self.dimension == 3 else 2
         box = grid.domain.lengths[:axes] if periodic else None
         lower = grid.domain.lower[:axes] if periodic else 0.0
-        tree = cKDTree(germs[:, :axes] - lower, boxsize=box)
         pts = grid.center_points()[:, :axes] - lower
         if box is not None:
             pts = np.mod(pts, box)
         p = float(self.p)
-        if delays is None:
+        alive = np.arange(len(germs))
+        if speeds is not None:
+            alive = _born(germs[:, :axes] - lower, delays, speeds, p, box)
+        tree = cKDTree(np.mod(germs[alive, :axes] - lower, box) if box is not None
+                       else germs[alive, :axes] - lower, boxsize=box)  # fmt: skip
+        if delays is None and radii is None:
             _, idx = tree.query(pts, k=1, p=p)
-            return np.asarray(idx, dtype=np.int64).reshape(grid.shape)
+            return alive[np.asarray(idx, dtype=np.int64)].reshape(grid.shape)
+        tau = None if delays is None else delays[alive]
+        alpha = None if speeds is None else speeds[alive]
+        rad = None if radii is None else radii[alive]
+
+        def score(d, i):
+            if rad is not None:
+                return d**p - rad[i] ** p
+            out = d if alpha is None else d / alpha[i]
+            return out + tau[i]
+
+        def floor(d):  # the least score of a germ at the distance d or more
+            if rad is not None:
+                return d**p - float(rad.max()) ** p
+            return d if alpha is None else d / float(alpha.max())
+
+        n = len(alive)
         out = np.empty(len(pts), dtype=np.int64)
         todo = np.arange(len(pts))
-        k = min(len(germs), 8)
+        k = min(n, 8)
         while len(todo):
             d, idx = tree.query(pts[todo], k=k, p=p)
             d, idx = np.asarray(d).reshape(len(todo), -1), np.asarray(idx).reshape(len(todo), -1)
-            total = d + delays[np.minimum(idx, len(germs) - 1)]
+            total = score(d, np.minimum(idx, n - 1))
             best = np.argmin(total, axis=1)
             rows = np.arange(len(todo))
-            sure = (d[:, -1] >= total[rows, best]) | (k == len(germs))
-            out[todo[sure]] = idx[rows[sure], best[sure]]
+            sure = (floor(d[:, -1]) >= total[rows, best]) | (k == n)
+            out[todo[sure]] = alive[idx[rows[sure], best[sure]]]
             todo = todo[~sure]
-            k = min(len(germs), 2 * k)
+            k = min(n, 2 * k)
         return out.reshape(grid.shape)
 
     def expected_count(self, domain: Domain) -> float:

@@ -35,6 +35,12 @@
                              polygons, cuboids, columns, layers), each of a random phase
 ``stit_tessellation``        STIT tessellation (Nagel & Weiss): cells divided by random planes
                              until time 1, Poisson polyhedra not face to face (cracks)
+``stit_tree``                Random trees of the divisions of a STIT: tubes from the node of
+                             each cell to those of its two halves (Jeulin, Remark 7.2)
+``hierarchical_mosaic``      Hierarchical mosaic: each cell of a tessellation filled with its
+                             own realization of a model of a random parameter (two scales)
+``concrete``                 Concrete: classes of Poisson polyhedra sieved by their inscribed
+                             balls, packed without overlap, the largest first
 ``cauwe_tessellation``       Cauwe tessellation: Poisson planes doubled by parallel planes at
                              random distances (fragments of milled ores, Matheron)
 ``geodesic_voronoi``         Zones of influence of Poisson germs for an L^p metric or a
@@ -251,6 +257,7 @@ from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.composite_laminate import CompositeLaminate
+from morphogen.models.concrete import Concrete
 from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
 from morphogen.models.dead_leaves_packing import DeadLeavesPacking
@@ -278,6 +285,7 @@ from morphogen.models.growth import AggregationModel, NucleationGrowthModel
 from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
 from morphogen.models.harmonic import Harmonic, HarmonicStructure
 from morphogen.models.hierarchical import HierarchicalLattice
+from morphogen.models.hierarchical_mosaic import HierarchicalMosaic, HierarchicalMosaicStructure
 from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.hybrid import Hybrid, HybridStructure
@@ -337,7 +345,7 @@ from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
 from morphogen.models.staggered import StaggeredComposite, StaggeredStructure
 from morphogen.models.steel import Steel
-from morphogen.models.stit import StitStructure, StitTessellation
+from morphogen.models.stit import StitStructure, StitTessellation, StitTree
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
 from morphogen.models.superalloy import Superalloy
 from morphogen.models.superposition import SuperposedStructure, SuperposedTessellation
@@ -399,6 +407,7 @@ __all__ = [
     "Combination",
     "Combined",
     "CompositeLaminate",
+    "Concrete",
     "ConditionalDeadLeaves",
     "CoxSpheres",
     "CrackNetwork",
@@ -437,6 +446,8 @@ __all__ = [
     "Harmonic",
     "HarmonicStructure",
     "HierarchicalLattice",
+    "HierarchicalMosaic",
+    "HierarchicalMosaicStructure",
     "HierarchicalStructure",
     "Hierarchy",
     "Honeycomb",
@@ -518,6 +529,7 @@ __all__ = [
     "Steel",
     "StitStructure",
     "StitTessellation",
+    "StitTree",
     "Strand",
     "StrandStructure",
     "StrutLattice",
