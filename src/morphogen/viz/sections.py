@@ -91,6 +91,7 @@ from morphogen.models.function_tessellation import InfluenceTessellation
 from morphogen.models.gaussian import GaussianField
 from morphogen.models.graded import GradedStructure
 from morphogen.models.harmonic import HarmonicStructure
+from morphogen.models.hierarchical_mosaic import HierarchicalMosaicStructure
 from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
 from morphogen.models.hybrid import HybridStructure
@@ -226,6 +227,7 @@ _POINTWISE = (
     RandomFunction,  # kernels of any grid of the box, periodic or not
     InfluenceTessellation,
     PolyhedronUnion,  # the faces of the grains at the centres of any grid
+    HierarchicalMosaicStructure,  # the cell, then its realization, at each point
     SlabUnion,
     MultivariateRandomFunction,
     HybridTokensStructure,

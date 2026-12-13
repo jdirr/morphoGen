@@ -273,8 +273,8 @@ class Model(ABC):
         out = []
         for f in dataclasses.fields(cls):
             default = None if f.default is dataclasses.MISSING else f.default
-            if isinstance(default, (Distribution, OrientationDistribution)):
-                default = default.to_config()
+            if isinstance(default, (Distribution, OrientationDistribution, Model)):
+                default = default.to_config()  # a model in a model: its configuration
             out.append(
                 {
                     "name": f.name,

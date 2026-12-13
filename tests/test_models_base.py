@@ -97,6 +97,20 @@ CONFIGS = {
     "voronoi": ({"n_cells": 30, "phase_fractions": [0.5, 0.5], "crystal_orientations": True}, True),
     "poisson_mosaic": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
     "stit_tessellation": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
+    "stit_tree": ({"surface_density": 0.8, "radius": 0.12}, False),
+    "hierarchical_mosaic": (
+        {
+            "tessellation": {"type": "stit_tessellation", "surface_density": 0.4},
+            "inner": {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.3},
+            "parameter": "volume_fraction",
+            "law": {"type": "uniform", "low": 0.1, "high": 0.5},
+        },
+        False,
+    ),
+    "concrete": (
+        {"volume_fraction": 0.12, "chord_intensities": [1.6, 1.0, 0.7], "sieves": [0.35, 0.6]},
+        True,
+    ),
     "cauwe_tessellation": (
         {"surface_density": 1.2, "spacing": {"type": "uniform", "low": 0.0, "high": 0.6}},
         False,

@@ -1,0 +1,23 @@
+# Random tree of the divisions of a STIT (Jeulin 2021, Remark 7.2): the cells of a STIT of
+# the box, divided at random times until time 1, are the nodes of a binary tree, each
+# division a node and its two halves its children. The tree is drawn in the cells: its
+# root at the centre of the box, each other node at a random point of its cell, a branch
+# from the node of a cell to those of its two halves, tapering by generations.
+model:
+  type: stit_tree
+  surface_density: 0.15        # of the STIT whose divisions make the tree
+  radius: 0.6                  # radius of the branches from the root
+  taper: 0.8                   # the radius of a generation over that of the one before
+domain:
+  size: 40.0
+  periodic: false
+  unit: um
+seed: 2020
+voxels:
+  shape: 96
+outputs:
+  directory: out/stit_tree
+  name: stit_tree
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]
