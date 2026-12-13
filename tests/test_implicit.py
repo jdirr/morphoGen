@@ -27,6 +27,8 @@ from test_models_base import CONFIGS, needs
 #: Configurations of more than two phases, or of other phases than 0 and 1, beside those
 #: of the registry (name, parameters, periodic)
 SEVERAL = [
+    ("conditional_dead_leaves", {"coverage": [[0.8, 0.6], [0.4, 0.8], [0.8, 0.3]], "radius": 1.0,
+                                 "keep": "last", "output": "components"}, True),
     ("gaussian_excursion", {"correlation_length": 1.0, "phase_fractions": [0.3, 0.25]}, True),
     ("gaussian_excursion", {"correlation_length": 1.0, "thresholds": [0.5, 0.4], "fields": 2,
                             "correlation_length_2": 0.7}, True),

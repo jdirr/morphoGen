@@ -43,9 +43,10 @@ from scipy.integrate import solve_ivp
 
 from morphogen import theory
 from morphogen.distributions import Distribution
-from morphogen.domain import Domain
+from morphogen.domain import Domain, Grid
+from morphogen.image import VoxelImage
 from morphogen.kernels.sequential import sequential_states
-from morphogen.models.base import Model, param, register
+from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Spheres
@@ -377,6 +378,13 @@ class ConditionalDeadLeaves(Model):
         "coverage of the dead leaves, definition ii)",
         kind="str",
     )
+    output: str = param(
+        "colours", kw_only=True, kind="str",
+        doc="colours: the phase of a point its first or last colour; components: the set of "
+        "the colours whose grains cover it (bit i - 1 for the colour i), the overlapping "
+        "components of the multi-component sequential Cox Boolean model (Jeulin 2021, "
+        "§12.2.6), a germ conditioned by the colour keep gives it",
+    )  # fmt: skip
 
     def _validate(self) -> None:
         try:
@@ -397,6 +405,10 @@ class ConditionalDeadLeaves(Model):
             raise ValueError("phase_radius: one distribution per colour")
         if self.keep not in KEEP:
             raise ValueError(f"keep: first or last, got {self.keep!r}")
+        if self.output not in ("colours", "components"):
+            raise ValueError(f"output: colours or components, got {self.output!r}")
+        if self.output == "components" and c.shape[1] > 7:
+            raise ValueError("output components: at most 7 colours (2^n phases)")
 
     @property
     def n_colours(self) -> int:
@@ -416,8 +428,47 @@ class ConditionalDeadLeaves(Model):
         return list(self.phase_radius) if self.phase_radius is not None else [self.radius] * n
 
     def active_phases(self) -> dict[int, str]:
+        if self.output == "components":
+            return {m: _set_name(m, self.n_colours) for m in range(2**self.n_colours)}
         out = {0: "uncovered"}
         out.update({i: f"colour {i}" for i in range(1, self.n_colours + 1)})
+        return out
+
+    def component_theory(self) -> dict[str, float]:
+        """The book's first-order theory of the components (§12.2.6, Theorem 12.6): the
+        colour state of a point evolves by the rates ``r_i(u) = Σ_k c_ki P_k(u)`` of the
+        grains of colour ``i`` (the germ in the state ``k`` with the probability of a point),
+        so that the grains of colour ``i`` over a point are Poisson of mean ``E_i = ∫_0^1
+        r_i(u) du``: the component ``i`` covers ``1 - exp(-E_i)``, and the sets of colours
+        are those of independent components."""
+        c = self.matrix()
+        n = self.n_colours
+        last = self.keep == "last"
+
+        def rhs(_, y):
+            prob, rates = y[: n + 1], c.T @ y[: n + 1]
+            d = np.zeros(n + 1)
+            for i in range(1, n + 1):
+                r = rates[i - 1]
+                if last:  # a grain of colour i recolours a point of another state
+                    d[i] += r * (1.0 - prob[i])
+                    d[np.arange(n + 1) != i] -= r * prob[np.arange(n + 1) != i]
+                else:  # only the uncovered points take a colour
+                    d[i] += r * prob[0]
+                    d[0] -= r * prob[0]
+            return np.concatenate([d, rates])
+
+        y0 = np.zeros(2 * n + 1)
+        y0[0] = 1.0
+        sol = solve_ivp(rhs, (0.0, 1.0), y0, method="RK45", rtol=1e-9, atol=1e-12)
+        exposure = sol.y[n + 1 :, -1]
+        covered = 1.0 - np.exp(-exposure)
+        out = {f"component_{i + 1}_fraction": float(covered[i]) for i in range(n)}
+        for m in range(2**n):
+            f = 1.0
+            for i in range(n):
+                f *= covered[i] if m >> i & 1 else 1.0 - covered[i]
+            out[f"volume_fraction_{m}"] = float(f)
         return out
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> DeadLeaves:
@@ -442,6 +493,11 @@ class ConditionalDeadLeaves(Model):
         if not domain.periodic:
             inside = domain.distance_to_box(centers) <= radii
             centers, radii, types = centers[inside], radii[inside], types[inside]
+        if self.output == "components":
+            parts = [PrimitiveUnion(domain, spheres=Spheres(centers[types == k],
+                                                            radii[types == k]))
+                     for k in range(1, self.n_colours + 1)]  # fmt: skip
+            return ComponentSets(domain, parts, model=self, seed=seed_info)
         if self.keep == "last":  # the last grain on top
             centers, radii, types = centers[::-1], radii[::-1], types[::-1]
         return DeadLeaves(domain, centers, radii, types.astype(np.uint8), background=0,
@@ -600,7 +656,10 @@ class ConditionalDeadLeaves(Model):
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         """The fractions of the phases by the pair closure of :meth:`fractions`, those of
-        the book's first order, and the specific surface of the union of the grains."""
+        the book's first order, and the specific surface of the union of the grains (with
+        ``output: components``, :meth:`component_theory`)."""
+        if self.output == "components":
+            return self.component_theory()
         p, integrals, _, _ = self._solve()
         out = {f"volume_fraction_{k}": float(v) for k, v in enumerate(p)}
         out["volume_fraction"] = float(p[1])
@@ -613,3 +672,93 @@ class ConditionalDeadLeaves(Model):
             for law, s in zip(laws, integrals, strict=True)
         )
         return out
+
+
+def _set_name(mask: int, n: int) -> str:
+    colours = [str(i + 1) for i in range(n) if mask >> i & 1]
+    return "none" if not colours else "colours " + "+".join(colours)
+
+
+@register_kind
+class ComponentSets(Microstructure):
+    """Overlapping components (unions of grains), each point of the phase of the set of the
+    components covering it: bit ``i`` for the component ``i + 1`` (Jeulin 2021, §12.2.6)."""
+
+    kind = "component_sets"
+
+    def __init__(self, domain: Domain, components, **kwargs) -> None:
+        super().__init__(domain, **kwargs)
+        self.components = list(components)
+
+    def implicit_phases(self) -> list[int]:
+        return list(range(2 ** len(self.components)))
+
+    @property
+    def phase_names(self) -> dict[int, str]:
+        return {m: _set_name(m, len(self.components)) for m in self.implicit_phases()}
+
+    def phases_at(self, points) -> np.ndarray:
+        pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
+        out = np.zeros(len(pts), dtype=np.uint8)
+        for i, part in enumerate(self.components):
+            out |= (part.contains(pts).astype(np.uint8) << i).astype(np.uint8)
+        return out
+
+    def contains(self, points) -> np.ndarray:
+        return self.phases_at(points) == 1
+
+    def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
+        phi = [np.asarray(part.level_set_at(points, reach), dtype=float)
+               for part in self.components]  # fmt: skip
+        return {m: np.max([f if m >> i & 1 else -f for i, f in enumerate(phi)], axis=0)
+                for m in self.implicit_phases()}  # fmt: skip
+
+    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
+        return self.phase_level_sets_at(points, reach)[1]
+
+    def _points(self, grid: Grid) -> np.ndarray:
+        axes = [grid.centers(a) for a in range(3)]
+        return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
+
+    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        ss = int(supersampling)
+        if not 1 <= ss <= 6:
+            raise ValueError("supersampling must be an integer between 1 and 6")
+        if ss == 1:
+            data = np.zeros(grid.shape, dtype=np.uint8)
+            for i, part in enumerate(self.components):
+                inside = part.voxelize(grid=grid).data.astype(np.uint8)
+                data |= (inside << i).astype(np.uint8)
+            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
+        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
+        inside = (self.phases_at(self._points(fine)) == 1).reshape(fine.shape).astype(np.float32)
+        nx, ny, nz = grid.shape
+        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
+        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+
+    def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
+                        grid: Grid | None = None) -> VoxelImage:  # fmt: skip
+        phase = int(phase)
+        if phase not in self.implicit_phases():
+            raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        band = 4.0 * float(grid.spacing.max())
+        data = self.phase_level_sets_at(self._points(grid), band)[phase].reshape(grid.shape)
+        return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
+                                    metadata=self.image_metadata())  # fmt: skip
+
+    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
+
+    def summary(self) -> dict:
+        return {"n_grains": [len(part.spheres) if part.spheres is not None else 0
+                             for part in self.components]}  # fmt: skip
+
+    def _geometry(self) -> dict:
+        return {"components": [part.to_dict() for part in self.components]}
+
+    @classmethod
+    def _from_geometry(cls, domain, geometry, **kwargs):
+        parts = [Microstructure.from_dict(g) for g in geometry["components"]]
+        return cls(domain, parts, **kwargs)

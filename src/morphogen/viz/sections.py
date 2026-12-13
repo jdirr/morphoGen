@@ -117,6 +117,7 @@ from morphogen.models.random_functions import RandomFunction
 from morphogen.models.sandwich import SandwichStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
+from morphogen.models.sequential import ComponentSets
 from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.stacking import StackedStructure
@@ -227,6 +228,7 @@ _POINTWISE = (
     GaussianPhases,  # the modes of its fields at any point
     CellBooleanStructure,  # the cells of its tessellation and its spheres at any point
     AggregateUnion,
+    ComponentSets,  # the spheres of its components at any point
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)

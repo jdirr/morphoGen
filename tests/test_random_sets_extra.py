@@ -255,3 +255,83 @@ def test_multi_component_boolean_models_on_varieties(variety):
     assert abs(np.mean(covs) - c) <= 4.0 * np.std(covs) / np.sqrt(runs) + 0.01
     with pytest.raises(ValueError, match="non-periodic"):
         m.generate(mg.Domain.cube(5.0, periodic=True), seed=0)
+
+
+def test_dead_leaves_of_rank_m_with_a_finite_coverage():
+    """§11.7 with a finite coverage ``c``: a point short of ``m`` leaves is background, with
+    the probability ``Σ_{k<m} e^{-c} c^k / k!``; the phases share the rest."""
+    from math import exp, factorial
+
+    from morphogen.models import model_from_config
+
+    m = model_from_config({"type": "dead_leaves", "radius": 1.0, "phase_fractions": [0.5, 0.5],
+                           "coverage": 2.0, "background": 2, "rank": 2})  # fmt: skip
+    bare = sum(exp(-2.0) * 2.0**k / factorial(k) for k in range(2))
+    th = m.theory()
+    assert th["background_fraction"] == pytest.approx(bare)
+    assert th["volume_fraction_0"] == pytest.approx(0.5 * (1.0 - bare))
+    dom = mg.Domain.cube(16.0, periodic=True)
+    fr = [np.mean(m.generate(dom, seed=s).voxelize(shape=(48, 48, 48)).data == 2)
+          for s in range(6)]  # fmt: skip
+    assert np.mean(fr) == pytest.approx(bare, abs=4 * np.std(fr) / np.sqrt(6) + 0.005)
+    with pytest.raises(NotImplementedError, match="finite coverage"):
+        m.covariance(0.5)
+
+
+def test_cox_dead_leaves():
+    """§11.2.10: the fall thinned by the phase of another model keeps the fractions of the
+    marks (complete coverage) and fragments the tessellation where the intensity changes;
+    a contrast of 0 needs a finite coverage; no closed form of P(K) (11.24) to give."""
+    from morphogen.models import model_from_config
+
+    cox = {"type": "boolean_spheres", "radius": 2.0, "volume_fraction": 0.3}
+    m = model_from_config({"type": "dead_leaves", "radius": 0.5, "phase_fractions": [0.5, 0.5],
+                           "cox": cox, "contrast": 0.05})  # fmt: skip
+    plain = model_from_config({"type": "dead_leaves", "radius": 0.5,
+                               "phase_fractions": [0.5, 0.5]})  # fmt: skip
+    assert m.theory()["volume_fraction_1"] == pytest.approx(0.5)
+    dom = mg.Domain.cube(10.0, periodic=False)
+    fr, cells, plain_cells = [], [], []
+    for seed in range(3):
+        micro = m.generate(dom, seed=seed)
+        fr.append(np.mean(micro.voxelize(shape=(40, 40, 40)).data == 1))
+        cells.append(len(np.unique(micro.labels(shape=(40, 40, 40)).data)))
+        plain_cells.append(len(np.unique(plain.generate(dom, seed=seed).labels(
+            shape=(40, 40, 40)).data)))  # fmt: skip
+    assert np.mean(fr) == pytest.approx(0.5, abs=0.04)
+    assert np.mean(cells) > np.mean(plain_cells)
+    with pytest.raises(NotImplementedError, match="Cox"):
+        m.covariance(0.5)
+    with pytest.raises(ValueError, match="finite coverage"):
+        model_from_config({"type": "dead_leaves", "radius": 0.5, "cox": cox, "contrast": 0.0})
+
+
+def test_multi_component_sequential_cox_components():
+    """§12.2.6: the overlapping components of the grains of each colour, the phases the sets
+    of colours covering each point; without conditions they are independent Boolean models
+    (the first-order theory exact); the point queries, voxels, implicit functions and round
+    trip agree."""
+    from morphogen.models import model_from_config
+
+    same = [[0.8, 0.8], [0.8, 0.8], [0.8, 0.8]]
+    m = model_from_config({"type": "conditional_dead_leaves", "coverage": same, "radius": 1.0,
+                           "keep": "last", "output": "components"})  # fmt: skip
+    th = m.theory()
+    q = np.exp(-0.8)
+    expected = [q * q, (1 - q) * q, q * (1 - q), (1 - q) ** 2]
+    assert [th[f"volume_fraction_{k}"] for k in range(4)] == pytest.approx(expected, abs=1e-6)
+    dom = mg.Domain.cube(12.0, periodic=True)
+    fr = [np.bincount(m.generate(dom, seed=s).voxelize(shape=(48, 48, 48)).data.ravel(),
+                      minlength=4) / 48**3 for s in range(3)]  # fmt: skip
+    assert np.mean(fr, axis=0) == pytest.approx(expected, abs=0.02)
+    micro = m.generate(mg.Domain.cube(5.0, periodic=False), seed=1)
+    grid = Grid.for_domain(micro.domain, shape=(12, 12, 12))
+    img = micro.voxelize(grid=grid).data
+    pts = np.stack(np.meshgrid(*[grid.centers(a) for a in range(3)], indexing="ij"), -1)
+    pts = pts.reshape(-1, 3)
+    assert np.array_equal(micro.phases_at(pts).reshape(img.shape), img)
+    funcs = micro.phase_level_sets_at(pts)
+    for k in range(4):
+        assert np.all(funcs[k].reshape(img.shape)[img == k] <= 0.0)
+    back = type(micro)._from_geometry(micro.domain, micro._geometry())
+    assert np.array_equal(back.voxelize(grid=grid).data, img)
