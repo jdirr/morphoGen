@@ -53,6 +53,30 @@ morphogen run boolean_spheres.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-boolean-polyhedra
+
+```{image} _static/gallery/boolean_polyhedra.png
+:alt: boolean_polyhedra
+:loading: lazy
+```
+
+**`boolean_polyhedra`** — The Poisson Boolean model: Poisson polyhedra on Poisson points, the grains of a WC–Co cermet (Jeulin 2021).
+
+```bash
+morphogen template boolean_polyhedra -o boolean_polyhedra.yaml
+morphogen run boolean_polyhedra.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_polyhedra.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-penetrable-spheres
 
 ```{image} _static/gallery/penetrable_spheres.png

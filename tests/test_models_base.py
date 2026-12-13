@@ -28,6 +28,7 @@ CONFIGS = {
         },
         False,
     ),
+    "boolean_polyhedra": ({"grain": "poisson", "mean_volume": 0.3, "volume_fraction": 0.25}, True),
     "multi_boolean": (
         {
             "radii": [0.8, {"type": "uniform", "low": 0.3, "high": 0.6}],

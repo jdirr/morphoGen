@@ -186,6 +186,8 @@ FAMILIES = [
         [
             ("boolean_spheres", "Boolean model of spheres: overlapping grains of a porous or "
              "granular medium, with its exact covariance and integral range."),
+            ("boolean_polyhedra", "The Poisson Boolean model: Poisson polyhedra on Poisson "
+             "points, the grains of a WC–Co cermet (Jeulin 2021)."),
             ("penetrable_spheres", "Penetrable spheres with impenetrable cores (Torquato's "
              "cherry-pit model), between the Boolean model and hard spheres."),
             ("hardcore_spheres", "Non-overlapping spheres by random sequential addition "

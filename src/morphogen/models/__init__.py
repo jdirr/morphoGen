@@ -4,6 +4,9 @@
 ``boolean_spheres``          Boolean model of spheres (Poisson germs, random radii)
 ``boolean_cylinders``        Boolean model of finite fibres (cylinders / spherocylinders)
 ``poisson_fibers``           Infinite fibres on isotropic Poisson lines (non-periodic)
+``boolean_polyhedra``        Boolean model of Poisson polyhedra (the Poisson Boolean model,
+                             its typical cells sampled exactly) or of random
+                             parallelepipeds, aligned or turned (Jeulin)
 ``multi_boolean``            Boolean model of several components: Poisson germs carrying a
                              ball of each component at once (dependent phases, Jeulin)
 ``boolean_varieties``        Boolean models on Poisson varieties: strata (dilated Poisson
@@ -284,6 +287,7 @@ from morphogen.models.part import Part, PartStructure
 from morphogen.models.particles import ParticleStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaic, PoissonMosaicStructure
+from morphogen.models.polyhedra import BooleanPolyhedra, PolyhedronUnion
 from morphogen.models.precipitates import Precipitates
 from morphogen.models.prismatic import PrismaticLayer, PrismaticStructure
 from morphogen.models.random_tree import RandomTree
@@ -332,6 +336,7 @@ __all__ = [
     "AuxeticLattice",
     "BoneRemodelling",
     "BooleanCylinders",
+    "BooleanPolyhedra",
     "BooleanSpheres",
     "BooleanVarieties",
     "Bouligand",
@@ -427,6 +432,7 @@ __all__ = [
     "PoissonFibers",
     "PoissonMosaic",
     "PoissonMosaicStructure",
+    "PolyhedronUnion",
     "Precipitates",
     "PrimitiveUnion",
     "PrismaticCells",
