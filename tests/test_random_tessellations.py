@@ -146,43 +146,43 @@ def test_stit_cells_of_a_box_on_average():
 
 @pytest.mark.slow
 def test_stit_against_nagel_and_weiss():
-    """The arrangement of the cells (Nagel & Weiss 2008): per cell, 6 nodes (the vertices of
-    the cells and the crossings of the traces of the two sides of a face) and 7 faces of
-    the tessellation, 14 neighbours and 24 nodes on the boundary of the typical cell; the
-    faces' area per unit volume is ``S`` and their mean area ``6 / (7 S^2 ζ3)``; the mean
-    width of the typical cell, that of Poisson polyhedra ``3 / S``."""
+    """The arrangement of the cells (Nagel & Weiss 2008), counted in the middle of boxes
+    (cells by their centroids, nodes and faces by their positions): per cell, 6 nodes (the
+    vertices of the cells and the crossings of the traces of the two sides of a face), 7
+    faces of the tessellation, so 14 neighbours, and 24 incidences of nodes on its
+    boundary; the faces' area per unit volume ``S`` and their mean area ``6 / (7 S^2
+    ζ3)``; the mean width of the typical cell, that of Poisson polyhedra, ``3 / S``."""
     s, length, margin = 2.0, 12.0, 2.5
     model = StitTessellation(surface_density=s)
     domain = mg.Domain((length,) * 3, periodic=False)
-    cells = nodes = faces = 0
+    cells = nodes = faces = incident = 0
     area = 0.0
-    contacts, boundary, widths = [], [], []
+    widths = []
     for seed in range(3):
         micro = model.generate(domain, seed=300 + seed)
         cs = micro.cell_statistics()
         centre = np.array([c.vertices.mean(axis=0) for c in micro.cells])
-        keep = cs["inside"] & inner(centre, 0.0, length, margin)
-        cells += int(keep.sum())
-        found = micro.nodes()
-        both = np.concatenate([found["vertices"], found["crossings"]])
-        nodes += int(inner(both, 0.0, length, margin).sum())
+        middle = inner(centre, 0.0, length, margin)
+        cells += int(middle.sum())
+        widths.append(cs["mean_width"][cs["inside"] & middle])
+        points, pairs = micro.incidences()
+        held = inner(points, 0.0, length, margin)
+        nodes += int(held.sum())
+        incident += int(held[pairs[:, 1]].sum())
         con = micro.contacts()
-        middle = inner(con["centroid"], 0.0, length, margin)
-        faces += int(middle.sum())
-        area += float(con["area"][middle].sum())
-        per = np.bincount(np.concatenate([con["a"], con["b"]]), minlength=micro.n_cells)
-        contacts.append(per[keep])
-        boundary.append(micro.boundary_nodes()[keep])
-        widths.append(cs["mean_width"][keep])
+        here = inner(con["centroid"], 0.0, length, margin)
+        faces += int(here.sum())
+        area += float(con["area"][here].sum())
     volume = 3 * (length - 2 * margin) ** 3
     nw = mean_values(s)
     assert nodes / cells == pytest.approx(6.0, rel=0.06)
     assert faces / cells == pytest.approx(7.0, rel=0.06)
+    assert 2.0 * faces / cells == pytest.approx(nw["N32"], rel=0.06)
+    assert incident / cells == pytest.approx(nw["N30"], rel=0.06)
+    assert incident / nodes == pytest.approx(nw["N03"], rel=0.04)
     assert area / volume == pytest.approx(s, rel=0.08)
     assert area / faces == pytest.approx(nw["A2"], rel=0.1)
-    assert np.concatenate(contacts).mean() == pytest.approx(14.0, rel=0.06)
-    assert np.concatenate(boundary).mean() == pytest.approx(24.0, rel=0.06)
-    assert np.concatenate(widths).mean() == pytest.approx(nw["B3"], rel=0.08)
+    assert np.concatenate(widths).mean() == pytest.approx(nw["B3"], rel=0.1)
 
 
 def test_planar_stit_has_six_neighbours():

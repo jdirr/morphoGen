@@ -658,24 +658,30 @@ class StitStructure(Microstructure):
         crossings = self._unique(np.concatenate(crossings) if crossings else np.zeros((0, 3)))
         return {"vertices": vertices, "crossings": crossings}
 
-    def boundary_nodes(self) -> np.ndarray:
-        """The number of nodes on the boundary of each cell (its vertices, the vertices of
-        its neighbours on its faces and the crossings on them)."""
+    def incidences(self) -> tuple[np.ndarray, np.ndarray]:
+        """The nodes (:meth:`nodes`, the vertices then the crossings) and the pairs ``(cell,
+        node)`` of the nodes lying on the boundary of each cell."""
         from scipy.spatial import cKDTree
 
         found = self.nodes()
         pts = np.concatenate([found["vertices"], found["crossings"]])
         tree = cKDTree(pts)
         tol = 1e-7 * float(np.max(self.domain.lengths))
-        out = np.zeros(self.n_cells, dtype=np.int64)
+        pairs = []
         for i, cell in enumerate(self.cells):
             centre = cell.vertices.mean(axis=0)
             radius = float(np.max(np.linalg.norm(cell.vertices - centre, axis=1))) + tol
-            near = pts[tree.query_ball_point(centre, radius)]
-            gap = near @ cell.normals.T - cell.offsets
-            out[i] = int(np.count_nonzero(np.all(gap <= tol, axis=1)
-                                          & np.any(np.abs(gap) <= tol, axis=1)))  # fmt: skip
-        return out
+            near = np.asarray(tree.query_ball_point(centre, radius), dtype=np.int64)
+            gap = pts[near] @ cell.normals.T - cell.offsets
+            on = np.all(gap <= tol, axis=1) & np.any(np.abs(gap) <= tol, axis=1)
+            pairs.append(np.column_stack([np.full(int(on.sum()), i), near[on]]))
+        return pts, np.concatenate(pairs) if pairs else np.zeros((0, 2), dtype=np.int64)
+
+    def boundary_nodes(self) -> np.ndarray:
+        """The number of nodes on the boundary of each cell (its vertices, the vertices of
+        its neighbours on its faces and the crossings on them)."""
+        _, pairs = self.incidences()
+        return np.bincount(pairs[:, 0], minlength=self.n_cells)
 
     # -- description ----------------------------------------------------------------
 
