@@ -345,6 +345,14 @@ morphogen.automata.growth.aggregate(shape, rng, *, process='dla', geometry='clus
 morphogen.automata.growth.grow_grains(shape, cell_size, nuclei, times, *, growth_rate=1.0, growth_shape='sphere', rotations=None, periodic=True, dims=3)
 morphogen.automata.growth.potts_coarsening(labels, steps, *, temperature=0.5, seed=0, dims=3, callback=None)
 morphogen.automata.growth.shape_volume_coefficient(shape, dims=3)
+morphogen.automata.kinetics.KINETICS
+morphogen.automata.kinetics.Kinetics(name, species, coefficients, names, diffusion, time_step, threshold_species, threshold, reaction, noise=0.05)
+morphogen.automata.kinetics.Kinetics.homogeneous(self, coefficients)
+morphogen.automata.kinetics.Kinetics.jacobian(self, z0, coefficients, eps=1e-06)
+morphogen.automata.kinetics.Kinetics.rates(self, z, coefficients)
+morphogen.automata.kinetics.dispersion(kinetics, coefficients, diffusion, wavenumbers)
+morphogen.automata.kinetics.integrate(kinetics, shape, rng, *, coefficients=None, diffusion=None, time_step=None, steps=1000, noise=None, callback=None)
+morphogen.automata.kinetics.turing(kinetics, coefficients, diffusion)
 morphogen.automata.lattice.NEIGHBOURHOODS
 morphogen.automata.lattice.kernel_sum(field, offs, weights=None, *, periodic=True, boundary=0.0)
 morphogen.automata.lattice.neighbour_counts(state, offs, *, periodic=True, boundary=0)
@@ -5800,7 +5808,9 @@ morphogen.models: ArchimedeanKirigami
 morphogen.models: AuxeticLattice
 morphogen.models: BoneRemodelling
 morphogen.models: BooleanCylinders
+morphogen.models: BooleanPolyhedra
 morphogen.models: BooleanSpheres
+morphogen.models: BooleanVarieties
 morphogen.models: Bouligand
 morphogen.models: BouligandStructure
 morphogen.models: BranchingNetwork
@@ -5876,6 +5886,7 @@ morphogen.models: Microgen
 morphogen.models: MicrogenStructure
 morphogen.models: Microstructure
 morphogen.models: Model
+morphogen.models: MultiBoolean
 morphogen.models: Nacre
 morphogen.models: NacreStructure
 morphogen.models: NestedGrainStructure
@@ -5895,6 +5906,7 @@ morphogen.models: PlateLatticeStructure
 morphogen.models: PoissonFibers
 morphogen.models: PoissonMosaic
 morphogen.models: PoissonMosaicStructure
+morphogen.models: PolyhedronUnion
 morphogen.models: Precipitates
 morphogen.models: PrimitiveUnion
 morphogen.models: PrismaticCells
@@ -5902,6 +5914,7 @@ morphogen.models: PrismaticLayer
 morphogen.models: PrismaticStructure
 morphogen.models: RandomLaminate
 morphogen.models: RandomLattice
+morphogen.models: RandomTree
 morphogen.models: RandomWalkFibers
 morphogen.models: ReactionDiffusionModel
 morphogen.models: Reconstruction
@@ -5919,6 +5932,7 @@ morphogen.models: SeededLaguerre
 morphogen.models: SeededTessellation
 morphogen.models: SequentialCoxBoolean
 morphogen.models: ShapeStructure
+morphogen.models: SlabUnion
 morphogen.models: SphereChains
 morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
@@ -6041,9 +6055,11 @@ morphogen.models.automata.CellularAutomatonModel.generate(self, domain, seed=Non
 morphogen.models.automata.CellularAutomatonModel.theory(self, domain=None)
 morphogen.models.automata.MAX_ATTEMPTS
 morphogen.models.automata.MAX_MARGIN
-morphogen.models.automata.ReactionDiffusionModel(cell_size=1.0, dimension=3, smoothing=0.0, pattern='labyrinth', feed=None, kill=None, diffusion_u=0.16, diffusion_v=0.08, steps=4000, volume_fraction=None, threshold=0.2, seed_fraction=0.1, lattice='square', approximant=None)
+morphogen.models.automata.ReactionDiffusionModel(cell_size=1.0, dimension=3, smoothing=0.0, kinetics='gray_scott', pattern='labyrinth', feed=None, kill=None, diffusion_u=0.16, diffusion_v=0.08, steps=4000, volume_fraction=None, threshold=None, coefficients=None, diffusion=None, time_step=None, species=None, seed_fraction=0.1, lattice='square', approximant=None)
 morphogen.models.automata.ReactionDiffusionModel.generate(self, domain, seed=None)
 morphogen.models.automata.ReactionDiffusionModel.rates(self)
+morphogen.models.automata.ReactionDiffusionModel.system(self)
+morphogen.models.automata.ReactionDiffusionModel.theory(self, domain=None)
 morphogen.models.auxetics.AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=2)
 morphogen.models.auxetics.AuxeticLattice.first_order_fraction(self)
 morphogen.models.auxetics.AuxeticLattice.free_length
@@ -6754,7 +6770,12 @@ morphogen.models.hardcore.ForceBiasedPacking(positions, radii, factor, fraction,
 morphogen.models.hardcore.HardcoreSpheres(radius=Constant(value=1.0), volume_fraction=None, number=None, min_gap=0.0, max_attempts=None, method='rsa', growth_rate=0.01, contraction=3200.0, *, anisotropy=None)
 morphogen.models.hardcore.HardcoreSpheres.expected_count(self, domain)
 morphogen.models.hardcore.HardcoreSpheres.generate(self, domain, seed=None)
+morphogen.models.hardcore.HardcoreSpheres.hard_core
+morphogen.models.hardcore.HardcoreSpheres.matern_limit(self)
+morphogen.models.hardcore.HardcoreSpheres.matern_theta(self)
+morphogen.models.hardcore.HardcoreSpheres.pair_correlation(self, r)
 morphogen.models.hardcore.HardcoreSpheres.theory(self, domain=None)
+morphogen.models.hardcore.MATERN
 morphogen.models.hardcore.METHODS
 morphogen.models.hardcore.PenetrableSpheres(radius=Constant(value=1.0), impenetrability=0.5, reduced_density=None, number=None, method='rsa', growth_rate=0.01, max_attempts=None, contraction=3200.0, *, anisotropy=None)
 morphogen.models.hardcore.PenetrableSpheres.expected_count(self, domain)
@@ -6768,6 +6789,8 @@ morphogen.models.hardcore.contact_numbers(positions, radii, box, tolerance)
 morphogen.models.hardcore.force_biased_packing(radii, box, rng, *, nominal=None, scaling=0.6, contraction=3200.0, target=None, max_steps=None, positions=None)
 morphogen.models.hardcore.grown_packing(radii, box, rng, *, growth_rate=0.01, max_events=None)
 morphogen.models.hardcore.largest_first(radii, box, gap, rng, max_attempts)
+morphogen.models.hardcore.matern_fraction(theta, hard_core, radius, kind)
+morphogen.models.hardcore.matern_thinning(points, marks, hard_core, kind, boxsize=None)
 morphogen.models.hardcore.pushed_packing(radii, box, rng, contraction, max_steps=None)
 morphogen.models.harmonic.Harmonic(particle_diameter=Constant(value=1.0), shell_thickness=None, shell_fraction=None, fine_grain_size=0.05, coarse_grain_size=0.3, packing_fraction=0.35, crystal_orientations=True, texture=None)
 morphogen.models.harmonic.Harmonic.expected_count(self, domain)
@@ -7109,6 +7132,20 @@ morphogen.models.microgen.MicrogenStructure.summary(self)
 morphogen.models.microgen.MicrogenStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.microgen.PARTS
 morphogen.models.microgen.build_shape(description, seed=None)
+morphogen.models.multi_boolean.MultiBoolean(radii=(1.0, 0.6), intensity=None, volume_fraction=None, single_intensities=None)
+morphogen.models.multi_boolean.MultiBoolean.active_phases(self)
+morphogen.models.multi_boolean.MultiBoolean.complement_covariance(self, i, j, h)
+morphogen.models.multi_boolean.MultiBoolean.component_fraction(self, i)
+morphogen.models.multi_boolean.MultiBoolean.cross_covariance(self, i, j, h)
+morphogen.models.multi_boolean.MultiBoolean.expected_count(self, domain)
+morphogen.models.multi_boolean.MultiBoolean.generate(self, domain, seed=None)
+morphogen.models.multi_boolean.MultiBoolean.m
+morphogen.models.multi_boolean.MultiBoolean.missed(self, components)
+morphogen.models.multi_boolean.MultiBoolean.phase_fractions(self)
+morphogen.models.multi_boolean.MultiBoolean.singles(self)
+morphogen.models.multi_boolean.MultiBoolean.theory(self, domain=None)
+morphogen.models.multi_boolean.MultiBoolean.theta
+morphogen.models.multi_boolean.lens_volume(a, b, d)
 morphogen.models.nacre.ARRANGEMENTS
 morphogen.models.nacre.Nacre(tablet_size=1.0, tablet_thickness=0.2, mortar_thickness=0.02, gap=None, arrangement='voronoi', regularity=0.7, aspect=1.0, overlap=0.5, stagger='uv', axis=2)
 morphogen.models.nacre.Nacre.brick_sides
@@ -7420,6 +7457,24 @@ morphogen.models.poisson_mosaic.mean_spanned_volume(k, n)
 morphogen.models.poisson_mosaic.mosaic_covariance(h, chord_intensity, fraction)
 morphogen.models.poisson_mosaic.mosaic_image(shape, lengths=1.0, *, surface_density, fractions=(0.5, 0.5), normals=None, weights=None, axes=None, periodic=False, seed=None)
 morphogen.models.poisson_mosaic.three_point(lam_xy, lam_xz, lam_yz, fraction)
+morphogen.models.polyhedra.BooleanPolyhedra(grain='poisson', mean_volume=1.0, edges=(1.0, 1.0, 1.0), orientation='isotropic', volume_fraction=None, intensity=None)
+morphogen.models.polyhedra.BooleanPolyhedra.chord_intensity
+morphogen.models.polyhedra.BooleanPolyhedra.covariance(self, h, direction=None)
+morphogen.models.polyhedra.BooleanPolyhedra.expected_count(self, domain)
+morphogen.models.polyhedra.BooleanPolyhedra.generate(self, domain, seed=None)
+morphogen.models.polyhedra.BooleanPolyhedra.grain_measures(self)
+morphogen.models.polyhedra.BooleanPolyhedra.lineal_path(self, length, direction=None)
+morphogen.models.polyhedra.BooleanPolyhedra.theory(self, domain=None)
+morphogen.models.polyhedra.BooleanPolyhedra.theta
+morphogen.models.polyhedra.GRAINS
+morphogen.models.polyhedra.ORIENTATIONS
+morphogen.models.polyhedra.PolyhedronUnion(domain, normals, offsets, counts, centres, radii, **kwargs)
+morphogen.models.polyhedra.PolyhedronUnion.contains(self, points)
+morphogen.models.polyhedra.PolyhedronUnion.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.polyhedra.PolyhedronUnion.level_set_at(self, points, reach=inf)
+morphogen.models.polyhedra.PolyhedronUnion.summary(self)
+morphogen.models.polyhedra.PolyhedronUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.polyhedra.typical_poisson_polyhedron(rng, chord_intensity)
 morphogen.models.precipitates.LATTICES
 morphogen.models.precipitates.PLACEMENTS
 morphogen.models.precipitates.Precipitates(shape='sphere', diameter=Constant(value=0.1), aspect_ratio=None, axes=None, exponent=None, volume_fraction=None, number_density=None, number=None, orientation='random', axis_law=None, crystal=None, spread=0.0, placement='random', gap=0.0, lattice='cubic', disorder=0.1, cluster_radius=None, cluster_size=10.0, axis=2, spacing=None, band_width=None, max_attempts=None)
@@ -7453,6 +7508,22 @@ morphogen.models.prismatic.PrismaticStructure.section(self, k)
 morphogen.models.prismatic.PrismaticStructure.summary(self)
 morphogen.models.prismatic.PrismaticStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.prismatic.RADIUS_RATIO
+morphogen.models.random_tree.ROOTS
+morphogen.models.random_tree.RandomTree(branching_probability=0.45, walk='gaussian', step=1.0, length=Constant(value=1.0), radius=0.15, taper=1.0, generations=10, trees=1, roots='volume')
+morphogen.models.random_tree.RandomTree.expected_count(self, domain)
+morphogen.models.random_tree.RandomTree.extinction_probability(self)
+morphogen.models.random_tree.RandomTree.generate(self, domain, seed=None)
+morphogen.models.random_tree.RandomTree.generation_mean(self, k)
+morphogen.models.random_tree.RandomTree.generation_variance(self, k)
+morphogen.models.random_tree.RandomTree.markov_moments(self, t)
+morphogen.models.random_tree.RandomTree.mean_branches(self)
+morphogen.models.random_tree.RandomTree.mean_offspring
+morphogen.models.random_tree.RandomTree.nodes(self, rng, domain)
+morphogen.models.random_tree.RandomTree.theory(self, domain=None)
+morphogen.models.random_tree.RandomTree.total_law(self, n)
+morphogen.models.random_tree.WALKS
+morphogen.models.random_tree.catalan(n)
+morphogen.models.random_tree.grow(rng, n_trees, p, generations)
 morphogen.models.reconstruction.METHODS
 morphogen.models.reconstruction.Reconstruction(reference=None, image=None, correlation_length=None, volume_fraction=None, lineal_path=0.0, method='annealing', max_lag=None, sweeps=100, cooling=0.98, tolerance=1e-10, iterations=2000, cell_size=1.0, dimension=3, smoothing=0.0)
 morphogen.models.reconstruction.Reconstruction.descriptors(self, domain, seed=None)
@@ -8367,6 +8438,24 @@ morphogen.models.union.PrimitiveUnion.level_set_at(self, points, reach=inf)
 morphogen.models.union.PrimitiveUnion.signed_distance(self, points, band)
 morphogen.models.union.PrimitiveUnion.summary(self)
 morphogen.models.union.PrimitiveUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.varieties.BooleanVarieties(variety='planes', radius=Constant(value=1.0), density=None, volume_fraction=None, line_density=None, point_density=None, dimension=3)
+morphogen.models.varieties.BooleanVarieties.choquet_capacity(self, element, size)
+morphogen.models.varieties.BooleanVarieties.covariance(self, h)
+morphogen.models.varieties.BooleanVarieties.expected_count(self, domain)
+morphogen.models.varieties.BooleanVarieties.flat_density(self)
+morphogen.models.varieties.BooleanVarieties.generate(self, domain, seed=None)
+morphogen.models.varieties.BooleanVarieties.grain_intensity(self)
+morphogen.models.varieties.BooleanVarieties.specific_surface(self)
+morphogen.models.varieties.BooleanVarieties.theory(self, domain=None)
+morphogen.models.varieties.PLANAR
+morphogen.models.varieties.SlabUnion(domain, normals, offsets, half_thickness, **kwargs)
+morphogen.models.varieties.SlabUnion.contains(self, points)
+morphogen.models.varieties.SlabUnion.level_set(self, shape=None, *, voxel_size=None, grid=None, band=None)
+morphogen.models.varieties.SlabUnion.level_set_at(self, points, reach=inf)
+morphogen.models.varieties.SlabUnion.signed_distance(self, points, band=inf)
+morphogen.models.varieties.SlabUnion.summary(self)
+morphogen.models.varieties.SlabUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.varieties.VARIETIES
 morphogen.models.wheat.EndospermStructure(domain, cells, granules, granule_types, wall_thickness, coating=None, gap=0.0, **kwargs)
 morphogen.models.wheat.EndospermStructure.cell_phases
 morphogen.models.wheat.EndospermStructure.contains(self, points)

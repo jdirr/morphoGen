@@ -63,7 +63,8 @@ COLOURS = 128
 #: fibres, open foams), which its faces barely cut; the voxels of their surfaces along
 #: the longest edge
 SURFACE = {
-    "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
+    "aggregation", "vascular_tree", "random_tree", "delaunay_network", "trabecular_bone",
+    "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
@@ -185,6 +186,8 @@ FAMILIES = [
         [
             ("boolean_spheres", "Boolean model of spheres: overlapping grains of a porous or "
              "granular medium, with its exact covariance and integral range."),
+            ("boolean_polyhedra", "The Poisson Boolean model: Poisson polyhedra on Poisson "
+             "points, the grains of a WC–Co cermet (Jeulin 2021)."),
             ("penetrable_spheres", "Penetrable spheres with impenetrable cores (Torquato's "
              "cherry-pit model), between the Boolean model and hard spheres."),
             ("hardcore_spheres", "Non-overlapping spheres by random sequential addition "
@@ -199,6 +202,9 @@ FAMILIES = [
              "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "
              "phases, homogenized by FFT."),
+            ("multi_boolean", "A Boolean model of two components: each germ carries a "
+             "ball of both, the second seen out of the first, with single balls of the "
+             "second (Jeulin 2021)."),
         ],
     ),
     (
@@ -235,6 +241,8 @@ FAMILIES = [
              "spherocylinders) of any law of orientations."),
             ("poisson_fibers", "Infinite fibres on isotropic Poisson lines (Dirrenberger et "
              "al. 2014), in a non-periodic domain."),
+            ("boolean_varieties", "Balls on Poisson points of Poisson lines drawn in "
+             "Poisson planes: aligned grains in coplanar rows (Jeulin 2021)."),
             ("hardcore_fibers", "Non-overlapping straight fibres by random sequential "
              "addition, at a minimal gap: a fibre-reinforced composite."),
             ("curved_fibers", "Boolean model of curved fibres: worm-like chains whose "
@@ -573,6 +581,9 @@ FAMILIES = [
              "random walkers (Witten & Sander 1981)."),
             ("vascular_tree", "A vascular tree grown by space colonization, its radii by "
              "Murray's law."),
+            ("random_tree", "Random trees of a branching process (Galton–Watson) directed "
+             "upward from the bottom face, their radii tapering by Murray's law (Jeulin "
+             "2021)."),
             ("spinodal", "Spinodal decomposition: two interwoven phases of a symmetric "
              "mixture by the Cahn–Hilliard equation, at an age of their coarsening."),
         ],

@@ -1,0 +1,24 @@
+# The Poisson Boolean model (Jeulin 2021, §6.10.2): Poisson polyhedra, the typical cells of
+# isotropic Poisson planes (sampled exactly: the cell above a typical vertex), implanted on
+# Poisson points: the WC grains of WC-Co cermets. Its covariance is q^(2 - exp(-λ h)) and
+# the probability that a segment of length l misses the grains q^(1 + λ l), with E V =
+# 6 / (π λ³); the theory also gives the specific surface and the Euler characteristic.
+# With grain: box, random parallelepipeds of independent edges, aligned or turned.
+model:
+  type: boolean_polyhedra
+  grain: poisson
+  mean_volume: 8.0             # of the polyhedra (λ = (6 / (π E V))^(1/3))
+  volume_fraction: 0.45
+domain:
+  size: 24.0
+  periodic: true
+  unit: um
+seed: 1985
+voxels:
+  shape: 96
+outputs:
+  directory: out/boolean_polyhedra
+  name: polyhedra
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface, chords, euler]

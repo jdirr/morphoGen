@@ -53,6 +53,30 @@ morphogen run boolean_spheres.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-boolean-polyhedra
+
+```{image} _static/gallery/boolean_polyhedra.png
+:alt: boolean_polyhedra
+:loading: lazy
+```
+
+**`boolean_polyhedra`** — The Poisson Boolean model: Poisson polyhedra on Poisson points, the grains of a WC–Co cermet (Jeulin 2021).
+
+```bash
+morphogen template boolean_polyhedra -o boolean_polyhedra.yaml
+morphogen run boolean_polyhedra.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_polyhedra.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-penetrable-spheres
 
 ```{image} _static/gallery/penetrable_spheres.png
@@ -214,6 +238,30 @@ morphogen run coated_spheres.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/coated_spheres.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-multi-boolean
+
+```{image} _static/gallery/multi_boolean.png
+:alt: multi_boolean
+:loading: lazy
+```
+
+**`multi_boolean`** — A Boolean model of two components: each germ carries a ball of both, the second seen out of the first, with single balls of the second (Jeulin 2021).
+
+```bash
+morphogen template multi_boolean -o multi_boolean.yaml
+morphogen run multi_boolean.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/multi_boolean.yaml
 :language: yaml
 ```
 
@@ -472,6 +520,30 @@ morphogen run poisson_fibers.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/poisson_fibers.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-boolean-varieties
+
+```{image} _static/gallery/boolean_varieties.png
+:alt: boolean_varieties
+:loading: lazy
+```
+
+**`boolean_varieties`** — Balls on Poisson points of Poisson lines drawn in Poisson planes: aligned grains in coplanar rows (Jeulin 2021).
+
+```bash
+morphogen template boolean_varieties -o boolean_varieties.yaml
+morphogen run boolean_varieties.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_varieties.yaml
 :language: yaml
 ```
 
@@ -2886,6 +2958,30 @@ morphogen run vascular_tree.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/vascular_tree.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-random-tree
+
+```{image} _static/gallery/random_tree.png
+:alt: random_tree
+:loading: lazy
+```
+
+**`random_tree`** — Random trees of a branching process (Galton–Watson) directed upward from the bottom face, their radii tapering by Murray's law (Jeulin 2021).
+
+```bash
+morphogen template random_tree -o random_tree.yaml
+morphogen run random_tree.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/random_tree.yaml
 :language: yaml
 ```
 

@@ -18,6 +18,37 @@ CONFIGS = {
         True,
     ),
     "poisson_fibers": ({"radius": 0.5, "volume_fraction": 0.1}, False),
+    "boolean_varieties": (
+        {
+            "variety": "points_on_lines_in_planes",
+            "radius": 0.4,
+            "density": 0.3,
+            "line_density": 0.5,
+            "point_density": 0.8,
+        },
+        False,
+    ),
+    "boolean_polyhedra": ({"grain": "poisson", "mean_volume": 0.3, "volume_fraction": 0.25}, True),
+    "multi_boolean": (
+        {
+            "radii": [0.8, {"type": "uniform", "low": 0.3, "high": 0.6}],
+            "volume_fraction": 0.3,
+            "single_intensities": [0.0, 0.05],
+        },
+        True,
+    ),
+    "random_tree": (
+        {
+            "branching_probability": 0.48,
+            "walk": "directed",
+            "step": 1.0,
+            "radius": 0.2,
+            "generations": 8,
+            "trees": 3,
+            "roots": "bottom",
+        },
+        False,
+    ),
     "hardcore_spheres": ({"radius": 0.8, "volume_fraction": 0.2}, True),
     "sphere_chains": ({"radius": 0.6, "volume_fraction": 0.15, "wander": 0.1}, True),
     "hardcore_fibers": ({"radius": 0.3, "length": 2.0, "volume_fraction": 0.1}, True),
