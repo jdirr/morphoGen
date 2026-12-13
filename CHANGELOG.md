@@ -6,6 +6,33 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* **Boolean models on Poisson varieties** (`boolean_varieties`, Jeulin 2021, §6.13 and §5.6; [theory notes](docs/theory.md) §250 to §255):
+  Poisson planes or lines dilated by random balls (strata, fibres; strips of the plane),
+  or balls on Poisson points implanted on Poisson lines or planes, or on Poisson lines
+  drawn in Poisson planes: grains in rows and in planes. The capacities of balls,
+  covariance and specific surface in closed form (the generating functions of the book),
+  an infinite integral range and the exponent of the variance (1/3, 2/3, 1/2). Planes
+  are exact slabs (`SlabUnion`).
+* **Boolean models of several components** (`multi_boolean`, §6.14): Poisson germs
+  carrying a ball of every component at once, and germs of single balls; dependent
+  components whose fractions, phases and cross covariances are in closed form.
+* **Random trees** (`random_tree`, §5.9 and exercise 5.10.2): Galton–Watson trees (Markov
+  trees for exponential lengths) embedded by normal, directed or isotropic random walks,
+  as tubes tapering by generations; the moments of the generations, the extinction
+  probability, the law of the number of branches, and the laws of the distances of the
+  nodes.
+* **Boolean models of polyhedra** (`boolean_polyhedra`, §6.10.2, §14.2.2–14.2.3): the
+  Poisson Boolean model of WC–Co cermets, whose typical Poisson polyhedra are sampled
+  exactly, and Boolean models of random parallelepipeds, aligned or turned; the covariance
+  `q^(2 − exp(−λh))`, the lineal path `q^(1 + λl)`, the specific surface and Euler density.
+* **Reaction–diffusion systems** (`reaction_diffusion` with `kinetics`, §16.4): Schlögl,
+  Brusselator, Maginu, complex Ginzburg–Landau, and Decker's propeller and membrane models,
+  integrated by a semi-implicit spectral scheme; their Turing conditions and wavelengths
+  (`morphogen.automata.kinetics`).
+* **Matérn's hard-core processes** (`hardcore_spheres` with `method: matern_i` or
+  `matern_ii`, §5.4): their intensities, largest fractions (1/(8e) and 1/8) and pair
+  correlation functions (Stoyan & Stoyan 1985).
+
 * Models of the dead leaves and of sequential implantations, after Jeulin (2021), ch. 11–12:
   - **Packings of the intact grains of the dead leaves** (`dead_leaves_packing`): spheres
     falling on Poisson germs of space and time, kept when no sphere fallen before overlaps
@@ -439,6 +466,9 @@ What changed from one version of morphoGen to the next, newest first.
   the modulus at the measured density stays within 4 % of the mean of three.
 
 ### Changed
+
+* `reaction_diffusion`: `threshold` defaults to `None`, the default of each kinetics
+  (0.2 for Gray–Scott, as before).
 
 * `laguerre` takes `packing_fraction` up to 0.74 for its dense packing methods.
   `hardcore_spheres`, `penetrable_spheres` and `laguerre` have a new parameter, `contraction`.

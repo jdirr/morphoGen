@@ -61,7 +61,9 @@ Boolean model by its capacities (Jeulin 2021, §6.8: 40 Boolean realizations pas
 hard spheres and packs fail), the dead leaves and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on
-pairs), stochastic
+pairs), the Boolean models on Poisson varieties, of several components and of Poisson
+polyhedra, the random trees and Matérn's hard-core processes of Jeulin (2021) against
+realizations, the Turing conditions of the Brusselator and of Maginu's model, stochastic
 reconstruction (Yeong & Torquato 1998), the layered fibres of Gaiselmann et al. (2012) and
 the law of the geometric tortuosity of Thiedmann et al. (2009), the force-biased packings of
 Bezrukov et al. (2002) and the Laguerre models of foams of Redenbach (2009) (the exact

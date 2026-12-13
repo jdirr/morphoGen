@@ -390,6 +390,37 @@ conditional dead leaves
   point where their germ falls, the first or the last colour kept (`conditional_dead_leaves`;
   [theory notes](theory.md), §249).
 
+Poisson varieties
+  The flats of a Poisson process of lines or planes. Dilated by random balls they give
+  strata and fibres; points implanted on them, grains in rows or in planes. Their
+  covariance never reaches its sill, and the variance of the volume fraction decreases as a
+  power of the volume below 1 (`boolean_varieties`; [theory notes](theory.md), §250).
+
+multi-component Boolean model
+  Germs of one Poisson process carrying several grains at once, one per component: the
+  components are Boolean models but not independent (`multi_boolean`;
+  [theory notes](theory.md), §251).
+
+Galton–Watson tree
+  The tree of a branching process in which each branch splits into two, or stops,
+  independently of the others: the random trees of kidneys and glands (`random_tree`;
+  [theory notes](theory.md), §252).
+
+Poisson polyhedron
+  A cell of isotropic Poisson planes. Its covariogram is exponential; it has 6 faces and 8
+  vertices on average. The grains of the Poisson Boolean model (`boolean_polyhedra`;
+  [theory notes](theory.md), §253).
+
+Matérn hard-core process
+  Poisson points thinned so that no two lie closer than a distance: every point with a
+  close neighbour deleted (I), or the later of each close pair (II). Its pair correlation
+  function is in closed form (`hardcore_spheres`; [theory notes](theory.md), §255).
+
+Turing instability
+  A homogeneous state of a reaction–diffusion system that is stable to uniform
+  perturbations but unstable to some wavelength, which the pattern then takes
+  (`reaction_diffusion`; [theory notes](theory.md), §254).
+
 configuration
   A YAML file that describes a run: the model, the domain, the voxels or the mesh, the
   outputs, the measures, the homogenization, an RVE study (`morphogen run`; the keys are

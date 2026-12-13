@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.40 |
+| Version | 2.41 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -139,6 +139,12 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G77 | Random packings of the intact grains of the dead leaves: spheres falling on Poisson germs of space and time, constant or shrinking with time, kept when no sphere fallen before overlaps them; their exact volume fraction, number, sizes by number and by volume, and pair correlation | S | Done |
 | FR-G78 | Dead leaves of rank m: each point the m-th leaf over it; the probability of one leaf and the covariances of the phases | S | Done |
 | FR-G79 | Sequential Cox Boolean models (two kinds of grains conditioned on the union, two variants, an initial set) and conditional dead leaves (n colours conditioned on the state of their germs, the first or the last colour kept), with the book's first-order theory and a closure on pairs | S | Done |
+| FR-G80 | Boolean models on Poisson varieties: Poisson planes or lines dilated by random balls (strata, fibres; strips of the plane), and balls on Poisson points of Poisson lines or planes or of Poisson lines in Poisson planes (iterated varieties); the capacities of balls, the covariance, specific surface and power-law variance scaling in closed form | S | Done |
+| FR-G81 | Boolean models of several components: Poisson germs carrying concentric balls of every component, and single grains; the dependent components, their phases, the fractions and cross covariances in closed form | S | Done |
+| FR-G82 | Random trees of a binary Galton–Watson branching process (Markov with exponential lengths) embedded by random walks (normal, directed, isotropic), as tubes tapering by generations; the moments of the generations, the extinction probability, the law of the size of the trees and of the distances of the nodes | S | Done |
+| FR-G83 | Boolean models of polyhedra: Poisson polyhedra, whose typical cell is sampled exactly (the Poisson Boolean model), and random parallelepipeds, aligned or turned; the fraction, covariance, lineal path and specific surface in closed form | S | Done |
+| FR-G84 | Reaction–diffusion systems of random media: Schlögl's bistable kinetics, the Brusselator and Maginu's Turing structures, the complex Ginzburg–Landau equation and two modified models, integrated by a semi-implicit spectral scheme; their Turing conditions and wavelengths | S | Done |
+| FR-G85 | Matérn's hard-core processes I and II for non-overlapping spheres: their intensities, largest fractions and pair correlation functions in closed form | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -603,6 +609,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.38 | 2026-12-12 | Digital volume correlation in morphoGen: local subsets on a grid, their compatible field in the metric of their Hessians, strains and series; the volumes of the DVC Challenge 2.0 fetched from the NIST repository, the paper's texture and noise floors computed again on its synthetic wood, beads and fibres, the noise floor of clipped noise in closed form (FR-X5, FR-X6) |
 | 2.39 | 2026-12-13 | The programs and Python packages found, their versions and how to install the others, checked in one place: `morphogen doctor` (FR-I17) |
 | 2.40 | 2026-12-13 | The dead leaves and sequential models of Jeulin (2021): packings of the intact grains of the dead leaves, dead leaves of rank m, sequential Cox Boolean models and conditional dead leaves, with the book's theory corrected where it disagrees with the simulations (FR-G77 to FR-G79) |
+| 2.41 | 2026-12-13 | Models of Jeulin (2021), chapters 5, 6, 14 and 16: Boolean models on Poisson varieties and of several components, random trees, Poisson polyhedra and random parallelepipeds as grains, the reaction–diffusion systems of chapter 16, Matérn's hard-core processes (FR-G80 to FR-G85) |
 
 ## 14. References
 
