@@ -183,7 +183,8 @@ MODEL_FAMILIES = {
         "boolean_spheres", "penetrable_spheres", "hardcore_spheres", "sphere_chains",
         "cox_spheres",
         "dead_leaves", "transparent_dead_leaves", "gaussian_excursion", "reconstruction",
-        "image",
+        "image", "boolean_function", "dead_leaves_function", "alternate_function",
+        "dilution_function",
     ),
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "hardcore_fibers", "curved_fibers",
@@ -194,7 +195,7 @@ MODEL_FAMILIES = {
     ),
     "Tessellations and foams": (
         "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "nested_grains", "ebsd",
-        "open_foam", "level_set_foam", "honeycomb",
+        "open_foam", "level_set_foam", "honeycomb", "function_tessellation",
     ),
     "Lattices and TPMS": (
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",

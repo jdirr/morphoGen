@@ -140,6 +140,24 @@ CONFIGS = {
         {"radius": 1.2, "transparency": 0.6, "volume_fraction": 0.4},
         True,
     ),
+    "boolean_function": ({"radius": 1.0, "coverage": 1.5, "volume_fraction": 0.4}, True),
+    "dead_leaves_function": (
+        {
+            "radius": {"type": "uniform", "low": 0.8, "high": 1.5},
+            "primary": "sphere",
+            "volume_fraction": 0.4,
+        },
+        True,
+    ),
+    "alternate_function": (
+        {"radius": 1.0, "primary": "power", "exponent": 2.0, "volume_fraction": 0.5},
+        True,
+    ),
+    "dilution_function": (
+        {"radius": 1.0, "coverage": 2.0, "primary": "gaussian", "volume_fraction": 0.3},
+        True,
+    ),
+    "function_tessellation": ({"n_cells": 30, "aspect_ratio": 2.0, "roughness": 0.3}, True),
     "dead_leaves": (
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.5}, "phase_fractions": [0.3, 0.7]},
         True,

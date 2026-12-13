@@ -253,6 +253,102 @@ morphogen run transparent_dead_leaves.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-boolean-function
+
+```{image} _static/gallery/boolean_function.png
+:alt: boolean_function
+:loading: lazy
+```
+
+**`boolean_function`** — A Boolean random function (Jeulin 2021, ch. 9): the supremum of cones on Poisson points, cut into three phases by two of its levels, each a Boolean model of the sections of the cones.
+
+```bash
+morphogen template boolean_function -o boolean_function.yaml
+morphogen run boolean_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-dead-leaves-function
+
+```{image} _static/gallery/dead_leaves_function.png
+:alt: dead_leaves_function
+:loading: lazy
+```
+
+**`dead_leaves_function`** — The dead leaves random function: the last of the paraboloids to fall on each point, perfectly simulated, its levels three phases.
+
+```bash
+morphogen template dead_leaves_function -o dead_leaves_function.yaml
+morphogen run dead_leaves_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/dead_leaves_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-alternate-function
+
+```{image} _static/gallery/alternate_function.png
+:alt: alternate_function
+:loading: lazy
+```
+
+**`alternate_function`** — A sequential alternate random function (Jeulin 2021, ch. 13): cones deposited and dug alternately, the last leaving its trace, cut at its median.
+
+```bash
+morphogen template alternate_function -o alternate_function.yaml
+morphogen run alternate_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/alternate_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-dilution-function
+
+```{image} _static/gallery/dilution_function.png
+:alt: dilution_function
+:loading: lazy
+```
+
+**`dilution_function`** — Random tokens (Jeulin 2021, ch. 15): the number of cylinders over each point, its levels 1, 2 and 3 the phases.
+
+```bash
+morphogen template dilution_function -o dilution_function.yaml
+morphogen run dilution_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/dilution_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-gaussian-excursion
 
 ```{image} _static/gallery/gaussian_excursion.png
@@ -945,6 +1041,30 @@ morphogen run laguerre.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/laguerre.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-function-tessellation
+
+```{image} _static/gallery/function_tessellation.png
+:alt: function_tessellation
+:loading: lazy
+```
+
+**`function_tessellation`** — The zones of influence of cones in local metrics of their own, random spheroids, with rough boundaries (Jeulin 2021, ch. 10): their growth stopped at a level leaves thick boundaries.
+
+```bash
+morphogen template function_tessellation -o function_tessellation.yaml
+morphogen run function_tessellation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/function_tessellation.yaml
 :language: yaml
 ```
 

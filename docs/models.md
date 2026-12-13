@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 96 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 101 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -59,6 +59,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 
 | Model | Description |
 |---|---|
+| `function_tessellation` | Random tessellations of random functions (Jeulin 2021, ch. 10): the zones of influence of the infimum of a Boolean random function, cones (Voronoi), cones raised by birth times (Johnson–Mehl) or paraboloids lowered by weights (Laguerre), in local metrics of random spheroids and with rough boundaries (radii modulated in random directions), the cells non-convex and possibly non-connected; a growth stopped at a level leaves thick boundaries of exact fraction; the probability of two points in the same cell (the integral over the flowers) |
 | `voronoi`, `laguerre` | Poisson–Voronoi and Laguerre tessellations (Poisson germs, germs of sphere packings — `packing_method: rsa`, `lubachevsky_stillinger` or `force_biased`, Redenbach's models of foams — or stealthy hyperuniform germs: disordered but regular cells), the exact statistics of their cells: polycrystals with random orientations, multiphase mosaics, grain-boundary phases |
 | `poisson_mosaic` | Poisson mosaics (Matheron 1975): the cells of Poisson planes, Poisson polyhedra, each of a phase drawn independently, with walls of a phase along the planes; normals of any law (isotropic; in a plane: prisms of Poisson polygons), or planes normal to the axes (Poisson cuboids, columns, layers), periodic in a periodic box; the exact covariance (exponential, with or without walls), chords, specific surfaces, Euler characteristics, cells of 6 faces, 12 edges and 8 vertices, the number of cells of a box and its exact count, and the signed distances to the interfaces; the same functions in any dimension (`morphogen.models.poisson_mosaic`; [theory notes](theory.md) §227) |
 | `seeded_laguerre` | Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
@@ -93,6 +94,10 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `gaussian_excursion` | Excursions of Gaussian random fields (bicontinuous porous media) |
 | `dead_leaves` | Dead leaves of spheres or spheroids: mosaics of non-convex grains, families of leaves of their own sizes, finite coverage over a background, with their exact covariances (Jeulin 1997) |
 | `transparent_dead_leaves` | Excursions of the random function of transparent leaves (Galerne & Gousseau 2012), with its exact covariance |
+| `boolean_function` | Boolean random functions (Jeulin 2021, ch. 9): the supremum, or the infimum, of primary functions (cones and powers, spheres, cylinders, Gaussians) of random radii and heights on Poisson points, lines or planes; its levels cut the phases, each a Boolean model of the sections of the primary functions; the exact univariate and bivariate laws, the law of the supremum over a ball, the covariances of the excursions |
+| `dead_leaves_function` | Dead leaves random functions (Jeulin 2021, §11.5): the last primary function to fall at each point, over a complete or a finite coverage, perfectly simulated backwards; the exact univariate and bivariate laws, the infimum over a ball and the density of summits |
+| `alternate_function` | Sequential alternate random functions (Jeulin 2021, ch. 13): bumps deposited and pits dug alternately, the last to fall leaving its trace, perfectly simulated by composing their clamps backwards; the exact univariate and bivariate laws |
+| `dilution_function` | Dilution random functions (Jeulin 2021, ch. 15): the sum of primary functions (shot noise, Laplacians of Gaussians), and the random tokens, the number N of grains over each point, its levels the sets {N ≥ m}; the mean and covariance, the Poisson law of N and its bivariate law, the probability that a ball lies in {N ≥ m} |
 | `reconstruction` | Stochastic reconstruction (Yeong & Torquato 1998): a lattice annealed to the two-point probability and lineal-path function of a Debye medium, a model or an image; or (`method: gradient`, after Seibert et al. 2022) its cells relaxed and descended to the two-point probability at every lag, from the closed forms of a model or from an image, a volume from a planar section (§114) |
 | `image` | The microstructure of an image — a tomography, a stack of sections, a section — segmented into its phases (Otsu's thresholds, or its own phases) and described by implicit functions at any point (the iso-surfaces of its interpolated grey levels), in windows at its origin or drawn at random for each realization; a tomography of a particulate composite comes with morphoGen ([theory notes](theory.md) §107) |
 
@@ -2328,4 +2333,5 @@ stiffness by finite elements on the exact mesh of its plates), `graded_lattice` 
 additive manufacturing), `microgen` (a sheet of Schoen's I-WP surface built by
 Microgen, 3MAH). Dead leaves and Torquato's models: `sequential_dead_leaves`,
 `transparent_dead_leaves`, `dense_packing`, `penetrable_spheres`, `reconstruction`,
-`hyperuniform_cells`.
+`hyperuniform_cells`. Jeulin's random functions: `boolean_function`, `dead_leaves_function`,
+`alternate_function`, `dilution_function`, and the tessellation `function_tessellation`.

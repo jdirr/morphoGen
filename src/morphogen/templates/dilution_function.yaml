@@ -1,0 +1,23 @@
+# Dilution random function (Jeulin 2021, ch. 15): the number N(x) of spheres of random
+# radii covering each point (random tokens of value 1), its levels N = 0, 1, 2 and 3 or
+# more as phases. N(x) is Poisson of mean 2, (N(x), N(x + h)) bivariate Poisson; the
+# fraction of balls inside a level is exact.
+model:
+  type: dilution_function
+  radius: {type: lognormal, mean: 0.08, std: 0.03}
+  primary: cylinder
+  height: 1.0
+  coverage: 2.0
+  thresholds: [0.5, 1.5, 2.5]
+domain:
+  size: 1.0
+  periodic: true
+seed: 1979
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/dilution_function
+  name: drf
+  image: [vti]
+analysis: [volume_fraction, specific_surface, connectivity]

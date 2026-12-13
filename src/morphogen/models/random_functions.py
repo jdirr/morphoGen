@@ -1,0 +1,1287 @@
+"""Random functions built on Poisson germs, and the random sets of their thresholds (Jeulin
+2021, ch. 9, 11, 13, 14 and 15).
+
+A *primary function* is a radial profile of the distance ``d`` to its germ, ``Z'(x) = H f(d /
+R)`` over its support ``d <= R`` (:data:`~morphogen.kernels.primary.PROFILES`: cones and
+power cones ``1 - u^α``, paraboloids, half spheres ``sqrt(1 - u^2)`` (the spherical
+thresholds of §14.2.8), cylinders (a constant value, the random tokens and the cylinder
+primary functions of §14.2.6), Gaussian bumps and their Laplacian), of random radius ``R``
+and height ``H`` (``H = R`` by default: similar functions). The germs are Poisson points of
+intensity ``θ``, or Poisson lines or planes (the *varieties*, §9.13), isotropic, of length or
+area ``θ`` per unit volume; the *coverage* ``c = θ E[m(R)]`` is the mean number of supports
+over a point, ``m(r)`` the measure of the ball, disc or segment of radius ``r`` about a
+point orthogonal to the germs (``4/3 π r^3``, ``π r^2``, ``2 r``). The models combine them:
+
+* :class:`BooleanFunction` (``boolean_function``, ch. 9): the supremum ``Z(x) = ∨_k Z'_k(x
+  - x_k)`` over a floor 0 (the Boolean islands), or the infimum of pits;
+* :class:`DeadLeavesFunction` (``dead_leaves_function``, §11.5): the value of the last
+  function that covered ``x`` (a sequence of functions falling one on another);
+* :class:`AlternateFunction` (``alternate_function``, ch. 13): deposits ``Z ∨ Z'`` and
+  abrasions ``Z ∧ (top - Z')`` alternating in time;
+* :class:`DilutionFunction` (``dilution_function``, ch. 15): the sum (shot noise; random
+  tokens; the number ``N(x)`` of grains covering ``x``).
+
+The phases of a realization are the classes of thresholds ``t_1 < ... < t_m`` of ``Z``: a
+point is of the phase ``#{i: Z(x) > t_i}`` (phase 1 is ``Z > t`` with one threshold). The
+thresholds are given, or set by the fractions of the phases from the law of ``Z``.
+
+Theory. With ``r(z) = R f^-1(z / H)`` the radius of the section ``{Z' > z}`` of a function
+(empty above ``H``) and ``J(h; r_1, r_2)`` the cross covariogram of two sections about
+points ``h`` apart (two balls: (14.58); the lens of two discs and the overlap of two
+segments, averaged over the isotropic directions of the varieties):
+
+* **Boolean function** (9.6, 9.7, 9.8, 9.38): ``P(Z <= z) = exp(-θ E[m(r(z))])``; ``P(Z(x)
+  <= z_1, Z(x + h) <= z_2) = exp(-θ E[m(r_1) + m(r_2) - J(h; r_1, r_2)])``; the supremum
+  over a ball of radius ``ρ``, ``exp(-θ E[m(r(z) + ρ)])`` (the change of support). The
+  thresholds are Boolean models of the sections.
+* **Dead leaves function** (11.75, 11.79, 11.95, 11.105), complete coverage: ``P(Z > z) =
+  E[m(r(z))] / E[m(R)]`` (times ``1 - e^-c`` for a finite coverage ``c``), the law of the
+  primary function at a uniform point of its support; ``P(Z(x) > z_1, Z(x + h) > z_2) =
+  (E[J(h; r_1, r_2)] - E[J(h; r_1, R)] T(z_2) - E[J(h; R, r_2)] T(z_1) + 2 E[m(R)] T(z_1)
+  T(z_2)) / (2 E[m(R)] - E[J(h; R, R)])``; the infimum over a ball, ``P(Z_∧(B_ρ) > z) =
+  E[m(r(z) - ρ)] / E[m(R + ρ)]`` for profiles vanishing on the edge of their support; the
+  visible summits, ``1 / E[m(R)]`` per unit volume (``(1 - e^-c) / E[m(R)]``).
+* **Alternate function** (13.10, 13.14): ``P(Z > z) = θ_1 K_1(z) / (θ_1 K_1(z) + θ_2 K_2(z))``,
+  ``K_1(z) = E[m(r(z))]`` over the deposits, ``K_2(z)`` the same of the sections ``{top - H f
+  <= z}`` of the abrasions; the bivariate law (13.14).
+* **Dilution function** (15.8, 15.10, 15.20, 15.23): ``E[Z] = θ E[∫ Z']``, ``Cov(Z(x), Z(x +
+  h)) = θ E[g(h)]``, ``g`` the transitive covariogram of the primary function; with tokens of
+  value 1, ``N(x)`` is Poisson of mean ``c``, ``(N(x), N(x + h))`` bivariate Poisson (the
+  shared part of mean ``θ E[J(h; R, R)]``), and ``P(B_ρ ⊂ A_m) = (θ E[m(R - ρ)])^m / m!
+  exp(-θ E[m(R + ρ)])`` for ``A_m = {N = m}``.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import ClassVar
+
+import numpy as np
+from scipy.optimize import brentq
+
+from morphogen._utils import check_fraction, check_positive
+from morphogen.distributions import Distribution
+from morphogen.domain import Domain, Grid
+from morphogen.image import VoxelImage
+from morphogen.kernels.primary import (
+    ALTERNATE,
+    FIRST,
+    GERMS,
+    PROFILES,
+    SUM,
+    SUP,
+    combine,
+    combine_points,
+)
+from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
+from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.orientations import orthonormal_basis
+from morphogen.seeding import SeedLike, make_rng
+
+#: Combinations of the primary functions, by their kernel modes.
+COMBINATIONS = {"sup": SUP, "first": FIRST, "alternate": ALTERNATE, "sum": SUM}
+#: Gauss-Legendre nodes on [0, 1] (directions, profiles).
+_GL_X, _GL_W = np.polynomial.legendre.leggauss(48)
+_GL_X, _GL_W = 0.5 * (_GL_X + 1.0), 0.5 * _GL_W
+
+
+# -- profiles and sections --------------------------------------------------------------------
+
+
+@lru_cache(maxsize=256)
+def _quadrature(law: Distribution, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Nodes and normalized weights of a law (cached: the rules of many nodes are slow)."""
+    x, w = law.quadrature(n)
+    x, w = np.asarray(x, dtype=float), np.asarray(w, dtype=float)
+    return x, w / np.sum(w)
+
+
+def profile_values(primary: str, exponent: float, u) -> np.ndarray:
+    """The profile ``f(u)`` on ``0 <= u <= 1`` (:data:`~morphogen.kernels.primary.PROFILES`)."""
+    u = np.clip(np.asarray(u, dtype=float), 0.0, 1.0)
+    if primary == "power":
+        return 1.0 - u**exponent
+    if primary == "sphere":
+        return np.sqrt(np.maximum(1.0 - u * u, 0.0))
+    if primary == "cylinder":
+        return np.ones_like(u)
+    if primary == "gaussian":
+        return np.exp(-8.0 * u * u)
+    return (1.0 - 16.0 * u * u / exponent) * np.exp(-8.0 * u * u)
+
+
+def section_fraction(primary: str, exponent: float, s, strict: bool = True) -> np.ndarray:
+    """The radius of the section ``{f > s}`` (``{f >= s}`` unless ``strict``) of the unit
+    profile: ``f^-1(s)``, 1 below the profile (``s <= 0``), 0 above it. Monotone profiles."""
+    s = np.asarray(s, dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        if primary == "power":
+            u = np.power(np.clip(1.0 - s, 0.0, 1.0), 1.0 / exponent)
+        elif primary == "sphere":
+            u = np.sqrt(np.clip(1.0 - s * s, 0.0, 1.0))
+        elif primary == "cylinder":
+            u = np.where(s < 1.0, 1.0, 0.0) if strict else np.where(s <= 1.0, 1.0, 0.0)
+        elif primary == "gaussian":
+            u = np.minimum(np.sqrt(np.maximum(-np.log(np.maximum(s, 1e-300)) / 8.0, 0.0)), 1.0)
+        else:
+            raise ValueError("the hat profile is not monotone: its sections are not balls")
+    u = np.where(s <= 0.0, 1.0, u)
+    return np.where(s >= 1.0, 0.0 if strict or primary != "cylinder" else u, u)
+
+
+def measure(germs: str, r) -> np.ndarray:
+    """``m(r)``: the measure of the ball, the disc or the segment of radius ``r`` (points,
+    lines, planes): the mean number of germs of unit intensity within ``r`` of a point."""
+    r = np.maximum(np.asarray(r, dtype=float), 0.0)
+    if germs == "points":
+        return 4.0 / 3.0 * math.pi * r**3
+    if germs == "lines":
+        return math.pi * r * r
+    return 2.0 * r
+
+
+def _ball_lens(h, r1, r2) -> np.ndarray:
+    """Volume of the intersection of two balls of radii ``r1``, ``r2`` whose centres are
+    ``h`` apart (the bispherical covariogram, Jeulin 2021, Eq. 14.58)."""
+    h, r1, r2 = np.broadcast_arrays(*(np.asarray(v, dtype=float) for v in (h, r1, r2)))
+    small = np.minimum(r1, r2)
+    out = np.where(h <= np.abs(r1 - r2), 4.0 / 3.0 * math.pi * small**3, 0.0)
+    lens = (h < r1 + r2) & (h > np.abs(r1 - r2))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        v = (math.pi * (r1 + r2 - h) ** 2 * (h * h + 2 * h * (r1 + r2) - 3 * (r1 - r2) ** 2)
+             / (12.0 * h))  # fmt: skip
+    return np.where(lens, v, out) * ((r1 > 0) & (r2 > 0))
+
+
+def _disc_lens(s, r1, r2) -> np.ndarray:
+    """Area of the intersection of two discs of radii ``r1``, ``r2``, ``s`` apart."""
+    s, r1, r2 = np.broadcast_arrays(*(np.asarray(v, dtype=float) for v in (s, r1, r2)))
+    small = np.minimum(r1, r2)
+    out = np.where(s <= np.abs(r1 - r2), math.pi * small**2, 0.0)
+    lens = (s < r1 + r2) & (s > np.abs(r1 - r2))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        a1 = np.arccos(np.clip((s * s + r1 * r1 - r2 * r2) / (2 * s * r1), -1.0, 1.0))
+        a2 = np.arccos(np.clip((s * s + r2 * r2 - r1 * r1) / (2 * s * r2), -1.0, 1.0))
+        k = np.sqrt(np.maximum((-s + r1 + r2) * (s + r1 - r2) * (s - r1 + r2) * (s + r1 + r2),
+                               0.0))  # fmt: skip
+        v = r1 * r1 * a1 + r2 * r2 * a2 - 0.5 * k
+    return np.where(lens, v, out) * ((r1 > 0) & (r2 > 0))
+
+
+def cross_covariogram(germs: str, h, r1, r2) -> np.ndarray:
+    """``J(h; r1, r2)``: the mean number (per unit intensity) of germs whose sections of radii
+    ``r1`` about ``x`` and ``r2`` about ``x + h`` cover both points: the intersection of two
+    balls (points); of two discs, ``h`` projected on a plane orthogonal to an isotropic line;
+    of two segments, ``h`` projected on the normal of an isotropic plane. Broadcasts."""
+    h = np.asarray(h, dtype=float)
+    if germs == "points":
+        return _ball_lens(h, r1, r2)
+    c = _GL_X.reshape((-1,) + (1,) * np.broadcast(h, r1, r2).ndim)
+    w = _GL_W.reshape(c.shape)
+    if germs == "lines":
+        return np.sum(w * _disc_lens(h * np.sqrt(1.0 - c * c), r1, r2), axis=0)
+    s = h * c
+    r1, r2 = np.asarray(r1, dtype=float), np.asarray(r2, dtype=float)
+    overlap = np.minimum(r1, s + r2) - np.maximum(-r1, s - r2)
+    return np.sum(w * np.maximum(overlap, 0.0) * ((r1 > 0) & (r2 > 0)), axis=0)
+
+
+@lru_cache(maxsize=64)
+def _unit_transitive(germs: str, primary: str, exponent: float) -> tuple[np.ndarray, np.ndarray]:
+    """The transitive covariogram ``g(s) = ∫ f(|y|) f(|y + s e|) dy`` of the unit profile in the
+    space orthogonal to the germs (3, 2 or 1 dimensions), tabulated on ``0 <= s <= 2``."""
+    s = np.linspace(0.0, 2.0, 401)
+    xu, wu = np.polynomial.legendre.leggauss(96)
+    u, wu = 0.5 * (xu + 1.0), 0.5 * wu  # [0, 1]
+    fu = profile_values(primary, exponent, u)
+    out = np.empty_like(s)
+    if germs == "points":  # bispherical coordinates
+        for i, si in enumerate(s):
+            if si == 0.0:
+                out[i] = 4.0 * math.pi * np.sum(wu * fu * fu * u * u)
+                continue
+            lo, hi = np.abs(u - si), np.minimum(1.0, u + si)
+            span = np.maximum(hi - lo, 0.0)
+            v = lo[:, None] + span[:, None] * u[None, :]
+            inner = np.sum(wu[None, :] * profile_values(primary, exponent, v) * v, axis=1) * span
+            out[i] = 2.0 * math.pi / si * np.sum(wu * fu * u * inner)
+    elif germs == "lines":  # polar coordinates in the plane
+        psi = np.linspace(0.0, 2.0 * math.pi, 257)[:-1]
+        for i, si in enumerate(s):
+            d = np.sqrt(u[:, None] ** 2 + si * si + 2.0 * u[:, None] * si * np.cos(psi))
+            g = np.where(d <= 1.0, profile_values(primary, exponent, d), 0.0)
+            out[i] = np.sum(wu * fu * u * g.mean(axis=1)) * 2.0 * math.pi
+    else:
+        y = np.linspace(-1.0, 1.0, 4001)
+        fy = profile_values(primary, exponent, np.abs(y))
+        for i, si in enumerate(s):
+            z = np.abs(y + si)
+            g = np.where(z <= 1.0, profile_values(primary, exponent, z), 0.0)
+            out[i] = np.trapezoid(fy * g, y)
+    return s, out
+
+
+def _unit_integral(germs: str, primary: str, exponent: float, power: int = 1) -> float:
+    """``∫ f(|y|)^power dy`` over the unit support in the space orthogonal to the germs."""
+    xu, wu = np.polynomial.legendre.leggauss(96)
+    u, wu = 0.5 * (xu + 1.0), 0.5 * wu
+    f = profile_values(primary, exponent, u) ** power
+    if germs == "points":
+        return float(4.0 * math.pi * np.sum(wu * f * u * u))
+    if germs == "lines":
+        return float(2.0 * math.pi * np.sum(wu * f * u))
+    return float(2.0 * np.sum(wu * f))
+
+
+# -- realizations --------------------------------------------------------------------------
+
+
+@register_kind
+class RandomFunction(Microstructure):
+    """Primary functions on germs (points, lines or planes), in their order, combined into a
+    random function ``Z`` (``combination``: sup, first, alternate or sum), and the phases of
+    the thresholds of ``Z``."""
+
+    kind = "random_function"
+
+    def __init__(self, domain: Domain, centers, directions, radii, heights, deposits=None, *,
+                 germs: str, primary: str, exponent: float, combination: str,
+                 thresholds, sign: float = 1.0, top: float = 0.0, floor: float = 0.0,
+                 scale: float = 1.0, **kwargs) -> None:  # fmt: skip
+        super().__init__(domain, **kwargs)
+        self.centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
+        n = len(self.centers)
+        if directions is None:
+            directions = np.zeros((n, 3))
+        if deposits is None:
+            deposits = np.ones(n, dtype=np.bool_)
+        self.directions = np.ascontiguousarray(directions, dtype=float).reshape(n, 3)
+        self.radii = np.ascontiguousarray(radii, dtype=float).reshape(n)
+        self.heights = np.ascontiguousarray(heights, dtype=float).reshape(n)
+        self.deposits = np.ascontiguousarray(deposits, dtype=np.bool_).reshape(n)
+        self.germs = str(germs)
+        self.primary = str(primary)
+        self.exponent = float(exponent)
+        self.combination = str(combination)
+        self.thresholds = np.asarray(thresholds, dtype=float).reshape(-1)
+        self.sign = float(sign)
+        self.top = float(top)
+        self.floor = float(floor)
+        self.scale = float(scale)
+
+    @property
+    def n_functions(self) -> int:
+        return len(self.radii)
+
+    def _evaluate(self, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
+        mode = COMBINATIONS[self.combination]
+        shape = grid.shape
+        z = np.full(shape, self.floor if mode != SUM else 0.0)
+        label = np.full(shape, -1, dtype=np.int64)
+        lo = np.full(shape, -np.inf) if mode == ALTERNATE else np.zeros((1, 1, 1))
+        hi = np.full(shape, np.inf) if mode == ALTERNATE else np.zeros((1, 1, 1))
+        combine(mode, GERMS.index(self.germs), self.centers, self.directions, self.radii,
+                self.heights, self.deposits, PROFILES.index(self.primary), self.exponent,
+                self.top, np.asarray(grid.domain.lower, dtype=float),
+                np.asarray(grid.spacing, dtype=float), np.asarray(shape, dtype=np.int64),
+                np.asarray(self.domain.lengths, dtype=float), self.domain.periodic, z, lo, hi,
+                label)  # fmt: skip
+        if mode == ALTERNATE:  # not settled: the composition of what was drawn, from the floor
+            left = label < 0
+            z[left] = np.minimum(np.maximum(self.floor, lo[left]), hi[left])
+        return self.sign * z, label
+
+    def field(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        """The random function ``Z`` at the centres of the voxels (float32)."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        z, _ = self._evaluate(grid)
+        return VoxelImage.from_grid(z.astype(np.float32), grid, name="field",
+                                    metadata=self.image_metadata())  # fmt: skip
+
+    def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        """The index of the primary function that gives ``Z`` its value at each voxel (the
+        classes of the tessellation of the supremum; the visible leaf; the event that
+        settled an alternate function; -1: the floor, or not settled)."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        _, label = self._evaluate(grid)
+        return VoxelImage.from_grid(label.astype(np.int32), grid, name="labels",
+                                    metadata=self.image_metadata())  # fmt: skip
+
+    def _phases(self, z: np.ndarray) -> np.ndarray:
+        return np.sum(z[..., None] > self.thresholds, axis=-1).astype(np.uint8)
+
+    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        ss = int(supersampling)
+        if ss == 1:
+            z, _ = self._evaluate(grid)
+            return VoxelImage.from_grid(self._phases(z), grid, name="phase",
+                                        metadata=self.image_metadata())  # fmt: skip
+        if not 1 <= ss <= 6:
+            raise ValueError("supersampling must be an integer between 1 and 6")
+        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
+        z, _ = self._evaluate(fine)
+        ph = (self._phases(z) == 1).astype(np.float32)
+        nx, ny, nz = grid.shape
+        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
+        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+
+    def values_at(self, points) -> np.ndarray:
+        """The random function at points of space (rows)."""
+        mode = COMBINATIONS[self.combination]
+        pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
+        m = len(pts)
+        z = np.full(m, self.floor if mode != SUM else 0.0)
+        label = np.full(m, -1, dtype=np.int64)
+        lo, hi = np.full(m, -np.inf), np.full(m, np.inf)
+        combine_points(mode, GERMS.index(self.germs), self.centers, self.directions,
+                       self.radii, self.heights, self.deposits, PROFILES.index(self.primary),
+                       self.exponent, self.top, pts,
+                       np.asarray(self.domain.lengths, dtype=float), self.domain.periodic, z,
+                       lo, hi, label)  # fmt: skip
+        if mode == ALTERNATE:
+            left = label < 0
+            z[left] = np.minimum(np.maximum(self.floor, lo[left]), hi[left])
+        return self.sign * z
+
+    def phases_at(self, points) -> np.ndarray:
+        return self._phases(self.values_at(points))
+
+    def contains(self, points) -> np.ndarray:
+        return self.phases_at(points) == 1
+
+    # -- implicit functions ------------------------------------------------------------------
+
+    @property
+    def n_phases(self) -> int:
+        return len(self.thresholds) + 1
+
+    def implicit_phases(self) -> list[int]:
+        return list(range(self.n_phases))
+
+    @property
+    def phase_names(self) -> dict[int, str]:
+        if self.model is not None:
+            return self.model.active_phases()
+        return {k: f"phase {k}" for k in self.implicit_phases()}
+
+    def _functions(self, z: np.ndarray) -> dict[int, np.ndarray]:
+        """``scale * max(t_k - Z, Z - t_{k+1})``: negative in the phase ``k``, roughly a
+        distance near its boundary (``scale``: the mean radius over the mean height of the
+        primary functions)."""
+        out = {}
+        t = self.thresholds
+        for k in range(self.n_phases):
+            below = t[k - 1] - z if k > 0 else np.full(z.shape, -np.inf)
+            above = z - t[k] if k < len(t) else np.full(z.shape, -np.inf)
+            out[k] = self.scale * np.maximum(below, above)
+        return out
+
+    def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
+                        grid: Grid | None = None) -> VoxelImage:  # fmt: skip
+        phase = int(phase)
+        if phase not in self.implicit_phases():
+            raise ValueError(f"phase {phase}: the phases of this structure are "
+                             f"{self.implicit_phases()}")  # fmt: skip
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        z, _ = self._evaluate(grid)
+        data = self._functions(z)[phase].astype(np.float32)
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+
+    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        if self.n_phases != 2:
+            raise NotImplementedError(
+                "random_function: several thresholds: the functions of the phases (phase_level_set)"
+            )
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
+
+    def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
+        return self._functions(self.values_at(points))
+
+    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
+        return self.phase_level_sets_at(points, reach)[1]
+
+    def summary(self) -> dict:
+        return {"n_functions": self.n_functions}
+
+    def _geometry(self) -> dict:
+        return {
+            "centers": self.centers.tolist(),
+            "directions": self.directions.tolist(),
+            "radii": self.radii.tolist(),
+            "heights": self.heights.tolist(),
+            "deposits": self.deposits.astype(int).tolist(),
+            "germs": self.germs,
+            "primary": self.primary,
+            "exponent": self.exponent,
+            "combination": self.combination,
+            "thresholds": self.thresholds.tolist(),
+            "sign": self.sign,
+            "top": self.top,
+            "floor": self.floor,
+            "scale": self.scale,
+        }
+
+    @classmethod
+    def _from_geometry(cls, domain, geometry, **kwargs):
+        g = geometry
+        return cls(domain, g["centers"], g["directions"], g["radii"], g["heights"],
+                   g["deposits"], germs=g["germs"], primary=g["primary"],
+                   exponent=g["exponent"], combination=g["combination"],
+                   thresholds=g["thresholds"], sign=g["sign"], top=g["top"],
+                   floor=g["floor"], scale=g["scale"], **kwargs)  # fmt: skip
+
+
+# -- the models --------------------------------------------------------------------------------
+
+_PRIMARY_DOC = (
+    "Profile of the primary functions H f(d/R): power (1 - u^exponent: cones, paraboloids), "
+    "sphere (half spheres), cylinder (a constant value: tokens), gaussian"
+)
+
+
+@dataclass(frozen=True)
+class _PrimaryModel(Model):
+    """Primary functions on Poisson germs and the thresholds of the random function they
+    make (the common parameters of the random-function models)."""
+
+    #: The phases with one threshold
+    phases: ClassVar[dict[int, str]] = {0: "below the threshold", 1: "above the threshold"}
+    count_label = "primary functions"
+    #: The profiles of the model
+    profiles: ClassVar[tuple[str, ...]] = ("power", "sphere", "cylinder", "gaussian")
+
+    radius: Distribution = param(
+        doc="Radius R of the support of the primary functions", kind="distribution",
+        unit="length",
+    )  # fmt: skip
+    height: Distribution | None = param(
+        None, doc="Height H of the primary functions (default: H = R, similar functions)",
+        kind="distribution",
+    )  # fmt: skip
+    primary: str = param("power", doc=_PRIMARY_DOC, kind="str")
+    exponent: float = param(1.0, doc="Exponent of the power profile (1 cones, 2 paraboloids)")
+    germs: str = param(
+        "points", doc="Germs of the primary functions: points, lines or planes (Poisson "
+        "varieties, isotropic)", kind="str",
+    )  # fmt: skip
+    thresholds: tuple[float, ...] | None = param(
+        None, doc="Thresholds of the phases (increasing): phase k between the k-th and the "
+        "next", kind="floats",
+    )  # fmt: skip
+    volume_fraction: float | None = param(
+        None, doc="Fraction of phase 1, above one threshold (sets it)", kind="fraction"
+    )
+    phase_fractions: tuple[float, ...] | None = param(
+        None, doc="Fractions of the phases 0, 1, ... from the lowest values (set the "
+        "thresholds)", kind="floats",
+    )  # fmt: skip
+
+    def _validate(self) -> None:
+        if self.primary not in self.profiles:
+            raise ValueError(f"primary: one of {', '.join(self.profiles)}, got {self.primary!r}")
+        check_positive(self.exponent, "exponent")
+        if self.germs not in GERMS:
+            raise ValueError(f"germs: one of {', '.join(GERMS)}, got {self.germs!r}")
+        given = [x is not None for x in (self.thresholds, self.volume_fraction,
+                                         self.phase_fractions)]  # fmt: skip
+        if sum(given) != 1:
+            raise ValueError("give one of thresholds, volume_fraction or phase_fractions")
+        if self.thresholds is not None:
+            t = np.asarray(self.thresholds, dtype=float)
+            if len(t) == 0 or np.any(np.diff(t) <= 0) or not np.all(np.isfinite(t)):
+                raise ValueError("thresholds: increasing numbers")
+        if self.volume_fraction is not None:
+            check_fraction(self.volume_fraction, "volume_fraction")
+        if self.phase_fractions is not None:
+            p = np.asarray(self.phase_fractions, dtype=float)
+            if len(p) < 2 or np.any(p <= 0) or abs(p.sum() - 1.0) > 1e-6:
+                raise ValueError("phase_fractions: two or more positive fractions summing to 1")
+
+    @property
+    def profile_exponent(self) -> float:
+        """The exponent of the profile in the kernels: that of the power profile; for the hat,
+        the dimension of the space orthogonal to the germs (its zero integral there)."""
+        if self.primary == "hat":
+            return float({"points": 3, "lines": 2, "planes": 1}[self.germs])
+        return float(self.exponent)
+
+    @property
+    def supports_periodic(self) -> bool:  # type: ignore[override]
+        """Germs that are points only (the varieties cross the box)."""
+        return self.germs == "points"
+
+    @property
+    def has_level_set(self) -> bool:  # type: ignore[override]
+        return self.n_thresholds == 1
+
+    @property
+    def n_thresholds(self) -> int:
+        if self.thresholds is not None:
+            return len(self.thresholds)
+        if self.phase_fractions is not None:
+            return len(self.phase_fractions) - 1
+        return 1
+
+    def active_phases(self) -> dict[int, str]:
+        if self.n_thresholds == 1:
+            return dict(self.phases)
+        return {k: f"between thresholds {k} and {k + 1}" if 0 < k < self.n_thresholds
+                else ("below the first threshold" if k == 0 else "above the last threshold")
+                for k in range(self.n_thresholds + 1)}  # fmt: skip
+
+    # -- the primary functions --------------------------------------------------------------
+
+    def _laws(self) -> tuple[Distribution, Distribution | None]:
+        """The laws of the radius and of the height of the primary functions (None: the
+        height is the radius)."""
+        return self.radius, self.height
+
+    def _nodes(self, laws=None, n: int = 48) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Nodes ``(R, H)`` and weights of the joint law of the primary functions (``laws``:
+        radius and height, those of the model by default; ``H = R`` without a law of heights,
+        independent otherwise)."""
+        radius, height = self._laws() if laws is None else laws
+        # the sections of cylinders jump with the height: many nodes over its law
+        fine = 512 if self.primary == "cylinder" else n
+        r, w = _quadrature(radius, fine if height is None else n)
+        if height is None:
+            return r, r.copy(), w
+        h, v = _quadrature(height, fine)
+        return (np.repeat(r, len(h)), np.tile(h, len(r)), np.outer(w, v).ravel())
+
+    def _section(self, z, R, H, strict: bool = True) -> np.ndarray:
+        """Radius of the section ``{H f(d / R) > z}`` (``>=`` unless ``strict``)."""
+        z = np.asarray(z, dtype=float)
+        return R * section_fraction(self.primary, self.profile_exponent, z[..., None] / H, strict)
+
+    def mean_support(self) -> float:
+        """``E[m(R)]``: the mean measure of the supports (about a point, orthogonal to the
+        germs)."""
+        R, _, w = self._nodes()
+        return float(np.sum(w * measure(self.germs, R)))
+
+    def max_height(self) -> float:
+        return float(self.radius.upper() if self.height is None else self.height.upper())
+
+    def _scale(self) -> float:
+        h = self.radius.mean() if self.height is None else self.height.mean()
+        return float(self.radius.mean() / h)
+
+    # -- drawing -------------------------------------------------------------------------
+
+    def _reach(self) -> float:
+        """The largest radius of the primary functions."""
+        return float(self.radius.upper())
+
+    def _draw(self, rng, domain: Domain, k: int, laws=None):
+        """``k`` primary functions hitting the domain (uniform among those: their germs in the
+        box, periodic, or in the box dilated by the largest radius; lines and planes hitting
+        the ball about it), of the ``laws`` (radius, height) of the model by default."""
+        radius, height = self._laws() if laws is None else laws
+        R = radius.sample(rng, k)
+        H = R.copy() if height is None else height.sample(rng, k)
+        reach = self._reach()
+        if self.germs == "points":
+            window = domain if domain.periodic else domain.dilated(reach)
+            centers = window.lower + rng.random((k, 3)) * window.lengths
+            return centers, np.zeros((k, 3)), R, H
+        rho = 0.5 * domain.diagonal + reach
+        u = rng.normal(size=(k, 3))
+        u /= np.linalg.norm(u, axis=1)[:, None]
+        if self.germs == "lines":
+            e1, e2 = orthonormal_basis(u)
+            radial = rho * np.sqrt(rng.random(k))
+            phi = rng.uniform(0.0, 2.0 * math.pi, k)
+            centers = (domain.center + (radial * np.cos(phi))[:, None] * e1
+                       + (radial * np.sin(phi))[:, None] * e2)  # fmt: skip
+        else:
+            centers = domain.center + rng.uniform(-rho, rho, k)[:, None] * u
+        return centers, u, R, H
+
+    def _hits(self, domain: Domain, intensity: float) -> float:
+        """The mean number of germs of the primary functions that can reach the domain."""
+        reach = self._reach()
+        if self.germs == "points":
+            window = domain if domain.periodic else domain.dilated(reach)
+            return intensity * window.volume
+        rho = 0.5 * domain.diagonal + reach
+        return intensity * (math.pi * rho * rho if self.germs == "lines" else 2.0 * rho)
+
+    def _check_domain(self, domain: Domain) -> None:
+        if domain.periodic and self.germs != "points":
+            raise ValueError(f"model {self.name}: germs on lines or planes cross the box: use a "
+                             "non-periodic domain (periodic: false)")  # fmt: skip
+
+    # -- thresholds ------------------------------------------------------------------------
+
+    def distribution(self, z) -> np.ndarray:
+        """``P(Z <= z)``."""
+        raise NotImplementedError
+
+    def _range(self) -> tuple[float, float]:
+        return 0.0, self.max_height()
+
+    def _quantile(self, q: float) -> float:
+        """A threshold ``t`` leaving ``P(Z <= t) = q``: the solution, or just above an atom of
+        the law that holds ``q``."""
+        lo, hi = self._range()
+        span = hi - lo
+        a, b = lo - 1e-9 * span, hi + 1e-9 * span
+        g = lambda z: float(self.distribution(z)) - q  # noqa: E731
+        if g(a) >= 0.0:
+            return a
+        if g(b) <= 0.0:
+            return b
+        t = brentq(g, a, b, xtol=1e-12 * max(span, 1.0))
+        eps = 1e-7 * max(span, 1e-12)
+        if float(self.distribution(t + eps)) - float(self.distribution(t - eps)) > 1e-9:
+            t += eps  # an atom at t: just above it, the same phases, no ties
+        return float(t)
+
+    def field_thresholds(self) -> np.ndarray:
+        """The thresholds of the phases: given, or those of the fractions of the phases."""
+        return _thresholds(self).copy()
+
+    def phase_fraction(self, phase: int) -> float:
+        """The fraction of a phase, from the law of ``Z``."""
+        t = self.field_thresholds()
+        lo = float(self.distribution(t[phase - 1])) if phase > 0 else 0.0
+        hi = float(self.distribution(t[phase])) if phase < len(t) else 1.0
+        return hi - lo
+
+    def _realization(self, domain, centers, directions, R, H, deposits, *, combination,
+                     seed_info, sign=1.0, top=0.0) -> RandomFunction:  # fmt: skip
+        return RandomFunction(
+            domain, centers, directions, R, H, deposits, germs=self.germs,
+            primary=self.primary, exponent=self.profile_exponent, combination=combination,
+            thresholds=self.field_thresholds(), sign=sign, top=top, scale=self._scale(),
+            model=self, seed=seed_info,
+        )  # fmt: skip
+
+    def _theory_phases(self) -> dict[str, float]:
+        t = self.field_thresholds()
+        out = {}
+        if len(t) == 1:
+            out["threshold"] = float(t[0])
+            out["volume_fraction"] = self.phase_fraction(1)
+        else:
+            for k, tk in enumerate(t):
+                out[f"threshold_{k + 1}"] = float(tk)
+            for k in range(len(t) + 1):
+                out[f"phase_fraction_{k}"] = self.phase_fraction(k)
+        return out
+
+    def _intensity_of(self, intensity, coverage) -> float:
+        if intensity is not None:
+            return float(intensity)
+        return float(coverage) / self.mean_support()
+
+
+@lru_cache(maxsize=128)
+def _thresholds(model: _PrimaryModel) -> np.ndarray:
+    """The thresholds of a model (cached: solved from the law of its function)."""
+    if model.thresholds is not None:
+        return np.asarray(model.thresholds, dtype=float)
+    if model.volume_fraction is not None:
+        cums = [1.0 - model.volume_fraction]
+    else:
+        cums = np.cumsum(model.phase_fractions)[:-1]
+    return np.array([model._quantile(float(q)) for q in cums])
+
+
+def _check_intensity(intensity, coverage) -> None:
+    if (intensity is None) == (coverage is None):
+        raise ValueError("give exactly one of intensity or coverage")
+    if intensity is not None:
+        check_positive(intensity, "intensity")
+    else:
+        check_positive(coverage, "coverage")
+
+
+# -- Boolean random functions -------------------------------------------------------------------
+
+
+@register
+@anisotropic
+@dataclass(frozen=True)
+class BooleanFunction(_PrimaryModel):
+    """Boolean random function (Jeulin 2021, ch. 9): the supremum of primary functions on
+    Poisson germs over a floor 0 (Boolean islands; ``operation: inf``: the infimum of pits
+    below a ceiling 0), on points, or on lines and planes (Boolean varieties); its phases
+    are the thresholds of the function, Boolean models of the sections of the functions."""
+
+    name = "boolean_function"
+
+    operation: str = param("sup", doc="sup (hills over a floor 0) or inf (pits below 0)",
+                           kind="str")  # fmt: skip
+    intensity: float | None = param(
+        None, doc="Germs per unit volume (points), length of lines or area of planes per "
+        "unit volume", unit="1/volume",
+    )  # fmt: skip
+    coverage: float | None = param(
+        None, doc="Mean number of supports of primary functions over a point (instead of "
+        "intensity)",
+    )  # fmt: skip
+    anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
+
+    def _validate(self) -> None:
+        super()._validate()
+        if self.operation not in ("sup", "inf"):
+            raise ValueError(f"operation: sup or inf, got {self.operation!r}")
+        _check_intensity(self.intensity, self.coverage)
+
+    @property
+    def theta(self) -> float:
+        return self._intensity_of(self.intensity, self.coverage)
+
+    @property
+    def mean_coverage(self) -> float:
+        return self.theta * self.mean_support()
+
+    def _sup_distribution(self, z, strict: bool = True) -> np.ndarray:
+        """``P(S <= z)`` (``< z`` unless ``strict``) of the supremum ``S >= 0``."""
+        z = np.asarray(z, dtype=float)
+        R, H, w = self._nodes()
+        r = self._section(z, R, H, strict)
+        out = np.exp(-self.theta * np.sum(w * measure(self.germs, r), axis=-1))
+        return np.where(z < 0.0, 0.0, out) if strict else np.where(z <= 0.0, 0.0, out)
+
+    def distribution(self, z) -> np.ndarray:
+        """``P(Z <= z)`` (9.6): ``exp(-θ E[m(r(z))])`` for the supremum; ``P(S >= -z)`` for the
+        infimum ``Z = -S``."""
+        z = np.asarray(z, dtype=float)
+        if self.operation == "sup":
+            return self._sup_distribution(z)
+        return 1.0 - self._sup_distribution(-z, strict=False)
+
+    def _range(self) -> tuple[float, float]:
+        h = self.max_height()
+        return (0.0, h) if self.operation == "sup" else (-h, 0.0)
+
+    def bivariate(self, h, z1, z2) -> np.ndarray:
+        """``P(S(x) <= z_1, S(x + h) <= z_2)`` of the supremum (9.7, 9.10): ``exp(-θ E[m(r_1) +
+        m(r_2) - J(h; r_1, r_2)])``."""
+        R, H, w = self._nodes()
+        h = np.asarray(h, dtype=float)
+        r1 = self._section(np.full(h.shape, float(z1)), R, H)
+        r2 = self._section(np.full(h.shape, float(z2)), R, H)
+        union = (
+            measure(self.germs, r1)
+            + measure(self.germs, r2)
+            - cross_covariogram(self.germs, h[..., None], r1, r2)
+        )
+        out = np.exp(-self.theta * np.sum(w * union, axis=-1))
+        return out * (float(z1) >= 0) * (float(z2) >= 0)
+
+    def excursion_covariance(self, h, threshold: float | None = None) -> np.ndarray:
+        """``P(Z(x) > t, Z(x + h) > t)`` of a threshold (the first by default)."""
+        t = float(self.field_thresholds()[0] if threshold is None else threshold)
+        h = np.asarray(h, dtype=float)
+        if self.operation == "sup":
+            f = float(self.distribution(t))
+            return 1.0 - 2.0 * f + self.bivariate(h, t, t)
+        # Z = -S > t  <=>  S < -t: the complement of the sections {S >= -t} of the supremum
+        R, H, w = self._nodes()
+        r = self._section(np.full(h.shape, -t), R, H, strict=False)
+        union = 2.0 * measure(self.germs, r) - cross_covariogram(self.germs, h[..., None], r, r)
+        return np.exp(-self.theta * np.sum(w * union, axis=-1))
+
+    def supremum_on_ball(self, rho: float, z: float) -> float:
+        """``P(S_∨(B_ρ) <= z)`` (9.8): the supremum over a ball of radius ``ρ`` (a disc in the
+        plane orthogonal to lines, a segment along the normal of planes), ``exp(-θ E[m(r(z) +
+        ρ)])`` over the functions above ``z``."""
+        R, H, w = self._nodes()
+        r = self._section(np.asarray(float(z)), R, H)
+        reach = np.where(H > z, r + float(rho), 0.0)
+        return float(np.exp(-self.theta * np.sum(w * measure(self.germs, reach))))
+
+    def generate(self, domain: Domain, seed: SeedLike = None) -> RandomFunction:
+        self._check_domain(domain)
+        rng, seed_info = make_rng(seed)
+        n = int(rng.poisson(self._hits(domain, self.theta)))
+        centers, directions, R, H = self._draw(rng, domain, n)
+        return self._realization(domain, centers, directions, R, H, None, combination="sup",
+                                 seed_info=seed_info,
+                                 sign=1.0 if self.operation == "sup" else -1.0)  # fmt: skip
+
+    def expected_count(self, domain: Domain) -> float:
+        return self._hits(domain, self.theta)
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        zmax = self.max_height()
+        z = np.linspace(0.0, zmax, 2001)
+        tail = 1.0 - self._sup_distribution(z)  # P(S > z)
+        mean = float(np.trapezoid(tail, z))
+        second = float(np.trapezoid(2.0 * z * tail, z))
+        sign = 1.0 if self.operation == "sup" else -1.0
+        return {
+            "intensity": self.theta,
+            "coverage": self.mean_coverage,
+            "floor_fraction": math.exp(-self.mean_coverage),
+            "field_mean": sign * mean,
+            "field_variance": second - mean * mean,
+            **self._theory_phases(),
+        }
+
+
+# -- dead leaves random functions -----------------------------------------------------------
+
+
+@register
+@anisotropic
+@dataclass(frozen=True)
+class DeadLeavesFunction(_PrimaryModel):
+    """Dead leaves random function (Jeulin 2021, §11.5): primary functions falling one on
+    another, each point keeping the value of the last that covered it (complete coverage,
+    or a finite coverage over a floor 0), on points, lines or planes; its phases are the
+    thresholds of the function."""
+
+    name = "dead_leaves_function"
+
+    coverage: float | None = param(
+        None, doc="Mean number of supports over a point: a finite fall over the floor 0 "
+        "(default: complete coverage)",
+    )  # fmt: skip
+    anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
+
+    def _validate(self) -> None:
+        super()._validate()
+        if self.coverage is not None:
+            check_positive(self.coverage, "coverage")
+
+    def _covered(self) -> float:
+        return 1.0 if self.coverage is None else -math.expm1(-self.coverage)
+
+    def exceedance(self, z, strict: bool = True) -> np.ndarray:
+        """``P(Z > z)`` (``>=`` unless ``strict``), (11.75): ``E[m(r(z))] / E[m(R)]`` times the
+        covered fraction."""
+        z = np.asarray(z, dtype=float)
+        R, H, w = self._nodes()
+        r = self._section(z, R, H, strict)
+        t = np.sum(w * measure(self.germs, r), axis=-1) / np.sum(w * measure(self.germs, R))
+        out = self._covered() * t
+        return np.where(z < 0.0, 1.0, out) if strict else np.where(z <= 0.0, 1.0, out)
+
+    def distribution(self, z) -> np.ndarray:
+        """``P(Z <= z)``."""
+        return 1.0 - self.exceedance(z)
+
+    def bivariate(self, h, z1, z2) -> np.ndarray:
+        """``P(Z(x) > z_1, Z(x + h) > z_2)`` (11.79), complete coverage."""
+        if self.coverage is not None:
+            raise NotImplementedError("dead_leaves_function: the bivariate law of a complete "
+                                      "coverage")  # fmt: skip
+        R, H, w = self._nodes()
+        h = np.asarray(h, dtype=float)[..., None]
+        r1 = self._section(np.asarray(float(z1)), R, H)
+        r2 = self._section(np.asarray(float(z2)), R, H)
+        g = self.germs
+        t1, t2 = float(self.exceedance(z1)), float(self.exceedance(z2))
+        k0 = np.sum(w * measure(g, R))
+        num = (np.sum(w * cross_covariogram(g, h, r1, r2), axis=-1)
+               - np.sum(w * cross_covariogram(g, h, r1, R), axis=-1) * t2
+               - np.sum(w * cross_covariogram(g, h, R, r2), axis=-1) * t1
+               + 2.0 * k0 * t1 * t2)  # fmt: skip
+        return num / (2.0 * k0 - np.sum(w * cross_covariogram(g, h, R, R), axis=-1))
+
+    def same_function_probability(self, h) -> np.ndarray:
+        """``r / (2 - r)``, ``r = E[J(h; R, R)] / E[m(R)]``: ``x`` and ``x + h`` see the same
+        function (complete coverage)."""
+        R, _, w = self._nodes()
+        h = np.asarray(h, dtype=float)[..., None]
+        k = np.sum(w * cross_covariogram(self.germs, h, R, R), axis=-1)
+        k0 = np.sum(w * measure(self.germs, R))
+        return k / (2.0 * k0 - k)
+
+    def infimum_on_ball(self, rho: float, z: float) -> float:
+        """``P(Z_∧(B_ρ) > z)`` (11.95), complete coverage, for profiles vanishing on the edge
+        of their support (power, sphere): ``E[m(r(z) - ρ)] / E[m(R + ρ)]``."""
+        R, H, w = self._nodes()
+        r = self._section(np.asarray(float(z)), R, H)
+        num = np.sum(w * measure(self.germs, r - float(rho)))
+        return float(num / np.sum(w * measure(self.germs, R + float(rho))))
+
+    def summit_density(self) -> float:
+        """The visible summits (the centres of the functions on points that no later one
+        covers) per unit volume (11.105): ``(1 - e^-c) / E[m(R)]``."""
+        return self._covered() / self.mean_support()
+
+    def generate(self, domain: Domain, seed: SeedLike = None) -> RandomFunction:
+        self._check_domain(domain)
+        rng, seed_info = make_rng(seed)
+        if self.coverage is not None:  # a Poisson number over the window, the first on top
+            theta = self.coverage / self.mean_support()
+            n = int(rng.poisson(self._hits(domain, theta)))
+            centers, directions, R, H = self._draw(rng, domain, n)
+        else:
+            centers, directions, R, H, _ = _settle(self, rng, domain, "first")
+        return self._realization(domain, centers, directions, R, H, None, combination="first",
+                                 seed_info=seed_info)  # fmt: skip
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        R, H, w = self._nodes()
+        k = measure(self.germs, R)
+        weights = w * k / np.sum(w * k)  # the functions seen: weighted by their supports
+        m1 = _unit_integral(self.germs, self.primary, self.profile_exponent, 1)
+        m2 = _unit_integral(self.germs, self.primary, self.profile_exponent, 2)
+        m0 = _unit_integral(self.germs, "cylinder", 1.0, 1)
+        mean = self._covered() * float(np.sum(weights * H)) * m1 / m0
+        second = self._covered() * float(np.sum(weights * H * H)) * m2 / m0
+        out = {
+            "field_mean": mean,
+            "field_variance": second - mean * mean,
+            "mean_support": self.mean_support(),
+            **self._theory_phases(),
+        }
+        if self.germs == "points":
+            out["summit_density"] = self.summit_density()
+        if self.coverage is not None:
+            out["floor_fraction"] = math.exp(-self.coverage)
+        return out
+
+
+def _settle(model: _PrimaryModel, rng, domain: Domain, combination: str, *, draw=None):
+    """Functions drawn backwards in time until the centres of a check grid (a third of the
+    median radius) are settled, then a third more (Kendall & Thönnes 1999, for dead leaves)."""
+
+    def drawn(k):
+        c, d, r, h, *dep = draw(k) if draw is not None else model._draw(rng, domain, k)
+        dep = np.ones(len(r), dtype=np.bool_) if not dep or dep[0] is None else dep[0]
+        return (
+            np.ascontiguousarray(c),
+            np.ascontiguousarray(d),
+            np.ascontiguousarray(r),
+            np.ascontiguousarray(h),
+            np.ascontiguousarray(dep, dtype=np.bool_),
+        )
+
+    step = model.radius.median() / 3.0
+    shape = tuple(int(np.clip(math.ceil(s / step), 8, 96)) for s in domain.lengths)
+    check = Grid(domain, shape)
+    mode = COMBINATIONS[combination]
+    z = np.zeros(shape)
+    label = np.full(shape, -1, dtype=np.int64)
+    lo, hi = np.full(shape, -np.inf), np.full(shape, np.inf)
+    batch = max(64, int(0.5 * model._hits(domain, 1.0 / model.mean_support())))
+    parts, n, left = [], 0, label.size
+    best, stalled = left, 0
+    while left:
+        c, d, r, h, dep = drawn(batch)
+        left = combine(mode, GERMS.index(model.germs), c, d, r, h, dep,
+                       PROFILES.index(model.primary),
+                       model.profile_exponent, getattr(model, "top_level", 0.0),
+                       np.asarray(domain.lower, dtype=float),
+                       np.asarray(check.spacing, dtype=float),
+                       np.asarray(shape, dtype=np.int64),
+                       np.asarray(domain.lengths, dtype=float), domain.periodic, z, lo, hi,
+                       label)  # fmt: skip
+        label[label >= 0] = 0  # settled (the indices of this batch are not those of the list)
+        parts.append((c, d, r, h, dep))
+        n += batch
+        stalled = stalled + 1 if left >= best else 0
+        best = min(best, left)
+        if stalled > 40 or n > 2 * 10**7:
+            raise RuntimeError(
+                f"{model.name}: the primary functions do not settle the domain (for an "
+                "alternate function: pits that never reach the deposits; lower top)"
+            )
+    parts.append(drawn(n // 3 + 1))
+    out = [np.concatenate([p[i] for p in parts]) for i in range(5)]
+    return out[0], out[1], out[2], out[3], out[4]
+
+
+# -- sequential alternate random functions -----------------------------------------------------
+
+
+@register
+@anisotropic
+@dataclass(frozen=True)
+class AlternateFunction(_PrimaryModel):
+    """Sequential alternate random function (Jeulin 2021, ch. 13): deposits ``Z ∨ Z'`` and
+    abrasions ``Z ∧ (top - Z')`` (pits hanging from ``top``) falling at random in time,
+    after infinitely many; on points, lines or planes. Its phases are the thresholds of the
+    function."""
+
+    name = "alternate_function"
+
+    deposit_fraction: float = param(
+        0.5, doc="Share θ1 / (θ1 + θ2) of the deposits among the primary functions",
+        kind="fraction",
+    )  # fmt: skip
+    top: float | None = param(
+        None, doc="Level from which the pits of the abrasions hang (default: the mean "
+        "height)",
+    )  # fmt: skip
+    abrasion_radius: Distribution | None = param(
+        None, doc="Radius of the pits (default: that of the deposits)", kind="distribution",
+        unit="length",
+    )  # fmt: skip
+    abrasion_height: Distribution | None = param(
+        None, doc="Depth of the pits (default: that of the deposits)", kind="distribution"
+    )
+    anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
+
+    def _validate(self) -> None:
+        super()._validate()
+        check_fraction(self.deposit_fraction, "deposit_fraction")
+
+    @property
+    def top_level(self) -> float:
+        """The level of the pits: given, or the mean height of the deposits (pits and hills
+        then span the same values)."""
+        if self.top is not None:
+            return float(self.top)
+        return float(self.radius.mean() if self.height is None else self.height.mean())
+
+    def _pits(self) -> tuple[Distribution, Distribution | None]:
+        """The laws of the radius and the depth of the pits (None: the depth is the
+        radius)."""
+        radius = self.radius if self.abrasion_radius is None else self.abrasion_radius
+        if self.abrasion_height is not None:
+            return radius, self.abrasion_height
+        return radius, self.height
+
+    def _reach(self) -> float:
+        return float(max(self.radius.upper(), self._pits()[0].upper()))
+
+    def _rates(self, z, strict: bool = True) -> tuple[np.ndarray, np.ndarray]:
+        """``θ_1 K_1(z)`` and ``θ_2 K_2(z)`` up to a common factor: the deposits above ``z``
+        and the pits below it (or at it)."""
+        z = np.asarray(z, dtype=float)
+        p = self.deposit_fraction
+        R, H, w = self._nodes()
+        k1 = np.sum(w * measure(self.germs, self._section(z, R, H, strict)), axis=-1)
+        Ra, Ha, wa = self._nodes(self._pits())
+        depth = self.top_level - z  # top - H f <= z  <=>  H f >= top - z
+        k2 = np.sum(wa * measure(self.germs, self._section(depth, Ra, Ha, not strict)), axis=-1)
+        # the deposits and the abrasions: the shares p and 1 - p of the functions
+        return p * k1, (1.0 - p) * k2
+
+    def exceedance(self, z) -> np.ndarray:
+        """``P(Z > z)`` (13.10): ``θ_1 K_1(z) / (θ_1 K_1(z) + θ_2 K_2(z))``."""
+        a, b = self._rates(z)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            t = np.where(a + b > 0, a / np.where(a + b > 0, a + b, 1.0), np.nan)
+        z = np.asarray(z, dtype=float)
+        # outside the range of the values: all above, or all below
+        return np.where(np.isnan(t), np.where(z < 0.5 * self.top_level, 1.0, 0.0), t)
+
+    def distribution(self, z) -> np.ndarray:
+        return 1.0 - self.exceedance(z)
+
+    def _range(self) -> tuple[float, float]:
+        radius, depth = self._pits()
+        deepest = (radius if depth is None else depth).upper()
+        return min(0.0, self.top_level - deepest), max(self.top_level, self.max_height())
+
+    def bivariate(self, h, z1, z2) -> np.ndarray:
+        """``P(Z(x) > z_1, Z(x + h) > z_2)`` (13.14)."""
+        p = self.deposit_fraction
+        R, H, w = self._nodes()
+        Ra, Ha, wa = self._nodes(self._pits())
+        h = np.asarray(h, dtype=float)[..., None]
+        g = self.germs
+        a = [self._section(np.asarray(float(z)), R, H) for z in (z1, z2)]
+        b = [self._section(np.asarray(self.top_level - float(z)), Ra, Ha, strict=False)
+             for z in (z1, z2)]  # fmt: skip
+        k1 = [p * np.sum(w * measure(g, r)) for r in a]
+        k2 = [(1.0 - p) * np.sum(wa * measure(g, r)) for r in b]
+        k1h = p * np.sum(w * cross_covariogram(g, h, a[0], a[1]), axis=-1)
+        k2h = (1.0 - p) * np.sum(wa * cross_covariogram(g, h, b[0], b[1]), axis=-1)
+        alpha = [k1[i] + k2[i] for i in range(2)]
+        beta = k1[0] + k1[1] - k1h + k2[0] + k2[1] - k2h
+        t = [k1[i] / alpha[i] if alpha[i] > 0 else 0.0 for i in range(2)]
+        return (k1h + (k1[0] - k1h) * t[1] + (k1[1] - k1h) * t[0]) / beta
+
+    def _draw_mixed(self, rng, domain: Domain, k: int):
+        """``k`` functions, deposits with the probability ``deposit_fraction``, abrasions
+        otherwise (their germs in the same window: the shares of their intensities)."""
+        deposit = rng.random(k) < self.deposit_fraction
+        c, d, r, h = self._draw(rng, domain, k)
+        nd = int(np.sum(~deposit))
+        if nd:
+            c2, d2, r2, h2 = self._draw(rng, domain, nd, self._pits())
+            c[~deposit], d[~deposit], r[~deposit], h[~deposit] = c2, d2, r2, h2
+        return c, d, r, h, deposit
+
+    def generate(self, domain: Domain, seed: SeedLike = None) -> RandomFunction:
+        self._check_domain(domain)
+        rng, seed_info = make_rng(seed)
+        centers, directions, R, H, deposits = _settle(
+            self, rng, domain, "alternate", draw=lambda k: self._draw_mixed(rng, domain, k)
+        )
+        return self._realization(domain, centers, directions, R, H, deposits,
+                                 combination="alternate", seed_info=seed_info,
+                                 top=self.top_level)  # fmt: skip
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        lo, hi = self._range()
+        z = np.linspace(lo, hi, 2001)
+        tail = self.exceedance(z)
+        mean = float(lo + np.trapezoid(tail, z))
+        second = float(lo * lo + np.trapezoid(2.0 * z * tail, z))
+        return {
+            "top": self.top_level,
+            "field_mean": mean,
+            "field_variance": second - mean * mean,
+            **self._theory_phases(),
+        }
+
+
+# -- dilution random functions ----------------------------------------------------------------
+
+
+@lru_cache(maxsize=32)
+def _dilution_law(model: DilutionFunction) -> np.ndarray:
+    """10^6 draws of ``Z`` at a point (sorted): a Poisson number of mean ``c`` of functions
+    covering it, each of a law weighted by its support, at a uniform point of it."""
+    rng = np.random.default_rng(1915)
+    c = model.mean_coverage
+    R, H, w = model._nodes(n=96)
+    k = measure(model.germs, R)
+    weights = w * k / np.sum(w * k)
+    dims = {"points": 3, "lines": 2, "planes": 1}[model.germs]
+    out = np.zeros(10**6)
+    for start in range(0, len(out), 100_000):
+        m = rng.poisson(c, 100_000)
+        total = int(m.sum())
+        pick = rng.choice(len(weights), size=total, p=weights)
+        u = rng.random(total) ** (1.0 / dims)  # uniform in the ball, disc or segment
+        v = H[pick] * profile_values(model.primary, model.profile_exponent, u)
+        owner = np.repeat(np.arange(100_000), m)
+        out[start : start + 100_000] = np.bincount(owner, weights=v, minlength=100_000)
+    return np.sort(out)
+
+
+@register
+@anisotropic
+@dataclass(frozen=True)
+class DilutionFunction(_PrimaryModel):
+    """Dilution random function (Jeulin 2021, ch. 15): the sum of primary functions on
+    Poisson germs (shot noise; random tokens with cylinders; with tokens of height 1, the
+    number ``N(x)`` of grains covering ``x``, whose levels are the random sets ``A_m``); on
+    points, lines or planes. Its phases are the thresholds of the function."""
+
+    name = "dilution_function"
+    profiles: ClassVar[tuple[str, ...]] = ("power", "sphere", "cylinder", "gaussian", "hat")
+
+    intensity: float | None = param(
+        None, doc="Germs per unit volume (points), length of lines or area of planes per "
+        "unit volume", unit="1/volume",
+    )  # fmt: skip
+    coverage: float | None = param(
+        None, doc="Mean number of supports of primary functions over a point (instead of "
+        "intensity)",
+    )  # fmt: skip
+    anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
+
+    def _validate(self) -> None:
+        super()._validate()
+        _check_intensity(self.intensity, self.coverage)
+
+    @property
+    def theta(self) -> float:
+        return self._intensity_of(self.intensity, self.coverage)
+
+    @property
+    def mean_coverage(self) -> float:
+        return self.theta * self.mean_support()
+
+    def _sample(self) -> np.ndarray:
+        return _dilution_law(self)
+
+    def distribution(self, z) -> np.ndarray:
+        """``P(Z <= z)``: from 10^6 draws of ``Z`` at a point."""
+        s = self._sample()
+        return np.searchsorted(s, np.asarray(z, dtype=float), side="right") / len(s)
+
+    def _quantile(self, q: float) -> float:
+        """The threshold of the fraction ``q`` below it: midway between the draws around it
+        (never on an atom of the law)."""
+        s = self._sample()
+        i = int(np.clip(round(q * len(s)), 1, len(s) - 1))
+        a = s[i - 1]
+        above = s[np.searchsorted(s, a, side="right") :]
+        b = above[0] if len(above) else a + 1.0
+        return float(0.5 * (a + b))
+
+    def mean(self) -> float:
+        """``E[Z] = θ E[H R^k] ∫ f`` (15.8), ``k`` the dimension orthogonal to the germs."""
+        R, H, w = self._nodes()
+        k = {"points": 3, "lines": 2, "planes": 1}[self.germs]
+        return float(self.theta * np.sum(w * H * R**k)
+                     * _unit_integral(self.germs, self.primary, self.profile_exponent))  # fmt: skip
+
+    def covariance(self, h) -> np.ndarray:
+        """The centred covariance ``θ E[g(h)]`` (15.10), ``g`` the transitive covariogram of the
+        primary function (averaged over the directions of the varieties)."""
+        s, g1 = _unit_transitive(self.germs, self.primary, self.profile_exponent)
+        R, H, w = self._nodes()
+        k = {"points": 3, "lines": 2, "planes": 1}[self.germs]
+        h = np.asarray(h, dtype=float)
+
+        def unit(x):
+            return np.interp(x, s, g1, right=0.0)
+
+        if self.germs == "points":
+            vals = unit(h[..., None] / R)
+        else:
+            c = _GL_X.reshape((-1,) + (1,) * (h.ndim + 1))
+            cw = _GL_W.reshape(c.shape)
+            proj = np.sqrt(1.0 - c * c) if self.germs == "lines" else c
+            vals = np.sum(cw * unit(proj * h[..., None] / R), axis=0)
+        return self.theta * np.sum(w * H * H * R**k * vals, axis=-1)
+
+    def count_covariance(self, h, m: int) -> np.ndarray:
+        """``P(N(x) = m, N(x + h) = m)`` for the number ``N`` of supports covering a point (15.20,
+        §15.9.4): ``N(x) = U + W``, ``N(x + h) = V + W``, ``W`` Poisson of mean ``a = θ E[J(h; R,
+        R)]``, ``U``, ``V`` of mean ``c - a``."""
+        R, _, w = self._nodes()
+        h = np.asarray(h, dtype=float)
+        a = self.theta * np.sum(w * cross_covariogram(self.germs, h[..., None], R, R), axis=-1)
+        b = self.mean_coverage - a
+        out = np.zeros(h.shape)
+        for k in range(int(m) + 1):
+            pw = np.exp(-a) * a**k / math.factorial(k)
+            pu = np.exp(-b) * b ** (m - k) / math.factorial(m - k)
+            out = out + pw * pu * pu
+        return out
+
+    def level_on_ball(self, rho: float, m: int) -> float:
+        """``P(B_ρ ⊂ A_m)`` (15.23): every grain hitting the ball covers it, and ``m`` do."""
+        R, _, w = self._nodes()
+        inner = self.theta * float(np.sum(w * measure(self.germs, R - float(rho))))
+        outer = self.theta * float(np.sum(w * measure(self.germs, R + float(rho))))
+        return inner**m / math.factorial(int(m)) * math.exp(-outer)
+
+    def generate(self, domain: Domain, seed: SeedLike = None) -> RandomFunction:
+        self._check_domain(domain)
+        rng, seed_info = make_rng(seed)
+        n = int(rng.poisson(self._hits(domain, self.theta)))
+        centers, directions, R, H = self._draw(rng, domain, n)
+        return self._realization(domain, centers, directions, R, H, None, combination="sum",
+                                 seed_info=seed_info)  # fmt: skip
+
+    def expected_count(self, domain: Domain) -> float:
+        return self._hits(domain, self.theta)
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        var = float(self.covariance(0.0))
+        r = self.radius.upper()
+        h = np.linspace(0.0, 2.0 * r, 2001)
+        c = self.covariance(h) / var if var > 0 else np.zeros_like(h)
+        if self.germs == "points":
+            area = float(np.trapezoid(c * 4.0 * math.pi * h * h, h))
+        else:
+            area = math.inf  # the varieties: an infinite integral range
+        return {
+            "intensity": self.theta,
+            "coverage": self.mean_coverage,
+            "field_mean": self.mean(),
+            "field_variance": var,
+            "integral_range": area,
+            **self._theory_phases(),
+        }

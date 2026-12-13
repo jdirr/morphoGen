@@ -87,6 +87,7 @@ from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.defects import DefectivePolycrystal
 from morphogen.models.foam_core import FoamCoreStructure
 from morphogen.models.fruit import FruitTissueStructure
+from morphogen.models.function_tessellation import InfluenceTessellation
 from morphogen.models.gaussian import GaussianField
 from morphogen.models.graded import GradedStructure
 from morphogen.models.harmonic import HarmonicStructure
@@ -109,6 +110,7 @@ from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaicStructure
 from morphogen.models.prismatic import PrismaticStructure
+from morphogen.models.random_functions import RandomFunction
 from morphogen.models.sandwich import SandwichStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
@@ -210,6 +212,8 @@ _POINTWISE = (
     SandwichStructure,  # its layers by their point queries
     ImageStructure,
     ShapeStructure,
+    RandomFunction,  # kernels of any grid of the box, periodic or not
+    InfluenceTessellation,
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)
