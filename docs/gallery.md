@@ -805,6 +805,54 @@ morphogen run mosaic_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-sequential-cox-function
+
+```{image} _static/gallery/sequential_cox_function.png
+:alt: sequential_cox_function
+:loading: lazy
+```
+
+**`sequential_cox_function`** — Sequential Cox Boolean random function (Jeulin 2021, §12.3): cones on aggregated and repelled spheres, its upper level.
+
+```bash
+morphogen template sequential_cox_function -o sequential_cox_function.yaml
+morphogen run sequential_cox_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sequential_cox_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-cox-mosaic-function
+
+```{image} _static/gallery/cox_mosaic_function.png
+:alt: cox_mosaic_function
+:loading: lazy
+```
+
+**`cox_mosaic_function`** — Sequential Cox mosaic random function (Jeulin 2021, §12.3.4): spheres of two values, each falling where the values let it.
+
+```bash
+morphogen template cox_mosaic_function -o cox_mosaic_function.yaml
+morphogen run cox_mosaic_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cox_mosaic_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-gaussian-excursion
 
 ```{image} _static/gallery/gaussian_excursion.png

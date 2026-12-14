@@ -262,6 +262,10 @@ FAMILIES = [
              "2021, §14.2.7): their supremum over a floor, its upper level the phase 1."),
             ("mosaic_function", "Sum of two Poisson mosaic functions (Jeulin 2021, §8.5): "
              "cells of gamma and of uniform values, three levels of the sum the phases."),
+            ("sequential_cox_function", "Sequential Cox Boolean random function (Jeulin "
+             "2021, §12.3): cones on aggregated and repelled spheres, its upper level."),
+            ("cox_mosaic_function", "Sequential Cox mosaic random function (Jeulin 2021, "
+             "§12.3.4): spheres of two values, each falling where the values let it."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
             ("gaussian_three_phases", "Three phases cut by two levels of one Gaussian "

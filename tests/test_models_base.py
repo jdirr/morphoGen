@@ -279,6 +279,24 @@ CONFIGS = {
         },
         False,
     ),
+    "sequential_cox_function": (
+        {
+            "grains": {
+                "type": "sequential_cox_boolean",
+                "radius_1": 0.6,
+                "radius_2": 1.0,
+                "coverage_1": 0.6,
+                "coverage_2": 0.3,
+            },
+            "heights": [1.0, {"type": "uniform", "low": 0.5, "high": 1.5}],
+            "volume_fraction": 0.15,
+        },
+        True,
+    ),
+    "cox_mosaic_function": (
+        {"values": [1.0, 2.0], "radii": [0.8], "coverages": [0.6, 0.3, 0.0, 0.8, 0.0, 0.8]},
+        True,
+    ),
     "cox_function": (
         {
             "function": {

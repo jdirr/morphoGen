@@ -96,6 +96,10 @@
                              when none fallen before overlaps them, shrinking with time
 ``sequential_cox_boolean``   Spheres falling inside or outside the union of those already
                              there at intensities of their own: aggregates or repulsion
+``sequential_cox_function``  Supremum of cones on the grains of a sequential Cox Boolean
+                             model (aggregates or repulsion), and its levels
+``cox_mosaic_function``      Mosaic of values of spheres of several kinds, each kind falling
+                             at rates set by the value under its germ
 ``conditional_dead_leaves``  Coloured spheres whose germs fall on the uncovered points or on
                              each colour at their own intensities, the first or last kept
 ``boolean_function``         Boolean random function: the supremum (or infimum) of primary
@@ -386,6 +390,7 @@ from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.sequential import ConditionalDeadLeaves, SequentialCoxBoolean
+from morphogen.models.sequential_functions import CoxMosaicFunction, SequentialCoxFunction
 from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
@@ -462,6 +467,7 @@ __all__ = [
     "Concrete",
     "ConditionalDeadLeaves",
     "CoxFunction",
+    "CoxMosaicFunction",
     "CoxSpheres",
     "CrackNetwork",
     "Cracks",
@@ -586,6 +592,7 @@ __all__ = [
     "SeededLaguerre",
     "SeededTessellation",
     "SequentialCoxBoolean",
+    "SequentialCoxFunction",
     "ShapeStructure",
     "SlabUnion",
     "SphereChains",

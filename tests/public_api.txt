@@ -5863,6 +5863,7 @@ morphogen.models: CompositeLaminate
 morphogen.models: Concrete
 morphogen.models: ConditionalDeadLeaves
 morphogen.models: CoxFunction
+morphogen.models: CoxMosaicFunction
 morphogen.models: CoxSpheres
 morphogen.models: CrackNetwork
 morphogen.models: Cracks
@@ -5987,6 +5988,7 @@ morphogen.models: SeedCalibration
 morphogen.models: SeededLaguerre
 morphogen.models: SeededTessellation
 morphogen.models: SequentialCoxBoolean
+morphogen.models: SequentialCoxFunction
 morphogen.models: ShapeStructure
 morphogen.models: SlabUnion
 morphogen.models: SphereChains
@@ -8185,6 +8187,24 @@ morphogen.models.sequential.SequentialCoxBoolean.theory(self, domain=None)
 morphogen.models.sequential.SequentialCoxBoolean.uncovered(self, tau=1.0)
 morphogen.models.sequential.VARIANTS
 morphogen.models.sequential.dilation_ratio(law, element, size)
+morphogen.models.sequential_functions.CoxMosaicFunction(values=(1.0, 2.0), radii=(1.0,), coverages=(0.6, 0.0, 0.0, 0.8, 0.0, 0.8))
+morphogen.models.sequential_functions.CoxMosaicFunction.active_phases(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.evolution(self, tau=1.0)
+morphogen.models.sequential_functions.CoxMosaicFunction.generate(self, domain, seed=None)
+morphogen.models.sequential_functions.CoxMosaicFunction.has_level_set
+morphogen.models.sequential_functions.CoxMosaicFunction.laws(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.matrix(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.n_kinds
+morphogen.models.sequential_functions.CoxMosaicFunction.theory(self, domain=None)
+morphogen.models.sequential_functions.CoxMosaicFunction.uncovered_closed_form(self, tau=1.0)
+morphogen.models.sequential_functions.SequentialCoxFunction(grains, heights=(1.0, 1.0), primary='power', exponent=1.0, thresholds=None, volume_fraction=None, order='pair')
+morphogen.models.sequential_functions.SequentialCoxFunction.distribution(self, z, order=None)
+morphogen.models.sequential_functions.SequentialCoxFunction.field_thresholds(self)
+morphogen.models.sequential_functions.SequentialCoxFunction.generate(self, domain, seed=None)
+morphogen.models.sequential_functions.SequentialCoxFunction.has_level_set
+morphogen.models.sequential_functions.SequentialCoxFunction.shares(self, z)
+morphogen.models.sequential_functions.SequentialCoxFunction.supports_periodic
+morphogen.models.sequential_functions.SequentialCoxFunction.theory(self, domain=None)
 morphogen.models.shapes.ARM
 morphogen.models.shapes.ARM_STIFFNESS
 morphogen.models.shapes.CellGraph(period, nodes, edges, shifts, widths, roles)
