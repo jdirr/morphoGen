@@ -6,6 +6,27 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* **The order of point patterns** (`analysis.order`), after Lin et al. (2026) ([theory
+  notes](docs/theory.md) §279):
+  - the bond-orientational order `ψ_k` of points of the plane (`bond_order`) over their `k`
+    nearest neighbours, a number of nearest, a cutoff or their Voronoi neighbours (weighted
+    by the edges), and the laws of `|ψ_k|` for `k = 2..8` (`bond_order_histograms`, the
+    descriptor BO), where `ties="average"` weighs every choice among tied neighbours alike;
+  - the exact areas of the Voronoi cells of periodic points (`voronoi_areas`, volumes in
+    3D) and their law free of scale (`voronoi_area_histogram`, the descriptor VC); the
+    peaks of `g(r)` (`rdf_peaks`, the descriptor RDF), `analysis.radial_distribution` now
+    also in a periodic rectangle of the plane;
+  - Steinhardt's `q_l` and `ŵ_l` of spheres (`steinhardt`), with the averages of Lechner &
+    Dellago, the global `Q_l`, the Minkowski weights of the Voronoi facets, and the solid
+    spheres of ten Wolde et al. (`solid_particles`): morphoGen's packings grown fast stay
+    amorphous, slowly grown some crystallize;
+  - the exact periodic vertices of the eleven Archimedean tilings, of the Pythagorean
+    tiling and of the gyrated truncated hexagonal and gyrated hexagonal targets of Lin et
+    al. (`reference_tiling`; the gyrated hexagonal one, with their proportions, is the snub
+    hexagonal tiling `3⁴.6`), the tiling nearest to a pattern (`nearest_tiling`, by
+    Wasserstein distances between the laws, robust to disorder) and the correlation ratio
+    `η²` (`correlation_ratio`).
+
 * Random functions of Jeulin (2021), ch. 9, 10, 11, 13 and 15:
   - **Boolean random functions** (`boolean_function`): the supremum (or infimum) of primary
     functions — cones and powers, half spheres, cylinders, Gaussian bumps — of random radii

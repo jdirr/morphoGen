@@ -23,6 +23,7 @@ morphogen: set_num_threads
 morphogen: texture
 morphogen.analysis: MEASURES
 morphogen.analysis: MOTIFS
+morphogen.analysis: REFERENCE_TILINGS
 morphogen.analysis: AxisCovariance
 morphogen.analysis: AxisFunction
 morphogen.analysis: Betti
@@ -46,8 +47,11 @@ morphogen.analysis: RigidityThreshold
 morphogen.analysis: Scattering
 morphogen.analysis: Sections
 morphogen.analysis: SkeletonTortuosity
+morphogen.analysis: Steinhardt
 morphogen.analysis: Unfolding
 morphogen.analysis: betti_numbers
+morphogen.analysis: bond_order
+morphogen.analysis: bond_order_histograms
 morphogen.analysis: boundary_density
 morphogen.analysis: box_counting
 morphogen.analysis: box_dimension
@@ -63,6 +67,7 @@ morphogen.analysis: closing
 morphogen.analysis: connected_components
 morphogen.analysis: connectivity_density
 morphogen.analysis: consistent_shape
+morphogen.analysis: correlation_ratio
 morphogen.analysis: covariance
 morphogen.analysis: covariance_map
 morphogen.analysis: covariance_minima
@@ -88,7 +93,9 @@ morphogen.analysis: minkowski_curves
 morphogen.analysis: morphological_covariance
 morphogen.analysis: motif_cell
 morphogen.analysis: nearest_motif
+morphogen.analysis: nearest_tiling
 morphogen.analysis: opening
+morphogen.analysis: order_descriptors
 morphogen.analysis: particle_sizes
 morphogen.analysis: percolation_anisotropy
 morphogen.analysis: percolation_exponent
@@ -98,6 +105,8 @@ morphogen.analysis: phase_fractions
 morphogen.analysis: pore_size_function
 morphogen.analysis: power_law_tail
 morphogen.analysis: radial_distribution
+morphogen.analysis: rdf_peaks
+morphogen.analysis: reference_tiling
 morphogen.analysis: rigidity_threshold
 morphogen.analysis: saltykov_matrix
 morphogen.analysis: scattering
@@ -106,11 +115,15 @@ morphogen.analysis: section_scales
 morphogen.analysis: section_sizes
 morphogen.analysis: shape_consistency
 morphogen.analysis: skeleton_tortuosity
+morphogen.analysis: solid_particles
 morphogen.analysis: specific_surface
+morphogen.analysis: steinhardt
 morphogen.analysis: structure_factor
 morphogen.analysis: two_point_cluster
 morphogen.analysis: unfold_sections
 morphogen.analysis: volume_fraction
+morphogen.analysis: voronoi_area_histogram
+morphogen.analysis: voronoi_areas
 morphogen.analysis: wrapping
 morphogen.analysis.anisotropy.Fabric(directions, mil, tensor, principal, axes)
 morphogen.analysis.anisotropy.Fabric.degree
@@ -169,6 +182,38 @@ morphogen.analysis.motifs.SHAPE_DESCRIPTORS
 morphogen.analysis.motifs.cellular_descriptors(binary, *, width=1.0)
 morphogen.analysis.motifs.motif_cell(name, shape=(100, 100), *, fraction=0.35, cells=2, seeds=16, width=1.0, seed=None)
 morphogen.analysis.motifs.nearest_motif(binary, *, width=1.0, motifs=('hexagon', 'squashed_honeycomb', 'square', 'triangular', 'kagome', 'running_bond', 'voronoi'), cells=2, descriptors=('pore_cv', 'neighbours', 'mu2', 'wall_cv', 'anisotropy', 'pores'), seed=0)
+morphogen.analysis.order.Bonds(n, i, j, vectors, weights)
+morphogen.analysis.order.Bonds.counts(self)
+morphogen.analysis.order.Bonds.lengths
+morphogen.analysis.order.Bonds.mean(self, values)
+morphogen.analysis.order.DESCRIPTORS
+morphogen.analysis.order.DISTINCT_TILINGS
+morphogen.analysis.order.MAX_CHOICES
+morphogen.analysis.order.METRICS
+morphogen.analysis.order.NEIGHBOURS
+morphogen.analysis.order.ORDERS
+morphogen.analysis.order.REFERENCE_TILINGS
+morphogen.analysis.order.ROUNDING
+morphogen.analysis.order.Steinhardt(degrees, q=<factory>, w=<factory>, q_bar=<factory>, w_bar=<factory>, Q=<factory>, qlm=<factory>)
+morphogen.analysis.order.TIE_TOLERANCE
+morphogen.analysis.order.bond_order(points, box=None, k=6, *, neighbours='nearest', count=None, r_max=None, weighted=False)
+morphogen.analysis.order.bond_order_histograms(points, box=None, orders=(2, 3, 4, 5, 6, 7, 8), *, bins=20, neighbours='nearest', count=None, r_max=None, weighted=False, ties='first')
+morphogen.analysis.order.bonds(points, box=None, *, neighbours='nearest', count=6, r_max=None)
+morphogen.analysis.order.correlation_ratio(descriptors, groups)
+morphogen.analysis.order.descriptor_distance(a, b, *, which=('bo', 'vc'), orders=(2, 3, 4, 5, 6, 7, 8), bins=20, vc_bins=35, vc_range=(1.0, 3.0), peaks=10, metric='wasserstein')
+morphogen.analysis.order.global_bond_order(points, box=None, k=6, **options)
+morphogen.analysis.order.nearest_distances(points, box=None)
+morphogen.analysis.order.nearest_tiling(points, box, *, tilings=('3.3.3.3.3.3', '4.4.4.4', '6.6.6', '3.3.3.3.6', '3.3.3.4.4', '3.3.4.3.4', '3.4.6.4', '3.6.3.6', '3.12.12', '4.6.12', '4.8.8', 'pythagorean', 'gyrated_truncated_hexagonal'), which=('bo', 'vc'), orders=(2, 3, 4, 5, 6, 7, 8), bins=20, ratio=2.0, metric='wasserstein')
+morphogen.analysis.order.order_descriptors(points, box, *, which=('bo', 'vc'), orders=(2, 3, 4, 5, 6, 7, 8), bins=20, vc_bins=35, vc_range=(1.0, 3.0), rdf_bin_width=None, peaks=10, ties='first')
+morphogen.analysis.order.rdf_peaks(points, box, *, bin_width=None, r_max=None, height=1.0, peaks=10)
+morphogen.analysis.order.reference_descriptors(name, *, which=('bo', 'vc'), orders=(2, 3, 4, 5, 6, 7, 8), bins=20, ratio=2.0)
+morphogen.analysis.order.reference_tiling(name, *, edge=1.0, ratio=2.0, cells=None, points=400)
+morphogen.analysis.order.solid_particles(points, box=None, *, degree=6, neighbours='nearest', count=12, r_max=None, threshold=0.7, connections=7)
+morphogen.analysis.order.steinhardt(points, box=None, degrees=(4, 6), *, neighbours='nearest', count=12, r_max=None, weighted=False)
+morphogen.analysis.order.tiling_key(name)
+morphogen.analysis.order.voronoi_area_histogram(points, box, *, scale='nearest', bins=35, range=None, normalize='inside')
+morphogen.analysis.order.voronoi_areas(points, box)
+morphogen.analysis.order.wigner_3j(j1, j2, j3, m1, m2, m3)
 morphogen.analysis.particles.Particles(labels, volumes, centroids, weights, volume)
 morphogen.analysis.particles.Particles.count
 morphogen.analysis.particles.Particles.density(self, edges=None)
