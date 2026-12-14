@@ -2,7 +2,7 @@
 
 What changed from one version of morphoGen to the next, newest first.
 
-## Unreleased
+## 1.4.0 (2026-12-14)
 
 ### Added
 
@@ -787,6 +787,10 @@ What changed from one version of morphoGen to the next, newest first.
 
 * `reaction_diffusion`: `threshold` defaults to `None`, the default of each kinetics
   (0.2 for Gray–Scott, as before).
+
+* New fields of `voronoi` and `laguerre` (the parameters of their germs) and of
+  `reaction_diffusion` (`kinetics` and its coefficients) sit among the others: give the
+  fields of a model by name, not by position.
 
 * `laguerre` takes `packing_fraction` up to 0.74 for its dense packing methods.
   `hardcore_spheres`, `penetrable_spheres` and `laguerre` have a new parameter, `contraction`.
