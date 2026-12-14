@@ -7,7 +7,7 @@ points (intensity ``θ``) of a box ``B'`` (edges ``b_i``); the aggregates are im
 the Poisson points of intensity ``θ_a``. The measure of an aggregate dilated by a box ``K``
 (edges ``c_i``) is (14.33), ``E μ(A ⊕ Ǩ) = ∫ (1 - exp(-θ μ(B' ∩ (A' ⊕ Ǩ)ˇ_x))) dx``, whose
 integrand is a product of the trapezoidal profiles of the overlaps along each axis (14.72):
-with ``A_i = a_i + c_i``, ``m_i = min(A_i, b_i)`` and ``λ = θ Π m_i``,
+with ``A_i = a_i + c_i``, ``m_i = min(A_i, b_i)`` and ``λ = θ Π m_i``::
 
     E μ(A ⊕ Ǩ) = Π (A_i + b_i) - Σ_S Π_{i in S} 2 m_i Π_{i not in S} |A_i - b_i| S_|S|(λ),
 
