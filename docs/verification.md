@@ -78,7 +78,9 @@ approximation), the variants of the aggregation lattice gas and the coating of
 against their bivariate and third-order laws, multivariate functions of own supports,
 sequential Cox functions against a closure on pairs, a counterexample to Proposition
 13.2), the indentation and roughness transfer of sheets, the mixtures in thick
-slices, the two-scale tessellations and the Poisson cluster random set of Jeulin (2021), the dead leaves
+slices, the two-scale tessellations and the Poisson cluster random set of Jeulin (2021), the STITs started from Voronoi cells and dead leaves against their one-cell
+probabilities, the geodesic Laguerre cells against whole searches, and the 98-neighbour
+lattice distance (within 4.9 % of the Euclidean length) of Jeulin (2021), the dead leaves
 and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on

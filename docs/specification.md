@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.51 |
+| Version | 2.52 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -179,6 +179,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G117 | Mixtures of kinds of particles in thick slices (Jeulin 2021, §15.6.3): the union of independent thick slices, the mean and covariance of its image the sums of those of the kinds; grains turned about the beam by a Fisher law | S | Done |
 | FR-G118 | Two-scale tessellations of random functions: the probability that any set of points lies in one class, a Monte Carlo estimate on local germs with its standard error (no flower formula); the classes as the basins of the watershed of the function on the whole grid, eroded by segments or not (Jeulin 2021, §10.4.2) | S | Done |
 | FR-G119 | The covariance of the Poisson cluster random set (Jeulin 2021, exercise 15.12.1), the Boolean model of aggregates of spheres whose germs fall in balls, by quadrature of the measure of an aggregate dilated by two points | S | Done |
+| FR-G120 | STITs started from the cells of a Poisson-Voronoi tessellation or the visible leaves of a dead leaves model (Remark 7.2): one-cell probability `P_0(h) e^(-γh/2)`, covariance, intensity of cells from Voronoi cells; León et al.'s boundary rule (the cells at the boundary kept) and the Miles–Lantuéjoul edge correction | S | Done |
+| FR-G121 | Concrete packed by the book's sequential absorption (each polyhedron moved to the contact of another, the largest volumes first, uniform axes per trial): 45 % of aggregates against 30 % by random addition | S | Done |
+| FR-G122 | Geodesic tessellations: Laguerre cells of the power of a geodesic metric (exact on the lattice), and a 98-neighbour stencil (lengths within 4.9 % against 12.8 %) | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -654,6 +657,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.49 | 2026-12-14 | The lattice gases and point processes of Jeulin (2021) left out at first: multiscale Strauss, soft-core and saturation Gibbs germs, Whittle–Matérn and Cauchy determinantal germs, the germs of spheres for Voronoi and Laguerre cells, the variants of the aggregation lattice gas (disintegration, continuous germination, deposition on a cold plate, multiphase aggregates), scatterers and the coating of a substrate (FR-G108 to FR-G111) |
 | 2.50 | 2026-12-14 | The random functions of Jeulin (2021) left out at first: mosaic random functions and sums of Poisson mosaics, multivariate functions of own supports and multivariate alternate functions, sequential Cox Boolean and sequential Cox mosaic random functions, coupled alternate functions and a counterexample to Proposition 13.2 (FR-G112 to FR-G115) |
 | 2.51 | 2026-12-14 | The last models of Jeulin (2021): the indentation of sheets and the roughness transfer of rolling, mixtures of particles in thick slices, the probability of a set in one class of a two-scale tessellation and its watershed classes, and the covariance of the Poisson cluster random set (FR-G116 to FR-G119) |
+| 2.52 | 2026-12-14 | Tessellations of Jeulin (2021) left out before: STITs started from Voronoi cells or dead leaves (Remark 7.2), León et al.'s boundary rule and edge correction, geodesic Laguerre cells and a less anisotropic lattice distance, concrete packed by sequential absorption (FR-G120 to FR-G122) |
 
 ## 14. References
 

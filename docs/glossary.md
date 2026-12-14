@@ -399,6 +399,23 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+geodesic Laguerre cell
+  The points whose geodesic power `d_G(x, x_k)² − R_k²` is least for the germ `k`; some
+  germs have none ([theory notes](theory.md), §290).
+
+Miles–Lantuéjoul correction
+  The weight `1 / Π (a_i − w_i)` of a cell of widths `w_i` inside a box of sides `a_i`,
+  which removes the bias of the cells seen in a window towards small cells ([theory
+  notes](theory.md), §289).
+
+sequential absorption
+  A packing in which each new particle, set at random, is moved along a random direction to
+  the contact of another (Jeulin 2021, §7.7) ([theory notes](theory.md), §291).
+
+STIT of cells
+  A STIT dividing each class of an initial tessellation independently (Remark 7.2) ([theory
+  notes](theory.md), §289).
+
 indentation model
   A sheet whose height is a dilution random function of craters and rims of zero volume at
   Poisson impacts: its covariance has a hole effect and a zero integral range (`sheet_indentation`;

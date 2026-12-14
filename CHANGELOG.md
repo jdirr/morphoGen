@@ -6,6 +6,21 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Tessellations of Jeulin (2021) left out at the second round ([theory notes](docs/theory.md) §289 to §291):
+  - `stit_tessellation`: `initial: voronoi` (`initial_intensity`) and `initial: dead_leaves`
+    (`initial_radius`), the STIT dividing each class of the initial tessellation (Jeulin 2021,
+    Remark 7.2; new microstructure kind `stit_of_cells`), with `same_class`, the covariance and
+    `cell_intensity`; `boundary_cells: keep` (León et al. 2020: the cells cut by the window
+    keep their shapes); `cell_statistics()["weight"]` and `edge_corrected_mean`
+    (Miles–Lantuéjoul).
+  - `geodesic_voronoi`: `stencil: 2` (98 neighbours: lengths within 4.9 %, against 12.8 %);
+    `radius` with the metrics `speed` and `field` (geodesic Laguerre cells, exact on the
+    lattice; `morphogen.models.geodesic.power_zones`).
+  - `concrete`: `packing: absorption`, the book's sequential absorption (each polyhedron set
+    with uniform axes and moved to the contact of another, the largest volumes first;
+    `morphogen.models.particles.sequential_absorption`): 45 % of aggregates in a periodic
+    box of side 8, against 30 % by random addition.
+
 * The last models of Jeulin (2021), ch. 9, 10 and 15:
   - **Rough sheets** (`sheet_indentation`, `roughness_transfer`): a sheet indented by Poisson
     impacts, a dilution random function of craters and rims of zero volume (exercise 15.12.4),
