@@ -67,6 +67,8 @@
 ``nucleation_growth``        Nucleation and growth (JMAK): Voronoi / Johnson-Mehl grains
 ``aggregation``              Diffusion-limited, Eden or ballistic clusters and deposits
 ``tile_assembly``            Compatible assemblies of building blocks (combinatorial design)
+``patchy_tiles``             Square tiles with patches at their edges, self-assembled by
+                             Langevin dynamics as the temperature falls (Lin et al. 2026)
 ``random_lattice``           Strut lattices with missing struts and displaced nodes
 ``random_laminate``          Layers of random thicknesses with holes (nanolayered films)
 ``dead_leaves``              Dead leaves of spheres or spheroids, of families of their own
@@ -311,6 +313,7 @@ from morphogen.models.nested_grains import NestedGrains, NestedGrainStructure
 from morphogen.models.osteons import Osteons, OsteonStructure
 from morphogen.models.part import Part, PartStructure
 from morphogen.models.particles import ParticleStructure
+from morphogen.models.patchy import PatchyTiles, PatchyTileStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaic, PoissonMosaicStructure
 from morphogen.models.polyhedra import BooleanPolyhedra, PolyhedronUnion
@@ -472,6 +475,8 @@ __all__ = [
     "Part",
     "PartStructure",
     "ParticleStructure",
+    "PatchyTileStructure",
+    "PatchyTiles",
     "PenetrableSpheres",
     "PerforatedAuxetic",
     "PlateLattice",

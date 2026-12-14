@@ -8,7 +8,9 @@
 * :mod:`morphogen.design.frames`: periodic pin-jointed frameworks, random dilution and
   perturbation, Maxwell-Calladine rigidity analysis;
 * :mod:`morphogen.design.search`: simulated annealing, genetic algorithm, inverse
-  design of cellular-automaton rules.
+  design of cellular-automaton rules;
+* :mod:`morphogen.design.patches`: designs of patchy polygons (patches at the sites of their
+  edges), counted and listed up to rotations and reflections (Burnside's lemma).
 """
 
 from morphogen.design.csp import (
@@ -19,6 +21,13 @@ from morphogen.design.csp import (
     wave_function_collapse,
 )
 from morphogen.design.frames import Framework
+from morphogen.design.patches import (
+    canonical_design,
+    count_designs,
+    edge_codes,
+    parse_design,
+    patch_designs,
+)
 from morphogen.design.search import (
     RuleFit,
     SearchResult,
@@ -37,11 +46,16 @@ __all__ = [
     "SearchResult",
     "TileSet",
     "TransferMatrix",
+    "canonical_design",
     "count_assemblies",
+    "count_designs",
     "count_polarized_blocks",
     "descriptor_cost",
+    "edge_codes",
     "fit_rule",
     "genetic_algorithm",
+    "parse_design",
+    "patch_designs",
     "pipe_tiles",
     "polarized_blocks",
     "sample_uniform",

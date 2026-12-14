@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 112 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 113 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -153,6 +153,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `nucleation_growth` | Nucleation and growth of grains (JMAK kinetics): Voronoi or Johnson–Mehl polycrystals, partially crystallized structures, faceted grains, Potts coarsening |
 | `aggregation` | Diffusion-limited, Eden and ballistic aggregates: fractal clusters and deposits |
 | `tile_assembly` | Compatible assemblies of building blocks: polarized blocks (combinatorial metamaterials), pipe networks |
+| `patchy_tiles` | Square tiles of 3 x 3 beads with patches at some of their twelve edge sites, self-assembled by Langevin dynamics of rigid bodies as the temperature falls (Lin et al. 2026): DNA-origami superlattices; the paper's schedule or a shorter one, the 1043 designs counted up to rotations (`morphogen.design.patches`; [theory notes](theory.md) §281) |
 | `branching` | Vascular trees, roots and corals grown by space colonization, radii by Murray's law |
 | `random_tree` | Random trees of a binary branching process (Galton–Watson; Markov with exponential lengths) embedded in space by random walks (normal, directed along z, isotropic), as tubes tapering by generations (Jeulin 2021, §5.9); the generations, extinction and size of the trees and the laws of the distances between nodes in closed form (`morphogen.models.random_tree`; [theory notes](theory.md) §252) |
 | `spinodal` | Spinodal decomposition by the Cahn–Hilliard equation (spectral, semi-implicit): bicontinuous or droplet patterns of two phases at a fraction of the lever rule and an age of their coarsening (as `t^(1/3)`), the wavelength of the early decomposition as the unit of length (§113) |

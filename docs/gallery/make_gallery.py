@@ -595,6 +595,9 @@ FAMILIES = [
              "system (Pearson 1993)."),
             ("tile_assembly", "A compatible assembly of pipe tiles drawn by wave function "
              "collapse: a network without dead ends."),
+            ("patchy_tiles", "Patchy DNA-origami tiles (Lin et al. 2026) bonded by Langevin "
+             "dynamics as the temperature falls: one patch per edge standing out by 0.6, a "
+             "branched network of local sixfold motifs after a short anneal."),
         ],
     ),
     (

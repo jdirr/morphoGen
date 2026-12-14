@@ -1334,11 +1334,16 @@ morphogen.design: RuleFit
 morphogen.design: SearchResult
 morphogen.design: TileSet
 morphogen.design: TransferMatrix
+morphogen.design: canonical_design
 morphogen.design: count_assemblies
+morphogen.design: count_designs
 morphogen.design: count_polarized_blocks
 morphogen.design: descriptor_cost
+morphogen.design: edge_codes
 morphogen.design: fit_rule
 morphogen.design: genetic_algorithm
+morphogen.design: parse_design
+morphogen.design: patch_designs
 morphogen.design: pipe_tiles
 morphogen.design: polarized_blocks
 morphogen.design: sample_uniform
@@ -1374,6 +1379,13 @@ morphogen.design.frames.Framework.to_dict(self)
 morphogen.design.frames.Framework.vectors(self)
 morphogen.design.frames.Framework.with_bars(self, keep)
 morphogen.design.frames.Framework.without_isolated_nodes(self)
+morphogen.design.patches.MAX_WORDS
+morphogen.design.patches.canonical_design(design, n=4, sites=3, *, reflections=False)
+morphogen.design.patches.count_designs(n=4, sites=3, kinds=1, *, reflections=False, empty=True)
+morphogen.design.patches.edge_codes(bits, n=4, sites=3)
+morphogen.design.patches.parse_design(text, n=4, sites=3)
+morphogen.design.patches.patch_designs(n=4, sites=3, kinds=1, *, reflections=False, empty=True)
+morphogen.design.patches.site_permutations(n=4, sites=3, reflections=False)
 morphogen.design.search.RuleFit(rule, initial_fraction, cost, descriptors, target, evaluations, history)
 morphogen.design.search.SearchResult(best, cost, evaluations, history=<factory>)
 morphogen.design.search.descriptor_cost(d, target)
@@ -5908,6 +5920,8 @@ morphogen.models: Osteons
 morphogen.models: Part
 morphogen.models: PartStructure
 morphogen.models: ParticleStructure
+morphogen.models: PatchyTileStructure
+morphogen.models: PatchyTiles
 morphogen.models: PenetrableSpheres
 morphogen.models: PerforatedAuxetic
 morphogen.models: PlateLattice
@@ -7416,6 +7430,32 @@ morphogen.models.particles.shape_volume(code, params, table=None, poly=-1)
 morphogen.models.particles.small_rotations(rng, n, spread)
 morphogen.models.particles.superellipsoid_area(a, b, c, p, n=400)
 morphogen.models.particles.variant_frames(family)
+morphogen.models.patchy.CORE
+morphogen.models.patchy.PAPER_DENSITY
+morphogen.models.patchy.PAPER_STEPS
+morphogen.models.patchy.PATCH
+morphogen.models.patchy.PatchyTileStructure(domain, axis, design, protrusion, centres, angles, energy=0.0, **kwargs)
+morphogen.models.patchy.PatchyTileStructure.beads(self)
+morphogen.models.patchy.PatchyTileStructure.bonds(self, reach=1.5)
+morphogen.models.patchy.PatchyTileStructure.contains(self, points)
+morphogen.models.patchy.PatchyTileStructure.design
+morphogen.models.patchy.PatchyTileStructure.implicit_phases(self)
+morphogen.models.patchy.PatchyTileStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.patchy.PatchyTileStructure.level_set_at(self, points, reach=inf)
+morphogen.models.patchy.PatchyTileStructure.n_tiles
+morphogen.models.patchy.PatchyTileStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.patchy.PatchyTileStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.patchy.PatchyTileStructure.summary(self)
+morphogen.models.patchy.PatchyTileStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.patchy.PatchyTiles(design='2222', protrusion=0.6, density=0.03125, n_tiles=0, steps=(10000, 10000, 100000), temperatures=(1.0, 0.3, 0.0), epsilon=1.0, timestep=0.01, damping=100.0, axis=2)
+morphogen.models.patchy.PatchyTiles.bits
+morphogen.models.patchy.PatchyTiles.expected_count(self, domain)
+morphogen.models.patchy.PatchyTiles.generate(self, domain, seed=None)
+morphogen.models.patchy.PatchyTiles.theory(self, domain=None)
+morphogen.models.patchy.PatchyTiles.tiles(self, domain)
+morphogen.models.patchy.RADIUS
+morphogen.models.patchy.VOID
+morphogen.models.patchy.union_area(centres, radius)
 morphogen.models.pieces.Piece(phase, union)
 morphogen.models.pieces.Piece.at(self, points, band)
 morphogen.models.pieces.colours(n, pairs)
