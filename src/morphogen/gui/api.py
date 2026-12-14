@@ -203,6 +203,7 @@ MODEL_FAMILIES = {
         "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "stit_tessellation",
         "stit_tree", "hierarchical_mosaic", "concrete",
         "cauwe_tessellation", "geodesic_voronoi", "superposed_tessellation", "nested_grains",
+        "iterated_dead_leaves",
         "ebsd",
         "open_foam", "level_set_foam", "honeycomb", "function_tessellation",
     ),

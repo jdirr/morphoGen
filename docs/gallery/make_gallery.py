@@ -198,6 +198,9 @@ FAMILIES = [
              "(a Cox model), with a bound-rubber phase: carbon black in an elastomer."),
             ("sequential_cox_boolean", "Spheres falling five times as often in the union of "
              "those already there as outside it: chains and clusters (Jeulin 2021)."),
+            ("iterated_dead_leaves", "Dead leaves of the classes of dead leaves: the "
+             "second generation of grains, non-convex and broken, as the leaves of a new "
+             "tessellation (Jeulin 2021, §11.2.9)."),
             ("dead_leaves_packing", "The intact grains of dead leaves shrinking with time: "
              "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "

@@ -5918,6 +5918,7 @@ morphogen.models: ImageModel
 morphogen.models: ImageStructure
 morphogen.models: InfluenceTessellation
 morphogen.models: Interlocking
+morphogen.models: IteratedDeadLeaves
 morphogen.models: Kirigami
 morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
@@ -7183,6 +7184,19 @@ morphogen.models.interlocking.interlocked(normals, tol=1e-09)
 morphogen.models.interlocking.platonic_block(name, tile, thickness=None, joint=0.0, cap_joint=0.0)
 morphogen.models.interlocking.tile_centres(tiling, tile, lower, lengths, periodic, margin, offset=(0.0, 0.0))
 morphogen.models.interlocking.tilted_block(tiling, tile, tilt, thickness, joint=0.0, cap_joint=0.0)
+morphogen.models.iterated_leaves.GRAINS
+morphogen.models.iterated_leaves.IteratedDeadLeaves(size=Constant(value=1.0), grain='sphere', generations=2, output='tessellation', phase_fractions=(0.5, 0.5), volume_fraction=0.3, cell_size=0.2, library_size=48)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.active_phases
+morphogen.models.iterated_leaves.IteratedDeadLeaves.covariance(self, h, phase=1, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.expected_count(self, domain)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.grain_covariogram(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.leaf_covariogram(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.library(self, rng, generation)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.same_class_probability(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.theory(self, domain=None)
+morphogen.models.iterated_leaves.OUTPUTS
+morphogen.models.iterated_leaves.iterated_covariogram(r, k)
 morphogen.models.kirigami.Kirigami(string='P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4', length=None, width=None, cut_width=0.2, overcut=1.0, axis=2)
 morphogen.models.kirigami.Kirigami.design
 morphogen.models.kirigami.Kirigami.expected_count(self, domain)

@@ -92,6 +92,9 @@
 ``dead_leaves``              Dead leaves of spheres or spheroids, of families of their own
                              sizes, over a background (finite coverage), of rank m
 ``transparent_dead_leaves``  Excursion of the random function of transparent leaves
+``iterated_dead_leaves``     Dead leaves tessellations iterated: the classes of one as the
+                             leaves of the next, a mosaic on the last or a Boolean model of
+                             its classes; leaves of spheres or of cubes (Jeulin)
 ``dead_leaves_packing``      Packings of the intact grains of the dead leaves: spheres kept
                              when none fallen before overlaps them, shrinking with time
 ``sequential_cox_boolean``   Spheres falling inside or outside the union of those already
@@ -325,6 +328,7 @@ from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
+from morphogen.models.iterated_leaves import IteratedDeadLeaves
 from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
@@ -513,6 +517,7 @@ __all__ = [
     "ImageStructure",
     "InfluenceTessellation",
     "Interlocking",
+    "IteratedDeadLeaves",
     "Kirigami",
     "KirigamiSheet",
     "Laguerre",

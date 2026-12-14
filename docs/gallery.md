@@ -197,6 +197,30 @@ morphogen run sequential_cox_boolean.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-iterated-dead-leaves
+
+```{image} _static/gallery/iterated_dead_leaves.png
+:alt: iterated_dead_leaves
+:loading: lazy
+```
+
+**`iterated_dead_leaves`** — Dead leaves of the classes of dead leaves: the second generation of grains, non-convex and broken, as the leaves of a new tessellation (Jeulin 2021, §11.2.9).
+
+```bash
+morphogen template iterated_dead_leaves -o iterated_dead_leaves.yaml
+morphogen run iterated_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/iterated_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-dead-leaves-packing
 
 ```{image} _static/gallery/dead_leaves_packing.png
