@@ -604,7 +604,7 @@ function buildForm(container, model) {
   }
 }
 // the parameters that are distributions (radii, lengths, thicknesses...): monodisperse (one
-// value) or polydisperse (a law: uniform, log-normal, normal, discrete, the LSW law of
+// value) or polydisperse (a law: uniform, log-normal, gamma, Weibull, normal, discrete, the LSW law of
 // coarsened precipitates, a truncated power law), written as the JSON of the configuration in a hidden field,
 // which readForm reads as any other
 const DIST_LAWS = {
@@ -612,6 +612,7 @@ const DIST_LAWS = {
   uniform: ["polydisperse: uniform", [["low", "low"], ["high", "high"]]],
   lognormal: ["polydisperse: log-normal", [["mean", "mean"], ["std", "std. dev."]]],
   gamma: ["polydisperse: gamma", [["mean", "mean"], ["std", "std. dev."]]],
+  weibull: ["polydisperse: Weibull", [["shape", "shape (modulus)"], ["scale", "scale"]]],
   normal: ["polydisperse: normal (truncated)", [["mean", "mean"], ["std", "std. dev."], ["low", "low (opt.)"], ["high", "high (opt.)"]]],
   discrete: ["polydisperse: discrete sizes", [["values", "sizes"], ["weights", "weights"]]],
   lsw: ["polydisperse: coarsened (Lifshitz-Slyozov-Wagner)", [["mean", "mean"]]],
@@ -666,6 +667,7 @@ function bindDist(box) {  // the editor follows its law and its fields into the 
       const r = (x) => +x.toPrecision(4);
       Object.assign(f, {constant: {value: r(m)}, uniform: {low: r(0.8 * m), high: r(1.2 * m)},
         lognormal: {mean: r(m), std: r(0.2 * m)}, gamma: {mean: r(m), std: r(0.2 * m)},
+        weibull: {shape: 2, scale: r(1.128 * m)},
         normal: {mean: r(m), std: r(0.2 * m)},
         discrete: {values: `${r(0.8 * m)}, ${r(1.2 * m)}`, weights: "0.5, 0.5"},
         lsw: {mean: r(m)}, power_law: {exponent: 3, low: r(0.5 * m), high: r(5 * m)}}[type.value]);

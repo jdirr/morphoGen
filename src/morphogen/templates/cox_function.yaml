@@ -1,0 +1,28 @@
+# Two-scale Cox Boolean random function (Jeulin 2021, §9.12, Fig. 9.9): cones whose germs
+# are Poisson in large Boolean spheres (the aggregates) and ten times rarer outside, the
+# islands of the function gathered at the scale of the aggregates; its upper level the
+# phase 1, by the law of functions small beside the aggregates.
+model:
+  type: cox_function
+  function:
+    type: boolean_function
+    radius: {type: uniform, low: 0.02, high: 0.04}
+    intensity: 4000.0
+    volume_fraction: 0.15
+  aggregates:
+    type: boolean_spheres
+    radius: 0.15
+    volume_fraction: 0.3
+  outside_ratio: 0.1
+domain:
+  size: 1.0
+  periodic: true
+seed: 1912
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/cox_function
+  name: cox_brf
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

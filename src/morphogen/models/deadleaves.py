@@ -250,7 +250,7 @@ class DeadLeaves(Microstructure):
             (out, count, last), left = _cover_rank(self.centers, self.radii, self.axes,
                                                    self.aspect, self.rank, grid,
                                                    self.domain.periodic)  # fmt: skip
-            if left:
+            if left and self.background is None:  # complete coverage: the edges of the box
                 short = (out < 0) & (count > 0)
                 out[short] = last[short]
         else:
@@ -555,11 +555,23 @@ class DeadLeavesModel(Model):
     )
     rank: int = param(
         1,
-        doc="Rank m: each point takes the m-th leaf covering it, not the first (complete "
-        "coverage; voxel images only beyond 1)",
+        doc="Rank m: each point takes the m-th leaf covering it, not the first (voxel images "
+        "only beyond 1; with a finite coverage, the points short of m leaves are background)",
         kind="int",
     )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
+    cox: Model | None = param(
+        None, kw_only=True, kind="model",
+        doc="Cox dead leaves (Jeulin 2021, §11.2.10): the model whose phase cox_phase directs "
+        "the fall, the leaves falling there at the full intensity and elsewhere at contrast "
+        "times it (a multiscale tessellation)",
+    )  # fmt: skip
+    cox_phase: int = param(1, kw_only=True, kind="int", doc="The phase of the cox model")
+    contrast: float = param(
+        0.1, kw_only=True,
+        doc="Cox dead leaves: the intensity of the fall out of the phase, relative to that in "
+        "it (0: none, the tessellation incomplete: a finite coverage)",
+    )  # fmt: skip
 
     def _validate(self) -> None:
         p = np.asarray(self.phase_fractions, dtype=float)
@@ -582,9 +594,11 @@ class DeadLeavesModel(Model):
             raise ValueError("background: a phase between 0 and 255")
         if self.rank < 1:
             raise ValueError("rank: a positive integer")
-        if self.rank > 1 and self.coverage is not None:
-            raise ValueError("rank: beyond 1, the dead leaves cover the space completely "
-                             "(no coverage)")  # fmt: skip
+        if self.cox is not None:
+            check_positive(self.contrast, "contrast", allow_zero=True)
+            if self.contrast == 0.0 and self.coverage is None:
+                raise ValueError("contrast 0: no leaf out of the phase of the cox model, the "
+                                 "tessellation is incomplete: give a finite coverage")  # fmt: skip
 
     @property
     def aspect(self) -> float:
@@ -642,12 +656,15 @@ class DeadLeavesModel(Model):
         mean_volume = self.mean_leaf_volume()
         spheroid = aspect != 1.0
         centers, radii, phases, axes = [], [], [], []
+        thin = self._cox_thinning(window, rng)
         if self.coverage is not None:  # a Poisson number of leaves over the window
             n = int(rng.poisson(self.coverage * window.volume / mean_volume))
             c, r, ph = self._draw(rng, window, n)
+            u = self.orientation.sample(rng, n) if spheroid else None
+            c, r, ph, u = thin(c, r, ph, u)
             centers, radii, phases = [c], [r], [ph]
             if spheroid:
-                axes.append(self.orientation.sample(rng, n))
+                axes.append(u)
         else:
             # leaves until the centres of a check grid (a third of the smallest median
             # semi-axis) are covered, then a third more
@@ -661,6 +678,7 @@ class DeadLeavesModel(Model):
             while left:
                 c, r, ph = self._draw(rng, window, batch)
                 u = self.orientation.sample(rng, batch) if spheroid else None
+                c, r, ph, u = thin(c, r, ph, u)
                 if self.rank > 1:  # m leaves over every centre of the check grid
                     state, left = _cover_rank(c, r, u, aspect, self.rank, check, periodic,
                                               state, n)  # fmt: skip
@@ -670,16 +688,18 @@ class DeadLeavesModel(Model):
                 radii.append(r)
                 phases.append(ph)
                 axes.append(u)
-                n += batch
+                n += len(r)
                 if n > 10**8:
                     raise RuntimeError("dead_leaves: the leaves do not cover the domain")
             extra = n // 3 + 1
             c, r, ph = self._draw(rng, window, extra)
+            u = self.orientation.sample(rng, extra) if spheroid else None
+            c, r, ph, u = thin(c, r, ph, u)
             centers.append(c)
             radii.append(r)
             phases.append(ph)
-            axes.append(self.orientation.sample(rng, extra) if spheroid else None)
-            n += extra
+            axes.append(u)
+            n += len(r)
         n = sum(len(r) for r in radii)
         if self.phase_radius is None:
             p = np.asarray(self.phase_fractions, dtype=float)
@@ -702,6 +722,31 @@ class DeadLeavesModel(Model):
             model=self,
             seed=seed_info,
         )
+
+    def _cox_thinning(self, window: Domain, rng):
+        """The thinning of the leaves of a Cox dead leaves (§11.2.10): a leaf kept with the
+        probability ``θ(x) / max θ`` at its centre ``x``, ``θ = 1`` in the phase ``cox_phase``
+        of a realization of the ``cox`` model over the window and ``contrast`` elsewhere (the
+        identity without ``cox``)."""
+        if self.cox is None:
+            return lambda c, r, ph, u: (c, r, ph, u)
+        field = self.cox.generate(window, seed=int(rng.integers(0, 2**62)))
+        top = max(1.0, float(self.contrast))
+
+        def thin(c, r, ph, u):
+            if not len(r):
+                return c, r, ph, u
+            inside = field.phase_level_sets_at(c, 1.0)[int(self.cox_phase)] <= 0.0
+            rate = np.where(inside, 1.0, float(self.contrast)) / top
+            keep = rng.random(len(r)) < rate
+            return (
+                c[keep],
+                r[keep],
+                ph[keep] if ph is not None else ph,
+                (u[keep] if u is not None else None),
+            )
+
+        return thin
 
     # -- theory --------------------------------------------------------------------------
 
@@ -748,6 +793,12 @@ class DeadLeavesModel(Model):
         """The joint probabilities of the families (and of the background, last, with a
         finite coverage) at ``x`` and ``x + h``: shape ``(..., F, F)`` or ``(..., F + 1,
         F + 1)``."""
+        if self.rank > 1 and self.coverage is not None:
+            raise NotImplementedError("dead leaves of rank m > 1 with a finite coverage: the "
+                                      "fractions only (theory)")  # fmt: skip
+        if self.cox is not None:
+            raise NotImplementedError("Cox dead leaves: the fractions only (theory); P(K) is "
+                                      "the expectation of (11.24) over the cox model")  # fmt: skip
         q, kappa = self._rates(h, direction)
         f = len(q)
         if self.rank > 1:
@@ -862,6 +913,8 @@ class DeadLeavesModel(Model):
         ``Σ a_i / λ`` (times ``1 - e^{-λ}`` with a finite coverage); of rank ``m``,
         ``P_m(h)`` (p. 397)."""
         q, kappa = self._rates(h, direction)
+        if self.rank > 1 and self.coverage is not None:
+            raise NotImplementedError("dead leaves of rank m > 1 with a finite coverage")
         if self.rank > 1:
             a = np.sum(q * kappa, axis=-1)
             return self._rank_events(a, 1.0 - a)[0]
@@ -875,9 +928,20 @@ class DeadLeavesModel(Model):
         """The fraction of space of a phase."""
         q = sum(f[2] for f in self.families() if f[0] == phase)
         if self.coverage is None:
-            return float(q)
-        bare = math.exp(-self.coverage)
+            return float(q)  # Cox dead leaves too: the marks independent of the places
+        if self.cox is not None:
+            raise NotImplementedError("Cox dead leaves of a finite coverage: no closed form")
+        bare = self.short_of_rank()
         return float(q * (1.0 - bare) + (bare if self.background == phase else 0.0))
+
+    def short_of_rank(self) -> float:
+        """With a finite coverage ``c``: the probability that fewer than ``m`` leaves fall on
+        a point (the background), ``Σ_{k<m} e^{-c} c^k / k!`` (the leaves over a point are a
+        Poisson number of mean ``c``; ``e^{-c}`` of rank 1)."""
+        if self.coverage is None:
+            return 0.0
+        c = float(self.coverage)
+        return float(sum(math.exp(-c) * c**k / math.factorial(k) for k in range(self.rank)))
 
     def _isotropic(self) -> bool:
         return self.aspect == 1.0 or isinstance(self.orientation, Isotropic)
@@ -901,13 +965,16 @@ class DeadLeavesModel(Model):
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         out = {"mean_leaf_volume": self.mean_leaf_volume()}
+        if self.cox is not None and self.coverage is not None:
+            return out
         n = max(len(self.phase_fractions), self.background + 1 if self.coverage else 0)
         for i in range(n):
             out[f"volume_fraction_{i}"] = self.phase_fraction(i)
         if n > 1:
             out["volume_fraction"] = out["volume_fraction_1"]
         if self.coverage is not None:
-            out["background_fraction"] = math.exp(-self.coverage)
+            out["background_fraction"] = self.short_of_rank()
         phase = 1 if 0.0 < out.get("volume_fraction_1", 0.0) < 1.0 else self.families()[0][0]
-        out["integral_range"] = self.integral_range(phase)
+        if (self.rank == 1 or self.coverage is None) and self.cox is None:
+            out["integral_range"] = self.integral_range(phase)
         return out

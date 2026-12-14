@@ -1,0 +1,29 @@
+# Hierarchical mosaic (Jeulin 2021, §8.9.3): the cells of a STIT, each filled with its own
+# Boolean model of spheres whose volume fraction is drawn for the cell (uniform from 0.1
+# to 0.5). Two scales: within a cell the points share a realization, across cells they
+# are independent, so that the covariance is p^2 + r1(h) (E C_theta(h) - p^2), r1 the
+# probability that two points lie in one cell.
+model:
+  type: hierarchical_mosaic
+  tessellation:
+    type: stit_tessellation
+    surface_density: 0.12
+  inner:
+    type: boolean_spheres
+    radius: 1.0
+    volume_fraction: 0.3
+  parameter: volume_fraction   # drawn for each cell
+  law: {type: uniform, low: 0.1, high: 0.5}
+domain:
+  size: 40.0
+  periodic: false
+  unit: um
+seed: 1953
+voxels:
+  shape: 96
+outputs:
+  directory: out/hierarchical_mosaic
+  name: mosaic
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface, chords]

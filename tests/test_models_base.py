@@ -29,6 +29,38 @@ CONFIGS = {
         False,
     ),
     "boolean_polyhedra": ({"grain": "poisson", "mean_volume": 0.3, "volume_fraction": 0.25}, True),
+    "three_phase_boolean": ({}, True),
+    "thick_slice": ({"intensity": 0.04, "length": 2.0, "width": 1.0, "thickness": 0.5}, True),
+    "lattice_gas": ({"mode": "decomposition", "steps": 20}, True),
+    "germ_grain": (
+        {
+            "radius": 0.4,
+            "intensity": 0.5,
+            "germs": "strauss",
+            "interaction": 0.0,
+            "interaction_radius": 1.0,
+        },
+        True,
+    ),
+    "hierarchical_boolean": (
+        {
+            "tessellation": {"type": "voronoi", "intensity": 0.05, "phase_fractions": [0.5, 0.5]},
+            "radius": 0.4,
+            "intensity": {"type": "uniform", "low": 0.2, "high": 1.0},
+            "occupancy": 0.7,
+        },
+        True,
+    ),
+    "boolean_aggregates": (
+        {
+            "construction": "germs",
+            "radius": 1.2,
+            "grain_radius": 0.3,
+            "grain_intensity": 2.0,
+            "volume_fraction": 0.25,
+        },
+        True,
+    ),
     "multi_boolean": (
         {
             "radii": [0.8, {"type": "uniform", "low": 0.3, "high": 0.6}],
@@ -84,6 +116,20 @@ CONFIGS = {
     "voronoi": ({"n_cells": 30, "phase_fractions": [0.5, 0.5], "crystal_orientations": True}, True),
     "poisson_mosaic": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
     "stit_tessellation": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
+    "stit_tree": ({"surface_density": 0.8, "radius": 0.12}, False),
+    "hierarchical_mosaic": (
+        {
+            "tessellation": {"type": "stit_tessellation", "surface_density": 0.4},
+            "inner": {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.3},
+            "parameter": "volume_fraction",
+            "law": {"type": "uniform", "low": 0.1, "high": 0.5},
+        },
+        False,
+    ),
+    "concrete": (
+        {"volume_fraction": 0.12, "chord_intensities": [1.6, 1.0, 0.7], "sieves": [0.35, 0.6]},
+        True,
+    ),
     "cauwe_tessellation": (
         {"surface_density": 1.2, "spacing": {"type": "uniform", "low": 0.0, "high": 0.6}},
         False,
@@ -212,6 +258,61 @@ CONFIGS = {
         True,
     ),
     "function_tessellation": ({"n_cells": 30, "aspect_ratio": 2.0, "roughness": 0.3}, True),
+    "multivariate_function": (
+        {
+            "radius": {"type": "uniform", "low": 0.6, "high": 1.2},
+            "heights": [1.0, {"type": "uniform", "low": 0.5, "high": 1.5}],
+            "coverage": 1.0,
+            "single_intensities": [0.0, 0.05],
+            "volume_fractions": [0.4, 0.3],
+        },
+        True,
+    ),
+    "cox_function": (
+        {
+            "function": {
+                "type": "boolean_function",
+                "radius": 0.5,
+                "intensity": 2.0,
+                "volume_fraction": 0.15,
+            },
+            "aggregates": {"type": "boolean_spheres", "radius": 1.5, "volume_fraction": 0.3},
+            "outside_ratio": 0.1,
+        },
+        True,
+    ),
+    "hierarchical_function": (
+        {
+            "radius": 0.8,
+            "cell_intensity": 0.05,
+            "intensity": {"type": "uniform", "low": 0.0, "high": 0.5},
+            "volume_fraction": 0.3,
+        },
+        True,
+    ),
+    "markov_jump_function": (
+        {"correlation_length": 1.0, "support_fraction": 0.3, "volume_fraction": 0.4},
+        True,
+    ),
+    "restricted_function": (
+        {
+            "radius": 1.0,
+            "combination": "sup",
+            "correlation_length": 0.5,
+            "coverage": 1.5,
+            "volume_fraction": 0.3,
+        },
+        True,
+    ),
+    "hybrid_tokens": (
+        {
+            "sphere_radius": 0.9,
+            "cylinder_radius": 0.6,
+            "sphere_coverage": 0.4,
+            "cylinder_coverage": 0.4,
+        },
+        True,
+    ),
     "dead_leaves": (
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.5}, "phase_fractions": [0.3, 0.7]},
         True,

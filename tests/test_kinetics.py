@@ -63,6 +63,30 @@ def test_realizations_settle_in_their_states():
     assert np.all(np.isfinite(z)) and np.abs(z).max() < 5.0
 
 
+def test_walgraef_keeps_its_total_and_grows_its_band():
+    """Walgraef (16.21): ``Z₁ + Z₂`` kept to round-off by the reaction and the diffusion;
+    Turing-unstable for ``1 < Z₁/Z₂ < D₂/D₁`` (``Z₁ Z₂ = α/β`` on ``Z₁ + Z₂ = m``), not
+    beyond; the early pattern at the wavelength of the fastest growing mode."""
+    w = KINETICS["walgraef"]
+    z0 = w.homogeneous(w.coefficients)
+    assert z0 == pytest.approx([2.0, 0.5]) and z0[0] * z0[1] == pytest.approx(1.0)
+    unstable, wavelength = turing(w, w.coefficients, w.diffusion)
+    assert unstable and wavelength == pytest.approx(13.06, rel=0.01)
+    assert not turing(w, w.coefficients, (1.0, 3.0))[0]  # D2/D1 below Z1/Z2 = 4
+    rng = np.random.default_rng(1)
+    z = integrate(w, (128, 128, 1), rng, steps=300)
+    assert (z[0] + z[1]).mean() == pytest.approx(2.5, abs=0.01)
+    power = np.abs(np.fft.fft2(z[0][..., 0] - z[0].mean())) ** 2
+    k = 2.0 * math.pi * np.hypot(*np.meshgrid(np.fft.fftfreq(128), np.fft.fftfreq(128),
+                                              indexing="ij"))  # fmt: skip
+    bins = np.linspace(0.0, math.pi, 65)
+    radial = np.histogram(k, bins, weights=power)[0] / np.maximum(np.histogram(k, bins)[0], 1)
+    peak = 0.5 * (bins[np.argmax(radial)] + bins[np.argmax(radial) + 1])
+    assert 2.0 * math.pi / peak == pytest.approx(wavelength, rel=0.25)
+    with pytest.raises(ValueError, match="mass"):
+        w.homogeneous((1.0, 1.0, 1.5))
+
+
 def test_the_model_takes_the_kinetics():
     domain = mg.Domain((16.0, 16.0, 0.5), periodic=True)
     for kinetics in KINETICS:

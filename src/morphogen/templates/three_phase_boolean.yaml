@@ -1,0 +1,26 @@
+# Three-phase medium of a current collector (Jeulin 2021, §9.11.2): a Boolean random function
+# of flat primary functions of two levels thresholded twice. Cores (phase 1) alone or in a
+# shell of phase 2, grains of phase 2, the pores (phase 0) in between; the phase 1 and the
+# solid are Boolean models, so that the fractions, covariances and cross covariances of the
+# three phases are in closed form.
+model:
+  type: three_phase_boolean
+  core_radius: 1.0
+  shell_thickness: 0.4
+  grain_radius: 0.8
+  core_intensity: 0.02
+  coated_intensity: 0.04
+  grain_intensity: 0.03
+domain:
+  size: 24.0
+  periodic: true
+  unit: um
+seed: 2021
+voxels:
+  shape: 96
+outputs:
+  directory: out/three_phase_boolean
+  name: collector
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions, specific_surface]

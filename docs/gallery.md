@@ -245,6 +245,30 @@ morphogen run coated_spheres.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-germ-grain
+
+```{image} _static/gallery/germ_grain.png
+:alt: germ_grain
+:loading: lazy
+```
+
+**`germ_grain`** — Spheres on the germs of a hard-core Gibbs process, by birth and death of points (Jeulin 2021, §5.7).
+
+```bash
+morphogen template germ_grain -o germ_grain.yaml
+morphogen run germ_grain.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/germ_grain.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-multi-boolean
 
 ```{image} _static/gallery/multi_boolean.png
@@ -262,6 +286,102 @@ morphogen run multi_boolean.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/multi_boolean.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-three-phase-boolean
+
+```{image} _static/gallery/three_phase_boolean.png
+:alt: three_phase_boolean
+:loading: lazy
+```
+
+**`three_phase_boolean`** — Three phases of a Boolean random function of flat primary functions: cores, coated cores and grains of a current collector (Jeulin 2021, §9.11.2).
+
+```bash
+morphogen template three_phase_boolean -o three_phase_boolean.yaml
+morphogen run three_phase_boolean.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/three_phase_boolean.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-thick-slice
+
+```{image} _static/gallery/thick_slice.png
+:alt: thick_slice
+:loading: lazy
+```
+
+**`thick_slice`** — Flat boxes deposited at random in a thick slice, whose image in transmission is a dilution random function of their chords (Jeulin 2021, §15.6).
+
+```bash
+morphogen template thick_slice -o thick_slice.yaml
+morphogen run thick_slice.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/thick_slice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hierarchical-boolean
+
+```{image} _static/gallery/hierarchical_boolean.png
+:alt: hierarchical_boolean
+:loading: lazy
+```
+
+**`hierarchical_boolean`** — Boolean models of spheres in the cells of a Voronoi tessellation, at intensities drawn per cell: clusters at the scale of the cells (Jeulin 2021).
+
+```bash
+morphogen template hierarchical_boolean -o hierarchical_boolean.yaml
+morphogen run hierarchical_boolean.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchical_boolean.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-boolean-aggregates
+
+```{image} _static/gallery/boolean_aggregates.png
+:alt: boolean_aggregates
+:loading: lazy
+```
+
+**`boolean_aggregates`** — Aggregates of spheres whose germs fall in balls, implanted on Poisson points: non-convex grains (Jeulin 2021).
+
+```bash
+morphogen template boolean_aggregates -o boolean_aggregates.yaml
+morphogen run boolean_aggregates.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_aggregates.yaml
 :language: yaml
 ```
 
@@ -493,6 +613,150 @@ morphogen run dilution_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-multivariate-function
+
+```{image} _static/gallery/multivariate_function.png
+:alt: multivariate_function
+:loading: lazy
+```
+
+**`multivariate_function`** — Multivariate Boolean random function (Jeulin 2021, §9.14): two components on shared germs, each cut at its level, four phases.
+
+```bash
+morphogen template multivariate_function -o multivariate_function.yaml
+morphogen run multivariate_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/multivariate_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hybrid-tokens
+
+```{image} _static/gallery/hybrid_tokens.png
+:alt: hybrid_tokens
+:loading: lazy
+```
+
+**`hybrid_tokens`** — Hybrid tokens (Jeulin 2021, ex. 15.12.3): the points under one sphere or one vertical cylinder alone.
+
+```bash
+morphogen template hybrid_tokens -o hybrid_tokens.yaml
+morphogen run hybrid_tokens.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hybrid_tokens.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-cox-function
+
+```{image} _static/gallery/cox_function.png
+:alt: cox_function
+:loading: lazy
+```
+
+**`cox_function`** — Two-scale Cox Boolean random function (Jeulin 2021, §9.12): cones gathered in large Boolean spheres.
+
+```bash
+morphogen template cox_function -o cox_function.yaml
+morphogen run cox_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cox_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hierarchical-function
+
+```{image} _static/gallery/hierarchical_function.png
+:alt: hierarchical_function
+:loading: lazy
+```
+
+**`hierarchical_function`** — Hierarchical Boolean random function (Jeulin 2021, ex. 9.15.2): cones of a random intensity in each Voronoi class.
+
+```bash
+morphogen template hierarchical_function -o hierarchical_function.yaml
+morphogen run hierarchical_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchical_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-markov-jump-function
+
+```{image} _static/gallery/markov_jump_function.png
+:alt: markov_jump_function
+:loading: lazy
+```
+
+**`markov_jump_function`** — Markov jump function (Jeulin 2021, §11.10): each point keeps the first Gaussian field above its level, its upper level the phase 1.
+
+```bash
+morphogen template markov_jump_function -o markov_jump_function.yaml
+morphogen run markov_jump_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/markov_jump_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-restricted-function
+
+```{image} _static/gallery/restricted_function.png
+:alt: restricted_function
+:loading: lazy
+```
+
+**`restricted_function`** — Random-phase fields restricted to Poisson balls (Jeulin 2021, §14.2.7): their supremum over a floor, its upper level the phase 1.
+
+```bash
+morphogen template restricted_function -o restricted_function.yaml
+morphogen run restricted_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/restricted_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-gaussian-excursion
 
 ```{image} _static/gallery/gaussian_excursion.png
@@ -512,6 +776,30 @@ morphogen run gaussian_excursion.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/gaussian_excursion.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-gaussian-three-phases
+
+```{image} _static/gallery/gaussian_three_phases.png
+:alt: gaussian_three_phases
+:loading: lazy
+```
+
+**`gaussian_three_phases`** — Three phases cut by two levels of one Gaussian field: a core, a shell and a matrix (Jeulin 2021).
+
+```bash
+morphogen template gaussian_three_phases -o gaussian_three_phases.yaml
+morphogen run gaussian_three_phases.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/gaussian_three_phases.yaml
 :language: yaml
 ```
 
@@ -1281,6 +1569,78 @@ morphogen run stit_tessellation.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/stit_tessellation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-stit-tree
+
+```{image} _static/gallery/stit_tree.png
+:alt: stit_tree
+:loading: lazy
+```
+
+**`stit_tree`** — The random tree of the divisions of a STIT (Jeulin 2021, Remark 7.2): a branch from each cell to its two halves, tapering by generations.
+
+```bash
+morphogen template stit_tree -o stit_tree.yaml
+morphogen run stit_tree.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/stit_tree.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hierarchical-mosaic
+
+```{image} _static/gallery/hierarchical_mosaic.png
+:alt: hierarchical_mosaic
+:loading: lazy
+```
+
+**`hierarchical_mosaic`** — A hierarchical mosaic (Jeulin 2021, §8.9.3): each cell of a STIT filled with its own Boolean model of spheres, of a fraction drawn for the cell.
+
+```bash
+morphogen template hierarchical_mosaic -o hierarchical_mosaic.yaml
+morphogen run hierarchical_mosaic.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchical_mosaic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-concrete
+
+```{image} _static/gallery/concrete.png
+:alt: concrete
+:loading: lazy
+```
+
+**`concrete`** — Concrete of Poisson polyhedra (Jeulin 2021, §7.7): three classes of aggregates, typical Poisson cells sieved by their inscribed balls, packed without overlap, the largest first.
+
+```bash
+morphogen template concrete -o concrete.yaml
+morphogen run concrete.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/concrete.yaml
 :language: yaml
 ```
 
@@ -3042,6 +3402,30 @@ morphogen run activator_inhibitor.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/activator_inhibitor.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-lattice-gas
+
+```{image} _static/gallery/lattice_gas.png
+:alt: lattice_gas
+:loading: lazy
+```
+
+**`lattice_gas`** — Three species of a reactive lattice gas separating on a hexagonal lattice (Jeulin 2021, §16.5).
+
+```bash
+morphogen template lattice_gas -o lattice_gas.yaml
+morphogen run lattice_gas.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/lattice_gas.yaml
 :language: yaml
 ```
 

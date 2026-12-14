@@ -182,8 +182,9 @@ def test_dead_leaves_of_rank_m():
     assert not model.has_level_set
     with pytest.raises(NotImplementedError, match="rank"):
         micro.phase_level_set(1, 8)
-    with pytest.raises(ValueError, match="rank"):
-        DeadLeavesModel(radius=1.0, rank=2, coverage=1.0)
+    # rank m in a finite fall: a point short of m leaves is background (fork H)
+    finite = DeadLeavesModel(radius=1.0, rank=2, coverage=1.0)
+    assert finite.theory()["background_fraction"] == pytest.approx(2.0 * np.exp(-1.0))
 
 
 # -- sequential Cox Boolean models (§12.2) ------------------------------------------------
