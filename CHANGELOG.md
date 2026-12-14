@@ -19,21 +19,21 @@ What changed from one version of morphoGen to the next, newest first.
     fraction, built as the dead leaves of composite spheres whose cores are the cells; the
     capacities of balls and segments, the covariances of the two phases (11.175) and the
     specific surface in closed form; `dilated_boundaries` for any realization of dead
-    leaves of spheres ([theory notes](docs/theory.md) §292).
+    leaves of spheres ([theory notes](docs/theory.md) §293).
   - **Colour dead leaves whose intensities vary in time** (`colour_dead_leaves`): leaves of
     each phase falling at rates growing as powers of the time, a point taking the first
     leaf over it (germination in a melt) or the last (coverage), the uncovered points
     liquid; the fractions (11.36)–(11.37) and the covariances of all the phases, the
-    germination's derived as the coverage's (11.40) ([theory notes](docs/theory.md) §292).
+    germination's derived as the coverage's (11.40) ([theory notes](docs/theory.md) §294).
   - **Boolean aggregates of boxes** (`box_aggregates`): aggregates of rectangles implanted on
     the Poisson germs of a rectangle, extruded through the thickness (exercise 14.3.1), or
     of boxes in space; the measure of an aggregate dilated by a box in closed form, (14.73)
     and (14.74) in the plane, the capacities of boxes and the covariance
-    ([theory notes](docs/theory.md) §292).
+    ([theory notes](docs/theory.md) §295).
   - **The third order of the hierarchical Boolean model** (`hierarchical_boolean`):
     `trivariate` and `central_correlation`, the law of three points and the third central
     correlation function W3 on Poisson planes and STIT tessellations (exercise 6.15.2)
-    ([theory notes](docs/theory.md) §292).
+    ([theory notes](docs/theory.md) §296).
 
 ### Changed
 
