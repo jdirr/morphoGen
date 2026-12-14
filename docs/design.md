@@ -219,3 +219,32 @@ correlation function of a two-phase image, and writes the configuration that gen
 them; `--tiling hexagonal` (or any other lattice: `triangular`, `penrose`,
 `ammann_beenker`, `bcc`, `fcc`, `icosahedral`) searches the rules of the automaton on
 the cells of that tiling.
+
+## Inverse design by a neural adjoint
+
+`design.adjoint` inverts a surrogate rather than the simulations (Lin et al. 2026): a
+network learns the descriptors of the designs of a dataset (bits, categories, continuous
+values), then thousands of starts descend its gradients at once, the categories relaxed by
+a Gumbel-softmax whose temperature falls from 10 to 1, the continuous values kept where the
+network was trained. The distinct designs it finds are ranked by the surrogate: candidates
+to simulate, as the surrogate errs ([theory notes](theory.md) §280).
+
+```python
+import numpy as np
+from morphogen import design
+
+# twelve patch sites of a square tile (three per edge, clockwise) and a protrusion ratio
+space = design.DesignSpace.binary(12, [(0.1, 1.0)])
+rng = np.random.default_rng(0)
+x = np.column_stack([rng.integers(2, size=(2000, 12)), rng.uniform(0.1, 1.0, 2000)])
+y = np.column_stack([x[:, :12].sum(axis=1) * x[:, 12], x[:, 12] ** 2])  # stands for a simulation
+tile = design.CyclicBlocks(4, 3)  # its quarter turns: the same tile
+surrogate = design.train_surrogate(space, x, y, hidden=(64, 64), augment=tile.augment)
+found = design.invert(surrogate, y[0], starts=500, grid=0.1, equivalent=tile.canonical)
+print(found.designs[:3], found.losses[:3])
+```
+
+On the rules of automata of the plane (`examples/neural_adjoint_rules.py`), a surrogate of
+20,000 runs reaches costs comparable to those of the genetic algorithm of `fit_rule` (354
+runs a target): it pays when many targets share one dataset, or when the dataset is the
+whole design space, as in the paper.

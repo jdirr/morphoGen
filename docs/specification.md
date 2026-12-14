@@ -358,6 +358,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-D3 | Exact counting and exact uniform sampling of compatible assemblies | S | Done |
 | FR-D4 | Strut lattices with defects, and the rigidity of their pin-jointed frameworks | M | Done |
 | FR-D5 | Generic search algorithms, and the inverse design of automaton rules from descriptors or images | S | Done |
+| FR-D6 | Inverse design by a neural adjoint (Lin et al. 2026): a surrogate network of the descriptors of designs of categorical and continuous variables, trained with their symmetries, inverted from many starts through a Gumbel-softmax relaxation of the categories with a penalty that keeps the continuous values where it was trained; the distinct candidates ranked for simulation | S | Done |
 | FR-O1 | Homogenized tensors of periodic voxel cells with graded moduli, and their exact sensitivities | M | Done |
 | FR-O2 | Objectives: bulk and shear moduli, Poisson's ratio, conductivity, a target tensor; 3D and planar cells | M | Done |
 | FR-O3 | Density filter, Heaviside projection with continuation, orthotropic and cubic symmetry | M | Done |
