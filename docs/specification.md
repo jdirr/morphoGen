@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.52 |
-| Date | 2026-12-13 |
+| Version | 2.53 |
+| Date | 2026-12-14 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -182,6 +182,11 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G120 | STITs started from the cells of a Poisson-Voronoi tessellation or the visible leaves of a dead leaves model (Remark 7.2): one-cell probability `P_0(h) e^(-γh/2)`, covariance, intensity of cells from Voronoi cells; León et al.'s boundary rule (the cells at the boundary kept) and the Miles–Lantuéjoul edge correction | S | Done |
 | FR-G121 | Concrete packed by the book's sequential absorption (each polyhedron moved to the contact of another, the largest volumes first, uniform axes per trial): 45 % of aggregates against 30 % by random addition | S | Done |
 | FR-G122 | Geodesic tessellations: Laguerre cells of the power of a geodesic metric (exact on the lattice), and a 98-neighbour stencil (lengths within 4.9 % against 12.8 %) | S | Done |
+| FR-G123 | Iterated dead leaves tessellations: the classes of one tessellation as the leaves of the next, generation after generation (perfect simulation on a lattice), a mosaic of phases on the last or a Boolean model of its classes as grains; leaves of spheres or of cubes turned about z; the reduced covariogram of the grains of each generation (11.22) and the covariances that follow | S | Done |
+| FR-G124 | Composite dead leaves: the boundaries of a dead leaves tessellation of spheres dilated by a ball, as dead leaves of composite spheres (a core on top of its sphere); the capacities of balls and segments, the covariances of the two phases (11.175) and the specific surface in closed form; the dilated boundaries of any realization of dead leaves of spheres | S | Done |
+| FR-G125 | Colour dead leaves whose intensities vary in time: the leaves of each phase falling at a rate growing as a power of the time, the first leaf over a point kept (germination in a melt) or the last (coverage), the uncovered points liquid; the fractions (11.36)–(11.37) and the covariances of all the phases | S | Done |
+| FR-G126 | Boolean aggregates of boxes: rectangles in the plane (extruded) or boxes in space implanted on the Poisson germs of a box, the aggregates on Poisson points; the measure of an aggregate dilated by a box in closed form ((14.73)–(14.74) and its extension to space), the capacities of boxes and segments and the covariance | S | Done |
+| FR-G127 | The third order of the hierarchical Boolean model: the trivariate law and the third central correlation function on Poisson planes and STIT tessellations, the union of three spheres | C | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -658,6 +663,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.50 | 2026-12-14 | The random functions of Jeulin (2021) left out at first: mosaic random functions and sums of Poisson mosaics, multivariate functions of own supports and multivariate alternate functions, sequential Cox Boolean and sequential Cox mosaic random functions, coupled alternate functions and a counterexample to Proposition 13.2 (FR-G112 to FR-G115) |
 | 2.51 | 2026-12-14 | The last models of Jeulin (2021): the indentation of sheets and the roughness transfer of rolling, mixtures of particles in thick slices, the probability of a set in one class of a two-scale tessellation and its watershed classes, and the covariance of the Poisson cluster random set (FR-G116 to FR-G119) |
 | 2.52 | 2026-12-14 | Tessellations of Jeulin (2021) left out before: STITs started from Voronoi cells or dead leaves (Remark 7.2), León et al.'s boundary rule and edge correction, geodesic Laguerre cells and a less anisotropic lattice distance, concrete packed by sequential absorption (FR-G120 to FR-G122) |
+| 2.53 | 2026-12-14 | The random sets of Jeulin (2021) left out at the second round: iterated dead leaves tessellations and the grains they generate, leaves of cubes; composite dead leaves (the dilated boundaries of a tessellation); colour dead leaves whose intensities vary in time; Boolean aggregates of boxes; the third order of the hierarchical Boolean model (FR-G123 to FR-G127) |
 
 ## 14. References
 

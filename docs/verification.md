@@ -80,7 +80,10 @@ sequential Cox functions against a closure on pairs, a counterexample to Proposi
 13.2), the indentation and roughness transfer of sheets, the mixtures in thick
 slices, the two-scale tessellations and the Poisson cluster random set of Jeulin (2021), the STITs started from Voronoi cells and dead leaves against their one-cell
 probabilities, the geodesic Laguerre cells against whole searches, and the 98-neighbour
-lattice distance (within 4.9 % of the Euclidean length) of Jeulin (2021), the dead leaves
+lattice distance (within 4.9 % of the Euclidean length) of Jeulin (2021), the iterated dead leaves of Jeulin (2021) against the law of their
+generations (11.22), the composite dead leaves against (11.175), the colour dead leaves
+with rates varying in time against (11.36)–(11.37), the aggregates of boxes against
+(14.73)–(14.74), the third order of the hierarchical Boolean model, the dead leaves
 and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on

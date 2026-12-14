@@ -6,6 +6,45 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* More random sets of Jeulin (2021):
+  - **Iterated dead leaves** (`iterated_dead_leaves`): the classes of a dead leaves
+    tessellation, neither convex nor connected, laid as the leaves of the next one,
+    generation after generation, by a perfect simulation on a lattice; a mosaic of phases on
+    the last tessellation, or a Boolean model of its classes as grains; leaves of spheres or
+    of cubes turned about z (the polycrystalline salt). The grains of generation k have the
+    reduced covariogram r / (2^k − r (2^k − 1)), which the realizations follow
+    ([theory notes](docs/theory.md) §292).
+  - **Composite dead leaves** (`composite_dead_leaves`): the boundaries of the classes of a
+    dead leaves tessellation of spheres dilated by a ball, a phase connected at every
+    fraction, built as the dead leaves of composite spheres whose cores are the cells; the
+    capacities of balls and segments, the covariances of the two phases (11.175) and the
+    specific surface in closed form; `dilated_boundaries` for any realization of dead
+    leaves of spheres ([theory notes](docs/theory.md) §292).
+  - **Colour dead leaves whose intensities vary in time** (`colour_dead_leaves`): leaves of
+    each phase falling at rates growing as powers of the time, a point taking the first
+    leaf over it (germination in a melt) or the last (coverage), the uncovered points
+    liquid; the fractions (11.36)–(11.37) and the covariances of all the phases, the
+    germination's derived as the coverage's (11.40) ([theory notes](docs/theory.md) §292).
+  - **Boolean aggregates of boxes** (`box_aggregates`): aggregates of rectangles implanted on
+    the Poisson germs of a rectangle, extruded through the thickness (exercise 14.3.1), or
+    of boxes in space; the measure of an aggregate dilated by a box in closed form, (14.73)
+    and (14.74) in the plane, the capacities of boxes and the covariance
+    ([theory notes](docs/theory.md) §292).
+  - **The third order of the hierarchical Boolean model** (`hierarchical_boolean`):
+    `trivariate` and `central_correlation`, the law of three points and the third central
+    correlation function W3 on Poisson planes and STIT tessellations (exercise 6.15.2)
+    ([theory notes](docs/theory.md) §292).
+
+### Changed
+
+* `PolyhedronUnion.voxelize` and `contains` evaluate the grains within one voxel of their
+  bounds (they took a band of one unit of length): the realizations of many small
+  polyhedra or boxes voxelize in seconds, unchanged.
+
+* `PolyhedronUnion.voxelize` and `contains` evaluate the grains within one voxel of their
+  bounds (they took a band of one unit of length): the realizations of many small
+  polyhedra or boxes voxelize in seconds, unchanged.
+
 * Tessellations of Jeulin (2021) left out at the second round ([theory notes](docs/theory.md) §289 to §291):
   - `stit_tessellation`: `initial: voronoi` (`initial_intensity`) and `initial: dead_leaves`
     (`initial_radius`), the STIT dividing each class of the initial tessellation (Jeulin 2021,

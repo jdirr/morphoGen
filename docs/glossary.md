@@ -399,6 +399,27 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+iterated dead leaves
+  Dead leaves tessellations whose leaves are the classes of the previous one, generation
+  after generation: grains neither convex nor connected, whose reduced covariogram is
+  r / (2^k − r (2^k − 1)) (`iterated_dead_leaves`; [theory notes](theory.md), §292).
+
+composite dead leaves
+  Dead leaves of grains made of parts of several phases, as spheres whose cores lie on top
+  of their shells: the boundaries of a dead leaves tessellation dilated by a ball
+  (`composite_dead_leaves`; [theory notes](theory.md), §293).
+
+germination in a melt
+  The colour dead leaves seen from below: a point takes the phase of the first grain that
+  covers it, a crystal growing in the liquid only; the same tessellation as the coverage at
+  constant intensities, another when they vary in time (`colour_dead_leaves`;
+  [theory notes](theory.md), §294).
+
+third central correlation function
+  W3(h1, h2) = E[(Z(x) − E Z)(Z(x + h1) − E Z)(Z(x + h2) − E Z)], the third-order statistic
+  of a random medium used by the third-order bounds of its effective properties
+  (`hierarchical_boolean.central_correlation`; [theory notes](theory.md), §296).
+
 geodesic Laguerre cell
   The points whose geodesic power `d_G(x, x_k)² − R_k²` is least for the germ `k`; some
   germs have none ([theory notes](theory.md), §290).
