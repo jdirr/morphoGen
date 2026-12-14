@@ -8,9 +8,19 @@ The germs (:mod:`morphogen.kernels.point_processes`):
 * ``strauss``: a Strauss process of interaction ``γ`` within ``interaction_radius`` (``γ =
   0``: the hard-core Gibbs process), its activity set by the Poisson–saddlepoint
   approximation so that its intensity is near ``intensity``;
-* ``determinantal``: the determinantal process of the Gaussian kernel ``ρ exp(-|h|²/α²)``,
-  of intensity ``ρ`` and pair correlation ``1 - exp(-2 r²/α²)`` exactly (``α`` at most
-  ``1 / (√π ρ^{1/3})``; ``range`` its fraction of that largest range);
+* ``multiscale``: the multiscale Strauss process, a pair potential constant by steps (the
+  factor ``interactions[k]`` for each pair at a distance in ``[interaction_radii[k-1],
+  interaction_radii[k])``; a hard core when the first is 0), and ``soft_core``: the soft core
+  ``(σ/r)^{2/κ}`` of Ogata & Tanemura (σ the ``interaction_radius``, κ the ``softness``), both
+  of their activity set by the same approximation (Jeulin's general pair potentials, §5.7);
+* ``saturation``: Geyer's saturation process, ``γ^{min(s, t_i)}`` for each point of ``t_i``
+  neighbours within ``interaction_radius``: clustered for ``γ > 1``, repulsive for ``γ < 1``;
+  its ``intensity`` is the activity ``β`` (no approximation of its intensity holds when it
+  clusters);
+* ``determinantal``: a determinantal process of intensity ``ρ`` and pair correlation ``1 -
+  (C(r)/ρ)²`` exactly, of the Gaussian kernel ``ρ exp(-|h|²/α²)``, the Whittle–Matérn or the
+  Cauchy kernel of shape ``ν`` (``kernel``, ``kernel_shape``; Lavancier, Møller & Rubak 2015);
+  ``range`` the fraction of the largest range of the kernel;
 * ``gradient``: Poisson points of the intensity ``θ (1 + g (z - z_c) / H)`` varying along
   ``z`` (``g`` in ``[-1, 1]``, ``H`` the half height of the domain);
 * ``cox``: Poisson points of intensity ``θ`` in the phase 1 of the ``directing`` model and
@@ -35,13 +45,24 @@ from morphogen.primitives import Spheres
 from morphogen.seeding import SeedLike, make_rng
 
 #: The point processes of the germs
-GERMS = ("poisson", "strauss", "determinantal", "gradient", "cox")
+GERMS = (
+    "poisson",
+    "strauss",
+    "multiscale",
+    "soft_core",
+    "saturation",
+    "determinantal",
+    "gradient",
+    "cox",
+)
 
 
 def process_germs(kind: str, rng: np.random.Generator, window: Domain, theta: float, *,
                   interaction_radius: float = 1.0, interaction: float = 0.5,
                   dpp_range: float = 0.9, gradient: float = 0.0, directing=None,
-                  outside_ratio: float = 0.0, seed=None, span=None) -> np.ndarray:  # fmt: skip
+                  outside_ratio: float = 0.0, seed=None, span=None, interaction_radii=None,
+                  interactions=None, softness: float = 0.5, saturation: int = 1,
+                  kernel: str = "gaussian", kernel_shape: float = 1.0) -> np.ndarray:  # fmt: skip
     """The germs of a point process of mean intensity ``theta`` in a window (a box; a
     periodic window wraps the interactions), as (n, 3) points; ``span``: the extent along
     ``z`` of the domain whose middle and half height set a gradient (default: the
@@ -54,9 +75,22 @@ def process_germs(kind: str, rng: np.random.Generator, window: Domain, theta: fl
         beta = pp.strauss_beta(theta, interaction, interaction_radius)
         return pp.strauss(rng, lower, upper, beta, interaction, interaction_radius,
                           periodic=window.periodic)  # fmt: skip
+    if kind == "multiscale":
+        g = pp.steps_integral(interaction_radii, interactions)
+        return pp.gibbs(rng, lower, upper, pp.saddlepoint_beta(theta, g), potential="steps",
+                        radii=interaction_radii, gammas=interactions,
+                        periodic=window.periodic)  # fmt: skip
+    if kind == "soft_core":
+        g = pp.soft_core_integral(interaction_radius, softness)
+        return pp.gibbs(rng, lower, upper, pp.saddlepoint_beta(theta, g), potential="soft_core",
+                        sigma=interaction_radius, kappa=softness,
+                        periodic=window.periodic)  # fmt: skip
+    if kind == "saturation":
+        return pp.saturation(rng, lower, upper, theta, interaction, interaction_radius,
+                             saturation, periodic=window.periodic)  # fmt: skip
     if kind == "determinantal":
-        alpha = dpp_range * pp.dpp_max_range(theta)
-        return pp.determinantal_gaussian(rng, lower, upper, theta, alpha)
+        alpha = dpp_range * pp.kernel_max_range(theta, kernel, kernel_shape)
+        return pp.determinantal(rng, lower, upper, theta, alpha, kernel=kernel, nu=kernel_shape)
     if kind == "gradient":  # relative to the domain (``span``), clipped at 0 beyond it
         lo, hi = span if span is not None else (lower[2], upper[2])
         centre, half = 0.5 * (lo + hi), 0.5 * (hi - lo)
@@ -78,7 +112,9 @@ def process_germs(kind: str, rng: np.random.Generator, window: Domain, theta: fl
 
 
 def check_process(kind: str, interaction_radius: float, interaction: float, dpp_range: float,
-                  gradient: float, directing, outside_ratio: float) -> None:  # fmt: skip
+                  gradient: float, directing, outside_ratio: float, *, interaction_radii=None,
+                  interactions=None, softness: float = 0.5, saturation: int = 1,
+                  kernel: str = "gaussian", kernel_shape: float = 1.0) -> None:  # fmt: skip
     """The parameters of the germs of :func:`process_germs`."""
     if kind not in GERMS:
         raise ValueError(f"germs: one of {', '.join(GERMS)}, got {kind!r}")
@@ -86,6 +122,30 @@ def check_process(kind: str, interaction_radius: float, interaction: float, dpp_
         check_positive(interaction_radius, "interaction_radius")
         if not 0.0 <= interaction <= 1.0:
             raise ValueError("interaction: γ in [0, 1] (0: hard core; 1: Poisson)")
+    if kind == "multiscale":
+        if interaction_radii is None or interactions is None:
+            raise ValueError("germs multiscale: interaction_radii and interactions")
+        r = np.asarray(interaction_radii, dtype=float)
+        g = np.asarray(interactions, dtype=float)
+        if r.shape != g.shape or r.size == 0 or np.any(np.diff(r) <= 0) or r[0] <= 0:
+            raise ValueError("interaction_radii: positive and increasing, one per interaction")
+        if np.any(g < 0) or np.any(g > 1) or np.any(g[1:] == 0.0):
+            raise ValueError("interactions: each γ in [0, 1], a hard core (0) only first")
+    if kind == "soft_core":
+        check_positive(interaction_radius, "interaction_radius")
+        if not 0.0 < softness < 2.0 / 3.0:
+            raise ValueError("softness: κ in (0, 2/3) in space")
+    if kind == "saturation":
+        check_positive(interaction_radius, "interaction_radius")
+        if interaction <= 0.0:
+            raise ValueError("interaction: γ > 0 for the saturation process")
+        if int(saturation) < 1:
+            raise ValueError("saturation: at least 1")
+    if kind == "determinantal":
+        if kernel not in pp.KERNELS:
+            raise ValueError(f"kernel: one of {', '.join(pp.KERNELS)}, got {kernel!r}")
+        if kernel != "gaussian":
+            check_positive(kernel_shape, "kernel_shape")
     if kind == "determinantal" and not 0.0 < dpp_range <= 1.0:
         raise ValueError("range: in (0, 1], the fraction of the largest range of the kernel")
     if kind == "gradient" and not -1.0 <= gradient <= 1.0:
@@ -121,11 +181,34 @@ class GermGrainSpheres(Model):
     )
     interaction: float = param(
         0.0, doc="Strauss germs: the factor γ of each pair closer than R (0: hard core; 1: "
-        "Poisson)", kind="fraction",
+        "Poisson); saturation germs: the factor γ of each neighbour, up to the saturation "
+        "(above 1: clusters)", kind="float",
     )  # fmt: skip
+    interaction_radii: tuple[float, ...] | None = param(
+        None, doc="Multiscale germs: the radii of the steps of the pair potential, increasing",
+        kind="floats", unit="length",
+    )  # fmt: skip
+    interactions: tuple[float, ...] | None = param(
+        None, doc="Multiscale germs: the factor γ of each pair in each step (a hard core: 0 "
+        "first)", kind="floats",
+    )  # fmt: skip
+    softness: float = param(
+        0.5, doc="Soft-core germs: κ of the potential (σ/r)^(2/κ), in (0, 2/3) (σ: the "
+        "interaction radius)",
+    )  # fmt: skip
+    saturation: int = param(
+        2, doc="Saturation germs: the most neighbours counted for each point", kind="int"
+    )
+    kernel: str = param(
+        "gaussian", doc="Determinantal germs: the kernel, gaussian, whittle_matern or cauchy",
+        kind="str",
+    )  # fmt: skip
+    kernel_shape: float = param(
+        1.0, doc="Determinantal germs: the shape ν of the Whittle–Matérn or Cauchy kernel"
+    )
     dpp_range: float = param(
-        0.9, doc="Determinantal germs: the range α of the Gaussian kernel, as a fraction of "
-        "its largest 1/(√π ρ^(1/3))", kind="fraction",
+        0.9, doc="Determinantal germs: the range α of the kernel, as a fraction of its "
+        "largest (1/(√π ρ^(1/3)) for the Gaussian)", kind="fraction",
     )  # fmt: skip
     gradient: float = param(
         0.0, doc="Gradient germs: the relative change of the intensity from the middle to the "
@@ -141,7 +224,24 @@ class GermGrainSpheres(Model):
     def _validate(self) -> None:
         check_positive(self.intensity, "intensity")
         check_process(self.germs, self.interaction_radius, self.interaction, self.dpp_range,
-                      self.gradient, self.directing, self.outside_ratio)  # fmt: skip
+                      self.gradient, self.directing, self.outside_ratio,
+                      **self._process_options())  # fmt: skip
+
+    def _process_options(self) -> dict:
+        """The options of the other processes of :func:`process_germs`."""
+        return {"interaction_radii": self.interaction_radii, "interactions": self.interactions,
+                "softness": self.softness, "saturation": self.saturation, "kernel": self.kernel,
+                "kernel_shape": self.kernel_shape}  # fmt: skip
+
+    def _reach(self) -> float:
+        """The range of the interaction of the germs (0 for the others)."""
+        if self.germs in ("strauss", "saturation"):
+            return self.interaction_radius
+        if self.germs == "multiscale":
+            return float(max(self.interaction_radii))
+        if self.germs == "soft_core":
+            return pp.soft_core_cutoff(self.interaction_radius, self.softness)
+        return 0.0
 
     @property
     def supports_periodic(self) -> bool:
@@ -160,14 +260,14 @@ class GermGrainSpheres(Model):
                 raise ValueError(f"{self.name}: spheres too large for the periodic box")
             window = domain
         else:
-            reach = rmax + (self.interaction_radius if self.germs == "strauss" else 0.0)
+            reach = rmax + self._reach()
             window = domain.dilated(reach + 2.0 * self.intensity ** (-1.0 / 3.0))
         child = int(rng.integers(2**31 - 1))
         centers = process_germs(
             self.germs, rng, window, self.intensity, interaction_radius=self.interaction_radius,
             interaction=self.interaction, dpp_range=self.dpp_range, gradient=self.gradient,
             directing=self.directing, outside_ratio=self.outside_ratio, seed=child,
-            span=(domain.lower[2], domain.upper[2]),
+            span=(domain.lower[2], domain.upper[2]), **self._process_options(),
         )  # fmt: skip
         radii = self.radius.sample(rng, len(centers))
         spheres = Spheres(centers, radii)
@@ -188,8 +288,13 @@ class GermGrainSpheres(Model):
         if self.germs in ("poisson", "gradient"):
             return np.ones_like(r)
         if self.germs == "determinantal":
-            return pp.dpp_pair_correlation(r, self.dpp_range * pp.dpp_max_range(self.intensity))
+            return pp.kernel_pair_correlation(r, self.kernel_range(), self.kernel,
+                                              self.kernel_shape)  # fmt: skip
         raise NotImplementedError(f"pair_correlation: no closed form for {self.germs} germs")
+
+    def kernel_range(self) -> float:
+        """The range ``α`` of the determinantal kernel."""
+        return self.dpp_range * pp.kernel_max_range(self.intensity, self.kernel, self.kernel_shape)
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         out = {"intensity": float(self.intensity)}
@@ -202,9 +307,19 @@ class GermGrainSpheres(Model):
             out["activity"] = pp.strauss_beta(self.intensity, self.interaction,
                                               self.interaction_radius)  # fmt: skip
             out["intensity_is_approximate"] = 1.0
+        elif self.germs == "multiscale":  # the intensity asked is the saddlepoint's
+            g = pp.steps_integral(self.interaction_radii, self.interactions)
+            out.update(activity=pp.saddlepoint_beta(self.intensity, g),
+                       intensity_is_approximate=1.0)  # fmt: skip
+        elif self.germs == "soft_core":
+            g = pp.soft_core_integral(self.interaction_radius, self.softness)
+            out.update(activity=pp.saddlepoint_beta(self.intensity, g),
+                       intensity_is_approximate=1.0)  # fmt: skip
+        elif self.germs == "saturation":  # no approximation of its intensity: the activity
+            out = {"activity": float(self.intensity)}
         elif self.germs == "determinantal":
-            alpha = self.dpp_range * pp.dpp_max_range(self.intensity)
-            out.update(kernel_range=alpha, largest_range=pp.dpp_max_range(self.intensity))
+            top = pp.kernel_max_range(self.intensity, self.kernel, self.kernel_shape)
+            out.update(kernel_range=self.kernel_range(), largest_range=top)
         return out | {"mean_grain_volume": mean_volume}
 
 
