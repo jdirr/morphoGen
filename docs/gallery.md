@@ -221,6 +221,54 @@ morphogen run iterated_dead_leaves.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-composite-dead-leaves
+
+```{image} _static/gallery/composite_dead_leaves.png
+:alt: composite_dead_leaves
+:loading: lazy
+```
+
+**`composite_dead_leaves`** — The boundaries of a dead leaves tessellation of spheres dilated by a ball, connected at every fraction: composite leaves, each core laid on top of its ball (Jeulin 2021, ex. 11.13.4).
+
+```bash
+morphogen template composite_dead_leaves -o composite_dead_leaves.yaml
+morphogen run composite_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/composite_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-colour-dead-leaves
+
+```{image} _static/gallery/colour_dead_leaves.png
+:alt: colour_dead_leaves
+:loading: lazy
+```
+
+**`colour_dead_leaves`** — Crystals of two phases germinating in a melt, the second at a rate growing as t³: each point takes the first crystal over it, the rest stays liquid (Jeulin 2021, §11.4.1).
+
+```bash
+morphogen template colour_dead_leaves -o colour_dead_leaves.yaml
+morphogen run colour_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/colour_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-dead-leaves-packing
 
 ```{image} _static/gallery/dead_leaves_packing.png

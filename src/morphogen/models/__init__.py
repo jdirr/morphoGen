@@ -95,6 +95,12 @@
 ``iterated_dead_leaves``     Dead leaves tessellations iterated: the classes of one as the
                              leaves of the next, a mosaic on the last or a Boolean model of
                              its classes; leaves of spheres or of cubes (Jeulin)
+``composite_dead_leaves``    The boundaries of a dead leaves tessellation of spheres
+                             dilated by a ball: dead leaves of composite spheres, cores on
+                             top of their shells (Jeulin)
+``colour_dead_leaves``       Colour dead leaves whose intensities vary in time: the first
+                             leaf over a point (germination in a melt) or the last
+                             (coverage), the uncovered points liquid (Jeulin)
 ``dead_leaves_packing``      Packings of the intact grains of the dead leaves: spheres kept
                              when none fallen before overlaps them, shrinking with time
 ``sequential_cox_boolean``   Spheres falling inside or outside the union of those already
@@ -285,8 +291,10 @@ from morphogen.models.chocolate import (
 from morphogen.models.coconut import CoconutEndocarp, CoconutStructure
 from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
+from morphogen.models.colour_leaves import ColourDeadLeaves
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.composite_laminate import CompositeLaminate
+from morphogen.models.composite_leaves import CompositeDeadLeaves
 from morphogen.models.concrete import Concrete
 from morphogen.models.cox_functions import (
     CoxFunction,
@@ -456,8 +464,10 @@ __all__ = [
     "Coextrusion",
     "CoffeeBed",
     "CoffeeBedStructure",
+    "ColourDeadLeaves",
     "Combination",
     "Combined",
+    "CompositeDeadLeaves",
     "CompositeLaminate",
     "Concrete",
     "ConditionalDeadLeaves",

@@ -201,6 +201,12 @@ FAMILIES = [
             ("iterated_dead_leaves", "Dead leaves of the classes of dead leaves: the "
              "second generation of grains, non-convex and broken, as the leaves of a new "
              "tessellation (Jeulin 2021, §11.2.9)."),
+            ("composite_dead_leaves", "The boundaries of a dead leaves tessellation of "
+             "spheres dilated by a ball, connected at every fraction: composite leaves, "
+             "each core laid on top of its ball (Jeulin 2021, ex. 11.13.4)."),
+            ("colour_dead_leaves", "Crystals of two phases germinating in a melt, the "
+             "second at a rate growing as t³: each point takes the first crystal over it, "
+             "the rest stays liquid (Jeulin 2021, §11.4.1)."),
             ("dead_leaves_packing", "The intact grains of dead leaves shrinking with time: "
              "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "

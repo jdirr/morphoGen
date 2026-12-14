@@ -5857,8 +5857,10 @@ morphogen.models: CoextrudedStructure
 morphogen.models: Coextrusion
 morphogen.models: CoffeeBed
 morphogen.models: CoffeeBedStructure
+morphogen.models: ColourDeadLeaves
 morphogen.models: Combination
 morphogen.models: Combined
+morphogen.models: CompositeDeadLeaves
 morphogen.models: CompositeLaminate
 morphogen.models: Concrete
 morphogen.models: ConditionalDeadLeaves
@@ -6404,6 +6406,15 @@ morphogen.models.coffee.irregular_prototypes(rng, count, vertices, flatness)
 morphogen.models.coffee.kawakita_compaction(pressure, a, b)
 morphogen.models.coffee.kawakita_fraction(pressure, loose_fraction, a, b)
 morphogen.models.coffee.kawakita_pressure(fraction, loose_fraction, a, b)
+morphogen.models.colour_leaves.ColourDeadLeaves(phase_radius=(1.0, 0.6), coverages=(2.0, 2.0), time_exponents=(0.0, 3.0), order='germination')
+morphogen.models.colour_leaves.ColourDeadLeaves.active_phases(self)
+morphogen.models.colour_leaves.ColourDeadLeaves.covariance(self, h, phase=0, other=None)
+morphogen.models.colour_leaves.ColourDeadLeaves.expected_count(self, domain)
+morphogen.models.colour_leaves.ColourDeadLeaves.fractions(self)
+morphogen.models.colour_leaves.ColourDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.colour_leaves.ColourDeadLeaves.reduced_covariogram(self, h)
+morphogen.models.colour_leaves.ColourDeadLeaves.theory(self, domain=None)
+morphogen.models.colour_leaves.ORDERS
 morphogen.models.combination.Combination(operation='union', models=(), inclusion_phases=None)
 morphogen.models.combination.Combination.active_phases(self)
 morphogen.models.combination.Combination.generate(self, domain, seed=None)
@@ -6434,6 +6445,16 @@ morphogen.models.composite_laminate.CompositeLaminate.laminate
 morphogen.models.composite_laminate.CompositeLaminate.stack(self)
 morphogen.models.composite_laminate.CompositeLaminate.theory(self, domain=None)
 morphogen.models.composite_laminate.CompositeLaminate.thickness
+morphogen.models.composite_leaves.CompositeDeadLeaves(radius=Constant(value=1.0), boundary=0.2)
+morphogen.models.composite_leaves.CompositeDeadLeaves.capacity(self, r=0.0)
+morphogen.models.composite_leaves.CompositeDeadLeaves.covariance(self, h, phase=1, other=None)
+morphogen.models.composite_leaves.CompositeDeadLeaves.expected_count(self, domain)
+morphogen.models.composite_leaves.CompositeDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.composite_leaves.CompositeDeadLeaves.leaf_model(self)
+morphogen.models.composite_leaves.CompositeDeadLeaves.lineal_path(self, length)
+morphogen.models.composite_leaves.CompositeDeadLeaves.specific_surface(self)
+morphogen.models.composite_leaves.CompositeDeadLeaves.theory(self, domain=None)
+morphogen.models.composite_leaves.dilated_boundaries(domain, centers, radii, boundary, **kwargs)
 morphogen.models.concrete.Concrete(volume_fraction=0.3, chord_intensities=(2.5, 1.4, 0.9), shares=(0.41, 0.17, 0.42), sieves=(0.25, 0.45), gap=0.0, max_attempts=400000)
 morphogen.models.concrete.Concrete.bounds(self, i)
 morphogen.models.concrete.Concrete.expected_count(self, domain)

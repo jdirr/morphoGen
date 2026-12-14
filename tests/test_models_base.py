@@ -321,6 +321,11 @@ CONFIGS = {
         {"generations": 2, "size": 0.8, "cell_size": 0.25, "library_size": 40},
         True,
     ),
+    "composite_dead_leaves": ({"radius": 0.8, "boundary": 0.15}, True),
+    "colour_dead_leaves": (
+        {"phase_radius": [0.9, 0.5], "coverages": [1.5, 2.0], "time_exponents": [0.0, 3.0]},
+        True,
+    ),
     "dead_leaves_packing": (
         {"radius": 0.8, "intensity": 0.5, "time": 2.0, "schedule": "power"},
         True,
