@@ -268,6 +268,17 @@ CONFIGS = {
         },
         True,
     ),
+    "mosaic_function": (
+        {
+            "surface_densities": [1.0, 3.0],
+            "values": [
+                {"type": "gamma", "mean": 1.0, "std": 0.5},
+                {"type": "uniform", "low": 0.0, "high": 0.5},
+            ],
+            "volume_fraction": 0.3,
+        },
+        False,
+    ),
     "cox_function": (
         {
             "function": {

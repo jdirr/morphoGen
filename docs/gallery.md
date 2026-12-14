@@ -757,6 +757,30 @@ morphogen run restricted_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-mosaic-function
+
+```{image} _static/gallery/mosaic_function.png
+:alt: mosaic_function
+:loading: lazy
+```
+
+**`mosaic_function`** — Sum of two Poisson mosaic functions (Jeulin 2021, §8.5): cells of gamma and of uniform values, three levels of the sum the phases.
+
+```bash
+morphogen template mosaic_function -o mosaic_function.yaml
+morphogen run mosaic_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/mosaic_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-gaussian-excursion
 
 ```{image} _static/gallery/gaussian_excursion.png

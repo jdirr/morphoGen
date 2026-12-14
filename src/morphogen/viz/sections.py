@@ -104,6 +104,7 @@ from morphogen.models.lattice_field import LatticeField
 from morphogen.models.levelset_foam import DistanceFieldFoam
 from morphogen.models.markov_jump import MarkovJumpFunction
 from morphogen.models.microgen import MicrogenStructure
+from morphogen.models.mosaic_functions import MosaicRandomFunction
 from morphogen.models.multivariate_functions import (
     HybridTokensStructure,
     MultivariateRandomFunction,
@@ -239,6 +240,7 @@ _POINTWISE = (
     CellBooleanStructure,  # the cells of its tessellation and its spheres at any point
     AggregateUnion,
     ComponentSets,  # the spheres of its components at any point
+    MosaicRandomFunction,
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)

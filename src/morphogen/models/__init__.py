@@ -108,6 +108,8 @@
                              (Boolean, dead leaves or dilution), their levels the phases
 ``hybrid_tokens``            Poisson spheres and vertical cylinders, tokens of value 1: the
                              points under one sphere or one cylinder alone
+``mosaic_function``          Mosaic random function: the cells of Poisson planes of values of
+                             their own, or sums of Poisson mosaics, and their levels
 ``cox_function``             A Boolean, dilution or dead leaves function whose germs gather
                              in the phase 1 of another model (multiscale Cox functions)
 ``hierarchical_function``    Boolean functions of random intensities in the classes of a
@@ -341,6 +343,7 @@ from morphogen.models.long_fibers import LongFibers
 from morphogen.models.markov_jump import MarkovJump, MarkovJumpFunction
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import Microgen, MicrogenStructure
+from morphogen.models.mosaic_functions import MosaicFunction, MosaicRandomFunction
 from morphogen.models.multi_boolean import MultiBoolean
 from morphogen.models.multivariate_functions import (
     HybridTokens,
@@ -530,6 +533,8 @@ __all__ = [
     "MicrogenStructure",
     "Microstructure",
     "Model",
+    "MosaicFunction",
+    "MosaicRandomFunction",
     "MultiBoolean",
     "MultivariateFunction",
     "MultivariateRandomFunction",
