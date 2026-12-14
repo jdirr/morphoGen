@@ -35,16 +35,6 @@ What changed from one version of morphoGen to the next, newest first.
     correlation function W3 on Poisson planes and STIT tessellations (exercise 6.15.2)
     ([theory notes](docs/theory.md) §296).
 
-### Changed
-
-* `PolyhedronUnion.voxelize` and `contains` evaluate the grains within one voxel of their
-  bounds (they took a band of one unit of length): the realizations of many small
-  polyhedra or boxes voxelize in seconds, unchanged.
-
-* `PolyhedronUnion.voxelize` and `contains` evaluate the grains within one voxel of their
-  bounds (they took a band of one unit of length): the realizations of many small
-  polyhedra or boxes voxelize in seconds, unchanged.
-
 * Tessellations of Jeulin (2021) left out at the second round ([theory notes](docs/theory.md) §289 to §291):
   - `stit_tessellation`: `initial: voronoi` (`initial_intensity`) and `initial: dead_leaves`
     (`initial_radius`), the STIT dividing each class of the initial tessellation (Jeulin 2021,
@@ -60,12 +50,12 @@ What changed from one version of morphoGen to the next, newest first.
     `morphogen.models.particles.sequential_absorption`): 45 % of aggregates in a periodic
     box of side 8, against 30 % by random addition.
 
-* The last models of Jeulin (2021), ch. 9, 10 and 15:
+* The last models of Jeulin (2021), ch. 9, 10 and 15 ([theory notes](docs/theory.md) §285 to §288):
   - **Rough sheets** (`sheet_indentation`, `roughness_transfer`): a sheet indented by Poisson
     impacts, a dilution random function of craters and rims of zero volume (exercise 15.12.4),
     its covariance with a hole effect and its cumulants in closed form; the roughness transfer
     of a rolling mill (§9.10.2), the peaks of a roll pressing the sheet by increments and the
-    metal rising in rims about their prints, the volume kept (§285 to §288).
+    metal rising in rims about their prints, the volume kept.
   - **Mixtures in thick slices** (`slice_mixture`): several kinds of particles in a slice,
     the mean and covariance of the image the sums over the kinds (§15.6.3); `thick_slice`
     turns its grains about the beam by a Fisher law (`orientation: fisher`, `concentration`).
@@ -99,7 +89,8 @@ What changed from one version of morphoGen to the next, newest first.
     (13.7), after a finite coverage; the laws (13.9) of both; Proposition 13.2 does not hold
     (a counterexample and the law it claims, `claimed_supremum_law`).
 
-* Point processes and lattice gases left out of Jeulin (2021), §5.7–5.8 and §16.5.5–16.5.6:
+* Point processes and lattice gases left out of Jeulin (2021), §5.7–5.8 and §16.5.5–16.5.6
+  ([theory notes](docs/theory.md) §279 and §280):
   - **Other Gibbs germs** (`germ_grain`, `voronoi`, `laguerre`: `germs: multiscale`,
     `soft_core`, `saturation`): the multiscale Strauss potential of steps
     (`interaction_radii`, `interactions`; a hard core first), the soft core of Ogata and
@@ -730,6 +721,10 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* `PolyhedronUnion.voxelize` and `contains` evaluate the grains within one voxel of their
+  bounds (they took a band of one unit of length): the realizations of many small
+  polyhedra or boxes voxelize in seconds, unchanged.
+
 * `Model.parameters()` writes a model used as the default of a parameter (the inner model
   of `hierarchical_mosaic`) as its configuration, so that the interface can save it.
 
@@ -742,6 +737,9 @@ What changed from one version of morphoGen to the next, newest first.
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
 ### Fixed
+
+* `geodesic_voronoi.theory()` no longer gives a mean cell volume of 1/θ to Laguerre germs
+  (`radius`, of any metric): some germs have no cell.
 
 * Rhino files (`write_3dm`, `micro_3dm`) are written again with rhino3dm 9, whose table
   of layers no longer gives the index of the layer it adds and whose table of the
