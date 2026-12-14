@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.43 |
-| Date | 2026-12-13 |
+| Version | 2.52 |
+| Date | 2026-12-14 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -361,6 +361,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-D5 | Generic search algorithms, and the inverse design of automaton rules from descriptors or images | S | Done |
 | FR-D6 | Inverse design by a neural adjoint (Lin et al. 2026): a surrogate network of the descriptors of designs of categorical and continuous variables, trained with their symmetries, inverted from many starts through a Gumbel-softmax relaxation of the categories with a penalty that keeps the continuous values where it was trained; the distinct candidates ranked for simulation | S | Done |
 | FR-D7 | Designs of patchy polygons (patches of several kinds at the sites of their edges) counted up to rotations, and reflections if asked, by Burnside's lemma, with one representative of each class; checked against the enumeration of the orbits | S | Done |
+| FR-D8 | The record of Lin et al. (2026) fetched at run time and checked against its sums: the 10,430 snapshots of patchy tiles read without the authors' code, their design read clockwise from the file names, their descriptors recomputed by the published definitions against the authors', the paper's targets on exact tilings, and the paper's inverse design retrained and set against every run of the record (its best runs bounding any inverse design) | S | Done |
 | FR-O1 | Homogenized tensors of periodic voxel cells with graded moduli, and their exact sensitivities | M | Done |
 | FR-O2 | Objectives: bulk and shear moduli, Poisson's ratio, conductivity, a target tensor; 3D and planar cells | M | Done |
 | FR-O3 | Density filter, Heaviside projection with continuation, orthotropic and cubic symmetry | M | Done |
@@ -622,6 +623,10 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.41 | 2026-12-13 | Models of Jeulin (2021), chapters 5, 6, 14 and 16: Boolean models on Poisson varieties and of several components, random trees, Poisson polyhedra and random parallelepipeds as grains, the reaction–diffusion systems of chapter 16, Matérn's hard-core processes (FR-G80 to FR-G85) |
 | 2.42 | 2026-12-13 | The random tessellations of Jeulin (2021), ch. 7–8: STIT and Cauwe tessellations, zones of influence of L^p and geodesic distances with Johnson–Mehl germs, superpositions of tessellations, with their closed forms checked on realizations (FR-G86 to FR-G89) |
 | 2.43 | 2026-12-13 | Jeulin's random functions: the Boolean, dead leaves, sequential alternate and dilution random functions on Poisson points, lines and planes, and the random tessellations they define, with their closed forms against simulations and the book corrected where it errs (FR-G90, FR-G91) |
+| 2.49 | 2026-12-14 | The order of point patterns after Lin et al. (2026): the bond-orientational order of the plane and its laws, ties among the nearest averaged, the exact areas of Voronoi cells, the peaks of g(r), Steinhardt's order of spheres and their crystals, the exact periodic targets of the paper's tilings and the tiling nearest to a pattern (FR-M18) |
+| 2.50 | 2026-12-14 | Inverse design by a neural adjoint over categorical and continuous variables (Lin et al. 2026): a surrogate network with written-out gradients, a Gumbel-softmax relaxation, the symmetries of the designs; checked against finite differences, a known optimum and the genetic algorithm of `fit_rule` (FR-D6) |
+| 2.51 | 2026-12-14 | Patchy square tiles self-assembled by Langevin dynamics of rigid bodies of beads (Lin et al. 2026), checked against the gradient of their energy, equipartition, diffusion and the melting of a dimer; the designs of patchy polygons counted by Burnside's lemma (FR-G108, FR-D7) |
+| 2.52 | 2026-12-14 | The record of Lin et al. (2026): its snapshots and the authors' descriptors fetched and read, the descriptors recomputed (RDF and BO as theirs, their VC not by its published definition), their targets on exact tilings, their inverse design retrained and set against every run (FR-D8) |
 
 ## 14. References
 

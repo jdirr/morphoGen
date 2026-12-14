@@ -52,6 +52,17 @@ What changed from one version of morphoGen to the next, newest first.
   reflections) by Burnside's lemma: 1044 for the square of three sites per edge, the
   paper's 1043 and the bare tile ([theory notes](docs/theory.md) §281).
 
+* **The record of Lin et al. (2026)** (`validation.patchy_assembly`; [theory
+  notes](docs/theory.md) §282): their 10,430 runs of patchy tiles (Figshare) and the
+  descriptors and split of their code, fetched at run time and checked against SHA-256
+  sums, never shipped (neither states a licence), read without their code. The twelve bits
+  of a design read clockwise around the tile, as the snapshots show. Their RDF and BO are
+  recomputed as theirs; their VC follows its published definition in 63 runs only, while
+  their targets follow it. Their inverse design retrained (`design.adjoint`: a test error of
+  2.60 x 10⁻³ against the paper's 2.33 x 10⁻³) and set against every run of the record,
+  whose best runs bound any inverse design: on that surrogate, the candidates as the paper
+  selects them hold the best run for 4 of the 14 targets, `invert`'s default for 10.
+
 * Random functions of Jeulin (2021), ch. 9, 10, 11, 13 and 15:
   - **Boolean random functions** (`boolean_function`): the supremum (or infimum) of primary
     functions — cones and powers, half spheres, cylinders, Gaussian bumps — of random radii
