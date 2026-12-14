@@ -9,11 +9,20 @@ is kept in class ``i`` when the radius of its largest inscribed ball, the size o
 largest ball that opens it, lies between the sieves ``Λ_(i-1)`` and ``Λ_i`` (``Λ_0 = 0``,
 the last class open). The classes take the shares ``w_i`` of the volume of the aggregates.
 
-**The packing.** The polyhedra are placed one after another, the largest first, where they
-overlap none placed before (random sequential addition of the convex particles,
-:func:`~morphogen.models.particles.random_addition`), until the aggregates fill the
-fraction asked. The book's packing moves each polyhedron towards the others to reach 64 %;
-random addition stops below, about 30 to 40 %.
+**The packing.** The polyhedra are placed one after another, where they overlap none placed
+before: by random sequential addition (``packing: addition``,
+:func:`~morphogen.models.particles.random_addition`, the largest bounding radii first, their
+axes kept), or by the book's sequential absorption (``packing: absorption``,
+:func:`~morphogen.models.particles.sequential_absorption`, in the order of their decreasing
+volumes): each set at a uniform point with uniform axes (the law of a typical Poisson
+polyhedron is isotropic) and moved along a uniform direction to the contact of another,
+towards it when it is free, away from the one it overlaps otherwise. The absorption packs
+more than the addition before both jam: 42.9 % of identical cubes against 38.1 %, and the
+default classes to 45 % in a periodic box of side 8 against 30 % (36 % when the polyhedra of
+the largest bounding radii go first). The book's 64 % (68.7 % before the disconnection of
+the aggregates by a watershed, its tests of overlap made on voxels) asks for its wide range
+of sizes (sand from 0 to 2.41 mm of inscribed radius, gravels to 10 mm) in a box of many
+gravels; here the large polyhedra jam first.
 
 **The granulometry of the book's fit** (Eq. 7.35, Fig. 7.7). The size distribution by
 openings of the mix is that of three truncated populations of Poisson polyhedra, each the
@@ -38,7 +47,13 @@ from morphogen._utils import check_fraction, check_positive
 from morphogen.domain import Domain
 from morphogen.kernels import convex as K
 from morphogen.models.base import Model, param, register
-from morphogen.models.particles import Bodies, ParticleStructure, PolyhedronTable, random_addition
+from morphogen.models.particles import (
+    Bodies,
+    ParticleStructure,
+    PolyhedronTable,
+    random_addition,
+    sequential_absorption,
+)
 from morphogen.models.poisson_mosaic import opening_survival
 from morphogen.models.polyhedra import _facets, typical_poisson_polyhedron
 from morphogen.seeding import SeedLike, make_rng
@@ -61,7 +76,8 @@ def inradius(vertices) -> tuple[np.ndarray, float]:
 class Concrete(Model):
     """Concrete of Poisson polyhedra (Jeulin 2021, §7.7): classes of aggregates, each of
     typical Poisson polyhedra of a chord intensity sieved by the radius of their largest
-    inscribed ball, packed without overlap, the largest first, in a matrix."""
+    inscribed ball, packed without overlap, the largest first, in a matrix (by random
+    addition or by the book's sequential absorption)."""
 
     name = "concrete"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "aggregates"}
@@ -81,6 +97,11 @@ class Concrete(Model):
         "inscribed ball", kind="floats", unit="length",
     )  # fmt: skip
     gap: float = param(0.0, doc="Least distance between two aggregates", unit="length")
+    packing: str = param(
+        "addition", doc="addition (random sequential addition, the axes kept) or absorption "
+        "(the book's sequential absorption: each polyhedron moved to the contact of another)",
+        kind="str",
+    )  # fmt: skip
     max_attempts: int = param(400_000, doc="Most trials of the packing", kind="int")
 
     def _validate(self) -> None:
@@ -95,6 +116,8 @@ class Concrete(Model):
         if np.any(s <= 0) or np.any(np.diff(s) <= 0):
             raise ValueError("sieves: positive and increasing")
         check_positive(self.gap, "gap", allow_zero=True)
+        if self.packing not in ("addition", "absorption"):
+            raise ValueError(f"packing: addition or absorption, got {self.packing!r}")
 
     def bounds(self, i: int) -> tuple[float, float]:
         s = (0.0, *(float(v) for v in self.sieves), math.inf)
@@ -129,20 +152,26 @@ class Concrete(Model):
             polys += got
             classes += [i] * len(got)
         n = len(polys)
+        vols = np.array([ConvexHull(p).volume for p in polys]) if n else np.zeros(0)
         table = PolyhedronTable.build(polys)
         bodies = Bodies(np.zeros((n, 3)), np.tile(np.eye(3), (n, 1, 1)), np.ones(n),
                         np.arange(n), np.ones(n), np.full(n, K.POLYHEDRON),
                         np.tile([1.0, 1.0, 1.0, 1.0], (n, 1)), np.zeros((n, 3)),
                         np.tile(np.eye(3), (n, 1, 1)), np.arange(n), table)  # fmt: skip
         try:
-            pos = random_addition(bodies, domain.lengths, periodic=domain.periodic,
-                                  gap=float(self.gap), rng=rng,
-                                  max_attempts=int(self.max_attempts))  # fmt: skip
+            if self.packing == "absorption":
+                pos, bodies.rotations = sequential_absorption(
+                    bodies, domain.lengths, periodic=domain.periodic, gap=float(self.gap),
+                    rng=rng, max_attempts=int(self.max_attempts), order=np.argsort(-vols),
+                )  # fmt: skip
+            else:
+                pos = random_addition(bodies, domain.lengths, periodic=domain.periodic,
+                                      gap=float(self.gap), rng=rng,
+                                      max_attempts=int(self.max_attempts))  # fmt: skip
         except RuntimeError as exc:
             raise ValueError(f"concrete: {exc}") from None
         bodies.centers = np.asarray(domain.lower) + pos
         micro = ParticleStructure(domain, bodies, 0, model=self, seed=seed_info)
-        vols = np.array([ConvexHull(p).volume for p in polys]) if n else np.zeros(0)
         counts = {f"class_{i}": int(np.sum(np.asarray(classes) == i))
                   for i in range(len(self.shares))}  # fmt: skip
         micro.metadata["summary"] = {

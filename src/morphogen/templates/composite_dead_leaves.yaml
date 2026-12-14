@@ -1,0 +1,21 @@
+# Composite dead leaves (Jeulin 2021, exercise 11.13.4): the boundaries of the classes of a
+# dead leaves tessellation of spheres of radius R dilated by a ball of radius delta, a
+# connected phase 1 at every volume fraction. They are the dead leaves of composite spheres:
+# cores of radius R - delta (the cells, phase 0) in shells of radius R + delta (phase 1), so
+# that the fraction of the cells is E[(R - delta)^3] / E[(R + delta)^3].
+model:
+  type: composite_dead_leaves
+  radius: {type: uniform, low: 0.08, high: 0.14}
+  boundary: 0.015
+domain:
+  size: 1.0
+  periodic: true
+seed: 2021
+voxels:
+  shape: 100
+outputs:
+  directory: out/composite_dead_leaves
+  name: leaves
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

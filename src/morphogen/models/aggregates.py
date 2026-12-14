@@ -16,6 +16,15 @@ Poisson germs as in any Boolean model:
 The Boolean model of the aggregates has ``q = exp(-θ_a E μ(A'))``, its covariance ``q²
 exp(θ_a K_A'(h))`` (cut), and the capacities of balls ``1 - exp(-θ_a E μ(A' ⊕ B_r))``
 (germs).
+
+The construction ``germs`` is also the Cox Boolean model whose intensity is a dilution random
+function, the number of balls ``B'`` over each point times the intensity of the spheres
+(Jeulin 2021, exercise 15.12.1, p. 551-552): a Poisson cluster random set. Its Choquet
+capacity is ``log Q(K) = -θ_a ∫ (1 - exp(-θ μ((A' ⊕ Ǩ)_x ∩ B'))) dx``; for two points ``0, h``
+the measure of the ball ``B'`` about ``x`` within the union of the spheres about them is that
+of the two lenses less that of the triple intersection, sliced across the axis of ``h``
+(the area of two discs), so that the covariance of the union follows
+(:meth:`BooleanAggregates.covariance`).
 """
 
 from __future__ import annotations
@@ -44,6 +53,40 @@ from morphogen.models.base import (
 from morphogen.seeding import SeedLike, make_rng
 
 CONSTRUCTIONS = ("cut", "germs")
+
+
+def _disc_overlap(a, b, d):
+    """The area of the intersection of discs of radii ``a``, ``b``, centres ``d`` apart."""
+    a, b, d = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float),
+                                  np.asarray(d, float))  # fmt: skip
+    small = np.minimum(a, b)
+    out = np.where(d <= np.abs(a - b), math.pi * small**2, 0.0)
+    part = (d > np.abs(a - b)) & (d < a + b) & (a > 0.0) & (b > 0.0)
+    dd = np.where(part, d, 1.0)
+    aa = np.where(part, a, 1.0)
+    bb = np.where(part, b, 1.0)
+    c1 = np.clip((dd * dd + aa * aa - bb * bb) / (2.0 * dd * aa), -1.0, 1.0)
+    c2 = np.clip((dd * dd + bb * bb - aa * aa) / (2.0 * dd * bb), -1.0, 1.0)
+    tri = np.clip((-dd + aa + bb) * (dd + aa - bb) * (dd - aa + bb) * (dd + aa + bb), 0.0, None)
+    v = aa * aa * np.arccos(c1) + bb * bb * np.arccos(c2) - 0.5 * np.sqrt(tri)
+    return np.where(part, v, np.where((a > 0.0) & (b > 0.0), out, 0.0))
+
+
+def _triple(big, r, h, rho, z, nodes: int = 24):
+    """The volume of ``B_big(x) ∩ B_r(0) ∩ B_r(h e_z)``, ``x`` at the distance ``rho`` from
+    the axis and the height ``z``: in each plane across the axis, the disc of the two small
+    balls (the smaller of two concentric discs) and that of the large one."""
+    lo, hi = max(h - r, -r), min(r, h + r)
+    if hi <= lo:
+        return np.zeros(np.shape(rho))
+    t, w = np.polynomial.legendre.leggauss(nodes)
+    t = lo + 0.5 * (hi - lo) * (t + 1.0)
+    w = 0.5 * (hi - lo) * w
+    a = np.sqrt(np.clip(np.minimum(r * r - t * t, r * r - (t - h) ** 2), 0.0, None))
+    b = np.sqrt(np.clip(big * big - (t[None, None, :] - np.asarray(z)[..., None]) ** 2, 0.0,
+                        None))  # fmt: skip
+    area = _disc_overlap(a[None, None, :], b, np.asarray(rho)[..., None])
+    return np.sum(area * w, axis=-1)
 
 
 def _lens(r1, r2, d):
@@ -279,11 +322,47 @@ class BooleanAggregates(Model):
             return float(self.intensity)
         return -math.log1p(-self.volume_fraction) / self.dilated_measure()
 
+    def pair_measure(self, h) -> float:
+        """``germs``: ``E μ(A' ⊕ Ǩ)`` of an aggregate for the two points ``K = {0, h}``, the
+        integral over its centre ``x`` (cylindrical about the axis of ``h``) of ``1 -
+        exp(-θ E_r μ(B'_x ∩ (B_r(0) ∪ B_r(h))))`` (exercise 15.12.1); the triple intersection
+        ``B'_x ∩ B_r(0) ∩ B_r(h)`` sliced across the axis, two discs in each plane."""
+        h = abs(float(h))
+        theta = self.grain_intensity
+        x, w = self.radius.quadrature(24)
+        w = np.asarray(w, dtype=float) / np.sum(w)
+        gx, gw = self.grain_radius.quadrature(12)
+        gx, gw = np.asarray(gx, dtype=float), np.asarray(gw, dtype=float) / np.sum(gw)
+        nodes, weights = np.polynomial.legendre.leggauss(48)
+        total = 0.0
+        for big, wb in zip(np.asarray(x, dtype=float), w, strict=True):
+            reach = big + float(gx.max())
+            rho = 0.5 * reach * (nodes + 1.0)
+            wr = 0.5 * reach * weights
+            span = h + 2.0 * reach  # two panels of Gauss-Legendre along the axis
+            z = -reach + 0.25 * span * (np.concatenate([nodes, nodes + 2.0]) + 1.0)
+            wz = 0.25 * span * np.concatenate([weights, weights])
+            rr, zz = np.meshgrid(rho, z, indexing="ij")
+            mean = np.zeros(rr.shape)
+            for r, wg in zip(gx, gw, strict=True):
+                d0 = np.hypot(rr, zz)
+                d1 = np.hypot(rr, zz - h)
+                m = _lens(big, r, d0) + _lens(big, r, d1) - _triple(big, r, h, rr, zz)
+                mean += wg * m
+            inner = 1.0 - np.exp(-theta * mean)
+            total += wb * float(np.sum(2.0 * math.pi * rr * inner * wr[:, None] * wz[None, :]))
+        return total
+
     def covariance(self, h) -> np.ndarray:
         """``cut``: ``C(h) = 1 - 2q + q² exp(θ_a C_A(h) E K_B(h))`` (14.29), ``C_A`` the
-        covariance of the inner phase."""
-        if self.construction != "cut":
-            raise NotImplementedError("germs: the capacities of balls (capacity)")
+        covariance of the inner phase; ``germs``: ``C(h) = 1 - 2q + exp(-θ_a E μ(A' ⊕
+        {0, h}))`` (exercise 15.12.1, :meth:`pair_measure`)."""
+        if self.construction == "germs":
+            hs = np.abs(np.atleast_1d(np.asarray(h, dtype=float)))
+            theta = self.theta
+            q = math.exp(-theta * self.dilated_measure())
+            out = np.array([1.0 - 2.0 * q + math.exp(-theta * self.pair_measure(v)) for v in hs])
+            return out.reshape(np.shape(h)) if np.ndim(h) else out[0]
         h = np.abs(np.asarray(h, dtype=float))
         c = np.asarray(self.inner.covariance(h), dtype=float)
         if self.inner_phase == 0:

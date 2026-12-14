@@ -111,3 +111,76 @@ def test_hybrid_tokens_against_realizations():
         * np.exp(0.4 * model._reduced(h, h)[0] + 0.5 * model._reduced(h, h)[1])
     )
     assert np.mean(css) > float(book) + 0.02  # the book's answer misses the shared token
+
+
+# -- own supports (§11.6.2–11.6.4) and multivariate alternate functions (§13.5) ---------------
+
+
+def above_both(model, t, h=None):
+    """``P(Z_1 > t_1, Z_2(x + h) > t_2)`` from the theory (at one point when ``h`` is None)."""
+    if h is not None and model.combination != "sup":
+        return float(model.bivariate(0, 1, h, t[0], t[1]))
+    if model.combination != "sup":
+        return model.joint_exceedance([t[0], t[1]])
+    f1 = model.joint_distribution([t[0], None])
+    f2 = model.joint_distribution([None, t[1]])
+    f12 = model.joint_distribution(t) if h is None else float(model.bivariate(0, 1, h, *t))
+    return 1.0 - f1 - f2 + f12
+
+
+@pytest.mark.parametrize(
+    "combination, supports",
+    [("first", "own"), ("alternate", "common"), ("alternate", "own"), ("sup", "own")],
+)
+def test_own_supports_and_alternate_components(combination, supports):
+    """Two components on the same germs, of supports of their own (independent radii) or
+    alternate (deposits and pits): the joint law at a point and the cross bivariate law at
+    two lags ((9.44), (11.132), (13.30)) against realizations."""
+    extra = {"coverage": 1.0, "single_intensities": [0.0, 0.05]} if combination == "sup" else {}
+    model = MultivariateFunction(radius=U, heights=(1.0, U), combination=combination,
+                                 supports=supports, deposit_fraction=0.6,
+                                 volume_fractions=(0.4, 0.3), **extra)  # fmt: skip
+    zs, step = fields(model, 12 if combination == "sup" else 4, size=10.0, res=32)
+    t = model.field_thresholds()
+    up = [(np.stack([z[i] for z in zs]) > t[i]) for i in range(2)]
+    assert abs(up[0].mean() - 0.4) < 0.03 and abs(up[1].mean() - 0.3) < 0.03
+    assert abs((up[0] & up[1]).mean() - above_both(model, t)) < 0.02
+    for k in (2, 5):
+        emp = (up[0][..., :-k] & up[1][..., k:]).mean()
+        assert abs(emp - above_both(model, t, k * step)) < 0.02, (k, emp)
+
+
+def test_recursion_of_the_first_germs_against_the_common_support():
+    """The first germs touching the components backwards in time give the joint law of a
+    dead leaves function of a common support (11.127) and the fractions of three phases."""
+    model = MultivariateFunction(radius=U, heights=(1.0, U, 0.8), combination="first",
+                                 volume_fractions=(0.4, 0.3, 0.5), rule="priority")  # fmt: skip
+    t = model.field_thresholds()
+    both = model.joint_exceedance([t[0], t[1], None])
+    f = model.joint_distribution
+    expected = 1.0 - f([t[0], None, None]) - f([None, t[1], None]) + f([t[0], t[1], None])
+    assert abs(both - expected) < 2e-3
+    own = MultivariateFunction(radius=U, heights=(1.0, U, 0.8), combination="alternate",
+                               supports="own", volume_fractions=(0.4, 0.3, 0.5))  # fmt: skip
+    assert abs(own.phase_fractions().sum() - 1.0) < 1e-9
+    assert abs(own.joint_exceedance([own.field_thresholds()[0], None, None]) - 0.4) < 2e-3
+
+
+def test_own_supports_round_trip_and_points():
+    model = MultivariateFunction(radius=U, heights=(1.0, U), combination="alternate",
+                                 supports="own", volume_fractions=(0.4, 0.3))  # fmt: skip
+    s = model.generate(mg.Domain.cube(6.0, periodic=True), seed=2)
+    assert s.radii.shape == (s.n_functions, 2) and not s.deposits.all()
+    grid = Grid(s.domain, (12, 12, 12))
+    c = [grid.centers(a) for a in range(3)]
+    pts = np.stack(np.meshgrid(*c, indexing="ij"), -1).reshape(-1, 3)
+    z = s._evaluate(grid)
+    assert np.allclose(s.values_at(pts).reshape(z.shape), z)
+    back = type(s)._from_geometry(s.domain, s._geometry())
+    assert np.array_equal(back.values_at(pts), s.values_at(pts))
+    with pytest.raises(ValueError):
+        MultivariateFunction(radius=U, combination="sum", supports="own", coverage=1.0,
+                             volume_fractions=(0.4, 0.3))  # fmt: skip
+    with pytest.raises(ValueError):
+        MultivariateFunction(radius=U, combination="alternate", coverage=1.0,
+                             volume_fractions=(0.4, 0.3))  # fmt: skip

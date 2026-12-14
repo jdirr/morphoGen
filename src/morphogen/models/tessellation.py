@@ -817,6 +817,52 @@ class _TessellationModel(Model):
         )
 
 
+#: The germs of interacting or directed point processes (:mod:`morphogen.models.germ_grain`)
+PROCESS_GERMS = ("strauss", "multiscale", "soft_core", "saturation", "determinantal", "cox")
+
+
+def _process_points(model, rng, window: Domain, n: int) -> np.ndarray:
+    """The germs of ``model.germs``, one of :data:`PROCESS_GERMS`, of the intensity of the
+    model (or ``n`` per window) in the window; the interaction radius defaults to half the
+    mean spacing of the germs."""
+    theta = model.intensity if model.intensity is not None else n / window.volume
+    radius = model.interaction_radius or 0.5 * theta ** (-1.0 / 3.0)
+    return process_germs(model.germs, rng, window, theta, interaction_radius=radius,
+                         interaction=model.interaction, dpp_range=model.dpp_range,
+                         directing=model.directing, outside_ratio=model.outside_ratio,
+                         seed=int(rng.integers(2**31 - 1)), **_process_options(model))  # fmt: skip
+
+
+def _process_options(model) -> dict:
+    return {"interaction_radii": model.interaction_radii, "interactions": model.interactions,
+            "softness": model.softness, "saturation": model.saturation, "kernel": model.kernel,
+            "kernel_shape": model.kernel_shape}  # fmt: skip
+
+
+def _check_process_germs(model) -> None:
+    check_process(model.germs, model.interaction_radius or 1.0, model.interaction,
+                  model.dpp_range, 0.0, model.directing, model.outside_ratio,
+                  **_process_options(model))  # fmt: skip
+
+
+def _process_theory(model, theta: float, domain) -> dict:
+    """What is known of the germs of a process: their intensity (approximate for the Gibbs
+    processes, the activity of the saturation process), inside and outside the directing
+    phase for the Cox germs."""
+    out = {"intensity": theta, "mean_cell_volume": 1.0 / theta}
+    if model.germs in ("strauss", "multiscale", "soft_core"):  # the saddlepoint approximation's
+        out["intensity_is_approximate"] = 1.0
+    if model.germs == "saturation":
+        out = {"activity": theta}
+    if model.germs == "cox":  # θ in the directing phase, θ ratio outside it
+        out = {"intensity_inside": theta, "intensity_outside": theta * model.outside_ratio}
+        p = model.directing.theory(domain).get("volume_fraction")
+        if p is not None:
+            mean = theta * (p + (1.0 - p) * model.outside_ratio)
+            out.update(intensity=mean, mean_cell_volume=1.0 / mean)
+    return out
+
+
 @register
 @anisotropic
 @dataclass(frozen=True)
@@ -834,8 +880,10 @@ class Voronoi(_TessellationModel):
     germs: str = param(
         "poisson",
         doc="Germs: poisson (independent points), stealthy (a stealthy hyperuniform pattern), "
-        "strauss (Gibbs: hard core at interaction 0), determinantal (Gaussian kernel) or cox "
-        "(Poisson points in the phase 1 of the directing model)",
+        "strauss (Gibbs: hard core at interaction 0), multiscale (Gibbs of a pair potential "
+        "by steps), soft_core, saturation (Geyer: clusters above interaction 1), "
+        "determinantal (Gaussian, Whittle–Matérn or Cauchy kernel) or cox (Poisson points in "
+        "the phase 1 of the directing model)",
         kind="str",
     )
     interaction_radius: float | None = param(
@@ -844,12 +892,35 @@ class Voronoi(_TessellationModel):
     )  # fmt: skip
     interaction: float = param(
         0.0, doc="Strauss germs: the factor γ of each pair closer than the interaction radius "
-        "(0: hard core; 1: Poisson)", kind="fraction",
+        "(0: hard core; 1: Poisson); saturation germs: that of each neighbour, up to the "
+        "saturation (above 1: clusters)", kind="float",
     )  # fmt: skip
     dpp_range: float = param(
-        0.9, doc="Determinantal germs: the range of the Gaussian kernel, as a fraction of its "
-        "largest", kind="fraction",
+        0.9, doc="Determinantal germs: the range of the kernel, as a fraction of its largest",
+        kind="fraction",
     )  # fmt: skip
+    interaction_radii: tuple[float, ...] | None = param(
+        None, doc="Multiscale germs: the radii of the steps of the pair potential, increasing",
+        kind="floats", unit="length",
+    )  # fmt: skip
+    interactions: tuple[float, ...] | None = param(
+        None, doc="Multiscale germs: the factor γ of each pair in each step (a hard core: 0 "
+        "first)", kind="floats",
+    )  # fmt: skip
+    softness: float = param(
+        0.5, doc="Soft-core germs: κ of the potential (σ/r)^(2/κ), σ the interaction radius, κ "
+        "in (0, 2/3)",
+    )  # fmt: skip
+    saturation: int = param(
+        2, doc="Saturation germs: the most neighbours counted for each germ", kind="int"
+    )
+    kernel: str = param(
+        "gaussian", doc="Determinantal germs: the kernel, gaussian, whittle_matern or cauchy",
+        kind="str",
+    )  # fmt: skip
+    kernel_shape: float = param(
+        1.0, doc="Determinantal germs: the shape ν of the Whittle–Matérn or Cauchy kernel"
+    )
     directing: Model | None = param(
         None, doc="Cox germs: the model whose phase 1 holds the germs", kind="model"
     )
@@ -866,12 +937,11 @@ class Voronoi(_TessellationModel):
 
     def _validate(self) -> None:
         super()._validate()
-        if self.germs not in ("poisson", "stealthy", "strauss", "determinantal", "cox"):
-            raise ValueError("germs: poisson, stealthy, strauss, determinantal or cox, got "
+        if self.germs not in ("poisson", "stealthy", *PROCESS_GERMS):
+            raise ValueError(f"germs: one of poisson, stealthy, {', '.join(PROCESS_GERMS)}, got "
                              f"{self.germs!r}")  # fmt: skip
-        if self.germs in ("strauss", "determinantal", "cox"):
-            check_process(self.germs, self.interaction_radius or 1.0, self.interaction,
-                          self.dpp_range, 0.0, self.directing, self.outside_ratio)  # fmt: skip
+        if self.germs in PROCESS_GERMS:
+            _check_process_germs(self)
         if not 0.0 < self.stealthiness < 0.5:
             raise ValueError("stealthiness: in (0, 0.5), the disordered ground states")
 
@@ -890,29 +960,17 @@ class Voronoi(_TessellationModel):
         if self.germs == "stealthy":
             points, _, _ = stealthy_points(n, window.lengths, self.stealthiness, rng)
             return window.lower + points, None
-        theta = self.intensity if self.intensity is not None else n / window.volume
-        radius = self.interaction_radius or 0.5 * theta ** (-1.0 / 3.0)
-        points = process_germs(self.germs, rng, window, theta, interaction_radius=radius,
-                               interaction=self.interaction, dpp_range=self.dpp_range,
-                               directing=self.directing, outside_ratio=self.outside_ratio,
-                               seed=int(rng.integers(2**31 - 1)))  # fmt: skip
-        return points, None
+        return _process_points(self, rng, window, n), None
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         if self.germs != "poisson":  # the constants of the Poisson germs do not hold
             out = {}
             if self.intensity is not None or domain is not None:
                 theta = self.theta(domain)
-                out.update(intensity=theta, mean_cell_volume=1.0 / theta)
-                if self.germs == "strauss":  # the saddlepoint approximation's
-                    out["intensity_is_approximate"] = 1.0
-                if self.germs == "cox":  # θ in the directing phase, θ ratio outside it
-                    out = {"intensity_inside": theta,
-                           "intensity_outside": theta * self.outside_ratio}  # fmt: skip
-                    p = self.directing.theory(domain).get("volume_fraction")
-                    if p is not None:
-                        mean = theta * (p + (1.0 - p) * self.outside_ratio)
-                        out.update(intensity=mean, mean_cell_volume=1.0 / mean)
+                if self.germs == "stealthy":
+                    out.update(intensity=theta, mean_cell_volume=1.0 / theta)
+                else:
+                    out.update(_process_theory(self, theta, domain))
             if self.phase_fractions is not None and not self.boundary_thickness > 0:
                 for i, p in enumerate(self.phase_fractions):
                     out[f"volume_fraction_{i}"] = float(p)
@@ -972,7 +1030,50 @@ class Laguerre(_TessellationModel):
         unit="length",
     )
     germs: str = param(
-        "poisson", doc="Germs: poisson (independent points) or packing (hard spheres)", kind="str"
+        "poisson", doc="Germs: poisson (independent points), packing (hard spheres), or the "
+        "points of a process (weights from the radius): strauss, multiscale, soft_core, "
+        "saturation, determinantal or cox (Jeulin 2021, §5.7–5.8)", kind="str",
+    )  # fmt: skip
+    interaction_radius: float | None = param(
+        None, doc="Strauss, soft-core or saturation germs: the distance of the interaction "
+        "(default: half the mean spacing of the germs)", unit="length",
+    )  # fmt: skip
+    interaction: float = param(
+        0.0, doc="Strauss germs: the factor γ of each pair closer than the interaction radius "
+        "(0: hard core; 1: Poisson); saturation germs: that of each neighbour, up to the "
+        "saturation (above 1: clusters)", kind="float",
+    )  # fmt: skip
+    dpp_range: float = param(
+        0.9, doc="Determinantal germs: the range of the kernel, as a fraction of its largest",
+        kind="fraction",
+    )  # fmt: skip
+    interaction_radii: tuple[float, ...] | None = param(
+        None, doc="Multiscale germs: the radii of the steps of the pair potential, increasing",
+        kind="floats", unit="length",
+    )  # fmt: skip
+    interactions: tuple[float, ...] | None = param(
+        None, doc="Multiscale germs: the factor γ of each pair in each step (a hard core: 0 "
+        "first)", kind="floats",
+    )  # fmt: skip
+    softness: float = param(
+        0.5, doc="Soft-core germs: κ of the potential (σ/r)^(2/κ), σ the interaction radius, κ "
+        "in (0, 2/3)",
+    )  # fmt: skip
+    saturation: int = param(
+        2, doc="Saturation germs: the most neighbours counted for each germ", kind="int"
+    )
+    kernel: str = param(
+        "gaussian", doc="Determinantal germs: the kernel, gaussian, whittle_matern or cauchy",
+        kind="str",
+    )  # fmt: skip
+    kernel_shape: float = param(
+        1.0, doc="Determinantal germs: the shape ν of the Whittle–Matérn or Cauchy kernel"
+    )
+    directing: Model | None = param(
+        None, doc="Cox germs: the model whose phase 1 holds the germs", kind="model"
+    )
+    outside_ratio: float = param(
+        0.0, doc="Cox germs: the intensity outside the directing phase, over that inside"
     )
     packing_fraction: float = param(
         0.3,
@@ -996,8 +1097,11 @@ class Laguerre(_TessellationModel):
 
     def _validate(self) -> None:
         super()._validate()
-        if self.germs not in ("poisson", "packing"):
-            raise ValueError(f"germs: poisson or packing, got {self.germs!r}")
+        if self.germs not in ("poisson", "packing", *PROCESS_GERMS):
+            raise ValueError(f"germs: one of poisson, packing, {', '.join(PROCESS_GERMS)}, got "
+                             f"{self.germs!r}")  # fmt: skip
+        if self.germs in PROCESS_GERMS:
+            _check_process_germs(self)
         if self.packing_method not in METHODS:
             raise ValueError(f"packing_method: {', '.join(METHODS)}, got {self.packing_method!r}")
         top = 0.6 if self.packing_method == "rsa" else 0.74
@@ -1011,9 +1115,21 @@ class Laguerre(_TessellationModel):
             1.0 / 3.0
         )
 
+    def _count(self, rng, mean: float) -> int:
+        return round(mean) if self.germs in PROCESS_GERMS else super()._count(rng, mean)
+
+    @property
+    def supports_periodic(self) -> bool:
+        if self.germs == "cox":
+            return self.directing.supports_periodic
+        return super().supports_periodic
+
     def _germs(self, rng, window: Domain, n: int):
         if self.germs == "poisson":
             return super()._germs(rng, window, n)
+        if self.germs in PROCESS_GERMS:
+            points = _process_points(self, rng, window, n)
+            return points, self._weights(rng, len(points))
         radii = np.sort(self.radius.sample(rng, n))[::-1]
         if n:
             radii = radii * (
@@ -1031,6 +1147,18 @@ class Laguerre(_TessellationModel):
 
     def _weights(self, rng, n):
         return self.radius.sample(rng, n) ** 2
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        """The intensity of the germs (that of the processes: approximate for the Gibbs
+        processes, the activity of the saturation process; inside and outside the directing
+        phase for Cox germs) and the phase fractions of the cells."""
+        out = super().theory(domain)
+        if self.germs in PROCESS_GERMS and (self.intensity is not None or domain is not None):
+            out = {**out, **_process_theory(self, self.theta(domain), domain)}
+        if self.phase_fractions is not None and not self.boundary_thickness > 0:
+            for i, frac in enumerate(self.phase_fractions):
+                out[f"volume_fraction_{i}"] = float(frac)
+        return out
 
     def _max_weight(self, theta: float) -> float:
         if self.germs == "packing":  # cells close to their spheres: a few mean radii

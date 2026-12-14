@@ -83,6 +83,7 @@ from morphogen.models.chocolate import ChocolateBarStructure, ChocolateStructure
 from morphogen.models.coconut import CoconutStructure
 from morphogen.models.coextrusion import CoextrudedStructure
 from morphogen.models.combination import Combined
+from morphogen.models.coupled_functions import CoupledAlternateStructure
 from morphogen.models.crossed_lamellar import CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.defects import DefectivePolycrystal
@@ -104,6 +105,7 @@ from morphogen.models.lattice_field import LatticeField
 from morphogen.models.levelset_foam import DistanceFieldFoam
 from morphogen.models.markov_jump import MarkovJumpFunction
 from morphogen.models.microgen import MicrogenStructure
+from morphogen.models.mosaic_functions import MosaicRandomFunction
 from morphogen.models.multivariate_functions import (
     HybridTokensStructure,
     MultivariateRandomFunction,
@@ -125,6 +127,7 @@ from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.sequential import ComponentSets
 from morphogen.models.shapes import ShapeStructure
+from morphogen.models.sheets import SheetSurface
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.stacking import StackedStructure
 from morphogen.models.staggered import StaggeredStructure
@@ -239,6 +242,9 @@ _POINTWISE = (
     CellBooleanStructure,  # the cells of its tessellation and its spheres at any point
     AggregateUnion,
     ComponentSets,  # the spheres of its components at any point
+    MosaicRandomFunction,
+    CoupledAlternateStructure,
+    SheetSurface,  # its height at the (x, y) of any point
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)

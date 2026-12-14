@@ -1,0 +1,24 @@
+# A steel sheet indented by Poisson impacts (Jeulin 2021, exercise 15.12.4): each impact
+# leaves a crater and its rim, the difference of two Gaussians of zero integral, so the
+# height of the sheet is a dilution random function whose covariance has a hole effect
+# (its integral range is zero). The sheet is the material under that height.
+model:
+  type: sheet_indentation
+  intensity: 0.3
+  radius: 1.0
+  amplitude: 0.4
+  profile: difference            # difference | hat
+  level: 0.5
+domain:
+  size: [30.0, 30.0, 2.0]
+  periodic: false
+  unit: um
+seed: 2021
+voxels:
+  shape: [240, 240, 16]
+outputs:
+  directory: out/sheet_indentation
+  name: sheet
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions]
