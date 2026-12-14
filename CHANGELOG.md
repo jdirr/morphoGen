@@ -6,6 +6,16 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Inverse design by a neural adjoint (`design.adjoint`, after Lin et al. 2026;
+  [theory notes](docs/theory.md) §280; `examples/neural_adjoint_rules.py`): a surrogate
+  network of the descriptors of designs of categorical and continuous variables
+  (`DesignSpace`, `train_surrogate`: Adam, min-max scaled descriptors, early stopping, the
+  symmetries of the designs such as the rotations of a square tile, `CyclicBlocks`),
+  inverted from many starts at once through a Gumbel-softmax relaxation of the categories
+  and a penalty that keeps the continuous values where the surrogate was trained
+  (`invert`); the distinct candidates are ranked for simulation. Against the genetic
+  algorithm of `fit_rule` on the rules of automata of the plane, it reaches comparable
+  costs once trained, for 20,000 runs up front.
 * Random functions of Jeulin (2021), ch. 9, 10, 11, 13 and 15:
   - **Boolean random functions** (`boolean_function`): the supremum (or infimum) of primary
     functions — cones and powers, half spheres, cylinders, Gaussian bumps — of random radii

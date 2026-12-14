@@ -29425,6 +29425,121 @@ no point of the box but with a probability below `e^{−30}` a point.
 - the unreached fractions (cones, stretched, rough, Johnson–Mehl, Laguerre) and the
   covariance of the boundaries.
 
+## 280. Inverse design by a neural adjoint over categorical and continuous variables (`design.adjoint`)
+
+Lin et al. (2026) design patchy tiles that assemble into prescribed superlattices by
+inverting a neural network rather than the simulations: the *neural adjoint* of Ren, Padilla
+& Malof (2020), extended to designs that mix discrete and continuous variables. A network
+`f̂` learns the map `f(x) = y` from designs `x` to the descriptors `y` of what they produce,
+on a dataset of simulations; a target `y*` is then met by descending the gradients of the
+network with respect to its inputs, from many starts at once, without simulating again
+(eq. 1, `f̂(x*) ≈ y*`).
+
+**Designs.** `DesignSpace` holds categorical variables of `c` categories (a bit has two) and
+continuous variables within bounds. The network sees a bit as the probability of its
+category 1, a variable of more categories as the probabilities of all of them, and the
+continuous values.
+
+**Surrogate.** A perceptron of hidden layers of `relu` (He's initialization) or `tanh`
+(Glorot's), with a linear output, its gradients written out with respect to the weights
+(training) and to the inputs (the adjoint). It has no batch normalization (Lin et al. put
+one after each activation): at inference that is an affine map that the next layer absorbs,
+and the shallow, wide networks used here converge without it. The descriptors are scaled to
+`[0, 1]` per component by the least and greatest values of the training set, and the loss
+is their mean square error. Training uses:
+- Adam (Kingma & Ba 2015) on shuffled mini-batches, with an `L2` penalty of the weights;
+- the rate halved after 5 epochs without a better validation loss, and the weights of the
+  best epoch kept, the training stopping after 25 epochs without one;
+- the symmetries of the designs, which add their images with the same descriptors
+  (`CyclicBlocks`: the four quarter turns of a square tile, whose edges listed clockwise
+  are shifted cyclically, as Lin et al. augmented their data).
+
+On one core, in float32, a surrogate of 175,774 weights (13 inputs, three layers of 256, 158
+outputs) trains on 26,700 designs at 0.52 s per epoch, and one of 613,534 weights (layers of
+512) at 1.7 s per epoch.
+
+**Relaxation.** Each categorical variable has logits `l_j` (two for a bit), drawn from
+`N(0, 1)`. At step `t` the relaxed categories are the Gumbel-softmax (Jang, Gu & Poole 2017;
+Maddison, Mnih & Teh 2017; eq. 2 of Lin et al.):
+
+$$s_j = \frac{\exp\big((l_j + g_j)/\tau_t\big)}{\sum_k \exp\big((l_k + g_k)/\tau_t\big)},\qquad
+g_j \sim \mathrm{Gumbel}(0, 1),\qquad \tau_t = \tau_1\,(\tau_0/\tau_1)^{1 - t/(T-1)}.$$
+
+The noise is fresh at every step, and `τ` falls geometrically from `τ₀ = 10` to `τ₁ = 1`. The
+argmax of `s` is a sample of the categories with probabilities `softmax(l)` (the Gumbel-max
+trick), and `s` tends to that one-hot sample as `τ` falls. The gradient reaches the logits
+through the softmax: `∂L/∂l_j = s_j (∂L/∂s_j − Σ_k s_k ∂L/∂s_k)/τ`.
+
+**Search.** The loss of a start is (eqs. 3–4, the squared norm divided by the number `d` of
+descriptors)
+
+$$L = \frac{1}{d}\,\big\| y^* - \hat f(x_{soft}) \big\|^2
++ \lambda \sum_i \mathrm{ReLU}\big(|p_i - \mu_i| - R_i/2\big),$$
+
+with `μ_i` and `R_i` the mean and range of the continuous variable `i` in the training set.
+The penalty keeps the search where the surrogate was trained.
+- Adam (rate 0.01, 500 steps) moves the logits and the continuous values, which are clamped
+  to their bounds after each step. The continuous values start from rows of given designs
+  (Lin et al. started from training designs) or uniformly within their bounds.
+- Each start yields the categories (argmax of the logits) of its iterate of least relaxed
+  loss and of its last iterate. morphoGen adds a third candidate: the noise-free argmax design
+  is evaluated at every step, and the best one it took is kept (`discrete=True`, one more
+  evaluation of the network per step; `discrete=False` gives the candidates of Lin et al.).
+- The continuous values may be rounded to the grid of the simulations (`grid`).
+- Designs of one class (`equivalent`, e.g. the quarter turns of a tile) count once.
+- The distinct candidates are ranked by `|y* − f̂(x)|²/d` of the discrete design, and the
+  `top` are returned to be simulated: the surrogate errs, so its ranking is a shortlist.
+
+**Checked** (`tests/test_design_adjoint.py`):
+- **Gradients** of the network with respect to weights, biases and inputs (`relu` and `tanh`)
+  agree with central finite differences to 1e-9.
+- **Gumbel-softmax.** On 20,000 draws, the frequencies of the argmax are `softmax(l)` within
+  0.015. The mean of the largest component grows as `τ` falls from 3 to 0.01 and exceeds 0.99
+  at 0.01, where 95 % of the draws are one-hot to 0.01 (the rest are near ties of the noisy
+  logits).
+- **A design of known optimum.** Four bits, a variable of three categories and a value `p`
+  on a grid of 0.1 (528 designs) map to descriptors that identify them. The surrogate
+  (validation error below 2e-3) returns the design of the target first, exactly, from 200
+  starts of 300 steps.
+- **The bound penalty.** A surrogate trained on `p ∈ [0.3, 0.7]` and asked for descriptors
+  of `p = 0.9`:
+  - without the penalty, it extrapolates to `p > 0.8`;
+  - with `λ = 10`, it stays below 0.72;
+  - a target out of reach leaves `p` clamped at its bound.
+- **Reproducibility.** Training and search are reproducible from their seeds, and a saved
+  surrogate predicts the same.
+- **Against the genetic algorithm of `fit_rule`** (`examples/neural_adjoint_rules.py`).
+  Rules of the plane (Moore neighbourhood: 18 bits of birth and survival, and the density of
+  the initial noise in `[0.02, 0.98]`) are run for 15 steps on 48 × 48 cells from one noise.
+  A surrogate of 36,358 weights (three layers of 128) learns their six descriptors from 20,000
+  rules (half threshold rules with a few bits flipped, half uniform; 54 s of runs, 16 s of
+  training, validation error 4.6e-3). It is inverted for the descriptors of four known
+  rules, and the top 20 candidates are run for their true `descriptor_cost`. `fit_rule` runs
+  354 rules a target (three seeds); "lookup" is the best rule of the 20,000 by its true cost:
+
+  | target (density) | adjoint | candidates of Lin et al. | genetic algorithm (3 seeds) | lookup |
+  |---|---|---|---|---|
+  | B5678/S45678 (0.5) | 0.022 | 0.257 | 0.010, 0.047, 0.093 | 0.000 |
+  | B3/S23 (0.35) | 0.048 | 0.237 | 0.002, 0.007, 0.025 | 0.004 |
+  | B678/S2345678 (0.55) | 0.023 | 0.080 | 0.005, 0.013, 0.042 | 0.001 |
+  | B45678/S5678 (0.6) | 0.052 | 0.551 | 0.068, 0.084, 0.096 | 0.000 |
+
+  The adjoint matches the genetic algorithm (better than its median on two targets, worse
+  on two). Its 20,000 runs serve every target, against 354 per target: it pays from about
+  sixty targets, or when the dataset is already there. The best rule of the dataset by its
+  true cost does better than both: here the dataset is dense where the targets lie, and the
+  surrogate, whose error is 4.6e-3, ranks the candidates less well than the descriptors
+  themselves.
+  - The search itself falls short on the surrogate. Even with the noise-free candidate, it
+    ends above the least surrogate loss of the dataset's own rules on three targets of four
+    (1.5e-3 against 1.1e-4 for B5678/S45678). The candidates of Lin et al. (best relaxed and
+    last iterate) are 3 to 10 times worse in true cost: with 18 bits, 500 steps of 0.01
+    hardly lift the logits above the Gumbel noise at `τ = 1`.
+  - Lin et al.'s design space was small and fully simulated (1043 tiles × 10 protrusion
+    ratios, all 10,430 run), so their surrogate interpolates.
+  - The test runs a smaller version (3000 rules of 32 × 32 cells): its candidates reach a
+    cost below 0.15.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -31720,3 +31835,12 @@ See [specification.md](specification.md#14-references). In addition:
   1067–1099.
 * Sarkar, M., Notbohm, J. (2022). Quantification of errors in applying DIC to fiber
   networks imaged by confocal microscopy. *Exp. Mech.* 62, 1175–1189.
+* Lin, P.-A., Ren, S., Piland, J., Collins, L. M., Zauscher, S., Ke, Y., Arya, G. (2026).
+  Deep inverse design of patchy particles for mesoscale assembly of superlattices. *npj
+  Comput. Mater.*, doi:10.1038/s41524-026-02424-z.
+* Ren, S., Padilla, W., Malof, J. (2020). Benchmarking deep inverse models over time, and
+  the neural-adjoint method. *Adv. Neural Inf. Process. Syst.* 33, 38–48.
+* Jang, E., Gu, S., Poole, B. (2017). Categorical reparameterization with Gumbel-softmax.
+  *Proc. 5th Int. Conf. Learn. Represent. (ICLR)*.
+* Maddison, C. J., Mnih, A., Teh, Y. W. (2017). The concrete distribution: a continuous
+  relaxation of discrete random variables. *Proc. 5th Int. Conf. Learn. Represent. (ICLR)*.

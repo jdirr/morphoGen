@@ -1329,9 +1329,14 @@ morphogen.coupling.thermochemoelastic.supports_of(modes, constrained, candidates
 morphogen.coupling.thermochemoelastic.thermochemoelastic(sample, materials, times, **options)
 morphogen.coupling.thermochemoelastic.time_steps(times, steps)
 morphogen.design: TILE_SETS
+morphogen.design: CyclicBlocks
+morphogen.design: DesignSpace
 morphogen.design: Framework
+morphogen.design: Inversion
+morphogen.design: Network
 morphogen.design: RuleFit
 morphogen.design: SearchResult
+morphogen.design: Surrogate
 morphogen.design: TileSet
 morphogen.design: TransferMatrix
 morphogen.design: count_assemblies
@@ -1339,12 +1344,54 @@ morphogen.design: count_polarized_blocks
 morphogen.design: descriptor_cost
 morphogen.design: fit_rule
 morphogen.design: genetic_algorithm
+morphogen.design: gumbel_softmax
+morphogen.design: invert
 morphogen.design: pipe_tiles
 morphogen.design: polarized_blocks
 morphogen.design: sample_uniform
 morphogen.design: simulated_annealing
 morphogen.design: structure_descriptors
+morphogen.design: train_surrogate
 morphogen.design: wave_function_collapse
+morphogen.design.adjoint.ACTIVATIONS
+morphogen.design.adjoint.CyclicBlocks(blocks=4, size=3)
+morphogen.design.adjoint.CyclicBlocks.augment(self, designs, descriptors)
+morphogen.design.adjoint.CyclicBlocks.canonical(self, designs)
+morphogen.design.adjoint.CyclicBlocks.shifted(self, designs, k)
+morphogen.design.adjoint.DesignSpace(categories=(), bounds=())
+morphogen.design.adjoint.DesignSpace.binary(cls, bits, bounds=())
+morphogen.design.adjoint.DesignSpace.check(self, designs)
+morphogen.design.adjoint.DesignSpace.encode(self, designs)
+morphogen.design.adjoint.DesignSpace.lower
+morphogen.design.adjoint.DesignSpace.n_categorical
+morphogen.design.adjoint.DesignSpace.n_continuous
+morphogen.design.adjoint.DesignSpace.n_inputs
+morphogen.design.adjoint.DesignSpace.n_logits
+morphogen.design.adjoint.DesignSpace.n_variables
+morphogen.design.adjoint.DesignSpace.random(self, n, rng)
+morphogen.design.adjoint.DesignSpace.to_dict(self)
+morphogen.design.adjoint.DesignSpace.upper
+morphogen.design.adjoint.FORMAT
+morphogen.design.adjoint.Inversion(designs, losses, predicted, target, starts, distinct, history, paths=None)
+morphogen.design.adjoint.Network(sizes, activation='relu', rng=None, dtype='float64')
+morphogen.design.adjoint.Network.astype(self, dtype)
+morphogen.design.adjoint.Network.backward(self, cache, dy, inputs=False)
+morphogen.design.adjoint.Network.dtype
+morphogen.design.adjoint.Network.forward(self, x, keep=False)
+morphogen.design.adjoint.Network.input_gradient(self, x, dy)
+morphogen.design.adjoint.Network.n_weights
+morphogen.design.adjoint.Surrogate(space, network, y_min, y_range, x_mean, x_range, history=<factory>)
+morphogen.design.adjoint.Surrogate.error(self, designs, descriptors)
+morphogen.design.adjoint.Surrogate.errors(self, designs, descriptors)
+morphogen.design.adjoint.Surrogate.load(cls, path)
+morphogen.design.adjoint.Surrogate.n_outputs
+morphogen.design.adjoint.Surrogate.predict(self, designs)
+morphogen.design.adjoint.Surrogate.save(self, path)
+morphogen.design.adjoint.Surrogate.scale(self, descriptors)
+morphogen.design.adjoint.Surrogate.unscale(self, scaled)
+morphogen.design.adjoint.gumbel_softmax(logits, temperature, rng=None, *, noise=None)
+morphogen.design.adjoint.invert(surrogate, target, *, starts=1000, steps=500, learning_rate=0.01, temperature=(10.0, 1.0), penalty=1.0, initial=None, top=20, grid=None, equivalent=None, tolerance=0.001, seed=0, chunk=None, discrete=True, paths=False)
+morphogen.design.adjoint.train_surrogate(space, designs, descriptors, *, hidden=(256, 256, 256), activation='relu', epochs=300, batch=256, learning_rate=0.001, weight_decay=0.0, validation=0.2, patience=25, plateau=5, factor=0.5, augment=None, seed=0, dtype='float32', callback=None)
 morphogen.design.csp.MAX_TILES
 morphogen.design.csp.TransferMatrix(tileset, section, *, periodic=False, max_states=20000)
 morphogen.design.csp.TransferMatrix.count(self, length)
