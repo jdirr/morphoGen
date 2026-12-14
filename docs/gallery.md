@@ -197,6 +197,78 @@ morphogen run sequential_cox_boolean.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-iterated-dead-leaves
+
+```{image} _static/gallery/iterated_dead_leaves.png
+:alt: iterated_dead_leaves
+:loading: lazy
+```
+
+**`iterated_dead_leaves`** — Dead leaves of the classes of dead leaves: the second generation of grains, non-convex and broken, as the leaves of a new tessellation (Jeulin 2021, §11.2.9).
+
+```bash
+morphogen template iterated_dead_leaves -o iterated_dead_leaves.yaml
+morphogen run iterated_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/iterated_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-composite-dead-leaves
+
+```{image} _static/gallery/composite_dead_leaves.png
+:alt: composite_dead_leaves
+:loading: lazy
+```
+
+**`composite_dead_leaves`** — The boundaries of a dead leaves tessellation of spheres dilated by a ball, connected at every fraction: composite leaves, each core laid on top of its ball (Jeulin 2021, ex. 11.13.4).
+
+```bash
+morphogen template composite_dead_leaves -o composite_dead_leaves.yaml
+morphogen run composite_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/composite_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-colour-dead-leaves
+
+```{image} _static/gallery/colour_dead_leaves.png
+:alt: colour_dead_leaves
+:loading: lazy
+```
+
+**`colour_dead_leaves`** — Crystals of two phases germinating in a melt, the second at a rate growing as t³: each point takes the first crystal over it, the rest stays liquid (Jeulin 2021, §11.4.1).
+
+```bash
+morphogen template colour_dead_leaves -o colour_dead_leaves.yaml
+morphogen run colour_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/colour_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-dead-leaves-packing
 
 ```{image} _static/gallery/dead_leaves_packing.png
@@ -419,6 +491,30 @@ morphogen run boolean_aggregates.yaml
 Random sets defined through random functions, and a random set rebuilt from its correlation functions.
 
 ::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-box-aggregates
+
+```{image} _static/gallery/box_aggregates.png
+:alt: box_aggregates
+:loading: lazy
+```
+
+**`box_aggregates`** — Aggregates of rectangles, each the union of rectangles on the Poisson germs of another rectangle, extruded through the thickness (Jeulin 2021, exercise 14.3.1).
+
+```bash
+morphogen template box_aggregates -o box_aggregates.yaml
+morphogen run box_aggregates.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/box_aggregates.yaml
+:language: yaml
+```
+
+</details>
+:::
 
 :::{container} gallery-card
 :name: gallery-dead-leaves

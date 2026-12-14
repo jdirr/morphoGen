@@ -246,6 +246,87 @@ class HierarchicalBoolean(Model):
         q = float(self.laplace(self._grain_volume()))
         return 1.0 - 2.0 * q + self.complement_covariance(h, domain)
 
+    # -- the third order (exercise 6.15.2, iv-v, p. 216-218) ---------------------------
+
+    def triple_union(self, h1, h2, n: int = 400) -> float:
+        """``E μ(A' ∪ A'_h1 ∪ A'_h2)`` of the spheres, ``3 E V - Σ E K(h_ij) + E μ(A' ∩
+        A'_h1 ∩ A'_h2)``: the three centres lie in a plane, over whose points the
+        intersection is twice the smallest half-chord high (a quadrature on ``n²`` points)."""
+        h1, h2 = np.asarray(h1, dtype=float), np.asarray(h2, dtype=float)
+        pts = np.array([np.zeros(3), h1, h2])
+        e1 = h1 if np.linalg.norm(h1) > 0 else (h2 if np.linalg.norm(h2) > 0 else np.eye(3)[0])
+        e1 = e1 / np.linalg.norm(e1)
+        e2 = h2 - (h2 @ e1) * e1
+        if np.linalg.norm(e2) < 1e-12:
+            e2 = np.cross(e1, np.eye(3)[np.argmin(np.abs(e1))])
+        e2 = e2 / np.linalg.norm(e2)
+        c = np.stack([pts @ e1, pts @ e2], axis=1)  # the centres in their plane
+        x, w = self.radius.quadrature(64)
+        x, w = np.asarray(x, dtype=float), np.asarray(w, dtype=float) / np.sum(w)
+        pairs = [np.linalg.norm(h1), np.linalg.norm(h2), np.linalg.norm(h2 - h1)]
+        total = 0.0
+        for radius, weight in zip(x, w, strict=True):
+            lo, hi = c.max(axis=0) - radius, c.min(axis=0) + radius  # the lens of the three
+            if np.any(hi <= lo):
+                triple = 0.0
+            else:
+                u = lo[0] + (np.arange(n) + 0.5) * (hi[0] - lo[0]) / n
+                v = lo[1] + (np.arange(n) + 0.5) * (hi[1] - lo[1]) / n
+                d2 = [(u[:, None] - cx) ** 2 + (v[None, :] - cy) ** 2 for cx, cy in c]
+                half = np.sqrt(np.clip(radius * radius - np.maximum.reduce(d2), 0.0, None))
+                triple = 2.0 * float(np.sum(half)) * (hi[0] - lo[0]) * (hi[1] - lo[1]) / n**2
+            k = sum(float(theory.sphere_covariogram(d, radius)) for d in pairs)
+            total += weight * (3.0 * 4.0 / 3.0 * math.pi * radius**3 - k + triple)
+        return total
+
+    def same_cell_triple(self, h1, h2, domain: Domain | None = None) -> float:
+        """``s(h1, h2)``: three points in one cell. Poisson planes and STIT tessellations
+        (isotropic, planes of area ``S_V`` per unit volume): no plane hits their triangle,
+        ``exp(-S_V (|h1| + |h2| + |h2 - h1|) / 4)`` (its mean width a quarter of its
+        perimeter)."""
+        m = self.tessellation
+        if m.name not in ("poisson_mosaic", "stit_tessellation") or m.axes is not None:
+            raise NotImplementedError("same_cell_triple: isotropic Poisson planes or STIT")
+        if m.law().isotropic is False:
+            raise NotImplementedError("same_cell_triple: isotropic Poisson planes or STIT")
+        h1, h2 = np.asarray(h1, dtype=float), np.asarray(h2, dtype=float)
+        perimeter = np.linalg.norm(h1) + np.linalg.norm(h2) + np.linalg.norm(h2 - h1)
+        return float(np.exp(-0.25 * m.gamma(domain) * perimeter))
+
+    def _three_points(self, h1, h2):
+        """The lengths of the sides of the triangle and ``Φ`` of the measures (one call):
+        ``q = Φ(E V)``, the three pairs and the triple."""
+        h1, h2 = np.asarray(h1, dtype=float), np.asarray(h2, dtype=float)
+        lengths = [float(np.linalg.norm(v)) for v in (h1, h2, h2 - h1)]
+        measures = [self._grain_volume(), *(float(self._union(d)) for d in lengths)]
+        phi = self.laplace(np.array([*measures, self.triple_union(h1, h2)]))
+        return lengths, float(phi[0]), phi[1:4], float(phi[4])
+
+    def trivariate(self, h1, h2, domain: Domain | None = None) -> float:
+        """``Q(h1, h2)``: ``x``, ``x + h1`` and ``x + h2`` out of the spheres (exercise
+        6.15.2, iv): in one cell (``s``), in two (``P2(h_i) = r(h_i) - s``) or in three
+        (``P3 = 1 + 2 s - Σ r(h_i)``)."""
+        s = self.same_cell_triple(h1, h2, domain)
+        lengths, q, pairs, triple = self._three_points(h1, h2)
+        r = np.asarray(self.same_cell(np.array(lengths), domain), dtype=float)
+        out = s * triple + float(np.sum((r - s) * pairs)) * q
+        return out + (1.0 + 2.0 * s - float(np.sum(r))) * q**3
+
+    def central_correlation(self, h1, h2=None, contrast: float = 1.0,
+                            domain: Domain | None = None) -> float:  # fmt: skip
+        """The central correlation functions of the medium of properties ``Z_1`` in the
+        spheres and ``Z_2`` out of them, ``contrast = Z_2 - Z_1`` (exercise 6.15.2, v):
+        ``W2(h) = c² r(h) (Φ(E μ(A' ∪ A'_h)) - q²)`` (``h2`` none, ``h1`` a length), and
+        ``W3(h1, h2) = c³ s(h1, h2) (Φ(E μ(A' ∪ A'_h1 ∪ A'_h2)) - q Σ Φ(E μ(A' ∪ A'_hi))
+        + 2 q³)``: the points in one cell only."""
+        if h2 is None:
+            h = float(np.linalg.norm(h1))
+            q, pair = self.laplace(np.array([self._grain_volume(), float(self._union(h))]))
+            return contrast**2 * float(self.same_cell(h, domain)) * (pair - q * q)
+        s = self.same_cell_triple(h1, h2, domain)
+        _, q, pairs, triple = self._three_points(h1, h2)
+        return contrast**3 * s * (triple - q * float(np.sum(pairs)) + 2.0 * q**3)
+
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         x, w = self.intensity.quadrature(256)
         w = w / np.sum(w)

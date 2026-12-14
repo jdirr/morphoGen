@@ -5839,6 +5839,7 @@ morphogen.models: BooleanSpheres
 morphogen.models: BooleanVarieties
 morphogen.models: Bouligand
 morphogen.models: BouligandStructure
+morphogen.models: BoxAggregates
 morphogen.models: BranchingNetwork
 morphogen.models: CauweStructure
 morphogen.models: CauweTessellation
@@ -5857,8 +5858,10 @@ morphogen.models: CoextrudedStructure
 morphogen.models: Coextrusion
 morphogen.models: CoffeeBed
 morphogen.models: CoffeeBedStructure
+morphogen.models: ColourDeadLeaves
 morphogen.models: Combination
 morphogen.models: Combined
+morphogen.models: CompositeDeadLeaves
 morphogen.models: CompositeLaminate
 morphogen.models: Concrete
 morphogen.models: ConditionalDeadLeaves
@@ -5921,6 +5924,7 @@ morphogen.models: ImageModel
 morphogen.models: ImageStructure
 morphogen.models: InfluenceTessellation
 morphogen.models: Interlocking
+morphogen.models: IteratedDeadLeaves
 morphogen.models: Kirigami
 morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
@@ -6255,6 +6259,15 @@ morphogen.models.bouligand.BouligandStructure.signed_distance(self, points)
 morphogen.models.bouligand.BouligandStructure.summary(self)
 morphogen.models.bouligand.BouligandStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.bouligand.periodic_families(lengths, spacing, least)
+morphogen.models.box_aggregates.BoxAggregates(edges=(0.8, 0.4, 0.4), germ_edges=(0.6, 0.3, 0.3), grain_intensity=10.0, dimension=2, volume_fraction=0.3, intensity=None)
+morphogen.models.box_aggregates.BoxAggregates.capacity(self, box)
+morphogen.models.box_aggregates.BoxAggregates.covariance(self, h, axis=0, n=200)
+morphogen.models.box_aggregates.BoxAggregates.dilated_measure(self, box=None)
+morphogen.models.box_aggregates.BoxAggregates.expected_count(self, domain)
+morphogen.models.box_aggregates.BoxAggregates.generate(self, domain, seed=None)
+morphogen.models.box_aggregates.BoxAggregates.theory(self, domain=None)
+morphogen.models.box_aggregates.BoxAggregates.theta
+morphogen.models.box_aggregates.ramp_integral(k, lam)
 morphogen.models.branching.BranchingNetwork(n_attractors=2000, step=0.02, influence=None, kill=None, roots=1, root_position='face', tip_radius=0.004, murray_exponent=3.0, max_steps=2000, axis=2)
 morphogen.models.branching.BranchingNetwork.expected_count(self, domain)
 morphogen.models.branching.BranchingNetwork.generate(self, domain, seed=None)
@@ -6414,6 +6427,15 @@ morphogen.models.coffee.irregular_prototypes(rng, count, vertices, flatness)
 morphogen.models.coffee.kawakita_compaction(pressure, a, b)
 morphogen.models.coffee.kawakita_fraction(pressure, loose_fraction, a, b)
 morphogen.models.coffee.kawakita_pressure(fraction, loose_fraction, a, b)
+morphogen.models.colour_leaves.ColourDeadLeaves(phase_radius=(1.0, 0.6), coverages=(2.0, 2.0), time_exponents=(0.0, 3.0), order='germination')
+morphogen.models.colour_leaves.ColourDeadLeaves.active_phases(self)
+morphogen.models.colour_leaves.ColourDeadLeaves.covariance(self, h, phase=0, other=None)
+morphogen.models.colour_leaves.ColourDeadLeaves.expected_count(self, domain)
+morphogen.models.colour_leaves.ColourDeadLeaves.fractions(self)
+morphogen.models.colour_leaves.ColourDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.colour_leaves.ColourDeadLeaves.reduced_covariogram(self, h)
+morphogen.models.colour_leaves.ColourDeadLeaves.theory(self, domain=None)
+morphogen.models.colour_leaves.ORDERS
 morphogen.models.combination.Combination(operation='union', models=(), inclusion_phases=None)
 morphogen.models.combination.Combination.active_phases(self)
 morphogen.models.combination.Combination.generate(self, domain, seed=None)
@@ -6444,6 +6466,16 @@ morphogen.models.composite_laminate.CompositeLaminate.laminate
 morphogen.models.composite_laminate.CompositeLaminate.stack(self)
 morphogen.models.composite_laminate.CompositeLaminate.theory(self, domain=None)
 morphogen.models.composite_laminate.CompositeLaminate.thickness
+morphogen.models.composite_leaves.CompositeDeadLeaves(radius=Constant(value=1.0), boundary=0.2)
+morphogen.models.composite_leaves.CompositeDeadLeaves.capacity(self, r=0.0)
+morphogen.models.composite_leaves.CompositeDeadLeaves.covariance(self, h, phase=1, other=None)
+morphogen.models.composite_leaves.CompositeDeadLeaves.expected_count(self, domain)
+morphogen.models.composite_leaves.CompositeDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.composite_leaves.CompositeDeadLeaves.leaf_model(self)
+morphogen.models.composite_leaves.CompositeDeadLeaves.lineal_path(self, length)
+morphogen.models.composite_leaves.CompositeDeadLeaves.specific_surface(self)
+morphogen.models.composite_leaves.CompositeDeadLeaves.theory(self, domain=None)
+morphogen.models.composite_leaves.dilated_boundaries(domain, centers, radii, boundary, **kwargs)
 morphogen.models.concrete.Concrete(volume_fraction=0.3, chord_intensities=(2.5, 1.4, 0.9), shares=(0.41, 0.17, 0.42), sieves=(0.25, 0.45), gap=0.0, packing='addition', max_attempts=400000)
 morphogen.models.concrete.Concrete.bounds(self, i)
 morphogen.models.concrete.Concrete.expected_count(self, domain)
@@ -7056,13 +7088,17 @@ morphogen.models.hierarchical_boolean.CellBooleanStructure.level_set_at(self, po
 morphogen.models.hierarchical_boolean.CellBooleanStructure.summary(self)
 morphogen.models.hierarchical_boolean.CellBooleanStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean(tessellation, radius=Constant(value=0.5), intensity=Constant(value=1.0), occupancy=1.0)
+morphogen.models.hierarchical_boolean.HierarchicalBoolean.central_correlation(self, h1, h2=None, contrast=1.0, domain=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.complement_covariance(self, h, domain=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.covariance(self, h, domain=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.expected_count(self, domain)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.generate(self, domain, seed=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.laplace(self, s)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.same_cell(self, h, domain=None)
+morphogen.models.hierarchical_boolean.HierarchicalBoolean.same_cell_triple(self, h1, h2, domain=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.theory(self, domain=None)
+morphogen.models.hierarchical_boolean.HierarchicalBoolean.triple_union(self, h1, h2, n=400)
+morphogen.models.hierarchical_boolean.HierarchicalBoolean.trivariate(self, h1, h2, domain=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic(tessellation=StitTessellation(n_cells=None, intensity=None, surface_density=0.5, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None, initial='none', initial_density=0.0, initial_intensity=0.0, initial_radius=0.0, boundary_cells='divide', division='uniform', spread=0.1, lifetime='width'), inner=BooleanSpheres(radius=Constant(value=0.4), volume_fraction=0.3, intensity=None, anisotropy=None), parameter='volume_fraction', law=Uniform(low=0.1, high=0.5))
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.covariance(self, h, direction=None, *, domain=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.expected_count(self, domain)
@@ -7221,6 +7257,19 @@ morphogen.models.interlocking.interlocked(normals, tol=1e-09)
 morphogen.models.interlocking.platonic_block(name, tile, thickness=None, joint=0.0, cap_joint=0.0)
 morphogen.models.interlocking.tile_centres(tiling, tile, lower, lengths, periodic, margin, offset=(0.0, 0.0))
 morphogen.models.interlocking.tilted_block(tiling, tile, tilt, thickness, joint=0.0, cap_joint=0.0)
+morphogen.models.iterated_leaves.GRAINS
+morphogen.models.iterated_leaves.IteratedDeadLeaves(size=Constant(value=1.0), grain='sphere', generations=2, output='tessellation', phase_fractions=(0.5, 0.5), volume_fraction=0.3, cell_size=0.2, library_size=48)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.active_phases
+morphogen.models.iterated_leaves.IteratedDeadLeaves.covariance(self, h, phase=1, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.expected_count(self, domain)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.grain_covariogram(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.leaf_covariogram(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.library(self, rng, generation)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.same_class_probability(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.theory(self, domain=None)
+morphogen.models.iterated_leaves.OUTPUTS
+morphogen.models.iterated_leaves.iterated_covariogram(r, k)
 morphogen.models.kirigami.Kirigami(string='P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4', length=None, width=None, cut_width=0.2, overcut=1.0, axis=2)
 morphogen.models.kirigami.Kirigami.design
 morphogen.models.kirigami.Kirigami.expected_count(self, domain)

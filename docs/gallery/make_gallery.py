@@ -198,6 +198,15 @@ FAMILIES = [
              "(a Cox model), with a bound-rubber phase: carbon black in an elastomer."),
             ("sequential_cox_boolean", "Spheres falling five times as often in the union of "
              "those already there as outside it: chains and clusters (Jeulin 2021)."),
+            ("iterated_dead_leaves", "Dead leaves of the classes of dead leaves: the "
+             "second generation of grains, non-convex and broken, as the leaves of a new "
+             "tessellation (Jeulin 2021, §11.2.9)."),
+            ("composite_dead_leaves", "The boundaries of a dead leaves tessellation of "
+             "spheres dilated by a ball, connected at every fraction: composite leaves, "
+             "each core laid on top of its ball (Jeulin 2021, ex. 11.13.4)."),
+            ("colour_dead_leaves", "Crystals of two phases germinating in a melt, the "
+             "second at a rate growing as t³: each point takes the first crystal over it, "
+             "the rest stays liquid (Jeulin 2021, §11.4.1)."),
             ("dead_leaves_packing", "The intact grains of dead leaves shrinking with time: "
              "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "
@@ -228,6 +237,9 @@ FAMILIES = [
         "Random sets defined through random functions, and a random set rebuilt from its "
         "correlation functions.",
         [
+            ("box_aggregates", "Aggregates of rectangles, each the union of rectangles "
+             "on the Poisson germs of another rectangle, extruded through the thickness "
+             "(Jeulin 2021, exercise 14.3.1)."),
             ("dead_leaves", "Dead leaves of spheres: a two-phase mosaic of non-convex grains "
              "with random crystal orientations (Jeulin 1997)."),
             ("sequential_dead_leaves", "Two families of spheroidal leaves, prolate and flat, "
