@@ -23,6 +23,7 @@ morphogen: set_num_threads
 morphogen: texture
 morphogen.analysis: MEASURES
 morphogen.analysis: MOTIFS
+morphogen.analysis: REFERENCE_TILINGS
 morphogen.analysis: AxisCovariance
 morphogen.analysis: AxisFunction
 morphogen.analysis: Betti
@@ -47,8 +48,11 @@ morphogen.analysis: RigidityThreshold
 morphogen.analysis: Scattering
 morphogen.analysis: Sections
 morphogen.analysis: SkeletonTortuosity
+morphogen.analysis: Steinhardt
 morphogen.analysis: Unfolding
 morphogen.analysis: betti_numbers
+morphogen.analysis: bond_order
+morphogen.analysis: bond_order_histograms
 morphogen.analysis: boolean_maxima_density
 morphogen.analysis: boundary_density
 morphogen.analysis: box_counting
@@ -65,6 +69,7 @@ morphogen.analysis: closing
 morphogen.analysis: connected_components
 morphogen.analysis: connectivity_density
 morphogen.analysis: consistent_shape
+morphogen.analysis: correlation_ratio
 morphogen.analysis: covariance
 morphogen.analysis: covariance_map
 morphogen.analysis: covariance_minima
@@ -91,7 +96,9 @@ morphogen.analysis: minkowski_curves
 morphogen.analysis: morphological_covariance
 morphogen.analysis: motif_cell
 morphogen.analysis: nearest_motif
+morphogen.analysis: nearest_tiling
 morphogen.analysis: opening
+morphogen.analysis: order_descriptors
 morphogen.analysis: particle_sizes
 morphogen.analysis: percolation_anisotropy
 morphogen.analysis: percolation_exponent
@@ -101,6 +108,8 @@ morphogen.analysis: phase_fractions
 morphogen.analysis: pore_size_function
 morphogen.analysis: power_law_tail
 morphogen.analysis: radial_distribution
+morphogen.analysis: rdf_peaks
+morphogen.analysis: reference_tiling
 morphogen.analysis: rigidity_threshold
 morphogen.analysis: saltykov_matrix
 morphogen.analysis: scattering
@@ -109,11 +118,15 @@ morphogen.analysis: section_scales
 morphogen.analysis: section_sizes
 morphogen.analysis: shape_consistency
 morphogen.analysis: skeleton_tortuosity
+morphogen.analysis: solid_particles
 morphogen.analysis: specific_surface
+morphogen.analysis: steinhardt
 morphogen.analysis: structure_factor
 morphogen.analysis: two_point_cluster
 morphogen.analysis: unfold_sections
 morphogen.analysis: volume_fraction
+morphogen.analysis: voronoi_area_histogram
+morphogen.analysis: voronoi_areas
 morphogen.analysis: wrapping
 morphogen.analysis.anisotropy.Fabric(directions, mil, tensor, principal, axes)
 morphogen.analysis.anisotropy.Fabric.degree
@@ -178,6 +191,38 @@ morphogen.analysis.motifs.SHAPE_DESCRIPTORS
 morphogen.analysis.motifs.cellular_descriptors(binary, *, width=1.0)
 morphogen.analysis.motifs.motif_cell(name, shape=(100, 100), *, fraction=0.35, cells=2, seeds=16, width=1.0, seed=None)
 morphogen.analysis.motifs.nearest_motif(binary, *, width=1.0, motifs=('hexagon', 'squashed_honeycomb', 'square', 'triangular', 'kagome', 'running_bond', 'voronoi'), cells=2, descriptors=('pore_cv', 'neighbours', 'mu2', 'wall_cv', 'anisotropy', 'pores'), seed=0)
+morphogen.analysis.order.Bonds(n, i, j, vectors, weights)
+morphogen.analysis.order.Bonds.counts(self)
+morphogen.analysis.order.Bonds.lengths
+morphogen.analysis.order.Bonds.mean(self, values)
+morphogen.analysis.order.DESCRIPTORS
+morphogen.analysis.order.DISTINCT_TILINGS
+morphogen.analysis.order.MAX_CHOICES
+morphogen.analysis.order.METRICS
+morphogen.analysis.order.NEIGHBOURS
+morphogen.analysis.order.ORDERS
+morphogen.analysis.order.REFERENCE_TILINGS
+morphogen.analysis.order.ROUNDING
+morphogen.analysis.order.Steinhardt(degrees, q=<factory>, w=<factory>, q_bar=<factory>, w_bar=<factory>, Q=<factory>, qlm=<factory>)
+morphogen.analysis.order.TIE_TOLERANCE
+morphogen.analysis.order.bond_order(points, box=None, k=6, *, neighbours='nearest', count=None, r_max=None, weighted=False)
+morphogen.analysis.order.bond_order_histograms(points, box=None, orders=(2, 3, 4, 5, 6, 7, 8), *, bins=20, neighbours='nearest', count=None, r_max=None, weighted=False, ties='first')
+morphogen.analysis.order.bonds(points, box=None, *, neighbours='nearest', count=6, r_max=None)
+morphogen.analysis.order.correlation_ratio(descriptors, groups)
+morphogen.analysis.order.descriptor_distance(a, b, *, which=('bo', 'vc'), orders=(2, 3, 4, 5, 6, 7, 8), bins=20, vc_bins=35, vc_range=(1.0, 3.0), peaks=10, metric='wasserstein')
+morphogen.analysis.order.global_bond_order(points, box=None, k=6, **options)
+morphogen.analysis.order.nearest_distances(points, box=None)
+morphogen.analysis.order.nearest_tiling(points, box, *, tilings=('3.3.3.3.3.3', '4.4.4.4', '6.6.6', '3.3.3.3.6', '3.3.3.4.4', '3.3.4.3.4', '3.4.6.4', '3.6.3.6', '3.12.12', '4.6.12', '4.8.8', 'pythagorean', 'gyrated_truncated_hexagonal'), which=('bo', 'vc'), orders=(2, 3, 4, 5, 6, 7, 8), bins=20, ratio=2.0, metric='wasserstein')
+morphogen.analysis.order.order_descriptors(points, box, *, which=('bo', 'vc'), orders=(2, 3, 4, 5, 6, 7, 8), bins=20, vc_bins=35, vc_range=(1.0, 3.0), rdf_bin_width=None, peaks=10, ties='first')
+morphogen.analysis.order.rdf_peaks(points, box, *, bin_width=None, r_max=None, height=1.0, peaks=10)
+morphogen.analysis.order.reference_descriptors(name, *, which=('bo', 'vc'), orders=(2, 3, 4, 5, 6, 7, 8), bins=20, ratio=2.0)
+morphogen.analysis.order.reference_tiling(name, *, edge=1.0, ratio=2.0, cells=None, points=400)
+morphogen.analysis.order.solid_particles(points, box=None, *, degree=6, neighbours='nearest', count=12, r_max=None, threshold=0.7, connections=7)
+morphogen.analysis.order.steinhardt(points, box=None, degrees=(4, 6), *, neighbours='nearest', count=12, r_max=None, weighted=False)
+morphogen.analysis.order.tiling_key(name)
+morphogen.analysis.order.voronoi_area_histogram(points, box, *, scale='nearest', bins=35, range=None, normalize='inside')
+morphogen.analysis.order.voronoi_areas(points, box)
+morphogen.analysis.order.wigner_3j(j1, j2, j3, m1, m2, m3)
 morphogen.analysis.particles.Particles(labels, volumes, centroids, weights, volume)
 morphogen.analysis.particles.Particles.count
 morphogen.analysis.particles.Particles.density(self, edges=None)
@@ -1344,22 +1389,74 @@ morphogen.coupling.thermochemoelastic.supports_of(modes, constrained, candidates
 morphogen.coupling.thermochemoelastic.thermochemoelastic(sample, materials, times, **options)
 morphogen.coupling.thermochemoelastic.time_steps(times, steps)
 morphogen.design: TILE_SETS
+morphogen.design: CyclicBlocks
+morphogen.design: DesignSpace
 morphogen.design: Framework
+morphogen.design: Inversion
+morphogen.design: Network
 morphogen.design: RuleFit
 morphogen.design: SearchResult
+morphogen.design: Surrogate
 morphogen.design: TileSet
 morphogen.design: TransferMatrix
+morphogen.design: canonical_design
 morphogen.design: count_assemblies
+morphogen.design: count_designs
 morphogen.design: count_polarized_blocks
 morphogen.design: descriptor_cost
+morphogen.design: edge_codes
 morphogen.design: fit_rule
 morphogen.design: genetic_algorithm
+morphogen.design: gumbel_softmax
+morphogen.design: invert
+morphogen.design: parse_design
+morphogen.design: patch_designs
 morphogen.design: pipe_tiles
 morphogen.design: polarized_blocks
 morphogen.design: sample_uniform
 morphogen.design: simulated_annealing
 morphogen.design: structure_descriptors
+morphogen.design: train_surrogate
 morphogen.design: wave_function_collapse
+morphogen.design.adjoint.ACTIVATIONS
+morphogen.design.adjoint.CyclicBlocks(blocks=4, size=3)
+morphogen.design.adjoint.CyclicBlocks.augment(self, designs, descriptors)
+morphogen.design.adjoint.CyclicBlocks.canonical(self, designs)
+morphogen.design.adjoint.CyclicBlocks.shifted(self, designs, k)
+morphogen.design.adjoint.DesignSpace(categories=(), bounds=())
+morphogen.design.adjoint.DesignSpace.binary(cls, bits, bounds=())
+morphogen.design.adjoint.DesignSpace.check(self, designs)
+morphogen.design.adjoint.DesignSpace.encode(self, designs)
+morphogen.design.adjoint.DesignSpace.lower
+morphogen.design.adjoint.DesignSpace.n_categorical
+morphogen.design.adjoint.DesignSpace.n_continuous
+morphogen.design.adjoint.DesignSpace.n_inputs
+morphogen.design.adjoint.DesignSpace.n_logits
+morphogen.design.adjoint.DesignSpace.n_variables
+morphogen.design.adjoint.DesignSpace.random(self, n, rng)
+morphogen.design.adjoint.DesignSpace.to_dict(self)
+morphogen.design.adjoint.DesignSpace.upper
+morphogen.design.adjoint.FORMAT
+morphogen.design.adjoint.Inversion(designs, losses, predicted, target, starts, distinct, history, paths=None)
+morphogen.design.adjoint.Network(sizes, activation='relu', rng=None, dtype='float64')
+morphogen.design.adjoint.Network.astype(self, dtype)
+morphogen.design.adjoint.Network.backward(self, cache, dy, inputs=False)
+morphogen.design.adjoint.Network.dtype
+morphogen.design.adjoint.Network.forward(self, x, keep=False)
+morphogen.design.adjoint.Network.input_gradient(self, x, dy)
+morphogen.design.adjoint.Network.n_weights
+morphogen.design.adjoint.Surrogate(space, network, y_min, y_range, x_mean, x_range, history=<factory>)
+morphogen.design.adjoint.Surrogate.error(self, designs, descriptors)
+morphogen.design.adjoint.Surrogate.errors(self, designs, descriptors)
+morphogen.design.adjoint.Surrogate.load(cls, path)
+morphogen.design.adjoint.Surrogate.n_outputs
+morphogen.design.adjoint.Surrogate.predict(self, designs)
+morphogen.design.adjoint.Surrogate.save(self, path)
+morphogen.design.adjoint.Surrogate.scale(self, descriptors)
+morphogen.design.adjoint.Surrogate.unscale(self, scaled)
+morphogen.design.adjoint.gumbel_softmax(logits, temperature, rng=None, *, noise=None)
+morphogen.design.adjoint.invert(surrogate, target, *, starts=1000, steps=500, learning_rate=0.01, temperature=(10.0, 1.0), penalty=1.0, initial=None, top=20, grid=None, equivalent=None, tolerance=0.001, seed=0, chunk=None, discrete=True, paths=False)
+morphogen.design.adjoint.train_surrogate(space, designs, descriptors, *, hidden=(256, 256, 256), activation='relu', epochs=300, batch=256, learning_rate=0.001, weight_decay=0.0, validation=0.2, patience=25, plateau=5, factor=0.5, augment=None, seed=0, dtype='float32', callback=None)
 morphogen.design.csp.MAX_TILES
 morphogen.design.csp.TransferMatrix(tileset, section, *, periodic=False, max_states=20000)
 morphogen.design.csp.TransferMatrix.count(self, length)
@@ -1389,6 +1486,13 @@ morphogen.design.frames.Framework.to_dict(self)
 morphogen.design.frames.Framework.vectors(self)
 morphogen.design.frames.Framework.with_bars(self, keep)
 morphogen.design.frames.Framework.without_isolated_nodes(self)
+morphogen.design.patches.MAX_WORDS
+morphogen.design.patches.canonical_design(design, n=4, sites=3, *, reflections=False)
+morphogen.design.patches.count_designs(n=4, sites=3, kinds=1, *, reflections=False, empty=True)
+morphogen.design.patches.edge_codes(bits, n=4, sites=3)
+morphogen.design.patches.parse_design(text, n=4, sites=3)
+morphogen.design.patches.patch_designs(n=4, sites=3, kinds=1, *, reflections=False, empty=True)
+morphogen.design.patches.site_permutations(n=4, sites=3, reflections=False)
 morphogen.design.search.RuleFit(rule, initial_fraction, cost, descriptors, target, evaluations, history)
 morphogen.design.search.SearchResult(best, cost, evaluations, history=<factory>)
 morphogen.design.search.descriptor_cost(d, target)
@@ -5959,6 +6063,8 @@ morphogen.models: Osteons
 morphogen.models: Part
 morphogen.models: PartStructure
 morphogen.models: ParticleStructure
+morphogen.models: PatchyTileStructure
+morphogen.models: PatchyTiles
 morphogen.models: PenetrableSpheres
 morphogen.models: PerforatedAuxetic
 morphogen.models: PlateLattice
@@ -7793,6 +7899,32 @@ morphogen.models.particles.shape_volume(code, params, table=None, poly=-1)
 morphogen.models.particles.small_rotations(rng, n, spread)
 morphogen.models.particles.superellipsoid_area(a, b, c, p, n=400)
 morphogen.models.particles.variant_frames(family)
+morphogen.models.patchy.CORE
+morphogen.models.patchy.PAPER_DENSITY
+morphogen.models.patchy.PAPER_STEPS
+morphogen.models.patchy.PATCH
+morphogen.models.patchy.PatchyTileStructure(domain, axis, design, protrusion, centres, angles, energy=0.0, **kwargs)
+morphogen.models.patchy.PatchyTileStructure.beads(self)
+morphogen.models.patchy.PatchyTileStructure.bonds(self, reach=1.5)
+morphogen.models.patchy.PatchyTileStructure.contains(self, points)
+morphogen.models.patchy.PatchyTileStructure.design
+morphogen.models.patchy.PatchyTileStructure.implicit_phases(self)
+morphogen.models.patchy.PatchyTileStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.patchy.PatchyTileStructure.level_set_at(self, points, reach=inf)
+morphogen.models.patchy.PatchyTileStructure.n_tiles
+morphogen.models.patchy.PatchyTileStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.patchy.PatchyTileStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.patchy.PatchyTileStructure.summary(self)
+morphogen.models.patchy.PatchyTileStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.patchy.PatchyTiles(design='2222', protrusion=0.6, density=0.03125, n_tiles=0, steps=(10000, 10000, 100000), temperatures=(1.0, 0.3, 0.0), epsilon=1.0, timestep=0.01, damping=100.0, axis=2)
+morphogen.models.patchy.PatchyTiles.bits
+morphogen.models.patchy.PatchyTiles.expected_count(self, domain)
+morphogen.models.patchy.PatchyTiles.generate(self, domain, seed=None)
+morphogen.models.patchy.PatchyTiles.theory(self, domain=None)
+morphogen.models.patchy.PatchyTiles.tiles(self, domain)
+morphogen.models.patchy.RADIUS
+morphogen.models.patchy.VOID
+morphogen.models.patchy.union_area(centres, radius)
 morphogen.models.pieces.Piece(phase, union)
 morphogen.models.pieces.Piece.at(self, points, band)
 morphogen.models.pieces.colours(n, pairs)
@@ -10266,6 +10398,32 @@ morphogen.validation.mortar.loading_stiffness(deflection, force, low=0.2, high=0
 morphogen.validation.mortar.mortar_beams()
 morphogen.validation.mortar.prepare_mortar_beams(directory, output=None)
 morphogen.validation.mortar.read_raw_beam(path)
+morphogen.validation.patchy_assembly.BLOCKS
+morphogen.validation.patchy_assembly.COMMIT
+morphogen.validation.patchy_assembly.FILES
+morphogen.validation.patchy_assembly.PAPER
+morphogen.validation.patchy_assembly.Processed(names, bits, protrusion, y, columns)
+morphogen.validation.patchy_assembly.Processed.block(self, family)
+morphogen.validation.patchy_assembly.Processed.rows(self, designs)
+morphogen.validation.patchy_assembly.Processed.x
+morphogen.validation.patchy_assembly.Snapshot(name, bits, protrusion, box, lo, centres, angles, positions, tile, kind, timestep)
+morphogen.validation.patchy_assembly.Snapshot.n_tiles
+morphogen.validation.patchy_assembly.Snapshot.patches(self, i)
+morphogen.validation.patchy_assembly.TARGETS
+morphogen.validation.patchy_assembly.canonical(bits)
+morphogen.validation.patchy_assembly.design_of(name)
+morphogen.validation.patchy_assembly.design_space()
+morphogen.validation.patchy_assembly.exact_targets(*, which=('BO', 'VC'))
+morphogen.validation.patchy_assembly.fetch(names, directory, *, timeout=600.0, largest=1000000000.0)
+morphogen.validation.patchy_assembly.name_of(bits, protrusion)
+morphogen.validation.patchy_assembly.oracle(data, target, scale, *, family=('BO', 'VC'))
+morphogen.validation.patchy_assembly.paper_descriptors(centres, box, *, which=('RDF', 'BO', 'VC'))
+morphogen.validation.patchy_assembly.processed(x_path, y_path)
+morphogen.validation.patchy_assembly.read_snapshot(source, name=None)
+morphogen.validation.patchy_assembly.rotations()
+morphogen.validation.patchy_assembly.snapshots(archive, names=None)
+morphogen.validation.patchy_assembly.targets(path)
+morphogen.validation.patchy_assembly.true_losses(data, designs, target, scale, *, family=('BO', 'VC'))
 morphogen.validation.polyurethane.BLOCK
 morphogen.validation.polyurethane.POLYURETHANE
 morphogen.validation.polyurethane.POLYURETHANE_FILES

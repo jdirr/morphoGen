@@ -3770,6 +3770,30 @@ morphogen run tile_assembly.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-patchy-tiles
+
+```{image} _static/gallery/patchy_tiles.png
+:alt: patchy_tiles
+:loading: lazy
+```
+
+**`patchy_tiles`** — Patchy DNA-origami tiles (Lin et al. 2026) bonded by Langevin dynamics as the temperature falls: one patch per edge standing out by 0.6, a branched network of local sixfold motifs after a short anneal.
+
+```bash
+morphogen template patchy_tiles -o patchy_tiles.yaml
+morphogen run patchy_tiles.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/patchy_tiles.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Growth

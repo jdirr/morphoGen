@@ -29,6 +29,11 @@ with them.
   2026) on the NIST Public Data Repository, fetched at run time (:func:`fetch`) and read
   from their archives, the values of the paper's tables (``TABLE``) and the noise floors its
   authors computed, against which :mod:`morphogen.imaging` is checked;
+* :mod:`morphogen.validation.patchy_assembly`: the 10,430 runs of the patchy square tiles of
+  Lin et al. (2026), fetched at run time (:func:`~morphogen.validation.patchy_assembly.fetch`)
+  with the descriptors and split of their authors' code: the record against which
+  :mod:`morphogen.analysis.order`, :mod:`morphogen.design.adjoint` and the model
+  ``patchy_tiles`` are checked, its best runs bounding any inverse design over it;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

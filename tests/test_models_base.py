@@ -462,6 +462,7 @@ CONFIGS = {
         True,
     ),
     "honeycomb": ({"cell_size": 2.0, "wall_thickness": 0.3, "arrangement": "voronoi"}, True),
+    "patchy_tiles": ({"design": "2222", "protrusion": 0.5, "steps": [200, 200, 1000]}, True),
     "osteons": (
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.2}, "cement_thickness": 0.1},
         False,

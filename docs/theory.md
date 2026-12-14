@@ -30028,7 +30028,6 @@ At the first order of Theorem 12.6, the grains of colour `i` over a point are Po
 mean `E_i = ∫_0^1 Σ_k c_ki P_k(u) du`, so that `A_i` covers `1 - exp(-E_i)` and the sets of
 colours are those of independent components: exact without conditions, 0.01 to 0.06 off the
 simulations with them.
-
 ## 279. Other Gibbs and determinantal germs, of spheres, Voronoi and Laguerre cells (`kernels.point_processes`, `models.germ_grain`, `models.tessellation`)
 
 Jeulin (2021, §5.7) writes a Gibbs point process by its pair potential: the density
@@ -30647,6 +30646,581 @@ centres (twice the smallest half-chord).
 *Checks.* The union of three spheres against Monte Carlo within 0.002; the law collapses to
 the bivariate one when two points coincide; on realizations `Q(h1, h2)` within 0.008 and
 `W3` within 0.001.
+
+## 297. The order of point patterns: bond orientations, Voronoi areas, peaks of g(r), Steinhardt's order and the nearest tiling (`analysis.order`)
+
+Lin et al. (2026) describe the superlattices that patchy tiles assemble by three descriptors
+of the centres of the tiles: the laws of their bond-orientational order (BO), of the areas
+of their Voronoi cells (VC) and the peaks of their radial distribution (RDF).
+`analysis.order` computes these descriptors in a periodic rectangle, together with the
+tilings they are meant to recognize, built exactly, and Steinhardt's order of spheres in
+space.
+
+**Bonds.** The neighbours of a point are its `count` nearest, those within `r_max`, or
+those whose Voronoi cells share an edge (a facet in 3D) with its own. Voronoi bonds are
+weighted by the length `ℓ_ij` of that edge (the area `a_ij` of that facet). In a periodic
+box the diagram is that of the points and of their images in a band of width `w` around the
+box (three mean spacings to start). The cell of a point `p` is exact when, for every vertex
+`v` of it, the disc of centre `v` and radius `|v − p|`, empty of points, lies in the band;
+`w` is doubled until it does. Every bond carries the vector `r_ij` from the point to its
+neighbour (the nearest image).
+
+**Bond-orientational order of the plane** (Nelson & Halperin 1979). The local order of
+symmetry `k` is
+
+$$\psi_k(i) = \frac{\sum_j w_{ij}\, e^{\mathrm{i} k \theta_{ij}}}{\sum_j w_{ij}},$$
+
+`θ_ij` the angle of `r_ij` to the x axis, `w_ij = 1` or `ℓ_ij` (Mickel et al. 2013). Its
+global forms are `|⟨ψ_k⟩|` and `⟨|ψ_k|⟩`. Over the `k` nearest neighbours (the default, as
+in freud's `Hexatic`, which Lin et al. used):
+- `|ψ_k| = 1` where those neighbours lie `2π/k` apart: squares (`k = 4`), triangles (6),
+  the honeycomb (3);
+- for Poisson points, the directions of the neighbours are independent and uniform, so
+  `E|ψ_k|² = 1/k`;
+- `|ψ_k|` is unchanged by rotations, reflections and changes of scale.
+
+BO is the laws of `|ψ_k|` for `k = 2..8` in 20 bins on `[0, 1]`: 140 values. On ideal
+tilings the `k` nearest neighbours are often tied (a kagome vertex has four at the same
+distance, of which `|ψ_3|` takes three), and the choice changes `|ψ_k|`. With
+`ties="average"` every choice among the tied neighbours counts with the same weight (up to
+2000 choices per point, drawn at random beyond): the law that the slightest disorder,
+breaking the ties at random, gives. Values are rounded to ten decimals before binning, so
+that exact values on the edges of the bins (0.5, 0.25) fall on the same side whatever the
+rounding of their computation.
+
+**Voronoi cells.** Each Voronoi edge bisects its bond at right angles, so the cell of a
+point is the union of the triangles (pyramids in 3D) that its edges make with it:
+
+$$A_i = \sum_j \tfrac12\, \ell_{ij}\, \tfrac12 |r_{ij}|, \qquad
+V_i = \sum_j \tfrac13\, a_{ij}\, \tfrac12 |r_{ij}|.$$
+
+VC is the law of `A_i / (π m²/4)`, `m` the median distance to the nearest neighbour, in 35
+bins on `[1, 3]`, normalized over the values inside the range (as Lin et al.); the scale can
+also be the mean area.
+
+**Peaks of g(r).** `analysis.radial_distribution` now counts pairs of the plane in rings
+(`π Δ(r²)`). `rdf_peaks` finds the peaks of `g` above 1 (bins of a quarter of `m` by
+default, up to half the box) and returns the positions of the 2nd to the 10th over that of
+the first, then their heights over its height: 18 values, zeros where peaks are missing.
+Lin et al. further divide the positions by 9. The positions are the centres of their bins.
+
+**Steinhardt's order of spheres** (Steinhardt, Nelson & Ronchetti 1983). Over the bonds of
+a point, with the spherical harmonics `Y_lm`,
+
+$$q_{lm}(i) = \frac{\sum_j w_{ij} Y_{lm}(\hat r_{ij})}{\sum_j w_{ij}},\qquad
+q_l = \Big(\frac{4\pi}{2l+1}\sum_m |q_{lm}|^2\Big)^{1/2},\qquad
+\hat w_l = \frac{\sum_{m_1+m_2+m_3=0} \begin{pmatrix} l & l & l\\ m_1 & m_2 & m_3\end{pmatrix}
+q_{lm_1} q_{lm_2} q_{lm_3}}{\big(\sum_m |q_{lm}|^2\big)^{3/2}}.$$
+
+The 3j symbols come from Racah's formula, in exact rational arithmetic for the sum. Further
+forms:
+- `q̄_l` and `w̄_l` (Lechner & Dellago 2008) use `q̄_lm(i)`, the mean of `q_lm` over the
+  point and its neighbours, which separates fcc, hcp, bcc and liquids better;
+- the global `Q_l` uses `q_lm` averaged over all the bonds;
+- weighted by the Voronoi facets, these are the Minkowski structure metrics of Mickel et
+  al. (2013).
+
+`solid_particles` marks the points in crystals as ten Wolde, Ruiz-Montero & Frenkel (1996)
+do: at least 7 bonds whose normalized `q_6` vectors overlap by more than 0.7.
+
+**Reference tilings.** These are the vertices of the tilings, in periodic rectangles
+holding whole cells, the nearest vertices one `edge` apart:
+- the eleven Archimedean tilings, in the cells of `kirigami.archimedean`;
+- the **Pythagorean** tiling: squares of sides 1 and `r = p/q`, its vertices the corners of
+  the small squares, on the square lattice of vectors `(r, −1)` and `(1, r)`. The square of
+  side `(p² + q²)/q` holds `p² + q²` periods;
+- the **gyrated truncated hexagonal** target of Lin et al.: pairs of unit triangles, one up
+  and one down, their bases on one line and one unit apart, on a triangular lattice of
+  spacing `√13`, turned so that its first vector lies along x. Each vertex has three
+  neighbours at a unit distance;
+- the **gyrated hexagonal** target: the corners and edge midpoints of triangles of side 2,
+  on a triangular lattice of spacing `√7`.
+
+With the proportions of Lin et al. (triangles of half the side of the hexagons), every
+vertex of the gyrated hexagonal target has four triangles and a hexagon around it. It is the
+snub hexagonal tiling `3⁴.6` (or its mirror image), with the same descriptors to the last
+digit; `nearest_tiling` leaves it out of its default list (`DISTINCT_TILINGS`). Lin et al.
+took finite patches of these tilings in a periodic box that does not fit them. Here the
+targets are exact: one cell repeated to about 400 vertices, every vertex alike.
+
+**The nearest tiling.** `nearest_tiling` returns the reference whose descriptors (BO and VC
+by default, free of scale and orientation; references with `ties="average"`) are nearest to
+those of the points. The default distance (`descriptor_distance`) is the sum, over the laws
+(the seven orders of BO, and VC), of their Wasserstein distances `∫|F_a − F_b|` (`F` the
+cumulative laws, in units of `|ψ|` and of the scaled areas). The Euclidean distance of the
+vectors, the loss of Lin et al., is an option. A slight disorder spreads a law over the next
+bins: this moves the Wasserstein distance a little, but the Euclidean distance as much as a
+law elsewhere. Two tilings whose vertices have Voronoi cells of the same area (`3.3.4.3.4`
+and `3.3.3.4.4`: three triangles and two squares at each vertex) differ only by their BO.
+
+`correlation_ratio` is Lin et al.'s eq. 10: the share of the variance of descriptors that a
+grouping explains, `η² = 1 − Σ_i |y_i − ȳ_g(i)|² / Σ_i |y_i − ȳ|²`.
+
+**Checked** (`tests/test_order.py`).
+- `|ψ_4|`, `|ψ_6|`, `|ψ_3|` equal 1 at every vertex of the square, triangular and
+  honeycomb tilings. Weighted by the Voronoi edges, `|ψ_6| = 1` on the triangular one.
+- Poisson points (20 000 in a periodic square): `k E|ψ_k|²` = 0.994, 0.998, 1.002 and
+  1.013 for `k` = 2, 4, 6, 8; the test allows 4 %.
+- Two of the four tied nearest neighbours of a square lattice, ties averaged:
+  `|ψ_2| = 1` with weight 1/3 (opposite neighbours), 0 with 2/3.
+- BO, VC and RDF of 400 random points are unchanged by a change of scale (to 10⁻¹⁴), BO
+  and VC by an exchange of the axes.
+- The Voronoi areas of random points sum to the box, in 2D and in 3D. Every vertex of each
+  reference has the same cell, of area (unit edge):
+
+  | tiling | area | tiling | area |
+  |---|---|---|---|
+  | `3⁶` | `√3/2` = 0.866025 | `3.4.6.4` | 1.077350 |
+  | `4⁴` | 1 | `3.6.3.6` | `2/√3` = 1.154701 |
+  | `6³` | `3√3/4` = 1.299038 | `3.12.12` | 2.010363 |
+  | `3⁴.6`, gyrated hexagonal | 1.010363 | `4.6.12` | 1.616025 |
+  | `3³.4²`, `3².4.3.4` | `√3/4 + 1/2` = 0.933013 | `4.8.8` | 1.457107 |
+  | Pythagorean (1 and 2) | 5/4 | gyrated truncated hexagonal | 1.876388 |
+
+  The cells of fcc are a quarter of the cubic cell.
+- `3³.4²` and `3².4.3.4` have the same VC; their BO are 2.88 apart. The gyrated hexagonal
+  target and `3⁴.6` have the same BO and VC; the 13 other references are at least 2.19
+  apart.
+- The peaks of `g` of the triangular lattice lie at `√3`, 2, `√7` and 3 times the first,
+  within a bin.
+- `(2 2 2; 0 0 0) = −√(2/35)`, `(1 1 0; 1 −1 0) = 1/√3`, and
+  `Σ_{m1, m2} (l l l; m1 m2 −m1−m2)² = 1` for `l` = 4, 6, 8.
+- Steinhardt's order of crystals and of the icosahedron, to 2·10⁻⁵ at every point, with
+  `q̄_6 = q_6` and `Q_6 = q_6`: the values of Steinhardt et al. (1983), bcc over its 14
+  nearest neighbours; over its 8 nearest, the values computed here:
+
+  | | neighbours | `q_4` | `q_6` | `ŵ_4` | `ŵ_6` |
+  |---|---|---|---|---|---|
+  | fcc | 12 | 0.19094 | 0.57452 | −0.15932 | −0.01316 |
+  | hcp | 12 | 0.09722 | 0.48476 | 0.13410 | −0.01244 |
+  | bcc | 14 | 0.03637 | 0.51069 | 0.15932 | 0.01316 |
+  | bcc | 8 | 0.50918 | 0.62854 | −0.15932 | 0.01316 |
+  | sc | 6 | 0.76376 | 0.35355 | 0.15932 | 0.01316 |
+  | icosahedron | 12 | 0 | 0.66332 | | −0.16975 |
+
+  Weighted by the Voronoi facets, fcc keeps its values (its 12 facets are equal).
+- `solid_particles`: fcc disordered by 2 % of its edge is all solid; Poisson points none.
+- morphoGen's packings of 500 equal spheres, the fraction of solid spheres (neighbours
+  within 1.4 diameters), four realizations each:
+
+  | packing | fraction | growth rate | solid |
+  |---|---|---|---|
+  | Lubachevsky–Stillinger | 0.55–0.63 | 0.1 (jams before 0.62), 0.01 | 0 to 0.02 |
+  | Lubachevsky–Stillinger | 0.58 | 0.001 | 0 to 0.07 |
+  | Lubachevsky–Stillinger | 0.60 | 0.001 | 0.01, 0.85, 0.02, 0.01 |
+  | Lubachevsky–Stillinger | 0.62 | 0.001 | 0.04, 0, 0.28, 0.03 |
+  | Lubachevsky–Stillinger | 0.63 | 0.001 | 0.13, 0.04, 0.06, 0.20 |
+  | force-biased (reached 0.602) | | | 0 |
+
+  Packings grown fast stay amorphous. Slowly grown, crystals nucleate in some realizations,
+  one of them 85 % solid at 0.60: the slow growth gives the spheres time to order, as for
+  the hard-sphere fluid, which freezes from 0.494 (Hoover & Ree 1968). The test checks a fast packing at 0.58
+  (under 5 % solid).
+- `nearest_tiling` recovers each of the 13 distinct references from a copy rescaled by 1.7,
+  its axes exchanged and its vertices moved at random by 2 % of the edge. Three disordered
+  copies of each, at larger disorder:
+
+  | disorder (of the edge) | 2 % | 5 % | 8 % | 12 % |
+  |---|---|---|---|---|
+  | Wasserstein (default) | 39/39 | 36/39 | 31/39 | 9/39 |
+  | Euclidean | 39/39 | 26/39 | 19/39 | 10/39 |
+
+- The descriptors of 400 points take 0.05 s (BO, VC and RDF).
+## 298. Inverse design by a neural adjoint over categorical and continuous variables (`design.adjoint`)
+
+Lin et al. (2026) design patchy tiles that assemble into prescribed superlattices by
+inverting a neural network rather than the simulations: the *neural adjoint* of Ren, Padilla
+& Malof (2020), extended to designs that mix discrete and continuous variables. A network
+`f̂` learns the map `f(x) = y` from designs `x` to the descriptors `y` of what they produce,
+on a dataset of simulations; a target `y*` is then met by descending the gradients of the
+network with respect to its inputs, from many starts at once, without simulating again
+(eq. 1, `f̂(x*) ≈ y*`).
+
+**Designs.** `DesignSpace` holds categorical variables of `c` categories (a bit has two) and
+continuous variables within bounds. The network sees a bit as the probability of its
+category 1, a variable of more categories as the probabilities of all of them, and the
+continuous values.
+
+**Surrogate.** A perceptron of hidden layers of `relu` (He's initialization) or `tanh`
+(Glorot's), with a linear output, its gradients written out with respect to the weights
+(training) and to the inputs (the adjoint). It has no batch normalization (Lin et al. put
+one after each activation): at inference that is an affine map that the next layer absorbs,
+and the shallow, wide networks used here converge without it. The descriptors are scaled to
+`[0, 1]` per component by the least and greatest values of the training set, and the loss
+is their mean square error. Training uses:
+- Adam (Kingma & Ba 2015) on shuffled mini-batches, with an `L2` penalty of the weights;
+- the rate halved after 5 epochs without a better validation loss, and the weights of the
+  best epoch kept, the training stopping after 25 epochs without one;
+- the symmetries of the designs, which add their images with the same descriptors
+  (`CyclicBlocks`: the four quarter turns of a square tile, whose edges listed clockwise
+  are shifted cyclically, as Lin et al. augmented their data).
+
+On one core, in float32, a surrogate of 175,774 weights (13 inputs, three layers of 256, 158
+outputs) trains on 26,700 designs at 0.52 s per epoch, and one of 613,534 weights (layers of
+512) at 1.7 s per epoch.
+
+**Relaxation.** Each categorical variable has logits `l_j` (two for a bit), drawn from
+`N(0, 1)`. At step `t` the relaxed categories are the Gumbel-softmax (Jang, Gu & Poole 2017;
+Maddison, Mnih & Teh 2017; eq. 2 of Lin et al.):
+
+$$s_j = \frac{\exp\big((l_j + g_j)/\tau_t\big)}{\sum_k \exp\big((l_k + g_k)/\tau_t\big)},\qquad
+g_j \sim \mathrm{Gumbel}(0, 1),\qquad \tau_t = \tau_1\,(\tau_0/\tau_1)^{1 - t/(T-1)}.$$
+
+The noise is fresh at every step, and `τ` falls geometrically from `τ₀ = 10` to `τ₁ = 1`. The
+argmax of `s` is a sample of the categories with probabilities `softmax(l)` (the Gumbel-max
+trick), and `s` tends to that one-hot sample as `τ` falls. The gradient reaches the logits
+through the softmax: `∂L/∂l_j = s_j (∂L/∂s_j − Σ_k s_k ∂L/∂s_k)/τ`.
+
+**Search.** The loss of a start is (eqs. 3–4, the squared norm divided by the number `d` of
+descriptors)
+
+$$L = \frac{1}{d}\,\big\| y^* - \hat f(x_{soft}) \big\|^2
++ \lambda \sum_i \mathrm{ReLU}\big(|p_i - \mu_i| - R_i/2\big),$$
+
+with `μ_i` and `R_i` the mean and range of the continuous variable `i` in the training set.
+The penalty keeps the search where the surrogate was trained.
+- Adam (rate 0.01, 500 steps) moves the logits and the continuous values, which are clamped
+  to their bounds after each step. The continuous values start from rows of given designs
+  (Lin et al. started from training designs) or uniformly within their bounds.
+- Each start yields the categories (argmax of the logits) of its iterate of least relaxed
+  loss and of its last iterate. morphoGen adds a third candidate: the noise-free argmax design
+  is evaluated at every step, and the best one it took is kept (`discrete=True`, one more
+  evaluation of the network per step; `discrete=False` gives the candidates of Lin et al.).
+- The continuous values may be rounded to the grid of the simulations (`grid`).
+- Designs of one class (`equivalent`, e.g. the quarter turns of a tile) count once.
+- The distinct candidates are ranked by `|y* − f̂(x)|²/d` of the discrete design, and the
+  `top` are returned to be simulated: the surrogate errs, so its ranking is a shortlist.
+
+**Checked** (`tests/test_design_adjoint.py`):
+- **Gradients** of the network with respect to weights, biases and inputs (`relu` and `tanh`)
+  agree with central finite differences to 1e-9.
+- **Gumbel-softmax.** On 20,000 draws, the frequencies of the argmax are `softmax(l)` within
+  0.015. The mean of the largest component grows as `τ` falls from 3 to 0.01 and exceeds 0.99
+  at 0.01, where 95 % of the draws are one-hot to 0.01 (the rest are near ties of the noisy
+  logits).
+- **A design of known optimum.** Four bits, a variable of three categories and a value `p`
+  on a grid of 0.1 (528 designs) map to descriptors that identify them. The surrogate
+  (validation error below 2e-3) returns the design of the target first, exactly, from 200
+  starts of 300 steps.
+- **The bound penalty.** A surrogate trained on `p ∈ [0.3, 0.7]` and asked for descriptors
+  of `p = 0.9`:
+  - without the penalty, it extrapolates to `p > 0.8`;
+  - with `λ = 10`, it stays below 0.72;
+  - a target out of reach leaves `p` clamped at its bound.
+- **Reproducibility.** Training and search are reproducible from their seeds, and a saved
+  surrogate predicts the same.
+- **Against the genetic algorithm of `fit_rule`** (`examples/neural_adjoint_rules.py`).
+  Rules of the plane (Moore neighbourhood: 18 bits of birth and survival, and the density of
+  the initial noise in `[0.02, 0.98]`) are run for 15 steps on 48 × 48 cells from one noise.
+  A surrogate of 36,358 weights (three layers of 128) learns their six descriptors from 20,000
+  rules (half threshold rules with a few bits flipped, half uniform; 54 s of runs, 16 s of
+  training, validation error 4.6e-3). It is inverted for the descriptors of four known
+  rules, and the top 20 candidates are run for their true `descriptor_cost`. `fit_rule` runs
+  354 rules a target (three seeds); "lookup" is the best rule of the 20,000 by its true cost:
+
+  | target (density) | adjoint | candidates of Lin et al. | genetic algorithm (3 seeds) | lookup |
+  |---|---|---|---|---|
+  | B5678/S45678 (0.5) | 0.022 | 0.257 | 0.010, 0.047, 0.093 | 0.000 |
+  | B3/S23 (0.35) | 0.048 | 0.237 | 0.002, 0.007, 0.025 | 0.004 |
+  | B678/S2345678 (0.55) | 0.023 | 0.080 | 0.005, 0.013, 0.042 | 0.001 |
+  | B45678/S5678 (0.6) | 0.052 | 0.551 | 0.068, 0.084, 0.096 | 0.000 |
+
+  The adjoint matches the genetic algorithm (better than its median on two targets, worse
+  on two). Its 20,000 runs serve every target, against 354 per target: it pays from about
+  sixty targets, or when the dataset is already there. The best rule of the dataset by its
+  true cost does better than both: here the dataset is dense where the targets lie, and the
+  surrogate, whose error is 4.6e-3, ranks the candidates less well than the descriptors
+  themselves.
+  - The search itself falls short on the surrogate. Even with the noise-free candidate, it
+    ends above the least surrogate loss of the dataset's own rules on three targets of four
+    (1.5e-3 against 1.1e-4 for B5678/S45678). The candidates of Lin et al. (best relaxed and
+    last iterate) are 3 to 10 times worse in true cost: with 18 bits, 500 steps of 0.01
+    hardly lift the logits above the Gumbel noise at `τ = 1`.
+  - Lin et al.'s design space was small and fully simulated (1043 tiles × 10 protrusion
+    ratios, all 10,430 run), so their surrogate interpolates.
+  - The test runs a smaller version (3000 rules of 32 × 32 cells): its candidates reach a
+    cost below 0.15.
+## 299. Self-assembly of patchy tiles: rigid tiles of beads in Langevin dynamics, and their designs (`models.patchy`, `kernels.patchy`, `design.patches`)
+
+Lin et al. (2026) model square DNA-origami tiles with sticky ends as rigid bodies of beads
+(their Methods, eqs. 5–9). `patchy_tiles` follows their model.
+
+**A tile.** It is a core of 3 x 3 beads of diameter `σ` and mass `m` at spacing `σ`, its edges
+at `±3σ/2` from its centre, plus patch beads of the same size at up to twelve sites, three per
+edge. The protrusion ratio `p = d/D` is how far a patch stands beyond its edge, over the bead
+diameter. Here the centre of a patch lies `(1 + p) σ` from the centre of the tile along the
+normal of its edge. So the patch stands `pσ` beyond the edge, and at `p = 1/2` its centre lies
+on the edge with half of it outside, as in the half discs of the paper's Fig. 1a. The paper's
+snapshots confirm it: patch centres at `1.1σ` for `p = 0.1` and `1.7σ` for `p = 0.7`.
+
+The sites are read clockwise around the tile (`x` to the right, `y` up), edge after edge from
+the top one. On an edge of outward normal `n`, the tangent `t` is `n` turned by -90 degrees,
+and the sites are `(1 + p) n + s t` for `s = -1, 0, 1` in that order. A design is twelve bits
+in that order, or four edge codes from 0 to 7 whose leading bit is the first site of the edge
+met clockwise. The top edge is read from left to right, the right edge from top to bottom, and
+so on. The paper's file `64610.20` is the design `6461` at `p = 0.20`.
+
+**Interactions.** Two patch beads of different tiles interact by the Lennard-Jones potential
+truncated at `r_c = 2.5σ` and shifted to zero there (eq. 5). Every other pair of beads of
+different tiles repels by the potential of Weeks, Chandler & Andersen (1971, eq. 6). Beads of
+one tile never interact. Both potentials have the energy `ε`, the unit of energy, and `k_B T`
+is counted in it. The pairs are kept in Verlet lists, found in cells, with a skin of `σ`. The
+lists are built again when a bead may have moved by half the skin: `|Δx| + R |Δθ|`, `R` the
+distance of the farthest bead from the centre.
+
+**Dynamics.** The forces on the beads of a tile add up to its force `F`, and their moments
+`(r_k - x) × f_k` to its torque `τ`. A tile has the mass `M = n_b m` (its `n_b` beads, patches
+included) and the moment of inertia `I = Σ m |b_k|²`. Its centre and angle follow Langevin
+dynamics, integrated by the BAOAB splitting of Leimkuhler & Matthews (2013):
+- a half kick `v += (h/2) F/M`, `ω += (h/2) τ/I`;
+- a half drift;
+- the exact Ornstein-Uhlenbeck step `v ← c v + sqrt((1 - c²) k_B T / M) ξ`, `c = e^{-γ h}`
+  (and `ω` with `I`);
+- a half drift, the new forces, and a half kick.
+
+With `γ = 0` it is the velocity Verlet scheme. The paper's damping time `1/γ = 100 τ` and step
+`h = 0.01 τ` are the defaults, `τ = σ sqrt(m/ε)`. The paper ran LAMMPS and does not say how its
+thermostat acts on the rotation of the rigid bodies; here the rotation has the same friction.
+The temperature is `T_0` for `n_0` steps, then falls linearly to `T_1` over `n_1` steps and to
+`T_2` over `n_2`. The paper's schedule is `T = 1, 0.3, 0` with `n = 10^6, 10^6, 5 x 10^7`.
+Its 400 tiles fill a box of `80 sqrt(2) σ`, 0.03125 tiles per `σ²` (the "about 0.03" of the
+text), which is `density`. Here the cross-section of the domain is the periodic box.
+
+**Speed.** On one core of the container, shared with other runs, the dynamics takes about
+5,700 steps a second for the paper's 400 tiles at `T = 1`, faster as they cool. The paper's
+schedule would take about 2.5 hours. The default schedule, `10^4, 10^4, 10^5` steps, is 430
+times shorter (20 to 30 s): the tiles bond into clusters, but they do not reach the order of
+the paper's slow cooling (below).
+
+**The realization.** It is the cross-section extruded along `axis`. The phases are the void
+(0), the cores (1) and what the cores leave of the patches (2), the beads drawn as discs of
+diameter `σ`. With `d_c` and `d_p` the distances to the nearest centres of core and patch
+beads, the implicit functions are `d_c - σ/2` (cores), `max(d_p - σ/2, σ/2 - d_c)` (patches)
+and `σ/2 - min(d_c, d_p)` (void). `centres` and `angles` keep the final state of the tiles,
+and `bonds()` the pairs of tiles with two patches within `1.5σ`.
+
+The closed forms of a tile are its mass and moment of inertia and the areas of its phases.
+The core is `9πσ²/4`, since its beads only touch. The patches next to a corner overlap each
+other when `p < 1/sqrt(2)`, so their area is computed exactly as the area of a union of discs.
+By Green's theorem, it is `1/2 Σ ∫ (x dy - y dx)` over the arcs of each circle that no other
+disc covers, holes included. When no two tiles overlap, as at zero temperature (beads of
+different tiles stay `2^(1/6) σ` apart), these give the area fractions of the phases.
+
+**Designs** (`design.patches`). Designs that differ by a rotation are the same tile. By
+Burnside's lemma, their number is the mean over the rotations of the designs each keeps,
+`(l + 1)` to the power of its cycles on the sites:
+
+$$N(n, k, l) = \frac{1}{n}\sum_{i=1}^{n} (l+1)^{k \gcd(i, n)}$$
+
+for `n` edges, `k` sites per edge and `l` kinds of patches (eq. 9). For the square tile,
+`N = (2^12 + 2^3 + 2^6 + 2^3)/4 = 1044`. The paper's 1043 leaves out the tile without
+patches, which it does not say. Mirror images are told apart, as in the paper. With the
+reflections too (the dihedral group), the cycles are counted on the sites: 570 designs.
+`patch_designs` lists the smallest word of each orbit, `canonical_design` gives it for any
+design, and `parse_design` and `edge_codes` read and write the codes.
+
+**Checked.**
+- The forces and torques are minus the gradient of the energy: central differences of step
+  `10^-6` on three bonded tiles of twelve patches agree to `10^-5`. The forces add up to zero,
+  and the energy is the same across the periodic boundary and in a box too small for cells.
+- Without thermostat (`γ = 0`, `h = 0.005`; 30 tiles `2222` at `T = 0.6`, 4,000 steps), the
+  total energy per tile varies by `8 x 10^-5`, against a kinetic energy of 0.81.
+- Equipartition: 60 tiles `7070` at `T = 0.7` with `1/γ = τ` have mean translational and
+  rotational energies of 1.003 `T` and 1.012 `T/2`.
+- Free tiles diffuse as Ornstein-Uhlenbeck particles. Over `50 τ`, 400 bare tiles at `T = 1`
+  and `γ = 0.5` have mean square displacements of 0.95 times
+  `4D (t - (1 - e^{-γt})/γ)`, `D = k_B T/(Mγ)`, and 1.04 times the same for the angles with
+  `I`. The test allows 15 %.
+- A dimer of two tiles `7000` facing each other: its energy is `-4.17 ε`, the sum of its
+  three pairs at the minimum, four at `1.5σ` and two at `2.3σ`. The fraction of `200 τ` that
+  it stays bonded (three seeds) is 1 at `T = 0.1` and 0.92 to 1 at 0.5. It is 0.12 to 0.98
+  at 0.8, 0.04 to 0.2 at 1.0, and at most 0.06 at 1.5 and 3. So it melts near `T = 0.9`.
+- The areas of the unions of discs against Monte Carlo (2 x 10^6 points), for a tile of
+  twelve patches:
+
+  | `p` | exact | Monte Carlo |
+  |---|---|---|
+  | 0.1 | 8.169 | 8.159 |
+  | 0.5 | 12.680 | 12.671 |
+  | 0.9 | 16.141 | 16.138 |
+
+  The fractions of the voxels of realizations agree with them within `4 x 10^-3`.
+- Burnside's counts against the orbits of all the words, enumerated, for `n = 3` to 6, `k = 1`
+  and 2, `l = 1` and 2, with and without reflections. Among them are 6 (one site per edge),
+  1044 and 570.
+- The assemblies against the paper's own (its processed descriptors: the mean of `|ψ_k|` over
+  the `k` nearest tiles, the means of its histograms):
+
+  | design, `p` | | paper, 5.2 x 10^7 steps | here, 1.2 x 10^5 (default) | here, 1.1 x 10^6 |
+  |---|---|---|---|---|
+  | `2222`, 0.1 | `ψ_4` | 0.81 | 0.42 | 0.55 |
+  | | `ψ_6` | 0.40 | 0.29 | 0.32 |
+  | `2222`, 0.6 | `ψ_4` | 0.32 | 0.30 | 0.30 |
+  | | `ψ_6` | 0.85 | 0.45 | 0.65 |
+  | `7777`, 0.5 | `ψ_4` | 0.56 | 0.49 | 0.49 |
+  | | `ψ_6` | 0.55 | 0.51 | 0.50 |
+
+  One realization each, of 400 tiles at the paper's density (100 tiles for `7777` over 1.1 x
+  10^6 steps).
+
+  The design `2222` turns from fourfold at `p = 0.1` to sixfold at `p = 0.6`, here as in the
+  paper. The paper's values near 0.8 come from 5.2 x 10^7 steps of slow cooling; here they
+  are lower, and they rise with the length of the anneal (`ψ_6` at `p = 0.6`: 0.45, then
+  0.65, for the paper's 0.85). The design `7777` stays disordered in both, at about 0.5.
+  The slow test checks the switch of `2222` on 200 tiles: `ψ_4` above `ψ_6` by 0.08 at
+  `p = 0.1`, and the reverse at `p = 0.6`.
+
+## 300. The record of Lin et al. (2026): their descriptors recomputed, their targets made exact, their inverse design set against every run (`validation.patchy_assembly`)
+
+Lin et al. published the 10,430 runs behind their paper and the descriptors that their code
+computed from them. Since the record holds every design, it can check §297–§299 against the
+paper, and the paper against itself. The record is the final snapshots on Figshare
+(doi:10.6084/m9.figshare.33456571, 2.8 GB) and, in the repository of their code, the
+descriptors, the split into 8,344 runs for training and 2,086 for the test, and the
+descriptors of the targets. `fetch` downloads them at run time and checks their SHA-256 sums.
+Neither states a licence, so morphoGen ships none of it and copies nothing of their code; it
+reads the files itself.
+
+**The record.** It holds 1043 designs x 10 protrusion ratios: the empty tile is not among
+them (§299). The snapshots answer what the paper leaves out:
+- The twelve bits of a file name read the sites clockwise around the tile. A lone patch of
+  code 4, 2 or 1 lies at the tangent −1, 0 or +1 of its edge (the outward normal turned by
+  −90°, `y` up). A tile whose codes 2 and 1 are on consecutive edges (`21000`) has the
+  code-1 edge clockwise after the code-2 edge.
+- The patch centres lie at `(1 + p) D` from the centre of the tile (1.1 at `p = 0.1`, 1.7 at
+  0.7). The central bead of a tile has its own type, 3, and its 400 tiles fill a square of
+  `80 sqrt(2) D`.
+- Every snapshot was written at step 50,600,001, 1.4 x 10⁶ steps before the end of the
+  paper's schedule (10⁶ + 10⁶ + 5 x 10⁷).
+
+**The descriptors recomputed.** `paper_descriptors` computes the 193 values of each snapshot
+by the published definitions (`analysis.order`; RDF in rings 1.5 `D` wide, the positions of
+its peaks further divided by 9). Against the authors' values, over the 10,430 runs:
+
+| | identical | differ by one tile (1/400) | by two | median of the largest gap |
+|---|---|---|---|---|
+| RDF (18) | 10,428 | | | 0 |
+| BO (140) | 9,139 | 1,259 | 32 | 0 |
+| VC (35) | 63 | 0 | | 0.16 |
+
+Two runs differ in RDF, by up to 0.044. The gaps of BO are ties among the `k` nearest
+neighbours, which freud and morphoGen break in different orders.
+
+VC is another matter: it differs in 10,367 runs, at every protrusion ratio. In the twelve runs
+examined closely, the authors' law has the shape of the published one (one cell apart) but
+under another scale, 1 to 1.6 times the disc of the median distance to the nearest neighbour,
+varying from run to run. No length tried gives it: the median, mean, mode or 5th percentile of
+the nearest distances, the first peak of `g(r)` in rings of 0.1, 0.5 or 1.5 `D`, the least
+area. Their targets, on the other hand, follow the published definition: morphoGen's exact
+tilings fall in the same bins (§297). So the surrogate learns VC on one scale, and is asked
+for targets on another.
+
+**The targets.** Their descriptors are those of finite patches of the tilings in a box that
+does not fit them, with BO kept as the largest bin of each order. Against morphoGen's exact
+periodic tilings (`exact_targets`, §297):
+- VC agrees bin for bin for 13 targets.
+- Their gyrated hexagonal target has no Voronoi cell in `[1, 3]`: its VC is all zeros. With
+  the paper's proportions it is the snub hexagonal tiling 3⁴.6 (§297).
+- Their BO lies 0.86 to 2.35 (Euclidean) from the exact laws.
+
+**The surrogate retrained.** `design.adjoint` (§298) trained on their training runs (BO + VC,
+175 outputs): a network of four hidden layers of 512 ReLU (884,911 weights), the four
+rotations of each design, 300 epochs at most, 380 s on one core. On their test runs, with the
+paper's measure (the mean square of the gaps scaled by the minima and maxima of the training
+descriptors, as Fig. 5):
+
+| | mean | median | 95th percentile |
+|---|---|---|---|
+| here | 2.60 x 10⁻³ | 1.48 x 10⁻³ | 8.2 x 10⁻³ |
+| paper | 2.33 x 10⁻³ | | |
+
+The paper's networks are wider and deeper, chosen by a sweep.
+
+**The inverse design against every run.** The true loss of a candidate is that of its run in
+the record (`true_losses`: any rotation, `p` to the nearest tenth, as the paper matched it).
+The best run of the record for a target (`oracle`) bounds what any inverse design over the
+record can reach. For each of the 14 targets (their descriptors), the search ran with the
+paper's settings: 5000 starts, 500 steps, the temperature from 10 to 1, the top 20 distinct
+designs up to rotation, `p` on its grid of 0.1. The candidates were selected two ways: as the
+paper selects them (`discrete=False`), and by morphoGen's default, which also keeps the best
+discrete design that each start passed through. The table gives each one's best true loss
+among its 20 and the rank of that run among the 10,430:
+
+| target | best run | its loss | paper's way | morphoGen's |
+|---|---|---|---|---|
+| 4.4.4.4 | 33330.20 | 0.063 | 0.128 (224) | 0.063 (1) |
+| 3.3.3.3.3.3 | 52500.90 | 0.039 | 0.039 (1) | 0.039 (1) |
+| 3.4.6.4 | 33320.20 | 0.144 | 0.144 (2) | 0.144 (1) |
+| 4.8.8 | 30120.50 | 0.499 | 0.512 (2) | 0.512 (2) |
+| 3.12.12 | 42121.00 | 1.530 | 1.530 (1) | 1.530 (1) |
+| 4.6.12 | 50031.00 | 0.207 | 0.245 (14) | 0.207 (1) |
+| 3.6.3.6 | 20200.60 | 0.050 | 0.082 (118) | 0.050 (1) |
+| 6.6.6 | 66010.50 | 0.265 | 0.276 (6) | 0.265 (1) |
+| 3.3.3.3.6 | 64051.00 | 0.060 | 0.061 (3) | 0.061 (3) |
+| 3.3.4.3.4 | 51200.10 | 0.207 | 0.240 (2) | 0.240 (2) |
+| 3.3.3.4.4 | 42120.40 | 0.073 | 0.073 (1) | 0.073 (1) |
+| Pythagorean | 32200.10 | 0.034 | 0.059 (19) | 0.034 (1) |
+| GTH | 31000.10 | 0.398 | 0.483 (5) | 0.483 (5) |
+| GH | 52500.80 | 0.038 | 0.038 (1) | 0.038 (1) |
+
+- On this surrogate, the paper's way finds the best run for 4 targets, and a run among the 20
+  best of the record for 12. It misses the square lattice and kagome, which the paper's own
+  networks found: the selection is fragile, its outcome hangs on the surrogate.
+- morphoGen's way finds the best run for 10 targets, and a run among the 5 best for the
+  others.
+- The surrogate's ranking does not settle it: another of the 20 beats the candidate it ranks
+  first for 9 targets (the paper's way) or 11 (morphoGen's). So the 20 candidates must be
+  simulated, as the paper did.
+
+The best losses also tell which targets the record holds:
+- The triangular, kagome, Pythagorean, 3³.4², 3⁴.6 and square targets have runs at 0.03 to
+  0.07.
+- The tilings that the paper found absent have none below 0.14: 3.4.6.4 0.14, 4.6.12 0.21,
+  6³ 0.26, 4.8.8 0.50 and 3.12.12 1.53, which is barely better than the median run.
+- GTH and 3².4.3.4, which the paper found, lie at 0.40 and 0.21.
+
+The losses depend on the scales of the targets' values (their one-hot BO falls outside the
+range of the runs), so they rank runs for a target but do not compare targets.
+
+The best runs also depend on the inconsistent VC. Taking VC by the published definition,
+the best run changes for 4 targets: 3⁶, 3⁴.6, 3³.4² (`p` from 0.4 to 0.2) and GTH. Taking the
+exact targets as well, it changes for 8.
+
+**The model against the record.** For the best runs of eight targets, `patchy_tiles` (§299)
+ran with the same design, protrusion ratio and box: 400 tiles, one seed. The descriptors of
+its assembly (BO + VC, the published definitions) were set against every run of the record,
+recomputed alike. The table gives the rank of the paper's own run of the design among the
+10,430, by Euclidean distance to morphoGen's assembly (1: the paper's run is the nearest):
+
+| run | target | 1.2 x 10⁵ steps (default) | 1.2 x 10⁶ |
+|---|---|---|---|
+| 33330.20 | 4⁴ | 99 | 11 |
+| 52500.90 | 3⁶ | 2,773 | 141 |
+| 20200.60 | 3.6.3.6 | 10,253 | 9,901 |
+| 32200.10 | Pythagorean | 10,252 | 10,092 |
+| 42120.40 | 3³.4² | 5,576 | 2,752 |
+| 51200.10 | 3².4.3.4 | 6,500 | 6,955 |
+| 64051.00 | 3⁴.6 | 8,249 | 5,742 |
+| 31000.10 | GTH | 9,513 | 2,542 |
+
+The paper's schedule is 5.2 x 10⁷ steps, 43 times the longer column. As the anneal grows, the
+designs that bond in one step (the square and triangular lattices) approach their runs. The
+hierarchical ones stay far.
+
+Kagome shows the reason. Its tiles dimerize, then three dimers meet at their patches:
+
+| anneal (steps) | patches touching two others | rank of the paper's run |
+|---|---|---|
+| 1.2 x 10⁵ | 42 % | 10,253 |
+| 1.2 x 10⁶ | 61 % | 9,901 |
+| 5.2 x 10⁶ | 72 % | 7,362 |
+| 5.2 x 10⁷ (the paper's run) | 92 % | |
+
+Its assembly moves toward the paper's as the anneal lengthens, so the gap is one of kinetics.
+A run of the paper's whole schedule takes 2.5 to 5 hours on one core. Two such runs (kagome and
+triangular) were stopped by the two-hour limit of the container's background jobs, so the
+model is not yet checked at the paper's schedule.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -32974,3 +33548,34 @@ See [specification.md](specification.md#14-references). In addition:
   1067–1099.
 * Sarkar, M., Notbohm, J. (2022). Quantification of errors in applying DIC to fiber
   networks imaged by confocal microscopy. *Exp. Mech.* 62, 1175–1189.
+* Hoover, W. G., Ree, F. H. (1968). Melting transition and communal entropy for hard
+  spheres. *J. Chem. Phys.* 49, 3609–3617.
+* Lechner, W., Dellago, C. (2008). Accurate determination of crystal structures based on
+  averaged local bond order parameters. *J. Chem. Phys.* 129, 114707.
+* Lin, P.-A., Ren, S., Piland, J., Collins, L. M., Zauscher, S., Ke, Y., Arya, G. (2026).
+  Deep inverse design of patchy particles for mesoscale assembly of superlattices. *npj
+  Comput. Mater.*, doi:10.1038/s41524-026-02424-z.
+* Mickel, W., Kapfer, S. C., Schröder-Turk, G. E., Mecke, K. (2013). Shortcomings of the
+  bond orientational order parameters for the analysis of disordered particulate matter.
+  *J. Chem. Phys.* 138, 044501.
+* Nelson, D. R., Halperin, B. I. (1979). Dislocation-mediated melting in two dimensions.
+  *Phys. Rev. B* 19, 2457–2484.
+* Steinhardt, P. J., Nelson, D. R., Ronchetti, M. (1983). Bond-orientational order in
+  liquids and glasses. *Phys. Rev. B* 28, 784–805.
+* ten Wolde, P. R., Ruiz-Montero, M. J., Frenkel, D. (1996). Numerical calculation of the
+  rate of crystal nucleation in a Lennard-Jones system at moderate undercooling. *J. Chem.
+  Phys.* 104, 9932–9947.
+* Ren, S., Padilla, W., Malof, J. (2020). Benchmarking deep inverse models over time, and
+  the neural-adjoint method. *Adv. Neural Inf. Process. Syst.* 33, 38–48.
+* Jang, E., Gu, S., Poole, B. (2017). Categorical reparameterization with Gumbel-softmax.
+  *Proc. 5th Int. Conf. Learn. Represent. (ICLR)*.
+* Maddison, C. J., Mnih, A., Teh, Y. W. (2017). The concrete distribution: a continuous
+  relaxation of discrete random variables. *Proc. 5th Int. Conf. Learn. Represent. (ICLR)*.
+* Lin, P.-A., Ren, S., Piland, J., Collins, L. M., Zauscher, S., Ke, Y., Arya, G. (2026). Deep
+  inverse design of patchy particles for mesoscale assembly of superlattices. *npj Comput.
+  Mater.*, doi:10.1038/s41524-026-02424-z.
+* Weeks, J. D., Chandler, D., Andersen, H. C. (1971). Role of repulsive forces in determining
+  the equilibrium structure of simple liquids. *J. Chem. Phys.* 54, 5237–5247.
+* Leimkuhler, B., Matthews, C. (2013). Rational construction of stochastic numerical methods
+  for molecular sampling. *Appl. Math. Res. Express* 2013, 34–56.
+* Burnside, W. (1897). *Theory of Groups of Finite Order*. Cambridge University Press.

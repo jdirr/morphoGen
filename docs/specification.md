@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.53 |
+| Version | 2.57 |
 | Date | 2026-12-14 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -187,6 +187,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G125 | Colour dead leaves whose intensities vary in time: the leaves of each phase falling at a rate growing as a power of the time, the first leaf over a point kept (germination in a melt) or the last (coverage), the uncovered points liquid; the fractions (11.36)–(11.37) and the covariances of all the phases | S | Done |
 | FR-G126 | Boolean aggregates of boxes: rectangles in the plane (extruded) or boxes in space implanted on the Poisson germs of a box, the aggregates on Poisson points; the measure of an aggregate dilated by a box in closed form ((14.73)–(14.74) and its extension to space), the capacities of boxes and segments and the covariance | S | Done |
 | FR-G127 | The third order of the hierarchical Boolean model: the trivariate law and the third central correlation function on Poisson planes and STIT tessellations, the union of three spheres | C | Done |
+| FR-G128 | Self-assembled superlattices of patchy square tiles (Lin et al. 2026): rigid tiles of 3 x 3 beads with patches at twelve edge sites protruding by a ratio, truncated Lennard-Jones attraction between patches and Weeks–Chandler–Andersen repulsion otherwise, Langevin dynamics of the centres and angles (BAOAB) along the paper's schedule of temperatures; void, cores and patches with exact implicit functions, the final tiles and their bonds kept; checked against the gradient of the energy, energy conservation, equipartition, Ornstein–Uhlenbeck diffusion, the melting of a dimer and the paper's own assemblies | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -213,6 +214,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-M15 | The checks of the hypothesis of a Boolean model on the capacities of an image (Jeulin 2021, §6.8), without simulations: the Steiner polynomials of convex grains (segments, digital balls and cubes through the Minkowski functionals of their hulls), one set of coefficients for every convex set and Miles' formulas for isotropic grains, the infinite divisibility (`log Q(l)` convex, the inequalities of the second and third order) and no negative correlation; each check with its worst point, its error by the block jackknife and a tolerance of Student's law with Bonferroni's bound, its terms on common anchors; the widest class of models rejected | S | Done |
 | FR-M16 | The exact statistics of the cells of tessellations: the volume, area, faces, edges, vertices, edge length and mean width of each cell, the edges of each face, the intensities of the vertices, edges and faces of a periodic tessellation | S | Done |
 | FR-M17 | The law of the geometric tortuosity of a phase along its skeleton (Thiedmann et al. 2009): shortest paths from random points of a face to the opposite face, their relative lengths, the radius of the largest ball rolled along each and the Voronoi area of each point, the means weighted by either | S | Done |
+| FR-M18 | The order of point patterns (Lin et al. 2026): the bond-orientational order of the plane over nearest, cutoff or Voronoi neighbours and its laws, ties among the nearest averaged; the exact areas of periodic Voronoi cells and their law free of scale; the peaks of g(r) in the plane; Steinhardt's q_l and ŵ_l of spheres with the averages of Lechner & Dellago and the solid particles; the exact periodic vertices of the Archimedean, Pythagorean and gyrated tilings and the tiling nearest to a pattern | S | Done |
 | FR-V1 | Point variance (two-phase and multiphase), ensemble statistics per size, relative error | M | Done |
 | FR-V2 | Fit of D²(V) = K V^-γ, with γ free or imposed, on a chosen range of sizes | M | Done |
 | FR-V3 | RVE volume for a precision and a number of realizations, and the number of realizations for a volume | M | Done |
@@ -393,6 +395,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-D3 | Exact counting and exact uniform sampling of compatible assemblies | S | Done |
 | FR-D4 | Strut lattices with defects, and the rigidity of their pin-jointed frameworks | M | Done |
 | FR-D5 | Generic search algorithms, and the inverse design of automaton rules from descriptors or images | S | Done |
+| FR-D6 | Inverse design by a neural adjoint (Lin et al. 2026): a surrogate network of the descriptors of designs of categorical and continuous variables, trained with their symmetries, inverted from many starts through a Gumbel-softmax relaxation of the categories with a penalty that keeps the continuous values where it was trained; the distinct candidates ranked for simulation | S | Done |
+| FR-D7 | Designs of patchy polygons (patches of several kinds at the sites of their edges) counted up to rotations, and reflections if asked, by Burnside's lemma, with one representative of each class; checked against the enumeration of the orbits | S | Done |
+| FR-D8 | The record of Lin et al. (2026) fetched at run time and checked against its sums: the 10,430 snapshots of patchy tiles read without the authors' code, their design read clockwise from the file names, their descriptors recomputed by the published definitions against the authors', the paper's targets on exact tilings, and the paper's inverse design retrained and set against every run of the record (its best runs bounding any inverse design) | S | Done |
 | FR-O1 | Homogenized tensors of periodic voxel cells with graded moduli, and their exact sensitivities | M | Done |
 | FR-O2 | Objectives: bulk and shear moduli, Poisson's ratio, conductivity, a target tensor; 3D and planar cells | M | Done |
 | FR-O3 | Density filter, Heaviside projection with continuation, orthotropic and cubic symmetry | M | Done |
@@ -664,6 +669,10 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.51 | 2026-12-14 | The last models of Jeulin (2021): the indentation of sheets and the roughness transfer of rolling, mixtures of particles in thick slices, the probability of a set in one class of a two-scale tessellation and its watershed classes, and the covariance of the Poisson cluster random set (FR-G116 to FR-G119) |
 | 2.52 | 2026-12-14 | Tessellations of Jeulin (2021) left out before: STITs started from Voronoi cells or dead leaves (Remark 7.2), León et al.'s boundary rule and edge correction, geodesic Laguerre cells and a less anisotropic lattice distance, concrete packed by sequential absorption (FR-G120 to FR-G122) |
 | 2.53 | 2026-12-14 | The random sets of Jeulin (2021) left out at the second round: iterated dead leaves tessellations and the grains they generate, leaves of cubes; composite dead leaves (the dilated boundaries of a tessellation); colour dead leaves whose intensities vary in time; Boolean aggregates of boxes; the third order of the hierarchical Boolean model (FR-G123 to FR-G127) |
+| 2.54 | 2026-12-14 | The order of point patterns after Lin et al. (2026): the bond-orientational order of the plane and its laws, ties among the nearest averaged, the exact areas of Voronoi cells, the peaks of g(r), Steinhardt's order of spheres and their crystals, the exact periodic targets of the paper's tilings and the tiling nearest to a pattern (FR-M18) |
+| 2.55 | 2026-12-14 | Inverse design by a neural adjoint over categorical and continuous variables (Lin et al. 2026): a surrogate network with written-out gradients, a Gumbel-softmax relaxation, the symmetries of the designs; checked against finite differences, a known optimum and the genetic algorithm of `fit_rule` (FR-D6) |
+| 2.56 | 2026-12-14 | Patchy square tiles self-assembled by Langevin dynamics of rigid bodies of beads (Lin et al. 2026), checked against the gradient of their energy, equipartition, diffusion and the melting of a dimer; the designs of patchy polygons counted by Burnside's lemma (FR-G128, FR-D7) |
+| 2.57 | 2026-12-14 | The record of Lin et al. (2026): its snapshots and the authors' descriptors fetched and read, the descriptors recomputed (RDF and BO as theirs, their VC not by its published definition), their targets on exact tilings, their inverse design retrained and set against every run (FR-D8) |
 
 ## 14. References
 

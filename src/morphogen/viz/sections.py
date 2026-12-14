@@ -116,6 +116,7 @@ from morphogen.models.nested_grains import NestedGrainStructure
 from morphogen.models.osteons import OsteonStructure
 from morphogen.models.part import PartStructure
 from morphogen.models.particles import ParticleStructure
+from morphogen.models.patchy import PatchyTileStructure
 from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaicStructure
@@ -208,6 +209,7 @@ _POINTWISE = (
     NacreStructure,
     DistanceFieldFoam,
     OsteonStructure,
+    PatchyTileStructure,
     PrismaticStructure,
     WoodCellStructure,
     TesseraeStructure,

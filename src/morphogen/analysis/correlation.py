@@ -16,7 +16,8 @@
   axes and of the first order in the voxel size otherwise (the mean pore size of a
   Boolean model of spheres of five voxels about 4 % low).
 * *Radial distribution function* ``g(r)`` and *structure factor* ``S(k)`` of points in a
-  periodic box (the centres of packings): ``g`` is the density of the pairs at the
+  periodic box (the centres of packings; ``g`` also in a periodic rectangle of the plane,
+  :mod:`morphogen.analysis.order`): ``g`` is the density of the pairs at the
   distance ``r`` over that of independent points; ``S(k) = |Σ_j e^{-i k·x_j}|² / N`` on
   the wave vectors of the box, whose limit ``S(k → 0) = 0`` defines hyperuniform point
   patterns (Torquato & Stillinger 2003).
@@ -146,9 +147,12 @@ def _wrapped(points, box) -> np.ndarray:
 def radial_distribution(points, box, *, r_max: float | None = None, bins: int = 100):
     """The radial distribution function ``g(r)`` of points in a periodic box of edges
     ``box``: the centres of the bins of ``r`` (up to ``r_max``, a quarter of the
-    smallest edge by default) and ``g`` in them."""
+    smallest edge by default) and ``g`` in them. Two edges: points of the plane, counted
+    in rings; three: in spherical shells."""
     box = np.asarray(box, dtype=float)
-    pts = _wrapped(points, box)
+    if box.shape not in ((2,), (3,)):
+        raise ValueError("radial distribution: a box of two or three edges")
+    pts = _wrapped(np.asarray(points, dtype=float)[:, : len(box)], box)
     n = len(pts)
     if n < 2:
         raise ValueError("radial distribution: two points at least")
@@ -161,7 +165,10 @@ def radial_distribution(points, box, *, r_max: float | None = None, bins: int = 
     r = np.linalg.norm(d, axis=1)
     edges = np.linspace(0.0, r_max, bins + 1)
     counts = np.histogram(r, bins=edges)[0].astype(np.float64)
-    shells = 4.0 / 3.0 * math.pi * np.diff(edges**3)
+    if len(box) == 2:
+        shells = math.pi * np.diff(edges**2)
+    else:
+        shells = 4.0 / 3.0 * math.pi * np.diff(edges**3)
     density = n / float(np.prod(box))
     return 0.5 * (edges[1:] + edges[:-1]), 2.0 * counts / (n * density * shells)
 

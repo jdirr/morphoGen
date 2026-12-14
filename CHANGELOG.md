@@ -6,6 +6,63 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* **The order of point patterns** (`analysis.order`), after Lin et al. (2026) ([theory
+  notes](docs/theory.md) §297):
+  - the bond-orientational order `ψ_k` of points of the plane (`bond_order`) over their `k`
+    nearest neighbours, a number of nearest, a cutoff or their Voronoi neighbours (weighted
+    by the edges), and the laws of `|ψ_k|` for `k = 2..8` (`bond_order_histograms`, the
+    descriptor BO), where `ties="average"` weighs every choice among tied neighbours alike;
+  - the exact areas of the Voronoi cells of periodic points (`voronoi_areas`, volumes in
+    3D) and their law free of scale (`voronoi_area_histogram`, the descriptor VC); the
+    peaks of `g(r)` (`rdf_peaks`, the descriptor RDF), `analysis.radial_distribution` now
+    also in a periodic rectangle of the plane;
+  - Steinhardt's `q_l` and `ŵ_l` of spheres (`steinhardt`), with the averages of Lechner &
+    Dellago, the global `Q_l`, the Minkowski weights of the Voronoi facets, and the solid
+    spheres of ten Wolde et al. (`solid_particles`): morphoGen's packings grown fast stay
+    amorphous, slowly grown some crystallize;
+  - the exact periodic vertices of the eleven Archimedean tilings, of the Pythagorean
+    tiling and of the gyrated truncated hexagonal and gyrated hexagonal targets of Lin et
+    al. (`reference_tiling`; the gyrated hexagonal one, with their proportions, is the snub
+    hexagonal tiling `3⁴.6`), the tiling nearest to a pattern (`nearest_tiling`, by
+    Wasserstein distances between the laws, robust to disorder) and the correlation ratio
+    `η²` (`correlation_ratio`).
+
+* Inverse design by a neural adjoint (`design.adjoint`, after Lin et al. 2026;
+  [theory notes](docs/theory.md) §298; `examples/neural_adjoint_rules.py`): a surrogate
+  network of the descriptors of designs of categorical and continuous variables
+  (`DesignSpace`, `train_surrogate`: Adam, min-max scaled descriptors, early stopping, the
+  symmetries of the designs such as the rotations of a square tile, `CyclicBlocks`),
+  inverted from many starts at once through a Gumbel-softmax relaxation of the categories
+  and a penalty that keeps the continuous values where the surrogate was trained
+  (`invert`); the distinct candidates are ranked for simulation. Against the genetic
+  algorithm of `fit_rule` on the rules of automata of the plane, it reaches comparable
+  costs once trained, for 20,000 runs up front.
+
+* **Patchy tiles** (`patchy_tiles`), after Lin et al. (2026): square DNA-origami tiles of 3 x 3
+  beads with patches at some of their twelve edge sites, protruding by a ratio `p`, assembled
+  by Langevin dynamics of rigid bodies (BAOAB, Verlet lists) as the temperature falls along
+  the paper's schedule (`steps: [1000000, 1000000, 50000000]`, some hours) or a shorter
+  default; truncated Lennard-Jones attraction between patches, Weeks–Chandler–Andersen
+  repulsion otherwise. The void, cores and patches have exact implicit functions, the final
+  centres, angles and bonds of the tiles are kept, and the areas of the phases are exact
+  (unions of discs by Green's theorem). Checked against the gradient of the energy, energy
+  conservation, equipartition, Ornstein–Uhlenbeck diffusion, the melting of a dimer and the
+  paper's own assemblies (design `2222` fourfold at `p = 0.1`, sixfold at `p = 0.6`).
+  `morphogen.design.patches` counts the designs of patchy polygons up to rotations (and
+  reflections) by Burnside's lemma: 1044 for the square of three sites per edge, the
+  paper's 1043 and the bare tile ([theory notes](docs/theory.md) §299).
+
+* **The record of Lin et al. (2026)** (`validation.patchy_assembly`; [theory
+  notes](docs/theory.md) §300): their 10,430 runs of patchy tiles (Figshare) and the
+  descriptors and split of their code, fetched at run time and checked against SHA-256
+  sums, never shipped (neither states a licence), read without their code. The twelve bits
+  of a design read clockwise around the tile, as the snapshots show. Their RDF and BO are
+  recomputed as theirs; their VC follows its published definition in 63 runs only, while
+  their targets follow it. Their inverse design retrained (`design.adjoint`: a test error of
+  2.60 x 10⁻³ against the paper's 2.33 x 10⁻³) and set against every run of the record,
+  whose best runs bound any inverse design: on that surrogate, the candidates as the paper
+  selects them hold the best run for 4 of the 14 targets, `invert`'s default for 10. The
+  model `patchy_tiles` nears the paper's assemblies as its anneal lengthens.
 * More random sets of Jeulin (2021):
   - **Iterated dead leaves** (`iterated_dead_leaves`): the classes of a dead leaves
     tessellation, neither convex nor connected, laid as the leaves of the next one,

@@ -219,3 +219,62 @@ correlation function of a two-phase image, and writes the configuration that gen
 them; `--tiling hexagonal` (or any other lattice: `triangular`, `penrose`,
 `ammann_beenker`, `bcc`, `fcc`, `icosahedral`) searches the rules of the automaton on
 the cells of that tiling.
+
+## Inverse design by a neural adjoint
+
+`design.adjoint` inverts a surrogate rather than the simulations (Lin et al. 2026): a
+network learns the descriptors of the designs of a dataset (bits, categories, continuous
+values), then thousands of starts descend its gradients at once, the categories relaxed by
+a Gumbel-softmax whose temperature falls from 10 to 1, the continuous values kept where the
+network was trained. The distinct designs it finds are ranked by the surrogate: candidates
+to simulate, as the surrogate errs ([theory notes](theory.md) §298).
+
+```python
+import numpy as np
+from morphogen import design
+
+# twelve patch sites of a square tile (three per edge, clockwise) and a protrusion ratio
+space = design.DesignSpace.binary(12, [(0.1, 1.0)])
+rng = np.random.default_rng(0)
+x = np.column_stack([rng.integers(2, size=(2000, 12)), rng.uniform(0.1, 1.0, 2000)])
+y = np.column_stack([x[:, :12].sum(axis=1) * x[:, 12], x[:, 12] ** 2])  # stands for a simulation
+tile = design.CyclicBlocks(4, 3)  # its quarter turns: the same tile
+surrogate = design.train_surrogate(space, x, y, hidden=(64, 64), augment=tile.augment)
+found = design.invert(surrogate, y[0], starts=500, grid=0.1, equivalent=tile.canonical)
+print(found.designs[:3], found.losses[:3])
+```
+
+On the rules of automata of the plane (`examples/neural_adjoint_rules.py`), a surrogate of
+20,000 runs reaches costs comparable to those of the genetic algorithm of `fit_rule` (354
+runs a target): it pays when many targets share one dataset, or when the dataset is the
+whole design space, as in the paper.
+
+### Against the record of Lin et al.
+
+The paper's record holds every design of its tiles (1043 x 10 runs), so a candidate's true
+loss is that of its run, and the record's best run for a target bounds any inverse design.
+`validation.patchy_assembly` fetches the authors' descriptors (20 MB; the snapshots, 2.8 GB,
+on request) and checks them ([theory notes](theory.md) §300):
+
+```python
+import numpy as np
+from morphogen import design
+from morphogen.validation import patchy_assembly as pa
+
+files = pa.fetch(["x_train", "y_train", "x_test", "y_test", "targets"], "lin2026")  # 20 MB
+train = pa.processed(files["x_train"], files["y_train"])
+record = train + pa.processed(files["x_test"], files["y_test"])
+bo_vc = slice(18, 193)  # the authors' 193 values: RDF, then BO and VC
+surrogate = design.train_surrogate(
+    pa.design_space(), train.x, train.y[:, bo_vc], augment=pa.rotations().augment
+)
+kagome = pa.targets(files["targets"])["kagome_lattice"][bo_vc]
+found = design.invert(surrogate, kagome, starts=5000, grid=0.1, equivalent=pa.rotations().canonical)
+truth = pa.true_losses(record, found.designs, kagome, surrogate.scale)  # their runs
+rows, best = pa.oracle(record, kagome, surrogate.scale)  # the best run of the record
+print(record.names[rows[0]], best[0], np.nanmin(truth))
+```
+
+With the paper's settings and its 14 targets, the candidates as the paper selects them hold
+the record's best run for 4 targets; with `invert`'s default, which also keeps the best
+discrete design each start passed through, for 10.
