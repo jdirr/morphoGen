@@ -85,6 +85,21 @@ def _law_key(law: Distribution) -> str:
     return json.dumps(law.to_config(), sort_keys=True)
 
 
+def level_functions(z: np.ndarray, thresholds, phase: int) -> np.ndarray:
+    """A function of the values ``z`` negative in the phase ``phase`` of their levels (the
+    phase ``k``: ``t_k < z <= t_{k+1}``), positive out of it and zero on its thresholds."""
+    t = np.asarray(thresholds, dtype=float).reshape(-1)
+    if not 0 <= int(phase) <= len(t):
+        raise ValueError(f"phase {phase}: the phases of this structure are 0 to {len(t)}")
+    z = np.asarray(z, dtype=float)
+    out = np.full(z.shape, -np.inf)
+    if phase > 0:
+        out = np.maximum(out, t[phase - 1] - z)
+    if phase < len(t):
+        out = np.maximum(out, z - t[phase])
+    return out
+
+
 @register_kind
 class MosaicRandomFunction(Microstructure):
     """The sum of the values of the cells of one or more arrangements of planes (each term
@@ -175,6 +190,28 @@ class MosaicRandomFunction(Microstructure):
 
     def implicit_phases(self) -> list[int]:
         return list(range(len(self.thresholds) + 1))
+
+    def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
+                        grid: Grid | None = None) -> VoxelImage:  # fmt: skip
+        """A function negative in the phase (the levels of the function: piecewise
+        constant over the cells)."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        data = level_functions(self._field_on(grid), self.thresholds, int(phase))
+        return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
+                                    metadata=self.image_metadata())  # fmt: skip
+
+    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        if len(self.thresholds) != 1:
+            raise NotImplementedError("several phases: the functions of the phases "
+                                      "(phase_level_set)")  # fmt: skip
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
+
+    def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
+        z = self.values_at(points)
+        return {k: level_functions(z, self.thresholds, k) for k in self.implicit_phases()}
+
+    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
+        return self.phase_level_sets_at(points, reach)[1]
 
     def summary(self) -> dict:
         return {"n_terms": self.n_terms,

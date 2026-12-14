@@ -589,6 +589,30 @@ morphogen run alternate_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-coupled-alternate
+
+```{image} _static/gallery/coupled_alternate.png
+:alt: coupled_alternate
+:loading: lazy
+```
+
+**`coupled_alternate`** — Coupled alternate random functions (Jeulin 2021, §13.2.2): the same cones and pits, roles exchanged; the second at its median.
+
+```bash
+morphogen template coupled_alternate -o coupled_alternate.yaml
+morphogen run coupled_alternate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/coupled_alternate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-dilution-function
 
 ```{image} _static/gallery/dilution_function.png

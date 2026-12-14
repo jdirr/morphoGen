@@ -106,6 +106,8 @@
                              functions on Poisson points, lines or planes, and its thresholds
 ``dead_leaves_function``     Dead leaves random function: the last primary function to fall
 ``alternate_function``       Sequential alternate random function: deposits and abrasions
+``coupled_alternate``        Two alternate functions driven by the same deposits and pits,
+                             their roles exchanged, after a finite coverage
 ``dilution_function``        Dilution random function: the sum of primary functions (shot
                              noise, random tokens, the number of grains over a point)
 ``multivariate_function``    Multivariate random function: components on the same germs
@@ -292,6 +294,7 @@ from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.composite_laminate import CompositeLaminate
 from morphogen.models.concrete import Concrete
+from morphogen.models.coupled_functions import CoupledAlternateFunction, CoupledAlternateStructure
 from morphogen.models.cox_functions import (
     CoxFunction,
     HierarchicalFunction,
@@ -466,6 +469,8 @@ __all__ = [
     "CompositeLaminate",
     "Concrete",
     "ConditionalDeadLeaves",
+    "CoupledAlternateFunction",
+    "CoupledAlternateStructure",
     "CoxFunction",
     "CoxMosaicFunction",
     "CoxSpheres",

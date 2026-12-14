@@ -297,6 +297,14 @@ CONFIGS = {
         {"values": [1.0, 2.0], "radii": [0.8], "coverages": [0.6, 0.3, 0.0, 0.8, 0.0, 0.8]},
         True,
     ),
+    "coupled_alternate": (
+        {
+            "radius": {"type": "uniform", "low": 0.5, "high": 0.8},
+            "coverage": 3.0,
+            "volume_fraction": 0.4,
+        },
+        True,
+    ),
     "cox_function": (
         {
             "function": {

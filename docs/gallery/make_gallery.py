@@ -244,6 +244,8 @@ FAMILIES = [
             ("alternate_function", "A sequential alternate random function (Jeulin 2021, ch. "
              "13): cones deposited and dug alternately, the last leaving its trace, cut at its "
              "median."),
+            ("coupled_alternate", "Coupled alternate random functions (Jeulin 2021, "
+             "§13.2.2): the same cones and pits, roles exchanged; the second at its median."),
             ("dilution_function", "Random tokens (Jeulin 2021, ch. 15): the number of "
              "cylinders over each point, its levels 1, 2 and 3 the phases."),
             ("multivariate_function", "Multivariate Boolean random function (Jeulin 2021, "

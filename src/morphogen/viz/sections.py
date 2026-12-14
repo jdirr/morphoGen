@@ -83,6 +83,7 @@ from morphogen.models.chocolate import ChocolateBarStructure, ChocolateStructure
 from morphogen.models.coconut import CoconutStructure
 from morphogen.models.coextrusion import CoextrudedStructure
 from morphogen.models.combination import Combined
+from morphogen.models.coupled_functions import CoupledAlternateStructure
 from morphogen.models.crossed_lamellar import CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.defects import DefectivePolycrystal
@@ -241,6 +242,7 @@ _POINTWISE = (
     AggregateUnion,
     ComponentSets,  # the spheres of its components at any point
     MosaicRandomFunction,
+    CoupledAlternateStructure,
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)
