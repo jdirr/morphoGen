@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.48 |
+| Version | 2.49 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -167,6 +167,10 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G105 | Boolean models in the cells of a random tessellation at intensities drawn per cell, of random aggregates (cut out of a random set, or spheres in balls), of Poisson polyhedra of random intensities, and of several components on Poisson planes and lines; their fractions and covariances in closed form | S | Done |
 | FR-G106 | Dead leaves of rank m in a finite fall, Cox dead leaves whose fall is thinned by the phase of another model, and the overlapping components of the multi-component sequential Cox Boolean model as phases (the sets of colours over each point), with the book's first-order theory | S | Done |
 | FR-G107 | Three phases of truncated Gaussian fields: two levels of one field, or the excursions of two independent fields of their own correlation lengths; their fractions, covariances and cross covariances (the boxes of the bivariate normal law) and specific surfaces in closed form | S | Done |
+| FR-G108 | Other Gibbs germs: the multiscale Strauss potential of steps (a hard core first), the soft core of Ogata and Tanemura and Geyer's saturation process, by birth–death Metropolis–Hastings chains; the activity of an intensity from the Poisson–saddlepoint approximation, closed for the steps and the soft core | S | Done |
+| FR-G109 | Determinantal germs of Whittle–Matérn and Cauchy kernels (Lavancier, Møller & Rubak 2015) by the spectral algorithm: exact intensity, pair correlation `1 - (C/ρ)²`, the largest range from the spectral density | S | Done |
+| FR-G110 | The germs of `germ_grain` (Gibbs, determinantal, Cox) for Voronoi and Laguerre cells | S | Done |
+| FR-G111 | Variants of the aggregation lattice gas (§16.5.5): disintegration, continuous germination, a vertical force over a cold plate, multiphase aggregates of affinities `p_ij`; scatterers; the coating of a substrate by droplets of an immiscible lattice gas (§16.5.6, Fig. 16.21) | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -639,6 +643,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.46 | 2026-12-13 | Point processes, lattice gases and flooding trees of Jeulin (2021): Strauss, hard-core Gibbs, determinantal, varying and Cox germs of spheres and Voronoi cells, lattice gases of the Schlögl reaction, of the decomposition of species and of aggregation, Walgraef's model, the Weibull law and flooding trees (FR-G99 to FR-G101) |
 | 2.47 | 2026-12-13 | The tessellations of Jeulin (2021), ch. 7–8, left out before: STITs started from a tessellation, modified STITs and their trees, hierarchical mosaics, concrete of Poisson polyhedra, Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, the opening size distributions of Poisson polyhedra (Eq. 7.35 corrected) and of Cauwe sections (FR-G102 to FR-G104) |
 | 2.48 | 2026-12-13 | The random sets of Jeulin (2021) left out at first: three phases of truncated Gaussian fields, Boolean models in the cells of a tessellation, of random aggregates, of Poisson polyhedra of random intensities and of several components on Poisson varieties, dead leaves of rank m in a finite fall, Cox dead leaves, and the components of the multi-component sequential Cox model (FR-G105 to FR-G107) |
+| 2.49 | 2026-12-13 | The lattice gases and point processes of Jeulin (2021) left out at first: multiscale Strauss, soft-core and saturation Gibbs germs, Whittle–Matérn and Cauchy determinantal germs, the germs of spheres for Voronoi and Laguerre cells, the variants of the aggregation lattice gas (disintegration, continuous germination, deposition on a cold plate, multiphase aggregates), scatterers and the coating of a substrate (FR-G108 to FR-G111) |
 
 ## 14. References
 

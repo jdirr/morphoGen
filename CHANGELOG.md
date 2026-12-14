@@ -6,6 +6,27 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Point processes and lattice gases left out of Jeulin (2021), §5.7–5.8 and §16.5.5–16.5.6:
+  - **Other Gibbs germs** (`germ_grain`, `voronoi`, `laguerre`: `germs: multiscale`,
+    `soft_core`, `saturation`): the multiscale Strauss potential of steps
+    (`interaction_radii`, `interactions`; a hard core first), the soft core of Ogata and
+    Tanemura (`softness`) and Geyer's saturation process (`saturation`; `interaction` above
+    1 clusters), by birth–death Metropolis–Hastings chains, their activity from the
+    Poisson–saddlepoint approximation (`kernels.point_processes.gibbs`, `saturation`,
+    `saddlepoint_intensity`, `steps_integral`, `soft_core_integral`).
+  - **Determinantal germs of Whittle–Matérn and Cauchy kernels** (`kernel`, `kernel_shape`):
+    exact intensity, pair correlation `1 - (C/ρ)²`, the largest range from the spectral
+    density (`kernels.point_processes.determinantal`, `spectral_density`,
+    `kernel_max_range`).
+  - **Germs of Voronoi and Laguerre cells**: every germ of `germ_grain` but the gradient one,
+    the Laguerre weights drawn from the law of radii.
+  - **Variants of the aggregation lattice gas** (`lattice_gas`): `disintegration`,
+    continuous `germination`, a vertical `deflection` over a cold `plate`, multiphase
+    aggregates (`colours`, `affinities`), and `scatterers` in every mode.
+  - **The coating of a substrate** (`lattice_gas`, `mode: coating`): droplets of an
+    immiscible lattice gas (Rothman & Keller) projected on a substrate, solidifying with the
+    book's two probabilities (`droplets`, `droplet_radius`, `solidification`).
+
 * More of Jeulin (2021), the random sets left out of the first models:
   - **Three phases of Gaussian fields** (`gaussian_excursion` with `thresholds` or
     `phase_fractions`, and `fields: 2`): two levels of one field, or the excursions of two

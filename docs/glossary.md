@@ -399,6 +399,25 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+saturation process
+  Geyer's Gibbs point process of density `β^n Π_i γ^{min(s, t_i)}`, `t_i` the neighbours of
+  `x_i` within a radius: a proper model of clustering (γ > 1), whose saturation `s` bounds
+  the reward of each point (`germ_grain`, `germs: saturation`; [theory notes](theory.md) §279).
+
+soft-core process
+  The Gibbs process of Ogata and Tanemura of pair potential `(σ/r)^{2/κ}`: a hard core of
+  diameter σ as κ goes to 0 (`germs: soft_core`; [theory notes](theory.md) §279).
+
+Whittle–Matérn and Cauchy kernels
+  Covariances of determinantal point processes of Lavancier, Møller and Rubak, of shape ν:
+  exponential to Gaussian, their range bounded by the spectral density
+  (`germs: determinantal`, `kernel`; [theory notes](theory.md) §279).
+
+immiscible lattice gas
+  A lattice gas of two colours whose collisions send each colour toward its own (Rothman and
+  Keller): a surface tension that keeps the droplets of the coating together
+  (`lattice_gas`, `mode: coating`; [theory notes](theory.md) §280).
+
 hierarchical Boolean model
   Boolean models implanted independently in the cells of a random tessellation, each at
   its own intensity: clusters of grains at the scale of the cells

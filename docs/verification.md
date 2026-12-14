@@ -70,7 +70,11 @@ of Boolean random functions), the tessellations of Jeulin (2021), ch. 7–8, lef
 exact typical Poisson polyhedra against Eq. 7.35, corrected; the started and modified STITs;
 the hierarchical mosaic against its covariance), the random sets of Jeulin (2021) left out at first (the three-phase
 Gaussian covariances, the hierarchical Boolean model and the aggregates against their
-fractions and covariances, the background of rank m in a finite fall), the dead leaves
+fractions and covariances, the background of rank m in a finite fall), the other Gibbs and determinantal germs of Jeulin (2021), §5.7–5.8 (the
+Whittle–Matérn and Cauchy kernels against their spectral densities and simulations; the
+saturation, soft-core and multiscale processes against their limits and the saddlepoint
+approximation), the variants of the aggregation lattice gas and the coating of
+§16.5.5–16.5.6, the dead leaves
 and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on
