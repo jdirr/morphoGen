@@ -403,6 +403,38 @@ class RandomFunction(Microstructure):
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
         return self.phase_level_sets_at(points, reach)[1]
 
+    def intact(self) -> np.ndarray:
+        """The indices of the primary functions on points whose support no function before
+        them in the list overlaps (Jeulin 2021, §11.5.6): for the dead leaves, drawn
+        backwards in time, those that no later one covers, the intact primary functions."""
+        from scipy.spatial import cKDTree
+
+        if self.germs != "points":
+            raise NotImplementedError("intact: primary functions on points")
+        n = self.n_functions
+        if n == 0:
+            return np.zeros(0, dtype=np.int64)
+        if self.domain.periodic:
+            pts = self.domain.wrap(self.centers) - self.domain.lower
+            tree = cKDTree(pts, boxsize=self.domain.lengths)
+        else:
+            pts = self.centers
+            tree = cKDTree(pts)
+        rmax = float(self.radii.max())
+        keep = np.ones(n, dtype=bool)
+        for s in range(n):
+            near = tree.query_ball_point(pts[s], self.radii[s] + rmax)
+            for k in near:
+                if k >= s:
+                    continue
+                d = pts[s] - pts[k]
+                if self.domain.periodic:
+                    d -= self.domain.lengths * np.round(d / self.domain.lengths)
+                if float(d @ d) < (self.radii[s] + self.radii[k]) ** 2:
+                    keep[s] = False
+                    break
+        return np.flatnonzero(keep)
+
     def summary(self) -> dict:
         return {"n_functions": self.n_functions}
 
@@ -909,6 +941,33 @@ class DeadLeavesFunction(_PrimaryModel):
         covers) per unit volume (11.105): ``(1 - e^-c) / E[m(R)]``."""
         return self._covered() / self.mean_support()
 
+    def _intact_weights(self) -> tuple[np.ndarray, np.ndarray]:
+        """Radii and the intact functions of each per unit volume (11.109): ``θ φ(R) ∫ exp(-θ
+        s M(R)) ds`` over the time ``s`` since its fall, ``M(R) = E[m(R + R')]`` the measure of
+        the supports that cover it, ``(1 - e^-(c M / E[m(R)])) / M`` for a coverage ``c``
+        (``1 / M`` for a complete one)."""
+        if self.germs != "points":
+            raise NotImplementedError("intact functions: primary functions on points")
+        R, w = _quadrature(self.radius, 64)
+        M = np.sum(w[None, :] * measure("points", R[:, None] + R[None, :]), axis=1)
+        if self.coverage is None:
+            per = 1.0 / M
+        else:
+            per = -np.expm1(-self.coverage * M / np.sum(w * measure("points", R))) / M
+        return R, w * per
+
+    def intact_density(self) -> float:
+        """The intact primary functions per unit volume (11.109, §11.5.6): those that no
+        later one covers; ``E_R[1 / E_R'[m(R + R')]]`` for a complete coverage (1/8 of the
+        visible summits for one radius)."""
+        return float(np.sum(self._intact_weights()[1]))
+
+    def intact_mean_radius(self) -> float:
+        """The mean radius of the intact functions (11.110): biased towards the small ones,
+        which the large hide less."""
+        R, n = self._intact_weights()
+        return float(np.sum(R * n) / np.sum(n))
+
     def generate(self, domain: Domain, seed: SeedLike = None) -> RandomFunction:
         self._check_domain(domain)
         rng, seed_info = make_rng(seed)
@@ -938,6 +997,8 @@ class DeadLeavesFunction(_PrimaryModel):
         }
         if self.germs == "points":
             out["summit_density"] = self.summit_density()
+            out["intact_density"] = self.intact_density()
+            out["intact_mean_radius"] = self.intact_mean_radius()
         if self.coverage is not None:
             out["floor_fraction"] = math.exp(-self.coverage)
         return out
@@ -1235,6 +1296,26 @@ class DilutionFunction(_PrimaryModel):
             vals = np.sum(cw * unit(proj * h[..., None] / R), axis=0)
         return self.theta * np.sum(w * H * H * R**k * vals, axis=-1)
 
+    def cumulant(self, order: int) -> float:
+        """The cumulant of order ``l`` of ``Z(x)`` (15.25): ``θ E[H^l R^k] ∫ f^l``, ``k`` the
+        dimension orthogonal to the germs."""
+        order = int(order)
+        if order < 1:
+            raise ValueError("order: 1 or more")
+        R, H, w = self._nodes()
+        k = {"points": 3, "lines": 2, "planes": 1}[self.germs]
+        unit = _unit_integral(self.germs, self.primary, self.profile_exponent, order)
+        return float(self.theta * np.sum(w * H**order * R**k) * unit)
+
+    def skewness(self) -> float:
+        """``κ_3 / κ_2^(3/2)``: it falls as ``θ^(-1/2)``, the dilution function tending to a
+        Gaussian function as the functions grow many and small (§15.10)."""
+        return self.cumulant(3) / self.cumulant(2) ** 1.5
+
+    def excess_kurtosis(self) -> float:
+        """``κ_4 / κ_2^2``, falling as ``1 / θ`` (§15.10)."""
+        return self.cumulant(4) / self.cumulant(2) ** 2
+
     def count_covariance(self, h, m: int) -> np.ndarray:
         """``P(N(x) = m, N(x + h) = m)`` for the number ``N`` of supports covering a point (15.20,
         §15.9.4): ``N(x) = U + W``, ``N(x + h) = V + W``, ``W`` Poisson of mean ``a = θ E[J(h; R,
@@ -1249,6 +1330,61 @@ class DilutionFunction(_PrimaryModel):
             pu = np.exp(-b) * b ** (m - k) / math.factorial(m - k)
             out = out + pw * pu * pu
         return out
+
+    def _overlaps(self, h1, h2) -> tuple[float, float, float, float]:
+        """``θ E[μ(A' ∩ A'_-h1 ∩ A'_-h2)]`` and the pairwise ``θ E[μ(A' ∩ A'_-h)]`` of the
+        supports (balls, for germs that are points), for the vectors ``h1``, ``h2`` and
+        ``h2 - h1``: the triple overlap by a fixed quasi-random rule in the ball."""
+        from scipy.stats import qmc
+
+        if self.germs != "points":
+            raise NotImplementedError("count_trivariate: supports about points")
+        h1, h2 = np.asarray(h1, dtype=float).reshape(3), np.asarray(h2, dtype=float).reshape(3)
+        R, _, w = self._nodes()
+        u = qmc.Sobol(3, scramble=True, seed=1521).random(2**14)
+        v = 2.0 * u - 1.0
+        v = v[np.einsum("ij,ij->i", v, v) <= 1.0]  # uniform in the unit ball
+        triple = 0.0
+        for r, wr in zip(R, w, strict=True):
+            pts = r * v
+            inside = (np.sum((pts - h1) ** 2, axis=1) <= r * r) & (
+                np.sum((pts - h2) ** 2, axis=1) <= r * r
+            )
+            triple += wr * float(np.mean(inside)) * 4.0 / 3.0 * math.pi * r**3
+        pair = [float(np.sum(w * cross_covariogram("points", np.linalg.norm(x), R, R)))
+                for x in (h1, h2 - h1, h2)]  # fmt: skip
+        return self.theta * triple, *(self.theta * x for x in pair)
+
+    def count_trivariate(self, h1, h2, n1: int, n2: int, n3: int) -> float:
+        """``P(N(x) = n_1, N(x + h_1) = n_2, N(x + h_2) = n_3)`` for the number ``N`` of supports
+        over a point (15.21–15.22): a trivariate Poisson law, seven independent Poisson numbers
+        of supports over the seven parts of the three points (``h_1``, ``h_2``: vectors)."""
+        c = self.mean_coverage
+        t, a12, a23, a13 = self._overlaps(h1, h2)
+        means = {"123": t, "12": a12 - t, "23": a23 - t, "13": a13 - t}
+        means["1"] = c - means["12"] - means["13"] - t
+        means["2"] = c - means["12"] - means["23"] - t
+        means["3"] = c - means["13"] - means["23"] - t
+        if min(means.values()) < -1e-9:
+            raise ValueError("count_trivariate: inconsistent overlaps")
+
+        def pois(k, mu):
+            mu = max(mu, 0.0)
+            return math.exp(-mu) * mu**k / math.factorial(k) if k >= 0 else 0.0
+
+        total = 0.0
+        for k123 in range(min(n1, n2, n3) + 1):
+            for k12 in range(min(n1, n2) - k123 + 1):
+                for k13 in range(min(n1 - k123 - k12, n3 - k123) + 1):
+                    for k23 in range(min(n2 - k123 - k12, n3 - k123 - k13) + 1):
+                        k1 = n1 - k123 - k12 - k13
+                        k2 = n2 - k123 - k12 - k23
+                        k3 = n3 - k123 - k13 - k23
+                        total += (pois(k123, means["123"]) * pois(k12, means["12"])
+                                  * pois(k13, means["13"]) * pois(k23, means["23"])
+                                  * pois(k1, means["1"]) * pois(k2, means["2"])
+                                  * pois(k3, means["3"]))  # fmt: skip
+        return total
 
     def level_on_ball(self, rho: float, m: int) -> float:
         """``P(B_ρ ⊂ A_m)`` (15.23): every grain hitting the ball covers it, and ``m`` do."""
@@ -1282,6 +1418,8 @@ class DilutionFunction(_PrimaryModel):
             "coverage": self.mean_coverage,
             "field_mean": self.mean(),
             "field_variance": var,
+            "field_skewness": self.skewness(),
+            "field_excess_kurtosis": self.excess_kurtosis(),
             "integral_range": area,
             **self._theory_phases(),
         }

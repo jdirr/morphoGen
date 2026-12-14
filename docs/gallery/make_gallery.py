@@ -202,9 +202,22 @@ FAMILIES = [
              "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "
              "phases, homogenized by FFT."),
+            ("germ_grain", "Spheres on the germs of a hard-core Gibbs process, by "
+             "birth and death of points (Jeulin 2021, §5.7)."),
             ("multi_boolean", "A Boolean model of two components: each germ carries a "
              "ball of both, the second seen out of the first, with single balls of the "
              "second (Jeulin 2021)."),
+            ("three_phase_boolean", "Three phases of a Boolean random function of flat "
+             "primary functions: cores, coated cores and grains of a current collector "
+             "(Jeulin 2021, §9.11.2)."),
+            ("thick_slice", "Flat boxes deposited at random in a thick slice, whose image in "
+             "transmission is a dilution random function of their chords (Jeulin 2021, "
+             "§15.6)."),
+            ("hierarchical_boolean", "Boolean models of spheres in the cells of a "
+             "Voronoi tessellation, at intensities drawn per cell: clusters at the scale of "
+             "the cells (Jeulin 2021)."),
+            ("boolean_aggregates", "Aggregates of spheres whose germs fall in balls, "
+             "implanted on Poisson points: non-convex grains (Jeulin 2021)."),
         ],
     ),
     (
@@ -233,8 +246,22 @@ FAMILIES = [
              "median."),
             ("dilution_function", "Random tokens (Jeulin 2021, ch. 15): the number of "
              "cylinders over each point, its levels 1, 2 and 3 the phases."),
+            ("multivariate_function", "Multivariate Boolean random function (Jeulin 2021, "
+             "§9.14): two components on shared germs, each cut at its level, four phases."),
+            ("hybrid_tokens", "Hybrid tokens (Jeulin 2021, ex. 15.12.3): the points under one "
+             "sphere or one vertical cylinder alone."),
+            ("cox_function", "Two-scale Cox Boolean random function (Jeulin 2021, §9.12): cones "
+             "gathered in large Boolean spheres."),
+            ("hierarchical_function", "Hierarchical Boolean random function (Jeulin 2021, ex. "
+             "9.15.2): cones of a random intensity in each Voronoi class."),
+            ("markov_jump_function", "Markov jump function (Jeulin 2021, §11.10): each point "
+             "keeps the first Gaussian field above its level, its upper level the phase 1."),
+            ("restricted_function", "Random-phase fields restricted to Poisson balls (Jeulin "
+             "2021, §14.2.7): their supremum over a floor, its upper level the phase 1."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
+            ("gaussian_three_phases", "Three phases cut by two levels of one Gaussian "
+             "field: a core, a shell and a matrix (Jeulin 2021)."),
             ("reconstruction", "A Boolean model of spheres rebuilt from its two-point and "
              "lineal-path functions by simulated annealing (Yeong & Torquato 1998)."),
             ("image", "The microstructure of an image: a tomography segmented by Otsu's "
@@ -344,6 +371,14 @@ FAMILIES = [
             ("stit_tessellation", "A STIT tessellation (Nagel & Weiss 2005): a box divided at "
              "random times by random planes, Poisson polyhedra that are not face to face, "
              "with walls of a third phase along their faces, like cracks."),
+            ("stit_tree", "The random tree of the divisions of a STIT (Jeulin 2021, Remark "
+             "7.2): a branch from each cell to its two halves, tapering by generations."),
+            ("hierarchical_mosaic", "A hierarchical mosaic (Jeulin 2021, §8.9.3): each cell "
+             "of a STIT filled with its own Boolean model of spheres, of a fraction drawn "
+             "for the cell."),
+            ("concrete", "Concrete of Poisson polyhedra (Jeulin 2021, §7.7): three classes "
+             "of aggregates, typical Poisson cells sieved by their inscribed balls, packed "
+             "without overlap, the largest first."),
             ("cauwe_tessellation", "A Cauwe tessellation (Matheron 1971): Poisson planes "
              "doubled by parallel planes at random distances, the thin slabs of the "
              "fragments of milled ores."),
@@ -591,6 +626,8 @@ FAMILIES = [
              "Vichniac's annealing rule."),
             ("activator_inhibitor", "Turing patterns of Young's activator–inhibitor "
              "automaton."),
+            ("lattice_gas", "Three species of a reactive lattice gas separating on a "
+             "hexagonal lattice (Jeulin 2021, §16.5)."),
             ("reaction_diffusion", "Turing patterns of the Gray–Scott reaction–diffusion "
              "system (Pearson 1993)."),
             ("tile_assembly", "A compatible assembly of pipe tiles drawn by wave function "

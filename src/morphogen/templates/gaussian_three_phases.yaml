@@ -1,0 +1,22 @@
+# Three phases of a truncated Gaussian field (Jeulin 2021, §9.11.3): two levels of one
+# field cut a core (phase 2), a shell around it (phase 1) and a matrix (phase 0), as in the
+# electrodes of fuel cells. Every covariance and cross covariance is a box of the bivariate
+# normal law. With fields: 2, the excursions of two independent fields instead (§4.4.2):
+# all three phases then meet.
+model:
+  type: gaussian_excursion
+  correlation_length: 1.5
+  phase_fractions: [0.3, 0.25]  # of phases 1 and 2; phase 0 the rest
+domain:
+  size: 24.0
+  periodic: true
+  unit: um
+seed: 4354
+voxels:
+  shape: 96
+outputs:
+  directory: out/gaussian_three_phases
+  name: three_phases
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

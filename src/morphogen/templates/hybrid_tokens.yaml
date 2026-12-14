@@ -1,0 +1,22 @@
+# Hybrid tokens of spheres and cylinders (Jeulin 2021, exercise 15.12.3): Poisson spheres
+# and vertical Poisson cylinders, tokens of value 1; phase 1 the points under one sphere
+# and no cylinder, phase 2 under one cylinder and no sphere. Their fractions and
+# covariances are exact (the book's answer leaves out one token over both points).
+model:
+  type: hybrid_tokens
+  sphere_radius: 0.08
+  cylinder_radius: 0.05
+  sphere_coverage: 0.4
+  cylinder_coverage: 0.4
+domain:
+  size: 1.0
+  periodic: true
+seed: 1512
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/hybrid_tokens
+  name: tokens
+  image: [vti]
+analysis: [volume_fraction]

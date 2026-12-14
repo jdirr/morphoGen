@@ -146,6 +146,31 @@ def euler_density(n: int, cell_intensity: float, fraction: float) -> float:
     return -float(cell_intensity) * total
 
 
+def opening_survival(r, surface_density: float, dimension: int = 3) -> np.ndarray:
+    """``1 - G(r)``: the volume fraction of the cells of isotropic Poisson planes of surface
+    density ``S_V`` kept by the opening of each cell by the balls of radius ``r`` (Jeulin
+    2021, §7.6.5, Eqs 7.33–7.35: ``E μ(Π ⊕ B_r) / E μ(Π) · Q(B_r)``, the Steiner polynomial
+    of the typical cell over its mean measure times the probability that the ball lies in
+    one cell). ``dimension`` 3: the polyhedra, ``λ = S_V / 2`` planes per unit length,
+    ``(1 + 4λr + (π²/2) λ²r² + (2π²/9) λ³r³) e^(-4λr)``; 2: the polygons of a plane section,
+    of Poisson lines of length density ``L_A = π S_V / 4``, ``(1 + L_A r)² e^(-2 L_A r)``; 1:
+    the segments of a line, ``(1 + λr) e^(-λr)`` (the opening by segments of length ``r``).
+    The book's Eq. 7.35 writes ``π⁴/6`` for ``π⁴/2`` (in its ``λ_3 = λ/π``) and drops the
+    ``1 +`` of the line."""
+    r = np.asarray(r, dtype=float)
+    lam = 0.5 * float(surface_density)
+    if dimension == 3:
+        x = lam * r
+        return (1.0 + 4.0 * x + 0.5 * math.pi**2 * x**2
+                + 2.0 * math.pi**2 / 9.0 * x**3) * np.exp(-4.0 * x)  # fmt: skip
+    if dimension == 2:
+        la = 0.25 * math.pi * float(surface_density)
+        return (1.0 + la * r) ** 2 * np.exp(-2.0 * la * r)
+    if dimension == 1:
+        return (1.0 + lam * r) * np.exp(-lam * r)
+    raise ValueError("dimension: 1, 2 or 3")
+
+
 def mosaic_covariance(h, chord_intensity: float, fraction: float) -> np.ndarray:
     """``C(h) = p^2 + p (1 - p) exp(-λ |h|)``: the covariance of a phase of fraction ``p``
     of a mosaic of hyperplanes ``λ`` per unit length along ``h``."""
@@ -1074,6 +1099,18 @@ class PoissonMosaic(Model):
             return 2.0 * p - self.covariance(size, direction, phase=phase, domain=domain)
         raise ValueError(f"choquet_capacity of a mosaic: segment or pair, got {element!r}")
 
+    def opening_density(self, domain: Domain | None = None) -> float:
+        """The surface density of the planes whose cells the openings see."""
+        return self.gamma(domain)
+
+    def opening_distribution(self, r, dimension: int = 3, *, domain: Domain | None = None):
+        """``G(r)``: the share of the volume of the cells removed by the opening of each cell
+        by the balls of radius ``r`` (2: by the discs of a plane section; 1: by segments of a
+        line), for isotropic normals (:func:`opening_survival`, Jeulin 2021, §7.6.5)."""
+        if not self.law().isotropic:
+            raise NotImplementedError("the opening size distribution: isotropic normals")
+        return 1.0 - opening_survival(r, self.opening_density(domain), dimension)
+
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         if self.surface_density is None and self.intensity is None and domain is None:
             return {f"volume_fraction_{k}": float(p) for k, p in
@@ -1133,5 +1170,6 @@ __all__ = [
     "mean_spanned_volume",
     "mosaic_covariance",
     "mosaic_image",
+    "opening_survival",
     "three_point",
 ]

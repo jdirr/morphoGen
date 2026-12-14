@@ -182,11 +182,14 @@ MODEL_FAMILIES = {
     "Random sets and particles": (
         "boolean_spheres", "boolean_polyhedra", "penetrable_spheres", "hardcore_spheres",
         "sphere_chains",
-        "cox_spheres", "multi_boolean",
+        "cox_spheres", "multi_boolean", "three_phase_boolean", "thick_slice", "germ_grain",
+        "hierarchical_boolean", "boolean_aggregates",
         "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
         "conditional_dead_leaves", "gaussian_excursion", "reconstruction",
         "image", "boolean_function", "dead_leaves_function", "alternate_function",
-        "dilution_function",
+        "dilution_function", "multivariate_function", "hybrid_tokens",
+        "cox_function", "hierarchical_function", "markov_jump_function",
+        "restricted_function",
     ),
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "boolean_varieties", "hardcore_fibers",
@@ -198,6 +201,7 @@ MODEL_FAMILIES = {
     ),
     "Tessellations and foams": (
         "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "stit_tessellation",
+        "stit_tree", "hierarchical_mosaic", "concrete",
         "cauwe_tessellation", "geodesic_voronoi", "superposed_tessellation", "nested_grains",
         "ebsd",
         "open_foam", "level_set_foam", "honeycomb", "function_tessellation",
@@ -224,8 +228,8 @@ MODEL_FAMILIES = {
         "coconut_endocarp",
     ),
     "Growth and patterns": (
-        "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
-        "aggregation", "branching", "random_tree", "spinodal",
+        "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "lattice_gas",
+        "nucleation_growth", "aggregation", "branching", "random_tree", "spinodal",
     ),
     "Assemblies and combinations": (
         "tile_assembly", "patchy_tiles", "combination", "hybrid", "part", "coating",
