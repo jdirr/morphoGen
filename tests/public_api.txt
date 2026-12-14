@@ -5975,6 +5975,7 @@ morphogen.models: RestrictedFunction
 morphogen.models: RestrictedRandomFunction
 morphogen.models: RopeStructure
 morphogen.models: RotatingUnits
+morphogen.models: RoughnessTransfer
 morphogen.models: Sandwich
 morphogen.models: SandwichStructure
 morphogen.models: ScaleRichBeams
@@ -5986,7 +5987,10 @@ morphogen.models: SeededLaguerre
 morphogen.models: SeededTessellation
 morphogen.models: SequentialCoxBoolean
 morphogen.models: ShapeStructure
+morphogen.models: SheetIndentation
+morphogen.models: SheetSurface
 morphogen.models: SlabUnion
+morphogen.models: SliceMixture
 morphogen.models: SphereChains
 morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
@@ -6078,6 +6082,7 @@ morphogen.models.aggregates.BooleanAggregates.covariance(self, h)
 morphogen.models.aggregates.BooleanAggregates.dilated_measure(self, r=0.0)
 morphogen.models.aggregates.BooleanAggregates.expected_count(self, domain)
 morphogen.models.aggregates.BooleanAggregates.generate(self, domain, seed=None)
+morphogen.models.aggregates.BooleanAggregates.pair_measure(self, h)
 morphogen.models.aggregates.BooleanAggregates.theory(self, domain=None)
 morphogen.models.aggregates.BooleanAggregates.theta
 morphogen.models.aggregates.CONSTRUCTIONS
@@ -6772,7 +6777,7 @@ morphogen.models.fruit.honeycomb_porosity(rho, spacing)
 morphogen.models.fruit.rounded_distance(d1, d2, c, rho)
 morphogen.models.fruit.stretches(elongation, axis)
 morphogen.models.fruit.turgid_tissue_moduli(wall_young, wall_poisson, wall_fraction, turgor=0.0, liquid_fraction=1.0)
-morphogen.models.function_tessellation.FunctionTessellation(intensity=None, n_cells=None, growth='voronoi', birth_time=1.0, radius=None, aspect_ratio=1.0, orientation=Isotropic(), roughness=0.0, modes=6, reach=None, phase_fractions=(0.5, 0.5), boundary_phase=None, erosion=None, fine_intensity=None, fine_offset=0.0, two_scale='composite')
+morphogen.models.function_tessellation.FunctionTessellation(intensity=None, n_cells=None, growth='voronoi', birth_time=1.0, radius=None, aspect_ratio=1.0, orientation=Isotropic(), roughness=0.0, modes=6, reach=None, phase_fractions=(0.5, 0.5), boundary_phase=None, erosion=None, fine_intensity=None, fine_offset=0.0, two_scale='composite', watershed=False, watershed_length=0.0, watershed_resolution=64)
 morphogen.models.function_tessellation.FunctionTessellation.active_phases(self)
 morphogen.models.function_tessellation.FunctionTessellation.boundary
 morphogen.models.function_tessellation.FunctionTessellation.compact_probability(self, points, domain=None, *, directions=None, radial=48, samples=128, pool=None, seed=0)
@@ -6785,9 +6790,10 @@ morphogen.models.function_tessellation.FunctionTessellation.phase_covariance(sel
 morphogen.models.function_tessellation.FunctionTessellation.same_class_probability(self, h, domain=None, samples=4096, seed=0)
 morphogen.models.function_tessellation.FunctionTessellation.theory(self, domain=None)
 morphogen.models.function_tessellation.FunctionTessellation.theta(self, domain=None)
+morphogen.models.function_tessellation.FunctionTessellation.two_scale_probability(self, points, domain=None, *, samples=2000, seed=0)
 morphogen.models.function_tessellation.FunctionTessellation.unreached_fraction(self, domain=None)
 morphogen.models.function_tessellation.GROWTHS
-morphogen.models.function_tessellation.InfluenceTessellation(domain, centers, axes, aspects, frames, times, weights, cell_phases, *, growth, roughness, modes, reach, boundary_phase, n_phases, erosion=None, fine=None, **kwargs)
+morphogen.models.function_tessellation.InfluenceTessellation(domain, centers, axes, aspects, frames, times, weights, cell_phases, *, growth, roughness, modes, reach, boundary_phase, n_phases, erosion=None, fine=None, watershed=None, **kwargs)
 morphogen.models.function_tessellation.InfluenceTessellation.boundary_distances(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.function_tessellation.InfluenceTessellation.function_values(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.function_tessellation.InfluenceTessellation.has_boundary
@@ -8189,6 +8195,33 @@ morphogen.models.shapes.cylinder(centre, axis, radius, half_length, hole=False)
 morphogen.models.shapes.ellipse(centre, a, b, angle=0.0, hole=True)
 morphogen.models.shapes.polar(centre, r0, c2, c4=0.0, angle=0.0, hole=True)
 morphogen.models.shapes.polygon(vertices, hole=False)
+morphogen.models.sheets.PROFILES
+morphogen.models.sheets.REACH
+morphogen.models.sheets.RoughnessTransfer(peak_intensity=0.15, peak_radius=Constant(value=1.5), peak_height=Uniform(low=0.2, high=0.6), exponent=2.0, depth=0.2, increments=8, rim_width=0.5, relaxations=4, resolution=128, level=0.5)
+morphogen.models.sheets.RoughnessTransfer.contact_fraction(self, depth=None)
+morphogen.models.sheets.RoughnessTransfer.expected_count(self, domain)
+morphogen.models.sheets.RoughnessTransfer.generate(self, domain, seed=None)
+morphogen.models.sheets.RoughnessTransfer.roll(self, domain, rng)
+morphogen.models.sheets.RoughnessTransfer.roll_distribution(self, z)
+morphogen.models.sheets.RoughnessTransfer.theory(self, domain=None)
+morphogen.models.sheets.RoughnessTransfer.transfer(self, domain, rng)
+morphogen.models.sheets.SheetIndentation(intensity=0.3, radius=1.0, amplitude=0.4, profile='difference', level=0.5)
+morphogen.models.sheets.SheetIndentation.covariance(self, h)
+morphogen.models.sheets.SheetIndentation.cumulant(self, order)
+morphogen.models.sheets.SheetIndentation.expected_count(self, domain)
+morphogen.models.sheets.SheetIndentation.generate(self, domain, seed=None)
+morphogen.models.sheets.SheetIndentation.theory(self, domain=None)
+morphogen.models.sheets.SheetSurface(domain, base, *, impacts=None, profile='difference', scale=1.0, amplitude=1.0, heights=None, **kwargs)
+morphogen.models.sheets.SheetSurface.contains(self, points)
+morphogen.models.sheets.SheetSurface.height_at(self, xy)
+morphogen.models.sheets.SheetSurface.height_map(self, shape=None)
+morphogen.models.sheets.SheetSurface.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.sheets.SheetSurface.level_set_at(self, points, reach=inf)
+morphogen.models.sheets.SheetSurface.slope_at(self, xy)
+morphogen.models.sheets.SheetSurface.summary(self)
+morphogen.models.sheets.SheetSurface.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.sheets.indentation_covariogram(profile, s)
+morphogen.models.sheets.indentation_profile(profile, u)
 morphogen.models.spinodal.SPINODAL
 morphogen.models.spinodal.STABILIZATION
 morphogen.models.spinodal.Spinodal(volume_fraction=0.5, wavelength=1.0, coarsening=10.0, resolution=12, noise=0.05)
@@ -8738,7 +8771,14 @@ morphogen.models.textile.profile(levels, first, spacing, transition=1.0, radius=
 morphogen.models.textile.section_area(a, c, section='ellipse', power=2.0)
 morphogen.models.thick_slice.GRAINS
 morphogen.models.thick_slice.ORIENTATIONS
-morphogen.models.thick_slice.ThickSlice(intensity=0.05, grain='box', length=3.0, width=1.5, thickness=0.6, radius=1.0, orientation='planar', absorption=1.0)
+morphogen.models.thick_slice.SliceMixture(kinds=({'type': 'thick_slice', 'intensity': 0.03, 'length': 3.0, 'width': 1.5, 'thickness': 0.6, 'orientation': 'planar'}, {'type': 'thick_slice', 'intensity': 0.1, 'length': 1.2, 'width': 0.8, 'thickness': 0.4, 'orientation': 'fisher', 'concentration': 3.0}))
+morphogen.models.thick_slice.SliceMixture.covariance(self, h, domain)
+morphogen.models.thick_slice.SliceMixture.expected_count(self, domain)
+morphogen.models.thick_slice.SliceMixture.generate(self, domain, seed=None)
+morphogen.models.thick_slice.SliceMixture.mean(self, domain)
+morphogen.models.thick_slice.SliceMixture.projection(self, structure, shape)
+morphogen.models.thick_slice.SliceMixture.theory(self, domain=None)
+morphogen.models.thick_slice.ThickSlice(intensity=0.05, grain='box', length=3.0, width=1.5, thickness=0.6, radius=1.0, orientation='planar', concentration=5.0, absorption=1.0)
 morphogen.models.thick_slice.ThickSlice.area_intensity(self, domain)
 morphogen.models.thick_slice.ThickSlice.covariance(self, h, domain)
 morphogen.models.thick_slice.ThickSlice.expected_count(self, domain)
@@ -8749,6 +8789,7 @@ morphogen.models.thick_slice.ThickSlice.projection(self, structure, shape)
 morphogen.models.thick_slice.ThickSlice.theory(self, domain=None)
 morphogen.models.thick_slice.ThickSlice.transitive_covariogram(self, h, *, samples=400, resolution=None, seed=0)
 morphogen.models.thick_slice.box_chords(x, y, centre, frame, half)
+morphogen.models.thick_slice.fisher_frames(rng, n, kappa)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean(core_radius=1.0, shell_thickness=0.4, grain_radius=0.8, core_intensity=0.02, coated_intensity=0.04, grain_intensity=0.03)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean.bivariate(self, h)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean.covariance(self, h, phase=1)
