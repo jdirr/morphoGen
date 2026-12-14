@@ -1,0 +1,25 @@
+# Self-assembly of patchy square tiles (Lin et al. 2026): DNA-origami tiles of 3 x 3 beads
+# with one patch at the middle of each edge (design 2222), standing out by 0.6 bead
+# diameters. 400 tiles start at random in a periodic box of 80 sqrt(2) bead diameters and
+# move by Langevin dynamics while the temperature falls from 1 to 0.3 and to 0; the patches
+# bond them into a branched network of local sixfold motifs. The schedule here is 430 times
+# shorter than the paper's (steps: [1000000, 1000000, 50000000], some hours), whose slow
+# cooling orders this design into a sixfold lattice. The length unit is the bead diameter.
+model:
+  type: patchy_tiles
+  design: "2222"               # edge codes, clockwise from the top edge (or twelve bits)
+  protrusion: 0.6              # p: the patches stand out p bead diameters from the edges
+  steps: [10000, 10000, 100000]  # at T0, from T0 to T1, from T1 to T2
+  temperatures: [1.0, 0.3, 0.0]
+domain:
+  size: [113.13708498984761, 113.13708498984761, 1.0]
+  periodic: true
+seed: 2026
+voxels:
+  voxel_size: 0.25
+outputs:
+  directory: out/patchy_tiles
+  name: patchy_tiles
+  geometry: [json]             # the centres and angles of the tiles
+  image: [vti]
+analysis: [volume_fraction]

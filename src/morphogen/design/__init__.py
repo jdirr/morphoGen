@@ -12,6 +12,8 @@
 * :mod:`morphogen.design.adjoint`: inverse design by a neural adjoint over categorical
   and continuous variables: a surrogate network of the descriptors of designs, inverted
   from many starts through a Gumbel-softmax relaxation of the categories.
+* :mod:`morphogen.design.patches`: designs of patchy polygons (patches at the sites of their
+  edges), counted and listed up to rotations and reflections (Burnside's lemma).
 """
 
 from morphogen.design.adjoint import (
@@ -32,6 +34,13 @@ from morphogen.design.csp import (
     wave_function_collapse,
 )
 from morphogen.design.frames import Framework
+from morphogen.design.patches import (
+    canonical_design,
+    count_designs,
+    edge_codes,
+    parse_design,
+    patch_designs,
+)
 from morphogen.design.search import (
     RuleFit,
     SearchResult,
@@ -55,13 +64,18 @@ __all__ = [
     "Surrogate",
     "TileSet",
     "TransferMatrix",
+    "canonical_design",
     "count_assemblies",
+    "count_designs",
     "count_polarized_blocks",
     "descriptor_cost",
+    "edge_codes",
     "fit_rule",
     "genetic_algorithm",
     "gumbel_softmax",
     "invert",
+    "parse_design",
+    "patch_designs",
     "pipe_tiles",
     "polarized_blocks",
     "sample_uniform",

@@ -38,6 +38,20 @@ What changed from one version of morphoGen to the next, newest first.
   algorithm of `fit_rule` on the rules of automata of the plane, it reaches comparable
   costs once trained, for 20,000 runs up front.
 
+* **Patchy tiles** (`patchy_tiles`), after Lin et al. (2026): square DNA-origami tiles of 3 x 3
+  beads with patches at some of their twelve edge sites, protruding by a ratio `p`, assembled
+  by Langevin dynamics of rigid bodies (BAOAB, Verlet lists) as the temperature falls along
+  the paper's schedule (`steps: [1000000, 1000000, 50000000]`, some hours) or a shorter
+  default; truncated Lennard-Jones attraction between patches, Weeks–Chandler–Andersen
+  repulsion otherwise. The void, cores and patches have exact implicit functions, the final
+  centres, angles and bonds of the tiles are kept, and the areas of the phases are exact
+  (unions of discs by Green's theorem). Checked against the gradient of the energy, energy
+  conservation, equipartition, Ornstein–Uhlenbeck diffusion, the melting of a dimer and the
+  paper's own assemblies (design `2222` fourfold at `p = 0.1`, sixfold at `p = 0.6`).
+  `morphogen.design.patches` counts the designs of patchy polygons up to rotations (and
+  reflections) by Burnside's lemma: 1044 for the square of three sites per edge, the
+  paper's 1043 and the bare tile ([theory notes](docs/theory.md) §281).
+
 * Random functions of Jeulin (2021), ch. 9, 10, 11, 13 and 15:
   - **Boolean random functions** (`boolean_function`): the supremum (or infimum) of primary
     functions — cones and powers, half spheres, cylinders, Gaussian bumps — of random radii
