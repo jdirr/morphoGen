@@ -30567,6 +30567,41 @@ The best runs also depend on the inconsistent VC. Taking VC by the published def
 the best run changes for 4 targets: 3⁶, 3⁴.6, 3³.4² (`p` from 0.4 to 0.2) and GTH. Taking the
 exact targets as well, it changes for 8.
 
+**The model against the record.** For the best runs of eight targets, `patchy_tiles` (§299)
+ran with the same design, protrusion ratio and box: 400 tiles, one seed. The descriptors of
+its assembly (BO + VC, the published definitions) were set against every run of the record,
+recomputed alike. The table gives the rank of the paper's own run of the design among the
+10,430, by Euclidean distance to morphoGen's assembly (1: the paper's run is the nearest):
+
+| run | target | 1.2 x 10⁵ steps (default) | 1.2 x 10⁶ |
+|---|---|---|---|
+| 33330.20 | 4⁴ | 99 | 11 |
+| 52500.90 | 3⁶ | 2,773 | 141 |
+| 20200.60 | 3.6.3.6 | 10,253 | 9,901 |
+| 32200.10 | Pythagorean | 10,252 | 10,092 |
+| 42120.40 | 3³.4² | 5,576 | 2,752 |
+| 51200.10 | 3².4.3.4 | 6,500 | 6,955 |
+| 64051.00 | 3⁴.6 | 8,249 | 5,742 |
+| 31000.10 | GTH | 9,513 | 2,542 |
+
+The paper's schedule is 5.2 x 10⁷ steps, 43 times the longer column. As the anneal grows, the
+designs that bond in one step (the square and triangular lattices) approach their runs. The
+hierarchical ones stay far.
+
+Kagome shows the reason. Its tiles dimerize, then three dimers meet at their patches:
+
+| anneal (steps) | patches touching two others | rank of the paper's run |
+|---|---|---|
+| 1.2 x 10⁵ | 42 % | 10,253 |
+| 1.2 x 10⁶ | 61 % | 9,901 |
+| 5.2 x 10⁶ | 72 % | 7,362 |
+| 5.2 x 10⁷ (the paper's run) | 92 % | |
+
+Its assembly moves toward the paper's as the anneal lengthens, so the gap is one of kinetics.
+A run of the paper's whole schedule takes 2.5 to 5 hours on one core. Two such runs (kagome and
+triangular) were stopped by the two-hour limit of the container's background jobs, so the
+model is not yet checked at the paper's schedule.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:

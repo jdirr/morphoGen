@@ -61,7 +61,8 @@ What changed from one version of morphoGen to the next, newest first.
   their targets follow it. Their inverse design retrained (`design.adjoint`: a test error of
   2.60 x 10⁻³ against the paper's 2.33 x 10⁻³) and set against every run of the record,
   whose best runs bound any inverse design: on that surrogate, the candidates as the paper
-  selects them hold the best run for 4 of the 14 targets, `invert`'s default for 10.
+  selects them hold the best run for 4 of the 14 targets, `invert`'s default for 10. The
+  model `patchy_tiles` nears the paper's assemblies as its anneal lengthens.
 
 * More of Jeulin (2021), the random sets left out of the first models:
   - **Three phases of Gaussian fields** (`gaussian_excursion` with `thresholds` or
