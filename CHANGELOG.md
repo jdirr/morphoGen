@@ -6,6 +6,28 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Random functions of Jeulin (2021) left out at first ([theory notes](docs/theory.md) §281 to §284):
+  - `mosaic_function`: mosaic random functions (Jeulin 2021, §8.2–8.5): the cells of Poisson
+    planes each of a value drawn from a law, and the sums of independent Poisson mosaics
+    ((8.26)–(8.27)); their levels as phases; the bivariate laws, the covariance, the
+    third-order correlation and the laws of the supremum and the infimum along a segment
+    exact.
+  - `multivariate_function`: `supports: own` (an independent radius of the support of each
+    component of a germ, Jeulin 2021, §11.6.2–11.6.4) and `combination: alternate` (the
+    multivariate sequential alternate random function, §13.5, `deposit_fraction`, `top`),
+    with the joint laws at a point and the cross bivariate laws (11.132), (13.30); the
+    template `multivariate_alternate`.
+  - `sequential_cox_function`: sequential Cox Boolean random functions (Jeulin 2021, §12.3,
+    Definition 12.5): primary functions on the grains of a sequential Cox Boolean model,
+    their supremum; the first order (12.32) and the closure on pairs.
+  - `cox_mosaic_function`: multi-component sequential Cox mosaic random functions (§12.3.4,
+    Definition 12.6): spheres of several kinds and values, each kept at the rate that the
+    value under its germ sets for its kind; the first-order evolution (12.40)–(12.41).
+  - `coupled_alternate`: coupled sequential alternate random functions (Jeulin 2021,
+    §13.2.2): two functions driven by the same deposits and pits, their roles exchanged
+    (13.7), after a finite coverage; the laws (13.9) of both; Proposition 13.2 does not hold
+    (a counterexample and the law it claims, `claimed_supremum_law`).
+
 * Point processes and lattice gases left out of Jeulin (2021), §5.7–5.8 and §16.5.5–16.5.6:
   - **Other Gibbs germs** (`germ_grain`, `voronoi`, `laguerre`: `germs: multiscale`,
     `soft_core`, `saturation`): the multiscale Strauss potential of steps

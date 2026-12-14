@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.49 |
+| Version | 2.50 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -171,6 +171,10 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G109 | Determinantal germs of Whittle–Matérn and Cauchy kernels (Lavancier, Møller & Rubak 2015) by the spectral algorithm: exact intensity, pair correlation `1 - (C/ρ)²`, the largest range from the spectral density | S | Done |
 | FR-G110 | The germs of `germ_grain` (Gibbs, determinantal, Cox) for Voronoi and Laguerre cells | S | Done |
 | FR-G111 | Variants of the aggregation lattice gas (§16.5.5): disintegration, continuous germination, a vertical force over a cold plate, multiphase aggregates of affinities `p_ij`; scatterers; the coating of a substrate by droplets of an immiscible lattice gas (§16.5.6, Fig. 16.21) | S | Done |
+| FR-G112 | Mosaic random functions on Poisson planes (isotropic, or normal to the axes and periodic in a periodic box), each cell of an independent value of a given law, and sums of independent Poisson mosaics, cut into phases by thresholds or fractions, with the law at a point, the bivariate laws (8.11)–(8.12), the central covariance (8.14), (8.26), the third-order correlation (8.19), (8.27) and the laws of the supremum and the infimum along a segment (8.28)–(8.29) | S | Done |
+| FR-G113 | Multivariate random functions with supports of their own for each component of a germ (sup, first, alternate) and the alternate combination of deposits and abrasions of all the components of a germ, with the joint law at a point of any number of dead leaves or alternate components and the cross bivariate laws (9.44), (11.132) and (13.30) | S | Done |
+| FR-G114 | The sequential Cox Boolean random functions (the supremum of primary functions on the grains of a sequential Cox Boolean model) and the multi-component sequential Cox mosaic random functions (spheres of several kinds and values, each kind kept at rates set by the value under its germ), with the book's first-order laws (12.32), (12.40)–(12.41), the closed form of the germs outside the grains and the closure on pairs carried to the sections | S | Done |
+| FR-G115 | Coupled sequential alternate random functions (the same deposits and pits driving two functions, their roles exchanged, from the initial values ∓∞ after a finite coverage), with the laws (13.9) of both, and the counterexample showing that their supremum is not the Boolean random function of Proposition 13.2 | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -644,6 +648,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.47 | 2026-12-13 | The tessellations of Jeulin (2021), ch. 7–8, left out before: STITs started from a tessellation, modified STITs and their trees, hierarchical mosaics, concrete of Poisson polyhedra, Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, the opening size distributions of Poisson polyhedra (Eq. 7.35 corrected) and of Cauwe sections (FR-G102 to FR-G104) |
 | 2.48 | 2026-12-13 | The random sets of Jeulin (2021) left out at first: three phases of truncated Gaussian fields, Boolean models in the cells of a tessellation, of random aggregates, of Poisson polyhedra of random intensities and of several components on Poisson varieties, dead leaves of rank m in a finite fall, Cox dead leaves, and the components of the multi-component sequential Cox model (FR-G105 to FR-G107) |
 | 2.49 | 2026-12-14 | The lattice gases and point processes of Jeulin (2021) left out at first: multiscale Strauss, soft-core and saturation Gibbs germs, Whittle–Matérn and Cauchy determinantal germs, the germs of spheres for Voronoi and Laguerre cells, the variants of the aggregation lattice gas (disintegration, continuous germination, deposition on a cold plate, multiphase aggregates), scatterers and the coating of a substrate (FR-G108 to FR-G111) |
+| 2.50 | 2026-12-14 | The random functions of Jeulin (2021) left out at first: mosaic random functions and sums of Poisson mosaics, multivariate functions of own supports and multivariate alternate functions, sequential Cox Boolean and sequential Cox mosaic random functions, coupled alternate functions and a counterexample to Proposition 13.2 (FR-G112 to FR-G115) |
 
 ## 14. References
 

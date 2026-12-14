@@ -74,7 +74,10 @@ fractions and covariances, the background of rank m in a finite fall), the other
 Whittle–Matérn and Cauchy kernels against their spectral densities and simulations; the
 saturation, soft-core and multiscale processes against their limits and the saddlepoint
 approximation), the variants of the aggregation lattice gas and the coating of
-§16.5.5–16.5.6, the dead leaves
+§16.5.5–16.5.6, the random functions of Jeulin (2021) left out at first (mosaic functions
+against their bivariate and third-order laws, multivariate functions of own supports,
+sequential Cox functions against a closure on pairs, a counterexample to Proposition
+13.2), the dead leaves
 and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on

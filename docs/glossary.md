@@ -399,6 +399,40 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+mosaic random function
+  A random function constant in each cell of a random tessellation, the values of the cells
+  independent and of one law (Jeulin 2021, ch. 8) ([theory notes](theory.md), §281).
+
+third-order central correlation
+  `W_3(h_1, h_2) = E[(Z(x) − m)(Z(x + h_1) − m)(Z(x + h_2) − m)]`; for a mosaic function,
+  the probability that the three points share a cell times the third central moment of the
+  values ([theory notes](theory.md), §281).
+
+multivariate sequential alternate random function
+  Components deposited and dug together: each germ raises all its components (`Z_i ∨ H_i f`)
+  or digs them all (`Z_i ∧ (top − H_i f)`) (Jeulin 2021, §13.5) ([theory notes](theory.md),
+  §282).
+
+own supports
+  The primary functions of the components of a germ have supports of their own, so the
+  components of a dead leaves function may come from different leaves ([theory
+  notes](theory.md), §282).
+
+sequential Cox Boolean random function
+  The supremum of primary functions implanted one after the other at intensities that depend
+  on the union of the supports already there (Jeulin 2021, §12.3) ([theory
+  notes](theory.md), §283).
+
+sequential Cox mosaic random function
+  Cylinders of several values implanted one after the other, each kind at rates set by the
+  value of the function under its germ: a mosaic whose phases steer their own growth
+  (§12.3.4) ([theory notes](theory.md), §283).
+
+coupled sequential alternate random functions
+  Two alternate random functions built on the same deposits and pits, each deposit raising
+  one and lowering the other within its support (Jeulin 2021, §13.2.2) ([theory
+  notes](theory.md), §284).
+
 saturation process
   Geyer's Gibbs point process of density `β^n Π_i γ^{min(s, t_i)}`, `t_i` the neighbours of
   `x_i` within a radius: a proper model of clustering (γ > 1), whose saturation `s` bounds
