@@ -1,0 +1,21 @@
+# Mosaic random function (Jeulin 2021, ch. 8): the cells of isotropic Poisson planes, each
+# of a value drawn independently from a gamma law, plus a finer Poisson mosaic of uniform
+# values; the central covariance and the third-order correlation of the sum are exact
+# ((8.26)-(8.27)), and the phases are three levels of it.
+model:
+  type: mosaic_function
+  surface_densities: [12.0, 60.0]
+  values: [{type: gamma, mean: 1.0, std: 0.5}, {type: uniform, low: 0.0, high: 0.5}]
+  phase_fractions: [0.3, 0.4, 0.3]
+domain:
+  size: 1.0
+  periodic: false
+seed: 1975
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/mosaic_function
+  name: mosaic_function
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

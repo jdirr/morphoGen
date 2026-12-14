@@ -589,6 +589,30 @@ morphogen run alternate_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-coupled-alternate
+
+```{image} _static/gallery/coupled_alternate.png
+:alt: coupled_alternate
+:loading: lazy
+```
+
+**`coupled_alternate`** — Coupled alternate random functions (Jeulin 2021, §13.2.2): the same cones and pits, roles exchanged; the second at its median.
+
+```bash
+morphogen template coupled_alternate -o coupled_alternate.yaml
+morphogen run coupled_alternate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/coupled_alternate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-dilution-function
 
 ```{image} _static/gallery/dilution_function.png
@@ -630,6 +654,30 @@ morphogen run multivariate_function.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/multivariate_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-multivariate-alternate
+
+```{image} _static/gallery/multivariate_alternate.png
+:alt: multivariate_alternate
+:loading: lazy
+```
+
+**`multivariate_alternate`** — Multivariate sequential alternate random function (Jeulin 2021, §13.5): deposits and pits of two components of own supports.
+
+```bash
+morphogen template multivariate_alternate -o multivariate_alternate.yaml
+morphogen run multivariate_alternate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/multivariate_alternate.yaml
 :language: yaml
 ```
 
@@ -750,6 +798,78 @@ morphogen run restricted_function.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/restricted_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-mosaic-function
+
+```{image} _static/gallery/mosaic_function.png
+:alt: mosaic_function
+:loading: lazy
+```
+
+**`mosaic_function`** — Sum of two Poisson mosaic functions (Jeulin 2021, §8.5): cells of gamma and of uniform values, three levels of the sum the phases.
+
+```bash
+morphogen template mosaic_function -o mosaic_function.yaml
+morphogen run mosaic_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/mosaic_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-sequential-cox-function
+
+```{image} _static/gallery/sequential_cox_function.png
+:alt: sequential_cox_function
+:loading: lazy
+```
+
+**`sequential_cox_function`** — Sequential Cox Boolean random function (Jeulin 2021, §12.3): cones on aggregated and repelled spheres, its upper level.
+
+```bash
+morphogen template sequential_cox_function -o sequential_cox_function.yaml
+morphogen run sequential_cox_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sequential_cox_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-cox-mosaic-function
+
+```{image} _static/gallery/cox_mosaic_function.png
+:alt: cox_mosaic_function
+:loading: lazy
+```
+
+**`cox_mosaic_function`** — Sequential Cox mosaic random function (Jeulin 2021, §12.3.4): spheres of two values, each falling where the values let it.
+
+```bash
+morphogen template cox_mosaic_function -o cox_mosaic_function.yaml
+morphogen run cox_mosaic_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cox_mosaic_function.yaml
 :language: yaml
 ```
 

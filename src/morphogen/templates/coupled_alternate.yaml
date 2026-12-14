@@ -1,0 +1,23 @@
+# Coupled sequential alternate random functions (Jeulin 2021, §13.2.2): the same deposits of
+# cones and pits drive two functions, their roles exchanged; after a coverage of 4 supports
+# per point, the second function (from +inf: the deposits lower it, the rims of the pits
+# raise it) is cut at its median. The laws (13.9) of both are exact.
+model:
+  type: coupled_alternate
+  radius: {type: uniform, low: 0.05, high: 0.1}
+  deposit_fraction: 0.5
+  coverage: 4.0
+  output: b
+  volume_fraction: 0.5
+domain:
+  size: 1.0
+  periodic: true
+seed: 1302
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/coupled_alternate
+  name: coupled_sarf
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

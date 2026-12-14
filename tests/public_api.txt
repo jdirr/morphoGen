@@ -5862,7 +5862,10 @@ morphogen.models: Combined
 morphogen.models: CompositeLaminate
 morphogen.models: Concrete
 morphogen.models: ConditionalDeadLeaves
+morphogen.models: CoupledAlternateFunction
+morphogen.models: CoupledAlternateStructure
 morphogen.models: CoxFunction
+morphogen.models: CoxMosaicFunction
 morphogen.models: CoxSpheres
 morphogen.models: CrackNetwork
 morphogen.models: Cracks
@@ -5935,6 +5938,8 @@ morphogen.models: Microgen
 morphogen.models: MicrogenStructure
 morphogen.models: Microstructure
 morphogen.models: Model
+morphogen.models: MosaicFunction
+morphogen.models: MosaicRandomFunction
 morphogen.models: MultiBoolean
 morphogen.models: MultivariateFunction
 morphogen.models: MultivariateRandomFunction
@@ -5985,6 +5990,7 @@ morphogen.models: SeedCalibration
 morphogen.models: SeededLaguerre
 morphogen.models: SeededTessellation
 morphogen.models: SequentialCoxBoolean
+morphogen.models: SequentialCoxFunction
 morphogen.models: ShapeStructure
 morphogen.models: SlabUnion
 morphogen.models: SphereChains
@@ -6440,6 +6446,30 @@ morphogen.models.concrete.Concrete.generate(self, domain, seed=None)
 morphogen.models.concrete.Concrete.granulometry(self, r)
 morphogen.models.concrete.Concrete.theory(self, domain=None)
 morphogen.models.concrete.inradius(vertices)
+morphogen.models.coupled_functions.CoupledAlternateFunction(radius, height=1.0, primary='power', exponent=1.0, deposit_fraction=0.5, top=None, coverage=3.0, initial='opposite', output='a', thresholds=None, volume_fraction=None)
+morphogen.models.coupled_functions.CoupledAlternateFunction.claimed_supremum_law(self, z)
+morphogen.models.coupled_functions.CoupledAlternateFunction.exceedance(self, z, component=None)
+morphogen.models.coupled_functions.CoupledAlternateFunction.expected_count(self, domain)
+morphogen.models.coupled_functions.CoupledAlternateFunction.field_thresholds(self)
+morphogen.models.coupled_functions.CoupledAlternateFunction.generate(self, domain, seed=None)
+morphogen.models.coupled_functions.CoupledAlternateFunction.has_level_set
+morphogen.models.coupled_functions.CoupledAlternateFunction.rates(self, z)
+morphogen.models.coupled_functions.CoupledAlternateFunction.theory(self, domain=None)
+morphogen.models.coupled_functions.CoupledAlternateFunction.top_level
+morphogen.models.coupled_functions.CoupledAlternateStructure(domain, centers, radii, heights, deposits, *, primary, exponent, top, start, output, thresholds, **kwargs)
+morphogen.models.coupled_functions.CoupledAlternateStructure.components_at(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.contains(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.field(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.coupled_functions.CoupledAlternateStructure.implicit_phases(self)
+morphogen.models.coupled_functions.CoupledAlternateStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.coupled_functions.CoupledAlternateStructure.level_set_at(self, points, reach=inf)
+morphogen.models.coupled_functions.CoupledAlternateStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.coupled_functions.CoupledAlternateStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.coupled_functions.CoupledAlternateStructure.phases_at(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.summary(self)
+morphogen.models.coupled_functions.CoupledAlternateStructure.values_at(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.coupled_functions.OUTPUTS
 morphogen.models.cox_functions.CoxFunction(function, aggregates, outside_ratio=0.0)
 morphogen.models.cox_functions.CoxFunction.active_phases(self)
 morphogen.models.cox_functions.CoxFunction.aggregate_fraction(self)
@@ -7384,6 +7414,44 @@ morphogen.models.microgen.MicrogenStructure.summary(self)
 morphogen.models.microgen.MicrogenStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.microgen.PARTS
 morphogen.models.microgen.build_shape(description, seed=None)
+morphogen.models.mosaic_functions.MosaicFunction(surface_densities=(1.0,), values=({'type': 'uniform', 'low': 0.0, 'high': 1.0},), axes=None, thresholds=None, volume_fraction=None, phase_fractions=None)
+morphogen.models.mosaic_functions.MosaicFunction.active_phases(self)
+morphogen.models.mosaic_functions.MosaicFunction.bivariate(self, h, z1, z2, upper=True)
+morphogen.models.mosaic_functions.MosaicFunction.chord_intensity(self, i=0, direction=(1.0, 0.0, 0.0))
+morphogen.models.mosaic_functions.MosaicFunction.covariance(self, h)
+morphogen.models.mosaic_functions.MosaicFunction.distribution(self, z)
+morphogen.models.mosaic_functions.MosaicFunction.expected_count(self, domain)
+morphogen.models.mosaic_functions.MosaicFunction.field_thresholds(self)
+morphogen.models.mosaic_functions.MosaicFunction.generate(self, domain, seed=None)
+morphogen.models.mosaic_functions.MosaicFunction.has_level_set
+morphogen.models.mosaic_functions.MosaicFunction.laws(self)
+morphogen.models.mosaic_functions.MosaicFunction.mean(self)
+morphogen.models.mosaic_functions.MosaicFunction.n_phases
+morphogen.models.mosaic_functions.MosaicFunction.n_terms
+morphogen.models.mosaic_functions.MosaicFunction.phase_fraction(self, phase)
+morphogen.models.mosaic_functions.MosaicFunction.same_cell(self, h, i=0)
+morphogen.models.mosaic_functions.MosaicFunction.segment_infimum(self, length, z, direction=(1.0, 0.0, 0.0))
+morphogen.models.mosaic_functions.MosaicFunction.segment_supremum(self, length, z, direction=(1.0, 0.0, 0.0))
+morphogen.models.mosaic_functions.MosaicFunction.supports_periodic
+morphogen.models.mosaic_functions.MosaicFunction.theory(self, domain=None)
+morphogen.models.mosaic_functions.MosaicFunction.third_central(self, i=None)
+morphogen.models.mosaic_functions.MosaicFunction.third_order(self, h1, h2)
+morphogen.models.mosaic_functions.MosaicFunction.three_in_cell(self, h1, h2, i=0)
+morphogen.models.mosaic_functions.MosaicFunction.variance(self)
+morphogen.models.mosaic_functions.MosaicRandomFunction(domain, terms, thresholds, **kwargs)
+morphogen.models.mosaic_functions.MosaicRandomFunction.contains(self, points)
+morphogen.models.mosaic_functions.MosaicRandomFunction.field(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.mosaic_functions.MosaicRandomFunction.implicit_phases(self)
+morphogen.models.mosaic_functions.MosaicRandomFunction.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.mosaic_functions.MosaicRandomFunction.level_set_at(self, points, reach=inf)
+morphogen.models.mosaic_functions.MosaicRandomFunction.n_terms
+morphogen.models.mosaic_functions.MosaicRandomFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.mosaic_functions.MosaicRandomFunction.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.mosaic_functions.MosaicRandomFunction.phases_at(self, points)
+morphogen.models.mosaic_functions.MosaicRandomFunction.summary(self)
+morphogen.models.mosaic_functions.MosaicRandomFunction.values_at(self, points)
+morphogen.models.mosaic_functions.MosaicRandomFunction.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.mosaic_functions.level_functions(z, thresholds, phase)
 morphogen.models.multi_boolean.MultiBoolean(radii=(1.0, 0.6), intensity=None, volume_fraction=None, single_intensities=None, *, variety='points')
 morphogen.models.multi_boolean.MultiBoolean.active_phases(self)
 morphogen.models.multi_boolean.MultiBoolean.complement_covariance(self, i, j, h)
@@ -7417,7 +7485,7 @@ morphogen.models.multivariate_functions.HybridTokensStructure.phases_at(self, po
 morphogen.models.multivariate_functions.HybridTokensStructure.summary(self)
 morphogen.models.multivariate_functions.HybridTokensStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.multivariate_functions.MULTI_COMBINATIONS
-morphogen.models.multivariate_functions.MultivariateFunction(radius, heights=(1.0, 1.0), combination='sup', primary='power', exponent=1.0, germs='points', intensity=None, coverage=None, single_intensities=None, thresholds=None, volume_fractions=None, rule='bits')
+morphogen.models.multivariate_functions.MultivariateFunction(radius, heights=(1.0, 1.0), combination='sup', primary='power', exponent=1.0, germs='points', intensity=None, coverage=None, single_intensities=None, thresholds=None, volume_fractions=None, rule='bits', supports='common', deposit_fraction=0.5, top=None)
 morphogen.models.multivariate_functions.MultivariateFunction.active_phases(self)
 morphogen.models.multivariate_functions.MultivariateFunction.bivariate(self, i, j, h, z1, z2)
 morphogen.models.multivariate_functions.MultivariateFunction.component(self, i)
@@ -7427,6 +7495,7 @@ morphogen.models.multivariate_functions.MultivariateFunction.field_thresholds(se
 morphogen.models.multivariate_functions.MultivariateFunction.generate(self, domain, seed=None)
 morphogen.models.multivariate_functions.MultivariateFunction.has_level_set
 morphogen.models.multivariate_functions.MultivariateFunction.joint_distribution(self, levels)
+morphogen.models.multivariate_functions.MultivariateFunction.joint_exceedance(self, levels)
 morphogen.models.multivariate_functions.MultivariateFunction.mean_support
 morphogen.models.multivariate_functions.MultivariateFunction.means(self)
 morphogen.models.multivariate_functions.MultivariateFunction.n_components
@@ -7434,7 +7503,7 @@ morphogen.models.multivariate_functions.MultivariateFunction.phase_fractions(sel
 morphogen.models.multivariate_functions.MultivariateFunction.supports_periodic
 morphogen.models.multivariate_functions.MultivariateFunction.theory(self, domain=None)
 morphogen.models.multivariate_functions.MultivariateFunction.theta
-morphogen.models.multivariate_functions.MultivariateRandomFunction(domain, centers, directions, radii, heights, mask, *, germs, primary, exponent, combination, thresholds, rule, scale=1.0, **kwargs)
+morphogen.models.multivariate_functions.MultivariateRandomFunction(domain, centers, directions, radii, heights, mask, *, germs, primary, exponent, combination, thresholds, rule, scale=1.0, deposits=None, tops=None, **kwargs)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.contains(self, points)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.field(self, shape=None, *, voxel_size=None, grid=None, component=0)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.implicit_phases(self)
@@ -7451,6 +7520,7 @@ morphogen.models.multivariate_functions.MultivariateRandomFunction.summary(self)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.values_at(self, points)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.multivariate_functions.RULES
+morphogen.models.multivariate_functions.SUPPORTS
 morphogen.models.multivariate_functions.phase_codes(z, thresholds, rule)
 morphogen.models.multivariate_functions.phase_functions(z, thresholds, rule, scale)
 morphogen.models.nacre.ARRANGEMENTS
@@ -8150,6 +8220,24 @@ morphogen.models.sequential.SequentialCoxBoolean.theory(self, domain=None)
 morphogen.models.sequential.SequentialCoxBoolean.uncovered(self, tau=1.0)
 morphogen.models.sequential.VARIANTS
 morphogen.models.sequential.dilation_ratio(law, element, size)
+morphogen.models.sequential_functions.CoxMosaicFunction(values=(1.0, 2.0), radii=(1.0,), coverages=(0.6, 0.0, 0.0, 0.8, 0.0, 0.8))
+morphogen.models.sequential_functions.CoxMosaicFunction.active_phases(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.evolution(self, tau=1.0)
+morphogen.models.sequential_functions.CoxMosaicFunction.generate(self, domain, seed=None)
+morphogen.models.sequential_functions.CoxMosaicFunction.has_level_set
+morphogen.models.sequential_functions.CoxMosaicFunction.laws(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.matrix(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.n_kinds
+morphogen.models.sequential_functions.CoxMosaicFunction.theory(self, domain=None)
+morphogen.models.sequential_functions.CoxMosaicFunction.uncovered_closed_form(self, tau=1.0)
+morphogen.models.sequential_functions.SequentialCoxFunction(grains, heights=(1.0, 1.0), primary='power', exponent=1.0, thresholds=None, volume_fraction=None, order='pair')
+morphogen.models.sequential_functions.SequentialCoxFunction.distribution(self, z, order=None)
+morphogen.models.sequential_functions.SequentialCoxFunction.field_thresholds(self)
+morphogen.models.sequential_functions.SequentialCoxFunction.generate(self, domain, seed=None)
+morphogen.models.sequential_functions.SequentialCoxFunction.has_level_set
+morphogen.models.sequential_functions.SequentialCoxFunction.shares(self, z)
+morphogen.models.sequential_functions.SequentialCoxFunction.supports_periodic
+morphogen.models.sequential_functions.SequentialCoxFunction.theory(self, domain=None)
 morphogen.models.shapes.ARM
 morphogen.models.shapes.ARM_STIFFNESS
 morphogen.models.shapes.CellGraph(period, nodes, edges, shifts, widths, roles)

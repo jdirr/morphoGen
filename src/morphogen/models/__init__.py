@@ -96,18 +96,27 @@
                              when none fallen before overlaps them, shrinking with time
 ``sequential_cox_boolean``   Spheres falling inside or outside the union of those already
                              there at intensities of their own: aggregates or repulsion
+``sequential_cox_function``  Supremum of cones on the grains of a sequential Cox Boolean
+                             model (aggregates or repulsion), and its levels
+``cox_mosaic_function``      Mosaic of values of spheres of several kinds, each kind falling
+                             at rates set by the value under its germ
 ``conditional_dead_leaves``  Coloured spheres whose germs fall on the uncovered points or on
                              each colour at their own intensities, the first or last kept
 ``boolean_function``         Boolean random function: the supremum (or infimum) of primary
                              functions on Poisson points, lines or planes, and its thresholds
 ``dead_leaves_function``     Dead leaves random function: the last primary function to fall
 ``alternate_function``       Sequential alternate random function: deposits and abrasions
+``coupled_alternate``        Two alternate functions driven by the same deposits and pits,
+                             their roles exchanged, after a finite coverage
 ``dilution_function``        Dilution random function: the sum of primary functions (shot
                              noise, random tokens, the number of grains over a point)
 ``multivariate_function``    Multivariate random function: components on the same germs
-                             (Boolean, dead leaves or dilution), their levels the phases
+                             (Boolean, dead leaves, alternate or dilution; common supports or
+                             their own), their levels the phases
 ``hybrid_tokens``            Poisson spheres and vertical cylinders, tokens of value 1: the
                              points under one sphere or one cylinder alone
+``mosaic_function``          Mosaic random function: the cells of Poisson planes of values of
+                             their own, or sums of Poisson mosaics, and their levels
 ``cox_function``             A Boolean, dilution or dead leaves function whose germs gather
                              in the phase 1 of another model (multiscale Cox functions)
 ``hierarchical_function``    Boolean functions of random intensities in the classes of a
@@ -285,6 +294,7 @@ from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.composite_laminate import CompositeLaminate
 from morphogen.models.concrete import Concrete
+from morphogen.models.coupled_functions import CoupledAlternateFunction, CoupledAlternateStructure
 from morphogen.models.cox_functions import (
     CoxFunction,
     HierarchicalFunction,
@@ -341,6 +351,7 @@ from morphogen.models.long_fibers import LongFibers
 from morphogen.models.markov_jump import MarkovJump, MarkovJumpFunction
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import Microgen, MicrogenStructure
+from morphogen.models.mosaic_functions import MosaicFunction, MosaicRandomFunction
 from morphogen.models.multi_boolean import MultiBoolean
 from morphogen.models.multivariate_functions import (
     HybridTokens,
@@ -382,6 +393,7 @@ from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.sequential import ConditionalDeadLeaves, SequentialCoxBoolean
+from morphogen.models.sequential_functions import CoxMosaicFunction, SequentialCoxFunction
 from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
@@ -457,7 +469,10 @@ __all__ = [
     "CompositeLaminate",
     "Concrete",
     "ConditionalDeadLeaves",
+    "CoupledAlternateFunction",
+    "CoupledAlternateStructure",
     "CoxFunction",
+    "CoxMosaicFunction",
     "CoxSpheres",
     "CrackNetwork",
     "Cracks",
@@ -530,6 +545,8 @@ __all__ = [
     "MicrogenStructure",
     "Microstructure",
     "Model",
+    "MosaicFunction",
+    "MosaicRandomFunction",
     "MultiBoolean",
     "MultivariateFunction",
     "MultivariateRandomFunction",
@@ -580,6 +597,7 @@ __all__ = [
     "SeededLaguerre",
     "SeededTessellation",
     "SequentialCoxBoolean",
+    "SequentialCoxFunction",
     "ShapeStructure",
     "SlabUnion",
     "SphereChains",
