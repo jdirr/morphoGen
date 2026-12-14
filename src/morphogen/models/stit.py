@@ -118,6 +118,18 @@ def planar_mean_values(length_density: float, zeta: float = 2.0 / math.pi) -> di
             "N21": 6.0, "corners": 4.0}  # fmt: skip
 
 
+def edge_corrected_mean(statistics: dict, key: str) -> float:
+    """The mean of ``statistics[key]`` over the cells inside the window, weighted by the
+    edge correction of Miles and Lantuéjoul (:meth:`StitStructure.cell_statistics`), an
+    estimate of the mean over the typical cell (León et al. 2020)."""
+    w = np.asarray(statistics["weight"], dtype=float)
+    v = np.asarray(statistics[key], dtype=float)
+    keep = w > 0
+    if not np.any(keep):
+        raise ValueError("no cell lies inside the window")
+    return float(np.sum(w[keep] * v[keep]) / np.sum(w[keep]))
+
+
 # ----------------------------------------------------------------------------------
 # Convex polyhedra by their planes and vertices
 
@@ -293,12 +305,15 @@ class _Measure:
 def simulate(lower, upper, surface_density: float, rng, *, normals=None, axes=None,
              limit: int = MAX_CELLS, initial: str = "none", initial_density: float = 0.0,
              division: str = "uniform", spread: float = 0.1, lifetime: str = "width",
-             volume_rate: float = 1.0, record: bool = False):  # fmt: skip
+             volume_rate: float = 1.0, record: bool = False,
+             frozen_boundary: bool = False):  # fmt: skip
     """A STIT of surface density ``γ`` in the box ``[lower, upper]`` by the division of
     its cells (module docstring), started from the window or from the cells of an initial
     tessellation (``initial``: ``poisson``, Poisson planes of ``initial_density``; ``stit``,
     a STIT of that density; Jeulin 2021, Remark 7.2), the clocks set back to 0 for the
-    divisions; with the modified rules of León et al. (2020) (:class:`_Measure`). Returns
+    divisions; with the modified rules of León et al. (2020) (:class:`_Measure`), which
+    divide only the cells of the initial tessellation that the faces of the window do not
+    cut with ``frozen_boundary`` (theirs: the cells at the boundary keep their shapes). Returns
     the tree, ``(normals, offsets, children)`` of its nodes (``children[i] = (-1, -1)`` for a
     leaf), and the cells of its leaves in the order of the nodes; with ``record``, also the
     times of birth and of division (1 for the leaves alive at the end; the initial phase
@@ -336,9 +351,11 @@ def simulate(lower, upper, surface_density: float, rng, *, normals=None, axes=No
                              "or a lower intensity")  # fmt: skip
         return True
 
-    def divide(m: _Measure, offset: float) -> None:
-        """The divisions of the cells alive until time 1, their clocks started at 0."""
-        heap = [(float(rng.exponential(1.0 / m.rate(c))), k) for k, c in cells.items()]
+    def divide(m: _Measure, offset: float, frozen: bool = False) -> None:
+        """The divisions of the cells alive until time 1, their clocks started at 0 (with
+        ``frozen``, not those of the cells that a face of the window cuts: ids -1 to -6)."""
+        heap = [(float(rng.exponential(1.0 / m.rate(c))), k) for k, c in cells.items()
+                if not (frozen and np.any((c.ids < 0) & (c.ids >= -6)))]  # fmt: skip
         heapq.heapify(heap)
         while heap:
             time, node = heapq.heappop(heap)
@@ -362,7 +379,7 @@ def simulate(lower, upper, surface_density: float, rng, *, normals=None, axes=No
                 split(node, u, r, -1.0)
     elif initial == "stit" and initial_density > 0.0:
         divide(_Measure(initial_density, law), -1.0)
-    divide(measure, 0.0)
+    divide(measure, 0.0, frozen=frozen_boundary)
     leaves = [cells[k] for k in sorted(cells)]
     out = (np.asarray(plane_normals, dtype=float), np.asarray(plane_offsets, dtype=float),
            np.asarray(children, dtype=np.int64), leaves)  # fmt: skip
@@ -597,9 +614,15 @@ class StitStructure(Microstructure):
         """The geometry of each cell, exactly: its ``volume``, surface ``area``, numbers of
         ``faces``, ``edges`` and ``vertices`` (as a polyhedron), the total length of its
         edges (``edge_length``) and its ``mean_width``; ``inside``: the cells that no face
-        of the window cuts (the others: NaN or 0)."""
+        of the window cuts (the others: NaN or 0). ``weight``: the edge correction of Miles
+        and Lantuéjoul that León et al. (2020) apply, ``1 / Π_i (a_i - w_i)`` for a cell
+        inside the box of sides ``a_i``, ``w_i`` its widths along the axes (the inverse of
+        the measure of the translations of the cell that keep it inside): the weighted means
+        of the cells inside (:func:`edge_corrected_mean`) estimate those of the typical cell
+        without the bias towards small cells (0 for the cells cut)."""
         n = self.n_cells
-        out = {"inside": np.zeros(n, dtype=bool)}
+        out = {"inside": np.zeros(n, dtype=bool), "weight": np.zeros(n)}
+        sides = np.asarray(self.domain.lengths, dtype=float)
         for key in ("volume", "area", "edge_length", "mean_width"):
             out[key] = np.full(n, np.nan)
         for key in ("faces", "edges", "vertices"):
@@ -617,6 +640,8 @@ class StitStructure(Microstructure):
             out["edge_length"][i] = float(np.linalg.norm(
                 cell.vertices[pairs[:, 0]] - cell.vertices[pairs[:, 1]], axis=1).sum())  # fmt: skip
             out["mean_width"][i] = cell.mean_width()
+            room = sides - np.ptp(cell.vertices, axis=0)
+            out["weight"][i] = 1.0 / float(np.prod(room)) if np.all(room > 0) else 0.0
         return out
 
     def _plane_facets(self) -> dict:
@@ -769,6 +794,168 @@ class StitStructure(Microstructure):
                    boundary_phase=geometry.get("boundary_phase", 0), **kwargs)  # fmt: skip
 
 
+#: Initial tessellations whose classes each hold an independent STIT (Remark 7.2)
+CELL_INITIALS = ("voronoi", "dead_leaves")
+
+
+def _class_boxes(initial, domain: Domain) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """For each class of an initial tessellation, a box that holds its part in the domain
+    (``lower``, ``upper``; empty when it does not meet the domain) and whether it meets a
+    face of the window: the convex pieces of the cells of a Voronoi tessellation, exactly;
+    the box of each leaf of the dead leaves, cut by the window."""
+    from morphogen.models.tessellation import Tessellation
+
+    lo_dom, hi_dom = np.asarray(domain.lower, float), np.asarray(domain.upper, float)
+    if isinstance(initial, Tessellation):
+        cx = initial.cell_complex()
+        n = initial.n_cells
+        lower, upper = np.full((n, 3), np.inf), np.full((n, 3), -np.inf)
+        touch = np.zeros(n, dtype=bool)
+        for piece, facets in enumerate(cx.piece_facets):
+            k = int(cx.piece_cell[piece])
+            idx = np.unique(np.concatenate([np.asarray(cx.facets[int(f)]) for f in facets]))
+            v = cx.vertices[idx]
+            lower[k] = np.minimum(lower[k], v.min(axis=0))
+            upper[k] = np.maximum(upper[k], v.max(axis=0))
+            touch[k] |= bool(np.any(np.asarray(cx.facet_box)[np.asarray(facets)] > 0))
+        return lower, upper, touch
+    reach = (np.asarray(initial.radii, float) * max(1.0, float(initial.aspect)))[:, None]
+    centres = np.asarray(initial.centers, float)
+    lower = np.maximum(centres - reach, lo_dom)
+    upper = np.minimum(centres + reach, hi_dom)
+    touch = np.any(centres - reach <= lo_dom, axis=1) | np.any(centres + reach >= hi_dom, axis=1)
+    return lower, upper, touch
+
+
+@register_kind
+class StitCellsStructure(Microstructure):
+    """A STIT in each class of an initial tessellation (Jeulin 2021, Remark 7.2): the classes
+    of a Voronoi tessellation, or of dead leaves (not convex, nor connected), each divided
+    by its own STIT, independent of the others, made in a box that holds the class and seen
+    through it. A point lies in the cell of the leaf of the tree of its class that it
+    reaches; the phases are drawn by the keys of the leaves."""
+
+    kind = "stit_of_cells"
+    has_labels = True
+
+    def __init__(self, domain: Domain, initial, trees, keys, fractions=(0.5, 0.5),
+                 **kwargs) -> None:  # fmt: skip
+        super().__init__(domain, **kwargs)
+        self.initial = initial
+        self.trees = [(np.ascontiguousarray(n, dtype=float).reshape(-1, 3),
+                       np.ascontiguousarray(o, dtype=float).reshape(-1),
+                       np.ascontiguousarray(c, dtype=np.int64).reshape(-1, 2))
+                      for n, o, c in trees]  # fmt: skip
+        self.leaves = []
+        counts = []
+        for _, _, c in self.trees:
+            is_leaf = c[:, 0] < 0
+            self.leaves.append(np.where(is_leaf, np.cumsum(is_leaf) - 1, -1).astype(np.int64))
+            counts.append(int(is_leaf.sum()))
+        self.first = np.concatenate([[0], np.cumsum(counts)]).astype(np.int64)
+        self.keys = np.ascontiguousarray(keys, dtype=np.uint64).reshape(-1)
+        if len(self.keys) != int(self.first[-1]):
+            raise ValueError("stit of cells: one key per leaf")
+        self.fractions = tuple(float(f) for f in fractions)
+        self.cum = Hyperplanes.cumulated(self.fractions)
+
+    @property
+    def n_cells(self) -> int:
+        return len(self.keys)
+
+    @property
+    def n_classes(self) -> int:
+        return len(self.trees)
+
+    def implicit_phases(self) -> list[int]:
+        return [k for k, f in enumerate(self.fractions) if f > 0]
+
+    def _classes_at(self, pts: np.ndarray) -> np.ndarray:
+        from morphogen.models.tessellation import Tessellation
+
+        if isinstance(self.initial, Tessellation):
+            return np.asarray(self.initial.cell_of(pts), dtype=np.int64)
+        return np.asarray(self.initial.leaf_of(pts), dtype=np.int64)
+
+    def classes_at(self, points) -> np.ndarray:
+        """The class of the initial tessellation of each point."""
+        return self._classes_at(np.ascontiguousarray(points, dtype=float).reshape(-1, 3))
+
+    def cells_at(self, points) -> np.ndarray:
+        """The label of the cell of each point: the leaves of the trees of the classes,
+        numbered class after class."""
+        pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
+        classes = self._classes_at(pts)
+        out = np.empty(len(pts), dtype=np.int64)
+        order = np.argsort(classes, kind="stable")
+        values, starts = np.unique(classes[order], return_index=True)
+        ends = np.append(starts[1:], len(order))
+        for k, a, b in zip(values, starts, ends, strict=True):
+            idx = order[a:b]
+            if not 0 <= k < len(self.trees):  # beyond the classes (none): one cell
+                out[idx] = self.first[-1] - 1 if len(self.keys) else 0
+                continue
+            normals, offsets, children = self.trees[int(k)]
+            cells = np.empty(len(idx), dtype=np.int64)
+            nearest = np.empty(len(idx))
+            _kernels.locate(np.ascontiguousarray(pts[idx]), normals, offsets, children,
+                            self.leaves[int(k)], cells, nearest)  # fmt: skip
+            out[idx] = self.first[int(k)] + cells
+        return out
+
+    def phases_at(self, points) -> np.ndarray:
+        cells = self.cells_at(points)
+        phase = np.empty(len(cells), dtype=np.uint8)
+        _kernels.phases(cells, self.keys, self.cum, phase)
+        return phase
+
+    def contains(self, points) -> np.ndarray:
+        return self.phases_at(points) == 1
+
+    _sample = StitStructure._sample
+
+    def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        """Image of the cell labels (int32), the same on every grid."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        data = self._sample(grid, self.cells_at, np.int32)
+        return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
+
+    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        ss = int(supersampling)
+        if ss == 1:
+            data = self._sample(grid, self.phases_at, np.uint8)
+            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
+        if not 1 <= ss <= 6:
+            raise ValueError("supersampling must be an integer between 1 and 6")
+        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
+        ph = (self._sample(fine, self.phases_at, np.uint8) == 1).astype(np.float32)
+        nx, ny, nz = grid.shape
+        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
+        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+
+    def summary(self) -> dict:
+        return {"n_cells": self.n_cells, "n_classes": self.n_classes}
+
+    def _geometry(self) -> dict:
+        return {"initial": {"kind": self.initial.kind, "geometry": self.initial._geometry()},
+                "trees": [{"normals": n.tolist(), "offsets": o.tolist(),
+                           "children": c.tolist()} for n, o, c in self.trees],
+                "keys": [f"{int(k):016x}" for k in self.keys],
+                "fractions": list(self.fractions)}  # fmt: skip
+
+    @classmethod
+    def _from_geometry(cls, domain, geometry, **kwargs):
+        from morphogen.models.base import _KINDS
+
+        init = geometry["initial"]
+        initial = _KINDS[init["kind"]]._from_geometry(domain, init["geometry"])
+        trees = [(t["normals"], t["offsets"], t["children"]) for t in geometry["trees"]]
+        keys = np.array([int(k, 16) for k in geometry["keys"]], dtype=np.uint64)
+        return cls(domain, initial, trees, keys, geometry.get("fractions", (0.5, 0.5)),
+                   **kwargs)  # fmt: skip
+
+
 # ----------------------------------------------------------------------------------
 # The model
 
@@ -785,20 +972,36 @@ class StitTessellation(PoissonMosaic):
     periodic): the STIT of the space seen through it.
 
     Variants (no longer STITs but for the first): the divisions started from the cells of an
-    initial tessellation (``initial``: Poisson planes or a STIT of ``initial_density``,
-    Jeulin 2021, Remark 7.2); the plane of a division at a Gaussian offset about the middle
-    of the cell (``division: gaussian``, ``spread``), and lives of the cells set by their
-    volumes (``lifetime: volume``), the modified STITs of León et al. (2020)."""
+    initial tessellation (``initial``: Poisson planes or a STIT of ``initial_density``; the
+    cells of a Poisson-Voronoi tessellation of ``initial_intensity``, or the classes, not
+    convex nor connected, of dead leaves of spheres of ``initial_radius``, each divided by
+    its own STIT; Jeulin 2021, Remark 7.2); the plane of a division at a Gaussian offset
+    about the middle of the cell (``division: gaussian``, ``spread``), and lives of the cells
+    set by their volumes (``lifetime: volume``), the modified STITs of León et al. (2020),
+    who divide only the cells of the initial tessellation that the window does not cut
+    (``boundary_cells: keep``)."""
 
     name = "stit_tessellation"
 
     initial: str = param(
         "none", doc="Tessellation at time 0: none (the window), poisson (Poisson planes) or "
-        "stit (a STIT), of initial_density", kind="str",
+        "stit (a STIT) of initial_density, voronoi (Poisson-Voronoi cells of "
+        "initial_intensity) or dead_leaves (dead leaves of spheres of initial_radius)",
+        kind="str",
     )  # fmt: skip
     initial_density: float = param(
         0.0, doc="Surface density of the initial tessellation", unit="1/length"
     )
+    initial_intensity: float = param(
+        0.0, doc="Initial voronoi: germs per unit volume", unit="1/length^3"
+    )
+    initial_radius: float = param(
+        0.0, doc="Initial dead_leaves: radius of the spherical leaves", unit="length"
+    )
+    boundary_cells: str = param(
+        "divide", doc="The cells of the initial tessellation that the faces of the window "
+        "cut: divide, or keep undivided (León et al. 2020)", kind="str",
+    )  # fmt: skip
     division: str = param(
         "uniform", doc="Offset of a dividing plane: uniform over the projection of the cell "
         "(a STIT) or gaussian about its middle (León et al. 2020)", kind="str",
@@ -815,11 +1018,25 @@ class StitTessellation(PoissonMosaic):
 
     def _validate(self) -> None:
         super()._validate()
-        if self.initial not in ("none", "poisson", "stit"):
-            raise ValueError(f"initial: none, poisson or stit, got {self.initial!r}")
+        if self.initial not in ("none", "poisson", "stit", *CELL_INITIALS):
+            raise ValueError("initial: none, poisson, stit, voronoi or dead_leaves, got "
+                             f"{self.initial!r}")  # fmt: skip
         check_positive(self.initial_density, "initial_density", allow_zero=True)
-        if self.initial != "none" and not self.initial_density > 0:
+        check_positive(self.initial_intensity, "initial_intensity", allow_zero=True)
+        check_positive(self.initial_radius, "initial_radius", allow_zero=True)
+        if self.initial in ("poisson", "stit") and not self.initial_density > 0:
             raise ValueError("initial_density: the surface density of the initial tessellation")
+        if self.initial == "voronoi" and not self.initial_intensity > 0:
+            raise ValueError("initial_intensity: the germs per unit volume of the Voronoi cells")
+        if self.initial == "dead_leaves" and not self.initial_radius > 0:
+            raise ValueError("initial_radius: the radius of the leaves")
+        if self.initial in CELL_INITIALS and self.boundary_thickness > 0:
+            raise ValueError("boundary_thickness: walls for the STITs of the window, not of "
+                             "the classes of an initial tessellation")  # fmt: skip
+        if self.boundary_cells not in ("divide", "keep"):
+            raise ValueError(f"boundary_cells: divide or keep, got {self.boundary_cells!r}")
+        if self.boundary_cells == "keep" and self.initial == "none":
+            raise ValueError("boundary_cells keep: the cells of an initial tessellation")
         if self.division not in ("uniform", "gaussian"):
             raise ValueError(f"division: uniform or gaussian, got {self.division!r}")
         check_positive(self.spread, "spread")
@@ -836,10 +1053,48 @@ class StitTessellation(PoissonMosaic):
         rate = 1.0
         if self.lifetime == "volume":
             rate = mean_values(gamma, *self.zetas())["N3"] if self.bounded_cells() else 1.0
+        window = self.initial in ("none", "poisson", "stit")
         return dict(normals=None if self.axes is not None else self.normals, axes=self.axes,
-                    initial=self.initial, initial_density=float(self.initial_density),
+                    initial=self.initial if window else "none",
+                    initial_density=float(self.initial_density) if window else 0.0,
                     division=self.division, spread=float(self.spread), lifetime=self.lifetime,
-                    volume_rate=rate)  # fmt: skip
+                    volume_rate=rate,
+                    frozen_boundary=window and self.boundary_cells == "keep")  # fmt: skip
+
+    @property
+    def has_level_set(self) -> bool:
+        return self.initial not in CELL_INITIALS and super().has_level_set
+
+    def initial_model(self) -> Model:
+        """The model of the initial tessellation whose classes hold a STIT each: the
+        Poisson-Voronoi tessellation, or the dead leaves of spheres (complete coverage)."""
+        if self.initial == "voronoi":
+            from morphogen.models.tessellation import Voronoi
+
+            return Voronoi(intensity=float(self.initial_intensity))
+        if self.initial == "dead_leaves":
+            from morphogen.distributions import Constant
+            from morphogen.models.deadleaves import DeadLeavesModel
+
+            return DeadLeavesModel(radius=Constant(float(self.initial_radius)))
+        raise ValueError("the initial tessellation of classes: voronoi or dead_leaves")
+
+    def _generate_in_classes(self, domain: Domain, rng, seed_info) -> StitCellsStructure:
+        initial = self.initial_model().generate(domain, int(rng.integers(0, 2**63 - 1)))
+        lower, upper, touch = _class_boxes(initial, domain)
+        rules = self._rules(domain)
+        gamma = self.gamma(domain)
+        trees = []
+        for k in range(len(lower)):
+            frozen = self.boundary_cells == "keep" and bool(touch[k])
+            if frozen or not np.all(upper[k] > lower[k]):  # undivided, or out of the window
+                trees.append((np.zeros((1, 3)), np.zeros(1), np.array([[-1, -1]])))
+                continue
+            normals, offsets, children, _ = simulate(lower[k], upper[k], gamma, rng, **rules)
+            trees.append((normals, offsets, children))
+        count = sum(int(np.sum(np.asarray(c)[:, 0] < 0)) for _, _, c in trees)
+        return StitCellsStructure(domain, initial, trees, _keys(rng, count),
+                                  self.phase_fractions, model=self, seed=seed_info)  # fmt: skip
 
     def _check_domain(self, domain: Domain) -> None:
         if domain.periodic:
@@ -848,9 +1103,11 @@ class StitTessellation(PoissonMosaic):
                 "do not wrap around a periodic box; use a non-periodic domain (periodic: false)"
             )
 
-    def generate(self, domain: Domain, seed: SeedLike = None) -> StitStructure:
+    def generate(self, domain: Domain, seed: SeedLike = None):
         self._check_domain(domain)
         rng, seed_info = make_rng(seed)
+        if self.initial in CELL_INITIALS:
+            return self._generate_in_classes(domain, rng, seed_info)
         normals, offsets, children, cells = simulate(
             domain.lower, domain.upper, self.gamma(domain), rng, **self._rules(domain)
         )
@@ -875,12 +1132,57 @@ class StitTessellation(PoissonMosaic):
             raise NotImplementedError(f"{what}: for the rules of a STIT (division uniform, "
                                       "lifetime width)")  # fmt: skip
 
+    def same_class(self, h, direction=None, *, domain: Domain | None = None) -> np.ndarray:
+        """Started from the classes of a Voronoi tessellation or of dead leaves: the
+        probability that two points ``h`` apart lie in one cell, that they lie in one class
+        times that no division of its STIT separates them, ``P_0(h) exp(-λ(h) |h|)``
+        (Remark 7.2: the STIT of a class is that of space seen through it, independent of
+        the class); ``P_0`` that of Gilbert for the Voronoi cells
+        (:func:`~morphogen.models.superposition.voronoi_same_cell`), ``r / (2 - r)`` for
+        the leaves (:meth:`~morphogen.models.deadleaves.DeadLeavesModel.same_leaf_probability`)."""
+        if self.initial not in CELL_INITIALS:
+            raise ValueError("same_class: for the initial classes voronoi or dead_leaves")
+        self._require_stit("the probability of one cell")
+        h = np.abs(np.asarray(h, dtype=float))
+        v = np.array([1.0, 0.0, 0.0]) if direction is None else np.asarray(direction, float)
+        stit = np.exp(-self.chord_intensity(v, domain) * h)
+        if self.initial == "voronoi":
+            from morphogen.models.superposition import voronoi_same_cell
+
+            first = voronoi_same_cell(h, float(self.initial_intensity), 3)
+        else:
+            first = self.initial_model().same_leaf_probability(h)
+        return np.reshape(np.asarray(first, dtype=float), h.shape) * stit
+
+    def cell_intensity(self, domain: Domain | None = None) -> float:
+        """Started from Poisson-Voronoi cells (isotropic normals): the cells per unit
+        volume, ``θ E N(C)`` over the typical Voronoi cell ``C``, ``E N(K) = 1 + γ b(K) +
+        π γ^2 S(K) / 32 + π γ^3 V(K) / 48`` the mean number of the cells of a STIT (those of
+        Poisson planes) that meet a convex ``K``: the planes, lines and nodes of the planes
+        that meet it; with the means of the Voronoi cell (Meijering 1953) ``E V = 1/θ``,
+        ``E S = 5.8209 θ^(-2/3)`` and ``E b = L_V / 4θ = 1.4580 θ^(-1/3)``: ``N_V = θ +
+        1.4580 γ θ^(2/3) + 0.57147 γ^2 θ^(1/3) + π γ^3 / 48``."""
+        if self.initial != "voronoi" or not self.law().isotropic:
+            raise NotImplementedError("cell_intensity: from Poisson-Voronoi cells, isotropic")
+        self._require_stit("the cells per unit volume")
+        theta, gamma = float(self.initial_intensity), self.gamma(domain)
+        width = (16.0 / 15.0) * (0.75 ** (1.0 / 3.0)) * math.pi ** (5.0 / 3.0) * math.gamma(
+            4.0 / 3.0) / 4.0  # fmt: skip
+        area = (256.0 * math.pi / 3.0) ** (1.0 / 3.0) * math.gamma(5.0 / 3.0)
+        return (theta + gamma * width * theta ** (2.0 / 3.0)
+                + math.pi * gamma**2 * area / 32.0 * theta ** (1.0 / 3.0)
+                + math.pi * gamma**3 / 48.0)  # fmt: skip
+
     def expected_count(self, domain: Domain) -> float:
         """The mean number of cells meeting the box, that of Poisson planes: the typical
         cells are the same (:func:`~morphogen.models.poisson_mosaic.expected_cells`). With
         lives set by the volumes, each division adds a cell at the rate ``N_V`` times the
         volume of the box, whatever the cells: ``E N = E N_0 + N_V V``, exactly."""
         self._check_domain(domain)
+        if self.initial in CELL_INITIALS:  # the cells per unit volume (without the edges)
+            if self.initial == "voronoi" and self.is_stit and self.law().isotropic:
+                return self.cell_intensity(domain) * domain.volume
+            return None
         if self.lifetime == "volume":
             first = 1.0
             if self.initial != "none":
@@ -900,12 +1202,17 @@ class StitTessellation(PoissonMosaic):
         if self.boundary_thickness > 0:
             raise NotImplementedError("covariance of a STIT mosaic: without walls")
         self._require_stit("the covariance")
+        if self.initial in CELL_INITIALS:  # the phases drawn per cell: p^2 + p q P(h)
+            f = float(self.phase_fractions[phase])
+            return f * f + f * (1.0 - f) * self.same_class(h, direction, domain=domain)
         if self.initial != "none":
             return self._equivalent(domain).covariance(h, direction, phase=phase, domain=domain)
         return super().covariance(h, direction, phase=phase, domain=domain)
 
     def opening_density(self, domain: Domain | None = None) -> float:
         self._require_stit("the opening size distribution")
+        if self.initial in CELL_INITIALS:
+            raise NotImplementedError("openings: the cells of a STIT (none, poisson or stit)")
         return self.gamma(domain) + (float(self.initial_density) if self.initial != "none"
                                      else 0.0)  # fmt: skip
 
@@ -915,6 +1222,14 @@ class StitTessellation(PoissonMosaic):
         return law.mean_spanned(2), law.mean_minor(range(3))
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        if self.initial in CELL_INITIALS:  # the fractions, and the cells per unit volume
+            out = {f"volume_fraction_{k}": float(f) for k, f in enumerate(self.phase_fractions)}
+            if len(self.phase_fractions) >= 2:
+                out["volume_fraction"] = float(self.phase_fractions[1])
+            if (self.initial == "voronoi" and self.is_stit and self.law().isotropic
+                    and (domain is not None or self.surface_density is not None)):  # fmt: skip
+                out["cell_intensity"] = self.cell_intensity(domain)
+            return out
         if not self.is_stit:  # a modified STIT: the fractions, and the cells of a box
             out = {f"volume_fraction_{k}": float(f) for k, f in enumerate(self.phase_fractions)}
             if len(self.phase_fractions) >= 2:
@@ -1063,11 +1378,14 @@ def _point_in(cell: Cell, rng, tries: int = 2000) -> np.ndarray:
 
 
 __all__ = [
+    "CELL_INITIALS",
     "MAX_CELLS",
     "Cell",
+    "StitCellsStructure",
     "StitStructure",
     "StitTessellation",
     "StitTree",
+    "edge_corrected_mean",
     "mean_values",
     "planar_mean_values",
     "simulate",

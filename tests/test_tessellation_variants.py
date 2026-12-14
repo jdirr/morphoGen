@@ -67,7 +67,13 @@ def test_laguerre_and_growth_speeds_of_the_lp_metrics():
         model_from_config({"type": "geodesic_voronoi", "intensity": 1.0, "growth_exponent": 1.0})
     with pytest.raises(ValueError, match="radius"):
         model_from_config(
-            {"type": "geodesic_voronoi", "intensity": 1.0, "metric": "speed", "radius": 1.0}
+            {
+                "type": "geodesic_voronoi",
+                "intensity": 1.0,
+                "metric": "lp",
+                "p": float("inf"),
+                "radius": 1.0,
+            }
         )
 
 
