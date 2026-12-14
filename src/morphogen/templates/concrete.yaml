@@ -1,0 +1,24 @@
+# Concrete of Poisson polyhedra (Jeulin 2021, §7.7): three classes of aggregates (sand,
+# fine gravels, gravels), each of typical Poisson polyhedra of a chord intensity, sieved by
+# the radius of the largest ball inside them, taking 41, 17 and 42 % of the volume of the
+# aggregates, packed without overlap, the largest first. (The book's fit, in mm: chord
+# intensities 1.63, 0.218 and 0.131, sieves 2.41 and 6.15; this box is scaled down.)
+model:
+  type: concrete
+  volume_fraction: 0.3
+  chord_intensities: [2.5, 1.4, 0.9]
+  shares: [0.41, 0.17, 0.42]
+  sieves: [0.25, 0.45]
+domain:
+  size: 8.0
+  periodic: true
+  unit: mm
+seed: 2015
+voxels:
+  shape: 96
+outputs:
+  directory: out/concrete
+  name: concrete
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface, thickness]

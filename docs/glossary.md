@@ -399,6 +399,100 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+hierarchical Boolean model
+  Boolean models implanted independently in the cells of a random tessellation, each at
+  its own intensity: clusters of grains at the scale of the cells
+  (`hierarchical_boolean`; [theory notes](theory.md), §277).
+
+random aggregate
+  A grain made of many: a ball cut out of a random set, or the spheres whose germs fall in a
+  ball (`boolean_aggregates`; [theory notes](theory.md), §277).
+
+Cox dead leaves
+  Dead leaves falling at an intensity that depends on the place, the phase of another
+  model: a multiscale tessellation (`dead_leaves`, `cox`; [theory notes](theory.md), §278).
+
+truncated Gaussian random set
+  The set of the points where a Gaussian field exceeds a level; two levels, or two fields,
+  cut three phases (`gaussian_excursion`; [theory notes](theory.md), §276).
+
+opening size distribution
+  The share of the volume of the cells of a tessellation removed by the opening of each
+  cell by balls of a radius: for Poisson polyhedra a polynomial times an exponential
+  (`opening_distribution`; [theory notes](theory.md), §272).
+
+hierarchical mosaic
+  A tessellation whose cells each hold their own realization of a model, its parameter drawn
+  for the cell: a structure of two scales (`hierarchical_mosaic`; [theory notes](theory.md),
+  §274).
+
+modified STIT
+  A STIT whose dividing planes fall near the middle of the cells, or whose cells live by
+  their volumes: more regular cells, no longer a STIT (`stit_tessellation`; [theory
+  notes](theory.md), §273).
+
+Strauss process
+  Points whose density holds a factor γ for each pair closer than a distance: Poisson
+  points at γ = 1, the hard-core Gibbs process at γ = 0 (`germ_grain`, `voronoi`; [theory
+  notes](theory.md), §268).
+
+determinantal point process
+  Points whose joint densities are determinants of a kernel, a covariance: repulsive, of
+  exact intensity and pair correlation (the Gaussian kernel: `1 - exp(-2 r²/α²)`)
+  (`germ_grain`, `voronoi`; [theory notes](theory.md), §268).
+
+Cox–Voronoi tessellation
+  The Voronoi cells of Poisson germs drawn in the phase of a random set, small cells there
+  and large ones elsewhere (`voronoi`, `germs: cox`; [theory notes](theory.md), §268).
+
+lattice gas
+  Particles of unit speed moving between the nodes of a lattice, at most one per velocity,
+  whose collisions keep the mass and momentum of each node; with reactions, textures of
+  species (`lattice_gas`; [theory notes](theory.md), §269).
+
+flooding tree
+  The tree of the catchment basins of a function flooded from its lowest level: its minima
+  are the leaves, the levels where basins meet the nodes (`analysis.flooding_tree`; [theory
+  notes](theory.md), §270).
+
+multivariate random function
+  Random functions of several components built on the same Poisson germs, each germ carrying
+  a primary function of every component: the components are correlated by the germs they
+  share (`multivariate_function`; [theory notes](theory.md), §266).
+
+hybrid tokens
+  Poisson spheres and vertical cylinders counted as tokens of value 1: the points under one
+  sphere or one cylinder alone (`hybrid_tokens`; [theory notes](theory.md), §266).
+
+Cox random function
+  A random function whose germs are those of a Cox process, gathered in the phase of another
+  model: two scales, the primary functions within aggregates (`cox_function`; [theory
+  notes](theory.md), §267).
+
+Markov jump function
+  A random function made by events falling one after another, each defining the points of
+  its support that no event before it defined: along time, the value at a point jumps as a
+  Markov process (`markov_jump_function`; [theory notes](theory.md), §267).
+
+restricted random function
+  A random function whose primary functions are a stationary random function restricted to
+  random compact sets, here random-phase fields on Poisson balls (`restricted_function`;
+  [theory notes](theory.md), §267).
+
+flower of a set
+  The union, over the points of a set, of the places where a germ would win them from the
+  germ of a class: the set lies in that class when no germ falls in its flower; its measure
+  gives the probability (`function_tessellation`, `compact_probability`; [theory
+  notes](theory.md), §262).
+
+eroded tessellation
+  A tessellation whose classes are eroded by a ball: the points near a boundary form thick
+  boundaries (`function_tessellation`, `erosion`; [theory notes](theory.md), §262).
+
+thick slice image
+  The image in transmission of grains deposited in a slice: the sum of their chords along the
+  beam, a dilution random function (`thick_slice`; [theory notes](theory.md), §264).
+
 STIT tessellation
   A tessellation made by dividing cells at random times by random planes, each cell living an
   exponential time of rate proportional to its mean width: stable under iteration (Nagel &

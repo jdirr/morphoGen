@@ -1,0 +1,22 @@
+# Sequential random function with Markovian jumps (Jeulin 2021, §11.10): Gaussian fields
+# falling one after another, each defining the points where it exceeds its level (30 % of
+# space) and that no field before defined; each point keeps that first value. Its upper
+# level the phase 1. Its law, bivariate law and the probability that two points share an
+# event are exact.
+model:
+  type: markov_jump_function
+  correlation_length: 0.06
+  support_fraction: 0.3
+  volume_fraction: 0.4
+domain:
+  size: 1.0
+  periodic: true
+seed: 1110
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/markov_jump_function
+  name: mjf
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

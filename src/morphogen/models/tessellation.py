@@ -29,6 +29,7 @@ from morphogen.kernels.collective import stealthy_points
 from morphogen.kernels.rsa import random_sequential_addition
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.germ_grain import check_process, process_germs
 from morphogen.models.hardcore import (
     FORCE_BIASED_CONTRACTION,
     METHODS,
@@ -791,6 +792,7 @@ class _TessellationModel(Model):
             window = domain.dilated(margin)
             n = self._count(rng, theta * window.volume)
         germs, weights = self._germs(rng, window, n)
+        n = len(germs)  # the germs of an interacting process are not ``n`` Poisson points
         if self.phase_fractions is None:
             phases = np.ones(n, dtype=np.uint8)
         else:
@@ -822,14 +824,37 @@ class Voronoi(_TessellationModel):
     """Voronoi tessellation (mosaic): each point belongs to its nearest germ. The germs
     are Poisson points, or a stealthy hyperuniform pattern (``germs: stealthy``: the
     collective coordinates of Torquato and coworkers, :mod:`morphogen.kernels.collective`),
-    a fixed number of them in the box, whose cells are disordered but far more regular."""
+    a fixed number of them in the box, whose cells are disordered but far more regular; or
+    the points of a Strauss or hard-core Gibbs process, of a Gaussian determinantal process,
+    or of a Cox process in the phase 1 of a ``directing`` model: the Cox–Voronoi
+    tessellation of Jeulin (2021, §7.4.1, Fig. 7.2; :mod:`morphogen.models.germ_grain`)."""
 
     name = "voronoi"
 
     germs: str = param(
         "poisson",
-        doc="Germs: poisson (independent points) or stealthy (a stealthy hyperuniform pattern)",
+        doc="Germs: poisson (independent points), stealthy (a stealthy hyperuniform pattern), "
+        "strauss (Gibbs: hard core at interaction 0), determinantal (Gaussian kernel) or cox "
+        "(Poisson points in the phase 1 of the directing model)",
         kind="str",
+    )
+    interaction_radius: float | None = param(
+        None, doc="Strauss germs: the distance of the interaction (default: half the mean "
+        "spacing of the germs)", unit="length",
+    )  # fmt: skip
+    interaction: float = param(
+        0.0, doc="Strauss germs: the factor γ of each pair closer than the interaction radius "
+        "(0: hard core; 1: Poisson)", kind="fraction",
+    )  # fmt: skip
+    dpp_range: float = param(
+        0.9, doc="Determinantal germs: the range of the Gaussian kernel, as a fraction of its "
+        "largest", kind="fraction",
+    )  # fmt: skip
+    directing: Model | None = param(
+        None, doc="Cox germs: the model whose phase 1 holds the germs", kind="model"
+    )
+    outside_ratio: float = param(
+        0.0, doc="Cox germs: the intensity outside the directing phase, over that inside"
     )
     stealthiness: float = param(
         0.3,
@@ -841,26 +866,53 @@ class Voronoi(_TessellationModel):
 
     def _validate(self) -> None:
         super()._validate()
-        if self.germs not in ("poisson", "stealthy"):
-            raise ValueError(f"germs: poisson or stealthy, got {self.germs!r}")
+        if self.germs not in ("poisson", "stealthy", "strauss", "determinantal", "cox"):
+            raise ValueError("germs: poisson, stealthy, strauss, determinantal or cox, got "
+                             f"{self.germs!r}")  # fmt: skip
+        if self.germs in ("strauss", "determinantal", "cox"):
+            check_process(self.germs, self.interaction_radius or 1.0, self.interaction,
+                          self.dpp_range, 0.0, self.directing, self.outside_ratio)  # fmt: skip
         if not 0.0 < self.stealthiness < 0.5:
             raise ValueError("stealthiness: in (0, 0.5), the disordered ground states")
 
     def _count(self, rng, mean: float) -> int:
         return super()._count(rng, mean) if self.germs == "poisson" else round(mean)
 
+    @property
+    def supports_periodic(self) -> bool:
+        if self.germs == "cox":
+            return self.directing.supports_periodic
+        return super().supports_periodic
+
     def _germs(self, rng, window: Domain, n: int):
         if self.germs == "poisson":
             return super()._germs(rng, window, n)
-        points, _, _ = stealthy_points(n, window.lengths, self.stealthiness, rng)
-        return window.lower + points, None
+        if self.germs == "stealthy":
+            points, _, _ = stealthy_points(n, window.lengths, self.stealthiness, rng)
+            return window.lower + points, None
+        theta = self.intensity if self.intensity is not None else n / window.volume
+        radius = self.interaction_radius or 0.5 * theta ** (-1.0 / 3.0)
+        points = process_germs(self.germs, rng, window, theta, interaction_radius=radius,
+                               interaction=self.interaction, dpp_range=self.dpp_range,
+                               directing=self.directing, outside_ratio=self.outside_ratio,
+                               seed=int(rng.integers(2**31 - 1)))  # fmt: skip
+        return points, None
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
-        if self.germs == "stealthy":  # the constants of the Poisson germs do not hold
+        if self.germs != "poisson":  # the constants of the Poisson germs do not hold
             out = {}
             if self.intensity is not None or domain is not None:
                 theta = self.theta(domain)
                 out.update(intensity=theta, mean_cell_volume=1.0 / theta)
+                if self.germs == "strauss":  # the saddlepoint approximation's
+                    out["intensity_is_approximate"] = 1.0
+                if self.germs == "cox":  # θ in the directing phase, θ ratio outside it
+                    out = {"intensity_inside": theta,
+                           "intensity_outside": theta * self.outside_ratio}  # fmt: skip
+                    p = self.directing.theory(domain).get("volume_fraction")
+                    if p is not None:
+                        mean = theta * (p + (1.0 - p) * self.outside_ratio)
+                        out.update(intensity=mean, mean_cell_volume=1.0 / mean)
             if self.phase_fractions is not None and not self.boundary_thickness > 0:
                 for i, p in enumerate(self.phase_fractions):
                     out[f"volume_fraction_{i}"] = float(p)

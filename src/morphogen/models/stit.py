@@ -58,14 +58,16 @@ from __future__ import annotations
 
 import heapq
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import ClassVar
 
 import numpy as np
 
+from morphogen._utils import check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import stit as _kernels
-from morphogen.models.base import Microstructure, register, register_kind
+from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.poisson_mosaic import Hyperplanes, PoissonMosaic, _keys, _Law
 from morphogen.seeding import SeedLike, make_rng
 
@@ -239,15 +241,26 @@ def _basis(normal) -> tuple[np.ndarray, np.ndarray]:
 
 class _Measure:
     """The measure of the planes ``γ dr φ(du)``: the rate ``Λ([C])`` of a cell and the plane
-    that divides it."""
+    that divides it; or the rules of the modified STIT of León et al. (2020): the offset of
+    the plane a Gaussian about the middle of the projection of the cell (``division:
+    gaussian``, of standard deviation ``spread`` times its width), the rate the volume of the
+    cell times ``volume_rate`` (``lifetime: volume``)."""
 
-    def __init__(self, gamma: float, law: _Law):
+    def __init__(self, gamma: float, law: _Law, *, division: str = "uniform",
+                 spread: float = 0.1, lifetime: str = "width",
+                 volume_rate: float = 1.0):  # fmt: skip
         self.gamma = float(gamma)
         self.law = law
+        self.division = division
+        self.spread = float(spread)
+        self.lifetime = lifetime
+        self.volume_rate = float(volume_rate)
         if not law.isotropic:
             self.directions, self.weights = law.rule()
 
     def rate(self, cell: Cell) -> float:
+        if self.lifetime == "volume":
+            return self.volume_rate * cell.volume_area()[0]
         if self.law.isotropic:
             return self.gamma * cell.mean_width()
         return self.gamma * float(np.dot(self.weights, cell.widths(self.directions)))
@@ -255,7 +268,8 @@ class _Measure:
     def plane(self, cell: Cell, rng) -> tuple[np.ndarray, float]:
         """A plane of the measure restricted to those hitting ``cell``: a normal of law
         ``φ(du) w_u(C)``, by rejection (or exactly over a discrete law), then an offset
-        uniform over the projection of the cell."""
+        uniform over the projection of the cell (or a Gaussian about its middle,
+        truncated to it)."""
         if self.law.discrete:
             w = self.weights * cell.widths(self.directions)
             u = self.directions[rng.choice(len(w), p=w / w.sum())]
@@ -267,62 +281,107 @@ class _Measure:
                 if rng.uniform(0.0, 2.0 * radius) < float(cell.widths(u[None, :])[0]):
                     break
         proj = cell.vertices @ u
-        return u, float(rng.uniform(proj.min(), proj.max()))
+        lo, hi = float(proj.min()), float(proj.max())
+        if self.division == "gaussian":
+            while True:
+                r = float(rng.normal(0.5 * (lo + hi), self.spread * (hi - lo)))
+                if lo < r < hi:
+                    return u, r
+        return u, float(rng.uniform(lo, hi))
 
 
 def simulate(lower, upper, surface_density: float, rng, *, normals=None, axes=None,
-             limit: int = MAX_CELLS):  # fmt: skip
+             limit: int = MAX_CELLS, initial: str = "none", initial_density: float = 0.0,
+             division: str = "uniform", spread: float = 0.1, lifetime: str = "width",
+             volume_rate: float = 1.0, record: bool = False):  # fmt: skip
     """A STIT of surface density ``γ`` in the box ``[lower, upper]`` by the division of
-    its cells (module docstring). Returns the tree, ``(normals, offsets, children)`` of
-    its nodes (``children[i] = (-1, -1)`` for a leaf), and the cells of its leaves in the
-    order of the nodes."""
+    its cells (module docstring), started from the window or from the cells of an initial
+    tessellation (``initial``: ``poisson``, Poisson planes of ``initial_density``; ``stit``,
+    a STIT of that density; Jeulin 2021, Remark 7.2), the clocks set back to 0 for the
+    divisions; with the modified rules of León et al. (2020) (:class:`_Measure`). Returns
+    the tree, ``(normals, offsets, children)`` of its nodes (``children[i] = (-1, -1)`` for a
+    leaf), and the cells of its leaves in the order of the nodes; with ``record``, also the
+    times of birth and of division (1 for the leaves alive at the end; the initial phase
+    before 0) of every node."""
     law = (_Law(3, np.eye(3), np.asarray(axes, dtype=float)) if axes is not None
            else _Law(3, normals))  # fmt: skip
-    measure = _Measure(surface_density, law)
+    measure = _Measure(surface_density, law, division=division, spread=spread,
+                       lifetime=lifetime, volume_rate=volume_rate)  # fmt: skip
     root = Cell.box(lower, upper)
     cells = {0: root}
     plane_normals = [np.zeros(3)]
     plane_offsets = [0.0]
     children = [[-1, -1]]
-    heap = [(float(rng.exponential(1.0 / measure.rate(root))), 0)]
-    while heap:
-        time, node = heapq.heappop(heap)
-        if time > 1.0:
-            break
-        cell = cells.pop(node)
-        u, r = measure.plane(cell, rng)
+    born = [0.0]
+    died = [1.0]
+
+    def split(node, u, r, time) -> bool:
+        cell = cells[node]
         below, above = cell.clip(u, r, node), cell.clip(-u, -r, node)
-        if below is None or above is None:  # a degenerate plane: the cell lives on
-            cells[node] = cell
-            heapq.heappush(heap, (time + float(rng.exponential(1.0 / measure.rate(cell))), node))
-            continue
+        if below is None or above is None:
+            return False
+        del cells[node]
         plane_normals[node], plane_offsets[node] = u, r
         children[node] = [len(children), len(children) + 1]
+        died[node] = time
         for part in (below, above):
-            child = len(children)
+            cells[len(children)] = part
             children.append([-1, -1])
             plane_normals.append(np.zeros(3))
             plane_offsets.append(0.0)
-            cells[child] = part
-            heapq.heappush(heap, (time + float(rng.exponential(1.0 / measure.rate(part))),
-                                  child))  # fmt: skip
+            born.append(time)
+            died.append(1.0)
         if len(cells) > limit:
             raise ValueError(f"stit_tessellation: more than {limit} cells; give a smaller box "
                              "or a lower intensity")  # fmt: skip
+        return True
+
+    def divide(m: _Measure, offset: float) -> None:
+        """The divisions of the cells alive until time 1, their clocks started at 0."""
+        heap = [(float(rng.exponential(1.0 / m.rate(c))), k) for k, c in cells.items()]
+        heapq.heapify(heap)
+        while heap:
+            time, node = heapq.heappop(heap)
+            if time > 1.0:
+                break
+            u, r = m.plane(cells[node], rng)
+            if not split(node, u, r, time + offset):  # a degenerate plane: it lives on
+                heapq.heappush(heap, (time + float(rng.exponential(1.0 / m.rate(cells[node]))),
+                                      node))  # fmt: skip
+                continue
+            for child in children[node]:
+                heapq.heappush(heap, (time + float(rng.exponential(1.0 / m.rate(cells[child]))),
+                                      child))  # fmt: skip
+
+    if initial == "poisson" and initial_density > 0.0:  # Poisson planes hitting the window
+        first = _Measure(initial_density, law)
+        for _ in range(int(rng.poisson(first.rate(root)))):
+            u, r = first.plane(root, rng)
+            for node in [k for k, c in cells.items()
+                         if (c.vertices @ u).min() < r < (c.vertices @ u).max()]:  # fmt: skip
+                split(node, u, r, -1.0)
+    elif initial == "stit" and initial_density > 0.0:
+        divide(_Measure(initial_density, law), -1.0)
+    divide(measure, 0.0)
     leaves = [cells[k] for k in sorted(cells)]
-    return (np.asarray(plane_normals, dtype=float), np.asarray(plane_offsets, dtype=float),
-            np.asarray(children, dtype=np.int64), leaves)  # fmt: skip
+    out = (np.asarray(plane_normals, dtype=float), np.asarray(plane_offsets, dtype=float),
+           np.asarray(children, dtype=np.int64), leaves)  # fmt: skip
+    if record:
+        return (*out, np.asarray(born, dtype=float), np.asarray(died, dtype=float))
+    return out
 
 
-def _replay(lower, upper, normals, offsets, children) -> list[Cell]:
-    """The cells of the leaves of a tree, cut again from the window."""
+def _replay(lower, upper, normals, offsets, children, *, every: bool = False) -> list[Cell]:
+    """The cells of the leaves of a tree (``every``: of all its nodes, in their order), cut
+    again from the window."""
     cells = {0: Cell.box(lower, upper)}
     leaves = {}
     for node in range(len(children)):
         cell = cells.pop(node)
         a, b = children[node]
-        if a < 0:
+        if a < 0 or every:
             leaves[node] = cell
+        if a < 0:
             continue
         u, r = normals[node], float(offsets[node])
         cells[int(a)] = cell.clip(u, r, node)
@@ -723,9 +782,64 @@ class StitTessellation(PoissonMosaic):
     cell of a phase drawn independently (the STIT mosaic, §8.6), with walls of a phase
     along the faces. The normals of the planes follow a law (isotropic by default; in a
     plane: prisms of a planar STIT), or are the axes (``axes``). Made in the box itself (not
-    periodic): the STIT of the space seen through it."""
+    periodic): the STIT of the space seen through it.
+
+    Variants (no longer STITs but for the first): the divisions started from the cells of an
+    initial tessellation (``initial``: Poisson planes or a STIT of ``initial_density``,
+    Jeulin 2021, Remark 7.2); the plane of a division at a Gaussian offset about the middle
+    of the cell (``division: gaussian``, ``spread``), and lives of the cells set by their
+    volumes (``lifetime: volume``), the modified STITs of León et al. (2020)."""
 
     name = "stit_tessellation"
+
+    initial: str = param(
+        "none", doc="Tessellation at time 0: none (the window), poisson (Poisson planes) or "
+        "stit (a STIT), of initial_density", kind="str",
+    )  # fmt: skip
+    initial_density: float = param(
+        0.0, doc="Surface density of the initial tessellation", unit="1/length"
+    )
+    division: str = param(
+        "uniform", doc="Offset of a dividing plane: uniform over the projection of the cell "
+        "(a STIT) or gaussian about its middle (León et al. 2020)", kind="str",
+    )  # fmt: skip
+    spread: float = param(
+        0.1, doc="Division gaussian: standard deviation of the offset over the width of the "
+        "cell along the normal",
+    )  # fmt: skip
+    lifetime: str = param(
+        "width", doc="Rate of division of a cell: width (γ times its mean width, a STIT) or "
+        "volume (N_V times its volume, N_V the cells per unit volume of the STIT of the same "
+        "γ; León et al. 2020)", kind="str",
+    )  # fmt: skip
+
+    def _validate(self) -> None:
+        super()._validate()
+        if self.initial not in ("none", "poisson", "stit"):
+            raise ValueError(f"initial: none, poisson or stit, got {self.initial!r}")
+        check_positive(self.initial_density, "initial_density", allow_zero=True)
+        if self.initial != "none" and not self.initial_density > 0:
+            raise ValueError("initial_density: the surface density of the initial tessellation")
+        if self.division not in ("uniform", "gaussian"):
+            raise ValueError(f"division: uniform or gaussian, got {self.division!r}")
+        check_positive(self.spread, "spread")
+        if self.lifetime not in ("width", "volume"):
+            raise ValueError(f"lifetime: width or volume, got {self.lifetime!r}")
+
+    @property
+    def is_stit(self) -> bool:
+        """Whether the rules are those of a STIT (the initial tessellation aside)."""
+        return self.division == "uniform" and self.lifetime == "width"
+
+    def _rules(self, domain: Domain) -> dict:
+        gamma = self.gamma(domain)
+        rate = 1.0
+        if self.lifetime == "volume":
+            rate = mean_values(gamma, *self.zetas())["N3"] if self.bounded_cells() else 1.0
+        return dict(normals=None if self.axes is not None else self.normals, axes=self.axes,
+                    initial=self.initial, initial_density=float(self.initial_density),
+                    division=self.division, spread=float(self.spread), lifetime=self.lifetime,
+                    volume_rate=rate)  # fmt: skip
 
     def _check_domain(self, domain: Domain) -> None:
         if domain.periodic:
@@ -738,27 +852,62 @@ class StitTessellation(PoissonMosaic):
         self._check_domain(domain)
         rng, seed_info = make_rng(seed)
         normals, offsets, children, cells = simulate(
-            domain.lower, domain.upper, self.gamma(domain), rng,
-            normals=None if self.axes is not None else self.normals, axes=self.axes,
-        )  # fmt: skip
+            domain.lower, domain.upper, self.gamma(domain), rng, **self._rules(domain)
+        )
         return StitStructure(
             domain, normals, offsets, children, _keys(rng, len(cells)), self.phase_fractions,
             boundary_thickness=self.boundary_thickness, boundary_phase=self.wall_phase or 0,
             cells=cells, model=self, seed=seed_info,
         )  # fmt: skip
 
+    def _equivalent(self, domain: Domain | None = None) -> StitTessellation:
+        """The STIT of the summed surface density ``γ + γ_0``, whose one-cell probabilities,
+        typical cell, covariance and openings the divisions of an initial Poisson or STIT
+        tessellation share: a set ``K`` lies in one cell when no initial plane and no later
+        division meets it, ``exp(-(γ_0 + γ) b(K))`` (the STIT in a cell is that of space seen
+        through it). Started from a STIT it is that STIT (stability under iteration)."""
+        extra = float(self.initial_density) if self.initial != "none" else 0.0
+        return replace(self, surface_density=self.gamma(domain) + extra, intensity=None,
+                       n_cells=None, initial="none", initial_density=0.0)  # fmt: skip
+
+    def _require_stit(self, what: str) -> None:
+        if not self.is_stit:
+            raise NotImplementedError(f"{what}: for the rules of a STIT (division uniform, "
+                                      "lifetime width)")  # fmt: skip
+
     def expected_count(self, domain: Domain) -> float:
         """The mean number of cells meeting the box, that of Poisson planes: the typical
-        cells are the same (:func:`~morphogen.models.poisson_mosaic.expected_cells`)."""
+        cells are the same (:func:`~morphogen.models.poisson_mosaic.expected_cells`). With
+        lives set by the volumes, each division adds a cell at the rate ``N_V`` times the
+        volume of the box, whatever the cells: ``E N = E N_0 + N_V V``, exactly."""
         self._check_domain(domain)
+        if self.lifetime == "volume":
+            first = 1.0
+            if self.initial != "none":
+                first = replace(self, surface_density=float(self.initial_density),
+                                intensity=None, n_cells=None, initial="none",
+                                initial_density=0.0, division="uniform",
+                                lifetime="width").expected_count(domain)  # fmt: skip
+            return first + self._rules(domain)["volume_rate"] * domain.volume
+        self._require_stit("the mean number of cells")
+        if self.initial != "none":
+            return self._equivalent(domain).expected_count(domain)
         return super().expected_count(domain)
 
     def covariance(self, h, direction=None, *, phase: int = 1, domain: Domain | None = None):
         """``C(h) = p^2 + p q exp(-λ(h) |h|)``, that of the Poisson mosaic (§8.6); without
-        walls."""
+        walls. Started from Poisson planes or a STIT: that of the summed density."""
         if self.boundary_thickness > 0:
             raise NotImplementedError("covariance of a STIT mosaic: without walls")
+        self._require_stit("the covariance")
+        if self.initial != "none":
+            return self._equivalent(domain).covariance(h, direction, phase=phase, domain=domain)
         return super().covariance(h, direction, phase=phase, domain=domain)
+
+    def opening_density(self, domain: Domain | None = None) -> float:
+        self._require_stit("the opening size distribution")
+        return self.gamma(domain) + (float(self.initial_density) if self.initial != "none"
+                                     else 0.0)  # fmt: skip
 
     def zetas(self) -> tuple[float, float]:
         """``ζ2 = E|u1 x u2|`` and ``ζ3 = E|det(u1, u2, u3)|`` over independent normals."""
@@ -766,6 +915,20 @@ class StitTessellation(PoissonMosaic):
         return law.mean_spanned(2), law.mean_minor(range(3))
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        if not self.is_stit:  # a modified STIT: the fractions, and the cells of a box
+            out = {f"volume_fraction_{k}": float(f) for k, f in enumerate(self.phase_fractions)}
+            if len(self.phase_fractions) >= 2:
+                out["volume_fraction"] = float(self.phase_fractions[1])
+            if self.lifetime == "volume" and domain is not None:
+                out["expected_cells"] = self.expected_count(domain)
+            return out
+        if self.initial == "stit":  # a STIT again, of the summed density
+            return self._equivalent(domain).theory(domain)
+        if self.initial == "poisson":  # Poisson cells of the summed density, not face to face
+            out = PoissonMosaic.theory(self._equivalent(domain), domain)
+            for key in [k for k in out if k.startswith(("euler_density", "edge_density"))]:
+                del out[key]
+            return out
         out = super().theory(domain)
         if self.surface_density is None and self.intensity is None and domain is None:
             return out
@@ -790,11 +953,121 @@ class StitTessellation(PoissonMosaic):
         return out
 
 
+@register
+@dataclass(frozen=True)
+class StitTree(Model):
+    """Random trees of the divisions of a STIT (Jeulin 2021, Remark 7.2): the cells of the
+    STIT of a window, divided until time 1, are the nodes of a binary tree, each division a
+    node and its two halves its children, the lives of the cells (exponential, of rate
+    ``Λ([C])``) the lengths of the branches in time: a Markov branching process whose
+    rates fall as the cells shrink (§5.9.2). The tree is embedded in the cells: its root
+    at the centre of the window, each other node at a point of its cell (uniform, or the
+    centre of its vertices), a branch from the node of a cell to those of its halves,
+    inside the cell (it is convex); the branches are tubes whose radius tapers by
+    generations. The book leaves the embedding open: this is one."""
+
+    name = "stit_tree"
+    phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "tree"}
+
+    surface_density: float = param(
+        1.0, doc="Surface density of the STIT whose divisions make the tree", unit="1/length"
+    )
+    radius: float = param(0.1, doc="Radius of the branches from the root", unit="length")
+    taper: float = param(0.85, doc="Factor of the radius from a generation to the next")
+    node: str = param(
+        "uniform", doc="The point of a cell: uniform (at random in it) or centroid (the centre "
+        "of its vertices)", kind="str",
+    )  # fmt: skip
+
+    def _validate(self) -> None:
+        check_positive(self.surface_density, "surface_density")
+        check_positive(self.radius, "radius")
+        if not 0.0 < float(self.taper) <= 1.0:
+            raise ValueError("taper: in (0, 1]")
+        if self.node not in ("uniform", "centroid"):
+            raise ValueError(f"node: uniform or centroid, got {self.node!r}")
+
+    @property
+    def supports_periodic(self) -> bool:
+        return False
+
+    def tree(self, domain: Domain, rng) -> dict:
+        """The tree of a realization: for each node, its cell, parent (-1 for the root),
+        generation, point, birth and division times (1 for the leaves)."""
+        if domain.periodic:
+            raise ValueError("model stit_tree: the divisions of a STIT are made in a window, "
+                             "not in a periodic box")  # fmt: skip
+        normals, offsets, children, _, born, died = simulate(
+            domain.lower, domain.upper, float(self.surface_density), rng, record=True
+        )
+        cells = _replay(domain.lower, domain.upper, normals, offsets, children, every=True)
+        n = len(children)
+        parent = np.full(n, -1, dtype=np.int64)
+        generation = np.zeros(n, dtype=np.int64)
+        for k in range(n):  # the children come after their parent
+            for c in children[k]:
+                if c >= 0:
+                    parent[c] = k
+                    generation[c] = generation[k] + 1
+        points = np.empty((n, 3))
+        points[0] = 0.5 * (np.asarray(domain.lower) + np.asarray(domain.upper))
+        for k in range(1, n):
+            points[k] = _point_in(cells[k], rng) if self.node == "uniform" else (
+                cells[k].vertices.mean(axis=0))  # fmt: skip
+        return dict(cells=cells, parent=parent, generation=generation, points=points,
+                    born=born, died=died, leaves=int(np.sum(children[:, 0] < 0)))  # fmt: skip
+
+    def generate(self, domain: Domain, seed: SeedLike = None):
+        from morphogen.models.union import PrimitiveUnion
+        from morphogen.primitives import Segments
+
+        rng, seed_info = make_rng(seed)
+        t = self.tree(domain, rng)
+        k = np.flatnonzero(t["parent"] >= 0)
+        start, end = t["points"][t["parent"][k]], t["points"][k]
+        radii = float(self.radius) * float(self.taper) ** (t["generation"][k] - 1.0)
+        micro = PrimitiveUnion(domain, segments=Segments(start, end, radii, round_caps=True),
+                               model=self, seed=seed_info)  # fmt: skip
+        life = t["died"][1:] - t["born"][1:]
+        micro.metadata["summary"] = {
+            "branches": len(k), "leaves": t["leaves"],
+            "deepest_generation": int(t["generation"].max(initial=0)),
+            "mean_branch_time": float(life.mean()) if len(life) else 0.0,
+        }  # fmt: skip
+        return micro
+
+    def expected_count(self, domain: Domain) -> float:
+        """The mean number of leaves, the cells of the STIT of the window."""
+        return StitTessellation(surface_density=float(self.surface_density)).expected_count(domain)
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        out = {"surface_density": float(self.surface_density)}
+        if domain is not None:
+            leaves = self.expected_count(domain)
+            out.update(expected_leaves=leaves, expected_branches=2.0 * (leaves - 1.0),
+                       root_division_rate=float(self.surface_density)
+                       * Cell.box(domain.lower, domain.upper).mean_width())  # fmt: skip
+        return out
+
+
+def _point_in(cell: Cell, rng, tries: int = 2000) -> np.ndarray:
+    """A point uniform in a convex cell (rejection in its bounding box; the centre of its
+    vertices for a cell too thin to be hit)."""
+    lo, hi = cell.vertices.min(axis=0), cell.vertices.max(axis=0)
+    for _ in range(max(1, tries // 64)):
+        x = lo + rng.random((64, 3)) * (hi - lo)
+        inside = np.all(x @ cell.normals.T <= cell.offsets, axis=1)
+        if inside.any():
+            return x[int(np.argmax(inside))]
+    return cell.vertices.mean(axis=0)
+
+
 __all__ = [
     "MAX_CELLS",
     "Cell",
     "StitStructure",
     "StitTessellation",
+    "StitTree",
     "mean_values",
     "planar_mean_values",
     "simulate",

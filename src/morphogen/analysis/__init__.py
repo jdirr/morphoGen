@@ -19,6 +19,7 @@ from morphogen.analysis.correlation import (
     two_point_cluster,
 )
 from morphogen.analysis.covariance import AxisCovariance, AxisFunction, covariance, covariance_map
+from morphogen.analysis.flooding import FloodingTree, boolean_maxima_density, flooding_tree
 from morphogen.analysis.fractal import box_counting, box_dimension
 from morphogen.analysis.measures import MEASURES, measure
 from morphogen.analysis.morphology import (
@@ -107,6 +108,7 @@ __all__ = [
     "DirectionalPercolation",
     "Fabric",
     "Fire",
+    "FloodingTree",
     "Granulometry",
     "HoleEffect",
     "Minkowski",
@@ -124,6 +126,7 @@ __all__ = [
     "SkeletonTortuosity",
     "Unfolding",
     "betti_numbers",
+    "boolean_maxima_density",
     "boundary_density",
     "box_counting",
     "box_dimension",
@@ -148,6 +151,7 @@ __all__ = [
     "erosion",
     "euler_characteristic",
     "fabric_tensor",
+    "flooding_tree",
     "geodesic_distance",
     "geometric_tortuosity",
     "granulometry",

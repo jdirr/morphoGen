@@ -45,11 +45,12 @@ def _neighbours(shape, spacing):
 
 
 @njit(cache=True)
-def zones(cost, field, weight, spacing, periodic, sources, delays, labels, dist):
+def zones(cost, field, weight, spacing, periodic, sources, delays, slowness, labels, dist):
     """The zones of influence of the ``sources`` (flat indices of voxels of the grid of
-    ``cost``, each starting at its ``delays``): ``labels`` the index of the nearest source of
-    each voxel (``-1`` if none reaches it), ``dist`` its geodesic distance (module
-    docstring)."""
+    ``cost``, each starting at its ``delays`` and growing at the inverse of its ``slowness``,
+    the weight of an edge multiplied by the slowness of the source that crosses it):
+    ``labels`` the index of the nearest source of each voxel (``-1`` if none reaches it),
+    ``dist`` its time of arrival (module docstring)."""
     nx, ny, nz = cost.shape
     shape = np.array([nx, ny, nz])
     off, length = _neighbours(shape, spacing)
@@ -124,7 +125,9 @@ def zones(cost, field, weight, spacing, periodic, sources, delays, labels, dist)
             v = (vx * ny + vy) * nz + vz
             if done[v]:
                 continue
-            nd = dist[u] + length[k] * 0.5 * (c[u] + c[v]) + weight * abs(f[u] - f[v])
+            nd = dist[u] + slowness[labels[u]] * (
+                length[k] * 0.5 * (c[u] + c[v]) + weight * abs(f[u] - f[v])
+            )
             if nd < dist[v]:
                 dist[v] = nd
                 labels[v] = labels[u]

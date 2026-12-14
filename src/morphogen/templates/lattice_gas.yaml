@@ -1,0 +1,25 @@
+# A reactive lattice gas of three species (Jeulin 2021, §16.5.6; Decker & Jeulin 1997):
+# particles of unit speed on a hexagonal lattice, propagated, redistributed at each node by
+# collisions keeping its mass and momentum, and changing species where theirs is scarce at
+# the node (probability 0.1 for one particle, 0.05 for two). The species separate into
+# domains; each phase is a species holding more than half the particles about a node, the
+# phase 0 the mixed and empty nodes. Other modes: schlogl (creation and annihilation, two
+# states of density) and aggregation (a suspension sticking on an aggregate).
+model:
+  type: lattice_gas
+  mode: decomposition
+  steps: 1500
+  species: 3
+domain:
+  size: [120.0, 120.0, 1.0]
+  periodic: true
+  unit: um
+seed: 2021
+voxels:
+  shape: [120, 120, 1]
+outputs:
+  directory: out/lattice_gas
+  name: species
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions]

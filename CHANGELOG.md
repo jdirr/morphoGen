@@ -6,6 +6,111 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* More of Jeulin (2021), the random sets left out of the first models:
+  - **Three phases of Gaussian fields** (`gaussian_excursion` with `thresholds` or
+    `phase_fractions`, and `fields: 2`): two levels of one field, or the excursions of two
+    independent fields (§4.4, §9.11.3); every covariance and cross covariance in closed
+    form (`theory.bivariate_normal_box`).
+  - **Boolean models in the cells of a tessellation** (`hierarchical_boolean`, exercise
+    6.15.2): independent Boolean models of spheres in the cells of Poisson planes, STITs,
+    Cauwe or Voronoi tessellations, at intensities drawn per cell: clusters at the scale of
+    the cells, their fraction and covariance from the Laplace transform of the intensity.
+  - **Boolean models of aggregates** (`boolean_aggregates`, §14.2.5): balls cut out of
+    independent realizations of any random set, or spheres whose germs fall in balls.
+  - **Poisson polyhedra of random intensities** (`boolean_polyhedra`, `chord_law`, (14.25))
+    and **several components on Poisson planes and lines** (`multi_boolean`, `variety`,
+    §6.14.5): coated strata and coated fibres.
+  - **Dead leaves:** of rank m in a finite fall (`rank` with `coverage`), and Cox dead leaves
+    whose fall is thinned by the phase of another model (`cox`, `contrast`, §11.2.10).
+  - **The components of the multi-component sequential Cox Boolean model**
+    (`conditional_dead_leaves`, `output: components`, §12.2.6): each point of the phase of
+    the set of colours over it.
+
+* More tessellations of Jeulin (2021), ch. 7–8:
+  - **STITs started from a tessellation** (`stit_tessellation`, `initial: poisson | stit`,
+    Remark 7.2): from a STIT, the STIT of the summed density (stability under iteration);
+    from Poisson planes, cells of the summed density not face to face. **Modified STITs**
+    (León et al. 2020): Gaussian divisions (`division: gaussian`) and lives set by the
+    volumes (`lifetime: volume`, exactly `E N_0 + N_V V` cells), more regular cells.
+  - **The random trees of the divisions of a STIT** (`stit_tree`): a branch from each cell
+    to its two halves, tapering by generations.
+  - **Hierarchical mosaics** (`hierarchical_mosaic`, §8.9.3): each cell of a STIT with its own
+    realization of a model of a parameter drawn per cell, and their covariance in closed form.
+  - **Concrete of Poisson polyhedra** (`concrete`, §7.7): classes of typical Poisson polyhedra
+    sieved by their inscribed balls and packed, the largest first; the granulometry of the
+    book's fit.
+  - **Laguerre cells of the L^p metrics and crystals growing at the speeds of their births**
+    (`geodesic_voronoi`, `radius`, `growth_exponent`; Eq. 7.7).
+  - **Opening size distributions** of Poisson polyhedra and of their sections
+    (`PoissonMosaic.opening_distribution`, `opening_survival`; the book's Eq. 7.35 writes
+    π⁴/6 for π⁴/2, checked on exact typical cells) and of the sections of Cauwe cells
+    (Matheron).
+
+* Point processes, lattice gases and flooding trees of Jeulin (2021), ch. 5 and 16:
+  - **Interacting germs** (`germ_grain`, and `germs` of `voronoi`): spheres or Voronoi cells
+    on Strauss and hard-core Gibbs processes (a birth–death Metropolis–Hastings chain), on
+    the Gaussian determinantal process (its spectral algorithm: exact intensity and pair
+    correlation), on Poisson points of an intensity varying along an axis, or on Cox points
+    in the phase of another model (the Cox–Voronoi tessellation).
+  - **Lattice gases** (`lattice_gas`): particles on a hexagonal lattice whose collisions keep
+    the mass and momentum of each node; the Schlögl reaction (two states of density), the
+    decomposition of three species, and aggregates of a suspension growing from a seed with
+    the fractal dimension of the book (1.74).
+  - **Walgraef's model** (`reaction_diffusion`, `kinetics: walgraef`), the **Weibull law**
+    (`{type: weibull, shape, scale}`) and **flooding trees** of functions
+    (`analysis.flooding_tree`), whose leaves for a Boolean random function number `θ E[F(H)]`
+    per unit volume ([theory notes](docs/theory.md) §268 to §270).
+
+* More random functions of Jeulin (2021):
+  - **Multivariate random functions** (`multivariate_function`, §9.14, §11.6, §15.2):
+    components on the same Poisson germs (a common support, heights of their own) and on
+    germs of their own, each the supremum, the last to fall or the sum of its primary
+    functions; the phases the combinations of their levels, or the first component above its
+    level. The joint law at a point and the laws or covariances between two components are
+    exact; Boolean components never correlate negatively.
+  - **Hybrid tokens** (`hybrid_tokens`, exercise 15.12.3): Poisson spheres and vertical
+    cylinders, the points under one sphere or one cylinder alone; their fractions and
+    covariances in closed form, the book's covariance of the spheres corrected (it leaves out
+    one sphere over both points).
+  - **Cox random functions** (`cox_function`, §9.12, ex. 15.12.2): Boolean, dilution or dead
+    leaves functions whose germs gather in the phase 1 of another model: two-scale functions,
+    or functions with a compact support (§14.2.9–14.2.10); the exact mean and the variance of
+    a Cox dilution function.
+  - **Hierarchical Boolean random functions** (`hierarchical_function`, ex. 9.15.2): Boolean
+    functions of random intensities in the classes of a Poisson-Voronoi tessellation; their
+    law and bivariate law exact.
+  - **Markov jump functions** (`markov_jump_function`, §11.10): Gaussian fields falling one
+    after another, each point keeping the first value above a level it receives; the law, the
+    bivariate law and the probability of one event over two points exact.
+  - **Restricted random functions** (`restricted_function`, §14.2.7): independent
+    random-phase fields on Poisson balls, their supremum over a floor or the first over each
+    point; their law and bivariate law.
+  - **The intact primary functions** of the dead leaves function (§11.5.6:
+    `RandomFunction.intact`, `DeadLeavesFunction.intact_density`), the **cumulants** of the
+    dilution function (§15.10: `cumulant`, `skewness`, `excess_kurtosis`), its convergence
+    towards a Gaussian function, and the **trivariate law** of the number of grains over three
+    points (§15.9.3: `DilutionFunction.count_trivariate`).
+
+* More of Jeulin (2021), ch. 9, 10, 13 and 15:
+  - **The tessellations of random functions beyond pairs of points**
+    (`function_tessellation`): the probability that any set of points lies in one class, by
+    the measure of its flower (`compact_probability`), rough boundaries included (the
+    two-point probability now works with them); classes eroded by a ball (`erosion`: thick
+    boundaries, the eroded Poisson-Voronoi cells in closed form); two scales (`fine_intensity`,
+    composite primary functions or fine cells given to the class of their germ); the
+    watersheds of the function and of its erosions by segments (`watershed_labels`).
+  - **Three-phase media of current collectors** (`three_phase_boolean`): a Boolean random
+    function of flat primary functions of two levels, cores, coated cores and grains of the
+    second phase; the fractions, the bivariate law of the three phases and the lineal path
+    functions in closed form (the book's cross covariance corrected by its factor 4π/3).
+  - **Images of thick slices** (`thick_slice`): grains deposited at random in a slice and their
+    image in transmission, a dilution random function of their chords; its mean and
+    covariance from the transitive covariogram of the chords, closed for aligned boxes and
+    spheres, by the numerical method of §15.6.3 for turned boxes.
+  - **Rough surfaces** (`examples/rough_surfaces.py`): the Hertz pressures of shot peening, a
+    Boolean random function of half ellipsoids against its law, and electro-discharge textures
+    of craters and rims, whose variogram overshoots its sill.
+
 * Random functions of Jeulin (2021), ch. 9, 10, 11, 13 and 15:
   - **Boolean random functions** (`boolean_function`): the supremum (or infimum) of primary
     functions — cones and powers, half spheres, cylinders, Gaussian bumps — of random radii
@@ -510,6 +615,9 @@ What changed from one version of morphoGen to the next, newest first.
   the modulus at the measured density stays within 4 % of the mean of three.
 
 ### Changed
+
+* `Model.parameters()` writes a model used as the default of a parameter (the inner model
+  of `hierarchical_mosaic`) as its configuration, so that the interface can save it.
 
 * `reaction_diffusion`: `threshold` defaults to `None`, the default of each kinetics
   (0.2 for Gray–Scott, as before).
