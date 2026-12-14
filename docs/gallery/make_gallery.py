@@ -234,6 +234,9 @@ FAMILIES = [
         "Random sets defined through random functions, and a random set rebuilt from its "
         "correlation functions.",
         [
+            ("box_aggregates", "Aggregates of rectangles, each the union of rectangles "
+             "on the Poisson germs of another rectangle, extruded through the thickness "
+             "(Jeulin 2021, exercise 14.3.1)."),
             ("dead_leaves", "Dead leaves of spheres: a two-phase mosaic of non-convex grains "
              "with random crystal orientations (Jeulin 1997)."),
             ("sequential_dead_leaves", "Two families of spheroidal leaves, prolate and flat, "

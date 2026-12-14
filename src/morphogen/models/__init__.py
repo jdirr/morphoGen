@@ -23,6 +23,9 @@
                              tessellation at intensities drawn per cell (Jeulin)
 ``boolean_aggregates``       Boolean model of random aggregates: balls cut out of a random
                              set, or spheres whose germs fall in balls (Jeulin)
+``box_aggregates``           Boolean aggregates of boxes: rectangles (the plane) or boxes
+                             implanted on the Poisson germs of a box; capacities of boxes
+                             (Jeulin)
 ``boolean_varieties``        Boolean models on Poisson varieties: strata (dilated Poisson
                              planes), strips, and balls on Poisson points of Poisson lines
                              or planes, or on Poisson lines in Poisson planes (Jeulin)
@@ -280,6 +283,7 @@ from morphogen.models.base import (
 )
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
+from morphogen.models.box_aggregates import BoxAggregates
 from morphogen.models.branching import BranchingNetwork
 from morphogen.models.cauwe import CauweStructure, CauweTessellation
 from morphogen.models.chocolate import (
@@ -446,6 +450,7 @@ __all__ = [
     "BooleanVarieties",
     "Bouligand",
     "BouligandStructure",
+    "BoxAggregates",
     "BranchingNetwork",
     "CauweStructure",
     "CauweTessellation",

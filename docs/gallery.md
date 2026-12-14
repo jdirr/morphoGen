@@ -469,6 +469,30 @@ Random sets defined through random functions, and a random set rebuilt from its 
 ::::{container} gallery
 
 :::{container} gallery-card
+:name: gallery-box-aggregates
+
+```{image} _static/gallery/box_aggregates.png
+:alt: box_aggregates
+:loading: lazy
+```
+
+**`box_aggregates`** — Aggregates of rectangles, each the union of rectangles on the Poisson germs of another rectangle, extruded through the thickness (Jeulin 2021, exercise 14.3.1).
+
+```bash
+morphogen template box_aggregates -o box_aggregates.yaml
+morphogen run box_aggregates.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/box_aggregates.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-dead-leaves
 
 ```{image} _static/gallery/dead_leaves.png
