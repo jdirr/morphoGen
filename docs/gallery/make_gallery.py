@@ -60,15 +60,15 @@ SUPERSAMPLE = 2
 COLOURS = 128
 #: The templates seen as the surface of their phase 1 in 3D rather than by the faces of
 #: their box: thin structures inside the box (a tree, aggregates, networks of struts or
-#: fibres, open foams), which its faces barely cut; the voxels of their surfaces along
-#: the longest edge
+#: fibres, open foams), which its faces barely cut, and the rough surfaces of sheets; the
+#: voxels of their surfaces along the longest edge
 SURFACE = {
     "aggregation", "vascular_tree", "random_tree", "delaunay_network", "trabecular_bone",
     "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
-    "aperiodic_tiling",
+    "aperiodic_tiling", "sheet_indentation", "roughness_transfer",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of
 #: the crossed lamellae, whatever its family), rather than as :func:`_colour_kind` says
@@ -213,6 +213,9 @@ FAMILIES = [
             ("thick_slice", "Flat boxes deposited at random in a thick slice, whose image in "
              "transmission is a dilution random function of their chords (Jeulin 2021, "
              "§15.6)."),
+            ("slice_mixture", "Two kinds of particles in a thick slice, large flat boxes "
+             "and small rods aligned about the beam: the union of two thick slices, its "
+             "covariance averaged over the kinds (Jeulin 2021, §15.6.3)."),
             ("hierarchical_boolean", "Boolean models of spheres in the cells of a "
              "Voronoi tessellation, at intensities drawn per cell: clusters at the scale of "
              "the cells (Jeulin 2021)."),
@@ -268,6 +271,12 @@ FAMILIES = [
              "2021, §12.3): cones on aggregated and repelled spheres, its upper level."),
             ("cox_mosaic_function", "Sequential Cox mosaic random function (Jeulin 2021, "
              "§12.3.4): spheres of two values, each falling where the values let it."),
+            ("sheet_indentation", "A sheet indented by Poisson impacts, each a crater and its rim "
+             "of zero volume: a dilution random function with a hole effect (Jeulin 2021, "
+             "ex. 15.12.4)."),
+            ("roughness_transfer", "A sheet rolled by a rough cylinder: its peaks imprint "
+             "the sheet increment by increment, the metal pushed aside into rims (Jeulin "
+             "2021, §9.10.2)."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
             ("gaussian_three_phases", "Three phases cut by two levels of one Gaussian "

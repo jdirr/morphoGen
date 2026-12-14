@@ -341,6 +341,30 @@ morphogen run thick_slice.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-slice-mixture
+
+```{image} _static/gallery/slice_mixture.png
+:alt: slice_mixture
+:loading: lazy
+```
+
+**`slice_mixture`** — Two kinds of particles in a thick slice, large flat boxes and small rods aligned about the beam: the union of two thick slices, its covariance averaged over the kinds (Jeulin 2021, §15.6.3).
+
+```bash
+morphogen template slice_mixture -o slice_mixture.yaml
+morphogen run slice_mixture.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/slice_mixture.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-hierarchical-boolean
 
 ```{image} _static/gallery/hierarchical_boolean.png
@@ -870,6 +894,54 @@ morphogen run cox_mosaic_function.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/cox_mosaic_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-sheet-indentation
+
+```{image} _static/gallery/sheet_indentation.png
+:alt: sheet_indentation
+:loading: lazy
+```
+
+**`sheet_indentation`** — A sheet indented by Poisson impacts, each a crater and its rim of zero volume: a dilution random function with a hole effect (Jeulin 2021, ex. 15.12.4).
+
+```bash
+morphogen template sheet_indentation -o sheet_indentation.yaml
+morphogen run sheet_indentation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sheet_indentation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-roughness-transfer
+
+```{image} _static/gallery/roughness_transfer.png
+:alt: roughness_transfer
+:loading: lazy
+```
+
+**`roughness_transfer`** — A sheet rolled by a rough cylinder: its peaks imprint the sheet increment by increment, the metal pushed aside into rims (Jeulin 2021, §9.10.2).
+
+```bash
+morphogen template roughness_transfer -o roughness_transfer.yaml
+morphogen run roughness_transfer.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/roughness_transfer.yaml
 :language: yaml
 ```
 

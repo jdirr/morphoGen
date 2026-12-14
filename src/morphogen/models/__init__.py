@@ -13,6 +13,12 @@
                              functions: cores, coated cores and grains (current collectors)
 ``thick_slice``              Grains deposited in a thick slice and their image in
                              transmission, a dilution random function of their chords
+``slice_mixture``            Several kinds of grains in a thick slice: the union of thick
+                             slices, its image the sum of their images (Jeulin)
+``sheet_indentation``        A sheet indented by Poisson impacts: a dilution random function
+                             of primary functions of zero integral (hole effect, Jeulin)
+``roughness_transfer``       A sheet rolled by a cylinder whose peaks imprint it
+                             incrementally, pushing the metal into rims (Jeulin)
 ``lattice_gas``              Planar structures of lattice gases: the Schlögl reaction, the
                              decomposition of species, the aggregation of a suspension
                              (hexagonal lattice, Jeulin)
@@ -395,6 +401,7 @@ from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.sequential import ConditionalDeadLeaves, SequentialCoxBoolean
 from morphogen.models.sequential_functions import CoxMosaicFunction, SequentialCoxFunction
 from morphogen.models.shapes import ShapeStructure
+from morphogen.models.sheets import RoughnessTransfer, SheetIndentation, SheetSurface
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
@@ -409,7 +416,7 @@ from morphogen.models.swelling import SwellingHoneycomb, SwellingStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.tesserae import Tesserae, TesseraeStructure
 from morphogen.models.textile import TextileStructure, WovenTextile
-from morphogen.models.thick_slice import ThickSlice
+from morphogen.models.thick_slice import SliceMixture, ThickSlice
 from morphogen.models.three_phase_boolean import ThreePhaseBoolean
 from morphogen.models.tiling_field import TilingField
 from morphogen.models.tissue import TissueGrowth, TissueStructure
@@ -587,6 +594,7 @@ __all__ = [
     "RestrictedRandomFunction",
     "RopeStructure",
     "RotatingUnits",
+    "RoughnessTransfer",
     "Sandwich",
     "SandwichStructure",
     "ScaleRichBeams",
@@ -599,7 +607,10 @@ __all__ = [
     "SequentialCoxBoolean",
     "SequentialCoxFunction",
     "ShapeStructure",
+    "SheetIndentation",
+    "SheetSurface",
     "SlabUnion",
+    "SliceMixture",
     "SphereChains",
     "Spinodal",
     "SpinodalStructure",

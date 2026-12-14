@@ -31,6 +31,31 @@ CONFIGS = {
     "boolean_polyhedra": ({"grain": "poisson", "mean_volume": 0.3, "volume_fraction": 0.25}, True),
     "three_phase_boolean": ({}, True),
     "thick_slice": ({"intensity": 0.04, "length": 2.0, "width": 1.0, "thickness": 0.5}, True),
+    "slice_mixture": (
+        {
+            "kinds": [
+                {
+                    "type": "thick_slice",
+                    "intensity": 0.04,
+                    "length": 2.0,
+                    "width": 1.0,
+                    "thickness": 0.5,
+                },
+                {
+                    "type": "thick_slice",
+                    "intensity": 0.08,
+                    "length": 1.0,
+                    "width": 0.6,
+                    "thickness": 0.3,
+                    "orientation": "fisher",
+                    "concentration": 3.0,
+                },
+            ]
+        },
+        True,
+    ),
+    "sheet_indentation": ({"intensity": 0.3, "radius": 0.8, "amplitude": 0.4}, False),
+    "roughness_transfer": ({"resolution": 64, "increments": 4}, False),
     "lattice_gas": ({"mode": "decomposition", "steps": 20}, True),
     "germ_grain": (
         {

@@ -182,7 +182,8 @@ MODEL_FAMILIES = {
     "Random sets and particles": (
         "boolean_spheres", "boolean_polyhedra", "penetrable_spheres", "hardcore_spheres",
         "sphere_chains",
-        "cox_spheres", "multi_boolean", "three_phase_boolean", "thick_slice", "germ_grain",
+        "cox_spheres", "multi_boolean", "three_phase_boolean", "thick_slice", "slice_mixture",
+        "germ_grain",
         "hierarchical_boolean", "boolean_aggregates",
         "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
         "conditional_dead_leaves", "gaussian_excursion", "reconstruction",
@@ -191,6 +192,7 @@ MODEL_FAMILIES = {
         "dilution_function", "multivariate_function", "hybrid_tokens",
         "cox_function", "hierarchical_function", "markov_jump_function",
         "restricted_function", "mosaic_function", "sequential_cox_function", "cox_mosaic_function",
+        "sheet_indentation", "roughness_transfer",
     ),
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "boolean_varieties", "hardcore_fibers",

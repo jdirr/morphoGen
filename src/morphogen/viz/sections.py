@@ -127,6 +127,7 @@ from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.sequential import ComponentSets
 from morphogen.models.shapes import ShapeStructure
+from morphogen.models.sheets import SheetSurface
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.stacking import StackedStructure
 from morphogen.models.staggered import StaggeredStructure
@@ -243,6 +244,7 @@ _POINTWISE = (
     ComponentSets,  # the spheres of its components at any point
     MosaicRandomFunction,
     CoupledAlternateStructure,
+    SheetSurface,  # its height at the (x, y) of any point
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)

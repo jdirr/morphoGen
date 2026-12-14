@@ -102,8 +102,12 @@ class InfluenceTessellation(Microstructure):
                  cell_phases, *, growth: str, roughness: float, modes: int,
                  reach: float | None, boundary_phase: int, n_phases: int,
                  erosion: float | None = None, fine: dict | None = None,
-                 **kwargs) -> None:  # fmt: skip
+                 watershed: dict | None = None, **kwargs) -> None:  # fmt: skip
         super().__init__(domain, **kwargs)
+        self.watershed = None
+        if watershed is not None:
+            self.watershed = {"resolution": int(watershed["resolution"]),
+                              "length": float(watershed.get("length", 0.0))}  # fmt: skip
         self.centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
         n = len(self.centers)
         self.axes = np.ascontiguousarray(axes, dtype=float).reshape(n, 3)
@@ -208,7 +212,55 @@ class InfluenceTessellation(Microstructure):
     def _evaluate(self, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
         """The least values of the phases and of all, and the labels (the germs of the
         classes), at the voxels; with two scales, those of the composite functions (10.22)
-        or of the fine cells given to the classes of their germs."""
+        or of the fine cells given to the classes of their germs; with ``watershed``, the
+        labels of the basins of the function (§10.4.2), read on their own lattice."""
+        best, label = self._zones(grid)
+        if self.watershed is not None:
+            label = self._basins_at(grid)
+        return best, label
+
+    def _watershed_grid(self) -> Grid:
+        """The lattice of the basins: the box (periodic), or the box and the germs about it,
+        at the spacing of ``resolution`` cells along the longest edge of the box."""
+        step = float(np.max(self.domain.lengths)) / self.watershed["resolution"]
+        if self.domain.periodic or not self.n_cells:
+            lower, upper = self.domain.lower, self.domain.upper
+            window = self.domain
+        else:
+            lower = np.minimum(self.domain.lower, self.centers.min(axis=0) - step)
+            upper = np.maximum(self.domain.upper, self.centers.max(axis=0) + step)
+            window = Domain(size=tuple(upper - lower), origin=tuple(lower), periodic=False)
+        shape = tuple(max(1, math.ceil(float(v) / step)) for v in (upper - lower))
+        return Grid(window, shape)
+
+    def _basins(self) -> tuple[Grid, np.ndarray]:
+        cached = getattr(self, "_basin_cache", None)
+        if cached is None:
+            grid = self._watershed_grid()
+            length = self.watershed["length"]
+            erosions = np.eye(3) if length > 0.0 else ()
+            data = self.watershed_labels(grid=grid, erosions=erosions, length=length).data
+            cached = (grid, np.asarray(data, dtype=np.int64))
+            self._basin_cache = cached
+        return cached
+
+    def _basins_at(self, grid: Grid) -> np.ndarray:
+        """The basin of the lattice voxel holding each voxel centre of ``grid`` (a point
+        query: the same at every grid)."""
+        lattice, data = self._basins()
+        lower = np.asarray(lattice.domain.lower, dtype=float)
+        h = np.asarray(lattice.spacing, dtype=float)
+        idx = []
+        for a in range(3):
+            c = grid.centers(a)
+            if self.domain.periodic:
+                c = self.domain.lower[a] + np.mod(c - self.domain.lower[a], self.domain.lengths[a])
+            idx.append(np.clip(np.floor((c - lower[a]) / h[a]).astype(np.int64), 0,
+                               lattice.shape[a] - 1))  # fmt: skip
+        return data[np.ix_(*idx)]
+
+    def _zones(self, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
+        """The least values and the zones of influence at the voxels (no watershed)."""
         key = (grid.shape, tuple(np.asarray(grid.domain.lower, dtype=float)),
                tuple(np.asarray(grid.spacing, dtype=float)))  # fmt: skip
         cached = getattr(self, "_cache", None)
@@ -372,7 +424,7 @@ class InfluenceTessellation(Microstructure):
         (with two scales, of the composite functions), whose zones of influence are the
         classes."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        best, _ = self._evaluate(grid)
+        best, _ = self._zones(grid)
         return VoxelImage.from_grid(best[-1].astype(np.float32), grid, name="function",
                                     metadata=self.image_metadata())  # fmt: skip
 
@@ -436,6 +488,7 @@ class InfluenceTessellation(Microstructure):
             "boundary_phase": self.boundary_phase,
             "n_phases": self.n_phases,
             "erosion": self.erosion,
+            "watershed": self.watershed,
             "fine": None
             if self.fine is None
             else {
@@ -450,7 +503,8 @@ class InfluenceTessellation(Microstructure):
                    g["weights"], g["cell_phases"], growth=g["growth"],
                    roughness=g["roughness"], modes=g["modes"], reach=g["reach"],
                    boundary_phase=g["boundary_phase"], n_phases=g["n_phases"],
-                   erosion=g.get("erosion"), fine=g.get("fine"), **kwargs)  # fmt: skip
+                   erosion=g.get("erosion"), fine=g.get("fine"),
+                   watershed=g.get("watershed"), **kwargs)  # fmt: skip
 
 
 @register
@@ -518,6 +572,17 @@ class FunctionTessellation(Model):
         "composite", doc="composite (the fine functions of each zone of influence join its "
         "germ's, 10.22) or germs (each fine cell to the class of its germ)", kind="str",
     )  # fmt: skip
+    watershed: bool = param(
+        False, doc="The classes are the basins of the watershed of the function flooded from "
+        "the germs (§10.4.2), on a lattice of its own", kind="bool",
+    )  # fmt: skip
+    watershed_length: float = param(
+        0.0, doc="watershed: the function first eroded by segments of this length along the "
+        "three axes (10.14)", unit="length",
+    )  # fmt: skip
+    watershed_resolution: int = param(
+        64, doc="watershed: cells of its lattice along the longest edge of the box", kind="int"
+    )
 
     def _validate(self) -> None:
         if (self.intensity is None) == (self.n_cells is None):
@@ -556,6 +621,13 @@ class FunctionTessellation(Model):
             check_positive(self.fine_intensity, "fine_intensity")
         if self.two_scale not in TWO_SCALES:
             raise ValueError(f"two_scale: one of {', '.join(TWO_SCALES)}, got {self.two_scale!r}")
+        if self.watershed:
+            if self.reach is not None or self.erosion is not None:
+                raise ValueError("watershed: without a reach nor an erosion (every point in a "
+                                 "basin)")  # fmt: skip
+            if self.watershed_resolution < 8:
+                raise ValueError("watershed_resolution: at least 8 cells")
+            check_positive(self.watershed_length, "watershed_length", allow_zero=True)
 
     @property
     def n_phases(self) -> int:
@@ -765,11 +837,71 @@ class FunctionTessellation(Model):
         (Laguerre) on 16 nodes of their laws, the axes and aspect ratios drawn (``samples``
         functions ``k``). ``h``: a distance along ``z`` or a vector. With rough boundaries,
         :meth:`compact_probability` of the two points."""
-        if self.roughness:
+        if self.roughness or self.fine_intensity is not None:
             hv = np.asarray(h, dtype=float)
             hv = np.array([0.0, 0.0, float(hv)]) if hv.ndim == 0 else hv.reshape(3)
             return self.compact_probability(np.array([np.zeros(3), hv]), domain, seed=seed)
         return self._two_point(h, domain, samples, seed)[0]
+
+    def two_scale_probability(self, points, domain: Domain | None = None, *,
+                              samples: int = 2000,
+                              seed: int = 0) -> tuple[float, float]:  # fmt: skip
+        """``P(K)`` with two scales (§10.4.2) and its standard error: the frequency with which
+        the ``points`` fall in one class over ``samples`` realizations of the germs about
+        them. No flower formula holds there: the fine germs of each zone of influence depend on
+        the coarse tessellation. The label of a point is the germ of the least coarse function,
+        unless a fine function raised by ``fine_offset`` is lower (``composite``, 10.22), or
+        the germ of the zone of the fine germ of the least fine function (``germs``); only the
+        fine germs that are least at the points need their zone. The fine germs are drawn
+        within the margin of the fine intensity of the points, the coarse germs within that
+        margin and the coarse one (both those of :meth:`generate`: a germ beyond owns a point
+        with a probability below ``e^-30``)."""
+        if self.fine_intensity is None:
+            raise ValueError("two scales: give fine_intensity")
+        theta = self.theta(domain)
+        pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
+        lo, hi = pts.min(axis=0), pts.max(axis=0)
+        fine_margin = self._margin(float(self.fine_intensity))
+        coarse_margin = fine_margin + self._margin(theta)
+        growth = {"voronoi": 0, "johnson_mehl": 1, "laguerre": 2}[self.growth]
+        rng = np.random.default_rng(seed)
+        period = np.ones(3)
+        rough, modes = float(self.roughness), int(self.modes)
+
+        def germs(intensity, margin):
+            size = hi - lo + 2.0 * margin
+            n = int(rng.poisson(intensity * float(np.prod(size))))
+            centers = lo - margin + rng.random((n, 3)) * size
+            axes, aspects, times, weights = self._metrics(rng, n)
+            frames = (Rotation.random(n, random_state=rng).as_matrix() if n
+                      else np.zeros((0, 3, 3)))  # fmt: skip
+            return centers, axes, aspects, frames, times, weights
+
+        def least(at, g):
+            value = np.full(len(at), np.inf)
+            index = np.full(len(at), -1, dtype=np.int64)
+            if len(g[0]):
+                least_at(growth, np.ascontiguousarray(at), *g[:4], rough, modes, g[4], g[5],
+                         period, False, value, index)  # fmt: skip
+            return value, index
+
+        hits = 0
+        for _ in range(int(samples)):
+            coarse = germs(theta, coarse_margin)
+            fine = germs(float(self.fine_intensity), fine_margin)
+            vf, lf = least(pts, fine)
+            owner = np.full(len(pts), -1, dtype=np.int64)
+            ok = lf >= 0
+            if ok.any():
+                owner[ok] = least(fine[0][lf[ok]], coarse)[1]
+            if self.two_scale == "germs":
+                label = owner
+            else:
+                vc, lc = least(pts, coarse)
+                label = np.where(vc <= vf + self.fine_offset, lc, owner)
+            hits += int(np.all(label == label[0]) and label[0] >= 0)
+        p = hits / int(samples)
+        return p, math.sqrt(max(p * (1.0 - p), 1e-12) / int(samples))
 
     def _function_pool(self, rng, n: int):
         """``n`` primary functions (metrics, frames, times, weights) and the volume of the set
@@ -830,6 +962,8 @@ class FunctionTessellation(Model):
         dense sampling of its points; in convex classes (Voronoi, Laguerre), its extreme
         points suffice. A single point gives 1 (without a reach), two points
         :meth:`same_class_probability`."""
+        if self.fine_intensity is not None:  # no flower formula: local realizations
+            return self.two_scale_probability(points, domain, seed=seed)[0]
         theta = self.theta(domain)
         if directions is None:  # rough boundaries: the frames of the functions k vary more
             directions = 2048 if self.roughness else 512
@@ -969,6 +1103,8 @@ class FunctionTessellation(Model):
             growth=self.growth, roughness=self.roughness, modes=self.modes, reach=self.reach,
             boundary_phase=self.boundary, n_phases=self.n_phases, erosion=self.erosion,
             fine=fine, model=self, seed=seed_info,
+            watershed=({"resolution": self.watershed_resolution,
+                        "length": self.watershed_length} if self.watershed else None),
         )  # fmt: skip
 
     def expected_count(self, domain: Domain) -> float:
