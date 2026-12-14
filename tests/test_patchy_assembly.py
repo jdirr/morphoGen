@@ -172,3 +172,73 @@ def test_the_record():
     assert set(pa.FILES) == {"simulations", "x_train", "x_test", "y_train", "y_test", "targets"}
     assert all(len(sha) == 64 for _, _, sha in pa.FILES.values())
     assert pa.COMMIT in pa.FILES["targets"][0]
+
+
+def _toy(names, values):
+    y = np.zeros((len(names), 193))
+    y[:, 18:] = np.asarray(values, dtype=float)[:, None]
+    bits = np.array([pa.design_of(n)[0] for n in names])
+    p = np.array([pa.design_of(n)[1] for n in names])
+    return pa.Processed(list(names), bits, p, y, [f"c{i}" for i in range(193)])
+
+
+def test_runs_found_by_design_under_rotation():
+    train = _toy(["21000.30.data", "64610.20.data"], [0.1, 0.2])
+    test = _toy(["10000.10.data"], [0.3])
+    data = train + test
+    assert data.names[-1] == "10000.10.data" and data.y.shape == (3, 193)
+    b = pa.design_of("21000.30")[0]
+    designs = [
+        np.r_[np.roll(b, 6), 0.29],  # a rotation, p to the nearest tenth
+        np.r_[pa.design_of("10000.10")[0], 0.1],
+        np.r_[pa.design_of("20010.30")[0], 0.3],  # the mirror image: no run
+    ]
+    np.testing.assert_array_equal(data.rows(designs), [0, 2, -1])
+    with pytest.raises(ValueError, match="different"):
+        train + pa.Processed([], np.zeros((0, 12)), np.zeros(0), np.zeros((0, 2)), ["a", "b"])
+
+
+def test_true_losses_and_the_oracle():
+    data = _toy(["21000.30.data", "64610.20.data", "10000.10.data"], [0.1, 0.2, 0.3])
+    target = np.full(175, 0.2)
+
+    def scale(y):
+        return np.asarray(y) * 10.0
+
+    designs = [np.r_[pa.design_of(n)[0], pa.design_of(n)[1]] for n in ("10000.10", "20010.30")]
+    loss = pa.true_losses(data, designs, target, scale)
+    np.testing.assert_allclose(loss[0], 1.0)
+    assert np.isnan(loss[1])
+    rows, losses = pa.oracle(data, target, scale)
+    np.testing.assert_array_equal(rows, [1, 0, 2])
+    np.testing.assert_allclose(losses, [0.0, 1.0, 1.0])
+
+
+def test_paper_descriptors_of_a_lattice():
+    n = 12
+    side = 3.5
+    ij = np.stack(np.meshgrid(np.arange(n), np.arange(n), indexing="ij"), -1).reshape(-1, 2)
+    v = pa.paper_descriptors(ij * side, n * side)
+    assert v.shape == (193,)
+    bo = v[18:158].reshape(7, 20)
+    assert bo[2, -1] == 1.0  # |psi_4| = 1 on squares
+    vc = v[158:]
+    assert vc.sum() == pytest.approx(1.0) and vc[np.argmax(vc)] == 1.0
+    # the area of a square over the disc of its side: 4 / pi, in bin 4 of 35 on [1, 3]
+    assert np.argmax(vc) == int((4 / np.pi - 1) / (2 / 35))
+    assert v[:9].max() <= 1.0  # positions over the first, divided by 9
+    with pytest.raises(ValueError):
+        pa.paper_descriptors(ij * side, n * side, which=("XX",))
+
+
+def test_targets_mapped_onto_exact_tilings():
+    assert len(pa.TARGETS) == 14 and pa.TARGETS["gyrated_hexagonal_lattice"] == "gyrated_hexagonal"
+    exact = pa.exact_targets()
+    assert exact["square_lattice"].shape == (175,)
+    np.testing.assert_allclose(exact["gyrated_hexagonal_lattice"], exact["3_4_6_lattice"])
+    assert pa.design_space().n_variables == 13
+    b = pa.design_of("21000.30")[0]
+    np.testing.assert_array_equal(
+        pa.rotations().canonical(np.r_[np.roll(b, 3), 0.3][None])[0][:12],
+        pa.rotations().canonical(np.r_[b, 0.3][None])[0][:12],
+    )
