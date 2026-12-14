@@ -31205,7 +31205,7 @@ recomputed alike. The table gives the rank of the paper's own run of the design 
 
 The paper's schedule is 5.2 x 10⁷ steps, 43 times the longer column. As the anneal grows, the
 designs that bond in one step (the square and triangular lattices) approach their runs. The
-hierarchical ones stay far.
+hierarchical ones stay far at these anneals.
 
 Kagome shows the reason. Its tiles dimerize, then three dimers meet at their patches:
 
@@ -31214,12 +31214,14 @@ Kagome shows the reason. Its tiles dimerize, then three dimers meet at their pat
 | 1.2 x 10⁵ | 42 % | 10,253 |
 | 1.2 x 10⁶ | 61 % | 9,901 |
 | 5.2 x 10⁶ | 72 % | 7,362 |
+| 1.2 x 10⁷ | 80 % | 10 |
 | 5.2 x 10⁷ (the paper's run) | 92 % | |
 
 Its assembly moves toward the paper's as the anneal lengthens, so the gap is one of kinetics.
-A run of the paper's whole schedule takes 2.5 to 5 hours on one core. Two such runs (kagome and
-triangular) were stopped by the two-hour limit of the container's background jobs, so the
-model is not yet checked at the paper's schedule.
+At a quarter of the paper's schedule (`steps: [200000, 200000, 11600000]`, seed 7, about 40
+minutes on one core), the tiles form the paper's kagome lattice: the paper's own run of the
+design is the 10th nearest of the 10,430 to morphoGen's assembly. The whole schedule (2.5 to 5
+hours a run on one core) is not run here.
 
 ## References
 
