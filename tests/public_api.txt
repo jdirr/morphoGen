@@ -7450,7 +7450,7 @@ morphogen.models.multivariate_functions.HybridTokensStructure.phases_at(self, po
 morphogen.models.multivariate_functions.HybridTokensStructure.summary(self)
 morphogen.models.multivariate_functions.HybridTokensStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.multivariate_functions.MULTI_COMBINATIONS
-morphogen.models.multivariate_functions.MultivariateFunction(radius, heights=(1.0, 1.0), combination='sup', primary='power', exponent=1.0, germs='points', intensity=None, coverage=None, single_intensities=None, thresholds=None, volume_fractions=None, rule='bits')
+morphogen.models.multivariate_functions.MultivariateFunction(radius, heights=(1.0, 1.0), combination='sup', primary='power', exponent=1.0, germs='points', intensity=None, coverage=None, single_intensities=None, thresholds=None, volume_fractions=None, rule='bits', supports='common', deposit_fraction=0.5, top=None)
 morphogen.models.multivariate_functions.MultivariateFunction.active_phases(self)
 morphogen.models.multivariate_functions.MultivariateFunction.bivariate(self, i, j, h, z1, z2)
 morphogen.models.multivariate_functions.MultivariateFunction.component(self, i)
@@ -7460,6 +7460,7 @@ morphogen.models.multivariate_functions.MultivariateFunction.field_thresholds(se
 morphogen.models.multivariate_functions.MultivariateFunction.generate(self, domain, seed=None)
 morphogen.models.multivariate_functions.MultivariateFunction.has_level_set
 morphogen.models.multivariate_functions.MultivariateFunction.joint_distribution(self, levels)
+morphogen.models.multivariate_functions.MultivariateFunction.joint_exceedance(self, levels)
 morphogen.models.multivariate_functions.MultivariateFunction.mean_support
 morphogen.models.multivariate_functions.MultivariateFunction.means(self)
 morphogen.models.multivariate_functions.MultivariateFunction.n_components
@@ -7467,7 +7468,7 @@ morphogen.models.multivariate_functions.MultivariateFunction.phase_fractions(sel
 morphogen.models.multivariate_functions.MultivariateFunction.supports_periodic
 morphogen.models.multivariate_functions.MultivariateFunction.theory(self, domain=None)
 morphogen.models.multivariate_functions.MultivariateFunction.theta
-morphogen.models.multivariate_functions.MultivariateRandomFunction(domain, centers, directions, radii, heights, mask, *, germs, primary, exponent, combination, thresholds, rule, scale=1.0, **kwargs)
+morphogen.models.multivariate_functions.MultivariateRandomFunction(domain, centers, directions, radii, heights, mask, *, germs, primary, exponent, combination, thresholds, rule, scale=1.0, deposits=None, tops=None, **kwargs)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.contains(self, points)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.field(self, shape=None, *, voxel_size=None, grid=None, component=0)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.implicit_phases(self)
@@ -7484,6 +7485,7 @@ morphogen.models.multivariate_functions.MultivariateRandomFunction.summary(self)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.values_at(self, points)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.multivariate_functions.RULES
+morphogen.models.multivariate_functions.SUPPORTS
 morphogen.models.multivariate_functions.phase_codes(z, thresholds, rule)
 morphogen.models.multivariate_functions.phase_functions(z, thresholds, rule, scale)
 morphogen.models.nacre.ARRANGEMENTS

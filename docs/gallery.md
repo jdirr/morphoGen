@@ -637,6 +637,30 @@ morphogen run multivariate_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-multivariate-alternate
+
+```{image} _static/gallery/multivariate_alternate.png
+:alt: multivariate_alternate
+:loading: lazy
+```
+
+**`multivariate_alternate`** — Multivariate sequential alternate random function (Jeulin 2021, §13.5): deposits and pits of two components of own supports.
+
+```bash
+morphogen template multivariate_alternate -o multivariate_alternate.yaml
+morphogen run multivariate_alternate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/multivariate_alternate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-hybrid-tokens
 
 ```{image} _static/gallery/hybrid_tokens.png

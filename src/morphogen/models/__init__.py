@@ -105,7 +105,8 @@
 ``dilution_function``        Dilution random function: the sum of primary functions (shot
                              noise, random tokens, the number of grains over a point)
 ``multivariate_function``    Multivariate random function: components on the same germs
-                             (Boolean, dead leaves or dilution), their levels the phases
+                             (Boolean, dead leaves, alternate or dilution; common supports or
+                             their own), their levels the phases
 ``hybrid_tokens``            Poisson spheres and vertical cylinders, tokens of value 1: the
                              points under one sphere or one cylinder alone
 ``mosaic_function``          Mosaic random function: the cells of Poisson planes of values of
