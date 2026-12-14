@@ -63,7 +63,8 @@ COLOURS = 128
 #: fibres, open foams), which its faces barely cut; the voxels of their surfaces along
 #: the longest edge
 SURFACE = {
-    "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
+    "aggregation", "vascular_tree", "random_tree", "delaunay_network", "trabecular_bone",
+    "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
@@ -185,6 +186,8 @@ FAMILIES = [
         [
             ("boolean_spheres", "Boolean model of spheres: overlapping grains of a porous or "
              "granular medium, with its exact covariance and integral range."),
+            ("boolean_polyhedra", "The Poisson Boolean model: Poisson polyhedra on Poisson "
+             "points, the grains of a WC–Co cermet (Jeulin 2021)."),
             ("penetrable_spheres", "Penetrable spheres with impenetrable cores (Torquato's "
              "cherry-pit model), between the Boolean model and hard spheres."),
             ("hardcore_spheres", "Non-overlapping spheres by random sequential addition "
@@ -193,8 +196,15 @@ FAMILIES = [
              "Lubachevsky–Stillinger algorithm."),
             ("cox_nanocomposite", "Particles clustered in the aggregates of a Boolean model "
              "(a Cox model), with a bound-rubber phase: carbon black in an elastomer."),
+            ("sequential_cox_boolean", "Spheres falling five times as often in the union of "
+             "those already there as outside it: chains and clusters (Jeulin 2021)."),
+            ("dead_leaves_packing", "The intact grains of dead leaves shrinking with time: "
+             "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "
              "phases, homogenized by FFT."),
+            ("multi_boolean", "A Boolean model of two components: each germ carries a "
+             "ball of both, the second seen out of the first, with single balls of the "
+             "second (Jeulin 2021)."),
         ],
     ),
     (
@@ -206,8 +216,23 @@ FAMILIES = [
              "with random crystal orientations (Jeulin 1997)."),
             ("sequential_dead_leaves", "Two families of spheroidal leaves, prolate and flat, "
              "falling on a background until it is covered 1.5 times."),
+            ("dead_leaves_rank", "Dead leaves of rank 3: each point takes the third leaf "
+             "that covers it, a more fragmented mosaic."),
+            ("conditional_dead_leaves", "Conditional dead leaves: one colour nucleates in the "
+             "melt, the other only on the first; the uncovered points a third phase."),
             ("transparent_dead_leaves", "The random function of transparent leaves of random "
              "grey levels, thresholded to a volume fraction of 0.35."),
+            ("boolean_function", "A Boolean random function (Jeulin 2021, ch. 9): the "
+             "supremum of cones on Poisson points, cut into three phases by two of its levels, "
+             "each a Boolean model of the sections of the cones."),
+            ("dead_leaves_function", "The dead leaves random function: the last of the "
+             "paraboloids to fall on each point, perfectly simulated, its levels three "
+             "phases."),
+            ("alternate_function", "A sequential alternate random function (Jeulin 2021, ch. "
+             "13): cones deposited and dug alternately, the last leaving its trace, cut at its "
+             "median."),
+            ("dilution_function", "Random tokens (Jeulin 2021, ch. 15): the number of "
+             "cylinders over each point, its levels 1, 2 and 3 the phases."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
             ("reconstruction", "A Boolean model of spheres rebuilt from its two-point and "
@@ -227,6 +252,8 @@ FAMILIES = [
              "spherocylinders) of any law of orientations."),
             ("poisson_fibers", "Infinite fibres on isotropic Poisson lines (Dirrenberger et "
              "al. 2014), in a non-periodic domain."),
+            ("boolean_varieties", "Balls on Poisson points of Poisson lines drawn in "
+             "Poisson planes: aligned grains in coplanar rows (Jeulin 2021)."),
             ("hardcore_fibers", "Non-overlapping straight fibres by random sequential "
              "addition, at a minimal gap: a fibre-reinforced composite."),
             ("curved_fibers", "Boolean model of curved fibres: worm-like chains whose "
@@ -308,9 +335,24 @@ FAMILIES = [
              "orientations."),
             ("laguerre", "A Laguerre (power) tessellation as a two-phase mosaic (Kanit et al. "
              "2003)."),
+            ("function_tessellation", "The zones of influence of cones in local metrics of "
+             "their own, random spheroids, with rough boundaries (Jeulin 2021, ch. 10): their "
+             "growth stopped at a level leaves thick boundaries."),
             ("poisson_mosaic", "A Poisson mosaic (Matheron 1975): the cells of isotropic "
              "Poisson planes, each of a phase drawn independently; its covariance is "
              "exactly exponential."),
+            ("stit_tessellation", "A STIT tessellation (Nagel & Weiss 2005): a box divided at "
+             "random times by random planes, Poisson polyhedra that are not face to face, "
+             "with walls of a third phase along their faces, like cracks."),
+            ("cauwe_tessellation", "A Cauwe tessellation (Matheron 1971): Poisson planes "
+             "doubled by parallel planes at random distances, the thin slabs of the "
+             "fragments of milled ores."),
+            ("geodesic_voronoi", "Zones of influence for a geodesic distance: grains grown "
+             "five times slower in Boolean spheres than in their matrix, their boundaries "
+             "bent around the spheres."),
+            ("superposed_tessellation", "Two independent STIT tessellations superposed: their "
+             "cells intersected, each class of a phase drawn independently; no STIT any more, "
+             "its cells still Poisson polyhedra."),
             ("seeded_laguerre", "Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): "
              "the Laguerre cells of the spheres that fill each seed gathered "
              "into its grain, elongated along x as the seeds."),
@@ -565,6 +607,9 @@ FAMILIES = [
              "random walkers (Witten & Sander 1981)."),
             ("vascular_tree", "A vascular tree grown by space colonization, its radii by "
              "Murray's law."),
+            ("random_tree", "Random trees of a branching process (Galton–Watson) directed "
+             "upward from the bottom face, their radii tapering by Murray's law (Jeulin "
+             "2021)."),
             ("spinodal", "Spinodal decomposition: two interwoven phases of a symmetric "
              "mixture by the Cahn–Hilliard equation, at an age of their coarsening."),
         ],

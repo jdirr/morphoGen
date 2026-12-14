@@ -58,12 +58,22 @@ Models and methods were also checked against the literature: the papers of the k
 the Archimedean tilings, the closed forms of stochastic geometry (Chiu et al. 2013), the
 Euler characteristic as a test of connectivity (Arns et al. 2001), the tests of the
 Boolean model by its capacities (Jeulin 2021, §6.8: 40 Boolean realizations pass them,
-hard spheres and packs fail), stochastic
+hard spheres and packs fail), the random functions of Jeulin (2021), ch. 9–15 (their closed forms against
+simulations, the book corrected in exercises 9.15.1 and §13.8, Theorems 15.4–15.5
+and §15.9.5) and the tessellations of random functions of ch. 10, the dead leaves
+and sequential models of Jeulin (2021),
+ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
+rank m corrected against simulations; the first-order theory of ch. 12 and a closure on
+pairs), the Boolean models on Poisson varieties, of several components and of Poisson
+polyhedra, the random trees and Matérn's hard-core processes of Jeulin (2021) against
+realizations, the Turing conditions of the Brusselator and of Maginu's model, stochastic
 reconstruction (Yeong & Torquato 1998), the layered fibres of Gaiselmann et al. (2012) and
 the law of the geometric tortuosity of Thiedmann et al. (2009), the force-biased packings of
 Bezrukov et al. (2002) and the Laguerre models of foams of Redenbach (2009) (the exact
 statistics of the cells checked on the cube, the truncated octahedra of the bcc lattice, the
-rhombic dodecahedra of the fcc lattice and the moments of Poisson-Voronoi cells), Fontainebleau
+rhombic dodecahedra of the fcc lattice and the moments of Poisson-Voronoi cells), the random tessellations of Jeulin (2021), ch. 7–8 (the
+capacity of Cauwe tessellations, Theorems 7.1 and 7.2 of the zones of influence, the STITs
+against the mean values of Nagel & Weiss 2008), Fontainebleau
 sandstones
 and the World-Wide Failure
 Exercise, whose 55 ranking cases and 294 tabulated tests score the failure criteria of the

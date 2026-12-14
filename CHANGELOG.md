@@ -6,6 +6,98 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Random functions of Jeulin (2021), ch. 9, 10, 11, 13 and 15:
+  - **Boolean random functions** (`boolean_function`): the supremum (or infimum) of primary
+    functions — cones and powers, half spheres, cylinders, Gaussian bumps — of random radii
+    and heights on Poisson points, lines or planes; their thresholds are the phases, each a
+    Boolean model of the sections; the law, the bivariate law and the law of the supremum
+    over a ball are exact.
+  - **Dead leaves random functions** (`dead_leaves_function`): the last primary function to
+    fall at each point, simulated backwards until every point is settled; the law, the
+    bivariate law, the infimum over a ball and the density of the visible summits.
+  - **Sequential alternate random functions** (`alternate_function`): bumps deposited and
+    pits dug in turn, simulated backwards by composing their clamps; the law (uniform for
+    cones of power n) and the bivariate law.
+  - **Dilution random functions** (`dilution_function`): the sum of primary functions
+    (shot noise), and the random tokens: the number of grains over each point and its
+    levels; the mean and covariance, the Poisson law of the number and its bivariate law,
+    the balls inside a level.
+  - **Tessellations of random functions** (`function_tessellation`): the zones of influence
+    of cones, of cones raised by birth times or of paraboloids, in local metrics of random
+    spheroids, with rough boundaries and thick boundaries from a growth stopped at a level;
+    the fraction not reached and the probability of two points in one cell.
+  - Seven formulas of the book corrected against the simulations (exercises 9.15.1 and
+    §13.8, Theorems 15.4 and 15.5, the specific surface of §15.9.5, the modulation of
+    §10.4.2), `examples/random_functions.py` ([theory notes](docs/theory.md) §260, §261).
+* The sections of the random functions and tessellations are computed on their planes
+  alone (`viz.sections`), and their kernels evaluate any grid of the box.
+
+* Random tessellations after Jeulin (2021), ch. 7–8 (`examples/random_tessellations.py`; [theory notes](docs/theory.md) §256 to §259):
+  - **STIT tessellations** (`stit_tessellation`): a box divided by random planes at random
+    times, the tessellations stable under iteration of Nagel & Weiss, a model of networks of
+    cracks. Their cells are Poisson polyhedra, not face to face. The mosaic and its covariance,
+    chords and cells of a box are those of Poisson planes; the arrangement of the cells (14
+    neighbours and 24 nodes on the boundary of a cell) follows Nagel & Weiss (2008), measured
+    on the exact polyhedra.
+  - **Cauwe tessellations** (`cauwe_tessellation`): Poisson planes doubled by parallel planes at
+    random distances, the fragments of milled ores. As many cells as Poisson planes but more
+    short chords; Theorem 7.5 and the law of the chords in closed form.
+  - **Zones of influence of other distances** (`geodesic_voronoi`): Voronoi cells of the L^p
+    metrics, exact for any p ≥ 1, and geodesic tessellations of a medium of speeds or of a
+    Gaussian relief, from Voronoi cells to the catchment basins of the stochastic watershed,
+    with Johnson–Mehl germs born at random delays; Theorems 7.1 and 7.2 checked.
+  - **Superpositions of tessellations** (`superposed_tessellation`): the intersections of the
+    cells of independent tessellations of any of these kinds, each class of a phase; STITs and
+    Poisson planes superposed give Poisson polyhedra, and Voronoi cells follow Gilbert's flowers.
+
+* **Boolean models on Poisson varieties** (`boolean_varieties`, Jeulin 2021, §6.13 and §5.6; [theory notes](docs/theory.md) §250 to §255):
+  Poisson planes or lines dilated by random balls (strata, fibres; strips of the plane),
+  or balls on Poisson points implanted on Poisson lines or planes, or on Poisson lines
+  drawn in Poisson planes: grains in rows and in planes. The capacities of balls,
+  covariance and specific surface in closed form (the generating functions of the book),
+  an infinite integral range and the exponent of the variance (1/3, 2/3, 1/2). Planes
+  are exact slabs (`SlabUnion`).
+* **Boolean models of several components** (`multi_boolean`, §6.14): Poisson germs
+  carrying a ball of every component at once, and germs of single balls; dependent
+  components whose fractions, phases and cross covariances are in closed form.
+* **Random trees** (`random_tree`, §5.9 and exercise 5.10.2): Galton–Watson trees (Markov
+  trees for exponential lengths) embedded by normal, directed or isotropic random walks,
+  as tubes tapering by generations; the moments of the generations, the extinction
+  probability, the law of the number of branches, and the laws of the distances of the
+  nodes.
+* **Boolean models of polyhedra** (`boolean_polyhedra`, §6.10.2, §14.2.2–14.2.3): the
+  Poisson Boolean model of WC–Co cermets, whose typical Poisson polyhedra are sampled
+  exactly, and Boolean models of random parallelepipeds, aligned or turned; the covariance
+  `q^(2 − exp(−λh))`, the lineal path `q^(1 + λl)`, the specific surface and Euler density.
+* **Reaction–diffusion systems** (`reaction_diffusion` with `kinetics`, §16.4): Schlögl,
+  Brusselator, Maginu, complex Ginzburg–Landau, and Decker's propeller and membrane models,
+  integrated by a semi-implicit spectral scheme; their Turing conditions and wavelengths
+  (`morphogen.automata.kinetics`).
+* **Matérn's hard-core processes** (`hardcore_spheres` with `method: matern_i` or
+  `matern_ii`, §5.4): their intensities, largest fractions (1/(8e) and 1/8) and pair
+  correlation functions (Stoyan & Stoyan 1985).
+
+* Models of the dead leaves and of sequential implantations, after Jeulin (2021), ch. 11–12:
+  - **Packings of the intact grains of the dead leaves** (`dead_leaves_packing`): spheres
+    falling on Poisson germs of space and time, kept when no sphere fallen before overlaps
+    them; constant sizes (Matérn's hard-core process of type II, at most 1/8 of space) or
+    sizes shrinking with time (denser packings). The volume fraction, numbers and sizes of
+    the grains are exact. The pair correlation of their centres follows Matérn's formula,
+    which the simulations confirm where the book's Corollary 11.1 overshoots it.
+  - **Dead leaves of rank m** (`dead_leaves`, `rank`): each point takes the m-th leaf over
+    it, a more fragmented tessellation; the probability of one leaf reproduces the book's for
+    m = 2 to 6, and the covariances come from the order of the leaves over two points (the
+    book's do not tend to p² at long range).
+  - **Sequential Cox Boolean models** (`sequential_cox_boolean`): spheres of two kinds falling
+    inside or outside the union of those already there, at their own intensities and
+    sizes: aggregates or repulsion; two variants mixed with a Boolean model.
+  - **Conditional dead leaves** (`conditional_dead_leaves`): spheres of n colours whose germs
+    fall on the uncovered points or on each colour at the intensities of a matrix, each point
+    keeping the first or the last colour over it.
+  - **Their theory**: the book's first-order theory, exact without conditions, and a closure
+    on pairs of points within a few per cent of the simulations where the first order is 10
+    to 70 % off (`examples/dead_leaves_sequences.py`; [theory notes](docs/theory.md) §247 to §249).
+
 * **`morphogen doctor`** (`morphogen.doctor`): the programs and Python packages that
   morphoGen uses when they are installed, checked in one place. The programs are MMG,
   CalculiX, ParaView, Xvfb, Code_Aster, OpenFOAM, OpenRadioss, MPI, AMITEX_FFTP, MFront,
@@ -418,6 +510,9 @@ What changed from one version of morphoGen to the next, newest first.
   the modulus at the measured density stays within 4 % of the mean of three.
 
 ### Changed
+
+* `reaction_diffusion`: `threshold` defaults to `None`, the default of each kinetics
+  (0.2 for Gray–Scott, as before).
 
 * `laguerre` takes `packing_fraction` up to 0.74 for its dense packing methods.
   `hardcore_spheres`, `penetrable_spheres` and `laguerre` have a new parameter, `contraction`.

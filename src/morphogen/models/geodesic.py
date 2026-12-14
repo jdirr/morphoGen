@@ -1,0 +1,332 @@
+"""Zones of influence of Poisson germs for other distances than the Euclidean one: the
+Voronoi tessellations of the ``L^p`` metrics (Jeulin 2021, §7.4) and the geodesic random
+tessellations (§7.5), with Johnson-Mehl germs born at random delays.
+
+**The ``L^p`` metrics** (Eq. 7.4). ``d_p(x, y) = (Σ |x_i - y_i|^p)^(1/p)``: for ``p = 2``
+the Voronoi tessellation; for ``p = 1`` and ``p = ∞`` cells whose faces are parallel to
+those of the balls of the metric, octahedra and cubes (the tessellation is not isotropic);
+for other ``p`` faces curved. Theorem 7.1: a set ``K`` lies in the cell of one germ with the
+probability ``P(K) = θ ∫ exp(-θ |F(K, y)|) dy``, ``F(K, y) = ∪_(x ∈ K) B(x, d(x, y))`` the
+flower of ``K`` about ``y`` (Eq. 7.6), for any metric; every germ has a cell, of mean
+volume ``1/θ``.
+
+**Geodesic tessellations** (Definition 7.5). The zones of influence of the germs for a
+geodesic distance ``d_G``, the length of the shortest paths in a medium: here on the
+voxels of a lattice, an edge of length ``l`` between neighbours ``a`` and ``b`` weighing
+``l (c_a + c_b) / 2 + w |f_a - f_b|`` (:mod:`morphogen.kernels.geodesic`):
+
+* ``metric: speed``: ``c = 1 / v``, the inverse of a speed of growth set by the phases of
+  another model (``medium``, ``speeds``): grains grown at the speeds of the phases they
+  cross, faster in one, slower in another;
+* ``metric: field``: ``c = 1`` and ``w`` the ``relief`` of a Gaussian random function ``f``
+  (correlation length ``correlation_length``, unit variance): a path pays its length and
+  the variations of ``f`` along it. For a large relief the distance is the topographic
+  distance ``|f(x) - f(y)|`` between neighbours of the book, its zones of influence the
+  catchment basins of ``f`` flooded from the germs (the stochastic watershed); for none, the
+  Voronoi tessellation of the lattice.
+
+Theorem 7.2 holds on the lattice as in space: given the medium, two voxels ``a`` and ``b``
+lie in the zone of one germ with the probability ``Σ_y q (1 - q)^(N(y))`` (Eq. 7.12 on the
+voxels: ``q = 1 - exp(-θ v)`` the probability of a germ in a voxel of volume ``v``, ``N(y)``
+the voxels other than ``y`` nearer to ``a`` than ``y`` is, or nearer to ``b``, the geodesic
+flower of ``{a, b}`` about ``y``): :func:`flower_probability`. A random medium makes it a
+random variable, whose mean is that of a stationary random tessellation (§7.5).
+
+**Johnson-Mehl germs** (Eq. 7.7, ``delay``). The germs are born at times uniform over a
+period and grow at one speed: a germ ``k`` starts at the delay ``τ_k`` (its birth times the
+speed, uniform in ``[0, delay]``), the cell of ``x`` that of the least ``d(x, x_k) + τ_k``,
+and a germ that a grain reaches before its birth is not born. In a medium of speeds, the
+times of growth are the geodesic distances.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import ClassVar
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from morphogen._utils import check_positive
+from morphogen.domain import Domain, Grid
+from morphogen.kernels import geodesic as _kernels
+from morphogen.models.base import Model, param, register
+from morphogen.models.lattice_field import LatticeField, lattice_shape
+from morphogen.models.nested import _child_seeds
+from morphogen.seeding import SeedLike, make_rng
+
+METRICS = ("lp", "speed", "field")
+#: Voxels along the longest side of the lattice when no cell size is given
+_DEFAULT_CELLS = 64
+
+
+def zones(cost, sources, delays=None, *, spacing=(1.0, 1.0, 1.0), field=None,
+          relief: float = 0.0, periodic: bool = False) -> tuple[np.ndarray, ...]:  # fmt: skip
+    """The zones of influence of germs on the voxels of a lattice: ``cost`` the cost per
+    unit length of each voxel (3D array), ``sources`` the indices ``(i, j, k)`` of the voxels
+    of the germs (rows), ``delays`` their starting delays (0), ``field`` and ``relief`` the
+    function whose variations cost ``relief`` per unit. Returns the label of the nearest
+    germ of each voxel and its geodesic distance (module docstring)."""
+    cost = np.ascontiguousarray(cost, dtype=float)
+    src = np.ascontiguousarray(sources, dtype=np.int64).reshape(-1, 3)
+    flat = np.ravel_multi_index(tuple(src.T), cost.shape).astype(np.int64)
+    delays = np.zeros(len(flat)) if delays is None else np.asarray(delays, dtype=float)
+    f = np.zeros_like(cost) if field is None else np.ascontiguousarray(field, dtype=float)
+    labels = np.empty(cost.size, dtype=np.int64)
+    dist = np.empty(cost.size)
+    _kernels.zones(cost, f, float(relief), np.asarray(spacing, dtype=float), bool(periodic), flat,
+                   np.ascontiguousarray(delays, dtype=float), labels, dist)  # fmt: skip
+    return labels.reshape(cost.shape), dist.reshape(cost.shape)
+
+
+def flower_probability(cost, a, b, intensity: float, *, spacing=(1.0, 1.0, 1.0), field=None,
+                       relief: float = 0.0, periodic: bool = False) -> float:  # fmt: skip
+    """Theorem 7.2 on the lattice: the probability that the voxels ``a`` and ``b`` (indices
+    ``(i, j, k)``) lie in the zone of one germ, the germs Poisson of ``intensity`` per unit
+    volume, snapped to the voxels: ``Σ_y q (1 - q)^(N(y))``, ``q = 1 - exp(-θ v)``, ``N(y)``
+    the voxels other than ``y`` strictly nearer to ``a`` than ``y`` is, or to ``b`` (the
+    geodesic flower of ``{a, b}`` about ``y``)."""
+    _, da = zones(cost, [a], spacing=spacing, field=field, relief=relief, periodic=periodic)
+    _, db = zones(cost, [b], spacing=spacing, field=field, relief=relief, periodic=periodic)
+    da, db = da.reshape(-1), db.reshape(-1)
+    below_a = np.searchsorted(np.sort(da), da)  # strictly nearer to a
+    below_b = np.searchsorted(np.sort(db), db)
+    both = np.empty(len(da), dtype=np.int64)
+    _kernels.dominated(da, db, both)
+    count = below_a + below_b - both
+    q = -math.expm1(-float(intensity) * float(np.prod(spacing)))
+    return float(np.sum(q * np.exp(count * math.log1p(-q))))
+
+
+@register
+@dataclass(frozen=True)
+class GeodesicVoronoi(Model):
+    """Zones of influence of Poisson germs for an ``L^p`` metric (Jeulin 2021, §7.4) or a
+    geodesic distance (§7.5): of a medium of speeds of growth (the phases of another
+    model), or of a Gaussian random function whose variations cost (its relief: from the
+    Voronoi tessellation to the catchment basins of the stochastic watershed); with
+    Johnson-Mehl germs born at random delays. Each cell of a phase drawn independently (a
+    mosaic). The geodesic distances are those of a lattice (``cell_size``)."""
+
+    name = "geodesic_voronoi"
+    phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
+    count_label = "cells"
+
+    n_cells: int | None = param(
+        None,
+        doc="Number of germs: exactly this many in a periodic box, Poisson germs of "
+        "intensity n_cells / volume otherwise",
+        kind="int",
+    )
+    intensity: float | None = param(None, doc="Germs per unit volume", unit="1/length^3")
+    metric: str = param(
+        "speed", doc="Distance: lp (the L^p metric), speed (a medium of speeds) or field (a "
+        "Gaussian function whose variations cost)", kind="str",
+    )  # fmt: skip
+    p: float = param(2.0, doc="Exponent of the L^p metric (1 or more; .inf: the maximum)")
+    medium: Model | None = param(
+        None, doc="Metric speed: the model whose phases set the speeds (none: one speed)",
+        kind="model",
+    )  # fmt: skip
+    speeds: tuple[float, ...] = param(
+        (1.0, 1.0), doc="Metric speed: the speed of growth in each phase of the medium",
+        kind="floats",
+    )  # fmt: skip
+    correlation_length: float = param(
+        1.0, doc="Metric field: correlation length of the Gaussian function", unit="length"
+    )
+    relief: float = param(
+        1.0, doc="Metric field: the cost of a unit of variation of the function (a length)",
+        unit="length",
+    )  # fmt: skip
+    delay: float = param(
+        0.0, doc="Johnson-Mehl germs: largest delay of a germ, a distance of growth (0: "
+        "Voronoi)", unit="length",
+    )  # fmt: skip
+    cell_size: float | None = param(
+        None, doc="Spacing of the lattice of the distances (default: 64 voxels along the "
+        "longest side)", unit="length",
+    )  # fmt: skip
+    dimension: int = param(3, doc="2: germs in a plane, prisms through the box", kind="int")
+    phase_fractions: tuple[float, ...] = param(
+        (0.5, 0.5), doc="Probabilities of the phases 0, 1, ... of each cell", kind="floats"
+    )
+
+    def _validate(self) -> None:
+        if (self.n_cells is None) == (self.intensity is None):
+            raise ValueError("give exactly one of 'n_cells' and 'intensity'")
+        if self.n_cells is not None and self.n_cells < 1:
+            raise ValueError("n_cells: a positive integer")
+        if self.intensity is not None:
+            check_positive(self.intensity, "intensity")
+        if self.metric not in METRICS:
+            raise ValueError(f"metric: one of {', '.join(METRICS)}, got {self.metric!r}")
+        if not float(self.p) >= 1.0:
+            raise ValueError("p: 1 or more")
+        if any(not float(v) > 0 for v in self.speeds) or len(self.speeds) < 1:
+            raise ValueError("speeds: positive speeds, one per phase of the medium")
+        check_positive(self.correlation_length, "correlation_length")
+        check_positive(self.relief, "relief", allow_zero=True)
+        check_positive(self.delay, "delay", allow_zero=True)
+        if self.cell_size is not None:
+            check_positive(self.cell_size, "cell_size")
+        if self.dimension not in (2, 3):
+            raise ValueError("dimension: 2 or 3")
+        p = np.asarray(self.phase_fractions, dtype=float)
+        if p.ndim != 1 or len(p) < 1 or np.any(p < 0) or abs(p.sum() - 1.0) > 1e-9:
+            raise ValueError("phase_fractions: non-negative probabilities summing to 1")
+        if self.medium is not None and self.metric != "speed":
+            raise ValueError("medium: for the metric speed")
+
+    @property
+    def has_level_set(self) -> bool:
+        return sorted(k for k, p in enumerate(self.phase_fractions) if p > 0) == [0, 1]
+
+    def theta(self, domain: Domain | None = None) -> float:
+        """The germs per unit volume (per unit area in the plane: the mean of the prisms'
+        sections)."""
+        if self.intensity is not None:
+            return float(self.intensity)
+        if domain is None:
+            raise ValueError("the intensity implied by n_cells depends on the domain")
+        size = domain.volume if self.dimension == 3 else domain.lengths[0] * domain.lengths[1]
+        return self.n_cells / size
+
+    def _lattice(self, domain: Domain) -> tuple[Domain, Grid, tuple]:
+        """The window of the germs (the domain, dilated by three mean spacings when it is
+        not periodic) and the lattice of the distances on it."""
+        theta = self.theta(domain)
+        spacing = theta ** (-1.0 / self.dimension)
+        h = (float(self.cell_size) if self.cell_size is not None
+             else float(np.max(domain.lengths)) / _DEFAULT_CELLS)  # fmt: skip
+        if domain.periodic:
+            window, pad = domain, (0, 0, 0)
+        else:  # the nearest germ lies within 1.5 spacings but with a chance of 1e-6
+            ratio = 1.0
+            if self.metric == "speed" and self.medium is not None:
+                ratio = max(self.speeds) / min(self.speeds)
+            margin = min(3.0, 1.5 * ratio) * spacing + float(self.delay)
+            pad = tuple(math.ceil(margin / h) if (a < 2 or self.dimension == 3) else 0
+                        for a in range(3))  # fmt: skip
+            core = lattice_shape(domain, h, self.dimension)
+            step = domain.lengths / np.asarray(core)
+            lower = domain.lower - np.asarray(pad) * step
+            upper = domain.upper + np.asarray(pad) * step
+            window = Domain(tuple(upper - lower), origin=tuple(lower), periodic=False)
+        shape = tuple(int(n) for n in np.asarray(lattice_shape(domain, h, self.dimension))
+                      + 2 * np.asarray(pad))  # fmt: skip
+        return window, Grid(window, shape), pad
+
+    def _germs(self, rng, window: Domain, domain: Domain) -> np.ndarray:
+        theta = self.theta(domain)
+        if self.dimension == 3:
+            n = (self.n_cells if (self.n_cells is not None and domain.periodic)
+                 else int(rng.poisson(theta * window.volume)))  # fmt: skip
+            return window.lower + rng.random((n, 3)) * window.lengths
+        area = window.lengths[0] * window.lengths[1]
+        n = (self.n_cells if (self.n_cells is not None and domain.periodic)
+             else int(rng.poisson(theta * area)))  # fmt: skip
+        xy = window.lower[:2] + rng.random((n, 2)) * window.lengths[:2]
+        return np.column_stack([xy, np.full(n, window.lower[2] + 0.5 * window.lengths[2])])
+
+    def _metric_fields(self, window: Domain, grid: Grid, seed) -> tuple:
+        """The cost per unit length of the voxels, the function and its relief."""
+        if self.metric == "speed":
+            if self.medium is None:
+                return np.full(grid.shape, 1.0 / float(self.speeds[0])), None, 0.0
+            medium = self.medium.generate(window, seed)
+            phase = np.asarray(medium.voxelize(grid=grid).data, dtype=np.int64)
+            speeds = np.asarray(self.speeds, dtype=float)
+            if phase.max(initial=0) >= len(speeds):
+                raise ValueError(f"speeds: one per phase of the medium (phases up to "
+                                 f"{int(phase.max())})")  # fmt: skip
+            return 1.0 / speeds[phase], None, 0.0
+        from morphogen.models.gaussian import GaussianExcursion
+
+        field = GaussianExcursion(correlation_length=self.correlation_length, threshold=0.0)
+        values = np.asarray(field.generate(window, seed).field(grid=grid).data, dtype=float)
+        return np.ones(grid.shape), values, float(self.relief)
+
+    def generate(self, domain: Domain, seed: SeedLike = None) -> LatticeField:
+        rng, seed_info = make_rng(seed)
+        seeds = _child_seeds(rng, seed_info, 2)
+        window, grid, pad = self._lattice(domain)
+        local = np.random.default_rng(seeds[1])
+        germs = self._germs(local, window, domain)
+        delays = local.uniform(0.0, float(self.delay), len(germs)) if self.delay > 0 else None
+        p = np.asarray(self.phase_fractions, dtype=float)
+        germ_phases = local.choice(len(p), size=len(germs), p=p / p.sum()).astype(np.uint8)
+        if len(germs) == 0:
+            labels = np.zeros(grid.shape, dtype=np.int64)
+            germ_phases = np.array([local.choice(len(p), p=p / p.sum())], dtype=np.uint8)
+        elif self.metric == "lp":
+            labels = self._lp_labels(germs, delays, grid, domain.periodic)
+        else:
+            cost, field, relief = self._metric_fields(window, grid, seeds[0])
+            idx = np.floor((germs - window.lower) / grid.spacing).astype(np.int64)
+            idx = np.clip(idx, 0, np.asarray(grid.shape) - 1)
+            if self.dimension == 2:
+                idx[:, 2] = 0
+            labels, _ = zones(cost, idx, delays, spacing=grid.spacing, field=field,
+                              relief=relief, periodic=domain.periodic)  # fmt: skip
+        nx, ny, nz = grid.shape
+        core = labels[pad[0] : nx - pad[0], pad[1] : ny - pad[1], pad[2] : nz - pad[2]]
+        present, relabelled = np.unique(core, return_inverse=True)
+        relabelled = relabelled.reshape(core.shape).astype(np.int32)
+        phases = germ_phases[np.maximum(present, 0)][relabelled]
+        return LatticeField(
+            domain, phases, labels=relabelled,
+            attributes={"label_kind": "cells", "n_germs": len(germs),
+                        "metric": self.metric},
+            model=self, seed=seed_info,
+        )  # fmt: skip
+
+    def _lp_labels(self, germs, delays, grid: Grid, periodic: bool) -> np.ndarray:
+        """The cell of each voxel for the ``L^p`` metric, exactly at its centre (germs of
+        delays: among the nearest germs, those that may still win)."""
+        axes = 3 if self.dimension == 3 else 2
+        box = grid.domain.lengths[:axes] if periodic else None
+        lower = grid.domain.lower[:axes] if periodic else 0.0
+        tree = cKDTree(germs[:, :axes] - lower, boxsize=box)
+        pts = grid.center_points()[:, :axes] - lower
+        if box is not None:
+            pts = np.mod(pts, box)
+        p = float(self.p)
+        if delays is None:
+            _, idx = tree.query(pts, k=1, p=p)
+            return np.asarray(idx, dtype=np.int64).reshape(grid.shape)
+        out = np.empty(len(pts), dtype=np.int64)
+        todo = np.arange(len(pts))
+        k = min(len(germs), 8)
+        while len(todo):
+            d, idx = tree.query(pts[todo], k=k, p=p)
+            d, idx = np.asarray(d).reshape(len(todo), -1), np.asarray(idx).reshape(len(todo), -1)
+            total = d + delays[np.minimum(idx, len(germs) - 1)]
+            best = np.argmin(total, axis=1)
+            rows = np.arange(len(todo))
+            sure = (d[:, -1] >= total[rows, best]) | (k == len(germs))
+            out[todo[sure]] = idx[rows[sure], best[sure]]
+            todo = todo[~sure]
+            k = min(len(germs), 2 * k)
+        return out.reshape(grid.shape)
+
+    def expected_count(self, domain: Domain) -> float:
+        """The mean number of germs whose cells may meet the domain (those in it)."""
+        size = domain.volume if self.dimension == 3 else domain.lengths[0] * domain.lengths[1]
+        return self.theta(domain) * size
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        out = {f"volume_fraction_{k}": float(p) for k, p in enumerate(self.phase_fractions)}
+        if len(self.phase_fractions) >= 2:
+            out["volume_fraction"] = float(self.phase_fractions[1])
+        if self.intensity is None and domain is None:
+            return out
+        theta = self.theta(domain)
+        out["intensity"] = theta
+        if self.delay == 0:  # every germ has a cell
+            out["mean_cell_volume" if self.dimension == 3 else "mean_cell_area"] = 1.0 / theta
+        return out
+
+
+__all__ = ["METRICS", "GeodesicVoronoi", "flower_probability", "zones"]

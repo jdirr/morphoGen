@@ -1,0 +1,26 @@
+# Random tessellation from a Boolean random function (Jeulin 2021, ch. 10): every Poisson
+# germ carries a cone in a local metric of its own (a random spheroid of aspect ratio 1 to
+# 3, randomly oriented) with a modulated radius (rough boundaries), and each point goes to
+# the germ whose cone is lowest there. The growth stops at a level: the points no germ
+# reaches form thick boundaries, whose fraction is exact.
+model:
+  type: function_tessellation
+  n_cells: 120
+  growth: voronoi
+  aspect_ratio: {type: uniform, low: 1.0, high: 3.0}
+  roughness: 0.25
+  modes: 6
+  reach: 0.15
+  phase_fractions: [0.5, 0.5]
+domain:
+  size: 1.0
+  periodic: true
+seed: 1979
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/function_tessellation
+  name: tessellation
+  image: [vti]
+analysis: [volume_fraction, specific_surface, connectivity]

@@ -4,6 +4,14 @@
 ``boolean_spheres``          Boolean model of spheres (Poisson germs, random radii)
 ``boolean_cylinders``        Boolean model of finite fibres (cylinders / spherocylinders)
 ``poisson_fibers``           Infinite fibres on isotropic Poisson lines (non-periodic)
+``boolean_polyhedra``        Boolean model of Poisson polyhedra (the Poisson Boolean model,
+                             its typical cells sampled exactly) or of random
+                             parallelepipeds, aligned or turned (Jeulin)
+``multi_boolean``            Boolean model of several components: Poisson germs carrying a
+                             ball of each component at once (dependent phases, Jeulin)
+``boolean_varieties``        Boolean models on Poisson varieties: strata (dilated Poisson
+                             planes), strips, and balls on Poisson points of Poisson lines
+                             or planes, or on Poisson lines in Poisson planes (Jeulin)
 ``hardcore_spheres``         Non-overlapping spheres: random sequential addition, or dense
                              packings grown by the Lubachevsky-Stillinger algorithm or
                              pushed apart by the force-biased algorithm
@@ -25,8 +33,18 @@
                              germs or of the centres of packed spheres (foams)
 ``poisson_mosaic``           Poisson mosaic: the cells of Poisson planes (polyhedra, prisms of
                              polygons, cuboids, columns, layers), each of a random phase
+``stit_tessellation``        STIT tessellation (Nagel & Weiss): cells divided by random planes
+                             until time 1, Poisson polyhedra not face to face (cracks)
+``cauwe_tessellation``       Cauwe tessellation: Poisson planes doubled by parallel planes at
+                             random distances (fragments of milled ores, Matheron)
+``geodesic_voronoi``         Zones of influence of Poisson germs for an L^p metric or a
+                             geodesic distance (speeds of a medium, a random relief)
+``superposed_tessellation``  Superposition of independent tessellations: the intersections of
+                             their cells, of random phases (STIT on STIT, Voronoi on planes)
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the
                              Laguerre cells of the spheres of each seed gathered into its grain
+``function_tessellation``    Zones of influence of primary functions: Voronoi, Johnson-Mehl or
+                             Laguerre cells in local metrics, rough or thick boundaries
 ``gaussian_excursion``       Excursion set of a Gaussian random field
 ``tpms``                     TPMS of ten surfaces (gyroid, Schwarz P/D, Neovius, I-WP, F-RD,
                              Fischer-Koch S, lidinoid, split P, I2-Y): sheets, networks, graded
@@ -52,8 +70,20 @@
 ``random_lattice``           Strut lattices with missing struts and displaced nodes
 ``random_laminate``          Layers of random thicknesses with holes (nanolayered films)
 ``dead_leaves``              Dead leaves of spheres or spheroids, of families of their own
-                             sizes, over a background (finite coverage)
+                             sizes, over a background (finite coverage), of rank m
 ``transparent_dead_leaves``  Excursion of the random function of transparent leaves
+``dead_leaves_packing``      Packings of the intact grains of the dead leaves: spheres kept
+                             when none fallen before overlaps them, shrinking with time
+``sequential_cox_boolean``   Spheres falling inside or outside the union of those already
+                             there at intensities of their own: aggregates or repulsion
+``conditional_dead_leaves``  Coloured spheres whose germs fall on the uncovered points or on
+                             each colour at their own intensities, the first or last kept
+``boolean_function``         Boolean random function: the supremum (or infimum) of primary
+                             functions on Poisson points, lines or planes, and its thresholds
+``dead_leaves_function``     Dead leaves random function: the last primary function to fall
+``alternate_function``       Sequential alternate random function: deposits and abrasions
+``dilution_function``        Dilution random function: the sum of primary functions (shot
+                             noise, random tokens, the number of grains over a point)
 ``reconstruction``           Annealed to the two-point probability and lineal path of a
                              Debye medium, a model or an image (Yeong-Torquato)
 ``combination``              Union, intersection, difference or complement of models,
@@ -85,6 +115,8 @@
                              al.), in space or in a plane
 ``level_set_foam``           Foams as level sets of distance fields: Plateau borders, nodes
 ``branching``                Vascular trees grown by space colonization (Murray's law)
+``random_tree``              Random trees of a binary branching process (Galton-Watson,
+                             Markov) embedded in space by random walks, as tubes (Jeulin)
 ``ebsd``                     Polycrystal of a measured orientation map (EBSD): its grains
                              and their orientations, in windows of the map
 ``image``                    The microstructure of an image (a tomography, a stack of
@@ -207,6 +239,7 @@ from morphogen.models.base import (
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
+from morphogen.models.cauwe import CauweStructure, CauweTessellation
 from morphogen.models.chocolate import (
     Chocolate,
     ChocolateBar,
@@ -220,6 +253,7 @@ from morphogen.models.combination import Combination, Combined
 from morphogen.models.composite_laminate import CompositeLaminate
 from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
+from morphogen.models.dead_leaves_packing import DeadLeavesPacking
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
 from morphogen.models.defects import DefectivePolycrystal, DefectivePolycrystalModel
 from morphogen.models.dendrites import Dendrites
@@ -235,7 +269,9 @@ from morphogen.models.fibers import (
 from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.foam_core import FoamCoreStructure, FoamCoreTube
 from morphogen.models.fruit import FruitTissue, FruitTissueStructure
+from morphogen.models.function_tessellation import FunctionTessellation, InfluenceTessellation
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
+from morphogen.models.geodesic import GeodesicVoronoi
 from morphogen.models.graded import Graded, GradedStructure
 from morphogen.models.granular import Granular, GranularAssembly
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
@@ -261,6 +297,7 @@ from morphogen.models.levelset_foam import (
 from morphogen.models.long_fibers import LongFibers
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import Microgen, MicrogenStructure
+from morphogen.models.multi_boolean import MultiBoolean
 from morphogen.models.nacre import Nacre, NacreStructure
 from morphogen.models.nested import (
     ClusteredSpheres,
@@ -276,22 +313,34 @@ from morphogen.models.part import Part, PartStructure
 from morphogen.models.particles import ParticleStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaic, PoissonMosaicStructure
+from morphogen.models.polyhedra import BooleanPolyhedra, PolyhedronUnion
 from morphogen.models.precipitates import Precipitates
 from morphogen.models.prismatic import PrismaticLayer, PrismaticStructure
+from morphogen.models.random_functions import (
+    AlternateFunction,
+    BooleanFunction,
+    DeadLeavesFunction,
+    DilutionFunction,
+    RandomFunction,
+)
+from morphogen.models.random_tree import RandomTree
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.remodelling import BoneRemodelling, RemodelledBone
 from morphogen.models.sandwich import Sandwich, SandwichStructure
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
+from morphogen.models.sequential import ConditionalDeadLeaves, SequentialCoxBoolean
 from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
 from morphogen.models.staggered import StaggeredComposite, StaggeredStructure
 from morphogen.models.steel import Steel
+from morphogen.models.stit import StitStructure, StitTessellation
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
 from morphogen.models.superalloy import Superalloy
+from morphogen.models.superposition import SuperposedStructure, SuperposedTessellation
 from morphogen.models.sutures import Suture, SutureStructure
 from morphogen.models.swelling import SwellingHoneycomb, SwellingStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
@@ -305,6 +354,7 @@ from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
 from morphogen.models.tubules import Tubules, TubuleStructure
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.varieties import BooleanVarieties, SlabUnion
 from morphogen.models.wheat import EndospermStructure, WheatEndosperm
 from morphogen.models.widmanstatten import Widmanstatten
 from morphogen.models.wood import WoodCells, WoodCellStructure
@@ -316,16 +366,22 @@ __all__ = [
     "ActivatorInhibitorModel",
     "AffineStructure",
     "AggregationModel",
+    "AlternateFunction",
     "Anisotropy",
     "AperiodicTiling",
     "ArchimedeanKirigami",
     "AuxeticLattice",
     "BoneRemodelling",
     "BooleanCylinders",
+    "BooleanFunction",
+    "BooleanPolyhedra",
     "BooleanSpheres",
+    "BooleanVarieties",
     "Bouligand",
     "BouligandStructure",
     "BranchingNetwork",
+    "CauweStructure",
+    "CauweTessellation",
     "CellularAutomatonModel",
     "Chocolate",
     "ChocolateBar",
@@ -343,6 +399,7 @@ __all__ = [
     "Combination",
     "Combined",
     "CompositeLaminate",
+    "ConditionalDeadLeaves",
     "CoxSpheres",
     "CrackNetwork",
     "Cracks",
@@ -351,11 +408,14 @@ __all__ = [
     "CrossedLamellarStructure",
     "CurvedFibers",
     "DeadLeaves",
+    "DeadLeavesFunction",
     "DeadLeavesModel",
+    "DeadLeavesPacking",
     "DefectivePolycrystal",
     "DefectivePolycrystalModel",
     "DelaunayNetwork",
     "Dendrites",
+    "DilutionFunction",
     "DistanceFieldFoam",
     "EndospermStructure",
     "FoamCoreStructure",
@@ -364,8 +424,10 @@ __all__ = [
     "FractalStructure",
     "FruitTissue",
     "FruitTissueStructure",
+    "FunctionTessellation",
     "GaussianExcursion",
     "GaussianField",
+    "GeodesicVoronoi",
     "Graded",
     "GradedStructure",
     "Granular",
@@ -382,6 +444,7 @@ __all__ = [
     "HybridStructure",
     "ImageModel",
     "ImageStructure",
+    "InfluenceTessellation",
     "Interlocking",
     "Kirigami",
     "KirigamiSheet",
@@ -396,6 +459,7 @@ __all__ = [
     "MicrogenStructure",
     "Microstructure",
     "Model",
+    "MultiBoolean",
     "Nacre",
     "NacreStructure",
     "NestedGrainStructure",
@@ -415,13 +479,16 @@ __all__ = [
     "PoissonFibers",
     "PoissonMosaic",
     "PoissonMosaicStructure",
+    "PolyhedronUnion",
     "Precipitates",
     "PrimitiveUnion",
     "PrismaticCells",
     "PrismaticLayer",
     "PrismaticStructure",
+    "RandomFunction",
     "RandomLaminate",
     "RandomLattice",
+    "RandomTree",
     "RandomWalkFibers",
     "ReactionDiffusionModel",
     "Reconstruction",
@@ -437,7 +504,9 @@ __all__ = [
     "SeedCalibration",
     "SeededLaguerre",
     "SeededTessellation",
+    "SequentialCoxBoolean",
     "ShapeStructure",
+    "SlabUnion",
     "SphereChains",
     "Spinodal",
     "SpinodalStructure",
@@ -447,10 +516,14 @@ __all__ = [
     "StaggeredComposite",
     "StaggeredStructure",
     "Steel",
+    "StitStructure",
+    "StitTessellation",
     "Strand",
     "StrandStructure",
     "StrutLattice",
     "Superalloy",
+    "SuperposedStructure",
+    "SuperposedTessellation",
     "Suture",
     "SutureStructure",
     "SwellingHoneycomb",

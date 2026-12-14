@@ -18,6 +18,37 @@ CONFIGS = {
         True,
     ),
     "poisson_fibers": ({"radius": 0.5, "volume_fraction": 0.1}, False),
+    "boolean_varieties": (
+        {
+            "variety": "points_on_lines_in_planes",
+            "radius": 0.4,
+            "density": 0.3,
+            "line_density": 0.5,
+            "point_density": 0.8,
+        },
+        False,
+    ),
+    "boolean_polyhedra": ({"grain": "poisson", "mean_volume": 0.3, "volume_fraction": 0.25}, True),
+    "multi_boolean": (
+        {
+            "radii": [0.8, {"type": "uniform", "low": 0.3, "high": 0.6}],
+            "volume_fraction": 0.3,
+            "single_intensities": [0.0, 0.05],
+        },
+        True,
+    ),
+    "random_tree": (
+        {
+            "branching_probability": 0.48,
+            "walk": "directed",
+            "step": 1.0,
+            "radius": 0.2,
+            "generations": 8,
+            "trees": 3,
+            "roots": "bottom",
+        },
+        False,
+    ),
     "hardcore_spheres": ({"radius": 0.8, "volume_fraction": 0.2}, True),
     "sphere_chains": ({"radius": 0.6, "volume_fraction": 0.15, "wander": 0.1}, True),
     "hardcore_fibers": ({"radius": 0.3, "length": 2.0, "volume_fraction": 0.1}, True),
@@ -52,6 +83,29 @@ CONFIGS = {
     ),
     "voronoi": ({"n_cells": 30, "phase_fractions": [0.5, 0.5], "crystal_orientations": True}, True),
     "poisson_mosaic": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
+    "stit_tessellation": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
+    "cauwe_tessellation": (
+        {"surface_density": 1.2, "spacing": {"type": "uniform", "low": 0.0, "high": 0.6}},
+        False,
+    ),
+    "superposed_tessellation": (
+        {
+            "components": [
+                {"type": "stit_tessellation", "surface_density": 0.6},
+                {"type": "voronoi", "n_cells": 10},
+            ]
+        },
+        False,
+    ),
+    "geodesic_voronoi": (
+        {
+            "n_cells": 20,
+            "medium": {"type": "boolean_spheres", "radius": 0.8, "volume_fraction": 0.3},
+            "speeds": [1.0, 0.3],
+            "cell_size": 0.25,
+        },
+        False,
+    ),
     "laguerre": (
         {"intensity": 0.05, "radius": {"type": "uniform", "low": 0.5, "high": 1.0}},
         False,
@@ -140,8 +194,35 @@ CONFIGS = {
         {"radius": 1.2, "transparency": 0.6, "volume_fraction": 0.4},
         True,
     ),
+    "boolean_function": ({"radius": 1.0, "coverage": 1.5, "volume_fraction": 0.4}, True),
+    "dead_leaves_function": (
+        {
+            "radius": {"type": "uniform", "low": 0.8, "high": 1.5},
+            "primary": "sphere",
+            "volume_fraction": 0.4,
+        },
+        True,
+    ),
+    "alternate_function": (
+        {"radius": 1.0, "primary": "power", "exponent": 2.0, "volume_fraction": 0.5},
+        True,
+    ),
+    "dilution_function": (
+        {"radius": 1.0, "coverage": 2.0, "primary": "gaussian", "volume_fraction": 0.3},
+        True,
+    ),
+    "function_tessellation": ({"n_cells": 30, "aspect_ratio": 2.0, "roughness": 0.3}, True),
     "dead_leaves": (
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.5}, "phase_fractions": [0.3, 0.7]},
+        True,
+    ),
+    "dead_leaves_packing": (
+        {"radius": 0.8, "intensity": 0.5, "time": 2.0, "schedule": "power"},
+        True,
+    ),
+    "sequential_cox_boolean": ({"radius_2": 0.8, "coverage_2": 1.0, "coverage_1": 0.5}, True),
+    "conditional_dead_leaves": (
+        {"coverage": [[2.0, 1.0], [0.0, 2.0], [1.0, 0.0]], "radius": 0.8, "keep": "last"},
         True,
     ),
     "combination": (

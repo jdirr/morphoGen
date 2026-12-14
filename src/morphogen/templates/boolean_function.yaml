@@ -1,0 +1,23 @@
+# Boolean random function (Jeulin 2021, ch. 9): cones of random radii on Poisson points,
+# the supremum of them over a floor 0 (Boolean islands), cut into three phases by two of
+# its levels. Each level is a Boolean model of the sections of the cones; the law of the
+# function, its bivariate law and the law of its supremum over a ball are exact.
+model:
+  type: boolean_function
+  radius: {type: lognormal, mean: 0.08, std: 0.03}
+  primary: power
+  exponent: 1.0
+  coverage: 2.0
+  phase_fractions: [0.5, 0.3, 0.2]
+domain:
+  size: 1.0
+  periodic: true
+seed: 1979
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/boolean_function
+  name: brf
+  image: [vti]
+analysis: [volume_fraction, specific_surface, connectivity]

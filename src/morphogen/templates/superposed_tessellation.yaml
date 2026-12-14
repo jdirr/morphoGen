@@ -1,0 +1,27 @@
+# Superposition of independent random tessellations (Jeulin 2021, §7.10.1): the classes are
+# the intersections of the cells of the components, here two STIT tessellations, each class
+# of a phase drawn independently. Remark 7.1: the intersection of STITs is no STIT (the
+# hierarchy of their nesting is lost), but its classes are still Poisson polyhedra, those
+# of Poisson planes of the summed surface densities: two points lie in one class with the
+# probability exp(-(S1 + S2) h / 2), the product of the components' (P(K) = Π P_k(K)).
+model:
+  type: superposed_tessellation
+  components:
+    - {type: stit_tessellation, surface_density: 0.2}
+    - {type: stit_tessellation, surface_density: 0.2}
+  phase_fractions: [0.5, 0.5]
+domain:
+  size: 40.0
+  periodic: false
+  unit: um
+seed: 2008
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/superposed_tessellation
+  name: superposed
+  geometry: [json]
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction, specific_surface, chords, cells]

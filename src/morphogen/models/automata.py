@@ -31,6 +31,7 @@ import numpy as np
 
 from morphogen._utils import check_fraction, check_positive
 from morphogen.automata.engine import UPDATES, CellularAutomaton, random_state
+from morphogen.automata.kinetics import KINETICS, integrate, turing
 from morphogen.automata.lattice import NEIGHBOURHOODS
 from morphogen.automata.reaction import (
     GRAY_SCOTT_PRESETS,
@@ -453,7 +454,9 @@ MAX_ATTEMPTS = 5
 @register
 @dataclass(frozen=True)
 class ReactionDiffusionModel(_LatticeModel):
-    """Turing patterns of the Gray-Scott reaction-diffusion system.
+    """Turing patterns of the Gray-Scott reaction-diffusion system, or of the systems of
+    Jeulin (2021, §16.4): Schlögl, Brusselator, Maginu, complex Ginzburg–Landau, propeller
+    and membrane (``kinetics``; :mod:`morphogen.automata.kinetics`, on square lattices).
 
     Spots, worms, labyrinths or holes, thresholded on the activator concentration.
     With the default diffusion coefficients, the patterns have a period of about 12
@@ -466,6 +469,12 @@ class ReactionDiffusionModel(_LatticeModel):
 
     name = "reaction_diffusion"
 
+    kinetics: str = param(
+        "gray_scott",
+        doc="gray_scott, or schlogl, brusselator, maginu, ginzburg_landau, propeller or "
+        "membrane (the systems of Jeulin 2021, §16.4; square lattices)",
+        kind="str",
+    )
     pattern: str | None = param(
         "labyrinth",
         doc="Preset of feed and kill rates: spots, worms, labyrinth or holes "
@@ -483,7 +492,22 @@ class ReactionDiffusionModel(_LatticeModel):
         "otherwise phase 1 is v > threshold",
         kind="fraction",
     )
-    threshold: float = param(0.2, doc="Activator level of phase 1 without volume_fraction")
+    threshold: float | None = param(
+        None, doc="Level of phase 1 without volume_fraction (Gray-Scott: 0.2 of v; the other "
+        "kinetics: that of their species, after the book)",
+    )  # fmt: skip
+    coefficients: tuple[float, ...] | None = param(
+        None, doc="Coefficients of the other kinetics (default: the book's; their order in "
+        "morphogen.automata.kinetics.KINETICS)", kind="floats",
+    )  # fmt: skip
+    diffusion: tuple[float, ...] | None = param(
+        None, doc="Diffusion coefficients of the species of the other kinetics, in cells^2 "
+        "per unit time", kind="floats",
+    )  # fmt: skip
+    time_step: float | None = param(None, doc="Time step of the other kinetics")
+    species: int | None = param(
+        None, doc="The species thresholded (the other kinetics; from 0)", kind="int"
+    )
     seed_fraction: float = param(
         0.1, doc="Fraction of the cells in the initial activator blobs", kind="fraction"
     )
@@ -493,6 +517,11 @@ class ReactionDiffusionModel(_LatticeModel):
     def _validate(self) -> None:
         self._validate_lattice()
         self._validate_tiling()
+        if self.kinetics != "gray_scott":
+            self._validate_kinetics()
+            return
+        if self.coefficients is not None or self.diffusion is not None:
+            raise ValueError("coefficients, diffusion: for the other kinetics than gray_scott")
         if (self.feed is None) != (self.kill is None):
             raise ValueError("give both 'feed' and 'kill', or a 'pattern' preset")
         if self.feed is None and self.pattern not in GRAY_SCOTT_PRESETS:
@@ -511,12 +540,57 @@ class ReactionDiffusionModel(_LatticeModel):
             check_fraction(self.volume_fraction, "volume_fraction")
         check_fraction(self.seed_fraction, "seed_fraction")
 
+    def _validate_kinetics(self) -> None:
+        if self.kinetics not in KINETICS:
+            raise ValueError(f"kinetics: gray_scott or one of {', '.join(KINETICS)}")
+        if self.lattice != "square":
+            raise ValueError(f"kinetics {self.kinetics}: square lattices")
+        k = KINETICS[self.kinetics]
+        if self.coefficients is not None and len(self.coefficients) != len(k.coefficients):
+            raise ValueError(f"coefficients: {len(k.coefficients)} for {self.kinetics} "
+                             f"({', '.join(k.names)})")  # fmt: skip
+        if self.diffusion is not None:
+            if len(self.diffusion) != k.species:
+                raise ValueError(f"diffusion: one per species ({k.species})")
+            for d in self.diffusion:
+                check_positive(d, "diffusion")
+        if self.time_step is not None:
+            check_positive(self.time_step, "time_step")
+        if self.species is not None and not 0 <= self.species < k.species:
+            raise ValueError(f"species: from 0 to {k.species - 1}")
+        if self.steps < 1:
+            raise ValueError("steps: at least 1")
+        if self.volume_fraction is not None:
+            check_fraction(self.volume_fraction, "volume_fraction")
+
+    def system(self):
+        """The kinetics, coefficients, diffusion coefficients and time step of the other
+        kinetics than Gray–Scott."""
+        k = KINETICS[self.kinetics]
+        return (k, tuple(self.coefficients or k.coefficients), tuple(self.diffusion or
+                k.diffusion), float(self.time_step or k.time_step))  # fmt: skip
+
     def rates(self) -> tuple[float, float]:
         if self.feed is not None:
             return float(self.feed), float(self.kill)
         return GRAY_SCOTT_PRESETS[self.pattern]
 
+    def _simulate_kinetics(self, domain: Domain, rng, frames: int = 0):
+        k, coefficients, diffusion, dt = self.system()
+        species = k.threshold_species if self.species is None else self.species
+        _, sim, crop = self._window(domain, 16)
+        if max(sim) < 2:
+            raise ValueError(f"reaction_diffusion: the box holds a single cell (cell_size "
+                             f"{self.cell_size:g})")  # fmt: skip
+        record, callback = _recorder(self.steps, frames, crop, pick=lambda z: z[species])
+        z = integrate(k, sim, rng, coefficients=coefficients, diffusion=diffusion,
+                      time_step=dt, steps=self.steps, callback=callback)  # fmt: skip
+        return z[species], crop, record
+
     def _simulate(self, domain: Domain, rng, frames: int = 0):
+        if self.kinetics != "gray_scott":
+            v, crop, record = self._simulate_kinetics(domain, rng, frames)
+            return v, crop, None, None, 1, record
         feed, kill = self.rates()
         # the pattern has a finite correlation length: a margin of 16 cells is enough
         if self.lattice != "square":
@@ -559,10 +633,40 @@ class ReactionDiffusionModel(_LatticeModel):
             crop = (tiling, cells)
         return v, crop, feed, kill, attempts, record
 
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        """The other kinetics: their homogeneous state, whether it is Turing-unstable and
+        the wavelength of the fastest growing mode (the dispersion relation of the
+        linearized system, :func:`morphogen.automata.kinetics.turing`); the stable states
+        of the Schlögl kinetics; the modulus of the uniform oscillation of the complex
+        Ginzburg–Landau equation, ``√(α/β)``."""
+        out = {} if self.volume_fraction is None else {"volume_fraction": self.volume_fraction}
+        if self.kinetics == "gray_scott":
+            return out
+        k, coefficients, diffusion, _ = self.system()
+        for i, value in enumerate(k.homogeneous(coefficients)):
+            out[f"homogeneous_{i}"] = float(value)
+        unstable, wavelength = turing(k, coefficients, diffusion)
+        out["turing_unstable"] = float(unstable)
+        if unstable:
+            out["turing_wavelength"] = wavelength * self.cell_size
+        if self.kinetics == "schlogl":
+            k0, k1, k2, k3 = coefficients
+            roots = np.sort(np.roots([-k3, k2, -k1, k0]).real)
+            out["stable_low"], out["stable_high"] = float(roots[0]), float(roots[2])
+        if self.kinetics == "ginzburg_landau":
+            out["oscillation_modulus"] = math.sqrt(coefficients[0] / coefficients[2])
+        return out
+
     def generate(self, domain: Domain, seed: SeedLike = None) -> LatticeField:
         rng, seed_info = make_rng(seed)
         v, crop, feed, kill, attempts, _ = self._simulate(domain, rng)
-        attributes = {"steps": self.steps, "feed": feed, "kill": kill, "attempts": attempts}
+        if self.kinetics != "gray_scott":
+            k, _, _, dt = self.system()
+            attributes = {"steps": self.steps, "kinetics": self.kinetics, "time_step": dt}
+            default = k.threshold
+        else:
+            attributes = {"steps": self.steps, "feed": feed, "kill": kill, "attempts": attempts}
+            default = 0.2
         if self.lattice != "square":
             tiling, cells = crop
             kept = slice(None) if cells is None else cells
@@ -573,7 +677,7 @@ class ReactionDiffusionModel(_LatticeModel):
                 k = min(len(v) - 1, int(np.searchsorted(filled, self.volume_fraction)))
                 threshold = float(v[order[k]])
             else:
-                threshold = float(self.threshold)
+                threshold = float(default if self.threshold is None else self.threshold)
             attributes["threshold"] = threshold
             attributes["substeps"] = stable_substeps(tiling, self.diffusion_u, self.diffusion_v)
             return TilingField(
@@ -584,7 +688,7 @@ class ReactionDiffusionModel(_LatticeModel):
         if self.volume_fraction is not None:
             threshold = float(np.quantile(v, 1.0 - self.volume_fraction))
         else:
-            threshold = float(self.threshold)
+            threshold = float(default if self.threshold is None else self.threshold)
         phases = (v > threshold).astype(np.uint8)
         return LatticeField(
             domain,

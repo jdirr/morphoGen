@@ -180,21 +180,27 @@ def examples() -> dict[str, dict]:
 #: models of no family come last, under "Other models")
 MODEL_FAMILIES = {
     "Random sets and particles": (
-        "boolean_spheres", "penetrable_spheres", "hardcore_spheres", "sphere_chains",
-        "cox_spheres",
-        "dead_leaves", "transparent_dead_leaves", "gaussian_excursion", "reconstruction",
-        "image",
+        "boolean_spheres", "boolean_polyhedra", "penetrable_spheres", "hardcore_spheres",
+        "sphere_chains",
+        "cox_spheres", "multi_boolean",
+        "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
+        "conditional_dead_leaves", "gaussian_excursion", "reconstruction",
+        "image", "boolean_function", "dead_leaves_function", "alternate_function",
+        "dilution_function",
     ),
     "Fibres and layers": (
-        "boolean_cylinders", "poisson_fibers", "hardcore_fibers", "curved_fibers",
+        "boolean_cylinders", "poisson_fibers", "boolean_varieties", "hardcore_fibers",
+        "curved_fibers",
         "random_walk_fibers", "layered_fibers", "long_fibers", "cross_linked_fibers",
         "delaunay_network",
         "random_laminate", "woven_textile", "sandwich", "composite_laminate", "strand",
         "wire_rope", "coextrusion",
     ),
     "Tessellations and foams": (
-        "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "nested_grains", "ebsd",
-        "open_foam", "level_set_foam", "honeycomb",
+        "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "stit_tessellation",
+        "cauwe_tessellation", "geodesic_voronoi", "superposed_tessellation", "nested_grains",
+        "ebsd",
+        "open_foam", "level_set_foam", "honeycomb", "function_tessellation",
     ),
     "Lattices and TPMS": (
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
@@ -219,7 +225,7 @@ MODEL_FAMILIES = {
     ),
     "Growth and patterns": (
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
-        "aggregation", "branching", "spinodal",
+        "aggregation", "branching", "random_tree", "spinodal",
     ),
     "Assemblies and combinations": (
         "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy", "graded",

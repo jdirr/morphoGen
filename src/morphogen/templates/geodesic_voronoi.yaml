@@ -1,0 +1,29 @@
+# Geodesic Voronoi tessellation (Jeulin 2021, §7.5): the zones of influence of Poisson
+# germs for the time of growth through a medium, here grains grown five times slower in
+# Boolean spheres than in their matrix: their boundaries bend around the slow spheres.
+# Theorem 7.2 gives the probability that two points lie in one cell from the geodesic
+# flowers of the pair; `metric: lp` gives the Voronoi cells of the L^p metrics, `metric:
+# field` the catchment basins of a Gaussian relief, `delay` Johnson-Mehl germs.
+model:
+  type: geodesic_voronoi
+  n_cells: 60
+  metric: speed
+  medium: {type: boolean_spheres, radius: 2.0, volume_fraction: 0.3}
+  speeds: [1.0, 0.2]           # in the matrix, in the spheres
+  phase_fractions: [1.0]       # one phase: the cells by their labels
+  cell_size: 0.4
+domain:
+  size: 30.0
+  periodic: false
+  unit: um
+seed: 2013
+realizations: 1
+voxels:
+  shape: 75
+outputs:
+  directory: out/geodesic_voronoi
+  name: geodesic
+  geometry: [json]
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction, cells]

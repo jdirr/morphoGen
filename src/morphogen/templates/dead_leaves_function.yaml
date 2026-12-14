@@ -1,0 +1,23 @@
+# Dead leaves random function (Jeulin 2021, §11.5): paraboloids of random radii fall one
+# on another, each point keeping the value of the last that covered it (a packing of
+# particles seen from above), cut into three phases by two levels. The law of the
+# function is that of a paraboloid at a uniform point of its support; its bivariate law,
+# its erosions and the density of its visible summits are exact.
+model:
+  type: dead_leaves_function
+  radius: {type: lognormal, mean: 0.08, std: 0.03}
+  primary: power
+  exponent: 2.0
+  phase_fractions: [0.4, 0.3, 0.3]
+domain:
+  size: 1.0
+  periodic: true
+seed: 1979
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/dead_leaves_function
+  name: dlrf
+  image: [vti]
+analysis: [volume_fraction, specific_surface, connectivity]

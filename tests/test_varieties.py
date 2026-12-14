@@ -1,0 +1,178 @@
+"""Boolean models on Poisson varieties (Jeulin 2021, §6.13, §5.6): the strata, fibres and
+strips against their closed forms and the Poisson fibres, the iterated varieties against
+the generating functions of the book (5.41), (5.43), (5.45), (5.47), and the realizations
+against both."""
+
+import math
+
+import numpy as np
+import pytest
+from scipy import integrate, special
+
+import morphogen as mg
+from morphogen.distributions import Constant, Uniform
+from morphogen.models import BooleanVarieties, PoissonFibers, SlabUnion
+
+
+def test_strata_fibres_and_strips_in_closed_form():
+    """Planes: ``T(B_r) = 1 - exp(-2 S_V E(R + r))`` (6.50), the covariance ``q² exp(S_V
+    (2R - h/2))`` up to ``2R`` and ``q² exp(2 S_V R²/h)`` beyond (6.48), the specific
+    surface ``2 S_V q``; lines of space as the Poisson fibres; strips of the plane ``1 -
+    exp(-2 L_A E(R + r))`` (6.49), their covariance ``2R - 2h/π`` within ``2R``."""
+    m = BooleanVarieties(variety="planes", radius=0.5, volume_fraction=0.3)
+    sv = m.flat_density()
+    assert sv == pytest.approx(-math.log(0.7))
+    r = np.array([0.0, 0.4, 1.3])
+    assert m.choquet_capacity("ball", r) == pytest.approx(1.0 - np.exp(-2.0 * sv * (0.5 + r)))
+    q = 0.7
+    h = np.array([0.3, 0.9, 2.5, 6.0])
+    shared = np.where(h <= 1.0, 1.0 - h / 2.0, 0.5 / h)
+    assert m.covariance(h) == pytest.approx(1.0 - 2.0 * q + q * q * np.exp(sv * shared), rel=1e-6)
+    assert m.theory()["specific_surface"] == pytest.approx(2.0 * sv * q)
+    assert m.theory()["theta_jeulin"] == pytest.approx(sv / (2.0 * math.pi))
+    assert m.theory()["variance_exponent"] == pytest.approx(1.0 / 3.0)
+
+    law = Uniform(0.3, 0.7)
+    lines = BooleanVarieties(variety="lines", radius=law, density=0.4)
+    fibres = PoissonFibers(radius=law, length_density=0.4)
+    for key in ("volume_fraction", "specific_surface", "variance_exponent"):
+        assert lines.theory()[key] == pytest.approx(fibres.theory()[key])
+    assert lines.choquet_capacity("ball", r) == pytest.approx(fibres.choquet_capacity("ball", r))
+    assert lines.covariance(h) == pytest.approx(fibres.covariance(h), rel=1e-4)
+
+    strips = BooleanVarieties(variety="lines", dimension=2, radius=0.5, density=0.3)
+    assert strips.choquet_capacity("ball", r) == pytest.approx(1.0 - np.exp(-0.6 * (0.5 + r)))
+    q = math.exp(-0.3)
+    assert strips.covariance(0.5) == pytest.approx(
+        1.0 - 2.0 * q + q * q * math.exp(0.3 * (1.0 - 1.0 / math.pi)), rel=1e-5
+    )
+    assert strips.theory()["variance_exponent"] == pytest.approx(0.5)
+
+
+def _chords_disc(lam, r):
+    """``φ_L(λ, r)``: the Laplace transform of the chords of a disc of radius ``r`` cut by
+    random lines (their offsets uniform)."""
+    return integrate.quad(lambda s: math.exp(-2.0 * lam * math.sqrt(r * r - s * s)), 0, r)[0] / r
+
+
+def test_iterated_varieties_against_the_generating_functions_of_the_book():
+    """Grains of a vanishing radius on Poisson points of Poisson lines of space (5.45),
+    of Poisson planes (5.43, Dawson's function), of Poisson lines of the plane (5.41), and
+    of Poisson lines in Poisson planes (5.47, the sections of the ball)."""
+    tiny = Constant(1e-7)
+    r = 0.9
+    lines = BooleanVarieties(variety="points_on_lines", radius=tiny, density=0.6,
+                             point_density=0.8)  # fmt: skip
+    theta1, lam = 0.6 / math.pi, 0.8
+    phi = 2.0 / (2.0 * r * lam) ** 2 * (1.0 - (1.0 + 2.0 * r * lam) * math.exp(-2.0 * r * lam))
+    book = 1.0 - math.exp(-(math.pi**2) * theta1 * r * r * (1.0 - phi))
+    assert float(lines.choquet_capacity("ball", r)) == pytest.approx(book, rel=1e-5)
+
+    planes = BooleanVarieties(variety="points_on_planes", radius=tiny, density=0.5,
+                              point_density=0.7)  # fmt: skip
+    theta2 = 0.5 / (2.0 * math.pi)
+    x = r * math.sqrt(0.7 * math.pi)
+    psi = special.dawsn(x) / x
+    book = 1.0 - math.exp(-4.0 * math.pi * r * theta2 * (1.0 - psi))
+    assert float(planes.choquet_capacity("ball", r)) == pytest.approx(book, rel=1e-5)
+
+    plane = BooleanVarieties(variety="points_on_lines", dimension=2, radius=tiny,
+                             density=0.7, point_density=0.9)  # fmt: skip
+    theta1 = 0.7 / math.pi
+    book = 1.0 - math.exp(-2.0 * math.pi * r * theta1 * (1.0 - _chords_disc(0.9, r)))
+    assert float(plane.choquet_capacity("ball", r)) == pytest.approx(book, rel=1e-5)
+
+    three = BooleanVarieties(variety="points_on_lines_in_planes", radius=tiny, density=0.5,
+                             line_density=0.6, point_density=0.9)  # fmt: skip
+    theta2, theta1 = 0.5 / (2.0 * math.pi), 0.6 / math.pi
+
+    def section(u):  # the density of the radius u of the sections of the ball by planes
+        inner = math.exp(2.0 * math.pi * theta1 * u * (_chords_disc(0.9, u) - 1.0))
+        return inner * u / (r * math.sqrt(r * r - u * u))
+
+    mean = integrate.quad(section, 1e-9, r, limit=200)[0]
+    book = 1.0 - math.exp(-4.0 * math.pi * theta2 * r * (1.0 - mean))
+    assert float(three.choquet_capacity("ball", r)) == pytest.approx(book, rel=1e-4)
+
+
+def test_volume_fraction_sets_the_density_and_the_errors():
+    for variety, extra in (("points_on_planes", {"point_density": 0.4}),
+                           ("lines_in_planes", {"line_density": 0.3}),
+                           ("points_on_lines_in_planes", {"line_density": 0.3,
+                                                          "point_density": 0.6})):  # fmt: skip
+        m = BooleanVarieties(variety=variety, radius=0.5, volume_fraction=0.25, **extra)
+        same = BooleanVarieties(variety=variety, radius=0.5, density=m.flat_density(), **extra)
+        assert same.theory()["volume_fraction"] == pytest.approx(0.25, rel=1e-8)
+        s = m.theory()["specific_surface"]
+        t = m.choquet_capacity("ball", np.array([0.0, 1e-3]))
+        assert s == pytest.approx((t[1] - t[0]) / 1e-3, rel=1e-2)  # Steiner: S_V = T'(0)
+    with pytest.raises(ValueError, match="variety"):
+        BooleanVarieties(variety="dots", density=1.0)
+    with pytest.raises(ValueError, match="dimension 2"):
+        BooleanVarieties(variety="planes", dimension=2, density=1.0)
+    with pytest.raises(ValueError, match="point_density"):
+        BooleanVarieties(variety="points_on_lines", density=1.0)
+    with pytest.raises(ValueError, match="line_density"):
+        BooleanVarieties(variety="planes", density=1.0, line_density=0.2)
+    with pytest.raises(ValueError, match="covariance"):
+        BooleanVarieties(variety="points_on_lines", density=1.0, point_density=1.0).covariance(1)
+    with pytest.raises(ValueError, match="periodic"):
+        BooleanVarieties(density=0.5).generate(mg.Domain.cube(6.0, periodic=True))
+
+
+def test_realizations_of_every_variety():
+    """The structures (slabs, or unions of balls and cylinders), the strips and the discs of
+    the plane invariant along z, and the mean number of balls in a box, ``θ`` times the
+    density of the flats (``L_A θ`` per unit area in the plane)."""
+    box = mg.Domain.cube(8.0, periodic=False)
+    m = BooleanVarieties(variety="planes", radius=0.4, density=0.5)
+    micro = m.generate(box, seed=2)
+    assert isinstance(micro, SlabUnion) and len(micro) > 0
+    img = micro.voxelize(shape=24).data
+    pts = micro.grid(24).center_points()
+    assert np.array_equal(micro.contains(pts).reshape(img.shape), img == 1)
+    for variety in ("lines", "points_on_lines"):
+        extra = {"point_density": 0.8} if variety.startswith("points") else {}
+        plane = BooleanVarieties(variety=variety, dimension=2, radius=0.4, density=0.5, **extra)
+        img = plane.generate(box, seed=3).voxelize(shape=(24, 24, 6)).data
+        assert img.any() and all(np.array_equal(img[..., 0], img[..., k]) for k in range(6))
+    counts = []
+    m = BooleanVarieties(variety="points_on_planes", radius=0.3, density=0.4, point_density=0.5)
+    for seed in range(30):
+        micro = m.generate(mg.Domain.cube(10.0, periodic=False), seed=seed)
+        inside = micro.spheres.subset(
+            box_mask := np.all(
+                (micro.spheres.centers >= 0.0) & (micro.spheres.centers <= 10.0), axis=1
+            )
+        )
+        assert len(inside) == int(box_mask.sum())
+        counts.append(len(inside))
+    assert np.mean(counts) == pytest.approx(
+        m.expected_count(mg.Domain.cube(10.0, periodic=False)), rel=0.25
+    )
+
+
+@pytest.mark.slow
+def test_capacities_of_realizations_at_random_points():
+    """``P(d(x, A) <= r)``, the exact distances to the union at random points of many
+    realizations, against ``T(B_r)``: a strong clustering, hence many realizations."""
+    rng = np.random.default_rng(0)
+    rs = np.array([0.0, 0.5, 1.0])
+    cases = [
+        ("planes", {}, Uniform(0.3, 0.7)),
+        ("points_on_lines", {"point_density": 0.5}, Uniform(0.3, 0.7)),
+        ("lines_in_planes", {"line_density": 0.4}, 0.5),
+        ("points_on_lines_in_planes", {"line_density": 0.4, "point_density": 0.6}, 0.5),
+    ]
+    for variety, extra, law in cases:
+        m = BooleanVarieties(variety=variety, radius=law, volume_fraction=0.2, **extra)
+        values = []
+        for seed in range(60):
+            micro = m.generate(mg.Domain.cube(12.0, periodic=False), seed=seed)
+            pts = 2.0 + rng.random((3000, 3)) * 8.0
+            d = micro.signed_distance(pts, 3.0)
+            values.append([(d <= x).mean() for x in rs])
+        values = np.array(values)
+        err = values.std(axis=0) / math.sqrt(len(values))
+        theory = m.choquet_capacity("ball", rs)
+        assert np.all(np.abs(values.mean(axis=0) - theory) <= 4.0 * err + 0.01), variety

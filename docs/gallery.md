@@ -53,6 +53,30 @@ morphogen run boolean_spheres.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-boolean-polyhedra
+
+```{image} _static/gallery/boolean_polyhedra.png
+:alt: boolean_polyhedra
+:loading: lazy
+```
+
+**`boolean_polyhedra`** — The Poisson Boolean model: Poisson polyhedra on Poisson points, the grains of a WC–Co cermet (Jeulin 2021).
+
+```bash
+morphogen template boolean_polyhedra -o boolean_polyhedra.yaml
+morphogen run boolean_polyhedra.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_polyhedra.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-penetrable-spheres
 
 ```{image} _static/gallery/penetrable_spheres.png
@@ -149,6 +173,54 @@ morphogen run cox_nanocomposite.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-sequential-cox-boolean
+
+```{image} _static/gallery/sequential_cox_boolean.png
+:alt: sequential_cox_boolean
+:loading: lazy
+```
+
+**`sequential_cox_boolean`** — Spheres falling five times as often in the union of those already there as outside it: chains and clusters (Jeulin 2021).
+
+```bash
+morphogen template sequential_cox_boolean -o sequential_cox_boolean.yaml
+morphogen run sequential_cox_boolean.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sequential_cox_boolean.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-dead-leaves-packing
+
+```{image} _static/gallery/dead_leaves_packing.png
+:alt: dead_leaves_packing
+:loading: lazy
+```
+
+**`dead_leaves_packing`** — The intact grains of dead leaves shrinking with time: spheres that never overlap, a random packing of exact theory.
+
+```bash
+morphogen template dead_leaves_packing -o dead_leaves_packing.yaml
+morphogen run dead_leaves_packing.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/dead_leaves_packing.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-coated-spheres
 
 ```{image} _static/gallery/coated_spheres.png
@@ -166,6 +238,30 @@ morphogen run coated_spheres.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/coated_spheres.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-multi-boolean
+
+```{image} _static/gallery/multi_boolean.png
+:alt: multi_boolean
+:loading: lazy
+```
+
+**`multi_boolean`** — A Boolean model of two components: each germ carries a ball of both, the second seen out of the first, with single balls of the second (Jeulin 2021).
+
+```bash
+morphogen template multi_boolean -o multi_boolean.yaml
+morphogen run multi_boolean.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/multi_boolean.yaml
 :language: yaml
 ```
 
@@ -229,6 +325,54 @@ morphogen run sequential_dead_leaves.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-dead-leaves-rank
+
+```{image} _static/gallery/dead_leaves_rank.png
+:alt: dead_leaves_rank
+:loading: lazy
+```
+
+**`dead_leaves_rank`** — Dead leaves of rank 3: each point takes the third leaf that covers it, a more fragmented mosaic.
+
+```bash
+morphogen template dead_leaves_rank -o dead_leaves_rank.yaml
+morphogen run dead_leaves_rank.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/dead_leaves_rank.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-conditional-dead-leaves
+
+```{image} _static/gallery/conditional_dead_leaves.png
+:alt: conditional_dead_leaves
+:loading: lazy
+```
+
+**`conditional_dead_leaves`** — Conditional dead leaves: one colour nucleates in the melt, the other only on the first; the uncovered points a third phase.
+
+```bash
+morphogen template conditional_dead_leaves -o conditional_dead_leaves.yaml
+morphogen run conditional_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/conditional_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-transparent-dead-leaves
 
 ```{image} _static/gallery/transparent_dead_leaves.png
@@ -246,6 +390,102 @@ morphogen run transparent_dead_leaves.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/transparent_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-boolean-function
+
+```{image} _static/gallery/boolean_function.png
+:alt: boolean_function
+:loading: lazy
+```
+
+**`boolean_function`** — A Boolean random function (Jeulin 2021, ch. 9): the supremum of cones on Poisson points, cut into three phases by two of its levels, each a Boolean model of the sections of the cones.
+
+```bash
+morphogen template boolean_function -o boolean_function.yaml
+morphogen run boolean_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-dead-leaves-function
+
+```{image} _static/gallery/dead_leaves_function.png
+:alt: dead_leaves_function
+:loading: lazy
+```
+
+**`dead_leaves_function`** — The dead leaves random function: the last of the paraboloids to fall on each point, perfectly simulated, its levels three phases.
+
+```bash
+morphogen template dead_leaves_function -o dead_leaves_function.yaml
+morphogen run dead_leaves_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/dead_leaves_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-alternate-function
+
+```{image} _static/gallery/alternate_function.png
+:alt: alternate_function
+:loading: lazy
+```
+
+**`alternate_function`** — A sequential alternate random function (Jeulin 2021, ch. 13): cones deposited and dug alternately, the last leaving its trace, cut at its median.
+
+```bash
+morphogen template alternate_function -o alternate_function.yaml
+morphogen run alternate_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/alternate_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-dilution-function
+
+```{image} _static/gallery/dilution_function.png
+:alt: dilution_function
+:loading: lazy
+```
+
+**`dilution_function`** — Random tokens (Jeulin 2021, ch. 15): the number of cylinders over each point, its levels 1, 2 and 3 the phases.
+
+```bash
+morphogen template dilution_function -o dilution_function.yaml
+morphogen run dilution_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/dilution_function.yaml
 :language: yaml
 ```
 
@@ -376,6 +616,30 @@ morphogen run poisson_fibers.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/poisson_fibers.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-boolean-varieties
+
+```{image} _static/gallery/boolean_varieties.png
+:alt: boolean_varieties
+:loading: lazy
+```
+
+**`boolean_varieties`** — Balls on Poisson points of Poisson lines drawn in Poisson planes: aligned grains in coplanar rows (Jeulin 2021).
+
+```bash
+morphogen template boolean_varieties -o boolean_varieties.yaml
+morphogen run boolean_varieties.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_varieties.yaml
 :language: yaml
 ```
 
@@ -952,6 +1216,30 @@ morphogen run laguerre.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-function-tessellation
+
+```{image} _static/gallery/function_tessellation.png
+:alt: function_tessellation
+:loading: lazy
+```
+
+**`function_tessellation`** — The zones of influence of cones in local metrics of their own, random spheroids, with rough boundaries (Jeulin 2021, ch. 10): their growth stopped at a level leaves thick boundaries.
+
+```bash
+morphogen template function_tessellation -o function_tessellation.yaml
+morphogen run function_tessellation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/function_tessellation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-poisson-mosaic
 
 ```{image} _static/gallery/poisson_mosaic.png
@@ -969,6 +1257,102 @@ morphogen run poisson_mosaic.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/poisson_mosaic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-stit-tessellation
+
+```{image} _static/gallery/stit_tessellation.png
+:alt: stit_tessellation
+:loading: lazy
+```
+
+**`stit_tessellation`** — A STIT tessellation (Nagel & Weiss 2005): a box divided at random times by random planes, Poisson polyhedra that are not face to face, with walls of a third phase along their faces, like cracks.
+
+```bash
+morphogen template stit_tessellation -o stit_tessellation.yaml
+morphogen run stit_tessellation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/stit_tessellation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-cauwe-tessellation
+
+```{image} _static/gallery/cauwe_tessellation.png
+:alt: cauwe_tessellation
+:loading: lazy
+```
+
+**`cauwe_tessellation`** — A Cauwe tessellation (Matheron 1971): Poisson planes doubled by parallel planes at random distances, the thin slabs of the fragments of milled ores.
+
+```bash
+morphogen template cauwe_tessellation -o cauwe_tessellation.yaml
+morphogen run cauwe_tessellation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cauwe_tessellation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-geodesic-voronoi
+
+```{image} _static/gallery/geodesic_voronoi.png
+:alt: geodesic_voronoi
+:loading: lazy
+```
+
+**`geodesic_voronoi`** — Zones of influence for a geodesic distance: grains grown five times slower in Boolean spheres than in their matrix, their boundaries bent around the spheres.
+
+```bash
+morphogen template geodesic_voronoi -o geodesic_voronoi.yaml
+morphogen run geodesic_voronoi.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/geodesic_voronoi.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-superposed-tessellation
+
+```{image} _static/gallery/superposed_tessellation.png
+:alt: superposed_tessellation
+:loading: lazy
+```
+
+**`superposed_tessellation`** — Two independent STIT tessellations superposed: their cells intersected, each class of a phase drawn independently; no STIT any more, its cells still Poisson polyhedra.
+
+```bash
+morphogen template superposed_tessellation -o superposed_tessellation.yaml
+morphogen run superposed_tessellation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/superposed_tessellation.yaml
 :language: yaml
 ```
 
@@ -2790,6 +3174,30 @@ morphogen run vascular_tree.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/vascular_tree.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-random-tree
+
+```{image} _static/gallery/random_tree.png
+:alt: random_tree
+:loading: lazy
+```
+
+**`random_tree`** — Random trees of a branching process (Galton–Watson) directed upward from the bottom face, their radii tapering by Murray's law (Jeulin 2021).
+
+```bash
+morphogen template random_tree -o random_tree.yaml
+morphogen run random_tree.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/random_tree.yaml
 :language: yaml
 ```
 

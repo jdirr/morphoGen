@@ -367,9 +367,113 @@ Boolean model
   phase 1. Its volume fraction, covariance and integral range are closed forms
   ([theory notes](theory.md), §1).
 
+primary function
+  A random function of bounded support about a germ, a profile of the distance to it
+  (cone, paraboloid, half sphere, cylinder, Gaussian bump), dropped on the germs of a
+  Poisson process to build random functions (`boolean_function`, `dead_leaves_function`,
+  `alternate_function`, `dilution_function`; [theory notes](theory.md), §260).
+
+Boolean random function
+  The supremum (or infimum) of primary functions on Poisson germs; its thresholds are
+  Boolean models (`boolean_function`; [theory notes](theory.md), §260).
+
+dead leaves random function
+  The value at each point of the last primary function to cover it, in a sequence falling
+  one on another (`dead_leaves_function`; [theory notes](theory.md), §260).
+
+sequential alternate random function
+  A random function worn and rebuilt by primary functions deposited (supremum) and dug
+  (infimum) in turn (`alternate_function`; [theory notes](theory.md), §260).
+
+dilution random function
+  The sum of primary functions on Poisson germs (shot noise); with cylinders of height 1,
+  the number of grains over a point (random tokens) (`dilution_function`; [theory
+  notes](theory.md), §260).
+
+zones of influence of random functions
+  The cells of a tessellation defined by primary functions: each point goes to the germ of
+  least value (Voronoi, Johnson–Mehl, Laguerre cells in local metrics;
+  `function_tessellation`; [theory notes](theory.md), §261).
+
 tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
+
+STIT tessellation
+  A tessellation made by dividing cells at random times by random planes, each cell living an
+  exponential time of rate proportional to its mean width: stable under iteration (Nagel &
+  Weiss 2005); its cells are Poisson polyhedra that do not meet face to face, like a network
+  of cracks (`stit_tessellation`; [theory notes](theory.md), §256).
+
+Cauwe tessellation
+  Poisson planes each doubled by a parallel plane at a random distance, the model of the
+  fragments of milled ores of Cauwe and Matheron: the cells of Poisson planes, with thin slabs
+  between the doublets (`cauwe_tessellation`; [theory notes](theory.md), §257).
+
+geodesic tessellation
+  The zones of influence of germs for the length of the shortest paths in a medium, of speeds
+  of growth or of a relief, instead of the Euclidean distance (`geodesic_voronoi`; [theory
+  notes](theory.md), §258).
+
+Voronoi flower
+  The union of the balls centred on the points of a set `K` that reach a germ `y`: `K` lies in
+  the cell of `y` when its flower holds no other germ (Theorems 7.1 and 7.2 of Jeulin 2021;
+  [theory notes](theory.md), §258).
+
+superposition of tessellations
+  The tessellation whose classes are the intersections of the cells of independent
+  tessellations; a set lies in one class with the product of the probabilities of the
+  components (`superposed_tessellation`; [theory notes](theory.md), §259).
+
+intact grains
+  The grains of a dead leaves model that no grain fallen before them overlaps, seen from
+  below: a random packing of non-overlapping grains (`dead_leaves_packing`; [theory
+  notes](theory.md), §247).
+
+dead leaves of rank m
+  Dead leaves in which each point takes the m-th leaf that covers it, not the first: a more
+  fragmented tessellation (`dead_leaves`, `rank`; [theory notes](theory.md), §248).
+
+sequential Cox Boolean model
+  Grains implanted one after the other at intensities that depend on whether their germ falls
+  in the union of those already there: aggregates or repulsion (`sequential_cox_boolean`;
+  [theory notes](theory.md), §249).
+
+conditional dead leaves
+  Dead leaves whose grains of each colour fall at intensities that depend on the colour of the
+  point where their germ falls, the first or the last colour kept (`conditional_dead_leaves`;
+  [theory notes](theory.md), §249).
+
+Poisson varieties
+  The flats of a Poisson process of lines or planes. Dilated by random balls they give
+  strata and fibres; points implanted on them, grains in rows or in planes. Their
+  covariance never reaches its sill, and the variance of the volume fraction decreases as a
+  power of the volume below 1 (`boolean_varieties`; [theory notes](theory.md), §250).
+
+multi-component Boolean model
+  Germs of one Poisson process carrying several grains at once, one per component: the
+  components are Boolean models but not independent (`multi_boolean`;
+  [theory notes](theory.md), §251).
+
+Galton–Watson tree
+  The tree of a branching process in which each branch splits into two, or stops,
+  independently of the others: the random trees of kidneys and glands (`random_tree`;
+  [theory notes](theory.md), §252).
+
+Poisson polyhedron
+  A cell of isotropic Poisson planes. Its covariogram is exponential; it has 6 faces and 8
+  vertices on average. The grains of the Poisson Boolean model (`boolean_polyhedra`;
+  [theory notes](theory.md), §253).
+
+Matérn hard-core process
+  Poisson points thinned so that no two lie closer than a distance: every point with a
+  close neighbour deleted (I), or the later of each close pair (II). Its pair correlation
+  function is in closed form (`hardcore_spheres`; [theory notes](theory.md), §255).
+
+Turing instability
+  A homogeneous state of a reaction–diffusion system that is stable to uniform
+  perturbations but unstable to some wavelength, which the pattern then takes
+  (`reaction_diffusion`; [theory notes](theory.md), §254).
 
 configuration
   A YAML file that describes a run: the model, the domain, the voxels or the mesh, the
