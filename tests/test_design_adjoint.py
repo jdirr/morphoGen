@@ -1,4 +1,4 @@
-"""Inverse design by a neural adjoint (morphogen.design.adjoint; theory notes §280)."""
+"""Inverse design by a neural adjoint (morphogen.design.adjoint; theory notes §298)."""
 
 import numpy as np
 import pytest

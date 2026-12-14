@@ -227,7 +227,7 @@ network learns the descriptors of the designs of a dataset (bits, categories, co
 values), then thousands of starts descend its gradients at once, the categories relaxed by
 a Gumbel-softmax whose temperature falls from 10 to 1, the continuous values kept where the
 network was trained. The distinct designs it finds are ranked by the surrogate: candidates
-to simulate, as the surrogate errs ([theory notes](theory.md) §280).
+to simulate, as the surrogate errs ([theory notes](theory.md) §298).
 
 ```python
 import numpy as np
@@ -254,7 +254,7 @@ whole design space, as in the paper.
 The paper's record holds every design of its tiles (1043 x 10 runs), so a candidate's true
 loss is that of its run, and the record's best run for a target bounds any inverse design.
 `validation.patchy_assembly` fetches the authors' descriptors (20 MB; the snapshots, 2.8 GB,
-on request) and checks them ([theory notes](theory.md) §282):
+on request) and checks them ([theory notes](theory.md) §300):
 
 ```python
 import numpy as np

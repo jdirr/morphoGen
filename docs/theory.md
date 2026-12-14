@@ -29425,7 +29425,7 @@ no point of the box but with a probability below `e^{−30}` a point.
 - the unreached fractions (cones, stretched, rough, Johnson–Mehl, Laguerre) and the
   covariance of the boundaries.
 
-## 279. The order of point patterns: bond orientations, Voronoi areas, peaks of g(r), Steinhardt's order and the nearest tiling (`analysis.order`)
+## 297. The order of point patterns: bond orientations, Voronoi areas, peaks of g(r), Steinhardt's order and the nearest tiling (`analysis.order`)
 
 Lin et al. (2026) describe the superlattices that patchy tiles assemble by three descriptors
 of the centres of the tiles: the laws of their bond-orientational order (BO), of the areas
@@ -29604,7 +29604,7 @@ grouping explains, `η² = 1 − Σ_i |y_i − ȳ_g(i)|² / Σ_i |y_i − ȳ|²`
   | Euclidean | 39/39 | 26/39 | 19/39 | 10/39 |
 
 - The descriptors of 400 points take 0.05 s (BO, VC and RDF).
-## 280. Inverse design by a neural adjoint over categorical and continuous variables (`design.adjoint`)
+## 298. Inverse design by a neural adjoint over categorical and continuous variables (`design.adjoint`)
 
 Lin et al. (2026) design patchy tiles that assemble into prescribed superlattices by
 inverting a neural network rather than the simulations: the *neural adjoint* of Ren, Padilla
@@ -29718,7 +29718,7 @@ The penalty keeps the search where the surrogate was trained.
     ratios, all 10,430 run), so their surrogate interpolates.
   - The test runs a smaller version (3000 rules of 32 × 32 cells): its candidates reach a
     cost below 0.15.
-## 281. Self-assembly of patchy tiles: rigid tiles of beads in Langevin dynamics, and their designs (`models.patchy`, `kernels.patchy`, `design.patches`)
+## 299. Self-assembly of patchy tiles: rigid tiles of beads in Langevin dynamics, and their designs (`models.patchy`, `kernels.patchy`, `design.patches`)
 
 Lin et al. (2026) model square DNA-origami tiles with sticky ends as rigid bodies of beads
 (their Methods, eqs. 5–9). `patchy_tiles` follows their model.
@@ -29848,10 +29848,10 @@ design, and `parse_design` and `edge_codes` read and write the codes.
   The slow test checks the switch of `2222` on 200 tiles: `ψ_4` above `ψ_6` by 0.08 at
   `p = 0.1`, and the reverse at `p = 0.6`.
 
-## 282. The record of Lin et al. (2026): their descriptors recomputed, their targets made exact, their inverse design set against every run (`validation.patchy_assembly`)
+## 300. The record of Lin et al. (2026): their descriptors recomputed, their targets made exact, their inverse design set against every run (`validation.patchy_assembly`)
 
 Lin et al. published the 10,430 runs behind their paper and the descriptors that their code
-computed from them. Since the record holds every design, it can check §279–§281 against the
+computed from them. Since the record holds every design, it can check §297–§299 against the
 paper, and the paper against itself. The record is the final snapshots on Figshare
 (doi:10.6084/m9.figshare.33456571, 2.8 GB) and, in the repository of their code, the
 descriptors, the split into 8,344 runs for training and 2,086 for the test, and the
@@ -29860,7 +29860,7 @@ Neither states a licence, so morphoGen ships none of it and copies nothing of th
 reads the files itself.
 
 **The record.** It holds 1043 designs x 10 protrusion ratios: the empty tile is not among
-them (§281). The snapshots answer what the paper leaves out:
+them (§299). The snapshots answer what the paper leaves out:
 - The twelve bits of a file name read the sites clockwise around the tile. A lone patch of
   code 4, 2 or 1 lies at the tangent −1, 0 or +1 of its edge (the outward normal turned by
   −90°, `y` up). A tile whose codes 2 and 1 are on consecutive edges (`21000`) has the
@@ -29890,18 +29890,18 @@ under another scale, 1 to 1.6 times the disc of the median distance to the neare
 varying from run to run. No length tried gives it: the median, mean, mode or 5th percentile of
 the nearest distances, the first peak of `g(r)` in rings of 0.1, 0.5 or 1.5 `D`, the least
 area. Their targets, on the other hand, follow the published definition: morphoGen's exact
-tilings fall in the same bins (§279). So the surrogate learns VC on one scale, and is asked
+tilings fall in the same bins (§297). So the surrogate learns VC on one scale, and is asked
 for targets on another.
 
 **The targets.** Their descriptors are those of finite patches of the tilings in a box that
 does not fit them, with BO kept as the largest bin of each order. Against morphoGen's exact
-periodic tilings (`exact_targets`, §279):
+periodic tilings (`exact_targets`, §297):
 - VC agrees bin for bin for 13 targets.
 - Their gyrated hexagonal target has no Voronoi cell in `[1, 3]`: its VC is all zeros. With
-  the paper's proportions it is the snub hexagonal tiling 3⁴.6 (§279).
+  the paper's proportions it is the snub hexagonal tiling 3⁴.6 (§297).
 - Their BO lies 0.86 to 2.35 (Euclidean) from the exact laws.
 
-**The surrogate retrained.** `design.adjoint` (§280) trained on their training runs (BO + VC,
+**The surrogate retrained.** `design.adjoint` (§298) trained on their training runs (BO + VC,
 175 outputs): a network of four hidden layers of 512 ReLU (884,911 weights), the four
 rotations of each design, 300 epochs at most, 380 s on one core. On their test runs, with the
 paper's measure (the mean square of the gaps scaled by the minima and maxima of the training

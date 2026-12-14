@@ -1,6 +1,6 @@
 """The order of point patterns (morphogen.analysis.order): bond-orientational order of the
 plane, Voronoi areas, peaks of g(r), Steinhardt's order of spheres, reference tilings and
-the nearest tiling (theory notes §279)."""
+the nearest tiling (theory notes §297)."""
 
 import itertools
 import math
@@ -205,7 +205,7 @@ def test_solid_particles():
     pts, box = FCC
     assert o.solid_particles(pts + rng.normal(0, 0.02, pts.shape), box).all()
     assert not o.solid_particles(rng.random((500, 3)) * 8.0, (8.0, 8.0, 8.0)).any()
-    # equal spheres grown fast to 0.58 stay amorphous (theory notes §279)
+    # equal spheres grown fast to 0.58 stay amorphous (theory notes §297)
     from morphogen.models.hardcore import grown_packing
 
     side = (300 * math.pi / 6 / 0.58) ** (1 / 3)

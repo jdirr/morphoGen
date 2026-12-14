@@ -7,7 +7,7 @@ What changed from one version of morphoGen to the next, newest first.
 ### Added
 
 * **The order of point patterns** (`analysis.order`), after Lin et al. (2026) ([theory
-  notes](docs/theory.md) §279):
+  notes](docs/theory.md) §297):
   - the bond-orientational order `ψ_k` of points of the plane (`bond_order`) over their `k`
     nearest neighbours, a number of nearest, a cutoff or their Voronoi neighbours (weighted
     by the edges), and the laws of `|ψ_k|` for `k = 2..8` (`bond_order_histograms`, the
@@ -28,7 +28,7 @@ What changed from one version of morphoGen to the next, newest first.
     `η²` (`correlation_ratio`).
 
 * Inverse design by a neural adjoint (`design.adjoint`, after Lin et al. 2026;
-  [theory notes](docs/theory.md) §280; `examples/neural_adjoint_rules.py`): a surrogate
+  [theory notes](docs/theory.md) §298; `examples/neural_adjoint_rules.py`): a surrogate
   network of the descriptors of designs of categorical and continuous variables
   (`DesignSpace`, `train_surrogate`: Adam, min-max scaled descriptors, early stopping, the
   symmetries of the designs such as the rotations of a square tile, `CyclicBlocks`),
@@ -50,10 +50,10 @@ What changed from one version of morphoGen to the next, newest first.
   paper's own assemblies (design `2222` fourfold at `p = 0.1`, sixfold at `p = 0.6`).
   `morphogen.design.patches` counts the designs of patchy polygons up to rotations (and
   reflections) by Burnside's lemma: 1044 for the square of three sites per edge, the
-  paper's 1043 and the bare tile ([theory notes](docs/theory.md) §281).
+  paper's 1043 and the bare tile ([theory notes](docs/theory.md) §299).
 
 * **The record of Lin et al. (2026)** (`validation.patchy_assembly`; [theory
-  notes](docs/theory.md) §282): their 10,430 runs of patchy tiles (Figshare) and the
+  notes](docs/theory.md) §300): their 10,430 runs of patchy tiles (Figshare) and the
   descriptors and split of their code, fetched at run time and checked against SHA-256
   sums, never shipped (neither states a licence), read without their code. The twelve bits
   of a design read clockwise around the tile, as the snapshots show. Their RDF and BO are

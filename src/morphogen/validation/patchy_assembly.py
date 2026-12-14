@@ -26,7 +26,7 @@ another design. The patch beads' centres lie at ``(1 + p) D`` from the tile's ce
 central bead, 2 the patches), unwrapped about the tile's centre, the centres of the tiles
 (the points whose descriptors the paper computes) and the orientations of their squares.
 
-**The checks** (theory notes §282). :func:`paper_descriptors` computes the 193 values of a
+**The checks** (theory notes §300). :func:`paper_descriptors` computes the 193 values of a
 snapshot by the published definitions (:mod:`morphogen.analysis.order`), to set against the
 authors' (:func:`processed`, :class:`Processed`); :func:`exact_targets` gives those of the
 paper's targets on exact periodic tilings, against the authors' finite patches

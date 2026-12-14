@@ -1,5 +1,5 @@
 """The inverse design of automaton rules by a neural adjoint, against the genetic algorithm
-of ``design.fit_rule`` (theory notes §280).
+of ``design.fit_rule`` (theory notes §298).
 
 A rule of the plane (Moore neighbourhood, 8 neighbours) is 18 bits (birth and survival
 for 0..8 neighbours) and the density of its initial noise, a continuous value: a mixed

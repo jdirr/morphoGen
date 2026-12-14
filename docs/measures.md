@@ -160,7 +160,7 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   peaks of `g(r)`, Steinhardt's `q_l` and `ŵ_l` of spheres (with the averages of Lechner &
   Dellago) and the spheres in crystals; the exact vertices of the Archimedean, Pythagorean
   and gyrated tilings, and the tiling nearest to a pattern — the descriptors of Lin et al.
-  (2026) for the superlattices of patchy particles ([theory notes](theory.md) §279).
+  (2026) for the superlattices of patchy particles ([theory notes](theory.md) §297).
 * **Mathematical morphology**: Choquet capacities of balls, segments, pairs and cubes,
   dilations, erosions, openings, closings and contact distributions, the morphological
   covariance of grey-level images, the four Minkowski functionals (with the integral of
