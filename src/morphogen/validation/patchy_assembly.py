@@ -25,6 +25,16 @@ another design. The patch beads' centres lie at ``(1 + p) D`` from the tile's ce
 **The snapshots** (:func:`read_snapshot`): the beads of each tile (type 1 the core, 3 its
 central bead, 2 the patches), unwrapped about the tile's centre, the centres of the tiles
 (the points whose descriptors the paper computes) and the orientations of their squares.
+
+**The checks** (theory notes §282). :func:`paper_descriptors` computes the 193 values of a
+snapshot by the published definitions (:mod:`morphogen.analysis.order`), to set against the
+authors' (:func:`processed`, :class:`Processed`); :func:`exact_targets` gives those of the
+paper's targets on exact periodic tilings, against the authors' finite patches
+(:func:`targets`). The record holds every design, so the true loss of a candidate of an
+inverse design (:mod:`morphogen.design.adjoint`; :func:`design_space`, :func:`rotations`) is
+that of its run (:func:`true_losses`, :meth:`Processed.rows`), and the best run of the record
+for a target (:func:`oracle`) bounds what any inverse design over the record can reach.
+:data:`PAPER` holds the paper's values, :data:`TARGETS` the names of its targets.
 """
 
 from __future__ import annotations
