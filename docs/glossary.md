@@ -399,6 +399,21 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+indentation model
+  A sheet whose height is a dilution random function of craters and rims of zero volume at
+  Poisson impacts: its covariance has a hole effect and a zero integral range (`sheet_indentation`;
+  [theory notes](theory.md), §285).
+
+roughness transfer
+  The imprint of the peaks of a rolling cylinder on a sheet, increment by increment, the metal
+  they displace rising in rims about their prints (`roughness_transfer`; [theory
+  notes](theory.md), §285).
+
+Poisson cluster random set
+  A Boolean model of aggregates, each the grains of a Boolean model whose germs fall in a
+  ball: a Cox Boolean model of an intensity that is a random set (`boolean_aggregates`;
+  [theory notes](theory.md), §288).
+
 mosaic random function
   A random function constant in each cell of a random tessellation, the values of the cells
   independent and of one law (Jeulin 2021, ch. 8) ([theory notes](theory.md), §281).

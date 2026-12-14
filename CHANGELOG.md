@@ -6,6 +6,23 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* The last models of Jeulin (2021), ch. 9, 10 and 15:
+  - **Rough sheets** (`sheet_indentation`, `roughness_transfer`): a sheet indented by Poisson
+    impacts, a dilution random function of craters and rims of zero volume (exercise 15.12.4),
+    its covariance with a hole effect and its cumulants in closed form; the roughness transfer
+    of a rolling mill (§9.10.2), the peaks of a roll pressing the sheet by increments and the
+    metal rising in rims about their prints, the volume kept (§285 to §288).
+  - **Mixtures in thick slices** (`slice_mixture`): several kinds of particles in a slice,
+    the mean and covariance of the image the sums over the kinds (§15.6.3); `thick_slice`
+    turns its grains about the beam by a Fisher law (`orientation: fisher`, `concentration`).
+  - **Two-scale tessellations** (`function_tessellation`): the probability that any set of
+    points lies in one class (`two_scale_probability`, a Monte Carlo estimate on local germs
+    with its standard error); the classes as the basins of the watershed of the function
+    (`watershed`, `watershed_length`, `watershed_resolution`).
+  - **The Poisson cluster random set** (`boolean_aggregates`, `construction: germs`): its
+    covariance by quadrature of the measure of an aggregate dilated by two points (exercise
+    15.12.1, `pair_measure`).
+
 * Random functions of Jeulin (2021) left out at first ([theory notes](docs/theory.md) §281 to §284):
   - `mosaic_function`: mosaic random functions (Jeulin 2021, §8.2–8.5): the cells of Poisson
     planes each of a value drawn from a law, and the sums of independent Poisson mosaics

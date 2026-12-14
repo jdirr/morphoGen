@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.50 |
+| Version | 2.51 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -175,6 +175,10 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G113 | Multivariate random functions with supports of their own for each component of a germ (sup, first, alternate) and the alternate combination of deposits and abrasions of all the components of a germ, with the joint law at a point of any number of dead leaves or alternate components and the cross bivariate laws (9.44), (11.132) and (13.30) | S | Done |
 | FR-G114 | The sequential Cox Boolean random functions (the supremum of primary functions on the grains of a sequential Cox Boolean model) and the multi-component sequential Cox mosaic random functions (spheres of several kinds and values, each kind kept at rates set by the value under its germ), with the book's first-order laws (12.32), (12.40)–(12.41), the closed form of the germs outside the grains and the closure on pairs carried to the sections | S | Done |
 | FR-G115 | Coupled sequential alternate random functions (the same deposits and pits driving two functions, their roles exchanged, from the initial values ∓∞ after a finite coverage), with the laws (13.9) of both, and the counterexample showing that their supremum is not the Boolean random function of Proposition 13.2 | S | Done |
+| FR-G116 | Rough sheets (Jeulin 2021, exercise 15.12.4 and §9.10.2): the indentation of a sheet by Poisson impacts, a dilution random function of primary functions of zero integral, with its covariance, cumulants and zero integral range in closed form; the roughness transfer of a rolling mill, a Boolean random function of peaks pressing the sheet by increments, the removed volume rising in rims `B(r) = k r exp(-β r²)`, the volume kept; the sheet the points under its height, its sections exact | S | Done |
+| FR-G117 | Mixtures of kinds of particles in thick slices (Jeulin 2021, §15.6.3): the union of independent thick slices, the mean and covariance of its image the sums of those of the kinds; grains turned about the beam by a Fisher law | S | Done |
+| FR-G118 | Two-scale tessellations of random functions: the probability that any set of points lies in one class, a Monte Carlo estimate on local germs with its standard error (no flower formula); the classes as the basins of the watershed of the function on the whole grid, eroded by segments or not (Jeulin 2021, §10.4.2) | S | Done |
+| FR-G119 | The covariance of the Poisson cluster random set (Jeulin 2021, exercise 15.12.1), the Boolean model of aggregates of spheres whose germs fall in balls, by quadrature of the measure of an aggregate dilated by two points | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -649,6 +653,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.48 | 2026-12-13 | The random sets of Jeulin (2021) left out at first: three phases of truncated Gaussian fields, Boolean models in the cells of a tessellation, of random aggregates, of Poisson polyhedra of random intensities and of several components on Poisson varieties, dead leaves of rank m in a finite fall, Cox dead leaves, and the components of the multi-component sequential Cox model (FR-G105 to FR-G107) |
 | 2.49 | 2026-12-14 | The lattice gases and point processes of Jeulin (2021) left out at first: multiscale Strauss, soft-core and saturation Gibbs germs, Whittle–Matérn and Cauchy determinantal germs, the germs of spheres for Voronoi and Laguerre cells, the variants of the aggregation lattice gas (disintegration, continuous germination, deposition on a cold plate, multiphase aggregates), scatterers and the coating of a substrate (FR-G108 to FR-G111) |
 | 2.50 | 2026-12-14 | The random functions of Jeulin (2021) left out at first: mosaic random functions and sums of Poisson mosaics, multivariate functions of own supports and multivariate alternate functions, sequential Cox Boolean and sequential Cox mosaic random functions, coupled alternate functions and a counterexample to Proposition 13.2 (FR-G112 to FR-G115) |
+| 2.51 | 2026-12-14 | The last models of Jeulin (2021): the indentation of sheets and the roughness transfer of rolling, mixtures of particles in thick slices, the probability of a set in one class of a two-scale tessellation and its watershed classes, and the covariance of the Poisson cluster random set (FR-G116 to FR-G119) |
 
 ## 14. References
 

@@ -77,7 +77,8 @@ approximation), the variants of the aggregation lattice gas and the coating of
 §16.5.5–16.5.6, the random functions of Jeulin (2021) left out at first (mosaic functions
 against their bivariate and third-order laws, multivariate functions of own supports,
 sequential Cox functions against a closure on pairs, a counterexample to Proposition
-13.2), the dead leaves
+13.2), the indentation and roughness transfer of sheets, the mixtures in thick
+slices, the two-scale tessellations and the Poisson cluster random set of Jeulin (2021), the dead leaves
 and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on
