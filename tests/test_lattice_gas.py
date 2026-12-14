@@ -1,8 +1,9 @@
 """Lattice gases of random media (Jeulin 2021, §16.5) and flooding trees of random
 functions (§5.9.3): the collisions keep the mass and momentum of each node, the
 decomposition keeps the particles, the Schlögl reaction leaves its nodes at its stable
-states, the aggregate grows as a fractal; the flooding tree of known wells, and the maxima
-of a Boolean random function at ``θ E[F(H)]`` per unit volume."""
+states, the aggregate grows as a fractal, and its variants (disintegration, germination,
+a cold plate, colours, scatterers, the coating of a substrate); the flooding tree of known
+wells, and the maxima of a Boolean random function at ``θ E[F(H)]`` per unit volume."""
 
 import math
 
@@ -72,6 +73,103 @@ def test_the_model_and_its_round_trip():
     assert LatticeGas(mode="schlogl").theory()["stable_high"] == 6.0
     with pytest.raises(ValueError, match="mode"):
         LatticeGas(mode="fhp")
+
+
+def _neighbours(field):
+    """The values of a field at the six neighbours of each node (periodic)."""
+    j_odd = (np.arange(field.shape[1]) % 2 == 1)[None, :]
+    return [np.where(j_odd, np.roll(np.roll(field, -int(lg.DI_ODD[c]), 0), -int(lg.DJ[c]), 1),
+                     np.roll(np.roll(field, -int(lg.DI_EVEN[c]), 0), -int(lg.DJ[c]), 1))
+            for c in range(6)]  # fmt: skip
+
+
+def _mass_exponent(solid, centre):
+    """The exponent of the mass of an aggregate within 4, 8 and 16 nodes of its seed."""
+    i, j = np.nonzero(solid == 1)
+    r = np.hypot(i + 0.5 * (j % 2) - centre, (j - centre) * math.sqrt(3.0) / 2.0)
+    radii = np.array([4.0, 8.0, 16.0])
+    return np.polyfit(np.log(radii), np.log([np.sum(r <= q) for q in radii]), 1)[0]
+
+
+def test_the_variants_of_the_aggregation():
+    """§16.5.5: the disintegration ``p-`` makes the aggregate more compact (the exponent of its
+    mass nearer 2); the continuous germination adds ``p_g`` seeds per free node and cycle
+    (within 25 %); a downward force deposits more of the suspension on a cold plate, and low;
+    two colours sticking only to their own leave every grown node next to one of its colour."""
+    kw = {"steps": 1200, "density": 1.4}
+    _, _, plain = lg.simulate("aggregation", (120, 120), np.random.default_rng(2), **kw)
+    _, _, compact = lg.simulate("aggregation", (120, 120), np.random.default_rng(2),
+                                disintegration=0.02, **kw)  # fmt: skip
+    assert _mass_exponent(compact, 60) > _mass_exponent(plain, 60) + 0.15
+    *_, fixed = lg.simulate("aggregation", (120, 120), np.random.default_rng(3), steps=500,
+                            density=1.4, germination=2e-5, full=True)  # fmt: skip
+    assert fixed.sum() - 1 == pytest.approx(2e-5 * 500 * 120 * 120, rel=0.25)
+    grown = []
+    for deflection in (0.0, 0.1):
+        *_, solid, _, fixed = lg.simulate("aggregation", (96, 96), np.random.default_rng(4),
+                                          steps=800, density=1.4, plate=True,
+                                          deflection=deflection, full=True)  # fmt: skip
+        assert solid[:, 0].all() and (solid[:, -1] == 2).all()
+        grown.append(np.nonzero((solid == 1) & (fixed == 0))[1])
+    assert len(grown[1]) > 1.5 * len(grown[0]) and grown[1].mean() < 0.35 * 96
+    *_, solid, colour, fixed = lg.simulate("aggregation", (96, 96), np.random.default_rng(5),
+                                           steps=800, density=1.4, colours=2,
+                                           seeds=[(30, 48), (66, 48)],
+                                           affinities=(1.0, 0.0, 0.0, 1.0), full=True)  # fmt: skip
+    near = _neighbours(np.where(solid == 1, colour, 0))
+    for k in (1, 2):
+        mine = (solid == 1) & (fixed == 0) & (colour == k)
+        assert mine.sum() > 50 and all(np.any([n[mine] == k for n in near], axis=0))
+
+
+def test_scatterers_and_the_coating():
+    """Scatterers reverse the velocities and keep the particles: over scatterers everywhere,
+    the gas is back to its start after two cycles. The coating (§16.5.6, Fig. 16.21): the
+    collisions of an immiscible gas keep a dense droplet together, where those of a plain gas
+    dissolve it; the projected droplets solidify on the substrate."""
+    start, _, _ = lg.simulate("decomposition", (32, 32), np.random.default_rng(1), steps=0,
+                              density=2.0, scatterers=1.0)  # fmt: skip
+    back, _, _ = lg.simulate("decomposition", (32, 32), np.random.default_rng(1), steps=2,
+                             density=2.0, scatterers=1.0, change=(0.0, 0.0, 0.0))  # fmt: skip
+    assert np.array_equal(back, start)
+    gas = [lg.simulate("decomposition", (64, 64), np.random.default_rng(1), steps=k,
+                       density=0.75, scatterers=0.3)[0] for k in (0, 100)]  # fmt: skip
+    n = [lg.counts(occ).sum() for occ in gas]
+    assert n[0] == n[1] > 0
+    share = {}
+    for immiscible in (True, False):
+        occ, spec, _ = lg.simulate("coating", (96, 96), np.random.default_rng(4), steps=300,
+                                   density=3.5, droplets=3, droplet_radius=10.0,
+                                   solidification=(0, 0, 0), immiscible=immiscible)  # fmt: skip
+        bits = ((occ[:, :, None] >> np.arange(7)) & 1) > 0
+        red = ((spec == 2) & bits).sum(axis=2).astype(float)
+        blue = ((spec == 1) & bits).sum(axis=2).astype(float)
+        nr, nb = lg.neighbourhood_sum(red), lg.neighbourhood_sum(blue)
+        share[immiscible] = (red * nr / np.maximum(nr + nb, 1)).sum() / red.sum()
+    assert share[True] > 0.85 and share[False] < 0.5
+    *_, solid, _, fixed = lg.simulate("coating", (96, 96), np.random.default_rng(4), steps=400,
+                                      density=0.7, deflection=0.15, droplets=3,
+                                      droplet_radius=10.0, full=True)  # fmt: skip
+    coat = (solid == 1) & (fixed == 0)
+    assert coat.sum() > 50 and all(np.any([n[coat] == 1 for n in _neighbours(solid)], axis=0))
+    m = LatticeGas(mode="coating", steps=60, droplet_radius=4.0)
+    domain = mg.Domain((32.0, 32.0, 1.0), periodic=True)
+    micro = m.generate(domain, seed=2)
+    img = micro.voxelize(shape=(32, 32, 1)).data
+    assert set(np.unique(img)) <= {0, 1, 2} and m.classes == 3
+    back = Microstructure.from_dict(micro.to_dict())
+    assert np.array_equal(back.voxelize(shape=(32, 32, 1)).data, img)
+    assert m.theory()["deflection"] == 0.15 and m.theory()["mean_solidification"] == (
+        pytest.approx(0.01 + 0.2 * 0.79)
+    )
+    agg = LatticeGas(mode="aggregation", colours=2, affinities=(1, 0.2, 0.2, 1), steps=50,
+                     seeds=3, disintegration=0.01, germination=1e-4)  # fmt: skip
+    assert agg.classes == 3 and set(np.unique(agg.generate(domain, seed=1).voxelize(
+        shape=(32, 32, 1)).data)) <= {0, 1, 2}  # fmt: skip
+    for bad in ({"colours": 7}, {"colours": 2, "affinities": (1.0,)},
+                {"solidification": (0.1, 2.0, 0.5)}, {"deflection": 1.5}):  # fmt: skip
+        with pytest.raises(ValueError):
+            LatticeGas(mode="aggregation", **bad)
 
 
 def test_flooding_trees():

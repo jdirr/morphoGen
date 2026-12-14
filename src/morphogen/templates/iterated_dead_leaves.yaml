@@ -1,0 +1,24 @@
+# Dead leaves tessellations iterated (Jeulin 2021, §11.2.9): the classes of a dead leaves
+# tessellation of spheres, non-convex and not even connected, are laid as the leaves of a
+# second tessellation, whose classes are the grains of the second generation. Two points h
+# apart lie in one class with the probability r_2(h) = r / (4 - 3 r), r the reduced
+# covariogram of the spheres; each class is of phase 0 or 1 at random.
+model:
+  type: iterated_dead_leaves
+  size: 0.12                   # radius of the spheres of generation 0
+  generations: 2
+  phase_fractions: [0.5, 0.5]
+  cell_size: 0.01
+  library_size: 64
+domain:
+  size: 1.0
+  periodic: true
+seed: 2021
+voxels:
+  shape: 100
+outputs:
+  directory: out/iterated_dead_leaves
+  name: leaves
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

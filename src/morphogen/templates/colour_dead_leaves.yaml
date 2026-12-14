@@ -1,0 +1,22 @@
+# Colour dead leaves whose intensities vary in time (Jeulin 2021, §11.4.1): crystals of two
+# phases germinate in a melt, phase 0 at a constant rate and phase 1 at a rate growing as
+# t^3; each point takes the phase of the first crystal over it (order: germination), the
+# points left uncovered stay liquid (phase 2). With order: coverage, the last leaf wins.
+model:
+  type: colour_dead_leaves
+  phase_radius: [0.12, 0.06]
+  coverages: [1.5, 2.0]
+  time_exponents: [0.0, 3.0]
+  order: germination
+domain:
+  size: 1.0
+  periodic: true
+seed: 2021
+voxels:
+  shape: 100
+outputs:
+  directory: out/colour_dead_leaves
+  name: crystals
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction]

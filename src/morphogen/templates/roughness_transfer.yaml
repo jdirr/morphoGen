@@ -1,0 +1,28 @@
+# The roughness transfer of a rolling mill (Jeulin 2021, §9.10.2): the peaks of a rough
+# cylinder, caps of random heights on Poisson points, imprint a steel sheet increment by
+# increment; the metal they push aside rises into rims B(r) = k r exp(-beta r^2) around
+# each print, and the next increment meets the rims of the last. The volume of the sheet
+# is kept: its mean height stays zero.
+model:
+  type: roughness_transfer
+  peak_intensity: 0.15
+  peak_radius: 1.5
+  peak_height: {type: uniform, low: 0.2, high: 0.6}
+  exponent: 2.0
+  depth: 0.2
+  increments: 8
+  rim_width: 0.5
+  resolution: 128
+domain:
+  size: [30.0, 30.0, 1.5]
+  periodic: false
+  unit: um
+seed: 2021
+voxels:
+  shape: [240, 240, 12]
+outputs:
+  directory: out/roughness_transfer
+  name: sheet
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions]

@@ -14,8 +14,15 @@ unit area: ``θ`` per unit volume in a slice of thickness ``e``). Its moments (1
   §15.6.3, the chords of drawn grains on a fine grid and the autocorrelation of their images.
 
 The grains are parallelepipeds of edges ``L, l, e`` (the book's boehmite particles), aligned,
-lying flat turned about ``z`` (``planar``) or turned at random (``isotropic``), or spheres; their
-centres are Poisson points of the slice, the domain's thickness along ``z``.
+lying flat turned about ``z`` (``planar``), turned at random (``isotropic``) or not uniformly
+(``fisher``: the edge ``e`` follows a Fisher law of concentration ``κ`` about ``z``, from
+isotropic at ``κ = 0`` to lying flat as ``κ`` grows), or spheres; their centres are Poisson
+points of the slice, the domain's thickness along ``z``.
+
+A mixture of kinds of grains (§15.6.3: the two sizes of nanoparticles of boehmite, Fig.
+15.3) is the sum of the dilution random functions of each kind, independent: its mean and
+centred covariance are the sums of theirs, ``C(h) = μ^2 Σ_i θ_A,i g_i(h)``, the transitive
+covariograms averaged over the frequencies of the kinds (15.16)-(15.17); :class:`SliceMixture`.
 """
 
 from __future__ import annotations
@@ -31,6 +38,7 @@ from morphogen._utils import check_positive
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
+from morphogen.models.combination import Combined
 from morphogen.models.polyhedra import PolyhedronUnion
 from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Spheres
@@ -39,7 +47,7 @@ from morphogen.seeding import SeedLike, make_rng
 #: Shapes of the grains.
 GRAINS = ("box", "sphere")
 #: Orientations of the boxes.
-ORIENTATIONS = ("aligned", "planar", "isotropic")
+ORIENTATIONS = ("aligned", "planar", "isotropic", "fisher")
 
 
 def box_chords(x, y, centre, frame, half) -> np.ndarray:
@@ -61,6 +69,26 @@ def box_chords(x, y, centre, frame, half) -> np.ndarray:
         lo = np.maximum(lo, np.minimum(z1, z2))
         hi = np.minimum(hi, np.maximum(z1, z2))
     return np.maximum(hi - lo, 0.0)
+
+
+def fisher_frames(rng, n: int, kappa: float) -> np.ndarray:
+    """``n`` frames whose third axis follows the Fisher law of concentration ``κ`` about
+    ``z`` (density ``∝ exp(κ cos θ)``; uniform at ``κ = 0``), turned uniformly about it."""
+    u = rng.random(n)
+    if kappa > 0.0:
+        cos_t = 1.0 + np.log(u + (1.0 - u) * math.exp(-2.0 * kappa)) / kappa
+    else:
+        cos_t = 2.0 * u - 1.0
+    cos_t = np.clip(cos_t, -1.0, 1.0)
+    sin_t = np.sqrt(1.0 - cos_t**2)
+    phi = rng.uniform(0.0, 2.0 * math.pi, n)
+    psi = rng.uniform(0.0, 2.0 * math.pi, n)
+    e3 = np.stack([sin_t * np.cos(phi), sin_t * np.sin(phi), cos_t], axis=1)
+    a = np.stack([np.cos(phi) * cos_t, np.sin(phi) * cos_t, -sin_t], axis=1)  # ⟂ e3
+    b = np.cross(e3, a)
+    e1 = np.cos(psi)[:, None] * a + np.sin(psi)[:, None] * b
+    e2 = np.cross(e3, e1)
+    return np.stack([e1, e2, e3], axis=2)
 
 
 @register
@@ -85,8 +113,10 @@ class ThickSlice(Model):
                                     unit="length")  # fmt: skip
     radius: Distribution = param(1.0, doc="Radius of the spheres", kind="distribution",
                                  unit="length")  # fmt: skip
-    orientation: str = param("planar", doc="Boxes: aligned, planar (turned about z) or "
-                             "isotropic", kind="str")  # fmt: skip
+    orientation: str = param("planar", doc="Boxes: aligned, planar (turned about z), "
+                             "isotropic or fisher", kind="str")  # fmt: skip
+    concentration: float = param(5.0, doc="fisher: concentration κ of the edge e about z "
+                                 "(0: isotropic)")  # fmt: skip
     absorption: float = param(1.0, doc="Absorption μ of the grains per unit length")
 
     def _validate(self) -> None:
@@ -97,6 +127,7 @@ class ThickSlice(Model):
         if self.orientation not in ORIENTATIONS:
             raise ValueError(f"orientation: one of {', '.join(ORIENTATIONS)}, "
                              f"got {self.orientation!r}")  # fmt: skip
+        check_positive(self.concentration, "concentration", allow_zero=True)
 
     # -- the grains ---------------------------------------------------------------------------
 
@@ -105,6 +136,8 @@ class ThickSlice(Model):
             return np.broadcast_to(np.eye(3), (n, 3, 3)).copy()
         if self.orientation == "planar":
             return Rotation.from_euler("z", rng.uniform(0.0, 2.0 * math.pi, (n, 1))).as_matrix()
+        if self.orientation == "fisher":
+            return fisher_frames(rng, n, self.concentration)
         return Rotation.random(n, random_state=rng).as_matrix()
 
     def _halves(self, rng, n: int) -> np.ndarray:
@@ -261,6 +294,72 @@ class ThickSlice(Model):
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         out = {"mean_grain_volume": self.mean_volume()}
+        if domain is not None:
+            out["mean_image"] = self.mean(domain)
+            out["image_variance"] = float(self.covariance(0.0, domain))
+        return out
+
+
+def _default_kinds() -> tuple:
+    """The two kinds of the default mixture, as configurations (a default that the interface
+    can show; the model turns them into :class:`ThickSlice` models)."""
+    return (
+        {"type": "thick_slice", "intensity": 0.03, "length": 3.0, "width": 1.5,
+         "thickness": 0.6, "orientation": "planar"},
+        {"type": "thick_slice", "intensity": 0.1, "length": 1.2, "width": 0.8,
+         "thickness": 0.4, "orientation": "fisher", "concentration": 3.0},
+    )  # fmt: skip
+
+
+@register
+@dataclass(frozen=True)
+class SliceMixture(Model):
+    """Grains of several kinds deposited at random in a thick slice (Jeulin 2021, §15.6.3:
+    the two sizes of boehmite nanoparticles of Fig. 15.3, not uniformly oriented): each kind
+    a :class:`ThickSlice`, independent; the image in transmission is the sum of their dilution
+    random functions, its mean and covariance the sums of theirs."""
+
+    name = "slice_mixture"
+    phases: ClassVar[dict[int, str]] = {0: "pores", 1: "grains"}
+    count_label = "grains"
+
+    kinds: tuple = param(_default_kinds(), doc="The kinds of grains: thick_slice models",
+                         kind="models")  # fmt: skip
+
+    def _validate(self) -> None:
+        if not self.kinds:
+            raise ValueError("kinds: at least one thick_slice model")
+        for k in self.kinds:
+            if not isinstance(k, ThickSlice):
+                raise ValueError(f"kinds: thick_slice models, got {type(k).__name__}")
+
+    def mean(self, domain: Domain) -> float:
+        """The mean of the image, the sum of those of the kinds."""
+        return float(sum(k.mean(domain) for k in self.kinds))
+
+    def covariance(self, h, domain: Domain) -> np.ndarray:
+        """The centred covariance of the image, ``Σ_i θ_A,i μ_i^2 g_i(h)`` (15.16)-(15.17)."""
+        return sum(np.asarray(k.covariance(h, domain), dtype=float) for k in self.kinds)
+
+    def generate(self, domain: Domain, seed: SeedLike = None):
+        self._check_domain(domain)
+        rng, seed_info = make_rng(seed)
+        parts = [k.generate(domain, seed=int(rng.integers(0, 2**62))) for k in self.kinds]
+        return Combined(domain, "union", parts, model=self, seed=seed_info)
+
+    def projection(self, structure, shape) -> np.ndarray:
+        """The image of a realization, the sum of the images of its kinds."""
+        return sum(k.projection(part, shape)
+                   for k, part in zip(self.kinds, structure.parts, strict=True))  # fmt: skip
+
+    def expected_count(self, domain: Domain) -> float:
+        return float(sum(k.expected_count(domain) for k in self.kinds))
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        theta = sum(k.intensity for k in self.kinds)
+        out = {"intensity": float(theta),
+               "mean_grain_volume": float(sum(k.intensity * k.mean_volume() for k in self.kinds)
+                                          / theta)}  # fmt: skip
         if domain is not None:
             out["mean_image"] = self.mean(domain)
             out["image_variance"] = float(self.covariance(0.0, domain))

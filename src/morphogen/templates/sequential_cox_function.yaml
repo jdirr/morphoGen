@@ -1,0 +1,22 @@
+# Sequential Cox Boolean random function (Jeulin 2021, §12.3): cones on the grains of a
+# sequential Cox Boolean model, small spheres falling inside the union of the grains already
+# there (aggregates) and large ones outside it, heights of their own; the upper level of the
+# supremum is the phase 1. The closure on pairs sets the threshold.
+model:
+  type: sequential_cox_function
+  grains: {type: sequential_cox_boolean, radius_1: 0.05, radius_2: 0.08, coverage_1: 0.6,
+           coverage_2: 0.3}
+  heights: [1.0, {type: uniform, low: 0.5, high: 1.5}]
+  volume_fraction: 0.15
+domain:
+  size: 1.0
+  periodic: true
+seed: 1235
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/sequential_cox_function
+  name: scbrf
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

@@ -1045,6 +1045,85 @@ def random_addition(
     return out
 
 
+def sequential_absorption(
+    bodies: Bodies,
+    box,
+    *,
+    periodic: bool,
+    gap: float,
+    rng,
+    max_attempts: int,
+    step: float = 0.25,
+    batch: int = 1024,
+    turn: bool = True,
+    order=None,
+) -> tuple:
+    """Centres (in ``[0, box)``) of the bodies placed one after another (in ``order``, by default
+    the largest first), by the sequential absorption of Jeulin (2021, §7.7; Escoda et al. 2015):
+    each one set at a uniform point and moved along a uniform direction, towards the first body
+    it meets when it is free there (the attraction), away until it is free when it overlaps one
+    (the repulsion), by steps of ``step`` times its bounding radius and a quarter of the largest
+    one (the last step halved ten times), up to twice the sum of the two, so that it comes to
+    rest in contact (at ``gap``) (:func:`morphogen.kernels.convex.absorb_bodies`); each trial
+    with axes of its own, uniform (``turn``; otherwise the bodies' axes kept), so that an
+    elongated body finds room. Returns the centres and the axes. Denser than random addition:
+    the bodies touch. Raises ``RuntimeError`` when they cannot all be placed within
+    ``max_attempts`` trials."""
+    n = len(bodies)
+    box = np.asarray(box, dtype=float)
+    if n == 0:
+        return np.zeros((0, 3)), np.zeros((0, 3, 3))
+    brad = bodies.body_radii()
+    order = np.argsort(-brad, kind="stable") if order is None else np.asarray(order)
+    sub = bodies.subset(order)
+    rad = brad[order]
+    reach = 2.0 * float(rad.max()) + float(gap)
+    if periodic and np.any(box < 2.0 * reach):
+        raise ValueError(
+            "the particles are too large for the periodic box (each side must "
+            "span twice the largest distance of interaction)"
+        )
+    nc, h = _cells(box, reach, periodic)
+    head = np.full(int(np.prod(nc)), -1, dtype=np.int64)
+    nxt = np.full(n, -1, dtype=np.int64)
+    pos = np.zeros((n, 3))
+    lengths = np.maximum(float(step) * (rad + 0.25 * float(rad.max())), 1e-9)
+    travel = 2.0 * (rad + float(rad.max())) + float(gap)
+    placed = attempts = 0
+    args = sub.kernel_args()
+    targs = sub.table.kernel_args()[:3]
+    ones = np.ones(n)
+    rot = np.ascontiguousarray(sub.rotations, dtype=float).copy()
+    while placed < n:
+        if attempts >= max_attempts:
+            raise RuntimeError(
+                f"sequential absorption jammed after {placed} of {n} particles "
+                f"({attempts} trials); lower the volume fraction or the gap"
+            )
+        k = min(batch, max_attempts - attempts)
+        cand = rng.random((k, 3)) * box
+        u = rng.normal(size=(k, 3))
+        u /= np.linalg.norm(u, axis=1)[:, None]
+        turns = np.ascontiguousarray(quaternion_matrices(_unit_quaternions(rng, k if turn else 1)))
+        placed, used = K.absorb_bodies(
+            rot, ones, rad, *args, box, bool(periodic), np.zeros(3), h, nc,
+            float(gap), np.ascontiguousarray(cand), np.ascontiguousarray(u), turns, bool(turn),
+            lengths, travel, pos, placed, n, head, nxt, *targs,
+        )  # fmt: skip
+        attempts += used
+    out = np.empty((n, 3))
+    out[order] = pos
+    axes = np.empty((n, 3, 3))
+    axes[order] = rot
+    return out, axes
+
+
+def _unit_quaternions(rng, k: int) -> np.ndarray:
+    """``k`` rotations uniform on SO(3), as unit quaternions."""
+    q = rng.normal(size=(k, 4))
+    return q / np.linalg.norm(q, axis=1)[:, None]
+
+
 def pack(
     bodies: Bodies,
     box,

@@ -1,0 +1,24 @@
+# Boolean aggregates of rectangles (Jeulin 2021, exercise 14.3.1): each aggregate is the
+# union of rectangles of edges a_x, a_y implanted on the Poisson germs of a rectangle of
+# edges b_x, b_y, and the aggregates on the Poisson points of the plane; the planar
+# structure is extruded through the thickness. The capacity of a rectangle K, the
+# probability that it hits the union, is 1 - exp(-theta_a E mu(A + K)) by (14.73).
+model:
+  type: box_aggregates
+  edges: [0.05, 0.02]          # a_x, a_y
+  germ_edges: [0.06, 0.04]     # b_x, b_y
+  grain_intensity: 3000.0      # germs per unit area of the box B'
+  dimension: 2
+  volume_fraction: 0.35
+domain:
+  size: 1.0
+  periodic: true
+seed: 2021
+voxels:
+  shape: 100
+outputs:
+  directory: out/box_aggregates
+  name: aggregates
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

@@ -31,6 +31,25 @@ as one model combines them:
   E[∫ H_i f]`` and the cross covariances ``θ E[H_i H_j R^k] g(h / R)``, ``g`` the transitive
   covariogram of the unit profile (15.13–15.14).
 
+* ``alternate`` (§13.5): the multivariate sequential alternate random function, each germ
+  a deposit of all its components (``Z_i ∨ H_i f``, the share ``θ_1 / (θ_1 + θ_2)`` of the
+  germs) or an abrasion of all of them (``Z_i ∧ (top_i - H_i f)``); after infinitely many,
+  the law (13.10) of each component, and between the components ``i`` at ``x`` and ``j`` at
+  ``x + h`` (13.30): ``T_ij = [K_1ij + (K_1i - K_1ij) t_j + (K_1j - K_1ij) t_i] / β_ij``, the
+  ``K`` the shares of the germs whose sections cover one or both points, ``t_i`` the law
+  (13.10), ``β_ij`` the share of those touching either point.
+
+With ``supports: own`` (§11.6.2–11.6.4) the support of each component of a germ has a
+radius of its own, drawn independently from the law of ``R`` (sup, first, alternate): the
+components of the dead leaves then come from different leaves, and (Theorem 11.17)
+``T_ij(h) [K_i(0) + K_j(0) - K_ij(h)] = K_ij^{zz}(h) - K_ij^{z0}(h) T_j - K_ij^{0z}(h) T_i
++ [K_i(0) + K_j(0)] T_i T_j`` (11.132), the ``K`` the mean measures of the intersections of
+the sections (``z``) or of the supports (``0``) of the two components of a germ. At one
+point, for any number of components, the law of first and alternate functions follows from
+the first germs that touch the components backwards in time: a germ settles at once all
+the components it touches, the others wait for the next (a recursion over the sets of
+components left, by integrals over the distances of the germs).
+
 The phases come from one threshold per component: ``bits``, the phase ``Σ_i 2^i [Z_i >
 t_i]`` (each combination of levels a phase), or ``priority``, the first component above its
 threshold (phase ``i + 1``; phase 0 below all).
@@ -60,6 +79,7 @@ from morphogen.models.base import Microstructure, Model, param, register, regist
 from morphogen.models.random_functions import (
     _PRIMARY_DOC,
     COMBINATIONS,
+    AlternateFunction,
     BooleanFunction,
     DeadLeavesFunction,
     DilutionFunction,
@@ -77,7 +97,8 @@ from morphogen.seeding import SeedLike, make_rng
 #: Rules of the phases of a multivariate function.
 RULES = ("bits", "priority")
 #: The combinations of a multivariate function.
-MULTI_COMBINATIONS = ("sup", "first", "sum")
+MULTI_COMBINATIONS = ("sup", "first", "sum", "alternate")
+SUPPORTS = ("common", "own")
 _DIMS = {"points": 3, "lines": 2, "planes": 1}
 
 
@@ -125,13 +146,21 @@ class MultivariateRandomFunction(Microstructure):
 
     def __init__(self, domain: Domain, centers, directions, radii, heights, mask, *, germs: str,
                  primary: str, exponent: float, combination: str, thresholds, rule: str,
-                 scale: float = 1.0, **kwargs) -> None:  # fmt: skip
+                 scale: float = 1.0, deposits=None, tops=None, **kwargs) -> None:  # fmt: skip
         super().__init__(domain, **kwargs)
         self.centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
         n = len(self.centers)
         self.directions = np.ascontiguousarray(directions, dtype=float).reshape(n, 3)
-        self.radii = np.ascontiguousarray(radii, dtype=float).reshape(n)
         self.heights = np.ascontiguousarray(heights, dtype=float).reshape(n, -1)
+        m = self.heights.shape[1]
+        r = np.ascontiguousarray(radii, dtype=float)
+        # one support per germ (n,), or one of each component (n, m): own supports
+        self.radii = r.reshape(n) if r.ndim == 1 else r.reshape(n, m)
+        # alternate functions: deposits or abrasions, the levels the pits hang from
+        self.deposits = np.ones(n, dtype=np.bool_)
+        if deposits is not None:
+            self.deposits = np.ascontiguousarray(deposits, dtype=np.bool_).reshape(n)
+        self.tops = np.zeros(m) if tops is None else np.asarray(tops, dtype=float).reshape(m)
         self.mask = np.ascontiguousarray(mask, dtype=np.bool_).reshape(self.heights.shape)
         self.germs = str(germs)
         self.primary = str(primary)
@@ -151,27 +180,33 @@ class MultivariateRandomFunction(Microstructure):
 
     def _component(self, i: int):
         keep = self.mask[:, i]
+        r = self.radii[keep] if self.radii.ndim == 1 else self.radii[keep, i]
         return (np.ascontiguousarray(self.centers[keep]),
-                np.ascontiguousarray(self.directions[keep]),
-                np.ascontiguousarray(self.radii[keep]),
+                np.ascontiguousarray(self.directions[keep]), np.ascontiguousarray(r),
                 np.ascontiguousarray(self.heights[keep, i]))  # fmt: skip
 
     def _evaluate(self, grid: Grid) -> np.ndarray:
         """The components at the centres of the voxels of a grid (first axis: components)."""
         mode = COMBINATIONS[self.combination]
+        alternate = self.combination == "alternate"
         shape = grid.shape
         out = np.empty((self.n_components, *shape))
         for i in range(self.n_components):
             c, d, r, h = self._component(i)
             z = np.zeros(shape)
             label = np.full(shape, -1, dtype=np.int64)
-            dummy = np.zeros((1, 1, 1))
-            combine(mode, GERMS.index(self.germs), c, d, r, h, np.ones(len(r), dtype=np.bool_),
-                    PROFILES.index(self.primary), self.exponent, 0.0,
+            lo = np.full(shape, -np.inf) if alternate else np.zeros((1, 1, 1))
+            hi = np.full(shape, np.inf) if alternate else np.zeros((1, 1, 1))
+            combine(mode, GERMS.index(self.germs), c, d, r, h,
+                    np.ascontiguousarray(self.deposits[self.mask[:, i]]),
+                    PROFILES.index(self.primary), self.exponent, float(self.tops[i]),
                     np.asarray(grid.domain.lower, dtype=float),
                     np.asarray(grid.spacing, dtype=float), np.asarray(shape, dtype=np.int64),
-                    np.asarray(self.domain.lengths, dtype=float), self.domain.periodic, z, dummy,
-                    dummy, label)  # fmt: skip
+                    np.asarray(self.domain.lengths, dtype=float), self.domain.periodic, z, lo,
+                    hi, label)  # fmt: skip
+            if alternate:  # not settled: the composition of what was drawn, from 0
+                left = label < 0
+                z[left] = np.minimum(np.maximum(0.0, lo[left]), hi[left])
             out[i] = z
         return out
 
@@ -208,10 +243,15 @@ class MultivariateRandomFunction(Microstructure):
             c, d, r, h = self._component(i)
             z = np.zeros(n)
             label = np.full(n, -1, dtype=np.int64)
+            lo, hi = np.full(n, -np.inf), np.full(n, np.inf)
             combine_points(mode, GERMS.index(self.germs), c, d, r, h,
-                           np.ones(len(r), dtype=np.bool_), PROFILES.index(self.primary),
-                           self.exponent, 0.0, pts, np.asarray(self.domain.lengths, dtype=float),
-                           self.domain.periodic, z, np.zeros(n), np.zeros(n), label)  # fmt: skip
+                           np.ascontiguousarray(self.deposits[self.mask[:, i]]),
+                           PROFILES.index(self.primary), self.exponent, float(self.tops[i]),
+                           pts, np.asarray(self.domain.lengths, dtype=float),
+                           self.domain.periodic, z, lo, hi, label)  # fmt: skip
+            if self.combination == "alternate":
+                left = label < 0
+                z[left] = np.minimum(np.maximum(0.0, lo[left]), hi[left])
             out[i] = z
         return out
 
@@ -277,6 +317,8 @@ class MultivariateRandomFunction(Microstructure):
             "thresholds": self.thresholds.tolist(),
             "rule": self.rule,
             "scale": self.scale,
+            "deposits": self.deposits.astype(int).tolist(),
+            "tops": self.tops.tolist(),
         }
 
     @classmethod
@@ -285,7 +327,49 @@ class MultivariateRandomFunction(Microstructure):
         return cls(domain, g["centers"], g["directions"], g["radii"], g["heights"], g["mask"],
                    germs=g["germs"], primary=g["primary"], exponent=g["exponent"],
                    combination=g["combination"], thresholds=g["thresholds"], rule=g["rule"],
-                   scale=g["scale"], **kwargs)  # fmt: skip
+                   scale=g["scale"], deposits=g.get("deposits"), tops=g.get("tops"),
+                   **kwargs)  # fmt: skip
+
+
+def _shells(germs: str, reach: float, n: int = 3000) -> tuple[np.ndarray, np.ndarray]:
+    """The midpoints and the measures of ``n`` shells about a point up to ``reach``: the
+    germs of unit intensity at those distances (points, lines or planes)."""
+    edges = np.linspace(0.0, float(reach), n + 1)
+    return 0.5 * (edges[1:] + edges[:-1]), np.diff(measure(germs, edges))
+
+
+def _first_touches(kinds, weights: np.ndarray, dm: np.ndarray) -> float:
+    """``P(every component settles well)``, each settled by the first germ that touches it
+    backwards in time (a germ settles at once all the components it touches): ``kinds`` a
+    list of ``(rate, good, bad)``, ``good`` and ``bad`` arrays ``(m, n_R, n_shells)``, the
+    probabilities that a germ at the distance of a shell settles each component well or
+    badly, given the radius of a common support (nodes of ``weights``; one node for own
+    supports, independent across the components). The recursion over the sets ``S`` of
+    components left: ``P(S) = Σ_{C ⊆ S} rate(C | S) / rate(S) P(S \\ C)`` (§11.6, §13.5)."""
+    m = kinds[0][1].shape[0]
+    memo: dict[int, float] = {0: 1.0}
+
+    def mean(a):
+        return float(np.sum(weights[:, None] * a * dm[None, :]))
+
+    def go(left: int) -> float:
+        if left in memo:
+            return memo[left]
+        idx = [i for i in range(m) if left >> i & 1]
+        total, acc = 0.0, 0.0
+        for rate, good, bad in kinds:
+            free = np.prod([1.0 - good[i] - bad[i] for i in idx], axis=0)
+            total += rate * mean(1.0 - free)
+            for c in range(1, left + 1):
+                if c & left != c:
+                    continue
+                prod = np.prod([good[i] if c >> i & 1 else 1.0 - good[i] - bad[i] for i in idx],
+                               axis=0)  # fmt: skip
+                acc += rate * mean(prod) * go(left & ~c)
+        memo[left] = acc / total if total > 0 else 1.0
+        return memo[left]
+
+    return go((1 << m) - 1)
 
 
 def _active_names(m: int, rule: str) -> dict[int, str]:
@@ -352,6 +436,19 @@ class MultivariateFunction(Model):
         "bits", doc="Phases: bits (each combination of levels) or priority (the first "
         "component above its threshold)", kind="str",
     )  # fmt: skip
+    supports: str = param(
+        "common", doc="common (one support per germ) or own (an independent radius of the "
+        "support of each component of a germ, §11.6.2–11.6.4, §13.5; sup, first, alternate)",
+        kind="str",
+    )  # fmt: skip
+    deposit_fraction: float = param(
+        0.5, doc="Share θ1 / (θ1 + θ2) of the germs depositing bumps in an alternate function "
+        "(the others dig pits; §13.5)", kind="fraction",
+    )  # fmt: skip
+    top: float | None = param(
+        None, doc="Level from which the pits of an alternate function hang (default: the mean "
+        "height of each component)",
+    )  # fmt: skip
 
     def _validate(self) -> None:
         m = len(self.heights)
@@ -369,12 +466,18 @@ class MultivariateFunction(Model):
             raise ValueError(f"germs: one of {', '.join(GERMS)}, got {self.germs!r}")
         if self.rule not in RULES:
             raise ValueError(f"rule: one of {', '.join(RULES)}, got {self.rule!r}")
-        if self.combination == "first":
+        if self.supports not in SUPPORTS:
+            raise ValueError(f"supports: one of {', '.join(SUPPORTS)}, got {self.supports!r}")
+        if self.supports == "own" and self.combination == "sum":
+            raise ValueError("supports own: combinations sup, first and alternate")
+        check_fraction(self.deposit_fraction, "deposit_fraction")
+        if self.combination in ("first", "alternate"):
             if self.intensity is not None or self.coverage is not None:
-                raise ValueError("combination first: complete coverage, no intensity")
+                raise ValueError(f"combination {self.combination}: complete coverage, no "
+                                 "intensity")  # fmt: skip
             if self.single_intensities is not None and any(self.single_intensities):
-                raise ValueError("combination first: every germ carries all the components "
-                                 "(no single_intensities)")  # fmt: skip
+                raise ValueError(f"combination {self.combination}: every germ carries all the "
+                                 "components (no single_intensities)")  # fmt: skip
         elif (self.intensity is None) == (self.coverage is None):
             raise ValueError("give exactly one of intensity or coverage")
         else:
@@ -426,6 +529,9 @@ class MultivariateFunction(Model):
             return BooleanFunction(intensity=intensity, **common)
         if self.combination == "first":
             return DeadLeavesFunction(**common)
+        if self.combination == "alternate":
+            return AlternateFunction(deposit_fraction=self.deposit_fraction, top=self.top,
+                                     **common)  # fmt: skip
         return DilutionFunction(intensity=intensity, **common)
 
     @property
@@ -436,7 +542,7 @@ class MultivariateFunction(Model):
     @property
     def theta(self) -> float:
         """The intensity of the germs of all the components."""
-        if self.combination == "first":
+        if self.combination in ("first", "alternate"):
             return 1.0 / self.mean_support  # one support over a point per unit of time
         if self.intensity is not None:
             return float(self.intensity)
@@ -445,7 +551,7 @@ class MultivariateFunction(Model):
     def component(self, i: int):
         """The scalar random function of the component ``i`` (Proposition 9.7): its germs those
         of all the components and its single ones."""
-        if self.combination == "first":
+        if self.combination in ("first", "alternate"):
             return self._scalar(i, None)
         return self._scalar(i, self.theta + float(self._singles()[i]))
 
@@ -479,10 +585,83 @@ class MultivariateFunction(Model):
         values = measure(self.germs, np.outer(r, biggest))
         return float(np.sum(wr[:, None] * total[None, :] * values))
 
+    def _touch_kinds(self, levels, above: bool):
+        """The kinds of germs ``(rate, good, bad)`` of :func:`_first_touches` for the event
+        that the components with a level are all above it (or all at or below it), and the
+        weights of the radius of a common support."""
+        idx = [i for i, z in enumerate(levels) if z is not None]
+        rho, dm = _shells(self.germs, self.radius.upper())
+        r, wr = _quadrature(self.radius, 48)
+        sections = []
+        for i in idx:
+            comp = self.component(i)
+            h, wh = _quadrature(self.heights[i], 48)
+            z = float(levels[i])
+
+            def hit(level, strict, comp=comp, h=h, wh=wh):
+                f = section_fraction(comp.primary, comp.profile_exponent, level / h, strict)
+                inside = r[:, None, None] * f[None, :, None] >= rho[None, None, :]
+                return np.sum(wh[None, :, None] * inside, axis=1)  # (n_R, n_shells)
+
+            cover = (r[:, None] >= rho[None, :]).astype(float)
+            if self.combination == "alternate":
+                sections.append((hit(z, True), hit(comp.top_level - z, False), cover))
+            else:
+                sections.append((hit(z, True), None, cover))
+        weights = wr
+        if self.supports == "own":  # independent radii: the marginals over the radius
+            sections = [tuple(None if a is None else np.sum(wr[:, None] * a, axis=0)[None, :]
+                              for a in sec) for sec in sections]  # fmt: skip
+            weights = np.ones(1)
+        up = np.array([sec[0] for sec in sections])
+        zero = np.zeros_like(up)
+        if self.combination == "alternate":
+            p = self.deposit_fraction
+            down = np.array([sec[1] for sec in sections])
+            if above:
+                return [(p, up, zero), (1.0 - p, zero, down)], weights, dm
+            return [(p, zero, up), (1.0 - p, down, zero)], weights, dm
+        cover = np.array([sec[2] for sec in sections])
+        if self.combination == "first":
+            if above:
+                return [(1.0, up, cover - up)], weights, dm
+            return [(1.0, cover - up, up)], weights, dm
+        return [(1.0, up, zero)], weights, dm  # sup: the germs above the levels
+
+    def joint_exceedance(self, levels) -> float:
+        """``P(Z_i > z_i for the components with a level)`` of a dead leaves (first) or an
+        alternate function, by the first germs that touch the components backwards in time
+        ((11.127)–(11.132), (13.10), (13.28)–(13.30) at one point)."""
+        if self.combination not in ("first", "alternate"):
+            raise NotImplementedError("joint_exceedance: first and alternate")
+        if all(z is None for z in levels):
+            return 1.0
+        kinds, weights, dm = self._touch_kinds(list(levels), above=True)
+        return _first_touches(kinds, weights, dm)
+
     def joint_distribution(self, levels) -> float:
         """``P(Z_i <= z_i for the components with a level)`` (None: no condition), (9.42) for
-        sup, (11.127) for first; from 2·10^5 draws at a point for sum."""
+        sup, (11.127) for first; from 2·10^5 draws at a point for sum; for own supports and
+        alternate functions, by the first germs that touch the components backwards in time
+        (§11.6.2–11.6.4, §13.5), and for sup by the Poisson germs above the levels."""
         levels = list(levels)
+        if all(z is None for z in levels):
+            return 1.0
+        if self.combination in ("first", "alternate") and (
+            self.supports == "own" or self.combination == "alternate"
+        ):
+            kinds, weights, dm = self._touch_kinds(levels, above=False)
+            return _first_touches(kinds, weights, dm)
+        if self.combination == "sup" and self.supports == "own":
+            kinds, weights, dm = self._touch_kinds(levels, above=True)
+            up = kinds[0][1]
+            idx = [i for i, z in enumerate(levels) if z is not None]
+            free = np.prod(1.0 - up, axis=0)
+            out = self.theta * float(np.sum(weights[:, None] * (1.0 - free) * dm[None, :]))
+            singles = self._singles()
+            for k, i in enumerate(idx):
+                out += singles[i] * float(np.sum(weights[:, None] * up[k] * dm[None, :]))
+            return math.exp(-out)
         if self.combination == "sup":
             singles = self._singles()
             out = self.theta * self._union_measure(levels)
@@ -530,8 +709,66 @@ class MultivariateFunction(Model):
 
     def bivariate(self, i: int, j: int, h, z1: float, z2: float) -> np.ndarray:
         """Between the component ``i`` at ``x`` and ``j`` at ``x + h``: ``P(Z_i <= z_1, Z_j <=
-        z_2)`` for sup (9.44); ``P(Z_i > z_1, Z_j > z_2)`` for first (11.79, the common
-        support)."""
+        z_2)`` for sup (9.44); ``P(Z_i > z_1, Z_j > z_2)`` for first ((11.79), the common
+        support; (11.132), own supports) and alternate ((13.14) for one component, (13.30))."""
+        if self.combination == "alternate" and i == j:
+            return self.component(i).bivariate(h, z1, z2)
+        if i != j and (self.supports == "own" or self.combination == "alternate"):
+            return self._cross(i, j, h, z1, z2)
+        return self._bivariate_common(i, j, h, z1, z2)
+
+    def _pair_nodes(self, i: int, j: int, n: int = 16):
+        """Nodes ``(R_i, H_i, R_j, H_j)`` and weights of the primary functions of the
+        components ``i`` and ``j`` of a germ: one radius (common support) or two independent
+        ones (own supports)."""
+        r, wr = _quadrature(self.radius, n)
+        hi, wi = _quadrature(self.heights[i], n)
+        hj, wj = _quadrature(self.heights[j], n)
+        if self.supports == "common":
+            R, Hi, Hj = (a.ravel() for a in np.meshgrid(r, hi, hj, indexing="ij"))
+            w = (wr[:, None, None] * wi[None, :, None] * wj[None, None, :]).ravel()
+            return R, Hi, R, Hj, w
+        Ri, Hi, Rj, Hj = (a.ravel() for a in np.meshgrid(r, hi, r, hj, indexing="ij"))
+        w = np.einsum("a,b,c,d->abcd", wr, wi, wr, wj).ravel()
+        return Ri, Hi, Rj, Hj, w
+
+    def _cross(self, i: int, j: int, h, z1: float, z2: float) -> np.ndarray:
+        """The cross bivariate laws of two components on germs of own supports, or of an
+        alternate function: (9.44) with the cross covariogram of the sections, (11.132) and
+        (13.30)."""
+        h = np.asarray(h, dtype=float)[..., None]
+        g = self.germs
+        Ri, Hi, Rj, Hj, w = self._pair_nodes(i, j)
+        ci, cj = self.component(i), self.component(j)
+        ai = ci._section(np.asarray(float(z1)), Ri, Hi)
+        aj = cj._section(np.asarray(float(z2)), Rj, Hj)
+
+        def mean_cross(r1, r2):
+            return np.sum(w * cross_covariogram(g, h, r1, r2), axis=-1)
+
+        if self.combination == "sup":
+            fi = float(ci.distribution(z1))
+            fj = float(cj.distribution(z2))
+            return fi * fj * np.exp(self.theta * mean_cross(ai, aj))
+        if self.combination == "first":
+            k0 = self.mean_support
+            ti = 1.0 - float(ci.distribution(z1))
+            tj = 1.0 - float(cj.distribution(z2))
+            num = (mean_cross(ai, aj) - mean_cross(ai, Rj) * tj - mean_cross(Ri, aj) * ti
+                   + 2.0 * k0 * ti * tj)  # fmt: skip
+            return num / (2.0 * k0 - mean_cross(Ri, Rj))
+        p = self.deposit_fraction
+        bi = ci._section(np.asarray(ci.top_level - float(z1)), Ri, Hi, strict=False)
+        bj = cj._section(np.asarray(cj.top_level - float(z2)), Rj, Hj, strict=False)
+        k1 = [p * float(np.sum(w * measure(g, a))) for a in (ai, aj)]
+        k2 = [(1.0 - p) * float(np.sum(w * measure(g, b))) for b in (bi, bj)]
+        k1h = p * mean_cross(ai, aj)
+        k2h = (1.0 - p) * mean_cross(bi, bj)
+        t = [k1[k] / (k1[k] + k2[k]) if k1[k] + k2[k] > 0 else 0.0 for k in range(2)]
+        beta = k1[0] + k1[1] - k1h + k2[0] + k2[1] - k2h
+        return (k1h + (k1[0] - k1h) * t[1] + (k1[1] - k1h) * t[0]) / beta
+
+    def _bivariate_common(self, i: int, j: int, h, z1: float, z2: float) -> np.ndarray:
         h = np.asarray(h, dtype=float)
         r, wr = _quadrature(self.radius, 48)
         hi, wi = _quadrature(self.heights[i], 24)
@@ -623,7 +860,11 @@ class MultivariateFunction(Model):
         base._check_domain(domain)
         rng, seed_info = make_rng(seed)
         m = self.n_components
-        if self.combination == "first":
+        deposits = None
+        if self.supports == "own" or self.combination == "alternate":
+            centers, directions, R, heights, deposits = self._settle_all(base, rng, domain)
+            mask = np.ones(heights.shape, dtype=bool)
+        elif self.combination == "first":
             extra = []
 
             def draw(k):
@@ -652,12 +893,84 @@ class MultivariateFunction(Model):
             domain, centers, directions, R, heights, mask, germs=self.germs,
             primary=self.primary, exponent=self.component(0).profile_exponent,
             combination=self.combination, thresholds=self.field_thresholds(), rule=self.rule,
-            scale=self._scale(), model=self, seed=seed_info,
+            scale=self._scale(), deposits=deposits, tops=self._tops(), model=self,
+            seed=seed_info,
         )  # fmt: skip
 
+    def _tops(self) -> np.ndarray:
+        if self.combination != "alternate":
+            return np.zeros(self.n_components)
+        return np.array([self.component(i).top_level for i in range(self.n_components)])
+
+    def _settle_all(self, base, rng, domain: Domain):
+        """Germs drawn backwards in time until every component is settled at the centres of
+        a check grid (a third of the median radius), then a third more; with own supports, a
+        radius of each component (first, alternate, and sup, drawn at once)."""
+        m = self.n_components
+        own = self.supports == "own"
+        alternate = self.combination == "alternate"
+
+        def draw(k):
+            c, d, r, _ = base._draw(rng, domain, k)
+            hs = np.column_stack([law.sample(rng, k) for law in self.heights])
+            if own:
+                r = np.column_stack([r] + [self.radius.sample(rng, k) for _ in range(m - 1)])
+            dep = rng.random(k) < self.deposit_fraction if alternate else np.ones(k, bool)
+            arrays = (c, d, r, hs, np.asarray(dep, dtype=np.bool_))
+            return tuple(np.ascontiguousarray(a) for a in arrays)
+
+        if self.combination == "sup":  # Poisson germs (own supports): all at once
+            parts = []
+            for i, rate in [(-1, self.theta), *enumerate(self._singles())]:
+                if rate <= 0:
+                    continue
+                c, d, r, hs, dep = draw(int(rng.poisson(base._hits(domain, rate))))
+                if i >= 0:  # a germ of the component i alone: no function of the others
+                    hs[:, np.arange(m) != i] = 0.0
+                parts.append((c, d, r, hs, dep))
+            if not parts:
+                parts.append(draw(0))
+            return tuple(np.concatenate([p[k] for p in parts]) for k in range(5))
+        step = self.radius.median() / 3.0
+        shape = tuple(int(np.clip(math.ceil(s / step), 8, 96)) for s in domain.lengths)
+        check = Grid(domain, shape)
+        mode = COMBINATIONS[self.combination]
+        tops = self._tops()
+        states = [(np.zeros(shape), np.full(shape, -1, dtype=np.int64),
+                   np.full(shape, -np.inf), np.full(shape, np.inf)) for _ in range(m)]  # fmt: skip
+        batch = max(64, int(0.5 * base._hits(domain, 1.0 / self.mean_support)))
+        parts, n, best, stalled = [], 0, None, 0
+        while True:
+            c, d, r, hs, dep = draw(batch)
+            left = 0
+            for i, (z, label, lo, hi) in enumerate(states):
+                ri = np.ascontiguousarray(r[:, i]) if own else r
+                left += combine(mode, GERMS.index(self.germs), c, d, ri,
+                                np.ascontiguousarray(hs[:, i]), dep, PROFILES.index(self.primary),
+                                base.profile_exponent, float(tops[i]),
+                                np.asarray(domain.lower, dtype=float),
+                                np.asarray(check.spacing, dtype=float),
+                                np.asarray(shape, dtype=np.int64),
+                                np.asarray(domain.lengths, dtype=float), domain.periodic, z, lo,
+                                hi, label)  # fmt: skip
+                label[label >= 0] = 0
+            parts.append((c, d, r, hs, dep))
+            n += batch
+            if not left:
+                break
+            stalled = stalled + 1 if best is not None and left >= best else 0
+            best = left if best is None else min(best, left)
+            if stalled > 40 or n > 2 * 10**7:
+                raise RuntimeError(f"{self.name}: the functions do not settle the domain (an "
+                                   "alternate function: pits that never reach the deposits; "
+                                   "lower top)")  # fmt: skip
+        parts.append(draw(n // 3 + 1))
+        return tuple(np.concatenate([p[k] for p in parts]) for k in range(5))
+
     def expected_count(self, domain: Domain) -> float:
-        if self.combination == "first":
-            raise NotImplementedError("multivariate_function first: drawn until settled")
+        if self.combination in ("first", "alternate"):
+            raise NotImplementedError(f"multivariate_function {self.combination}: drawn until "
+                                      "settled")  # fmt: skip
         base = self._scalar(0, 1.0)
         return base._hits(domain, self.theta + float(np.sum(self._singles())))
 

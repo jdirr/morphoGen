@@ -31,6 +31,31 @@ CONFIGS = {
     "boolean_polyhedra": ({"grain": "poisson", "mean_volume": 0.3, "volume_fraction": 0.25}, True),
     "three_phase_boolean": ({}, True),
     "thick_slice": ({"intensity": 0.04, "length": 2.0, "width": 1.0, "thickness": 0.5}, True),
+    "slice_mixture": (
+        {
+            "kinds": [
+                {
+                    "type": "thick_slice",
+                    "intensity": 0.04,
+                    "length": 2.0,
+                    "width": 1.0,
+                    "thickness": 0.5,
+                },
+                {
+                    "type": "thick_slice",
+                    "intensity": 0.08,
+                    "length": 1.0,
+                    "width": 0.6,
+                    "thickness": 0.3,
+                    "orientation": "fisher",
+                    "concentration": 3.0,
+                },
+            ]
+        },
+        True,
+    ),
+    "sheet_indentation": ({"intensity": 0.3, "radius": 0.8, "amplitude": 0.4}, False),
+    "roughness_transfer": ({"resolution": 64, "increments": 4}, False),
     "lattice_gas": ({"mode": "decomposition", "steps": 20}, True),
     "germ_grain": (
         {
@@ -268,6 +293,43 @@ CONFIGS = {
         },
         True,
     ),
+    "mosaic_function": (
+        {
+            "surface_densities": [1.0, 3.0],
+            "values": [
+                {"type": "gamma", "mean": 1.0, "std": 0.5},
+                {"type": "uniform", "low": 0.0, "high": 0.5},
+            ],
+            "volume_fraction": 0.3,
+        },
+        False,
+    ),
+    "sequential_cox_function": (
+        {
+            "grains": {
+                "type": "sequential_cox_boolean",
+                "radius_1": 0.6,
+                "radius_2": 1.0,
+                "coverage_1": 0.6,
+                "coverage_2": 0.3,
+            },
+            "heights": [1.0, {"type": "uniform", "low": 0.5, "high": 1.5}],
+            "volume_fraction": 0.15,
+        },
+        True,
+    ),
+    "cox_mosaic_function": (
+        {"values": [1.0, 2.0], "radii": [0.8], "coverages": [0.6, 0.3, 0.0, 0.8, 0.0, 0.8]},
+        True,
+    ),
+    "coupled_alternate": (
+        {
+            "radius": {"type": "uniform", "low": 0.5, "high": 0.8},
+            "coverage": 3.0,
+            "volume_fraction": 0.4,
+        },
+        True,
+    ),
     "cox_function": (
         {
             "function": {
@@ -315,6 +377,24 @@ CONFIGS = {
     ),
     "dead_leaves": (
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.5}, "phase_fractions": [0.3, 0.7]},
+        True,
+    ),
+    "iterated_dead_leaves": (
+        {"generations": 2, "size": 0.8, "cell_size": 0.25, "library_size": 40},
+        True,
+    ),
+    "composite_dead_leaves": ({"radius": 0.8, "boundary": 0.15}, True),
+    "colour_dead_leaves": (
+        {"phase_radius": [0.9, 0.5], "coverages": [1.5, 2.0], "time_exponents": [0.0, 3.0]},
+        True,
+    ),
+    "box_aggregates": (
+        {
+            "edges": [1.2, 0.6],
+            "germ_edges": [1.0, 0.5],
+            "grain_intensity": 8.0,
+            "volume_fraction": 0.3,
+        },
         True,
     ),
     "dead_leaves_packing": (
