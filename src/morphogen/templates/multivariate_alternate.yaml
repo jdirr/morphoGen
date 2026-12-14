@@ -1,0 +1,25 @@
+# Multivariate sequential alternate random function (Jeulin 2021, §13.5): two components on
+# the same germs, each germ a deposit of cones in both (60 %) or an abrasion of pits in both,
+# the support of each component of a germ of a radius of its own; each component cut at its
+# level, the four combinations of levels the phases. The law of each component (13.10) and
+# their cross bivariate law (13.30) are exact.
+model:
+  type: multivariate_function
+  combination: alternate
+  supports: own
+  deposit_fraction: 0.6
+  radius: {type: uniform, low: 0.05, high: 0.12}
+  heights: [1.0, {type: uniform, low: 0.5, high: 1.5}]
+  volume_fractions: [0.4, 0.3]
+domain:
+  size: 1.0
+  periodic: true
+seed: 1913
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/multivariate_alternate
+  name: msarf
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

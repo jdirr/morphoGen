@@ -221,13 +221,14 @@ class PolyhedronUnion(Microstructure):
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         ss = int(supersampling)
+        band = float(grid.spacing.max())  # the sign only: the grains and a voxel around
         if ss == 1:
-            data = (self._field_on(grid, 1.0) <= 0.0).astype(np.uint8)
+            data = (self._field_on(grid, band) <= 0.0).astype(np.uint8)
             return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
         fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = (self._field_on(fine, 1.0) <= 0.0).astype(np.float32)
+        inside = (self._field_on(fine, band / ss) <= 0.0).astype(np.float32)
         nx, ny, nz = grid.shape
         data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
@@ -268,7 +269,8 @@ class PolyhedronUnion(Microstructure):
         return np.clip(out, -reach, reach)
 
     def contains(self, points) -> np.ndarray:
-        return self.level_set_at(points, reach=1.0) <= 0.0
+        reach = 1e-6 * float(self.domain.lengths.max())  # the sign only
+        return self.level_set_at(points, reach=reach) <= 0.0
 
     def summary(self) -> dict:
         return {"n_polyhedra": len(self), **self.metadata.get("summary", {})}

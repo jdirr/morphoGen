@@ -417,7 +417,7 @@ morphogen.automata.lattice_gas.SCHLOGL_CREATION
 morphogen.automata.lattice_gas.collision_classes()
 morphogen.automata.lattice_gas.counts(occ)
 morphogen.automata.lattice_gas.neighbourhood_sum(field)
-morphogen.automata.lattice_gas.simulate(mode, shape, rng, *, steps, density, species=3, rounds=3, creation=(0.0, 0.0, 0.0, 0.24, 0.08, 0.04, 0.0, 0.0), annihilation=(0.0, 0.15, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0), change=(0.0, 0.1, 0.05), rule='A', sticking=1.0, suspension=0.15, seeds=None)
+morphogen.automata.lattice_gas.simulate(mode, shape, rng, *, steps, density, species=3, rounds=3, creation=(0.0, 0.0, 0.0, 0.24, 0.08, 0.04, 0.0, 0.0), annihilation=(0.0, 0.15, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0), change=(0.0, 0.1, 0.05), rule='A', sticking=1.0, suspension=0.15, seeds=None, disintegration=0.0, germination=0.0, deflection=0.0, plate=False, colours=1, affinities=None, scatterers=0.0, droplets=3, droplet_radius=8.0, solidification=(0.01, 0.8, 0.2), immiscible=True, full=False)
 morphogen.automata.reaction.GRAY_SCOTT_PRESETS
 morphogen.automata.reaction.gray_scott(shape, rng, *, feed=0.037, kill=0.06, du=0.16, dv=0.08, steps=3000, seed_fraction=0.1, seed_size=2.0, periodic=True, initial=None, callback=None)
 morphogen.automata.reaction.gray_scott_tiling(tiling, rng, *, feed=0.037, kill=0.06, du=0.16, dv=0.08, steps=3000, seed_fraction=0.1, seed_size=2.0, initial=None, callback=None)
@@ -5943,6 +5943,7 @@ morphogen.models: BooleanSpheres
 morphogen.models: BooleanVarieties
 morphogen.models: Bouligand
 morphogen.models: BouligandStructure
+morphogen.models: BoxAggregates
 morphogen.models: BranchingNetwork
 morphogen.models: CauweStructure
 morphogen.models: CauweTessellation
@@ -5961,12 +5962,17 @@ morphogen.models: CoextrudedStructure
 morphogen.models: Coextrusion
 morphogen.models: CoffeeBed
 morphogen.models: CoffeeBedStructure
+morphogen.models: ColourDeadLeaves
 morphogen.models: Combination
 morphogen.models: Combined
+morphogen.models: CompositeDeadLeaves
 morphogen.models: CompositeLaminate
 morphogen.models: Concrete
 morphogen.models: ConditionalDeadLeaves
+morphogen.models: CoupledAlternateFunction
+morphogen.models: CoupledAlternateStructure
 morphogen.models: CoxFunction
+morphogen.models: CoxMosaicFunction
 morphogen.models: CoxSpheres
 morphogen.models: CrackNetwork
 morphogen.models: Cracks
@@ -6022,6 +6028,7 @@ morphogen.models: ImageModel
 morphogen.models: ImageStructure
 morphogen.models: InfluenceTessellation
 morphogen.models: Interlocking
+morphogen.models: IteratedDeadLeaves
 morphogen.models: Kirigami
 morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
@@ -6039,6 +6046,8 @@ morphogen.models: Microgen
 morphogen.models: MicrogenStructure
 morphogen.models: Microstructure
 morphogen.models: Model
+morphogen.models: MosaicFunction
+morphogen.models: MosaicRandomFunction
 morphogen.models: MultiBoolean
 morphogen.models: MultivariateFunction
 morphogen.models: MultivariateRandomFunction
@@ -6081,6 +6090,7 @@ morphogen.models: RestrictedFunction
 morphogen.models: RestrictedRandomFunction
 morphogen.models: RopeStructure
 morphogen.models: RotatingUnits
+morphogen.models: RoughnessTransfer
 morphogen.models: Sandwich
 morphogen.models: SandwichStructure
 morphogen.models: ScaleRichBeams
@@ -6091,8 +6101,12 @@ morphogen.models: SeedCalibration
 morphogen.models: SeededLaguerre
 morphogen.models: SeededTessellation
 morphogen.models: SequentialCoxBoolean
+morphogen.models: SequentialCoxFunction
 morphogen.models: ShapeStructure
+morphogen.models: SheetIndentation
+morphogen.models: SheetSurface
 morphogen.models: SlabUnion
+morphogen.models: SliceMixture
 morphogen.models: SphereChains
 morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
@@ -6184,6 +6198,7 @@ morphogen.models.aggregates.BooleanAggregates.covariance(self, h)
 morphogen.models.aggregates.BooleanAggregates.dilated_measure(self, r=0.0)
 morphogen.models.aggregates.BooleanAggregates.expected_count(self, domain)
 morphogen.models.aggregates.BooleanAggregates.generate(self, domain, seed=None)
+morphogen.models.aggregates.BooleanAggregates.pair_measure(self, h)
 morphogen.models.aggregates.BooleanAggregates.theory(self, domain=None)
 morphogen.models.aggregates.BooleanAggregates.theta
 morphogen.models.aggregates.CONSTRUCTIONS
@@ -6350,6 +6365,15 @@ morphogen.models.bouligand.BouligandStructure.signed_distance(self, points)
 morphogen.models.bouligand.BouligandStructure.summary(self)
 morphogen.models.bouligand.BouligandStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.bouligand.periodic_families(lengths, spacing, least)
+morphogen.models.box_aggregates.BoxAggregates(edges=(0.8, 0.4, 0.4), germ_edges=(0.6, 0.3, 0.3), grain_intensity=10.0, dimension=2, volume_fraction=0.3, intensity=None)
+morphogen.models.box_aggregates.BoxAggregates.capacity(self, box)
+morphogen.models.box_aggregates.BoxAggregates.covariance(self, h, axis=0, n=200)
+morphogen.models.box_aggregates.BoxAggregates.dilated_measure(self, box=None)
+morphogen.models.box_aggregates.BoxAggregates.expected_count(self, domain)
+morphogen.models.box_aggregates.BoxAggregates.generate(self, domain, seed=None)
+morphogen.models.box_aggregates.BoxAggregates.theory(self, domain=None)
+morphogen.models.box_aggregates.BoxAggregates.theta
+morphogen.models.box_aggregates.ramp_integral(k, lam)
 morphogen.models.branching.BranchingNetwork(n_attractors=2000, step=0.02, influence=None, kill=None, roots=1, root_position='face', tip_radius=0.004, murray_exponent=3.0, max_steps=2000, axis=2)
 morphogen.models.branching.BranchingNetwork.expected_count(self, domain)
 morphogen.models.branching.BranchingNetwork.generate(self, domain, seed=None)
@@ -6509,6 +6533,15 @@ morphogen.models.coffee.irregular_prototypes(rng, count, vertices, flatness)
 morphogen.models.coffee.kawakita_compaction(pressure, a, b)
 morphogen.models.coffee.kawakita_fraction(pressure, loose_fraction, a, b)
 morphogen.models.coffee.kawakita_pressure(fraction, loose_fraction, a, b)
+morphogen.models.colour_leaves.ColourDeadLeaves(phase_radius=(1.0, 0.6), coverages=(2.0, 2.0), time_exponents=(0.0, 3.0), order='germination')
+morphogen.models.colour_leaves.ColourDeadLeaves.active_phases(self)
+morphogen.models.colour_leaves.ColourDeadLeaves.covariance(self, h, phase=0, other=None)
+morphogen.models.colour_leaves.ColourDeadLeaves.expected_count(self, domain)
+morphogen.models.colour_leaves.ColourDeadLeaves.fractions(self)
+morphogen.models.colour_leaves.ColourDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.colour_leaves.ColourDeadLeaves.reduced_covariogram(self, h)
+morphogen.models.colour_leaves.ColourDeadLeaves.theory(self, domain=None)
+morphogen.models.colour_leaves.ORDERS
 morphogen.models.combination.Combination(operation='union', models=(), inclusion_phases=None)
 morphogen.models.combination.Combination.active_phases(self)
 morphogen.models.combination.Combination.generate(self, domain, seed=None)
@@ -6539,13 +6572,47 @@ morphogen.models.composite_laminate.CompositeLaminate.laminate
 morphogen.models.composite_laminate.CompositeLaminate.stack(self)
 morphogen.models.composite_laminate.CompositeLaminate.theory(self, domain=None)
 morphogen.models.composite_laminate.CompositeLaminate.thickness
-morphogen.models.concrete.Concrete(volume_fraction=0.3, chord_intensities=(2.5, 1.4, 0.9), shares=(0.41, 0.17, 0.42), sieves=(0.25, 0.45), gap=0.0, max_attempts=400000)
+morphogen.models.composite_leaves.CompositeDeadLeaves(radius=Constant(value=1.0), boundary=0.2)
+morphogen.models.composite_leaves.CompositeDeadLeaves.capacity(self, r=0.0)
+morphogen.models.composite_leaves.CompositeDeadLeaves.covariance(self, h, phase=1, other=None)
+morphogen.models.composite_leaves.CompositeDeadLeaves.expected_count(self, domain)
+morphogen.models.composite_leaves.CompositeDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.composite_leaves.CompositeDeadLeaves.leaf_model(self)
+morphogen.models.composite_leaves.CompositeDeadLeaves.lineal_path(self, length)
+morphogen.models.composite_leaves.CompositeDeadLeaves.specific_surface(self)
+morphogen.models.composite_leaves.CompositeDeadLeaves.theory(self, domain=None)
+morphogen.models.composite_leaves.dilated_boundaries(domain, centers, radii, boundary, **kwargs)
+morphogen.models.concrete.Concrete(volume_fraction=0.3, chord_intensities=(2.5, 1.4, 0.9), shares=(0.41, 0.17, 0.42), sieves=(0.25, 0.45), gap=0.0, packing='addition', max_attempts=400000)
 morphogen.models.concrete.Concrete.bounds(self, i)
 morphogen.models.concrete.Concrete.expected_count(self, domain)
 morphogen.models.concrete.Concrete.generate(self, domain, seed=None)
 morphogen.models.concrete.Concrete.granulometry(self, r)
 morphogen.models.concrete.Concrete.theory(self, domain=None)
 morphogen.models.concrete.inradius(vertices)
+morphogen.models.coupled_functions.CoupledAlternateFunction(radius, height=1.0, primary='power', exponent=1.0, deposit_fraction=0.5, top=None, coverage=3.0, initial='opposite', output='a', thresholds=None, volume_fraction=None)
+morphogen.models.coupled_functions.CoupledAlternateFunction.claimed_supremum_law(self, z)
+morphogen.models.coupled_functions.CoupledAlternateFunction.exceedance(self, z, component=None)
+morphogen.models.coupled_functions.CoupledAlternateFunction.expected_count(self, domain)
+morphogen.models.coupled_functions.CoupledAlternateFunction.field_thresholds(self)
+morphogen.models.coupled_functions.CoupledAlternateFunction.generate(self, domain, seed=None)
+morphogen.models.coupled_functions.CoupledAlternateFunction.has_level_set
+morphogen.models.coupled_functions.CoupledAlternateFunction.rates(self, z)
+morphogen.models.coupled_functions.CoupledAlternateFunction.theory(self, domain=None)
+morphogen.models.coupled_functions.CoupledAlternateFunction.top_level
+morphogen.models.coupled_functions.CoupledAlternateStructure(domain, centers, radii, heights, deposits, *, primary, exponent, top, start, output, thresholds, **kwargs)
+morphogen.models.coupled_functions.CoupledAlternateStructure.components_at(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.contains(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.field(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.coupled_functions.CoupledAlternateStructure.implicit_phases(self)
+morphogen.models.coupled_functions.CoupledAlternateStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.coupled_functions.CoupledAlternateStructure.level_set_at(self, points, reach=inf)
+morphogen.models.coupled_functions.CoupledAlternateStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.coupled_functions.CoupledAlternateStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.coupled_functions.CoupledAlternateStructure.phases_at(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.summary(self)
+morphogen.models.coupled_functions.CoupledAlternateStructure.values_at(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.coupled_functions.OUTPUTS
 morphogen.models.cox_functions.CoxFunction(function, aggregates, outside_ratio=0.0)
 morphogen.models.cox_functions.CoxFunction.active_phases(self)
 morphogen.models.cox_functions.CoxFunction.aggregate_fraction(self)
@@ -6878,7 +6945,7 @@ morphogen.models.fruit.honeycomb_porosity(rho, spacing)
 morphogen.models.fruit.rounded_distance(d1, d2, c, rho)
 morphogen.models.fruit.stretches(elongation, axis)
 morphogen.models.fruit.turgid_tissue_moduli(wall_young, wall_poisson, wall_fraction, turgor=0.0, liquid_fraction=1.0)
-morphogen.models.function_tessellation.FunctionTessellation(intensity=None, n_cells=None, growth='voronoi', birth_time=1.0, radius=None, aspect_ratio=1.0, orientation=Isotropic(), roughness=0.0, modes=6, reach=None, phase_fractions=(0.5, 0.5), boundary_phase=None, erosion=None, fine_intensity=None, fine_offset=0.0, two_scale='composite')
+morphogen.models.function_tessellation.FunctionTessellation(intensity=None, n_cells=None, growth='voronoi', birth_time=1.0, radius=None, aspect_ratio=1.0, orientation=Isotropic(), roughness=0.0, modes=6, reach=None, phase_fractions=(0.5, 0.5), boundary_phase=None, erosion=None, fine_intensity=None, fine_offset=0.0, two_scale='composite', watershed=False, watershed_length=0.0, watershed_resolution=64)
 morphogen.models.function_tessellation.FunctionTessellation.active_phases(self)
 morphogen.models.function_tessellation.FunctionTessellation.boundary
 morphogen.models.function_tessellation.FunctionTessellation.compact_probability(self, points, domain=None, *, directions=None, radial=48, samples=128, pool=None, seed=0)
@@ -6891,9 +6958,10 @@ morphogen.models.function_tessellation.FunctionTessellation.phase_covariance(sel
 morphogen.models.function_tessellation.FunctionTessellation.same_class_probability(self, h, domain=None, samples=4096, seed=0)
 morphogen.models.function_tessellation.FunctionTessellation.theory(self, domain=None)
 morphogen.models.function_tessellation.FunctionTessellation.theta(self, domain=None)
+morphogen.models.function_tessellation.FunctionTessellation.two_scale_probability(self, points, domain=None, *, samples=2000, seed=0)
 morphogen.models.function_tessellation.FunctionTessellation.unreached_fraction(self, domain=None)
 morphogen.models.function_tessellation.GROWTHS
-morphogen.models.function_tessellation.InfluenceTessellation(domain, centers, axes, aspects, frames, times, weights, cell_phases, *, growth, roughness, modes, reach, boundary_phase, n_phases, erosion=None, fine=None, **kwargs)
+morphogen.models.function_tessellation.InfluenceTessellation(domain, centers, axes, aspects, frames, times, weights, cell_phases, *, growth, roughness, modes, reach, boundary_phase, n_phases, erosion=None, fine=None, watershed=None, **kwargs)
 morphogen.models.function_tessellation.InfluenceTessellation.boundary_distances(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.function_tessellation.InfluenceTessellation.function_values(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.function_tessellation.InfluenceTessellation.has_boundary
@@ -6942,24 +7010,26 @@ morphogen.models.gaussian.GaussianPhases.summary(self)
 morphogen.models.gaussian.GaussianPhases.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.gaussian.K_CUTOFF
 morphogen.models.gaussian.MARGIN
-morphogen.models.geodesic.GeodesicVoronoi(n_cells=None, intensity=None, metric='speed', p=2.0, medium=None, speeds=(1.0, 1.0), correlation_length=1.0, relief=1.0, delay=0.0, growth_exponent=0.0, radius=None, cell_size=None, dimension=3, phase_fractions=(0.5, 0.5))
+morphogen.models.geodesic.GeodesicVoronoi(n_cells=None, intensity=None, metric='speed', p=2.0, medium=None, speeds=(1.0, 1.0), correlation_length=1.0, relief=1.0, delay=0.0, growth_exponent=0.0, radius=None, cell_size=None, stencil=1, dimension=3, phase_fractions=(0.5, 0.5))
 morphogen.models.geodesic.GeodesicVoronoi.expected_count(self, domain)
 morphogen.models.geodesic.GeodesicVoronoi.generate(self, domain, seed=None)
 morphogen.models.geodesic.GeodesicVoronoi.has_level_set
 morphogen.models.geodesic.GeodesicVoronoi.theory(self, domain=None)
 morphogen.models.geodesic.GeodesicVoronoi.theta(self, domain=None)
 morphogen.models.geodesic.METRICS
-morphogen.models.geodesic.flower_probability(cost, a, b, intensity, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False)
-morphogen.models.geodesic.zones(cost, sources, delays=None, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False, speeds=None)
+morphogen.models.geodesic.flower_probability(cost, a, b, intensity, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False, stencil=1)
+morphogen.models.geodesic.power_zones(cost, sources, radii, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False, stencil=1)
+morphogen.models.geodesic.zones(cost, sources, delays=None, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False, speeds=None, stencil=1)
 morphogen.models.germ_grain.GERMS
-morphogen.models.germ_grain.GermGrainSpheres(radius=Constant(value=0.5), intensity=1.0, germs='strauss', interaction_radius=1.0, interaction=0.0, dpp_range=0.9, gradient=0.0, directing=None, outside_ratio=0.0)
+morphogen.models.germ_grain.GermGrainSpheres(radius=Constant(value=0.5), intensity=1.0, germs='strauss', interaction_radius=1.0, interaction=0.0, interaction_radii=None, interactions=None, softness=0.5, saturation=2, kernel='gaussian', kernel_shape=1.0, dpp_range=0.9, gradient=0.0, directing=None, outside_ratio=0.0)
 morphogen.models.germ_grain.GermGrainSpheres.expected_count(self, domain)
 morphogen.models.germ_grain.GermGrainSpheres.generate(self, domain, seed=None)
+morphogen.models.germ_grain.GermGrainSpheres.kernel_range(self)
 morphogen.models.germ_grain.GermGrainSpheres.pair_correlation(self, r)
 morphogen.models.germ_grain.GermGrainSpheres.supports_periodic
 morphogen.models.germ_grain.GermGrainSpheres.theory(self, domain=None)
-morphogen.models.germ_grain.check_process(kind, interaction_radius, interaction, dpp_range, gradient, directing, outside_ratio)
-morphogen.models.germ_grain.process_germs(kind, rng, window, theta, *, interaction_radius=1.0, interaction=0.5, dpp_range=0.9, gradient=0.0, directing=None, outside_ratio=0.0, seed=None, span=None)
+morphogen.models.germ_grain.check_process(kind, interaction_radius, interaction, dpp_range, gradient, directing, outside_ratio, *, interaction_radii=None, interactions=None, softness=0.5, saturation=1, kernel='gaussian', kernel_shape=1.0)
+morphogen.models.germ_grain.process_germs(kind, rng, window, theta, *, interaction_radius=1.0, interaction=0.5, dpp_range=0.9, gradient=0.0, directing=None, outside_ratio=0.0, seed=None, span=None, interaction_radii=None, interactions=None, softness=0.5, saturation=1, kernel='gaussian', kernel_shape=1.0)
 morphogen.models.graded.BANDS
 morphogen.models.graded.GRADED_KINDS
 morphogen.models.graded.Graded(model, parameter, values, profile='linear', exponent=2.0, centre=0.5, width=0.1, bands=None, axis=2, radial=False, radius=None, seeds='shared')
@@ -7124,14 +7194,18 @@ morphogen.models.hierarchical_boolean.CellBooleanStructure.level_set_at(self, po
 morphogen.models.hierarchical_boolean.CellBooleanStructure.summary(self)
 morphogen.models.hierarchical_boolean.CellBooleanStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean(tessellation, radius=Constant(value=0.5), intensity=Constant(value=1.0), occupancy=1.0)
+morphogen.models.hierarchical_boolean.HierarchicalBoolean.central_correlation(self, h1, h2=None, contrast=1.0, domain=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.complement_covariance(self, h, domain=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.covariance(self, h, domain=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.expected_count(self, domain)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.generate(self, domain, seed=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.laplace(self, s)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.same_cell(self, h, domain=None)
+morphogen.models.hierarchical_boolean.HierarchicalBoolean.same_cell_triple(self, h1, h2, domain=None)
 morphogen.models.hierarchical_boolean.HierarchicalBoolean.theory(self, domain=None)
-morphogen.models.hierarchical_mosaic.HierarchicalMosaic(tessellation=StitTessellation(n_cells=None, intensity=None, surface_density=0.5, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None, initial='none', initial_density=0.0, division='uniform', spread=0.1, lifetime='width'), inner=BooleanSpheres(radius=Constant(value=0.4), volume_fraction=0.3, intensity=None, anisotropy=None), parameter='volume_fraction', law=Uniform(low=0.1, high=0.5))
+morphogen.models.hierarchical_boolean.HierarchicalBoolean.triple_union(self, h1, h2, n=400)
+morphogen.models.hierarchical_boolean.HierarchicalBoolean.trivariate(self, h1, h2, domain=None)
+morphogen.models.hierarchical_mosaic.HierarchicalMosaic(tessellation=StitTessellation(n_cells=None, intensity=None, surface_density=0.5, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None, initial='none', initial_density=0.0, initial_intensity=0.0, initial_radius=0.0, boundary_cells='divide', division='uniform', spread=0.1, lifetime='width'), inner=BooleanSpheres(radius=Constant(value=0.4), volume_fraction=0.3, intensity=None, anisotropy=None), parameter='volume_fraction', law=Uniform(low=0.1, high=0.5))
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.covariance(self, h, direction=None, *, domain=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.expected_count(self, domain)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.generate(self, domain, seed=None)
@@ -7289,6 +7363,19 @@ morphogen.models.interlocking.interlocked(normals, tol=1e-09)
 morphogen.models.interlocking.platonic_block(name, tile, thickness=None, joint=0.0, cap_joint=0.0)
 morphogen.models.interlocking.tile_centres(tiling, tile, lower, lengths, periodic, margin, offset=(0.0, 0.0))
 morphogen.models.interlocking.tilted_block(tiling, tile, tilt, thickness, joint=0.0, cap_joint=0.0)
+morphogen.models.iterated_leaves.GRAINS
+morphogen.models.iterated_leaves.IteratedDeadLeaves(size=Constant(value=1.0), grain='sphere', generations=2, output='tessellation', phase_fractions=(0.5, 0.5), volume_fraction=0.3, cell_size=0.2, library_size=48)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.active_phases
+morphogen.models.iterated_leaves.IteratedDeadLeaves.covariance(self, h, phase=1, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.expected_count(self, domain)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.generate(self, domain, seed=None)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.grain_covariogram(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.leaf_covariogram(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.library(self, rng, generation)
+morphogen.models.iterated_leaves.IteratedDeadLeaves.same_class_probability(self, h, direction='x')
+morphogen.models.iterated_leaves.IteratedDeadLeaves.theory(self, domain=None)
+morphogen.models.iterated_leaves.OUTPUTS
+morphogen.models.iterated_leaves.iterated_covariogram(r, k)
 morphogen.models.kirigami.Kirigami(string='P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4', length=None, width=None, cut_width=0.2, overcut=1.0, axis=2)
 morphogen.models.kirigami.Kirigami.design
 morphogen.models.kirigami.Kirigami.expected_count(self, domain)
@@ -7359,11 +7446,12 @@ morphogen.models.lattice_field.LatticeField.shape
 morphogen.models.lattice_field.LatticeField.summary(self)
 morphogen.models.lattice_field.LatticeField.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.lattice_field.lattice_shape(domain, cell_size, dimension=3)
-morphogen.models.lattice_gas.LatticeGas(mode='decomposition', steps=300, cell_size=1.0, density=None, species=3, rounds=3, rule='A', sticking=1.0, suspension=0.15, seeds=1)
+morphogen.models.lattice_gas.LatticeGas(mode='decomposition', steps=300, cell_size=1.0, density=None, species=3, rounds=3, rule='A', sticking=1.0, suspension=0.15, seeds=1, disintegration=0.0, germination=0.0, deflection=None, plate=False, colours=1, affinities=None, scatterers=0.0, droplets=3, droplet_radius=8.0, solidification=(0.01, 0.8, 0.2))
 morphogen.models.lattice_gas.LatticeGas.classes
+morphogen.models.lattice_gas.LatticeGas.deflection_probability
 morphogen.models.lattice_gas.LatticeGas.generate(self, domain, seed=None)
 morphogen.models.lattice_gas.LatticeGas.lattice_shape(self, domain)
-morphogen.models.lattice_gas.LatticeGas.node_phases(self, occ, spec, solid)
+morphogen.models.lattice_gas.LatticeGas.node_phases(self, occ, spec, solid, colour=None, fixed=None)
 morphogen.models.lattice_gas.LatticeGas.simulate(self, domain, rng)
 morphogen.models.lattice_gas.LatticeGas.theory(self, domain=None)
 morphogen.models.lattice_gas.LatticeGasStructure(domain, image, fields, corner, *, sigma=0.0, **kwargs)
@@ -7488,6 +7576,44 @@ morphogen.models.microgen.MicrogenStructure.summary(self)
 morphogen.models.microgen.MicrogenStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.microgen.PARTS
 morphogen.models.microgen.build_shape(description, seed=None)
+morphogen.models.mosaic_functions.MosaicFunction(surface_densities=(1.0,), values=({'type': 'uniform', 'low': 0.0, 'high': 1.0},), axes=None, thresholds=None, volume_fraction=None, phase_fractions=None)
+morphogen.models.mosaic_functions.MosaicFunction.active_phases(self)
+morphogen.models.mosaic_functions.MosaicFunction.bivariate(self, h, z1, z2, upper=True)
+morphogen.models.mosaic_functions.MosaicFunction.chord_intensity(self, i=0, direction=(1.0, 0.0, 0.0))
+morphogen.models.mosaic_functions.MosaicFunction.covariance(self, h)
+morphogen.models.mosaic_functions.MosaicFunction.distribution(self, z)
+morphogen.models.mosaic_functions.MosaicFunction.expected_count(self, domain)
+morphogen.models.mosaic_functions.MosaicFunction.field_thresholds(self)
+morphogen.models.mosaic_functions.MosaicFunction.generate(self, domain, seed=None)
+morphogen.models.mosaic_functions.MosaicFunction.has_level_set
+morphogen.models.mosaic_functions.MosaicFunction.laws(self)
+morphogen.models.mosaic_functions.MosaicFunction.mean(self)
+morphogen.models.mosaic_functions.MosaicFunction.n_phases
+morphogen.models.mosaic_functions.MosaicFunction.n_terms
+morphogen.models.mosaic_functions.MosaicFunction.phase_fraction(self, phase)
+morphogen.models.mosaic_functions.MosaicFunction.same_cell(self, h, i=0)
+morphogen.models.mosaic_functions.MosaicFunction.segment_infimum(self, length, z, direction=(1.0, 0.0, 0.0))
+morphogen.models.mosaic_functions.MosaicFunction.segment_supremum(self, length, z, direction=(1.0, 0.0, 0.0))
+morphogen.models.mosaic_functions.MosaicFunction.supports_periodic
+morphogen.models.mosaic_functions.MosaicFunction.theory(self, domain=None)
+morphogen.models.mosaic_functions.MosaicFunction.third_central(self, i=None)
+morphogen.models.mosaic_functions.MosaicFunction.third_order(self, h1, h2)
+morphogen.models.mosaic_functions.MosaicFunction.three_in_cell(self, h1, h2, i=0)
+morphogen.models.mosaic_functions.MosaicFunction.variance(self)
+morphogen.models.mosaic_functions.MosaicRandomFunction(domain, terms, thresholds, **kwargs)
+morphogen.models.mosaic_functions.MosaicRandomFunction.contains(self, points)
+morphogen.models.mosaic_functions.MosaicRandomFunction.field(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.mosaic_functions.MosaicRandomFunction.implicit_phases(self)
+morphogen.models.mosaic_functions.MosaicRandomFunction.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.mosaic_functions.MosaicRandomFunction.level_set_at(self, points, reach=inf)
+morphogen.models.mosaic_functions.MosaicRandomFunction.n_terms
+morphogen.models.mosaic_functions.MosaicRandomFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.mosaic_functions.MosaicRandomFunction.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.mosaic_functions.MosaicRandomFunction.phases_at(self, points)
+morphogen.models.mosaic_functions.MosaicRandomFunction.summary(self)
+morphogen.models.mosaic_functions.MosaicRandomFunction.values_at(self, points)
+morphogen.models.mosaic_functions.MosaicRandomFunction.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.mosaic_functions.level_functions(z, thresholds, phase)
 morphogen.models.multi_boolean.MultiBoolean(radii=(1.0, 0.6), intensity=None, volume_fraction=None, single_intensities=None, *, variety='points')
 morphogen.models.multi_boolean.MultiBoolean.active_phases(self)
 morphogen.models.multi_boolean.MultiBoolean.complement_covariance(self, i, j, h)
@@ -7521,7 +7647,7 @@ morphogen.models.multivariate_functions.HybridTokensStructure.phases_at(self, po
 morphogen.models.multivariate_functions.HybridTokensStructure.summary(self)
 morphogen.models.multivariate_functions.HybridTokensStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.multivariate_functions.MULTI_COMBINATIONS
-morphogen.models.multivariate_functions.MultivariateFunction(radius, heights=(1.0, 1.0), combination='sup', primary='power', exponent=1.0, germs='points', intensity=None, coverage=None, single_intensities=None, thresholds=None, volume_fractions=None, rule='bits')
+morphogen.models.multivariate_functions.MultivariateFunction(radius, heights=(1.0, 1.0), combination='sup', primary='power', exponent=1.0, germs='points', intensity=None, coverage=None, single_intensities=None, thresholds=None, volume_fractions=None, rule='bits', supports='common', deposit_fraction=0.5, top=None)
 morphogen.models.multivariate_functions.MultivariateFunction.active_phases(self)
 morphogen.models.multivariate_functions.MultivariateFunction.bivariate(self, i, j, h, z1, z2)
 morphogen.models.multivariate_functions.MultivariateFunction.component(self, i)
@@ -7531,6 +7657,7 @@ morphogen.models.multivariate_functions.MultivariateFunction.field_thresholds(se
 morphogen.models.multivariate_functions.MultivariateFunction.generate(self, domain, seed=None)
 morphogen.models.multivariate_functions.MultivariateFunction.has_level_set
 morphogen.models.multivariate_functions.MultivariateFunction.joint_distribution(self, levels)
+morphogen.models.multivariate_functions.MultivariateFunction.joint_exceedance(self, levels)
 morphogen.models.multivariate_functions.MultivariateFunction.mean_support
 morphogen.models.multivariate_functions.MultivariateFunction.means(self)
 morphogen.models.multivariate_functions.MultivariateFunction.n_components
@@ -7538,7 +7665,7 @@ morphogen.models.multivariate_functions.MultivariateFunction.phase_fractions(sel
 morphogen.models.multivariate_functions.MultivariateFunction.supports_periodic
 morphogen.models.multivariate_functions.MultivariateFunction.theory(self, domain=None)
 morphogen.models.multivariate_functions.MultivariateFunction.theta
-morphogen.models.multivariate_functions.MultivariateRandomFunction(domain, centers, directions, radii, heights, mask, *, germs, primary, exponent, combination, thresholds, rule, scale=1.0, **kwargs)
+morphogen.models.multivariate_functions.MultivariateRandomFunction(domain, centers, directions, radii, heights, mask, *, germs, primary, exponent, combination, thresholds, rule, scale=1.0, deposits=None, tops=None, **kwargs)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.contains(self, points)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.field(self, shape=None, *, voxel_size=None, grid=None, component=0)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.implicit_phases(self)
@@ -7555,6 +7682,7 @@ morphogen.models.multivariate_functions.MultivariateRandomFunction.summary(self)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.values_at(self, points)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.multivariate_functions.RULES
+morphogen.models.multivariate_functions.SUPPORTS
 morphogen.models.multivariate_functions.phase_codes(z, thresholds, rule)
 morphogen.models.multivariate_functions.phase_functions(z, thresholds, rule, scale)
 morphogen.models.nacre.ARRANGEMENTS
@@ -7764,6 +7892,7 @@ morphogen.models.particles.polyhedron_moments(vertices)
 morphogen.models.particles.quaternion_matrices(q)
 morphogen.models.particles.random_addition(bodies, box, *, periodic, gap, rng, max_attempts, order=None, batch=4096, candidates=None, per_body=None)
 morphogen.models.particles.random_rotations(rng, n)
+morphogen.models.particles.sequential_absorption(bodies, box, *, periodic, gap, rng, max_attempts, step=0.25, batch=1024, turn=True, order=None)
 morphogen.models.particles.shape_area(code, params, table=None, poly=-1)
 morphogen.models.particles.shape_spec(name, *, aspect_ratio=None, axes=None, exponent=inf)
 morphogen.models.particles.shape_volume(code, params, table=None, poly=-1)
@@ -8280,6 +8409,24 @@ morphogen.models.sequential.SequentialCoxBoolean.theory(self, domain=None)
 morphogen.models.sequential.SequentialCoxBoolean.uncovered(self, tau=1.0)
 morphogen.models.sequential.VARIANTS
 morphogen.models.sequential.dilation_ratio(law, element, size)
+morphogen.models.sequential_functions.CoxMosaicFunction(values=(1.0, 2.0), radii=(1.0,), coverages=(0.6, 0.0, 0.0, 0.8, 0.0, 0.8))
+morphogen.models.sequential_functions.CoxMosaicFunction.active_phases(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.evolution(self, tau=1.0)
+morphogen.models.sequential_functions.CoxMosaicFunction.generate(self, domain, seed=None)
+morphogen.models.sequential_functions.CoxMosaicFunction.has_level_set
+morphogen.models.sequential_functions.CoxMosaicFunction.laws(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.matrix(self)
+morphogen.models.sequential_functions.CoxMosaicFunction.n_kinds
+morphogen.models.sequential_functions.CoxMosaicFunction.theory(self, domain=None)
+morphogen.models.sequential_functions.CoxMosaicFunction.uncovered_closed_form(self, tau=1.0)
+morphogen.models.sequential_functions.SequentialCoxFunction(grains, heights=(1.0, 1.0), primary='power', exponent=1.0, thresholds=None, volume_fraction=None, order='pair')
+morphogen.models.sequential_functions.SequentialCoxFunction.distribution(self, z, order=None)
+morphogen.models.sequential_functions.SequentialCoxFunction.field_thresholds(self)
+morphogen.models.sequential_functions.SequentialCoxFunction.generate(self, domain, seed=None)
+morphogen.models.sequential_functions.SequentialCoxFunction.has_level_set
+morphogen.models.sequential_functions.SequentialCoxFunction.shares(self, z)
+morphogen.models.sequential_functions.SequentialCoxFunction.supports_periodic
+morphogen.models.sequential_functions.SequentialCoxFunction.theory(self, domain=None)
 morphogen.models.shapes.ARM
 morphogen.models.shapes.ARM_STIFFNESS
 morphogen.models.shapes.CellGraph(period, nodes, edges, shifts, widths, roles)
@@ -8321,6 +8468,33 @@ morphogen.models.shapes.cylinder(centre, axis, radius, half_length, hole=False)
 morphogen.models.shapes.ellipse(centre, a, b, angle=0.0, hole=True)
 morphogen.models.shapes.polar(centre, r0, c2, c4=0.0, angle=0.0, hole=True)
 morphogen.models.shapes.polygon(vertices, hole=False)
+morphogen.models.sheets.PROFILES
+morphogen.models.sheets.REACH
+morphogen.models.sheets.RoughnessTransfer(peak_intensity=0.15, peak_radius=Constant(value=1.5), peak_height=Uniform(low=0.2, high=0.6), exponent=2.0, depth=0.2, increments=8, rim_width=0.5, relaxations=4, resolution=128, level=0.5)
+morphogen.models.sheets.RoughnessTransfer.contact_fraction(self, depth=None)
+morphogen.models.sheets.RoughnessTransfer.expected_count(self, domain)
+morphogen.models.sheets.RoughnessTransfer.generate(self, domain, seed=None)
+morphogen.models.sheets.RoughnessTransfer.roll(self, domain, rng)
+morphogen.models.sheets.RoughnessTransfer.roll_distribution(self, z)
+morphogen.models.sheets.RoughnessTransfer.theory(self, domain=None)
+morphogen.models.sheets.RoughnessTransfer.transfer(self, domain, rng)
+morphogen.models.sheets.SheetIndentation(intensity=0.3, radius=1.0, amplitude=0.4, profile='difference', level=0.5)
+morphogen.models.sheets.SheetIndentation.covariance(self, h)
+morphogen.models.sheets.SheetIndentation.cumulant(self, order)
+morphogen.models.sheets.SheetIndentation.expected_count(self, domain)
+morphogen.models.sheets.SheetIndentation.generate(self, domain, seed=None)
+morphogen.models.sheets.SheetIndentation.theory(self, domain=None)
+morphogen.models.sheets.SheetSurface(domain, base, *, impacts=None, profile='difference', scale=1.0, amplitude=1.0, heights=None, **kwargs)
+morphogen.models.sheets.SheetSurface.contains(self, points)
+morphogen.models.sheets.SheetSurface.height_at(self, xy)
+morphogen.models.sheets.SheetSurface.height_map(self, shape=None)
+morphogen.models.sheets.SheetSurface.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.sheets.SheetSurface.level_set_at(self, points, reach=inf)
+morphogen.models.sheets.SheetSurface.slope_at(self, xy)
+morphogen.models.sheets.SheetSurface.summary(self)
+morphogen.models.sheets.SheetSurface.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.sheets.indentation_covariogram(profile, s)
+morphogen.models.sheets.indentation_profile(profile, u)
 morphogen.models.spinodal.SPINODAL
 morphogen.models.spinodal.STABILIZATION
 morphogen.models.spinodal.Spinodal(volume_fraction=0.5, wavelength=1.0, coarsening=10.0, resolution=12, noise=0.05)
@@ -8465,6 +8639,7 @@ morphogen.models.steel.Steel.constituents(self)
 morphogen.models.steel.Steel.expected_count(self, domain)
 morphogen.models.steel.Steel.generate(self, domain, seed=None)
 morphogen.models.steel.Steel.theory(self, domain=None)
+morphogen.models.stit.CELL_INITIALS
 morphogen.models.stit.Cell(normals, offsets, ids, vertices, active)
 morphogen.models.stit.Cell.box(cls, lower, upper)
 morphogen.models.stit.Cell.clip(self, normal, offset, ident)
@@ -8474,6 +8649,17 @@ morphogen.models.stit.Cell.mean_width(self)
 morphogen.models.stit.Cell.volume_area(self)
 morphogen.models.stit.Cell.widths(self, directions)
 morphogen.models.stit.MAX_CELLS
+morphogen.models.stit.StitCellsStructure(domain, initial, trees, keys, fractions=(0.5, 0.5), **kwargs)
+morphogen.models.stit.StitCellsStructure.cells_at(self, points)
+morphogen.models.stit.StitCellsStructure.classes_at(self, points)
+morphogen.models.stit.StitCellsStructure.contains(self, points)
+morphogen.models.stit.StitCellsStructure.implicit_phases(self)
+morphogen.models.stit.StitCellsStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.stit.StitCellsStructure.n_cells
+morphogen.models.stit.StitCellsStructure.n_classes
+morphogen.models.stit.StitCellsStructure.phases_at(self, points)
+morphogen.models.stit.StitCellsStructure.summary(self)
+morphogen.models.stit.StitCellsStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.stit.StitStructure(domain, normals, offsets, children, keys, fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=0, cells=None, **kwargs)
 morphogen.models.stit.StitStructure.boundary_nodes(self)
 morphogen.models.stit.StitStructure.cell_count(self)
@@ -8496,12 +8682,16 @@ morphogen.models.stit.StitStructure.phases_at(self, points)
 morphogen.models.stit.StitStructure.summary(self)
 morphogen.models.stit.StitStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.stit.StitStructure.walls
-morphogen.models.stit.StitTessellation(n_cells=None, intensity=None, surface_density=None, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None, initial='none', initial_density=0.0, division='uniform', spread=0.1, lifetime='width')
+morphogen.models.stit.StitTessellation(n_cells=None, intensity=None, surface_density=None, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None, initial='none', initial_density=0.0, initial_intensity=0.0, initial_radius=0.0, boundary_cells='divide', division='uniform', spread=0.1, lifetime='width')
+morphogen.models.stit.StitTessellation.cell_intensity(self, domain=None)
 morphogen.models.stit.StitTessellation.covariance(self, h, direction=None, *, phase=1, domain=None)
 morphogen.models.stit.StitTessellation.expected_count(self, domain)
 morphogen.models.stit.StitTessellation.generate(self, domain, seed=None)
+morphogen.models.stit.StitTessellation.has_level_set
+morphogen.models.stit.StitTessellation.initial_model(self)
 morphogen.models.stit.StitTessellation.is_stit
 morphogen.models.stit.StitTessellation.opening_density(self, domain=None)
+morphogen.models.stit.StitTessellation.same_class(self, h, direction=None, *, domain=None)
 morphogen.models.stit.StitTessellation.theory(self, domain=None)
 morphogen.models.stit.StitTessellation.zetas(self)
 morphogen.models.stit.StitTree(surface_density=1.0, radius=0.1, taper=0.85, node='uniform')
@@ -8510,9 +8700,10 @@ morphogen.models.stit.StitTree.generate(self, domain, seed=None)
 morphogen.models.stit.StitTree.supports_periodic
 morphogen.models.stit.StitTree.theory(self, domain=None)
 morphogen.models.stit.StitTree.tree(self, domain, rng)
+morphogen.models.stit.edge_corrected_mean(statistics, key)
 morphogen.models.stit.mean_values(surface_density, zeta2=0.7853981633974483, zeta3=0.39269908169872414)
 morphogen.models.stit.planar_mean_values(length_density, zeta=0.6366197723675814)
-morphogen.models.stit.simulate(lower, upper, surface_density, rng, *, normals=None, axes=None, limit=2000000, initial='none', initial_density=0.0, division='uniform', spread=0.1, lifetime='width', volume_rate=1.0, record=False)
+morphogen.models.stit.simulate(lower, upper, surface_density, rng, *, normals=None, axes=None, limit=2000000, initial='none', initial_density=0.0, division='uniform', spread=0.1, lifetime='width', volume_rate=1.0, record=False, frozen_boundary=False)
 morphogen.models.strand.DEFAULT_LAYERS
 morphogen.models.strand.DEFAULT_ROPE_STRAND
 morphogen.models.strand.DIRECTIONS
@@ -8726,9 +8917,11 @@ morphogen.models.swelling.laplace_divergence(young, slenderness, poisson=0.3)
 morphogen.models.swelling.laplace_wall_strain(pressure, young, slenderness, poisson=0.3)
 morphogen.models.swelling.levin_expansion(compliance, materials, fractions)
 morphogen.models.swelling.stiffness_anisotropy(length_ratio, angle)
-morphogen.models.tessellation.Laguerre(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, radius=Constant(value=1.0), germs='poisson', packing_fraction=0.3, packing_method='rsa', contraction=3200.0, *, texture=None, anisotropy=None)
+morphogen.models.tessellation.Laguerre(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, radius=Constant(value=1.0), germs='poisson', interaction_radius=None, interaction=0.0, dpp_range=0.9, interaction_radii=None, interactions=None, softness=0.5, saturation=2, kernel='gaussian', kernel_shape=1.0, directing=None, outside_ratio=0.0, packing_fraction=0.3, packing_method='rsa', contraction=3200.0, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Laguerre.generate(self, domain, seed=None)
+morphogen.models.tessellation.Laguerre.supports_periodic
 morphogen.models.tessellation.Laguerre.theory(self, domain=None)
+morphogen.models.tessellation.PROCESS_GERMS
 morphogen.models.tessellation.Tessellation(domain, germs, weights=None, cell_phases=None, orientations=None, boundary_thickness=0.0, boundary_phase=0, **kwargs)
 morphogen.models.tessellation.Tessellation.boundary_distance(self, points, reach=inf)
 morphogen.models.tessellation.Tessellation.cell_complex(self, whole=False)
@@ -8750,7 +8943,7 @@ morphogen.models.tessellation.Tessellation.phase_level_set(self, phase, shape=No
 morphogen.models.tessellation.Tessellation.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.tessellation.Tessellation.summary(self)
 morphogen.models.tessellation.Tessellation.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
-morphogen.models.tessellation.Voronoi(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, germs='poisson', interaction_radius=None, interaction=0.0, dpp_range=0.9, directing=None, outside_ratio=0.0, stealthiness=0.3, *, texture=None, anisotropy=None)
+morphogen.models.tessellation.Voronoi(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, germs='poisson', interaction_radius=None, interaction=0.0, dpp_range=0.9, interaction_radii=None, interactions=None, softness=0.5, saturation=2, kernel='gaussian', kernel_shape=1.0, directing=None, outside_ratio=0.0, stealthiness=0.3, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Voronoi.generate(self, domain, seed=None)
 morphogen.models.tessellation.Voronoi.supports_periodic
 morphogen.models.tessellation.Voronoi.theory(self, domain=None)
@@ -8870,7 +9063,14 @@ morphogen.models.textile.profile(levels, first, spacing, transition=1.0, radius=
 morphogen.models.textile.section_area(a, c, section='ellipse', power=2.0)
 morphogen.models.thick_slice.GRAINS
 morphogen.models.thick_slice.ORIENTATIONS
-morphogen.models.thick_slice.ThickSlice(intensity=0.05, grain='box', length=3.0, width=1.5, thickness=0.6, radius=1.0, orientation='planar', absorption=1.0)
+morphogen.models.thick_slice.SliceMixture(kinds=({'type': 'thick_slice', 'intensity': 0.03, 'length': 3.0, 'width': 1.5, 'thickness': 0.6, 'orientation': 'planar'}, {'type': 'thick_slice', 'intensity': 0.1, 'length': 1.2, 'width': 0.8, 'thickness': 0.4, 'orientation': 'fisher', 'concentration': 3.0}))
+morphogen.models.thick_slice.SliceMixture.covariance(self, h, domain)
+morphogen.models.thick_slice.SliceMixture.expected_count(self, domain)
+morphogen.models.thick_slice.SliceMixture.generate(self, domain, seed=None)
+morphogen.models.thick_slice.SliceMixture.mean(self, domain)
+morphogen.models.thick_slice.SliceMixture.projection(self, structure, shape)
+morphogen.models.thick_slice.SliceMixture.theory(self, domain=None)
+morphogen.models.thick_slice.ThickSlice(intensity=0.05, grain='box', length=3.0, width=1.5, thickness=0.6, radius=1.0, orientation='planar', concentration=5.0, absorption=1.0)
 morphogen.models.thick_slice.ThickSlice.area_intensity(self, domain)
 morphogen.models.thick_slice.ThickSlice.covariance(self, h, domain)
 morphogen.models.thick_slice.ThickSlice.expected_count(self, domain)
@@ -8881,6 +9081,7 @@ morphogen.models.thick_slice.ThickSlice.projection(self, structure, shape)
 morphogen.models.thick_slice.ThickSlice.theory(self, domain=None)
 morphogen.models.thick_slice.ThickSlice.transitive_covariogram(self, h, *, samples=400, resolution=None, seed=0)
 morphogen.models.thick_slice.box_chords(x, y, centre, frame, half)
+morphogen.models.thick_slice.fisher_frames(rng, n, kappa)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean(core_radius=1.0, shell_thickness=0.4, grain_radius=0.8, core_intensity=0.02, coated_intensity=0.04, grain_intensity=0.03)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean.bivariate(self, h)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean.covariance(self, h, phase=1)

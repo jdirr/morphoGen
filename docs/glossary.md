@@ -399,6 +399,112 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+iterated dead leaves
+  Dead leaves tessellations whose leaves are the classes of the previous one, generation
+  after generation: grains neither convex nor connected, whose reduced covariogram is
+  r / (2^k − r (2^k − 1)) (`iterated_dead_leaves`; [theory notes](theory.md), §292).
+
+composite dead leaves
+  Dead leaves of grains made of parts of several phases, as spheres whose cores lie on top
+  of their shells: the boundaries of a dead leaves tessellation dilated by a ball
+  (`composite_dead_leaves`; [theory notes](theory.md), §293).
+
+germination in a melt
+  The colour dead leaves seen from below: a point takes the phase of the first grain that
+  covers it, a crystal growing in the liquid only; the same tessellation as the coverage at
+  constant intensities, another when they vary in time (`colour_dead_leaves`;
+  [theory notes](theory.md), §294).
+
+third central correlation function
+  W3(h1, h2) = E[(Z(x) − E Z)(Z(x + h1) − E Z)(Z(x + h2) − E Z)], the third-order statistic
+  of a random medium used by the third-order bounds of its effective properties
+  (`hierarchical_boolean.central_correlation`; [theory notes](theory.md), §296).
+
+geodesic Laguerre cell
+  The points whose geodesic power `d_G(x, x_k)² − R_k²` is least for the germ `k`; some
+  germs have none ([theory notes](theory.md), §290).
+
+Miles–Lantuéjoul correction
+  The weight `1 / Π (a_i − w_i)` of a cell of widths `w_i` inside a box of sides `a_i`,
+  which removes the bias of the cells seen in a window towards small cells ([theory
+  notes](theory.md), §289).
+
+sequential absorption
+  A packing in which each new particle, set at random, is moved along a random direction to
+  the contact of another (Jeulin 2021, §7.7) ([theory notes](theory.md), §291).
+
+STIT of cells
+  A STIT dividing each class of an initial tessellation independently (Remark 7.2) ([theory
+  notes](theory.md), §289).
+
+indentation model
+  A sheet whose height is a dilution random function of craters and rims of zero volume at
+  Poisson impacts: its covariance has a hole effect and a zero integral range (`sheet_indentation`;
+  [theory notes](theory.md), §285).
+
+roughness transfer
+  The imprint of the peaks of a rolling cylinder on a sheet, increment by increment, the metal
+  they displace rising in rims about their prints (`roughness_transfer`; [theory
+  notes](theory.md), §285).
+
+Poisson cluster random set
+  A Boolean model of aggregates, each the grains of a Boolean model whose germs fall in a
+  ball: a Cox Boolean model of an intensity that is a random set (`boolean_aggregates`;
+  [theory notes](theory.md), §288).
+
+mosaic random function
+  A random function constant in each cell of a random tessellation, the values of the cells
+  independent and of one law (Jeulin 2021, ch. 8) ([theory notes](theory.md), §281).
+
+third-order central correlation
+  `W_3(h_1, h_2) = E[(Z(x) − m)(Z(x + h_1) − m)(Z(x + h_2) − m)]`; for a mosaic function,
+  the probability that the three points share a cell times the third central moment of the
+  values ([theory notes](theory.md), §281).
+
+multivariate sequential alternate random function
+  Components deposited and dug together: each germ raises all its components (`Z_i ∨ H_i f`)
+  or digs them all (`Z_i ∧ (top − H_i f)`) (Jeulin 2021, §13.5) ([theory notes](theory.md),
+  §282).
+
+own supports
+  The primary functions of the components of a germ have supports of their own, so the
+  components of a dead leaves function may come from different leaves ([theory
+  notes](theory.md), §282).
+
+sequential Cox Boolean random function
+  The supremum of primary functions implanted one after the other at intensities that depend
+  on the union of the supports already there (Jeulin 2021, §12.3) ([theory
+  notes](theory.md), §283).
+
+sequential Cox mosaic random function
+  Cylinders of several values implanted one after the other, each kind at rates set by the
+  value of the function under its germ: a mosaic whose phases steer their own growth
+  (§12.3.4) ([theory notes](theory.md), §283).
+
+coupled sequential alternate random functions
+  Two alternate random functions built on the same deposits and pits, each deposit raising
+  one and lowering the other within its support (Jeulin 2021, §13.2.2) ([theory
+  notes](theory.md), §284).
+
+saturation process
+  Geyer's Gibbs point process of density `β^n Π_i γ^{min(s, t_i)}`, `t_i` the neighbours of
+  `x_i` within a radius: a proper model of clustering (γ > 1), whose saturation `s` bounds
+  the reward of each point (`germ_grain`, `germs: saturation`; [theory notes](theory.md) §279).
+
+soft-core process
+  The Gibbs process of Ogata and Tanemura of pair potential `(σ/r)^{2/κ}`: a hard core of
+  diameter σ as κ goes to 0 (`germs: soft_core`; [theory notes](theory.md) §279).
+
+Whittle–Matérn and Cauchy kernels
+  Covariances of determinantal point processes of Lavancier, Møller and Rubak, of shape ν:
+  exponential to Gaussian, their range bounded by the spectral density
+  (`germs: determinantal`, `kernel`; [theory notes](theory.md) §279).
+
+immiscible lattice gas
+  A lattice gas of two colours whose collisions send each colour toward its own (Rothman and
+  Keller): a surface tension that keeps the droplets of the coating together
+  (`lattice_gas`, `mode: coating`; [theory notes](theory.md) §280).
+
 hierarchical Boolean model
   Boolean models implanted independently in the cells of a random tessellation, each at
   its own intensity: clusters of grains at the scale of the cells

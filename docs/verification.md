@@ -70,7 +70,20 @@ of Boolean random functions), the tessellations of Jeulin (2021), ch. 7–8, lef
 exact typical Poisson polyhedra against Eq. 7.35, corrected; the started and modified STITs;
 the hierarchical mosaic against its covariance), the random sets of Jeulin (2021) left out at first (the three-phase
 Gaussian covariances, the hierarchical Boolean model and the aggregates against their
-fractions and covariances, the background of rank m in a finite fall), the dead leaves
+fractions and covariances, the background of rank m in a finite fall), the other Gibbs and determinantal germs of Jeulin (2021), §5.7–5.8 (the
+Whittle–Matérn and Cauchy kernels against their spectral densities and simulations; the
+saturation, soft-core and multiscale processes against their limits and the saddlepoint
+approximation), the variants of the aggregation lattice gas and the coating of
+§16.5.5–16.5.6, the random functions of Jeulin (2021) left out at first (mosaic functions
+against their bivariate and third-order laws, multivariate functions of own supports,
+sequential Cox functions against a closure on pairs, a counterexample to Proposition
+13.2), the indentation and roughness transfer of sheets, the mixtures in thick
+slices, the two-scale tessellations and the Poisson cluster random set of Jeulin (2021), the STITs started from Voronoi cells and dead leaves against their one-cell
+probabilities, the geodesic Laguerre cells against whole searches, and the 98-neighbour
+lattice distance (within 4.9 % of the Euclidean length) of Jeulin (2021), the iterated dead leaves of Jeulin (2021) against the law of their
+generations (11.22), the composite dead leaves against (11.175), the colour dead leaves
+with rates varying in time against (11.36)–(11.37), the aggregates of boxes against
+(14.73)–(14.74), the third order of the hierarchical Boolean model, the dead leaves
 and sequential models of Jeulin (2021),
 ch. 11–12 (the packings of intact grains exact; the pair correlation and the covariances of
 rank m corrected against simulations; the first-order theory of ch. 12 and a closure on

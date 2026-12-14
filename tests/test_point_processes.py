@@ -159,3 +159,132 @@ def test_weibull_law():
     assert isinstance(tree.length, Weibull)
     with pytest.raises(ValueError, match="weibull"):
         Weibull(0.0, 1.0)
+
+
+def test_other_gibbs_processes():
+    """The pair potentials of §5.7 by steps and soft cores: steps of factor 1 give Poisson; one
+    step is the Strauss process; a hard core first leaves no pair within it; the intensities
+    near the saddlepoint approximation (within 12 %). Geyer's saturation: Poisson at ``γ = 1``,
+    the Strauss process of ``γ²`` when the saturation exceeds every count, and clusters
+    (more close pairs than Poisson) at ``γ > 1`` and a low activity."""
+    rng = np.random.default_rng(11)
+    vol = BOX.prod()
+    flat = [len(pp.gibbs(rng, (0, 0, 0), BOX, 0.4, radii=(0.5, 1.0), gammas=(1.0, 1.0)))
+            for _ in range(10)]  # fmt: skip
+    assert np.mean(flat) / vol == pytest.approx(0.4, rel=0.05)
+    one = [len(pp.gibbs(rng, (0, 0, 0), BOX, 0.5, radii=(1.0,), gammas=(0.5,))) for _ in range(8)]
+    strauss = [len(pp.strauss(rng, (0, 0, 0), BOX, 0.5, 0.5, 1.0)) for _ in range(8)]
+    assert np.mean(one) == pytest.approx(np.mean(strauss), rel=0.06)
+    radii, gammas = (0.6, 1.2), (0.0, 0.5)
+    beta = pp.saddlepoint_beta(0.3, pp.steps_integral(radii, gammas))
+    pats = [pp.gibbs(rng, (0, 0, 0), BOX, beta, radii=radii, gammas=gammas) for _ in range(8)]
+    assert np.mean([len(q) for q in pats]) / vol == pytest.approx(0.3, rel=0.12)
+    assert all(not cKDTree(q, boxsize=BOX).query_pairs(0.6 - 1e-9) for q in pats)
+    beta = pp.saddlepoint_beta(0.4, pp.soft_core_integral(0.5, 0.5))
+    soft = [len(pp.gibbs(rng, (0, 0, 0), BOX, beta, potential="soft_core", sigma=0.5, kappa=0.5))
+            for _ in range(8)]  # fmt: skip
+    assert np.mean(soft) / vol == pytest.approx(0.4, rel=0.12)
+    sat1 = [len(pp.saturation(rng, (0, 0, 0), BOX, 0.4, 1.0, 1.0, 2)) for _ in range(8)]
+    assert np.mean(sat1) / vol == pytest.approx(0.4, rel=0.08)
+    sat = [len(pp.saturation(rng, (0, 0, 0), BOX, 0.5, 0.5, 1.0, 50)) for _ in range(8)]
+    sq = [len(pp.strauss(rng, (0, 0, 0), BOX, 0.5, 0.25, 1.0)) for _ in range(8)]
+    assert np.mean(sat) == pytest.approx(np.mean(sq), rel=0.08)
+    clustered = [pp.saturation(rng, (0, 0, 0), BOX, 0.03, 4.0, 1.0, 2) for _ in range(12)]
+    n = np.array([len(q) for q in clustered], dtype=float)
+    pairs = sum(len(cKDTree(np.mod(q, BOX), boxsize=BOX).query_pairs(1.0)) for q in clustered)
+    poisson = float(np.sum(n * (n - 1) / 2.0 * 4.0 / 3.0 * math.pi / vol))
+    assert pairs > 1.5 * poisson
+    with pytest.raises(ValueError, match="interactions"):
+        pp.gibbs(rng, (0, 0, 0), BOX, 0.4, radii=(0.5, 1.0), gammas=(0.5, 0.0))
+    with pytest.raises(ValueError, match="softness"):
+        pp.soft_core_integral(0.5, 0.8)
+
+
+@pytest.mark.parametrize("kernel,nu", [("whittle_matern", 0.5), ("whittle_matern", 2.0),
+                                       ("cauchy", 0.5), ("cauchy", 2.0)])  # fmt: skip
+def test_other_determinantal_kernels(kernel, nu):
+    """The Whittle–Matérn and Cauchy kernels (Lavancier, Møller & Rubak 2015): their spectral
+    densities integrate to ``ρ``, transform back to ``C(r)`` and reach 1 at the largest
+    range; their pair correlation ``1 - (C/ρ)²`` is 0 at 0 and 1 far away."""
+    from scipy.integrate import quad
+
+    rho = 0.5
+    a = 0.8 * pp.kernel_max_range(rho, kernel, nu)
+    total = quad(lambda w: float(pp.spectral_density(w, rho, a, kernel, nu)) * 4 * math.pi * w * w,
+                 0, np.inf, limit=400)[0]  # fmt: skip
+    assert total == pytest.approx(rho, rel=1e-6)
+    r = 0.7 * a
+    back = quad(lambda w: float(pp.spectral_density(w, rho, a, kernel, nu)) * 4 * math.pi * w * w
+                * np.sinc(2 * w * r), 0, np.inf, limit=800)[0]  # fmt: skip
+    assert back == pytest.approx(rho * float(pp.kernel_correlation(r, a, kernel, nu)), rel=1e-5)
+    top = pp.kernel_max_range(rho, kernel, nu)
+    assert float(pp.spectral_density(0.0, rho, top, kernel, nu)) == pytest.approx(1.0)
+    g = pp.kernel_pair_correlation(np.array([0.0, 20.0 * a]), a, kernel, nu)
+    assert g[0] == pytest.approx(0.0, abs=1e-12) and g[1] == pytest.approx(1.0, abs=1e-3)
+    with pytest.raises(ValueError, match="range"):
+        pp.determinantal(np.random.default_rng(0), (0, 0, 0), (4, 4, 4), rho, 1.1 * top,
+                         kernel=kernel, nu=nu)  # fmt: skip
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("kernel,nu", [("whittle_matern", 1.0), ("cauchy", 1.0)])
+def test_other_determinantal_processes(kernel, nu):
+    """Their realizations: the intensity ``ρ`` (within 4 % over 30 boxes), and the pairs
+    within ``r = α, 2α, 3α`` against ``∫_0^r (1 - (C/ρ)²) 4π s² ds`` (within 35, 10 and 6 %:
+    the first, a few tens of pairs), below the Poisson count."""
+    from scipy.integrate import quad
+
+    rng = np.random.default_rng(17)
+    rho, box = 0.5, np.array([6.0, 6.0, 6.0])
+    a = 0.9 * pp.kernel_max_range(rho, kernel, nu)
+    pats = [pp.determinantal(rng, (0, 0, 0), box, rho, a, kernel=kernel, nu=nu) for _ in range(30)]
+    n = np.array([len(q) for q in pats], dtype=float)
+    assert n.mean() / box.prod() == pytest.approx(rho, rel=0.04)
+    scale = float(np.sum(n * (n - 1) / (2.0 * box.prod())))
+    for r, tol in ((a, 0.35), (2 * a, 0.1), (3 * a, 0.06)):
+        pairs = sum(len(cKDTree(np.mod(q, box), boxsize=box).query_pairs(r)) for q in pats)
+        want = quad(lambda s: float(pp.kernel_pair_correlation(s, a, kernel, nu)) * 4 * math.pi
+                    * s * s, 0.0, r)[0]  # fmt: skip
+        assert pairs / scale == pytest.approx(want, rel=tol), r
+        assert pairs / scale < 4.0 / 3.0 * math.pi * r**3
+
+
+def test_new_germs_of_the_models():
+    """The germs of every process in ``germ_grain``, ``voronoi`` and ``laguerre`` (the weights
+    of its cells from the law of the radii): their number near the intensity, their theory."""
+    domain = mg.Domain.cube(8.0, periodic=True)
+    cases = [
+        {"type": "germ_grain", "radius": 0.3, "intensity": 0.4, "germs": "multiscale",
+         "interaction_radii": [0.5, 1.0], "interactions": [0.0, 0.5]},
+        {"type": "germ_grain", "radius": 0.3, "intensity": 0.4, "germs": "soft_core",
+         "interaction_radius": 0.5, "softness": 0.4},
+        {"type": "voronoi", "intensity": 0.3, "germs": "determinantal",
+         "kernel": "cauchy", "kernel_shape": 1.0},
+        {"type": "laguerre", "intensity": 0.3, "germs": "strauss", "interaction": 0.0,
+         "radius": {"type": "uniform", "low": 0.3, "high": 0.8}},
+        {"type": "laguerre", "intensity": 0.3, "germs": "determinantal",
+         "kernel": "whittle_matern", "kernel_shape": 2.0},
+    ]  # fmt: skip
+    for cfg in cases:
+        model = model_from_config(cfg)
+        micro = model.generate(domain, seed=3)
+        n = len(micro.germs) if hasattr(micro, "germs") else len(micro.spheres.centers)
+        assert n == pytest.approx(cfg["intensity"] * domain.volume, rel=0.3), cfg
+        assert model.theory()["intensity"] == pytest.approx(cfg["intensity"]), cfg
+    sat = model_from_config({"type": "laguerre", "intensity": 0.05, "germs": "saturation",
+                             "interaction": 3.0, "interaction_radius": 1.5})  # fmt: skip
+    assert sat.theory() == {"activity": 0.05}
+    g = GermGrainSpheres(germs="determinantal", kernel="whittle_matern", kernel_shape=1.0)
+    assert g.pair_correlation(np.array([0.0]))[0] == pytest.approx(0.0, abs=1e-12)
+    with pytest.raises(ValueError, match="kernel"):
+        GermGrainSpheres(germs="determinantal", kernel="bessel")
+    with pytest.raises(ValueError, match="interaction_radii"):
+        model_from_config(
+            {
+                "type": "voronoi",
+                "intensity": 0.3,
+                "germs": "multiscale",
+                "interaction_radii": [1.0, 0.5],
+                "interactions": [0.0, 0.5],
+            }
+        )

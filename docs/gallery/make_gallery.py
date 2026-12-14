@@ -60,15 +60,15 @@ SUPERSAMPLE = 2
 COLOURS = 128
 #: The templates seen as the surface of their phase 1 in 3D rather than by the faces of
 #: their box: thin structures inside the box (a tree, aggregates, networks of struts or
-#: fibres, open foams), which its faces barely cut; the voxels of their surfaces along
-#: the longest edge
+#: fibres, open foams), which its faces barely cut, and the rough surfaces of sheets; the
+#: voxels of their surfaces along the longest edge
 SURFACE = {
     "aggregation", "vascular_tree", "random_tree", "delaunay_network", "trabecular_bone",
     "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
-    "aperiodic_tiling",
+    "aperiodic_tiling", "sheet_indentation", "roughness_transfer",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of
 #: the crossed lamellae, whatever its family), rather than as :func:`_colour_kind` says
@@ -198,6 +198,15 @@ FAMILIES = [
              "(a Cox model), with a bound-rubber phase: carbon black in an elastomer."),
             ("sequential_cox_boolean", "Spheres falling five times as often in the union of "
              "those already there as outside it: chains and clusters (Jeulin 2021)."),
+            ("iterated_dead_leaves", "Dead leaves of the classes of dead leaves: the "
+             "second generation of grains, non-convex and broken, as the leaves of a new "
+             "tessellation (Jeulin 2021, §11.2.9)."),
+            ("composite_dead_leaves", "The boundaries of a dead leaves tessellation of "
+             "spheres dilated by a ball, connected at every fraction: composite leaves, "
+             "each core laid on top of its ball (Jeulin 2021, ex. 11.13.4)."),
+            ("colour_dead_leaves", "Crystals of two phases germinating in a melt, the "
+             "second at a rate growing as t³: each point takes the first crystal over it, "
+             "the rest stays liquid (Jeulin 2021, §11.4.1)."),
             ("dead_leaves_packing", "The intact grains of dead leaves shrinking with time: "
              "spheres that never overlap, a random packing of exact theory."),
             ("coated_spheres", "Hard spheres with a coating of constant thickness: three "
@@ -213,6 +222,9 @@ FAMILIES = [
             ("thick_slice", "Flat boxes deposited at random in a thick slice, whose image in "
              "transmission is a dilution random function of their chords (Jeulin 2021, "
              "§15.6)."),
+            ("slice_mixture", "Two kinds of particles in a thick slice, large flat boxes "
+             "and small rods aligned about the beam: the union of two thick slices, its "
+             "covariance averaged over the kinds (Jeulin 2021, §15.6.3)."),
             ("hierarchical_boolean", "Boolean models of spheres in the cells of a "
              "Voronoi tessellation, at intensities drawn per cell: clusters at the scale of "
              "the cells (Jeulin 2021)."),
@@ -225,6 +237,9 @@ FAMILIES = [
         "Random sets defined through random functions, and a random set rebuilt from its "
         "correlation functions.",
         [
+            ("box_aggregates", "Aggregates of rectangles, each the union of rectangles "
+             "on the Poisson germs of another rectangle, extruded through the thickness "
+             "(Jeulin 2021, exercise 14.3.1)."),
             ("dead_leaves", "Dead leaves of spheres: a two-phase mosaic of non-convex grains "
              "with random crystal orientations (Jeulin 1997)."),
             ("sequential_dead_leaves", "Two families of spheroidal leaves, prolate and flat, "
@@ -244,10 +259,14 @@ FAMILIES = [
             ("alternate_function", "A sequential alternate random function (Jeulin 2021, ch. "
              "13): cones deposited and dug alternately, the last leaving its trace, cut at its "
              "median."),
+            ("coupled_alternate", "Coupled alternate random functions (Jeulin 2021, "
+             "§13.2.2): the same cones and pits, roles exchanged; the second at its median."),
             ("dilution_function", "Random tokens (Jeulin 2021, ch. 15): the number of "
              "cylinders over each point, its levels 1, 2 and 3 the phases."),
             ("multivariate_function", "Multivariate Boolean random function (Jeulin 2021, "
              "§9.14): two components on shared germs, each cut at its level, four phases."),
+            ("multivariate_alternate", "Multivariate sequential alternate random function "
+             "(Jeulin 2021, §13.5): deposits and pits of two components of own supports."),
             ("hybrid_tokens", "Hybrid tokens (Jeulin 2021, ex. 15.12.3): the points under one "
              "sphere or one vertical cylinder alone."),
             ("cox_function", "Two-scale Cox Boolean random function (Jeulin 2021, §9.12): cones "
@@ -258,6 +277,18 @@ FAMILIES = [
              "keeps the first Gaussian field above its level, its upper level the phase 1."),
             ("restricted_function", "Random-phase fields restricted to Poisson balls (Jeulin "
              "2021, §14.2.7): their supremum over a floor, its upper level the phase 1."),
+            ("mosaic_function", "Sum of two Poisson mosaic functions (Jeulin 2021, §8.5): "
+             "cells of gamma and of uniform values, three levels of the sum the phases."),
+            ("sequential_cox_function", "Sequential Cox Boolean random function (Jeulin "
+             "2021, §12.3): cones on aggregated and repelled spheres, its upper level."),
+            ("cox_mosaic_function", "Sequential Cox mosaic random function (Jeulin 2021, "
+             "§12.3.4): spheres of two values, each falling where the values let it."),
+            ("sheet_indentation", "A sheet indented by Poisson impacts, each a crater and its rim "
+             "of zero volume: a dilution random function with a hole effect (Jeulin 2021, "
+             "ex. 15.12.4)."),
+            ("roughness_transfer", "A sheet rolled by a rough cylinder: its peaks imprint "
+             "the sheet increment by increment, the metal pushed aside into rims (Jeulin "
+             "2021, §9.10.2)."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
             ("gaussian_three_phases", "Three phases cut by two levels of one Gaussian "

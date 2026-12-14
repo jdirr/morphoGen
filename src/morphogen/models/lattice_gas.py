@@ -12,7 +12,18 @@
   neighbours, the phase 0 the rest (the black of the book's figures);
 * ``aggregation``: a suspension sticking on an aggregate grown from a seed (or from Poisson
   seeds) by the rule A, B or C; the phase 1 is the aggregate, of a mass–radius dimension
-  near that of diffusion-limited aggregation (the book: 1.736 for the rule A).
+  near that of diffusion-limited aggregation (the book: 1.736 for the rule A). Its variants
+  of §16.5.5: the ``disintegration`` ``p-`` (more compact aggregates), the continuous
+  ``germination`` of seeds (aggregates of dispersed sizes), a ``deflection`` of the suspension
+  downward over a cold ``plate`` (dendritic solidification; a packing with a
+  disintegration), and multiphase aggregates of ``colours`` sticking with the ``affinities``
+  ``p_ij`` (the phases: the colours);
+* ``coating``: droplets of an immiscible gas projected on a substrate (Fig. 16.21),
+  solidifying with the probabilities ``solidification = (low, high, share of high)`` of the
+  nodes: the phase 1 is the coating, the phase 2 the substrate (the bottom row).
+
+``scatterers`` (any mode): a fraction of the nodes reversing the velocities of the particles
+instead of colliding them, slowing the diffusion (§16.5.6).
 
 The phases are those of the nearest node of each point: a hexagonal lattice of ``nx`` nodes
 along ``x`` and an even number of rows along ``y``, its node spacing ``cell_size``.
@@ -33,8 +44,8 @@ from morphogen.models.base import Model, param, register, register_kind
 from morphogen.models.image import ImageStructure
 from morphogen.seeding import SeedLike, make_rng
 
-MODES = ("schlogl", "decomposition", "aggregation")
-_DENSITY = {"schlogl": 1.4, "decomposition": 0.75, "aggregation": 1.4}
+MODES = ("schlogl", "decomposition", "aggregation", "coating")
+_DENSITY = {"schlogl": 1.4, "decomposition": 0.75, "aggregation": 1.4, "coating": 0.7}
 
 
 @register_kind
@@ -81,8 +92,42 @@ class LatticeGas(Model):
                             kind="fraction")  # fmt: skip
     suspension: float = param(0.15, doc="Aggregation: the share of suspended particles",
                               kind="fraction")  # fmt: skip
-    seeds: int = param(1, doc="Aggregation: 1 (a seed at the centre) or the number of "
-                       "Poisson seeds", kind="int")  # fmt: skip
+    seeds: int = param(1, doc="Aggregation: 1 (a seed at the centre; none over a plate) or "
+                       "the number of Poisson seeds", kind="int")  # fmt: skip
+    disintegration: float = param(
+        0.0, doc="Aggregation: the probability p- that a node of the aggregate with a free "
+        "neighbour leaves it in a cycle", kind="fraction",
+    )  # fmt: skip
+    germination: float = param(
+        0.0, doc="Aggregation: the probability that a free node becomes a new seed in a cycle "
+        "(continuous germination)", kind="fraction",
+    )  # fmt: skip
+    deflection: float | None = param(
+        None, doc="Aggregation, coating: the probability that a particle of the suspension (of "
+        "the droplets) moving up is turned down in a cycle, a vertical force (default: the "
+        "book's 0.15 for the coating, none otherwise)",
+    )  # fmt: skip
+    plate: bool = param(
+        False, doc="Aggregation: a cold plate closing the bottom row (the top row an inert wall)",
+        kind="bool",
+    )  # fmt: skip
+    colours: int = param(1, doc="Aggregation: the colours of the suspension (and of the phases "
+                         "of the aggregate)", kind="int")  # fmt: skip
+    affinities: tuple[float, ...] | None = param(
+        None, doc="Aggregation: the probabilities p_ij that a particle of colour i sticks to the "
+        "aggregate of colour j, by rows (default: the sticking for all)", kind="floats",
+    )  # fmt: skip
+    scatterers: float = param(
+        0.0, doc="The fraction of nodes reversing the velocities of the particles", kind="fraction"
+    )
+    droplets: int = param(3, doc="Coating: the number of droplets", kind="int")
+    droplet_radius: float = param(
+        8.0, doc="Coating: the radius of the droplets, in nodes (the book: 32)"
+    )
+    solidification: tuple[float, ...] = param(
+        (0.01, 0.8, 0.2), doc="Coating: the probabilities of solidification of the nodes, low "
+        "and high, and the share of the high one (the book: 0.01 and 0.8, 20 %)", kind="floats",
+    )  # fmt: skip
 
     supports_periodic: ClassVar[bool] = True
 
@@ -100,11 +145,34 @@ class LatticeGas(Model):
             raise ValueError("seeds: at least 1")
         if self.density is not None and not 0.0 < self.density <= 7.0:
             raise ValueError("density: particles per node, in (0, 7]")
+        if self.deflection is not None and not 0.0 <= self.deflection <= 1.0:
+            raise ValueError("deflection: a probability in [0, 1]")
+        if not 1 <= self.colours <= 6:
+            raise ValueError("colours: 1 to 6")
+        if self.affinities is not None and len(self.affinities) != self.colours**2:
+            raise ValueError("affinities: colours × colours probabilities, by rows")
+        if self.affinities is not None and not all(0.0 <= a <= 1.0 for a in self.affinities):
+            raise ValueError("affinities: probabilities in [0, 1]")
+        if len(self.solidification) != 3 or not all(0 <= v <= 1 for v in self.solidification):
+            raise ValueError("solidification: (low, high, share of high), each in [0, 1]")
+        if self.droplets < 1 or self.droplet_radius <= 0:
+            raise ValueError("droplets: at least 1, of a positive radius")
 
     @property
     def classes(self) -> int:
         """The number of phases."""
-        return self.species + 1 if self.mode == "decomposition" else 2
+        if self.mode == "decomposition":
+            return self.species + 1
+        if self.mode == "aggregation":
+            return self.colours + 1
+        return 3 if self.mode == "coating" else 2
+
+    @property
+    def deflection_probability(self) -> float:
+        """The deflection of the mode: the given one, or the book's 0.15 for the coating."""
+        if self.deflection is not None:
+            return float(self.deflection)
+        return 0.15 if self.mode == "coating" else 0.0
 
     def lattice_shape(self, domain: Domain) -> tuple[int, int]:
         """The nodes along ``x`` and the (even) number of rows along ``y``."""
@@ -116,19 +184,31 @@ class LatticeGas(Model):
         """The occupation bits, species and aggregate of the gas after its cycles."""
         nx, ny = self.lattice_shape(domain)
         seeds = None
-        if self.mode == "aggregation" and self.seeds > 1:
-            seeds = [(int(rng.integers(nx)), int(rng.integers(ny))) for _ in range(self.seeds)]
+        if self.mode == "aggregation" and (self.seeds > 1 or self.plate):
+            count = self.seeds if self.seeds > 1 else 0
+            seeds = [(int(rng.integers(nx)), int(rng.integers(ny))) for _ in range(count)]
         return lg.simulate(
             self.mode, (nx, ny), rng, steps=self.steps,
             density=self.density if self.density is not None else _DENSITY[self.mode],
             species=self.species, rounds=self.rounds, rule=self.rule, sticking=self.sticking,
-            suspension=self.suspension, seeds=seeds,
+            suspension=self.suspension, seeds=seeds, disintegration=self.disintegration,
+            germination=self.germination, deflection=self.deflection_probability, plate=self.plate,
+            colours=self.colours, affinities=self.affinities, scatterers=self.scatterers,
+            droplets=self.droplets, droplet_radius=self.droplet_radius,
+            solidification=self.solidification, full=True,
         )  # fmt: skip
 
-    def node_phases(self, occ, spec, solid) -> np.ndarray:
-        """The phase of each node of the lattice."""
+    def node_phases(self, occ, spec, solid, colour=None, fixed=None) -> np.ndarray:
+        """The phase of each node of the lattice: the colours of the aggregate; the coating
+        (1) and its substrate (2)."""
         if self.mode == "aggregation":
-            return solid.astype(np.uint8)
+            if colour is None:
+                return (solid == 1).astype(np.uint8)
+            return np.where(solid == 1, np.maximum(colour, 1), 0).astype(np.uint8)
+        if self.mode == "coating":
+            out = (solid == 1).astype(np.uint8)
+            out[:, 0] = 2
+            return out
         if self.mode == "schlogl":
             return (lg.neighbourhood_sum(lg.counts(occ)) > 3.0 * 7.0).astype(np.uint8)
         counts = [lg.neighbourhood_sum((spec == s).sum(axis=2)) for s in range(1, self.species + 1)]
@@ -160,6 +240,10 @@ class LatticeGas(Model):
         the textures (the book: their covariances are unknown)."""
         density = self.density if self.density is not None else _DENSITY[self.mode]
         out = {"initial_particles_per_node": float(density)}
+        if self.mode == "coating":  # the mean probability of solidification of a node
+            low, high, share = self.solidification
+            out["mean_solidification"] = float(low + share * (high - low))
+            out["deflection"] = self.deflection_probability
         if self.mode == "schlogl":
             out.update(stable_low=0.0, stable_high=6.0)
         if self.mode == "decomposition":

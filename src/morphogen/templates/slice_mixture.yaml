@@ -1,0 +1,25 @@
+# Two kinds of particles in a thick slice (Jeulin 2021, §15.6.3, the boehmite of Fig. 15.3):
+# large flat boxes turned about the beam and small rods whose long edge keeps near the
+# beam (a Fisher law of concentration 3). The slice is the union of the two thick slices;
+# its image in transmission is the sum of their images, its covariance the covariances of
+# the kinds summed, each weighted by its intensity.
+model:
+  type: slice_mixture
+  kinds:
+    - {type: thick_slice, intensity: 0.03, length: 3.0, width: 1.5, thickness: 0.6,
+       orientation: planar}
+    - {type: thick_slice, intensity: 0.1, length: 1.2, width: 0.8, thickness: 0.4,
+       orientation: fisher, concentration: 3.0}
+domain:
+  size: [30.0, 30.0, 6.0]
+  periodic: true
+  unit: nm
+seed: 2021
+voxels:
+  shape: [120, 120, 24]
+outputs:
+  directory: out/slice_mixture
+  name: slices
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions]

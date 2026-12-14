@@ -63,6 +63,110 @@ What changed from one version of morphoGen to the next, newest first.
   whose best runs bound any inverse design: on that surrogate, the candidates as the paper
   selects them hold the best run for 4 of the 14 targets, `invert`'s default for 10. The
   model `patchy_tiles` nears the paper's assemblies as its anneal lengthens.
+* More random sets of Jeulin (2021):
+  - **Iterated dead leaves** (`iterated_dead_leaves`): the classes of a dead leaves
+    tessellation, neither convex nor connected, laid as the leaves of the next one,
+    generation after generation, by a perfect simulation on a lattice; a mosaic of phases on
+    the last tessellation, or a Boolean model of its classes as grains; leaves of spheres or
+    of cubes turned about z (the polycrystalline salt). The grains of generation k have the
+    reduced covariogram r / (2^k − r (2^k − 1)), which the realizations follow
+    ([theory notes](docs/theory.md) §292).
+  - **Composite dead leaves** (`composite_dead_leaves`): the boundaries of the classes of a
+    dead leaves tessellation of spheres dilated by a ball, a phase connected at every
+    fraction, built as the dead leaves of composite spheres whose cores are the cells; the
+    capacities of balls and segments, the covariances of the two phases (11.175) and the
+    specific surface in closed form; `dilated_boundaries` for any realization of dead
+    leaves of spheres ([theory notes](docs/theory.md) §293).
+  - **Colour dead leaves whose intensities vary in time** (`colour_dead_leaves`): leaves of
+    each phase falling at rates growing as powers of the time, a point taking the first
+    leaf over it (germination in a melt) or the last (coverage), the uncovered points
+    liquid; the fractions (11.36)–(11.37) and the covariances of all the phases, the
+    germination's derived as the coverage's (11.40) ([theory notes](docs/theory.md) §294).
+  - **Boolean aggregates of boxes** (`box_aggregates`): aggregates of rectangles implanted on
+    the Poisson germs of a rectangle, extruded through the thickness (exercise 14.3.1), or
+    of boxes in space; the measure of an aggregate dilated by a box in closed form, (14.73)
+    and (14.74) in the plane, the capacities of boxes and the covariance
+    ([theory notes](docs/theory.md) §295).
+  - **The third order of the hierarchical Boolean model** (`hierarchical_boolean`):
+    `trivariate` and `central_correlation`, the law of three points and the third central
+    correlation function W3 on Poisson planes and STIT tessellations (exercise 6.15.2)
+    ([theory notes](docs/theory.md) §296).
+
+* Tessellations of Jeulin (2021) left out at the second round ([theory notes](docs/theory.md) §289 to §291):
+  - `stit_tessellation`: `initial: voronoi` (`initial_intensity`) and `initial: dead_leaves`
+    (`initial_radius`), the STIT dividing each class of the initial tessellation (Jeulin 2021,
+    Remark 7.2; new microstructure kind `stit_of_cells`), with `same_class`, the covariance and
+    `cell_intensity`; `boundary_cells: keep` (León et al. 2020: the cells cut by the window
+    keep their shapes); `cell_statistics()["weight"]` and `edge_corrected_mean`
+    (Miles–Lantuéjoul).
+  - `geodesic_voronoi`: `stencil: 2` (98 neighbours: lengths within 4.9 %, against 12.8 %);
+    `radius` with the metrics `speed` and `field` (geodesic Laguerre cells, exact on the
+    lattice; `morphogen.models.geodesic.power_zones`).
+  - `concrete`: `packing: absorption`, the book's sequential absorption (each polyhedron set
+    with uniform axes and moved to the contact of another, the largest volumes first;
+    `morphogen.models.particles.sequential_absorption`): 45 % of aggregates in a periodic
+    box of side 8, against 30 % by random addition.
+
+* The last models of Jeulin (2021), ch. 9, 10 and 15 ([theory notes](docs/theory.md) §285 to §288):
+  - **Rough sheets** (`sheet_indentation`, `roughness_transfer`): a sheet indented by Poisson
+    impacts, a dilution random function of craters and rims of zero volume (exercise 15.12.4),
+    its covariance with a hole effect and its cumulants in closed form; the roughness transfer
+    of a rolling mill (§9.10.2), the peaks of a roll pressing the sheet by increments and the
+    metal rising in rims about their prints, the volume kept.
+  - **Mixtures in thick slices** (`slice_mixture`): several kinds of particles in a slice,
+    the mean and covariance of the image the sums over the kinds (§15.6.3); `thick_slice`
+    turns its grains about the beam by a Fisher law (`orientation: fisher`, `concentration`).
+  - **Two-scale tessellations** (`function_tessellation`): the probability that any set of
+    points lies in one class (`two_scale_probability`, a Monte Carlo estimate on local germs
+    with its standard error); the classes as the basins of the watershed of the function
+    (`watershed`, `watershed_length`, `watershed_resolution`).
+  - **The Poisson cluster random set** (`boolean_aggregates`, `construction: germs`): its
+    covariance by quadrature of the measure of an aggregate dilated by two points (exercise
+    15.12.1, `pair_measure`).
+
+* Random functions of Jeulin (2021) left out at first ([theory notes](docs/theory.md) §281 to §284):
+  - `mosaic_function`: mosaic random functions (Jeulin 2021, §8.2–8.5): the cells of Poisson
+    planes each of a value drawn from a law, and the sums of independent Poisson mosaics
+    ((8.26)–(8.27)); their levels as phases; the bivariate laws, the covariance, the
+    third-order correlation and the laws of the supremum and the infimum along a segment
+    exact.
+  - `multivariate_function`: `supports: own` (an independent radius of the support of each
+    component of a germ, Jeulin 2021, §11.6.2–11.6.4) and `combination: alternate` (the
+    multivariate sequential alternate random function, §13.5, `deposit_fraction`, `top`),
+    with the joint laws at a point and the cross bivariate laws (11.132), (13.30); the
+    template `multivariate_alternate`.
+  - `sequential_cox_function`: sequential Cox Boolean random functions (Jeulin 2021, §12.3,
+    Definition 12.5): primary functions on the grains of a sequential Cox Boolean model,
+    their supremum; the first order (12.32) and the closure on pairs.
+  - `cox_mosaic_function`: multi-component sequential Cox mosaic random functions (§12.3.4,
+    Definition 12.6): spheres of several kinds and values, each kept at the rate that the
+    value under its germ sets for its kind; the first-order evolution (12.40)–(12.41).
+  - `coupled_alternate`: coupled sequential alternate random functions (Jeulin 2021,
+    §13.2.2): two functions driven by the same deposits and pits, their roles exchanged
+    (13.7), after a finite coverage; the laws (13.9) of both; Proposition 13.2 does not hold
+    (a counterexample and the law it claims, `claimed_supremum_law`).
+
+* Point processes and lattice gases left out of Jeulin (2021), §5.7–5.8 and §16.5.5–16.5.6
+  ([theory notes](docs/theory.md) §279 and §280):
+  - **Other Gibbs germs** (`germ_grain`, `voronoi`, `laguerre`: `germs: multiscale`,
+    `soft_core`, `saturation`): the multiscale Strauss potential of steps
+    (`interaction_radii`, `interactions`; a hard core first), the soft core of Ogata and
+    Tanemura (`softness`) and Geyer's saturation process (`saturation`; `interaction` above
+    1 clusters), by birth–death Metropolis–Hastings chains, their activity from the
+    Poisson–saddlepoint approximation (`kernels.point_processes.gibbs`, `saturation`,
+    `saddlepoint_intensity`, `steps_integral`, `soft_core_integral`).
+  - **Determinantal germs of Whittle–Matérn and Cauchy kernels** (`kernel`, `kernel_shape`):
+    exact intensity, pair correlation `1 - (C/ρ)²`, the largest range from the spectral
+    density (`kernels.point_processes.determinantal`, `spectral_density`,
+    `kernel_max_range`).
+  - **Germs of Voronoi and Laguerre cells**: every germ of `germ_grain` but the gradient one,
+    the Laguerre weights drawn from the law of radii.
+  - **Variants of the aggregation lattice gas** (`lattice_gas`): `disintegration`,
+    continuous `germination`, a vertical `deflection` over a cold `plate`, multiphase
+    aggregates (`colours`, `affinities`), and `scatterers` in every mode.
+  - **The coating of a substrate** (`lattice_gas`, `mode: coating`): droplets of an
+    immiscible lattice gas (Rothman & Keller) projected on a substrate, solidifying with the
+    book's two probabilities (`droplets`, `droplet_radius`, `solidification`).
 
 * More of Jeulin (2021), the random sets left out of the first models:
   - **Three phases of Gaussian fields** (`gaussian_excursion` with `thresholds` or
@@ -674,6 +778,10 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* `PolyhedronUnion.voxelize` and `contains` evaluate the grains within one voxel of their
+  bounds (they took a band of one unit of length): the realizations of many small
+  polyhedra or boxes voxelize in seconds, unchanged.
+
 * `Model.parameters()` writes a model used as the default of a parameter (the inner model
   of `hierarchical_mosaic`) as its configuration, so that the interface can save it.
 
@@ -686,6 +794,9 @@ What changed from one version of morphoGen to the next, newest first.
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
 ### Fixed
+
+* `geodesic_voronoi.theory()` no longer gives a mean cell volume of 1/θ to Laguerre germs
+  (`radius`, of any metric): some germs have no cell.
 
 * Rhino files (`write_3dm`, `micro_3dm`) are written again with rhino3dm 9, whose table
   of layers no longer gives the index of the layer it adds and whose table of the

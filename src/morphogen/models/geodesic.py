@@ -13,7 +13,13 @@ volume ``1/θ``.
 **Geodesic tessellations** (Definition 7.5). The zones of influence of the germs for a
 geodesic distance ``d_G``, the length of the shortest paths in a medium: here on the
 voxels of a lattice, an edge of length ``l`` between neighbours ``a`` and ``b`` weighing
-``l (c_a + c_b) / 2 + w |f_a - f_b|`` (:mod:`morphogen.kernels.geodesic`):
+``l (c_a + c_b) / 2 + w |f_a - f_b|`` (:mod:`morphogen.kernels.geodesic`). The neighbours of
+a voxel (``stencil``) are the 26 of the ``3^3`` block about it (8 in a plane), whose paths
+overstate the Euclidean distance by up to 12.8 % (8.0 % on average over the directions;
+8.2 % and 5.1 % in a plane: the zones are anisotropic polyhedra), or the 98 voxels of the
+``5^3`` block in directions of their own (16 in a plane; the cost of a long edge sampled
+at its middle too), by up to 4.9 % (2.0 % on average; 2.8 % and 1.2 % in a plane), three
+or four times as slow:
 
 * ``metric: speed``: ``c = 1 / v``, the inverse of a speed of growth set by the phases of
   another model (``medium``, ``speeds``): grains grown at the speeds of the phases they
@@ -47,12 +53,18 @@ grows at its speed along the geodesics and stops where it meets another (the gro
 Definition 7.4, computed by the same Dijkstra's algorithm, each edge weighed by the
 slowness of the crystal that crosses it): its cell is connected.
 
-**Laguerre cells of the ``L^p`` metrics** (``radius``, §7.4.2). Each germ has a random
-radius ``R_k``, and the cell of ``x`` is that of the least ``d_p(x, x_k)^p - R_k^p`` (the
+**Laguerre cells** (``radius``, §7.4.2). Each germ has a random radius ``R_k``, and the
+cell of ``x`` is that of the least ``d_p(x, x_k)^p - R_k^p`` for the ``L^p`` metrics (the
 power of Eq. 7.8 for ``p = 2``, the Laguerre tessellation, whose faces are planes; curved
-faces otherwise). Some germs have no cell. A Laguerre cell for a geodesic distance is not
-computed: the power is not additive along paths, so the zones would need one search per
-germ over the whole lattice.
+faces otherwise), of the least ``d_G(x, x_k)^2 - R_k^2`` for a geodesic distance (the power
+of the geodesic metric: in a medium of speeds, or on a relief). Some germs have no cell. The
+power is not additive along paths, so each germ has a search of its own, bounded: the least
+power at a voxel is at most ``P = max_x (d_0(x)^2 - R_(k(x))^2)``, ``d_0`` the distance to
+the nearest germ ``k(x)`` (one search from all the germs), so the germ ``k`` wins only
+within the distance ``sqrt(P + R_k^2)`` of it, and every voxel ``u`` of the shortest paths
+to the voxels it wins lies within ``sqrt(d_0(u)^2 + R_k^2)`` of it (as ``d_0(x) <= d_0(u) +
+d(u, x)``): the searches stop at these bounds, and the zones are exact on the lattice
+(:func:`power_zones`).
 """
 
 from __future__ import annotations
@@ -79,15 +91,17 @@ _DEFAULT_CELLS = 64
 
 
 def zones(cost, sources, delays=None, *, spacing=(1.0, 1.0, 1.0), field=None,
-          relief: float = 0.0, periodic: bool = False,
-          speeds=None) -> tuple[np.ndarray, ...]:  # fmt: skip
+          relief: float = 0.0, periodic: bool = False, speeds=None,
+          stencil: int = 1) -> tuple[np.ndarray, ...]:  # fmt: skip
     """The zones of influence of germs on the voxels of a lattice: ``cost`` the cost per
     unit length of each voxel (3D array), ``sources`` the indices ``(i, j, k)`` of the voxels
     of the germs (rows), ``delays`` their starting delays (0), ``field`` and ``relief`` the
     function whose variations cost ``relief`` per unit, ``speeds`` the speeds of growth of
     the germs (1: the geodesic distance itself; else each germ's crystal grows at its
-    speed and stops where it meets another, the growth of Definition 7.4). Returns the
-    label of the nearest germ of each voxel and its time of arrival (module docstring)."""
+    speed and stops where it meets another, the growth of Definition 7.4), ``stencil`` the
+    neighbours of a voxel (1: the ``3^3`` block, 2: the ``5^3`` block). Returns the label of
+    the nearest germ of each voxel and its time of arrival (module docstring)."""
+    _check_stencil(stencil)
     cost = np.ascontiguousarray(cost, dtype=float)
     src = np.ascontiguousarray(sources, dtype=np.int64).reshape(-1, 3)
     flat = np.ravel_multi_index(tuple(src.T), cost.shape).astype(np.int64)
@@ -99,19 +113,54 @@ def zones(cost, sources, delays=None, *, spacing=(1.0, 1.0, 1.0), field=None,
     dist = np.empty(cost.size)
     _kernels.zones(cost, f, float(relief), np.asarray(spacing, dtype=float), bool(periodic), flat,
                    np.ascontiguousarray(delays, dtype=float),
-                   np.ascontiguousarray(slowness, dtype=float), labels, dist)  # fmt: skip
+                   np.ascontiguousarray(slowness, dtype=float), labels, dist,
+                   int(stencil))  # fmt: skip
     return labels.reshape(cost.shape), dist.reshape(cost.shape)
 
 
+def _check_stencil(stencil) -> None:
+    if stencil not in (1, 2):
+        raise ValueError(f"stencil: 1 (the 3^3 block) or 2 (the 5^3 block), got {stencil!r}")
+
+
+def power_zones(cost, sources, radii, *, spacing=(1.0, 1.0, 1.0), field=None,
+                relief: float = 0.0, periodic: bool = False,
+                stencil: int = 1) -> tuple[np.ndarray, ...]:  # fmt: skip
+    """The Laguerre zones of germs of radii ``radii`` for the geodesic distance ``d`` of the
+    lattice (arguments of :func:`zones`): the label of the germ of the least power ``d^2 -
+    R^2`` at each voxel, and that power. Exact on the lattice: one search per germ, bounded
+    (module docstring)."""
+    _check_stencil(stencil)
+    cost = np.ascontiguousarray(cost, dtype=float)
+    src = np.ascontiguousarray(sources, dtype=np.int64).reshape(-1, 3)
+    flat = np.ravel_multi_index(tuple(src.T), cost.shape).astype(np.int64)
+    radii = np.ascontiguousarray(np.broadcast_to(radii, len(flat)), dtype=float)
+    if np.any(radii < 0):
+        raise ValueError("radii: non-negative")
+    f = np.zeros_like(cost) if field is None else np.ascontiguousarray(field, dtype=float)
+    nearest, d0 = zones(cost, src, spacing=spacing, field=f, relief=relief, periodic=periodic,
+                        stencil=stencil)  # fmt: skip
+    cutoff = float(np.max(d0**2 - radii[nearest] ** 2))
+    labels = np.empty(cost.size, dtype=np.int64)
+    power = np.empty(cost.size)
+    _kernels.power_zones(cost, f, float(relief), np.asarray(spacing, dtype=float),
+                         bool(periodic), flat, radii, cutoff, d0, labels, power,
+                         int(stencil))  # fmt: skip
+    return labels.reshape(cost.shape), power.reshape(cost.shape)
+
+
 def flower_probability(cost, a, b, intensity: float, *, spacing=(1.0, 1.0, 1.0), field=None,
-                       relief: float = 0.0, periodic: bool = False) -> float:  # fmt: skip
+                       relief: float = 0.0, periodic: bool = False,
+                       stencil: int = 1) -> float:  # fmt: skip
     """Theorem 7.2 on the lattice: the probability that the voxels ``a`` and ``b`` (indices
     ``(i, j, k)``) lie in the zone of one germ, the germs Poisson of ``intensity`` per unit
     volume, snapped to the voxels: ``Σ_y q (1 - q)^(N(y))``, ``q = 1 - exp(-θ v)``, ``N(y)``
     the voxels other than ``y`` strictly nearer to ``a`` than ``y`` is, or to ``b`` (the
     geodesic flower of ``{a, b}`` about ``y``)."""
-    _, da = zones(cost, [a], spacing=spacing, field=field, relief=relief, periodic=periodic)
-    _, db = zones(cost, [b], spacing=spacing, field=field, relief=relief, periodic=periodic)
+    kw = {"spacing": spacing, "field": field, "relief": relief, "periodic": periodic,
+          "stencil": stencil}  # fmt: skip
+    _, da = zones(cost, [a], **kw)
+    _, db = zones(cost, [b], **kw)
     da, db = da.reshape(-1), db.reshape(-1)
     below_a = np.searchsorted(np.sort(da), da)  # strictly nearer to a
     below_b = np.searchsorted(np.sort(db), db)
@@ -157,8 +206,9 @@ class GeodesicVoronoi(Model):
     geodesic distance (§7.5): of a medium of speeds of growth (the phases of another
     model), or of a Gaussian random function whose variations cost (its relief: from the
     Voronoi tessellation to the catchment basins of the stochastic watershed); with
-    Johnson-Mehl germs born at random delays. Each cell of a phase drawn independently (a
-    mosaic). The geodesic distances are those of a lattice (``cell_size``)."""
+    Johnson-Mehl germs born at random delays, or Laguerre germs of random radii (of the
+    power of the metric). Each cell of a phase drawn independently (a mosaic). The geodesic
+    distances are those of a lattice (``cell_size``, ``stencil``)."""
 
     name = "geodesic_voronoi"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
@@ -200,13 +250,18 @@ class GeodesicVoronoi(Model):
         "t / delay)^γ, γ this exponent (0: one speed)",
     )  # fmt: skip
     radius: Distribution | None = param(
-        None, doc="Metric lp: the law of the radii of Laguerre germs, the cell of x that of "
-        "the least d_p(x, x_k)^p - R_k^p (none: Voronoi)", kind="distribution",
-        unit="length",
+        None, doc="The law of the radii of Laguerre germs, the cell of x that of the least "
+        "d_p(x, x_k)^p - R_k^p (metric lp) or d_G(x, x_k)^2 - R_k^2 (geodesic) (none: "
+        "Voronoi)", kind="distribution", unit="length",
     )  # fmt: skip
     cell_size: float | None = param(
         None, doc="Spacing of the lattice of the distances (default: 64 voxels along the "
         "longest side)", unit="length",
+    )  # fmt: skip
+    stencil: int = param(
+        1, doc="Geodesic metrics: the neighbours of a voxel, 1 (the 26 of the 3^3 block: "
+        "lengths overstated by up to 12.8 %) or 2 (the 98 of the 5^3 block: 4.9 %)",
+        kind="int",
     )  # fmt: skip
     dimension: int = param(3, doc="2: germs in a plane, prisms through the box", kind="int")
     phase_fractions: tuple[float, ...] = param(
@@ -232,12 +287,13 @@ class GeodesicVoronoi(Model):
         if self.growth_exponent != 0.0 and self.delay <= 0.0:
             raise ValueError("growth_exponent: for Johnson-Mehl germs (a positive delay)")
         if self.radius is not None:
-            if self.metric != "lp" or not math.isfinite(float(self.p)):
-                raise ValueError("radius: Laguerre germs for the metric lp of a finite p")
+            if self.metric == "lp" and not math.isfinite(float(self.p)):
+                raise ValueError("radius: Laguerre germs for a finite p")
             if self.delay > 0.0:
                 raise ValueError("radius: Laguerre germs or Johnson-Mehl germs, not both")
         if self.cell_size is not None:
             check_positive(self.cell_size, "cell_size")
+        _check_stencil(self.stencil)
         if self.dimension not in (2, 3):
             raise ValueError("dimension: 2 or 3")
         p = np.asarray(self.phase_fractions, dtype=float)
@@ -341,8 +397,12 @@ class GeodesicVoronoi(Model):
             idx = np.clip(idx, 0, np.asarray(grid.shape) - 1)
             if self.dimension == 2:
                 idx[:, 2] = 0
-            labels, _ = zones(cost, idx, delays, spacing=grid.spacing, field=field,
-                              relief=relief, periodic=domain.periodic, speeds=speeds)  # fmt: skip
+            kw = {"spacing": grid.spacing, "field": field, "relief": relief,
+                  "periodic": domain.periodic, "stencil": int(self.stencil)}  # fmt: skip
+            if radii is not None:
+                labels, _ = power_zones(cost, idx, radii, **kw)
+            else:
+                labels, _ = zones(cost, idx, delays, speeds=speeds, **kw)
         nx, ny, nz = grid.shape
         core = labels[pad[0] : nx - pad[0], pad[1] : ny - pad[1], pad[2] : nz - pad[2]]
         present, relabelled = np.unique(core, return_inverse=True)
@@ -419,9 +479,9 @@ class GeodesicVoronoi(Model):
             return out
         theta = self.theta(domain)
         out["intensity"] = theta
-        if self.delay == 0:  # every germ has a cell
+        if self.delay == 0 and self.radius is None:  # every germ has a cell
             out["mean_cell_volume" if self.dimension == 3 else "mean_cell_area"] = 1.0 / theta
         return out
 
 
-__all__ = ["METRICS", "GeodesicVoronoi", "flower_probability", "zones"]
+__all__ = ["METRICS", "GeodesicVoronoi", "flower_probability", "power_zones", "zones"]

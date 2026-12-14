@@ -13,6 +13,12 @@
                              functions: cores, coated cores and grains (current collectors)
 ``thick_slice``              Grains deposited in a thick slice and their image in
                              transmission, a dilution random function of their chords
+``slice_mixture``            Several kinds of grains in a thick slice: the union of thick
+                             slices, its image the sum of their images (Jeulin)
+``sheet_indentation``        A sheet indented by Poisson impacts: a dilution random function
+                             of primary functions of zero integral (hole effect, Jeulin)
+``roughness_transfer``       A sheet rolled by a cylinder whose peaks imprint it
+                             incrementally, pushing the metal into rims (Jeulin)
 ``lattice_gas``              Planar structures of lattice gases: the Schlögl reaction, the
                              decomposition of species, the aggregation of a suspension
                              (hexagonal lattice, Jeulin)
@@ -23,6 +29,9 @@
                              tessellation at intensities drawn per cell (Jeulin)
 ``boolean_aggregates``       Boolean model of random aggregates: balls cut out of a random
                              set, or spheres whose germs fall in balls (Jeulin)
+``box_aggregates``           Boolean aggregates of boxes: rectangles (the plane) or boxes
+                             implanted on the Poisson germs of a box; capacities of boxes
+                             (Jeulin)
 ``boolean_varieties``        Boolean models on Poisson varieties: strata (dilated Poisson
                              planes), strips, and balls on Poisson points of Poisson lines
                              or planes, or on Poisson lines in Poisson planes (Jeulin)
@@ -94,22 +103,40 @@
 ``dead_leaves``              Dead leaves of spheres or spheroids, of families of their own
                              sizes, over a background (finite coverage), of rank m
 ``transparent_dead_leaves``  Excursion of the random function of transparent leaves
+``iterated_dead_leaves``     Dead leaves tessellations iterated: the classes of one as the
+                             leaves of the next, a mosaic on the last or a Boolean model of
+                             its classes; leaves of spheres or of cubes (Jeulin)
+``composite_dead_leaves``    The boundaries of a dead leaves tessellation of spheres
+                             dilated by a ball: dead leaves of composite spheres, cores on
+                             top of their shells (Jeulin)
+``colour_dead_leaves``       Colour dead leaves whose intensities vary in time: the first
+                             leaf over a point (germination in a melt) or the last
+                             (coverage), the uncovered points liquid (Jeulin)
 ``dead_leaves_packing``      Packings of the intact grains of the dead leaves: spheres kept
                              when none fallen before overlaps them, shrinking with time
 ``sequential_cox_boolean``   Spheres falling inside or outside the union of those already
                              there at intensities of their own: aggregates or repulsion
+``sequential_cox_function``  Supremum of cones on the grains of a sequential Cox Boolean
+                             model (aggregates or repulsion), and its levels
+``cox_mosaic_function``      Mosaic of values of spheres of several kinds, each kind falling
+                             at rates set by the value under its germ
 ``conditional_dead_leaves``  Coloured spheres whose germs fall on the uncovered points or on
                              each colour at their own intensities, the first or last kept
 ``boolean_function``         Boolean random function: the supremum (or infimum) of primary
                              functions on Poisson points, lines or planes, and its thresholds
 ``dead_leaves_function``     Dead leaves random function: the last primary function to fall
 ``alternate_function``       Sequential alternate random function: deposits and abrasions
+``coupled_alternate``        Two alternate functions driven by the same deposits and pits,
+                             their roles exchanged, after a finite coverage
 ``dilution_function``        Dilution random function: the sum of primary functions (shot
                              noise, random tokens, the number of grains over a point)
 ``multivariate_function``    Multivariate random function: components on the same germs
-                             (Boolean, dead leaves or dilution), their levels the phases
+                             (Boolean, dead leaves, alternate or dilution; common supports or
+                             their own), their levels the phases
 ``hybrid_tokens``            Poisson spheres and vertical cylinders, tokens of value 1: the
                              points under one sphere or one cylinder alone
+``mosaic_function``          Mosaic random function: the cells of Poisson planes of values of
+                             their own, or sums of Poisson mosaics, and their levels
 ``cox_function``             A Boolean, dilution or dead leaves function whose germs gather
                              in the phase 1 of another model (multiscale Cox functions)
 ``hierarchical_function``    Boolean functions of random intensities in the classes of a
@@ -273,6 +300,7 @@ from morphogen.models.base import (
 )
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
+from morphogen.models.box_aggregates import BoxAggregates
 from morphogen.models.branching import BranchingNetwork
 from morphogen.models.cauwe import CauweStructure, CauweTessellation
 from morphogen.models.chocolate import (
@@ -284,9 +312,12 @@ from morphogen.models.chocolate import (
 from morphogen.models.coconut import CoconutEndocarp, CoconutStructure
 from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
+from morphogen.models.colour_leaves import ColourDeadLeaves
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.composite_laminate import CompositeLaminate
+from morphogen.models.composite_leaves import CompositeDeadLeaves
 from morphogen.models.concrete import Concrete
+from morphogen.models.coupled_functions import CoupledAlternateFunction, CoupledAlternateStructure
 from morphogen.models.cox_functions import (
     CoxFunction,
     HierarchicalFunction,
@@ -327,6 +358,7 @@ from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
+from morphogen.models.iterated_leaves import IteratedDeadLeaves
 from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
@@ -343,6 +375,7 @@ from morphogen.models.long_fibers import LongFibers
 from morphogen.models.markov_jump import MarkovJump, MarkovJumpFunction
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import Microgen, MicrogenStructure
+from morphogen.models.mosaic_functions import MosaicFunction, MosaicRandomFunction
 from morphogen.models.multi_boolean import MultiBoolean
 from morphogen.models.multivariate_functions import (
     HybridTokens,
@@ -385,7 +418,9 @@ from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.sequential import ConditionalDeadLeaves, SequentialCoxBoolean
+from morphogen.models.sequential_functions import CoxMosaicFunction, SequentialCoxFunction
 from morphogen.models.shapes import ShapeStructure
+from morphogen.models.sheets import RoughnessTransfer, SheetIndentation, SheetSurface
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
@@ -400,7 +435,7 @@ from morphogen.models.swelling import SwellingHoneycomb, SwellingStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.tesserae import Tesserae, TesseraeStructure
 from morphogen.models.textile import TextileStructure, WovenTextile
-from morphogen.models.thick_slice import ThickSlice
+from morphogen.models.thick_slice import SliceMixture, ThickSlice
 from morphogen.models.three_phase_boolean import ThreePhaseBoolean
 from morphogen.models.tiling_field import TilingField
 from morphogen.models.tissue import TissueGrowth, TissueStructure
@@ -437,6 +472,7 @@ __all__ = [
     "BooleanVarieties",
     "Bouligand",
     "BouligandStructure",
+    "BoxAggregates",
     "BranchingNetwork",
     "CauweStructure",
     "CauweTessellation",
@@ -455,12 +491,17 @@ __all__ = [
     "Coextrusion",
     "CoffeeBed",
     "CoffeeBedStructure",
+    "ColourDeadLeaves",
     "Combination",
     "Combined",
+    "CompositeDeadLeaves",
     "CompositeLaminate",
     "Concrete",
     "ConditionalDeadLeaves",
+    "CoupledAlternateFunction",
+    "CoupledAlternateStructure",
     "CoxFunction",
+    "CoxMosaicFunction",
     "CoxSpheres",
     "CrackNetwork",
     "Cracks",
@@ -516,6 +557,7 @@ __all__ = [
     "ImageStructure",
     "InfluenceTessellation",
     "Interlocking",
+    "IteratedDeadLeaves",
     "Kirigami",
     "KirigamiSheet",
     "Laguerre",
@@ -533,6 +575,8 @@ __all__ = [
     "MicrogenStructure",
     "Microstructure",
     "Model",
+    "MosaicFunction",
+    "MosaicRandomFunction",
     "MultiBoolean",
     "MultivariateFunction",
     "MultivariateRandomFunction",
@@ -575,6 +619,7 @@ __all__ = [
     "RestrictedRandomFunction",
     "RopeStructure",
     "RotatingUnits",
+    "RoughnessTransfer",
     "Sandwich",
     "SandwichStructure",
     "ScaleRichBeams",
@@ -585,8 +630,12 @@ __all__ = [
     "SeededLaguerre",
     "SeededTessellation",
     "SequentialCoxBoolean",
+    "SequentialCoxFunction",
     "ShapeStructure",
+    "SheetIndentation",
+    "SheetSurface",
     "SlabUnion",
+    "SliceMixture",
     "SphereChains",
     "Spinodal",
     "SpinodalStructure",

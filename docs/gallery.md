@@ -197,6 +197,78 @@ morphogen run sequential_cox_boolean.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-iterated-dead-leaves
+
+```{image} _static/gallery/iterated_dead_leaves.png
+:alt: iterated_dead_leaves
+:loading: lazy
+```
+
+**`iterated_dead_leaves`** — Dead leaves of the classes of dead leaves: the second generation of grains, non-convex and broken, as the leaves of a new tessellation (Jeulin 2021, §11.2.9).
+
+```bash
+morphogen template iterated_dead_leaves -o iterated_dead_leaves.yaml
+morphogen run iterated_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/iterated_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-composite-dead-leaves
+
+```{image} _static/gallery/composite_dead_leaves.png
+:alt: composite_dead_leaves
+:loading: lazy
+```
+
+**`composite_dead_leaves`** — The boundaries of a dead leaves tessellation of spheres dilated by a ball, connected at every fraction: composite leaves, each core laid on top of its ball (Jeulin 2021, ex. 11.13.4).
+
+```bash
+morphogen template composite_dead_leaves -o composite_dead_leaves.yaml
+morphogen run composite_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/composite_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-colour-dead-leaves
+
+```{image} _static/gallery/colour_dead_leaves.png
+:alt: colour_dead_leaves
+:loading: lazy
+```
+
+**`colour_dead_leaves`** — Crystals of two phases germinating in a melt, the second at a rate growing as t³: each point takes the first crystal over it, the rest stays liquid (Jeulin 2021, §11.4.1).
+
+```bash
+morphogen template colour_dead_leaves -o colour_dead_leaves.yaml
+morphogen run colour_dead_leaves.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/colour_dead_leaves.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-dead-leaves-packing
 
 ```{image} _static/gallery/dead_leaves_packing.png
@@ -341,6 +413,30 @@ morphogen run thick_slice.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-slice-mixture
+
+```{image} _static/gallery/slice_mixture.png
+:alt: slice_mixture
+:loading: lazy
+```
+
+**`slice_mixture`** — Two kinds of particles in a thick slice, large flat boxes and small rods aligned about the beam: the union of two thick slices, its covariance averaged over the kinds (Jeulin 2021, §15.6.3).
+
+```bash
+morphogen template slice_mixture -o slice_mixture.yaml
+morphogen run slice_mixture.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/slice_mixture.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-hierarchical-boolean
 
 ```{image} _static/gallery/hierarchical_boolean.png
@@ -395,6 +491,30 @@ morphogen run boolean_aggregates.yaml
 Random sets defined through random functions, and a random set rebuilt from its correlation functions.
 
 ::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-box-aggregates
+
+```{image} _static/gallery/box_aggregates.png
+:alt: box_aggregates
+:loading: lazy
+```
+
+**`box_aggregates`** — Aggregates of rectangles, each the union of rectangles on the Poisson germs of another rectangle, extruded through the thickness (Jeulin 2021, exercise 14.3.1).
+
+```bash
+morphogen template box_aggregates -o box_aggregates.yaml
+morphogen run box_aggregates.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/box_aggregates.yaml
+:language: yaml
+```
+
+</details>
+:::
 
 :::{container} gallery-card
 :name: gallery-dead-leaves
@@ -589,6 +709,30 @@ morphogen run alternate_function.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-coupled-alternate
+
+```{image} _static/gallery/coupled_alternate.png
+:alt: coupled_alternate
+:loading: lazy
+```
+
+**`coupled_alternate`** — Coupled alternate random functions (Jeulin 2021, §13.2.2): the same cones and pits, roles exchanged; the second at its median.
+
+```bash
+morphogen template coupled_alternate -o coupled_alternate.yaml
+morphogen run coupled_alternate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/coupled_alternate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-dilution-function
 
 ```{image} _static/gallery/dilution_function.png
@@ -630,6 +774,30 @@ morphogen run multivariate_function.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/multivariate_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-multivariate-alternate
+
+```{image} _static/gallery/multivariate_alternate.png
+:alt: multivariate_alternate
+:loading: lazy
+```
+
+**`multivariate_alternate`** — Multivariate sequential alternate random function (Jeulin 2021, §13.5): deposits and pits of two components of own supports.
+
+```bash
+morphogen template multivariate_alternate -o multivariate_alternate.yaml
+morphogen run multivariate_alternate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/multivariate_alternate.yaml
 :language: yaml
 ```
 
@@ -750,6 +918,126 @@ morphogen run restricted_function.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/restricted_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-mosaic-function
+
+```{image} _static/gallery/mosaic_function.png
+:alt: mosaic_function
+:loading: lazy
+```
+
+**`mosaic_function`** — Sum of two Poisson mosaic functions (Jeulin 2021, §8.5): cells of gamma and of uniform values, three levels of the sum the phases.
+
+```bash
+morphogen template mosaic_function -o mosaic_function.yaml
+morphogen run mosaic_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/mosaic_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-sequential-cox-function
+
+```{image} _static/gallery/sequential_cox_function.png
+:alt: sequential_cox_function
+:loading: lazy
+```
+
+**`sequential_cox_function`** — Sequential Cox Boolean random function (Jeulin 2021, §12.3): cones on aggregated and repelled spheres, its upper level.
+
+```bash
+morphogen template sequential_cox_function -o sequential_cox_function.yaml
+morphogen run sequential_cox_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sequential_cox_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-cox-mosaic-function
+
+```{image} _static/gallery/cox_mosaic_function.png
+:alt: cox_mosaic_function
+:loading: lazy
+```
+
+**`cox_mosaic_function`** — Sequential Cox mosaic random function (Jeulin 2021, §12.3.4): spheres of two values, each falling where the values let it.
+
+```bash
+morphogen template cox_mosaic_function -o cox_mosaic_function.yaml
+morphogen run cox_mosaic_function.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cox_mosaic_function.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-sheet-indentation
+
+```{image} _static/gallery/sheet_indentation.png
+:alt: sheet_indentation
+:loading: lazy
+```
+
+**`sheet_indentation`** — A sheet indented by Poisson impacts, each a crater and its rim of zero volume: a dilution random function with a hole effect (Jeulin 2021, ex. 15.12.4).
+
+```bash
+morphogen template sheet_indentation -o sheet_indentation.yaml
+morphogen run sheet_indentation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sheet_indentation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-roughness-transfer
+
+```{image} _static/gallery/roughness_transfer.png
+:alt: roughness_transfer
+:loading: lazy
+```
+
+**`roughness_transfer`** — A sheet rolled by a rough cylinder: its peaks imprint the sheet increment by increment, the metal pushed aside into rims (Jeulin 2021, §9.10.2).
+
+```bash
+morphogen template roughness_transfer -o roughness_transfer.yaml
+morphogen run roughness_transfer.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/roughness_transfer.yaml
 :language: yaml
 ```
 

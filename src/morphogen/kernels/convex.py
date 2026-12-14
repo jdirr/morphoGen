@@ -932,6 +932,216 @@ def rsa_bodies(
 
 
 @njit(cache=True)
+def _blocked(b, Rb, t, x0, u, cb, pos, rot, scale, brad, box, periodic, lo, h, nc, head, nxt,
+             start, count, poff, prot, pcode, ppar, ppoly, prad, pin, gap, verts, vstart,
+             vcount):  # fmt: skip
+    """Whether body ``b`` at ``x0 + t u`` (set in ``cb``) with the axes ``Rb`` leaves the box
+    (not periodic) or comes closer than ``gap`` to one of the bodies ``< b`` placed in the
+    cells."""
+    for a in range(3):
+        cb[a] = x0[a] + t * u[a]
+        if periodic:
+            cb[a] = cb[a] % box[a]
+        elif cb[a] < 0.0 or cb[a] >= box[a]:
+            return True
+    return _overlaps_any(b, cb, Rb, scale[b], b, pos, rot, scale, brad, box, periodic, lo,
+                         h, nc, head, nxt, start, count, poff, prot, pcode, ppar, ppoly, prad,
+                         pin, gap, verts, vstart, vcount)  # fmt: skip
+
+
+@njit(cache=True)
+def absorb_bodies(rot, scale, brad, start, count, poff, prot, pcode, ppar, ppoly, prad, pin, box,
+                  periodic, lo, h, nc, gap, candidates, directions, turns, turn, step, travel,
+                  pos, placed, stop, head, nxt, verts, vstart, vcount):  # fmt: skip
+    """The sequential absorption of Jeulin (2021, §7.7) of bodies, in the order given: the
+    body ``placed`` set at a candidate centre, with the candidate axes (``turns``; its own
+    axes when not ``turn``), and moved along the candidate direction by steps of
+    ``step[b]``, up to ``travel[b]``: from a free start until it meets a body placed (the
+    attraction), from a start where it overlaps one until it is free (the repulsion); kept
+    at the free position nearest to the contact (a bisection of the last step: its centre
+    in ``pos``, its axes in ``rot``), or the next candidate tried when none is found.
+    Returns the number of bodies placed and of candidates used (the cells as in
+    :func:`rsa_bodies`)."""
+    n_total = min(rot.shape[0], stop)
+    used = 0
+    cb = np.empty(3)
+    x0 = np.empty(3)
+    u = np.empty(3)
+    for c in range(candidates.shape[0]):
+        if placed >= n_total:
+            break
+        used += 1
+        b = placed
+        for a in range(3):
+            x0[a], u[a] = candidates[c, a], directions[c, a]
+        Rc = turns[c] if turn else rot[b]
+        s = step[b]
+        m = max(1, math.ceil(travel[b] / s))
+        start_blocked = _blocked(
+            b,
+            Rc,
+            0.0,
+            x0,
+            u,
+            cb,
+            pos,
+            rot,
+            scale,
+            brad,
+            box,
+            periodic,
+            lo,
+            h,
+            nc,
+            head,
+            nxt,
+            start,
+            count,
+            poff,
+            prot,
+            pcode,
+            ppar,
+            ppoly,
+            prad,
+            pin,
+            gap,
+            verts,
+            vstart,
+            vcount,
+        )
+        ok = False
+        t_free = 0.0
+        t_prev = 0.0
+        for k in range(1, m + 1):
+            t = k * s
+            if (
+                _blocked(
+                    b,
+                    Rc,
+                    t,
+                    x0,
+                    u,
+                    cb,
+                    pos,
+                    rot,
+                    scale,
+                    brad,
+                    box,
+                    periodic,
+                    lo,
+                    h,
+                    nc,
+                    head,
+                    nxt,
+                    start,
+                    count,
+                    poff,
+                    prot,
+                    pcode,
+                    ppar,
+                    ppoly,
+                    prad,
+                    pin,
+                    gap,
+                    verts,
+                    vstart,
+                    vcount,
+                )
+                != start_blocked
+            ):
+                lo_t, hi_t = t_prev, t  # the state changes between them
+                for _ in range(10):
+                    mid = 0.5 * (lo_t + hi_t)
+                    if (
+                        _blocked(
+                            b,
+                            Rc,
+                            mid,
+                            x0,
+                            u,
+                            cb,
+                            pos,
+                            rot,
+                            scale,
+                            brad,
+                            box,
+                            periodic,
+                            lo,
+                            h,
+                            nc,
+                            head,
+                            nxt,
+                            start,
+                            count,
+                            poff,
+                            prot,
+                            pcode,
+                            ppar,
+                            ppoly,
+                            prad,
+                            pin,
+                            gap,
+                            verts,
+                            vstart,
+                            vcount,
+                        )
+                        == start_blocked
+                    ):
+                        lo_t = mid
+                    else:
+                        hi_t = mid
+                t_free = hi_t if start_blocked else lo_t
+                ok = True
+                break
+            t_prev = t
+        if not ok and not start_blocked:  # free all along: kept at the end of its travel
+            t_free, ok = t_prev, True
+        if not ok or _blocked(
+            b,
+            Rc,
+            t_free,
+            x0,
+            u,
+            cb,
+            pos,
+            rot,
+            scale,
+            brad,
+            box,
+            periodic,
+            lo,
+            h,
+            nc,
+            head,
+            nxt,
+            start,
+            count,
+            poff,
+            prot,
+            pcode,
+            ppar,
+            ppoly,
+            prad,
+            pin,
+            gap,
+            verts,
+            vstart,
+            vcount,
+        ):
+            continue
+        pos[b, 0], pos[b, 1], pos[b, 2] = cb[0], cb[1], cb[2]
+        rot[b, :, :] = Rc.copy()
+        ci = _cell_of(cb[0], lo[0], h[0], nc[0], periodic)
+        cj = _cell_of(cb[1], lo[1], h[1], nc[1], periodic)
+        ck = _cell_of(cb[2], lo[2], h[2], nc[2], periodic)
+        cell = (ci * nc[1] + cj) * nc[2] + ck
+        nxt[b] = head[cell]
+        head[cell] = b
+        placed += 1
+    return placed, used
+
+
+@njit(cache=True)
 def accept_bodies(pos, rot, brad, start, count, poff, prot, pcode, ppar, ppoly, prad, pin, box,
                   periodic, lo, h, nc, head, nxt, gap, order, accepted, wanted, verts, vstart,
                   vcount):  # fmt: skip
