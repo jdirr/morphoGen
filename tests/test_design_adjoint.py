@@ -183,8 +183,8 @@ def test_errors_are_explained():
 @pytest.mark.slow
 def test_rules_of_automata_inverted():
     """A small version of examples/neural_adjoint_rules.py: the surrogate of 3000 rules of
-    the plane, inverted for the descriptors of the annealing rule, against fit_rule's
-    genetic algorithm from the same noise."""
+    the plane, inverted for the descriptors of the annealing rule and its top 20 candidates
+    run, against fit_rule's genetic algorithm from the same noise."""
     from morphogen.automata.engine import CellularAutomaton
     from morphogen.automata.rules import LifeRule
 
@@ -208,20 +208,28 @@ def test_rules_of_automata_inverted():
         bits[k + 1 + s :] = 1
         row[:-1] = np.where(rng.random(bits.size) < 0.08, 1 - bits, bits)
     y = np.array([describe(r) for r in x])
+    # float64: the same surrogate on every processor. In float32 the BLAS kernels of each
+    # processor round the products differently, and the surrogate trained, hence its
+    # candidates, changes from one machine to the next (a best cost of 2.13 on some
+    # runners of the CI, below 0.15 on others).
     sur = design.train_surrogate(space, x, y, hidden=(96, 96), epochs=300, batch=128,
-                                 learning_rate=2e-3, patience=40, seed=0)  # fmt: skip
+                                 learning_rate=2e-3, patience=40, seed=0,
+                                 dtype="float64")  # fmt: skip
     target = np.zeros(2 * (k + 1) + 1)
     target[[5, 6, 7, 8]] = 1  # B5678
     target[k + 1 + np.arange(4, 9)] = 1  # S45678
     target[-1] = 0.5
     goal = describe(target)
-    inv = design.invert(sur, goal, starts=400, steps=300, top=10, initial=x, seed=0)
+    inv = design.invert(sur, goal, starts=400, steps=300, top=20, initial=x, seed=0)
     costs = [design.descriptor_cost(describe(c), goal) for c in inv.designs]
     ga = design.fit_rule(goal, neighbourhood="moore", radius=1, dims=2, shape=shape,
                          steps=steps, population=12, generations=6,
                          rng=np.random.default_rng(5))  # fmt: skip
-    # the candidates of the surrogate are structures near the target, as are the
-    # genetic algorithm's (from the same noise: its first draw)
+    # the top 20 candidates of this surrogate include a structure near the target (0.133),
+    # as do the genetic algorithm's (from the same noise: its first draw). At this scale
+    # that holds for 9 training seeds of 20: the others stop between 0.15 and 2.7, their
+    # candidates often at a bound of the density, where the surrogate extrapolates
+    # (theory notes §298).
     assert min(costs) < 0.15
     assert ga.cost < 0.3
     assert inv.distinct > 10

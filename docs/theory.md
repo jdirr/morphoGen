@@ -30908,7 +30908,12 @@ The penalty keeps the search where the surrogate was trained.
   - with `λ = 10`, it stays below 0.72;
   - a target out of reach leaves `p` clamped at its bound.
 - **Reproducibility.** Training and search are reproducible from their seeds, and a saved
-  surrogate predicts the same.
+  surrogate predicts the same. Across processors, only in float64. In float32 (the
+  default) the BLAS kernels of each processor round the products differently, and the
+  surrogate trained changes: on the test below, the best of 10 candidates costs 2.127 or
+  2.151 with the Haswell or Sandybridge kernels of OpenBLAS. In float64 the weights agree
+  to 17 digits under the Haswell, Sandybridge and Nehalem kernels, with or without fused
+  multiply-add.
 - **Against the genetic algorithm of `fit_rule`** (`examples/neural_adjoint_rules.py`).
   Rules of the plane (Moore neighbourhood: 18 bits of birth and survival, and the density of
   the initial noise in `[0.02, 0.98]`) are run for 15 steps on 48 × 48 cells from one noise.
@@ -30938,8 +30943,13 @@ The penalty keeps the search where the surrogate was trained.
     hardly lift the logits above the Gumbel noise at `τ = 1`.
   - Lin et al.'s design space was small and fully simulated (1043 tiles × 10 protrusion
     ratios, all 10,430 run), so their surrogate interpolates.
-  - The test runs a smaller version (3000 rules of 32 × 32 cells): its candidates reach a
-    cost below 0.15.
+  - The test runs a smaller version: 3000 rules of 32 × 32 cells, a surrogate of two
+    layers of 96 trained in float64, its top 20 candidates run. The best costs 0.133. That
+    depends on the surrogate: 9 training seeds of 20 reach a cost below 0.15 (5 of 20
+    among their top 10), the others stop between 0.15 and 2.7. Their candidates often sit
+    at a bound of the density, where the surrogate extrapolates. At 0.02, sparse noise
+    under a rule of birth from 3 neighbours or more does not grow: B345678/S0345678
+    reaches a volume fraction of 0.03, where the surrogate predicts 0.52.
 ## 299. Self-assembly of patchy tiles: rigid tiles of beads in Langevin dynamics, and their designs (`models.patchy`, `kernels.patchy`, `design.patches`)
 
 Lin et al. (2026) model square DNA-origami tiles with sticky ends as rigid bodies of beads

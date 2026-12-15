@@ -23,6 +23,15 @@ What changed from one version of morphoGen to the next, newest first.
 * The DOI of version 1.4.0, 10.5281/zenodo.25199666, replaces that of 1.3.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
+### Fixed
+
+* The test of the neural adjoint on automaton rules trains its surrogate in float64 and
+  runs its top 20 candidates, as the example does. In float32 the surrogate changed with
+  the processor's BLAS kernels: the best candidate cost 2.13 on some runners of the CI,
+  below 0.15 on others. The docstring of `train_surrogate` and the theory notes (§298) now
+  say that only float64 reproduces a surrogate across processors, and how many training
+  seeds reach the test's bound.
+
 ## 1.4.0 (2026-12-14)
 
 ### Added

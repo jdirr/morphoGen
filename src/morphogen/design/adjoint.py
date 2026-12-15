@@ -485,7 +485,9 @@ def train_surrogate(
     decides), or a pair ``(designs, descriptors)``. ``augment(designs, descriptors)``
     returns the training set extended by a symmetry (applied after the split, to the
     training designs only). ``callback(epoch, train_loss, validation_loss)`` after each
-    epoch. The training runs in ``dtype`` (float32: twice as fast as float64)."""
+    epoch. The training runs in ``dtype``. float32 is twice as fast as float64, but the
+    surrogate it trains changes with the processor, whose BLAS kernels round differently:
+    float64 gives the same surrogate on other machines."""
     x = space.check(designs)
     y = np.asarray(descriptors, dtype=float)
     if y.ndim == 1:
