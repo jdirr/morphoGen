@@ -31187,25 +31187,30 @@ the best run changes for 4 targets: 3⁶, 3⁴.6, 3³.4² (`p` from 0.4 to 0.2) 
 exact targets as well, it changes for 8.
 
 **The model against the record.** For the best runs of eight targets, `patchy_tiles` (§299)
-ran with the same design, protrusion ratio and box: 400 tiles, one seed. The descriptors of
+ran with the same design, protrusion ratio and box: 400 tiles, seed 7. The descriptors of
 its assembly (BO + VC, the published definitions) were set against every run of the record,
 recomputed alike. The table gives the rank of the paper's own run of the design among the
 10,430, by Euclidean distance to morphoGen's assembly (1: the paper's run is the nearest):
 
-| run | target | 1.2 x 10⁵ steps (default) | 1.2 x 10⁶ |
-|---|---|---|---|
-| 33330.20 | 4⁴ | 99 | 11 |
-| 52500.90 | 3⁶ | 2,773 | 141 |
-| 20200.60 | 3.6.3.6 | 10,253 | 9,901 |
-| 32200.10 | Pythagorean | 10,252 | 10,092 |
-| 42120.40 | 3³.4² | 5,576 | 2,752 |
-| 51200.10 | 3².4.3.4 | 6,500 | 6,955 |
-| 64051.00 | 3⁴.6 | 8,249 | 5,742 |
-| 31000.10 | GTH | 9,513 | 2,542 |
+| run | target | 1.2 x 10⁵ steps (default) | 1.2 x 10⁶ | 5.2 x 10⁷ |
+|---|---|---|---|---|
+| 33330.20 | 4⁴ | 99 | 11 | |
+| 52500.90 | 3⁶ | 2,773 | 141 | 1 |
+| 20200.60 | 3.6.3.6 | 10,253 | 9,901 | 1 |
+| 32200.10 | Pythagorean | 10,252 | 10,092 | 2 |
+| 42120.40 | 3³.4² | 5,576 | 2,752 | 1 |
+| 51200.10 | 3².4.3.4 | 6,500 | 6,955 | 11 |
+| 64051.00 | 3⁴.6 | 8,249 | 5,742 | 2 |
+| 31000.10 | GTH | 9,513 | 2,542 | 2 |
 
-The paper's schedule is 5.2 x 10⁷ steps, 43 times the longer column. As the anneal grows, the
-designs that bond in one step (the square and triangular lattices) approach their runs. The
-hierarchical ones stay far at these anneals.
+The last column is the paper's whole schedule, 43 times the one before. As the anneal grows,
+the designs that bond in one step (the square and triangular lattices) approach their runs
+first. At the whole schedule the hierarchical ones reach theirs too: the paper's own run is
+the nearest or the second nearest for six of the seven designs run, and the 11th for
+3².4.3.4. These runs took 3.4 hours (kagome) to 7.3 hours (3².4.3.4) each, on one core of a
+laptop under Windows, 11 to 15 runs sharing its 14 cores. The square lattice, eight patches a
+tile, runs five times slower than kagome (86 s against 16 s for 1.2 x 10⁵ steps, alone): it
+is not run at the whole schedule.
 
 Kagome shows the reason. Its tiles dimerize, then three dimers meet at their patches:
 
@@ -31215,13 +31220,20 @@ Kagome shows the reason. Its tiles dimerize, then three dimers meet at their pat
 | 1.2 x 10⁶ | 61 % | 9,901 |
 | 5.2 x 10⁶ | 72 % | 7,362 |
 | 1.2 x 10⁷ | 80 % | 10 |
+| 1.2 x 10⁷, seeds 7 to 10 | 80 to 84 % | 3 to 613 |
+| 5.2 x 10⁷ (here), seeds 7 to 10 | 86 to 91 % | 1 |
 | 5.2 x 10⁷ (the paper's run) | 92 % | |
 
+The rows of seeds 7 to 10 ran on the laptop, the others in the container. One seed does not
+give the same trajectory on both, since the dynamics is chaotic and the rounding differs. At
+the default schedule, seeds 7 to 13 on the laptop give 37 to 41 % and ranks 10,219 to 10,271.
+
 Its assembly moves toward the paper's as the anneal lengthens, so the gap is one of kinetics.
-At a quarter of the paper's schedule (`steps: [200000, 200000, 11600000]`, seed 7, about 40
-minutes on one core), the tiles form the paper's kagome lattice: the paper's own run of the
-design is the 10th nearest of the 10,430 to morphoGen's assembly. The whole schedule (2.5 to 5
-hours a run on one core) is not run here.
+At a quarter of the paper's schedule (`steps: [200000, 200000, 11600000]`, 40 to 50 minutes on
+one core), the tiles form the paper's kagome lattice, but the rank of the paper's run depends
+on the seed. At the whole schedule, the paper's own run is the nearest of the 10,430 to
+morphoGen's assembly for all four seeds, and 86 to 91 % of the patches meet in threes (88 % on
+average, 81 % at a quarter of the schedule), against 92 % in the paper's run.
 
 ## References
 
