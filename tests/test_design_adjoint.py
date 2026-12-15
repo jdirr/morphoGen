@@ -148,6 +148,26 @@ def test_reproducible_and_saved(toy, tmp_path):
         Surrogate.load(tmp_path / "other.npz")
 
 
+def test_warm_start_begins_at_the_best_given_designs(toy):
+    _, x, f, sur = toy
+    goal = f(np.array([[1, 1, 0, 0, 2, 0.4]]))[0]
+    given = x[np.abs(x[:, 5] - 0.4) > 0.05]  # not the target's density
+    nearest = np.argsort(sur.errors(given, np.repeat(goal[None], len(given), axis=0)))
+    # one step: the candidates are the warm starts' own designs, best first
+    inv = design.invert(sur, goal, starts=5, steps=1, initial=given, warm=5, top=5, grid=0.1)
+    np.testing.assert_allclose(inv.designs, given[nearest[:5]])
+    # the search goes on from there, and finds the target among designs never given
+    inv = design.invert(sur, goal, starts=50, steps=300, initial=given, warm=25, grid=0.1)
+    np.testing.assert_allclose(inv.designs[0], [1, 1, 0, 0, 2, 0.4])
+    cold = design.invert(sur, goal, starts=50, steps=60, initial=given, seed=2)
+    same = design.invert(sur, goal, starts=50, steps=60, initial=given, seed=2, warm=0)
+    np.testing.assert_array_equal(cold.designs, same.designs)
+    with pytest.raises(ValueError, match="warm"):
+        design.invert(sur, goal, warm=3)
+    with pytest.raises(ValueError, match="warm"):
+        design.invert(sur, goal, initial=given, warm=-1)
+
+
 def test_bound_penalty_and_clamp():
     space = DesignSpace.binary(1, [(0.0, 1.0)])
     p = np.linspace(0.3, 0.7, 41)
@@ -233,3 +253,11 @@ def test_rules_of_automata_inverted():
     assert min(costs) < 0.15
     assert ga.cost < 0.3
     assert inv.distinct > 10
+    # half the starts warm, at the 200 rules of least surrogate loss: the search ends at
+    # or below the least surrogate loss of the rules given, and its top 10 holds a
+    # structure near the target (0.041). That holds for 17 training seeds of 20, against 5
+    # of 20 from random starts (theory notes §298).
+    warm = design.invert(sur, goal, starts=400, steps=300, top=10, initial=x, seed=0, warm=200)
+    least = sur.errors(x, np.repeat(goal[None], len(x), axis=0)).min()
+    assert warm.losses[0] <= least * (1.0 + 1e-9)
+    assert min(design.descriptor_cost(describe(c), goal) for c in warm.designs) < 0.15
