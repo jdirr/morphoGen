@@ -1455,7 +1455,7 @@ morphogen.design.adjoint.Surrogate.save(self, path)
 morphogen.design.adjoint.Surrogate.scale(self, descriptors)
 morphogen.design.adjoint.Surrogate.unscale(self, scaled)
 morphogen.design.adjoint.gumbel_softmax(logits, temperature, rng=None, *, noise=None)
-morphogen.design.adjoint.invert(surrogate, target, *, starts=1000, steps=500, learning_rate=0.01, temperature=(10.0, 1.0), penalty=1.0, initial=None, top=20, grid=None, equivalent=None, tolerance=0.001, seed=0, chunk=None, discrete=True, paths=False)
+morphogen.design.adjoint.invert(surrogate, target, *, starts=1000, steps=500, learning_rate=0.01, temperature=(10.0, 1.0), penalty=1.0, initial=None, top=20, grid=None, equivalent=None, tolerance=0.001, seed=0, chunk=None, discrete=True, paths=False, warm=0, warm_logit=3.0)
 morphogen.design.adjoint.train_surrogate(space, designs, descriptors, *, hidden=(256, 256, 256), activation='relu', epochs=300, batch=256, learning_rate=0.001, weight_decay=0.0, validation=0.2, patience=25, plateau=5, factor=0.5, augment=None, seed=0, dtype='float32', callback=None)
 morphogen.design.csp.MAX_TILES
 morphogen.design.csp.TransferMatrix(tileset, section, *, periodic=False, max_states=20000)
