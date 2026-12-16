@@ -113,6 +113,11 @@ ITEMS: tuple[Item, ...] = (
          "runs the studies that morphogen code-aster writes",
          'conda create -n aster -c conda-forge "code-aster=*=*nompi*" (Linux), then set '
          "MORPHOGEN_RUN_ASTER to its run_aster", ("MORPHOGEN_RUN_ASTER",)),
+    Item("opensg", "OpenSG", "program", "opensg",
+         "runs the structure genomes that morphogen opensg writes (the laws of solids, "
+         "plates and beams), and the cross-check of morphogen.validation.opensg_cases",
+         "python -m pip install opensg in an environment of its own (Python 3.11 or newer), "
+         "then set MORPHOGEN_OPENSG to its opensg", ("MORPHOGEN_OPENSG",)),
     Item("openfoam", "OpenFOAM", "program", "simpleFoam",
          "runs the flow and diffusion cases that morphogen openfoam writes",
          "apt install openfoam (Ubuntu, Debian), or set MORPHOGEN_OPENFOAM to the etc/bashrc "
@@ -278,6 +283,15 @@ def _code_aster(run: bool) -> tuple:
     return _command("code-aster", aster_executable(), RUN_ASTER, run)
 
 
+def _opensg(run: bool) -> tuple:
+    from morphogen.io.opensg import OPENSG, opensg_executable, opensg_version
+
+    found = _command("opensg", opensg_executable(), OPENSG, False)
+    if run and found[0]:
+        return (*found[:2], opensg_version(), found[3])
+    return found
+
+
 def _blender(run: bool) -> tuple:
     from morphogen.interop.blender import blender_executable
 
@@ -432,6 +446,7 @@ _PROGRAMS: dict[str, Callable[[bool], tuple]] = {
     "paraview": _paraview,
     "xvfb": _on_path("xvfb", "xvfb-run"),
     "code-aster": _code_aster,
+    "opensg": _opensg,
     "openfoam": _openfoam,
     "openradioss": _openradioss,
     "mpi": _on_path("mpi", "mpiexec", "mpirun"),

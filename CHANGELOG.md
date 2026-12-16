@@ -20,6 +20,23 @@ What changed from one version of morphoGen to the next, newest first.
   `BeamProblem.fields` take generalized strains or resultants, shear forces and a change of
   temperature, and give the strain, stress and energy of each element of the cell;
   `homogenization.plates.write_cell_fields` writes them to a `.vtu` file (§306).
+* OpenSG, the Mechanics of Structure Genome of Purdue University: `morphogen.io.opensg`
+  writes the structure genome of a mesh of tetrahedra or of triangles of the plane with the
+  materials of its phases (their frames, their voids) as the SG of a solid, a plate or a
+  beam (`write_opensg`, `morphogen opensg export`), reads OpenSG's files back as morphoGen's
+  meshes and materials (`read_opensg`; the strips, voxels, plate cells and laminates whose
+  problems are those of its line elements, regular grids, 2-D plates and layups), runs it
+  (`run_opensg`, `opensg` on the PATH or `MORPHOGEN_OPENSG`; `morphogen doctor opensg`) and
+  reads its results (`read_opensg_output`: the law, its compliance, the expansion, the thermal
+  resultants, the conductivity, the mass). `morphogen.validation.opensg_cases` fetches the
+  cases of OpenSG's test suite at a pinned commit (SHA-256 sums) and solves them with
+  morphoGen's laminates, plate cells and periodic finite elements: 23 of the 27 cases of
+  plates and solids agree with their references to the eight digits printed, the four others
+  differ by their discretizations, explained case by case; `beam_case` gives the beam cases
+  to a beam solver; `cross_check` runs OpenSG on a cell of a plate and a section that
+  morphoGen writes, the same laws to the digits printed, the transverse shear of the plate
+  another theory (0.6 to 0.7 %); `examples/opensg_cases.py` runs both
+  ([theory notes](docs/theory.md) §307).
 * The rule of the layers of morphoGen, for its imports: a module imports, when it is
   imported, only the packages of its layer and of the layers below, and no cycle of imports
   joins packages of different layers. `morphogen.architecture.imports()` reads the imports

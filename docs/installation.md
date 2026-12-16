@@ -164,6 +164,19 @@ program that `MORPHOGEN_CCX` names (e.g. `.../envs/calculix/bin/ccx`), and draw 
 server without a display, through `xvfb-run` when it is installed
 ([CalculiX and ParaView](interop.md#calculix-and-paraview)).
 
+OpenSG (the Mechanics of Structure Genome, Purdue University), a Python program, runs the
+structure genomes that `morphogen.io.opensg` writes (`morphogen opensg`). It needs Python
+3.11 or newer and brings JAX, basix and mpi4py: install it with pip in a virtual
+environment of its own, apart from morphoGen's, and name its program:
+
+```bash
+python3 -m venv ~/opensg && ~/opensg/bin/python -m pip install opensg   # opensg (2.4.0)
+export MORPHOGEN_OPENSG=~/opensg/bin/opensg
+```
+
+`morphogen opensg run` finds `opensg` on the path, or the program that `MORPHOGEN_OPENSG`
+names (or the words of a command, e.g. `conda run -n opensg opensg`).
+
 `morphogen code-aster run` finds `run_aster` on the path, or the program that
 `MORPHOGEN_RUN_ASTER` names (e.g. `.../envs/aster/bin/run_aster`); `morphogen openfoam
 run` runs where OpenFOAM's environment is set (its solvers on the path), or sources first
