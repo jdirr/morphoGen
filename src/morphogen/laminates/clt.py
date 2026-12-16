@@ -295,7 +295,10 @@ class Laminate:
         ``rotary_inertia``."""
         from morphogen.homogenization.plates import GENERALIZED
 
-        free = -self.compliance @ self.thermal_resultants
+        # plate_stiffness's: the resultants of the plate held flat (-int Q alpha, compressive
+        # when heated), its free strains and curvatures -S^-1 of them
+        held = -self.thermal_resultants
+        free = -self.compliance @ held
         f = self.shear_stiffness
         h = self.thickness
         return {
@@ -303,7 +306,7 @@ class Laminate:
             "tensor": self.abd.copy(), "compliance": self.compliance.copy(),
             "membrane": self.membrane(), "bending": self.bending(), "thickness": h,
             "reference": 0.0, "generalized": GENERALIZED,
-            "thermal_resultants": self.thermal_resultants.copy(),
+            "thermal_resultants": held,
             "thermal_strains": free[:3], "thermal_curvatures": free[3:],
             "shear_stiffness": f, "shear_compliance": np.linalg.inv(f),
             "shear_moduli": {"G13": float(f[0, 0] / (5.0 / 6.0 * h)),
