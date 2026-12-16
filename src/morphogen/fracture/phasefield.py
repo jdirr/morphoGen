@@ -63,6 +63,7 @@ import numpy as np
 from numba import njit, prange
 
 from morphogen.homogenization import kernels
+from morphogen.homogenization.anderson import Anderson
 from morphogen.homogenization.fft import FFTElasticProblem, FourierPreconditioner
 from morphogen.homogenization.materials import Material
 from morphogen.homogenization.paths import LoadingPath, PathResult
@@ -79,6 +80,35 @@ MODELS = ("AT2", "AT1")
 SPLITS = ("spectral", "volumetric", "none")
 #: Engineering shears of the tensor components of the strains
 _ENGINEERING = np.array([1.0, 1.0, 1.0, 2.0, 2.0, 2.0])
+#: The depth of Anderson's acceleration of the alternate minimization by default
+ACCELERATION = 5
+#: The alternations in a row whose change of the damage decreased before the damage is
+#: extrapolated (:class:`~morphogen.homogenization.anderson.Anderson`, ``wait``)
+WAIT = 1
+
+
+def _depth(value) -> int:
+    """The depth of an acceleration: an integer >= 0."""
+    if isinstance(value, bool) or int(value) != value or value < 0:
+        raise ValueError("acceleration: the depth of Anderson's acceleration, an integer >= 0")
+    return int(value)
+
+
+def damage_accelerator(depth: int, committed: np.ndarray, fixed=None) -> Anderson | None:
+    """Anderson's acceleration of the alternate minimization of a step (None for ``depth``
+    0): its candidates projected on the bounds of the damage, between that of the last
+    converged step (``committed``) and 1, the nodes held broken (``fixed``) at 1."""
+    if depth == 0:
+        return None
+    lower = np.asarray(committed, dtype=float)
+
+    def project(x):
+        out = np.clip(np.maximum(x, lower), 0.0, 1.0)
+        if fixed is not None:
+            out[fixed] = 1.0
+        return out
+
+    return Anderson(depth, project=project, wait=WAIT)
 
 
 @dataclass(frozen=True)
@@ -288,11 +318,14 @@ class PhaseFieldProblem:
     voxels broken from the start (a boolean array of the shape of the image). ``tol``:
     the relative residual of the conjugate gradients; ``staggered_tol``: the largest change
     of the damage that ends the alternate minimization of a step, of at most
-    ``max_staggered`` iterations."""
+    ``max_staggered`` iterations; ``acceleration``: the depth of Anderson's acceleration of
+    the alternate minimization (:class:`~morphogen.homogenization.anderson.Anderson`; 0:
+    the plain alternate minimization)."""
 
     def __init__(self, image: VoxelImage, materials: dict[int, Material], fracture, *,
                  initial=None, grains=None, orientations=None, tol: float = 1e-7,
-                 staggered_tol: float = 1e-3, max_staggered: int = 200):  # fmt: skip
+                 staggered_tol: float = 1e-3, max_staggered: int = 200,
+                 acceleration: int = ACCELERATION):  # fmt: skip
         self.fracture = PhaseField.from_config(fracture)
         self.elastic = FFTElasticProblem(image, materials, tol=tol, grains=grains,
                                          orientations=orientations)  # fmt: skip
@@ -300,6 +333,7 @@ class PhaseFieldProblem:
         self.image, self.shape = image, image.shape
         self.tol = float(tol)
         self.staggered_tol, self.max_staggered = float(staggered_tol), int(max_staggered)
+        self.acceleration = _depth(acceleration)
         frac = self.fracture
         h = float(max(image.spacing[d] for d in range(3) if image.shape[d] > 1))
         if frac.length < 1.5 * h:
@@ -591,11 +625,15 @@ class PhaseFieldProblem:
         rec["fracture"].append(self.crack_surface(weight=self.gc) / self.volume)
         rec["phases"].append(self._phase_means(None, None))
         kept, solves = {}, 0
+        counts = dict.fromkeys(("extrapolations", "rejections", "resets"), 0)
         for t in ends:
             checkpoint()
             values, dt = path.at(float(t))
             history, d = self.history, self.d
             committed = self.d
+            # the alternate minimization accelerated: the damage of the next mechanical
+            # solve mixed from the last ones (the plain update where it would be rejected)
+            acc = damage_accelerator(self.acceleration, committed, self.fixed)
             for it in range(1, self.max_staggered + 1):  # noqa: B007
                 g = self.degradation(d)
                 strain, stress, _, (eps, sig, energy), n = self._state(g, values, controls, dt)
@@ -605,15 +643,20 @@ class PhaseFieldProblem:
                     history = np.maximum(self.history, history)
                 new = self._damage(history, committed)
                 change = float(np.abs(new - d).max())
-                d = new
-                self.d = new  # the next damage solve starts from it
                 if change < self.staggered_tol:
+                    d = new
                     break
+                d = new if acc is None else acc.step(d, new - d)
+                self.d = d  # the next damage solve starts from it
             else:
+                d = new  # (the last plain update)
                 log.warning(
                     "phase field: the alternate minimization of the step to t = %g stopped at "
                     "a change of the damage of %.2e", t, change
                 )  # fmt: skip
+            if acc is not None:
+                for key in counts:
+                    counts[key] += getattr(acc, key)
             self.history, self.d = history, d
             g = self.degradation(d)
             rec["t"].append(float(t))
@@ -653,6 +696,8 @@ class PhaseFieldProblem:
             info={
                 "linear_iterations": int(solves),
                 "time_s": round(time.perf_counter() - t0, 3),
+                "acceleration": self.acceleration,
+                **({f"anderson_{k}": v for k, v in counts.items()} if self.acceleration else {}),
             },
             fields=kept,
             support=self.image if kept else None,
@@ -699,7 +744,7 @@ def phase_field_fracture(
 ) -> PhaseFieldResult:
     """The response of a periodic voxel image that breaks along a loading path: a
     :class:`PhaseFieldProblem` (its ``options``: ``initial``, ``grains``, ``orientations``,
-    ``tol``, ``staggered_tol``, ``max_staggered``) run along ``path``; with
+    ``tol``, ``staggered_tol``, ``max_staggered``, ``acceleration``) run along ``path``; with
     ``kinematics="finite"``, in finite strains (:class:`~morphogen.fracture.
     phasefield_finite.FinitePhaseFieldProblem`: hyperelastic or elastic phases, nominal
     strains and stresses, its options)."""

@@ -69,6 +69,7 @@ from morphogen.homogenization.amg import (
     _threads_of,
     crowded,
 )
+from morphogen.homogenization.anderson import Anderson
 from morphogen.homogenization.behaviours import (
     CRYSTAL,
     ELASTIC,
@@ -905,6 +906,9 @@ _COARSE = 1e-2
 _RELAXATION = 1.6
 _GROWING = 3
 _REACH = 10.0
+#: The depth of Anderson's mix of the updates of the microdamage (1: the secant
+#: extrapolation of the last two)
+_DEPTH = 1
 #: The share of the merit of the last iterate above which a correction was a poor one:
 #: the condensation of the macroscopic unknowns is then computed again (with regularized
 #: cleavage planes: where one breaks, the tangents of the cell are no longer those of
@@ -1002,7 +1006,7 @@ class _Microdamage:
     def _restart(self) -> None:
         """The acceleration starts again, from the plain updates: no earlier pass (a new
         step, or planes broken through: another fixed point)."""
-        self._last = None  # the microdamage of the last equilibrium and its residual
+        self._mix = None  # Anderson's mix of the microdamage of the last equilibria
         self._norms: list[float] = []  # of the residuals of the passes
         self._growing = 0  # the passes in a row over which the residual has grown
         #: how far the microdamage of the equilibrium was extrapolated past its plain
@@ -1100,32 +1104,33 @@ class _Microdamage:
         update), for the elements of all the parts (``weight``: their volumes). After
         the scheme of Storvik et al. (2021) for the alternate minimization of a phase
         field, by the residual ``target - current`` of the fixed point: where it has
-        decreased over two passes, Anderson's acceleration of depth one — the secant
-        extrapolation of the last two updates, within :data:`_REACH` residuals of the
-        plain one —, that of a fixed point close by; where it has grown over
+        decreased over two passes, Anderson's acceleration of depth :data:`_DEPTH`
+        (:class:`~morphogen.homogenization.anderson.Anderson`; depth one is the secant
+        extrapolation of the last two updates), within :data:`_REACH` residuals of the
+        plain one, that of a fixed point close by; where it has grown over
         :data:`_GROWING` passes (a crack that starts to run: no fixed point close by), a
         relaxation of the update, :data:`_RELAXATION`; the plain update otherwise."""
         residual = target - current
         norm = math.sqrt(dot(weight, residual * residual))
-        last, self._last = self._last, (current, residual)
         norms = self._norms
         norms.append(norm)
-        if last is None or len(norms) < 2:
+        if self._mix is None:
+            # (the componentwise reach below bounds the extrapolations, not the mix's own)
+            self._mix = Anderson(_DEPTH, weight=weight, reach=1e12, ridge=1e-14)
+        _, candidate = self._mix.propose(current, residual)
+        if len(norms) < 2:
             return target
-        if norm > norms[-2]:  # the residual grows
+        if norm > norms[-2]:  # the residual grows: the iterates before it are of no use
+            self._mix.reset()
+            self._mix.propose(current, residual)
             self._growing += 1
             if self._growing >= _GROWING:
                 return current + _RELAXATION * residual
             return target
         self._growing = 0
-        if len(norms) < 3 or norms[-2] > norms[-3]:
+        if len(norms) < 3 or norms[-2] > norms[-3] or candidate is None:
             return target
-        change = residual - last[1]
-        scale = dot(weight, change * change)
-        if scale <= 0.0:
-            return target
-        gamma = dot(weight, change * residual) / scale
-        step = -gamma * (current - last[0] + change)  # past the plain update
+        step = candidate - target  # past the plain update
         reach = _REACH * np.abs(residual)
         return target + np.clip(step, -reach, reach)
 

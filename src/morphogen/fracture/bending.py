@@ -64,6 +64,7 @@ from scipy import ndimage
 from scipy.optimize import brentq
 
 from morphogen.fracture.pfczm import SOFTENING, _bilinear, _omega, _pattern, _principal, _splu
+from morphogen.fracture.phasefield import damage_accelerator
 
 log = logging.getLogger("morphogen")
 
@@ -538,14 +539,18 @@ class _PixelSection:
             d = trial
         return d
 
-    def _alternate(self, d, hist, solve, step: int, staggered_tol: float, max_staggered: int):
+    def _alternate(self, d, hist, solve, step: int, staggered_tol: float, max_staggered: int,
+                   acceleration: int = 0):  # fmt: skip
         """One step of the path by alternate minimization from the damage ``d`` and the
         history ``hist`` of the step before: the displacement at fixed damage (``solve(d)``,
         whose last item is the strain of the Gauss points), the damage at fixed history, until
         the damage moves less than ``staggered_tol`` (at most ``max_staggered`` times); then
         the displacement of the last damage and the history updated. The damage, the history,
-        the last solution and the number of alternations."""
+        the last solution and the number of alternations. ``acceleration``: the depth of
+        Anderson's acceleration of the alternations (0: none; :func:`~morphogen.fracture.
+        phasefield.damage_accelerator`)."""
         committed = d
+        acc = damage_accelerator(acceleration, committed) if self.n_d else None
         for it in range(1, int(max_staggered) + 1):  # noqa: B007
             state = solve(d)
             if not self.n_d:
@@ -553,10 +558,14 @@ class _PixelSection:
             trial_hist = np.maximum(hist, self._history(state[-1]))
             new = self._minimize_damage(trial_hist, committed)
             change = float(np.abs(new - d).max()) if new.size else 0.0
-            d = new
+            if change < staggered_tol or acc is None:
+                d = new
+            else:  # the next damage mixed from the last ones
+                d = acc.step(d, new - d)
             if change < staggered_tol:
                 break
         else:
+            d = new  # (the last plain update)
             log.warning("%s: the alternate minimization of the step %d stopped at a "
                         "change of the damage of %.2e", self._name, step, change)  # fmt: skip
         state = solve(d)
@@ -762,10 +771,12 @@ class BendingSpecimen(_PixelSection):
         staggered_tol: float = 1e-3,
         max_staggered: int = 300,
         stop: float | None = 0.05,
+        acceleration: int = 0,
     ) -> BendingFracture:
         """Push the noses down to ``deflection`` in ``steps`` equal steps, each solved by
         alternate minimization (until the damage moves less than ``staggered_tol``, at most
-        ``max_staggered`` times); ``stop``: end the path once the force falls below this part
+        ``max_staggered`` times; ``acceleration``: the depth of Anderson's acceleration of its
+        alternations, 0 for none); ``stop``: end the path once the force falls below this part
         of its peak after it (the specimen broken), None to follow it to the end."""
         if not (math.isfinite(deflection) and deflection > 0):
             raise ValueError("deflection: a positive value")
@@ -780,7 +791,7 @@ class BendingSpecimen(_PixelSection):
             delta = float(deflection) * n / steps
             d, hist, (u, f, _), it = self._alternate(
                 d, hist, lambda dn, delta=delta: self._solve(dn, delta), n, staggered_tol,
-                max_staggered)  # fmt: skip
+                max_staggered, acceleration)  # fmt: skip
             if self.gauge is not None:
                 gauge.append(self._gauge(u))
             defl.append(delta)

@@ -50,11 +50,14 @@ import logging
 import numpy as np
 
 from morphogen.fracture.phasefield import (
+    ACCELERATION,
     PhaseField,
     PhaseFieldProblem,
     PhaseFieldResult,
+    _depth,
     _to_nodes,
     _to_voxels,
+    damage_accelerator,
 )
 from morphogen.homogenization import finite as fin
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem, _VoxelPaths
@@ -130,15 +133,20 @@ class FinitePhaseFieldProblem:
     parameters); ``initial``: the voxels broken from the start. ``tol``: the relative
     residual of the linear solves; ``staggered_tol``: the largest change of the damage
     that ends the alternate minimization of a step, of at most ``max_staggered``
-    iterations; ``nonlinear``: the other options of
+    iterations; ``acceleration``: the depth of Anderson's acceleration of the alternate
+    minimization (0: the plain one; as in small strains); ``nonlinear``: the other options of
     :class:`~morphogen.homogenization.fft_nonlinear.NonlinearFFTProblem` (``newton_tol``,
     ``max_newton``, ``max_cuts``, ``integration``, ``tangent``)."""
 
     def __init__(self, image: VoxelImage, materials: dict[int, Material], fracture, *,
                  initial=None, tol: float = 1e-7, staggered_tol: float = 1e-3,
-                 max_staggered: int = 200, **nonlinear):  # fmt: skip
+                 max_staggered: int = 200, acceleration: int = ACCELERATION,
+                 **nonlinear):  # fmt: skip
         fracture = PhaseField.from_config(fracture)
         self.staggered_tol, self.max_staggered = float(staggered_tol), int(max_staggered)
+        self.acceleration = _depth(acceleration)
+        #: Anderson's acceleration of the alternate minimization of the step under way
+        self._accelerator = None
         for name in ("kinematics", "device", "grains", "orientations"):
             if name in nonlinear:
                 raise ValueError(
@@ -229,15 +237,25 @@ class FinitePhaseFieldProblem:
         elastic = float(np.sum(g * whole)) * dmg.voxel / dmg.volume
         new = dmg._damage(history, self._committed[0])
         change = float(np.abs(new - dmg.d).max())
-        dmg.d = new
+        self._staggered += 1
+        again = change >= self.staggered_tol and self._staggered < self.max_staggered
+        if self._accelerator is None and self.acceleration:
+            self._accelerator = damage_accelerator(self.acceleration, self._committed[0], dmg.fixed)
+        # the next damage mixed from the last ones while the step goes on (the plain
+        # update once it ends)
+        dmg.d = (
+            new
+            if not again or not self.acceleration
+            else self._accelerator.step(dmg.d, new - dmg.d)
+        )
         self._trial = (history, elastic, change)
         self._degrade()
-        self._staggered += 1
-        return change >= self.staggered_tol and self._staggered < self.max_staggered
+        return again
 
     def _rollback(self) -> None:
         """A step divided: the damage of the last converged step again."""
         self.damage.d = self._committed[0]
+        self._accelerator = None
         self._staggered = 0
         self._degrade()
 
@@ -281,6 +299,7 @@ class FinitePhaseFieldProblem:
                 )  # fmt: skip
             dmg.history = history
             self._committed = (dmg.d, history)
+            self._accelerator = None  # (a new step: another map)
             rec["its"].append(self._staggered)
             self._staggered = 0
             record(state.time, elastic)

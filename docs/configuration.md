@@ -374,7 +374,7 @@ homogenization:        # apparent properties of every realization
                        # their walls (.shell_factor)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
-                       # irreversibility: bound | history; staggered_tol, max_staggered
+                       # irreversibility: bound | history; staggered_tol, max_staggered, acceleration
   fatigue:                   # the points along a cycle of a path (fe, fft): its fields are
     {criterion: dang_van, bending: 110.0, torsion: 80.0, path: cycle, cycle: [1, 3]}
                        # kept at each step. criterion: crossland | sines | dang_van |

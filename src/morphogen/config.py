@@ -1329,7 +1329,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
 
         if not isinstance(fracture, dict):
             raise ConfigError("homogenization.fracture: a mapping (toughness, length, ...)")
-        solver_keys = {"staggered_tol", "max_staggered", "tol"}
+        solver_keys = {"staggered_tol", "max_staggered", "tol", "acceleration"}
         try:
             PhaseField.from_config({k: v for k, v in fracture.items() if k not in solver_keys})
         except (ValueError, TypeError) as exc:
