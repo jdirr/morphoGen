@@ -133,6 +133,12 @@ KINEMATICS = ("small", "finite")
 #: symmetric tangents, and otherwise, for the Krylov solvers, where their measured
 #: asymmetry is below :data:`ASYMMETRY`
 TANGENTS = ("auto", "symmetric", "full")
+#: The schemes of the steps of a loading path: Newton's method with the consistent
+#: tangents of the points, or the fixed point of a homogeneous reference medium (its
+#: stiffness in place of the tangent, solved once for the whole path: the basic scheme of
+#: the FFT solvers in the form of the displacement), accelerated by Anderson
+#: (:class:`~morphogen.homogenization.anderson.Anderson`)
+SCHEMES = ("newton", "fixed_point")
 #: With ``tangent="auto"`` and laws whose tangents are not all symmetric, the volume
 #: elements solved by Krylov methods (voxels; finite elements with multigrid) measure the
 #: asymmetry of the consistent tangents of the points of each phase at each linearization
@@ -1617,6 +1623,12 @@ class _PathSolver:
     #: between them solved to a share of its last change (:data:`_SHARE`), the last one of
     #: a step to the tolerance of Newton's iteration
     microdamage_acceleration = True
+    #: The scheme of the steps (:data:`SCHEMES`), and for the fixed point of the
+    #: reference medium the depth of its acceleration (0: the plain fixed point) and its
+    #: most iterations in a step
+    scheme = "newton"
+    acceleration = 5
+    fixed_point_iterations = 2000
 
     def microdamage_options(self, tolerance=None, passes=None, acceleration=None) -> None:
         """The options of the alternate scheme of the microdamage of regularized
@@ -1647,11 +1659,18 @@ class _PathSolver:
         )
 
     def _path_options(self, newton_tol, max_newton, max_cuts, kinematics,
-                      tangent: str = "auto") -> None:  # fmt: skip
+                      tangent: str = "auto", scheme: str = "newton",
+                      acceleration: int = 5) -> None:  # fmt: skip
         if not 0.0 < newton_tol < 1.0:
             raise ValueError("newton_tol: a number in (0, 1)")
         if tangent not in TANGENTS:
             raise ValueError(f"tangent: one of {TANGENTS}, got {tangent!r}")
+        if scheme not in SCHEMES:
+            raise ValueError(f"scheme: one of {SCHEMES}, got {scheme!r}")
+        if isinstance(acceleration, bool) or int(acceleration) != acceleration or acceleration < 0:
+            raise ValueError("acceleration: the depth of Anderson's acceleration, an integer >= 0")
+        self.scheme = scheme
+        self.acceleration = int(acceleration)
         self.finite = kinematics_of(kinematics)
         self.kinematics = kinematics
         self.newton_tol = float(newton_tol)
@@ -1687,6 +1706,36 @@ class _PathSolver:
         """The support of the fields of the outputs (mesh or image)."""
         raise NotImplementedError
 
+    def _reference_moduli(self) -> tuple[float, float]:
+        """The Lamé coefficients of the homogeneous reference medium of the fixed-point
+        scheme: the means of the extreme moduli of the elastic matrices of the materials
+        present (:func:`~morphogen.homogenization.fft.reference_moduli`, the reference of
+        the FFT solvers; Moulinec & Suquet 1998)."""
+        from morphogen.homogenization.fft import reference_moduli
+
+        given = getattr(self, "reference", None)
+        if given is not None:  # (the reference of the preconditioner of the FFT solver)
+            return float(given[0]), float(given[1])
+        used = np.unique(self.mat[self.mat >= 0])
+        return reference_moduli(self.table.matrices[used], self.table.isotropic)
+
+    def _reference_tangent(self, n_pts: int, nc: int) -> np.ndarray:
+        """The tangent of the reference medium at every point (``n_pts`` x ``nc`` x
+        ``nc``, one matrix broadcast: no memory per point): ``λ 1 ⊗ 1 + 2μ I`` on the
+        strains (engineering shears), or ``λ δ_ij δ_kl + μ (δ_ik δ_jl + δ_il δ_jk)`` on
+        the displacement gradients in finite strains (the tangent of the natural state)."""
+        lam, mu = self._reference_moduli()
+        if nc == 6:
+            unit = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
+            c0 = lam * np.outer(unit, unit) + mu * np.diag([2.0, 2.0, 2.0, 1.0, 1.0, 1.0])
+        else:
+            d = np.eye(3)
+            c0 = (
+                lam * np.einsum("ij,kl->ijkl", d, d)
+                + mu * (np.einsum("ik,jl->ijkl", d, d) + np.einsum("il,jk->ijkl", d, d))
+            ).reshape(9, 9)
+        return np.broadcast_to(c0, (n_pts, nc, nc))
+
     @without_blas_threads
     def run(self, path, *, name: str = "path", fields=False, monitor=None) -> PathResult:
         """Response of the volume element to a loading path (:class:`LoadingPath`, or a
@@ -1719,7 +1768,10 @@ class _PathSolver:
         def evaluate(q, e, dtemp, dt, target, guess, ratio):
             """Residuals of a trial state (None if the integration fails)."""
             disc.measures(q, e, grads, wts)
+            started = time.perf_counter()
             failed = disc.integrate(grads, dtemp, dt, old, new, sigma, tangent, guess, ratio)
+            work["evaluations"] += 1
+            work["local_s"] += time.perf_counter() - started
             if failed:
                 state["why"] = f"the integration failed at {failed} points"
                 return None
@@ -1737,6 +1789,10 @@ class _PathSolver:
         state = {"y": None, "schur": None, "stale": True, "lin": 0, "why": "",
                  "asymmetry": 0.0, "full": 0, "stalled": 0, "fmax": 0.0, "emax": 0.0,
                  "secant": None, "rho": None}  # fmt: skip
+        #: the work of the path: the integrations of the points, the linearizations and
+        #: the linear solves (and their times)
+        work = {"evaluations": 0, "local_s": 0.0, "linearizations": 0, "solves": 0,
+                "linear_s": 0.0}  # fmt: skip
         measured = self.measured and disc.iterative
 
         def correction(r_q, r_e, first: bool, refresh: bool, eta: float):
@@ -1757,8 +1813,11 @@ class _PathSolver:
                     disc.symmetrize(tangent)
                 else:
                     state["full"] += 1
+            started = time.perf_counter()
             solver = disc.linearize(tangent, wts, first, symmetric)
             y0, info = solver.solve(-r_q, tol=eta)
+            work["linearizations"] += 1
+            work["solves"] += 1
             state["lin"] += info.iterations
             if not symmetric and disc.iterative:  # GMRES: the corrections that stagnate
                 state["stalled"] = state["stalled"] + 1 if info.residual > eta else 0
@@ -1766,6 +1825,7 @@ class _PathSolver:
                     state["why"] = f"GMRES stagnated at {_STALLED} iterations in a row"
                     return None, None
             if unknown.size == 0:
+                work["linear_s"] += time.perf_counter() - started
                 return y0, np.zeros(0)
             g, kee = disc.coupling(tangent, wts, unknown)
 
@@ -1784,6 +1844,7 @@ class _PathSolver:
                 for j in range(unknown.size):
                     x0 = None if previous is None else previous[:, j]
                     y, info = solver.solve(g[:, j], x0, tol=coarse)
+                    work["solves"] += 1
                     state["lin"] += info.iterations
                     ys.append(y)
                 state["y"] = np.column_stack(ys)
@@ -1803,7 +1864,88 @@ class _PathSolver:
                 state["schur"] = _secant(state["schur"], *state["secant"], rho, symmetric)
             state["rho"] = rho
             de = np.linalg.solve(state["schur"], -rho)
+            work["linear_s"] += time.perf_counter() - started
             return y0 - times(state["y"], de), de
+
+        fixed = self.scheme == "fixed_point"
+        if fixed and (micro is not None or getattr(self, "_settle", None) is not None):
+            raise ValueError(
+                "scheme 'fixed_point': not with the microdamage of cleavage planes nor the "
+                "phase field (scheme 'newton')"
+            )
+        reference: list = []  # the solver of the reference medium and its condensation
+        mixing = {"extrapolations": 0, "rejections": 0, "resets": 0}
+
+        def fixed_point(q_try, e_try, temp, dt, values, guess, gratio):
+            """The step by the fixed point of the reference medium: each iterate corrected
+            by the solution of the equilibrium of its residuals with the stiffness of the
+            reference (``K_0 dq = -R_w``, its macroscopic unknowns condensed), the
+            corrections mixed by Anderson's acceleration. The convergence, the reasons of
+            failure and the outputs are those of Newton's iteration."""
+            res = evaluate(q_try, e_try, temp, dt, values, guess, gratio)
+            if res is None:
+                return False, 0, None, q_try, e_try
+            if not reference:  # once for the path: its factorization or its hierarchy
+                started = time.perf_counter()
+                c0 = self._reference_tangent(n_pts, nc)
+                if hasattr(disc, "reference_solver"):  # its inverse in Fourier space
+                    solver0 = disc.reference_solver()
+                else:  # its stiffness factorized, or its multigrid built
+                    solver0 = disc.linearize(c0, wts, True, True)
+                    work["linearizations"] += 1
+                g0 = ys = schur0 = None
+                if unknown.size:
+                    g0, kee0 = disc.coupling(c0, wts, unknown)
+                    cols = []
+                    for j in range(unknown.size):
+                        y, info = solver0.solve(g0[:, j], tol=self.tol)
+                        work["solves"] += 1
+                        state["lin"] += info.iterations
+                        cols.append(y)
+                    ys = np.column_stack(cols)
+                    schur0 = kee0[np.ix_(unknown, unknown)] - times(g0.T, ys)
+                reference.extend([solver0, g0, ys, schur0])
+                work["linear_s"] += time.perf_counter() - started
+            solver0, g0, ys, schur0 = reference
+            acc = Anderson(self.acceleration)
+            x = np.concatenate([q_try, e_try[unknown]])
+            its = 0
+            for its in range(self.fixed_point_iterations + 1):
+                if res is not None:
+                    r_q, r_e, fscale, escale = res
+                    if norm(r_q) <= self.newton_tol * fscale and np.all(
+                        np.abs(r_e) <= self.newton_tol * escale
+                    ):
+                        break
+                if its == self.fixed_point_iterations:
+                    break
+                if res is None:  # a candidate whose integration failed: its fallback
+                    if not acc.pending:
+                        break
+                    x = acc.step(x, np.full(x.size, np.nan), merit=math.nan)
+                else:
+                    ratio_r = norm(r_q) / max(fscale, 1e-300)
+                    eta = min(_MAX_FORCING, max(self.tol, 0.1 * ratio_r))
+                    started = time.perf_counter()
+                    dq, info = solver0.solve(-r_q, tol=eta)
+                    work["solves"] += 1
+                    state["lin"] += info.iterations
+                    de = np.zeros(0)
+                    if unknown.size:
+                        de = np.linalg.solve(schur0, -(r_e + times(g0.T, dq)))
+                        dq = dq - times(ys, de)
+                    work["linear_s"] += time.perf_counter() - started
+                    x = acc.step(x, np.concatenate([dq, de]), merit=math.sqrt(merit(res)))
+                q_try = x[:n_q]
+                e_try = e_try.copy()
+                e_try[unknown] = x[n_q:]
+                res = evaluate(q_try, e_try, temp, dt, values, 1, 1.0)
+            for key in mixing:
+                mixing[key] += getattr(acc, key)
+            ok = res is not None and its < self.fixed_point_iterations
+            if res is not None and not ok:
+                state["why"] = f"{its} iterations of the fixed point"
+            return ok, its, res, q_try, e_try
 
         slack = self.newton_tol  # (the tolerance of the equilibrium being solved)
         q = np.zeros(disc.n_q)
@@ -1869,6 +2011,11 @@ class _PathSolver:
             slack = self.newton_tol
             closing = False  # the last equilibrium of a step whose passes are spent
             while True:
+                if fixed:  # the fixed point of the reference medium
+                    ok, total, res, q_try, e_try = fixed_point(q_try, e_try, temp, dt, values,
+                                                               guess, gratio)  # fmt: skip
+                    its = total
+                    break
                 state["secant"] = None  # (no secant across two equilibria)
                 res = evaluate(q_try, e_try, temp, dt, values, guess, gratio)
                 if micro is not None:  # its passes after the first: from the state reached
@@ -1998,6 +2145,19 @@ class _PathSolver:
             rec, path, name, iterations, steps.cuts, state["lin"], n_q, unknown.size,
             time.perf_counter() - t_start,
         )  # fmt: skip
+        # the work of the path: the integrations of the points (``evaluations``, their time
+        # ``local_s``), the linearizations and the linear solves (their time ``linear_s``)
+        result.info["scheme"] = self.scheme
+        result.info.update(
+            evaluations=work["evaluations"],
+            linearizations=work["linearizations"],
+            linear_solves=work["solves"],
+            local_s=round(work["local_s"], 4),
+            linear_s=round(work["linear_s"], 4),
+        )
+        if fixed:
+            result.info["acceleration"] = self.acceleration
+            result.info.update({f"anderson_{k}": v for k, v in mixing.items()})
         if measured:  # the largest asymmetry, and the linearizations of full tangents
             result.info.update(asymmetry=float(state["asymmetry"]), full_tangents=state["full"])
         if micro is not None:  # the equilibria solved for the microdamage of the planes
@@ -2656,6 +2816,12 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
     or ``"bbar"``, with the volume change of each 10-node tetrahedron as its mean
     (``B``-bar; ``F``-bar in finite strains: :mod:`morphogen.homogenization.dilatation`),
     for nearly incompressible phases — elastomers — and isochoric plastic flow.
+
+    ``scheme``: ``"newton"``, or ``"fixed_point"``: each step solved by the fixed point of a
+    homogeneous reference medium (the means of the extreme elastic moduli of the phases),
+    its stiffness in place of the tangent, factorized (``solver="direct"``) or its
+    multigrid built once for the whole path, accelerated by Anderson to the depth
+    ``acceleration`` (0: the plain fixed point; :data:`SCHEMES`).
     """
 
     def __init__(
@@ -2673,6 +2839,8 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         kinematics: str = "small",
         tangent: str = "auto",
         integration: str = "full",
+        scheme: str = "newton",
+        acceleration: int = 5,
     ):
         super().__init__(
             mesh, materials, bc, solver=solver, tol=tol, maxiter=maxiter, integration=integration
@@ -2682,7 +2850,8 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
                 "loading paths: periodic, antipodal or kinematic (kubc) boundary conditions; "
                 "static and mixed conditions prescribe the strain or the stress only"
             )
-        self._path_options(newton_tol, max_newton, max_cuts, kinematics, tangent)
+        self._path_options(newton_tol, max_newton, max_cuts, kinematics, tangent, scheme,
+                           acceleration)  # fmt: skip
         self.materials = materials
         self._smoothing: dict = {}
         if not self.empty:

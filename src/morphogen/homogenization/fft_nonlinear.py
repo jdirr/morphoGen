@@ -132,6 +132,25 @@ class _KrylovSolver:
         return x, info
 
 
+class _FourierInverse:
+    """The inverse of the stiffness of the reference medium of a periodic grid, applied in
+    Fourier space: ``solve(b)`` is ``K_0^-1 b`` (the mean of ``b``, the round-off of
+    forces that sum to zero, removed), exact for the voxels of the reference medium,
+    without iterations."""
+
+    method = "fourier"
+
+    def __init__(self, precondition):
+        self.precondition = precondition
+
+    def solve(self, rhs, x0=None, tol=None) -> tuple[np.ndarray, SolveInfo]:
+        b = np.asarray(rhs, dtype=float).reshape(-1, 3)
+        b = (b - b.mean(axis=0)).ravel()
+        t0 = time.perf_counter()
+        x = np.asarray(self.precondition(b), dtype=float)
+        return x, SolveInfo(self.method, b.size, 0, 0.0, 0.0, time.perf_counter() - t0)
+
+
 class _VoxelPaths(_PointArrays):
     """Discretization of the loading paths on the voxels (see
     :class:`~morphogen.homogenization.nonlinear._PathSolver`): the periodic nodal
@@ -224,6 +243,14 @@ class _VoxelPaths(_PointArrays):
         return _KrylovSolver(apply, self.precondition, self.tol, self.maxiter, symmetric,
                              self.recycling)  # fmt: skip
 
+    def reference_solver(self):
+        """The inverse of the stiffness of the reference medium of the whole grid, applied
+        in Fourier space (:class:`~morphogen.homogenization.fft.FourierPreconditioner`):
+        the operator of the fixed point of the reference medium on the voxels, one pair
+        of transforms per correction (the basic scheme of Moulinec & Suquet in the form of
+        the displacement), with the ``solve`` of the solvers of the tangent."""
+        return _FourierInverse(self.precondition)
+
     def macro_response(self, tangent, wts, v) -> np.ndarray:
         """``K_Ew v``: the integral of the stress increments (conjugate ones with B-bar and
         F-bar) of the points for the nodal fluctuation ``v``."""
@@ -290,6 +317,11 @@ class NonlinearFFTProblem(_PathSolver, FFTElasticProblem):
     coefficients of the reference medium of the preconditioner (default: the means of the
     extreme elastic moduli of the phases); ``newton_tol``, ``max_newton`` and
     ``max_cuts``: as for :class:`~morphogen.homogenization.nonlinear.NonlinearFEProblem`.
+    ``scheme``: ``"newton"``, or ``"fixed_point"``: each step solved by the fixed point of
+    the reference medium, its stiffness in place of the tangent and inverted in Fourier
+    space (the basic scheme of Moulinec & Suquet in the form of the displacement; no
+    tangent applied, no Krylov iteration in a cell without pores), accelerated by Anderson
+    to the depth ``acceleration`` (0: the plain fixed point); on the CPU.
     """
 
     def __init__(
@@ -310,6 +342,8 @@ class NonlinearFFTProblem(_PathSolver, FFTElasticProblem):
         integration: str = "bbar",
         device: str = "cpu",
         tangent: str = "auto",
+        scheme: str = "newton",
+        acceleration: int = 5,
     ):
         if integration not in INTEGRATIONS:
             raise ValueError(f"integration: one of {INTEGRATIONS}, got {integration!r}")
@@ -325,7 +359,10 @@ class NonlinearFFTProblem(_PathSolver, FFTElasticProblem):
             orientations=orientations,
             device=device,
         )
-        self._path_options(newton_tol, max_newton, max_cuts, kinematics, tangent)
+        self._path_options(newton_tol, max_newton, max_cuts, kinematics, tangent, scheme,
+                           acceleration)  # fmt: skip
+        if scheme == "fixed_point" and self.device == "gpu":
+            raise ValueError("scheme 'fixed_point': on the CPU (device='cpu')")
         self.materials = materials
         self._smoothing: dict = {}  # the Fourier symbols of the equation of the microdamage
         self.groups: tuple[int, ...] = ()
