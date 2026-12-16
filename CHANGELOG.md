@@ -6,6 +6,14 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* The rule of the layers of morphoGen, for its imports: a module imports, when it is
+  imported, only the packages of its layer and of the layers below, and no cycle of imports
+  joins packages of different layers. `morphogen.architecture.imports()` reads the imports
+  between packages from the sources, `layer_breaks()` and `import_cycles()` find those that
+  break the rule, and `EXCEPTIONS` lists the two that do on purpose, each with its reason;
+  a test keeps the rule. `architecture.map_svg()` draws the layers, their packages and
+  these imports, and the page of the architecture shows the drawing: point at a package
+  to see what it imports and what imports it.
 * Anderson's acceleration of fixed points, `morphogen.homogenization.anderson.Anderson`:
   type II, a weighted norm, a ridge, and safeguards (a reach, the rejection of a candidate
   whose merit grows back to the plain update, a wait for a contracting stage, a projection
@@ -73,6 +81,13 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The map of the program follows the imports: `optimization` moved from the layer
+  Generation to Applications, and the layer Materials and behaviours now sits above
+  Computation, whose material points its behaviours build on (`morphogen map` and the page
+  of the architecture list them so). The rotations and Miller vectors of the lattices of
+  crystals moved from `homogenization.crystal` to `orientations`, which `texture` and
+  `variants` import instead; the models `part` and `mesh_particles` import the surfaces of
+  `mesh` where they use them. Nothing public changed name.
 * The phase fields of voxel images in small strains accelerate their alternate minimization by default:
   their results move within the tolerance of the alternations (`acceleration=0` gives the
   plain alternations of earlier versions).

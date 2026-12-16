@@ -277,7 +277,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-I12 | Fracture design of plane cells and fracture in every direction, in the interface | S | Done |
 | FR-I13 | The commands `morphogen directional`, `morphogen cad` and `morphogen structure` | S | Done |
 | FR-I14 | The printability of a part by a process in the interface: its limits, build direction, fixes and files | S | Done |
-| FR-I15 | A map of the program by layers and stages of a study (`morphogen map`, the help of the command line by stages), the interface by the same stages, a tab of behaviours of bricks (catalogue, assembly, identification on curves) and the command `morphogen behaviour` | S | Done |
+| FR-I15 | A map of the program by layers and stages of a study (`morphogen map`, the help of the command line by stages), the layers those of the imports (a module imports at its top only packages of its layer and below, the exceptions listed with their reasons, no cycle across layers, kept by a test) and drawn with them in the documentation, the interface by the same stages, a tab of behaviours of bricks (catalogue, assembly, identification on curves) and the command `morphogen behaviour` | S | Done |
 | FR-I16 | The command `morphogen periodic` and a tool of the periodic element in the interface: the law of a cell, a loading, the links and equations of its nodes | S | Done |
 | FR-I17 | The programs and Python packages that morphoGen uses when they are installed, checked in one place (`morphogen doctor`, `morphogen.doctor`): each one found as the module that runs it finds it, with its path and version, an environment variable that names nothing reported, a package that does not load reported, how to install those missing; an exit status for those named | S | Done |
 | FR-B1 | Multithreaded kernels, with a thread-count option | M | Done |
@@ -679,6 +679,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.58 | 2026-12-16 | Anderson's acceleration of fixed points, with safeguards: the alternate minimizations of the phase field in 18 to 22 % fewer alternations on voxels, 26 to 36 % fewer in bending, the same strength and fracture energy (FR-H85) |
 | 2.59 | 2026-12-16 | The fixed point of a reference medium along loading paths, accelerated: 3.7 to 6.2 times faster than Newton's method on meshes solved by LU, slower with multigrid and on voxels; the work of a path counted (FR-H86) |
 | 2.60 | 2026-12-16 | An inelastic cross-check of morphoGen against Code_Aster and MFront on a notched round bar, under cyclic tension and under tension and torsion out of phase, and the errors of two histories over all their steps; a job of the CI, weekly and on demand, that installs MFront, MGIS, Code_Aster and CalculiX from conda-forge and runs the tests that need them; the sources of morphoGen's porous kernels for MFront compile again (FR-H87) |
+| 2.61 | 2026-12-16 | The layers of the map are those of the imports: `optimization` among the applications, the materials and behaviours above the computation, the lattices of crystals in the foundations, the meshes of two models imported where they are used; the two exceptions listed with their reasons, the rule kept by a test, and the map drawn with its imports in the page of the architecture (FR-I15) |
 
 ## 14. References
 

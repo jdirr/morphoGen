@@ -45,7 +45,8 @@ from dataclasses import dataclass
 import numpy as np
 from numba import njit, prange
 
-from morphogen.homogenization.crystal import _rotations, _vector
+from morphogen.orientations import _lattice_rotations as _rotations
+from morphogen.orientations import _lattice_vector as _vector
 from morphogen.orientations import euler_to_matrix, matrix_to_euler, uniform_unit_vectors
 
 #: The lattices whose planes and directions are known (pole figures, inverse pole figures)

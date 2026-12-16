@@ -113,3 +113,47 @@ def test_the_page_follows_the_map():
     page = (DOCS / "architecture.md").read_text(encoding="utf-8")
     assert architecture.layers_table() in page
     assert architecture.stages_overview(markdown=True) in page
+
+
+def test_the_imports_follow_the_layers():
+    """At the top of a module, a package imports only those of its layer and of the layers
+    below, but for the exceptions of the map, each with its reason; the packages of
+    different layers import each other in no cycle (those of one layer may)."""
+    graph = architecture.imports()
+    breaks = architecture.layer_breaks(graph)
+    assert set(breaks) == set(architecture.EXCEPTIONS), (
+        "imports at the top of a module that go up the layers: defer them into the "
+        "functions that use them, move the package to its layer, or list them in "
+        "architecture.EXCEPTIONS with their reason\n"
+        + "".join(f"  {a} -> {b}: {', '.join(mods)}\n" for (a, b), mods in sorted(breaks.items()))
+    )
+    assert all(len(why) > 20 for why in architecture.EXCEPTIONS.values())
+    for cycle in architecture.import_cycles(graph):
+        assert len({architecture.layer_of(p).key for p in cycle}) == 1, cycle
+    # the reading: relative imports and the deferred ones
+    assert "orientations" in graph["homogenization"] and "orientations" in graph["texture"]
+    assert "homogenization" not in graph["texture"]
+    deferred = architecture.imports(deferred=True)
+    assert "mesh" in deferred["models"] and "mesh" not in graph["models"]
+    assert all(set(graph[p]) <= set(deferred[p]) for p in graph)
+    assert architecture.import_cycles({"a": {"b": ()}, "b": {"c": ()}, "c": {"a": ()},
+                                       "d": {"a": ()}}) == [("a", "b", "c")]  # fmt: skip
+
+
+@pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
+def test_the_drawing_of_the_map_follows_it():
+    """The drawing of the page of the architecture is that of the map as it is: a package
+    or an import added, moved or removed draws it again (``python -c "from morphogen
+    import architecture; open('docs/_static/architecture_map.svg', 'w',
+    newline='\\n').write(architecture.map_svg())"``)."""
+    svg = architecture.map_svg()
+    assert svg == architecture.map_svg()  # the same sources, the same drawing
+    kept = (DOCS / "_static" / "architecture_map.svg").read_text(encoding="utf-8")
+    assert kept == svg, "draw docs/_static/architecture_map.svg again (see this test)"
+    graph = architecture.imports()
+    assert svg.count('<path class="edge') == sum(len(t) for t in graph.values())
+    assert svg.count('class="edge exception"') == len(architecture.EXCEPTIONS)
+    for name in architecture.packages():
+        assert f'data-name="{name}"' in svg
+    page = (DOCS / "architecture.md").read_text(encoding="utf-8")
+    assert architecture.exceptions_table() in page and "_static/architecture_map.svg" in page

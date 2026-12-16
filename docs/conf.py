@@ -60,7 +60,12 @@ html_theme_options = {
 # figures of the tutorials, the copy button of the code blocks and the filter of the
 # gallery (the images, in _static/gallery and _static/tutorial, are those of their pages:
 # copied once, with the pages)
-html_static_path = ["_static/gallery.css", "_static/site.css", "_static/site.js"]
+html_static_path = [
+    "_static/gallery.css",
+    "_static/site.css",
+    "_static/site.js",
+    "_static/architecture_map.svg",
+]
 html_css_files = ["gallery.css", "site.css"]
 html_js_files = ["site.js"]
 

@@ -21,13 +21,13 @@ by theme). A test keeps this table in step with that map.
 | Layer | Packages and modules | Role |
 |---|---|---|
 | Foundations | `domain`, `image`, `primitives`, `seeding`, `distributions`, `orientations`, `variants`, `theory`, `symmetry`, `settings`, `stopping`, `gpu` | boxes, grids and voxel images; random numbers, laws of sizes and directions; symmetries; threads, devices and stops |
-| Generation | `models`, `automata`, `design`, `optimization`, `iga`, `kernels` | the models of microstructures and their realizations, the processes that grow them, their design and optimization, and the compiled kernels behind them |
+| Generation | `models`, `automata`, `design`, `iga`, `kernels` | the models of microstructures and their realizations, the processes that grow them, their design, and the compiled kernels behind them |
 | Geometry and files | `mesh`, `io`, `interop`, `viz` | meshes of the realizations, files of images, meshes and geometries, other programs and libraries, figures |
 | Measures | `analysis`, `morphology`, `texture`, `imaging` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, crystallographic textures, synthetic images for digital volume correlation |
-| Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
+| Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data, on the material points of the computation |
 | Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture`, `doctor` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program and the programs and packages it finds |
-| Applications | `structures`, `lattices`, `printing`, `laser`, `kirigami`, `laminates`, `shells`, `dynamics` | complete studies of one application: parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics |
+| Applications | `optimization`, `structures`, `lattices`, `printing`, `laser`, `kirigami`, `laminates`, `shells`, `dynamics` | complete studies of one application: the optimization of cells and parts, parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
 A study goes through stages, and the command line lists its commands by stage
@@ -44,6 +44,30 @@ A study goes through stages, and the command line lists its commands by stage
 
 From Python, `import morphogen as mg` reaches every package: the most used at once,
 the others (`mg.behaviours`, `mg.fracture`, ...) on first use.
+
+**Imports between layers.** The layers are those of the imports. A module imports, when
+it is imported, only the packages of its layer and of the layers below; a lower layer
+reaches a higher one only from inside a function, when that function is called (the
+models of parts and of particles take their surfaces from `mesh` that way). The packages
+of one layer may import each other (`io` and `mesh` do), but no cycle of imports joins
+packages of different layers. `architecture.imports()` reads these imports from the
+sources, and a test keeps the rule (`tests/test_architecture.py`). Two imports at the top
+of a module break it, each for its reason (`architecture.EXCEPTIONS`):
+
+| Importer | Imported | Why |
+|---|---|---|
+| `io` (Geometry and files) | `texture` (Measures) | the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and the colours of their inverse pole figures from texture |
+| `models` (Generation) | `kirigami` (Applications) | the models kirigami and archimedean_kirigami cut the patterns of the application (its notation, its Archimedean tilings), which imports no other package |
+
+The map draws the layers, their packages and the imports at the top of their modules.
+Point at a package to see what it imports and what imports it, and its role
+(`architecture.map_svg()`; [the map alone](_static/architecture_map.svg)):
+
+<object data="_static/architecture_map.svg" type="image/svg+xml" class="architecture-map"
+        style="width: 100%; aspect-ratio: 1200 / 810;"
+        aria-label="The layers of morphoGen, their packages and the imports between them">
+  <img src="_static/architecture_map.svg" alt="The layers of morphoGen and their imports">
+</object>
 
 A study flows through these layers as follows.
 

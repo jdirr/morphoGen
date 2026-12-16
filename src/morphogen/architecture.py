@@ -17,6 +17,14 @@ A study goes through the stages in order::
 and the layers stack from the foundations (boxes, grids, random numbers) to the studies
 (configurations, runs, statistics) and their front ends (the command line, the interface).
 
+The layers are those of the imports (:func:`imports`, read from the sources): a module
+imports, when it is imported, only packages of its layer and of the layers below; a lower
+layer reaches a higher one only from inside a function, when that function is called. The
+few imports that break this rule at the top of a module are listed, each with its reason
+(:data:`EXCEPTIONS`), and the packages of different layers import each other in no cycle
+(:func:`import_cycles`): a test keeps both. :func:`map_svg` draws the layers, their
+packages and these imports, the map of the [architecture](docs/architecture.md).
+
 Typical use::
 
     from morphogen import architecture
@@ -57,8 +65,8 @@ LAYERS: tuple[Layer, ...] = (
            "variants", "theory", "symmetry", "settings", "stopping", "gpu")),
     Layer("generation", "Generation",
           "the models of microstructures and their realizations, the processes that grow "
-          "them, their design and optimization, and the compiled kernels behind them",
-          ("models", "automata", "design", "optimization", "iga", "kernels")),
+          "them, their design, and the compiled kernels behind them",
+          ("models", "automata", "design", "iga", "kernels")),
     Layer("geometry", "Geometry and files",
           "meshes of the realizations, files of images, meshes and geometries, other "
           "programs and libraries, figures",
@@ -68,15 +76,16 @@ LAYERS: tuple[Layer, ...] = (
           "fitted to images, crystallographic textures, synthetic images for digital "
           "volume correlation",
           ("analysis", "morphology", "texture", "imaging")),
-    Layer("materials", "Materials and behaviours",
-          "the materials of the phases by name, their constitutive behaviours assembled "
-          "from bricks and identified on tests, behaviours learned from data",
-          ("library", "behaviours", "learning")),
     Layer("computation", "Computation",
           "apparent properties and the solvers behind them, loading paths, waves, plates, "
           "fracture, contact, beams, generalized continua, couplings",
           ("homogenization", "fracture", "contact", "beams", "continua", "micromorphic",
            "coupling")),
+    Layer("materials", "Materials and behaviours",
+          "the materials of the phases by name, their constitutive behaviours assembled "
+          "from bricks and identified on tests, behaviours learned from data, on the "
+          "material points of the computation",
+          ("library", "behaviours", "learning")),
     Layer("studies", "Studies",
           "configuration files, runs of realizations (processes, job arrays, MPI), "
           "statistics of volume elements, databases of results, the benchmarks open to "
@@ -85,12 +94,12 @@ LAYERS: tuple[Layer, ...] = (
           ("config", "pipeline", "parallel", "rve", "results", "benchmarks", "validation",
            "architecture", "doctor")),
     Layer("applications", "Applications",
-          "complete studies of one application: parts from CAD files, lattice structures "
-          "of struts, additive manufacturing, laser-treated sheets, kirigami sheets, "
-          "composite laminates and pressure vessels, panels and shells of variable "
-          "stiffness, explicit dynamics",
-          ("structures", "lattices", "printing", "laser", "kirigami", "laminates", "shells",
-           "dynamics")),
+          "complete studies of one application: the optimization of cells and parts, parts "
+          "from CAD files, lattice structures of struts, additive manufacturing, "
+          "laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, "
+          "panels and shells of variable stiffness, explicit dynamics",
+          ("optimization", "structures", "lattices", "printing", "laser", "kirigami",
+           "laminates", "shells", "dynamics")),
     Layer("interfaces", "Front ends",
           "the command line and the interface in the browser, which call the functions "
           "that a script calls",
@@ -210,6 +219,318 @@ def _folder() -> Path:
     return Path(morphogen.__path__[0])
 
 
+# -- the imports -------------------------------------------------------------------------
+
+#: The imports at the top of a module that go up the layers, each with its reason: the
+#: packages (importer, imported) and why the importer cannot defer it
+EXCEPTIONS: dict[tuple[str, str], str] = {
+    ("io", "texture"): (
+        "the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and "
+        "the colours of their inverse pole figures from texture"
+    ),
+    ("models", "kirigami"): (
+        "the models kirigami and archimedean_kirigami cut the patterns of the application "
+        "(its notation, its Archimedean tilings), which imports no other package"
+    ),
+}
+
+
+def _deferred(tree: ast.AST) -> set[int]:
+    """The nodes that do not run when their module is imported: those of the functions
+    and of the blocks ``if TYPE_CHECKING:``."""
+    out: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) or (
+            isinstance(node, ast.If)
+            and getattr(node.test, "id", getattr(node.test, "attr", None)) == "TYPE_CHECKING"
+        ):
+            out.update(id(child) for child in ast.walk(node))
+    return out
+
+
+def _sources(name: str) -> list[Path]:
+    """The source files of a package or module of the map."""
+    path = _folder() / name
+    if path.is_dir():
+        return sorted(path.rglob("*.py"))
+    return [path.with_suffix(".py")]
+
+
+def imports(*, deferred: bool = False) -> dict[str, dict[str, tuple[str, ...]]]:
+    """The imports between the packages of the map, read from their sources (not
+    imported): for each package, the other packages that its modules import and, for
+    each, those modules (``"homogenization.fft"``...). The imports at the top of the
+    modules, which run when they are imported; with ``deferred``, those inside functions
+    and under ``TYPE_CHECKING`` too. Relative imports are resolved."""
+    placed = {p for layer in LAYERS for p in layer.packages}
+    out: dict[str, dict[str, set[str]]] = {}
+    for name in sorted(placed):
+        found: dict[str, set[str]] = {}
+        for path in _sources(name):
+            parts = list(path.relative_to(_folder()).with_suffix("").parts)
+            module = ".".join(p for p in parts if p != "__init__")
+            package = ["morphogen", *parts[:-1]]  # (that of relative imports)
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+            except (OSError, SyntaxError, UnicodeDecodeError):
+                continue
+            skip = set() if deferred else _deferred(tree)
+            for node in ast.walk(tree):
+                if id(node) in skip:
+                    continue
+                if isinstance(node, ast.Import):
+                    targets = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    base = node.module or ""
+                    if node.level:
+                        base = ".".join(package[: len(package) - node.level + 1]
+                                        + ([node.module] if node.module else []))  # fmt: skip
+                    targets = [base] + [f"{base}.{alias.name}" for alias in node.names]
+                else:
+                    continue
+                for target in targets:
+                    head = target.split(".")
+                    if len(head) > 1 and head[0] == "morphogen" and head[1] in placed:
+                        if head[1] != name:
+                            found.setdefault(head[1], set()).add(module)
+        out[name] = found
+    return {name: {k: tuple(sorted(v)) for k, v in sorted(found.items())}
+            for name, found in out.items()}  # fmt: skip
+
+
+#: The drawing of the map (:func:`map_svg`): its width, the column of the titles of the
+#: layers, the height of a layer and of a package, the width of a character of the names
+_MAP = {"width": 1200.0, "titles": 200.0, "band": 66.0, "gap": 10.0, "box": 26.0, "char": 7.3,
+        "top": 112.0}  # fmt: skip
+
+#: The style and the behaviour of the map: what a package imports (blue) and what imports
+#: it (amber) lit when the pointer or the focus is on it
+_MAP_STYLE = """
+svg { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.card { fill: #ffffff; stroke: #e2e8f0; }
+.title { font-size: 17px; font-weight: 600; fill: #0f172a; }
+.note { font-size: 12px; fill: #475569; }
+.band { fill: #f8fafc; stroke: #e2e8f0; }
+.layer { font-size: 13px; font-weight: 600; fill: #334155; }
+.pkg rect { fill: #ffffff; stroke: #94a3b8; }
+.pkg text { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px;
+            fill: #0f172a; pointer-events: none; }
+.pkg { cursor: default; outline: none; }
+.edge { fill: none; stroke: #64748b; stroke-opacity: 0.16; stroke-width: 1; }
+.edge.exception { stroke: #c2410c; stroke-opacity: 0.85; stroke-dasharray: 5 3;
+                  stroke-width: 1.4; }
+.lit .edge { stroke-opacity: 0.05; }
+.lit .edge.exception { stroke-opacity: 0.3; }
+.lit .edge.out { stroke: #2563eb; stroke-opacity: 0.9; stroke-width: 1.6; }
+.lit .edge.in { stroke: #d97706; stroke-opacity: 0.9; stroke-width: 1.6; }
+.lit .pkg { opacity: 0.35; }
+.lit .pkg.on, .lit .pkg.near { opacity: 1; }
+.lit .pkg.on rect { stroke: #0f172a; stroke-width: 2; }
+.key-out { stroke: #2563eb; stroke-width: 2; }
+.key-in { stroke: #d97706; stroke-width: 2; }
+.key-ex { stroke: #c2410c; stroke-width: 2; stroke-dasharray: 5 3; }
+"""
+_MAP_SCRIPT = """
+(function () {
+  var svg = document.currentScript ? document.currentScript.ownerSVGElement : null;
+  svg = svg || document.querySelector("svg");
+  var edges = svg.querySelectorAll(".edge"), boxes = svg.querySelectorAll(".pkg");
+  function clear() {
+    svg.classList.remove("lit");
+    edges.forEach(function (e) { e.classList.remove("out", "in"); });
+    boxes.forEach(function (b) { b.classList.remove("on", "near"); });
+  }
+  function show(name) {
+    clear();
+    var near = {};
+    edges.forEach(function (e) {
+      if (e.getAttribute("data-from") === name) {
+        e.classList.add("out"); near[e.getAttribute("data-to")] = 1;
+      } else if (e.getAttribute("data-to") === name) {
+        e.classList.add("in"); near[e.getAttribute("data-from")] = 1;
+      }
+    });
+    boxes.forEach(function (b) {
+      var n = b.getAttribute("data-name");
+      if (n === name) { b.classList.add("on"); } else if (near[n]) { b.classList.add("near"); }
+    });
+    svg.classList.add("lit");
+  }
+  boxes.forEach(function (b) {
+    var n = b.getAttribute("data-name");
+    b.addEventListener("mouseenter", function () { show(n); });
+    b.addEventListener("focus", function () { show(n); });
+    b.addEventListener("mouseleave", clear);
+    b.addEventListener("blur", clear);
+  });
+})();
+"""
+
+
+def _box_width(name: str) -> float:
+    return 18.0 + _MAP["char"] * len(name)
+
+
+def map_svg() -> str:
+    """The map of morphoGen drawn as an SVG image: the layers stacked from the foundations
+    (at the bottom) to the front ends, their packages, and the imports at the top of the
+    modules between packages (:func:`imports`), faint until the pointer or the focus is on
+    a package: then what it imports is blue and what imports it amber. The exceptions of
+    the rule of the layers (:data:`EXCEPTIONS`) are dashed. Each package tells, on hover,
+    its layer, what it does and its imports. The same sources give the same drawing; the
+    documentation holds it (``docs/_static/architecture_map.svg``), which a test keeps in
+    step."""
+    from html import escape
+
+    graph = imports()
+    rank = _rank()
+    found = packages()
+    width, titles, band, gap = _MAP["width"], _MAP["titles"], _MAP["band"], _MAP["gap"]
+    top, box = _MAP["top"], _MAP["box"]
+    n = len(LAYERS)
+    height = top + n * band + (n - 1) * gap + 24.0
+    # the bands from the top: the front ends first, the foundations last
+    band_y = {layer.key: top + (n - 1 - i) * (band + gap) for i, layer in enumerate(LAYERS)}
+    centre: dict[str, tuple[float, float]] = {}
+    for layer in LAYERS:
+        widths = [_box_width(p) for p in layer.packages]
+        space = (width - titles - 24.0 - sum(widths)) / (len(widths) + 1)
+        x = titles + space
+        y = band_y[layer.key] + 0.5 * band
+        for name, w in zip(layer.packages, widths, strict=True):
+            centre[name] = (x + 0.5 * w, y)
+            x += w + space
+    importers: dict[str, int] = {}
+    for targets in graph.values():
+        for b in targets:
+            importers[b] = importers.get(b, 0) + 1
+
+    def f(v: float) -> str:
+        return f"{v:.1f}"
+
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {f(width)} {f(height)}" '
+        f'width="{f(width)}" height="{f(height)}" role="img" '
+        'aria-label="The layers of morphoGen, their packages and the imports between them">',
+        f"<style>{_MAP_STYLE}</style>",
+        f'<rect class="card" x="0.5" y="0.5" width="{f(width - 1)}" height="{f(height - 1)}" '
+        'rx="10"/>',
+        '<text class="title" x="20" y="32">The layers of morphoGen and the imports between '
+        "their packages</text>",
+        '<text class="note" x="20" y="54">A package imports, when it is imported, only those '
+        "of its layer and of the layers below; a lower layer reaches a higher one only from "
+        "inside a function.</text>",
+        '<line class="key-out" x1="20" y1="72" x2="44" y2="72"/>'
+        '<text class="note" x="50" y="76">what the package under the pointer imports</text>'
+        '<line class="key-in" x1="330" y1="72" x2="354" y2="72"/>'
+        '<text class="note" x="360" y="76">what imports it</text>'
+        '<line class="key-ex" x1="470" y1="72" x2="494" y2="72"/>'
+        '<text class="note" x="500" y="76">an exception of the map (EXCEPTIONS)</text>'
+        '<text class="note" x="20" y="96">Drawn from the sources by '
+        "morphogen.architecture.map_svg(); the imports inside functions are not drawn."
+        "</text>",
+    ]
+    for layer in LAYERS:
+        y = band_y[layer.key]
+        out.append(f'<rect class="band" x="12" y="{f(y)}" width="{f(width - 24)}" '
+                   f'height="{f(band)}" rx="8"/>')  # fmt: skip
+        out.append(f'<text class="layer" x="24" y="{f(y + 0.5 * band + 4.5)}">'
+                   f"{escape(layer.title)}</text>")  # fmt: skip
+    out.append("<g>")
+    for a in sorted(graph):
+        for b in sorted(graph[a]):
+            xa, ya = centre[a]
+            xb, yb = centre[b]
+            up = rank[b] > rank[a]
+            cls = "edge exception" if (a, b) in EXCEPTIONS else "edge"
+            if rank[a] == rank[b]:  # an arc above the band, between peers
+                lift = 0.5 * band - 3.0
+                d = (f"M{f(xa)},{f(ya - 0.5 * box)} C{f(xa)},{f(ya - lift)} "
+                     f"{f(xb)},{f(yb - lift)} {f(xb)},{f(yb - 0.5 * box)}")  # fmt: skip
+            else:
+                sa = -1.0 if up else 1.0  # (from the side of the box that faces the other)
+                y0, y1 = ya + sa * 0.5 * box, yb - sa * 0.5 * box
+                mid = 0.5 * (y0 + y1)
+                d = f"M{f(xa)},{f(y0)} C{f(xa)},{f(mid)} {f(xb)},{f(mid)} {f(xb)},{f(y1)}"
+            out.append(f'<path class="{cls}" data-from="{a}" data-to="{b}" d="{d}"/>')
+    out.append("</g>")
+    for layer in LAYERS:
+        for name in layer.packages:
+            x, y = centre[name]
+            w = _box_width(name)
+            what = found.get(name, "")
+            told = (f"{name} ({layer.title}): {what} It imports {len(graph.get(name, {}))} "
+                    f"packages of morphoGen, and {importers.get(name, 0)} import it.")  # fmt: skip
+            out.append(
+                f'<g class="pkg" data-name="{name}" tabindex="0">'
+                f"<title>{escape(told)}</title>"
+                f'<rect x="{f(x - 0.5 * w)}" y="{f(y - 0.5 * box)}" width="{f(w)}" '
+                f'height="{f(box)}" rx="5"/>'
+                f'<text x="{f(x)}" y="{f(y + 4.2)}" text-anchor="middle">{name}</text></g>'
+            )
+    out.append(f"<script>//<![CDATA[{_MAP_SCRIPT}//]]></script>")
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+def exceptions_table() -> str:
+    """The exceptions of the rule of the layers (:data:`EXCEPTIONS`) as a table of
+    Markdown, for the [architecture](docs/architecture.md): a test keeps the page in step."""
+    lines = ["| Importer | Imported | Why |", "|---|---|---|"]
+    for (a, b), why in sorted(EXCEPTIONS.items()):
+        lines.append(f"| `{a}` ({layer_of(a).title}) | `{b}` ({layer_of(b).title}) | {why} |")
+    return "\n".join(lines) + "\n"
+
+
+def _rank() -> dict[str, int]:
+    return {p: i for i, layer in enumerate(LAYERS) for p in layer.packages}
+
+
+def layer_breaks(graph=None) -> dict[tuple[str, str], tuple[str, ...]]:
+    """The imports at the top of a module that go up the layers (``graph``: that of
+    :func:`imports`, by default): (importer, imported) -> the importing modules. Those of
+    :data:`EXCEPTIONS`, and no other, when the map holds."""
+    graph = imports() if graph is None else graph
+    rank = _rank()
+    return {(a, b): modules for a, targets in graph.items()
+            for b, modules in targets.items() if rank[b] > rank[a]}  # fmt: skip
+
+
+def import_cycles(graph=None) -> list[tuple[str, ...]]:
+    """The packages that import each other at the top of their modules, directly or not
+    (the strongly connected components of :func:`imports` of more than one package,
+    found by Tarjan's algorithm), each sorted."""
+    graph = imports() if graph is None else graph
+    index: dict[str, int] = {}
+    low: dict[str, int] = {}
+    stack: list[str] = []
+    out: list[tuple[str, ...]] = []
+
+    def visit(v: str) -> None:
+        index[v] = low[v] = len(index)
+        stack.append(v)
+        for w in graph.get(v, {}):
+            if w not in index:
+                visit(w)
+                low[v] = min(low[v], low[w])
+            elif w in stack:
+                low[v] = min(low[v], index[w])
+        if low[v] == index[v]:
+            component = []
+            while True:
+                w = stack.pop()
+                component.append(w)
+                if w == v:
+                    break
+            if len(component) > 1:
+                out.append(tuple(sorted(component)))
+
+    for v in sorted(graph):
+        if v not in index:
+            visit(v)
+    return sorted(out)
+
+
 #: The end of a sentence (not that of "et al." or "e.g.")
 _SENTENCE = re.compile(r"(?<!\bal)(?<!\be\.g)(?<!\bi\.e)\.\s+(?=[A-Z(])")
 #: The roles of the docstrings (``:mod:`~morphogen.mesh``` -> ``mesh``) and literals
@@ -324,14 +645,20 @@ def stages_overview(*, markdown: bool = False) -> str:
 
 
 __all__ = [
+    "EXCEPTIONS",
     "INTERFACE",
     "LAYERS",
     "STAGES",
     "THEMES",
     "Layer",
     "Stage",
+    "exceptions_table",
+    "import_cycles",
+    "imports",
+    "layer_breaks",
     "layer_of",
     "layers_table",
+    "map_svg",
     "modules",
     "overview",
     "package_overview",

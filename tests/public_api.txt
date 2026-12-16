@@ -325,14 +325,20 @@ morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
 morphogen.analysis.topology.mean_curvature_density(image, phase=1, *, periodic=None)
 morphogen.analysis.topology.section_euler_density(image, phase=1, *, periodic=None)
+morphogen.architecture.EXCEPTIONS
 morphogen.architecture.INTERFACE
 morphogen.architecture.LAYERS
 morphogen.architecture.Layer(key, title, role, packages)
 morphogen.architecture.STAGES
 morphogen.architecture.Stage(key, title, role, commands, gui='')
 morphogen.architecture.THEMES
+morphogen.architecture.exceptions_table()
+morphogen.architecture.import_cycles(graph=None)
+morphogen.architecture.imports(*, deferred=False)
+morphogen.architecture.layer_breaks(graph=None)
 morphogen.architecture.layer_of(name)
 morphogen.architecture.layers_table()
+morphogen.architecture.map_svg()
 morphogen.architecture.modules(package)
 morphogen.architecture.overview(*, markdown=False)
 morphogen.architecture.package_overview(package, *, markdown=False)
