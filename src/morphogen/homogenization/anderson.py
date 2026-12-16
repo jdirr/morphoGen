@@ -57,7 +57,7 @@ Typical use::
         x = acc.step(x, r)       # the plain update, an extrapolation, or a fallback
 
 References: Anderson (1965), Fang & Saad (2009), Walker & Ni (2011), Storvik et al. (2021)
-for the staggered phase field; :doc:`theory` §302.
+for the staggered phase field; theory.md §302.
 """
 
 from __future__ import annotations
