@@ -5,18 +5,20 @@ solids from structure genomes by the Mechanics of Structure Genome. Its reposito
 tests/solid, 36 structure genomes of solid elements with the reference values its tests
 compare with (morphogen.validation.opensg_cases):
 
-(a) the 27 cases of plates and solids (not the beams, not the two largest SGs) fetched from
-    GitHub at the pinned commit, each file checked against its SHA-256 sum, and solved by
-    morphoGen: the laminates by the classical theory of laminates, the plates of 2-D and
-    3-D SGs by morphoGen's plate cells, the solids by its periodic finite elements (of
-    tetrahedra, of the plane, of voxels for the regular grids). The script prints, case by
-    case, morphoGen's route, the entries compared and OpenSG's scaled difference, and why
-    the four cases that differ differ (another discretization);
+(a) the 34 cases (not the two largest SGs) fetched from GitHub at the pinned commit, each
+    file checked against its SHA-256 sum, and solved by morphoGen: the laminates by the
+    classical theory of laminates, the plates of 2-D and 3-D SGs by morphoGen's plate
+    cells, the beams by its sections and periodic cells of beams, the solids by its
+    periodic finite elements (of tetrahedra, of the plane, of voxels for the regular
+    grids). The script prints, case by case, morphoGen's route, the entries compared and
+    OpenSG's scaled difference, and why the ten cases that differ differ (another
+    discretization);
 (b) with OpenSG installed (opensg on the PATH, or MORPHOGEN_OPENSG naming it), a cell of a
     plate (two plies over a core with an insert, 10-node tetrahedra) and a section of a
-    fibre composite (6-node triangles) written by morphogen.io.opensg, run by OpenSG and by
-    morphoGen: the same discrete problems, the same laws to the digits OpenSG prints, but
-    the transverse shear of the plate, another theory.
+    fibre composite (6-node triangles, as a solid and as a beam) written by
+    morphogen.io.opensg, run by OpenSG and by morphoGen: the same discrete problems, the
+    same laws to the digits OpenSG prints, Timoshenko's beam included, but the transverse
+    shear of the plate, another theory.
 
 Usage: python examples/opensg_cases.py [output directory]
 (a minute: the cases fetched once, 2.2 MB without the large ones; OpenSG, pip install opensg

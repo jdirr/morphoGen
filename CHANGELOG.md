@@ -15,7 +15,12 @@ What changed from one version of morphoGen to the next, newest first.
   moments with the prestrain of their fluctuations: the energy of Saint-Venant's flexure,
   6 (1 + ν)² / (7 + 14ν + 8ν²) for a disc, 5/6 for a rectangle of Poisson's ratio zero,
   1/2 for a thin tube; the shear centre of a channel within 0.2 % of the thin-walled
-  formula ([theory notes](docs/theory.md) §305).
+  formula. The strains of the theory of beams are taken at the points of integration (exact
+  on 3-node triangles and 4-node tetrahedra), a section's layer is tied along the axis (its
+  fluctuations those of its triangles), and Timoshenko's compliance holds the energy that
+  the shear states share with those of Euler and Bernoulli: the 6 x 6 of an anisotropic
+  section, its couplings included, is OpenSG's on the same triangles to the digits it prints
+  ([theory notes](docs/theory.md) §305).
 * The local fields of plates and beams under given loads: `PlateProblem.fields` and
   `BeamProblem.fields` take generalized strains or resultants, shear forces and a change of
   temperature, and give the strain, stress and energy of each element of the cell;
@@ -30,12 +35,14 @@ What changed from one version of morphoGen to the next, newest first.
   reads its results (`read_opensg_output`: the law, its compliance, the expansion, the thermal
   resultants, the conductivity, the mass). `morphogen.validation.opensg_cases` fetches the
   cases of OpenSG's test suite at a pinned commit (SHA-256 sums) and solves them with
-  morphoGen's laminates, plate cells and periodic finite elements: 23 of the 27 cases of
-  plates and solids agree with their references to the eight digits printed, the four others
-  differ by their discretizations, explained case by case; `beam_case` gives the beam cases
-  to a beam solver; `cross_check` runs OpenSG on a cell of a plate and a section that
-  morphoGen writes, the same laws to the digits printed, the transverse shear of the plate
-  another theory (0.6 to 0.7 %); `examples/opensg_cases.py` runs both
+  morphoGen's laminates, plate cells, beams and periodic finite elements: 24 of the 34 cases
+  agree with their references to the eight digits printed (the honeycomb sandwich beam of
+  6,640 triangles, Timoshenko's 6 x 6, to 1.4 x 10⁻⁸), the ten others differ by their
+  discretizations (quadrilaterals and hexahedra cut into triangles and tetrahedra), explained
+  case by case against converged values; `beam_case` gives the beam cases to another beam
+  solver; `cross_check` runs OpenSG on a cell of a plate and a section that morphoGen writes
+  (as a solid and as a beam), the same laws to the digits printed, the transverse shear of
+  the plate another theory (0.6 to 0.7 %); `examples/opensg_cases.py` runs both
   ([theory notes](docs/theory.md) §307).
 * The rule of the layers of morphoGen, for its imports: a module imports, when it is
   imported, only the packages of its layer and of the layers below, and no cycle of imports

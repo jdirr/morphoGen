@@ -30,8 +30,14 @@ OpenSG's axes and orders:
   the reference plane ``z = 0``. The references of the plates of Reissner and Mindlin hold
   their classical part ``A, B, D`` only; their shear stiffness is compared with OpenSG's in
   :func:`cross_check` (another theory: see below);
-* the beams (``n_model: 1``) are not solved here: :func:`beam_case` gives their meshes,
-  materials, axis and references for a beam solver.
+* a beam (``n_model: 1``): the stiffness of Euler and Bernoulli (4 x 4) or of Timoshenko
+  (6 x 6) and the thermal resultants of :mod:`morphogen.homogenization.beam_sections` about
+  OpenSG's reference axis (``x2 = x3 = 0``), a 2-D SG by
+  :func:`~morphogen.homogenization.beam_sections.section_stiffness` on its triangles (the
+  quadrilaterals cut), a 3-D SG by
+  :func:`~morphogen.homogenization.beam_sections.beam_stiffness` on its tetrahedra, periodic
+  along ``x1`` (a segment without periodic ends is not solved); :func:`beam_case` gives
+  their meshes, materials, axis and references for another beam solver.
 
 **The comparison** (:func:`compare`): for each block of the references, OpenSG's own
 measure (its tests pass below ``1e-6``), ``max |a_ij - b_ij| / sqrt(b_ii b_jj)`` for a square
@@ -45,11 +51,13 @@ turned by +30 and -60 degrees about ``z`` over a core of two isotropic phases, 1
 tetrahedra, with expansions, conductivities and densities) written by
 :func:`~morphogen.io.opensg.write_opensg` as the SG of a Reissner-Mindlin plate and of a
 solid, and a section of a fibre composite (6-node triangles, the fibre's crystal turned out
-of the plane) as a 2-D solid SG, run by OpenSG when it is installed: the same discrete
-problems, morphoGen's ``A, B, D``, thermal resultants, stiffness, expansion and conductivity
-against OpenSG's. The transverse shear stiffness of the plate is morphoGen's of the
-bending-gradient theory of Lebee and Sab (its Reissner-Mindlin part), OpenSG's the
-least-squares fit of Yu's variational-asymptotic plate: two theories, compared as such.
+of the plane) as a 2-D solid SG and as the section of a beam (of Euler and Bernoulli, and of
+Timoshenko), run by OpenSG when it is installed: the same discrete problems, morphoGen's
+``A, B, D``, thermal resultants, stiffness, expansion, conductivity, the stiffness, thermal
+resultants and mass of the beam against OpenSG's. The transverse shear stiffness of the
+plate is morphoGen's of the bending-gradient theory of Lebee and Sab (its Reissner-Mindlin
+part), OpenSG's the least-squares fit of Yu's variational-asymptotic plate: two theories,
+compared as such; that of the beam is the same in both (theory notes §305).
 """
 
 from __future__ import annotations
@@ -176,8 +184,8 @@ BEAMS = ("beam_prism_quad4_r0", "beam_isorect_quad9_r1", "beam_rhc_tri3_r1",
          "thermal_beam_box_spar_timo", "seg_taper_bar_urc_segment12")  # fmt: skip
 #: The large cases (a 2.8 MB SG of a cube of 16 divisions; a 14 MB tapered segment)
 SLOW = ("solid_cube_bilayer_tet10_large", "seg_taper_bar_urc_segment12")
-#: The cases that :func:`compare_cases` solves by default: the plates and solids, but the slow
-CASES = tuple(c for c in FILES if c not in BEAMS and c not in SLOW)
+#: The cases that :func:`compare_cases` solves by default: all but the slow
+CASES = tuple(c for c in FILES if c not in SLOW)
 #: OpenSG's tolerance of its tests (the scaled difference)
 TOLERANCE = 1e-6
 #: Why morphoGen and the references differ where they do (measured, theory notes §307)
@@ -202,6 +210,41 @@ DIFFERENCES = {
         "an O-grid of bilinear quadrilaterals in the reference, cut into 3-node triangles here "
         "(no regular grid for voxels): the transverse conductivity 1.0 % higher, the axial "
         "one, the mean, exact (6-node triangles on the same nodes: 0.23 % lower)"
+    ),
+    # the beams: their sections of quadrilaterals cut into triangles, coarse meshes whose
+    # discretizations differ; against the converged values (6-node triangles, 8 x 8 of them
+    # in each quadrilateral, within 1e-3 of 4 x 4), both are off by the same order
+    "beam_prism_quad4_r0": (
+        "a rectangle of 4 x 2 bilinear quadrilaterals in the reference, cut into 3-node "
+        "triangles here: EA exact; GJ, EI2, EI3 7.5, 4.4 and 0.9 % above their converged "
+        "values in the reference, 26, 9.4 and 2.4 % here"
+    ),
+    "beam_isorect_quad9_r1": (
+        "a rectangle of two 9-node quadrilaterals in the reference, cut into 6-node "
+        "triangles here: EA, EI2, EI3 exact; the shear stiffnesses 17 and 1.0 % and GJ 5.7 % "
+        "above their converged values in the reference, 14, 0.7 and 9.3 % here"
+    ),
+    "beam_prism_hex8_periodic": (
+        "the prism of beam_prism_quad4_r0 in a periodic cell of 4 x 2 x 3 hexahedra in the "
+        "reference, cut into 4-node tetrahedra here: Euler-Bernoulli's part as "
+        "beam_prism_quad4_r0's, the shear stiffnesses 5.3 and 16 % above their converged "
+        "values in the reference, 5.2 and 27 % here"
+    ),
+    "beam_void_quad4_2d": (
+        "a hollow square of 64 bilinear quadrilaterals in the reference, cut into 3-node "
+        "triangles here: GJ and EI 1.5 and 0.11 % above their converged values in the "
+        "reference, 2.4 and 0.32 % here"
+    ),
+    "thermal_beam_two_material_eb": (
+        "a square of two materials, 4 x 4 bilinear quadrilaterals in the reference, cut into "
+        "3-node triangles here: GJ and EI 11 and 0.6 % above their converged values in the "
+        "reference, 13 and 1.5 % here; the thermal moments 3 % and 10 % off theirs"
+    ),
+    "thermal_beam_box_spar_timo": (
+        "a box of plies at +-45 degrees, 224 bilinear quadrilaterals in the reference, cut "
+        "into 3-node triangles here: the shear stiffness across the box and GJ 2.1 and 0.8 % "
+        "above their converged values in the reference, 4.9 and 1.7 % here; the thermal "
+        "axial force 1.4 and 2.2 % off its converged value"
     ),
 }
 
@@ -392,15 +435,15 @@ class Solution:
 
 
 def solve(sg: StructureGenome, *, tol: float = 1e-12) -> Solution:
-    """morphoGen's values of a structure genome of a solid or a plate, in OpenSG's axes and
-    orders (see the module)."""
+    """morphoGen's values of a structure genome of a solid, a plate or a beam, in OpenSG's
+    axes and orders (see the module)."""
     start = time.perf_counter()
     if sg.model == "solid":
         values, route = _solve_solid(sg, tol)
     elif sg.model == "plate":
         values, route = _solve_plate(sg, tol)
     else:
-        raise ValueError("solve: the SGs of solids and plates (beam_case gives those of beams)")
+        values, route = _solve_beam(sg, tol)
     return Solution(values, route, time.perf_counter() - start)
 
 
@@ -477,6 +520,36 @@ def _solve_plate(sg: StructureGenome, tol: float) -> tuple[dict, str]:
     values["const_law"] = law
     if thermal is not None and np.any(thermal):
         values["thermal.resultants"] = np.concatenate([thermal, np.zeros(2 if sg.refined else 0)])
+    return values, route
+
+
+def _solve_beam(sg: StructureGenome, tol: float) -> tuple[dict, str]:
+    from morphogen.homogenization.beam_sections import beam_stiffness, section_stiffness
+    from morphogen.mesh.triangles import TriMesh
+
+    if sg.aperiodic:
+        raise ValueError("solve: a segment of a beam without periodic ends (aperiodic) is not "
+                         "a cell of morphoGen's beams")  # fmt: skip
+    mesh, materials = sg.to_morphogen(split=True, voxels=False)
+    cut = sorted(k for k in set(sg.element_types()) if k.startswith(("quad", "hex")))
+    nodes = mesh.elements.shape[1]
+    if isinstance(mesh, TriMesh):
+        result = section_stiffness(mesh, materials, shear=sg.refined, reference=(0.0, 0.0),
+                                   tol=tol)  # fmt: skip
+        route = (f"beam section ({', '.join(cut)} cut into {nodes}-node triangles)" if cut
+                 else f"beam section ({nodes}-node triangles)")  # fmt: skip
+    else:
+        result = beam_stiffness(mesh, materials, axis=2, shear=sg.refined, reference=(0.0, 0.0),
+                                tol=tol)  # fmt: skip
+        route = (f"periodic beam cell ({', '.join(cut)} cut into {nodes}-node tetrahedra)"
+                 if cut else f"periodic beam cell ({nodes}-node tetrahedra)")  # fmt: skip
+    values = {"const_law": result["timoshenko"] if sg.refined else result["stiffness"]}
+    thermal = result.get("thermal_resultants")
+    if thermal is not None and np.any(thermal):
+        thermal = -np.asarray(thermal)  # OpenSG's: the beam held straight, -
+        if sg.refined:  # (F1, F2, F3, M1, M2, M3): no thermal shear force
+            thermal = np.concatenate([thermal[:1], np.zeros(2), thermal[1:]])
+        values["thermal.resultants"] = thermal
     return values, route
 
 
@@ -689,7 +762,8 @@ def cross_check_section(order: int = 2):
 class CrossCheck:
     """morphoGen against OpenSG on the same SGs (:func:`cross_check`): by quantity
     (``plate_ABD``, ``plate_thermal``, ``plate_shear``, ``solid_C``, ``solid_expansion``,
-    ``solid_conductivity``, ``section_C``...), the scaled and the relative differences
+    ``solid_conductivity``, ``section_C``..., ``beam_classical``, ``beam_timoshenko``,
+    ``beam_thermal``, ``beam_mass``), the scaled and the relative differences
     (:func:`differences`), morphoGen's and OpenSG's values, OpenSG's ``version`` and the
     ``seconds`` of each code."""
 
@@ -702,8 +776,9 @@ class CrossCheck:
 def cross_check(directory, *, opensg=None, timeout: float | None = None,
                 tol: float = 1e-12) -> CrossCheck:  # fmt: skip
     """morphoGen and OpenSG on the cell of :func:`cross_check_cell` (a Reissner-Mindlin
-    plate and a solid) and the section of :func:`cross_check_section` (a solid), written
-    into ``directory`` by :func:`~morphogen.io.opensg.write_opensg` and run by OpenSG
+    plate and a solid) and the section of :func:`cross_check_section` (a solid, and the
+    section of a beam of Euler and Bernoulli and of Timoshenko), written into ``directory``
+    by :func:`~morphogen.io.opensg.write_opensg` and run by OpenSG
     (:func:`~morphogen.io.opensg.run_opensg`; ``opensg``: the program, by default the one
     found)."""
     from morphogen.homogenization.apparent import (
@@ -712,6 +787,7 @@ def cross_check(directory, *, opensg=None, timeout: float | None = None,
         stiffness_tensor,
         thermal_expansion,
     )
+    from morphogen.homogenization.beam_sections import section_stiffness
     from morphogen.homogenization.plates import plate_stiffness
     from morphogen.io.opensg import CYCLIC, opensg_version, run_opensg, write_opensg
 
@@ -755,6 +831,22 @@ def cross_check(directory, *, opensg=None, timeout: float | None = None,
         put(f"{name}_C", to_opensg_axes(c, axes), out.stiffness)
         put(f"{name}_expansion", _strain(to_opensg_axes(a, axes)), out.expansion)
         put(f"{name}_conductivity", to_opensg_axes(k, axes), out.conductivity)
+
+    # the section as that of a beam, its reference axis through its middle
+    sample, mats = cross_check_section()
+    start = time.perf_counter()
+    beam = section_stiffness(sample, mats, shear=True, reference=(0.5, 0.5), tol=tol)
+    seconds["morphogen_beam"] = time.perf_counter() - start
+    for refined, name in ((False, "classical"), (True, "timoshenko")):
+        path = write_opensg(folder / f"beam_{name}.yaml", sample, mats, model="beam",
+                            refined=refined, origin=(0.5, 0.5))  # fmt: skip
+        start = time.perf_counter()
+        out = run_opensg(path, opensg=opensg, timeout=timeout)
+        seconds[f"opensg_beam_{name}"] = time.perf_counter() - start
+        put(f"beam_{name}", beam[name if refined else "stiffness"], out.stiffness)
+    thermal = -beam["thermal_resultants"]  # (OpenSG's sign, its F2 and F3 left out)
+    put("beam_thermal", thermal, out.thermal_resultants[[0, 3, 4, 5]])
+    put("beam_mass", beam["mass"], out.mass)
     return CrossCheck(rows, values, seconds, opensg_version(opensg))
 
 

@@ -355,8 +355,8 @@ morphogen opensg read sg/cell.out --json     # the results of a run
 ```
 
 The structure genomes of OpenSG's test suite and their reference values check morphoGen's
-laminates, plates and periodic finite elements, and OpenSG checks morphoGen on the cells
-that morphoGen writes (`morphogen.validation.opensg_cases`,
+laminates, plates, beams and periodic finite elements, and OpenSG checks morphoGen on the
+cells and sections that morphoGen writes (`morphogen.validation.opensg_cases`,
 [benchmarks](benchmarks.md#public-datasets-to-check-morphogen-against)).
 
 ## OpenFOAM

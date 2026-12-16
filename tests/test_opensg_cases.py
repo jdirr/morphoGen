@@ -128,14 +128,14 @@ def suite(tmp_path, monkeypatch):
 
 def test_the_record():
     """The commit, the sums of the manifest and of the files of every case, the cases
-    compared by default (neither the beams nor the large ones)."""
+    compared by default (all but the large ones)."""
     assert re.fullmatch(r"[0-9a-f]{40}", oc.COMMIT) and oc.COMMIT in oc._RAW
     assert len(oc.MANIFEST[2]) == 64 and oc.MANIFEST[0] == "manifest.json"
     assert len(oc.FILES) == 36
     assert all(re.fullmatch(r"[0-9a-f]{64}", s) for sums in oc.FILES.values() for s in sums)
     assert set(oc.BEAMS) <= set(oc.FILES) and set(oc.SLOW) <= set(oc.FILES)
-    assert not set(oc.CASES) & (set(oc.BEAMS) | set(oc.SLOW))
-    assert len(oc.CASES) == 27 and set(oc.DIFFERENCES) <= set(oc.CASES)
+    assert not set(oc.CASES) & set(oc.SLOW) and set(oc.BEAMS) - set(oc.SLOW) <= set(oc.CASES)
+    assert len(oc.CASES) == 34 and set(oc.DIFFERENCES) <= set(oc.CASES)
 
 
 def test_files_fetched_checked_and_kept(suite):
@@ -202,7 +202,11 @@ def test_differences():
 
 def test_beam_cases(suite):
     """A beam case for a beam solver: the mesh of its section, its materials, its axis (z)
-    and its reference matrix; the cases of the other models refused."""
+    and its reference matrix; the cases of the other models refused. morphoGen's beam of
+    the SG: that of the section about its middle (OpenSG's reference axis), its thermal
+    resultants of OpenSG's sign; a segment without periodic ends refused."""
+    from morphogen.homogenization.beam_sections import section_stiffness
+
     directory, _, _ = suite
     case = oc.beam_case("b", directory)
     assert isinstance(case.mesh, TriMesh) and case.axis == 2 and not case.split
@@ -211,7 +215,16 @@ def test_beam_cases(suite):
     np.testing.assert_allclose(case.mesh.nodes.min(axis=0), [-0.5, -0.5])
     with pytest.raises(ValueError, match="beam case"):
         oc.beam_case("s", directory)
-    with pytest.raises(ValueError, match="solids and plates"):
+    solution = oc.solve(case.sg)
+    assert solution.route == "beam section (3-node triangles)"
+    direct = section_stiffness(_section(), MATERIALS, reference=(0.5, 0.5), tol=1e-12)
+    np.testing.assert_allclose(solution.values["const_law"], direct["stiffness"], rtol=1e-9,
+                               atol=1e-12 * direct["stiffness"].max())  # fmt: skip
+    np.testing.assert_allclose(solution.values["thermal.resultants"],
+                               -direct["thermal_resultants"], rtol=1e-9,
+                               atol=1e-12 * np.abs(direct["thermal_resultants"]).max())  # fmt: skip
+    case.sg.aperiodic = True
+    with pytest.raises(ValueError, match="aperiodic"):
         oc.solve(case.sg)
 
 
@@ -225,7 +238,11 @@ def test_the_cases_of_opensg():
     references within OpenSG's tolerance, except where :data:`DIFFERENCES` explains why
     (another discretization), within the differences measured."""
     bounds = {"plate_rhc_tri3_r0": 2e-4, "plate_rhc_tri3_r1": 2e-4,
-              "plate_void_quad4_2d": 0.15, "cond_square_pack_quad4": 0.012}  # fmt: skip
+              "plate_void_quad4_2d": 0.15, "cond_square_pack_quad4": 0.012,
+              "beam_prism_quad4_r0": 0.18, "beam_isorect_quad9_r1": 0.04,
+              "beam_prism_hex8_periodic": 0.18, "beam_void_quad4_2d": 0.012,
+              "thermal_beam_two_material_eb": 0.02,
+              "thermal_beam_box_spar_timo": 0.035}  # fmt: skip
     results = oc.compare_cases(os.environ["MORPHOGEN_OPENSG_CASES"])
     assert len(results) == len(oc.CASES)
     for result in results:

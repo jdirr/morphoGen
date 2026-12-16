@@ -314,9 +314,12 @@ The generalized strains are the extension, the twist and the two curvatures, in 
 the mechanics of structure genome; Timoshenko's adds the two transverse shear strains after
 the extension. The shear stiffness is that of the energy of Saint-Venant's flexure, Poisson's
 effect included: 5/6 G A for a rectangle of Poisson's ratio zero, `6 (1 + ν)² / (7 + 14ν +
-8ν²) G A` for a disc, `G A / 2` for a thin tube. With the densities of the materials, the
-beam has its mass per unit length and its inertia (`mass`, 6 x 6), and with their expansions
-its thermal resultants and the strains of the free beam heated.
+8ν²) G A` for a disc, `G A / 2` for a thin tube. An anisotropic section (plies at an angle,
+a crystal turned out of the plane) couples the shear forces with the extension, the twist
+and the bending: its 6 x 6 is that of OpenSG on the same triangles, to the digits it prints
+([theory](theory.md) §307). With the densities of the materials, the beam has its mass per
+unit length and its inertia (`mass`, 6 x 6), and with their expansions its thermal
+resultants and the strains of the free beam heated.
 
 The cells of plates and beams also give their local fields under given loads, their
 dehomogenization ([theory](theory.md) §306): `problem.fields(resultants=..., shear=...,

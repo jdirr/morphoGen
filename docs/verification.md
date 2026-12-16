@@ -57,17 +57,19 @@ at every instant by about 10⁻¹² (absolute), the tolerances of their Newton i
 being 10⁻¹⁰. This is code verification against another code: it tells that the discrete
 problem is solved as written, not how far its solution is from that of the continuum.
 
-The laws of laminates, plates and periodic solids are checked against OpenSG, the code of
-the Mechanics of Structure Genome (`morphogen.validation.opensg_cases`,
+The laws of laminates, plates, beams and periodic solids are checked against OpenSG, the
+code of the Mechanics of Structure Genome (`morphogen.validation.opensg_cases`,
 [theory notes](theory.md) §307, `examples/opensg_cases.py`), in two ways. The structure
 genomes of its test suite are fetched with the reference values stored beside them and
-solved by morphoGen on the same discrete equations: 23 of the 27 cases of plates and solids
-agree to the eight digits of the references (OpenSG's scaled differences of `1.3 x 10⁻¹¹`
-to `3.6 x 10⁻⁸`), and the four others differ by their discretizations, each explained
-(quadrilaterals cut into triangles, the curvatures of a plate interpolated by 4-node
-tetrahedra). And OpenSG itself solves the cell of a plate and the section of a fibre
-composite that morphoGen writes: the same laws to the digits it prints, but the transverse
-shear of the plate, another theory in each code (0.6 to 0.7 %).
+solved by morphoGen on the same discrete equations: 24 of its 34 cases agree to the eight
+digits of the references (OpenSG's scaled differences of `1.3 x 10⁻¹¹` to `3.6 x 10⁻⁸`; the
+Timoshenko beam of a honeycomb sandwich of 6,640 triangles `1.4 x 10⁻⁸`), and the ten others
+differ by their discretizations, each explained (quadrilaterals and hexahedra cut into
+triangles and tetrahedra, the curvatures of a plate interpolated by 4-node tetrahedra). And
+OpenSG itself solves the cell of a plate and the section of a fibre composite that morphoGen
+writes, as a solid and as a beam: the same laws to the digits it prints, Timoshenko's beam
+and its couplings included, but the transverse shear of the plate, another theory in each
+code (0.6 to 0.7 %).
 
 The CI skips the tests that need programs it does not install. A job of their own,
 `.github/workflows/programs.yml`, runs them weekly and on demand: it installs MFront,

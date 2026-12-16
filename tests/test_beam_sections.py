@@ -121,7 +121,7 @@ def test_the_rectangle_of_euler_bernoulli_and_timoshenko():
     assert out["timoshenko"][1, 1] == pytest.approx(5 / 6 * g * b * h, rel=2e-4)
     assert np.allclose(out["timoshenko"][3:, 3:], s[1:, 1:], rtol=1e-6, atol=1e-9 * s.max())
     problem = BeamProblem(mesh, {0: steel}, axis=0)
-    from_resultants = problem.resultants(problem.unit_displacements())[:, :4].T
+    from_resultants = problem.resultants(problem.fluctuations(), np.eye(4))[:, :4].T
     assert np.allclose(from_resultants, s, rtol=1e-9, atol=1e-9 * s.max())
     mass = out["mass"]
     rho = 7.8
@@ -282,3 +282,91 @@ def test_the_lifts_of_the_unit_strains():
     assert np.allclose(u[1, 0], [-z * x, y * x, 0])
     assert np.allclose(u[2, 0], [0, -0.5 * x * x, z * x])
     assert np.allclose(u[3, 0], [0.5 * x * x, 0, -y * x])
+
+
+def test_linear_elements_take_the_strains_of_the_beam_exactly():
+    """On 3-node triangles (a layer of 4-node tetrahedra) the strains of the theory of
+    beams are taken at the points of integration, not interpolated: a coarse rectangle of
+    Poisson's ratio zero has EA and EI exact, and no section's stiffness depends on the
+    thickness of its layer, nor on 6-node triangles (the nodes of a line along the axis
+    tied: the fluctuations those of the triangles)."""
+    from morphogen.mesh.triangles import rectangle_mesh
+
+    plane = rectangle_mesh((-0.5, -1.0), (0.5, 1.0), (2, 3), phase=0, order=1)
+    s = section_stiffness(plane, {0: Material(young=E, poisson=0.0)}, reference=(0.0, 0.0))
+    s = s["stiffness"]
+    assert s[0, 0] == pytest.approx(E * 2.0, rel=1e-12)
+    assert s[2, 2] == pytest.approx(E * 2.0**3 / 12, rel=1e-12)  # about x, the height along y
+    assert s[3, 3] == pytest.approx(E * 2.0 / 12, rel=1e-12)
+    mats = {0: Material(young=E, poisson=0.3)}
+    for order in (1, 2):
+        lin = rectangle_mesh((-0.5, -1.0), (0.5, 1.0), (2, 3), phase=0, order=1)
+        laws = []
+        for t in (0.05, 0.8):
+            layer = lin.extruded(thickness=t, z0=-0.5 * t)
+            layer = layer if order == 1 else layer.quadratic()
+            problem = BeamProblem(layer, mats, axis=2, reference=(0.0, 0.0), prismatic=True,
+                                  solver="direct")  # fmt: skip
+            laws.append(problem.timoshenko())
+            w = problem.fluctuations().reshape(-1, 3, 4)
+            line = np.flatnonzero(np.all(np.abs(layer.nodes[:, :2] - layer.nodes[0, :2]) < 1e-12,
+                                         axis=1))  # fmt: skip
+            assert line.size >= 2 and np.allclose(w[line], w[line[0]], atol=1e-14)
+        np.testing.assert_allclose(laws[0], laws[1], rtol=1e-9, atol=1e-12 * laws[0].max())
+
+
+#: OpenSG 2.4.0's stiffness of Timoshenko's beam (``refined: 1``) of the section of
+#: :func:`morphogen.validation.opensg_cases.cross_check_section` of 3- and 6-node triangles
+#: (as :func:`morphogen.io.opensg.write_opensg` writes it, the reference axis through its
+#: middle; the entries below 1e-12 of its diagonal, zero), and its axial thermal force
+OPENSG_TIMOSHENKO = {
+    1: np.array([
+        [5.74833660e03, -1.00144810e01, 4.73631390e00, 0.0, 0.0, 0.0],
+        [-1.00144810e01, 2.26042660e03, 2.02961680e02, 0.0, 0.0, 0.0],
+        [4.73631390e00, 2.02961680e02, 1.98967510e03, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 2.44660690e02, 8.64149020e-01, 1.85924860e-02],
+        [0.0, 0.0, 0.0, 8.64149020e-01, 3.64378110e02, -3.75011690e-01],
+        [0.0, 0.0, 0.0, 1.85924860e-02, -3.75011690e-01, 3.63436890e02],
+    ]),
+    2: np.array([
+        [5.72908430e03, -4.72275740e00, 6.44152900e00, 0.0, 0.0, 0.0],
+        [-4.72275740e00, 2.13143480e03, 1.71087410e02, 0.0, 0.0, 0.0],
+        [6.44152900e00, 1.71087410e02, 1.89630990e03, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 2.32345610e02, 8.05612050e-01, 9.57804810e-02],
+        [0.0, 0.0, 0.0, 8.05612050e-01, 3.55725790e02, 9.65214320e-01],
+        [0.0, 0.0, 0.0, 9.57804810e-02, 9.65214320e-01, 3.54104880e02],
+    ]),
+}  # fmt: skip
+OPENSG_THERMAL = {1: 2.54555960e-01, 2: 2.49769300e-01}
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_an_anisotropic_section_as_opensg(order):
+    """A fibre of an orthotropic ply whose crystal is turned out of the plane, in a matrix:
+    the shear forces coupled with the extension and with each other, the twist with the
+    bending (the energy that the states of Euler and Bernoulli share with those of the
+    gradients of the moments, and the resultants of these); Timoshenko's stiffness and the
+    thermal force those of OpenSG on the same triangles, to its printed digits."""
+    from morphogen.validation.opensg_cases import cross_check_section, differences
+
+    mesh, mats = cross_check_section(order)
+    out = section_stiffness(mesh, mats, shear=True, reference=(0.5, 0.5), tol=1e-12)
+    scaled, _ = differences(out["timoshenko"], OPENSG_TIMOSHENKO[order])
+    assert scaled < 1e-7
+    assert -out["thermal_resultants"][0] == pytest.approx(OPENSG_THERMAL[order], rel=1e-7)
+    # the energy shared by the states, zero for a section symmetric about its two axes
+    problem = BeamProblem(mesh.layer(), mats, axis=2, reference=(0.5, 0.5), prismatic=True,
+                          solver="direct")  # fmt: skip
+    cross = problem.cross_compliance()
+    assert np.abs(cross).max() > 1e-3 * np.abs(problem.gradient_compliance()).max()
+    square = section_stiffness(_rectangles([(0, 1, 0, 1, 0)], 4),
+                               {0: Material(young=E, poisson=0.3)}, shear=True)  # fmt: skip
+    assert np.abs(square["timoshenko"][0, 1:3]).max() < 1e-9 * square["timoshenko"][0, 0]
+    # the fields of a shear force alone: no axial force, the shear force (the gradients
+    # carry an axial force of their own here, given to the states of Euler and Bernoulli)
+    assert abs(problem.gradient_resultants()[0, 0]) > 1e-6
+    fields = problem.fields(resultants=np.zeros(4), shear=(1.0, 0.0))
+    m = problem.mesh
+    volumes = np.abs(np.linalg.det(np.diff(m.nodes[m.elements[:, :4]], axis=1))) / 6
+    n, q2, q3 = volumes @ fields["stress"][:, [2, 4, 3]] / problem.length  # zz, zx, zy
+    assert abs(n) < 1e-9 and q2 == pytest.approx(1.0, rel=1e-9) and abs(q3) < 1e-9
