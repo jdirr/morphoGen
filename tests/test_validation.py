@@ -45,6 +45,7 @@ from morphogen.validation import (
     prepare_polyurethane_curves,
     read_raw_beam,
     stable_range,
+    trajectory_errors,
 )
 
 # -- the beams ----------------------------------------------------------------------------
@@ -395,6 +396,34 @@ def test_the_comparison_of_asme_vv20():
         compare(1.0, [2.0, math.nan])
     with pytest.raises(ValueError, match="gci"):
         numerical_uncertainty(-0.1, 1.0)
+
+
+def test_the_errors_over_whole_histories():
+    """A global quantity: its largest difference over the instants relative to the largest
+    magnitude of the reference (absolute where the reference is zero throughout); a field:
+    the largest absolute difference over the points and the instants; the names that both
+    hold only."""
+    reference = {"force": np.array([0.0, 10.0, -20.0, 5.0]),
+                 "zero": np.zeros(4),
+                 "field": np.array([[0.0, 0.0], [0.1, 0.2], [0.3, 0.4], [0.3, 0.5]]),
+                 "only_here": np.ones(4)}  # fmt: skip
+    other = {"force": np.array([0.0, 10.5, -19.0, 5.0]),
+             "zero": np.array([0.0, 1e-3, -2e-3, 0.0]),
+             "field": reference["field"] + np.array([[0.0, 0.0], [0.0, 1e-4], [-3e-4, 0.0],
+                                                     [0.0, 0.0]])}  # fmt: skip
+    errors = trajectory_errors(reference, other)
+    assert set(errors) == {"force", "zero", "field"}
+    assert errors["force"] == pytest.approx(1.0 / 20.0)
+    assert errors["zero"] == pytest.approx(2e-3)
+    assert errors["field"] == pytest.approx(3e-4)
+    assert trajectory_errors(reference, reference) == {"force": 0.0, "zero": 0.0, "field": 0.0,
+                                                       "only_here": 0.0}  # fmt: skip
+    with pytest.raises(ValueError, match="in common"):
+        trajectory_errors({"a": [1.0]}, {"b": [1.0]})
+    with pytest.raises(ValueError, match="same shape"):
+        trajectory_errors({"a": [1.0, 2.0]}, {"a": [1.0]})
+    with pytest.raises(ValueError, match="finite"):
+        trajectory_errors({"a": [1.0, 2.0]}, {"a": [1.0, math.nan]})
 
 
 # -- the bending specimen as the tests measure it --------------------------------------------

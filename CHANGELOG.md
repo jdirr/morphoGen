@@ -6,6 +6,26 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* An inelastic cross-check of morphoGen against Code_Aster and MFront,
+  `morphogen.validation.notched_bar`: a notched round bar (10 mm in diameter, a groove of
+  radius 4 mm leaving 6 mm) on a structured mesh of linear tetrahedra, under two cycles of
+  tension (von Mises elasto-viscoplasticity) and under tension and torsion a quarter of a
+  cycle out of phase (porous plasticity of Gurson, Tvergaard and Needleman). Code_Aster
+  solves the same mesh, instants and laws, its points integrated by MFront's brick compiled
+  from morphoGen's export. Over the whole histories the two codes differ by about 10⁻¹¹
+  on the force, the torque and the mean cumulated plastic strain of the notch (relative),
+  and by about 10⁻¹² on the cumulated plastic strain and the porosity of every point
+  (absolute).
+  The example `examples/notched_bar_code_aster.py` runs both cases ([theory
+  notes](docs/theory.md) §304).
+* `morphogen.validation.trajectory_errors`: the differences of two histories of a loading
+  over all their steps, relative for global quantities, absolute for fields.
+* `elastic_properties` in `morphogen.io.mfront.mfront_source` and `write_mfront`: the
+  Young's modulus and Poisson's ratio of MFront's brick as the material properties
+  `YoungModulus` and `PoissonRatio`, which Code_Aster asks of an MFront behaviour.
+* A job of the CI, `.github/workflows/programs.yml`, weekly and on demand: MFront, MGIS,
+  Code_Aster and CalculiX installed from conda-forge, and the tests that need them, which
+  the CI skips.
 * The model `patchy_tiles` checked against the record of Lin et al. (2026) at a quarter of
   the paper's schedule (1.2 x 10⁷ steps): its tiles form the paper's kagome lattice, 80 % of
   their patches meeting in threes (92 % in the paper's run), and the paper's own run of the
@@ -29,11 +49,18 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* `morphogen.io.code_aster.read_aster_table` also reads the tables whose names hold no
+  integral, by their `NUME_ORDRE` (the reactions of `POST_RELEVE_T`).
 * The DOI of version 1.4.0, 10.5281/zenodo.25199666, replaces that of 1.3.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
 ### Fixed
 
+* The MFront sources of morphoGen's own porous kernels (Rousselier's criterion, the
+  elliptic one, the nucleations and tables outside MFront's brick) compile again: they
+  called `porous_update` without the argument that symmetrizes its tangent, which they
+  now pass, as they declare a symmetric tangent. The exports to AMITEX_FFTP and Abaqus that
+  hold them compile too.
 * The test of the neural adjoint on automaton rules trains its surrogate in float64 and
   runs its top 20 candidates, as the example does. In float32 the surrogate changed with
   the processor's BLAS kernels: the best candidate cost 2.13 on some runners of the CI,
