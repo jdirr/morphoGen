@@ -2054,7 +2054,7 @@ morphogen.fracture.phasefield.SPLITS
 morphogen.fracture.phasefield.WAIT
 morphogen.fracture.phasefield.damage_accelerator(depth, committed, fixed=None)
 morphogen.fracture.phasefield.phase_field_fracture(image, materials, fracture, path, *, name='path', fields=False, kinematics='small', **options)
-morphogen.fracture.phasefield_finite.FinitePhaseFieldProblem(image, materials, fracture, *, initial=None, tol=1e-07, staggered_tol=0.001, max_staggered=200, acceleration=5, **nonlinear)
+morphogen.fracture.phasefield_finite.FinitePhaseFieldProblem(image, materials, fracture, *, initial=None, tol=1e-07, staggered_tol=0.001, max_staggered=200, acceleration=0, **nonlinear)
 morphogen.fracture.phasefield_finite.FinitePhaseFieldProblem.run(self, path, *, name='path', fields=False, monitor=None)
 morphogen.fracture.phasefield_finite.green_lagrange(grads)
 morphogen.fracture.section.FACES

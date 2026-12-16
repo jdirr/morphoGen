@@ -9,8 +9,9 @@ What changed from one version of morphoGen to the next, newest first.
 * Anderson's acceleration of fixed points, `morphogen.homogenization.anderson.Anderson`:
   type II, a weighted norm, a ridge, and safeguards (a reach, the rejection of a candidate
   whose merit grows back to the plain update, a wait for a contracting stage, a projection
-  on the admissible set). The alternate minimizations of the phase field of voxel images, in
-  small and finite strains, use it by default (`acceleration=5`): 209 → 171 alternations on
+  on the admissible set). The alternate minimizations of the phase field of voxel images use it by
+  default in small strains (`acceleration=5`; on request in finite strains, where an
+  extrapolated damage can make Newton's iterations of a running crack fail): 209 → 171 alternations on
   a cell with a stiff inclusion, 97 → 77 on a row of slits, the same strength and fracture
   energy. The bending and section specimens of the phase-field cohesive zone model take it
   on request (`run(..., acceleration=5)`: 26 to 36 % fewer alternations, the peak nearer to
@@ -53,7 +54,7 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
-* The phase fields of voxel images accelerate their alternate minimization by default:
+* The phase fields of voxel images in small strains accelerate their alternate minimization by default:
   their results move within the tolerance of the alternations (`acceleration=0` gives the
   plain alternations of earlier versions).
 * The DOI of version 1.4.0, 10.5281/zenodo.25199666, replaces that of 1.3.0 in

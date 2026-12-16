@@ -50,7 +50,6 @@ import logging
 import numpy as np
 
 from morphogen.fracture.phasefield import (
-    ACCELERATION,
     PhaseField,
     PhaseFieldProblem,
     PhaseFieldResult,
@@ -134,13 +133,14 @@ class FinitePhaseFieldProblem:
     residual of the linear solves; ``staggered_tol``: the largest change of the damage
     that ends the alternate minimization of a step, of at most ``max_staggered``
     iterations; ``acceleration``: the depth of Anderson's acceleration of the alternate
-    minimization (0: the plain one; as in small strains); ``nonlinear``: the other options of
+    minimization (0, the default: the plain one; an extrapolated damage can make Newton's
+    iterations of a crack that runs at a fixed load fail); ``nonlinear``: the other options of
     :class:`~morphogen.homogenization.fft_nonlinear.NonlinearFFTProblem` (``newton_tol``,
     ``max_newton``, ``max_cuts``, ``integration``, ``tangent``)."""
 
     def __init__(self, image: VoxelImage, materials: dict[int, Material], fracture, *,
                  initial=None, tol: float = 1e-7, staggered_tol: float = 1e-3,
-                 max_staggered: int = 200, acceleration: int = ACCELERATION,
+                 max_staggered: int = 200, acceleration: int = 0,
                  **nonlinear):  # fmt: skip
         fracture = PhaseField.from_config(fracture)
         self.staggered_tol, self.max_staggered = float(staggered_tol), int(max_staggered)

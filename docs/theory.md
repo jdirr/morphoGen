@@ -31344,10 +31344,13 @@ smooth (a damage at its bound, a plane that breaks), it can go far astray. Five 
   fixed load, there is no fixed point nearby, and an extrapolation jumps to another one;
 * the solver clears the history where its map changes (a new step, a plane broken through).
 
-**In the phase field.** `PhaseFieldProblem` and `FinitePhaseFieldProblem` accelerate their
-alternate minimization by default (`acceleration=5`, `wait=1`), the bending and section
-specimens of the phase-field cohesive zone model on request (`acceleration` of their
-`run`). The convergence test is unchanged: the largest change of the damage between an
+**In the phase field.** `PhaseFieldProblem` accelerates its alternate minimization by
+default (`acceleration=5`, `wait=1`); `FinitePhaseFieldProblem` and the bending and section
+specimens of the phase-field cohesive zone model on request (`acceleration`). In finite
+strains each alternation is a Newton solution of the step, and an extrapolated damage made
+those of a crack that runs across a strip of rubber at a fixed stretch fail (the pure shear
+test of Rivlin & Thomas of §64: no convergence at a stretch of 1.73 after ten divisions of
+the step), where the plain alternations follow it. The convergence test is unchanged: the largest change of the damage between an
 iterate and its update, below `staggered_tol`.
 
 **Checked.** On a symmetric linear map of 200 unknowns whose rates spread over
