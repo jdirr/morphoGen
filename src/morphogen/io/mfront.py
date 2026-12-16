@@ -60,6 +60,11 @@ source:
   ``GreenLagrange`` for the others), their thermal strain that of morphoGen's learned
   laws, orthotropic in the axes of their material.
 
+The values of the material are constants of the sources; with ``elastic_properties``, the
+Young's modulus and the Poisson's ratio of the brick are its material properties
+``YoungModulus`` and ``PoissonRatio`` instead, which the code gives (Code_Aster asks an
+MFront behaviour for one material property at least).
+
 The interfaces of the other codes compute the logarithmic strain of the Hencky laws from
 the deformation gradients (the function ``umat<behaviour>_malls`` of the ``umat``
 interface: :func:`umat_function`). Abaqus gives the axes of the orthotropic laws in
@@ -531,7 +536,22 @@ def _isotropic_hardening(r0: float, h: float, isotropic) -> list[str]:
     return hardening
 
 
-def _vonmises(material, name: str, kinematics: str) -> str:
+def _hooke(young: float, poisson: float, elastic_properties: bool) -> list[str]:
+    """The options of the Hooke stress potential of the brick: the Young's modulus and the
+    Poisson's ratio as constants, or none (``elastic_properties``: the brick then declares
+    them as the material properties ``YoungModulus`` and ``PoissonRatio``, in this
+    order)."""
+    if elastic_properties:
+        return []
+    return [f"young_modulus : {_real(young)}", f"poisson_ratio : {_real(poisson)}"]
+
+
+def _potential(options: list[str]) -> str:
+    """The Hooke stress potential of the brick with its options."""
+    return '"Hooke"' + (" {" + ", ".join(options) + "}" if options else "")
+
+
+def _vonmises(material, name: str, kinematics: str, elastic_properties: bool = False) -> str:
     pl = material.plasticity
     e, nu = _young_poisson(material)
     hardening = _isotropic_hardening(pl.yield_stress, pl.hardening, pl.isotropic)
@@ -569,17 +589,16 @@ def _vonmises(material, name: str, kinematics: str) -> str:
             '"Hill" {' + ", ".join(f"{k} : {_real(v)}" for k, v in coefficients.items()) + "}"
         )
     law = "Hill" if pl.hill is not None else "von Mises"
-    hooke = f"young_modulus : {_real(e)}, poisson_ratio : {_real(nu)}"
+    hooke = _hooke(e, nu, elastic_properties)
     if material.expands:
         values = _expansion_values(material)
         terms.append("thermal expansion " + ", ".join(f"{v:g}" for v in values))
         # finite strains: the mean coefficient whose stretch is morphoGen's exp(alpha dT)
         text = [_mean_expansion(v) if kinematics == "finite" else _real(v) for v in values]
         if len(values) == 1:
-            hooke += f", thermal_expansion : {text[0]}"
+            hooke.append(f"thermal_expansion : {text[0]}")
         else:
-            hooke += "".join(f", thermal_expansion{i} : {v}"
-                             for i, v in enumerate(text, start=1))  # fmt: skip
+            hooke += [f"thermal_expansion{i} : {v}" for i, v in enumerate(text, start=1)]
     lines = [
         "@DSL Implicit;",
         f"@Behaviour {name};",
@@ -602,7 +621,7 @@ def _vonmises(material, name: str, kinematics: str) -> str:
         lines.append("@OrthotropicBehaviour;")
     lines += [
         "@Brick StandardElastoViscoPlasticity{",
-        f'  stress_potential : "Hooke" {{{hooke}}},',
+        f"  stress_potential : {_potential(hooke)},",
         f'  inelastic_flow : "{flow}" {{',
         f"    criterion : {criterion},",
         *hardening,
@@ -701,7 +720,7 @@ def _porous_terms(pp) -> list[str]:
     return terms
 
 
-def _porous(material, name: str, kinematics: str) -> str:
+def _porous(material, name: str, kinematics: str, elastic_properties: bool = False) -> str:
     """The source of a porous plasticity of the brick (:func:`_porous_brick`): the porosity
     in its implicit system (``standard implicit scheme``), its initial value ``f0`` until
     the matrix flows."""
@@ -716,12 +735,12 @@ def _porous(material, name: str, kinematics: str) -> str:
     else:
         flow = "Plastic"
     hardening[-1] = hardening[-1].rstrip(",")
-    hooke = f"young_modulus : {_real(e)}, poisson_ratio : {_real(nu)}"
+    hooke = _hooke(e, nu, elastic_properties)
     if material.expands:
         alpha = _expansion_values(material)[0]
         terms.append(f"thermal expansion {alpha:g}")
         text = _mean_expansion(alpha) if kinematics == "finite" else _real(alpha)
-        hooke += f", thermal_expansion : {text}"
+        hooke.append(f"thermal_expansion : {text}")
     space = (" in the space of the logarithmic strain (Hencky)" if kinematics == "finite"
              else " in small strains")  # fmt: skip
     evolution = ['    algorithm : "standard implicit scheme"']
@@ -745,7 +764,7 @@ def _porous(material, name: str, kinematics: str) -> str:
         lines.append("@StrainMeasure Hencky;")
     lines += [
         "@Brick StandardElastoViscoPlasticity{",
-        f'  stress_potential : "Hooke" {{{hooke}}},',
+        f"  stress_potential : {_potential(hooke)},",
         f'  inelastic_flow : "{flow}" {{',
         f"    criterion : {criterion},",
         *hardening,
@@ -845,7 +864,8 @@ def _porous_kernel(material, name: str, kinematics: str) -> str:
         "    old[r] = mg[r];",
         "  }",
         *_thermal_strain(material, "eth"),
-        "  if (mk::porous_update(mk::params, e6, eth, dt, old, nw, s6, k6) != 0) {",
+        "  // the tangent symmetrized (the last argument), as the behaviour declares it",
+        "  if (mk::porous_update(mk::params, e6, eth, dt, old, nw, s6, k6, 1) != 0) {",
         "    return false;",
         "  }",
         "  for (int r = 0; r != mk::WIDTH; ++r) {",
@@ -1067,14 +1087,29 @@ def write_parameters(directory, behaviour: str, parameters) -> Path | None:
     return path
 
 
-def mfront_source(material, name: str, *, kinematics: str = "small") -> str:
+def mfront_source(
+    material, name: str, *, kinematics: str = "small", elastic_properties: bool = False
+) -> str:
     """The MFront source of the behaviour ``name`` of a material (see the module): von
     Mises plasticity, porous plasticity (the brick, or morphoGen's kernel), crystal
     plasticity and the learned laws (:mod:`morphogen.learning.mfront`) in small or finite
-    strains, and in finite strains Hencky's elasticity of the elastic materials."""
+    strains, and in finite strains Hencky's elasticity of the elastic materials.
+    ``elastic_properties``: the Young's modulus and the Poisson's ratio of the brick (von
+    Mises and the porous plasticity that it matches: :func:`mfront_brick`) left to the
+    code that integrates the behaviour, as the material properties ``YoungModulus`` and
+    ``PoissonRatio`` (in this order), instead of constants of the source: Code_Aster asks
+    an MFront behaviour for one material property at least (``DEFI_MATERIAU``,
+    ``MFRONT=_F(LISTE_COEF=(E, nu))``)."""
     if not _NAME.fullmatch(name):
         raise ValueError(f"mfront: the name of a behaviour is an identifier, got {name!r}")
     kind = _check(material, kinematics)
+    if elastic_properties:
+        hill = kind == "vonmises" and material.plasticity.hill is not None
+        if kind not in ("vonmises", "porous") or hill or material.stiffness is not None:
+            raise ValueError(
+                "mfront: elastic_properties: the isotropic elasticity of the brick (von Mises, "
+                "the porous plasticity of the brick)"
+            )
     if kind == "learned":
         from morphogen.learning.mfront import learned_source
 
@@ -1086,19 +1121,27 @@ def mfront_source(material, name: str, *, kinematics: str = "small") -> str:
     if kind == "elastic_finite":
         return _elastic_finite(material, name)
     if kind == "porous":
-        return _porous(material, name, kinematics)
+        return _porous(material, name, kinematics, elastic_properties)
     if kind == "porous_kernel":
         return _porous_kernel(material, name, kinematics)
-    return _vonmises(material, name, kinematics)
+    return _vonmises(material, name, kinematics, elastic_properties)
 
 
-def write_mfront(material, path, *, name: str | None = None, kinematics: str = "small") -> Path:
+def write_mfront(
+    material,
+    path,
+    *,
+    name: str | None = None,
+    kinematics: str = "small",
+    elastic_properties: bool = False,
+) -> Path:
     """Write the MFront source of a material (:func:`mfront_source`); the name of the
     behaviour is the stem of ``path`` by default."""
     path = Path(path)
     if path.suffix != ".mfront":
         raise ValueError(f"mfront: a .mfront file, got {path.name!r}")
-    text = mfront_source(material, name or path.stem, kinematics=kinematics)
+    text = mfront_source(material, name or path.stem, kinematics=kinematics,
+                         elastic_properties=elastic_properties)  # fmt: skip
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path

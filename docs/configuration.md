@@ -374,7 +374,7 @@ homogenization:        # apparent properties of every realization
                        # their walls (.shell_factor)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
-                       # irreversibility: bound | history; staggered_tol, max_staggered
+                       # irreversibility: bound | history; staggered_tol, max_staggered, acceleration
   fatigue:                   # the points along a cycle of a path (fe, fft): its fields are
     {criterion: dang_van, bending: 110.0, torsion: 80.0, path: cycle, cycle: [1, 3]}
                        # kept at each step. criterion: crossland | sines | dang_van |
@@ -408,6 +408,9 @@ homogenization:        # apparent properties of every realization
                        # voxels (fft), the integration of the section on a mesh (fe)
     tangent: auto      # symmetric (conjugate gradients) | full (GMRES) | auto: by the laws
                        # and, for Krylov solvers, by the asymmetry of their tangents
+    scheme: newton     # newton | fixed_point: the fixed point of a reference medium, its
+                       # stiffness factorized once (meshes) or inverted by FFT (voxels)
+    acceleration: 5    # the depth of Anderson's acceleration of the fixed point (0: none)
     microdamage: {tolerance: 1.0e-3, passes: 200, acceleration: true}
                        # cleavage planes regularized by their microdamage: the change
                        # of the microdamage at which a step has settled (over the

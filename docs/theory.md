@@ -8218,7 +8218,7 @@ modulus `M` and energy `ψ = M ε² / 2`: `d = 2ψ / (G_c / l + 2ψ)` and the pe
 crack is `exp(−|x| / l)` (AT2) or `(1 − |x| / (2l))²` up to `2l` (AT1).
 
 **Algorithm.** Alternate minimization at each step of a loading path, until the damage
-no longer moves (`staggered_tol`): (1) the displacement at fixed damage, the periodic
+no longer moves (`staggered_tol`; accelerated by Anderson, §302): (1) the displacement at fixed damage, the periodic
 elastic problem of the voxels of §12, each voxel with its stiffness times `g` of its
 damage (the macroscopic components prescribed as stresses condensed; conjugate gradients
 from the last solution, preconditioned by the Fourier inverse of the reference medium
@@ -11012,7 +11012,7 @@ run. Three devices, after the accelerated staggered scheme of Storvik et al. (20
 the phase field:
 
 * *the updates*. Where the residual has fallen over two passes, Anderson's acceleration
-  of depth one (Anderson 1965; Walker & Ni 2011) — the secant extrapolation of the last
+  of depth one (Anderson 1965; Walker & Ni 2011; the class of §302) — the secant extrapolation of the last
   two updates, `χd ← T_k − γ (T_k − T_{k−1})` with `γ = ⟨Δf, f_k⟩ / ⟨Δf, Δf⟩` for the
   residuals `f` of the elements weighted by their volumes —, within ten residuals of
   the plain update; where it has grown over three passes (no fixed point close by: a
@@ -31302,6 +31302,348 @@ on the seed. At the whole schedule, the paper's own run is the nearest of the 10
 morphoGen's assembly for all four seeds, and 86 to 91 % of the patches meet in threes (88 % on
 average, 81 % at a quarter of the schedule), against 92 % in the paper's run.
 
+## 302. Anderson's acceleration of fixed points, with safeguards (`homogenization.anderson`)
+
+Several solvers of morphoGen iterate a fixed point `x = G(x)`: the alternate minimization of
+the phase field (the displacement at fixed damage, then the damage at fixed displacement:
+§64, in small and finite strains; the bending of §220 and the sections of §224), the
+microdamage of regularized cleavage planes (§91), the fixed point of a reference medium
+(§303). Their plain iteration `x_{k+1} = x_k + ω r_k`, with the residual
+`r_k = G(x_k) − x_k`, converges linearly, at the rate of the slowest mode of `G`.
+
+**Type II.** Anderson (1965) mixes the last `m_k + 1 ≤ m + 1` iterates. In its type-II
+form (Fang & Saad 2009; Walker & Ni 2011) the coefficients minimize the residual of the mix
+in a weighted norm `||r||² = Σ w_i r_i²` (the volumes of the elements or nodes of a field),
+
+    γ = argmin || r_k − ΔR γ ||,     ΔR = [r_{i+1} − r_i],   i = k − m_k … k − 1,
+
+and the same coefficients mix the plain updates `g_i = x_i + ω r_i`:
+`x_{k+1} = g_k − ΔG γ`, `ΔG = [g_{i+1} − g_i]`. It is a multisecant method: `ΔG γ`
+extrapolates the plain update along the secants of the last iterates, with an approximate
+inverse of the Jacobian of the residual and no Jacobian formed. On a linear map it spans the
+Krylov space of GMRES. At depth one it is the secant extrapolation of the last two updates,
+which the microdamage used before (§91, `γ = ⟨Δr, r_k⟩ / ⟨Δr, Δr⟩`). The
+least squares are solved by their normal equations, the columns of `ΔR` scaled by the
+largest of their norms, with a ridge `ε = 10⁻¹⁰` on the diagonal, which keeps them solvable
+when the residuals become nearly dependent.
+
+**Safeguards.** An extrapolation is a guess, and away from a fixed point, or where `G` is not
+smooth (a damage at its bound, a plane that breaks), it can go far astray. Five devices:
+
+* a correction `ΔG γ` beyond `reach` (30) plain steps, or least squares that are not finite,
+  clears the history and the plain update is taken;
+* a candidate is projected on the admissible set (`project`: for a damage, between that of
+  the last converged step and 1, the nodes held broken at 1);
+* a candidate is checked at its evaluation: if its merit (the weighted norm of its residual,
+  unless the solver gives its own) exceeds `growth` (1.15) times that of the iterate it came
+  from, or is not finite, it is rejected, the iteration goes back to the plain update of
+  that iterate and the history is cleared. The rejected evaluation counts as work;
+* with `wait` `w`, a candidate is proposed only after `w` evaluations in a row whose merit
+  decreased, and a merit that grows clears the history (the rule of the microdamage, §91):
+  where the plain iteration crosses a snap, as a crack that runs across a cell at a
+  fixed load, there is no fixed point nearby, and an extrapolation jumps to another one;
+* the solver clears the history where its map changes (a new step, a plane broken through).
+
+**In the phase field.** `PhaseFieldProblem` accelerates its alternate minimization by
+default (`acceleration=5`, `wait=1`); `FinitePhaseFieldProblem` and the bending and section
+specimens of the phase-field cohesive zone model on request (`acceleration`). In finite
+strains each alternation is a Newton solution of the step, and an extrapolated damage made
+those of a crack that runs across a strip of rubber at a fixed stretch fail (the pure shear
+test of Rivlin & Thomas of §64: no convergence at a stretch of 1.73 after ten divisions of
+the step), where the plain alternations follow it. The convergence test is unchanged: the largest change of the damage between an
+iterate and its update, below `staggered_tol`.
+
+**Checked.** On a symmetric linear map of 200 unknowns whose rates spread over
+`[0, 0.995]`, the plain iteration takes 3,171 evaluations to a residual of 10⁻⁸ and Anderson
+1,293, 925, 467, 292 and 152 at depths 1, 2, 5, 10 and 20; depth one with a ridge of 10⁻¹⁵
+lands on the fixed point of a map of one rate at its third evaluation (the secant). In the
+phase field (`staggered_tol` 10⁻⁴; 2 x 10⁻³ for the slit):
+
+| cell | plain | depth 5 | strength | fracture energy |
+|---|---|---|---|---|
+| stiff inclusion, 24 x 24 voxels, AT2, 20 steps | 209 alternations | 171 | 1.20151, 1.20146 | 0.0161, 0.0162 |
+| row of slits, 32 x 32, AT1, 30 steps | 97 | 77 | 0.7832, 0.7825 | 0.0119188, the same |
+| bar of 80 voxels, AT1, 30 steps | 50 | 53 | 2.59448, the same | 0.010944, the same |
+
+Without the wait the extrapolations followed cracks that run: on the bar the damage went to
+another fixed point (a mean damage of 0.72 against 0.08), and on the inclusion four steps
+ended at 600 alternations unconverged. In bending (a beam of 44 x 10 pixels with a notch of
+half its depth, `staggered_tol` 10⁻³), depth 5 takes 225 alternations against 331 (linear
+softening) and 221 against 306 (Cornelissen); at twice the pixels, 230 against 360 and 220
+against 306. Its peaks are the closer to those of a tolerance a hundred times tighter (the
+reference: 0.92193 and 0.78344): plain +0.13 % and +0.29 %, accelerated +0.06 % and −0.01 %;
+at that tolerance, 349 alternations against 731, and 372 against 733. The validation of the
+mortar beams (§220) keeps the plain alternations it was computed with. In the
+microdamage, depths 3 and 5 on the bar of its tests took 177 passes against 181 at depth one,
+with one step divided and a work of fracture 0.9969 of the exact against 0.9989: it stays at
+depth one, through the same class.
+
+## 303. The fixed point of a reference medium along loading paths, and the work of a path (`homogenization.nonlinear`, `scheme="fixed_point"`)
+
+Newton's method solves each step of a path (§31) with the consistent
+tangent: a linearization per iteration, assembled or applied, and solved by LU,
+multigrid-preconditioned conjugate gradients, or FFT-preconditioned conjugate gradients on
+voxels. The fixed point of a homogeneous reference medium of stiffness `C_0` keeps one
+operator for the whole path:
+
+    K_0 Δx = −R(x_k),     x_{k+1} = x_k + Δx,     K_0 = ∫ Bᵀ C_0 B dV,
+
+the macroscopic components prescribed as stresses condensed with the reference too
+(`K_0 Y = K_wE⁰`, the Schur complement `K_EE⁰ − K_Ew⁰ Y`, both once for the path). On
+voxels `K_0⁻¹` is the Fourier inverse of the reference stiffness of the whole grid, one pair
+of transforms a correction: the basic scheme of Moulinec & Suquet (1998) in the form of the
+displacement (the gradient descent preconditioned by the reference, as Kabel, Böhlke &
+Schneider 2014 write it). On meshes `K_0` is factorized once (LU), or its multigrid built
+once, for the path. `C_0` is isotropic, the means of the extreme bulk and shear moduli of the
+elastic matrices of the materials present (`fft.reference_moduli`, the reference of the FFT
+solvers). With `C_0` above every tangent of the path and a symmetric tangent, the
+eigenvalues of `K_0⁻¹ K_t` lie in `(0, 2)` and the iteration contracts, at a rate set by the
+softest of them. Plastic flow makes that rate slow, and Anderson's acceleration (§302,
+depth `acceleration`, 5 by default) corrects it. The convergence test, the scales of the
+residuals, the division of the steps and the outputs are those of Newton's method. The
+tangents of the points are computed but never used, so the scheme also serves laws whose
+tangent is poor or missing. It does not serve the problems whose own state follows the
+solution (the phase field, the microdamage of cleavage planes, contacts, interfaces), nor
+the GPU.
+
+**The work of a path.** The results of both schemes count their work: the integrations of
+the points (`evaluations`, line searches and rejected candidates included) and their time
+(`local_s`), the linearizations, the linear solves (`linear_solves`) and their time
+(`linear_s`), after the accounting of the time of a path into its local integrations and its
+linear algebra. The fixed point adds the extrapolations, rejections and resets of its
+acceleration (`anderson_extrapolations`...).
+
+**Checked.** The scheme follows the material point of a homogeneous element exactly along a
+cyclic path that mixes strains, a shear stress and a change of temperature, under periodic
+and kinematic conditions, and the exact response of a laminate of an elasto-viscoplastic and
+an elastic layer (`tests/test_fixed_point.py`). On a random composite of 30 % elastic
+inclusions in a plastic matrix (yield 100 MPa, hardening 2 GPa, the inclusions 5 times
+stiffer), pulled to 1 % in 10 steps with free lateral stresses, it reaches the stresses of
+Newton's method within 3 x 10⁻⁷, in small and in finite strains and with cubic crystals.
+The times (alternated runs of a warm process, medians; the container was loaded):
+
+| sample, linear solver | Newton | fixed point (depth) | ratio |
+|---|---|---|---|
+| 16³ voxels | 1.23 s, 26 iterations | 1.40 s, 210 (10) | 0.88 |
+| 24³ voxels, contrast 20 | 16.5 s | 18.0 s (10) | 0.92 |
+| 10-node mesh, 5,186 unknowns, LU | 9.18 s, 18 factorizations | 2.45 s, one (10) | 3.7 |
+| the same, contrast 20 | 9.30 s | 3.91 s (10) | 2.4 |
+| 10-node mesh, 12,290 unknowns, LU | 66.6 s | 10.7 s (10) | 6.2 |
+| the same, multigrid | 3.39 s | 9.19 s (10) | 0.37 |
+
+On voxels the plain fixed point takes 862 iterations of the 16³ cell, depth 5 256 and depth
+10 210. The scheme wins where Newton factorizes at each iteration, as the meshes solved by LU
+(by default those of up to 6,000 unknowns), and the more so as they grow; with multigrid or on
+voxels, Newton's few linearizations cost less than the many corrections of the fixed point.
+Newton's method stays the default.
+
+## 304. An inelastic cross-check against Code_Aster and MFront: a notched round bar (`validation.notched_bar`)
+
+The linear studies of Code_Aster check morphoGen's elastic and thermal finite elements to
+the round-off (§111). This section checks the inelastic solver of bodies the same way: the
+bulk of the crack solvers (`fracture.cohesive`, `fracture.bulk`, §46 and §51) without
+interface elements. Code_Aster (EDF) solves the same discrete problem, and MFront's brick
+`StandardElastoViscoPlasticity` (Helfer et al. 2015) integrates its points, compiled from
+the source that morphoGen exports (`io.mfront`, §37). The elements, the assembly, Newton's
+method and the integration of the laws are then implemented twice, independently, so the
+two histories should agree to the tolerances of the iterations. This is code verification
+by comparison with another code (ASME 2019; Oberkampf & Roy 2010). It checks that the
+discrete problem is solved as written, not that the discretization converges.
+
+**The bar.** A round bar of radius `R = 5` mm and length `L = 30` mm along `x`. A circular
+groove of radius `ρ = 4` mm at mid-length leaves a root radius `r0 = 3` mm. Its centre lies
+`c = r0 + ρ = 7` mm from the axis, so the radius of the bar is
+
+    r(x) = c - sqrt(ρ² - s²)  for |s| < a,   r(x) = R  elsewhere,   s = x - L/2,
+
+with `a = sqrt(ρ² - (c - R)²) = sqrt(12)` mm, the half width of the groove at the surface.
+The volume `V = π ∫ r² dx` has a closed form (`exact_volume`):
+
+    V = π [R² (L - 2a) + 2a (c² + ρ²) - 2a³/3 - 2c (a sqrt(ρ² - a²) + ρ² asin(a/ρ))]
+      = 2098.107 mm³.
+
+**The mesh** (`notched_bar_mesh`) is structured and deterministic, and needs no mesher:
+- The unit disk is cut into `n` rings: the centre, then `6j` nodes on the circle of radius
+  `j/n`, and the `6 (2j - 1)` triangles of its six sectors between the rings `j - 1` and `j`.
+- The disk is scaled to `r(x_k)` at `m + 1` stations `x_k = L/2 (1 + sinh(β ξ_k)/sinh β)`,
+  `ξ_k` evenly spaced on `[-1, 1]` (`β = 2`: the stations closer at the root). `m` is even,
+  so the root section is a station.
+- Each prism between two stations is cut into three tetrahedra by the diagonals of its
+  quadrilateral sides. With the corners `a < b < c` of its triangle numbered in the disk,
+  they are `(a_k, b_k, c_k, c_{k+1})`, `(a_k, b_k, b_{k+1}, c_{k+1})` and `(a_k, a_{k+1},
+  b_{k+1}, c_{k+1})`: each side gets the diagonal from its corner of lower number at the
+  lower station, which depends on the side alone, so neighbouring prisms share it.
+- The odd layers take the corners in decreasing order. A mesh of one slant couples the
+  tension with a twist: under the cyclic tension below, a torque of 200 N mm, 3 % of the
+  elastic limit of the root in torsion. Alternate slants cancel it to the round-off.
+- The sides of the prisms are planar trapezoids, so the mesh fills the polygonal body
+  exactly: its volume is `A_n ∫ s(x)² dx`, `A_n = 3n sin(π/(3n))` the area of the outer
+  polygon of the unit disk and `s` the radius interpolated linearly between the stations
+  (Simpson's rule is then exact).
+- The groups: the nodes of the end `x = 0` (clamped) and of the end `x = L` (moved), and
+  the elements of the two layers on either side of the root section (the notch).
+
+The default, `n = 4` and `m = 24`, has 6,912 tetrahedra and 1,525 nodes, an element of
+about 0.75 mm at the root.
+
+**The discrete problem.** In each linear tetrahedron the strain `ε_e = B_e u_e` is
+uniform, so one point integrates it. At each instant `t_n` the displacement solves
+
+    Σ_e V_e B_eᵀ σ_e(ε_e(u), α_e,n-1, Δt_n) = 0   (the free degrees of freedom),
+
+with `u = 0` on the end `x = 0` and, on the end `x = L`, the rigid motion of infinitesimal
+kinematics `u_x = d(t)`, `u_y = -θ(t) z`, `u_z = θ(t) y` (a rotation `θ` about the axis).
+The internal variables `α_e` are integrated by backward Euler over each step, from those
+of the last converged step. Newton's method uses the consistent tangents. The reactions
+on the moving end are the internal forces of its nodes: the force `F = Σ f_x` and the
+torque `M = Σ (y f_z - z f_y)`.
+
+**The laws** (MPa, s):
+- *Cyclic case*: von Mises elasto-viscoplasticity, `E = 200,000`, `ν = 0.3`. The yield
+  function is `σ_eq - R(p)`, with linear hardening `R = R0 + H p` (`R0 = 300`, `H = 2,000`).
+  Norton's flow `ṗ = <(σ_eq - R)/K>^N` (`K = 150`, `N = 5`) drives `ε̇p = 3/2 ṗ s/σ_eq`.
+- *Case of tension and torsion*: rate-independent porous plasticity (§49) with the criterion
+  of Gurson, Tvergaard and Needleman (Gurson 1977; Tvergaard 1981; Tvergaard & Needleman
+  1984): `(Σ_eq/σ*)² + 2 q1 f* cosh(3 q2 Σ_m/(2σ*)) - 1 - q1² f*² = 0`, `σ* = R(p)` the
+  stress of the matrix (`R0 = 300`, `H = 1,500`), `q1 = 1.5`, `q2 = 1`. The plastic strain
+  `ε̇p = (1 - f) ṗ ∂σ*/∂σ` grows the porosity, `ḟ = (1 - f) tr ε̇p + A ṗ`, from `f0 = 0.02`,
+  with a constant nucleation `A = 0.04` (Chu & Needleman 1980) from the onset of flow.
+  The effective porosity `f*` is Tvergaard and Needleman's coalescence from `fc = 0.1` to
+  `fF = 0.25`; the porosity stays below `fc`, so the coalescence is written but not reached.
+
+Both are laws that `io.mfront` writes as MFront's own brick (`mfront_brick`), with its
+`Norton` or `Plastic` flow, its `GursonTvergaardNeedleman1982` criterion, its porosity in
+the implicit system (`standard implicit scheme`) and its `PowerLaw (strain)` nucleation of
+exponent 0 (§37). Code_Aster therefore integrates them with MFront's implementation, not
+with morphoGen's kernels.
+
+**The loadings** (`cases`), `φ = 2π t/T`:
+- *Cyclic*: `d = d0 sin φ`, `d0 = 0.06` mm, no rotation; two cycles over 80 s, 40 steps a
+  cycle.
+- *Tension and torsion*: `d = d0 (1 - cos φ)/2`, `d0 = 0.1` mm, and `θ = θ0 sin φ`, `θ0 =
+  0.03` rad, a quarter of a cycle out of phase: the twist peaks at half the tension and
+  reverses while the bar is pulled. One cycle in 60 steps.
+
+The amplitudes bring the root far into plasticity, with a cumulated plastic strain up to
+0.069 and 0.114. They grow the voids by up to 70 %: `f` reaches 0.034 where the mean stress
+pulls, and falls to 0.018 where it pushes. They stay short of the coalescence and of any
+rupture, and of any loss of ellipticity. The acoustic tensor `n · C_t · n` of the
+consistent tangents (symmetrized) stays positive definite at every yielding point and
+step: its smallest eigenvalue, over 40,000 directions `n`, is 4.3 % (cyclic) and 0.30 %
+(porous) of the elastic one.
+
+**morphoGen** (`run_morphogen`) solves the bar by `CohesiveProblem` with no interface
+element and `bulk="points"` (one point per tetrahedron: §51). Newton's method of each step
+starts from the elastic predictor: the increment of the prescribed displacements is spread
+over the body by the elastic stiffness, factorized once, as Code_Aster's
+`PREDICTION='ELASTIQUE'`. Starting from the displacement of the previous step instead, the
+elements along the moving end take the whole increment and flow far beyond the solution.
+In the porous case, the iterations then stall at the 26th step, as the twist unloads
+while the tension still grows. That step is divided, and the run goes on in half steps: 95
+steps instead of 60. The predictor changes where the iterations start, not their solution.
+The iterations stop at a residual of `10⁻¹⁰` of the internal forces. The reactions and the
+internal variables of each converged step are recorded.
+
+**Code_Aster** (`write_aster_study`, `run_aster_study`) solves the same problem:
+- *Mesh and model.* The same mesh (`LIRE_MAILLAGE`, its format) and `MODELISATION='3D'` on
+  `TETRA4`, one Gauss point.
+- *Law.* The source written by `write_mfront`, compiled in the job by `CREA_LIB_MFRONT`
+  (`mfront --build --interface=generic`, MGIS) and used as `RELATION='MFRONT'`. Code_Aster
+  asks an MFront behaviour for one material property at least, so the source leaves the
+  Young's modulus and Poisson's ratio of the brick to it (`elastic_properties`:
+  `YoungModulus`, `PoissonRatio`, given as `MFRONT=_F(LISTE_COEF=(E, ν))`).
+- *Temperature.* The reference temperature of the exports, 293.15 K (`AFFE_VARC`).
+- *Loading.* The instants of morphoGen's steps (`DEFI_LIST_REEL`, every digit). The end
+  displacements are `DDL_IMPO`: a unit `DX` and the fields `-Z` and `Y` (`AFFE_CHAR_MECA_F`),
+  times `d(t)` and `θ(t)` tabulated at the instants (`DEFI_FONCTION`, `FONC_MULT`).
+- *Solution.* `STAT_NON_LINE` with MFront's consistent tangent, not symmetrized
+  (`SYME_MATR_TANG='NON'`), the elastic prediction and `RESI_GLOB_RELA = 10⁻¹⁰`. Floating
+  point exceptions are not trapped while it runs: MFront's iterations on the matrix stress
+  of the porous criterion may overflow on their way (`cosh` of a large argument), which the
+  brick handles, but which Code_Aster's traps abort.
+- *Results.* The reactions `REAC_NODA` (`CALC_CHAMP`), their resultant and its moment
+  about the axis on the moving end (`POST_RELEVE_T`). The mean cumulated plastic strain of
+  the notch (`POST_ELEM`, `INTEGRALE` over the volume of its elements, divided by it). The
+  cumulated plastic strain and the porosity of every point at every instant (`VARI_ELGA`),
+  written by the command file as arrays of NumPy. Their columns come from MGIS
+  (`getVariableOffset` of `EquivalentPlasticStrain`, `EquivalentViscoplasticStrain` and
+  `Porosity` in the compiled library), not from Code_Aster's names, which are cut to 16
+  letters.
+- *Natural state.* The porosity of the export is `f0` until the matrix flows: the source
+  sets it while `p = 0`, so its natural state is zero (§37). The zero of Code_Aster's
+  initial state is therefore read as `f0`.
+
+**What is compared** (`compare_histories`, `validation.comparison.trajectory_errors`).
+Over all the steps `n`:
+- the force, the torque (where the end turns) and the mean cumulated plastic strain of
+  the notch, each relative to the largest magnitude of morphoGen's: `max_n |Q_n - Q*_n| /
+  max_n |Q*_n|`;
+- the cumulated plastic strain and the porosity, the largest absolute difference over all
+  the points and all the instants.
+
+Without twist the torque of both codes is zero to the round-off, about 10⁻¹¹ N mm, so its
+relative difference means nothing: it is checked against `10⁻¹² F R` instead.
+
+**Checked.**
+- *Mesh.* The volume of the mesh equals that of its polygonal body within `2·10⁻¹⁶`. Its
+  gap to `V` shrinks at about second order: −6.2 %, −0.94 % and −0.27 % for `(n, m) = (2, 8)`,
+  `(4, 16)` and `(8, 32)`; −1.37 % for the default. The polygons lie inside the circles,
+  while the chords lie outside the groove. The closed form of `V` agrees with a quadrature
+  of `π r²` within `10⁻¹¹`. The mesh is conforming: every face is shared by two elements
+  or lies on the surface, and their count is that of the ends and of the lateral surface.
+- *Elastic steps.* Below the yield stress, morphoGen's force and torque are those of linear
+  elasticity on the same mesh within `2·10⁻¹⁴` at every step. There is no plastic strain,
+  the porosity stays `f0`, and without twist the torque is `3·10⁻¹³` N mm.
+- *The two codes*, on the default mesh (Code_Aster 18.1.17 and MFront 5.1.0 of
+  conda-forge):
+
+| | cyclic (80 steps) | tension and torsion (60 steps) |
+|---|---|---|
+| largest force, torque | 15.79 kN, 0 | 12.41 kN, 13.72 kN mm |
+| largest `p` (notch mean at the end) | 0.0686 (0.0525) | 0.1139 (0.0771) |
+| force | 2.0 x 10⁻¹² | 8.7 x 10⁻¹² |
+| torque | ≤ 1.2 x 10⁻¹¹ N mm in both | 1.3 x 10⁻¹¹ |
+| mean `p` of the notch | 4.0 x 10⁻¹³ | 5.0 x 10⁻¹² |
+| `p` of the points (absolute) | 2.0 x 10⁻¹³ | 1.1 x 10⁻¹² |
+| `f` of the points (absolute) | | 2.7 x 10⁻¹³ |
+| Newton iterations: morphoGen, Code_Aster | 311, 287 | 330, 327 |
+| run time: morphoGen, Code_Aster | 26 to 35 s, 89 to 107 s | 31 to 39 s (73 s beside a build of the docs), 103 to 109 s |
+
+The run times were measured in the container of the tests (4 cores) over three runs, with
+other jobs running. Code_Aster's include the compilation of the law by MFront (6 to 7 s).
+Its integrations of the points took 41 and 50 s, the factorizations of MUMPS 21 and 25 s.
+
+*Tolerances.* The test asserts `10⁻⁸` on every difference. Both codes stop their
+iterations at a relative residual of `10⁻¹⁰`, which leaves a relative error of each step of
+that order times the ratio of the elastic to the tangent stiffness. The internal variables
+carry it along the 60 to 80 steps. The MFront brick (`@Epsilon 10⁻¹⁴`) and morphoGen's
+kernels integrate the points far more tightly. The measured differences are a thousand
+times smaller still, since both iterations converge quadratically past the tolerance:
+Code_Aster's converged steps end at relative residuals of `10⁻¹⁵` to `10⁻¹⁰`, most of them
+below `10⁻¹²`. A difference in the equations shows far above the bound: 60 steps against
+morphoGen's 95 half steps of the same porous case change the last force by 1.5 %.
+
+*The scheduled job.* The workflow `programs.yml` of the repository runs this check weekly,
+on a fresh environment of conda-forge: code-aster 18.1.17 (nompi), mfront 5.1.0, mgis 3.1
+and calculix 2.24. It also runs the other tests that the CI skips for want of these
+programs (MFront behaviours through MGIS and the sources exported to MFront, the studies
+of Code_Aster, CalculiX).
+- *The exports to the porous kernels.* Running these tests found that the sources of
+  morphoGen's own porous kernels (§37) no longer compiled: their call of `porous_update` lacked the
+  argument that symmetrizes the tangent. They now pass it, as the behaviour declares a
+  symmetric tangent.
+- *TFEL 5.1.0.* The `tfel-config` of conda-forge's build prints its compiler flags with
+  NUL bytes after its prefix, which cut off the `-std=c++20` of the makefiles that MFront
+  writes, so their `-ansi` wins. The job sets `CXXFLAGS="-O2 -std=c++20"`, which MFront
+  places after `-ansi`.
+
+Sources: EDF, *code_aster* 18.1.17 (conda-forge), the catalogues of `CREA_LIB_MFRONT`,
+`DEFI_MATERIAU` (`MFRONT`), `STAT_NON_LINE` (`COMPORTEMENT`, `RELATION='MFRONT'`,
+`SYME_MATR_TANG`, `NEWTON`, `CONVERGENCE`), `POST_RELEVE_T`, `POST_ELEM` and of its Python
+objects (`getField`, `toSimpleFieldOnCells`, `disable_fpe`), `run_aster` (the files of the
+export); T. Helfer et al., *MFront* 5.1 (TFEL), its brick `StandardElastoViscoPlasticity`
+and MGIS 3.1 (Helfer et al. 2020).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -32288,6 +32630,8 @@ See [specification.md](specification.md#14-references). In addition:
   Optim.* 19, 1368–1391.
 * Anderson, D. G. (1965). Iterative procedures for nonlinear integral equations. *J.
   ACM* 12, 547–560.
+* Fang, H., Saad, Y. (2009). Two classes of multisecant methods for nonlinear acceleration.
+  *Numer. Linear Algebra Appl.* 16, 197–221.
 * Aslan, O., Forest, S. (2009). Crack growth modelling in single crystals based on higher
   order continua. *Comput. Mater. Sci.* 45, 756–761.
 * Aslan, O., Cordero, N. M., Gaubert, A., Forest, S. (2011). Micromorphic approach to
@@ -33660,3 +34004,8 @@ See [specification.md](specification.md#14-references). In addition:
 * Leimkuhler, B., Matthews, C. (2013). Rational construction of stochastic numerical methods
   for molecular sampling. *Appl. Math. Res. Express* 2013, 34–56.
 * Burnside, W. (1897). *Theory of Groups of Finite Order*. Cambridge University Press.
+
+* ASME (2019). *Standard for Verification and Validation in Computational Solid
+  Mechanics*, V&V 10-2019. American Society of Mechanical Engineers, New York.
+* Oberkampf, W. L., Roy, C. J. (2010). *Verification and Validation in Scientific
+  Computing*. Cambridge University Press.

@@ -693,8 +693,8 @@ def homogenize(
     their FORC distribution (its peak, the irreversible share of the magnetization).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
-    a mapping of its parameters with the options ``staggered_tol`` and ``max_staggered``
-    of its solver): the ``paths`` are followed by the phase-field method of brittle
+    a mapping of its parameters with the options ``staggered_tol``, ``max_staggered`` and
+    ``acceleration`` of its solver): the ``paths`` are followed by the phase-field method of brittle
     fracture (:mod:`morphogen.fracture.phasefield`), the phases elastic, and
     ``"<name>.periodic"`` maps to a :class:`~morphogen.fracture.phasefield.
     PhaseFieldResult`, whose quantities ``strength`` and ``work`` are those of the
@@ -1147,6 +1147,12 @@ def homogenize(
                 log.info("loading paths of a mesh of the plane: on its layer in space, periodic "
                          "across it; skipped for %s conditions", bc)  # fmt: skip
                 continue
+            special = fracture is not None or contact is not None or interfaces is not None
+            if "scheme" in (nonlinear or {}) and (special or isinstance(sample, LevelSetSample)):
+                raise ValueError(
+                    "nonlinear: 'scheme' is that of the paths of the voxels and of the meshes "
+                    "(not with a phase field, contacts, interfaces or extended elements)"
+                )
             if fracture is not None:
                 problem = _fracture_problem(
                     sample, materials, fracture, grains, orientations, nonlinear
@@ -1377,8 +1383,8 @@ def _fracture_problem(sample, materials, fracture, grains, orientations, nonline
     options = {}
     if isinstance(fracture, dict):
         fracture = dict(fracture)
-        options = {k: fracture.pop(k) for k in ("staggered_tol", "max_staggered", "tol")
-                   if k in fracture}  # fmt: skip
+        options = {k: fracture.pop(k) for k in ("staggered_tol", "max_staggered", "tol",
+                                                "acceleration") if k in fracture}  # fmt: skip
     nonlinear = dict(nonlinear or {})
     if nonlinear.pop("kinematics", "small") == "finite":
         from morphogen.fracture.phasefield_finite import FinitePhaseFieldProblem

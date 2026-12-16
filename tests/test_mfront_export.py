@@ -293,7 +293,7 @@ def test_mfront_sources(tmp_path):
         row = material.porous_plasticity.params(*material.lame)
         for kinematics, n_state in (("small", 18 + 6 * nk), ("finite", 12 + 6 * nk)):
             text = mfront_source(material, "Own", kinematics=kinematics)
-            assert "mk::porous_update(mk::params, e6, eth, dt, old, nw, s6, k6)" in text
+            assert "mk::porous_update(mk::params, e6, eth, dt, old, nw, s6, k6, 1)" in text
             assert "@Brick" not in text and np.array_equal(_array(text, "params"), row)
             assert ("@StrainMeasure Hencky;" in text) == (kinematics == "finite")
             assert mfront_state_size(material, kinematics) == n_state

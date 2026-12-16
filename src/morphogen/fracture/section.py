@@ -319,13 +319,15 @@ class SectionSpecimen(_PixelSection):
         staggered_tol: float = 1e-3,
         max_staggered: int = 300,
         snapshots=(),
+        acceleration: int = 0,
     ) -> SectionFracture:
         """Drive the sets of nodes through ``steps`` steps from the unloaded section: at step ``k``
         (1 to ``steps``) the nodes of the set ``name`` take the displacements
         ``motions[name](k, x, y)`` (an array ``(n, 2)``, or ``(2,)`` for all, from their
         coordinates in the frame of the test) or ``motions[name][k - 1]`` (an array of the
         displacements at each step). Each step by alternate minimization, until the damage moves
-        less than ``staggered_tol`` (at most ``max_staggered`` times); the damage field is kept
+        less than ``staggered_tol`` (at most ``max_staggered`` times; ``acceleration``: the depth
+        of Anderson's acceleration of its alternations, 0 for none); the damage field is kept
         at the end and at the steps of ``snapshots``."""
         missing = set(self.sets) - set(motions)
         if missing:
@@ -345,7 +347,7 @@ class SectionSpecimen(_PixelSection):
             values = self._values(motions, n)
             d, hist, (_, reactions, _), it = self._alternate(
                 d, hist, lambda dn, values=values: self._solve(dn, values), n, staggered_tol,
-                max_staggered)  # fmt: skip
+                max_staggered, acceleration)  # fmt: skip
             for name, (fx, fy, m) in self._resultants(reactions).items():
                 forces[name].append((fx, fy))
                 moments[name].append(m)

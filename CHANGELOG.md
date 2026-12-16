@@ -6,6 +6,50 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Anderson's acceleration of fixed points, `morphogen.homogenization.anderson.Anderson`:
+  type II, a weighted norm, a ridge, and safeguards (a reach, the rejection of a candidate
+  whose merit grows back to the plain update, a wait for a contracting stage, a projection
+  on the admissible set). The alternate minimizations of the phase field of voxel images use it by
+  default in small strains (`acceleration=5`; on request in finite strains, where an
+  extrapolated damage can make Newton's iterations of a running crack fail): 209 → 171 alternations on
+  a cell with a stiff inclusion, 97 → 77 on a row of slits, the same strength and fracture
+  energy. The bending and section specimens of the phase-field cohesive zone model take it
+  on request (`run(..., acceleration=5)`: 26 to 36 % fewer alternations, the peak nearer to
+  that of a tight tolerance). The microdamage of cleavage planes mixes its updates through
+  it, at depth one as before ([theory notes](docs/theory.md) §302).
+* The fixed point of a homogeneous reference medium along loading paths:
+  `NonlinearFEProblem(..., scheme="fixed_point")` and `NonlinearFFTProblem(...,
+  scheme="fixed_point")`, `nonlinear: {scheme: fixed_point}` in the configurations. The
+  stiffness of the reference replaces the tangent, factorized (or its multigrid built) once
+  for the path on meshes, inverted in Fourier space on voxels (the basic scheme in the form
+  of the displacement), accelerated by Anderson (`acceleration`, 5). On 10-node meshes
+  solved by LU it reaches the stresses of Newton's method 3.7 times faster at 5,186
+  unknowns and 6.2 times at 12,290; with multigrid Newton is 2.7 times faster, and on
+  voxels the two are within 10 to 20 %. Newton's method stays the default
+  ([theory notes](docs/theory.md) §303).
+* The results of the loading paths count their work: `evaluations` (the integrations of the
+  points) and their time `local_s`, `linearizations`, `linear_solves` and their time
+  `linear_s`, and the `scheme`.
+* An inelastic cross-check of morphoGen against Code_Aster and MFront,
+  `morphogen.validation.notched_bar`: a notched round bar (10 mm in diameter, a groove of
+  radius 4 mm leaving 6 mm) on a structured mesh of linear tetrahedra, under two cycles of
+  tension (von Mises elasto-viscoplasticity) and under tension and torsion a quarter of a
+  cycle out of phase (porous plasticity of Gurson, Tvergaard and Needleman). Code_Aster
+  solves the same mesh, instants and laws, its points integrated by MFront's brick compiled
+  from morphoGen's export. Over the whole histories the two codes differ by about 10⁻¹¹
+  on the force, the torque and the mean cumulated plastic strain of the notch (relative),
+  and by about 10⁻¹² on the cumulated plastic strain and the porosity of every point
+  (absolute).
+  The example `examples/notched_bar_code_aster.py` runs both cases ([theory
+  notes](docs/theory.md) §304).
+* `morphogen.validation.trajectory_errors`: the differences of two histories of a loading
+  over all their steps, relative for global quantities, absolute for fields.
+* `elastic_properties` in `morphogen.io.mfront.mfront_source` and `write_mfront`: the
+  Young's modulus and Poisson's ratio of MFront's brick as the material properties
+  `YoungModulus` and `PoissonRatio`, which Code_Aster asks of an MFront behaviour.
+* A job of the CI, `.github/workflows/programs.yml`, weekly and on demand: MFront, MGIS,
+  Code_Aster and CalculiX installed from conda-forge, and the tests that need them, which
+  the CI skips.
 * The model `patchy_tiles` checked against the record of Lin et al. (2026) at a quarter of
   the paper's schedule (1.2 x 10⁷ steps): its tiles form the paper's kagome lattice, 80 % of
   their patches meeting in threes (92 % in the paper's run), and the paper's own run of the
@@ -29,11 +73,21 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The phase fields of voxel images in small strains accelerate their alternate minimization by default:
+  their results move within the tolerance of the alternations (`acceleration=0` gives the
+  plain alternations of earlier versions).
+* `morphogen.io.code_aster.read_aster_table` also reads the tables whose names hold no
+  integral, by their `NUME_ORDRE` (the reactions of `POST_RELEVE_T`).
 * The DOI of version 1.4.0, 10.5281/zenodo.25199666, replaces that of 1.3.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
 ### Fixed
 
+* The MFront sources of morphoGen's own porous kernels (Rousselier's criterion, the
+  elliptic one, the nucleations and tables outside MFront's brick) compile again: they
+  called `porous_update` without the argument that symmetrizes its tangent, which they
+  now pass, as they declare a symmetric tangent. The exports to AMITEX_FFTP and Abaqus that
+  hold them compile too.
 * The test of the neural adjoint on automaton rules trains its surrogate in float64 and
   runs its top 20 candidates, as the example does. In float32 the surrogate changed with
   the processor's BLAS kernels: the best candidate cost 2.13 on some runners of the CI,

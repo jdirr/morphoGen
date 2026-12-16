@@ -43,6 +43,27 @@ The apparent properties of periodic cells are checked against other codes on
 [benchmarks shared with them](benchmarks.md), each case given by its exact geometry, its
 references extrapolated from series of meshes and set against the literature.
 
+Inelastic structures are checked against Code_Aster with MFront
+(`morphogen.validation.notched_bar`, [theory notes](theory.md) §304,
+`examples/notched_bar_code_aster.py`). A notched round bar is solved by both codes on the
+same mesh of 6,912 linear tetrahedra, at the same instants, with the same laws: von Mises
+elasto-viscoplasticity under two cycles of tension, and the porous plasticity of Gurson,
+Tvergaard and Needleman under tension and torsion out of phase. Code_Aster integrates its
+points with MFront's own brick, compiled from the source that morphoGen exports, so the
+two codes share the discrete equations but not their implementation. Over the whole
+histories, the force, the torque and the mean cumulated plastic strain of the notch differ
+by about 10⁻¹¹ (relative), and the cumulated plastic strain and the porosity of every point
+at every instant by about 10⁻¹² (absolute), the tolerances of their Newton iterations
+being 10⁻¹⁰. This is code verification against another code: it tells that the discrete
+problem is solved as written, not how far its solution is from that of the continuum.
+
+The CI skips the tests that need programs it does not install. A job of their own,
+`.github/workflows/programs.yml`, runs them weekly and on demand: it installs MFront,
+MGIS, Code_Aster and CalculiX from conda-forge in one environment, checks that morphoGen
+finds them (`morphogen doctor`), and runs the MFront behaviours through MGIS, the sources
+exported to MFront and compiled for MGIS, Cast3M and Abaqus, the studies of Code_Aster,
+the cross-check of the notched bar and the runs of CalculiX.
+
 Three public datasets of other groups are fetched at run time and computed again
 ([benchmarks](benchmarks.md#public-datasets-to-check-morphogen-against)):
 - **Mechanical MNIST** (Lejeune 2020): the reaction forces of blocks made of handwritten

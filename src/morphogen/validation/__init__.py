@@ -41,7 +41,12 @@ with them.
   measured one in the terms of the ASME V&V 20 standard: the comparison error ``E = S - D``,
   the standard uncertainty of the validation ``u_val`` (from the numerical, input and
   experimental uncertainties) and the interval ``E +- k u_val`` that holds the error of the
-  model.
+  model; and the differences of two histories of a loading (:func:`trajectory_errors`);
+* :mod:`morphogen.validation.notched_bar`: the inelastic cross-check of morphoGen against
+  Code_Aster and MFront, a notched round bar under cyclic tension (von Mises
+  elasto-viscoplasticity) and under tension and torsion out of phase (porous plasticity of
+  Gurson, Tvergaard and Needleman): the same mesh, laws and instants in both codes, their
+  differences over the whole histories.
 
 The verification of the code against reference solutions is elsewhere
 (:mod:`morphogen.structures.verification`, :mod:`morphogen.benchmarks`); the docs page
@@ -53,6 +58,7 @@ from morphogen.validation.comparison import (
     compare,
     input_uncertainty,
     numerical_uncertainty,
+    trajectory_errors,
 )
 from morphogen.validation.digital_rocks import fetch_digital_rocks
 from morphogen.validation.heather import fetch_heather
@@ -109,5 +115,6 @@ __all__ = [
     "prepare_polyurethane_curves",
     "read_raw_beam",
     "stable_range",
+    "trajectory_errors",
     "uniaxial_reaction",
 ]
