@@ -14856,17 +14856,36 @@ thermal resultants $\Delta T\,(N^T, M^T)$, and the free plate stretches and bend
 $-\Delta T\,[ABD]^{-1}(N^T, M^T)$. The reference plane moved by $s$ moves the stiffness as
 the theorem of parallel axes has it: $A' = A$, $B' = B - sA$, $D' = D - 2sB + s^2 A$.
 
-**The elements.** The loads of the six unit generalized strains are those of their
-displacements, quadratic, which ten-node tetrahedra interpolate exactly; the fluctuations
-those of the periodic conditions of §11 along $x$ and $y$ only
-(`periodic_map(mesh, axes=(0, 1))`), the nodes of the faces along $z$ tied to none of the
-other face. With $u_i$ the displacement of the generalized strain $i$, the stiffness is
-$u_i \cdot K u_j / |\omega|$ and the thermal resultants $-u_i \cdot f / |\omega|$ ($K$ the
-stiffness of the mesh, $f$ the forces of a unit change of temperature, $|\omega|$ the area of
-the cell): Levin's relation for plates (§26), without another solution; those of a unit
-content of an absorbed species likewise, from the swelling of the materials that swell
-(`swelling_resultants`, `swelling_strains`, `swelling_curvatures`): the hygromorphs of
-§40, with patterned layers. A plate of
+**The elements.** The strains of the six unit generalized strains, those of Kirchhoff and
+Love, $e_j = E_j + (z - z_r) K_j$ in the plane, are taken at the points of integration, not
+interpolated from the displacements above: their energies $G_{ij} = \int_Y e_i : C : e_j$,
+the nodal forces $f_j = \int_Y B^T C\, e_j$ that the fluctuations balance, $K w_j = -f_j$,
+periodic along $x$ and $y$ only (the periodic conditions of §11, `periodic_map(mesh,
+axes=(0, 1))`, the nodes of the faces along $z$ tied to none of the other face), and
+
+$$[ABD]_{ij} = \big(G_{ij} + f_i\cdot w_j + w_i\cdot f_j + w_i\cdot K w_j\big)/|\omega|$$
+
+($K$ the stiffness of the mesh, $|\omega|$ the area of the cell), by a rule exact to degree
+3. Exact on 4-node tetrahedra as on 10-node ones: the displacements of the curvatures,
+quadratic, are not held by linear elements, whose interpolation of them adds transverse
+shears that the fluctuations cannot remove — on 2 × 2 × 2 boxes of linear tetrahedra, $D$
+two to four times too stiff —; on straight 10-node tetrahedra, which hold them, the two are
+the same to round-off. The thermal resultants are the work of the stress of a unit change
+of temperature on the strains of the unit states, $-(w_j\cdot f^T + \int_Y e_j : C :
+\alpha)/|\omega|$ ($f^T$ the forces of the expansions): Levin's relation for plates (§26),
+without another solution; those of a unit content of an absorbed species likewise, from the
+swelling of the materials that swell (`swelling_resultants`, `swelling_strains`,
+`swelling_curvatures`): the hygromorphs of §40, with patterned layers. The translations of
+the fluctuations are held at one node where the material of the cell is one piece (no
+shift of the diagonal); `unit_displacements()` gives the displacements above plus the
+fluctuations (`fluctuations()`), for display. Under `integration="bbar"` (10-node
+tetrahedra, the volume change of each as its mean, §77) the loads are those of the
+displacements at the nodes, consistent with that matrix. A plate the same along $x$ (or
+$y$), the cell extruded from a mesh of its section — the 2-D structure genomes of OpenSG
+(§307) —, has its nodes of each line along that axis tied (`prismatic=0`): its fluctuations
+are then those of the 3- or 6-node triangles exactly, whatever the width and the layers of
+the extrusion (untied, 10-node tetrahedra have more freedom across the layer, $D$ within
+4.4·10⁻⁴ of the triangles' on a layer 0.4 wide over a section of 1 × 0.5). A plate of
 homogeneous layers has a fluctuation along $z$ only, quadratic in each layer: on a mesh whose
 faces follow the layers its ten-node tetrahedra give the stiffness of the classical theory of
 laminates, $A = \sum_k Q_k (z_k - z_{k-1})$, $B$ and $D$ the moments of the reduced
@@ -14895,7 +14914,17 @@ of the bending gradient (§123), and the shears of a honeycomb along its prisms 
 **Checked** (`tests/test_plates.py`). A homogeneous plate of thickness 0.8, its nodes moved
 at random: $A = hQ$ on linear and ten-node tetrahedra and $D = h^3 Q / 12$ on the latter to
 round-off (its contraction across it is quadratic in $z$), its moduli those of its
-material; the linear tetrahedra are stiff in bending (by a fifth, four layers across).
+material; the linear tetrahedra hold its contraction across it piecewise linearly: $E_1$ in
+bending 2.05, 0.44 and 0.105 % stiff with 2, 4 and 8 layers across (the square of their
+thickness), $G_{12}$ exact (a twist contracts nothing). A plate of a material that couples
+its strains in the plane to no stress across it (orthotropic, $C_{13} = C_{23} = 0$, its
+fluctuations zero) on 2 × 2 × 2 boxes of 4-node tetrahedra moved at random: $A$, $B$, $D$
+and its local stresses those of the theory to round-off, the displacements of the
+curvatures interpolated at the nodes two to four times stiffer. A cell of two phases on
+10-node tetrahedra: its stiffness and its thermal resultants those of the displacements
+interpolated at the nodes to round-off. A section of two phases extruded along $x$, its
+lines tied: its stiffness, transverse shear and thermal resultants the same for a layer
+0.05 wide and for three layers 0.4 wide, to 10⁻¹², on 3- and 6-node triangles.
 Bimetals on meshes whose nodes are moved in their plane: layers of 0.4 of moduli 10 and 30,
 expanding by 10⁻⁵ and 3·10⁻⁵ per kelvin, of Poisson's ratios 0.3 and 0.3, or 0.2 and 0.4,
 have the stiffness and the thermal resultants of the theory of laminates to round-off, and
@@ -15126,9 +15155,11 @@ periodic displacement $z\,e_\alpha$, zero in equilibrium with free faces). The p
 $u^{(R)}$ leaves the energy of the bending gradient uncoupled from that of the moments
 ($\int_Y \sigma^{(M)} : \nabla^s u^{(R)} = 0$).
 
-**The elements.** The six loads integrate the stresses of the three unit moments with the
-shape functions by a rule exact to degree 3 — on straight ten-node tetrahedra the stresses
-are linear and the shapes quadratic —; the round-off of their resultant is taken out (its
+**The elements.** The six loads integrate the stresses of the three unit moments — those
+of their fluctuations and of the strains of Kirchhoff and Love of their generalized strains
+at the points of integration (§122) — with the shape functions by a rule exact to degree 3
+— on straight ten-node tetrahedra the stresses are linear and the shapes quadratic —; the
+round-off of their resultant is taken out (its
 mean force per unit volume), and the six solutions share the matrix of §122, its factor or
 its preconditioner: $f_{ij} = u_i\cdot K u_j / |\omega|$. The energy of the elements
 converges from below, the plate stiffer, as the fourth power of the size of the elements:
@@ -31644,6 +31675,372 @@ objects (`getField`, `toSimpleFieldOnCells`, `disable_fpe`), `run_aster` (the fi
 export); T. Helfer et al., *MFront* 5.1 (TFEL), its brick `StandardElastoViscoPlasticity`
 and MGIS 3.1 (Helfer et al. 2020).
 
+## 305. Beams: the stiffness of a cross-section, or of a cell periodic along an axis (`homogenization.beam_sections`)
+
+A beam whose structure repeats along its axis (a strut with notches, a twisted or braided
+rod, a sandwich beam, a lattice beam), or is the same in every section (a prismatic beam: its
+cross-section), is solved on the cell of one period, its faces along the axis periodic and
+its other faces free, as a plate is solved on its cell through its thickness (§122). Along
+the axis `a`, its section in the two other axes `y`, `z` (cyclic order), measured from the
+reference axis of the beam, the generalized strains of Euler and Bernoulli with Saint-Venant's
+torsion, the extension `e`, the twist `k1` and the curvatures `k2`, `k3`, displace the cell by
+
+    u_a = (e + z k2 − y k3) x + w_a,   u_y = −k1 z x + ½ k3 x² + w_y,   u_z = k1 y x − ½ k2 x² + w_z,
+
+`x` along the axis, `w` periodic along it. The strain of the first part is the axial strain
+`e + z k2 − y k3` of the theory of beams and the shears `−k1 z / 2`, `k1 y / 2` of a twist; the
+fluctuation adds the warping of the sections and their changes in their plane. The resultants
+per unit length, `N = <s_aa>`, `M1 = <y s_az − z s_ay>`, `M2 = <z s_aa>`, `M3 = −<y s_aa>`,
+are `S (e, k1, k2, k3)`, `S` the 4 x 4 stiffness of the beam (the order of the beam models of
+the mechanics of structure genome, Yu et al. 2012), the energy of the unit strains per unit
+length. Their strains of the theory of beams, linear in `y` and `z`, are taken at the points
+of integration (`∫ ε_i : C : ε_j`, and the loads `∫ Bᵀ C ε_j` of the fluctuations), not
+interpolated from the displacements above: those are quadratic in `x` and bilinear in `x` and
+`y` or `z`, which 4-node tetrahedra do not hold (on a coarse section interpolating them
+doubled `EI`, and the result depended on the thickness of the layer below). A fluctuation
+periodic along one axis has four motions of no energy, the three translations and the
+rotation about the axis (those about `y` and `z` are not periodic): where the material is
+one piece they are held at three degrees of freedom of one node and one of the node farthest
+from it in the section, else by a shift of the diagonal. A cross-section (a mesh of the plane)
+is the cell of one layer of tetrahedra across it, the nodes of each line along the axis tied
+(`prismatic`): the fluctuations of a prismatic beam do not vary along it, and the tied
+fluctuations of a layer of 10-node tetrahedra (whose mid-height nodes lie on the lines of
+the nodes of the triangles) are those of the 6-node triangles, of 4-node those of the 3-node
+ones, exactly; the thickness of the layer does not matter.
+
+**Centres.** The tension centre is where an axial force stretches without bending (the
+curvatures of `S⁻¹ (N, 0, z N, −y N)` vanish); about it and its principal axes the bending
+stiffness is diagonal. The shear centre is where a shear force bends without twisting: from
+the compliance `c` of Timoshenko's beam (below), a force `(Q2, Q3)` at `(ys, zs)`, whose torque
+about the reference axis is `ys Q3 − zs Q2`, twists the beam by none when `ys = −c[k1, Q3] /
+c[k1, M1]` and `zs = c[k1, Q2] / c[k1, M1]`.
+
+**Transverse shear: Timoshenko's beam.** A moment that varies along the axis, `M(x) = M + R x`,
+carries the shear forces `Q3 = M2'`, `Q2 = −M3'`. Let `σ^i` be the stress of the unit resultant
+`i` of Euler and Bernoulli (`N`, `M1`, `M2`, `M3`: the strains `S⁻¹ e_i`), and `W^k` the
+fluctuation of the unit moment `k`. Scaled by the moment along the beam, the state of `M + R
+x` is out of equilibrium: its stress `σ^k` varies along the axis, a body force `R σ^k·e_a`,
+and the fluctuation, scaled by a varying quantity, adds the strain `R sym(W^k ⊗ e_a)` (the
+strains of the theory of beams do not: they are those of the curvature at `x`, exactly). The
+cell solves, for each unit gradient, the periodic fluctuation `V` with
+
+    ∫ ε(v) : C : (ε(V) + sym(W ⊗ e_a)) = ∫ v · σ^k e_a,
+
+its motions of no energy held. The second term, the prestrain of the fluctuation, carries
+Poisson's effect: it vanishes for Poisson's ratio zero, and without it the shear stiffness of
+every rectangle would be that of Zhuravskii's parabola; with it the cell gives the energy of
+Saint-Venant's flexure, whose anticlastic bending stiffens less a wide section. The stress of
+a gradient, `σ^R = C : (ε(V) + sym(W ⊗ e_a))`, carries its shear force and a torque about the
+reference axis, and, in an anisotropic section, an axial force and moments of its own
+(`r`, 2 x 4). Under the resultants `F = (N, Q2, Q3, M1, M2, M3)` the stress of the cell is
+`Σ R_k σ^R_k + Σ X_i σ^i`, the gradients `R = (Q3, −Q2)` and the states of Euler and
+Bernoulli carrying the rest, `X = (N, M1, M2, M3) − rᵀ R`; its energy per unit length,
+
+    ½ Xᵀ S⁻¹ X + Xᵀ B R + ½ Rᵀ G R,
+
+`G` the energy of the gradients (2 x 2) and `B_ik = ∫ σ^i : sym(W^k ⊗ e_a) / L` the energy that
+the two kinds of states share (4 x 2: zero for a section symmetric about its two axes, the
+couplings of the shear forces with the extension, the twist and the bending of an
+anisotropic one), is the compliance of Timoshenko's beam, whose inverse is its stiffness,
+6 x 6 in `(e, g12, g13, k1, k2, k3)`. A motion of no energy of the fluctuation `W` adds to
+`σ^R` the stress of a state of Euler and Bernoulli (a translation along the axis, an
+extension; a rotation about it, a twist; one across it, none), which `X` takes back: the
+compliance does not depend on how they are held, nor does the shear centre taken from it
+(the torque of `σ^R` alone does). The energy of the prestrain of a quadratic `W` (10-node
+tetrahedra) is of degree 4: a rule of 14 points exact to degree 5 integrates it. On the
+sections of OpenSG's test suite and on sections that morphoGen writes, the 6 x 6 is OpenSG's
+(§307): the generalized Timoshenko model of the mechanics of structure genome, whose shear
+coefficients are those of the energy (Renton's).
+
+**Heat and mass.** A change of temperature adds the resultants of the beam held straight,
+`−(w_i.f + ∫ ε_i : C : α) / L` (Levin's formula, `f` the forces of the thermal stress, `w_i`
+and `ε_i` the fluctuation and the strains of the theory of beams of the unit strain `i`); the
+free beam stretches, twists and bends by `−S⁻¹` of them. The
+mass per unit length, its centre and its inertia about the reference axis come from the
+densities of the materials (6 x 6).
+
+**Checked** (`tests/test_beam_sections.py`, 10-node tetrahedra):
+
+* A homogeneous rectangle 1 x 2 (Poisson's ratio 0): `EA`, `EI2`, `EI3` exact to 10⁻¹², `GJ`
+  within 0.03 % of Saint-Venant's series (45.748 against 45.736), no coupling (10⁻¹³ of the
+  diagonal), both centres at its middle, the shear coefficients 0.8334 and 0.8333 (5/6, the
+  parabola), the stiffness from the energies that from the resultants to 10⁻⁹, the mass and
+  inertia exact.
+* The same with Poisson's ratio 0.3: `EI` still exact; the shear coefficients 0.7845 across
+  the wide side and 0.8329 across the narrow one (Saint-Venant's anticlastic flexure); the cell
+  in space and its cross-section within 0.2 %.
+* A disc of 12 rings: `EA` and `EI` those of its polygon to 10⁻⁹; the shear coefficient against
+  the energy of Saint-Venant's flexure of the circle (Timoshenko & Goodier 1970, §122:
+  `τ_xz ∝ R² − z² − (1 − 2ν)/(3 + 2ν) y²`, `τ_xy ∝ −(1 + 2ν)/(3 + 2ν) 2 y z`), integrated in closed
+  form, `k = 6 (1 + ν)² / (7 + 14ν + 8ν²)` (Renton's definition, by the energy): 0.85714,
+  0.85067, 0.84551 for ν = 0, 0.3, 0.45 over the polygon's area, to 10⁻⁵. The cross energy of
+  the moments and their gradients vanishes there. Other definitions of the shear coefficient
+  differ once ν is not zero: Cowper's (0.886 at ν = 0.3), and Hutchinson's, `6 (1 + ν)² / (7 +
+  12ν + 4ν²)` (0.925), which takes the rotation of the section from the elasticity solution.
+* A thin circular tube (`t = R / 20`): the shear coefficient 0.5005 (thin tubes: 1/2), `GJ` the
+  polar moment of the annulus to 10⁻¹⁴. A channel of thin walls (`h = 2`, `b = 1`, `t = 0.04`):
+  its tension centre at its centroid, its shear centre 0.3744 from the middle of its web,
+  outside it, against `3 b² / (6 b + h) = 0.375` of thin walls.
+* A bimetallic strip (two layers, moduli 100 and 300, expansions 2 and 1 x 10⁻⁵, Poisson's
+  ratio 0): `EA`, the tension centre and `EI` about it exact, the curvature of the free strip
+  heated that of Timoshenko (1925) to 10⁻⁸.
+* Linear elements: a rectangle of 12 3-node triangles (Poisson's ratio 0) has `EA` and `EI`
+  exact to 10⁻¹²; with Poisson's ratio 0.3, its 6 x 6, and that of 6-node triangles, the same
+  for layers of thickness 0.05 and 0.8 to 10⁻⁹, the tied fluctuations constant along the axis.
+* Against OpenSG 2.4.0 on the same triangles (§307): a fibre of an orthotropic ply whose
+  crystal is turned out of the plane, in a matrix (72 3- or 6-node triangles), its 6 x 6 to
+  1.1 x 10⁻⁸ and 1.4 x 10⁻⁸ of OpenSG's measure, with the couplings of the shear forces with the
+  extension and with each other (whose energy `B` carries) and the axial thermal force to
+  10⁻⁷; under a shear force alone its fields carry no axial force. The disc of 12 rings and the
+  rectangle 1 x 2 of 6-node triangles give OpenSG's shear coefficients (0.85714 and 0.85067
+  for the disc at ν = 0 and 0.3, 0.78445 and 0.83294 for the rectangle at ν = 0.3) to 10⁻⁷.
+
+References: Yu et al. 2012; Cowper 1966; Timoshenko & Goodier 1970; Timoshenko 1925; Lebée &
+Sab 2011.
+
+## 306. The local fields of plates and beams under given loads (`PlateProblem.fields`, `BeamProblem.fields`)
+
+The cells of plates (§122–§123) and of beams (§305) give their stiffness from the fluctuations
+of the unit generalized strains and gradients with the strains of the theory of plates or of
+beams at the points of integration; the same, combined, give the fields inside the cell at a
+point of the plate or of the beam (its dehomogenization): for
+given generalized strains, or for given resultants (solved with the stiffness, a change of
+temperature taking its thermal resultants out), with the shear forces (the gradients of the
+moments: for plates the part of Reissner and Mindlin, `R = 2/3 i.Q`; for beams Saint-Venant's
+flexure, its prestrain included). The element means of the strain (tensor components), of
+the stress and of the energy density `½ σ : (ε − ε_th)` are returned with the displacement,
+and `write_cell_fields` writes them with the von Mises stress in a `.vtu` file.
+
+**Checked:** in the rectangular beam, the axial stress `N / A` everywhere and `M2 z / I2` at the
+centroids of the elements (the stress linear in each element), the shear stress of a shear
+force whose mean is `Q / A` to 10⁻⁶ and `3/2 Q / A` at the middle (Poisson's ratio 0) within
+3 %; in a homogeneous plate under a bending moment, `12 M z / h³` at the centroids and no
+stress across it, on 10-node tetrahedra, and those of the theory to round-off on a coarse
+cell of 4-node tetrahedra of a plate without fluctuation (§122); the file read back.
+
+## 307. OpenSG: its structure genomes written and read, its test suite as a benchmark, and a cross-check (`io.opensg`, `validation.opensg_cases`)
+
+OpenSG (Purdue University, W. Yu's group; Apache-2.0) computes the constitutive law of a
+beam, a plate or a three-dimensional solid from a *structure genome* (SG) by the Mechanics
+of Structure Genome (Yu 2025): a finite element mesh with its materials, one YAML file. The
+macro models are the Euler-Bernoulli beam (`[ε11 κ1 κ2 κ3]`, 4 x 4) and Timoshenko's
+(`[ε11 γ12 γ13 κ1 κ2 κ3]`, 6 x 6), the plate of Kirchhoff and Love (`[ε11 ε22 2ε12 κ11 κ22
+2κ12]`, 6 x 6) and of Reissner and Mindlin (with `γ13 γ23`, 8 x 8), and the Cauchy
+continuum (6 x 6); with the thermal resultants of a beam or a plate per unit change of
+temperature, the expansion and the conductivity of a solid. The laws of the solids and the
+classical laws of the plates are those of periodic homogenization, the problems that
+morphoGen solves by its periodic finite elements (§11), its plate cells (§122, §123) and
+the classical theory of laminates (§229). This section sets out how morphoGen writes and reads OpenSG's
+files, the problems of morphoGen that solve OpenSG's exactly, and the two comparisons: the
+reference values of OpenSG's test suite, and OpenSG itself on the cells that morphoGen
+writes.
+
+**The axes.** OpenSG solves in the axes `(y1, y2, y3)` of the macro model: `y1` the axis of
+a beam, `y3` the normal of a plate. A 1-D SG lies along `y3` (a laminate), a 2-D SG in
+`(y2, y3)` (the cross-section of a beam, the section of a plate or of a solid invariant
+along `y1`), a 3-D SG fills `(y1, y2, y3)`; the files of a 3-D beam give its nodes in the
+order `(y2, y3, y1)`, the axis last. morphoGen keeps the coordinates of the files: a 3-D SG
+is a `TetMesh` of its columns, a 2-D SG a `TriMesh` of the plane `(x, y) = (y2, y3)` with
+`z = y1` across it. So morphoGen's `(x, y, z)` are `(y1, y2, y3)` for the 3-D plates and
+solids (`IDENTITY`), `(y2, y3, y1)` otherwise (`CYCLIC`): a stiffness of morphoGen is
+OpenSG's after the permutation of its Voigt indices that this map gives (`to_opensg_axes`).
+
+**The materials and their frames.** A material is given by `E, nu` (isotropic), by the nine
+engineering constants (`E1 E2 E3 G12 G13 G23 nu12 nu13 nu23`, its stiffness the inverse of
+their compliance) or by its 6 x 6 stiffness `C` (order `11 22 33 23 13 12`, engineering
+shears: morphoGen's Voigt order), its expansion by 1, 3 or 6 values (`2α23 2α13 2α12` the
+last three) and its conductivity by 1, 3 or 6. A material's `angle` turns it about `y3`
+(the fibres of a ply at `+θ` from `y1` towards `y2`), and an element's frame (nine numbers)
+gives the three axes of its material, each by its components along `(y2, y3, y1)`: OpenSG's
+solver cycles them to `(y1, y2, y3)`, so that the identity of the solver reads
+`[0 0 1 1 0 0 0 1 0]`. With `r` the matrix whose columns are the axes of the material in
+OpenSG's axes, `r = r_frame r_angle`, the stiffness of the element is
+
+    C' = K(r) C K(r)ᵀ,   K_IJ = r_ip r_jq + r_iq r_jp (p ≠ q),   I = (ij), J = (pq),
+
+`K` the turn of the stresses (`voigt_rotation`; morphoGen's turn of a crystal by its Bunge
+angles is the same with `r = gᵀ`), the expansion and the conductivity `r a rᵀ` and
+`r k rᵀ`. morphoGen gives each pair of a material and an orientation a phase, its material
+turned into morphoGen's axes (the material's own number where one orientation serves all
+its elements, and for the isotropic ones).
+
+**The same discrete problems.** The 10-node tetrahedra of the files are in Gmsh's order,
+whose last two mid-edge nodes (edges 2-3 and 1-3) are VTK's and morphoGen's swapped. The
+other elements:
+
+- *Triangles of a 2-D solid SG.* morphoGen's finite elements of the plane (§119) solve the
+  structure invariant along `z`, the three components of the fluctuation free: OpenSG's
+  2-D SG. Both integrate straight 3- and 6-node triangles exactly.
+- *Line elements of a 1-D SG.* A strip of triangles one element wide, periodic across it:
+  the nodes on its two sides are the same unknowns, so a field is constant across the strip,
+  and the linear interpolant of a triangle whose two corners share their values is the
+  linear function of `y3` alone. The strip of 3-node triangles is the line of 2-node
+  elements; on homogeneous layers the fields of a solid are linear in each layer, so the
+  line elements of any order give the same.
+- *Triangles of a 2-D plate SG.* One layer of prisms along `y1`, three tetrahedra each,
+  periodic along `y1`: every tetrahedron of a prism holds both ends of one of its vertical
+  edges (four corners among three columns) and spans the three columns, so periodic nodal
+  values that do not vary along `y1` interpolate the 2-D linear field (`plate_cell`); the
+  nodes of each line along `y1` are tied (`PlateProblem(..., prismatic=0)`), so that the
+  fluctuations are those of the 3- and 6-node triangles, and the strains of the plate,
+  `E + z K` in its plane, are taken at the points of integration, as OpenSG takes them
+  (§122): the displacements of the unit curvatures, `u3 = -½ K_ab x_a x_b`, `u_a = z K_ab
+  x_b`, quadratic, would not be held by the 4-node tetrahedra. Solved by LU (a layer: the
+  sparsity of a plane problem).
+- *Triangles of a 2-D beam SG* (a cross-section). One layer of tetrahedra along `y1`, the
+  nodes of each line along it tied, the strains of the theory of beams taken at the points
+  of integration (§305): the fluctuations and the loads of the 3- and 6-node triangles. A 3-D
+  beam SG periodic along `y1` is a cell of tetrahedra (§305); a segment without periodic ends
+  (`aperiodic`) is not solved.
+- *Quadrilaterals and hexahedra of a regular grid.* A voxel image, one voxel across a 2-D
+  SG, periodic: morphoGen's voxels are trilinear hexahedra integrated at eight Gauss points
+  (§12), OpenSG's 2 x 2 x 2; across one periodic voxel the field does not vary, and the
+  2 x 2 x 2 points of the voxel integrate the bilinear quadrilateral as its 2 x 2. Other
+  quadrilaterals (an O-grid) and hexahedra are cut into triangles and tetrahedra on request,
+  another discretization.
+
+**Plates and laminates.** OpenSG's reference plane is `y3 = 0` of the SG: the plate of
+morphoGen is solved about `z = 0` (`plate_stiffness(..., reference=0)`), and the laminate of
+a 1-D SG, whose stiffness the classical theory gives about its middle, is moved by `d`, the
+height of its middle above `y3 = 0`: `B + d A`, `D + d (B + Bᵀ) + d² A`, `Mᵀ + d Nᵀ`
+(`moved_stiffness`). The classical law of a 1-D SG is that of the classical theory of
+laminates: its zeroth-order fluctuation frees the transverse stresses `σ_i3`, which leaves
+each ply its reduced stiffness of plane stress. A layup file (`sections`: the plies from the
+bottom, their materials, thicknesses and angles, and `sg: reference_fraction`) is placed as
+OpenSG places it. OpenSG's thermal resultants are `+∫ Q α dz` (the law
+`N = A ε + B κ - Nᵀ ΔT`): those of morphoGen's laminates, the opposite of `plate_stiffness`'s,
+the resultants of the plate held flat.
+
+**Writing.** `write_opensg` writes a `TetMesh` (4 or 10 nodes; a mesh of the box) or a
+`TriMesh` (3 or 6 nodes) with the materials of its phases as the SG of a solid, a plate or
+a beam: `cells` 0-based in Gmsh's order, `mat_id`, one material per phase (`type: 0` for an
+isotropic material, `type: 2` and its stiffness in its axes for a crystal, with its density,
+expansion and conductivity), the frames of all the elements when a material is oriented (the
+rows of `g` of each grain, by their components along `(y2, y3, y1)` in morphoGen's axes).
+Voids are left out with their nodes, and the law of a solid is divided by the measure of the
+box (`omega`), as morphoGen's apparent properties are. A plate's reference plane (the middle
+of the box by default) and a beam's axis (the centre of its section) are moved to the
+origin, OpenSG's reference; a beam of tetrahedra is written with its axis as the third
+column. OpenSG ties the faces of the SG that match: those of a box meshed with matching
+faces.
+
+**OpenSG's test suite** (`validation.opensg_cases`). OpenSG's repository keeps 36 SGs of
+solid elements in `tests/solid` (read at the commit 61a9dac) with the reference values its
+tests compare with, which were printed with eight significant digits, and a manifest that
+maps their blocks onto OpenSG's results (their signs, the parts and indices they cover: of a
+Reissner-Mindlin plate, the classical part `A, B, D` only). morphoGen fetches the files of
+a case from GitHub at that commit, checks their SHA-256 sums and solves it; it compares by
+OpenSG's measure, `max |a_ij - b_ij| / sqrt(b_ii b_jj)` for a matrix (`max |a - b| / max |b|`
+for a vector), which its tests hold below `10⁻⁶`. The 34 cases (not the cube of 16
+divisions, which agrees to `1.6 x 10⁻⁸` too, nor the tapered segment of a beam without
+periodic ends) run in about 15 s once morphoGen's compiled kernels are cached, and fetch in
+10 s (2.2 MB):
+
+| family (cases) | morphoGen | scaled difference |
+|---|---|---|
+| laminates, plates of 1-D SGs (5: three Kirchhoff-Love, two Reissner-Mindlin; three with thermal resultants) | the classical theory of laminates, moved to `y3 = 0` | `1.3 x 10⁻⁹` to `3.4 x 10⁻⁸` |
+| plate of a 3-D SG of 10-node tetrahedra (1) | the plate cell | `2.6 x 10⁻⁸` |
+| plates of 2-D SGs of 3-node triangles (2) | one layer of 4-node tetrahedra, tied across it | `2.3 x 10⁻⁸` |
+| plate of a 2-D SG of quadrilaterals (1) | the quadrilaterals cut into triangles | `6.9 x 10⁻²` |
+| solids of tetrahedra (3: 4 and 10 nodes, stiffness, conductivity) | periodic finite elements | `1.6` to `3.1 x 10⁻⁸` |
+| solids of triangles (4: 3 and 6 nodes, frames, expansion, conductivity) | finite elements of the plane | `5.0 x 10⁻⁹` to `2.0 x 10⁻⁸` |
+| solids of 1-D SGs (3: plies, a gap) | a strip of triangles | `1.3 x 10⁻¹¹` to `2.3 x 10⁻⁸` |
+| solids of regular grids (7: quadrilaterals, hexahedra, frames, voids) | voxels | `4.9 x 10⁻⁹` to `3.6 x 10⁻⁸` |
+| solid of an O-grid of quadrilaterals (1) | the quadrilaterals cut into triangles | `1.0 x 10⁻²` |
+| beam section of 3-node triangles (1: the honeycomb sandwich, plies at ±45 degrees, Timoshenko) | `section_stiffness` | `1.4 x 10⁻⁸` |
+| beam sections of quadrilaterals (5: 4 and 9 nodes, voids, two materials, plies; three Timoshenko, two thermal) | the quadrilaterals cut into triangles | `9.2 x 10⁻³` to `0.17` |
+| beam cell of hexahedra (1: periodic, Timoshenko) | the hexahedra cut into tetrahedra | `0.17` |
+
+The 26 cases solved on the same discrete problems agree to the digits printed: among them
+the plates of the 2-D SG of 3-node triangles (a honeycomb sandwich, 6,640 triangles), `A`
+and `D` to `2.3 x 10⁻⁸` since the strains of the plate are taken at the points of
+integration (§122; their displacements interpolated at the nodes left `D` `6 x 10⁻⁵` to
+`1.2 x 10⁻⁴` higher). On the same triangles turned to 6-node ones (the layer of 10-node
+tetrahedra tied across it), `A` and `D` are 0.17 to 0.35 % lower: the discretization error
+of the 3-node triangles, which both codes share. The eight others differ by their
+discretizations, as measured:
+
+- *The plate of a 2-D SG of 42 bilinear quadrilaterals* (with a hole): morphoGen has no plate
+  of quadrilaterals; cut into 3-node triangles, `A` is 0.3 to 6.9 % and `D` 0.05 to 1.4 %
+  higher, and on 6-node triangles 0.1 to 3.1 % and 0.4 to 2.4 % lower: the reference between
+  the two. A coarse mesh, solved by two different elements.
+- *The conductivity of an O-grid of 256 quadrilaterals* (a fibre in a matrix): no regular
+  grid for voxels; cut into 3-node triangles, the transverse conductivity is 1.0 % higher
+  (0.23 % lower with 6-node triangles on the same nodes), the axial one, the mean of the
+  phases, exact.
+- *The `D` of the bimetallic strip*, which the manifest leaves out: its reference was
+  computed with two 2-node elements per layer, `D` integrated at one point of each (the
+  file says so). The mid-point rule misses `h³/12` of `∫ z² dz` over each element of
+  height `h`, so the reference `D` is `15/16` of the exact one: morphoGen's laminate gives
+  `16/15` of it to `3 x 10⁻⁸`, and `A` and `B` to the digits printed.
+
+- *The beams of quadrilaterals and hexahedra* (6): coarse meshes (a rectangle of 4 x 2 4-node
+  quadrilaterals, of two 9-node ones, a hollow square of 64, a square of two materials of 16,
+  a box of plies at ±45 degrees of 224, a periodic cell of 4 x 2 x 3 hexahedra), cut into
+  triangles or tetrahedra: another discretization. Against the converged values (6-node
+  triangles, 8 x 8 of them in each quadrilateral, within `10⁻³` of 4 x 4) both are off by the
+  same order: `GJ` of the rectangle of 4 x 2 7.5 % above in the reference, 26 % here, its `EI`
+  4.4 and 9.4 %; the shear stiffness of the rectangle of two 9-node quadrilaterals 17 % in the
+  reference, 14 % here; of the box 2.1 and 4.9 %, its axial thermal force 1.4 and 2.2 % off;
+  `EA` exact in all (`DIFFERENCES`).
+
+**The beams** are solved by `section_stiffness` (a 2-D SG) or `beam_stiffness` (a 3-D SG,
+periodic along `y1`) about OpenSG's reference axis, the thermal resultants of OpenSG's sign
+(the beam held straight, `-`), its `F2` and `F3` zero for Timoshenko's; `beam_case` gives the
+same mesh, the voxels of a regular grid (the reference's discretization), the materials, the
+axis, the reference matrix and the thermal resultants to another beam solver.
+
+**The cross-check** (`cross_check`), as §304 checks Code_Aster (and §111 its linear studies): a cell of a plate of 288
+10-node tetrahedra (two skins of an orthotropic ply turned by 30 and -60 degrees about `z`
+over a core of a matrix with a stiff insert; expansions, conductivities and densities) and a
+section of a fibre composite of 72 6-node triangles (the fibre's crystal turned out of the
+plane by the Bunge angles (20, 35, 10)), written by `write_opensg` and run by OpenSG 2.4.0
+(pip, in a virtual environment of its own; 2 to 5 s a run, most of it JAX's start). The
+same discrete problems, the same laws to the digits that OpenSG prints:
+
+| quantity | scaled difference |
+|---|---|
+| plate: `A, B, D`; thermal resultants; mass per unit area | `1.8 x 10⁻⁸`; `1.1 x 10⁻⁸`; `2.0 x 10⁻¹⁵` |
+| solid of tetrahedra: stiffness, expansion, conductivity | `2.5 x 10⁻⁸`, `7.9 x 10⁻⁹`, `1.6 x 10⁻⁸` |
+| section of triangles: stiffness, expansion, conductivity | `2.4 x 10⁻⁸`, `9.0 x 10⁻⁹`, `1.5 x 10⁻⁸` |
+| the section as a beam: Euler-Bernoulli (4 x 4), Timoshenko (6 x 6), thermal resultants, mass | `1.4 x 10⁻⁸`, `1.4 x 10⁻⁸`, `3.9 x 10⁻⁹`, `3.6 x 10⁻⁸` |
+| plate: transverse shear stiffness (another theory) | `7.3 x 10⁻³` |
+
+A beam written by `write_opensg` (a rectangle 2 x 1 of 6-node triangles, isotropic) gives
+`EA`, `EI22 = E b h³/12` and `EI33 = E h b³/12` to the digits printed, and the same prism of
+10-node tetrahedra along `x` or along `z` the same law. The transverse shear of a beam is the
+same theory in both: the energy of the stresses of the gradients of the moments with the
+energy they share with those of Euler and Bernoulli (§305) gives OpenSG's 6 x 6, its
+couplings included, on the fibre section and on the honeycomb sandwich of the test suite.
+
+**The transverse shear of a plate** is not the same theory in the two codes. morphoGen's
+plate cell gives the Reissner-Mindlin part of the bending-gradient plate of Lebee & Sab
+(2011, §123), its laminates the shear stiffness of the equilibrium of cylindrical bending
+(Whitney 1973, §229); OpenSG fits the shear stiffness of Yu's variational-asymptotic plate by
+least squares (Yu, Hodges & Volovoi 2002), a fit made for laminates that OpenSG also applies
+to 2-D and 3-D SGs. On the symmetric layups they agree closely: on the sandwich of nine
+plies, Whitney's `F11` and `F22` differ from OpenSG's by `+1.1 x 10⁻⁵` and `-2.1 x 10⁻⁴`, on the
+sandwich of five `+1.4 x 10⁻³` and `-1.7 x 10⁻³`; on the cross-check cell (thin skins turned
+by 30 and -60 degrees) Lebee and Sab's diagonal is 0.55 to 0.73 % below OpenSG's, and on the
+honeycomb sandwich `F11` 0.48 % above (its small `F12`, 0.2 % of `F11`, 10 % below). On a
+bilayer of two isotropic layers of moduli 70 and 7 GPa they part: Whitney's `F` is 7,949 and
+Lebee and Sab's 8,016 (converged), OpenSG's 9,622 from a 1-D SG with its reference at the
+bottom, 9,550 with it in the middle, and 9,830 from the 3-D SG of the test suite
+(`plate_cube_tet10_r1`): the fitted stiffness of an unsymmetric laminate depends on the
+reference plane, which the shear stiffness of an equilibrium does not.
+
+*The scheduled job.* `programs.yml` installs OpenSG with pip in a virtual environment of
+its own (its JAX, basix and mpi4py kept apart from morphoGen's) and runs the tests of
+`io.opensg` and `validation.opensg_cases` with it, the cases of the test suite fetched from
+GitHub (`MORPHOGEN_OPENSG_CASES`), and the example `examples/opensg_cases.py`.
+
+Sources: OpenSG at the commit 61a9dac (README, the input and output references, the theory
+of the plate and the beam, `sg_utilities.read_sg`, `rotate_C_with_matrix`,
+`elem_rotation_from_yaml`, `sg_gamma`, the manifest of `tests/solid` and `homo_check.py`);
+W. Yu, *Multiscale Structural Mechanics* (Wiley 2025); W. Yu, D. H. Hodges, V. V. Volovoi,
+*Int. J. Solids Struct.* 39 (2002) 5185; A. Lebee, K. Sab, *Int. J. Solids Struct.* 48
+(2011) 2878; J. M. Whitney, *J. Compos. Mater.* 7 (1973) 403.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -34009,3 +34406,7 @@ See [specification.md](specification.md#14-references). In addition:
   Mechanics*, V&V 10-2019. American Society of Mechanical Engineers, New York.
 * Oberkampf, W. L., Roy, C. J. (2010). *Verification and Validation in Scientific
   Computing*. Cambridge University Press.
+* Yu, W., Hodges, D. H., Ho, J. C. (2012). Variational asymptotic beam sectional analysis –
+  an updated version. *Int. J. Eng. Sci.* 59, 40–64.
+* Berdichevsky, V. L. (1979). Variational-asymptotic method of constructing a theory of
+  shells. *J. Appl. Math. Mech.* 43, 711–736.

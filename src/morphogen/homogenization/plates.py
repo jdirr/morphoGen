@@ -28,17 +28,25 @@ a free plate stretches and bends by ``-dT [[A, B], [B^T, D]]^-1 (N^T, M^T)`` —
 curvature of a bimetallic strip (Timoshenko). The swelling of phases that absorb a species
 (moisture, a solvent) does the same per unit content: the curvatures of hygromorphs.
 
-**Method.** The loads of the six unit generalized strains are those of their displacements
-(quadratic, interpolated exactly by 10-node tetrahedra), the fluctuations periodic along
-``x`` and ``y`` (:func:`~morphogen.homogenization.fe.periodic_map` with ``axes=(0, 1)``),
-the faces along ``z`` left free. With ``u_i`` the displacement of the generalized strain
-``i``, the stiffness is ``u_i.K.u_j / |w|`` and the thermal resultants ``-u_i.f / |w|``,
-``K`` the stiffness of the mesh, ``f`` the forces of a unit change of temperature and
-``|w|`` the area of the cell (the thermal resultants as Levin's formula has them, without
-another solution). A plate of homogeneous layers, a laminate, has a fluctuation along ``z``
-only, quadratic in each layer: on a mesh whose faces follow the layers the 10-node
-tetrahedra give the stiffness of the classical theory of laminates (``A = sum Q_k h_k``,
-``B`` and ``D`` the moments of the reduced stiffnesses ``Q_k`` of the layers) to round-off.
+**Method.** The strains of Kirchhoff and Love of the six unit generalized strains, ``e_j =
+E_j + (z - zr) K_j`` in the plane, are taken at the points of integration (exactly on 4-node
+tetrahedra as on 10-node ones; the displacements above, quadratic, are not held by 4-node
+tetrahedra, whose interpolation of them would add transverse shears): their energies
+``G_ij = int e_i : C : e_j`` and the nodal forces ``f_j = int B^T C e_j`` that the
+fluctuations ``w_j`` balance, ``K w_j = -f_j``, periodic along ``x`` and ``y``
+(:func:`~morphogen.homogenization.fe.periodic_map` with ``axes=(0, 1)``), the faces along
+``z`` left free. The stiffness is ``(G_ij + f_i.w_j + w_i.f_j + w_i.K.w_j) / |w|`` and the
+thermal resultants the work of the thermal stress on the strains of the unit states,
+``-(w_j.f^T + int e_j : C : alpha) / |w|``, ``K`` the stiffness of the mesh, ``f^T`` the
+forces of a unit change of temperature and ``|w|`` the area of the cell (Levin's formula,
+without another solution). On straight 10-node tetrahedra, which hold the displacements,
+the same as their energies to round-off. A cell extruded from a mesh of its section (the
+same along ``x`` or ``y``) ties the nodes of each line along that axis (``prismatic``): its
+fluctuations are those of the triangles. A plate of homogeneous layers, a laminate, has a
+fluctuation along ``z`` only, quadratic in each layer: on a mesh whose faces follow the
+layers the 10-node tetrahedra give the stiffness of the classical theory of laminates
+(``A = sum Q_k h_k``, ``B`` and ``D`` the moments of the reduced stiffnesses ``Q_k`` of the
+layers) to round-off.
 
 References: D. Caillerie, Math. Methods Appl. Sci. 6 (1984) 159; R. V. Kohn, M. Vogelius,
 Int. J. Solids Struct. 20 (1984) 333; T. Lewinski, J. J. Telega, Plates, Laminates and
@@ -80,7 +88,8 @@ from __future__ import annotations
 import time
 
 import numpy as np
-from numba import njit
+import scipy.sparse as sp
+from numba import njit, prange
 
 from morphogen.homogenization.fe import (
     EDGES,
@@ -133,6 +142,7 @@ __all__ = [
     "shear_entries",
     "sound_entries",
     "transmission_parameters",
+    "write_cell_fields",
 ]
 
 #: the generalized strains of a plate: membrane strains and curvatures (engineering shears)
@@ -168,6 +178,29 @@ def plate_displacements(nodes, lower, upper, reference: float | None = None) -> 
     return out
 
 
+def write_cell_fields(path, mesh: TetMesh, fields: dict):
+    """A VTK unstructured grid (``.vtu``) of the local fields of a cell (those of
+    :meth:`PlateProblem.fields` or :meth:`~morphogen.homogenization.beam_sections.
+    BeamProblem.fields`): its phases, the displacement at the nodes, the strain and stress of
+    each element (``strain_11``...: tensor components), the von Mises stress and the energy
+    density."""
+    from morphogen.io.meshes import write_vtu_tet
+
+    names = ("11", "22", "33", "23", "13", "12")
+    stress = np.asarray(fields["stress"], dtype=float)
+    data = {}
+    for key in ("strain", "stress"):
+        for r, name in enumerate(names):
+            data[f"{key}_{name}"] = np.asarray(fields[key], dtype=float)[:, r]
+    s = stress
+    data["von_mises"] = np.sqrt(0.5 * ((s[:, 0] - s[:, 1]) ** 2 + (s[:, 1] - s[:, 2]) ** 2
+                                       + (s[:, 2] - s[:, 0]) ** 2)
+                                + 3.0 * (s[:, 3] ** 2 + s[:, 4] ** 2 + s[:, 5] ** 2))  # fmt: skip
+    data["energy"] = np.asarray(fields["energy"], dtype=float)
+    points = {"displacement": np.asarray(fields["displacement"], dtype=float).reshape(-1, 3)}
+    return write_vtu_tet(path, mesh, data, points)
+
+
 @njit(cache=True, inline="always")
 def _shape_values(order, bary, out):
     """The shape functions of an element at a point of barycentric coordinates."""
@@ -181,15 +214,132 @@ def _shape_values(order, bary, out):
         out[4 + k] = 4.0 * bary[EDGES[k, 0]] * bary[EDGES[k, 1]]
 
 
+@njit(cache=True, inline="always")
+def _plate_height(shape, nodes, elements, e, reference):
+    """The height ``z - zr`` above the reference plane of a point of the element ``e`` (its
+    shape functions ``shape``)."""
+    z = -reference
+    for a in range(elements.shape[1]):
+        z += shape[a] * nodes[elements[e, a], 2]
+    return z
+
+
+@njit(cache=True, inline="always")
+def _add_plate_strain(strains, v, z, out):
+    """Add to ``out`` (Voigt, engineering shears) the strain of Kirchhoff and Love of the
+    generalized strains ``strains[v]`` (``E11, E22, 2 E12, K11, K22, 2 K12``) at the height
+    ``z`` above the reference plane: ``E + z K`` in the plane, nothing across it (the strain
+    of the displacements of :func:`plate_displacements`, exactly)."""
+    out[0] += strains[v, 0] + z * strains[v, 3]
+    out[1] += strains[v, 1] + z * strains[v, 4]
+    out[5] += strains[v, 2] + z * strains[v, 5]
+
+
 @njit(cache=True)
-def _gradient_forces(nodes, elements, order, mat, matrices, moments, gp, gw):
-    """The nodal forces of the six unit gradients of the bending moment (``3 n x 6``, in the
-    order of :data:`BENDING_GRADIENT`) from the displacements of the three unit moments
-    ``moments`` (``3 n x 3``: M11, M22, M12): the gradient along ``c`` of the moment ``ab``
-    loads the cell with the column ``c`` of the stress of the unit moment ``ab``. Returns them
-    with the integrals of the shape functions (``n``)."""
+def _lift_loads(nodes, elements, order, mat, matrices, reference, gp, gw):
+    """The loads of the six unit generalized strains, their strains those of Kirchhoff and
+    Love at the points of integration: the nodal forces ``sum_e int B^T C e_j`` (``3 n x
+    6``) and their energies ``int e_i : C : e_j`` (6 x 6)."""
     n_el, nn = elements.shape
-    out = np.zeros((moments.shape[0], 6))
+    out = np.zeros((3 * nodes.shape[0], 6))
+    gram = np.zeros((6, 6))
+    unit = np.eye(6)
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    shape = np.empty(nn)
+    lift = np.empty((6, 6))
+    sig = np.empty((6, 6))
+    for e in range(n_el):
+        if mat[e] < 0:
+            continue
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        dm = matrices[mat[e]]
+        for g in range(gp.shape[0]):
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _shape_values(order, gp[g], shape)
+            z = _plate_height(shape, nodes, elements, e, reference)
+            for v in range(6):
+                for r in range(6):
+                    lift[v, r] = 0.0
+                _add_plate_strain(unit, v, z, lift[v])
+                _product(dm, lift[v], sig[v])
+            for v in range(6):
+                for u in range(6):
+                    acc = 0.0
+                    for r in range(6):
+                        acc += lift[u, r] * sig[v, r]
+                    gram[u, v] += w * acc
+            for a in range(nn):
+                node = elements[e, a]
+                gx, gy, gz = grad[a, 0], grad[a, 1], grad[a, 2]
+                for v in range(6):
+                    s = sig[v]
+                    out[3 * node, v] += w * (gx * s[0] + gz * s[4] + gy * s[5])
+                    out[3 * node + 1, v] += w * (gy * s[1] + gz * s[3] + gx * s[5])
+                    out[3 * node + 2, v] += w * (gz * s[2] + gy * s[3] + gx * s[4])
+    return out, gram
+
+
+@njit(cache=True)
+def _lift_work(nodes, elements, order, mat, matrices, eigen, field, reference, gp, gw):
+    """The works ``int e_j : C : a T`` of the strains of Kirchhoff and Love of the six unit
+    generalized strains on the stresses of the eigenstrains ``a = eigen[mat_e]`` times a
+    nodal field ``T`` (the temperature of each point; 1 everywhere when ``field`` is
+    empty): 6."""
+    n_el, nn = elements.shape
+    out = np.zeros(6)
+    unit = np.eye(6)
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    shape = np.empty(nn)
+    lift = np.empty(6)
+    hot = np.empty(6)
+    uniform = field.shape[0] == 0
+    for e in range(n_el):
+        if mat[e] < 0:
+            continue
+        a = eigen[mat[e]]
+        if a[0] == 0.0 and a[1] == 0.0 and a[2] == 0.0 and a[3] == 0.0 and a[4] == 0.0:
+            if a[5] == 0.0:
+                continue
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        _product(matrices[mat[e]], a, hot)
+        for g in range(gp.shape[0]):
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _shape_values(order, gp[g], shape)
+            if not uniform:
+                t = 0.0
+                for b in range(nn):
+                    t += shape[b] * field[elements[e, b]]
+                w *= t
+            z = _plate_height(shape, nodes, elements, e, reference)
+            for v in range(6):
+                for r in range(6):
+                    lift[r] = 0.0
+                _add_plate_strain(unit, v, z, lift)
+                acc = 0.0
+                for r in range(6):
+                    acc += lift[r] * hot[r]
+                out[v] += w * acc
+    return out
+
+
+@njit(cache=True)
+def _gradient_forces(nodes, elements, order, mat, matrices, states, strains, reference, gp,
+                     gw):  # fmt: skip
+    """The nodal forces of the six unit gradients of the bending moment (``3 n x 6``, in the
+    order of :data:`BENDING_GRADIENT`) from the states of the three unit moments (M11, M22,
+    M12): their fluctuations ``states`` (``3 n x 3``) and their generalized strains
+    ``strains`` (3 x 6, their strains those of Kirchhoff and Love at the points of
+    integration). The gradient along ``c`` of the moment ``ab`` loads the cell with the
+    column ``c`` of the stress of the unit moment ``ab``. Returns them with the integrals of
+    the shape functions (``n``)."""
+    n_el, nn = elements.shape
+    out = np.zeros((states.shape[0], 6))
     mass = np.zeros(nodes.shape[0])
     x = np.empty((4, 3))
     gl = np.empty((4, 3))
@@ -198,19 +348,21 @@ def _gradient_forces(nodes, elements, order, mat, matrices, moments, gp, gw):
     shape = np.empty(nn)
     eps = np.empty(6)
     sig = np.empty((3, 6))
-    column = np.zeros(moments.shape[0])
+    column = np.zeros(states.shape[0])
     for e in range(n_el):
         vol, curved = _geometry(nodes, elements, e, x, gl, dev)
         dm = matrices[mat[e]]
         for g in range(gp.shape[0]):
             w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
             _shape_values(order, gp[g], shape)
+            z = _plate_height(shape, nodes, elements, e, reference)
             for v in range(3):
                 for a in range(nn):
                     k = elements[e, a]
                     for d in range(3):
-                        column[3 * k + d] = moments[3 * k + d, v]
+                        column[3 * k + d] = states[3 * k + d, v]
                 _strain_of(grad, elements, e, column, eps)
+                _add_plate_strain(strains, v, z, eps)
                 _product(dm, eps, sig[v])
             for a in range(nn):
                 k = elements[e, a]
@@ -264,6 +416,54 @@ def _field_forces(nodes, elements, order, mat, matrices, eigen, field, gp, gw):
     return out
 
 
+@njit(parallel=True, cache=True)
+def _plate_fields(nodes, elements, order, mat, matrices, eigen, dt, u, strains, reference, gp,
+                  gw):  # fmt: skip
+    """The element means of the strain (tensor components in Voigt order: that of the
+    fluctuation ``u`` plus that of Kirchhoff and Love of the generalized strains ``strains``,
+    1 x 6), of the stress (with the thermal strain of ``dt``) and of the energy density
+    ``1/2 s : (e - e_th)``."""
+    n_el, nn = elements.shape
+    strain = np.zeros((n_el, 6))
+    stress = np.zeros((n_el, 6))
+    energy = np.zeros(n_el)
+    for e in prange(n_el):
+        if mat[e] < 0:
+            continue
+        x = np.empty((4, 3))
+        gl = np.empty((4, 3))
+        dev = np.empty((6, 3))
+        grad = np.empty((nn, 3))
+        shape = np.empty(nn)
+        eps = np.empty(6)
+        mech = np.empty(6)
+        sig = np.empty(6)
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        dm = matrices[mat[e]]
+        total = 0.0
+        for g in range(gp.shape[0]):
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _shape_values(order, gp[g], shape)
+            _strain_of(grad, elements, e, u, eps)
+            _add_plate_strain(strains, 0, _plate_height(shape, nodes, elements, e, reference),
+                              eps)  # fmt: skip
+            for r in range(6):
+                mech[r] = eps[r] - dt * eigen[mat[e], r]
+            _product(dm, mech, sig)
+            dens = 0.0
+            for r in range(6):
+                dens += 0.5 * mech[r] * sig[r]
+                strain[e, r] += w * (eps[r] if r < 3 else 0.5 * eps[r])
+                stress[e, r] += w * sig[r]
+            energy[e] += w * dens
+            total += w
+        for r in range(6):
+            strain[e, r] /= total
+            stress[e, r] /= total
+        energy[e] /= total
+    return strain, stress, energy
+
+
 @njit(cache=True)
 def _mass_moments(nodes, elements, order, density, reference, gp, gw):
     """The integrals of ``rho``, ``rho (z - zr)`` and ``rho (z - zr)^2`` over the
@@ -294,17 +494,25 @@ def _mass_moments(nodes, elements, order, density, reference, gp, gw):
 class PlateProblem(FEElasticProblem):
     """The cell of a plate normal to ``z`` on a tetrahedral mesh of its box: periodic along
     ``x`` and ``y``, free on its faces along ``z`` (see the module). The void phases and the
-    parts of the box left out of the mesh are holes or the empty cells of a core."""
+    parts of the box left out of the mesh are holes or the empty cells of a core.
+    ``prismatic``: the axis (0: ``x``, 1: ``y``) along which the plate is the same in every
+    section, the nodes of each line along it tied (the fluctuations then do not vary along
+    it): the cell of a plate extruded from a mesh of its section (a 2-D structure genome,
+    :meth:`~morphogen.io.opensg.StructureGenome.plate_cell`), whose fluctuations are then
+    those of its triangles exactly; None by default."""
 
     def __init__(self, mesh: TetMesh, materials: dict[int, Material], *,
-                 reference: float | None = None, solver: str = "auto", tol: float = 1e-8,
-                 maxiter: int | None = None, regularization: float = 1e-12,
-                 integration: str = "full") -> None:  # fmt: skip
+                 reference: float | None = None, prismatic: int | None = None,
+                 solver: str = "auto", tol: float = 1e-8, maxiter: int | None = None,
+                 regularization: float = 1e-12, integration: str = "full") -> None:  # fmt: skip
         if not isinstance(mesh, TetMesh):
             raise TypeError("the cell of a plate is a TetMesh (see morphogen.mesh.conforming)")
         if mesh.whole:
             raise ValueError("whole periodic cells are periodic along the three axes: mesh "
                              "the cell of the plate in its box (cells='box')")  # fmt: skip
+        if isinstance(prismatic, bool) or prismatic not in (None, 0, 1):
+            raise ValueError(f"prismatic: None, 0 (x) or 1 (y), got {prismatic!r}")
+        self.prismatic = None if prismatic is None else int(prismatic)
         super().__init__(mesh, materials, "periodic", solver=solver, tol=tol, maxiter=maxiter,
                          regularization=regularization, integration=integration)  # fmt: skip
         self.lower = np.asarray(mesh.lower, dtype=float)
@@ -314,44 +522,153 @@ class PlateProblem(FEElasticProblem):
         self.area = float(size[0] * size[1])
         middle = 0.5 * (self.lower[2] + self.upper[2])
         self.reference = middle if reference is None else float(reference)
-        self._displacements = None
+        self._fluctuations = None
+        self._loads = None
+        self._single = None
         self._gradients = None
+        self.infos: list = []
+
+    # -- the reduced unknowns: periodic along x and y, the translations held --------------
+
+    def _reduction(self, key):
+        if key[0] != "plate":
+            return super()._reduction(key)
+        t_nodes, masters, counts = periodic_map(self.mesh, (0, 1))
+        if counts["interpolated"]:
+            import logging
+
+            logging.getLogger("morphogen").warning(
+                "plate: periodic conditions on non-matching faces: %d nodes interpolated; "
+                "the results are approximate", counts["interpolated"])  # fmt: skip
+        if self.prismatic is not None:
+            t_nodes, masters = self._lines(t_nodes, masters)
+        t = sp.kron(t_nodes, sp.identity(3), format="csr")
+        rep = (masters[:, None] * 3 + np.arange(3)).ravel()
+        fixed = np.zeros(t.shape[1], dtype=bool)
+        if self._connected():
+            fixed[:3] = True  # the translations: the fluctuation zero at one master node
+        keep = np.flatnonzero(~fixed)
+        return t[:, keep].tocsr(), rep[keep]
+
+    def _lines(self, t_nodes, masters) -> tuple[sp.csr_matrix, np.ndarray]:
+        """The periodic map ``t_nodes`` (nodes x masters) with the masters on each line along
+        the axis ``prismatic`` (the same point of the section, to 1e-9 of the size of the
+        mesh) sharing their displacement, and the first master of each line. In a layer of
+        ten-node tetrahedra over six-node triangles, the nodes halfway across it are on the
+        lines of the nodes of the triangles, so that the tied fluctuations are those of the
+        triangles exactly."""
+        nodes = self.mesh.nodes[masters]
+        across = [1, 2] if self.prismatic == 0 else [0, 2]
+        span = float(np.ptp(self.mesh.nodes, axis=0).max()) or 1.0
+        keys = np.round(nodes[:, across] / (1e-9 * span)).astype(np.int64)
+        _, first, line = np.unique(keys, axis=0, return_index=True, return_inverse=True)
+        m = len(masters)
+        tie = sp.csr_matrix((np.ones(m), (np.arange(m), line.ravel())), shape=(m, first.size))
+        return (t_nodes @ tie).tocsr(), masters[first]
+
+    def _reduce(self, key, k, t, rep) -> sp.csr_matrix:
+        if key[0] != "plate":
+            return super()._reduce(key, k, t, rep)
+        reduced = (t.T @ k @ t).tocsr()
+        # its translations held, a cell of one piece needs no shift of the diagonal (which
+        # would change the bending stiffness of a cell of stiff and soft phases by ~1e-7)
+        return reduced if self._connected() else self._regularized(reduced)
+
+    def _connected(self) -> bool:
+        """Whether the material of the cell is one piece (its elements joined by their
+        nodes), its translations then held at one node; else a shift of the diagonal
+        (``regularization``) holds them."""
+        if self._single is None:
+            self._single = bool(self.empty or self.mesh.components()[1] == 1)
+        return self._single
+
+    # -- the stiffness of Kirchhoff and Love ----------------------------------------------
+
+    def _lifts(self) -> np.ndarray:
+        """The displacements of the six unit generalized strains at the nodes
+        (:func:`plate_displacements`), ``(3 n, 6)``."""
+        lifts = plate_displacements(self.mesh.nodes, self.lower, self.upper, self.reference)
+        return np.stack([lift.ravel() for lift in lifts], axis=1)
+
+    def _lift_loads(self) -> tuple[np.ndarray, np.ndarray]:
+        """The loads of the six unit generalized strains, their strains those of Kirchhoff
+        and Love at the points of integration: the nodal forces (``3 n x 6``) and their
+        energies (6 x 6). With ``integration="bbar"``, those of their displacements at the
+        nodes, ``K L`` and ``L^T K L`` (the volume change of the mean dilatation of the
+        matrix; exact on straight 10-node tetrahedra, which hold the displacements)."""
+        if self._loads is None:
+            if self.integration == "bbar" and self.mesh.order == 2:
+                lifts = self._lifts()
+                forces = self._stiffness() @ lifts
+                self._loads = (np.ascontiguousarray(forces), lifts.T @ forces)
+            else:
+                m = self.mesh
+                gp, gw = _CUBIC_RULE  # (exact for the strains, linear, times the gradients)
+                self._loads = _lift_loads(m.nodes, m.elements, m.order, self.mat,
+                                          self.table.matrices, self.reference, gp,
+                                          gw)  # fmt: skip
+        return self._loads
+
+    def _lift_work(self, mat, matrices, eigen, field=None) -> np.ndarray:
+        """The works of the strains of Kirchhoff and Love of the six unit generalized strains
+        on the stresses of the eigenstrains ``eigen`` of the materials (``mat``, ``matrices``:
+        those of a material table of the mesh), times a nodal ``field`` if given (6)."""
+        m = self.mesh
+        field = np.zeros(0) if field is None else np.ascontiguousarray(field, dtype=float)
+        gp, gw = _CUBIC_RULE  # (exact for a quadratic field on straight 10-node elements)
+        return _lift_work(m.nodes, m.elements, m.order, np.ascontiguousarray(mat),
+                          np.ascontiguousarray(matrices, dtype=float),
+                          np.ascontiguousarray(eigen, dtype=float), field, self.reference, gp,
+                          gw)  # fmt: skip
+
+    def fluctuations(self) -> np.ndarray:
+        """The fluctuations of the six unit generalized strains, ``(3 n, 6)`` (the columns
+        in the order of :data:`GENERALIZED`): periodic along ``x`` and ``y``, they balance
+        the stresses of the strains of Kirchhoff and Love (see the module)."""
+        if self._fluctuations is None:
+            forces = self._lift_loads()[0]
+            columns = []
+            for j in range(6):
+                w, info = self._solve(("plate",), -forces[:, j])
+                columns.append(w)
+                self.infos.append(info)
+            self._fluctuations = np.stack(columns, axis=1)
+        return self._fluctuations
 
     def unit_displacements(self) -> np.ndarray:
-        """The displacements of the six unit generalized strains, ``(3 n, 6)`` (the
-        columns in the order of :data:`GENERALIZED`)."""
-        if self._displacements is None:
-            k = self._stiffness()
-            columns, self.infos = [], []
-            lifts = plate_displacements(self.mesh.nodes, self.lower, self.upper, self.reference)
-            for lift in lifts:
-                u = lift.ravel()
-                w, info = self._solve(("plate",), -(k @ u))
-                columns.append(u + w)
-                self.infos.append(info)
-            self._displacements = np.stack(columns, axis=1)
-        return self._displacements
+        """The displacements of the six unit generalized strains, ``(3 n, 6)`` (the columns
+        in the order of :data:`GENERALIZED`): those of Kirchhoff and Love at the nodes
+        (:func:`plate_displacements`) plus the :meth:`fluctuations` — for display: the
+        strains of the cell are those of the fluctuations plus those of Kirchhoff and Love at
+        each point, which 4-node tetrahedra do not interpolate."""
+        return self._lifts() + self.fluctuations()
 
     def stiffness(self) -> np.ndarray:
         """The stiffness ``[[A, B], [B^T, D]]`` of the plate (6 x 6)."""
         if self.empty:
             return np.zeros((6, 6))
-        u = self.unit_displacements()
-        abd = u.T @ (self._stiffness() @ u) / self.area
+        w = self.fluctuations()
+        forces, gram = self._lift_loads()
+        abd = (gram + forces.T @ w + w.T @ forces + w.T @ (self._stiffness() @ w)) / self.area
         return 0.5 * (abd + abd.T)
+
+    # -- the transverse shear: the gradient of the bending moment -------------------------
 
     def gradient_displacements(self) -> np.ndarray:
         """The displacements of the six unit gradients of the bending moment,
         ``(3 n, 6)`` (:data:`BENDING_GRADIENT`), periodic along ``x`` and ``y``: those that
         balance the body forces of the stresses of the unit moments (see the module)."""
         if self._gradients is None:
-            u = self.unit_displacements()
             compliance = np.linalg.inv(self.stiffness())
-            moments = np.ascontiguousarray(u @ compliance[:, 3:])  # N = 0, M unit
+            # the states of the unit moments (N = 0): their generalized strains and their
+            # fluctuations
+            strains = np.ascontiguousarray(compliance[:, 3:].T)
+            states = np.ascontiguousarray(self.fluctuations() @ compliance[:, 3:])
             m = self.mesh
             gp, gw = _CUBIC_RULE  # exact for the stresses (linear) times the shapes
             forces, mass = _gradient_forces(m.nodes, m.elements, m.order, self.mat,
-                                            self.table.matrices, moments, gp, gw)  # fmt: skip
+                                            self.table.matrices, states, strains,
+                                            self.reference, gp, gw)  # fmt: skip
             # without resultant (the unit moments stretch nothing and shear no section):
             # the round-off of the solutions of the moments taken out
             total = forces.reshape(-1, 3, 6).sum(axis=0)
@@ -373,16 +690,36 @@ class PlateProblem(FEElasticProblem):
         f = u.T @ (self._stiffness() @ u) / self.area
         return 0.5 * (f + f.T)
 
+    # -- heat, swelling and mass ----------------------------------------------------------
+
+    def _eigen_resultants(self, mat, matrices, eigen, forces=None, field=None) -> np.ndarray:
+        """The resultants of the plate held flat (6) under the eigenstrains ``eigen`` of the
+        materials of a material table of its mesh (``mat``, ``matrices``), times a nodal
+        ``field`` if given (Levin's relation): the work of their stresses on the strains of
+        the unit generalized strains, those of their fluctuations (``forces``: the nodal
+        forces of the eigenstrains, computed if not given) and those of Kirchhoff and
+        Love."""
+        m = self.mesh
+        if forces is None:
+            if field is None:
+                gp, gw = GAUSS[m.order]
+                forces, _ = _thermal_forces(m.nodes, m.elements, m.order,
+                                            np.ascontiguousarray(mat), matrices, eigen, gp,
+                                            gw)  # fmt: skip
+            else:
+                gp, gw = _CUBIC_RULE  # (exact for a quadratic field on straight elements)
+                forces = _field_forces(m.nodes, m.elements, m.order, np.ascontiguousarray(mat),
+                                       matrices, eigen, np.ascontiguousarray(field, dtype=float),
+                                       gp, gw)  # fmt: skip
+        work = self.fluctuations().T @ forces + self._lift_work(mat, matrices, eigen, field)
+        return -work / self.area
+
     def _resultants(self, table) -> np.ndarray | None:
         """The resultants of the plate held flat (6) under the eigenstrains of a material
         table (those of its unit change), or None without any."""
         if self.empty or table.eigen is None or not np.any(table.eigen):
             return None
-        m = self.mesh
-        gp, gw = GAUSS[m.order]
-        forces, _ = _thermal_forces(m.nodes, m.elements, m.order, np.ascontiguousarray(table.mat),
-                                    table.matrices, table.eigen, gp, gw)  # fmt: skip
-        return -(self.unit_displacements().T @ forces) / self.area
+        return self._eigen_resultants(table.mat, table.matrices, table.eigen)
 
     def field_resultants(self, field: np.ndarray, table=None) -> np.ndarray:
         """The resultants of the plate held flat (6) under the eigenstrains of a material
@@ -397,10 +734,7 @@ class PlateProblem(FEElasticProblem):
         field = np.ascontiguousarray(field, dtype=float)
         if field.shape != (m.n_nodes,):
             raise ValueError(f"the field: one value per node of the plate ({m.n_nodes})")
-        gp, gw = _CUBIC_RULE  # (exact for a quadratic field on straight 10-node elements)
-        forces = _field_forces(m.nodes, m.elements, m.order, np.ascontiguousarray(table.mat),
-                               table.matrices, table.eigen, field, gp, gw)  # fmt: skip
-        return -(self.unit_displacements().T @ forces) / self.area
+        return self._eigen_resultants(table.mat, table.matrices, table.eigen, field=field)
 
     def mass_moments(self, materials: dict[int, Material]) -> np.ndarray | None:
         """The mass of the plate per unit area and its first and second moments about the
@@ -423,6 +757,40 @@ class PlateProblem(FEElasticProblem):
         """The resultants ``(N^T, M^T)`` of a unit change of temperature of the plate held
         flat (6), or None when no phase expands."""
         return None if self.empty else self._resultants(self.table)
+
+    def fields(self, strains=None, *, resultants=None, shear=None, temperature: float = 0.0):
+        """The strains and stresses of the elements of the cell (element means, tensor
+        components in Voigt order) for given generalized strains (6, :data:`GENERALIZED`)
+        or given ``resultants`` ``(N11, N22, N12, M11, M22, M12)``, with the transverse
+        shear forces ``shear`` ``(Q1, Q2)`` (the gradients of the bending moment of
+        Reissner and Mindlin, ``R = 2/3 i.Q``: those of :meth:`gradient_displacements`) and
+        a change of ``temperature``: the local fields of the plate at its reference point
+        (its dehomogenization). Returns the displacement (``3 n``), and the element means of
+        the ``strain``, the ``stress`` and the ``energy`` density ``1/2 s : (e - e_th)``."""
+        if (strains is None) == (resultants is None):
+            raise ValueError("fields: the generalized strains or the resultants, one of them")
+        if resultants is not None:
+            given = np.asarray(resultants, dtype=float).reshape(6)
+            thermal = self.thermal_resultants() if temperature else None
+            if thermal is not None:
+                given = given - temperature * thermal
+            strains = np.linalg.solve(self.stiffness(), given)
+        strains = np.asarray(strains, dtype=float).reshape(6)
+        w = self.fluctuations() @ strains
+        if shear is not None:
+            gradients = _SHEAR_FORCES @ np.asarray(shear, dtype=float).reshape(2)
+            w = w + self.gradient_displacements() @ gradients
+        m = self.mesh
+        gp, gw = GAUSS[m.order]
+        eigen = self.table.eigen
+        if eigen is None:
+            eigen = np.zeros((len(self.table.matrices), 6))
+        strain, stress, energy = _plate_fields(
+            m.nodes, m.elements, m.order, np.ascontiguousarray(self.mat), self.table.matrices,
+            np.ascontiguousarray(eigen, dtype=float), float(temperature), np.ascontiguousarray(w),
+            np.ascontiguousarray(strains[None, :]), self.reference, gp, gw)  # fmt: skip
+        return {"displacement": self._lifts() @ strains + w, "strain": strain, "stress": stress,
+                "energy": energy}  # fmt: skip
 
     def swelling_resultants(self, materials: dict[int, Material]) -> np.ndarray | None:
         """The resultants of a unit content of an absorbed species, the plate held flat (6),
@@ -1303,7 +1671,7 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
         out["mass"], out["mass_moments"] = float(moments[0]), moments
         s = problem.reference - 0.5 * (problem.lower[2] + problem.upper[2])  # (zr - middle)
         out["rotary_inertia"] = float(moments[2] + 2.0 * s * moments[1] + s * s * moments[0])
-    out["unknowns"] = int(problem.unit_displacements().shape[0])
+    out["unknowns"] = int(problem.fluctuations().shape[0])
     out["seconds"] = time.perf_counter() - start
     return out
 

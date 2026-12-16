@@ -28,7 +28,7 @@ import math
 
 import numpy as np
 
-from morphogen.homogenization.crystal import _rotations
+from morphogen.orientations import _lattice_rotations as _rotations
 
 RELATIONSHIPS = {
     # name: (parent lattice, product lattice, parent plane, parent direction, product plane,

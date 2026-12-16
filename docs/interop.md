@@ -2,7 +2,8 @@
 
 What morphoGen generates and computes goes to the codes of the field, and comes back:
 images and meshes for ParaView, Abaqus, CalculiX, Gmsh, FEniCSx, DAMASK and Neper, runs of
-AMITEX_FFTP, CalculiX and Code_Aster prepared and read back, the results of CalculiX drawn
+AMITEX_FFTP, CalculiX and Code_Aster prepared and read back, the structure genomes of
+OpenSG written, run and read back, the results of CalculiX drawn
 by ParaView, cases of OpenFOAM (the flow
 through the pores, the diffusion through a phase) and their results, behaviours written
 as MFront sources and Z-set material files, and Z-set files run as they are; the particles of a phase go to the
@@ -34,6 +35,10 @@ writer from the object and the suffix of the file.
   of the apparent stiffness and conductivity of a conforming mesh, read back
   (`morphogen code-aster export|read`, `outputs.code_aster`;
   [Code_Aster](#code_aster)).
+* OpenSG's structure genomes (YAML, `msg: solid`) of meshes of tetrahedra and of triangles
+  of the plane with their materials and frames, as the SGs of solids, plates and beams,
+  read back as morphoGen's meshes and materials, with its results (`.out`)
+  (`morphogen opensg export|run|read`; [OpenSG](#opensg)).
 * OpenFOAM's meshes (`constant/polyMesh` of the voxels of some phases or of the
   tetrahedra of a conforming mesh, with the patches of the faces of the box, cyclic
   pairs and the walls) and its cases of the flow through the pores and of the diffusion
@@ -306,6 +311,53 @@ In a configuration, `outputs.code_aster: true` (or its options `physics`,
 realization (`<name>_<index>_aster/`; the `mesh` section and the materials of the
 `homogenization` section); `outputs.conforming_mesh: [mail]` the mesh alone. The tab
 Solvers & formats of the interface writes it too (*Code_Aster study*).
+
+## OpenSG
+
+OpenSG ([github.com/wenbinyugroup/OpenSG](https://github.com/wenbinyugroup/OpenSG),
+Apache-2.0; W. Yu's group at Purdue University) computes the constitutive law of a beam
+(Euler-Bernoulli or Timoshenko), a plate (Kirchhoff-Love or Reissner-Mindlin) or a solid
+from a *structure genome* (SG), a mesh with its materials in one YAML file, by the
+Mechanics of Structure Genome, and recovers the local fields.
+`morphogen.io.write_opensg` writes the SG of a mesh of tetrahedra (4 or 10 nodes) or of
+triangles of the plane (3 or 6 nodes) with the materials of its phases: the nodes and cells
+(Gmsh's order), one material per phase (isotropic, or a crystal's stiffness in its axes;
+density, expansion, conductivity), the frames of the elements when a material is oriented
+(the axes of their crystals), the voids left out. A plate is normal to `z` (to `y` for a
+mesh of the plane), its reference plane (the middle of the box by default) moved to the
+origin; a beam lies along an axis of a mesh of tetrahedra (`axis`, written as OpenSG's third
+column) or across the plane, its reference axis through the centre of the section.
+
+`morphogen.io.read_opensg` reads an SG back (a `StructureGenome`): the meshes and the
+materials in OpenSG's conventions (1-based elements, materials by element sets, the frames
+by their components along `y2, y3, y1`, the angles of plies, the layups of 1-D SGs), and
+`StructureGenome.to_morphogen()` gives morphoGen's sample and materials, one phase per
+material and orientation: tetrahedra as a `TetMesh`, triangles as a `TriMesh` (a 2-D SG
+in the plane `(x, y) = (y2, y3)`), the line elements of a 1-D SG as a strip of triangles,
+the quadrilaterals and hexahedra of a regular grid as voxels; `plate_cell()` the cell of a
+plate of a 2-D SG, `laminate()` the laminate of a 1-D SG. Their problems are those of
+OpenSG on the same discrete equations ([theory notes](theory.md) §307).
+
+`morphogen.io.run_opensg` (`morphogen opensg run`) runs OpenSG, `opensg` on the PATH or
+the program that `MORPHOGEN_OPENSG` names, and reads its results
+(`morphogen.io.read_opensg_output`: the law and its compliance, the engineering constants,
+the expansion of a solid, the thermal resultants and strains of a beam or a plate, the
+conductivity, the mass matrix and properties). OpenSG needs Python 3.11 or newer and brings
+JAX, basix and mpi4py: install it in an environment of its own.
+
+```bash
+python3 -m venv ~/opensg && ~/opensg/bin/pip install opensg
+export MORPHOGEN_OPENSG=~/opensg/bin/opensg
+# a mesh (or a geometry meshed) with its materials, as the SG of a Reissner-Mindlin plate
+morphogen opensg export cell.vtu --materials cell.yaml --periodic --model plate --refined -o sg/
+morphogen opensg run sg/cell.yaml            # opensg, then its results
+morphogen opensg read sg/cell.out --json     # the results of a run
+```
+
+The structure genomes of OpenSG's test suite and their reference values check morphoGen's
+laminates, plates, beams and periodic finite elements, and OpenSG checks morphoGen on the
+cells and sections that morphoGen writes (`morphogen.validation.opensg_cases`,
+[benchmarks](benchmarks.md#public-datasets-to-check-morphogen-against)).
 
 ## OpenFOAM
 

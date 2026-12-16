@@ -278,7 +278,7 @@ def _cell_eigenstrains(problem, materials, temperature: float, content: float):
     forces, _ = _thermal_forces(m.nodes, m.elements, m.order, np.ascontiguousarray(table.mat),
                                 table.matrices, eigen, gp, gw)  # fmt: skip
     held, _ = problem._solve(("plate",), forces)
-    return eigen, held, -(problem.unit_displacements().T @ forces) / problem.area
+    return eigen, held, problem._eigen_resultants(table.mat, table.matrices, eigen, forces)
 
 
 def _layer_eigenstrain(layer, temperature: float, content: float) -> np.ndarray:
@@ -309,16 +309,20 @@ def _cell_prestress(problem, materials, loads, holds, temperature: float, conten
     eigen = _cell_eigenstrains(problem, materials, temperature, content)
     reference = np.zeros(6) if eigen is None else eigen[2]
     strains, sums = _mixed(problem.stiffness(), reference, loads, holds)
-    prestress = problem.unit_displacements() @ strains
+    # the fluctuation of the generalized strains, their strains of Kirchhoff and Love taken
+    # at the points of integration
+    prestress = problem.fluctuations() @ strains
     if eigen is None:
-        geometric = initial_stress_matrix(problem, prestress).tocsr()
-        return geometric, sums, strains, largest_strain(problem, prestress)
-    geometric = initial_stress_matrix(problem, prestress + eigen[1], eigen[0]).tocsr()
+        geometric = initial_stress_matrix(problem, prestress, plate=strains).tocsr()
+        return geometric, sums, strains, largest_strain(problem, prestress, plate=strains)
+    geometric = initial_stress_matrix(problem, prestress + eigen[1], eigen[0],
+                                      plate=strains).tocsr()  # fmt: skip
     scale = abs(initial_stress_matrix(problem, np.zeros_like(prestress), eigen[0])).max()
     if not abs(geometric).max() > 1e-9 * scale:
         raise ValueError("the prestress: nothing loads the plate (its eigenstrains free: hold "
                          "it in its plane, held='plane')")  # fmt: skip
-    return geometric, sums, strains, largest_strain(problem, prestress + eigen[1], eigen[0])
+    largest = largest_strain(problem, prestress + eigen[1], eigen[0], plate=strains)
+    return geometric, sums, strains, largest
 
 
 def _laminate_prestress(layers, loads, holds, temperature: float, content: float,

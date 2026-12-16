@@ -325,14 +325,20 @@ morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
 morphogen.analysis.topology.mean_curvature_density(image, phase=1, *, periodic=None)
 morphogen.analysis.topology.section_euler_density(image, phase=1, *, periodic=None)
+morphogen.architecture.EXCEPTIONS
 morphogen.architecture.INTERFACE
 morphogen.architecture.LAYERS
 morphogen.architecture.Layer(key, title, role, packages)
 morphogen.architecture.STAGES
 morphogen.architecture.Stage(key, title, role, commands, gui='')
 morphogen.architecture.THEMES
+morphogen.architecture.exceptions_table()
+morphogen.architecture.import_cycles(graph=None)
+morphogen.architecture.imports(*, deferred=False)
+morphogen.architecture.layer_breaks(graph=None)
 morphogen.architecture.layer_of(name)
 morphogen.architecture.layers_table()
+morphogen.architecture.map_svg()
 morphogen.architecture.modules(package)
 morphogen.architecture.overview(*, markdown=False)
 morphogen.architecture.package_overview(package, *, markdown=False)
@@ -2116,6 +2122,7 @@ morphogen.homogenization: TENSORS
 morphogen.homogenization: VOID
 morphogen.homogenization: Apparent
 morphogen.homogenization: BandStructure
+morphogen.homogenization: BeamProblem
 morphogen.homogenization: Beremin
 morphogen.homogenization: Bifurcation
 morphogen.homogenization: BlochAttenuation
@@ -2170,6 +2177,7 @@ morphogen.homogenization: apparent_bulk_modulus
 morphogen.homogenization: apparent_conductivity
 morphogen.homogenization: apparent_shear_modulus
 morphogen.homogenization: band_structure
+morphogen.homogenization: beam_stiffness
 morphogen.homogenization: bloch_attenuation
 morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
@@ -2216,6 +2224,7 @@ morphogen.homogenization: plate_waves
 morphogen.homogenization: poroelastic_tensors
 morphogen.homogenization: post_bifurcation
 morphogen.homogenization: scalar_band_structure
+morphogen.homogenization: section_stiffness
 morphogen.homogenization: simulate_point
 morphogen.homogenization: stiffness_tensor
 morphogen.homogenization: stokes_flow
@@ -2341,6 +2350,27 @@ morphogen.homogenization.attenuation.laminate_bloch(layers, frequencies, *, wave
 morphogen.homogenization.attenuation.mean_density(sample, materials)
 morphogen.homogenization.attenuation.plane_waves(stiffness, density, frequencies=None, directions=None)
 morphogen.homogenization.attenuation.wave_attenuation(sample, materials, frequencies, *, directions=None, dtemp=0.0, grains=None, orientations=None, tol=1e-08, maxiter=None, solver='auto', integration='full')
+morphogen.homogenization.beam_sections.BeamProblem(mesh, materials, *, axis=0, reference=None, prismatic=False, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, integration='full')
+morphogen.homogenization.beam_sections.BeamProblem.cross_compliance(self)
+morphogen.homogenization.beam_sections.BeamProblem.fields(self, strains=None, *, resultants=None, shear=None, temperature=0.0)
+morphogen.homogenization.beam_sections.BeamProblem.fluctuations(self)
+morphogen.homogenization.beam_sections.BeamProblem.gradient_compliance(self)
+morphogen.homogenization.beam_sections.BeamProblem.gradient_displacements(self)
+morphogen.homogenization.beam_sections.BeamProblem.gradient_resultants(self)
+morphogen.homogenization.beam_sections.BeamProblem.mass_matrix(self, materials)
+morphogen.homogenization.beam_sections.BeamProblem.resultants(self, states, strains=None, extra=None)
+morphogen.homogenization.beam_sections.BeamProblem.shear_centre(self)
+morphogen.homogenization.beam_sections.BeamProblem.shear_compliance(self)
+morphogen.homogenization.beam_sections.BeamProblem.stiffness(self)
+morphogen.homogenization.beam_sections.BeamProblem.tension_centre(self)
+morphogen.homogenization.beam_sections.BeamProblem.thermal_resultants(self)
+morphogen.homogenization.beam_sections.BeamProblem.timoshenko(self)
+morphogen.homogenization.beam_sections.BeamProblem.unit_displacements(self)
+morphogen.homogenization.beam_sections.GENERALIZED
+morphogen.homogenization.beam_sections.TIMOSHENKO
+morphogen.homogenization.beam_sections.beam_displacements(nodes, axis, along, reference)
+morphogen.homogenization.beam_sections.beam_stiffness(mesh, materials, *, axis=0, shear=False, reference=None, **options)
+morphogen.homogenization.beam_sections.section_stiffness(section, materials, *, shear=False, reference=None, **options)
 morphogen.homogenization.behaviours.CRYSTAL
 morphogen.homogenization.behaviours.ELASTIC
 morphogen.homogenization.behaviours.HILL
@@ -2391,8 +2421,8 @@ morphogen.homogenization.bifurcation.DENSE_LIMIT
 morphogen.homogenization.bifurcation.PathBifurcation(group, irreps, multiplicities, patterns, loads, first, projections, mesh=None, lift=None, times=None, strains=None, spectra=None, critical_strain=None, principal=None, branch=None, branch_times=None, amplitudes=None)
 morphogen.homogenization.bifurcation.Pattern(irrep, subgroups, description, dimension, mode, energy, load, buckling_mode)
 morphogen.homogenization.bifurcation.frame_representation(frame, group)
-morphogen.homogenization.bifurcation.initial_stress_matrix(problem, u, eigen=None)
-morphogen.homogenization.bifurcation.largest_strain(problem, u, eigen=None)
+morphogen.homogenization.bifurcation.initial_stress_matrix(problem, u, eigen=None, plate=None)
+morphogen.homogenization.bifurcation.largest_strain(problem, u, eigen=None, plate=None)
 morphogen.homogenization.bifurcation.mesh_symmetries(mesh, cells=(1, 1, 1), tol=1e-06)
 morphogen.homogenization.bifurcation.path_bifurcation(sample, path, *, materials, kinematics='finite', group=None, cells=(1, 1, 1), order=1, phases=None, eigenvalues=3, stop=True, branch=None, rtol=0.001, seed=0, **options)
 morphogen.homogenization.bifurcation.post_bifurcation(sample, strain=None, *, materials=None, group=None, cells=(1, 1, 1), order=1, phases=None, rtol=1e-06, seed=0, bloch=None, patterns=None)
@@ -3245,9 +3275,11 @@ morphogen.homogenization.plates.PlateConduction(mesh, materials, *, physics='the
 morphogen.homogenization.plates.PlateConduction.across(self)
 morphogen.homogenization.plates.PlateConduction.across_field(self)
 morphogen.homogenization.plates.PlateConduction.sheet(self)
-morphogen.homogenization.plates.PlateProblem(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, integration='full')
+morphogen.homogenization.plates.PlateProblem(mesh, materials, *, reference=None, prismatic=None, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, integration='full')
 morphogen.homogenization.plates.PlateProblem.bending_gradient(self)
 morphogen.homogenization.plates.PlateProblem.field_resultants(self, field, table=None)
+morphogen.homogenization.plates.PlateProblem.fields(self, strains=None, *, resultants=None, shear=None, temperature=0.0)
+morphogen.homogenization.plates.PlateProblem.fluctuations(self)
 morphogen.homogenization.plates.PlateProblem.gradient_displacements(self)
 morphogen.homogenization.plates.PlateProblem.mass_moments(self, materials)
 morphogen.homogenization.plates.PlateProblem.stiffness(self)
@@ -3278,6 +3310,7 @@ morphogen.homogenization.plates.plate_waves(stiffness, wavevectors, *, shear=Tru
 morphogen.homogenization.plates.shear_entries(result)
 morphogen.homogenization.plates.sound_entries(result)
 morphogen.homogenization.plates.transmission_parameters(stiffness, *, unit=1.0, stress_unit=1.0, density_unit=1.0)
+morphogen.homogenization.plates.write_cell_fields(path, mesh, fields)
 morphogen.homogenization.polycrystal.SelfConsistent(stiffness, concentrations, iterations)
 morphogen.homogenization.polycrystal.eshelby_tensor(stiffness, aspect=1.0, *, axis=2, nodes=(16, 64))
 morphogen.homogenization.polycrystal.fibre_texture(direction=None, *, spread=0.0, tilts=16, azimuths=8, spins=8)
@@ -3772,6 +3805,7 @@ morphogen.io: GEOMETRY_FORMATS
 morphogen.io: IMAGE_FORMATS
 morphogen.io: MESH_FORMATS
 morphogen.io: EBSDMap
+morphogen.io: StructureGenome
 morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
 morphogen.io: aster_executable
@@ -3785,6 +3819,7 @@ morphogen.io: load_image
 morphogen.io: load_microstructure
 morphogen.io: mfront_source
 morphogen.io: openfoam_found
+morphogen.io: opensg_executable
 morphogen.io: particles
 morphogen.io: polymesh
 morphogen.io: read_3mf
@@ -3804,6 +3839,8 @@ morphogen.io: read_msh
 morphogen.io: read_npy
 morphogen.io: read_npz
 morphogen.io: read_openfoam
+morphogen.io: read_opensg
+morphogen.io: read_opensg_output
 morphogen.io: read_ply
 morphogen.io: read_polymesh
 morphogen.io: read_pvd
@@ -3823,6 +3860,7 @@ morphogen.io: read_xdmf
 morphogen.io: run_calculix
 morphogen.io: run_code_aster
 morphogen.io: run_openfoam
+morphogen.io: run_opensg
 morphogen.io: run_paraview
 morphogen.io: save_image
 morphogen.io: save_mesh
@@ -3855,6 +3893,7 @@ morphogen.io: write_neper
 morphogen.io: write_npy
 morphogen.io: write_npz
 morphogen.io: write_openfoam
+morphogen.io: write_opensg
 morphogen.io: write_paraview_script
 morphogen.io: write_particles
 morphogen.io: write_periodic_equations
@@ -4132,6 +4171,40 @@ morphogen.io.openfoam.read_polymesh(directory)
 morphogen.io.openfoam.run_openfoam(directory, *, environment=None, timeout=None)
 morphogen.io.openfoam.write_openfoam(directory, sample, *, kind='flow', phases=(0,), axis=0, lateral=None, viscosity=1.0, pressure_drop=1.0, diffusivity=1.0, difference=1.0, iterations=2000, tolerance=1e-07, connected=True, dual=None, velocity=None, convection='linear')
 morphogen.io.openfoam.write_polymesh(directory, mesh)
+morphogen.io.opensg.CYCLIC
+morphogen.io.opensg.ELEMENTS
+morphogen.io.opensg.GMSH_TET10
+morphogen.io.opensg.IDENTITY
+morphogen.io.opensg.LAWS
+morphogen.io.opensg.MODELS
+morphogen.io.opensg.OPENSG
+morphogen.io.opensg.OpenSGOutput(model, law, stiffness=None, compliance=None, engineering=<factory>, expansion=None, conductivity=None, thermal_resultants=None, thermal_strains=None, mass=None, density=None, values=<factory>, blocks=<factory>, seconds=None, path=None)
+morphogen.io.opensg.SGMaterial(name, stiffness=None, density=0.0, expansion=None, conductivity=None, angle=0.0, isotropic=None, engineering=None)
+morphogen.io.opensg.SGMaterial.elastic
+morphogen.io.opensg.SGMaterial.oriented(self)
+morphogen.io.opensg.SGMaterial.turned(self, r)
+morphogen.io.opensg.StructureGenome(model, refined, dim, nodes, cells, material, materials, frames=None, angles=None, omega=None, aperiodic=False, header=<factory>, path=None)
+morphogen.io.opensg.StructureGenome.axes
+morphogen.io.opensg.StructureGenome.element_types(self)
+morphogen.io.opensg.StructureGenome.laminate(self)
+morphogen.io.opensg.StructureGenome.layers(self)
+morphogen.io.opensg.StructureGenome.n_elements
+morphogen.io.opensg.StructureGenome.nodes_per_element
+morphogen.io.opensg.StructureGenome.phases(self, axes=None)
+morphogen.io.opensg.StructureGenome.plate_cell(self, *, split=False)
+morphogen.io.opensg.StructureGenome.regular(self)
+morphogen.io.opensg.StructureGenome.rotations(self)
+morphogen.io.opensg.StructureGenome.solver_nodes(self)
+morphogen.io.opensg.StructureGenome.to_morphogen(self, *, split=False, axes=None, voxels=True)
+morphogen.io.opensg.moved_stiffness(abd, d, thermal=None)
+morphogen.io.opensg.opensg_executable()
+morphogen.io.opensg.opensg_version(opensg=None)
+morphogen.io.opensg.read_blocks(text)
+morphogen.io.opensg.read_opensg(path)
+morphogen.io.opensg.read_opensg_output(path)
+morphogen.io.opensg.run_opensg(path, *, opensg=None, timeout=None)
+morphogen.io.opensg.voigt_rotation(r)
+morphogen.io.opensg.write_opensg(path, mesh, materials, *, model='solid', refined=False, axis=2, reference=None, origin=None, aperiodic=False)
 morphogen.io.printing.BALLS
 morphogen.io.printing.BEAM
 morphogen.io.printing.COLORS
@@ -10445,6 +10518,39 @@ morphogen.validation.notched_bar.read_aster_study(directory, name='notched_bar')
 morphogen.validation.notched_bar.run_aster_study(directory, name='notched_bar', *, run_aster=None, timeout=None)
 morphogen.validation.notched_bar.run_morphogen(bar, case, *, tol=1e-10, fields=True)
 morphogen.validation.notched_bar.write_aster_study(directory, bar, case, *, times=None, name='notched_bar', tol=1e-10, memory=4096.0, time_limit=3600.0)
+morphogen.validation.opensg_cases.BEAMS
+morphogen.validation.opensg_cases.BeamCase(name, sg, refined, element_types, mesh, split, image, materials, reference, axis=2, aperiodic=False, thermal=None, thermal_index=None)
+morphogen.validation.opensg_cases.CASES
+morphogen.validation.opensg_cases.COMMIT
+morphogen.validation.opensg_cases.CaseFiles(name, entry, sg, references)
+morphogen.validation.opensg_cases.CaseFiles.read(self)
+morphogen.validation.opensg_cases.Comparison(name, route, rows, seconds, note='')
+morphogen.validation.opensg_cases.Comparison.agrees
+morphogen.validation.opensg_cases.Comparison.entries
+morphogen.validation.opensg_cases.Comparison.relative
+morphogen.validation.opensg_cases.Comparison.scaled
+morphogen.validation.opensg_cases.CrossCheck(rows, values, seconds, version='')
+morphogen.validation.opensg_cases.DIFFERENCES
+morphogen.validation.opensg_cases.FILES
+morphogen.validation.opensg_cases.MANIFEST
+morphogen.validation.opensg_cases.Reference(key, values, part=None, index=None, title='')
+morphogen.validation.opensg_cases.Reference.select(self, result)
+morphogen.validation.opensg_cases.SLOW
+morphogen.validation.opensg_cases.Solution(values, route, seconds, details=<factory>)
+morphogen.validation.opensg_cases.TOLERANCE
+morphogen.validation.opensg_cases.beam_case(name, directory, *, timeout=120.0)
+morphogen.validation.opensg_cases.compare(files, *, tol=1e-12)
+morphogen.validation.opensg_cases.compare_cases(directory, cases=None, *, timeout=120.0, tol=1e-12)
+morphogen.validation.opensg_cases.cross_check(directory, *, opensg=None, timeout=None, tol=1e-12)
+morphogen.validation.opensg_cases.cross_check_cell(order=2)
+morphogen.validation.opensg_cases.cross_check_section(order=2)
+morphogen.validation.opensg_cases.differences(new, ref)
+morphogen.validation.opensg_cases.fetch(directory, cases=None, *, timeout=120.0)
+morphogen.validation.opensg_cases.manifest(directory, *, timeout=120.0)
+morphogen.validation.opensg_cases.references(files)
+morphogen.validation.opensg_cases.solve(sg, *, tol=1e-12)
+morphogen.validation.opensg_cases.table(comparisons)
+morphogen.validation.opensg_cases.to_opensg_axes(value, axes)
 morphogen.validation.patchy_assembly.BLOCKS
 morphogen.validation.patchy_assembly.COMMIT
 morphogen.validation.patchy_assembly.FILES

@@ -89,6 +89,11 @@ from morphogen.homogenization.attenuation import (
     plane_waves,
     wave_attenuation,
 )
+from morphogen.homogenization.beam_sections import (
+    BeamProblem,
+    beam_stiffness,
+    section_stiffness,
+)
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.beremin import Beremin, path_beremin
 from morphogen.homogenization.bifurcation import (
@@ -194,6 +199,7 @@ __all__ = [
     "VOID",
     "Apparent",
     "BandStructure",
+    "BeamProblem",
     "Beremin",
     "Bifurcation",
     "BlochAttenuation",
@@ -248,6 +254,7 @@ __all__ = [
     "apparent_conductivity",
     "apparent_shear_modulus",
     "band_structure",
+    "beam_stiffness",
     "bloch_attenuation",
     "boundary_condition",
     "bounds",
@@ -294,6 +301,7 @@ __all__ = [
     "poroelastic_tensors",
     "post_bifurcation",
     "scalar_band_structure",
+    "section_stiffness",
     "simulate_point",
     "stiffness_tensor",
     "stokes_flow",

@@ -139,6 +139,36 @@ def test_thermal_resultants_and_residual_stresses():
     assert np.allclose(held.curvatures, 0.0)
 
 
+def test_the_stiffness_heated_as_that_of_a_homogenized_plate():
+    """The stiffness of a laminate has the form of plate_stiffness's, its thermal
+    resultants those of the plate held flat (compressive when heated) and its free strains
+    those of its response heated; a panel held in its plane buckles when heated, not when
+    cooled."""
+    from helpers import box_mesh
+    from morphogen.homogenization import Material
+    from morphogen.homogenization.plates import plate_stiffness
+
+    metal = Ply(name="metal", kind="metal", thickness=0.5, E1=70e3, E2=70e3, G12=70e3 / 2.6,
+                nu12=0.3, G13=70e3 / 2.6, G23=70e3 / 2.6, density=2.7e-9, alpha1=2e-5,
+                alpha2=2e-5)  # fmt: skip
+    plate = Laminate([(metal, 0.0), (metal, 0.0)])
+    out = plate.stiffness()
+    cell = plate_stiffness(box_mesh((2, 2, 2), upper=(1.0, 1.0, 1.0), order=2),
+                           {0: Material(young=70e3, poisson=0.3, expansion=2e-5)})  # fmt: skip
+    assert out["thermal_resultants"] == pytest.approx(cell["thermal_resultants"], rel=1e-9,
+                                                      abs=1e-12)  # fmt: skip
+    assert out["thermal_resultants"][0] < 0
+    assert out["thermal_strains"] == pytest.approx(cell["thermal_strains"], rel=1e-9, abs=1e-15)
+    assert out["thermal_strains"] == pytest.approx(plate.response(temperature=1.0).strains)
+    cross = Laminate([(GLASS, 0), (GLASS, 90), (GLASS, 0)])
+    assert cross.stiffness()["thermal_strains"] == pytest.approx(
+        cross.response(temperature=1.0).strains, rel=1e-12)  # fmt: skip
+    heated = plate.buckling((100.0, 100.0), "SSSS", temperature=1.0, held="plane")
+    assert heated.values[0] > 0
+    with pytest.raises(ValueError, match="nothing compresses"):
+        plate.buckling((100.0, 100.0), "SSSS", temperature=-1.0, held="plane")
+
+
 def test_failure_criteria():
     """Each criterion fails a ply under each of its uniaxial strengths (index 1), its mode
     named; Tsai-Wu's interaction, Hashin's modes, von Mises' yield in shear at ``Y /

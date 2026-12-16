@@ -38,7 +38,6 @@ import numpy as np
 from morphogen._utils import check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.mesh.surface import SurfaceMesh
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -260,6 +259,8 @@ class PartStructure(Microstructure):
     def _from_geometry(cls, domain, geometry, **kwargs):
         surface = geometry.get("surface")
         if surface is not None:
+            from morphogen.mesh.surface import SurfaceMesh
+
             surface = SurfaceMesh(
                 np.asarray(surface["vertices"], dtype=float),
                 np.asarray(surface["faces"], dtype=np.int64),
@@ -395,8 +396,9 @@ class Part(Model):
             raise ValueError("inner_radius: smaller than the radius")
         return radius, inner
 
-    def surface(self, domain: Domain | None = None) -> SurfaceMesh | None:
-        """The surface of the part read from its file (fitted into the domain)."""
+    def surface(self, domain: Domain | None = None):
+        """The surface of the part read from its file (fitted into the domain): a
+        :class:`~morphogen.mesh.surface.SurfaceMesh`, or None for the other shapes."""
         if self.shape != "mesh":
             return None
         from morphogen.mesh.distance import fitted, read_surface

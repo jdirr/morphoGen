@@ -291,6 +291,42 @@ path, its points and the modes), those of `plate_panel` the load factors of a pa
 `resistance`, `open_area` and `thickness`, those of `plate_inertance` `length`,
 `conductivity`, `tortuosity` and `end_correction`.
 
+## Beams: cross-sections and cells periodic along an axis
+
+A beam whose structure repeats along its axis, or the same in every section, is solved on
+its cell, periodic along the axis and free elsewhere ([theory](theory.md) §305). From a mesh
+of the plane of its cross-section, solved as one layer, or from the cell of one period in
+space, it gets the stiffness of Euler and Bernoulli with Saint-Venant's torsion, the
+centres, and with `shear=True` Timoshenko's stiffness:
+
+```python
+from morphogen.homogenization import Material, beam_stiffness, section_stiffness
+
+section = mg.mesh.plane_mesh(tube_wall, size=0.05, order=2)  # a mesh of the plane
+beam = section_stiffness(section, {1: Material(young=200.0, poisson=0.3)}, shear=True)
+print(beam["stiffness"])  # (N, M1, M2, M3) = S (e, k1, k2, k3): EA, GJ, EI2, EI3
+print(beam["tension_centre"], beam["shear_centre"], beam["timoshenko"])
+# a strut with periodic notches: the cell of one period, the beam along x
+cell = beam_stiffness(strut_cell, materials, axis=0, shear=True)
+```
+
+The generalized strains are the extension, the twist and the two curvatures, in the order of
+the mechanics of structure genome; Timoshenko's adds the two transverse shear strains after
+the extension. The shear stiffness is that of the energy of Saint-Venant's flexure, Poisson's
+effect included: 5/6 G A for a rectangle of Poisson's ratio zero, `6 (1 + ν)² / (7 + 14ν +
+8ν²) G A` for a disc, `G A / 2` for a thin tube. An anisotropic section (plies at an angle,
+a crystal turned out of the plane) couples the shear forces with the extension, the twist
+and the bending: its 6 x 6 is that of OpenSG on the same triangles, to the digits it prints
+([theory](theory.md) §307). With the densities of the materials, the beam has its mass per
+unit length and its inertia (`mass`, 6 x 6), and with their expansions its thermal
+resultants and the strains of the free beam heated.
+
+The cells of plates and beams also give their local fields under given loads, their
+dehomogenization ([theory](theory.md) §306): `problem.fields(resultants=..., shear=...,
+temperature=...)` of a `PlateProblem` or a `BeamProblem` returns the strain, the stress and
+the energy of each element, and `write_cell_fields(path, mesh, fields)`
+(`morphogen.homogenization.plates`) writes them with the von Mises stress to a `.vtu` file.
+
 ## Macroscopic loadings and thermal expansion
 
 Loadings prescribe any mix of macroscopic strain and stress components (uniaxial stress,

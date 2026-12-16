@@ -108,7 +108,6 @@ from __future__ import annotations
 import itertools
 import math
 from dataclasses import dataclass
-from functools import cache
 
 import numpy as np
 from numba import njit
@@ -124,6 +123,8 @@ from morphogen.homogenization.tensors import (
     symmetrize,
     tmatmul3,
 )
+from morphogen.orientations import _lattice_rotations as _rotations
+from morphogen.orientations import _lattice_vector as _vector
 
 #: Parameters of a family of slip systems, in the order of the kernels
 PARAMS = ("tau0", "Q", "b", "C", "D", "K", "n")
@@ -226,30 +227,6 @@ def lattice_of(family: str) -> str:
     raise ValueError(f"crystal: unknown family {family!r}")
 
 
-@cache
-def _rotations(lattice: str) -> tuple:
-    """The proper rotations of the point group of a lattice (24 of the cube, 12 of the
-    hexagonal prism), in the axes of the crystal."""
-    out = []
-    if lattice == "cubic":
-        for perm in itertools.permutations(range(3)):
-            for signs in itertools.product((1.0, -1.0), repeat=3):
-                m = np.zeros((3, 3))
-                for i, (p, s) in enumerate(zip(perm, signs, strict=True)):
-                    m[i, p] = s
-                if np.linalg.det(m) > 0:
-                    out.append(m)
-        return tuple(out)
-    for k in range(6):
-        a = k * math.pi / 3.0
-        c, s = math.cos(a), math.sin(a)
-        out.append(np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]))
-        b = k * math.pi / 6.0  # a two-fold axis of the basal plane
-        u = np.array([math.cos(b), math.sin(b), 0.0])
-        out.append(2.0 * np.outer(u, u) - np.eye(3))
-    return tuple(out)
-
-
 def disorientation(rotations, lattice: str) -> np.ndarray:
     """The disorientation (degrees) of lattices turned by ``rotations`` (..., 3, 3; in the
     axes of the crystal) from the one that they were: the smallest angle of the rotations
@@ -268,21 +245,6 @@ def _ratio(c_over_a, family: str) -> float:
     if not (math.isfinite(ratio) and ratio > 0):
         raise ValueError(f"crystal: c_over_a is a positive number, got {c_over_a!r}")
     return ratio
-
-
-def _vector(indices, lattice: str, ratio: float | None, plane: bool) -> np.ndarray:
-    """The normal of a plane or a direction of a lattice in the Cartesian axes of the
-    crystal (not normalized): Miller indices of the cube; Miller-Bravais indices of the
-    hexagonal lattice, ``a_1`` along the first axis and ``c`` along the third."""
-    if lattice == "cubic":
-        return np.array(indices, dtype=float)
-    h, k, i, last = indices
-    if h + k + i != 0:
-        raise ValueError(f"crystal: Miller-Bravais indices {indices}: the first three sum to 0")
-    if plane:
-        return np.array([h, (h + 2.0 * k) / math.sqrt(3.0), last / ratio])
-    u, v = h - i, k - i  # the three-index direction
-    return np.array([u - 0.5 * v, 0.5 * math.sqrt(3.0) * v, last * ratio])
 
 
 def _key(*vectors) -> tuple:

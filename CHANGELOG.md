@@ -6,6 +6,52 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Beams: `beam_stiffness(cell, materials, axis=0, shear=True)` from the cell of a beam
+  periodic along its axis, and `section_stiffness(section, materials)` from a cross-section
+  (a mesh of the plane, solved as one layer). They give the stiffness of Euler and
+  Bernoulli with Saint-Venant's torsion (4 x 4: extension, twist, two curvatures), the
+  tension and shear centres, Timoshenko's 6 x 6 stiffness with its transverse shear, the
+  thermal resultants and the mass per unit length. The shear comes from the gradient of the
+  moments with the prestrain of their fluctuations: the energy of Saint-Venant's flexure,
+  6 (1 + ν)² / (7 + 14ν + 8ν²) for a disc, 5/6 for a rectangle of Poisson's ratio zero,
+  1/2 for a thin tube; the shear centre of a channel within 0.2 % of the thin-walled
+  formula. The strains of the theory of beams are taken at the points of integration (exact
+  on 3-node triangles and 4-node tetrahedra), a section's layer is tied along the axis (its
+  fluctuations those of its triangles), and Timoshenko's compliance holds the energy that
+  the shear states share with those of Euler and Bernoulli: the 6 x 6 of an anisotropic
+  section, its couplings included, is OpenSG's on the same triangles to the digits it prints
+  ([theory notes](docs/theory.md) §305).
+* The local fields of plates and beams under given loads: `PlateProblem.fields` and
+  `BeamProblem.fields` take generalized strains or resultants, shear forces and a change of
+  temperature, and give the strain, stress and energy of each element of the cell;
+  `homogenization.plates.write_cell_fields` writes them to a `.vtu` file (§306).
+* OpenSG, the Mechanics of Structure Genome of Purdue University: `morphogen.io.opensg`
+  writes the structure genome of a mesh of tetrahedra or of triangles of the plane with the
+  materials of its phases (their frames, their voids) as the SG of a solid, a plate or a
+  beam (`write_opensg`, `morphogen opensg export`), reads OpenSG's files back as morphoGen's
+  meshes and materials (`read_opensg`; the strips, voxels, plate cells and laminates whose
+  problems are those of its line elements, regular grids, 2-D plates and layups), runs it
+  (`run_opensg`, `opensg` on the PATH or `MORPHOGEN_OPENSG`; `morphogen doctor opensg`) and
+  reads its results (`read_opensg_output`: the law, its compliance, the expansion, the thermal
+  resultants, the conductivity, the mass). `morphogen.validation.opensg_cases` fetches the
+  cases of OpenSG's test suite at a pinned commit (SHA-256 sums) and solves them with
+  morphoGen's laminates, plate cells, beams and periodic finite elements: 26 of the 34 cases
+  agree with their references to the eight digits printed (the honeycomb sandwich beam of
+  6,640 triangles, Timoshenko's 6 x 6, to 1.4 x 10⁻⁸), the eight others differ by their
+  discretizations (quadrilaterals and hexahedra cut into triangles and tetrahedra), explained
+  case by case against converged values; `beam_case` gives the beam cases to another beam
+  solver; `cross_check` runs OpenSG on a cell of a plate and a section that morphoGen writes
+  (as a solid and as a beam), the same laws to the digits printed, the transverse shear of
+  the plate another theory (0.6 to 0.7 %); `examples/opensg_cases.py` runs both
+  ([theory notes](docs/theory.md) §307).
+* The rule of the layers of morphoGen, for its imports: a module imports, when it is
+  imported, only the packages of its layer and of the layers below, and no cycle of imports
+  joins packages of different layers. `morphogen.architecture.imports()` reads the imports
+  between packages from the sources, `layer_breaks()` and `import_cycles()` find those that
+  break the rule, and `EXCEPTIONS` lists the two that do on purpose, each with its reason;
+  a test keeps the rule. `architecture.map_svg()` draws the layers, their packages and
+  these imports, and the page of the architecture shows the drawing: point at a package
+  to see what it imports and what imports it.
 * Anderson's acceleration of fixed points, `morphogen.homogenization.anderson.Anderson`:
   type II, a weighted norm, a ridge, and safeguards (a reach, the rejection of a candidate
   whose merit grows back to the plain update, a wait for a contracting stage, a projection
@@ -73,6 +119,37 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* Plates: the cell of a plate takes the strains of Kirchhoff and Love of its generalized
+  strains, `E + (z - zr) K` in its plane, at the points of integration, as the beams do,
+  instead of interpolating their displacements at the nodes. The curvatures' displacements
+  are quadratic, which 4-node tetrahedra do not hold: their interpolation added transverse
+  shears, and the plates of linear tetrahedra were too stiff in bending (on 2 x 2 x 2 boxes,
+  `D` two to four times too stiff; a fifth on four layers of a homogeneous plate, now its
+  contraction across it alone, 0.44 %). The stiffness is that of the fluctuations
+  (`PlateProblem.fluctuations()`, new) with the energies of these strains; the bending
+  gradient, the thermal, swelling and field resultants, the local fields
+  (`PlateProblem.fields`), the elastic limits (`plate_strength`) and the prestress of the
+  buckling of plate cells (`plate_buckling`, `plate_band_structure`, through
+  `initial_stress_matrix(..., plate=...)` and `largest_strain(..., plate=...)`) take them
+  likewise. `unit_displacements()` still gives the displacements at the nodes plus the
+  fluctuations, for display. On straight 10-node tetrahedra, which hold the displacements,
+  the results are unchanged to round-off; with `integration="bbar"` the loads stay those of
+  the nodal displacements, consistent with its matrix. The translations of the fluctuations
+  are held at one node where the material of the cell is one piece, without the shift of
+  the diagonal. `PlateProblem(..., prismatic=0)` (or 1) ties the nodes of each line along
+  that axis, for a plate the same along it: the cell of a plate extruded from its section,
+  whose fluctuations are then those of its 3- or 6-node triangles whatever the width of the
+  layer. OpenSG's plates of 2-D SGs of 3-node triangles (`validation.opensg_cases`, solved
+  so, by LU) now agree with their references to 2.3 x 10⁻⁸, where `D` was 6 x 10⁻⁵ to
+  1.2 x 10⁻⁴ higher: 26 of its 34 cases to the digits printed
+  ([theory notes](docs/theory.md) §122, §307).
+* The map of the program follows the imports: `optimization` moved from the layer
+  Generation to Applications, and the layer Materials and behaviours now sits above
+  Computation, whose material points its behaviours build on (`morphogen map` and the page
+  of the architecture list them so). The rotations and Miller vectors of the lattices of
+  crystals moved from `homogenization.crystal` to `orientations`, which `texture` and
+  `variants` import instead; the models `part` and `mesh_particles` import the surfaces of
+  `mesh` where they use them. Nothing public changed name.
 * The phase fields of voxel images in small strains accelerate their alternate minimization by default:
   their results move within the tolerance of the alternations (`acceleration=0` gives the
   plain alternations of earlier versions).
@@ -83,6 +160,14 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* `Laminate.stiffness()` gave its thermal resultants and free thermal strains with the
+  wrong sign for the form of `plate_stiffness` it has: the resultants `+∫ Q α dz` of the
+  classical theory where `plate_stiffness` gives those of the plate held flat, `-∫ Q α dz`,
+  and the free strains `-α` of a heated homogeneous laminate. A laminate panel held in its
+  plane and heated (`Laminate.buckling(..., temperature=..., held="plane")`) was in tension
+  and did not buckle, and cooled it buckled. The thermal resultants of `stiffness()` are now
+  those of the plate held flat and its free strains those of `response(temperature=1)`; the
+  property `Laminate.thermal_resultants` keeps the classical sign.
 * The MFront sources of morphoGen's own porous kernels (Rousselier's criterion, the
   elliptic one, the nucleations and tables outside MFront's brick) compile again: they
   called `porous_update` without the argument that symmetrizes its tangent, which they

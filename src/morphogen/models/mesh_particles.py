@@ -11,7 +11,6 @@ from scipy import ndimage
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.meshes import surface_parity
-from morphogen.mesh.surface import SurfaceMesh
 from morphogen.models.base import Microstructure, register_kind
 
 
@@ -29,6 +28,9 @@ class MeshParticles(Microstructure):
     kind = "mesh_particles"
 
     def __init__(self, domain: Domain, surfaces=(), **kwargs) -> None:
+        # (meshes are a layer above the models: imported where they are used)
+        from morphogen.mesh.surface import SurfaceMesh
+
         super().__init__(domain, **kwargs)
         self.surfaces = [
             s if isinstance(s, SurfaceMesh) else SurfaceMesh(np.asarray(s[0], float),

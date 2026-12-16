@@ -23,9 +23,11 @@ laws (:func:`fibre_orientations`), or of the texture of an orientation map::
 
 from __future__ import annotations
 
+import itertools
 import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from functools import cache
 
 import numpy as np
 
@@ -566,3 +568,45 @@ def matrix_to_euler(g, *, degrees: bool = True) -> np.ndarray:
     phi2 = np.where(regular, np.arctan2(g[:, 0, 2], g[:, 1, 2]), 0.0)
     euler = np.stack([np.mod(phi1, 2 * np.pi), Phi, np.mod(phi2, 2 * np.pi)], axis=1)
     return np.degrees(euler) if degrees else euler
+
+
+# -- the lattices of crystals (homogenization.crystal, texture and variants use them) -----
+
+
+@cache
+def _lattice_rotations(lattice: str) -> tuple:
+    """The proper rotations of the point group of a lattice (24 of the cube, 12 of the
+    hexagonal prism), in the axes of the crystal."""
+    out = []
+    if lattice == "cubic":
+        for perm in itertools.permutations(range(3)):
+            for signs in itertools.product((1.0, -1.0), repeat=3):
+                m = np.zeros((3, 3))
+                for i, (p, s) in enumerate(zip(perm, signs, strict=True)):
+                    m[i, p] = s
+                if np.linalg.det(m) > 0:
+                    out.append(m)
+        return tuple(out)
+    for k in range(6):
+        a = k * math.pi / 3.0
+        c, s = math.cos(a), math.sin(a)
+        out.append(np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]))
+        b = k * math.pi / 6.0  # a two-fold axis of the basal plane
+        u = np.array([math.cos(b), math.sin(b), 0.0])
+        out.append(2.0 * np.outer(u, u) - np.eye(3))
+    return tuple(out)
+
+
+def _lattice_vector(indices, lattice: str, ratio: float | None, plane: bool) -> np.ndarray:
+    """The normal of a plane or a direction of a lattice in the Cartesian axes of the
+    crystal (not normalized): Miller indices of the cube; Miller-Bravais indices of the
+    hexagonal lattice, ``a_1`` along the first axis and ``c`` along the third."""
+    if lattice == "cubic":
+        return np.array(indices, dtype=float)
+    h, k, i, last = indices
+    if h + k + i != 0:
+        raise ValueError(f"crystal: Miller-Bravais indices {indices}: the first three sum to 0")
+    if plane:
+        return np.array([h, (h + 2.0 * k) / math.sqrt(3.0), last / ratio])
+    u, v = h - i, k - i  # the three-index direction
+    return np.array([u - 0.5 * v, 0.5 * math.sqrt(3.0) * v, last * ratio])
