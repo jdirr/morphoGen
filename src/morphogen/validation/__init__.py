@@ -34,6 +34,14 @@ with them.
   with the descriptors and split of their authors' code: the record against which
   :mod:`morphogen.analysis.order`, :mod:`morphogen.design.adjoint` and the model
   ``patchy_tiles`` are checked, its best runs bounding any inverse design over it;
+* :mod:`morphogen.validation.opensg_cases`: the structure genomes of OpenSG's test suite
+  and the reference values stored with them, fetched at run time
+  (:func:`~morphogen.validation.opensg_cases.fetch`), solved by morphoGen's laminates,
+  plates and periodic finite elements and compared
+  (:func:`~morphogen.validation.opensg_cases.compare_cases`); the beam cases for a beam
+  solver (:func:`~morphogen.validation.opensg_cases.beam_case`); and the cross-check of
+  morphoGen against OpenSG on the cells that morphoGen writes for it
+  (:func:`~morphogen.validation.opensg_cases.cross_check`);
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

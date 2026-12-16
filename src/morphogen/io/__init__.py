@@ -26,7 +26,10 @@ Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials,
                (``constant/polyMesh`` of voxels or tetrahedra, the flow through the
                pores and the diffusion through a phase) and their results, and
                Forchheimer's law of the pores from periodic flows at finite Reynolds
-               numbers (:mod:`morphogen.io.openfoam`); the runs of CalculiX, its results
+               numbers (:mod:`morphogen.io.openfoam`); the structure genomes of OpenSG
+               (the laws of solids, plates and beams by the Mechanics of Structure
+               Genome) written from the meshes and read back, their runs and results
+               (:mod:`morphogen.io.opensg`); the runs of CalculiX, its results
                files (``.frd``) and tables (``.dat``), turned into the files of ParaView
                (``.vtu`` and ``.pvd``) with the script that shows them
                (:mod:`morphogen.io.calculix`)
@@ -115,6 +118,14 @@ from morphogen.io.openfoam import (
     run_openfoam,
     write_openfoam,
     write_polymesh,
+)
+from morphogen.io.opensg import (
+    StructureGenome,
+    opensg_executable,
+    read_opensg,
+    read_opensg_output,
+    run_opensg,
+    write_opensg,
 )
 from morphogen.io.printing import check_3mf, read_3mf, write_3mf
 from morphogen.io.radioss import read_radioss_listing, read_radioss_th, write_radioss
@@ -266,6 +277,7 @@ __all__ = [
     "IMAGE_FORMATS",
     "MESH_FORMATS",
     "EBSDMap",
+    "StructureGenome",
     "abaqus_section",
     "amitex_stiffness",
     "aster_executable",
@@ -279,6 +291,7 @@ __all__ = [
     "load_microstructure",
     "mfront_source",
     "openfoam_found",
+    "opensg_executable",
     "particles",
     "polymesh",
     "read_3mf",
@@ -298,6 +311,8 @@ __all__ = [
     "read_npy",
     "read_npz",
     "read_openfoam",
+    "read_opensg",
+    "read_opensg_output",
     "read_ply",
     "read_polymesh",
     "read_pvd",
@@ -317,6 +332,7 @@ __all__ = [
     "run_calculix",
     "run_code_aster",
     "run_openfoam",
+    "run_opensg",
     "run_paraview",
     "save_image",
     "save_mesh",
@@ -349,6 +365,7 @@ __all__ = [
     "write_npy",
     "write_npz",
     "write_openfoam",
+    "write_opensg",
     "write_paraview_script",
     "write_particles",
     "write_periodic_equations",
