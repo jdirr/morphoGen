@@ -157,8 +157,8 @@ def test_the_cell_and_its_section():
 @pytest.mark.parametrize("nu", [0.0, 0.3, 0.45])
 def test_the_disc_against_saint_venants_flexure(nu):
     """A disc: EA and EI those of its polygon exactly, GJ that of the polygon nearly, the
-    shear coefficient the energy of Saint-Venant's flexure, 6 (1 + nu)^2 / (7 + 14 nu + 8
-    nu^2) (Timoshenko & Goodier, sec. 122), within the polygon's 0.15 %."""
+    shear coefficient over the polygon's area the energy of Saint-Venant's flexure of the
+    circle, 6 (1 + nu)^2 / (7 + 14 nu + 8 nu^2) (Timoshenko & Goodier, sec. 122)."""
     mesh = _disc(1.0, 12)
     area, _, ixx, _ = _area_moments(mesh)
     out = section_stiffness(mesh, {0: Material(young=E, poisson=nu)}, shear=True)
@@ -169,7 +169,7 @@ def test_the_disc_against_saint_venants_flexure(nu):
     assert s[1, 1] == pytest.approx(g * 2 * ixx, rel=2e-3)
     exact = 6 * (1 + nu) ** 2 / (7 + 14 * nu + 8 * nu**2)
     k = 1.0 / (np.diag(out["shear_compliance"]) * g * area)
-    assert k == pytest.approx([exact, exact], rel=1.5e-3)
+    assert k == pytest.approx([exact, exact], rel=1e-4)
     assert np.abs(out["shear_centre"]).max() < 1e-5  # (a Delaunay disc, nearly symmetric)
 
 

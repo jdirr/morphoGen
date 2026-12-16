@@ -31711,9 +31711,11 @@ densities of the materials (6 x 6).
 * A disc of 12 rings: `EA` and `EI` those of its polygon to 10⁻⁹; the shear coefficient against
   the energy of Saint-Venant's flexure of the circle (Timoshenko & Goodier 1970, §122:
   `τ_xz ∝ R² − z² − (1 − 2ν)/(3 + 2ν) y²`, `τ_xy ∝ −(1 + 2ν)/(3 + 2ν) 2 y z`), integrated in closed
-  form, `k = 6 (1 + ν)² / (7 + 14ν + 8ν²)`: 0.85606, 0.84959, 0.84444 against 0.85714,
-  0.85067, 0.84551 for ν = 0, 0.3, 0.45, the 0.13 % of the area the polygon lacks. Cowper's
-  coefficient (0.886 at ν = 0.3) and others are defined otherwise than by the energy.
+  form, `k = 6 (1 + ν)² / (7 + 14ν + 8ν²)` (Renton's definition, by the energy): 0.85714,
+  0.85067, 0.84551 for ν = 0, 0.3, 0.45 over the polygon's area, to 10⁻⁵. The cross energy of
+  the moments and their gradients vanishes there. Other definitions of the shear coefficient
+  differ once ν is not zero: Cowper's (0.886 at ν = 0.3), and Hutchinson's, `6 (1 + ν)² / (7 +
+  12ν + 4ν²)` (0.925), which takes the rotation of the section from the elasticity solution.
 * A thin circular tube (`t = R / 20`): the shear coefficient 0.5005 (thin tubes: 1/2), `GJ` the
   polar moment of the annulus to 10⁻¹⁴. A channel of thin walls (`h = 2`, `b = 1`, `t = 0.04`):
   its tension centre at its centroid, its shear centre 0.3744 from the middle of its web,
