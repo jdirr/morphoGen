@@ -1864,7 +1864,7 @@ morphogen.fracture.bending.BendingFracture.summary(self)
 morphogen.fracture.bending.BendingFracture.work
 morphogen.fracture.bending.BendingSpecimen(phases, pixel, materials, *, length, span, inner_span=None, center=None, plane='strain', fractions=None, pad=None, guard=None, nose_guard=None, gauge=None, residual=1e-09, damage_tol=1e-09, damage_iterations=60)
 morphogen.fracture.bending.BendingSpecimen.crack_energy(self, d)
-morphogen.fracture.bending.BendingSpecimen.run(self, deflection, steps=50, *, staggered_tol=0.001, max_staggered=300, stop=0.05)
+morphogen.fracture.bending.BendingSpecimen.run(self, deflection, steps=50, *, staggered_tol=0.001, max_staggered=300, stop=0.05, acceleration=0)
 morphogen.fracture.bending.LOADS
 morphogen.fracture.bending.PLANES
 morphogen.fracture.bending.SectionSolid(young, poisson=0.3, strength=None, toughness=None, softening='linear')
@@ -2039,19 +2039,22 @@ morphogen.fracture.pfczm.PLANES
 morphogen.fracture.pfczm.SOFTENING
 morphogen.fracture.pfczm.direction_strain(direction)
 morphogen.fracture.pfczm.path_gradient(cell, density, direction, strength, toughness, path, objective='work', temperature=0.05, scale=None)
+morphogen.fracture.phasefield.ACCELERATION
 morphogen.fracture.phasefield.MODELS
 morphogen.fracture.phasefield.PhaseField(toughness, length, model='AT2', split='spectral', residual=1e-06, irreversibility='bound')
 morphogen.fracture.phasefield.PhaseField.critical_stress(self, modulus)
 morphogen.fracture.phasefield.PhaseField.from_config(cls, spec)
 morphogen.fracture.phasefield.PhaseField.of(self, phase)
-morphogen.fracture.phasefield.PhaseFieldProblem(image, materials, fracture, *, initial=None, grains=None, orientations=None, tol=1e-07, staggered_tol=0.001, max_staggered=200)
+morphogen.fracture.phasefield.PhaseFieldProblem(image, materials, fracture, *, initial=None, grains=None, orientations=None, tol=1e-07, staggered_tol=0.001, max_staggered=200, acceleration=5)
 morphogen.fracture.phasefield.PhaseFieldProblem.crack_surface(self, d=None, weight=None)
 morphogen.fracture.phasefield.PhaseFieldProblem.degradation(self, d=None)
 morphogen.fracture.phasefield.PhaseFieldProblem.run(self, path, *, name='path', fields=False, monitor=None)
 morphogen.fracture.phasefield.PhaseFieldResult(name, bc, path, times, strain, stress, temperature, plastic, phases=<factory>, iterations=<factory>, info=<factory>, fields=<factory>, support=None, kinematics='small', cauchy=None, log_strain=None, porosity=None, series=<factory>, scalars=<factory>, orientation=None, damage=None, crack_surface=None, elastic_energy=None, fracture_energy=None)
 morphogen.fracture.phasefield.SPLITS
+morphogen.fracture.phasefield.WAIT
+morphogen.fracture.phasefield.damage_accelerator(depth, committed, fixed=None)
 morphogen.fracture.phasefield.phase_field_fracture(image, materials, fracture, path, *, name='path', fields=False, kinematics='small', **options)
-morphogen.fracture.phasefield_finite.FinitePhaseFieldProblem(image, materials, fracture, *, initial=None, tol=1e-07, staggered_tol=0.001, max_staggered=200, **nonlinear)
+morphogen.fracture.phasefield_finite.FinitePhaseFieldProblem(image, materials, fracture, *, initial=None, tol=1e-07, staggered_tol=0.001, max_staggered=200, acceleration=5, **nonlinear)
 morphogen.fracture.phasefield_finite.FinitePhaseFieldProblem.run(self, path, *, name='path', fields=False, monitor=None)
 morphogen.fracture.phasefield_finite.green_lagrange(grads)
 morphogen.fracture.section.FACES
@@ -2064,7 +2067,7 @@ morphogen.fracture.section.SectionFracture.summary(self)
 morphogen.fracture.section.SectionSpecimen(phases, pixel, materials, *, length, drives, origin=(0.0, 0.0), plane='stress', fractions=None, guard=None, unbreakable=None, pivots=None, residual=1e-09, damage_tol=1e-09, damage_iterations=60)
 morphogen.fracture.section.SectionSpecimen.crack_energy(self, d)
 morphogen.fracture.section.SectionSpecimen.nodes(self, name)
-morphogen.fracture.section.SectionSpecimen.run(self, motions, steps, *, staggered_tol=0.001, max_staggered=300, snapshots=())
+morphogen.fracture.section.SectionSpecimen.run(self, motions, steps, *, staggered_tol=0.001, max_staggered=300, snapshots=(), acceleration=0)
 morphogen.fracture.section.affine_motion(parameters)
 morphogen.fracture.surface.FAR
 morphogen.fracture.surface.FrontGrowth(cracks, s, rates, factors, angles, advances, cycles, solutions=<factory>)
@@ -2268,6 +2271,18 @@ morphogen.homogenization.amg.THREADED
 morphogen.homogenization.amg.crowded()
 morphogen.homogenization.amg.dense_product(matrix, x, threads=True)
 morphogen.homogenization.amg.product(matrix, x, threads=True)
+morphogen.homogenization.anderson.Anderson(depth=5, *, relaxation=1.0, weight=None, ridge=1e-10, reach=30.0, growth=1.15, wait=0, project=None)
+morphogen.homogenization.anderson.Anderson.counts(self)
+morphogen.homogenization.anderson.Anderson.merit(self, r)
+morphogen.homogenization.anderson.Anderson.norm(self, r)
+morphogen.homogenization.anderson.Anderson.pending
+morphogen.homogenization.anderson.Anderson.propose(self, x, r)
+morphogen.homogenization.anderson.Anderson.reset(self)
+morphogen.homogenization.anderson.Anderson.step(self, x, r, merit=None)
+morphogen.homogenization.anderson.DEPTH
+morphogen.homogenization.anderson.GROWTH
+morphogen.homogenization.anderson.REACH
+morphogen.homogenization.anderson.RIDGE
 morphogen.homogenization.apparent.Apparent(property, bc, value, energy, isotropy, response, solution)
 morphogen.homogenization.apparent.Apparent.row(self)
 morphogen.homogenization.apparent.CONTACT_OPTIONS
@@ -2662,7 +2677,7 @@ morphogen.homogenization.fft.FourierPreconditioner(shape, ka, kb, coef_a, coef_b
 morphogen.homogenization.fft.FourierPreconditioner.from_element(cls, shape, k_ref, nd)
 morphogen.homogenization.fft.reference_moduli(matrices, isotropic)
 morphogen.homogenization.fft_nonlinear.INTEGRATIONS
-morphogen.homogenization.fft_nonlinear.NonlinearFFTProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', integration='bbar', device='cpu', tangent='auto')
+morphogen.homogenization.fft_nonlinear.NonlinearFFTProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', integration='bbar', device='cpu', tangent='auto', scheme='newton', acceleration=5)
 morphogen.homogenization.finite.MACRO
 morphogen.homogenization.finite.cauchy(pk1, hg)
 morphogen.homogenization.finite.gradient_of(e)
@@ -3084,7 +3099,8 @@ morphogen.homogenization.nonlinear.Behaviours.nonlinear
 morphogen.homogenization.nonlinear.Extended(nodes, node=None, offset=None)
 morphogen.homogenization.nonlinear.Extended.positions(self, u, macro)
 morphogen.homogenization.nonlinear.KINEMATICS
-morphogen.homogenization.nonlinear.NonlinearFEProblem(mesh, materials, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', tangent='auto', integration='full')
+morphogen.homogenization.nonlinear.NonlinearFEProblem(mesh, materials, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', tangent='auto', integration='full', scheme='newton', acceleration=5)
+morphogen.homogenization.nonlinear.SCHEMES
 morphogen.homogenization.nonlinear.StepState(time, strain, q, unknown, disc, grads, wts, sigma, tangent)
 morphogen.homogenization.nonlinear.TANGENTS
 morphogen.homogenization.nonlinear.asymmetry(tangent, wts, groups=None)

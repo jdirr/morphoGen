@@ -96,6 +96,23 @@ An update of the points of 128³ voxels (2.1 M points) thus takes 0.2 s in a von
 matrix and 1.1 s in a porous one; finite strains add the logarithmic strain and its
 tangent, about a quarter of a microsecond per point.
 
+**The scheme of the steps.** Newton's method linearizes at each iteration; the fixed point of a
+reference medium (`scheme="fixed_point"`, [theory notes](theory.md) §303) keeps one operator
+for the whole path and takes more, cheaper iterations. Its count of the work (`evaluations`,
+`linearizations`, `linear_solves`, `local_s`, `linear_s` in the `info` of the results) says
+where the time of a path goes. Measured on composites of plastic matrices pulled to 1 % in
+10 steps (medians of alternated runs):
+
+| Sample, linear solver | Newton | Fixed point (Anderson, depth 10) |
+|---|---|---|
+| 10-node mesh, 5,186 unknowns, LU | 9.2 s (18 factorizations) | 2.5 s (one) |
+| 10-node mesh, 12,290 unknowns, LU | 66.6 s | 10.7 s |
+| the same, multigrid (the default above 6,000 unknowns) | 3.4 s | 9.2 s |
+| 16³ voxels | 1.2 s | 1.4 s |
+
+Choose the fixed point for meshes solved by LU, and for laws whose tangent is poor; keep
+Newton's method with multigrid and on voxels.
+
 The magnetoelastic cells (`magnetization_curve`, `magnetostriction`, `field_stiffening`;
 10-node elements, the displacement and the magnetic potential at each node, the same
 container): each iteration of Newton's method factorizes the tangent of the whole cell

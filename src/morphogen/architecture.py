@@ -101,7 +101,7 @@ LAYERS: tuple[Layer, ...] = (
 THEMES: dict[str, dict[str, tuple[str, ...]]] = {
     "homogenization": {
         "problems and their solvers": (
-            "core", "apparent", "fe", "elements", "solvers", "amg", "fft", "kernels",
+            "core", "apparent", "fe", "elements", "solvers", "amg", "anderson", "fft", "kernels",
             "voxel_fe", "gpu", "xfem", "plane", "periodic_element", "dilatation",
             "fenicsx"),
         "materials and behaviours of the phases": (

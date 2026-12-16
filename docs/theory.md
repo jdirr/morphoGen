@@ -8218,7 +8218,7 @@ modulus `M` and energy `ψ = M ε² / 2`: `d = 2ψ / (G_c / l + 2ψ)` and the pe
 crack is `exp(−|x| / l)` (AT2) or `(1 − |x| / (2l))²` up to `2l` (AT1).
 
 **Algorithm.** Alternate minimization at each step of a loading path, until the damage
-no longer moves (`staggered_tol`): (1) the displacement at fixed damage, the periodic
+no longer moves (`staggered_tol`; accelerated by Anderson, §302): (1) the displacement at fixed damage, the periodic
 elastic problem of the voxels of §12, each voxel with its stiffness times `g` of its
 damage (the macroscopic components prescribed as stresses condensed; conjugate gradients
 from the last solution, preconditioned by the Fourier inverse of the reference medium
@@ -11012,7 +11012,7 @@ run. Three devices, after the accelerated staggered scheme of Storvik et al. (20
 the phase field:
 
 * *the updates*. Where the residual has fallen over two passes, Anderson's acceleration
-  of depth one (Anderson 1965; Walker & Ni 2011) — the secant extrapolation of the last
+  of depth one (Anderson 1965; Walker & Ni 2011; the class of §302) — the secant extrapolation of the last
   two updates, `χd ← T_k − γ (T_k − T_{k−1})` with `γ = ⟨Δf, f_k⟩ / ⟨Δf, Δf⟩` for the
   residuals `f` of the elements weighted by their volumes —, within ten residuals of
   the plain update; where it has grown over three passes (no fixed point close by: a
@@ -31302,6 +31302,138 @@ on the seed. At the whole schedule, the paper's own run is the nearest of the 10
 morphoGen's assembly for all four seeds, and 86 to 91 % of the patches meet in threes (88 % on
 average, 81 % at a quarter of the schedule), against 92 % in the paper's run.
 
+## 302. Anderson's acceleration of fixed points, with safeguards (`homogenization.anderson`)
+
+Several solvers of morphoGen iterate a fixed point `x = G(x)`: the alternate minimization of
+the phase field (the displacement at fixed damage, then the damage at fixed displacement:
+§64, in small and finite strains; the bending of §220 and the sections of §224), the
+microdamage of regularized cleavage planes (§91), the fixed point of a reference medium
+(§303). Their plain iteration `x_{k+1} = x_k + ω r_k`, with the residual
+`r_k = G(x_k) − x_k`, converges linearly, at the rate of the slowest mode of `G`.
+
+**Type II.** Anderson (1965) mixes the last `m_k + 1 ≤ m + 1` iterates. In its type-II
+form (Fang & Saad 2009; Walker & Ni 2011) the coefficients minimize the residual of the mix
+in a weighted norm `||r||² = Σ w_i r_i²` (the volumes of the elements or nodes of a field),
+
+    γ = argmin || r_k − ΔR γ ||,     ΔR = [r_{i+1} − r_i],   i = k − m_k … k − 1,
+
+and the same coefficients mix the plain updates `g_i = x_i + ω r_i`:
+`x_{k+1} = g_k − ΔG γ`, `ΔG = [g_{i+1} − g_i]`. It is a multisecant method: `ΔG γ`
+extrapolates the plain update along the secants of the last iterates, with an approximate
+inverse of the Jacobian of the residual and no Jacobian formed. On a linear map it spans the
+Krylov space of GMRES. At depth one it is the secant extrapolation of the last two updates,
+which the microdamage used before (§91, `γ = ⟨Δr, r_k⟩ / ⟨Δr, Δr⟩`). The
+least squares are solved by their normal equations, the columns of `ΔR` scaled by the
+largest of their norms, with a ridge `ε = 10⁻¹⁰` on the diagonal, which keeps them solvable
+when the residuals become nearly dependent.
+
+**Safeguards.** An extrapolation is a guess, and away from a fixed point, or where `G` is not
+smooth (a damage at its bound, a plane that breaks), it can go far astray. Five devices:
+
+* a correction `ΔG γ` beyond `reach` (30) plain steps, or least squares that are not finite,
+  clears the history and the plain update is taken;
+* a candidate is projected on the admissible set (`project`: for a damage, between that of
+  the last converged step and 1, the nodes held broken at 1);
+* a candidate is checked at its evaluation: if its merit (the weighted norm of its residual,
+  unless the solver gives its own) exceeds `growth` (1.15) times that of the iterate it came
+  from, or is not finite, it is rejected, the iteration goes back to the plain update of
+  that iterate and the history is cleared. The rejected evaluation counts as work;
+* with `wait` `w`, a candidate is proposed only after `w` evaluations in a row whose merit
+  decreased, and a merit that grows clears the history (the rule of the microdamage, §91):
+  where the plain iteration crosses a snap, as a crack that runs across a cell at a
+  fixed load, there is no fixed point nearby, and an extrapolation jumps to another one;
+* the solver clears the history where its map changes (a new step, a plane broken through).
+
+**In the phase field.** `PhaseFieldProblem` and `FinitePhaseFieldProblem` accelerate their
+alternate minimization by default (`acceleration=5`, `wait=1`), the bending and section
+specimens of the phase-field cohesive zone model on request (`acceleration` of their
+`run`). The convergence test is unchanged: the largest change of the damage between an
+iterate and its update, below `staggered_tol`.
+
+**Checked.** On a symmetric linear map of 200 unknowns whose rates spread over
+`[0, 0.995]`, the plain iteration takes 3,171 evaluations to a residual of 10⁻⁸ and Anderson
+1,293, 925, 467, 292 and 152 at depths 1, 2, 5, 10 and 20; depth one with a ridge of 10⁻¹⁵
+lands on the fixed point of a map of one rate at its third evaluation (the secant). In the
+phase field (`staggered_tol` 10⁻⁴; 2 x 10⁻³ for the slit):
+
+| cell | plain | depth 5 | strength | fracture energy |
+|---|---|---|---|---|
+| stiff inclusion, 24 x 24 voxels, AT2, 20 steps | 209 alternations | 171 | 1.20151, 1.20146 | 0.0161, 0.0162 |
+| row of slits, 32 x 32, AT1, 30 steps | 97 | 77 | 0.7832, 0.7825 | 0.0119188, the same |
+| bar of 80 voxels, AT1, 30 steps | 50 | 53 | 2.59448, the same | 0.010944, the same |
+
+Without the wait the extrapolations followed cracks that run: on the bar the damage went to
+another fixed point (a mean damage of 0.72 against 0.08), and on the inclusion four steps
+ended at 600 alternations unconverged. In bending (a beam of 44 x 10 pixels with a notch of
+half its depth, `staggered_tol` 10⁻³), depth 5 takes 225 alternations against 331 (linear
+softening) and 221 against 306 (Cornelissen); at twice the pixels, 230 against 360 and 220
+against 306. Its peaks are the closer to those of a tolerance a hundred times tighter (the
+reference: 0.92193 and 0.78344): plain +0.13 % and +0.29 %, accelerated +0.06 % and −0.01 %;
+at that tolerance, 349 alternations against 731, and 372 against 733. The validation of the
+mortar beams (§220) keeps the plain alternations it was computed with. In the
+microdamage, depths 3 and 5 on the bar of its tests took 177 passes against 181 at depth one,
+with one step divided and a work of fracture 0.9969 of the exact against 0.9989: it stays at
+depth one, through the same class.
+
+## 303. The fixed point of a reference medium along loading paths, and the work of a path (`homogenization.nonlinear`, `scheme="fixed_point"`)
+
+Newton's method solves each step of a path (§31) with the consistent
+tangent: a linearization per iteration, assembled or applied, and solved by LU,
+multigrid-preconditioned conjugate gradients, or FFT-preconditioned conjugate gradients on
+voxels. The fixed point of a homogeneous reference medium of stiffness `C_0` keeps one
+operator for the whole path:
+
+    K_0 Δx = −R(x_k),     x_{k+1} = x_k + Δx,     K_0 = ∫ Bᵀ C_0 B dV,
+
+the macroscopic components prescribed as stresses condensed with the reference too
+(`K_0 Y = K_wE⁰`, the Schur complement `K_EE⁰ − K_Ew⁰ Y`, both once for the path). On
+voxels `K_0⁻¹` is the Fourier inverse of the reference stiffness of the whole grid, one pair
+of transforms a correction: the basic scheme of Moulinec & Suquet (1998) in the form of the
+displacement (the gradient descent preconditioned by the reference, as Kabel, Böhlke &
+Schneider 2014 write it). On meshes `K_0` is factorized once (LU), or its multigrid built
+once, for the path. `C_0` is isotropic, the means of the extreme bulk and shear moduli of the
+elastic matrices of the materials present (`fft.reference_moduli`, the reference of the FFT
+solvers). With `C_0` above every tangent of the path and a symmetric tangent, the
+eigenvalues of `K_0⁻¹ K_t` lie in `(0, 2)` and the iteration contracts, at a rate set by the
+softest of them. Plastic flow makes that rate slow, and Anderson's acceleration (§302,
+depth `acceleration`, 5 by default) corrects it. The convergence test, the scales of the
+residuals, the division of the steps and the outputs are those of Newton's method. The
+tangents of the points are computed but never used, so the scheme also serves laws whose
+tangent is poor or missing. It does not serve the problems whose own state follows the
+solution (the phase field, the microdamage of cleavage planes, contacts, interfaces), nor
+the GPU.
+
+**The work of a path.** The results of both schemes count their work: the integrations of
+the points (`evaluations`, line searches and rejected candidates included) and their time
+(`local_s`), the linearizations, the linear solves (`linear_solves`) and their time
+(`linear_s`), after the accounting of the time of a path into its local integrations and its
+linear algebra. The fixed point adds the extrapolations, rejections and resets of its
+acceleration (`anderson_extrapolations`...).
+
+**Checked.** The scheme follows the material point of a homogeneous element exactly along a
+cyclic path that mixes strains, a shear stress and a change of temperature, under periodic
+and kinematic conditions, and the exact response of a laminate of an elasto-viscoplastic and
+an elastic layer (`tests/test_fixed_point.py`). On a random composite of 30 % elastic
+inclusions in a plastic matrix (yield 100 MPa, hardening 2 GPa, the inclusions 5 times
+stiffer), pulled to 1 % in 10 steps with free lateral stresses, it reaches the stresses of
+Newton's method within 3 x 10⁻⁷, in small and in finite strains and with cubic crystals.
+The times (alternated runs of a warm process, medians; the container was loaded):
+
+| sample, linear solver | Newton | fixed point (depth) | ratio |
+|---|---|---|---|
+| 16³ voxels | 1.23 s, 26 iterations | 1.40 s, 210 (10) | 0.88 |
+| 24³ voxels, contrast 20 | 16.5 s | 18.0 s (10) | 0.92 |
+| 10-node mesh, 5,186 unknowns, LU | 9.18 s, 18 factorizations | 2.45 s, one (10) | 3.7 |
+| the same, contrast 20 | 9.30 s | 3.91 s (10) | 2.4 |
+| 10-node mesh, 12,290 unknowns, LU | 66.6 s | 10.7 s (10) | 6.2 |
+| the same, multigrid | 3.39 s | 9.19 s (10) | 0.37 |
+
+On voxels the plain fixed point takes 862 iterations of the 16³ cell, depth 5 256 and depth
+10 210. The scheme wins where Newton factorizes at each iteration, as the meshes solved by LU
+(by default those of up to 6,000 unknowns), and the more so as they grow; with multigrid or on
+voxels, Newton's few linearizations cost less than the many corrections of the fixed point.
+Newton's method stays the default.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -32288,6 +32420,8 @@ See [specification.md](specification.md#14-references). In addition:
   Optim.* 19, 1368–1391.
 * Anderson, D. G. (1965). Iterative procedures for nonlinear integral equations. *J.
   ACM* 12, 547–560.
+* Fang, H., Saad, Y. (2009). Two classes of multisecant methods for nonlinear acceleration.
+  *Numer. Linear Algebra Appl.* 16, 197–221.
 * Aslan, O., Forest, S. (2009). Crack growth modelling in single crystals based on higher
   order continua. *Comput. Mater. Sci.* 45, 756–761.
 * Aslan, O., Cordero, N. M., Gaubert, A., Forest, S. (2011). Micromorphic approach to

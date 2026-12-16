@@ -6,6 +6,30 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Anderson's acceleration of fixed points, `morphogen.homogenization.anderson.Anderson`:
+  type II, a weighted norm, a ridge, and safeguards (a reach, the rejection of a candidate
+  whose merit grows back to the plain update, a wait for a contracting stage, a projection
+  on the admissible set). The alternate minimizations of the phase field of voxel images, in
+  small and finite strains, use it by default (`acceleration=5`): 209 → 171 alternations on
+  a cell with a stiff inclusion, 97 → 77 on a row of slits, the same strength and fracture
+  energy. The bending and section specimens of the phase-field cohesive zone model take it
+  on request (`run(..., acceleration=5)`: 26 to 36 % fewer alternations, the peak nearer to
+  that of a tight tolerance). The microdamage of cleavage planes mixes its updates through
+  it, at depth one as before ([theory notes](docs/theory.md) §302).
+* The fixed point of a homogeneous reference medium along loading paths:
+  `NonlinearFEProblem(..., scheme="fixed_point")` and `NonlinearFFTProblem(...,
+  scheme="fixed_point")`, `nonlinear: {scheme: fixed_point}` in the configurations. The
+  stiffness of the reference replaces the tangent, factorized (or its multigrid built) once
+  for the path on meshes, inverted in Fourier space on voxels (the basic scheme in the form
+  of the displacement), accelerated by Anderson (`acceleration`, 5). On 10-node meshes
+  solved by LU it reaches the stresses of Newton's method 3.7 times faster at 5,186
+  unknowns and 6.2 times at 12,290; with multigrid Newton is 2.7 times faster, and on
+  voxels the two are within 10 to 20 %. Newton's method stays the default
+  ([theory notes](docs/theory.md) §303).
+* The results of the loading paths count their work: `evaluations` (the integrations of the
+  points) and their time `local_s`, `linearizations`, `linear_solves` and their time
+  `linear_s`, and the `scheme`.
+
 * The model `patchy_tiles` checked against the record of Lin et al. (2026) at a quarter of
   the paper's schedule (1.2 x 10⁷ steps): its tiles form the paper's kagome lattice, 80 % of
   their patches meeting in threes (92 % in the paper's run), and the paper's own run of the
@@ -29,6 +53,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The phase fields of voxel images accelerate their alternate minimization by default:
+  their results move within the tolerance of the alternations (`acceleration=0` gives the
+  plain alternations of earlier versions).
 * The DOI of version 1.4.0, 10.5281/zenodo.25199666, replaces that of 1.3.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
