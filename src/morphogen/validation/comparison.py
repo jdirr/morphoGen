@@ -16,6 +16,11 @@ uncorrelated inputs: :func:`input_uncertainty`); ``u_num`` from a study of the d
 (:func:`numerical_uncertainty`, from the grid convergence index of
 :func:`morphogen.structures.verification.grid_convergence`); ``u_D`` from the repeated tests
 (the standard deviation of their mean) and the uncertainty of the measuring chain.
+
+Two codes that solve the same discrete problem are compared over whole histories
+(:func:`trajectory_errors`): the largest difference of a global quantity over the instants,
+relative to its largest magnitude, and of a field over its points and the instants
+(:mod:`morphogen.validation.notched_bar`).
 """
 
 from __future__ import annotations
@@ -142,4 +147,34 @@ def numerical_uncertainty(gci: float, value: float, *, coverage: float = 2.0) ->
     return float(gci) * abs(float(value)) / float(coverage)
 
 
-__all__ = ["ValidationComparison", "compare", "input_uncertainty", "numerical_uncertainty"]
+def trajectory_errors(reference, other) -> dict[str, float]:
+    """The differences of the histories ``other`` from the histories ``reference`` (mappings
+    of a name to an array over the instants of a loading: one value per instant, a global
+    quantity, or instants x points, a field), over the names that both hold: for a global
+    quantity ``Q``, ``max_n |Q_n - Q*_n| / max_n |Q*_n|`` (``Q*`` the reference; the
+    absolute difference when the reference is zero throughout); for a field, the largest
+    absolute difference over all the points and all the instants."""
+    names = [name for name in reference if name in other]
+    if not names:
+        raise ValueError("trajectory_errors: no history in common")
+    out = {}
+    for name in names:
+        ref = np.asarray(reference[name], dtype=float)
+        value = np.asarray(other[name], dtype=float)
+        if ref.shape != value.shape or ref.ndim not in (1, 2) or ref.size == 0:
+            raise ValueError(f"{name}: histories of the same shape, instants (x points)")
+        if not (np.all(np.isfinite(ref)) and np.all(np.isfinite(value))):
+            raise ValueError(f"{name}: finite values")
+        difference = float(np.abs(value - ref).max())
+        scale = float(np.abs(ref).max()) if ref.ndim == 1 else 0.0
+        out[name] = difference / scale if scale > 0 else difference
+    return out
+
+
+__all__ = [
+    "ValidationComparison",
+    "compare",
+    "input_uncertainty",
+    "numerical_uncertainty",
+    "trajectory_errors",
+]

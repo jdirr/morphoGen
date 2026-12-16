@@ -831,8 +831,9 @@ def read_aster_table(path) -> dict[str, list]:
     """A table written by ``IMPR_TABLE`` in the format ``TABLEAU``: its columns, by name
     (numbers as floats, the other cells as strings). The lines of comments (``#``), the
     lines of dashes and the blank lines are skipped; the line of the names is the first
-    that holds an integral (``INTE_``) or the name of a parameter of the tables of
-    morphoGen's studies, and the rows are the following lines of as many cells."""
+    that holds an integral (``INTE_``, ``MOYE_``) or the name of a parameter of the tables
+    of morphoGen's studies (``VOL``, ``NUME_ORDRE``), and the rows are the following lines
+    of as many cells."""
     header: list[str] | None = None
     columns: dict[str, list] = {}
     for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
@@ -841,7 +842,8 @@ def read_aster_table(path) -> dict[str, list]:
             continue
         words = text.split()
         if header is None:
-            if any(w.startswith(("INTE_", "MOYE_")) for w in words) or "VOL" in words:
+            named = {"VOL", "NUME_ORDRE"} & set(words)
+            if named or any(w.startswith(("INTE_", "MOYE_")) for w in words):
                 header = words
                 columns = {w: [] for w in header}
             continue
@@ -948,6 +950,14 @@ def run_code_aster(
     first errors when it fails."""
     directory = Path(directory)
     study = _study(directory, name)["name"]
+    _run_job(directory, study, run_aster, timeout)
+    return read_code_aster(directory, study)
+
+
+def _run_job(directory: Path, study: str, run_aster=None, timeout: float | None = None) -> str:
+    """Run ``run_aster <study>.export`` in ``directory`` (see :func:`run_code_aster`), its
+    output in ``<study>.log``; the text of the output, or RuntimeError with the diagnostic
+    of the job and its first errors when it fails."""
     program = run_aster or aster_executable()
     if program is None:
         raise RuntimeError(
@@ -979,4 +989,4 @@ def run_code_aster(
             f"Code_Aster failed (exit {code}, diagnostic {diagnostic}); its output: {log}"
             + ("\n" + "\n".join(errors) if errors else "")
         )
-    return read_code_aster(directory, study)
+    return text

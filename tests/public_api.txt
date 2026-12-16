@@ -4079,14 +4079,14 @@ morphogen.io.mfront.ABAQUS_AXES
 morphogen.io.mfront.UserBehaviour(source, name, orthotropic, properties, internal_variables, strain_measure=None, abaqus_axes=False)
 morphogen.io.mfront.identifier(name)
 morphogen.io.mfront.mfront_brick(material, kinematics='small')
-morphogen.io.mfront.mfront_source(material, name, *, kinematics='small')
+morphogen.io.mfront.mfront_source(material, name, *, kinematics='small', elastic_properties=False)
 morphogen.io.mfront.mfront_state_size(material, kinematics='small')
 morphogen.io.mfront.mfront_strain_measure(material, kinematics='small')
 morphogen.io.mfront.mfront_symmetry(material, kinematics='small')
 morphogen.io.mfront.orthotropic_constants(stiffness)
 morphogen.io.mfront.umat_function(behaviour, strain_measure=None)
 morphogen.io.mfront.user_behaviour(material, kinematics='small')
-morphogen.io.mfront.write_mfront(material, path, *, name=None, kinematics='small')
+morphogen.io.mfront.write_mfront(material, path, *, name=None, kinematics='small', elastic_properties=False)
 morphogen.io.mfront.write_parameters(directory, behaviour, parameters)
 morphogen.io.native.read_npy(path)
 morphogen.io.native.read_npz(path)
@@ -10321,6 +10321,7 @@ morphogen.validation: prepare_mortar_beams
 morphogen.validation: prepare_polyurethane_curves
 morphogen.validation: read_raw_beam
 morphogen.validation: stable_range
+morphogen.validation: trajectory_errors
 morphogen.validation: uniaxial_reaction
 morphogen.validation.comparison.ValidationComparison(simulated, measured, numerical=0.0, inputs=0.0, data=0.0)
 morphogen.validation.comparison.ValidationComparison.consistent(self, coverage=2.0)
@@ -10332,6 +10333,7 @@ morphogen.validation.comparison.ValidationComparison.uncertainty
 morphogen.validation.comparison.compare(simulated, measured, *, numerical=0.0, inputs=0.0, data=None, instrument=0.0)
 morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
+morphogen.validation.comparison.trajectory_errors(reference, other)
 morphogen.validation.digital_rocks.ARNS
 morphogen.validation.digital_rocks.BOUNDARIES
 morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE
@@ -10414,6 +10416,35 @@ morphogen.validation.mortar.loading_stiffness(deflection, force, low=0.2, high=0
 morphogen.validation.mortar.mortar_beams()
 morphogen.validation.mortar.prepare_mortar_beams(directory, output=None)
 morphogen.validation.mortar.read_raw_beam(path)
+morphogen.validation.notched_bar.AsterStudy(directory, name, behaviour, files)
+morphogen.validation.notched_bar.BarHistory(program, times, axial, twist, force, torque, notch_plastic_strain, plastic_strain=None, porosity=None, seconds=nan, iterations=None)
+morphogen.validation.notched_bar.BarHistory.histories(self)
+morphogen.validation.notched_bar.BarHistory.rows(self)
+morphogen.validation.notched_bar.CrossCheck(case, morphogen, aster, errors, directory)
+morphogen.validation.notched_bar.CrossCheck.summary(self)
+morphogen.validation.notched_bar.GEOMETRY
+morphogen.validation.notched_bar.NotchedBar(mesh, fixed, moving, notch, geometry)
+morphogen.validation.notched_bar.NotchedBar.polygonal_volume(self)
+morphogen.validation.notched_bar.NotchedBar.volume
+morphogen.validation.notched_bar.NotchedBar.volumes
+morphogen.validation.notched_bar.NotchedBarCase(name, material, axial, twist, path, cycles, duration, steps)
+morphogen.validation.notched_bar.NotchedBarCase.loading(self, t)
+morphogen.validation.notched_bar.NotchedBarCase.porous
+morphogen.validation.notched_bar.NotchedBarCase.times(self)
+morphogen.validation.notched_bar.PATHS
+morphogen.validation.notched_bar.bar_radius(x, geometry=None)
+morphogen.validation.notched_bar.behaviour_name(case)
+morphogen.validation.notched_bar.cases()
+morphogen.validation.notched_bar.compare_histories(reference, other)
+morphogen.validation.notched_bar.cross_check(case, directory, *, bar=None, tol=1e-10, run_aster=None)
+morphogen.validation.notched_bar.cyclic_steel()
+morphogen.validation.notched_bar.exact_volume(geometry=None)
+morphogen.validation.notched_bar.notched_bar_mesh(rings=4, layers=24, *, grading=2.0, geometry=None)
+morphogen.validation.notched_bar.porous_steel()
+morphogen.validation.notched_bar.read_aster_study(directory, name='notched_bar')
+morphogen.validation.notched_bar.run_aster_study(directory, name='notched_bar', *, run_aster=None, timeout=None)
+morphogen.validation.notched_bar.run_morphogen(bar, case, *, tol=1e-10, fields=True)
+morphogen.validation.notched_bar.write_aster_study(directory, bar, case, *, times=None, name='notched_bar', tol=1e-10, memory=4096.0, time_limit=3600.0)
 morphogen.validation.patchy_assembly.BLOCKS
 morphogen.validation.patchy_assembly.COMMIT
 morphogen.validation.patchy_assembly.FILES

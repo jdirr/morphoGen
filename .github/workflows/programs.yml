@@ -1,0 +1,82 @@
+name: Programs
+
+# The tests that need other programs, which ci.yml skips: MFront (TFEL) and MGIS (the MFront
+# behaviours in morphoGen's solvers and the sources that it exports), Code_Aster (its
+# studies, the inelastic cross-check of the notched bar against MFront's brick) and
+# CalculiX, all from conda-forge. Weekly and by hand, not on every pull request.
+on:
+  schedule:
+    - cron: "23 4 * * 1" # Mondays, 04:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: programs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  programs:
+    name: MFront, MGIS, Code_Aster and CalculiX
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      MAMBA_ROOT_PREFIX: ${{ github.workspace }}/../micromamba
+      PROGRAMS: ${{ github.workspace }}/../programs
+      # conda-forge's TFEL 5.1.0 prints its compiler flags (tfel-config --compiler-flags)
+      # with NUL bytes after its prefix, which make cuts off with the -std=c++20 of the
+      # makefiles that MFront writes (whose -ansi then wins); MFront puts CXXFLAGS after
+      # -ansi, in place of its optimization flags
+      CXXFLAGS: -O2 -std=c++20
+    steps:
+      - uses: actions/checkout@v5
+      - name: The system libraries of Gmsh (the extra cad), missing on Ubuntu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglu1-mesa libxcursor1 libxft2 libxinerama1
+      - name: micromamba, and the programs from conda-forge in one environment
+        run: |
+          mkdir -p "$MAMBA_ROOT_PREFIX/tool"
+          curl -sSfL https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2 \
+            | tar -xj -C "$MAMBA_ROOT_PREFIX/tool" bin/micromamba
+          # code-aster 18.1.17 asks for mfront 5.1.0 and mgis 3.1 (the TFEL that it compiles
+          # with); the Python of the environment runs the tests (MGIS's bindings are its)
+          "$MAMBA_ROOT_PREFIX/tool/bin/micromamba" create -y -p "$PROGRAMS" \
+            -c conda-forge --override-channels \
+            python=3.13 "code-aster=18.1.17=*nompi*" mfront=5.1.0 mgis=3.1 calculix=2.24 \
+            numba scipy pyyaml h5py
+          echo "$PROGRAMS/bin" >> "$GITHUB_PATH"
+          echo "MORPHOGEN_RUN_ASTER=$PROGRAMS/bin/run_aster" >> "$GITHUB_ENV"
+          echo "MORPHOGEN_CCX=$PROGRAMS/bin/ccx" >> "$GITHUB_ENV"
+      - name: morphoGen and the extras of the tests, in that environment
+        run: |
+          test "$(command -v python)" = "$PROGRAMS/bin/python"
+          python -m pip install ".[test,io,plot,mesh,cad]"
+      - name: The programs found (the tests would skip one that is not)
+        run: morphogen doctor mfront mgis code-aster calculix h5py gmsh
+      - name: The tests that need MFront, MGIS, Code_Aster or CalculiX (against the installed package)
+        run: |
+          cd tests && python -m pytest -q -p no:cacheprovider --rootdir .. -c ../pyproject.toml \
+            -n auto --dist loadfile -rs --durations=15 \
+            test_mfront.py test_mfront_export.py test_learning_mfront.py test_zmat.py \
+            test_gui_tools_interop.py test_code_aster.py test_notched_bar.py \
+            test_calculix.py test_calculix_structures.py
+      - name: The cross-check of the notched bar, its example
+        run: python examples/notched_bar_code_aster.py out/notched_bar_code_aster
+      - name: Keep the studies of the cross-check, to download from the page of the run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notched-bar-code-aster
+          path: |
+            out/notched_bar_code_aster/summary.json
+            out/notched_bar_code_aster/*/*.comm
+            out/notched_bar_code_aster/*/*.mfront
+            out/notched_bar_code_aster/*/*.mess
+            out/notched_bar_code_aster/*/*.table
+          if-no-files-found: ignore
+          retention-days: 14
