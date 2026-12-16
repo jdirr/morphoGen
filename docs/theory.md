@@ -14856,17 +14856,36 @@ thermal resultants $\Delta T\,(N^T, M^T)$, and the free plate stretches and bend
 $-\Delta T\,[ABD]^{-1}(N^T, M^T)$. The reference plane moved by $s$ moves the stiffness as
 the theorem of parallel axes has it: $A' = A$, $B' = B - sA$, $D' = D - 2sB + s^2 A$.
 
-**The elements.** The loads of the six unit generalized strains are those of their
-displacements, quadratic, which ten-node tetrahedra interpolate exactly; the fluctuations
-those of the periodic conditions of §11 along $x$ and $y$ only
-(`periodic_map(mesh, axes=(0, 1))`), the nodes of the faces along $z$ tied to none of the
-other face. With $u_i$ the displacement of the generalized strain $i$, the stiffness is
-$u_i \cdot K u_j / |\omega|$ and the thermal resultants $-u_i \cdot f / |\omega|$ ($K$ the
-stiffness of the mesh, $f$ the forces of a unit change of temperature, $|\omega|$ the area of
-the cell): Levin's relation for plates (§26), without another solution; those of a unit
-content of an absorbed species likewise, from the swelling of the materials that swell
-(`swelling_resultants`, `swelling_strains`, `swelling_curvatures`): the hygromorphs of
-§40, with patterned layers. A plate of
+**The elements.** The strains of the six unit generalized strains, those of Kirchhoff and
+Love, $e_j = E_j + (z - z_r) K_j$ in the plane, are taken at the points of integration, not
+interpolated from the displacements above: their energies $G_{ij} = \int_Y e_i : C : e_j$,
+the nodal forces $f_j = \int_Y B^T C\, e_j$ that the fluctuations balance, $K w_j = -f_j$,
+periodic along $x$ and $y$ only (the periodic conditions of §11, `periodic_map(mesh,
+axes=(0, 1))`, the nodes of the faces along $z$ tied to none of the other face), and
+
+$$[ABD]_{ij} = \big(G_{ij} + f_i\cdot w_j + w_i\cdot f_j + w_i\cdot K w_j\big)/|\omega|$$
+
+($K$ the stiffness of the mesh, $|\omega|$ the area of the cell), by a rule exact to degree
+3. Exact on 4-node tetrahedra as on 10-node ones: the displacements of the curvatures,
+quadratic, are not held by linear elements, whose interpolation of them adds transverse
+shears that the fluctuations cannot remove — on 2 × 2 × 2 boxes of linear tetrahedra, $D$
+two to four times too stiff —; on straight 10-node tetrahedra, which hold them, the two are
+the same to round-off. The thermal resultants are the work of the stress of a unit change
+of temperature on the strains of the unit states, $-(w_j\cdot f^T + \int_Y e_j : C :
+\alpha)/|\omega|$ ($f^T$ the forces of the expansions): Levin's relation for plates (§26),
+without another solution; those of a unit content of an absorbed species likewise, from the
+swelling of the materials that swell (`swelling_resultants`, `swelling_strains`,
+`swelling_curvatures`): the hygromorphs of §40, with patterned layers. The translations of
+the fluctuations are held at one node where the material of the cell is one piece (no
+shift of the diagonal); `unit_displacements()` gives the displacements above plus the
+fluctuations (`fluctuations()`), for display. Under `integration="bbar"` (10-node
+tetrahedra, the volume change of each as its mean, §77) the loads are those of the
+displacements at the nodes, consistent with that matrix. A plate the same along $x$ (or
+$y$), the cell extruded from a mesh of its section — the 2-D structure genomes of OpenSG
+(§307) —, has its nodes of each line along that axis tied (`prismatic=0`): its fluctuations
+are then those of the 3- or 6-node triangles exactly, whatever the width and the layers of
+the extrusion (untied, 10-node tetrahedra have more freedom across the layer, $D$ within
+4.4·10⁻⁴ of the triangles' on a layer 0.4 wide over a section of 1 × 0.5). A plate of
 homogeneous layers has a fluctuation along $z$ only, quadratic in each layer: on a mesh whose
 faces follow the layers its ten-node tetrahedra give the stiffness of the classical theory of
 laminates, $A = \sum_k Q_k (z_k - z_{k-1})$, $B$ and $D$ the moments of the reduced
@@ -14895,7 +14914,17 @@ of the bending gradient (§123), and the shears of a honeycomb along its prisms 
 **Checked** (`tests/test_plates.py`). A homogeneous plate of thickness 0.8, its nodes moved
 at random: $A = hQ$ on linear and ten-node tetrahedra and $D = h^3 Q / 12$ on the latter to
 round-off (its contraction across it is quadratic in $z$), its moduli those of its
-material; the linear tetrahedra are stiff in bending (by a fifth, four layers across).
+material; the linear tetrahedra hold its contraction across it piecewise linearly: $E_1$ in
+bending 2.05, 0.44 and 0.105 % stiff with 2, 4 and 8 layers across (the square of their
+thickness), $G_{12}$ exact (a twist contracts nothing). A plate of a material that couples
+its strains in the plane to no stress across it (orthotropic, $C_{13} = C_{23} = 0$, its
+fluctuations zero) on 2 × 2 × 2 boxes of 4-node tetrahedra moved at random: $A$, $B$, $D$
+and its local stresses those of the theory to round-off, the displacements of the
+curvatures interpolated at the nodes two to four times stiffer. A cell of two phases on
+10-node tetrahedra: its stiffness and its thermal resultants those of the displacements
+interpolated at the nodes to round-off. A section of two phases extruded along $x$, its
+lines tied: its stiffness, transverse shear and thermal resultants the same for a layer
+0.05 wide and for three layers 0.4 wide, to 10⁻¹², on 3- and 6-node triangles.
 Bimetals on meshes whose nodes are moved in their plane: layers of 0.4 of moduli 10 and 30,
 expanding by 10⁻⁵ and 3·10⁻⁵ per kelvin, of Poisson's ratios 0.3 and 0.3, or 0.2 and 0.4,
 have the stiffness and the thermal resultants of the theory of laminates to round-off, and
@@ -15126,9 +15155,11 @@ periodic displacement $z\,e_\alpha$, zero in equilibrium with free faces). The p
 $u^{(R)}$ leaves the energy of the bending gradient uncoupled from that of the moments
 ($\int_Y \sigma^{(M)} : \nabla^s u^{(R)} = 0$).
 
-**The elements.** The six loads integrate the stresses of the three unit moments with the
-shape functions by a rule exact to degree 3 — on straight ten-node tetrahedra the stresses
-are linear and the shapes quadratic —; the round-off of their resultant is taken out (its
+**The elements.** The six loads integrate the stresses of the three unit moments — those
+of their fluctuations and of the strains of Kirchhoff and Love of their generalized strains
+at the points of integration (§122) — with the shape functions by a rule exact to degree 3
+— on straight ten-node tetrahedra the stresses are linear and the shapes quadratic —; the
+round-off of their resultant is taken out (its
 mean force per unit volume), and the six solutions share the matrix of §122, its factor or
 its preconditioner: $f_{ij} = u_i\cdot K u_j / |\omega|$. The energy of the elements
 converges from below, the plate stiffer, as the fourth power of the size of the elements:
@@ -31769,9 +31800,10 @@ Sab 2011.
 
 ## 306. The local fields of plates and beams under given loads (`PlateProblem.fields`, `BeamProblem.fields`)
 
-The cells of plates (§122–§123) and of beams (§305) give their stiffness from the displacements
-of the unit generalized strains and gradients; the same displacements, combined, give the
-fields inside the cell at a point of the plate or of the beam (its dehomogenization): for
+The cells of plates (§122–§123) and of beams (§305) give their stiffness from the fluctuations
+of the unit generalized strains and gradients with the strains of the theory of plates or of
+beams at the points of integration; the same, combined, give the fields inside the cell at a
+point of the plate or of the beam (its dehomogenization): for
 given generalized strains, or for given resultants (solved with the stiffness, a change of
 temperature taking its thermal resultants out), with the shear forces (the gradients of the
 moments: for plates the part of Reissner and Mindlin, `R = 2/3 i.Q`; for beams Saint-Venant's
@@ -31783,7 +31815,8 @@ and `write_cell_fields` writes them with the von Mises stress in a `.vtu` file.
 centroids of the elements (the stress linear in each element), the shear stress of a shear
 force whose mean is `Q / A` to 10⁻⁶ and `3/2 Q / A` at the middle (Poisson's ratio 0) within
 3 %; in a homogeneous plate under a bending moment, `12 M z / h³` at the centroids and no
-stress across it; the file read back.
+stress across it, on 10-node tetrahedra, and those of the theory to round-off on a coarse
+cell of 4-node tetrahedra of a plate without fluctuation (§122); the file read back.
 
 ## 307. OpenSG: its structure genomes written and read, its test suite as a benchmark, and a cross-check (`io.opensg`, `validation.opensg_cases`)
 
@@ -31847,11 +31880,13 @@ other elements:
 - *Triangles of a 2-D plate SG.* One layer of prisms along `y1`, three tetrahedra each,
   periodic along `y1`: every tetrahedron of a prism holds both ends of one of its vertical
   edges (four corners among three columns) and spans the three columns, so periodic nodal
-  values that do not vary along `y1` interpolate the 2-D linear field (`plate_cell`). The
-  fluctuations are those of the triangles. morphoGen's plate cell, however, applies the unit
-  curvatures as the displacements `u3 = -½ K_ab x_a x_b`, `u_a = z K_ab x_b` interpolated at
-  the nodes, exactly on 10-node tetrahedra only; OpenSG applies them as strains at the
-  integration points. On 4-node tetrahedra the membrane part agrees and `D` does not (below).
+  values that do not vary along `y1` interpolate the 2-D linear field (`plate_cell`); the
+  nodes of each line along `y1` are tied (`PlateProblem(..., prismatic=0)`), so that the
+  fluctuations are those of the 3- and 6-node triangles, and the strains of the plate,
+  `E + z K` in its plane, are taken at the points of integration, as OpenSG takes them
+  (§122): the displacements of the unit curvatures, `u3 = -½ K_ab x_a x_b`, `u_a = z K_ab
+  x_b`, quadratic, would not be held by the 4-node tetrahedra. Solved by LU (a layer: the
+  sparsity of a plane problem).
 - *Triangles of a 2-D beam SG* (a cross-section). One layer of tetrahedra along `y1`, the
   nodes of each line along it tied, the strains of the theory of beams taken at the points
   of integration (§305): the fluctuations and the loads of the 3- and 6-node triangles. A 3-D
@@ -31905,8 +31940,8 @@ periodic ends) run in about 15 s once morphoGen's compiled kernels are cached, a
 |---|---|---|
 | laminates, plates of 1-D SGs (5: three Kirchhoff-Love, two Reissner-Mindlin; three with thermal resultants) | the classical theory of laminates, moved to `y3 = 0` | `1.3 x 10⁻⁹` to `3.4 x 10⁻⁸` |
 | plate of a 3-D SG of 10-node tetrahedra (1) | the plate cell | `2.6 x 10⁻⁸` |
-| plates of 2-D SGs of 3-node triangles (2) | one layer of 4-node tetrahedra | `9.0 x 10⁻⁵` |
-| plate of a 2-D SG of quadrilaterals (1) | the quadrilaterals cut into triangles | `0.13` |
+| plates of 2-D SGs of 3-node triangles (2) | one layer of 4-node tetrahedra, tied across it | `2.3 x 10⁻⁸` |
+| plate of a 2-D SG of quadrilaterals (1) | the quadrilaterals cut into triangles | `6.9 x 10⁻²` |
 | solids of tetrahedra (3: 4 and 10 nodes, stiffness, conductivity) | periodic finite elements | `1.6` to `3.1 x 10⁻⁸` |
 | solids of triangles (4: 3 and 6 nodes, frames, expansion, conductivity) | finite elements of the plane | `5.0 x 10⁻⁹` to `2.0 x 10⁻⁸` |
 | solids of 1-D SGs (3: plies, a gap) | a strip of triangles | `1.3 x 10⁻¹¹` to `2.3 x 10⁻⁸` |
@@ -31916,19 +31951,19 @@ periodic ends) run in about 15 s once morphoGen's compiled kernels are cached, a
 | beam sections of quadrilaterals (5: 4 and 9 nodes, voids, two materials, plies; three Timoshenko, two thermal) | the quadrilaterals cut into triangles | `9.2 x 10⁻³` to `0.17` |
 | beam cell of hexahedra (1: periodic, Timoshenko) | the hexahedra cut into tetrahedra | `0.17` |
 
-The 24 cases solved on the same discrete problems agree to the digits printed. The ten
-others differ by their discretizations, as measured:
+The 26 cases solved on the same discrete problems agree to the digits printed: among them
+the plates of the 2-D SG of 3-node triangles (a honeycomb sandwich, 6,640 triangles), `A`
+and `D` to `2.3 x 10⁻⁸` since the strains of the plate are taken at the points of
+integration (§122; their displacements interpolated at the nodes left `D` `6 x 10⁻⁵` to
+`1.2 x 10⁻⁴` higher). On the same triangles turned to 6-node ones (the layer of 10-node
+tetrahedra tied across it), `A` and `D` are 0.17 to 0.35 % lower: the discretization error
+of the 3-node triangles, which both codes share. The eight others differ by their
+discretizations, as measured:
 
-- *The plates of the 2-D SG of 3-node triangles* (a honeycomb sandwich, 6,640 triangles):
-  `A` agrees to `2.3 x 10⁻⁸`, the entries of `D` are `6 x 10⁻⁵` to `1.2 x 10⁻⁴` higher. The
-  unit curvatures enter the 4-node tetrahedra as their nodal displacements, quadratic in the
-  coordinates, which the linear elements do not hold; on the same mesh turned to 10-node
-  tetrahedra, whose space holds them, `D` is 0.17 to 0.32 % lower, `A` 0.35 % lower: the
-  discretization error of the 3-node triangles themselves.
 - *The plate of a 2-D SG of 42 bilinear quadrilaterals* (with a hole): morphoGen has no plate
-  of quadrilaterals; cut into 3-node triangles, `A` is up to 7 % and `D` 10 to 13 % higher,
-  and with 10-node tetrahedra 3 % and 1.3 % from the reference. A coarse mesh, solved by two
-  different elements.
+  of quadrilaterals; cut into 3-node triangles, `A` is 0.3 to 6.9 % and `D` 0.05 to 1.4 %
+  higher, and on 6-node triangles 0.1 to 3.1 % and 0.4 to 2.4 % lower: the reference between
+  the two. A coarse mesh, solved by two different elements.
 - *The conductivity of an O-grid of 256 quadrilaterals* (a fibre in a matrix): no regular
   grid for voxels; cut into 3-node triangles, the transverse conductivity is 1.0 % higher
   (0.23 % lower with 6-node triangles on the same nodes), the axial one, the mean of the

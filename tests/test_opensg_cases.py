@@ -237,8 +237,7 @@ def test_the_cases_of_opensg():
     """The cases of OpenSG's test suite (fetched from GitHub): morphoGen agrees with their
     references within OpenSG's tolerance, except where :data:`DIFFERENCES` explains why
     (another discretization), within the differences measured."""
-    bounds = {"plate_rhc_tri3_r0": 2e-4, "plate_rhc_tri3_r1": 2e-4,
-              "plate_void_quad4_2d": 0.15, "cond_square_pack_quad4": 0.012,
+    bounds = {"plate_void_quad4_2d": 0.08, "cond_square_pack_quad4": 0.012,
               "beam_prism_quad4_r0": 0.18, "beam_isorect_quad9_r1": 0.04,
               "beam_prism_hex8_periodic": 0.18, "beam_void_quad4_2d": 0.012,
               "thermal_beam_two_material_eb": 0.02,

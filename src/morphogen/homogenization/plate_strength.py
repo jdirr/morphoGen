@@ -33,6 +33,7 @@ from numba import njit
 
 from morphogen.homogenization.fe import _geometry, _point_gradients, _product, _strain_of
 from morphogen.homogenization.materials import Material
+from morphogen.homogenization.plates import _add_plate_strain
 from morphogen.mesh.tetra import TetMesh
 
 __all__ = [
@@ -54,10 +55,11 @@ CRITERIA = ("von_mises", "tresca", "rankine")
 
 
 @njit(cache=True)
-def _corner_stresses(nodes, elements, order, mat, matrices, fields):
+def _corner_stresses(nodes, elements, order, mat, matrices, fields, strains, reference):
     """The stresses (elements x 4 corners x fields x 6, Voigt order 11 22 33 23 13 12) of the
-    displacement fields (fields x 3n) at the corners of each element (zero for the void
-    ones, ``mat < 0``)."""
+    fluctuations (fields x 3n) with the strains of Kirchhoff and Love of their generalized
+    strains (fields x 6; ``reference``: the height of the reference plane) at the corners of
+    each element (zero for the void ones, ``mat < 0``)."""
     n_el, nn = elements.shape
     nf = fields.shape[0]
     out = np.zeros((n_el, 4, nf, 6))
@@ -76,8 +78,10 @@ def _corner_stresses(nodes, elements, order, mat, matrices, fields):
             bary[:] = 0.0
             bary[c] = 1.0
             _point_gradients(order, curved, gl, dev, bary, grad)
+            z = nodes[elements[e, c], 2] - reference
             for f in range(nf):
                 _strain_of(grad, elements, e, fields[f], eps)
+                _add_plate_strain(strains, f, z, eps)
                 _product(matrices[mat[e]], eps, sig)
                 for i in range(6):
                     out[e, c, f, i] = sig[i]
@@ -265,14 +269,18 @@ def plate_strength(mesh: TetMesh, materials: dict[int, Material], *, strengths=N
     phases = np.asarray(m.phase)
     table = _strengths(materials, phases, criterion, strengths)
     compliance = np.linalg.inv(problem.stiffness())
-    fields = [problem.unit_displacements() @ compliance]  # (the six unit N and M)
+    # the six unit N and M: their fluctuations and their generalized strains
+    fields, strains = [problem.fluctuations() @ compliance], [compliance.T]
     names = RESULTANTS[:6]
-    if shear:
-        fields.append(problem.gradient_displacements() @ _SHEAR_FORCES)  # (the two unit Q)
+    if shear:  # the two unit Q: fluctuations alone
+        fields.append(problem.gradient_displacements() @ _SHEAR_FORCES)
+        strains.append(np.zeros((2, 6)))
         names = RESULTANTS
     fields = np.ascontiguousarray(np.concatenate(fields, axis=1).T)
+    strains = np.ascontiguousarray(np.concatenate(strains, axis=0))
     stresses = _corner_stresses(m.nodes, m.elements, m.order, np.ascontiguousarray(problem.mat),
-                                problem.table.matrices, fields)  # fmt: skip
+                                problem.table.matrices, fields, strains,
+                                problem.reference)  # fmt: skip
     n_el = m.n_elements
     return PlateStrength(
         stresses=stresses.reshape(n_el * 4, len(names), 6),

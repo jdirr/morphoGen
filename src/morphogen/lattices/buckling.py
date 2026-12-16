@@ -93,7 +93,7 @@ BOUNDARY = 1.0
 #: Where a mode lies (:class:`ModeReport`): ``edges`` near the ends and at the lateral
 #: faces at once (the rims of the end faces)
 PLACES = ("global", "edges", "ends", "faces", "throughout", "inside")
-#: modes whose factors differ by less than this (relative) make one cluster: the modes of a
+#: modes whose factors differ relatively by less than this make one cluster; the modes of a
 #: cluster mix freely, their places are read together
 CLUSTER = 0.005
 #: the share of a second level from which a mode couples the two (an interaction of modes)

@@ -35,7 +35,7 @@ from morphogen.homogenization.plates import (
     transmission_parameters,
 )
 from morphogen.mesh.tetra import TetMesh
-from morphogen.mesh.triangles import TriMesh
+from morphogen.mesh.triangles import TriMesh, rectangle_mesh
 
 
 def _q(young: float, poisson: float) -> np.ndarray:
@@ -89,7 +89,9 @@ def test_a_homogeneous_plate(order):
     on both elements (the membrane strains are uniform), B = 0, and D = h^3 Q / 12 to
     round-off on 10-node tetrahedra (the fluctuation, the contraction across the plate, is
     quadratic in z); its membrane and bending moduli are those of its material. The linear
-    tetrahedra are stiff in bending (a fifth on four layers)."""
+    tetrahedra take the strains of the plate at their points of integration exactly and its
+    contraction across piecewise linearly: G12 in bending exact (a twist contracts nothing),
+    E1 0.44 % stiff on four layers (as the square of their thickness)."""
     h = 0.8
     mesh = box_mesh((4, 4, 4), upper=(1.0, 1.3, h), order=order, perturb=0.2)
     out = plate_stiffness(mesh, {0: Material(young=10.0, poisson=0.3)})
@@ -104,8 +106,115 @@ def test_a_homogeneous_plate(order):
         assert out["bending"]["E1"] == pytest.approx(10.0, rel=1e-12)
         assert out["bending"]["G12"] == pytest.approx(10.0 / 2.6, rel=1e-12)
     else:
-        assert 1.1 < out["bending"]["E1"] / 10.0 < 1.4
+        assert 1.004 < out["bending"]["E1"] / 10.0 < 1.005
+        assert out["bending"]["G12"] == pytest.approx(10.0 / 2.6, rel=1e-12)
     assert "thermal_resultants" not in out
+
+
+def test_a_coarse_plate_of_linear_tetrahedra():
+    """The strains of Kirchhoff and Love taken at the points of integration: a homogeneous
+    plate of a material that couples its strains in the plane to no stress across it (an
+    orthotropic one of C13 = C23 = 0, whose fluctuations are zero) has A = h Q, B = 0 and
+    D = h^3 Q / 12 to round-off on 2 x 2 x 2 boxes of 4-node tetrahedra moved at random,
+    and its local stresses are those of the theory; the displacements of the curvatures
+    interpolated at the nodes (quadratic, which 4-node tetrahedra do not hold) leave D two to
+    four times too stiff on this mesh."""
+    h = 0.6
+    c = np.zeros((6, 6))
+    c[:2, :2] = [[12.0, 3.0], [3.0, 8.0]]
+    c[2, 2], c[3, 3], c[4, 4], c[5, 5] = 9.0, 3.0, 3.5, 2.5
+    q = np.array([[12.0, 3.0, 0.0], [3.0, 8.0, 0.0], [0.0, 0.0, 2.5]])
+    mesh = box_mesh((2, 2, 2), upper=(1.0, 1.3, h), perturb=0.3, seed=5)
+    materials = {0: Material(stiffness=c.tolist())}
+    problem = PlateProblem(mesh, materials)
+    out = plate_stiffness(mesh, materials, problem=problem)
+    tol = 1e-12 * q.max()
+    assert out["A"] == pytest.approx(h * q, abs=tol * h)
+    assert np.abs(out["B"]).max() < tol * h**2
+    assert out["D"] == pytest.approx(h**3 / 12 * q, abs=tol * h**3)
+    assert np.abs(problem.fluctuations()).max() < 1e-12
+    lifts = plate_displacements(mesh.nodes, mesh.lower, mesh.upper).reshape(6, -1).T
+    assert np.array_equal(problem.unit_displacements(), lifts + problem.fluctuations())
+    fields = problem.fields(resultants=(0.0, 0.0, 0.0, 0.0, 1.0, 0.0))  # M22 = 1
+    zc = mesh.nodes[mesh.elements].mean(axis=1)[:, 2] - h / 2
+    curvatures = np.linalg.solve(h**3 / 12 * q, [0.0, 1.0, 0.0])
+    expected = zc[:, None] * (q @ curvatures)[None, :]
+    assert np.allclose(fields["stress"][:, [0, 1, 5]], expected, atol=1e-12 / h**2)
+    assert np.abs(fields["stress"][:, 2:5]).max() < 1e-12 / h**2
+    k = problem._stiffness()
+    u = np.column_stack([lifts[:, j] + problem._solve(("plate",), -(k @ lifts[:, j]))[0]
+                         for j in range(6)])  # fmt: skip
+    interpolated = u.T @ (k @ u) / problem.area
+    ratios = np.diag(interpolated[3:, 3:]) / np.diag(out["D"])
+    assert 1.5 < ratios.min() and ratios.max() < 5.0
+
+
+def test_ten_node_tetrahedra_hold_the_displacements_of_the_plate():
+    """On straight 10-node tetrahedra, which hold the displacements of the generalized
+    strains (quadratic), their strains taken at the points of integration change nothing:
+    the stiffness and the thermal resultants of a cell of two phases are those of the
+    displacements interpolated at the nodes (their fluctuations solved for their nodal
+    forces) to round-off."""
+    mats = {0: Material(young=10.0, poisson=0.3, expansion=1e-5),
+            1: Material(young=2.0, poisson=0.4, expansion=4e-5)}  # fmt: skip
+
+    def phase(centres):
+        return (np.hypot(centres[:, 0] - 0.5, centres[:, 2] - 0.3) < 0.25).astype(int)
+
+    mesh = box_mesh((3, 3, 4), upper=(1.0, 1.0, 0.6), phase=phase, order=2, perturb=0.2)
+    problem = PlateProblem(mesh, mats, reference=0.2, solver="direct")
+    out = plate_stiffness(mesh, mats, problem=problem)
+    k = problem._stiffness()
+    lifts = problem._lifts()
+    u = np.column_stack([lifts[:, j] + problem._solve(("plate",), -(k @ lifts[:, j]))[0]
+                         for j in range(6)])  # fmt: skip
+    abd = u.T @ (k @ u) / problem.area
+    assert out["tensor"] == pytest.approx(abd, abs=1e-12 * np.abs(abd).max())
+    thermal = -(u.T @ problem._thermal_forces()[0]) / problem.area
+    assert out["thermal_resultants"] == pytest.approx(thermal, abs=1e-12 * np.abs(thermal).max())
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_a_plate_extruded_from_its_section(order):
+    """The cell of a plate the same along x, extruded from a mesh of its section in the
+    plane y-z (as the 2-D structure genomes of OpenSG): with the nodes of each line along x
+    tied (``prismatic=0``) its fluctuations are those of the 3- or 6-node triangles, the
+    same on each line, its stiffness, transverse shear and thermal resultants the same
+    whatever the width of the layer and the number of its layers; untied, 10-node
+    tetrahedra have more freedom across the layer, and their stiffness depends on its width
+    (that of 4-node ones does not: their mesh is the same from one layer to the next)."""
+    plane = rectangle_mesh((0.0, 0.0), (1.0, 0.5), (6, 3), order=order)
+    centre = plane.nodes[plane.elements[:, :3]].mean(axis=1)
+    phase = np.where(np.hypot(centre[:, 0] - 0.5, centre[:, 1] - 0.25) < 0.17, 1, 0)
+    section = TriMesh(plane.nodes, plane.elements, phase, plane.lower, plane.upper)
+    mats = {0: Material(young=70.0, poisson=0.3, expansion=2.3e-5),
+            1: Material(young=3.5, poisson=0.35, expansion=6e-5)}  # fmt: skip
+
+    def solve(width, layers, prismatic):
+        mesh = section.linear().extruded(thickness=width, z0=0.0, layers=layers)
+        mesh = mesh.quadratic() if order == 2 else mesh
+        cell = TetMesh(mesh.nodes[:, [2, 0, 1]], mesh.elements, mesh.phase,
+                       mesh.lower[[2, 0, 1]], mesh.upper[[2, 0, 1]], periodic=True)  # fmt: skip
+        problem = PlateProblem(cell, mats, prismatic=prismatic, solver="direct")
+        return problem, plate_stiffness(cell, mats, shear=True, problem=problem)
+
+    keys = ("tensor", "shear_stiffness", "thermal_resultants")
+    thin = solve(0.05, 1, 0)[1]
+    for width, layers in ((0.4, 1), (0.4, 3)):
+        problem, out = solve(width, layers, 0)
+        for key in keys:
+            assert out[key] == pytest.approx(thin[key], abs=1e-12 * np.abs(thin[key]).max())
+        w = problem.fluctuations().reshape(-1, 3, 6)
+        lines = np.unique(np.round(problem.mesh.nodes[:, 1:] * 1e9), axis=0, return_inverse=True)
+        first = np.zeros(len(lines[0]), dtype=int)
+        first[lines[1].ravel()] = np.arange(problem.mesh.n_nodes)
+        assert np.abs(w - w[first[lines[1].ravel()]]).max() < 1e-12 * np.abs(w).max()
+    untied = solve(0.4, 1, None)[1]["tensor"]
+    gap = np.abs(untied - thin["tensor"]).max() / np.abs(thin["tensor"]).max()
+    assert gap < 1e-12 if order == 1 else gap > 1e-4
+    for wrong in (2, True):
+        with pytest.raises(ValueError, match="prismatic"):
+            PlateProblem(problem.mesh, mats, prismatic=wrong)
 
 
 @pytest.mark.parametrize("nu", [(0.3, 0.3), (0.2, 0.4)])

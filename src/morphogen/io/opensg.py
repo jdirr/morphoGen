@@ -685,10 +685,12 @@ class StructureGenome:
         layer of prisms (three tetrahedra each) of the thickness of their mean edge,
         periodic, in OpenSG's axes ``(x, y, z) = (y1, y2, y3)`` (the cell of
         :func:`~morphogen.homogenization.plates.plate_stiffness`, normal to ``z``, its
-        reference plane ``z = 0`` that of OpenSG). Its 4-node tetrahedra give the problems
-        of the 3-node triangles exactly (the fields do not vary across the layer); 6-node
-        triangles become 10-node tetrahedra, whose space is larger; ``split`` cuts the
-        quadrilaterals into triangles first (another discretization)."""
+        reference plane ``z = 0`` that of OpenSG). Solved with the nodes of each line along
+        ``x`` tied (``PlateProblem(..., prismatic=0)``), the strains of the plate at the
+        points of integration, its tetrahedra give the problems of the triangles exactly
+        (the fields do not vary across the layer, whatever its thickness): 4-node over
+        3-node triangles, 10-node over 6-node ones; ``split`` cuts the quadrilaterals into
+        triangles first (another discretization)."""
         if self.dim != 2:
             raise ValueError("plate_cell: a 2-D SG (its 1-D SGs are laminates, its 3-D SGs "
                              "cells already)")  # fmt: skip

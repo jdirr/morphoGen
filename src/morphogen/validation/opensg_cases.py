@@ -25,8 +25,9 @@ OpenSG's axes and orders:
 * a plate (``n_model: 2``): a 1-D SG by the classical theory of laminates
   (:class:`~morphogen.laminates.Laminate`, its stiffness moved to OpenSG's reference plane,
   ``y3 = 0``), a 2-D SG by :func:`~morphogen.homogenization.plates.plate_stiffness` on its
-  triangles extruded by one layer of 4-node tetrahedra
-  (:meth:`~morphogen.io.opensg.StructureGenome.plate_cell`), a 3-D SG on its tetrahedra,
+  triangles extruded by one layer of tetrahedra, its lines across it tied (the fluctuations
+  those of the triangles, the strains of the plate at the points of integration:
+  :meth:`~morphogen.io.opensg.StructureGenome.plate_cell`), a 3-D SG on its tetrahedra,
   the reference plane ``z = 0``. The references of the plates of Reissner and Mindlin hold
   their classical part ``A, B, D`` only; their shear stiffness is compared with OpenSG's in
   :func:`cross_check` (another theory: see below);
@@ -190,21 +191,11 @@ CASES = tuple(c for c in FILES if c not in SLOW)
 TOLERANCE = 1e-6
 #: Why morphoGen and the references differ where they do (measured, theory notes §307)
 DIFFERENCES = {
-    "plate_rhc_tri3_r0": (
-        "the plate cell of 4-node tetrahedra interpolates the displacements of the unit "
-        "curvatures (quadratic) at its nodes, OpenSG applies the curvatures at the "
-        "integration points: A agrees to the printed digits, D is 6e-5 to 1.2e-4 higher (on "
-        "10-node tetrahedra, whose space holds the quadratic displacements and more, D is "
-        "0.2 to 0.3 % lower: the discretization error of the 3-node triangles)"
-    ),
-    "plate_rhc_tri3_r1": (
-        "as plate_rhc_tri3_r0 (the classical part A, B, D of the Reissner-Mindlin law)"
-    ),
     "plate_void_quad4_2d": (
         "bilinear quadrilaterals in the reference, cut into 3-node triangles here (morphoGen "
         "has no plate of quadrilaterals): another discretization of a coarse mesh of 42 "
-        "elements, A up to 7 % and D 10 to 13 % higher (with 10-node tetrahedra, A 3 % and "
-        "D 1.3 % from it)"
+        "elements, A 0.3 to 6.9 % and D 0.05 to 1.4 % higher (on 6-node triangles, A 0.1 to "
+        "3.1 % and D 0.4 to 2.4 % lower: the reference between the two)"
     ),
     "cond_square_pack_quad4": (
         "an O-grid of bilinear quadrilaterals in the reference, cut into 3-node triangles here "
@@ -497,17 +488,24 @@ def _solve_plate(sg: StructureGenome, tol: float) -> tuple[dict, str]:
         shear = laminate.shear_stiffness
         route = "classical laminate theory (morphogen.laminates)"
     else:
-        from morphogen.homogenization.plates import plate_stiffness
+        from morphogen.homogenization.plates import PlateProblem, plate_stiffness
 
+        options = {}
         if sg.dim == 2:
             split = any(k.startswith("quad") for k in sg.element_types())
             mesh, materials = sg.plate_cell(split=split)
-            route = ("plate cell, one layer of 4-node tetrahedra over the "
-                     f"{'quadrilaterals cut into ' if split else ''}3-node triangles")  # fmt: skip
+            # its lines along x tied: the fluctuations those of the triangles; a layer, the
+            # sparsity of a plane problem: LU
+            options = {"prismatic": 0, "solver": "direct"}
+            nodes = 3 if mesh.order == 1 else 6
+            route = ("plate cell, one layer of tetrahedra over the "
+                     f"{'quadrilaterals cut into ' if split else ''}{nodes}-node triangles, "
+                     "tied across it")  # fmt: skip
         else:
             mesh, materials = sg.to_morphogen(split=True, axes=IDENTITY, voxels=False)
             route = f"plate cell ({mesh.elements.shape[1]}-node tetrahedra)"
-        result = plate_stiffness(mesh, materials, reference=0.0, shear=sg.refined, tol=tol)
+        problem = PlateProblem(mesh, materials, reference=0.0, tol=tol, **options)
+        result = plate_stiffness(mesh, materials, shear=sg.refined, problem=problem)
         abd = result["tensor"]
         thermal = result.get("thermal_resultants")
         thermal = None if thermal is None else -np.asarray(thermal)  # OpenSG's: N held flat, -

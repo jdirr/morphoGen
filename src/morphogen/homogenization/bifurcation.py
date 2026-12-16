@@ -92,6 +92,7 @@ from morphogen.homogenization.fe import (
     periodic_map,
 )
 from morphogen.homogenization.frames import Frame, SpaceFrame, _buckling, positive_subspace
+from morphogen.homogenization.plates import _add_plate_strain, _plate_height, _shape_values
 from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
 from morphogen.symmetry import Group, Irrep, axial_subgroups, representation
@@ -230,17 +231,20 @@ def frame_representation(frame, group: Group) -> list:
 
 
 @njit(cache=True)
-def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw, eigen):
+def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw, eigen, plate, reference):
     """``∫ ∇N_a · σ ∇N_b dV`` of each element (n_el x nn x nn) for the stress ``σ = D (ε(u)
-    - ε*)`` at the Gauss points, ``ε* = eigen[mat_e]`` the eigenstrain of its material: the
-    gradients and the volume element of a curved 10-node element those of its isoparametric
-    map, as for its stiffness (:func:`~morphogen.homogenization.fe._point_gradients`)."""
+    + ε_p - ε*)`` at the Gauss points, ``ε* = eigen[mat_e]`` the eigenstrain of its
+    material and ``ε_p`` the strain of Kirchhoff and Love of the generalized strains of a
+    plate ``plate`` (1 x 6, or none: 0 x 6) about the plane ``z = reference``: the gradients
+    and the volume element of a curved 10-node element those of its isoparametric map, as
+    for its stiffness (:func:`~morphogen.homogenization.fe._point_gradients`)."""
     n_el, nn = elements.shape
     out = np.zeros((n_el, nn, nn))
     x = np.empty((4, 3))
     gl = np.empty((4, 3))
     dev = np.zeros((6, 3))
     grad = np.empty((nn, 3))
+    shape = np.empty(nn)
     eps = np.empty(6)
     sig = np.empty(6)
     s = np.empty((3, 3))
@@ -251,6 +255,10 @@ def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw, eigen):
         for g in range(gp.shape[0]):
             ratio = _point_gradients(order, curved, gl, dev, gp[g], grad)
             _strain_of(grad, elements, e, u, eps)
+            if plate.shape[0]:
+                _shape_values(order, gp[g], shape)
+                z = _plate_height(shape, nodes, elements, e, reference)
+                _add_plate_strain(plate, 0, z, eps)
             for i in range(6):
                 eps[i] -= eigen[mat[e], i]
             _product(dm, eps, sig)
@@ -270,14 +278,16 @@ def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw, eigen):
 
 
 @njit(cache=True)
-def _largest_strain(nodes, elements, order, mat, u, gp, eigen):
-    """The largest norm (Frobenius's) over the Gauss points of the elastic strain ``ε(u) -
-    ε*``, ``ε* = eigen[mat_e]`` the eigenstrain of the material of each element."""
+def _largest_strain(nodes, elements, order, mat, u, gp, eigen, plate, reference):
+    """The largest norm (Frobenius's) over the Gauss points of the elastic strain ``ε(u) +
+    ε_p - ε*``, ``ε* = eigen[mat_e]`` the eigenstrain of the material of each element and
+    ``ε_p`` the strain of Kirchhoff and Love of ``plate`` (as :func:`_initial_stress`)."""
     n_el, nn = elements.shape
     x = np.empty((4, 3))
     gl = np.empty((4, 3))
     dev = np.zeros((6, 3))
     grad = np.empty((nn, 3))
+    shape = np.empty(nn)
     eps = np.empty(6)
     top = 0.0
     for e in range(n_el):
@@ -285,6 +295,10 @@ def _largest_strain(nodes, elements, order, mat, u, gp, eigen):
         for g in range(gp.shape[0]):
             _point_gradients(order, curved, gl, dev, gp[g], grad)
             _strain_of(grad, elements, e, u, eps)
+            if plate.shape[0]:
+                _shape_values(order, gp[g], shape)
+                _add_plate_strain(plate, 0, _plate_height(shape, nodes, elements, e, reference),
+                                  eps)  # fmt: skip
             for i in range(6):
                 eps[i] -= eigen[mat[e], i]
             norm2 = eps[0] * eps[0] + eps[1] * eps[1] + eps[2] * eps[2]
@@ -293,29 +307,46 @@ def _largest_strain(nodes, elements, order, mat, u, gp, eigen):
     return np.sqrt(top)
 
 
-def largest_strain(problem, u, eigen=None) -> float:
+def largest_strain(problem, u, eigen=None, plate=None) -> float:
     """The largest elastic strain of the mesh of an elastic finite element problem for the
-    displacement ``u`` (all dofs) and the ``eigen`` strains of the materials of its table (as
-    :func:`initial_stress_matrix`): the norm of ``ε(u) - ε*`` at the Gauss points, its
-    largest — how far a prestress strains the cell, the measure of the small strains that its
-    linear buckling assumes."""
+    displacement ``u`` (all dofs), the ``eigen`` strains of the materials of its table and
+    the generalized strains of a ``plate`` (as :func:`initial_stress_matrix`): the norm of
+    ``ε(u) + ε_p - ε*`` at the Gauss points, its largest — how far a prestress strains the
+    cell, the measure of the small strains that its linear buckling assumes."""
     m = problem.mesh
     gp, _ = GAUSS[m.order]
     count = len(problem.table.matrices)
     eigen = np.zeros((count, 6)) if eigen is None else np.asarray(eigen, dtype=float)
     if eigen.shape != (count, 6):
         raise ValueError(f"eigen: the eigenstrains of the {count} materials of the table (x 6)")
+    plate, reference = _plate_strains(problem, plate)
     return float(_largest_strain(m.nodes, m.elements, m.order,
                                  np.ascontiguousarray(problem.mat, dtype=np.int64),
                                  np.ascontiguousarray(u, dtype=float), gp,
-                                 np.ascontiguousarray(eigen)))  # fmt: skip
+                                 np.ascontiguousarray(eigen), plate, reference))  # fmt: skip
 
 
-def initial_stress_matrix(problem, u, eigen=None) -> sp.csr_matrix:
+def _plate_strains(problem, plate) -> tuple[np.ndarray, float]:
+    """The generalized strains of a plate (1 x 6, or 0 x 6 without) and the height of the
+    reference plane of its problem (a :class:`~morphogen.homogenization.plates.PlateProblem`)
+    for the kernels."""
+    if plate is None:
+        return np.zeros((0, 6)), 0.0
+    reference = getattr(problem, "reference", None)
+    if reference is None or np.ndim(reference) != 0:
+        raise ValueError("plate: the generalized strains of the cell of a plate (a PlateProblem)")
+    return np.ascontiguousarray(np.asarray(plate, dtype=float).reshape(1, 6)), float(reference)
+
+
+def initial_stress_matrix(problem, u, eigen=None, plate=None) -> sp.csr_matrix:
     """The geometric (initial-stress) stiffness ``δ_ij ∫ ∇N_a · σ ∇N_b dV`` (all dofs) of
     the mesh of an elastic finite element problem for the displacement ``u`` (all dofs),
-    ``σ = D (ε(u) - ε*)`` with ``eigen`` the eigenstrains ``ε*`` of the materials of its
-    table (n x 6, those of a change of temperature or of content; none by default)."""
+    ``σ = D (ε(u) + ε_p - ε*)`` with ``eigen`` the eigenstrains ``ε*`` of the materials of
+    its table (n x 6, those of a change of temperature or of content; none by default) and,
+    for the cell of a plate (a :class:`~morphogen.homogenization.plates.PlateProblem`),
+    ``ε_p`` the strain of Kirchhoff and Love ``E + (z - zr) K`` of its generalized strains
+    ``plate`` (6: ``E11, E22, 2 E12, K11, K22, 2 K12``; ``u`` then their fluctuation),
+    taken at the Gauss points."""
     m = problem.mesh
     gp, gw = GAUSS[m.order]
     count = len(problem.table.matrices)
@@ -332,6 +363,7 @@ def initial_stress_matrix(problem, u, eigen=None) -> sp.csr_matrix:
         gp,
         gw,
         np.ascontiguousarray(eigen),
+        *_plate_strains(problem, plate),
     )
     e = m.elements
     nn = e.shape[1]

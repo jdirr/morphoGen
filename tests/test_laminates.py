@@ -144,10 +144,9 @@ def test_the_stiffness_heated_as_that_of_a_homogenized_plate():
     resultants those of the plate held flat (compressive when heated) and its free strains
     those of its response heated; a panel held in its plane buckles when heated, not when
     cooled."""
+    from helpers import box_mesh
     from morphogen.homogenization import Material
     from morphogen.homogenization.plates import plate_stiffness
-
-    from helpers import box_mesh
 
     metal = Ply(name="metal", kind="metal", thickness=0.5, E1=70e3, E2=70e3, G12=70e3 / 2.6,
                 nu12=0.3, G13=70e3 / 2.6, G23=70e3 / 2.6, density=2.7e-9, alpha1=2e-5,
