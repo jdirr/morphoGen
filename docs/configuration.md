@@ -408,6 +408,9 @@ homogenization:        # apparent properties of every realization
                        # voxels (fft), the integration of the section on a mesh (fe)
     tangent: auto      # symmetric (conjugate gradients) | full (GMRES) | auto: by the laws
                        # and, for Krylov solvers, by the asymmetry of their tangents
+    scheme: newton     # newton | fixed_point: the fixed point of a reference medium, its
+                       # stiffness factorized once (meshes) or inverted by FFT (voxels)
+    acceleration: 5    # the depth of Anderson's acceleration of the fixed point (0: none)
     microdamage: {tolerance: 1.0e-3, passes: 200, acceleration: true}
                        # cleavage planes regularized by their microdamage: the change
                        # of the microdamage at which a step has settled (over the

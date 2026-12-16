@@ -410,6 +410,8 @@ NONLINEAR_OPTIONS = {
     "kinematics": "kinematics",
     "integration": "integration",
     "tangent": "tangent",
+    "scheme": "scheme",
+    "acceleration": "acceleration",
     "contact": "contact",
     "interfaces": "interfaces",
     "microdamage": "microdamage",
@@ -1267,6 +1269,21 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
                 "homogenization.nonlinear.tangent: 'auto', 'symmetric' (symmetrized, "
                 "conjugate gradients) or 'full' (GMRES)"
             )
+    if "scheme" in nonlinear:
+        nl["scheme"] = str(nonlinear["scheme"])
+        if nl["scheme"] not in ("newton", "fixed_point"):
+            raise ConfigError(
+                "homogenization.nonlinear.scheme: 'newton' or 'fixed_point' (the fixed point "
+                "of a reference medium, accelerated)"
+            )
+    if "acceleration" in nonlinear:
+        value = nonlinear["acceleration"]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ConfigError(
+                "homogenization.nonlinear.acceleration: the depth of Anderson's acceleration of "
+                "the fixed point, an integer >= 0"
+            )
+        nl["acceleration"] = value
     if nonlinear.get("microdamage") is not None:
         nl["microdamage"] = _microdamage(
             "homogenization.nonlinear.microdamage", nonlinear["microdamage"]

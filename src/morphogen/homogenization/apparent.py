@@ -1147,6 +1147,12 @@ def homogenize(
                 log.info("loading paths of a mesh of the plane: on its layer in space, periodic "
                          "across it; skipped for %s conditions", bc)  # fmt: skip
                 continue
+            special = fracture is not None or contact is not None or interfaces is not None
+            if "scheme" in (nonlinear or {}) and (special or isinstance(sample, LevelSetSample)):
+                raise ValueError(
+                    "nonlinear: 'scheme' is that of the paths of the voxels and of the meshes "
+                    "(not with a phase field, contacts, interfaces or extended elements)"
+                )
             if fracture is not None:
                 problem = _fracture_problem(
                     sample, materials, fracture, grains, orientations, nonlinear
