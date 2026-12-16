@@ -25,7 +25,7 @@ the residuals become nearly dependent.
 
 Safeguards. The extrapolation is a guess, not a contraction: away from a fixed point, or
 where ``G`` is not smooth (a damage that reaches its bound, a plane that breaks), it can
-go far astray. Four devices keep the iteration robust:
+go far astray. Five devices keep the iteration robust:
 
 * a candidate whose correction ``ΔG γ`` exceeds ``reach`` times the plain step ``ω r_k``
   (in the weighted norm), or whose least squares are not finite, is not proposed: the
