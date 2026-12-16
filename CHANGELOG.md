@@ -6,6 +6,20 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Beams: `beam_stiffness(cell, materials, axis=0, shear=True)` from the cell of a beam
+  periodic along its axis, and `section_stiffness(section, materials)` from a cross-section
+  (a mesh of the plane, solved as one layer). They give the stiffness of Euler and
+  Bernoulli with Saint-Venant's torsion (4 x 4: extension, twist, two curvatures), the
+  tension and shear centres, Timoshenko's 6 x 6 stiffness with its transverse shear, the
+  thermal resultants and the mass per unit length. The shear comes from the gradient of the
+  moments with the prestrain of their fluctuations: the energy of Saint-Venant's flexure,
+  6 (1 + ν)² / (7 + 14ν + 8ν²) for a disc, 5/6 for a rectangle of Poisson's ratio zero,
+  1/2 for a thin tube; the shear centre of a channel within 0.2 % of the thin-walled
+  formula ([theory notes](docs/theory.md) §305).
+* The local fields of plates and beams under given loads: `PlateProblem.fields` and
+  `BeamProblem.fields` take generalized strains or resultants, shear forces and a change of
+  temperature, and give the strain, stress and energy of each element of the cell;
+  `homogenization.plates.write_cell_fields` writes them to a `.vtu` file (§306).
 * The rule of the layers of morphoGen, for its imports: a module imports, when it is
   imported, only the packages of its layer and of the layers below, and no cycle of imports
   joins packages of different layers. `morphogen.architecture.imports()` reads the imports

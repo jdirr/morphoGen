@@ -2122,6 +2122,7 @@ morphogen.homogenization: TENSORS
 morphogen.homogenization: VOID
 morphogen.homogenization: Apparent
 morphogen.homogenization: BandStructure
+morphogen.homogenization: BeamProblem
 morphogen.homogenization: Beremin
 morphogen.homogenization: Bifurcation
 morphogen.homogenization: BlochAttenuation
@@ -2176,6 +2177,7 @@ morphogen.homogenization: apparent_bulk_modulus
 morphogen.homogenization: apparent_conductivity
 morphogen.homogenization: apparent_shear_modulus
 morphogen.homogenization: band_structure
+morphogen.homogenization: beam_stiffness
 morphogen.homogenization: bloch_attenuation
 morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
@@ -2222,6 +2224,7 @@ morphogen.homogenization: plate_waves
 morphogen.homogenization: poroelastic_tensors
 morphogen.homogenization: post_bifurcation
 morphogen.homogenization: scalar_band_structure
+morphogen.homogenization: section_stiffness
 morphogen.homogenization: simulate_point
 morphogen.homogenization: stiffness_tensor
 morphogen.homogenization: stokes_flow
@@ -2347,6 +2350,24 @@ morphogen.homogenization.attenuation.laminate_bloch(layers, frequencies, *, wave
 morphogen.homogenization.attenuation.mean_density(sample, materials)
 morphogen.homogenization.attenuation.plane_waves(stiffness, density, frequencies=None, directions=None)
 morphogen.homogenization.attenuation.wave_attenuation(sample, materials, frequencies, *, directions=None, dtemp=0.0, grains=None, orientations=None, tol=1e-08, maxiter=None, solver='auto', integration='full')
+morphogen.homogenization.beam_sections.BeamProblem(mesh, materials, *, axis=0, reference=None, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, integration='full')
+morphogen.homogenization.beam_sections.BeamProblem.fields(self, strains=None, *, resultants=None, shear=None, temperature=0.0)
+morphogen.homogenization.beam_sections.BeamProblem.gradient_compliance(self)
+morphogen.homogenization.beam_sections.BeamProblem.gradient_displacements(self)
+morphogen.homogenization.beam_sections.BeamProblem.mass_matrix(self, materials)
+morphogen.homogenization.beam_sections.BeamProblem.resultants(self, states, extra=None)
+morphogen.homogenization.beam_sections.BeamProblem.shear_centre(self)
+morphogen.homogenization.beam_sections.BeamProblem.shear_compliance(self)
+morphogen.homogenization.beam_sections.BeamProblem.stiffness(self)
+morphogen.homogenization.beam_sections.BeamProblem.tension_centre(self)
+morphogen.homogenization.beam_sections.BeamProblem.thermal_resultants(self)
+morphogen.homogenization.beam_sections.BeamProblem.timoshenko(self)
+morphogen.homogenization.beam_sections.BeamProblem.unit_displacements(self)
+morphogen.homogenization.beam_sections.GENERALIZED
+morphogen.homogenization.beam_sections.TIMOSHENKO
+morphogen.homogenization.beam_sections.beam_displacements(nodes, axis, along, reference)
+morphogen.homogenization.beam_sections.beam_stiffness(mesh, materials, *, axis=0, shear=False, reference=None, **options)
+morphogen.homogenization.beam_sections.section_stiffness(section, materials, *, shear=False, reference=None, **options)
 morphogen.homogenization.behaviours.CRYSTAL
 morphogen.homogenization.behaviours.ELASTIC
 morphogen.homogenization.behaviours.HILL
@@ -3254,6 +3275,7 @@ morphogen.homogenization.plates.PlateConduction.sheet(self)
 morphogen.homogenization.plates.PlateProblem(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, integration='full')
 morphogen.homogenization.plates.PlateProblem.bending_gradient(self)
 morphogen.homogenization.plates.PlateProblem.field_resultants(self, field, table=None)
+morphogen.homogenization.plates.PlateProblem.fields(self, strains=None, *, resultants=None, shear=None, temperature=0.0)
 morphogen.homogenization.plates.PlateProblem.gradient_displacements(self)
 morphogen.homogenization.plates.PlateProblem.mass_moments(self, materials)
 morphogen.homogenization.plates.PlateProblem.stiffness(self)
@@ -3284,6 +3306,7 @@ morphogen.homogenization.plates.plate_waves(stiffness, wavevectors, *, shear=Tru
 morphogen.homogenization.plates.shear_entries(result)
 morphogen.homogenization.plates.sound_entries(result)
 morphogen.homogenization.plates.transmission_parameters(stiffness, *, unit=1.0, stress_unit=1.0, density_unit=1.0)
+morphogen.homogenization.plates.write_cell_fields(path, mesh, fields)
 morphogen.homogenization.polycrystal.SelfConsistent(stiffness, concentrations, iterations)
 morphogen.homogenization.polycrystal.eshelby_tensor(stiffness, aspect=1.0, *, axis=2, nodes=(16, 64))
 morphogen.homogenization.polycrystal.fibre_texture(direction=None, *, spread=0.0, tilts=16, azimuths=8, spins=8)

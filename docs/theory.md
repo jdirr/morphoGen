@@ -31644,6 +31644,105 @@ objects (`getField`, `toSimpleFieldOnCells`, `disable_fpe`), `run_aster` (the fi
 export); T. Helfer et al., *MFront* 5.1 (TFEL), its brick `StandardElastoViscoPlasticity`
 and MGIS 3.1 (Helfer et al. 2020).
 
+## 305. Beams: the stiffness of a cross-section, or of a cell periodic along an axis (`homogenization.beam_sections`)
+
+A beam whose structure repeats along its axis (a strut with notches, a twisted or braided
+rod, a sandwich beam, a lattice beam), or is the same in every section (a prismatic beam: its
+cross-section), is solved on the cell of one period, its faces along the axis periodic and
+its other faces free, as a plate is solved on its cell through its thickness (§122). Along
+the axis `a`, its section in the two other axes `y`, `z` (cyclic order), measured from the
+reference axis of the beam, the generalized strains of Euler and Bernoulli with Saint-Venant's
+torsion, the extension `e`, the twist `k1` and the curvatures `k2`, `k3`, displace the cell by
+
+    u_a = (e + z k2 − y k3) x + w_a,   u_y = −k1 z x + ½ k3 x² + w_y,   u_z = k1 y x − ½ k2 x² + w_z,
+
+`x` along the axis, `w` periodic along it. The strain of the first part is the axial strain
+`e + z k2 − y k3` of the theory of beams and the shears `−k1 z / 2`, `k1 y / 2` of a twist; the
+fluctuation adds the warping of the sections and their changes in their plane. The resultants
+per unit length, `N = <s_aa>`, `M1 = <y s_az − z s_ay>`, `M2 = <z s_aa>`, `M3 = −<y s_aa>`,
+are `S (e, k1, k2, k3)`, `S` the 4 x 4 stiffness of the beam (the order of the beam models of
+the mechanics of structure genome, Yu et al. 2012), `u_i.K.u_j / L` from the unit strains.
+A fluctuation periodic along one axis has four motions of no energy, the three translations
+and the rotation about the axis (those about `y` and `z` are not periodic): they are held at
+three degrees of freedom of one node and one of the node farthest from it in the section. A
+cross-section (a mesh of the plane) is the cell of one layer of tetrahedra across it: the
+fields of a prismatic beam do not vary along it, so one layer gives them exactly.
+
+**Centres.** The tension centre is where an axial force stretches without bending (the
+curvatures of `S⁻¹ (N, 0, z N, −y N)` vanish); about it and its principal axes the bending
+stiffness is diagonal. The shear centre is where a shear force bends without twisting.
+
+**Transverse shear: Timoshenko's beam.** A moment that varies along the axis, `M(x) = M + R x`,
+carries the shear forces `Q3 = M2'`, `Q2 = −M3'`. Let `u^k` be the displacement of the unit
+moment `k` (`N = M1 = 0`) and `W^k = u^k − lift` its fluctuation. Scaled by the moment along
+the beam, `(M + R x) u^k` is out of equilibrium: its stress `σ^k` (that of the section) varies
+along the axis, a body force `R σ^k·e_a`, and the fluctuation, scaled by a varying quantity,
+adds the strain `R sym(W^k ⊗ e_a)` (the lifts do not: their higher terms in `x` are exact).
+The cell solves, for each unit gradient, the periodic fluctuation `V` with
+
+    ∫ ε(v) : C : (ε(V) + sym(W ⊗ e_a)) = ∫ v · σ^k e_a,
+
+its rotation about the axis held: Saint-Venant's flexure without twist. The energy of its
+stresses `C : (ε(V) + sym(W ⊗ e_a))` per unit length is the compliance of the gradients (2 x 2),
+that of the shear forces; their torque about the reference axis is that of the shear force
+through the shear centre, which locates it. The second term, the prestrain of the
+fluctuation, carries Poisson's effect: it vanishes for Poisson's ratio zero, and without it
+the shear stiffness of every rectangle would be that of Zhuravskii's parabola; with it the
+cell gives the energy of Saint-Venant's flexure, whose anticlastic bending stiffens less a
+wide section. Timoshenko's stiffness, 6 x 6 in `(e, g12, g13, k1, k2, k3)`, is the inverse of
+the compliance whose energy is that of Euler and Bernoulli under `N`, the torque about the
+shear centre `M1 + zs Q2 − ys Q3` and the moments, plus that of the shear forces.
+
+**Heat and mass.** A change of temperature adds the resultants of the beam held straight,
+`−u_i.f / L` (Levin's formula); the free beam stretches, twists and bends by `−S⁻¹` of them. The
+mass per unit length, its centre and its inertia about the reference axis come from the
+densities of the materials (6 x 6).
+
+**Checked** (`tests/test_beam_sections.py`, 10-node tetrahedra):
+
+* A homogeneous rectangle 1 x 2 (Poisson's ratio 0): `EA`, `EI2`, `EI3` exact to 10⁻¹², `GJ`
+  within 0.03 % of Saint-Venant's series (45.748 against 45.736), no coupling (10⁻¹³ of the
+  diagonal), both centres at its middle, the shear coefficients 0.8334 and 0.8333 (5/6, the
+  parabola), the stiffness from the energies that from the resultants to 10⁻⁹, the mass and
+  inertia exact.
+* The same with Poisson's ratio 0.3: `EI` still exact; the shear coefficients 0.7845 across
+  the wide side and 0.8329 across the narrow one (Saint-Venant's anticlastic flexure); the cell
+  in space and its cross-section within 0.2 %.
+* A disc of 12 rings: `EA` and `EI` those of its polygon to 10⁻⁹; the shear coefficient against
+  the energy of Saint-Venant's flexure of the circle (Timoshenko & Goodier 1970, §122:
+  `τ_xz ∝ R² − z² − (1 − 2ν)/(3 + 2ν) y²`, `τ_xy ∝ −(1 + 2ν)/(3 + 2ν) 2 y z`), integrated in closed
+  form, `k = 6 (1 + ν)² / (7 + 14ν + 8ν²)`: 0.85606, 0.84959, 0.84444 against 0.85714,
+  0.85067, 0.84551 for ν = 0, 0.3, 0.45, the 0.13 % of the area the polygon lacks. Cowper's
+  coefficient (0.886 at ν = 0.3) and others are defined otherwise than by the energy.
+* A thin circular tube (`t = R / 20`): the shear coefficient 0.5005 (thin tubes: 1/2), `GJ` the
+  polar moment of the annulus to 10⁻¹⁴. A channel of thin walls (`h = 2`, `b = 1`, `t = 0.04`):
+  its tension centre at its centroid, its shear centre 0.3744 from the middle of its web,
+  outside it, against `3 b² / (6 b + h) = 0.375` of thin walls.
+* A bimetallic strip (two layers, moduli 100 and 300, expansions 2 and 1 x 10⁻⁵, Poisson's
+  ratio 0): `EA`, the tension centre and `EI` about it exact, the curvature of the free strip
+  heated that of Timoshenko (1925) to 10⁻⁸.
+
+References: Yu et al. 2012; Cowper 1966; Timoshenko & Goodier 1970; Timoshenko 1925; Lebée &
+Sab 2011.
+
+## 306. The local fields of plates and beams under given loads (`PlateProblem.fields`, `BeamProblem.fields`)
+
+The cells of plates (§122–§123) and of beams (§305) give their stiffness from the displacements
+of the unit generalized strains and gradients; the same displacements, combined, give the
+fields inside the cell at a point of the plate or of the beam (its dehomogenization): for
+given generalized strains, or for given resultants (solved with the stiffness, a change of
+temperature taking its thermal resultants out), with the shear forces (the gradients of the
+moments: for plates the part of Reissner and Mindlin, `R = 2/3 i.Q`; for beams Saint-Venant's
+flexure, its prestrain included). The element means of the strain (tensor components), of
+the stress and of the energy density `½ σ : (ε − ε_th)` are returned with the displacement,
+and `write_cell_fields` writes them with the von Mises stress in a `.vtu` file.
+
+**Checked:** in the rectangular beam, the axial stress `N / A` everywhere and `M2 z / I2` at the
+centroids of the elements (the stress linear in each element), the shear stress of a shear
+force whose mean is `Q / A` to 10⁻⁶ and `3/2 Q / A` at the middle (Poisson's ratio 0) within
+3 %; in a homogeneous plate under a bending moment, `12 M z / h³` at the centroids and no
+stress across it; the file read back.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -34009,3 +34108,7 @@ See [specification.md](specification.md#14-references). In addition:
   Mechanics*, V&V 10-2019. American Society of Mechanical Engineers, New York.
 * Oberkampf, W. L., Roy, C. J. (2010). *Verification and Validation in Scientific
   Computing*. Cambridge University Press.
+* Yu, W., Hodges, D. H., Ho, J. C. (2012). Variational asymptotic beam sectional analysis –
+  an updated version. *Int. J. Eng. Sci.* 59, 40–64.
+* Berdichevsky, V. L. (1979). Variational-asymptotic method of constructing a theory of
+  shells. *J. Appl. Math. Mech.* 43, 711–736.

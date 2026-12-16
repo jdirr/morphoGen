@@ -126,8 +126,8 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
         "waves and vibrations": (
             "harmonic", "attenuation", "bloch", "photonic", "acoustics"),
         "plates, frames and hierarchical structures": (
-            "plates", "panels", "plate_buckling", "plate_collapse", "plate_strength",
-            "frames", "networks", "strands", "coextrusion", "hierarchy",
+            "plates", "beam_sections", "panels", "plate_buckling", "plate_collapse",
+            "plate_strength", "frames", "networks", "strands", "coextrusion", "hierarchy",
             "hierarchy_buckling"),
         "instabilities, fatigue and failure": ("bifurcation", "fatigue", "beremin"),
     },

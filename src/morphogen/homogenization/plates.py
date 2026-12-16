@@ -87,6 +87,7 @@ from morphogen.homogenization.fe import (
     GAUSS,
     FEElasticProblem,
     FEThermalProblem,
+    _elastic_fields,
     _geometry,
     _point_gradients,
     _product,
@@ -133,6 +134,7 @@ __all__ = [
     "shear_entries",
     "sound_entries",
     "transmission_parameters",
+    "write_cell_fields",
 ]
 
 #: the generalized strains of a plate: membrane strains and curvatures (engineering shears)
@@ -166,6 +168,29 @@ def plate_displacements(nodes, lower, upper, reference: float | None = None) -> 
     out[4, :, 1], out[4, :, 2] = z * y, -0.5 * y * y
     out[5, :, 0], out[5, :, 1], out[5, :, 2] = 0.5 * z * y, 0.5 * z * x, -0.5 * x * y
     return out
+
+
+def write_cell_fields(path, mesh: TetMesh, fields: dict):
+    """A VTK unstructured grid (``.vtu``) of the local fields of a cell (those of
+    :meth:`PlateProblem.fields` or :meth:`~morphogen.homogenization.beam_sections.
+    BeamProblem.fields`): its phases, the displacement at the nodes, the strain and stress of
+    each element (``strain_11``...: tensor components), the von Mises stress and the energy
+    density."""
+    from morphogen.io.meshes import write_vtu_tet
+
+    names = ("11", "22", "33", "23", "13", "12")
+    stress = np.asarray(fields["stress"], dtype=float)
+    data = {}
+    for key in ("strain", "stress"):
+        for r, name in enumerate(names):
+            data[f"{key}_{name}"] = np.asarray(fields[key], dtype=float)[:, r]
+    s = stress
+    data["von_mises"] = np.sqrt(0.5 * ((s[:, 0] - s[:, 1]) ** 2 + (s[:, 1] - s[:, 2]) ** 2
+                                       + (s[:, 2] - s[:, 0]) ** 2)
+                                + 3.0 * (s[:, 3] ** 2 + s[:, 4] ** 2 + s[:, 5] ** 2))  # fmt: skip
+    data["energy"] = np.asarray(fields["energy"], dtype=float)
+    points = {"displacement": np.asarray(fields["displacement"], dtype=float).reshape(-1, 3)}
+    return write_vtu_tet(path, mesh, data, points)
 
 
 @njit(cache=True, inline="always")
@@ -423,6 +448,39 @@ class PlateProblem(FEElasticProblem):
         """The resultants ``(N^T, M^T)`` of a unit change of temperature of the plate held
         flat (6), or None when no phase expands."""
         return None if self.empty else self._resultants(self.table)
+
+    def fields(self, strains=None, *, resultants=None, shear=None, temperature: float = 0.0):
+        """The strains and stresses of the elements of the cell (element means, tensor
+        components in Voigt order) for given generalized strains (6, :data:`GENERALIZED`)
+        or given ``resultants`` ``(N11, N22, N12, M11, M22, M12)``, with the transverse
+        shear forces ``shear`` ``(Q1, Q2)`` (the gradients of the bending moment of
+        Reissner and Mindlin, ``R = 2/3 i.Q``: those of :meth:`gradient_displacements`) and
+        a change of ``temperature``: the local fields of the plate at its reference point
+        (its dehomogenization). Returns the displacement (``3 n``), and the element means of
+        the ``strain``, the ``stress`` and the ``energy`` density ``1/2 s : (e - e_th)``."""
+        if (strains is None) == (resultants is None):
+            raise ValueError("fields: the generalized strains or the resultants, one of them")
+        if resultants is not None:
+            given = np.asarray(resultants, dtype=float).reshape(6)
+            thermal = self.thermal_resultants() if temperature else None
+            if thermal is not None:
+                given = given - temperature * thermal
+            strains = np.linalg.solve(self.stiffness(), given)
+        strains = np.asarray(strains, dtype=float).reshape(6)
+        u = self.unit_displacements() @ strains
+        if shear is not None:
+            gradients = _SHEAR_FORCES @ np.asarray(shear, dtype=float).reshape(2)
+            u = u + self.gradient_displacements() @ gradients
+        m = self.mesh
+        gp, gw = GAUSS[m.order]
+        eigen = self.table.eigen
+        if eigen is None:
+            eigen = np.zeros((len(self.table.matrices), 6))
+        strain, stress, energy = _elastic_fields(
+            m.nodes, m.elements, m.order, np.ascontiguousarray(self.mat), self.table.matrices,
+            np.ascontiguousarray(eigen, dtype=float), float(temperature), np.ascontiguousarray(u),
+            gp, gw)  # fmt: skip
+        return {"displacement": u, "strain": strain, "stress": stress, "energy": 0.5 * energy}
 
     def swelling_resultants(self, materials: dict[int, Material]) -> np.ndarray | None:
         """The resultants of a unit content of an absorbed species, the plate held flat (6),
