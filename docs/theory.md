@@ -30882,6 +30882,10 @@ The penalty keeps the search where the surrogate was trained.
 - Adam (rate 0.01, 500 steps) moves the logits and the continuous values, which are clamped
   to their bounds after each step. The continuous values start from rows of given designs
   (Lin et al. started from training designs) or uniformly within their bounds.
+- A warm start (`warm`, none by default) begins some starts at the given designs of least
+  surrogate loss instead, one design each: the logit of its category at 3, the others at 0,
+  its continuous values as they are. Its noise-free design at the first step is that
+  design.
 - Each start yields the categories (argmax of the logits) of its iterate of least relaxed
   loss and of its last iterate. morphoGen adds a third candidate: the noise-free argmax design
   is evaluated at every step, and the best one it took is kept (`discrete=True`, one more
@@ -30902,6 +30906,9 @@ The penalty keeps the search where the surrogate was trained.
   on a grid of 0.1 (528 designs) map to descriptors that identify them. The surrogate
   (validation error below 2e-3) returns the design of the target first, exactly, from 200
   starts of 300 steps.
+- **The warm start.** On the same design space, one step from five warm starts returns
+  their five designs, ranked by the surrogate. With the target's value of `p` absent from
+  the given designs, 25 warm starts of 50 return the target first.
 - **The bound penalty.** A surrogate trained on `p ∈ [0.3, 0.7]` and asked for descriptors
   of `p = 0.9`:
   - without the penalty, it extrapolates to `p > 0.8`;
@@ -30940,7 +30947,8 @@ The penalty keeps the search where the surrogate was trained.
     ends above the least surrogate loss of the dataset's own rules on three targets of four
     (1.5e-3 against 1.1e-4 for B5678/S45678). The candidates of Lin et al. (best relaxed and
     last iterate) are 3 to 10 times worse in true cost: with 18 bits, 500 steps of 0.01
-    hardly lift the logits above the Gumbel noise at `τ = 1`.
+    hardly lift the logits above the Gumbel noise at `τ = 1`. The warm start (below) ends
+    at or below that loss.
   - Lin et al.'s design space was small and fully simulated (1043 tiles × 10 protrusion
     ratios, all 10,430 run), so their surrogate interpolates.
   - The test runs a smaller version: 3000 rules of 32 × 32 cells, a surrogate of two
@@ -30950,6 +30958,55 @@ The penalty keeps the search where the surrogate was trained.
     at a bound of the density, where the surrogate extrapolates. At 0.02, sparse noise
     under a rule of birth from 3 neighbours or more does not grow: B345678/S0345678
     reaches a volume fraction of 0.03, where the surrogate predicts 0.52.
+- **The warm start, on the rules of the test.** From random logits, the search ends above
+  the least surrogate loss of the rules given: by a factor of 2.3 (median over 20 training
+  seeds) with 3000 rules, 8 with 10,000. Of its top 10 candidates, 18 % sit at a bound of
+  the density, many of them rules of birth from 0 or 1 neighbour at 0.98, where the
+  surrogate extrapolates. Warm starts for half of the 400 starts, at the 200 rules of least
+  surrogate loss, end at 0.6 times that loss, and 3 % of their top 10 at a bound. Their
+  top 10 holds 8 % of rules given at their own density, 58 % of rules given at another
+  density and 34 % of new rules, all within two bits of a rule given. Shares of 20
+  training seeds (surrogates of two layers of 96 trained in float64, 400 starts of 300
+  steps) whose top 10 candidates reach a cost below 0.15:
+
+  | target (density), data | random starts | warm starts | 10 given rules of least surrogate loss |
+  |---|---|---|---|
+  | B5678/S45678 (0.5), 3000 rules | 25 % | 85 % | 100 % |
+  | the same, another seed of the search | 15 % | 85 % | 100 % |
+  | B5678/S45678 (0.5), 10,000 rules | 60 % | 100 % | 100 % |
+  | B3/S23 (0.35), 3000 rules | 55 % | 95 % | 95 % |
+  | B678/S2345678 (0.55), 3000 rules | 35 % | 95 % | 100 % |
+  | B45678/S5678 (0.6), 3000 rules | 30 % | 30 % | 85 % |
+  | B5678/S45678 (0.5), the 2176 of the 3000 rules more than 3 bits from it | 10 % | 15 % | 100 % |
+
+  - The share hardly depends on the warm starts: a quarter, half or all of the starts, at
+    a logit of 1, 2, 3 or 5, give 75 to 85 % on the first target.
+  - Other changes to the search, on the first target, do not help. A learning rate of 0.05
+    for the logits, or of 0.002 for the density: 15 to 25 %. A temperature falling from 3,
+    or held at 1: 30 and 25 %. Greedy bit flips on the surrogate from each candidate: 40 %,
+    at 0.6 times the least loss of the rules given, 11 % of the candidates at a bound of the
+    density. The mean loss of an ensemble of 3 or 5 surrogates, which penalizes their
+    disagreement: 30 and 20 % (85 % with the warm starts, 5 % without the rules near the
+    target).
+  - Ranking the candidates of the warm starts by the mean loss of five surrogates (four
+    more training seeds), the search unchanged, gives 95 % on the first target, 100 % on
+    B3/S23, on B678/S2345678 and with 10,000 rules, 75 % on B45678/S5678 and 15 % without
+    the rules near the target. `invert` does not offer this ranking.
+  - At the example's scale (20,000 rules, three layers of 128 trained in float64, training
+    seeds 0 to 2, 1000 starts), the best of the top 20 costs, from random starts and with
+    500 warm starts: 0.04 to 0.15 and 0.000 for B5678/S45678; 0.002 to 0.052 and 0.004 to
+    0.012 for B3/S23; 0.013 to 0.028 and 0.000 to 0.006 for B678/S2345678; 0.03 to 1.45
+    and 0.000 to 0.025 for B45678/S5678. The lookup of the data by true cost gives 0.000,
+    0.004, 0.001 and 0.000.
+  - Where the warm starts fail, the search again leaves the rules given for a bound of the
+    density, and its top 10 fills with one rule at densities a few thousandths apart. The
+    rules of least surrogate loss among those simulated remain the better shortlist there:
+    their descriptors are what the surrogate learned, while a search that lowers the
+    surrogate's loss beyond them (validation error 0.017) finds its errors. Added to the
+    candidates of the random starts, the 20 rules of least surrogate loss give 85, 70 and
+    65 % on the first target, without its neighbours and on B45678/S5678: the search's own
+    candidates displace them from the top 10. A shortlist of simulated designs is better
+    made from their simulated descriptors anyway.
 ## 299. Self-assembly of patchy tiles: rigid tiles of beads in Langevin dynamics, and their designs (`models.patchy`, `kernels.patchy`, `design.patches`)
 
 Lin et al. (2026) model square DNA-origami tiles with sticky ends as rigid bodies of beads

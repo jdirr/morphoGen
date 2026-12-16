@@ -32,9 +32,11 @@ drawn from ``seed``.
 
 **The inverse search** (:func:`invert`). Each categorical variable gets logits ``l``
 (two for a bit), drawn from ``N(0, 1)``; the continuous values start from given designs
-or uniformly within their bounds. At step ``t`` the relaxed categories are the
-Gumbel-softmax of the logits (Jang, Gu & Poole 2017; Maddison, Mnih & Teh 2017; eq. 2 of
-Lin et al.)::
+or uniformly within their bounds. A *warm start* (``warm``) begins some starts at the
+given designs of least surrogate loss instead, one design each: the logit of its
+category at ``warm_logit``, the others at 0, its continuous values as they are. At step
+``t`` the relaxed categories are the Gumbel-softmax of the logits (Jang, Gu & Poole 2017;
+Maddison, Mnih & Teh 2017; eq. 2 of Lin et al.)::
 
     s_j = exp((l_j + g_j) / τ) / Σ_k exp((l_k + g_k) / τ),   g ~ Gumbel(0, 1),
 
@@ -628,6 +630,8 @@ def invert(
     chunk: int | None = None,
     discrete: bool = True,
     paths: bool = False,
+    warm: int = 0,
+    warm_logit: float = 3.0,
 ) -> Inversion:
     """Designs whose descriptors the surrogate predicts nearest ``target`` (descriptors
     in their own units), by the search of the module: ``starts`` starts of ``steps``
@@ -642,13 +646,20 @@ def invert(
     (all by default). With ``discrete``, the discrete design of each start (the argmax of
     its logits, without noise) is also evaluated at every step, and the best one it took
     is a candidate too (one more evaluation of the network per step; without it, the
-    candidates are those of Lin et al.)."""
+    candidates are those of Lin et al.). ``warm``: the number of starts that begin at the
+    designs of ``initial`` of least surrogate loss, one design each, the logit of its
+    category at ``warm_logit`` and the others at 0 (0: every start from random logits, as
+    Lin et al.). The search then stays near designs where the surrogate was trained, and
+    with ``discrete`` a warm start's own design is a candidate unless the start finds a
+    better one."""
     space = surrogate.space
     goal = surrogate.scale(np.asarray(target, dtype=float).reshape(-1))
     if goal.size != surrogate.n_outputs:
         raise ValueError(f"target: {surrogate.n_outputs} descriptors, got {goal.size}")
     if int(starts) < 1 or int(steps) < 1 or not learning_rate > 0 or int(top) < 1:
         raise ValueError("starts, steps, top: at least one; learning_rate positive")
+    if int(warm) < 0 or not math.isfinite(float(warm_logit)):
+        raise ValueError("warm: zero or more starts; warm_logit finite")
     t0, t1 = (float(t) for t in temperature)
     if not (t0 > 0 and t1 > 0):
         raise ValueError("temperature: two positive values (first, last)")
@@ -666,6 +677,20 @@ def invert(
     net = surrogate.network
     d = goal.size
     goal_n = goal.astype(net.dtype)
+    if int(warm) > 0:
+        if initial is None:
+            raise ValueError("warm: the designs of initial start the search")
+        given = space.check(initial)
+        pred = net(space.encode(given)).astype(float)
+        nearest = np.argsort(np.mean((pred - goal) ** 2, axis=1), kind="stable")
+        pick = nearest[: min(int(warm), n_s)]
+        rows = np.arange(pick.size)
+        logits[rows] = 0.0
+        j = 0
+        for i, c in enumerate(space.categories):
+            logits[rows, j + given[pick, i].astype(np.int64)] = float(warm_logit)
+            j += c
+        cont[rows] = given[pick, space.n_categorical :]
     size = n_s if chunk is None else max(1, int(chunk))
     best_loss = np.full(n_s, np.inf)
     best_logits, best_cont = logits.copy(), cont.copy()

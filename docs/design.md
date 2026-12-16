@@ -249,6 +249,14 @@ On the rules of automata of the plane (`examples/neural_adjoint_rules.py`), a su
 runs a target): it pays when many targets share one dataset, or when the dataset is the
 whole design space, as in the paper.
 
+From random logits, the search can end above the surrogate loss of the best designs it was
+trained on, among designs where it extrapolates. A warm start begins part of the starts at
+those designs instead: `design.invert(surrogate, target, initial=x, warm=500)` starts 500
+of the 1000 starts at the 500 designs of `x` of least surrogate loss. On the smaller
+version of those rules in the tests (3000 runs), with half the starts warm, 17 surrogates
+of 20 instead of 5 put a structure near the target among their 10 best candidates
+([theory notes](theory.md) §298).
+
 ### Against the record of Lin et al.
 
 The paper's record holds every design of its tiles (1043 x 10 runs), so a candidate's true
