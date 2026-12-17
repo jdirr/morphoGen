@@ -1,11 +1,12 @@
 # Case studies
 
-Seven studies from start to end, each set against published work: two from industry,
+Eight studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and three validations, where a model of fracture is compared with beams that
+again; and four validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
-V&V 20, and fitted laws of a polymer with tests that they were not fitted to. Each page
+V&V 20, fitted laws of a polymer with tests that they were not fitted to, and the stiffness
+of a foam computed from its tomography with its compression tests. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -111,6 +112,21 @@ strain rate and a range of strain held out, and read where their force stops ris
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/alsi_foam_moduli.png
+:alt: the moduli of three specimens of an aluminium foam, tested and computed from their scans
+```
+
+**[A closed-cell aluminium foam, its stiffness from its tomography](case_alsi_foam.md)** —
+three plates of an AlSi10Mg foam (Schlüter et al. 2025): their cells and walls from the
+scans, the walls' modulus from 306 indents, each specimen compressed between platens by the
+FFT solver and the effect of its voxels, against the tests, the authors' own computations
+and Gibson and Ashby's scaling; and the one number outside the images that decides the
+comparison.
+
+*Research. About five minutes, the data fetched by range requests from Zenodo.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -127,4 +143,5 @@ case_packings
 case_mortar
 case_mixed_mode
 case_polyurethane
+case_alsi_foam
 ```
