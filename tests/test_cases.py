@@ -1,9 +1,11 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
-docs/case_mixed_mode.md, docs/case_polyurethane.md) stay correct: the Python snippets of
-each run one after another in one session, at smaller sizes, and come to the conclusions
-that their pages draw; the figures that the pages show are there
-(docs/tutorials/make_figures.py), and the index of the case studies lists every one."""
+docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_electrodes.md) stay correct:
+the Python snippets of each run one after another in one session, at smaller sizes, and
+come to the conclusions that their pages draw; the figures that the pages show are there
+(docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
+volumes of the electrodes are fetched from the library of NLR (37 MB for the four that the
+test takes); without the network, their test is skipped."""
 
 from __future__ import annotations
 
@@ -24,6 +26,10 @@ PACKINGS = DOCS / "case_packings.md"
 MORTAR = DOCS / "case_mortar.md"
 MIXED_MODE = DOCS / "case_mixed_mode.md"
 POLYURETHANE = DOCS / "case_polyurethane.md"
+ELECTRODES = DOCS / "case_electrodes.md"
+#: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
+#: one of each material, those of its sections on the anisotropy and the resolution
+FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
 #: The sizes of the snippets made smaller for the tests; each text appears once in its page
 PAGES = {
     IMPLANT: {
@@ -56,6 +62,7 @@ PAGES = {
         "STRIDE = 5  # images per step, about": "STRIDE = 150  # images per step, about",
     },
     POLYURETHANE: {"STRETCH = np.linspace(1.0, 2.0, 1001)": "STRETCH = np.linspace(1.0, 2.0, 201)"},
+    ELECTRODES: {"NAMES = list(be.ELECTRODES)": f"NAMES = {FOUR!r}", "EDGE = None": "EDGE = 64"},
 }
 
 
@@ -243,3 +250,46 @@ def test_polyurethane_case_snippets(tmp_path, monkeypatch):
     assert ns["stable_range"](stretch, nominal(ns["fitted"]["Mooney-Rivlin"], stretch)) < 1.6
     assert ns["stable_range"](stretch, nominal(ns["fitted"]["neo-Hookean"], stretch)) == 2.0
     assert (tmp_path / "polyurethane_holdout.png").is_file()
+
+
+@pytest.mark.slow
+def test_electrodes_case_snippets(tmp_path, monkeypatch):
+    """The electrodes, on the central cubes of 64 voxels of four of them: the factors of the
+    pores and the carbon and binder exceed 1, and those of the pores alone exceed them; the
+    graphite is more anisotropic than the NMC; the factor falls as the carbon and binder
+    let the ions through; the comparisons of V&V 20 have all their parts. Skipped when the
+    library cannot be reached (a file that it no longer has fails)."""
+    import urllib.error
+
+    pytest.importorskip("tifffile")
+    from morphogen.validation import battery_electrodes as be
+
+    try:
+        be.fetch(FOUR, tmp_path / "nlr_electrodes")
+    except urllib.error.HTTPError as error:
+        if error.code in (404, 410):
+            raise
+        pytest.skip(f"the library of NLR cannot be reached: {error}")
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+        pytest.skip(f"the library of NLR cannot be reached: {error}")
+    ns = _run(ELECTRODES, tmp_path, monkeypatch)
+    skeleton, pores = ns["skeleton"], ns["pores"]
+    for name in FOUR:
+        assert 1.0 < skeleton[name][0] < np.inf, name
+        for omega in be.OMEGAS:
+            assert pores[name, omega][0] > skeleton[name][0], (name, omega)
+    anisotropy = ns["anisotropy"]
+    assert (
+        anisotropy["6-CAL"] > anisotropy["1-CAL"] and anisotropy["6-UNCAL"] > anisotropy["1-UNCAL"]
+    )
+    for name, taus in ns["conducting"].items():
+        assert np.all(np.diff(taus) < 0.0), name
+    assert set(ns["laws"]) == {(m, label) for m in ("NMC", "graphite")
+                               for label in ("pores and binder", "pores, ω 0.01",
+                                             "pores, ω 0.99")}  # fmt: skip
+    assert set(ns["comparisons"]) == set(FOUR)
+    for comparison in ns["comparisons"].values():
+        out = comparison.to_dict()
+        assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
+    for name in ("electrodes_sections.png", "electrodes_tortuosity.png"):
+        assert (tmp_path / name).is_file(), name

@@ -1,11 +1,13 @@
 # Case studies
 
-Seven studies from start to end, each set against published work: two from industry,
+Eight studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and three validations, where a model of fracture is compared with beams that
+again; and four validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
-V&V 20, and fitted laws of a polymer with tests that they were not fitted to. Each page
+V&V 20, fitted laws of a polymer with tests that they were not fitted to, and the
+tortuosity factors computed on the tomographies of battery electrodes with those measured
+on the electrodes. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -111,6 +113,21 @@ strain rate and a range of strain held out, and read where their force stops ris
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/electrodes_tortuosity.png
+:alt: the through-plane tortuosity factors of fourteen battery electrodes, computed on their images and measured
+```
+
+**[The tortuosity of lithium-ion electrodes, images against measurements](case_electrodes.md)**
+— the fourteen electrodes of NMC and graphite of Usseglio-Viretta et al. (2018), their
+tomographies completed with carbon and binder: the through-plane tortuosity factor of
+their pores computed as TauFactor computes it, against the paper's values and the
+impedance of the electrodes, the carbon and binder impermeable or not, the anisotropy,
+Bruggeman's relation, and the resolution and size of the volumes.
+
+*Research. About half an hour; 119 MB downloaded once.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -127,4 +144,5 @@ case_packings
 case_mortar
 case_mixed_mode
 case_polyurethane
+case_electrodes
 ```

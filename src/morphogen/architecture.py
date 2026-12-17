@@ -113,7 +113,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "guaranteed"),
         "transport, flow and coupled physics": (
             "coupled", "poroelastic", "flow", "mesh_flow", "plane_flow", "packed_beds",
-            "magnetics", "magnetoelastic", "micromagnetics"),
+            "tortuosity", "magnetics", "magnetoelastic", "micromagnetics"),
         "waves and vibrations": (
             "harmonic", "attenuation", "bloch", "photonic", "acoustics"),
         "plates, frames and hierarchical structures": (
