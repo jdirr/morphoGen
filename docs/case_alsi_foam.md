@@ -4,23 +4,26 @@ Closed-cell aluminium foams are made by melting a compacted powder of the alloy 
 foaming agent, titanium hydride, whose hydrogen blows the cells; they absorb impacts, damp
 vibrations and stiffen light panels. Their stiffness is that of their walls and of the way
 the walls are arranged, so that a tomography of a specimen should predict it. Schlüter et
-al. (2025) checked this on three specimens of an AlSi10Mg foam: they scanned them by X-ray
+al. (2026) checked this on three specimens of an AlSi10Mg foam: they scanned them by X-ray
 microscopy, measured the modulus of their walls by nanoindentation, compressed them along
 two axes while digital image correlation measured their strains, and computed their
 stiffness by finite elements on meshes of the scans. They published all of it on Zenodo
-under the CC BY 4.0 licence.
+under the CC BY 4.0 licence, and the paper under the same licence.
 
 This case study does the computation again with morphoGen, from the same data:
 
 * the three segmented volumes, their porosity, their cells and their walls;
 * the modulus of the walls from the 306 indents, and its scatter;
-* the moduli measured by the tests, from the strains of the correlation;
+* the thickness of the specimens, read through their raw scans;
+* the moduli measured by the tests, from the strains of the correlation, as the paper
+  measures them;
 * the stiffness of each specimen by the FFT solver of voxel images, compressed between
   platens along x and y as in the tests; the effect of the resolution;
 * the comparison with the tests, with the authors' own homogenization and simulations, and
   with the scaling of Gibson and Ashby.
 
-`morphogen.validation.alsi_foam` holds the record: the files, their sums, their readers.
+`morphogen.validation.alsi_foam` holds the record: the files, their sums, their readers,
+and the values of the paper with their tables (`af.PAPER`).
 The archives of the record weigh 2.2 GB without the scans; `fetch` reads their tables of
 contents by HTTP range requests and takes out only the members that the page reads, each
 checked against its SHA-256 sum.
@@ -56,14 +59,38 @@ for name, image in specimens.items():
 # C: (370, 371, 60) voxels, 22.41 x 22.47 x 3.63 mm, solid 0.279, sections 81.6 (x) and 81.4 (y) mm², solid in the end slices along x 0.8 and 0.1 %
 ```
 
-The specimens are plates of 22 × 22 mm, 3.0 and 3.6 mm thick, of porosities 0.72 to 0.74.
+The volumes hold plates of 22 × 22 mm, 3.0 and 3.6 mm thick, of porosities 0.72 to 0.74.
 Their ends are not quite square to the axes: the last slice of each box touches a few walls.
-Two numbers of the record do not match these images. The authors' box of A is 420 voxels
-long along y, not 365: it reaches four voxels of specks 3.1 mm beyond the specimen
-(`af.AUTHORS_BOXES`). And the workbook of the tests divides every force by a section of
-110 mm², for the three specimens and both directions, where the sections imaged are 67 to
-82 mm². The paper would say which section was measured; it is not read here, and the
-moduli of the tests are given below both ways.
+The authors' box of A is 420 voxels long along y, not 365: it reaches four voxels of specks
+3.1 mm beyond the specimen (`af.AUTHORS_BOXES`; the paper's Table 4 gives its 25.43 mm).
+
+The paper cut the specimens 22 × 22 × 5 mm (its section 2.1), and the workbook of the
+tests divides every force by 110 mm², 22 × 5. The volumes are thinner, and their solid
+starts and stops abruptly at their faces along z: they are cores of the plates, "cropped to
+form a perfect cuboid", in the paper's words. The raw scans, 15.1 µm slices stacked along
+z, show what the volumes leave out: each plate lies tilted by a few degrees in the stack, so
+that its slices hold part of its section over a millimetre or two at each face and its whole
+section in the middle. `af.SCANS` holds the share of metal of slices read through each scan
+(`af.scan_slice` reads one, 10 MB, out of the archives); the integral of the share over the
+stack, over that of a whole section, is the thickness of the plate, whatever its tilt
+(`af.scan_thickness`):
+
+```python
+for name, image in specimens.items():
+    scan = af.scan_thickness(name)
+    print(f"{name}: metal over {scan['metal']:.1f} mm of the stack, a plate "
+          f"{scan['thickness']:.2f} mm thick; the volume keeps {image.size[2]:.2f} mm, "
+          f"{image.size[2] / scan['thickness']:.2f} of it")  # fmt: skip
+# A: metal over 5.7 mm of the stack, a plate 4.72 mm thick; the volume keeps 3.03 mm, 0.64 of it
+# B: metal over 5.3 mm of the stack, a plate 5.12 mm thick; the volume keeps 3.03 mm, 0.59 of it
+# C: metal over 6.8 mm of the stack, a plate 5.01 mm thick; the volume keeps 3.63 mm, 0.73 of it
+```
+
+The plates are 5 mm thick, as cut, and the volumes, the authors' meshes with them, are
+their cores, the slabs in which every slice holds the whole section. The tests' 110 mm² is
+the section of the plates; the volumes are the part of them that can be computed. Their
+moduli are those of a core, with the moduli of the plates only as far as a core and its
+plate share their foam.
 
 ```python
 fig = Figure(figsize=(9.6, 5.0), layout="constrained")
@@ -131,16 +158,20 @@ for name, values in indents.items():
           f"median {np.median(e):.1f}, depth {np.median(h):.2f} µm, "
           f"correlation of E with the depth {np.corrcoef(h, e)[0, 1]:.2f}")  # fmt: skip
 moduli = np.concatenate([values["E"] for values in indents.values()])
-ES = 1e3 * float(np.median(moduli))  # MPa
-print(f"all: median {ES / 1e3:.1f} GPa, quartiles {np.percentile(moduli, 25):.1f} and "
-      f"{np.percentile(moduli, 75):.1f}")  # fmt: skip
+print(f"all: median {np.median(moduli):.1f} GPa, quartiles {np.percentile(moduli, 25):.1f} "
+      f"and {np.percentile(moduli, 75):.1f}")  # fmt: skip
+ES = af.PAPER["wall_modulus"]  # MPa, the paper's, as its computations
+print(f"the paper: {ES / 1e3:.2f} GPa, the mean of its two patterns after it removed the "
+      f"outlying indents: {af.PAPER['indents']['I'][0]} and {af.PAPER['indents']['II'][0]}")  # fmt: skip
 # Circle3, 30 mN: E 65.7 ± 6.9 GPa, median 66.1, depth 0.61 µm, correlation of E with the depth -0.77
 # Circle4, 50 mN: E 62.5 ± 8.4 GPa, median 63.6, depth 0.99 µm, correlation of E with the depth -0.83
 # all: median 64.5 GPa, quartiles 62.1 and 67.7
+# the paper: 64.74 GPa, the mean of its two patterns after it removed the outlying indents: 65.99 and 63.49
 ```
 
-The walls come out at 64.5 GPa, half the indents between 62.1 and 67.7 GPa; the walls of
-the computations take this median (`ES`). The scatter is that of the wall at the scale of an
+The median of the 306 indents is the paper's modulus of the walls within half a per cent;
+the computations take the paper's value and its Poisson's ratio, 0.35 (its section 3.2),
+as the authors' computations did, so that the two compare like with like (`ES`). The scatter is that of the wall at the scale of an
 indent, a few micrometres: the alloy, melted to foam, solidifies as dendrites of aluminium
 in a eutectic of aluminium and silicon, which an indent of a micrometre samples one at a
 time. The deeper indents read lower moduli, at both forces (a correlation of −0.8): an
@@ -155,38 +186,47 @@ computations see it.
 ## 4. The tests
 
 The specimens were compressed between platens at 0.001 mm/s to 80 N, then to 350 N, along
-x and along y (B along y to 80 N only); six line extensometers of the correlation measured
-the strain on their faces, away from the platens. Their slope between a quarter and three
-quarters of the peak of each ramp (`CompressionTest.modulus`; `moduli`: that of each
-extensometer):
+x and along y (B along y to 80 N only: the correlation of its ramp to 350 N failed); six
+line extensometers of the correlation measured the strain on their faces, away from the
+platens. The paper's modulus of a ramp is the slope of the nominal stress, the force over
+110 mm², against the mean strain of the extensometers, between 0.2 and 0.6 MPa to 80 N and
+between 0.2 and 3.2 MPa to 350 N (`CompressionTest.modulus`; `moduli`: that of each
+extensometer), and its Table 9 gives them:
 
 ```python
 tests = af.compression_tests(DATA)
-measured = {}
+ramps = {}
 for test in tests:
     slopes = test.moduli()
-    print(f"{test.specimen} {test.axis} to {test.peak:3.0f} N: {test.modulus():5.0f} MPa, "
-          f"extensometers {np.nanmin(slopes):5.0f} to {np.nanmax(slopes):5.0f}")  # fmt: skip
-    if test.peak == 350.0 or (test.specimen, test.axis) not in measured:
-        measured[test.specimen, test.axis] = test.modulus()
-# A x to  80 N: 10024 MPa, extensometers  5579 to 17050
-# A x to 350 N:  6113 MPa, extensometers  4998 to  7081
-# A y to  80 N:  4167 MPa, extensometers  3324 to  4738
-# A y to 350 N:  5454 MPa, extensometers  4186 to  6751
-# B x to  80 N:  8606 MPa, extensometers  7552 to 10761
-# B x to 350 N:  6085 MPa, extensometers  5615 to  7016
-# B y to  80 N:  8779 MPa, extensometers  5088 to 20859
-# C x to  80 N:  6293 MPa, extensometers  3841 to 14244
-# C x to 350 N:  6419 MPa, extensometers  5040 to  7754
-# C y to  80 N:  4591 MPa, extensometers  3980 to  4911
-# C y to 350 N:  4889 MPa, extensometers  4156 to  5337
+    paper = af.PAPER["measured"].get((test.specimen, test.axis, int(test.peak)))
+    ramps.setdefault((test.specimen, test.axis), []).append(test.modulus())
+    print(f"{test.specimen} {test.axis} to {test.peak:3.0f} N: {test.modulus():5.0f} MPa "
+          f"(the paper {1e3 * paper:5.0f}), extensometers {np.nanmin(slopes):5.0f} to "
+          f"{np.nanmax(slopes):5.0f}")  # fmt: skip
+measured = {key: float(np.mean(values)) for key, values in ramps.items()}  # as Table 10
+# A x to  80 N:  7116 MPa (the paper  7060), extensometers  4661 to  9405
+# A x to 350 N:  6109 MPa (the paper  6200), extensometers  4927 to  7285
+# A y to  80 N:  4272 MPa (the paper  4280), extensometers  3394 to  4875
+# A y to 350 N:  5065 MPa (the paper  5090), extensometers  3965 to  6130
+# B x to  80 N:  9081 MPa (the paper  9080), extensometers  7736 to 11715
+# B x to 350 N:  5261 MPa (the paper  6300), extensometers  4576 to  6088
+# B y to  80 N:  9481 MPa (the paper  9510), extensometers  5755 to 20880
+# C x to  80 N:  6374 MPa (the paper  6380), extensometers  3908 to 14331
+# C x to 350 N:  6401 MPa (the paper  6540), extensometers  5005 to  7680
+# C y to  80 N:  4769 MPa (the paper  4780), extensometers  4186 to  5132
+# C y to 350 N:  4919 MPa (the paper  5060), extensometers  4223 to  5331
 ```
 
-To 80 N the strains stay below 0.2 mstrain, and the moduli of the ramps scatter from 4.2 to
-10.0 GPa; to 350 N they settle at 6.1 to 6.4 GPa along x and 4.9 to 5.5 GPa along y, over
-the section of 110 mm², the six extensometers of a ramp within a quarter of their mean:
-the walls under each extensometer differ, on a specimen two cells thick. The comparison
-takes the ramps to 350 N, and B along y to 80 N, the least certain value.
+The workbook gives the paper's moduli: ten of the eleven ramps within 2.8 % of its Table 9,
+seven of them within 1 %; B along x to 350 N comes out 16 % below it, 5.26 GPa for 6.30, which
+the workbook does not explain. The strains stay below 0.6 mstrain, near the resolution of
+the correlation, as the paper says, and the six extensometers of a ramp scatter by a third
+of their mean and more: the walls under each differ, on a plate two cells thick. Along x and
+y the ramps to 80 N and to 350 N differ by up to a third. The comparison takes, as the
+paper's Table 10 does, the mean of the two ramps of each specimen and direction (`measured`;
+B along y: its ramp to 80 N). The extensometers read the strain of the face of the plate
+that the camera saw, the face of 22 × 22 mm opened by the cut (the paper's Figs. 1 and 4):
+a surface that the cores of section 1 do not hold.
 
 ```python
 fig = Figure(figsize=(9.6, 3.8), layout="constrained")
@@ -194,7 +234,7 @@ left, right = fig.subplots(1, 2)
 for (name, values), colour in zip(indents.items(), ("C0", "C3"), strict=True):
     left.plot(values["h"], values["E"], ".", color=colour,
               label=f"{name}, {af.PATTERNS[name][1]:.0f} mN")  # fmt: skip
-left.axhline(ES / 1e3, color="k", lw=0.8, ls="--", label=f"median, {ES / 1e3:.1f} GPa")
+left.axhline(ES / 1e3, color="k", lw=0.8, ls="--", label=f"the paper's, {ES / 1e3:.2f} GPa")
 left.set(xscale="log", xlabel="depth of the indent (µm)", ylabel="indentation modulus (GPa)",
          title="the walls")  # fmt: skip
 left.set_xticks([0.3, 1.0, 3.0], ["0.3", "1", "3"])
@@ -222,7 +262,7 @@ cut by five voxels (0.3 mm, as if ground flat), between two platens bonded to it
 times as stiff as the walls, with a layer of void on its sides, which leaves them free. A
 strain imposed on the cell along the axis compresses the specimen between its platens; the
 mean stress of the cell, over the section of the specimen, and the strain, over its length,
-give its modulus. The walls are the indents' 64.5 GPa, and the volumes are coarsened by
+give its modulus. The walls are the paper's 64.74 GPa, and the volumes are coarsened by
 three (voxels of 182 µm), each block of 27 voxels a phase as stiff as its fraction of
 walls, which keeps the mass of the walls and their connections:
 
@@ -232,7 +272,7 @@ from morphogen.image import VoxelImage
 
 COARSE = 3  # voxels of the volumes in a voxel of the computations
 TRIM = 5  # voxels cut from each loaded end
-NU = 0.33  # the Poisson's ratio of the walls, that of the indents
+NU = af.PAPER["wall_poisson"]  # the Poisson's ratio of the walls, the paper's
 PLATEN = Material(young=10.0, poisson=NU)  # ten times the walls
 
 
@@ -279,9 +319,9 @@ for name, image in specimens.items():
     computed[name] = [compression(image.data, axis) for axis in (0, 1)]
     print(f"{name}: E/Es {computed[name][0]:.4f} and {computed[name][1]:.4f}, "
           f"E {ES * computed[name][0]:4.0f} and {ES * computed[name][1]:4.0f} MPa (x and y)")  # fmt: skip
-# A: E/Es 0.0990 and 0.0927, E 6388 and 5981 MPa (x and y)
-# B: E/Es 0.1067 and 0.1125, E 6890 and 7264 MPa (x and y)
-# C: E/Es 0.1115 and 0.1159, E 7195 and 7484 MPa (x and y)
+# A: E/Es 0.0993 and 0.0930, E 6428 and 6018 MPa (x and y)
+# B: E/Es 0.1072 and 0.1130, E 6938 and 7314 MPa (x and y)
+# C: E/Es 0.1119 and 0.1165, E 7248 and 7540 MPa (x and y)
 ```
 
 ## 6. The resolution
@@ -300,10 +340,10 @@ for factor in (3, 2, 1):
     print(f"voxels of {1e3 * af.VOXEL * factor:5.1f} µm: E/Es {resolution[factor]:.4f}")
 FINE = resolution[1] / resolution[COARSE]
 print(f"from {1e3 * af.VOXEL * COARSE:.0f} to {1e3 * af.VOXEL:.1f} µm: x {FINE:.3f}")
-# voxels of 181.7 µm: E/Es 0.1134
-# voxels of 121.1 µm: E/Es 0.0997
-# voxels of  60.6 µm: E/Es 0.0771
-# from 182 to 60.6 µm: x 0.680
+# voxels of 181.7 µm: E/Es 0.1139
+# voxels of 121.1 µm: E/Es 0.1000
+# voxels of  60.6 µm: E/Es 0.0773
+# from 182 to 60.6 µm: x 0.679
 ```
 
 The modulus falls by a third from 182 to 60.6 µm, and it has not settled: from 121 to
@@ -314,50 +354,67 @@ an estimate, which computations of the whole specimens at 60.6 µm would replace
 
 ## 7. Against the tests and the authors
 
-The authors' homogenization gives the moduli of the box of each specimen and of its four
-quarters (`af.homogenization`), under conditions that the record does not state. Their
-linear elastic simulations of the tests give the force on the specimen for a displacement of
-0.02 mm (`af.simulated_compression`); over the section and the length of the specimen it
-is a modulus, as the computations of section 5 are:
+The paper computes each core twice (its section 2.3), on meshes of 10-node tetrahedra of the
+same volumes with walls of 64.74 GPa: homogenized, under displacements linear on the
+boundary of its box and stresses averaged over the box (Table 5, the whole core and its
+four quarters), and compressed as tested, solid cuboids on its loaded faces, the force
+over its section and its length a modulus (Table 8), the computation of section 5. The
+record also holds a homogenization and simulations of the tests (`af.homogenization`,
+`af.simulated_compression`), but not the paper's: their moduli are above its tables, by
+amounts that differ from one direction to the next:
 
 ```python
-authors = {name: af.homogenization(DATA, name) for name in af.SPECIMENS}
-simulated = {name: af.simulated_compression(DATA, name) for name in af.SPECIMENS}
-rows = []
-for name, image in specimens.items():
-    lx, ly, lz = image.size
-    quarters = np.array(
-        [values["young"] for key, values in authors[name].items() if key != "whole"]
-    )
-    for k, axis in enumerate("xy"):
-        length, section = (lx, ly * lz) if axis == "x" else (ly, lx * lz)
-        u, fx, fy = simulated[name][axis]
-        simulation = -(fx if axis == "x" else fy) * length / (u * section)
-        test = measured.get((name, axis), np.nan)
-        row = (name, axis, test, test * af.SECTION / section, ES * computed[name][k],
-               FINE * ES * computed[name][k], authors[name]["whole"]["young"][k],
-               quarters[:, k].min(), quarters[:, k].max(), simulation)  # fmt: skip
-        rows.append(row)
-        print("{} {}: tests {:.2f} {:.2f}, morphoGen {:.2f} {:.2f}, authors {:.2f} "
-              "({:.2f} to {:.2f}), simulated {:.2f} GPa".format(*row[:2], *np.array(row[2:]) / 1e3))  # fmt: skip
-# A x: tests 6.11 10.05, morphoGen 6.39 4.34, authors 6.65 (6.23 to 7.21), simulated 5.22 GPa
-# A y: tests 5.45 8.92, morphoGen 5.98 4.07, authors 7.63 (6.95 to 8.34), simulated 4.45 GPa
-# B x: tests 6.08 9.89, morphoGen 6.89 4.68, authors 7.48 (6.37 to 8.66), simulated 5.10 GPa
-# B y: tests 8.78 14.31, morphoGen 7.26 4.94, authors 7.80 (6.44 to 9.03), simulated 4.84 GPa
-# C x: tests 6.42 8.65, morphoGen 7.20 4.89, authors 7.95 (5.71 to 9.97), simulated 5.58 GPa
-# C y: tests 4.89 6.61, morphoGen 7.48 5.09, authors 8.06 (5.75 to 10.12), simulated 5.59 GPa
+authors = af.PAPER["homogenized"]
+for name in af.SPECIMENS:
+    record = af.homogenization(DATA, name)["whole"]["young"] / 1e3
+    forces = af.simulated_compression(DATA, name)
+    above = [-forces[a][1 + k] / -af.PAPER["simulated"][name][a][0] for k, a in enumerate("xy")]
+    print(f"{name}: the record's homogenization over Table 5's "
+          f"{np.round(record / np.array(authors[name]), 2)}, its simulated forces over "
+          f"Table 8's {np.round(above, 2)} (x y z; x y)")  # fmt: skip
+# A: the record's homogenization over Table 5's [1.25 1.21 1.18], its simulated forces over Table 8's [1.12 1.1 ] (x y z; x y)
+# B: the record's homogenization over Table 5's [1.24 1.24 1.18], its simulated forces over Table 8's [1.09 1.02] (x y z; x y)
+# C: the record's homogenization over Table 5's [1.2  1.2  1.11], its simulated forces over Table 8's [1.32 1.34] (x y z; x y)
 ```
 
-| Specimen, axis | Tests, 110 mm² | Tests, section imaged | morphoGen, 182 µm | morphoGen, at 60.6 µm | Authors, homogenized (quarters) | Authors, simulated test |
-|---|---|---|---|---|---|---|
-| A x | 6.11 | 10.05 | 6.39 | 4.34 | 6.65 (6.23–7.21) | 5.22 |
-| A y | 5.45 | 8.92 | 5.98 | 4.07 | 7.63 (6.95–8.34) | 4.45 |
-| B x | 6.08 | 9.89 | 6.89 | 4.68 | 7.48 (6.37–8.66) | 5.10 |
-| B y (80 N) | 8.78 | 14.31 | 7.26 | 4.94 | 7.80 (6.44–9.03) | 4.84 |
-| C x | 6.42 | 8.65 | 7.20 | 4.89 | 7.95 (5.71–9.97) | 5.58 |
-| C y | 4.89 | 6.61 | 7.48 | 5.09 | 8.06 (5.75–10.12) | 5.59 |
+The record's homogenization is 11 to 25 % stiffer than the paper's, its simulated tests 2 to
+34 %: another run, which the paper does not report. A later record of the paper's numerical
+results (doi:10.5281/zenodo.17661589, its meshes of 1.5 voxels with 0.35 voxels at the
+surfaces, as the paper's section 3.2 sets them) holds Table 5 to the digit, and Table 8's forces
+for A and B but other forces again for C (220 and 258 N, where Table 8 gives 307 and 302 N).
 
-Young's moduli in GPa.
+The comparison takes the paper's tables:
+
+```python
+rows = []
+for name, image in specimens.items():
+    for k, axis in enumerate("xy"):
+        quarters = [values[k] for key, values in authors.items() if key.startswith(f"{name}(")]
+        row = (name, axis, measured[name, axis], ES * computed[name][k],
+               FINE * ES * computed[name][k], 1e3 * authors[name][k], 1e3 * min(quarters),
+               1e3 * max(quarters), 1e3 * af.PAPER["simulated"][name][axis][1])  # fmt: skip
+        rows.append(row)
+        print("{} {}: tests {:.2f}, morphoGen {:.2f} {:.2f}, homogenized {:.2f} ({:.2f} to {:.2f}), "
+              "simulated {:.2f} GPa".format(*row[:2], *np.array(row[2:]) / 1e3))  # fmt: skip
+# A x: tests 6.61, morphoGen 6.43 4.36, homogenized 5.34 (4.76 to 6.21), simulated 4.01 GPa
+# A y: tests 4.67, morphoGen 6.02 4.08, homogenized 6.32 (5.91 to 7.42), simulated 4.67 GPa
+# B x: tests 7.17, morphoGen 6.94 4.71, homogenized 6.01 (5.00 to 7.42), simulated 4.65 GPa
+# B y: tests 9.48, morphoGen 7.31 4.96, homogenized 6.30 (5.23 to 7.53), simulated 4.75 GPa
+# C x: tests 6.39, morphoGen 7.25 4.92, homogenized 6.62 (4.76 to 8.74), simulated 4.22 GPa
+# C y: tests 4.84, morphoGen 7.54 5.12, homogenized 6.70 (4.88 to 8.74), simulated 4.17 GPa
+```
+
+| Specimen, axis | Tests (mean of the ramps) | morphoGen, 182 µm | morphoGen, at 60.6 µm | Paper, homogenized (quarters) | Paper, simulated test |
+|---|---|---|---|---|---|
+| A x | 6.61 | 6.43 | 4.36 | 5.34 (4.76–6.21) | 4.01 |
+| A y | 4.67 | 6.02 | 4.08 | 6.32 (5.91–7.42) | 4.67 |
+| B x | 7.17 | 6.94 | 4.71 | 6.01 (5.00–7.42) | 4.65 |
+| B y (80 N) | 9.48 | 7.31 | 4.96 | 6.30 (5.23–7.53) | 4.75 |
+| C x | 6.39 | 7.25 | 4.92 | 6.62 (4.76–8.74) | 4.22 |
+| C y | 4.84 | 7.54 | 5.12 | 6.70 (4.88–8.74) | 4.17 |
+
+Young's moduli in GPa; the tests over the cut section, 110 mm², the computations over the
+sections of the cores.
 
 ```python
 def edges(density, modulus):
@@ -370,14 +427,15 @@ def edges(density, modulus):
 
 fig = Figure(figsize=(9.6, 4.0), layout="constrained")
 left, right = fig.subplots(1, 2, width_ratios=(1.4, 1.0))
-labels = ("tests, 110 mm²", "tests, section imaged", f"morphoGen, {1e3 * af.VOXEL * COARSE:.0f} µm",
-          "morphoGen, estimated at 60.6 µm", "authors, homogenized", "authors, simulated")  # fmt: skip
-values = np.array([[row[2], row[3], row[4], row[5], row[6], row[9]] for row in rows]) / 1e3
+labels = ("tests (Table 9)", f"morphoGen, {1e3 * af.VOXEL * COARSE:.0f} µm",
+          "morphoGen, estimated at 60.6 µm", "paper, homogenized (Table 5)",
+          "paper, simulated tests (Table 8)")  # fmt: skip
+values = np.array([[row[2], row[3], row[4], row[5], row[8]] for row in rows]) / 1e3
 x = np.arange(len(rows))
 for j, label in enumerate(labels):
-    left.bar(x + 0.13 * (j - 2.5), values[:, j], 0.13, label=label)
+    left.bar(x + 0.15 * (j - 2.0), values[:, j], 0.15, label=label)
 left.set_xticks(x, [f"{row[0]} {row[1]}" for row in rows])
-left.set(ylabel="Young's modulus (GPa)", title="each specimen along x and y", ylim=(0.0, 19.0))
+left.set(ylabel="Young's modulus (GPa)", title="each specimen along x and y", ylim=(0.0, 12.5))
 left.legend(fontsize=7, ncols=2, loc="upper left")
 rho = np.linspace(0.18, 0.34, 50)
 right.plot(rho, rho**2, "k:", label="ρ², open cells")
@@ -386,77 +444,81 @@ for name, image in specimens.items():
     density = image.data.mean()
     picked = [row for row in rows if row[0] == name]
     right.plot(
-        [density] * len(picked), [row[3] / ES for row in picked], "s", mfc="none", color="C1"
+        [density] * len(picked), [row[2] / ES for row in picked], "s", mfc="none", color="C0"
     )
-    right.plot([density] * len(picked), [row[5] / ES for row in picked], "o", color="C3")
-    shares = [f"{edges(density, row[k] / ES):.2f}" for k in (3, 5) for row in picked]
+    right.plot([density] * len(picked), [row[4] / ES for row in picked], "o", color="C3")
+    shares = [f"{edges(density, row[k] / ES):.2f}" for k in (2, 4) for row in picked]
     print(f"{name}: rho {density:.3f}, rho² {density**2:.4f}; the share of the solid in the "
           f"edges that Gibson and Ashby need (x, y): tests {shares[0]} {shares[1]}, "
           f"morphoGen {shares[2]} {shares[3]}")  # fmt: skip
-right.plot([], [], "s", mfc="none", color="C1", label="tests, section imaged")
+right.plot([], [], "s", mfc="none", color="C0", label="tests")
 right.plot([], [], "o", color="C3", label="morphoGen, at 60.6 µm")
 right.set(xlabel="relative density ρ", ylabel="E / Es", yscale="log", title="Gibson and Ashby")
 right.legend(fontsize=7)
 fig.savefig("alsi_foam_moduli.png", dpi=110)
-# A: rho 0.258, rho² 0.0665; the share of the solid in the edges that Gibson and Ashby need (x, y): tests 0.45 0.54, morphoGen 0.99 nan
-# B: rho 0.280, rho² 0.0782; the share of the solid in the edges that Gibson and Ashby need (x, y): tests 0.53 0.22, morphoGen nan nan
-# C: rho 0.279, rho² 0.0780; the share of the solid in the edges that Gibson and Ashby need (x, y): tests 0.63 0.82, morphoGen nan 0.99
+# A: rho 0.258, rho² 0.0665; the share of the solid in the edges that Gibson and Ashby need (x, y): tests 0.75 0.96, morphoGen 0.99 nan
+# B: rho 0.280, rho² 0.0782; the share of the solid in the edges that Gibson and Ashby need (x, y): tests 0.77 0.57, morphoGen nan nan
+# C: rho 0.279, rho² 0.0780; the share of the solid in the edges that Gibson and Ashby need (x, y): tests 0.85 nan, morphoGen nan 0.99
 ```
 
 ![the moduli of the specimens along x and y, tested and computed, and against their density](_static/cases/alsi_foam_moduli.png)
 
 ## 8. What the comparison establishes
 
-* **The same test, computed twice.** morphoGen's specimens between platens, at the
-  resolution of the volumes, come out from 2 % above to 17 % below the authors' simulations
-  of the same tests on the same volumes. Their meshes wrap the walls with 15 % more metal
-  than the voxels, which alone would make them stiffer by more than that, and the modulus of
-  their walls is not in the record: the two computations are consistent, and the record
-  allows no closer check.
-* **The tests are stiffer than both.** Over the workbook's section of 110 mm², the tests
-  are from 4 % below to 41 % above morphoGen's estimates at 60.6 µm (B along y, to 80 N,
-  78 % above); over the sections imaged, from 30 % to 2.3 times above (B along y, 2.9
-  times). The computed strain is that of the whole length between the platens, where the
-  extensometers measured the middle of the faces, away from the ends, whose cut cells yield
-  more: the computation is softer for this too. Its platens bonded to the ends make it
-  stiffer, a little. And its voxels have not converged (section 6): finer ones would soften
-  it further.
+* **The same test, computed twice.** morphoGen's cores between platens, brought to the
+  voxels of 60.6 µm, come out from 13 % below to 23 % above the paper's simulations of the
+  same tests on the same cores (Table 8): below for A along y, within 9 % for A along x and
+  for B, above for C. The paper's meshes wrap the walls with 15 % more metal than the
+  voxels, and their 10-node tetrahedra bend as the voxels of section 6 have not yet
+  converged to: two discretizations of the same problem, which agree to that, and the
+  record allows no closer check.
+* **The boundary conditions.** The paper's homogenization, under linear displacements on
+  the boundary of the box, is 1.29 to 1.61 times its simulated tests, the upper bound that
+  such conditions give (its section 4); morphoGen's platen cell sides with its simulated
+  tests. Neither computation is a property of the foam: the cores are two cells thick, and
+  the paper's own quarters of a core spread by up to 1.8 times.
+* **The tests are stiffer than the simulated tests.** Over the cut section of 110 mm², the
+  tests are 0.95 to 1.91 times morphoGen's cores at 60.6 µm, and 1.00 to 2.00 times the
+  paper's simulated tests; only A along y and C along y come near. The section is the plates'
+  (section 1), so that the gap is not a matter of area: it lies between the plate and its
+  core, or in the strain. The extensometers read the strain of the face of the plate,
+  between masked bands near the platens, where the computations divide the platens'
+  displacement by the length of the core; the face is the cut surface, which the cores leave
+  out, as they leave out the slabs of the plates under it; and the strains stay near the
+  resolution of the correlation. The comparison cannot tell these apart.
 * **The anisotropy is not predicted.** The tests find A and C stiffer along x than along y,
-  by 12 % and 31 %; morphoGen finds A 7 % stiffer along x and C 4 % stiffer along y, and
-  the authors' homogenization finds y the stiffer in all three. Two cells across the
-  thickness and fifteen along the length make a specimen whose walls, not its material,
-  decide such a difference: the extensometers of one ramp differ by up to a quarter of their
-  mean, and the authors' quarters of C by up to 1.8 times.
-* **The scaling of Gibson and Ashby.** With walls of 64.5 GPa, the specimens computed at
+  by 42 % and 32 %, and B stiffer along y by 32 %; morphoGen finds A 7 % stiffer along x and
+  B and C 5 % and 4 % stiffer along y, the paper's homogenization y the stiffer in all three
+  and its simulated tests at most 16 % apart, as its section 4 says. Two cells across the
+  thickness and fifteen along the length make a plate whose walls, not its material, decide
+  such a difference.
+* **The scaling of Gibson and Ashby.** With walls of 64.74 GPa, the cores computed at
   60.6 µm lie within 7 % of the line ρ² of open cells, whose walls bend; most of them lie
   below it, where no share of the metal in the edges fits the law of closed cells (`nan` in
   the printout): their faces add nothing that stretches, as in foams whose faces are wavy,
-  wrinkled or broken. The tests,
-  over the sections imaged, would need 0.22 to 0.82 of the metal in the edges and the rest
-  in faces that stretch.
-* **What decides the comparison** is not the model: it is a number outside the images.
-  The section that turns the force into a stress changes the measured moduli by 1.35 to
-  1.64 times, more than the voxels (1.47 from 182 to 60.6 µm), the walls (the quartiles of
-  the indents, −4 to +5 %) or the platens. A validation of the moduli computed from these
-  scans needs the dimensions of the specimens as tested, and a strain computed where the
-  extensometers measured it.
+  wrinkled or broken. The tests would need 0.57 to 0.96 of the metal in the edges, and
+  C along y lies below the line too.
 
-What the case does not establish: the stiffness of the foam as a material (the specimens are
-two cells thick, and none of them is a volume element); the conditions of the authors'
-homogenization, which their record does not state; a resolution at which the moduli of
-these walls settle; the modulus of the walls as the computations see them, pores of a few
-micrometres included, which no indent measures.
+What the case does not establish: the stiffness of the foam as a material (the plates are
+two cells thick, and none of them is a volume element); the moduli of the plates, of which
+the computations hold the cores; a resolution at which the moduli of these walls settle;
+the modulus of the walls as the computations see them, pores of a few micrometres included,
+which no indent measures; and the reason why the tests are stiffer, which the paper leaves
+open too.
 
 ## References
 
 * A. Schlüter, S. Harbusch, J. Mevert, A. Triebe, E. Kerscher, F. P. Schäfke, C. Klose,
   H. J. Maier, B. Blinn, T. Beck, R. Müller, Experimental and simulation-based
   characterization of the elastic material behavior of powder metallurgically produced
-  AlSi10Mg foams, *Production Engineering* 20 (2025) 24, doi:10.1007/s11740-025-01403-5
-  (open access, CC BY).
+  AlSi10Mg foams, *Production Engineering* 20 (2026) 24, published online 19 December 2025,
+  doi:10.1007/s11740-025-01403-5 (open access, CC BY 4.0).
 * A. Schlüter, J. Mevert, S. Harbusch, A. Triebe, Numerical homogenization and directional
   stiffness of powder metallurgically produced AlSi10Mg foams, Zenodo (2025),
   doi:10.5281/zenodo.16980358 (CC BY 4.0).
+* Directional elastic properties and numerical homogenization of metal foams manufactured
+  from AlSi10Mg, Zenodo (2025), doi:10.5281/zenodo.17661589 (CC BY 4.0): the paper's
+  numerical results.
 * L. J. Gibson, M. F. Ashby, *Cellular Solids: Structure and Properties*, 2nd edition,
   Cambridge University Press (1997).
 * W. C. Oliver, G. M. Pharr, An improved technique for determining hardness and elastic

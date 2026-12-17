@@ -312,15 +312,20 @@ def test_wing_box_case_snippets(tmp_path, monkeypatch):
 )
 def test_alsi_foam_case_snippets(tmp_path, monkeypatch):
     """The AlSi10Mg foam, on blocks of its specimens and coarse voxels: the record read (the
-    walls' median indent, the ramps to 350 N, the authors' moduli as published), the
-    specimens' moduli between platens positive and smaller on finer voxels, the comparison
-    and its figures."""
+    paper's walls, the moduli of the ramps as its Table 9 gives them, their means as its
+    Table 10, the paper's homogenization), the specimens' moduli between platens positive and
+    smaller on finer voxels, the comparison and its figures."""
     folder = os.environ["MORPHOGEN_ALSI_FOAM"]
     ns = _run(ALSI_FOAM, tmp_path, monkeypatch, {'DATA = "alsi_foam"': f"DATA = {folder!r}"})
-    assert ns["ES"] == pytest.approx(64.55e3)
-    assert ns["measured"]["A", "x"] == pytest.approx(6113.0, abs=1.0)
-    assert ns["measured"]["B", "y"] == pytest.approx(8779.0, abs=1.0)  # to 80 N only
-    assert ns["authors"]["A"]["whole"]["young"][0] == pytest.approx(6654.55, abs=0.01)
+    assert ns["ES"] == pytest.approx(64.74e3)
+    paper = ns["af"].PAPER["measured"]
+    for test in ns["tests"]:
+        ratio = test.modulus() / (1e3 * paper[test.specimen, test.axis, int(test.peak)])
+        if (test.specimen, test.axis, test.peak) != ("B", "x", 350.0):
+            assert ratio == pytest.approx(1.0, abs=0.03), (test.specimen, test.axis, test.peak)
+    assert ns["measured"]["A", "x"] == pytest.approx(6612.5, abs=1.0)  # the mean of two ramps
+    assert ns["measured"]["B", "y"] == pytest.approx(9481.0, abs=1.0)  # to 80 N only
+    assert ns["authors"]["A"][0] == pytest.approx(5.34)
     for values in ns["computed"].values():
         assert all(0.0 < value < 1.0 for value in values)
     assert ns["resolution"][1] < ns["resolution"][4] and 0.0 < ns["FINE"] < 1.0

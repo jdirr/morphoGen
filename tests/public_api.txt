@@ -10415,11 +10415,12 @@ morphogen.validation.alsi_foam.AUTHORS_BOXES
 morphogen.validation.alsi_foam.AUTHORS_MESH
 morphogen.validation.alsi_foam.BOXES
 morphogen.validation.alsi_foam.CompressionTest(specimen, axis, peak, section, time, lines, strain, stress, machine, force, displacement)
-morphogen.validation.alsi_foam.CompressionTest.moduli(self, window=(0.25, 0.75))
-morphogen.validation.alsi_foam.CompressionTest.modulus(self, window=(0.25, 0.75))
+morphogen.validation.alsi_foam.CompressionTest.moduli(self, stresses=None, *, window=None)
+morphogen.validation.alsi_foam.CompressionTest.modulus(self, stresses=None, *, window=None)
 morphogen.validation.alsi_foam.DOI
 morphogen.validation.alsi_foam.FILES
 morphogen.validation.alsi_foam.LICENCE
+morphogen.validation.alsi_foam.PAPER
 morphogen.validation.alsi_foam.PATTERNS
 morphogen.validation.alsi_foam.RECORD
 morphogen.validation.alsi_foam.RangesRefused(...)
@@ -10430,6 +10431,8 @@ morphogen.validation.alsi_foam.RemoteFile.readinto(self, buffer)
 morphogen.validation.alsi_foam.RemoteFile.seek(self, offset, whence=0)
 morphogen.validation.alsi_foam.RemoteFile.seekable(self)
 morphogen.validation.alsi_foam.RemoteFile.tell(self)
+morphogen.validation.alsi_foam.SCANS
+morphogen.validation.alsi_foam.SCAN_VOXEL
 morphogen.validation.alsi_foam.SECTION
 morphogen.validation.alsi_foam.SOURCES
 morphogen.validation.alsi_foam.SPECIMENS
@@ -10442,6 +10445,8 @@ morphogen.validation.alsi_foam.homogenization(directory, specimen)
 morphogen.validation.alsi_foam.nanoindentation(directory)
 morphogen.validation.alsi_foam.quarters(image)
 morphogen.validation.alsi_foam.read_xlsx(path)
+morphogen.validation.alsi_foam.scan_slice(specimen, index, *, timeout=120.0)
+morphogen.validation.alsi_foam.scan_thickness(specimen, *, full=20.0)
 morphogen.validation.alsi_foam.simulated_compression(directory, specimen)
 morphogen.validation.alsi_foam.source(name)
 morphogen.validation.alsi_foam.volume(directory, specimen, *, box='specimen')

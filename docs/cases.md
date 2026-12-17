@@ -136,11 +136,11 @@ twist at the tip that no beam has, and its first ply failure.
 ```
 
 **[A closed-cell aluminium foam, its stiffness from its tomography](case_alsi_foam.md)** —
-three plates of an AlSi10Mg foam (Schlüter et al. 2025): their cells and walls from the
-scans, the walls' modulus from 306 indents, each specimen compressed between platens by the
-FFT solver and the effect of its voxels, against the tests, the authors' own computations
-and Gibson and Ashby's scaling; and the one number outside the images that decides the
-comparison.
+three plates of an AlSi10Mg foam (Schlüter et al. 2026): their cells and walls from the
+scans, their thickness read through the raw scans, the walls' modulus from 306 indents, the
+cores of the plates compressed between platens by the FFT solver and the effect of their
+voxels, against the tests as the paper measures them, the paper's own computations and
+Gibson and Ashby's scaling.
 
 *Research. About five minutes, the data fetched by range requests from Zenodo.*
 :::

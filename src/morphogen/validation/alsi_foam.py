@@ -1,9 +1,10 @@
 """A closed-cell AlSi10Mg foam: its tomography, the nanoindentation of its walls, its
-compression tests and its authors' homogenization (Schlüter et al. 2025), fetched at run
-time from Zenodo, a few megabytes read out of archives of gigabytes.
+compression tests and its authors' homogenization (Schlüter et al. 2026), fetched at run
+time from Zenodo, a few megabytes read out of archives of gigabytes, and the values of the
+paper (:data:`PAPER`).
 
 **The record.** Zenodo record 16980358 (doi:10.5281/zenodo.16980358, CC BY 4.0) holds the
-data of the paper of Schlüter et al. (2025): three specimens, A, B and C (the authors'
+data of the paper of Schlüter et al. (2026): three specimens, A, B and C (the authors'
 ``JM-25-19``, ``JM-25-24`` and ``JM-25-33``), of an AlSi10Mg foam made by powder metallurgy
 with TiH2 as the foaming agent. morphoGen reads four of its files (:data:`ARCHIVES`; the
 27 archives of the scans, 20 GB of DICOM slices of 15.1 µm, are not read):
@@ -18,7 +19,11 @@ with TiH2 as the foaming agent. morphoGen reads four of its files (:data:`ARCHIV
 * ``numerical_homogenization.zip`` (197 MB): the authors' homogenization of each specimen,
   whole (``1-part``) and in quarters (``4-part``): its stiffness (``Chom.json``, MPa), its
   Young's moduli along the axes and their extremes (``E_moduli.json``) and its shear moduli
-  (``G_moduli.json``); the meshes are not read;
+  (``G_moduli.json``); the meshes are not read. This run is not the paper's: its moduli
+  are 11 to 25 % above those of the paper's Table 5, and its simulated compressions are
+  stiffer than those of its Table 8 (:func:`homogenization`,
+  :func:`simulated_compression`); the later record of the paper's numerical results,
+  doi:10.5281/zenodo.17661589, holds Table 5 to the digit;
 * ``Microstructural_characterization.zip`` (22 MB): the nanoindentation of the walls, two
   patterns of 153 indents at 30 and 50 mN, drift corrected (``Circle3_153_corr.xlsx``,
   ``Circle4_153_corr.xlsx``: the position, the force, the depth, the hardness and the
@@ -42,26 +47,32 @@ publishes and extracts the same members. Zenodo refuses some clients by their Us
 
 **The volumes.** The voxels of the segmented volumes are four times those of the scans:
 the authors' meshes of them (read once to write this module, not by it) span 60.56 µm per
-voxel along the three axes (:data:`VOXEL`; A, whole: 22.224 x 25.433 x 3.028 mm for its box of
-367 x 420 x 50 voxels). The axes of the arrays are the x, y and z of the meshes, of the
+voxel along the three axes (:data:`VOXEL`; A, whole: 22.224 x 25.433 x 3.028 mm for its
+box of 367 x 420 x 50 voxels, as the paper's Table 4 gives them; its text gives four times
+15.1 µm, 60.4 µm). The axes of the arrays are the x, y and z of the meshes, of the
 tests and of the authors' tensors (the ``subvolume_x81_y90`` of A starts at the voxel
 81 along the first axis and 90 along the second), z the thickness of the specimens.
 :data:`BOXES` holds the box of each specimen, :data:`AUTHORS_BOXES` the authors' (their
 ``1-part``, the box of all the solid of the volume, which for A takes in specks 3.1 mm
 beyond it); their ``4-part`` cut it in two along x and y (:func:`quarters`). Their meshes
 are not voxels: that of A holds 440.1 mm³ of solid where its voxels hold 383.6 mm³
-(:data:`AUTHORS_MESH`).
+(:data:`AUTHORS_MESH`). The volumes are cores of the specimens: the paper cut them
+22 x 22 x 5 mm, and the raw scans show plates 4.7 to 5.1 mm thick lying tilted by a few
+degrees in the stack (:data:`SCANS`, :func:`scan_thickness`), of which the segmented
+volumes keep the slab, 3.03 to 3.63 mm thick, in which every slice holds their whole
+section (the paper's "slightly smaller subdomain", cropped "to form a perfect cuboid").
 
 **The tests.** :func:`compression_tests` reads the workbook without a spreadsheet library
 (:func:`read_xlsx`); :meth:`CompressionTest.modulus` fits the slope of the nominal stress
-against the mean strain of the extensometers on the loading ramp between two fractions of
-its peak, :meth:`CompressionTest.moduli` that of each extensometer.
+(the force over the cut section, 22 x 5 mm) against the mean strain of the extensometers on
+the loading ramp between the nominal stresses of the paper (0.2 to 0.6 MPa to 80 N, 0.2 to
+3.2 MPa to 350 N), :meth:`CompressionTest.moduli` that of each extensometer.
 
 Schlüter, A., Harbusch, S., Mevert, J., Triebe, A., Kerscher, E., Schäfke, F. P.,
-Klose, C., Maier, H. J., Blinn, B., Beck, T., Müller, R. (2025). Experimental and
+Klose, C., Maier, H. J., Blinn, B., Beck, T., Müller, R. (2026). Experimental and
 simulation-based characterization of the elastic material behavior of powder
-metallurgically produced AlSi10Mg foams. Production Engineering 20, 24,
-doi:10.1007/s11740-025-01403-5 (CC BY).
+metallurgically produced AlSi10Mg foams. Production Engineering 20, 24 (published online
+19 December 2025), doi:10.1007/s11740-025-01403-5 (CC BY).
 """
 
 from __future__ import annotations
@@ -92,12 +103,16 @@ USER_AGENT = f"morphoGen/{__version__} (scientific data)"
 #: The paper and the dataset
 SOURCES = (
     "A. Schlüter, S. Harbusch, J. Mevert, A. Triebe, E. Kerscher, F. P. Schäfke, C. Klose, "
-    "H. J. Maier, B. Blinn, T. Beck, R. Müller (2025), Experimental and simulation-based "
+    "H. J. Maier, B. Blinn, T. Beck, R. Müller (2026), Experimental and simulation-based "
     "characterization of the elastic material behavior of powder metallurgically produced "
-    "AlSi10Mg foams, Production Engineering 20, 24, doi:10.1007/s11740-025-01403-5",
+    "AlSi10Mg foams, Production Engineering 20, 24 (published online 19 December 2025), "
+    "doi:10.1007/s11740-025-01403-5, CC BY 4.0",
     "A. Schlüter, J. Mevert, S. Harbusch, A. Triebe (2025), Numerical homogenization and "
     "directional stiffness of powder metallurgically produced AlSi10Mg foams, Zenodo, "
     "doi:10.5281/zenodo.16980358, CC BY 4.0",
+    "Directional elastic properties and numerical homogenization of metal foams manufactured "
+    "from AlSi10Mg, Zenodo (2025), doi:10.5281/zenodo.17661589, CC BY 4.0 (the numerical "
+    "results of the paper, not read by morphoGen)",
 )
 
 #: The files of the record that morphoGen reads: their size in bytes and the MD5 sum that
@@ -136,8 +151,87 @@ AUTHORS_BOXES = {
 #: of the scans (15.1 µm)
 VOXEL = 0.060555
 #: The section (mm²) that divides the force into the nominal stress in the workbook of the
-#: tests, the same for every specimen and both directions
+#: tests, the same for every specimen and both directions: 22 x 5 mm, the section of the
+#: specimens as the paper cut them (its section 2.1)
 SECTION = 110.0
+
+#: The values of the paper (Schlüter et al. 2026), each with its table or section: the
+#: specimens as cut (mm, section 2.1); the voxel of its meshes as its text gives it (mm,
+#: four of 15.1 µm, section 2.3.1; the extents of its Table 4 give 0.060555); the modulus
+#: of the walls that its computations took (MPa, the mean of the two patterns of Table 2 after
+#: it removed the outlying indents) and their Poisson's ratio (section 3.2); the means and
+#: standard deviations of the indents of each pattern (GPa, Table 2); the relative density
+#: of each specimen (Table 3); the boxes of its meshes (mm, Tables 4 and 7) and their sections
+#: normal to x and y (mm², Table 7); its homogenization, under linear displacements on the
+#: boundary of the box and averages over the box (section 2.3.2): E_x, E_y, E_z of the whole
+#: specimen and of its quarters (GPa, Table 5); its simulated tests, solid cuboids attached
+#: to the loaded faces, one fixed and the other moved by 0.02 mm along the axis
+#: (section 2.3.3): the reaction (N) and the modulus ``R l / (A u)`` (GPa) along x and y
+#: (Table 8); the moduli measured by the tests (GPa, Table 9, by the peak load of the ramp, N;
+#: B along y to 350 N not analysed), with the windows of nominal stress over which they are
+#: the slopes (MPa, section 2.4), and their means over the two ramps (Table 10)
+PAPER = {
+    "cut": (22.0, 22.0, 5.0),
+    "voxel": 0.0604,
+    "wall_modulus": 64.74e3,
+    "wall_poisson": 0.35,
+    "indents": {"I": (65.99, 5.76), "II": (63.49, 5.70)},
+    "density": {"A": 0.22, "B": 0.28, "C": 0.28},
+    "boxes": {"A": (22.22, 25.43, 3.03), "B": (22.29, 22.35, 3.03), "C": (22.41, 22.47, 3.63)},
+    "sections": {"A": (77.55, 67.33), "B": (67.72, 67.54), "C": (81.57, 81.35)},
+    "homogenized": {
+        "A": (5.34, 6.32, 5.31), "B": (6.01, 6.30, 6.57), "C": (6.62, 6.70, 6.35),
+        "A(x-y-)": (6.21, 5.91, 6.37), "A(x-y+)": (5.20, 7.42, 5.00),
+        "A(x+y-)": (6.13, 6.17, 5.40), "A(x+y+)": (4.76, 6.84, 4.55),
+        "B(x-y-)": (7.42, 7.21, 8.02), "B(x-y+)": (5.90, 6.15, 5.70),
+        "B(x+y-)": (6.97, 7.53, 7.51), "B(x+y+)": (5.00, 5.23, 5.95),
+        "C(x-y-)": (7.59, 7.92, 5.82), "C(x-y+)": (8.74, 8.74, 8.45),
+        "C(x+y-)": (4.76, 4.88, 4.73), "C(x+y+)": (7.44, 7.43, 7.05),
+    },
+    "simulated": {
+        "A": {"x": (-280.04, 4.01), "y": (-247.07, 4.67)},
+        "B": {"x": (-282.82, 4.65), "y": (-286.90, 4.75)},
+        "C": {"x": (-307.16, 4.22), "y": (-302.03, 4.17)},
+    },
+    "measured": {
+        ("A", "x", 80): 7.06, ("A", "x", 350): 6.20, ("A", "y", 80): 4.28, ("A", "y", 350): 5.09,
+        ("B", "x", 80): 9.08, ("B", "x", 350): 6.30, ("B", "y", 80): 9.51,
+        ("C", "x", 80): 6.38, ("C", "x", 350): 6.54, ("C", "y", 80): 4.78, ("C", "y", 350): 5.06,
+    },
+    "windows": {80.0: (0.2, 0.6), 350.0: (0.2, 3.2)},
+    "means": {"A": (6.63, 4.69), "B": (7.69, 9.51), "C": (6.46, 4.92)},
+}  # fmt: skip
+
+#: The scans, read through: for each specimen the grey level above which a voxel of its raw
+#: scan is metal (Otsu's threshold of a slice in its middle) and, slice by slice of the stack
+#: (15.1 µm each, the stack along z), the share of metal and the least of the two extents of
+#: the metal (mm, between the 2nd and 98th percentiles of its positions). Measured on
+#: 2026-12-17 with :func:`scan_slice`, every 20 to 100 slices, the slices thinned by four in
+#: their plane. The plates lie tilted by a few degrees in the stack: their metal spans 5.3 to
+#: 6.8 mm of it, their whole section a part of that. The integral of the share over the stack,
+#: divided by the share of a whole section, is the thickness of a plate, 4.7 to 5.1 mm
+#: (:func:`scan_thickness`): the segmented volumes, 3.03 to 3.63 mm thick, are cores of
+#: the plates, the slab in which every slice holds their whole section
+SCANS = {
+    "A": {"threshold": 15075, "profile": (
+        (100, 0.01, 0.0), (200, 0.01, 0.0), (220, 0.01, 0.0), (240, 0.0, 0.0),
+        (260, 0.58, 7.5), (280, 2.64, 12.4), (300, 4.97, 17.2), (400, 9.31, 22.3),
+        (500, 11.53, 22.7), (600, 10.65, 16.7), (620, 6.98, 11.5), (640, 1.57, 6.8),
+        (660, 0.02, 20.6), (680, 0.0, 0.0), (700, 0.02, 0.0))},
+    "B": {"threshold": 13534, "profile": (
+        (50, 0.01, 0.0), (100, 0.03, 16.2), (150, 0.01, 0.0), (200, 0.02, 21.0),
+        (250, 0.02, 0.0), (300, 0.15, 6.0), (350, 3.18, 16.0), (400, 8.79, 21.3),
+        (450, 11.11, 22.4), (500, 11.29, 22.2), (550, 12.56, 22.5), (600, 13.83, 22.9),
+        (650, 13.89, 20.5), (700, 5.63, 15.0), (750, 0.07, 16.5), (800, 0.05, 20.6),
+        (850, 0.05, 24.8), (900, 0.02, 16.2), (950, 0.04, 20.7))},
+    "C": {"threshold": 10606, "profile": (
+        (50, 0.04, 25.0), (100, 0.04, 15.7), (150, 0.22, 21.1), (200, 2.5, 10.7),
+        (250, 7.31, 19.4), (300, 9.65, 20.7), (350, 11.48, 21.6), (400, 12.91, 21.1),
+        (450, 14.37, 21.2), (500, 13.86, 20.5), (550, 8.52, 17.5), (600, 1.71, 8.6),
+        (650, 0.0, 0.0), (700, 0.0, 0.0), (750, 0.0, 0.0))},
+}  # fmt: skip
+#: The size of a voxel of the raw scans (mm)
+SCAN_VOXEL = 0.0151
 #: The authors' mesh of A, whole (``write_e33_to_mesh.h5`` of its ``1-part``, 203491520
 #: bytes, SHA-256 below), read once to write this module: the extent of its nodes (mm), the
 #: volume of its tetrahedra (mm³) and the number of its nodes and tetrahedra
@@ -705,10 +799,14 @@ def quarters(image) -> dict[str, object]:
 
 
 def homogenization(directory, specimen: str) -> dict[str, dict]:
-    """The authors' homogenization of a specimen: for the whole box (``"whole"``) and each
-    quarter (by the name of its corner), the ``stiffness`` (6 x 6, MPa, as written), the
-    Young's moduli along x, y and z (``young``), their least and largest values over the
-    directions (``young_min``, ``young_max``) and the shear moduli (``shear``)."""
+    """The authors' homogenization of a specimen as this record holds it: for the whole box
+    (``"whole"``) and each quarter (by the name of its corner), the ``stiffness`` (6 x 6,
+    MPa, as written), the Young's moduli along x, y and z (``young``), their least and
+    largest values over the directions (``young_min``, ``young_max``) and the shear moduli
+    (``shear``). Not the paper's: these moduli are 11 to 25 % above those of its Table 5
+    (:data:`PAPER`), which the later record of its numerical results
+    (doi:10.5281/zenodo.17661589, meshes of the paper's settings) holds to the digit; the
+    paper reports no run whose moduli these are."""
     folder = Path(directory) / specimen
     out = {}
     for name in sorted({key.split("/")[1] for key in FILES if key.startswith(f"{specimen}/")
@@ -728,8 +826,10 @@ def homogenization(directory, specimen: str) -> dict[str, dict]:
 
 def simulated_compression(directory, specimen: str) -> dict[str, tuple[float, float, float]]:
     """The authors' linear elastic simulation of the compression of a specimen along x and
-    along y: the applied displacement (mm) and the reactions along x and y (N) of its last
-    step, by direction."""
+    along y as this record holds it: the applied displacement (mm) and the reactions along
+    x and y (N) of its last step, by direction. Not the paper's either: these reactions are
+    2 to 32 % above those of its Table 8 (:data:`PAPER`); the later record of its numerical
+    results holds Table 8's for A and B, and others again for C."""
     out = {}
     for axis in "xy":
         text = (Path(directory) / specimen / f"compression_{axis}.txt").read_text(encoding="utf-8")
@@ -759,6 +859,68 @@ def nanoindentation(directory) -> dict[str, dict[str, np.ndarray]]:
     return out
 
 
+def _record_sizes(timeout: float) -> dict[str, int]:
+    """The sizes of the files of the record, from Zenodo's API."""
+    url = f"https://zenodo.org/api/records/{RECORD}"
+    with urllib.request.urlopen(_request(url), timeout=timeout) as reply:
+        record = json.loads(reply.read().decode("utf-8"))
+    return {item["key"]: int(item["size"]) for item in record["files"]}
+
+
+def _dicom_pixels(raw: bytes) -> np.ndarray:
+    """The pixels of an uncompressed DICOM file of 16-bit grey levels, explicit little endian
+    (those of the scans of the record): its rows and columns from the tags (0028,0010) and
+    (0028,0011), its pixels the last ``2 rows columns`` bytes."""
+    shape = []
+    for element in (0x0010, 0x0011):
+        key = (0x0028).to_bytes(2, "little") + element.to_bytes(2, "little") + b"US"
+        k = raw.find(key)
+        if k < 0:
+            raise ValueError("not a DICOM file of the scans: no rows or columns")
+        # the tag, its VR, the length of its value (2 bytes each), then the value
+        shape.append(int.from_bytes(raw[k + 8 : k + 10], "little"))
+    rows, columns = shape
+    if len(raw) < 2 * rows * columns:
+        raise ValueError("not a DICOM file of the scans: fewer pixels than its rows and columns")
+    return np.frombuffer(raw[len(raw) - 2 * rows * columns :], dtype="<u2").reshape(rows, columns)
+
+
+def scan_slice(specimen: str, index: int, *, timeout: float = 120.0) -> np.ndarray:
+    """A slice of the raw scan of a specimen (``XRM_Specimen_<s>_part_<k>.zip``, 100 slices
+    a part, 15.1 µm voxels, the stack along z), read out of its archive by HTTP range
+    requests (about 10 MB): its grey levels, uint16. Not checked by a sum: the profiles of
+    :data:`SCANS` were measured with it."""
+    if specimen not in SPECIMENS:
+        raise ValueError(f"{specimen}: one of {', '.join(SPECIMENS)}")
+    part = f"XRM_Specimen_{specimen}_part_{int(index) // 100 + 1}.zip"
+    sizes = _record_sizes(timeout)
+    if part not in sizes:
+        raise ValueError(f"{specimen}: no slice {index} in the record")
+    with zipfile.ZipFile(RemoteFile(URL.format(part), sizes[part], timeout=timeout)) as archive:
+        name = f"I{int(index):04d}"
+        member = next((m for m in archive.namelist() if m.rsplit("/", 1)[-1] == name), None)
+        if member is None:
+            raise ValueError(f"{specimen}: no slice {name} in {part}")
+        return _dicom_pixels(archive.read(member))
+
+
+def scan_thickness(specimen: str, *, full: float = 20.0) -> dict[str, float]:
+    """The thickness of a plate from the profile of its scan (:data:`SCANS`): the integral of
+    its share of metal over the stack (by trapezoids between the slices measured) over the
+    mean share of the slices that hold its whole section (more than 1 % of metal, both of
+    its extents at least ``full`` mm): the volume of its metal over that of a slice, whatever
+    the tilt of the plate. Returns the ``thickness`` (mm), the ``integral`` (mm),
+    ``whole``, the mean share of a whole section, and ``metal``, the extent of the stack
+    whose slices hold more than 0.2 % of metal (mm, at the spacing of the slices measured)."""
+    rows = np.array(SCANS[specimen]["profile"], dtype=float)
+    z, share, extent = rows[:, 0] * SCAN_VOXEL, rows[:, 1] / 100.0, rows[:, 2]
+    integral = float(np.trapezoid(share, z))
+    whole = float(share[(share > 0.01) & (extent >= full)].mean())
+    holding = z[share > 0.002]
+    return {"thickness": integral / whole, "integral": integral, "whole": whole,
+            "metal": float(holding.max() - holding.min())}  # fmt: skip
+
+
 @dataclass(frozen=True)
 class CompressionTest:
     """A loading ramp of a specimen along an axis of its plane: the ``specimen``, the
@@ -781,23 +943,28 @@ class CompressionTest:
     force: np.ndarray
     displacement: np.ndarray
 
-    def _ramp(self, window) -> np.ndarray:
+    def _ramp(self, stresses, window) -> np.ndarray:
         top = int(np.argmax(self.stress >= np.nanmax(self.stress)))
-        low, high = (f * np.nanmax(self.stress) for f in window)
+        if window is not None:
+            low, high = (f * np.nanmax(self.stress) for f in window)
+        else:
+            low, high = PAPER["windows"][self.peak] if stresses is None else stresses
         k = np.arange(top + 1)
         return k[(self.stress[: top + 1] >= low) & (self.stress[: top + 1] <= high)]
 
-    def modulus(self, window=(0.25, 0.75)) -> float:
+    def modulus(self, stresses=None, *, window=None) -> float:
         """The slope (MPa) of the nominal stress against the mean strain of the
-        extensometers, by least squares on the loading ramp, between the fractions
-        ``window`` of its peak stress."""
-        k = self._ramp(window)
+        extensometers, by least squares on the loading ramp, between the nominal stresses
+        ``stresses`` (MPa; by default the paper's, 0.2 to 0.6 MPa for the ramps to 80 N and
+        0.2 to 3.2 MPa for those to 350 N, :data:`PAPER`), or between the fractions
+        ``window`` of the peak stress of the ramp."""
+        k = self._ramp(stresses, window)
         ok = np.isfinite(self.strain[k])
         return float(np.polyfit(self.strain[k][ok], self.stress[k][ok], 1)[0])
 
-    def moduli(self, window=(0.25, 0.75)) -> np.ndarray:
+    def moduli(self, stresses=None, *, window=None) -> np.ndarray:
         """The same slope for each of the six extensometers (MPa)."""
-        k = self._ramp(window)
+        k = self._ramp(stresses, window)
         out = []
         for j in range(self.lines.shape[1]):
             e = -self.lines[k, j]
@@ -834,8 +1001,11 @@ __all__ = [
     "DOI",
     "FILES",
     "LICENCE",
+    "PAPER",
     "PATTERNS",
     "RECORD",
+    "SCANS",
+    "SCAN_VOXEL",
     "SECTION",
     "SOURCES",
     "SPECIMENS",
@@ -851,6 +1021,8 @@ __all__ = [
     "nanoindentation",
     "quarters",
     "read_xlsx",
+    "scan_slice",
+    "scan_thickness",
     "simulated_compression",
     "source",
     "volume",

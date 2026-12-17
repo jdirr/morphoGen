@@ -1,4 +1,4 @@
-"""The AlSi10Mg foam of Schlüter et al. (2025) (morphogen.validation.alsi_foam): the record
+"""The AlSi10Mg foam of Schlüter et al. (2026) (morphogen.validation.alsi_foam): the record
 (the files read, their sums and their places in the archives), the members of an archive
 read out of it by range requests from a stand-in of the server, or out of the whole archive
 where the server ignores ranges, each checked; the workbooks read without a spreadsheet
@@ -400,3 +400,74 @@ def test_the_authors_results(tmp_path):
     np.testing.assert_allclose(results["x266_y79"]["shear"], [3.0, 3.1, 2.9])
     assert af.simulated_compression(tmp_path, "C") == {"x": (0.02, -406.36, -3.2),
                                                        "y": (0.02, -11.5, -405.07)}  # fmt: skip
+
+
+def test_the_paper_holds_together():
+    """The values transcribed from the paper agree with each other and with the record: the
+    section of the workbook is that of the specimens as cut, the walls the mean of the two
+    patterns, the moduli of the simulated tests their reactions over the sections and
+    lengths of Table 7, the means of Table 10 those of the ramps of Table 9, the boxes of
+    Table 4 the authors' boxes of voxels."""
+    paper = af.PAPER
+    assert af.SECTION == pytest.approx(paper["cut"][0] * paper["cut"][2])
+    assert paper["wall_modulus"] / 1e3 == pytest.approx(
+        np.mean([mean for mean, _ in paper["indents"].values()]), abs=0.005
+    )
+    for name, (lx, ly, _) in paper["boxes"].items():
+        for k, axis in enumerate("xy"):
+            reaction, modulus = paper["simulated"][name][axis]
+            length = (lx, ly)[k]
+            computed = -reaction * length / (paper["sections"][name][k] * 0.02) / 1e3
+            assert computed == pytest.approx(modulus, abs=0.006), (name, axis)
+            ramps = [v for (s, a, _), v in paper["measured"].items() if (s, a) == (name, axis)]
+            assert paper["means"][name][k] == pytest.approx(np.mean(ramps), abs=0.006)
+        voxels = [stop - start for start, stop in af.AUTHORS_BOXES[name]]
+        np.testing.assert_allclose(np.array(voxels) * af.VOXEL, paper["boxes"][name], atol=0.006)
+        quarters = [key for key in paper["homogenized"] if key.startswith(f"{name}(")]
+        assert len(quarters) == 4
+    assert paper["voxel"] == pytest.approx(4 * af.SCAN_VOXEL)
+
+
+def test_the_scans_show_plates_of_five_millimetres():
+    """Read through their raw scans, the plates are 4.7 to 5.1 mm thick, as cut, their metal
+    spread over more of the stack by their tilt, and the volumes hold their cores."""
+    for name in af.SPECIMENS:
+        scan = af.scan_thickness(name)
+        core = (af.BOXES[name][2][1] - af.BOXES[name][2][0]) * af.VOXEL
+        assert 4.6 < scan["thickness"] < 5.2 and core < 0.75 * scan["thickness"]
+        assert scan["metal"] > scan["thickness"]
+    with pytest.raises(ValueError, match="one of"):
+        af.scan_slice("D", 0)
+
+
+def test_dicom_pixels():
+    """The grey levels of an uncompressed DICOM slice: its rows and columns from their tags,
+    its pixels the last bytes of the file."""
+
+    def element(group, number, vr, value):
+        return (group.to_bytes(2, "little") + number.to_bytes(2, "little") + vr
+                + len(value).to_bytes(2, "little") + value)  # fmt: skip
+
+    pixels = np.arange(12, dtype="<u2").reshape(3, 4)
+    raw = (b"\0" * 128 + b"DICM" + element(0x0028, 0x0010, b"US", (3).to_bytes(2, "little"))
+           + element(0x0028, 0x0011, b"US", (4).to_bytes(2, "little"))
+           + (0x7FE0).to_bytes(2, "little") + (0x0010).to_bytes(2, "little") + b"OW\0\0"
+           + (24).to_bytes(4, "little") + pixels.tobytes())  # fmt: skip
+    np.testing.assert_array_equal(af._dicom_pixels(raw), pixels)
+    with pytest.raises(ValueError, match="no rows"):
+        af._dicom_pixels(b"\0" * 200)
+
+
+def test_the_modulus_between_the_papers_stresses():
+    """The modulus of a ramp is its slope between the nominal stresses of the paper (0.2 to
+    0.6 MPa to 80 N), whatever the ramp does beyond them; other stresses or fractions of the
+    peak may be asked for."""
+    stress = np.linspace(0.0, 0.8, 81)
+    strain = np.where(stress <= 0.6, stress / 6000.0, 0.6 / 6000.0 + (stress - 0.6) / 3000.0)
+    lines = -np.repeat(strain[:, None], 6, axis=1)
+    test = af.CompressionTest("A", "x", 80.0, 110.0, np.arange(81.0), lines, strain, stress,
+                              np.arange(81.0), 110.0 * stress, strain)  # fmt: skip
+    assert test.modulus() == pytest.approx(6000.0)
+    assert test.modulus((0.65, 0.8)) == pytest.approx(3000.0)
+    assert test.modulus(window=(0.5, 1.0)) < 5000.0
+    np.testing.assert_allclose(test.moduli(), 6000.0)
