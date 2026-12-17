@@ -227,6 +227,13 @@ The case studies that compare are written so that each step can be checked:
   lie within twice the validation uncertainty (with the smaller brackets), and the twist of
   the torque at the tip a hundred times outside it: an error of the beam's form, whose
   sections keep their shape where those of the open tip do not.
+* [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of three plates of an
+  AlSi10Mg foam computed from their scans, between platens as tested, against their
+  compression tests and the authors' own computations (Schlüter et al. 2025). The two
+  computations of the tests agree within 17 %, the tests are stiffer than both, and the
+  number that decides by how much is not in the images: the section of the specimens, which
+  changes the measured moduli by 1.35 to 1.64 times. The voxels of the volumes, a third
+  softer than voxels three times coarser, have not converged either.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

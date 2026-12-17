@@ -1,12 +1,14 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
-docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md) stay correct:
+docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
+docs/case_alsi_foam.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one."""
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -25,6 +27,7 @@ MORTAR = DOCS / "case_mortar.md"
 MIXED_MODE = DOCS / "case_mixed_mode.md"
 POLYURETHANE = DOCS / "case_polyurethane.md"
 WING_BOX = DOCS / "case_wing_box.md"
+ALSI_FOAM = DOCS / "case_alsi_foam.md"
 #: The sizes of the snippets made smaller for the tests; each text appears once in its page
 PAGES = {
     IMPLANT: {
@@ -65,6 +68,14 @@ PAGES = {
         '    ("nu23 0.3", {}, {"nu23": 0.3}),\n': "",
         '("finer", {"size": SIZE / 2, "per_ply": 2}, {})': '("finer", {}, {})',
     },
+    ALSI_FOAM: {
+        "specimens = {name: af.volume(DATA, name) for name in af.SPECIMENS}": "specimens = {"
+        "name: af.volume(DATA, name).crop((150, 150, 0), (210, 210, 60)) "
+        "for name in af.SPECIMENS}",
+        "COARSE = 3": "COARSE = 4",
+        "BLOCK = (slice(100, 250), slice(140, 230))": "BLOCK = (slice(10, 42), slice(10, 34))",
+        "for factor in (3, 2, 1):": "for factor in (4, 2, 1):",
+    },
 }
 
 
@@ -79,12 +90,14 @@ def _smaller(code: str, sizes: dict) -> str:
     return re.sub(pattern, lambda m: sizes[m.group(0)], code)
 
 
-def _run(page: Path, tmp_path, monkeypatch) -> dict:
-    """The snippets of a page run in a session, at the smaller sizes: its namespace."""
+def _run(page: Path, tmp_path, monkeypatch, more: dict | None = None) -> dict:
+    """The snippets of a page run in a session, at the smaller sizes (and the replacements
+    ``more``): its namespace."""
     monkeypatch.chdir(tmp_path)
     namespace: dict = {"__name__": page.stem}
+    sizes = {**PAGES[page], **(more or {})}
     for block in _blocks(page):
-        exec(compile(_smaller(block, PAGES[page]), str(page), "exec"), namespace)
+        exec(compile(_smaller(block, sizes), str(page), "exec"), namespace)
     return namespace
 
 
@@ -283,3 +296,27 @@ def test_wing_box_case_snippets(tmp_path, monkeypatch):
     assert 100 * ns["held"].load_factor > 2 * 231.0
     for name in ("wing_box_section.png", "wing_box_response.png"):
         assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(
+    not os.environ.get("MORPHOGEN_ALSI_FOAM"),
+    reason="MORPHOGEN_ALSI_FOAM: a folder to fetch the data of the AlSi10Mg foam into (73 MB)",
+)
+def test_alsi_foam_case_snippets(tmp_path, monkeypatch):
+    """The AlSi10Mg foam, on blocks of its specimens and coarse voxels: the record read (the
+    walls' median indent, the ramps to 350 N, the authors' moduli as published), the
+    specimens' moduli between platens positive and smaller on finer voxels, the comparison
+    and its figures."""
+    folder = os.environ["MORPHOGEN_ALSI_FOAM"]
+    ns = _run(ALSI_FOAM, tmp_path, monkeypatch, {'DATA = "alsi_foam"': f"DATA = {folder!r}"})
+    assert ns["ES"] == pytest.approx(64.55e3)
+    assert ns["measured"]["A", "x"] == pytest.approx(6113.0, abs=1.0)
+    assert ns["measured"]["B", "y"] == pytest.approx(8779.0, abs=1.0)  # to 80 N only
+    assert ns["authors"]["A"]["whole"]["young"][0] == pytest.approx(6654.55, abs=0.01)
+    for values in ns["computed"].values():
+        assert all(0.0 < value < 1.0 for value in values)
+    assert ns["resolution"][1] < ns["resolution"][4] and 0.0 < ns["FINE"] < 1.0
+    assert len(ns["rows"]) == 6
+    for name in ("sections", "tests", "moduli"):
+        assert (tmp_path / f"alsi_foam_{name}.png").is_file(), name

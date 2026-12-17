@@ -6,6 +6,23 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* A case study, [a closed-cell aluminium foam, its stiffness from its
+  tomography](docs/case_alsi_foam.md): three plates of an AlSi10Mg foam made from powder
+  (Schlüter et al. 2025, Zenodo record 16980358, CC BY 4.0), their porosity, cells and
+  walls; the modulus of the walls from 306 indents (median 64.5 GPa); the moduli of the
+  compression tests from the strains of image correlation; each specimen compressed
+  between platens by the FFT solver, and the effect of the voxels (a third less from 182 to
+  60.6 µm, not yet settled); against the tests, the authors' homogenization and their
+  simulated tests, and Gibson and Ashby's scaling. The two computations of the tests agree
+  within 17 %; the tests are stiffer, by an amount that the section of the specimens, 110 mm²
+  in the record and 67 to 82 mm² in the images, decides. `morphogen.validation.alsi_foam`
+  holds the record: `fetch` reads the tables of contents of the archives by HTTP range
+  requests (`RemoteFile`) and takes out only the members read (5.5 MB of the 2.2 GB of
+  three archives, and a workbook of 4 MB), each file checked against its SHA-256 sum (the whole archive, checked against Zenodo's MD5, where ranges are refused),
+  with a User-Agent of its own; `read_xlsx` reads the workbooks without a spreadsheet
+  library; `volume`, `quarters`, `homogenization`, `simulated_compression`,
+  `nanoindentation` and `compression_tests` (`CompressionTest.modulus`) read the volumes,
+  the authors' results, the indents and the tests.
 * Beams: `beam_stiffness(cell, materials, axis=0, shear=True)` from the cell of a beam
   periodic along its axis, and `section_stiffness(section, materials)` from a cross-section
   (a mesh of the plane, solved as one layer). They give the stiffness of Euler and

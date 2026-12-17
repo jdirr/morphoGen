@@ -49,6 +49,11 @@ with them.
   fetched and checked by :func:`fetch_wing_box_report`), its cross-section meshed ply by
   ply for morphoGen's beams (:func:`~morphogen.validation.wing_box.box_section`), the
   report's closed-form code run again and the prismatic cantilever;
+* :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
+  Schlüter et al. (2025) on Zenodo, fetched at run time by range requests out of the
+  archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
+  volumes, the nanoindentation of their walls, their compression tests with the strains of
+  image correlation, and the authors' homogenization and simulated tests;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

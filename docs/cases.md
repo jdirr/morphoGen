@@ -5,8 +5,9 @@ where a lattice of titanium is sized and its fatigue is read from tests on speci
 two from research, where the classical laws of lattices and of packed beds are found
 again; and four validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
-V&V 20, fitted laws of a polymer with tests that they were not fitted to, and the beam of a
-composite wing box with its bending and twist measured. Each page
+V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
+composite wing box with its bending and twist measured, and the stiffness of a foam
+computed from its tomography with its compression tests. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -125,6 +126,18 @@ test; which of the report's two shear moduli the test takes, what its brackets a
 twist at the tip that no beam has, and its first ply failure.
 
 *Research. About a minute.*
+```{image} _static/cases/alsi_foam_moduli.png
+:alt: the moduli of three specimens of an aluminium foam, tested and computed from their scans
+```
+
+**[A closed-cell aluminium foam, its stiffness from its tomography](case_alsi_foam.md)** —
+three plates of an AlSi10Mg foam (Schlüter et al. 2025): their cells and walls from the
+scans, the walls' modulus from 306 indents, each specimen compressed between platens by the
+FFT solver and the effect of its voxels, against the tests, the authors' own computations
+and Gibson and Ashby's scaling; and the one number outside the images that decides the
+comparison.
+
+*Research. About five minutes, the data fetched by range requests from Zenodo.*
 :::
 
 ::::
@@ -144,4 +157,5 @@ case_mortar
 case_mixed_mode
 case_polyurethane
 case_wing_box
+case_alsi_foam
 ```
