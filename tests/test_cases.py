@@ -1,8 +1,8 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
-docs/case_mixed_mode.md, docs/case_polyurethane.md) stay correct: the Python snippets of
-each run one after another in one session, at smaller sizes, and come to the conclusions
-that their pages draw; the figures that the pages show are there
+docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md) stay correct:
+the Python snippets of each run one after another in one session, at smaller sizes, and
+come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one."""
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ PACKINGS = DOCS / "case_packings.md"
 MORTAR = DOCS / "case_mortar.md"
 MIXED_MODE = DOCS / "case_mixed_mode.md"
 POLYURETHANE = DOCS / "case_polyurethane.md"
+WING_BOX = DOCS / "case_wing_box.md"
 #: The sizes of the snippets made smaller for the tests; each text appears once in its page
 PAGES = {
     IMPLANT: {
@@ -56,6 +57,14 @@ PAGES = {
         "STRIDE = 5  # images per step, about": "STRIDE = 150  # images per step, about",
     },
     POLYURETHANE: {"STRETCH = np.linspace(1.0, 2.0, 1001)": "STRETCH = np.linspace(1.0, 2.0, 201)"},
+    WING_BOX: {
+        "SIZE = 0.25  # in, the longest step of the elements along the walls": "SIZE = 1.0",
+        "LEGS = (0.0, 0.5, 0.75, 0.975)  # in": "LEGS = (0.75, 0.975)",
+        "for size, per_ply in ((1.0, 1), (0.5, 1), (SIZE, 2), (SIZE / 2, 1)):": "for size, "
+        "per_ply in ((SIZE / 2, 1),):",
+        '    ("nu23 0.3", {}, {"nu23": 0.3}),\n': "",
+        '("finer", {"size": SIZE / 2, "per_ply": 2}, {})': '("finer", {}, {})',
+    },
 }
 
 
@@ -243,3 +252,34 @@ def test_polyurethane_case_snippets(tmp_path, monkeypatch):
     assert ns["stable_range"](stretch, nominal(ns["fitted"]["Mooney-Rivlin"], stretch)) < 1.6
     assert ns["stable_range"](stretch, nominal(ns["fitted"]["neo-Hookean"], stretch)) == 2.0
     assert (tmp_path / "polyurethane_holdout.png").is_file()
+
+
+def test_wing_box_case_snippets(tmp_path, monkeypatch):
+    """The tailored wing box: the measured parts as the report's tables give them; the
+    section of morphoGen the report's closed-form box within a few per cent; with the shear
+    modulus of the report's text and brackets that fill the flanges, the beam bends and twists
+    as the box did under the force at the middle of the chord, while under the torque the
+    box twists ten times as much as any beam; with the modulus of Table 3-1, no bracket lifts
+    the neutral axis as the gauges say; read in the axes of its plies, the box breaks a ply
+    far above the 231 lb at which its bracket came off."""
+    ns = _run(WING_BOX, tmp_path, monkeypatch)
+    test = ns["test"][100]
+    assert test["bending"] == pytest.approx(0.1175) and test["torsion"] == pytest.approx(0.01415)
+    assert test["coupled twist"] == pytest.approx(-0.00265)
+    s, closed = ns["beam"]["text"]["stiffness"], ns["closed"]
+    assert s[1, 1] / closed["C44"] == pytest.approx(1.0, abs=0.03)
+    assert s[1, 2] / closed["C45"] == pytest.approx(1.0, abs=0.03)
+    assert s[2, 2] / closed["C55"] == pytest.approx(1.0, abs=0.04)
+    best = ns["response"](ns["best"])[100]
+    assert best["bending"] == pytest.approx(test["bending"], rel=0.1)
+    assert best["coupled twist"] == pytest.approx(test["coupled twist"], rel=0.2)
+    assert best["coupled bending"] == pytest.approx(test["coupled bending"], rel=0.15)
+    for parts in (best, ns["bare"]["text"][100], ns["code"][100]):
+        assert parts["torsion"] < 0.15 * test["torsion"]
+    assert ns["shells"][100]["torsion"] == pytest.approx(test["torsion"], rel=0.05)
+    assert ns["braced"]["table", 0.975][2].tension_centre()[1] < 0.1
+    assert 0.12 < ns["braced"]["text", 0.975][2].tension_centre()[1] < 0.2
+    assert 100 * ns["ratios"].min() > 2 * 231.0
+    assert 100 * ns["held"].load_factor > 2 * 231.0
+    for name in ("wing_box_section.png", "wing_box_response.png"):
+        assert (tmp_path / name).is_file(), name

@@ -42,6 +42,13 @@ with them.
   solver (:func:`~morphogen.validation.opensg_cases.beam_case`); and the cross-check of
   morphoGen against OpenSG on the cells that morphoGen writes for it
   (:func:`~morphogen.validation.opensg_cases.cross_check`);
+* :mod:`morphogen.validation.wing_box`: a tailored composite wing box of NASA Langley
+  (Wijayratne 2004, NASA/CR-2004-212650): its geometry, layups and material, the bending,
+  twist and strains measured under a force at the corners of its tip and the predictions
+  of the report's models, transcribed with their tables (:data:`WING_BOX`; the report
+  fetched and checked by :func:`fetch_wing_box_report`), its cross-section meshed ply by
+  ply for morphoGen's beams (:func:`~morphogen.validation.wing_box.box_section`), the
+  report's closed-form code run again and the prismatic cantilever;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);
@@ -95,11 +102,13 @@ from morphogen.validation.polyurethane import (
     polyurethane_curves,
     prepare_polyurethane_curves,
 )
+from morphogen.validation.wing_box import WING_BOX, fetch_wing_box_report
 
 __all__ = [
     "MIXED_MODE_TESTS",
     "MORTAR_BEAMS",
     "POLYURETHANE",
+    "WING_BOX",
     "Beam",
     "MixedModeTest",
     "TensileCurve",
@@ -112,6 +121,7 @@ __all__ = [
     "fetch_mixed_mode_tests",
     "fetch_mortar_beams",
     "fetch_polyurethane_curves",
+    "fetch_wing_box_report",
     "input_uncertainty",
     "loading_stiffness",
     "mixed_mode_tests",
