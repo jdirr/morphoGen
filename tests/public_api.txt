@@ -10371,6 +10371,7 @@ morphogen.theory.spherocylinder_covariogram(along, across, radius, length)
 morphogen.validation: MIXED_MODE_TESTS
 morphogen.validation: MORTAR_BEAMS
 morphogen.validation: POLYURETHANE
+morphogen.validation: WING_BOX
 morphogen.validation: Beam
 morphogen.validation: MixedModeTest
 morphogen.validation: TensileCurve
@@ -10383,6 +10384,7 @@ morphogen.validation: fetch_mechanical_mnist
 morphogen.validation: fetch_mixed_mode_tests
 morphogen.validation: fetch_mortar_beams
 morphogen.validation: fetch_polyurethane_curves
+morphogen.validation: fetch_wing_box_report
 morphogen.validation: input_uncertainty
 morphogen.validation: loading_stiffness
 morphogen.validation: mixed_mode_tests
@@ -10604,6 +10606,38 @@ morphogen.validation.redenbach.fit_foam(moments, law, *, means_only=False, steps
 morphogen.validation.redenbach.model_moments(law, fraction, c)
 morphogen.validation.redenbach.polynomial(law, characteristic, fraction, c)
 morphogen.validation.redenbach.scale_free(law, fraction, c)
+morphogen.validation.wing_box.BEND_TWIST
+morphogen.validation.wing_box.BRACKETS
+morphogen.validation.wing_box.BoxSection(mesh, wall, ply, angle, axes)
+morphogen.validation.wing_box.BoxSection.fields(self, problem, resultants, shear=(0.0, 0.0))
+morphogen.validation.wing_box.BoxSection.materials(self, g12='text', *, nu23=0.4)
+morphogen.validation.wing_box.BoxSection.problem(self, materials, **options)
+morphogen.validation.wing_box.DCDT_ACCURACY
+morphogen.validation.wing_box.DCDT_CHORD
+morphogen.validation.wing_box.FAILURE
+morphogen.validation.wing_box.GAUGE_STATIONS
+morphogen.validation.wing_box.GEOMETRY
+morphogen.validation.wing_box.LAYUPS
+morphogen.validation.wing_box.MATERIAL
+morphogen.validation.wing_box.POTTING_MOTION
+morphogen.validation.wing_box.REPORT_SHA256
+morphogen.validation.wing_box.REPORT_SIZE
+morphogen.validation.wing_box.REPORT_URL
+morphogen.validation.wing_box.ROOT_GAUGES
+morphogen.validation.wing_box.ROOT_STRAINS
+morphogen.validation.wing_box.STRENGTHS
+morphogen.validation.wing_box.TIP_DISPLACEMENTS
+morphogen.validation.wing_box.TRANSVERSE_STRAINS
+morphogen.validation.wing_box.UPPER_COVER_STRAINS
+morphogen.validation.wing_box.WING_BOX
+morphogen.validation.wing_box.box_section(size=0.25, *, per_ply=1, ratio=1.4, height=None, cover_thickness=None, brackets=0.0, walls=None)
+morphogen.validation.wing_box.cantilever(stiffness, force, point, *, station, at)
+morphogen.validation.wing_box.closed_form(force=100.0, offset=-6.0, *, g12='text', length=None, chord=None, height=None)
+morphogen.validation.wing_box.corner(load)
+morphogen.validation.wing_box.fetch_wing_box_report(directory, *, timeout=120.0)
+morphogen.validation.wing_box.laminate(wall, g12='text', *, nu23=0.4)
+morphogen.validation.wing_box.ply(g12='text', *, thickness=None, nu23=0.4)
+morphogen.validation.wing_box.shear_modulus(g12='text')
 morphogen.variants.RELATIONSHIPS
 morphogen.variants.disorientation_angle(name, i, j)
 morphogen.variants.plane_groups(planes)

@@ -220,6 +220,13 @@ The case studies that compare are written so that each step can be checked:
   and the ranges of strain they were not fitted to (`cross_validate`), and read only up to
   the stretch where they stop rising (`stable_range`): within the range of the fit they
   miss by a few per cent, beyond it by up to 80 %.
+* [A tailored composite wing box](case_wing_box.md): the bending and the twist of a box
+  whose covers couple them, against morphoGen's beam of its cross-section. The test takes
+  one of the report's two shear moduli and, through the strains of its root, the size of
+  brackets that the report does not give; the bending and the twist of the coupling then
+  lie within twice the validation uncertainty (with the smaller brackets), and the twist of
+  the torque at the tip a hundred times outside it: an error of the beam's form, whose
+  sections keep their shape where those of the open tip do not.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out
