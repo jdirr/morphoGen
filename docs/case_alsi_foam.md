@@ -428,9 +428,10 @@ fig.savefig("alsi_foam_moduli.png", dpi=110)
   decide such a difference: the extensometers of one ramp differ by up to a quarter of their
   mean, and the authors' quarters of C by up to 1.8 times.
 * **The scaling of Gibson and Ashby.** With walls of 64.5 GPa, the specimens computed at
-  60.6 µm lie within 7 % of the line ρ² of open cells, whose walls bend (`nan`: below it,
-  where no share of the metal in the edges fits the law of closed cells): their faces add
-  nothing that stretches, as in foams whose faces are wavy, wrinkled or broken. The tests,
+  60.6 µm lie within 7 % of the line ρ² of open cells, whose walls bend; most of them lie
+  below it, where no share of the metal in the edges fits the law of closed cells (`nan` in
+  the printout): their faces add nothing that stretches, as in foams whose faces are wavy,
+  wrinkled or broken. The tests,
   over the sections imaged, would need 0.22 to 0.82 of the metal in the edges and the rest
   in faces that stretch.
 * **What decides the comparison** is not the model: it is a number outside the images.
