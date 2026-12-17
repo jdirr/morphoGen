@@ -1,11 +1,15 @@
 # Case studies
 
-Seven studies from start to end, each set against published work: two from industry,
+Ten studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and three validations, where a model of fracture is compared with beams that
+again; and six validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
-V&V 20, and fitted laws of a polymer with tests that they were not fitted to. Each page
+V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
+composite wing box with its bending and twist measured, the stiffness of a foam
+computed from its tomography with its compression tests, and the tortuosity factors
+computed on the tomographies of battery electrodes with those measured on the
+electrodes. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -111,6 +115,51 @@ strain rate and a range of strain held out, and read where their force stops ris
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/wing_box_response.png
+:alt: the bending and the twist of a tailored composite wing box under a force at its tip, measured and computed
+```
+
+**[A tailored composite wing box, its bend–twist coupling computed and measured](case_wing_box.md)**
+— the box of NASA Langley whose covers of unbalanced angle plies twist it as it bends
+(Wijayratne 2004): its cross-section homogenized into Timoshenko's beam with its couplings,
+against the report's closed-form box and the bending, the twist and the strains of the
+test; which of the report's two shear moduli the test takes, what its brackets add, the
+twist at the tip that no beam has, and its first ply failure.
+
+*Research. About a minute.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/alsi_foam_moduli.png
+:alt: the moduli of three specimens of an aluminium foam, tested and computed from their scans
+```
+
+**[A closed-cell aluminium foam, its stiffness from its tomography](case_alsi_foam.md)** —
+three plates of an AlSi10Mg foam (Schlüter et al. 2026): their cells and walls from the
+scans, their thickness read through the raw scans, the walls' modulus from 306 indents, the
+cores of the plates compressed between platens by the FFT solver and the effect of their
+voxels, against the tests as the paper measures them, the paper's own computations and
+Gibson and Ashby's scaling.
+
+*Research. About five minutes, the data fetched by range requests from Zenodo.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/electrodes_tortuosity.png
+:alt: the through-plane tortuosity factors of fourteen battery electrodes, computed on their images and measured
+```
+
+**[The tortuosity of lithium-ion electrodes, images against measurements](case_electrodes.md)**
+— the fourteen electrodes of NMC and graphite of Usseglio-Viretta et al. (2018), their
+tomographies completed with carbon and binder: the through-plane tortuosity factor of
+their pores computed as TauFactor computes it, against the paper's values and the
+impedance of the electrodes, the carbon and binder impermeable or not, the anisotropy,
+Bruggeman's relation, and the resolution and size of the volumes.
+
+*Research. About half an hour; 119 MB downloaded once.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -127,4 +176,7 @@ case_packings
 case_mortar
 case_mixed_mode
 case_polyurethane
+case_wing_box
+case_alsi_foam
+case_electrodes
 ```

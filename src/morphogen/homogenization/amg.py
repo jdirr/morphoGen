@@ -1244,6 +1244,18 @@ def _tentative(matrix: sp.csr_matrix, candidates: np.ndarray):
     return t, coarse[keep_rows]
 
 
+#: How the hierarchy takes the spectral radius of ``D^-1 A`` that weights the smoothing of its
+#: prolongators: its estimate by Lanczos's method, or Gershgorin's bound
+RADII = ("estimate", "bound")
+
+
+def _gershgorin(matrix: sp.csr_matrix, inv_diag: np.ndarray) -> float:
+    """Gershgorin's bound of the spectral radius of D^-1 A: the largest sum of the absolute
+    values of a row over its diagonal (2 for a diagonally dominant matrix: a conduction on
+    voxels, whose radius is near 2 for a grid of any size)."""
+    return float(np.max(inv_diag * (abs(matrix) @ np.ones(matrix.shape[0]))))
+
+
 def _spectral_radius(matrix: sp.csr_matrix, inv_diag: np.ndarray) -> float:
     """Largest eigenvalue of D^-1 A (symmetric form D^-1/2 A D^-1/2)."""
     s = np.sqrt(inv_diag)
@@ -1283,10 +1295,23 @@ class SmoothedAggregation:
     eigenproblem of its coarsest level, a few hundred unknowns, is solved as fast by
     one, and many times slower by its threads where other processes keep the cores
     busy (3 s for 69 ms with 500 unknowns).
+
+    ``radius`` (:data:`RADII`): how each level takes the spectral radius of ``D^-1 A``
+    that weights the smoothing of its prolongator, ``4 / (3 rho)``: ``"estimate"``, by
+    Lanczos's method (ARPACK, to 1e-3), or ``"bound"``, by Gershgorin's bound, an upper
+    bound read from the rows. On a scalar problem of millions of unknowns the estimate
+    takes most of the time of the hierarchy (on the pores of a volume of 250³ voxels, 60 s
+    of 75); the bound takes none, and is exact on the first level of a conduction on
+    voxels (2, the grid's graph being bipartite) and a little above the radius on the
+    coarser levels, whose prolongators it smooths a little less: the cycles converge in
+    a few more iterations (20 for 15 on those pores).
     """
 
     def __init__(self, matrix, candidates=None, *, max_coarse: int = 500, max_levels: int = 20,
-                 dofs=None, blocks=None):  # fmt: skip
+                 dofs=None, blocks=None, radius: str = "estimate"):  # fmt: skip
+        if radius not in RADII:
+            raise ValueError(f"radius: one of {', '.join(RADII)}, got {radius!r}")
+        self._radius = _spectral_radius if radius == "estimate" else _gershgorin
         #: The choice of the threads for the cycles
         self.pace = Pace()
         with blas_on_one_thread():
@@ -1308,7 +1333,7 @@ class SmoothedAggregation:
             t, coarse_b = _tentative(a, b)
             if t.shape[1] == 0 or t.shape[1] >= a.shape[0]:
                 break
-            rho = _spectral_radius(a, inv_diag)
+            rho = self._radius(a, inv_diag)
             omega = 4.0 / 3.0 / rho if rho > 0 else 0.0
             p = (t - omega * (sp.diags(inv_diag) @ (a @ t))).tocsr()
             r = p.T.tocsr()

@@ -2166,6 +2166,7 @@ morphogen.homogenization: Response
 morphogen.homogenization: Sines
 morphogen.homogenization: Solution
 morphogen.homogenization: SpaceFrame
+morphogen.homogenization: Tortuosity
 morphogen.homogenization: Viscoelasticity
 morphogen.homogenization: WaveAttenuation
 morphogen.homogenization: XFEMElasticProblem
@@ -2182,6 +2183,7 @@ morphogen.homogenization: bloch_attenuation
 morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
+morphogen.homogenization: bruggeman_fit
 morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
 morphogen.homogenization: coupled_problem
@@ -2232,6 +2234,7 @@ morphogen.homogenization: stress_amplitude
 morphogen.homogenization: surface_absorption
 morphogen.homogenization: swelling_tensor
 morphogen.homogenization: thermal_expansion
+morphogen.homogenization: tortuosity_factor
 morphogen.homogenization: train_ntfa
 morphogen.homogenization: wave_attenuation
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
@@ -2262,8 +2265,9 @@ morphogen.homogenization.amg.PROBED
 morphogen.homogenization.amg.Pace()
 morphogen.homogenization.amg.Pace.next(self)
 morphogen.homogenization.amg.Pace.took(self, threads, seconds)
+morphogen.homogenization.amg.RADII
 morphogen.homogenization.amg.SHARED
-morphogen.homogenization.amg.SmoothedAggregation(matrix, candidates=None, *, max_coarse=500, max_levels=20, dofs=None, blocks=None)
+morphogen.homogenization.amg.SmoothedAggregation(matrix, candidates=None, *, max_coarse=500, max_levels=20, dofs=None, blocks=None, radius='estimate')
 morphogen.homogenization.amg.SmoothedAggregation.apply(self, b, threads=True)
 morphogen.homogenization.amg.SmoothedAggregation.operator_complexity(self)
 morphogen.homogenization.amg.SmoothedAggregation.refresh(self, blocks)
@@ -3424,6 +3428,14 @@ morphogen.homogenization.strands.screw(strain, length)
 morphogen.homogenization.strands.strand_cell(layers, materials, length=None, **kwargs)
 morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=None, friction=0.0, tension=0.0001, elements_per_lay=24, contact_stiffness=1.0, curvature=None, steps=10, cycle=False, progress=None)
 morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
+morphogen.homogenization.tortuosity.Tortuosity(porosity, diffusivity, connected, iterations=<factory>, residual=<factory>, balance=<factory>)
+morphogen.homogenization.tortuosity.Tortuosity.anisotropy(self, axis=2)
+morphogen.homogenization.tortuosity.Tortuosity.bruggeman(self, axis)
+morphogen.homogenization.tortuosity.Tortuosity.macmullin
+morphogen.homogenization.tortuosity.Tortuosity.to_dict(self)
+morphogen.homogenization.tortuosity.Tortuosity.tortuosity
+morphogen.homogenization.tortuosity.bruggeman_fit(porosity, tortuosity, *, prefactor=True)
+morphogen.homogenization.tortuosity.tortuosity_factor(image, diffusivities, *, axes=(0, 1, 2), porosity=None, tol=0.0001, maxiter=1000)
 morphogen.homogenization.unidirectional.Hill(k, l, n, m, p)
 morphogen.homogenization.unidirectional.Hill.stiffness
 morphogen.homogenization.unidirectional.TRANSVERSE_SHEAR
@@ -10371,6 +10383,7 @@ morphogen.theory.spherocylinder_covariogram(along, across, radius, length)
 morphogen.validation: MIXED_MODE_TESTS
 morphogen.validation: MORTAR_BEAMS
 morphogen.validation: POLYURETHANE
+morphogen.validation: WING_BOX
 morphogen.validation: Beam
 morphogen.validation: MixedModeTest
 morphogen.validation: TensileCurve
@@ -10383,6 +10396,7 @@ morphogen.validation: fetch_mechanical_mnist
 morphogen.validation: fetch_mixed_mode_tests
 morphogen.validation: fetch_mortar_beams
 morphogen.validation: fetch_polyurethane_curves
+morphogen.validation: fetch_wing_box_report
 morphogen.validation: input_uncertainty
 morphogen.validation: loading_stiffness
 morphogen.validation: mixed_mode_tests
@@ -10396,6 +10410,61 @@ morphogen.validation: read_raw_beam
 morphogen.validation: stable_range
 morphogen.validation: trajectory_errors
 morphogen.validation: uniaxial_reaction
+morphogen.validation.alsi_foam.ARCHIVES
+morphogen.validation.alsi_foam.AUTHORS_BOXES
+morphogen.validation.alsi_foam.AUTHORS_MESH
+morphogen.validation.alsi_foam.BOXES
+morphogen.validation.alsi_foam.CompressionTest(specimen, axis, peak, section, time, lines, strain, stress, machine, force, displacement)
+morphogen.validation.alsi_foam.CompressionTest.moduli(self, stresses=None, *, window=None)
+morphogen.validation.alsi_foam.CompressionTest.modulus(self, stresses=None, *, window=None)
+morphogen.validation.alsi_foam.DOI
+morphogen.validation.alsi_foam.FILES
+morphogen.validation.alsi_foam.LICENCE
+morphogen.validation.alsi_foam.PAPER
+morphogen.validation.alsi_foam.PATTERNS
+morphogen.validation.alsi_foam.RECORD
+morphogen.validation.alsi_foam.RangesRefused(...)
+morphogen.validation.alsi_foam.RemoteFile(url, size, *, block=65536, timeout=120.0)
+morphogen.validation.alsi_foam.RemoteFile.read(self, size=-1)
+morphogen.validation.alsi_foam.RemoteFile.readable(self)
+morphogen.validation.alsi_foam.RemoteFile.readinto(self, buffer)
+morphogen.validation.alsi_foam.RemoteFile.seek(self, offset, whence=0)
+morphogen.validation.alsi_foam.RemoteFile.seekable(self)
+morphogen.validation.alsi_foam.RemoteFile.tell(self)
+morphogen.validation.alsi_foam.SCANS
+morphogen.validation.alsi_foam.SCAN_VOXEL
+morphogen.validation.alsi_foam.SECTION
+morphogen.validation.alsi_foam.SOURCES
+morphogen.validation.alsi_foam.SPECIMENS
+morphogen.validation.alsi_foam.URL
+morphogen.validation.alsi_foam.USER_AGENT
+morphogen.validation.alsi_foam.VOXEL
+morphogen.validation.alsi_foam.compression_tests(directory)
+morphogen.validation.alsi_foam.fetch(directory, names=None, *, timeout=120.0, largest=300000000.0)
+morphogen.validation.alsi_foam.homogenization(directory, specimen)
+morphogen.validation.alsi_foam.nanoindentation(directory)
+morphogen.validation.alsi_foam.quarters(image)
+morphogen.validation.alsi_foam.read_xlsx(path)
+morphogen.validation.alsi_foam.scan_slice(specimen, index, *, timeout=120.0)
+morphogen.validation.alsi_foam.scan_thickness(specimen, *, full=20.0)
+morphogen.validation.alsi_foam.simulated_compression(directory, specimen)
+morphogen.validation.alsi_foam.source(name)
+morphogen.validation.alsi_foam.volume(directory, specimen, *, box='specimen')
+morphogen.validation.battery_electrodes.COLUMNS_THROUGH_PLANE
+morphogen.validation.battery_electrodes.ELECTRODES
+morphogen.validation.battery_electrodes.FILES
+morphogen.validation.battery_electrodes.FOOTNOTES
+morphogen.validation.battery_electrodes.LIBRARY
+morphogen.validation.battery_electrodes.LICENCE
+morphogen.validation.battery_electrodes.OMEGAS
+morphogen.validation.battery_electrodes.PAPER
+morphogen.validation.battery_electrodes.PHASES
+morphogen.validation.battery_electrodes.SOURCES
+morphogen.validation.battery_electrodes.URL
+morphogen.validation.battery_electrodes.VOXEL
+morphogen.validation.battery_electrodes.fetch(electrodes, directory, *, omegas=(0.01, 0.99), timeout=120.0)
+morphogen.validation.battery_electrodes.material(electrode)
+morphogen.validation.battery_electrodes.read_volume(path, electrode=None)
 morphogen.validation.comparison.ValidationComparison(simulated, measured, numerical=0.0, inputs=0.0, data=0.0)
 morphogen.validation.comparison.ValidationComparison.consistent(self, coverage=2.0)
 morphogen.validation.comparison.ValidationComparison.error
@@ -10604,6 +10673,38 @@ morphogen.validation.redenbach.fit_foam(moments, law, *, means_only=False, steps
 morphogen.validation.redenbach.model_moments(law, fraction, c)
 morphogen.validation.redenbach.polynomial(law, characteristic, fraction, c)
 morphogen.validation.redenbach.scale_free(law, fraction, c)
+morphogen.validation.wing_box.BEND_TWIST
+morphogen.validation.wing_box.BRACKETS
+morphogen.validation.wing_box.BoxSection(mesh, wall, ply, angle, axes)
+morphogen.validation.wing_box.BoxSection.fields(self, problem, resultants, shear=(0.0, 0.0))
+morphogen.validation.wing_box.BoxSection.materials(self, g12='text', *, nu23=0.4)
+morphogen.validation.wing_box.BoxSection.problem(self, materials, **options)
+morphogen.validation.wing_box.DCDT_ACCURACY
+morphogen.validation.wing_box.DCDT_CHORD
+morphogen.validation.wing_box.FAILURE
+morphogen.validation.wing_box.GAUGE_STATIONS
+morphogen.validation.wing_box.GEOMETRY
+morphogen.validation.wing_box.LAYUPS
+morphogen.validation.wing_box.MATERIAL
+morphogen.validation.wing_box.POTTING_MOTION
+morphogen.validation.wing_box.REPORT_SHA256
+morphogen.validation.wing_box.REPORT_SIZE
+morphogen.validation.wing_box.REPORT_URL
+morphogen.validation.wing_box.ROOT_GAUGES
+morphogen.validation.wing_box.ROOT_STRAINS
+morphogen.validation.wing_box.STRENGTHS
+morphogen.validation.wing_box.TIP_DISPLACEMENTS
+morphogen.validation.wing_box.TRANSVERSE_STRAINS
+morphogen.validation.wing_box.UPPER_COVER_STRAINS
+morphogen.validation.wing_box.WING_BOX
+morphogen.validation.wing_box.box_section(size=0.25, *, per_ply=1, ratio=1.4, height=None, cover_thickness=None, brackets=0.0, walls=None)
+morphogen.validation.wing_box.cantilever(stiffness, force, point, *, station, at)
+morphogen.validation.wing_box.closed_form(force=100.0, offset=-6.0, *, g12='text', length=None, chord=None, height=None)
+morphogen.validation.wing_box.corner(load)
+morphogen.validation.wing_box.fetch_wing_box_report(directory, *, timeout=120.0)
+morphogen.validation.wing_box.laminate(wall, g12='text', *, nu23=0.4)
+morphogen.validation.wing_box.ply(g12='text', *, thickness=None, nu23=0.4)
+morphogen.validation.wing_box.shear_modulus(g12='text')
 morphogen.variants.RELATIONSHIPS
 morphogen.variants.disorientation_angle(name, i, j)
 morphogen.variants.plane_groups(planes)

@@ -6,6 +6,29 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* A case study, [a closed-cell aluminium foam, its stiffness from its
+  tomography](docs/case_alsi_foam.md): three plates of an AlSi10Mg foam made from powder
+  (Schlüter et al. 2026, Production Engineering 20, 24; Zenodo record 16980358, CC BY 4.0),
+  their porosity, cells and walls; their thickness read through their raw scans, 4.7 to
+  5.1 mm as the paper cut them, of which the segmented volumes are cores 3.0 to 3.6 mm thick;
+  the walls' modulus from 306 indents against the paper's 64.74 GPa; the moduli of the
+  compression tests as the paper measures them (its Table 9 again within 2.8 % for ten ramps
+  of eleven); each core compressed between platens by the FFT solver, and the effect of the
+  voxels (a third less from 182 to 60.6 µm, not yet settled); against the tests, the paper's
+  homogenization and simulated tests (its Tables 5 and 8; the record's own numerical archive
+  holds another run, 11 to 34 % stiffer), and Gibson and Ashby's scaling. morphoGen's cores
+  lie 13 % below to 23 % above the paper's simulated tests; the tests are 0.95 to 1.91 times
+  morphoGen's, and their anisotropy is not predicted. `morphogen.validation.alsi_foam`
+  holds the record and the paper's values with their tables (`PAPER`): `fetch` reads the
+  tables of contents of the archives by HTTP range requests (`RemoteFile`) and takes out
+  only the members read (5.5 MB of the 2.2 GB of three archives, and a workbook of 4 MB),
+  each file checked against its SHA-256 sum (the whole archive, checked against Zenodo's
+  MD5, where ranges are refused), with a User-Agent of its own; `read_xlsx` reads the
+  workbooks without a spreadsheet library; `scan_slice` reads a raw slice of the scans out
+  of their archives and `scan_thickness` the thickness of a plate from the profile of its
+  scan (`SCANS`); `volume`, `quarters`, `homogenization`, `simulated_compression`,
+  `nanoindentation` and `compression_tests` (`CompressionTest.modulus`, by default between
+  the paper's stresses) read the volumes, the record's results, the indents and the tests.
 * Beams: `beam_stiffness(cell, materials, axis=0, shear=True)` from the cell of a beam
   periodic along its axis, and `section_stiffness(section, materials)` from a cross-section
   (a mesh of the plane, solved as one layer). They give the stiffness of Euler and
@@ -52,6 +75,40 @@ What changed from one version of morphoGen to the next, newest first.
   a test keeps the rule. `architecture.map_svg()` draws the layers, their packages and
   these imports, and the page of the architecture shows the drawing: point at a package
   to see what it imports and what imports it.
+* The tortuosity factor of the pores of a voxel image, `morphogen.homogenization.
+  tortuosity_factor`: the effective diffusivity between two faces of an image, no flux
+  through the four others, by finite volumes on the voxels (fluxes through their faces
+  only, the harmonic mean of the diffusivities of two neighbours, the concentrations held
+  half a voxel outside) — the scheme and the conditions of TauFactor —, the phases at any
+  diffusivity, boxes for voxels, closed pores and dead ends left out; the MacMullin
+  number, the tortuosity factor, Bruggeman's exponent, the anisotropy and the porosity
+  that percolates along each axis (`Tortuosity`). Conjugate gradients and smoothed
+  aggregation solve it, the flux read from the energy of the field: 20 to 40 s per axis on
+  a volume of 16 million voxels on four cores. `bruggeman_fit` fits Bruggeman's relation,
+  or Archie's with a prefactor, to factors at several porosities. On the fourteen
+  electrodes below it gives the factors of TauFactor within 0.25 %, the rounding of the
+  published table.
+* `SmoothedAggregation(..., radius="bound")`: Gershgorin's bound of the spectral radius
+  that weights the smoothing of the prolongators, in place of its estimate by ARPACK,
+  which took 60 s of the 75 of a hierarchy of 8 million unknowns of a conduction on
+  voxels; the default is unchanged.
+* `morphogen.validation.battery_electrodes`: the fourteen electrodes of NMC532 and graphite
+  of the NLR battery microstructure library, calendered or not, with their generated
+  carbon-binder domains (28 volumes, 119 MB, fetched at run time and checked against their
+  SHA-256 sums, under NLR's terms of use of data), read with their through-plane axis
+  along z (five of them store it along the columns of their stacks), and the values of
+  Usseglio-Viretta et al. (2018): Tables I and III, the corrective factors of the carbon
+  and binder, the footnotes.
+* A case study, [the tortuosity of lithium-ion electrodes, images against
+  measurements](docs/case_electrodes.md): on the paper's volumes, the factors of the pores
+  and the carbon and binder together are TauFactor's within 0.25 %; with the carbon and
+  binder impermeable, the pores alone are 1.11 to 1.86 times as tortuous, the corrective
+  factors that the paper found on the same volumes; against the impedance of the
+  electrodes, in the terms of V&V 20, they agree for 1-UNCAL, 1-CAL and 7-CAL and miss the
+  eight others both ways (the uncalendered graphites measured 1.5 to 1.8 times as
+  tortuous). A carbon and binder that conducts, the anisotropy (1.06 to 1.21 for the NMC,
+  2.0 to 2.4 for the graphite), Bruggeman's exponents (1.8 to 2.1 and 2.8 to 2.9), and the
+  resolution and size of the volumes. About half an hour.
 * Anderson's acceleration of fixed points, `morphogen.homogenization.anderson.Anderson`:
   type II, a weighted norm, a ridge, and safeguards (a reach, the rejection of a candidate
   whose merit grows back to the plain update, a wait for a contracting stage, a projection
@@ -116,6 +173,21 @@ What changed from one version of morphoGen to the next, newest first.
   cost below 0.15 from 25 to 85 % (from 60 to 100 % with 10,000 rules). A learning rate
   per variable, other temperatures, greedy bit flips and a search on an ensemble of
   surrogates did not help ([theory notes](docs/theory.md) §298).
+* A case study, [a tailored composite wing box](docs/case_wing_box.md): the box of NASA
+  Langley whose covers of unbalanced angle plies twist it as it bends (Wijayratne 2004,
+  NASA/CR-2004-212650), its cross-section meshed ply by ply and homogenized into
+  Timoshenko's beam with its couplings, set against the report's closed-form box (within
+  2.6 %, which its code, run again, reproduces to the digits of its tables) and against the
+  bending, twist and strains measured. The test takes the shear modulus of the report's text
+  (0.64 Msi, not the 1.53 Msi of its Table 3-1) and brackets that the report does not
+  dimension, read on the strains of the root; the beam then bends and twists the box under a
+  force at the middle of the chord within 4 and 12 %, while under the torque the box twists
+  ten times as much as any beam: its open tip loaded at a corner changes the shape of its
+  sections. `morphogen.validation.wing_box` holds the record transcribed from the report
+  (`WING_BOX`, the geometry, layups, material, the tables of the tests), fetches the report
+  and checks its SHA-256 sum (`fetch_wing_box_report`), meshes the section with its brackets
+  (`box_section`), runs the report's closed-form code (`closed_form`) and the prismatic
+  cantilever of a 6 x 6 stiffness (`cantilever`).
 
 ### Changed
 

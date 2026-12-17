@@ -29,6 +29,13 @@ with them.
   2026) on the NIST Public Data Repository, fetched at run time (:func:`fetch`) and read
   from their archives, the values of the paper's tables (``TABLE``) and the noise floors its
   authors computed, against which :mod:`morphogen.imaging` is checked;
+* :mod:`morphogen.validation.battery_electrodes`: the fourteen electrodes of lithium-ion
+  cells of the NLR battery microstructure library, imaged by tomography and completed with
+  carbon-binder domains, fetched at run time
+  (:func:`~morphogen.validation.battery_electrodes.fetch`) and read with their
+  through-plane axis along z, and the tortuosity factors that Usseglio-Viretta et al. (2018)
+  computed, fitted and measured on them (``ELECTRODES``), against which
+  :mod:`morphogen.homogenization.tortuosity` is checked;
 * :mod:`morphogen.validation.patchy_assembly`: the 10,430 runs of the patchy square tiles of
   Lin et al. (2026), fetched at run time (:func:`~morphogen.validation.patchy_assembly.fetch`)
   with the descriptors and split of their authors' code: the record against which
@@ -42,6 +49,18 @@ with them.
   solver (:func:`~morphogen.validation.opensg_cases.beam_case`); and the cross-check of
   morphoGen against OpenSG on the cells that morphoGen writes for it
   (:func:`~morphogen.validation.opensg_cases.cross_check`);
+* :mod:`morphogen.validation.wing_box`: a tailored composite wing box of NASA Langley
+  (Wijayratne 2004, NASA/CR-2004-212650): its geometry, layups and material, the bending,
+  twist and strains measured under a force at the corners of its tip and the predictions
+  of the report's models, transcribed with their tables (:data:`WING_BOX`; the report
+  fetched and checked by :func:`fetch_wing_box_report`), its cross-section meshed ply by
+  ply for morphoGen's beams (:func:`~morphogen.validation.wing_box.box_section`), the
+  report's closed-form code run again and the prismatic cantilever;
+* :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
+  Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
+  archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
+  volumes, the nanoindentation of their walls, their compression tests with the strains of
+  image correlation, and the authors' homogenization and simulated tests;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);
@@ -95,11 +114,13 @@ from morphogen.validation.polyurethane import (
     polyurethane_curves,
     prepare_polyurethane_curves,
 )
+from morphogen.validation.wing_box import WING_BOX, fetch_wing_box_report
 
 __all__ = [
     "MIXED_MODE_TESTS",
     "MORTAR_BEAMS",
     "POLYURETHANE",
+    "WING_BOX",
     "Beam",
     "MixedModeTest",
     "TensileCurve",
@@ -112,6 +133,7 @@ __all__ = [
     "fetch_mixed_mode_tests",
     "fetch_mortar_beams",
     "fetch_polyurethane_curves",
+    "fetch_wing_box_report",
     "input_uncertainty",
     "loading_stiffness",
     "mixed_mode_tests",

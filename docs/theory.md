@@ -32041,6 +32041,192 @@ W. Yu, *Multiscale Structural Mechanics* (Wiley 2025); W. Yu, D. H. Hodges, V. V
 *Int. J. Solids Struct.* 39 (2002) 5185; A. Lebee, K. Sab, *Int. J. Solids Struct.* 48
 (2011) 2878; J. M. Whitney, *J. Compos. Mater.* 7 (1973) 403.
 
+## 308. A tailored composite wing box: its section ply by ply, the cantilever and the report's closed form (`validation.wing_box`)
+
+The case study [a tailored composite wing box](case_wing_box.md) sets morphoGen's beams
+(§305) against a box of IM7/VR56-19 tested by NASA Langley (Wijayratne 2004,
+NASA/CR-2004-212650, public use): covers of unbalanced angle plies, `[35/90/35/(45/90)2]s`
+above and the same with the angle plies negative below, webs `[±45]s`, a cantilever of
+32 in pushed up at either corner of its tip. `validation.wing_box` holds the values of the
+report with their tables and pages; `fetch_wing_box_report` downloads the report and checks
+its SHA-256 sum.
+
+**The section, ply by ply.** `box_section` meshes the walls of the section with 6-node
+triangles, one or more through each ply, and turns each ply's material to its fibres in the
+axes of its wall: `x` along the beam, `n` the wall's outward normal, `y = n × x`, the fibre
+of a ply at θ along `cos θ x + sin θ y`. The upper cover's `+θ`, whose normal points up, and
+the lower cover's `−θ`, whose normal points down, put the fibres of both covers parallel seen
+from above: the circumferentially asymmetric layup, whose covers shear oppositely under a
+twist and alike under a bending, couples the two. A wall alone checks the turns: a strip of
+width `b` stretches as `b / a11` (`a = A⁻¹`), bends in its plane as `b³ / (12 a11)`, bends
+across as `b D*11`, twists as `4 b D*66` and couples its bending and its twist as `∓2 b D*16`,
+`D*` the bending stiffness of its laminate with the curvature across the strip left free,
+to `O(h / b)`.
+
+**The cantilever.** A force `F` at the point `(y, z)` of the section at the station `s`, the
+beam clamped at `x = 0`: for `x < s` the resultants are `R(x) = R₀ + R₁ (s − x)`, with `R₀ =
+(F_x, F_y, F_z, y F_z − z F_y, z F_x, −y F_x)` and `R₁ = (0, 0, 0, 0, −F_z, F_y)` in the order
+`(N, Q2, Q3, M1, M2, M3)`, and none beyond. The generalized strains are `C⁻¹ R(x)`, `C` the
+6 × 6 of Timoshenko's beam (`(e, g12, g13, k1, k2, k3)`); the rotation is the integral of the
+curvatures, and the displacement that of `(e, g12 + θ3, g13 − θ2)` (`cantilever`). A force
+at a corner of the tip is the same force at the middle of the chord with its torque, ±6 in
+times it: the mean of the two corners' responses is the response to the force at the middle,
+half their difference that to the torque.
+
+**The report's closed form**, Rehfield and Cheung's box as its Appendix codes it
+(`closed_form`): each wall's `K11 = A11 − A12² / A22`, `K12 = A16 − A12 A26 / A22`, `K22 = A66 −
+A26² / A22`; the box's `C44 = (c h)² / (c + h)² ((K22u + K22l) c + 2 K22w h)`, `C45 = (c h)² /
+(2 (c + h)) (K12l − K12u)`, `C55 = c h² (K11u + K11l) / 4`, `β² = C45² / (C44 C55)`; under a
+force `F` at the offset `e` from the middle of the chord at `x = L`, `φ(L) = F (C55 e L + C45
+L² / 2) / (C44 C55 (1 − β²))` and `w(L) = F (C45 e L² / 2 + C44 L³ / 3) / (C44 C55 (1 − β²))`.
+Its `C44` is Bredt's `2 (c h)² K22 / (c + h)` only when all the walls have the same `K22`.
+Run again, it gives the code columns of the report's tables to their digits with `G12 =
+0.64 Msi`: the report's code took the modulus of its text, not the 1.53 Msi of its Table
+3-1.
+
+**The neutral axis of the root.** The mean axial strains of the upper and the lower cover,
+`ε_u` and `ε_l`, put the neutral axis of a section bent about its chord at `z = (H / 2) (1 −
+r) / (1 + r)` above its middle, `r = |ε_u / ε_l|`: the gauges of the root place it 0.136 to
+0.174 in above the middle, which the bare section does not; brackets at the corners do.
+
+**The plies' strength.** The stresses of the beam's local fields (§306), read in the axes
+of each ply, against its criteria (maximum stress, Tsai–Wu, Hashin; §229); and the cover
+held at the axial strain of the root, its laminate under `N = A (ε, 0, 0)` with its other
+strains held, against the report's off-axis uniaxial reading.
+
+**The limit of a beam.** Saint-Venant's beam keeps the shape of its sections; the open tip
+of the box, pushed at one corner, does not: the transverse strains of the tip (±230
+microstrain in Table 5-9, 15 or less in the beam) and a twist under the torque ten times any
+beam's mark an error of the model's form, outside the validation uncertainty of V&V 20.
+
+References: D. D. Wijayratne (2004), NASA/CR-2004-212650; the closed form as the report
+cites it: L. W. Rehfield (2001), A refined simple model for tailoring box beams with
+composites, 42nd AIAA/ASME/ASCE/AHS/ASC Structures, Structural Dynamics, and Materials
+Conference, AIAA 2000-1333 (the report's reference 6), and R. H. Cheung (2002), Some basic
+strategies for aeroelastic tailoring of wings with bend-twist coupling, MS thesis,
+University of California, Davis (its reference 7).
+
+## 309. Specimens of a closed-cell foam from their tomography, between platens (`validation.alsi_foam`)
+
+The case study [a closed-cell aluminium foam](case_alsi_foam.md) computes the stiffness of
+three plates of an AlSi10Mg foam from their segmented scans and sets it against their
+compression tests, the nanoindentation of their walls and the authors' own computations
+(Schlüter et al. 2026; Zenodo record 16980358, CC BY 4.0).
+
+**Members of remote archives.** The record's archives weigh 2.2 GB; morphoGen needs 5.5 MB
+of them. A zip archive ends with the record of its central directory (its offset and size),
+and the directory gives each member's offset, compressed size and method: `RemoteFile` reads
+a file over HTTP as a seekable stream of range requests, so that `zipfile` reads the
+directory and then only the members asked for, each checked against the SHA-256 sum that
+morphoGen recorded (`fetch`). Where a server ignores ranges, the whole archive is fetched,
+checked against the MD5 sum that the record publishes, and the same members extracted.
+Workbooks are read without a spreadsheet library (`read_xlsx`): a `.xlsx` is a zip of XML
+sheets whose text cells point into a table of shared strings.
+
+**A specimen between platens.** The ends of a specimen's box hold under 1 % of solid: a
+periodic cell of it would cut it across. The cell is made as the test is: the specimen, its
+rough ends cut, between two platens bonded to its ends (ten times as stiff as the walls), a
+layer of void on its sides, which leaves them free; a mean strain imposed along the axis of
+the periodic cell compresses the specimen, and its modulus is the cell's mean stress over the
+specimen's section divided by the strain over the specimen's length.
+
+**Coarse voxels.** Blocks of `k³` voxels become one voxel whose phase is its fraction of
+walls, as stiff as that fraction of the walls' modulus: the mass of the walls and their
+connections are kept. Coarse voxels stiffen walls that are a few voxels thick and bridge gaps
+that fine ones leave open: on a block of the first specimen the modulus is multiplied by
+0.68 from voxels of 182 µm to 60.6 µm, and still falls by 23 % from 121 µm to 60.6 µm, so
+that the computations are brought to 60.6 µm by that ratio, an estimate.
+
+**Plates and cores.** The segmented volumes are 3.03 to 3.63 mm thick; the paper cut the
+plates 5 mm thick. Raw slices of the scans (`scan_slice`, read out of the archives of DICOM
+files by range requests: tags for the rows and columns, the pixels the last bytes) show
+each plate tilted by a few degrees in the stack. For a plate of section `S` and thickness
+`t`, whatever its tilt, the volume of its metal is `∫ f(z) A dz = f_S A t`, `f(z)` the share
+of metal of the slice at `z`, `A` the area of a slice and `f_S` the share of a slice that
+holds the whole section: `t = ∫ f dz / f_S` (`scan_thickness`), 4.7 to 5.1 mm. The volumes
+are cores, the slabs in which every slice holds the whole section; the tests' 110 mm²
+(22 × 5 mm) is the section of the plates.
+
+**The comparison.** The paper's measured moduli are slopes between fixed nominal stresses
+(0.2 to 0.6 MPa to 80 N, 0.2 to 3.2 MPa to 350 N), which the workbook gives again within
+2.8 % for ten ramps of eleven. Its homogenization (linear displacements on the boundary of
+the box, Table 5) is 1.29 to 1.61 times its simulated tests (Table 8), the upper bound of
+such conditions; morphoGen's cores between platens at 60.6 µm lie 13 % below to 23 % above
+the simulated tests, and the tests 0.95 to 1.91 times morphoGen's. The record's own
+numerical archive holds another run, 11 to 34 % stiffer than the paper's tables; a later
+record (doi:10.5281/zenodo.17661589) holds Table 5.
+
+References: Schlüter, A., et al. (2026), Production Engineering 20, 24,
+doi:10.1007/s11740-025-01403-5; L. J. Gibson, M. F. Ashby (1997), *Cellular Solids*.
+
+## 310. The tortuosity factor of the pores of a voxel image, and fourteen battery electrodes (`homogenization.tortuosity`, `validation.battery_electrodes`)
+
+**Definitions.** A species diffuses through the phases of an image, each with its
+diffusivity relative to the free medium (`D0 = 1`; zero for a phase it cannot cross). With
+the concentration held at 1 on one face of the image and at 0 on the opposite face, and no
+flux through the four others, the steady flux `J` gives the effective diffusivity along the
+normal of these faces, `D_eff / D0 = J L / (A ΔC)`, `L` the length and `A` the section of the
+image, and the three numbers in use: the MacMullin number `N_M = D0 / D_eff` (the formation
+factor of rocks, §232), the tortuosity factor `τ = ε N_M` with `ε` the porosity, and the
+exponent `p` of Bruggeman's relation `D_eff = ε^p D0`, `τ = ε^(1 − p)`; Archie's law with a
+prefactor, `τ = γ ε^(1 − α)`, generalizes it (`bruggeman_fit`). The same numbers hold for the
+ionic conductivity of an electrolyte in the pores.
+
+**Scheme** (`tortuosity_factor`): finite volumes on the voxels, the concentration constant
+over each; two voxels that share a face exchange `g (c_i − c_j)` with the conductance `g =
+(h_b h_c / h_a) 2 D_i D_j / (D_i + D_j)` (the harmonic mean of their diffusivities, zero if
+either is zero, `h_a` the voxel's edge along the normal of the face); voxels that share only
+an edge or a corner exchange nothing; the fixed concentrations hold on the outer faces of the
+first and last layers, half a voxel from their centres. These are the scheme and the
+conditions of TauFactor (Cooper et al. 2016). Trilinear voxels (the periodic FFT solver,
+§12) let the flux through the edges and corners that pores share, and give lower factors on
+pores a voxel or two wide. The voxels that conduct but are not joined by faces to both faces
+of an axis carry no flux along it and are left out of its problem. The symmetric system is
+solved by conjugate gradients preconditioned by smoothed aggregation, one hierarchy per axis.
+
+**The flux from the energy.** With `A` the matrix of the free voxels, `b` the loads of the
+fixed faces and `g_in` the conductances to them, the energy `W(x) = xᵀ A x − 2 bᵀ x + Σ g_in`
+equals `J ΔC` at the solution `x*` and exceeds it by `‖x − x*‖²_A` at an iterate `x`: an upper
+bound of the flux whose relative error is of the order of the square of the residual, where
+the flux summed over a face is of the order of the residual itself.
+
+**The smoothing of the prolongators** weighs `4 / (3 ρ)`, `ρ` the spectral radius of
+`D⁻¹ A`. Lanczos's estimate of it took 60 s of the 75 of a hierarchy of 8 million unknowns;
+Gershgorin's bound, the largest row sum of `|D⁻¹ A|`, takes none (`SmoothedAggregation(...,
+radius="bound")`). On the first level of a conduction on voxels, whose graph is bipartite,
+the bound is 2 and the radius close to it; on the coarser levels the bound is a little above
+the radius, and the cycles take a few more iterations (20 for 15). The default remains the
+estimate.
+
+**Checks.** The factor is exact on a uniform medium (`τ = 1`), on layers in series and in
+parallel and on straight channels; on the fourteen electrodes below it gives TauFactor's
+values of the pores and carbon-binder together within 0.25 %, the rounding of the published
+table.
+
+**The electrodes** (`validation.battery_electrodes`, the [case study](case_electrodes.md)):
+seven NMC532 cathodes and seven graphite anodes, calendered or not, imaged by X-ray
+tomography (398 and 126 nm voxels) and completed with a carbon-binder domain generated in
+their pores, published by NLR (formerly NREL); Usseglio-Viretta et al. (2018) measured their
+through-plane tortuosity factors by impedance on symmetric cells with a blocking
+electrolyte and computed them on the same volumes. Five of the 28 volumes store the
+through-plane axis along the columns of their stacks, the others along the pages: only the
+through-plane axis gives TauFactor's values for all fourteen, which settles each volume's
+orientation, and `read_volume` turns them so that `z` is through-plane. The carbon-binder,
+impermeable, multiplies the factors of the pores by 1.11 to 1.86, the corrective factors the
+paper found; its morphology moves them by another 6 to 21 %. Against the measurements, in the
+terms of V&V 20, the computed factors agree with three electrodes and miss the others both
+ways: the uncalendered graphites are measured 1.5 to 1.8 times as tortuous, the thinnest
+cathode a quarter less. The resolution (a grid convergence index of 6 % for the first NMC
+electrode, 18 % for a graphite one), the wetting of the electrodes, the heterogeneity of a
+coating of 4 cm² that a volume of 32 to 100 µm does not sample, and the porosities that
+turned the measurements into factors (not given in the paper) are left as the candidate
+causes, which the comparison cannot separate.
+
+References: D. A. G. Bruggeman (1935), Ann. Phys. 416, 636; E. A. MacMullin, G. A. Muccini
+(1956), AIChE J. 2, 393; S. J. Cooper, A. Bertei, P. R. Shearing, J. A. Kilner, N. P.
+Brandon (2016), TauFactor, SoftwareX 5, 203; F. L. E. Usseglio-Viretta et al. (2018),
+J. Electrochem. Soc. 165, A3403.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
