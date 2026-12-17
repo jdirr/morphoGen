@@ -29,6 +29,13 @@ with them.
   2026) on the NIST Public Data Repository, fetched at run time (:func:`fetch`) and read
   from their archives, the values of the paper's tables (``TABLE``) and the noise floors its
   authors computed, against which :mod:`morphogen.imaging` is checked;
+* :mod:`morphogen.validation.battery_electrodes`: the fourteen electrodes of lithium-ion
+  cells of the NLR battery microstructure library, imaged by tomography and completed with
+  carbon-binder domains, fetched at run time
+  (:func:`~morphogen.validation.battery_electrodes.fetch`) and read with their
+  through-plane axis along z, and the tortuosity factors that Usseglio-Viretta et al. (2018)
+  computed, fitted and measured on them (``ELECTRODES``), against which
+  :mod:`morphogen.homogenization.tortuosity` is checked;
 * :mod:`morphogen.validation.patchy_assembly`: the 10,430 runs of the patchy square tiles of
   Lin et al. (2026), fetched at run time (:func:`~morphogen.validation.patchy_assembly.fetch`)
   with the descriptors and split of their authors' code: the record against which

@@ -184,6 +184,7 @@ from morphogen.homogenization.plate_collapse import PlateCollapse, YieldLineMome
 from morphogen.homogenization.plate_strength import PlateStrength, plate_strength
 from morphogen.homogenization.plates import plate_cell, plate_stiffness, plate_waves
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
+from morphogen.homogenization.tortuosity import Tortuosity, bruggeman_fit, tortuosity_factor
 from morphogen.homogenization.xfem import (
     LevelSetSample,
     NonlinearXFEMProblem,
@@ -243,6 +244,7 @@ __all__ = [
     "Sines",
     "Solution",
     "SpaceFrame",
+    "Tortuosity",
     "Viscoelasticity",
     "WaveAttenuation",
     "XFEMElasticProblem",
@@ -259,6 +261,7 @@ __all__ = [
     "boundary_condition",
     "bounds",
     "brillouin_path",
+    "bruggeman_fit",
     "conductivity_bounds",
     "conductivity_tensor",
     "coupled_problem",
@@ -309,6 +312,7 @@ __all__ = [
     "surface_absorption",
     "swelling_tensor",
     "thermal_expansion",
+    "tortuosity_factor",
     "train_ntfa",
     "wave_attenuation",
 ]

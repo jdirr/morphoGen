@@ -2166,6 +2166,7 @@ morphogen.homogenization: Response
 morphogen.homogenization: Sines
 morphogen.homogenization: Solution
 morphogen.homogenization: SpaceFrame
+morphogen.homogenization: Tortuosity
 morphogen.homogenization: Viscoelasticity
 morphogen.homogenization: WaveAttenuation
 morphogen.homogenization: XFEMElasticProblem
@@ -2182,6 +2183,7 @@ morphogen.homogenization: bloch_attenuation
 morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
+morphogen.homogenization: bruggeman_fit
 morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
 morphogen.homogenization: coupled_problem
@@ -2232,6 +2234,7 @@ morphogen.homogenization: stress_amplitude
 morphogen.homogenization: surface_absorption
 morphogen.homogenization: swelling_tensor
 morphogen.homogenization: thermal_expansion
+morphogen.homogenization: tortuosity_factor
 morphogen.homogenization: train_ntfa
 morphogen.homogenization: wave_attenuation
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
@@ -2262,8 +2265,9 @@ morphogen.homogenization.amg.PROBED
 morphogen.homogenization.amg.Pace()
 morphogen.homogenization.amg.Pace.next(self)
 morphogen.homogenization.amg.Pace.took(self, threads, seconds)
+morphogen.homogenization.amg.RADII
 morphogen.homogenization.amg.SHARED
-morphogen.homogenization.amg.SmoothedAggregation(matrix, candidates=None, *, max_coarse=500, max_levels=20, dofs=None, blocks=None)
+morphogen.homogenization.amg.SmoothedAggregation(matrix, candidates=None, *, max_coarse=500, max_levels=20, dofs=None, blocks=None, radius='estimate')
 morphogen.homogenization.amg.SmoothedAggregation.apply(self, b, threads=True)
 morphogen.homogenization.amg.SmoothedAggregation.operator_complexity(self)
 morphogen.homogenization.amg.SmoothedAggregation.refresh(self, blocks)
@@ -3424,6 +3428,14 @@ morphogen.homogenization.strands.screw(strain, length)
 morphogen.homogenization.strands.strand_cell(layers, materials, length=None, **kwargs)
 morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=None, friction=0.0, tension=0.0001, elements_per_lay=24, contact_stiffness=1.0, curvature=None, steps=10, cycle=False, progress=None)
 morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
+morphogen.homogenization.tortuosity.Tortuosity(porosity, diffusivity, connected, iterations=<factory>, residual=<factory>, balance=<factory>)
+morphogen.homogenization.tortuosity.Tortuosity.anisotropy(self, axis=2)
+morphogen.homogenization.tortuosity.Tortuosity.bruggeman(self, axis)
+morphogen.homogenization.tortuosity.Tortuosity.macmullin
+morphogen.homogenization.tortuosity.Tortuosity.to_dict(self)
+morphogen.homogenization.tortuosity.Tortuosity.tortuosity
+morphogen.homogenization.tortuosity.bruggeman_fit(porosity, tortuosity, *, prefactor=True)
+morphogen.homogenization.tortuosity.tortuosity_factor(image, diffusivities, *, axes=(0, 1, 2), porosity=None, tol=0.0001, maxiter=1000)
 morphogen.homogenization.unidirectional.Hill(k, l, n, m, p)
 morphogen.homogenization.unidirectional.Hill.stiffness
 morphogen.homogenization.unidirectional.TRANSVERSE_SHEAR
@@ -10433,6 +10445,21 @@ morphogen.validation.alsi_foam.read_xlsx(path)
 morphogen.validation.alsi_foam.simulated_compression(directory, specimen)
 morphogen.validation.alsi_foam.source(name)
 morphogen.validation.alsi_foam.volume(directory, specimen, *, box='specimen')
+morphogen.validation.battery_electrodes.COLUMNS_THROUGH_PLANE
+morphogen.validation.battery_electrodes.ELECTRODES
+morphogen.validation.battery_electrodes.FILES
+morphogen.validation.battery_electrodes.FOOTNOTES
+morphogen.validation.battery_electrodes.LIBRARY
+morphogen.validation.battery_electrodes.LICENCE
+morphogen.validation.battery_electrodes.OMEGAS
+morphogen.validation.battery_electrodes.PAPER
+morphogen.validation.battery_electrodes.PHASES
+morphogen.validation.battery_electrodes.SOURCES
+morphogen.validation.battery_electrodes.URL
+morphogen.validation.battery_electrodes.VOXEL
+morphogen.validation.battery_electrodes.fetch(electrodes, directory, *, omegas=(0.01, 0.99), timeout=120.0)
+morphogen.validation.battery_electrodes.material(electrode)
+morphogen.validation.battery_electrodes.read_volume(path, electrode=None)
 morphogen.validation.comparison.ValidationComparison(simulated, measured, numerical=0.0, inputs=0.0, data=0.0)
 morphogen.validation.comparison.ValidationComparison.consistent(self, coverage=2.0)
 morphogen.validation.comparison.ValidationComparison.error

@@ -69,6 +69,40 @@ What changed from one version of morphoGen to the next, newest first.
   a test keeps the rule. `architecture.map_svg()` draws the layers, their packages and
   these imports, and the page of the architecture shows the drawing: point at a package
   to see what it imports and what imports it.
+* The tortuosity factor of the pores of a voxel image, `morphogen.homogenization.
+  tortuosity_factor`: the effective diffusivity between two faces of an image, no flux
+  through the four others, by finite volumes on the voxels (fluxes through their faces
+  only, the harmonic mean of the diffusivities of two neighbours, the concentrations held
+  half a voxel outside) — the scheme and the conditions of TauFactor —, the phases at any
+  diffusivity, boxes for voxels, closed pores and dead ends left out; the MacMullin
+  number, the tortuosity factor, Bruggeman's exponent, the anisotropy and the porosity
+  that percolates along each axis (`Tortuosity`). Conjugate gradients and smoothed
+  aggregation solve it, the flux read from the energy of the field: 20 to 40 s per axis on
+  a volume of 16 million voxels on four cores. `bruggeman_fit` fits Bruggeman's relation,
+  or Archie's with a prefactor, to factors at several porosities. On the fourteen
+  electrodes below it gives the factors of TauFactor within 0.25 %, the rounding of the
+  published table.
+* `SmoothedAggregation(..., radius="bound")`: Gershgorin's bound of the spectral radius
+  that weights the smoothing of the prolongators, in place of its estimate by ARPACK,
+  which took 60 s of the 75 of a hierarchy of 8 million unknowns of a conduction on
+  voxels; the default is unchanged.
+* `morphogen.validation.battery_electrodes`: the fourteen electrodes of NMC532 and graphite
+  of the NLR battery microstructure library, calendered or not, with their generated
+  carbon-binder domains (28 volumes, 119 MB, fetched at run time and checked against their
+  SHA-256 sums, under NLR's terms of use of data), read with their through-plane axis
+  along z (five of them store it along the columns of their stacks), and the values of
+  Usseglio-Viretta et al. (2018): Tables I and III, the corrective factors of the carbon
+  and binder, the footnotes.
+* A case study, [the tortuosity of lithium-ion electrodes, images against
+  measurements](docs/case_electrodes.md): on the paper's volumes, the factors of the pores
+  and the carbon and binder together are TauFactor's within 0.25 %; with the carbon and
+  binder impermeable, the pores alone are 1.11 to 1.86 times as tortuous, the corrective
+  factors that the paper found on the same volumes; against the impedance of the
+  electrodes, in the terms of V&V 20, they agree for 1-UNCAL, 1-CAL and 7-CAL and miss the
+  eight others both ways (the uncalendered graphites measured 1.5 to 1.8 times as
+  tortuous). A carbon and binder that conducts, the anisotropy (1.06 to 1.21 for the NMC,
+  2.0 to 2.4 for the graphite), Bruggeman's exponents (1.8 to 2.1 and 2.8 to 2.9), and the
+  resolution and size of the volumes. About half an hour.
 * Anderson's acceleration of fixed points, `morphogen.homogenization.anderson.Anderson`:
   type II, a weighted norm, a ridge, and safeguards (a reach, the rejection of a candidate
   whose merit grows back to the plain update, a wait for a contracting stage, a projection
