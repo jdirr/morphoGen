@@ -140,9 +140,11 @@ three plates of an AlSi10Mg foam (Schlüter et al. 2026): their cells and walls 
 scans, their thickness read through the raw scans, the walls' modulus from 306 indents, the
 cores of the plates compressed between platens by the FFT solver and the effect of their
 voxels, against the tests as the paper measures them, the paper's own computations and
-Gibson and Ashby's scaling.
+Gibson and Ashby's scaling; and the anisotropy of the tests, from the plates whole, the ends
+they stood on and the walls the platens touched.
 
-*Research. About five minutes, the data fetched by range requests from Zenodo.*
+*Research. About five minutes, the data fetched by range requests from Zenodo; the
+anisotropy an hour and a half more, and 12 GB of scans.*
 :::
 
 :::{container} gallery-card

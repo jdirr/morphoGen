@@ -6,8 +6,9 @@ paper (:data:`PAPER`).
 **The record.** Zenodo record 16980358 (doi:10.5281/zenodo.16980358, CC BY 4.0) holds the
 data of the paper of Schlüter et al. (2026): three specimens, A, B and C (the authors'
 ``JM-25-19``, ``JM-25-24`` and ``JM-25-33``), of an AlSi10Mg foam made by powder metallurgy
-with TiH2 as the foaming agent. morphoGen reads four of its files (:data:`ARCHIVES`; the
-27 archives of the scans, 20 GB of DICOM slices of 15.1 µm, are not read):
+with TiH2 as the foaming agent. morphoGen reads four of its files (:data:`ARCHIVES`), and
+16 of the 27 archives of the scans (DICOM slices of 15.1 µm), those that hold the plates
+(:data:`SCAN_ARCHIVES`, :func:`fetch_scans`):
 
 * ``compression_experiment.zip`` (1.9 GB): for each specimen, its segmented volume
   (``segmented_3D_volume.npy``: 0 the solid, 1 the pores and the air around it, the same
@@ -61,6 +62,20 @@ are not voxels: that of A holds 440.1 mm³ of solid where its voxels hold 383.6 
 degrees in the stack (:data:`SCANS`, :func:`scan_thickness`), of which the segmented
 volumes keep the slab, 3.03 to 3.63 mm thick, in which every slice holds their whole
 section (the paper's "slightly smaller subdomain", cropped "to form a perfect cuboid").
+
+**The whole plates.** The segmented volumes are cores, and the archives of the scans hold
+the plates whole. :func:`fetch_scans` downloads those that hold a plate (by parallel range
+requests, each checked against Zenodo's MD5 sum) and reduces each slice to its grey levels
+over blocks of 4 x 4 pixels and its metal at 15.1 µm; :func:`plate` turns the binned scan
+(60.4 µm) into the frame of the plate (:data:`PLATES`, measured by :func:`plate_frame`: its
+edges turned by 6 to 18° in the plane of the slices, its faces tilted by 2.6 to 5.3°), whose
+x and y are the authors' (its core overlaps theirs); :func:`plate_ends` reads its ends at
+15.1 µm, :func:`seat` stands it on one of them between parallel platens and crushes the walls
+they touch until these carry the load, and :func:`platen_test` compresses it between
+platens bonded to its ends, or to the walls that touch them, and reads the strain of its
+faces by six virtual extensometers placed as the paper's (:data:`EXTENSOMETERS`). The
+paper's photograph of B (its Fig. 1, the face the cameras of the tests saw) is the face +z
+of B's plate.
 
 **The tests.** :func:`compression_tests` reads the workbook without a spreadsheet library
 (:func:`read_xlsx`); :meth:`CompressionTest.modulus` fits the slope of the nominal stress
@@ -993,18 +1008,617 @@ def compression_tests(directory) -> list[CompressionTest]:
     return out
 
 
+# -- the raw scans: whole plates and their ends ----------------------------------------------
+
+#: The archives of the raw scans that hold the plates (slices of 15.1 µm, 100 an archive,
+#: slice ``k`` in ``XRM_Specimen_<s>_part_<k // 100 + 1>.zip``; those before and after them
+#: hold air): their size (bytes) and the MD5 sum that Zenodo publishes
+SCAN_ARCHIVES = {
+    "XRM_Specimen_A_part_3.zip": (751448085, "e598edd85ce238c35aca4b93e28d23d7"),
+    "XRM_Specimen_A_part_4.zip": (800611394, "ea958fcfd35c55aa12030ad537650bef"),
+    "XRM_Specimen_A_part_5.zip": (807842680, "bb0e872a02b7974797332c76bab57055"),
+    "XRM_Specimen_A_part_6.zip": (819123299, "109b56f410b87b8b8e598dd383135c56"),
+    "XRM_Specimen_A_part_7.zip": (769679399, "ba6d94c7b262859e2bb7d55d35882de4"),
+    "XRM_Specimen_B_part_4.zip": (762037811, "9eca7471deddcd161b0eabc5b1dd25c2"),
+    "XRM_Specimen_B_part_5.zip": (802213735, "1e57e92b186d2f152b903e7eb2b8db67"),
+    "XRM_Specimen_B_part_6.zip": (807050660, "8ed369fcfd327971b9335c82942ceb8a"),
+    "XRM_Specimen_B_part_7.zip": (805978907, "af4ce16479dfd0ce55809980ed509e86"),
+    "XRM_Specimen_B_part_8.zip": (753997119, "776222785411922f216ae0bda429b46d"),
+    "XRM_Specimen_C_part_2.zip": (705295917, "eca2ac4999b3fbf7abb0567f98622033"),
+    "XRM_Specimen_C_part_3.zip": (744938121, "4711d456309ae523152c7caf48724834"),
+    "XRM_Specimen_C_part_4.zip": (768566252, "2d5dc0eb73d0c87c89053eb7eda6203b"),
+    "XRM_Specimen_C_part_5.zip": (775530499, "c8110e55eff3b8b84d105ce0169ba19f"),
+    "XRM_Specimen_C_part_6.zip": (744373166, "45c25cff9e5a9bf25d62f00e8d3dfddb"),
+    "XRM_Specimen_C_part_7.zip": (700225049, "6ff5f0ee402bf9bf71474517fb34ade0"),
+}
+#: The voxel of the whole plates (mm): four of the scans
+PLATE_VOXEL = 4 * SCAN_VOXEL
+#: The grid of the whole plates in their frame (voxels of :data:`PLATE_VOXEL`): 24.5 x 24.5
+#: x 6.5 mm about the centre of each plate
+PLATE_GRID = (406, 406, 108)
+#: The frame of each plate in its scan, measured by :func:`plate_frame` on 2026-12-17: the
+#: first slice of its first archive (``first``), the angle of its edges in the plane of the
+#: slices (``angle``, degrees from the rows of the scan toward its columns), the normal of its
+#: faces (``normal``, along the rows, the columns and the slices), the centre of its box
+#: (``centre``, voxels of the binned scan from the first slice), the grey level of the binned
+#: scan above which a voxel is metal (``threshold``: the authors' core then holds its share of
+#: solid), the voxel of the grid of the plate where the authors' box of the core starts
+#: (``core``) and the overlap of the two cores (``dice``, Sørensen–Dice; 0.26 to 0.28 between
+#: unrelated volumes of this foam). The x and y of the plates are those of the authors'
+#: volumes, of the tests and of their tensors, and z the normal of their faces in the
+#: direction of the slices: no turn or mirror of the plate lies closer to the authors' core
+PLATES = {
+    "A": {"first": 200, "angle": 17.8, "normal": (0.0438, 0.0077, 0.999),
+          "centre": (266.4, 269.7, 62.2), "threshold": 14863, "core": (20, 21, 32),
+          "dice": 0.721},
+    "B": {"first": 300, "angle": 13.05, "normal": (0.0521, 0.0524, 0.9973),
+          "centre": (279.9, 255.2, 55.3), "threshold": 13452, "core": (19, 18, 34),
+          "dice": 0.856},
+    "C": {"first": 100, "angle": 5.9, "normal": (-0.0605, 0.0703, 0.9957),
+          "centre": (265.8, 263.4, 72.9), "threshold": 10534, "core": (19, 17, 26),
+          "dice": 0.691},
+}  # fmt: skip
+#: The flow stress of the walls (MPa) that crushes the ends of a plate where the platens
+#: first touch them, until they carry the load (:func:`seat`): that of cast AlSi10Mg, 140 to
+#: 180 MPa, which the paper does not measure
+FLOW_STRESS = 160.0
+#: The six virtual line extensometers of the tests (the paper's Fig. 4, specimen C): their
+#: places across the face as fractions of its width (``across``), the length of the specimen
+#: they leave clear at each end (``clear``, mm: the masked bands of 2 mm and the margins to
+#: the first points of the correlation) and the half width of the square of the face whose
+#: mean displacement is that of an end (``subset``, mm)
+EXTENSOMETERS = {"across": (0.12, 0.26, 0.43, 0.56, 0.72, 0.86), "clear": 3.0, "subset": 0.5}
+
+
+def _scan_parts(specimen: str) -> list[str]:
+    if specimen not in SPECIMENS:
+        raise ValueError(f"{specimen}: one of {', '.join(SPECIMENS)}")
+    names = [name for name in SCAN_ARCHIVES if name.startswith(f"XRM_Specimen_{specimen}_")]
+    return sorted(names, key=lambda name: int(name.rsplit("_", 1)[1].split(".")[0]))
+
+
+def _download(url: str, path: Path, size: int, md5: str, *, workers: int, chunk: int,
+              timeout: float) -> Path:  # fmt: skip
+    """A file downloaded by ``workers`` parallel range requests of ``chunk`` bytes (each
+    retried on a failure of the network or the gateway), checked against its MD5 sum."""
+    import concurrent.futures
+    import time
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".part")
+    with open(tmp, "wb") as handle:
+        handle.truncate(size)
+
+    def piece(start: int) -> None:
+        stop = min(start + chunk, size)
+        for attempt in range(6):
+            try:
+                with urllib.request.urlopen(_request(url, start=start, stop=stop),
+                                            timeout=timeout) as reply:  # fmt: skip
+                    status, data = getattr(reply, "status", None), reply.read()
+                break
+            except OSError:  # 5xx of a gateway, a reset, a timeout
+                if attempt == 5:
+                    raise
+                time.sleep(2.0 * (attempt + 1))
+        if status != 206 or len(data) != stop - start:
+            raise RangesRefused(f"{url}: no range {start}-{stop - 1} in the answer")
+        with open(tmp, "r+b") as handle:
+            handle.seek(start)
+            handle.write(data)
+
+    with concurrent.futures.ThreadPoolExecutor(max(1, int(workers))) as pool:
+        list(pool.map(piece, range(0, size, chunk)))
+    if _digest(tmp, "md5") != md5:
+        tmp.unlink()
+        raise OSError(f"{path.name}: its MD5 sum is not the one Zenodo publishes")
+    return tmp.replace(path)
+
+
+def fetch_scans(
+    directory, specimen: str, *, workers: int = 6, chunk: int = 1 << 25, timeout: float = 300.0
+) -> list[Path]:
+    """The raw scan of a specimen, reduced: each archive of :data:`SCAN_ARCHIVES` that holds
+    its plate (five or six, 3.8 to 4.4 GB a specimen; about 20 minutes at 3 to 4 MB/s, which
+    Zenodo gave in December 2026) downloaded by ``workers`` parallel range requests, checked
+    against Zenodo's MD5 sum and reduced, slice by slice, to its grey levels averaged over
+    blocks of 4 x 4 pixels (``binned``, uint16) and its metal at 15.1 µm (``metal``: above
+    the threshold of :data:`SCANS`, bits along the columns), with the numbers of the slices
+    (``index``) and the columns of a slice (``columns``): ``scans/<specimen>/<archive>.npz``
+    in ``directory``, 40 to 55 MB each. The archive is deleted once reduced; the reduced
+    ones are kept. Their paths, in the order of the slices."""
+    folder = Path(directory) / "scans" / specimen
+    out = []
+    for name in _scan_parts(specimen):
+        target = folder / name.replace(".zip", ".npz")
+        out.append(target)
+        if target.is_file():
+            continue
+        size, md5 = SCAN_ARCHIVES[name]
+        archive = _download(URL.format(name), folder / name, size, md5, workers=workers,
+                            chunk=chunk, timeout=timeout)  # fmt: skip
+        try:
+            index, binned, metal, columns = [], [], [], 0
+            with zipfile.ZipFile(archive) as zipped:
+                for member in zipped.infolist():
+                    base = member.filename.rsplit("/", 1)[-1]
+                    if not re.fullmatch(r"I\d{4}", base):
+                        continue
+                    pixels = _dicom_pixels(zipped.read(member))
+                    r, c = pixels.shape
+                    blocks = pixels[: r // 4 * 4, : c // 4 * 4].reshape(r // 4, 4, c // 4, 4)
+                    index.append(int(base[1:]))
+                    binned.append(np.rint(blocks.mean(axis=(1, 3))).astype(np.uint16))
+                    metal.append(np.packbits(pixels > SCANS[specimen]["threshold"], axis=1))
+                    columns = c
+            order = np.argsort(index)
+            tmp = target.with_suffix(".part.npz")
+            np.savez_compressed(tmp, index=np.array(index)[order],
+                                binned=np.stack(binned)[order], metal=np.stack(metal)[order],
+                                columns=np.array(columns))  # fmt: skip
+            tmp.replace(target)
+        finally:
+            archive.unlink()
+    return out
+
+
+def scan_grey(directory, specimen: str) -> tuple[np.ndarray, int]:
+    """The grey levels of the scan of a specimen (:func:`fetch_scans`) averaged over blocks
+    of 4 x 4 x 4 voxels (60.4 µm, :data:`PLATE_VOXEL`) along its rows, columns and slices,
+    from the first slice of its first archive, which is returned with it (float32)."""
+    parts = [np.load(path) for path in _reduced(directory, specimen)]
+    index = np.concatenate([part["index"] for part in parts])
+    if np.any(np.diff(index) != 1):
+        raise ValueError(f"{specimen}: the slices of its archives do not follow each other")
+    binned = np.concatenate([part["binned"] for part in parts]).astype(np.float32)
+    n = binned.shape[0] // 4 * 4
+    grey = binned[:n].reshape(n // 4, 4, *binned.shape[1:]).mean(axis=1)
+    return np.ascontiguousarray(np.moveaxis(grey, 0, 2)), int(index[0])
+
+
+def _reduced(directory, specimen: str) -> list[Path]:
+    """The reduced archives of a specimen in ``directory`` (:func:`fetch_scans`), which must
+    have been fetched, in the order of their slices."""
+    folder = Path(directory) / "scans" / specimen
+    paths = [folder / name.replace(".zip", ".npz") for name in _scan_parts(specimen)]
+    missing = [path.name for path in paths if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"{specimen}: {', '.join(missing)} not reduced yet: fetch_scans")
+    return paths
+
+
+def _largest(mask: np.ndarray) -> np.ndarray:
+    """The largest 26-connected part of a mask."""
+    from scipy import ndimage
+
+    labels, n = ndimage.label(mask, structure=np.ones((3, 3, 3)))
+    if n == 0:
+        return mask.astype(bool)
+    sizes = np.bincount(labels.ravel())
+    sizes[0] = 0
+    return labels == sizes.argmax()
+
+
+def bearing_plane(u, w, h, below: bool) -> np.ndarray:
+    """The plane ``a + b u + c w`` that bears on the heights ``h`` from below (``h`` above
+    it everywhere) or from above, of the largest (smallest) mean over the points: a linear
+    program. Its coefficients ``(a, b, c)``."""
+    from scipy.optimize import linprog
+
+    sign = 1.0 if below else -1.0
+    u, w, h = (np.asarray(v, dtype=float) for v in (u, w, h))
+    rows = sign * np.column_stack([np.ones_like(u), u, w])
+    result = linprog(-sign * np.array([u.size, u.sum(), w.sum()]), A_ub=rows, b_ub=sign * h,
+                     bounds=[(None, None)] * 3, method="highs")  # fmt: skip
+    if not result.success:
+        raise RuntimeError(f"no plane bears on the points: {result.message}")
+    return np.asarray(result.x)
+
+
+def _rotation(angle: float, normal) -> np.ndarray:
+    """The axes of a plate in its scan (columns: x, y, z of the plate): z the normal of its
+    faces, x the direction ``angle`` (degrees) in the plane of the slices, made normal to z."""
+    e3 = np.asarray(normal, dtype=float)
+    e3 = e3 / np.linalg.norm(e3)
+    a = np.radians(angle)
+    e1 = np.array([np.cos(a), np.sin(a), 0.0])
+    e1 = e1 - (e1 @ e3) * e3
+    e1 /= np.linalg.norm(e1)
+    return np.column_stack([e1, np.cross(e3, e1), e3])
+
+
+def _resampled(grey: np.ndarray, rotation: np.ndarray, centre) -> np.ndarray:
+    """The grey levels on the grid of a plate (:data:`PLATE_GRID`, its frame), interpolated
+    (trilinear) in the binned scan."""
+    from scipy import ndimage
+
+    shape = PLATE_GRID
+    out = np.empty(shape, dtype=np.float32)
+    gx, gy = (np.arange(n) - (n - 1) / 2 for n in shape[:2])
+    px, py = np.meshgrid(gx, gy, indexing="ij")
+    centre = np.asarray(centre, dtype=float)
+    for k in range(shape[2]):
+        points = np.stack([px.ravel(), py.ravel(), np.full(px.size, k - (shape[2] - 1) / 2)])
+        coordinates = rotation @ points + centre[:, None]
+        out[:, :, k] = ndimage.map_coordinates(grey, coordinates, order=1,
+                                               cval=0.0).reshape(shape[:2])  # fmt: skip
+    return out
+
+
+def plate_frame(directory, specimen: str, *, step: float = 0.05) -> dict:
+    """The frame of the plate of a specimen in its scan, measured (:data:`PLATES` holds it):
+    the metal of the binned scan (the threshold of :data:`SCANS`, its largest part); the
+    angle of its edges in the plane of the slices (degrees, by steps of ``step``), that of
+    the rectangle of least area that holds its footprint (between the 0.1 and 99.9
+    percentiles of its points); the normal of its faces, the mean of those of the planes that
+    bear on its top and on its bottom; the centre of its box in that frame; then, on the grid
+    of the plate, the voxel where the authors' box of its core (:func:`volume`, which must be
+    fetched) starts, by the largest correlation of the metal with the authors' solid, and the
+    grey level above which the core holds the authors' share of solid, with the overlap of the
+    two (Sørensen–Dice)."""
+    from scipy import ndimage
+
+    grey, first = scan_grey(directory, specimen)
+    metal = _largest(grey > SCANS[specimen]["threshold"])
+    footprint = metal.any(axis=2)
+    points = np.argwhere(footprint).astype(float)
+    points -= points.mean(axis=0)
+    best = None
+    for angle in np.arange(-45.0, 45.0, step):
+        c, s = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+        turned = points @ np.array([[c, -s], [s, c]])
+        extent = np.percentile(turned, 99.9, axis=0) - np.percentile(turned, 0.1, axis=0)
+        if best is None or extent.prod() < best[0]:
+            best = (extent.prod(), float(angle))
+    angle = best[1]
+    inner = ndimage.binary_erosion(footprint, iterations=10)
+    u, w = np.nonzero(inner)
+    nz = metal.shape[2]
+    top = (nz - np.argmax(metal[:, :, ::-1], axis=2))[inner]
+    bottom = np.argmax(metal, axis=2)[inner]
+    above, below = bearing_plane(u, w, top, False), bearing_plane(u, w, bottom, True)
+    normal = np.array([-(above[1] + below[1]) / 2, -(above[2] + below[2]) / 2, 1.0])
+    normal /= np.linalg.norm(normal)
+    rotation = _rotation(angle, normal)
+    cloud = np.argwhere(metal)[::7].astype(float)
+    mean = cloud.mean(axis=0)
+    local = (cloud - mean) @ rotation
+    middle = (np.percentile(local, 99.9, axis=0) + np.percentile(local, 0.1, axis=0)) / 2
+    centre = mean + rotation @ middle
+    resampled = _resampled(grey, rotation, centre)
+    core = volume(directory, specimen).data.astype(bool)
+    share = core.mean()
+    solid = (resampled > SCANS[specimen]["threshold"]).astype(np.float32) - share
+    pattern = core.astype(np.float32) - share
+    size = [a + b for a, b in zip(solid.shape, pattern.shape, strict=True)]
+    axes = (0, 1, 2)
+    product = np.fft.rfftn(solid, size, axes) * np.conj(np.fft.rfftn(pattern, size, axes))
+    correlation = np.fft.irfftn(product, size, axes)
+    start = np.unravel_index(int(np.argmax(correlation)), correlation.shape)
+    start = tuple(int(i) for i in start)
+    box = resampled[tuple(slice(i, i + n) for i, n in zip(start, core.shape, strict=True))]
+    threshold = float(np.quantile(box, 1.0 - share))
+    found = box > threshold
+    dice = 2.0 * (found & core).sum() / (found.sum() + core.sum())
+    return {"first": first, "angle": round(angle, 2),
+            "normal": tuple(round(float(v), 4) for v in normal),
+            "centre": tuple(round(float(v), 1) for v in centre), "threshold": round(threshold),
+            "core": start, "dice": round(float(dice), 3)}  # fmt: skip
+
+
+def plate(directory, specimen: str):
+    """The whole plate of a specimen from its raw scan (:func:`fetch_scans`), the slabs that
+    the segmented volumes leave out included: the scan binned to 60.4 µm, interpolated on the
+    grid of the plate in its frame (:data:`PLATES`: the axes of the tests and of the authors'
+    volumes, z the normal of its faces), above the threshold that gives the authors' core its
+    share of solid, its largest part, cut to its box. A voxel image of the solid (1) and the
+    pores (0), its origin the lower corner of its box in the frame of the plate (mm, the
+    centre of the grid at 0); its ``metadata`` hold the voxel where the authors' core box
+    starts (``core``)."""
+    from morphogen.image import VoxelImage
+
+    frame = PLATES[specimen]
+    grey, first = scan_grey(directory, specimen)
+    if first != frame["first"]:
+        raise ValueError(f"{specimen}: the scan starts at slice {first}, not {frame['first']}")
+    rotation = _rotation(frame["angle"], frame["normal"])
+    solid = _largest(_resampled(grey, rotation, frame["centre"]) > frame["threshold"])
+    found = np.argwhere(solid)
+    low, high = found.min(axis=0), found.max(axis=0) + 1
+    data = solid[tuple(slice(a, b) for a, b in zip(low, high, strict=True))]
+    origin = tuple(float((a - (n - 1) / 2 - 0.5) * PLATE_VOXEL)
+                   for a, n in zip(low, PLATE_GRID, strict=True))  # fmt: skip
+    core = tuple(int(c - a) for c, a in zip(frame["core"], low, strict=True))
+    return VoxelImage(data.astype(np.uint8), spacing=(PLATE_VOXEL,) * 3, origin=origin,
+                      name="solid", metadata={"specimen": specimen, "frame": "plate",
+                                              "core": core})  # fmt: skip
+
+
+def plate_ends(directory, specimen: str, *, image=None, depth: float = 0.5) -> dict:
+    """The ends of the plate of a specimen at 15.1 µm (:func:`fetch_scans`): the metal of
+    every slice of its scan in the frame of the plate (mm), the specks outside the plate
+    (:func:`plate`, ``image`` if given, dilated by two voxels) left out; for each end (its
+    axis, 0 or 1, and 0 at its low end or 1 at its high end), in bins of 15.1 µm of the two
+    other coordinates within ``depth`` mm of the end, the farthest point along the axis.
+    By ``(axis, end)``: the coordinates ``(u, w)`` of the bins (mm; u the other axis of the
+    plane, w along z) and ``h``, the coordinate of the end along the axis (mm)."""
+    from scipy import ndimage
+
+    image = plate(directory, specimen) if image is None else image
+    frame = PLATES[specimen]
+    rotation = _rotation(frame["angle"], frame["normal"])
+    centre = np.asarray(frame["centre"], dtype=float)
+    origin, h = np.asarray(image.origin), PLATE_VOXEL
+    roi = ndimage.binary_dilation(image.data.astype(bool), iterations=2)
+    low, high = origin, origin + np.asarray(image.shape) * h
+    near = {key: [] for key in ((a, e) for a in (0, 1) for e in (0, 1))}
+    for path in _reduced(directory, specimen):
+        with np.load(path) as part:
+            index, metal, columns = part["index"], part["metal"], int(part["columns"])
+        for k, bits in zip(index, metal, strict=True):
+            rows, cols = np.nonzero(np.unpackbits(bits, axis=1)[:, :columns])
+            scan = np.stack([(rows - 1.5) / 4, (cols - 1.5) / 4,
+                             np.full(rows.size, (k - frame["first"] - 1.5) / 4)])  # fmt: skip
+            points = (rotation.T @ (scan - centre[:, None])) * h
+            voxel = np.floor((points - origin[:, None]) / h).astype(int)
+            inside = np.all((voxel >= 0) & (voxel < np.asarray(image.shape)[:, None]), axis=0)
+            inside[inside] = roi[voxel[0, inside], voxel[1, inside], voxel[2, inside]]
+            points = points[:, inside]
+            for a in (0, 1):
+                near[a, 0].append(points[:, points[a] < low[a] + depth].astype(np.float32))
+                near[a, 1].append(points[:, points[a] > high[a] - depth].astype(np.float32))
+    out = {}
+    for (a, end), pieces in near.items():
+        points = np.concatenate(pieces, axis=1)
+        other = 1 - a
+        u = np.floor(points[other] / SCAN_VOXEL).astype(np.int64)
+        w = np.floor(points[2] / SCAN_VOXEL).astype(np.int64)
+        key = (u - u.min()) * (w.max() - w.min() + 1) + (w - w.min())
+        value = points[a] if end == 1 else -points[a]
+        order = np.lexsort((value, key))
+        key, value = key[order], value[order]
+        last = np.r_[key[1:] != key[:-1], True]
+        span = w.max() - w.min() + 1
+        out[a, end] = {"u": ((key[last] // span) + u.min() + 0.5) * SCAN_VOXEL,
+                       "w": ((key[last] % span) + w.min() + 0.5) * SCAN_VOXEL,
+                       "h": value[last] if end == 1 else -value[last]}  # fmt: skip
+    return out
+
+
+@dataclass(frozen=True)
+class Seating:
+    """A plate between two parallel platens: the ``axis`` of the test (0 or 1), the end it
+    stands on (``seated``, 0 its low end along the axis), the ``force`` (N), the depth
+    (``crush``, mm) by which the platens crushed each end (0 and 1) where they first touched
+    it, until the walls they touch carry the force at :data:`FLOW_STRESS`, and the bins of
+    15.1 µm of each end in contact (``contact``: arrays of (u, w), mm, as
+    :func:`plate_ends`)."""
+
+    axis: int
+    seated: int
+    force: float
+    crush: tuple[float, float]
+    contact: tuple[np.ndarray, np.ndarray]
+
+
+def seat(ends: dict, axis: int, seated: int, force: float, *,
+         flow_stress: float = FLOW_STRESS) -> Seating:  # fmt: skip
+    """A plate of :func:`plate_ends` stood on its end ``seated`` along ``axis`` and loaded
+    to ``force`` (N) between parallel platens: the lower platen is the plane that bears on
+    that end (its largest mean, :func:`bearing_plane`), the upper one parallel to it where it
+    first touches the other end; each end is crushed, from the platen, until the bins within
+    the depth crushed, ``force / flow_stress`` mm² of them, carry the force at the flow
+    stress of the walls. The flattening run of the tests (80 N) and the ramps to 350 N crush
+    the ends so; between them the contacts are those of the last force reached."""
+    if axis not in (0, 1) or seated not in (0, 1):
+        raise ValueError("axis and seated: 0 or 1")
+    if not (force > 0.0 and flow_stress > 0.0):
+        raise ValueError("force and flow_stress: positive")
+    low, high = ends[axis, 0], ends[axis, 1]
+    count = int(np.ceil(force / flow_stress / SCAN_VOXEL**2))
+    if seated == 0:
+        a, b, c = bearing_plane(low["u"], low["w"], low["h"], True)
+        length = high["h"] - (a + b * high["u"] + c * high["w"])
+        gaps = (low["h"] - (a + b * low["u"] + c * low["w"]), length.max() - length)
+    else:
+        a, b, c = bearing_plane(high["u"], high["w"], high["h"], False)
+        length = (a + b * low["u"] + c * low["w"]) - low["h"]
+        gaps = (length.max() - length, (a + b * high["u"] + c * high["w"]) - high["h"])
+    crush, contact = [], []
+    for gap, side in zip(gaps, (low, high), strict=True):
+        depth = float(np.sort(gap)[min(count, gap.size) - 1])
+        touching = gap <= depth
+        crush.append(depth)
+        contact.append(np.column_stack([side["u"][touching], side["w"][touching]]))
+    return Seating(axis, seated, float(force), (crush[0], crush[1]), (contact[0], contact[1]))
+
+
+@dataclass(frozen=True)
+class PlatenTest:
+    """A specimen compressed between platens (:func:`platen_test`): the ``axis``, its
+    ``modulus`` (over that of the walls: the force over the ``section`` of its box, mm², over
+    the strain between the platens, their displacement over its ``length``, mm), the strains
+    of the six virtual extensometers of each face (``lines``: ``"+z"`` and ``"-z"``, over the
+    strain between the platens) and the modulus that each face reads (``face``, over that of
+    the walls: the force over the section over the mean strain of its extensometers, as the
+    tests read it)."""
+
+    axis: int
+    modulus: float
+    section: float
+    length: float
+    lines: dict
+    face: dict
+
+
+def _coarse_phases(solid: np.ndarray, factor: int) -> np.ndarray:
+    """Blocks of ``factor``³ voxels: their count of solid voxels (the phase of the walls'
+    fraction k / factor³; 0 void)."""
+    n = [s // factor * factor for s in solid.shape]
+    blocks = solid[: n[0], : n[1], : n[2]].reshape(n[0] // factor, factor, n[1] // factor,
+                                                    factor, n[2] // factor, factor)  # fmt: skip
+    return np.rint(blocks.sum(axis=(1, 3, 5))).astype(np.int32)
+
+
+def platen_test(image, axis: int, *, factor: int = 3, trim: int = 5, seating=None,
+                platen: float = 10.0, poisson: float | None = None,
+                tol: float = 1e-4) -> PlatenTest:  # fmt: skip
+    """A specimen (voxel image of its solid, 1, and pores, 0, in the axes of the test)
+    compressed along ``axis`` (0 or 1) between two platens ``platen`` times as stiff as its
+    walls, its sides free, by the FFT solver of a periodic cell: a layer of void on its sides
+    and the platens joined across the cell, which a mean strain along the axis moves apart
+    without turning them; the voxels coarsened by ``factor`` (blocks of ``factor``³ voxels,
+    each a phase as stiff as its fraction of walls), the walls of the Poisson's ratio
+    ``poisson`` (the paper's 0.35 by default).
+
+    Without ``seating`` the platens are bonded to the whole of each end, cut by ``trim``
+    voxels as if ground flat (the cell of section 5 of the case study). With a
+    :class:`Seating` (of a plate of :func:`plate`, whose origin places it in the frame of
+    :func:`plate_ends`) they are bonded to the columns of voxels whose ends touch them, and
+    kept four coarse voxels clear of the others.
+
+    The six virtual extensometers of :data:`EXTENSOMETERS` read each face normal to z: the
+    displacement along the axis of the surface that the face shows (the first voxel of solid
+    of each column seen from the face) averaged over a square of the face at each end of a
+    line, their difference over the length between them. The modulus of the specimen is over
+    the strain between the platens, which their contacts add to where they are partial."""
+    from morphogen.homogenization import VOID, Loading, Material, make_problem
+    from morphogen.image import VoxelImage
+
+    if axis not in (0, 1):
+        raise ValueError("axis: 0 or 1, a direction of the plane of the plate")
+    nu = PAPER["wall_poisson"] if poisson is None else float(poisson)
+    solid = np.asarray(image.data).astype(bool)
+    h = float(image.spacing[0])
+    f = int(factor)
+    moved = np.moveaxis(solid, axis, 0)
+    n = moved.shape[0]
+    if seating is None:
+        phases = _coarse_phases(moved[trim : n - trim], f)
+        cell = np.pad(phases, [(2, 0), (0, 1), (0, 1)])
+        top = f**3 + 1
+        cell[:2] = top
+        length_voxels = (n - 2 * trim) // f * f
+    else:
+        if seating.axis != axis:
+            raise ValueError("seating: a seating of the plate along the same axis")
+        labels, length_voxels = _platen_labels(moved, image, axis, seating, f)
+        cn = [s // f * f for s in labels.shape]
+        labels = labels[: cn[0], : cn[1], : cn[2]]
+
+        def blocks(mask):
+            return mask.reshape(cn[0] // f, f, cn[1] // f, f, cn[2] // f, f).sum(axis=(1, 3, 5))
+
+        top = f**3 + 1
+        phases = blocks(labels == 1).astype(np.int32)
+        phases[2 * blocks(labels == 2) >= f**3] = top
+        cell = np.pad(phases, [(0, 0), (0, 1), (0, 1)])
+        cell[(phases == top).all(axis=(1, 2))] = top
+    materials = {0: VOID, top: Material(young=float(platen), poisson=nu)}
+    materials.update({k: Material(young=k / f**3, poisson=nu) for k in range(1, top)})
+    spacing = h * f
+    shape = cell.shape
+    problem = make_problem(VoxelImage(cell, spacing=(spacing,) * 3, periodic=True), materials,
+                           "elastic", tol=tol)  # fmt: skip
+    strain = np.zeros(6)
+    strain[0] = 1.0
+    solution = problem.solve(Loading.strain(strain))
+    force = float(solution.stress[0, 0]) * shape[1] * shape[2] * spacing**2
+    section = phases.shape[1] * phases.shape[2] * spacing**2
+    length = length_voxels * h
+    modulus = force / section / (shape[0] * spacing / length)
+    fluctuation = problem.fluctuation(strain)
+    u = (np.arange(shape[0]) * spacing)[:, None, None] + fluctuation[..., 0]
+    specimen = (cell > 0) & (cell != top)
+    rows = np.flatnonzero(specimen.any(axis=(1, 2)))
+    cols = np.flatnonzero(specimen.any(axis=(0, 2)))
+    a0, a1 = rows.min() * spacing, (rows.max() + 1) * spacing
+    u0, u1 = cols.min() * spacing, (cols.max() + 1) * spacing
+    lines, face = {}, {}
+    gauge = (a1 - a0) - 2.0 * EXTENSOMETERS["clear"]
+    for name in ("+z", "-z"):
+        seen = specimen.any(axis=2)
+        if name == "+z":
+            node = shape[2] - np.argmax(specimen[:, :, ::-1], axis=2)
+        else:
+            node = np.argmax(specimen, axis=2)
+        i, j = np.meshgrid(np.arange(shape[0]), np.arange(shape[1]), indexing="ij")
+        surface = sum(u[(i + di) % shape[0], (j + dj) % shape[1], node % shape[2]]
+                      for di in (0, 1) for dj in (0, 1)) / 4.0  # fmt: skip
+        surface = np.where(seen, surface, np.nan)
+        centres_a = (np.arange(shape[0]) + 0.5) * spacing
+        centres_u = (np.arange(shape[1]) + 0.5) * spacing
+        half = EXTENSOMETERS["subset"]
+        strains = []
+        for fraction in EXTENSOMETERS["across"]:
+            across = np.abs(centres_u - (u0 + fraction * (u1 - u0))) <= half
+            ends = []
+            for at in (a0 + EXTENSOMETERS["clear"], a1 - EXTENSOMETERS["clear"]):
+                along = np.abs(centres_a - at) <= half
+                square = surface[np.ix_(along, across)]
+                ends.append(np.nanmean(square) if np.isfinite(square).any() else np.nan)
+            strains.append((ends[1] - ends[0]) / gauge)
+        strains = np.array(strains)
+        reference = shape[0] * spacing / length
+        lines[name] = strains / reference
+        face[name] = float(force / section / np.nanmean(strains))
+    return PlatenTest(axis, float(modulus), float(section), float(length), lines, face)
+
+
+def _platen_labels(moved: np.ndarray, image, axis: int, seating: Seating, factor: int):
+    """The voxels of a plate along the axis of a test (void 0, solid 1, platen 2), the
+    platens bonded to the columns whose ends touch them (:class:`Seating`) and two coarse
+    voxels clear of the others; and the length of the plate (voxels) between its ends."""
+    h = PLATE_VOXEL
+    n = moved.shape[0]
+    has = moved.any(axis=0)
+    first = np.where(has, np.argmax(moved, axis=0), -1)
+    last = np.where(has, n - np.argmax(moved[::-1], axis=0), -1)
+    origin = np.asarray(image.origin)
+    other = 1 - axis
+    touching = []
+    for points in seating.contact:
+        mask = np.zeros(moved.shape[1:], dtype=bool)
+        iu = np.floor((points[:, 0] - origin[other]) / h).astype(int)
+        iw = np.floor((points[:, 1] - origin[2]) / h).astype(int)
+        ok = (iu >= 0) & (iu < mask.shape[0]) & (iw >= 0) & (iw < mask.shape[1])
+        mask[iu[ok], iw[ok]] = True
+        touching.append(mask & has)
+    clear = 4 * factor
+    free = (has & ~touching[0], has & ~touching[1])
+    low = min(first[touching[0]].min(), first[free[0]].min() - clear)
+    high = max(last[touching[1]].max(), last[free[1]].max() + clear)
+    start = np.where(touching[0], first, low)
+    stop = np.where(touching[1], last, high)
+    shift = int(2 * factor - start.min())
+    start, stop = start + shift, stop + shift
+    size = -(-(int(stop.max()) + 2 * factor) // factor) * factor
+    labels = np.zeros((size, *moved.shape[1:]), dtype=np.uint8)
+    labels[shift : shift + n][moved] = 1
+    index = np.arange(size)[:, None, None]
+    labels[(index < start[None]) | (index >= stop[None])] = 2
+    length = round(float(np.mean(last[has]) - np.mean(first[has])))
+    return labels, length
+
+
 __all__ = [
     "ARCHIVES",
     "AUTHORS_BOXES",
     "AUTHORS_MESH",
     "BOXES",
     "DOI",
+    "EXTENSOMETERS",
     "FILES",
+    "FLOW_STRESS",
     "LICENCE",
     "PAPER",
     "PATTERNS",
+    "PLATES",
+    "PLATE_GRID",
+    "PLATE_VOXEL",
     "RECORD",
     "SCANS",
+    "SCAN_ARCHIVES",
     "SCAN_VOXEL",
     "SECTION",
     "SOURCES",
@@ -1013,16 +1627,26 @@ __all__ = [
     "USER_AGENT",
     "VOXEL",
     "CompressionTest",
+    "PlatenTest",
     "RangesRefused",
     "RemoteFile",
+    "Seating",
+    "bearing_plane",
     "compression_tests",
     "fetch",
+    "fetch_scans",
     "homogenization",
     "nanoindentation",
+    "plate",
+    "plate_ends",
+    "plate_frame",
+    "platen_test",
     "quarters",
     "read_xlsx",
+    "scan_grey",
     "scan_slice",
     "scan_thickness",
+    "seat",
     "simulated_compression",
     "source",
     "volume",

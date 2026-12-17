@@ -2,13 +2,18 @@
 (the files read, their sums and their places in the archives), the members of an archive
 read out of it by range requests from a stand-in of the server, or out of the whole archive
 where the server ignores ranges, each checked; the workbooks read without a spreadsheet
-library, the volumes, the authors' results and the tests on small files of the same form."""
+library, the volumes, the authors' results and the tests on small files of the same form;
+the raw scans fetched and reduced, the planes that bear on the ends of a plate, the platens
+seated on them and a block compressed between platens and read by virtual extensometers.
+With ``MORPHOGEN_ALSI_FOAM`` (the folder of the data, the scans reduced in it), the frames
+of the plates are measured again."""
 
 from __future__ import annotations
 
 import hashlib
 import io
 import json
+import os
 import re
 import zipfile
 from xml.sax.saxutils import escape
@@ -471,3 +476,194 @@ def test_the_modulus_between_the_papers_stresses():
     assert test.modulus((0.65, 0.8)) == pytest.approx(3000.0)
     assert test.modulus(window=(0.5, 1.0)) < 5000.0
     np.testing.assert_allclose(test.moduli(), 6000.0)
+
+
+# -- the raw scans: whole plates and their ends ---------------------------------------------------
+
+
+def _dicom(pixels: np.ndarray) -> bytes:
+    """An uncompressed DICOM file of 16-bit grey levels, as those of the scans."""
+
+    def element(group, number, vr, value):
+        return (group.to_bytes(2, "little") + number.to_bytes(2, "little") + vr
+                + len(value).to_bytes(2, "little") + value)  # fmt: skip
+
+    rows, columns = pixels.shape
+    return (b"\0" * 128 + b"DICM" + element(0x0028, 0x0010, b"US", rows.to_bytes(2, "little"))
+            + element(0x0028, 0x0011, b"US", columns.to_bytes(2, "little"))
+            + (0x7FE0).to_bytes(2, "little") + (0x0010).to_bytes(2, "little") + b"OW\0\0"
+            + (2 * pixels.size).to_bytes(4, "little") + pixels.astype("<u2").tobytes())  # fmt: skip
+
+
+def test_the_scans_fetched_and_reduced(monkeypatch, server, tmp_path):
+    """The archives of a plate downloaded by parallel ranges and checked by their MD5 sum,
+    each slice reduced to its grey levels over blocks of 4 x 4 pixels and its metal at
+    15.1 µm, the archive then deleted and the reduction kept; the grey levels binned by four
+    slices from the first; an archive whose sum is not Zenodo's refused."""
+    rng = np.random.default_rng(1)
+    threshold = af.SCANS["A"]["threshold"]
+    slices = {k: rng.integers(0, 2 * threshold, (9, 13)).astype(np.uint16) for k in range(200, 208)}
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zipped:
+        zipped.writestr("XRM/readme.txt", "slices")
+        for k in (203, 200, 201, 202, 204, 205, 206, 207):
+            zipped.writestr(f"XRM/I{k:04d}", _dicom(slices[k]))
+    name = "XRM_Specimen_A_part_3.zip"
+    data = out.getvalue()
+    server["files"][name] = data
+    md5 = hashlib.md5(data, usedforsecurity=False).hexdigest()
+    monkeypatch.setattr(af, "SCAN_ARCHIVES", {name: (len(data), md5)})
+    paths = af.fetch_scans(tmp_path, "A", workers=3, chunk=1000)
+    assert [p.name for p in paths] == ["XRM_Specimen_A_part_3.npz"]
+    assert not (tmp_path / "scans" / "A" / name).exists()
+    assert sum(span is not None for _, span in server["asked"]) == -(-len(data) // 1000)
+    with np.load(paths[0]) as part:
+        np.testing.assert_array_equal(part["index"], np.arange(200, 208))
+        assert int(part["columns"]) == 13
+        blocks = slices[205][:8, :12].reshape(2, 4, 3, 4).mean(axis=(1, 3))
+        np.testing.assert_array_equal(part["binned"][5], np.rint(blocks))
+        metal = np.unpackbits(part["metal"][5], axis=1)[:, :13]
+        np.testing.assert_array_equal(metal, slices[205] > threshold)
+    asked = len(server["asked"])
+    af.fetch_scans(tmp_path, "A")
+    assert len(server["asked"]) == asked  # kept
+    grey, first = af.scan_grey(tmp_path, "A")
+    assert first == 200 and grey.shape == (2, 3, 2)
+    expected = np.mean([np.rint(slices[k][:8, :12].reshape(2, 4, 3, 4).mean(axis=(1, 3)))
+                        for k in range(204, 208)], axis=0)  # fmt: skip
+    np.testing.assert_allclose(grey[:, :, 1], expected)
+    paths[0].unlink()
+    monkeypatch.setattr(af, "SCAN_ARCHIVES", {name: (len(data), "0" * 32)})
+    with pytest.raises(OSError, match="MD5"):
+        af.fetch_scans(tmp_path, "A")
+    with pytest.raises(FileNotFoundError, match="fetch_scans"):
+        af.scan_grey(tmp_path, "A")
+    with pytest.raises(ValueError, match="one of"):
+        af.fetch_scans(tmp_path, "D")
+
+
+def test_the_archives_and_frames_of_the_plates():
+    """The archives of the scans hold every slice with metal of the profiles of
+    :data:`SCANS`, in parts that follow each other; the frames of the plates start at their
+    first archive, their faces' normals are close to the slices', their thresholds close to
+    the scans', and their cores overlap the authors' far above unrelated volumes."""
+    assert len(af.SCAN_ARCHIVES) == 16 and af.PLATE_VOXEL == pytest.approx(0.0604)
+    for name in af.SPECIMENS:
+        parts = [int(key.rsplit("_", 1)[1][:-4]) for key in af.SCAN_ARCHIVES
+                 if key.startswith(f"XRM_Specimen_{name}_")]  # fmt: skip
+        assert parts == list(range(parts[0], parts[0] + len(parts)))
+        rows = np.array(af.SCANS[name]["profile"])
+        metal = rows[rows[:, 1] > 0.2, 0]
+        assert 100 * (parts[0] - 1) <= metal.min() and metal.max() < 100 * parts[-1]
+        frame = af.PLATES[name]
+        assert frame["first"] == 100 * (parts[0] - 1)
+        assert np.linalg.norm(frame["normal"]) == pytest.approx(1.0, abs=1e-3)
+        assert frame["normal"][2] > 0.99 and abs(frame["angle"]) < 45.0
+        assert abs(frame["threshold"] / af.SCANS[name]["threshold"] - 1.0) < 0.05
+        assert frame["dice"] > 0.6
+        assert all(0 <= c < n // 2 for c, n in zip(frame["core"], af.PLATE_GRID, strict=True))
+    assert set(af.EXTENSOMETERS["across"]) and len(af.EXTENSOMETERS["across"]) == 6
+
+
+def test_the_planes_that_bear_and_the_frame_of_a_plate():
+    """The plane that bears on heights from below touches their lowest points and leaves the
+    others above it, from above the reverse; the axes of a plate are orthonormal, z its
+    normal and x at the angle given in the plane of the slices."""
+    rng = np.random.default_rng(2)
+    u, w = rng.uniform(0, 20, 400), rng.uniform(0, 5, 400)
+    plane = 1.5 + 0.01 * u - 0.03 * w
+    rough = rng.uniform(0.0, 0.1, 400)
+    rough[[3, 70, 222]] = 0.0
+    for sign, below in ((1.0, True), (-1.0, False)):
+        h = plane + sign * rough
+        a, b, c = af.bearing_plane(u, w, h, below)
+        fitted = a + b * u + c * w
+        assert np.all(sign * (h - fitted) >= -1e-9)  # on one side of the points
+        assert np.sum(np.abs(h - fitted) < 1e-9) >= 3  # touching them
+        assert sign * fitted.mean() >= sign * plane.mean() - 1e-12  # the largest mean
+        np.testing.assert_allclose((a, b, c), (1.5, 0.01, -0.03), atol=2e-3)
+    axes = af._rotation(10.0, (0.05, -0.02, 1.0))
+    np.testing.assert_allclose(axes.T @ axes, np.eye(3), atol=1e-12)
+    assert np.linalg.det(axes) == pytest.approx(1.0)
+    np.testing.assert_allclose(axes[:, 2], np.array([0.05, -0.02, 1.0]) / np.sqrt(1.0029))
+    assert np.degrees(np.arctan2(axes[1, 0], axes[0, 0])) == pytest.approx(10.0, abs=0.2)
+
+
+def _ends(slope: float):
+    """The ends of a plate 22 mm long along x, 2 mm wide and 1 mm thick in bins of 15.1 µm:
+    rough within 50 µm, the far end longer by ``slope`` mm per mm of z."""
+    rng = np.random.default_rng(3)
+    u, w = np.meshgrid(np.arange(0.0, 2.0, af.SCAN_VOXEL), np.arange(0.0, 1.0, af.SCAN_VOXEL),
+                       indexing="ij")  # fmt: skip
+    u, w = u.ravel(), w.ravel()
+    low = -11.0 + rng.uniform(0.0, 0.05, u.size)
+    high = 11.0 + slope * w - rng.uniform(0.0, 0.05, u.size)
+    ends = {(0, 0): {"u": u, "w": w, "h": low}, (0, 1): {"u": u, "w": w, "h": high}}
+    return ends
+
+
+def test_a_plate_seated_between_parallel_platens():
+    """A plate stood on its low end touches the upper platen where its far end is longest
+    and is crushed there until the bins in contact carry the force at the flow stress; a
+    flat far end is touched all over it; the end it stands on is crushed as much."""
+    ends = _ends(0.05)
+    count = 300
+    force = count * af.SCAN_VOXEL**2 * af.FLOW_STRESS
+    seating = af.seat(ends, 0, 0, force)
+    assert seating.axis == 0 and seating.seated == 0 and seating.force == force
+    low, high = seating.contact
+    assert len(high) == count and len(low) == count
+    assert high[:, 1].mean() > 0.85 and 0.3 < low[:, 1].mean() < 0.7
+    assert 0.0 < seating.crush[1] < 0.06 and 0.0 < seating.crush[0] < 0.05
+    on_high = af.seat(ends, 0, 1, force)
+    assert on_high.contact[0][:, 1].mean() > 0.85  # the plate longest at the top all the same
+    flat = af.seat(_ends(0.0), 0, 0, force)
+    assert 0.3 < flat.contact[1][:, 1].mean() < 0.7
+    for args in ((2, 0, force), (0, 2, force), (0, 0, -1.0)):
+        with pytest.raises(ValueError):
+            af.seat(ends, *args)
+
+
+def test_a_block_between_platens_read_by_extensometers():
+    """A solid block between platens bonded to its ends: its modulus a little above the
+    walls' (its ends held), the strains of the extensometers of both faces those between the
+    platens. Bonded to the upper half of the thickness of each end only, the platens strain
+    the face next to them more than the far one."""
+    from morphogen.image import VoxelImage
+
+    h = af.PLATE_VOXEL
+    image = VoxelImage(np.ones((150, 40, 12), dtype=np.uint8), spacing=(h,) * 3)
+    full = af.platen_test(image, 0, factor=2, trim=0)
+    assert 1.0 < full.modulus < 1.15
+    for name in ("+z", "-z"):
+        np.testing.assert_allclose(full.lines[name], 1.0, atol=0.05)
+        assert full.face[name] == pytest.approx(full.modulus, rel=0.05)
+    u, w = np.meshgrid((np.arange(40) + 0.5) * h, (np.arange(6, 12) + 0.5) * h, indexing="ij")
+    upper = np.column_stack([u.ravel(), w.ravel()])
+    seating = af.Seating(0, 0, 1.0, (0.0, 0.0), (upper, upper))
+    half = af.platen_test(image, 0, factor=2, seating=seating)
+    assert half.face["+z"] < 0.9 * half.face["-z"]
+    assert half.modulus < full.modulus
+    with pytest.raises(ValueError, match="axis"):
+        af.platen_test(image, 2)
+    with pytest.raises(ValueError, match="same axis"):
+        af.platen_test(image, 1, seating=seating)
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(
+    not os.environ.get("MORPHOGEN_ALSI_FOAM")
+    or not (os.path.isdir(os.path.join(os.environ.get("MORPHOGEN_ALSI_FOAM", ""), "scans"))),
+    reason="MORPHOGEN_ALSI_FOAM: the folder of the data, with the scans reduced in it",
+)
+def test_the_frames_of_the_plates_measured_again():
+    """The frames of :data:`PLATES`, measured again from the reduced scans."""
+    folder = os.environ["MORPHOGEN_ALSI_FOAM"]
+    for name in af.SPECIMENS:
+        frame = af.plate_frame(folder, name)
+        recorded = af.PLATES[name]
+        assert frame["first"] == recorded["first"] and frame["core"] == recorded["core"]
+        assert frame["angle"] == pytest.approx(recorded["angle"], abs=0.05)
+        np.testing.assert_allclose(frame["normal"], recorded["normal"], atol=2e-4)
+        np.testing.assert_allclose(frame["centre"], recorded["centre"], atol=0.2)
+        assert frame["dice"] == pytest.approx(recorded["dice"], abs=0.002)

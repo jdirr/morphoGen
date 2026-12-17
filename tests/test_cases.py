@@ -10,6 +10,7 @@ test takes); without the network, their test is skipped."""
 
 from __future__ import annotations
 
+import math
 import os
 import re
 from pathlib import Path
@@ -84,6 +85,22 @@ PAGES = {
     },
     ELECTRODES: {"NAMES = list(be.ELECTRODES)": f"NAMES = {FOUR!r}", "EDGE = None": "EDGE = 64"},
 }
+#: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
+#: ``MORPHOGEN_ALSI_FOAM_SCANS``; otherwise its snippets stop before the first that fetches
+#: them): one plate, coarser voxels, the forces of the flattening runs
+ALSI_FOAM_SCANS = {
+    "for name in af.SPECIMENS:\n    af.fetch_scans(DATA, name)": "for name in ['B']:\n"
+    "    af.fetch_scans(DATA, name)",
+    "plates = {name: af.plate(DATA, name) for name in af.SPECIMENS}": "plates = {"
+    "name: af.plate(DATA, name) for name in ['B']}",
+    "af.platen_test(image, axis) for axis in (0, 1)": "af.platen_test(image, axis, factor=6) "
+    "for axis in (0, 1)",
+    "af.platen_test(plates[key[0]], key[1], seating=seating)": "af.platen_test("
+    "plates[key[0]], key[1], seating=seating, factor=6)",
+    "FORCES = (80.0, 350.0)  # N, the flattening runs and the ramps to 350 N": "FORCES = (80.0,)",
+}
+#: The first snippet of the foam's page that reads the raw scans
+ALSI_FOAM_STOP = "af.fetch_scans(DATA, name)"
 
 
 def _blocks(page: Path) -> list[str]:
@@ -97,13 +114,17 @@ def _smaller(code: str, sizes: dict) -> str:
     return re.sub(pattern, lambda m: sizes[m.group(0)], code)
 
 
-def _run(page: Path, tmp_path, monkeypatch, more: dict | None = None) -> dict:
+def _run(
+    page: Path, tmp_path, monkeypatch, more: dict | None = None, until: str | None = None
+) -> dict:
     """The snippets of a page run in a session, at the smaller sizes (and the replacements
-    ``more``): its namespace."""
+    ``more``), up to the first that holds ``until`` if given: its namespace."""
     monkeypatch.chdir(tmp_path)
     namespace: dict = {"__name__": page.stem}
     sizes = {**PAGES[page], **(more or {})}
     for block in _blocks(page):
+        if until is not None and until in block:
+            break
         exec(compile(_smaller(block, sizes), str(page), "exec"), namespace)
     return namespace
 
@@ -111,8 +132,10 @@ def _run(page: Path, tmp_path, monkeypatch, more: dict | None = None) -> dict:
 @pytest.mark.parametrize("page", list(PAGES), ids=lambda p: p.stem)
 def test_the_sizes_replaced_are_in_the_page(page):
     code = "\n".join(_blocks(page))
-    for text in PAGES[page]:
+    for text in [*PAGES[page], *(ALSI_FOAM_SCANS if page == ALSI_FOAM else ())]:
         assert code.count(text) == 1, text
+    if page == ALSI_FOAM:
+        assert sum(ALSI_FOAM_STOP in block for block in _blocks(page)) == 1
 
 
 def test_the_figures_of_the_case_studies_are_there():
@@ -308,7 +331,8 @@ def test_wing_box_case_snippets(tmp_path, monkeypatch):
 @pytest.mark.slow
 @pytest.mark.skipif(
     not os.environ.get("MORPHOGEN_ALSI_FOAM"),
-    reason="MORPHOGEN_ALSI_FOAM: a folder to fetch the data of the AlSi10Mg foam into (73 MB)",
+    reason="MORPHOGEN_ALSI_FOAM: a folder to fetch the data of the AlSi10Mg foam into (73 MB; "
+    "and its raw scans with MORPHOGEN_ALSI_FOAM_SCANS, 12 GB)",
 )
 def test_alsi_foam_case_snippets(tmp_path, monkeypatch):
     """The AlSi10Mg foam, on blocks of its specimens and coarse voxels: the record read (the
@@ -316,7 +340,9 @@ def test_alsi_foam_case_snippets(tmp_path, monkeypatch):
     Table 10, the paper's homogenization), the specimens' moduli between platens positive and
     smaller on finer voxels, the comparison and its figures."""
     folder = os.environ["MORPHOGEN_ALSI_FOAM"]
-    ns = _run(ALSI_FOAM, tmp_path, monkeypatch, {'DATA = "alsi_foam"': f"DATA = {folder!r}"})
+    scans = bool(os.environ.get("MORPHOGEN_ALSI_FOAM_SCANS"))
+    more = {'DATA = "alsi_foam"': f"DATA = {folder!r}", **(ALSI_FOAM_SCANS if scans else {})}
+    ns = _run(ALSI_FOAM, tmp_path, monkeypatch, more, until=None if scans else ALSI_FOAM_STOP)
     assert ns["ES"] == pytest.approx(64.74e3)
     paper = ns["af"].PAPER["measured"]
     for test in ns["tests"]:
@@ -332,6 +358,14 @@ def test_alsi_foam_case_snippets(tmp_path, monkeypatch):
     assert len(ns["rows"]) == 6
     for name in ("sections", "tests", "moduli"):
         assert (tmp_path / f"alsi_foam_{name}.png").is_file(), name
+    if scans:  # the whole plate of B, isotropic between bonded platens, and its seatings
+        x, y = ns["whole"]["B"]
+        assert 0.85 < x.modulus / y.modulus < 1.15 and 0.85 < x.face["+z"] / y.face["+z"] < 1.15
+        assert all(math.isfinite(test.face["+z"]) for test in ns["seated"].values())
+        tests, bonded, low, high = ns["ratios"]["B"]
+        assert 0.85 < bonded < 1.15
+        assert tests == pytest.approx(7171.0 / 9481.0, rel=1e-3) and 0.0 < low <= high
+        assert (tmp_path / "alsi_foam_anisotropy.png").is_file()
 
 
 @pytest.mark.slow

@@ -10418,10 +10418,16 @@ morphogen.validation.alsi_foam.CompressionTest(specimen, axis, peak, section, ti
 morphogen.validation.alsi_foam.CompressionTest.moduli(self, stresses=None, *, window=None)
 morphogen.validation.alsi_foam.CompressionTest.modulus(self, stresses=None, *, window=None)
 morphogen.validation.alsi_foam.DOI
+morphogen.validation.alsi_foam.EXTENSOMETERS
 morphogen.validation.alsi_foam.FILES
+morphogen.validation.alsi_foam.FLOW_STRESS
 morphogen.validation.alsi_foam.LICENCE
 morphogen.validation.alsi_foam.PAPER
 morphogen.validation.alsi_foam.PATTERNS
+morphogen.validation.alsi_foam.PLATES
+morphogen.validation.alsi_foam.PLATE_GRID
+morphogen.validation.alsi_foam.PLATE_VOXEL
+morphogen.validation.alsi_foam.PlatenTest(axis, modulus, section, length, lines, face)
 morphogen.validation.alsi_foam.RECORD
 morphogen.validation.alsi_foam.RangesRefused(...)
 morphogen.validation.alsi_foam.RemoteFile(url, size, *, block=65536, timeout=120.0)
@@ -10432,21 +10438,31 @@ morphogen.validation.alsi_foam.RemoteFile.seek(self, offset, whence=0)
 morphogen.validation.alsi_foam.RemoteFile.seekable(self)
 morphogen.validation.alsi_foam.RemoteFile.tell(self)
 morphogen.validation.alsi_foam.SCANS
+morphogen.validation.alsi_foam.SCAN_ARCHIVES
 morphogen.validation.alsi_foam.SCAN_VOXEL
 morphogen.validation.alsi_foam.SECTION
 morphogen.validation.alsi_foam.SOURCES
 morphogen.validation.alsi_foam.SPECIMENS
+morphogen.validation.alsi_foam.Seating(axis, seated, force, crush, contact)
 morphogen.validation.alsi_foam.URL
 morphogen.validation.alsi_foam.USER_AGENT
 morphogen.validation.alsi_foam.VOXEL
+morphogen.validation.alsi_foam.bearing_plane(u, w, h, below)
 morphogen.validation.alsi_foam.compression_tests(directory)
 morphogen.validation.alsi_foam.fetch(directory, names=None, *, timeout=120.0, largest=300000000.0)
+morphogen.validation.alsi_foam.fetch_scans(directory, specimen, *, workers=6, chunk=33554432, timeout=300.0)
 morphogen.validation.alsi_foam.homogenization(directory, specimen)
 morphogen.validation.alsi_foam.nanoindentation(directory)
+morphogen.validation.alsi_foam.plate(directory, specimen)
+morphogen.validation.alsi_foam.plate_ends(directory, specimen, *, image=None, depth=0.5)
+morphogen.validation.alsi_foam.plate_frame(directory, specimen, *, step=0.05)
+morphogen.validation.alsi_foam.platen_test(image, axis, *, factor=3, trim=5, seating=None, platen=10.0, poisson=None, tol=0.0001)
 morphogen.validation.alsi_foam.quarters(image)
 morphogen.validation.alsi_foam.read_xlsx(path)
+morphogen.validation.alsi_foam.scan_grey(directory, specimen)
 morphogen.validation.alsi_foam.scan_slice(specimen, index, *, timeout=120.0)
 morphogen.validation.alsi_foam.scan_thickness(specimen, *, full=20.0)
+morphogen.validation.alsi_foam.seat(ends, axis, seated, force, *, flow_stress=160.0)
 morphogen.validation.alsi_foam.simulated_compression(directory, specimen)
 morphogen.validation.alsi_foam.source(name)
 morphogen.validation.alsi_foam.volume(directory, specimen, *, box='specimen')
