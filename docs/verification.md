@@ -232,9 +232,11 @@ The case studies that compare are written so that each step can be checked:
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
   plates are 5 mm thick, as cut, the scans' volumes their cores; morphoGen's cores lie 13 %
   below to 23 % above the paper's simulated tests, the tests are 0.95 to 1.91 times
-  morphoGen's, and their anisotropy is not predicted: the comparison cannot separate the
-  plates from their cores, the strain of their faces from that of their length, or the
-  voxels of the volumes, which have not converged.
+  morphoGen's: the comparison cannot separate the strain of their faces from that of their
+  length, or the voxels of the volumes, which have not converged. Whole, from their raw
+  scans, the plates are isotropic in their plane within 10 %, where the tests find 32 to
+  42 %; the walls of their ends that the platens touch make them read as anisotropic as the
+  tests (0.44 to 1.58 over the placings), bracketing two plates of three, not the third.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

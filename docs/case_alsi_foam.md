@@ -20,7 +20,9 @@ This case study does the computation again with morphoGen, from the same data:
 * the stiffness of each specimen by the FFT solver of voxel images, compressed between
   platens along x and y as in the tests; the effect of the resolution;
 * the comparison with the tests, with the authors' own homogenization and simulations, and
-  with the scaling of Gibson and Ashby.
+  with the scaling of Gibson and Ashby;
+* the anisotropy of the tests: the plates whole, from their raw scans, the ends they stood
+  on, the walls the platens touched and the strain the face of the tests then shows.
 
 `morphogen.validation.alsi_foam` holds the record: the files, their sums, their readers,
 and the values of the paper with their tables (`af.PAPER`).
@@ -29,8 +31,9 @@ contents by HTTP range requests and takes out only the members that the page rea
 checked against its SHA-256 sum.
 
 The snippets follow each other in one session and take about five minutes, and a minute
-more to fetch the data the first time; the tests of morphoGen run them on blocks of
-the specimens and coarser voxels.
+more to fetch the data the first time, up to section 8; section 8 fetches 12.4 GB of raw
+scans (about an hour) and takes an hour and a half more. The tests of morphoGen run them
+on blocks of the specimens and coarser voxels, and section 8 on one plate.
 
 ## 1. The specimens
 
@@ -463,7 +466,237 @@ fig.savefig("alsi_foam_moduli.png", dpi=110)
 
 ![the moduli of the specimens along x and y, tested and computed, and against their density](_static/cases/alsi_foam_moduli.png)
 
-## 8. What the comparison establishes
+## 8. The anisotropy
+
+The tests find A and C stiffer along x than along y, by 42 % and 32 % (the means of their
+ramps), and B stiffer along y, by 32 %; the cores between platens differ by 7 % at most
+(section 5), the paper's simulated tests by 16 % (its Table 8), and its homogenization finds
+y the stiffer in all three. The paper names two causes that it could not test: its cores
+leave out slabs of the plates, which may hold "critical defects"; and the opposite faces of
+the cuboids may not be quite parallel. The raw scans test both.
+
+### 8.1 The whole plates
+
+`af.fetch_scans` downloads the archives of the scans that hold a plate, five or six of 0.7
+to 0.8 GB, by parallel range requests (about 20 minutes a specimen), checks each against the
+MD5 sum that Zenodo publishes and reduces it, slice by slice, to its grey levels over blocks
+of 4 x 4 pixels and its metal at 15.1 µm. `af.plate` turns the binned scan into the frame of
+the plate (`af.PLATES`: the angle of its edges, 6 to 18°, and the normal of its faces, 2.6 to
+5.3° from the stack, measured by `af.plate_frame`), with x and y those of the authors' volumes,
+whose cores the plates overlap (Sørensen–Dice 0.69 to 0.86, against 0.27 between unrelated
+volumes of this foam):
+
+```python
+for name in af.SPECIMENS:
+    af.fetch_scans(DATA, name)  # 3.8 to 4.4 GB of scans a specimen, kept as 0.25 GB
+plates = {name: af.plate(DATA, name) for name in af.SPECIMENS}
+for name, image in plates.items():
+    lx, ly, lz = image.size
+    fifths = np.array_split(image.data.mean(axis=(0, 1)), 5)
+    print(f"{name}: {lx:.2f} x {ly:.2f} x {lz:.2f} mm, solid {image.data.mean():.3f}; by fifths of "
+          f"its thickness from -z to +z {' '.join(f'{f.mean():.2f}' for f in fifths)}")  # fmt: skip
+# A: 22.11 x 21.99 x 5.19 mm, solid 0.242; by fifths of its thickness from -z to +z 0.17 0.22 0.25 0.30 0.28
+# B: 22.17 x 22.17 x 5.25 mm, solid 0.263; by fifths of its thickness from -z to +z 0.20 0.25 0.27 0.31 0.30
+# C: 21.99 x 21.99 x 5.07 mm, solid 0.279; by fifths of its thickness from -z to +z 0.19 0.25 0.28 0.33 0.35
+```
+
+The plates are 22 x 22 mm and 5.1 to 5.3 mm thick, as cut, and graded through their
+thickness: the share of solid rises from the face −z toward the face +z by half or more
+(0.17 to 0.20 in the fifth at −z, 0.30 to 0.35 in the fourth or the fifth), where along x
+and y it varies by 7 to 34 % from one fifth to another without a steady trend. The cores, their middle 3 to
+3.6 mm, hold the middle of the gradient. Between platens bonded to their ends (section 5),
+the whole plates are as isotropic in their plane as the cores:
+
+```python
+whole = {name: [af.platen_test(image, axis) for axis in (0, 1)] for name, image in plates.items()}
+for name, (x, y) in whole.items():
+    print(f"{name}: E/Es {x.modulus:.4f} and {y.modulus:.4f} (x and y), ratio "
+          f"{x.modulus / y.modulus:.2f}; read on the face +z {x.face['+z']:.4f} and "
+          f"{y.face['+z']:.4f}, ratio {x.face['+z'] / y.face['+z']:.2f}")  # fmt: skip
+# A: E/Es 0.1001 and 0.0946 (x and y), ratio 1.06; read on the face +z 0.0918 and 0.0838, ratio 1.10
+# B: E/Es 0.1082 and 0.1112 (x and y), ratio 0.97; read on the face +z 0.1011 and 0.1018, ratio 0.99
+# C: E/Es 0.1089 and 0.1115 (x and y), ratio 0.98; read on the face +z 0.1043 and 0.1011, ratio 1.03
+```
+
+`platen_test` also reads each face normal to z by six virtual extensometers, placed as the
+paper's (its Fig. 4: across the face at 0.12 to 0.86 of its width, 3 mm clear of each
+platen, `af.EXTENSOMETERS`), the displacement of the surface the face shows averaged over a
+square of 1 mm at each end of a line. The tests read the face +z: the paper's photograph of
+B with its pattern of speckles (its Fig. 1) is the face +z of B's plate, its pores matched
+with the depth of the pores of that face (a correlation of 0.51, against 0.07 at most for
+the other face or any turn or mirror of either). The slabs hold no defect that the tests
+could see in their plane: the whole plates differ by 2 to 6 % between x and y, and read on
+their face +z, A is 10 % stiffer along x, B and C within 3 %. The foam itself does not hold
+the anisotropy that the tests find.
+
+### 8.2 The ends of the plates
+
+`af.plate_ends` reads the ends of a plate in the slices of its scan, at 15.1 µm: for each bin
+of 15.1 µm of an end, the farthest point of its metal along the axis. A plane bears on each
+end (the one of the largest mean that leaves all its points on one side): the walls that
+the wire cut stand out of it by up to a few tenths of a millimetre, not quite parallel to the
+opposite end. The tests compress a plate by 2 to 11 µm (0.1 to 0.5 mstrain over 22 mm): the
+platens touch its ends where they stand out, and the flattening run of each orientation
+(80 N) crushes them there until the walls they touch carry the force. `af.seat` stands a plate
+on one of its ends between parallel platens, the lower one the plane that bears on that end,
+the upper one parallel to it where it first touches the other end, and crushes each end
+until the bins in contact carry the force at the flow stress of the walls (cast AlSi10Mg,
+`af.FLOW_STRESS`, 160 MPa: 0.5 mm² of wall at 80 N, 2.2 mm² at 350 N, of 25 to 30 mm² of
+wall at each end):
+
+```python
+FORCES = (80.0, 350.0)  # N, the flattening runs and the ramps to 350 N
+ends = {name: af.plate_ends(DATA, name, image=image) for name, image in plates.items()}
+seatings = {}
+for name in plates:
+    for axis in (0, 1):
+        for seated in (0, 1):
+            for force in FORCES:
+                seatings[name, axis, seated, force] = af.seat(ends[name], axis, seated, force)
+        crushed = [1e3 * seatings[name, axis, s, 80.0].crush[1 - s] for s in (0, 1)]
+        print(f"{name} along {'xy'[axis]}: the far end crushed by {crushed[0]:.0f} and "
+              f"{crushed[1]:.0f} µm at 80 N (stood on its low and on its high end)")  # fmt: skip
+# A along x: the far end crushed by 115 and 18 µm at 80 N (stood on its low and on its high end)
+# A along y: the far end crushed by 31 and 14 µm at 80 N (stood on its low and on its high end)
+# B along x: the far end crushed by 102 and 64 µm at 80 N (stood on its low and on its high end)
+# B along y: the far end crushed by 27 and 89 µm at 80 N (stood on its low and on its high end)
+# C along x: the far end crushed by 16 and 19 µm at 80 N (stood on its low and on its high end)
+# C along y: the far end crushed by 13 and 19 µm at 80 N (stood on its low and on its high end)
+```
+
+The far ends lose 13 to 115 µm at 80 N, ten times and more what the ramps compress the
+plates: the flattening runs set the contacts, the ramps only load them, and where an end is
+crushed depends on the end the plate stands on, its far end leaning one way or the other.
+
+### 8.3 The tests as performed
+
+Each plate, along each axis, stood on either end and crushed to 80 N (the ramps to 80 N,
+after their flattening run) or to 350 N, between platens bonded to the columns of voxels whose
+ends touch them, the others kept clear; the face +z read as the tests read it, the force
+over the section of the plate over the mean strain of the six extensometers, brought to the
+voxels of 60.6 µm by the ratio of section 6 and to the tests' section of 110 mm²:
+
+```python
+seated = {key: af.platen_test(plates[key[0]], key[1], seating=seating)
+          for key, seating in seatings.items()}  # fmt: skip
+
+
+def gpa(test):
+    """The modulus that the face +z reads, in the tests' terms (GPa)."""
+    return ES / 1e3 * FINE * test.face["+z"] * test.section / af.SECTION
+
+
+for name in plates:
+    for axis in (0, 1):
+        ramps = [af.PAPER["measured"].get((name, "xy"[axis], int(f)), np.nan) for f in FORCES]
+        stood = [" ".join(f"{gpa(seated[name, axis, s, f]):5.2f}" for f in FORCES) for s in (0, 1)]
+        print(f"{name} {'xy'[axis]}: tests {' '.join(f'{r:5.2f}' for r in ramps)}, bonded "
+              f"{gpa(whole[name][axis]):5.2f}, stood on its low end {stood[0]}, on its high "
+              f"end {stood[1]} GPa (to 80 N, to 350 N)")  # fmt: skip
+# A x: tests  7.06  6.20, bonded  4.08, stood on its low end  5.14  4.61, on its high end  4.94  4.19 GPa (to 80 N, to 350 N)
+# A y: tests  4.28  5.09, bonded  3.75, stood on its low end  8.09  4.06, on its high end  6.53  3.87 GPa (to 80 N, to 350 N)
+# B x: tests  9.08  6.30, bonded  4.69, stood on its low end  3.53  4.90, on its high end  4.96  4.86 GPa (to 80 N, to 350 N)
+# B y: tests  9.51   nan, bonded  4.72, stood on its low end  5.77  5.24, on its high end  9.56  6.37 GPa (to 80 N, to 350 N)
+# C x: tests  6.38  6.54, bonded  4.63, stood on its low end 10.01  5.36, on its high end  5.38  5.95 GPa (to 80 N, to 350 N)
+# C y: tests  4.78  5.06, bonded  4.49, stood on its low end  5.38  4.31, on its high end  8.56  4.49 GPa (to 80 N, to 350 N)
+```
+
+The anisotropy of a plate, the ratio of its moduli along x and y, the means of its ramps as
+Table 10 takes them, depends on the end each test stood on, which the paper does not
+report: the ramps along x one placing, those along y two (the ramp to 80 N before the tests
+along x, the one to 350 N after):
+
+```python
+import itertools
+
+ratios = {}
+for name in plates:
+    tested = measured[name, "x"] / measured[name, "y"]
+    forces_y = FORCES if (name, "y", 350) in af.PAPER["measured"] else FORCES[:1]
+    range_ = []
+    for sx in (0, 1):
+        x = np.mean([gpa(seated[name, 0, sx, f]) for f in FORCES])
+        for sy in itertools.product((0, 1), repeat=len(forces_y)):
+            y = np.mean([gpa(seated[name, 1, s, f]) for s, f in zip(sy, forces_y, strict=True)])
+            range_.append(x / y)
+    ratios[name] = (tested, whole[name][0].face["+z"] / whole[name][1].face["+z"], min(range_),
+                    max(range_))  # fmt: skip
+    print(f"{name}: E_x / E_y tests {tested:.2f}; bonded {ratios[name][1]:.2f}; stood on its ends "
+          f"as the tests may have been, {min(range_):.2f} to {max(range_):.2f}")  # fmt: skip
+# A: E_x / E_y tests 1.42; bonded 1.10; stood on its ends as the tests may have been, 0.75 to 0.94
+# B: E_x / E_y tests 0.76; bonded 0.99; stood on its ends as the tests may have been, 0.44 to 0.85
+# C: E_x / E_y tests 1.32; bonded 1.03; stood on its ends as the tests may have been, 0.87 to 1.58
+```
+
+```python
+fig = Figure(figsize=(9.6, 7.2), layout="constrained")
+top, bottom = fig.subfigures(2, 1, height_ratios=(1.0, 1.15))
+left, right = top.subplots(1, 2, width_ratios=(1.0, 2.4))
+for name, image in plates.items():
+    z = (np.arange(image.shape[2]) + 0.5) * image.spacing[2] + image.origin[2]
+    left.plot(image.data.mean(axis=(0, 1)), z, label=name)
+left.set(xlabel="share of solid of the slice", ylabel="z (mm)", title="through the plates")
+left.legend(fontsize=8)
+end = ends["B"][0, 1]
+plane = af.bearing_plane(end["u"], end["w"], end["h"], False)
+depth = 1e3 * (plane[0] + plane[1] * end["u"] + plane[2] * end["w"] - end["h"])
+shown = right.scatter(end["u"], end["w"], c=np.minimum(depth, 200.0), s=0.2, cmap="viridis",
+                      rasterized=True)  # fmt: skip
+for force in sorted(FORCES, reverse=True):  # the walls touched at 350 N hold those at 80 N
+    touch = seatings["B", 0, 0, force].contact[1]
+    right.plot(touch[:, 0], touch[:, 1], ".", ms=1.5, color="C3" if force == FORCES[0] else "k",
+               label=f"touched at {force:.0f} N")  # fmt: skip
+right.set(xlabel="y (mm)", ylabel="z (mm)", aspect="equal",
+          title="B, its end at +x: depth behind the plane that bears on it (µm),\n"
+          "and the walls the platen touches, B stood on its end at -x")  # fmt: skip
+right.title.set_fontsize(9)
+right.legend(fontsize=7, loc="lower right", markerscale=15)
+fig.colorbar(shown, ax=right, shrink=0.6)
+axes = bottom.subplots(1, 2, width_ratios=(2.4, 1.0))
+labels = [f"{name} {axis}" for name in plates for axis in "xy"]
+for k, (name, axis) in enumerate((n, a) for n in plates for a in (0, 1)):
+    for j, force in enumerate(FORCES):
+        value = af.PAPER["measured"].get((name, "xy"[axis], int(force)))
+        if value is not None:
+            axes[0].plot(k - 0.2 + 0.1 * j, value, "s", color="k", mfc="none" if j else "k")
+        for s, colour in ((0, "C0"), (1, "C1")):
+            axes[0].plot(k + 0.05 + 0.1 * j + 0.05 * s, gpa(seated[name, axis, s, force]), "o",
+                         color=colour, mfc="none" if j else colour)  # fmt: skip
+    axes[0].hlines(gpa(whole[name][axis]), k - 0.3, k + 0.3, color="C2")
+axes[0].set_xticks(range(len(labels)), labels)
+axes[0].set(ylabel="modulus read on the face +z (GPa)",
+            title="tests (squares) and plates stood on their low (C0) or high (C1) end; "
+            "filled 80 N, open 350 N; bonded (line)")  # fmt: skip
+axes[0].title.set_fontsize(8)
+for k, name in enumerate(plates):
+    tested, bonded, low, high = ratios[name]
+    axes[1].vlines(k, low, high, color="C1", lw=6, alpha=0.5)
+    axes[1].plot(k, bonded, "_", color="C2", ms=18, mew=2)
+    axes[1].plot(k, tested, "s", color="k")
+axes[1].axhline(1.0, color="k", lw=0.6)
+axes[1].set_xticks(range(len(plates)), list(plates))
+axes[1].set(ylabel="E_x / E_y", title="tests, bonded, stood", xlim=(-0.6, 2.6))
+fig.savefig("alsi_foam_anisotropy.png", dpi=110)
+```
+
+![the plates through their thickness and an end of B with the walls the platens touch, and the moduli that the face +z reads, tested and computed, with the anisotropy](_static/cases/alsi_foam_anisotropy.png)
+
+The face of the tests reads 0.75 to 2.2 times what platens bonded to the whole ends give:
+3.5 to 10.0 GPa, where the tests measured 4.3 to 9.5 GPa and bonded platens give 3.8 to 4.7.
+Where the platens touch moves the strain of that face as much as the tests' ramps differ
+from each other, and the ends as scanned make the plates as anisotropic as the tests: B
+stiffer along y whatever end it stood on, as tested; C stiffer along x for six placings of
+eight, its tests within the range; A stiffer along y for all, where the tests, and the
+bonded plate, find it stiffer along x. The contacts so modelled do not predict the
+anisotropy of each test: the walls that the platens crushed, by a few to a hundred
+micrometres out of ends that stand out by tenths of a millimetre, are below what a scan of
+15.1 µm and a flow stress taken from the literature can place, and the paper does not say on
+which end each test stood. What the scans establish is that the anisotropy is in the tests
+and not in the foam: the plates are isotropic in their plane, within 10 %, and the contacts
+at their ends, which the cores and the authors' simulations bond whole, make them read as
+the tests did.
+
+## 9. What the comparison establishes
 
 * **The same test, computed twice.** morphoGen's cores between platens, brought to the
   voxels of 60.6 µm, come out from 13 % below to 23 % above the paper's simulations of the
@@ -485,13 +718,22 @@ fig.savefig("alsi_foam_moduli.png", dpi=110)
   between masked bands near the platens, where the computations divide the platens'
   displacement by the length of the core; the face is the cut surface, which the cores leave
   out, as they leave out the slabs of the plates under it; and the strains stay near the
-  resolution of the correlation. The comparison cannot tell these apart.
-* **The anisotropy is not predicted.** The tests find A and C stiffer along x than along y,
-  by 42 % and 32 %, and B stiffer along y by 32 %; morphoGen finds A 7 % stiffer along x and
-  B and C 5 % and 4 % stiffer along y, the paper's homogenization y the stiffer in all three
-  and its simulated tests at most 16 % apart, as its section 4 says. Two cells across the
-  thickness and fifteen along the length make a plate whose walls, not its material, decide
-  such a difference.
+  resolution of the correlation. The whole plates, read on that face between bonded
+  platens, give 3.8 to 4.7 GPa (section 8), no more than the cores: neither the slabs nor
+  the face closes the gap. The contacts of the platens with the ends as cut do, for most
+  placings: the face then reads 3.5 to 10.0 GPa, against the tests' 4.3 to 9.5.
+* **The anisotropy is that of the tests.** The tests find A and C stiffer along x than along
+  y, by 42 % and 32 %, and B stiffer along y by 32 %; the cores differ by 7 % at most, the
+  whole plates, their slabs included, by 10 % at most on the face of the tests, and their
+  cells are as long along the three axes within 6 % (section 8). The plates are graded
+  through their thickness, not along x or y. Their ends stand out of the planes that bear
+  on them by tenths of a millimetre, the tests compress them by micrometres: the platens
+  touch them where they stand out, and the walls they touch move what the face of the tests
+  reads by a factor of up to 2.2 and the anisotropy past the tests' (0.44 to 1.58 over the
+  placings, against 0.76 to 1.42 tested). B's anisotropy follows from its ends whatever end
+  it stood on, C's lies within the range of its placings, A's does not: the paper's second
+  cause, faces not quite parallel, suffices, its first, defects outside the cores, does not
+  hold, and which end each test stood on, which the paper does not report, decides the rest.
 * **The scaling of Gibson and Ashby.** With walls of 64.74 GPa, the cores computed at
   60.6 µm lie within 7 % of the line ρ² of open cells, whose walls bend; most of them lie
   below it, where no share of the metal in the edges fits the law of closed cells (`nan` in
@@ -500,11 +742,11 @@ fig.savefig("alsi_foam_moduli.png", dpi=110)
   C along y lies below the line too.
 
 What the case does not establish: the stiffness of the foam as a material (the plates are
-two cells thick, and none of them is a volume element); the moduli of the plates, of which
-the computations hold the cores; a resolution at which the moduli of these walls settle;
-the modulus of the walls as the computations see them, pores of a few micrometres included,
-which no indent measures; and the reason why the tests are stiffer, which the paper leaves
-open too.
+two cells thick, and none of them is a volume element); a resolution at which the moduli of
+these walls settle; the modulus of the walls as the computations see them, pores of a few
+micrometres included, which no indent measures; the walls that the platens of each test
+crushed and the end it stood on, which decide what its face read; and so the reason why
+each test is stiffer, which the contacts of section 8 make likely but do not settle.
 
 ## References
 
