@@ -31401,6 +31401,7 @@ voxel.
 no scattered photons), and the flat field is exact. The noise of the pixels is independent
 before the blur. Region-of-interest scans, in which the sample is wider than the field of
 view, are not made.
+
 ## 302. Anderson's acceleration of fixed points, with safeguards (`homogenization.anderson`)
 
 Several solvers of morphoGen iterate a fixed point `x = G(x)`: the alternate minimization of

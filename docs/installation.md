@@ -123,6 +123,11 @@ rhino` copy the add-in of Fusion and the script of Rhino, which run morphoGen in
 Python that installed them ([Rhino, Grasshopper and Autodesk
 Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)).
 
+**Virtual tomography.** `python -m pip install "morphogen[tomo]"` adds TomoJAX, which
+projects and reconstructs the virtual scans of `morphogen.imaging.tomography`
+([Synthetic images](imaging.md#virtual-tomography)); add `tomojax[cuda12]` for an NVIDIA
+GPU. TomoJAX runs on Linux and macOS (on Windows, in WSL) and is not on conda-forge.
+
 **CAD files.** `python -m pip install "morphogen[cad]"` adds gmsh, whose OpenCascade
 kernel reads STEP, IGES and BREP files and meshes their solids ([Parts from CAD
 files](structures.md)); the files of CATIA V5 and SolidWorks are exported as STEP by the
