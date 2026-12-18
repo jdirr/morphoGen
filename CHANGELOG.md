@@ -267,9 +267,24 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
-* The extra `cad` asks for gmsh below 5 (`gmsh>=4.13,<5`, also in the conda recipe): with
-  gmsh 5.0.0 (18/12/2026), the solids of a STEP file lose their names and two tests of
-  meshes of parts move beyond their tolerances. To be lifted once morphoGen follows gmsh 5.
+* morphoGen works with gmsh 5 (5.0.0, 18/12/2026): the extra `cad` asks for `gmsh>=4.13`
+  again (also in the conda recipe), gmsh 4 and 5 alike. gmsh 5 writes the solids that
+  share faces as one non-manifold product of a STEP file
+  (`Geometry.OCCWriteSTEPNonManifold`, on by default), and its solids were read back
+  without their names: `shape_step` and the parts of the verification write a product for
+  each solid again, as with gmsh 4. gmsh 5 meshes the same `size` with 10 to 30 % fewer
+  nodes (the optimizer of its Netgen no longer splits the longest edges): the benchmarks
+  of `morphogen verify` stay within their tolerances on their default meshes, and their
+  values extrapolated from finer meshes agree with those of gmsh 4 within 0.06 % (T1
+  50.449 MPa against 50.475).
+  Five checks of the tests had bounds that only the meshes of gmsh 4 met, on the stresses
+  recovered at the nodes, the temperature across the slab of T4 and the change of the
+  cantilever from a mesh to the next: their bounds hold now on the meshes of both (the
+  cantilever's elements 0.4 and 0.2 instead of 0.5 and 0.25). The types of the faces come
+  from `getEntityType` where gmsh has it, instead of `getType`, deprecated since gmsh 4.14.
+  The CI tests gmsh 4 on its Ubuntu job of Python 3.12 and gmsh 5 on the others
+  ([structures](docs/structures.md#verification), [theory notes](docs/theory.md) §200,
+  §219, §222).
 * `Laminate.stiffness()` gave its thermal resultants and free thermal strains with the
   wrong sign for the form of `plate_stiffness` it has: the resultants `+∫ Q α dz` of the
   classical theory where `plate_stiffness` gives those of the plate held flat, `-∫ Q α dz`,

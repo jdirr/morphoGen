@@ -371,9 +371,16 @@ class _Session:
         self.gmsh = gmsh
         self._saved: dict = {}
 
-    def number(self, name: str, value: float) -> None:
+    def number(self, name: str, value: float, *, optional: bool = False) -> None:
+        """The option ``name`` set to ``value``; ``optional``: left alone when this version
+        of gmsh does not have it (an option of a later version)."""
         if name not in self._saved:
-            self._saved[name] = ("n", self.gmsh.option.getNumber(name))
+            try:
+                self._saved[name] = ("n", self.gmsh.option.getNumber(name))
+            except Exception:  # gmsh raises a bare Exception for an unknown option
+                if optional:
+                    return
+                raise
         self.gmsh.option.setNumber(name, float(value))
 
     def string(self, name: str, value: str) -> None:
@@ -873,7 +880,9 @@ def _cad_envelope(session: _Session, size: float | None, scale: float = 1.0) -> 
     used, inverse = np.unique(tri, return_inverse=True)
     vertices = nodes[used]
     tri = _outwards(vertices, inverse.reshape(-1, 3), labels)[0]
-    kinds = {s: gmsh.model.getType(2, s) for s in bounding}
+    # getEntityType from gmsh 4.14 on; getType, its earlier name, deprecated since
+    kind_of = getattr(gmsh.model, "getEntityType", None) or gmsh.model.getType
+    kinds = {s: kind_of(2, s) for s in bounding}
     names = {s: _leaf(gmsh.model.getEntityName(2, s)) for s in bounding}
     solid_of = {s: owners[0] for s, owners in bounding.items()}
     faces = _faces_of_triangles(vertices, tri, labels, solid_of, kinds, names)
@@ -1294,12 +1303,22 @@ def shape_step(path, spec: dict, *, unit: str = "millimeter") -> Path:
             if len(out) != 1:
                 raise ValueError(f"part.holes[{k}]: the hole splits the part")
             tag = out[0][1]
-        occ.synchronize()
-        session.string("Geometry.OCCTargetUnit", "MM")  # the numbers written as they are
-        with _silenced():
-            session.gmsh.write(str(path))
+        _write_shapes(session, path)
     _finish_step(path, written, path.stem)
     return path
+
+
+def _write_shapes(session: _Session, path: Path) -> None:
+    """The shapes of the model written by OpenCascade in the format of the suffix of
+    ``path`` (STEP, IGES or BREP), their coordinates as they are. A STEP file holds a
+    product for each solid, as gmsh 4 writes it: gmsh 5 writes the solids that share faces
+    as one non-manifold product (``Geometry.OCCWriteSTEPNonManifold``, on by default),
+    whose solids come back without their names when read."""
+    session.gmsh.model.occ.synchronize()
+    session.string("Geometry.OCCTargetUnit", "MM")  # the numbers written as they are
+    session.number("Geometry.OCCWriteSTEPNonManifold", 0, optional=True)  # gmsh 5 and later
+    with _silenced():
+        session.gmsh.write(str(path))
 
 
 def _finish_step(path: Path, unit: str, name: str) -> None:
