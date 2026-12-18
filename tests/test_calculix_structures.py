@@ -127,10 +127,12 @@ def _plate(folder, length, width, hole, size):
 def test_the_stress_concentration_of_a_hole(tmp_path):
     """A square plate 100 wide with a hole of 10 pulled by 10: Kt = 3.09 (converged: 3.095;
     its ends near the hole raise it above Howland's 3.03 of a long strip); where ccx is
-    found, CalculiX gives the same, and the three supports no reaction."""
+    found, CalculiX gives the same, and the three supports no reaction. The largest stress
+    at the nodes of the rim moves by half a percent from one mesh to another: 3.0925 with
+    gmsh 4, 3.0988 with gmsh 5 on Linux, 3.1059 with gmsh 5 on macOS."""
     result, rim = _plate(tmp_path, 100.0, 100.0, 10.0, 5.0)
     kt = result.nodal_stresses()[rim, 0].max() / 10.0
-    assert kt == pytest.approx(3.095, abs=0.01)
+    assert kt == pytest.approx(3.095, abs=0.02)
     for name in ("a", "b", "c"):
         assert np.abs(result.reactions[name]).max() < 1e-6
     if ccx_executable() is not None:
