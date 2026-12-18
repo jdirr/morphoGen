@@ -3705,14 +3705,25 @@ morphogen.imaging.render.bead_centres(domain, *, count=None, density=None, min_d
 morphogen.imaging.render.image_grid(structure, *, shape=None, voxel_size=None, grid=None)
 morphogen.imaging.render.render(structure, *, imaging=None, deformation=None, shape=None, voxel_size=None, grid=None)
 morphogen.imaging.series.CASES
-morphogen.imaging.series.Series(reference, deformed, deformations, imaging, grid, intensities=<factory>, metadata=<factory>)
+morphogen.imaging.series.Series(reference, deformed, deformations, imaging, grid, intensities=<factory>, metadata=<factory>, tomograph=None)
 morphogen.imaging.series.Series.points(self, step=1)
 morphogen.imaging.series.Series.positions(self, points)
 morphogen.imaging.series.Series.truth(self, image, points=None)
 morphogen.imaging.series.Series.truth_gradient(self, image, points=None)
 morphogen.imaging.series.Series.write(self, folder, *, formats=('tiff',), truth_step=4)
 morphogen.imaging.series.challenge_deformations(case, grid, *, axis=0, amplitude=0.5)
-morphogen.imaging.series.synthetic_series(structure, deformations, *, imaging=None, shape=None, voxel_size=None, grid=None, seed=None, keep_intensities=False)
+morphogen.imaging.series.synthetic_series(structure, deformations, *, imaging=None, shape=None, voxel_size=None, grid=None, seed=None, keep_intensities=False, tomograph=None)
+morphogen.imaging.tomography.GEOMETRIES
+morphogen.imaging.tomography.Tomograph(attenuation=<factory>, geometry='parallel', views=360, arc=None, tilt=30.0, cone_angle=10.0, magnification=4.0, photons=None, blur=0.0, oversampling=2, supersampling=2, axis=2, method='fbp', iterations=None, tv_weight=None, nonnegative=None)
+morphogen.imaging.tomography.Tomograph.angles
+morphogen.imaging.tomography.Tomograph.to_dict(self)
+morphogen.imaging.tomography.VirtualScan(reconstruction, truth, scan, tomograph, grid, info=<factory>)
+morphogen.imaging.tomography.VirtualScan.error(self, mask=None)
+morphogen.imaging.tomography.VirtualScan.grey(self, bits=8, window=None)
+morphogen.imaging.tomography.VirtualScan.intensity(self, window=None)
+morphogen.imaging.tomography.VirtualScan.projections
+morphogen.imaging.tomography.VirtualScan.reconstruct(self, method=None, **options)
+morphogen.imaging.tomography.scan(structure, tomograph=None, *, deformation=None, shape=None, voxel_size=None, grid=None, seed=None, reconstruct=True)
 morphogen.interop.alloys.Alloy(alloy, phases, grain_size, composition=<factory>, basis='wt%', temperature=None, unit='um', stress_unit='GPa', properties=<factory>, source='')
 morphogen.interop.alloys.Alloy.matrix
 morphogen.interop.alloys.Alloy.phase(self, role)

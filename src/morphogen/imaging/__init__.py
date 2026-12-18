@@ -12,6 +12,10 @@ datasets they extend to any model.
 * :mod:`morphogen.imaging.render`: the images of realizations, of voxel images of phases
   and of fluorescent beads: partial volumes, the deformed geometry mapped back exactly, the
   blur;
+* :mod:`morphogen.imaging.tomography`: virtual X-ray tomography by TomoJAX: the
+  attenuation of the phases projected in parallel beam, laminography or cone beam, the
+  photon noise, the reconstruction, against the exact structure (optional: ``tomojax``,
+  Linux and macOS);
 * :mod:`morphogen.imaging.deformations`: displacement fields and their inverses:
   translations, rotations, stretches, the sinusoidal field of the paper, the fields on
   grids, among them the periodic elastic field of a microstructure (the FFT solver);

@@ -19,7 +19,7 @@ PAPER = ROOT / "paper"
 
 #: The conda-forge packages of the PyPI packages of the extras that differ by name; None:
 #: none (pymmg: the package mmg puts mmg3d on the PATH; cupy brings its CUDA libraries;
-#: rhino3dm and ghhops-server: from PyPI only)
+#: rhino3dm, ghhops-server and tomojax: from PyPI only)
 CONDA = {
     "matplotlib": "matplotlib-base",
     "cupy-cuda13x": "cupy",
@@ -27,6 +27,7 @@ CONDA = {
     "cuda-toolkit": None,
     "rhino3dm": None,
     "ghhops-server": None,
+    "tomojax": None,
     "gmsh": "python-gmsh",
 }
 #: The extras of the tools of development, not of the uses of the package

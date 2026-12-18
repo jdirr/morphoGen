@@ -10,7 +10,7 @@ field, and writes them with their ground truth as the datasets of the DVC Challe
 (Tong et al. 2026) are written. It measures their texture as the paper does, measures
 displacement fields by correlating volumes — its own or scans — and predicts their noise
 floor in closed form; and it reads the paper's own volumes, on which these are checked.
-The theory is in the theory notes, §242 to §246.
+The theory is in the theory notes, §242 to §246, and §301 for virtual tomography.
 
 * The **rendering** (`render`, `acquire`) averages the grey levels of the phases over each
   voxel, blurs them by a Gaussian point spread function and records them in 8 or 16 bits
@@ -173,6 +173,49 @@ back (the bias of the cubic interpolation, ± 0.0007 voxel, zero at whole and ha
 voxels), and the elastic field of the packing measured through its images (an error of
 0.03 voxel for displacements up to 0.76 voxel: affine subsets of 15 voxels in a field that
 varies within them).
+
+## Virtual tomography
+
+The rendering blurs the voxel means of a structure and adds white noise. A tomograph
+reconstructs its images from projections instead: their noise is correlated from voxel to
+voxel, few views leave streaks, laminography blurs along its axis, and a cone beam leaves
+its artefacts far from the central plane. `imaging.tomography` makes these images with
+TomoJAX (an optional dependency, `pip install "morphogen[tomo]"`, which runs on Linux and
+macOS, and on Windows in WSL). The phases get linear attenuation coefficients, the
+projections are taken in parallel beam, laminography or cone beam, recorded as photon
+counts and reconstructed, and the truth is the attenuation of the exact structure averaged
+over the same voxels:
+
+```{code-block} python
+from morphogen.imaging import tomography
+
+micro = mg.models.HardcoreSpheres(radius=2.0, volume_fraction=0.3).generate(
+    mg.Domain.cube(32.0, periodic=False), seed=3
+)
+tom = tomography.Tomograph(
+    attenuation={0: 0.02, 1: 0.12},  # per unit length of the structure
+    geometry="cone", cone_angle=12.0, views=400, photons=2e4,
+)
+scan = tomography.scan(micro, tom, shape=64, seed=1)
+print(scan.error())  # relative error of the FDK reconstruction against the truth
+fista = scan.reconstruct("fista", iterations=60)  # the same data, another solver
+grey = fista.grey(bits=16)  # a voxel image of grey levels, as a scan is stored
+```
+
+`scan.scan` is TomoJAX's own scan, to reconstruct with any of its options. A series takes
+a tomograph as well: each image is then a scan of the reference or deformed structure,
+with its own draw of the counts, recorded on the bits of the acquisition:
+
+```{code-block} python
+pair = series.synthetic_series(micro, [deformations.translation((0.0, 0.0, 0.0))],
+                               tomograph=tom, shape=64, seed=2)
+```
+
+`examples/virtual_tomography.py` scans a packing of spheres in the three geometries with
+the same views and photons (relative errors of filtered backprojection 0.08 in parallel
+beam, 0.12 in the cone beam, 0.30 in laminography, whose missing cone suits flat samples
+and not a cube), then through fewer and fewer views, where FISTA with total variation keeps
+the error at 0.10 from 20 views and filtered backprojection reaches 0.46.
 
 ## The paper's own volumes
 

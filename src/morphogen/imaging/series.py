@@ -18,6 +18,13 @@ by steps of 0.05, and the sinusoidal field whose wavelength falls from 200 to 10
 across the image (the paper gives no amplitude: 0.5 voxel by default, so that its gradient
 stays below 1, ``2 π A / λ = 0.31`` at 10 voxels).
 
+**Tomography** (``tomograph``: a :class:`~morphogen.imaging.tomography.Tomograph`). Each
+image is then the reconstruction of a virtual scan of the structure (:mod:`morphogen.
+imaging.tomography`), with its own draw of the photon noise, stretched over the full scale
+from the window of the attenuations of the phases and recorded on the bits of the
+acquisition: the noise of the images is that of a reconstruction, correlated from voxel to
+voxel, with the artefacts of the geometry.
+
 **Files** (:meth:`Series.write`): ``tiff_files/reference.tif`` and ``deformed_01.tif``,
 ... (z, y, x pages, as ImageJ reads them), the same volumes as MATLAB files
 (``mat_files/``) on request, the ground truth (``ground_truth.npz`` and ``.mat``: the voxel
@@ -93,7 +100,8 @@ class Series:
     """A reference image and its deformed images (recorded grey levels), the
     ``deformations`` that made them (the first image deformed by the first), the
     ``imaging`` and the ``grid``, the ``intensities`` before the recording (with
-    ``keep_intensities``) and the ``metadata``."""
+    ``keep_intensities``; with a ``tomograph``, the reconstructed attenuations) and the
+    ``metadata``."""
 
     reference: VoxelImage
     deformed: list[VoxelImage]
@@ -102,6 +110,7 @@ class Series:
     grid: Grid
     intensities: list[VoxelImage] = field(default_factory=list, repr=False)
     metadata: dict = field(default_factory=dict)
+    tomograph: object = None
 
     def points(self, step: int = 1) -> np.ndarray:
         """The voxel indices of the reference sampled every ``step`` voxels (n x 3)."""
@@ -181,6 +190,7 @@ class Series:
                 "spacing": [float(v) for v in self.grid.spacing],
                 "origin": [float(v) for v in self.grid.origin],
                 "imaging": self.imaging.to_dict(),
+                "tomograph": None if self.tomograph is None else self.tomograph.to_dict(),
                 "images": names,
                 "deformations": [d.to_dict() for d in self.deformations],
                 "axes": "arrays [x, y, z]; TIFF pages (z, y, x); displacements in voxels, x y z",
@@ -230,13 +240,19 @@ def synthetic_series(
     grid: Grid | None = None,
     seed=None,
     keep_intensities: bool = False,
+    tomograph=None,
 ) -> Series:
     """The reference image of a structure (a realization, a voxel image of phases or
     :class:`~morphogen.imaging.render.Beads`) and its images deformed by each of
     ``deformations``, on ``grid`` (or the box of the structure cut into ``shape`` voxels or
     voxels of ``voxel_size``), recorded by the ``imaging``, each with its own noise drawn
-    from ``seed``."""
+    from ``seed``. With a ``tomograph``
+    (:class:`~morphogen.imaging.tomography.Tomograph`), each image is the reconstruction of
+    a virtual scan, recorded on the bits of the imaging's acquisition (whose levels and
+    point spread function are then not used)."""
     imaging = Imaging() if imaging is None else imaging
+    if tomograph is not None and isinstance(structure, Beads):
+        raise ValueError("tomograph: a realization or a voxel image of phases, not beads")
     grid = image_grid(structure, shape=shape, voxel_size=voxel_size, grid=grid)
     deformations = list(deformations)
     seeds = np.random.SeedSequence(seed).spawn(len(deformations) + 1)
@@ -244,8 +260,16 @@ def synthetic_series(
     intensities = []
     recorded = []
     for k, d in enumerate([None, *deformations]):
-        inten = render(structure, imaging=imaging, deformation=d, grid=grid)
-        data = acq.record(inten.data, np.random.default_rng(seeds[k]))
+        rng = np.random.default_rng(seeds[k])
+        if tomograph is None:
+            inten = render(structure, imaging=imaging, deformation=d, grid=grid)
+            data = acq.record(inten.data, rng)
+        else:
+            from morphogen.imaging.tomography import scan
+
+            run = scan(structure, tomograph, deformation=d, grid=grid, seed=rng)
+            inten = run.reconstruction
+            data = acq.record(run.intensity(), rng)
         recorded.append(VoxelImage(data, spacing=inten.spacing, origin=inten.origin, name="grey"))
         if keep_intensities:
             intensities.append(inten)
@@ -259,4 +283,5 @@ def synthetic_series(
         grid=grid,
         intensities=intensities,
         metadata=meta,
+        tomograph=tomograph,
     )

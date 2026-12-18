@@ -50,6 +50,9 @@ dependencies = [
 [project.optional-dependencies]
 # Marching cubes for surface meshes (STL).
 surface = ["scikit-image>=0.22"]
+# Virtual X-ray tomography (morphogen.imaging.tomography): TomoJAX on the CPU, on Linux and
+# macOS (on Windows, in WSL); tomojax[cuda12] instead for NVIDIA GPUs.
+tomo = ["tomojax[cpu]>=1.0,<1.1; platform_system != 'Windows'"]
 # Extra file formats: TIFF stacks, and any mesh format supported by meshio.
 io = ["tifffile>=2024.1", "meshio>=5.3"]
 # Figures (RVE studies, sections, 3D views, histories) and animations (Pillow, a
