@@ -165,6 +165,14 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   dilations, erosions, openings, closings and contact distributions, the morphological
   covariance of grey-level images, the four Minkowski functionals (with the integral of
   mean curvature) and their curves for excursion sets, Betti numbers.
+* **Persistent homology** (`analysis.persistence`): the components, tunnels and cavities
+  of the sublevel sets of a grey-level field, or of the signed distance of a phase (its
+  erosions below zero, its dilations above), each with the level at which it appears and
+  the one at which it merges or is filled: the persistence diagrams, on the voxels of
+  morphoGen's Euler characteristic and Betti numbers, periodic or not; Betti and Euler
+  curves, landscapes, persistence images, total persistence and entropy, the bottleneck
+  and Wasserstein distances between diagrams ([below](#persistent-homology); [theory
+  notes](theory.md) §312).
 * **Stereology**: section sizes and Saltykov's unfolding of the size distribution of
   spheres or oriented ellipsoids.
 * **Small-angle scattering** (`analysis.scattering`): the intensity that a phase scatters
@@ -184,6 +192,46 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   errors, Kolmogorov–Smirnov distances to the laws of the
   seeds, fractions of the phases; `morphogen.viz.figures.seed_figure` draws them; the tool
   *Grains and their seeds* of the interface; [theory notes](theory.md) §116, §117).
+
+### Persistent homology
+
+`persistence(image, phase=1)` filters a phase by its signed distance: minus the distance to
+the other phases inside it, the distance to it outside. Below zero its sublevel sets are
+the phase eroded by balls, above zero the phase dilated, and the persistence diagrams follow
+every component, tunnel and cavity through them. A grain is born at minus the radius of the
+largest ball inside it and dies at the neck that joins it to a larger one, or at half the
+gap between them; a pore that the dilations enclose is filled at the radius of the largest
+ball inside it. Without `phase`, the levels are those of the field itself (a grey-level
+image, a Gaussian field).
+
+```python
+import morphogen as mg
+from morphogen.analysis import bottleneck, persistence
+
+domain = mg.Domain.cube(64.0, periodic=True)
+spheres = mg.models.BooleanSpheres(radius=4.0, volume_fraction=0.2).generate(domain, seed=1)
+ph = persistence(spheres.voxelize(shape=64), phase=1)  # about a second and a half
+print(ph[0][:3])  # components: a sphere born at -4.1 joins another through a neck at -3.7
+print(ph.betti(0.0))  # the spheres themselves: 50 clusters, 16 tunnels, no cavity
+print(ph.euler_curve([-2.0, 0.0, 2.0]))
+print(ph.summary())  # what the measure `persistence` writes
+denser = mg.models.BooleanSpheres(radius=4.0, volume_fraction=0.3).generate(domain, seed=1)
+print(bottleneck(ph[1], persistence(denser.voxelize(shape=64), phase=1)[1]))
+```
+
+The complex is that of `euler_characteristic` and `betti_numbers`, the phase 6-connected
+and its complement 26-connected: at every level, the diagrams give the Betti numbers of the
+sublevel set, and their alternating sum is its Euler characteristic. A periodic image is a
+torus (the whole box: one component, three tunnels, three cavities and one cell of
+dimension 3). The diagrams are those of GUDHI's cubical complexes built on the vertices,
+computed in about half its time (a 64³ field in a second). `Persistence` turns them into
+numbers for statistics and learning: `betti_curve`, `euler_curve`, `landscape` (Bubenik's
+landscapes), `image` (the persistence images of Adams et al.; give fixed ranges to compare
+images), `total_persistence` and `entropy`; `bottleneck` and `wasserstein` compare two
+diagrams, the bottleneck distance never more than the largest difference of their fields.
+The measure `persistence` of configuration files writes, for each dimension, the pairs that
+last longer than a voxel per unit volume, their mean and longest lifetimes and their
+persistent entropy.
 
 ## Printability for additive manufacturing
 
@@ -219,6 +267,7 @@ orientation map to a textured polycrystal.
 
 ```bash
 morphogen analyze out/tpms/gyroid_0000.vti --measure volume_fraction specific_surface
+morphogen analyze out/tpms/gyroid_0000.vti --measure persistence  # its persistent homology
 morphogen identify scan.tif --sigma 1 -o model.yaml   # the model of a tomography, ranked
 morphogen texture map.ctf -o texture/      # grains, pole figures, disorientations of an EBSD map
 morphogen texture out/polycrystal_0000_tension_periodic_4.vti -o texture/  # lattices of a path
