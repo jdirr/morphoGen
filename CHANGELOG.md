@@ -276,14 +276,14 @@ What changed from one version of morphoGen to the next, newest first.
   nodes (the optimizer of its Netgen no longer splits the longest edges): the benchmarks
   of `morphogen verify` stay within their tolerances on their default meshes, and their
   values extrapolated from finer meshes agree with those of gmsh 4 within 0.06 % (T1
-  50.449 MPa against 50.475).
-  Six checks of the tests had bounds set on the meshes of gmsh 4: those of gmsh 5 missed
-  four (the stresses recovered at the nodes of LE11 and T1, the temperature across the
-  slab of T4, the change of the cantilever from a mesh to the next) and barely met two
-  (the spread of σzz along the circle of LE11, the nodes of T3). Their bounds hold now on
-  the meshes of both (the cantilever's elements 0.4 and 0.2 instead of 0.5 and 0.25). The types of the faces come
-  from `getEntityType` where gmsh has it, instead of `getType`, deprecated since gmsh 4.14.
-  The CI tests gmsh 4 on its Ubuntu job of Python 3.12 and gmsh 5 on the others
+  50.449 MPa against 50.475). Six checks of the tests had bounds set on the meshes of
+  gmsh 4: those of gmsh 5 missed four (the stresses recovered at the nodes of LE11 and T1,
+  the temperature across the slab of T4, the change of the cantilever from a mesh to the
+  next) and barely met two (the spread of σzz along the circle of LE11, the nodes of T3).
+  Their bounds hold now on the meshes of both (the cantilever's elements 0.4 and 0.2
+  instead of 0.5 and 0.25). The types of the faces come from `getEntityType` where gmsh
+  has it, instead of `getType`, deprecated since gmsh 4.14. The CI tests gmsh 4 on its
+  Ubuntu job of Python 3.12 and gmsh 5 on the others
   ([structures](docs/structures.md#verification), [theory notes](docs/theory.md) §200,
   §219, §222).
 * The counts of models: the draft of the paper said 47 models and the theory notes (§75)
