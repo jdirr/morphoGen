@@ -267,6 +267,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* The extra `cad` asks for gmsh below 5 (`gmsh>=4.13,<5`, also in the conda recipe): with
+  gmsh 5.0.0 (18/12/2026), the solids of a STEP file lose their names and two tests of
+  meshes of parts move beyond their tolerances. To be lifted once morphoGen follows gmsh 5.
 * `Laminate.stiffness()` gave its thermal resultants and free thermal strains with the
   wrong sign for the form of `plate_stiffness` it has: the resultants `+∫ Q α dz` of the
   classical theory where `plate_stiffness` gives those of the plate held flat, `-∫ Q α dz`,
