@@ -285,6 +285,11 @@ What changed from one version of morphoGen to the next, newest first.
   The CI tests gmsh 4 on its Ubuntu job of Python 3.12 and gmsh 5 on the others
   ([structures](docs/structures.md#verification), [theory notes](docs/theory.md) §200,
   §219, §222).
+* The counts of models: the draft of the paper said 47 models and the theory notes (§75)
+  46 models of the registry, where the documentation has 139 (the registry 140, `voronoi`
+  and `laguerre` sharing a row of the page of models). A test checks every "N models" of
+  the README, the pages of the documentation and the draft of the paper against the rows
+  of the page of models, and that each model of the registry has one row there.
 * `Laminate.stiffness()` gave its thermal resultants and free thermal strains with the
   wrong sign for the form of `plate_stiffness` it has: the resultants `+∫ Q α dz` of the
   classical theory where `plate_stiffness` gives those of the plate held flat, `-∫ Q α dz`,

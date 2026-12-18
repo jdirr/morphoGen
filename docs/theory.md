@@ -8935,8 +8935,8 @@ previous one), and the vertices that face each other on opposite faces keep equa
 Cells of several phases are meshed by their grains (§19), each element with the phase of
 its cell.
 
-Checked (`tests/test_implicit.py`): for the 46 models of the registry, the shapes of Microgen and 19 other
-configurations of several phases (cells of two and three phases with and without grain
+Checked (`tests/test_implicit.py`): for every model of the registry, the shapes of Microgen and other
+configurations of several phases (among them cells of two and three phases with and without grain
 boundaries, leaves of three phases, spheroids, finite coverage, leaves and cells mapped by an
 anisotropy, opaque transparent leaves, osteons along x, coatings of hard spheres, of a lattice and of a gyroid,
 clustered spheres with their aggregates, inclusions of two kinds in cells of two phases,
