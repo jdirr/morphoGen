@@ -42,6 +42,7 @@ morphogen.analysis: PercolationAnisotropy
 morphogen.analysis: PercolationExponent
 morphogen.analysis: PercolationScaling
 morphogen.analysis: PercolationThreshold
+morphogen.analysis: Persistence
 morphogen.analysis: PoreSizes
 morphogen.analysis: PowerLawTail
 morphogen.analysis: RigidityThreshold
@@ -54,6 +55,7 @@ morphogen.analysis: betti_numbers
 morphogen.analysis: bond_order
 morphogen.analysis: bond_order_histograms
 morphogen.analysis: boolean_maxima_density
+morphogen.analysis: bottleneck
 morphogen.analysis: boundary_density
 morphogen.analysis: box_counting
 morphogen.analysis: box_dimension
@@ -104,6 +106,7 @@ morphogen.analysis: percolation_anisotropy
 morphogen.analysis: percolation_exponent
 morphogen.analysis: percolation_scaling
 morphogen.analysis: percolation_threshold
+morphogen.analysis: persistence
 morphogen.analysis: phase_fractions
 morphogen.analysis: pore_size_function
 morphogen.analysis: power_law_tail
@@ -117,6 +120,7 @@ morphogen.analysis: section_euler_density
 morphogen.analysis: section_scales
 morphogen.analysis: section_sizes
 morphogen.analysis: shape_consistency
+morphogen.analysis: signed_distance
 morphogen.analysis: skeleton_tortuosity
 morphogen.analysis: solid_particles
 morphogen.analysis: specific_surface
@@ -127,6 +131,7 @@ morphogen.analysis: unfold_sections
 morphogen.analysis: volume_fraction
 morphogen.analysis: voronoi_area_histogram
 morphogen.analysis: voronoi_areas
+morphogen.analysis: wasserstein
 morphogen.analysis: wrapping
 morphogen.analysis.anisotropy.Fabric(directions, mil, tensor, principal, axes)
 morphogen.analysis.anisotropy.Fabric.degree
@@ -250,6 +255,24 @@ morphogen.analysis.percolation.percolation_exponent(generate, sizes, threshold, 
 morphogen.analysis.percolation.percolation_scaling(generate, sizes, lower=0.0, upper=1.0, *, nu=None, fit_nu=False, phase=1, axis='x', connectivity=6, periodic=None, method='labels', realizations=9, tol=0.005, seed=None)
 morphogen.analysis.percolation.percolation_threshold(generate, lower=0.0, upper=1.0, *, phase=1, axis='x', connectivity=6, periodic=None, method='labels', realizations=9, tol=0.005, seed=None)
 morphogen.analysis.percolation.rigidity_threshold(generate, sizes, lower=0.0, upper=1.0, *, nu=None, fit_nu=False, phase=1, axis='x', cut=None, contrast=0.0, realizations=9, tol=0.005, solver_tol=None, maxiter=None, device='auto', solver='fft', seed=None)
+morphogen.analysis.persistence.FEATURES
+morphogen.analysis.persistence.Persistence(diagrams, dimension, periodic, volume, voxel=1.0, filtration='field')
+morphogen.analysis.persistence.Persistence.betti(self, level)
+morphogen.analysis.persistence.Persistence.betti_curve(self, k, levels)
+morphogen.analysis.persistence.Persistence.entropy(self, k, *, threshold=0.0)
+morphogen.analysis.persistence.Persistence.essential(self, k)
+morphogen.analysis.persistence.Persistence.euler_curve(self, levels)
+morphogen.analysis.persistence.Persistence.finite(self, k)
+morphogen.analysis.persistence.Persistence.image(self, k, *, births=None, lifetimes=None, resolution=(20, 20), sigma=None)
+morphogen.analysis.persistence.Persistence.landscape(self, k, levels, depth=5)
+morphogen.analysis.persistence.Persistence.lifetimes(self, k)
+morphogen.analysis.persistence.Persistence.summary(self, threshold=None)
+morphogen.analysis.persistence.Persistence.to_dict(self)
+morphogen.analysis.persistence.Persistence.total_persistence(self, k, p=1.0, *, threshold=0.0)
+morphogen.analysis.persistence.bottleneck(a, b)
+morphogen.analysis.persistence.persistence(field, *, phase=None, periodic=None, spacing=None)
+morphogen.analysis.persistence.signed_distance(image, phase=1, *, periodic=None, spacing=None)
+morphogen.analysis.persistence.wasserstein(a, b, p=2.0)
 morphogen.analysis.power_laws.CANDIDATES
 morphogen.analysis.power_laws.PowerLawTail(exponent, x_min, n_tail, error, ks, discrete)
 morphogen.analysis.power_laws.PowerLawTail.to_dict(self)

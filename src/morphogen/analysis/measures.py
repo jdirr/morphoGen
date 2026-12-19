@@ -128,6 +128,19 @@ def _betti(image: VoxelImage, labels=None) -> dict[str, float]:
     }
 
 
+def _persistence(image: VoxelImage, labels=None) -> dict[str, float]:
+    """The persistent homology of phase 1 filtered by its signed distance
+    (:mod:`morphogen.analysis.persistence`): for its components, tunnels and, in a volume,
+    cavities, the pairs that last longer than a voxel, their number per unit volume, their
+    mean and longest lifetimes and their persistent entropy."""
+    from morphogen.analysis.persistence import persistence
+
+    try:
+        return persistence(image, phase=1).summary()
+    except ValueError:  # phase 1 absent, or filling the image: no distance
+        return {}
+
+
 def _anisotropy(image: VoxelImage, labels=None) -> dict[str, float]:
     f = fabric_tensor(image, 1)
     out = {f"mil_{k + 1}": float(v) for k, v in enumerate(f.principal)}
@@ -183,6 +196,7 @@ MEASURES: dict[str, Callable[..., dict[str, float]]] = {
     "particles": _particles,
     "minkowski": _minkowski,
     "betti": _betti,
+    "persistence": _persistence,
     "anisotropy": _anisotropy,
     "covariance_minima": _covariance_minima,
     "scattering": _scattering,
