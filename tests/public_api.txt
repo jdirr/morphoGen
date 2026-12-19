@@ -10803,7 +10803,7 @@ morphogen.validation.notched_fatigue.NotchField.ball(self, radius, *, points=8, 
 morphogen.validation.notched_fatigue.NotchField.bisector(self, depth)
 morphogen.validation.notched_fatigue.NotchField.peak
 morphogen.validation.notched_fatigue.NotchField.stresses(self, elements, xi, eta)
-morphogen.validation.notched_fatigue.NotchedBar(outer, net, angle, radius, length=None, cutout=None, symmetric_outer=False)
+morphogen.validation.notched_fatigue.NotchedBar(outer, net, angle, radius, length=None, cutout=None, symmetric_outer=False, symmetric_axis=False)
 morphogen.validation.notched_fatigue.NotchedBar.corners
 morphogen.validation.notched_fatigue.NotchedBar.depth
 morphogen.validation.notched_fatigue.NotchedBar.half_length

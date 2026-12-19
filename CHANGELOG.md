@@ -54,8 +54,11 @@ What changed from one version of morphoGen to the next, newest first.
   Taylor (2007, 2008) and Braun et al. (2024) read from their drawings (`SPECIMENS`); their
   elastic fields on 9-node quadrilaterals (`notch_field`, `meridian_mesh`): round bars under
   a unit nominal tension, torsion and bending (the first harmonic), plates in their plane
-  (plane stress, edge notches, cutouts, central holes), the papers' stress concentration
-  factors found again within 1 to 4 %; Santus et al.'s lengths within 2 % (`santus_lengths`)
+  (plane stress, edge notches, cutouts, central holes, notches on both edges:
+  `symmetric_axis`), the papers' stress concentration factors found again within 1 to 4 %
+  (Braun et al.'s, 15 and 13 % above those of the plates they tested, a notch across from a
+  cutout, are those of the same notches on both edges: within 0.5 %); along the bisector the
+  readings held within the ligament; Santus et al.'s lengths within 2 % (`santus_lengths`)
   and Susmel & Taylor's power laws within 2 %; the lengths in finite life from a plain and a
   notched series, the paper's curves where the record lacks them (`PUBLISHED`), or from two
   notched ones (`calibrate`); the lives of the other notched tests predicted by the criteria
