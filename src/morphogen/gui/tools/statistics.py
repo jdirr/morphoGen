@@ -273,7 +273,8 @@ _EXACT_OF_THEORY = {
     "statistics",
     "Morphological measures",
     "Measures of a morphology on a voxel image of it: phase fractions, specific surface "
-    "(Crofton), connectivity, Minkowski functionals and Betti numbers, chords, "
+    "(Crofton), connectivity, Minkowski functionals, Betti numbers and persistent "
+    "homology, chords, "
     "thicknesses, tortuosity, fractal dimension, anisotropy (mean intercept lengths), "
     "minima of the covariance; or on its implicit geometry itself, without voxels (exact_*: "
     "the fraction by points, the specific surface by lines, the mean chords, the four "

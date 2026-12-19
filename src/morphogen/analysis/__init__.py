@@ -75,6 +75,13 @@ from morphogen.analysis.percolation import (
     percolation_threshold,
     rigidity_threshold,
 )
+from morphogen.analysis.persistence import (
+    Persistence,
+    bottleneck,
+    persistence,
+    signed_distance,
+    wasserstein,
+)
 from morphogen.analysis.power_laws import PowerLawTail, power_law_tail
 from morphogen.analysis.random_sets import (
     Capacity,
@@ -134,6 +141,7 @@ __all__ = [
     "PercolationExponent",
     "PercolationScaling",
     "PercolationThreshold",
+    "Persistence",
     "PoreSizes",
     "PowerLawTail",
     "RigidityThreshold",
@@ -146,6 +154,7 @@ __all__ = [
     "bond_order",
     "bond_order_histograms",
     "boolean_maxima_density",
+    "bottleneck",
     "boundary_density",
     "box_counting",
     "box_dimension",
@@ -196,6 +205,7 @@ __all__ = [
     "percolation_exponent",
     "percolation_scaling",
     "percolation_threshold",
+    "persistence",
     "phase_fractions",
     "pore_size_function",
     "power_law_tail",
@@ -209,6 +219,7 @@ __all__ = [
     "section_scales",
     "section_sizes",
     "shape_consistency",
+    "signed_distance",
     "skeleton_tortuosity",
     "solid_particles",
     "specific_surface",
@@ -219,5 +230,6 @@ __all__ = [
     "volume_fraction",
     "voronoi_area_histogram",
     "voronoi_areas",
+    "wasserstein",
     "wrapping",
 ]
