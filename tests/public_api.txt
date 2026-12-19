@@ -10764,26 +10764,32 @@ morphogen.validation.notched_bar.run_aster_study(directory, name='notched_bar', 
 morphogen.validation.notched_bar.run_morphogen(bar, case, *, tol=1e-10, fields=True)
 morphogen.validation.notched_bar.write_aster_study(directory, bar, case, *, times=None, name='notched_bar', tol=1e-10, memory=4096.0, time_limit=3600.0)
 morphogen.validation.notched_fatigue.BENEDETTI_2022
+morphogen.validation.notched_fatigue.BRAUN_2024
 morphogen.validation.notched_fatigue.CALIBRATIONS
-morphogen.validation.notched_fatigue.Calibration(material, reference, axial, torsion, notches=False)
+morphogen.validation.notched_fatigue.Calibration(material, reference, axial, torsion, notches=False, ratio=-1.0, curves=(), span=None, uniaxial=False)
 morphogen.validation.notched_fatigue.ELASTIC
+morphogen.validation.notched_fatigue.KINDS
 morphogen.validation.notched_fatigue.LIFE_CRITERIA
 morphogen.validation.notched_fatigue.Lengths(lives, lengths, strength, method, kind)
 morphogen.validation.notched_fatigue.Lengths.curve(self)
 morphogen.validation.notched_fatigue.Lengths.distance(self, cycles)
-morphogen.validation.notched_fatigue.MeridianMesh(nodes, elements, axis, plane, end, bar)
+morphogen.validation.notched_fatigue.MENEGHETTI_2018
+morphogen.validation.notched_fatigue.MeridianMesh(nodes, elements, axis, plane, end, bar, surface=None)
 morphogen.validation.notched_fatigue.NotchField(mesh, kind, young, poisson, displacements, tables=<factory>)
-morphogen.validation.notched_fatigue.NotchField.ball(self, radius, *, points=8)
+morphogen.validation.notched_fatigue.NotchField.ball(self, radius, *, points=8, turns=24)
 morphogen.validation.notched_fatigue.NotchField.bisector(self, depth)
 morphogen.validation.notched_fatigue.NotchField.peak
 morphogen.validation.notched_fatigue.NotchField.stresses(self, elements, xi, eta)
-morphogen.validation.notched_fatigue.NotchedBar(outer, net, angle, radius, length=None)
+morphogen.validation.notched_fatigue.NotchedBar(outer, net, angle, radius, length=None, cutout=None, symmetric_outer=False)
 morphogen.validation.notched_fatigue.NotchedBar.corners
 morphogen.validation.notched_fatigue.NotchedBar.depth
 morphogen.validation.notched_fatigue.NotchedBar.half_length
+morphogen.validation.notched_fatigue.NotchedBar.left(self, z)
 morphogen.validation.notched_fatigue.NotchedBar.perimeter
 morphogen.validation.notched_fatigue.NotchedBar.profile(self, s)
 morphogen.validation.notched_fatigue.PEDRANZ_2023
+morphogen.validation.notched_fatigue.PUBLISHED
+morphogen.validation.notched_fatigue.PUBLISHED_BARS
 morphogen.validation.notched_fatigue.READINGS
 morphogen.validation.notched_fatigue.SANTUS_2018
 morphogen.validation.notched_fatigue.SANTUS_BARS
@@ -10792,14 +10798,16 @@ morphogen.validation.notched_fatigue.SANTUS_LIMITS
 morphogen.validation.notched_fatigue.SANTUS_THRESHOLDS
 morphogen.validation.notched_fatigue.SOURCES
 morphogen.validation.notched_fatigue.SPECIMENS
+morphogen.validation.notched_fatigue.SUSMEL_2007
+morphogen.validation.notched_fatigue.SUSMEL_2008
 morphogen.validation.notched_fatigue.Series(calibration, lengths, bending, torsion, used, curves_used)
 morphogen.validation.notched_fatigue.Series.calibrated(self, test, reading)
-morphogen.validation.notched_fatigue.Specimen(material, reference, family, bar, ratio=None, label='')
+morphogen.validation.notched_fatigue.Specimen(material, reference, family, bar, ratio=None, label='', plate=False, nominal='net', ends='traction')
 morphogen.validation.notched_fatigue.calibrate(tests, calibration, *, method='point', draws=2000, grid=13)
 morphogen.validation.notched_fatigue.lengths_from_notches(sharp, blunt, sharp_field, blunt_field, lives, *, method='point')
 morphogen.validation.notched_fatigue.lengths_from_plain(plain, notched, field, lives, *, method='point')
-morphogen.validation.notched_fatigue.meridian_mesh(bar, *, first=None, growth=1.12, columns=48)
-morphogen.validation.notched_fatigue.notch_field(bar, kind, *, young=200000.0, poisson=0.3, mesh=None, **options)
+morphogen.validation.notched_fatigue.meridian_mesh(bar, *, first=None, growth=1.12, columns=48, slant=None)
+morphogen.validation.notched_fatigue.notch_field(bar, kind, *, young=200000.0, poisson=0.3, mesh=None, ends='traction', nominal='net', **options)
 morphogen.validation.notched_fatigue.notched_life_ratios(tests, criteria=('crossland', 'dang_van', 'findley', 'matake'), *, method='point', steps=72, draws=2000)
 morphogen.validation.notched_fatigue.read(field, distance)
 morphogen.validation.notched_fatigue.reader(field, method)

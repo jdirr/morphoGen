@@ -60,8 +60,16 @@ def test_meridian_mesh_and_the_fields_of_a_notch():
     ball = fields["axial"].ball(0.1)
     assert 1.0 < ball[2] < root[2]
     assert ball[2] < nf.read(fields["axial"], CriticalDistance(0.1 / 1.54, "point"))[2]
-    with pytest.raises(ValueError):
-        nf.NotchedBar(20.0, 14.0, 60.0, 8.0)  # its arc ends beyond the outer radius
+    # a root radius too large for a flank makes a groove: its arc meets the outer surface
+    groove = nf.NotchedBar(20.0, 14.0, 60.0, 8.0)
+    assert len(groove.corners) == 1
+    assert groove.profile([groove.corners[0]])[0] == pytest.approx(
+        [10.0, 8.0 * math.sin(math.acos(1.0 - 3.0 / 8.0))])  # fmt: skip
+    for wrong in ({"outer": 20.0, "net": 20.0, "angle": 60.0, "radius": 1.0},
+                  {"outer": 28.0, "net": 20.0, "angle": 135.0, "radius": 0.05,
+                   "cutout": (30.0, 12.0)}):  # fmt: skip
+        with pytest.raises(ValueError):
+            nf.NotchedBar(**wrong)
 
 
 def test_lengths_of_santus_found_again():
@@ -92,7 +100,7 @@ def test_lives_of_a_synthetic_notched_series():
     and tests of tension and torsion in phase whose lives Crossland gives at that length:
     the lengths, the curves and the lives found again."""
     length = 0.2
-    young, poisson = nf.ELASTIC["GJS600"]
+    young, poisson = nf.ELASTIC[nf.PEDRANZ_2023]
     tension = SNCurve(strength=300.0, slope=8.0)
     torsion = SNCurve(strength=250.0, slope=12.0)
     point = CriticalDistance(length, "point")
@@ -144,3 +152,81 @@ def test_lives_of_a_synthetic_notched_series():
     # at the root, lives far too short (or shorter than any searched)
     assert all(np.isnan(value) or value < 0.3 for value in found["root"])
     assert not any(r["calibrated"] for r in rows)
+
+
+def test_bending_plates_and_grooves_against_the_papers():
+    """The stress concentration factors of the papers' notches found again: bending and
+    torsion of Meneghetti et al.'s Ti-6Al-4V bars (Table 3), tension and torsion of Susmel &
+    Taylor's En3B bars (2008, Table 1-3: a groove deeper than its arc among them) and plates
+    (2007, Tables 2-3, the ends free to turn); the moment that the net section carries in
+    bending, and the force across a plate's net width."""
+    young, poisson = nf.ELASTIC[nf.MENEGHETTI_2018]
+    sharp = nf.specimen_fields(nf._SN12, young, poisson)
+    assert sharp["bending"].peak == pytest.approx(5.85, rel=5e-3)
+    assert sharp["torsion"].peak == pytest.approx(3.19, rel=5e-3)
+    blunt = nf.specimen_fields(nf._BN12, young, poisson)  # a U-notch, its flanks across
+    assert blunt["bending"].peak == pytest.approx(1.39, rel=5e-3)
+    assert blunt["torsion"].peak == pytest.approx(1.21, rel=5e-3)
+    # the bending moment of the net section: pi times the integral of sigma_zz r^2 dr
+    net = 0.5 * nf._SN12.net
+    x, w = np.polynomial.legendre.leggauss(200)
+    r = 0.5 * net * (x + 1.0)
+    s = sharp["bending"].bisector(net - r)
+    moment = math.pi * np.sum(s[:, 2] * r**2 * w) * 0.5 * net
+    assert moment == pytest.approx(math.pi * nf._SN12.net**3 / 32.0, rel=1e-4)
+    young, poisson = nf.ELASTIC[nf.SUSMEL_2008]
+    for radius, (axial, torsion) in ((0.2, (3.8, 2.0)), (1.25, (1.8, 1.3)), (4.0, (1.3, 1.1))):
+        fields = nf.specimen_fields(nf.NotchedBar(8.0, 5.0, 60.0, radius), young, poisson)
+        assert fields["axial"].peak == pytest.approx(axial, rel=0.04)
+        assert fields["torsion"].peak == pytest.approx(torsion, rel=0.04)
+    plates = {s.family: s for s in nf.SPECIMENS if s.reference == nf.SUSMEL_2007}
+    for family, gross in (("V_notch", 16.2), ("U_notch", 6.1), ("Hole_8mm", 3.4),
+                          ("Hole_3_5mm", 3.1)):  # fmt: skip
+        field = nf.specimen_fields(plates[family])["axial"]
+        assert field.peak == pytest.approx(gross, rel=0.015)
+    field = nf.specimen_fields(plates["U_notch"])["axial"]
+    bar = plates["U_notch"].bar
+    r = 0.25 * bar.net * (x + 1.0)  # across the net width, from the other edge
+    force = np.sum(field.bisector(0.5 * bar.net - r)[:, 2] * w) * 0.25 * bar.net
+    assert force == pytest.approx(0.5 * bar.outer, rel=1e-4)  # the gross width, 25 mm
+
+
+def test_lengths_of_susmel_and_taylor_found_again():
+    """The lengths of the point method found from the papers' curves of plain and V-notched
+    En3B: the plates' power laws ``67.4 N^-0.342`` (R = -1) and ``6.9 N^-0.193`` (R = 0.1),
+    and the bars' exponent -0.565 (Susmel & Taylor 2007, Eqs. 17 and 22; 2008, Table 6)."""
+    by_ratio = {c.ratio: c for c in nf.CALIBRATIONS if c.reference == nf.SUSMEL_2007}
+    for ratio, law in ((-1.0, lambda n: 67.4 * n**-0.342), (0.1, lambda n: 6.9 * n**-0.193)):
+        lengths = nf.calibrate([], by_ratio[ratio]).lengths["axial"]
+        assert lengths(2e6) == pytest.approx(law(2e6), rel=0.02)
+    assert nf.calibrate([], by_ratio[-1.0]).lengths["axial"](1e4) == pytest.approx(
+        67.4 * 1e4**-0.342, rel=0.02)  # fmt: skip
+    bars = next(c for c in nf.CALIBRATIONS if c.reference == nf.SUSMEL_2008)
+    lengths = nf.calibrate([], bars).lengths["axial"]
+    exponent = math.log(lengths(1e6) / lengths(1e4)) / math.log(100.0)
+    assert exponent == pytest.approx(-0.565, abs=0.015)
+
+
+def test_lives_of_a_synthetic_series_in_tension_alone():
+    """U-notched plates whose lives the plain curve gives at the length that the published
+    V-notch curve finds: their lives found again by the uniaxial path, and at the root far
+    shorter."""
+    calibration = next(c for c in nf.CALIBRATIONS
+                       if c.reference == nf.SUSMEL_2007 and c.ratio == -1.0)  # fmt: skip
+    series = nf.calibrate([], calibration)
+    spec = next(s for s in nf.SPECIMENS if s.reference == nf.SUSMEL_2007
+                and s.family == "U_notch")  # fmt: skip
+    at = nf.reader(nf.specimen_fields(spec)["axial"], "point")
+    tests = []
+    for i, n in enumerate((3e4, 3e5, 1.5e6)):
+        factor = float(at(series.lengths["axial"](n))[2])
+        amplitude = float(series.bending.stress(n)) / factor
+        tests.append(mf.Test(source="cost", material="En3B", reference=nf.SUSMEL_2007,
+                             family="U_notch", specimen=f"U_notch_{i}", cycles=n,
+                             notched=True, axial=mf.Wave(0.0, amplitude)))  # fmt: skip
+    rows = [r for r in nf.notched_life_ratios(tests) if r["reference"] == nf.SUSMEL_2007]
+    found = {r["reading"]: [] for r in rows}
+    for r in rows:
+        found[r["reading"]].append(r["ratio"])
+    assert np.allclose(found["mode I"], 1.0, rtol=1e-4)
+    assert all(np.isnan(value) or value < 0.3 for value in found["root"])

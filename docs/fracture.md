@@ -427,7 +427,8 @@ res = path_fatigue(
 )
 ```
 
-On the V-notched bars of a ductile cast iron, the length and the intrinsic strength found
+On the notched bars of a ductile cast iron, the length and the intrinsic strength found
 from a sharp and a blunt notch predict its tests of tension and torsion in phase at median
 ratios of 1.0 to 1.3, where the stress at the root predicts lives 4 to 17 times too short;
-in a steel the length of torsion is nearly ten times that of tension.
+in one steel the length of torsion is nearly ten times that of tension, in another one
+length serves both.

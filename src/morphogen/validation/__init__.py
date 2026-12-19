@@ -65,9 +65,10 @@ with them.
   criteria of :mod:`morphogen.homogenization.fatigue` are set at their fatigue limits and in
   finite life, and those of :mod:`morphogen.homogenization.strain_life` on the tests under
   strain control;
-* :mod:`morphogen.validation.notched_fatigue`: the V-notched round bars of two steels of
-  that benchmark (42CrMo4+QT, EN-GJS-600-3), their elastic fields under tension and torsion
-  solved on their meridian, the critical distances of
+* :mod:`morphogen.validation.notched_fatigue`: the notched bars and plates of that
+  benchmark (42CrMo4+QT, EN-GJS-600-3, Ti-6Al-4V, En3B, AISI 316L), their elastic fields
+  under tension, torsion and bending solved on their meridian or in their plane, the
+  critical distances of
   :mod:`morphogen.homogenization.critical_distance` found from some of their series and
   the lives of the others predicted, and the lengths of Santus et al. (2018) found again;
 * :mod:`morphogen.validation.am_coupons`: the S–N tests of additively manufactured coupons

@@ -41,9 +41,10 @@ give, and one path of 2198-T8 at 327 MPa where its name gives 275: they are left
 the finite lives (:data:`CHEN_EXCLUDED`).
 
 **The tests of Karolczuk & Kurek (2025)** (Mendeley Data, doi:10.17632/sfkgmjnf37.1,
-CC BY 4.0; the paper doi:10.1016/j.ijfatigue.2025.109023): 313 thin-walled tubes of
-18Ni300 maraging steel built by laser powder bed fusion, aged, their surfaces as built,
-under force and torque control in 22 load paths of constant amplitude, sinusoidal axial
+CC BY 4.0; the paper doi:10.1016/j.ijfatigue.2025.109023): 313 thin-walled tubes (6 mm
+outside, 5 mm inside) of 18Ni300 maraging steel built by laser powder bed fusion, aged,
+their surfaces as built, under force and torque control in 22 load paths of constant
+amplitude, sinusoidal axial
 and shear stresses in phase or a quarter of a cycle apart, fully reversed or with means
 (:func:`karolczuk_tests`). The record is one workbook (:data:`KAROLCZUK_FILE`), one sheet,
 one row per test: *Label* (the test's number within its path), *phase shift* (degrees,
