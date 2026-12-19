@@ -1,17 +1,21 @@
 """Multiaxial fatigue tests of open records (:mod:`morphogen.validation.multiaxial_fatigue`):
-the workbooks of COST CA23109 and the archive of Chen et al. (2024) read from small files of
-their forms (the columns by their heads, the fills of the spreadsheet, the rows moved to
-their workbook, the series left out, a byte-order mark, a path missing and a name a digit
-short); the cycle of a test over the common period of its sinusoids, its kind; the error
-indices of the criteria at the fatigue limit, nought for the criterion a series was built
-on; the lives predicted on S–N curves fitted to the series' own tests, those of the
-criterion they were built on found again; the records fetched and checked by their sums."""
+the workbooks of COST CA23109, the archive of Chen et al. (2024) and the workbook of
+Karolczuk & Kurek (2025) read from small files of their forms (the columns by their heads,
+the fills of the spreadsheet, the rows moved to their workbook, the series left out, a
+byte-order mark, a path missing and a name a digit short, the load paths and the tests
+without a crack); the cycle of a test over the common period of its sinusoids, its kind;
+the error indices of the criteria at the fatigue limit, nought for the criterion a series
+was built on; the lives predicted on S–N curves fitted to the series' own tests, those of
+the criterion they were built on found again, each criterion judging the tests but those of
+its own two curves; the records fetched and checked by their sums, from a second host where
+the first refuses the file."""
 
 from __future__ import annotations
 
 import hashlib
 import io
 import math
+import urllib.error
 import zipfile
 
 import numpy as np
@@ -241,6 +245,110 @@ def test_chen_archive_and_lives_found_again(tmp_path):
     assert {r["kind"] for r in crossland} == {"proportional", "non-proportional"}
     table = mf.summary(rows, key="ratio", by=("criterion",))
     assert next(e for e in table if e["criterion"] == "crossland")["within_2"] == 1.0
+
+
+KAROLCZUK_HEADS = ["Label", "phase shift", "Sig_a, MPa", "Sig_m, MPa", "R_sig", "Tau_a, MPa",
+                   "Tau_m, MPa", "R_tau", "Nexp, cycles", "Crack?", "Load path"]  # fmt: skip
+
+
+def _karolczuk_row(path, label, cycles, *, axial=(0.0, 0.0), shear=(0.0, 0.0), phase=0.0,
+                   crack=1.0):  # fmt: skip
+    """A row of the workbook of Karolczuk & Kurek: the amplitude and the mean of the axial
+    and of the shear stress (MPa), each with its ratio (``-`` where the stress is absent),
+    the phase of the shear stress, the life and whether the test found a crack."""
+
+    def ratio(amplitude, mean):
+        return (mean - amplitude) / (mean + amplitude) if amplitude else "-"
+
+    return [float(label), phase, *axial, ratio(*axial), *shear, ratio(*shear), float(cycles),
+            crack, float(path)]  # fmt: skip
+
+
+def test_karolczuk_record_and_lives_found_again(tmp_path):
+    bending, torsion = SNCurve(450.0, 7.0, 1e5), SNCurve(300.0, 8.0, 1e5)
+    law = FiniteLife("crossland", bending=bending, torsion=torsion)
+    rng = np.random.default_rng(2)
+    rows, labels = [], {}
+
+    def add(path, cycles, **stresses):
+        labels[path] = labels.get(path, 0) + 1
+        rows.append(_karolczuk_row(path, labels[path], cycles, **stresses))
+
+    for stress in (350.0, 450.0, 550.0, 700.0):  # the two curves, with a small scatter
+        add(1, bending.life(stress) * 10.0 ** (0.002 * rng.standard_normal()),
+            axial=(stress, 0.0))  # fmt: skip
+    for stress in (230.0, 300.0, 370.0, 450.0):
+        add(2, torsion.life(stress) * 10.0 ** (0.002 * rng.standard_normal()),
+            shear=(stress, 0.0))  # fmt: skip
+    # repeated tensions, in phase and apart, fully reversed and with means: Crossland's lives
+    loads = [(7, (a, a), (0.0, 0.0), 0.0) for a in (250.0, 300.0, 350.0)]
+    loads += [(path, (a, mean * a), (a, mean * a), phase) for a in (220.0, 280.0)
+              for path, mean, phase in ((3, 0.0, 0.0), (5, 0.0, 90.0), (16, 1 / 3, 0.0),
+                                        (22, 1 / 3, 90.0))]  # fmt: skip
+    for path, axial, shear, phase in loads:
+        test = mf.Test("karolczuk", "m", "r", "f", "s", 1.0, axial=mf.Wave(axial[1], axial[0]),
+                       shear=mf.Wave(shear[1], shear[0], phase))  # fmt: skip
+        add(path, float(law.life(test.history())), axial=axial, shear=shear, phase=phase)
+    add(9, 1e7, shear=(200.0, 200.0), crack=0.0)  # a torsion from zero that ran out
+    (tmp_path / mf.KAROLCZUK_FILE).write_bytes(_xlsx({"Sheet1": [KAROLCZUK_HEADS, *rows]}))
+    tests = mf.karolczuk_tests(tmp_path)
+    assert len(tests) == len(rows) == 20
+    first = tests[0]
+    assert (first.source, first.material, first.reference) == (
+        "karolczuk", mf.KAROLCZUK_MATERIAL, mf.KAROLCZUK_PAPER)  # fmt: skip
+    assert (first.family, first.specimen) == ("path 1", "1-1")
+    assert first.axial == mf.Wave(0.0, 350.0) and first.shear == mf.Wave()
+    assert {t.family: t.kind for t in tests} == {
+        "path 1": "uniaxial", "path 2": "torsion", "path 7": "mean stress",
+        "path 3": "proportional", "path 5": "non-proportional", "path 16": "proportional",
+        "path 22": "non-proportional", "path 9": "mean stress"}  # fmt: skip
+    apart = next(t for t in tests if t.family == "path 22")
+    assert apart.shear.phase == 90.0 and apart.axial.mean == pytest.approx(220.0 / 3)
+    assert [t.runout for t in tests] == [False] * 19 + [True]
+    with pytest.raises(FileNotFoundError, match="fetch the record"):
+        mf.karolczuk_tests(tmp_path / "nowhere")
+    found = mf.life_ratios(tests, criteria=("crossland", "sines"), draws=400)
+    # each criterion judges the tests but those of its two curves
+    crossland = [r for r in found if r["criterion"] == "crossland"]
+    assert {r["family"] for r in crossland} == {"path 3", "path 5", "path 7", "path 9",
+                                                "path 16", "path 22"}  # fmt: skip
+    assert {r["family"] for r in found if r["criterion"] == "sines"} == {
+        "path 1", "path 3", "path 5", "path 9", "path 16", "path 22"}  # fmt: skip
+    for row in crossland:
+        if not row["runout"]:
+            assert row["ratio"] == pytest.approx(1.0, rel=0.05)
+    table = mf.summary(found, key="ratio", by=("criterion", "kind"))
+    entry = next(e for e in table if (e["criterion"], e["kind"]) == ("crossland", "mean stress"))
+    assert entry["count"] == 3 and entry["within_2"] == 1.0  # the run-out left out
+
+
+def test_karolczuk_fetched_from_its_hosts(monkeypatch, tmp_path):
+    book, served = b"a workbook", {}
+
+    def urlopen(request, timeout):
+        assert request.get_header("User-agent") == mf.USER_AGENT
+        reply = served[request.full_url]
+        if isinstance(reply, int):
+            raise urllib.error.HTTPError(request.full_url, reply, "Forbidden", None, None)
+        return io.BytesIO(reply)
+
+    monkeypatch.setattr(mf.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(mf, "KAROLCZUK_URLS", ("https://first/book", "https://copy/book"))
+    monkeypatch.setattr(mf, "KAROLCZUK_SIZE", len(book))
+    monkeypatch.setattr(mf, "KAROLCZUK_SHA256", hashlib.sha256(book).hexdigest())
+    served.update({"https://first/book": 403, "https://copy/book": book})  # a challenge
+    path = mf.fetch_karolczuk(tmp_path)
+    assert path == tmp_path / mf.KAROLCZUK_FILE and path.read_bytes() == book
+    served["https://copy/book"] = b"another one"
+    assert mf.fetch_karolczuk(tmp_path).read_bytes() == book  # kept, checked by its sum
+    path.unlink()
+    served["https://first/book"] = b"<html>a page of the challenge</html>"
+    with pytest.raises(OSError, match="served by none") as error:
+        mf.fetch_karolczuk(tmp_path)
+    assert "SHA-256" in str(error.value) and "403" not in str(error.value)
+    served["https://first/book"] = book
+    assert mf.fetch_karolczuk(tmp_path).read_bytes() == book
+    assert not list(tmp_path.glob(".*.download"))
 
 
 def test_records_fetched_and_checked(monkeypatch, tmp_path):

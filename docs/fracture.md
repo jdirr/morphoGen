@@ -379,4 +379,7 @@ In a configuration, curves in place of the limits: `bending: {strength: 400, slo
 `morphogen.validation.multiaxial_fatigue` (§315): at the fatigue limit, Crossland and Dang
 Van lose about a tenth on the unsafe side out of phase while Findley stays on the safe
 side; in finite life, out of phase, Findley's median life is within 3 % of the tests', the
-criteria of the invariants' three to four times too long.
+criteria of the invariants' three to four times too long. On tubes of a maraging steel
+built by laser powder bed fusion (§319), Findley's median ratio is 0.72 out of phase and
+1.06 under a mean stress, while the criteria of the invariants, blind to a mean shear,
+let a torsion from zero last 4.4 times its life.
