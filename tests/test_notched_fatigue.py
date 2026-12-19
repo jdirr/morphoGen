@@ -3,6 +3,7 @@ lengths of Santus et al. (2018) found again, and the lives of a synthetic notche
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import numpy as np
@@ -189,6 +190,56 @@ def test_bending_plates_and_grooves_against_the_papers():
     r = 0.25 * bar.net * (x + 1.0)  # across the net width, from the other edge
     force = np.sum(field.bisector(0.5 * bar.net - r)[:, 2] * w) * 0.25 * bar.net
     assert force == pytest.approx(0.5 * bar.outer, rel=1e-4)  # the gross width, 25 mm
+
+
+def test_plates_of_braun_et_al_and_the_factors_of_their_paper():
+    """Braun et al.'s plates as tested (2024, Fig. 2: an edge notch across from a cutout as
+    deep, the net section 6 mm wide on the plate's axis): 5.01 and 1.65 with their ends free
+    to turn, 6.48 and 2.16 held at their ends in grips that do not turn (the sections beside
+    the notch, narrowed by the cutout alone, are off the axis). The paper's factors, 5.75 and
+    1.87, are those of the same notches on both edges of the plate, its middle a plane of
+    symmetry, whatever holds its ends."""
+    young, poisson = nf.ELASTIC[nf.BRAUN_2024]
+    plates = {s.family: s for s in nf.SPECIMENS if s.reference == nf.BRAUN_2024}
+    x, w = np.polynomial.legendre.leggauss(200)
+    for family, tested, held, paper in (("V_notched", 5.007, 6.476, 5.75),
+                                        ("U_notched", 1.648, 2.164, 1.87)):  # fmt: skip
+        spec = plates[family]
+        assert nf.specimen_fields(spec)["axial"].peak == pytest.approx(tested, rel=2e-3)
+        clamped = nf.notch_field(spec.bar, "plane", young=young, poisson=poisson,
+                                 ends="clamped")  # fmt: skip
+        assert clamped.peak == pytest.approx(held, rel=2e-3)
+        both = dataclasses.replace(spec.bar, outer=14.0, net=6.0, cutout=None,
+                                   symmetric_axis=True)  # fmt: skip
+        for ends in ("traction", "clamped"):
+            field = nf.notch_field(both, "plane", young=young, poisson=poisson, ends=ends)
+            assert field.peak == pytest.approx(paper, rel=5e-3)
+            r = 1.5 * (x + 1.0)  # across the half of the net width, from the middle
+            force = np.sum(field.bisector(3.0 - r)[:, 2] * w) * 1.5
+            assert force == pytest.approx(3.0, rel=1e-4)
+    with pytest.raises(ValueError, match="plane of symmetry"):
+        nf.NotchedBar(14.0, 6.0, 0.0, 2.0, cutout=(30.0, 1.0), symmetric_axis=True)
+    with pytest.raises(ValueError, match="plane of symmetry"):
+        nf.NotchedBar(14.0, 6.0, 0.0, 2.0, symmetric_outer=True, symmetric_axis=True)
+
+
+def test_readings_along_the_bisector_stay_within_the_ligament():
+    """The line method reads ``2 L`` deep: its table stops at the longest length that the
+    ligament holds, a longer one read as that one. Across the 6 mm of Braun et al.'s plates
+    the mean is then the nominal stress; Susmel & Taylor's bars hold 2.5 mm."""
+    spec = next(s for s in nf.SPECIMENS
+                if s.reference == nf.BRAUN_2024 and s.family == "V_notched")  # fmt: skip
+    field = nf.specimen_fields(spec)["axial"]
+    at = nf.reader(field, "line")
+    direct = nf.read(field, CriticalDistance(2.0, "line"))[2]
+    assert at(2.0)[2] == pytest.approx(direct, rel=1e-3)
+    assert at(10.0)[2] == pytest.approx(at(3.0)[2], rel=1e-12)
+    assert at(10.0)[2] == pytest.approx(1.0, abs=2e-3)
+    young, poisson = nf.ELASTIC[nf.SUSMEL_2008]
+    bar = nf.specimen_fields(nf.NotchedBar(8.0, 5.0, 60.0, 0.2), young, poisson)["axial"]
+    at = nf.reader(bar, "line")
+    assert at(5.0)[2] == pytest.approx(at(1.25)[2], rel=1e-12)
+    assert np.all(np.isfinite(at(np.array([1e-4, 0.1, 1.0, 5.0]))))
 
 
 def test_lengths_of_susmel_and_taylor_found_again():

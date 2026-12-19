@@ -30,7 +30,9 @@ papers measured it; a plate is read in its plane in the same terms (:class:`Notc
   and 3.5 mm.
 * AISI 316L wrought, Braun et al. (2024, Fig. 2): plates 14 mm wide and 4 thick, an edge
   notch 4 deep (V: ``2α = 135°``, ``ρ = 0.05``; U: ``ρ = 2``) and across it a cutout of
-  radius 30, 4 deep.
+  radius 30, 4 deep. Their paper's stress concentration factors (5.75, 1.87) are those of
+  the same notches on both edges of the plate (``symmetric_axis``: 5.77, 1.87); the plates
+  tested, read with their ends free to turn, give 5.01 and 1.65.
 
 The stresses of the record are nominal: over the net section of round bars (``σ_n = 4 F
 / (π d²)``, ``32 M / (π d³)`` in bending, ``τ_n = 16 T / (π d³)``) and of Braun et al.'s
@@ -47,8 +49,9 @@ and the circumferential displacements zero on the axis. The displacements ``(u_r
 Gauss' rule of 3 x 3 points weighted by ``2 π r``. Bending is the first harmonic of the
 meridian (``u_r = U cos θ``, ``u_z = W cos θ``, ``u_θ = V sin θ``; ``W = 0`` and ``U + V =
 0`` on the axis); a plate is read in its plane in plane stress, its ends loaded by a uniform
-stress or held in a grip that does not turn, a central hole as the quarter of the plate. The
-mesh (:func:`meridian_mesh`) is a transfinite interpolation of four edges: the surface from
+stress or held in a grip that does not turn, a central hole as the quarter of the plate, a
+plate notched on both edges as its half. The mesh (:func:`meridian_mesh`) is a transfinite
+interpolation of four edges: the surface from
 the root (its arc, the flank and the outer surface), its nodes from a fortieth of the root
 radius apart, the steps growing by 12 %; the plane of the notch, graded towards the root
 alike; the other edge (the axis, a plate's edge or a cutout) and the far end (a node of the
@@ -81,7 +84,9 @@ life ``N`` that at which the criterion at ``N`` finds the stresses read at the l
 ``N`` at its limit (the lengths of mode I for both loads, or of each mode for its own load,
 ``"modes"``), or at the root (``"root"``, the peak of the elastic stress, no length): Brent's
 method on ``log N``, the utilization growing with ``N``. Plates tested in tension alone are
-judged by the plain curve of their own load ratio (``"uniaxial"``).
+judged by the plain curve of their own load ratio (``"uniaxial"``). The tensors read at a
+length are interpolated in a table (:func:`reader`) that, along the bisector, stops at the
+longest length whose reach the ligament holds.
 
 **Verification** (:func:`santus_lengths`). From the fatigue limits of their Table 2 (at
 10⁷ cycles, P50: plain 390 and 337 MPa, blunt 163 and 119, sharp 87.5 and 80.5 at ``R =
@@ -101,6 +106,7 @@ from scipy import optimize, sparse
 from scipy.sparse import linalg as sparse_linalg
 
 from morphogen.homogenization.critical_distance import (
+    REACH,
     CriticalDistance,
     critical_length,
     inverse_length,
@@ -178,7 +184,8 @@ class NotchedBar:
     ``cutout`` (its radius and depth) cuts the other edge across from the notch; with
     ``symmetric_outer`` the outer edge beyond the notch is a plane of symmetry, as for a
     central hole of radius ``ρ`` (``angle = 0``, depth ``ρ``, ``D / 2`` the half-width of
-    the plate, ``x = 0`` its free edge)."""
+    the plate, ``x = 0`` its free edge); with ``symmetric_axis`` the other edge is one, the
+    plate notched alike on both edges (``D`` its width, ``d`` its net width)."""
 
     outer: float
     net: float
@@ -187,6 +194,7 @@ class NotchedBar:
     length: float | None = None
     cutout: tuple[float, float] | None = None
     symmetric_outer: bool = False
+    symmetric_axis: bool = False
 
     def __post_init__(self) -> None:
         for name in ("outer", "net", "radius"):
@@ -201,6 +209,11 @@ class NotchedBar:
             radius, depth = (float(v) for v in self.cutout)
             if not (0.0 < depth < 0.5 * self.net and depth < radius):
                 raise ValueError("NotchedBar: a cutout shallower than its radius and the root")
+        if self.symmetric_axis and (self.cutout is not None or self.symmetric_outer):
+            raise ValueError(
+                "NotchedBar: a plane of symmetry on the other edge, with no cutout "
+                "and a free outer edge"
+            )
         if self.length is not None and not float(self.length) > max(
             self._mouth()[1], self._cutout_reach()
         ):
@@ -714,7 +727,8 @@ def notch_field(bar: NotchedBar, kind: str, *, young: float = 200e3, poisson: fl
     in a grip that does not turn (``"clamped"``: ``u_x = 0``, ``u_z`` uniform); its
     ``nominal`` stress is the force over its ``"net"`` width (from the other edge, or the
     cutout, to the root) or its ``"gross"`` one (``D / 2``); with ``symmetric_outer`` its
-    outer edge beyond the notch is held across (a plane of symmetry)."""
+    outer edge beyond the notch is held across (a plane of symmetry), with ``symmetric_axis``
+    its other edge."""
     if kind not in KINDS:
         raise ValueError(f"notch_field: a load among {list(KINDS)}, got {kind!r}")
     if ends not in ("traction", "clamped") or nominal not in ("net", "gross"):
@@ -776,7 +790,7 @@ def notch_field(bar: NotchedBar, kind: str, *, young: float = 200e3, poisson: fl
                                                     lambda r: np.ones_like(r))  # fmt: skip
             force *= reference / width
             fixed = [per * mesh.plane + 1]
-            if not bar.symmetric_outer:  # held across at one point
+            if not (bar.symmetric_outer or bar.symmetric_axis):  # held across at one point
                 fixed.append([per * mesh.axis[0]])
         else:
             prescribed[per * mesh.end + 1] = 1.0
@@ -784,6 +798,8 @@ def notch_field(bar: NotchedBar, kind: str, *, young: float = 200e3, poisson: fl
         if bar.symmetric_outer:
             heights = mesh.nodes[mesh.surface, 1]
             fixed.append(per * mesh.surface[heights >= bar._mouth()[1] - 1e-12])
+        if bar.symmetric_axis:
+            fixed.append(per * mesh.axis)
         fixed = np.unique(np.concatenate(fixed))
     reduced = stiffness if transform is None else (transform.T @ stiffness @ transform).tocsr()
     load = force if transform is None else transform.T @ force
@@ -1222,16 +1238,22 @@ _LENGTHS = np.logspace(-3.5, 0.5, 161)
 def reader(field: NotchField, method: str):
     """The tensors that ``method`` reads in ``field`` as a function of the length (tests x 6
     for an array of lengths): interpolated in ``log L`` in a table of :data:`_LENGTHS`, kept
-    with the field once made."""
+    with the field once made. Along the bisector the table stops at the longest length whose
+    reach (``L / 2``, ``2 L``) the ligament holds (to the other edge, the cutout or the axis),
+    the reading of a longer one that of the longest."""
     if method not in field.tables:
-        field.tables[method] = np.array(
-            [read(field, CriticalDistance(length, method)) for length in _LENGTHS]
-        )
-    table = field.tables[method]
-    logs = np.log10(_LENGTHS)
+        lengths = _LENGTHS
+        if method != "volume":
+            bar = field.mesh.bar
+            room = 0.5 * bar.net - float(bar.left(0.0))
+            lengths = _LENGTHS[REACH[method] * _LENGTHS <= room]
+        field.tables[method] = (lengths, np.array(
+            [read(field, CriticalDistance(length, method)) for length in lengths]))  # fmt: skip
+    lengths, table = field.tables[method]
+    logs = np.log10(lengths)
 
-    def at(lengths) -> np.ndarray:
-        where = np.log10(np.clip(np.asarray(lengths, dtype=float), _LENGTHS[0], _LENGTHS[-1]))
+    def at(values) -> np.ndarray:
+        where = np.log10(np.clip(np.asarray(values, dtype=float), lengths[0], lengths[-1]))
         return np.stack([np.interp(where, logs, table[:, c]) for c in range(6)], axis=-1)
 
     return at

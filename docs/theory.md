@@ -33221,7 +33221,9 @@ unnotched bar; on the axis `W = 0` and `U + V = 0` (the displacement single-valu
 stress, the plane of the notch a plane of symmetry, its far end loaded by a uniform stress
 (the plate free to turn) or held in a grip that does not turn; a central hole is the quarter
 of the plate whose outer edge is the other plane of symmetry, a cutout the arc of the other
-edge. The mesh (`meridian_mesh`) is a transfinite interpolation of the surface (the arc of
+edge, and a plate notched alike on both edges the half whose other edge is a plane of
+symmetry (`symmetric_axis`). The mesh (`meridian_mesh`) is a transfinite interpolation of
+the surface (the arc of
 the root, the flank, the outer surface: steps from a fortieth of `ρ` growing by 12 %, a node
 on each turn of the surface and at the end of a cutout), the plane of the notch graded alike
 towards the root, the other edge and the far end. Its rows are straight, at the heights of
@@ -33244,12 +33246,19 @@ The stress concentration factors found again (theirs in brackets):
 | Susmel & Taylor 2008, 0.2; 1.25; 4 mm | 3.79 (3.8); 1.78 (1.8); 1.27 (1.3) | 2.04 (2.0); 1.27 (1.3); 1.10 (1.1) | |
 | Susmel & Taylor 2007, V; U; holes of 8 and 3.5 (gross) | 16.1 (16.2); 6.11 (6.1); 3.44 (3.4); 3.07 (3.1) | | |
 | Braun et al., V; U (net) | 5.01 (5.75); 1.65 (1.87) | | |
+| the same notches on both edges, V; U (net) | 5.77 (5.75); 1.87 (1.87) | | |
 
 Susmel & Taylor's plates are found with their ends free to turn (held in grips that do not
-turn: 15.5 and 5.7 for their notches). Braun et al.'s two factors lie 15 % above these and
-11 to 14 % below those of grips that do not turn; their model is not described, and the
-plates are read with their ends free to turn, as the cutout across from the notch means
-them to load the net section without bending.
+turn: 15.5 and 5.7 for their notches). Braun et al.'s factors are not those of the plates
+they tested, whose notch faces a cutout as deep, but those of a plate of the same width
+notched alike on both edges (`symmetric_axis`: 5.77 and 1.87 here, whatever holds its ends;
+an independent solve, scikit-fem on quadratic triangles of a mesh of its own, gives 5.772
+and 1.874); the paper does not describe its model. The plates tested give 13 and 12 % less
+with their ends free to turn, and 13 and 16 % more held at their ends in grips that do not
+turn (6.48 and 2.16; 7.0 and 2.36 with 30 mm in each grip): the cutout centres the net
+section on the plate's axis, but the sections beside the notch, narrowed by the cutout
+alone, lie off it, so that grips that do not turn bend the notch open. The lives of the
+U-notched plates side with ends free to turn (below), as the plates are read.
 
 **Published lengths found again.** From Santus et al.'s fatigue limits at 10⁷ cycles (P50,
 amplitudes: plain 390 and 337 MPa, blunt 163 and 119, sharp 87.5 and 80.5 at `R = -1` and
@@ -33353,7 +33362,10 @@ median of 0.39 (38 % within a factor 2, 66 % within 3: the U-notch and the hole 
 0.31 to 0.42), their own point method having erred on the safe side alike; at the root, 0.04
 in the median and most of them beyond the lives searched. Braun et al.'s U-notched plates of
 316L at `R = 0`, of a stress concentration of 1.65 only, are predicted at a median of 2.64
-read at the length and 1.01 read at the root (46 % within a factor 2).
+read at the length (3.82 by the line method) and 1.01 read at the root (46 % within a factor
+2). Read in the plate of the paper's factors, notched on both edges, they come out at 0.37
+and 0.09; held at their ends in grips that do not turn, at 0.05 and 0.02, most of them
+shorter than the lives searched at the root.
 
 The plain curve of Ti-6Al-4V is nearly flat (a slope of 50 in tension), so that a tenth on
 the stress read is a factor 100 on the life: its lives are mostly predicted shorter than a
@@ -33380,7 +33392,11 @@ ones (`1e-4`), and the force across a plate's net width; the peaks change by les
 stress of the outer section (`1e-3`, Saint-Venant's decay); the mean over a ball lies
 between the nominal stress and the peak, and below the point's reading at the same reach.
 The stress concentration factors of the papers above within 1 % (Meneghetti et al.),
-4 % (Susmel & Taylor 2008) and 1.5 % (2007); Santus et al.'s lengths of the sharp notch
+4 % (Susmel & Taylor 2008) and 1.5 % (2007), and Braun et al.'s within 0.5 % on the plate
+notched alike on both edges (held or free, the force across its net width the nominal one);
+along the bisector a length beyond the ligament reads as the longest that it holds, the
+mean of the line method across the whole of Braun et al.'s ligament the nominal stress;
+Santus et al.'s lengths of the sharp notch
 within 2 % and of the blunt one at `R = -1` within 2.5 %; El Haddad's length of their
 threshold; Susmel & Taylor's power laws within 2 % at 10⁴ and 2 × 10⁶ cycles and their
 exponent within 0.015. A synthetic series of the cast iron's specimens, its four calibrating
@@ -33401,9 +33417,11 @@ strengths of the cast iron are those of the point method, other methods giving o
 curve per load is a straight line, and where the record lacks a calibrating series, it is
 the paper's median curve (Ti-6Al-4V's plain curves, En3B's plain and V-notched ones). The
 notched lives of Ti-6Al-4V in the record are those of the initiation of a crack (its
-potential drop), its plain ones those of failure. The plates are read in plane stress, the
-grips of Braun et al.'s plates free to turn where their own model gives 15 % more. The
-volume method reads round bars only.
+potential drop), its plain ones those of failure. The plates are read in plane stress, Braun
+et al.'s with their ends free to turn (their paper's factors, 15 and 13 % higher, are those
+of a plate notched on both edges). Along the bisector a length whose reach (`L / 2`, `2 L`)
+the ligament does not hold reads as the longest that it holds. The volume method reads
+round bars only.
 
 ## References
 
