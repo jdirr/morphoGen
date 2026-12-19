@@ -124,7 +124,9 @@ def test_cantilever_between_the_beam_theories(steps):
     clamped section is held from warping and from its Poisson contraction, stiffer than
     the section of the beam theory; the shear deflection shows in the short beam (1.5 %
     above Euler-Bernoulli at L/h = 5). The 4-node elements, stiffer in bending (locking),
-    converge from below."""
+    converge from below. (Elements of 0.4 and 0.2: gmsh 5 meshes a size with fewer nodes
+    than gmsh 4, and from 0.5 to 0.25 the deflection of the short beam moved by 0.41 % with
+    it, 0.23 % with gmsh 4.)"""
     g = E / (2 * (1 + NU))
     kappa = 10 * (1 + NU) / (12 + 11 * NU)
     material = EffectiveMaterial.isotropic(E, NU)
@@ -132,7 +134,7 @@ def test_cantilever_between_the_beam_theories(steps):
     for name, length in (("beam10", 10.0), ("beam5", 5.0)):
         bernoulli = length**3 / (3 * E / 12.0)
         timoshenko = bernoulli + length / (kappa * g)
-        for order, size in ((2, 0.5), (2, 0.25), (1, 0.5), (1, 0.25)):
+        for order, size in ((2, 0.4), (2, 0.2), (1, 0.4), (1, 0.2)):
             if name == "beam5" and order == 1:
                 continue
             mesh = mesh_cad(steps[name], size=size, order=order)
@@ -141,13 +143,13 @@ def test_cantilever_between_the_beam_theories(steps):
                              local=False)  # fmt: skip
             tip = np.abs(mesh.mesh.nodes[:, 0] - length) < 1e-9
             deflections[name, order, size] = -result.displacement[tip, 2].mean()
-        fine, coarse = deflections[name, 2, 0.25], deflections[name, 2, 0.5]
+        fine, coarse = deflections[name, 2, 0.2], deflections[name, 2, 0.4]
         assert abs(fine / coarse - 1.0) < 0.003
         assert bernoulli * 0.999 < fine < timoshenko
         assert fine == pytest.approx(timoshenko, rel=0.02)
-    assert deflections["beam5", 2, 0.25] > 1.01 * 5.0**3 / (3 * E / 12.0)
-    linear = [deflections["beam10", 1, h] for h in (0.5, 0.25)]
-    assert linear[0] < linear[1] < deflections["beam10", 2, 0.25]
+    assert deflections["beam5", 2, 0.2] > 1.01 * 5.0**3 / (3 * E / 12.0)
+    linear = [deflections["beam10", 1, h] for h in (0.4, 0.2)]
+    assert linear[0] < linear[1] < deflections["beam10", 2, 0.2]
 
 
 def test_resultants_of_the_loads_on_curved_faces(steps):

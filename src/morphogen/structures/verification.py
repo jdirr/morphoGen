@@ -267,12 +267,9 @@ def sphere_stresses(r, *, young: float = 200e3, poisson: float = 0.3, expansion:
 
 
 def _write_step(session, path: Path, unit: str) -> Path:
-    from morphogen.io.cad import _finish_step, _silenced
+    from morphogen.io.cad import _finish_step, _write_shapes
 
-    session.gmsh.model.occ.synchronize()
-    session.string("Geometry.OCCTargetUnit", "MM")  # the numbers written as they are
-    with _silenced():
-        session.gmsh.write(str(path))
+    _write_shapes(session, path)  # a product for each solid, named after the file
     _finish_step(path, unit, path.stem)
     return path
 

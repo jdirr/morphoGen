@@ -75,7 +75,9 @@ def test_the_thermal_benchmarks_within_their_tolerances():
     results = {r.case: r for r in verify_all(THERMAL)}
     for r in results.values():
         assert r.passed, format_table([r])
-        assert r.mesh["order"] == 2 and r.mesh["nodes"] > 1000
+        # the bar of T3 the smallest: 1 500 nodes with gmsh 4, 1 000 with gmsh 5, whose
+        # meshes of the same sizes have fewer nodes
+        assert r.mesh["order"] == 2 and r.mesh["nodes"] > 500
     t3, t4, sphere = results["t3"], results["t4"], results["sphere"]
     # the heat balances: what enters leaves or is stored, to the round-off
     assert t3.details["balance"] < 1e-9 and t4.details["balance"] < 1e-9
@@ -84,10 +86,11 @@ def test_the_thermal_benchmarks_within_their_tolerances():
     assert history[0] == 0.0 and np.all(np.diff(history[2:]) > 0.0)
     assert abs(t3.error) < 0.002
     # T4: the heat that the held edge gives leaves by the two cooled ones; the same
-    # temperature across the slab at E
+    # temperature across the slab at E, within 0.05 °C (0.01 °C on the meshes of gmsh 4,
+    # 0.03 °C on those of gmsh 5, one element across the slab)
     flows = t4.details["flows"]
     assert flows["AB"] > 0.0 and flows["right"] < 0.0 and flows["top"] < 0.0
-    assert np.ptp(t4.details["temperature_across_E"]) < 0.02
+    assert np.ptp(t4.details["temperature_across_E"]) < 0.05
     assert abs(t4.error) < 0.001
     # the sphere: the heat that flows through it, and the hoop stress of its cold face
     flow, exact = sphere.details["heat_flow"], sphere.details["heat_flow_exact"]
@@ -98,10 +101,12 @@ def test_the_thermal_benchmarks_within_their_tolerances():
     le11, t1 = results["le11"], results["t1"]
     # LE11: A lies on the free inner sphere, whose normal is radial there, and bears no
     # radial stress; σzz the same along the circle of A (the part is one of revolution);
-    # the hottest point, I (r = 1, z = 1.79), at 2.79 °C
-    assert abs(le11.details["sigma_radial_at_A"]) < 0.002 * abs(le11.reference)
+    # the hottest point, I (r = 1, z = 1.79), at 2.79 °C. The stresses recovered at the
+    # nodes: within 0.5 % and 3 % (0.01 % and 1.3 % on the meshes of gmsh 4, 0.2 % and
+    # 1.9 % on those of gmsh 5)
+    assert abs(le11.details["sigma_radial_at_A"]) < 0.005 * abs(le11.reference)
     low, high = le11.details["sigma_zz_along_the_circle_of_A"]
-    assert high - low < 0.02 * abs(le11.reference)
+    assert high - low < 0.03 * abs(le11.reference)
     assert le11.details["temperature_max"] == pytest.approx(2.79, rel=1e-12)
     assert abs(le11.error) < 0.01
     # T1: across the edge of the hot spot the radial stress is continuous and the hoop
@@ -114,10 +119,12 @@ def test_the_thermal_benchmarks_within_their_tolerances():
     assert inside == pytest.approx(-50.0, rel=0.015)
     assert inside < t1.details["sigma_yy_averaged_at_D"] < t1.value
     # the same σyy across the thickness (plane strain), and at D' (0, 1) by the symmetry
-    # of the square; the finite plate above the infinite one, (EαT/2)(1 + a²/R²) in a disk
+    # of the square; the finite plate above the infinite one, (EαT/2)(1 + a²/R²) in a disk:
+    # its converged value 50.46 MPa (Richardson's extrapolation: 50.475 MPa on the meshes
+    # of gmsh 4, from below, 50.449 MPa on those of gmsh 5, from above)
     assert np.ptp(t1.details["sigma_yy_through_thickness"]) < 0.02 * t1.reference
     assert t1.details["sigma_xx_at_D_prime"] == pytest.approx(t1.value, rel=0.005)
-    assert 0.0 < t1.error < 0.01
+    assert t1.error > 0.0 and t1.value == pytest.approx(50.46, rel=0.005)
     table = format_table(results.values())
     assert "le11" in table and "t4" in table and "yes" in table
 
@@ -134,11 +141,16 @@ def test_the_parts_of_le11_and_t1(tmp_path):
     assert kinds == ["Cone", "Cylinder", "Cylinder", "Plane", "Plane", "Plane", "Plane",
                      "Sphere", "Sphere"]  # fmt: skip
     assert np.allclose(body.bounds, [[0.0, 0.0, 0.0], [1.4, 1.4, 1.79]], atol=1e-7)
-    # T1: the quarter of the hot spot and the rest of the plate, sharing their face
+    # T1: the quarter of the hot spot and the rest of the plate, sharing their face; a
+    # product for each solid in the file, named after it (gmsh 5 would write the two as
+    # one non-manifold product, their names lost)
     body = read_cad(t1_step(tmp_path / "t1.step"))
     volumes = sorted(solid.volume for solid in body.solids)
     assert volumes == pytest.approx([0.25 * math.pi, 100.0 - 0.25 * math.pi], rel=1e-9)
     assert len(set(body.solids[0].faces) & set(body.solids[1].faces)) == 1
+    text = (tmp_path / "t1.step").read_text(encoding="latin-1")
+    assert text.count("MANIFOLD_SOLID_BREP(") == 2 and "NON_MANIFOLD" not in text
+    assert [solid.name for solid in body.solids] == ["t1", "t1"]
     with pytest.raises(ValueError, match="radius"):
         t1_step(tmp_path / "bad.step", width=2.0, radius=1.0)
 

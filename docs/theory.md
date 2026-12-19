@@ -8935,8 +8935,8 @@ previous one), and the vertices that face each other on opposite faces keep equa
 Cells of several phases are meshed by their grains (§19), each element with the phase of
 its cell.
 
-Checked (`tests/test_implicit.py`): for the 46 models of the registry, the shapes of Microgen and 19 other
-configurations of several phases (cells of two and three phases with and without grain
+Checked (`tests/test_implicit.py`): for every model of the registry, the shapes of Microgen and other
+configurations of several phases (among them cells of two and three phases with and without grain
 boundaries, leaves of three phases, spheroids, finite coverage, leaves and cells mapped by an
 anisotropy, opaque transparent leaves, osteons along x, coatings of hard spheres, of a lattice and of a gyroid,
 clustered spheres with their aggregates, inclusions of two kinds in cells of two phases,
@@ -22665,7 +22665,11 @@ volume). The volumes and areas are the integrals of the kernel on the exact surf
 trimmed surfaces of an IGES file that bound no solid are sewn, each group of surfaces whose
 boxes touch into the shell of a solid. Solids that touch are cut by each other (the
 fragments of their union): they share the faces of their contact, which are then not on
-the envelope, and their tetrahedra are conforming across them.
+the envelope, and their tetrahedra are conforming across them. The solids take the names
+of the products of a STEP file. gmsh 5 writes solids that share faces as one non-manifold
+product (`Geometry.OCCWriteSTEPNonManifold`, on by default), which names none of them:
+morphoGen turns it off where it writes its own parts (`shape_step`, the parts of the
+verification), a product for each solid as gmsh 4 writes them.
 
 **The envelope.** The faces of the solids are triangulated (their largest triangle a
 thirtieth of the diagonal of the box, finer where they curve), each face consistently. The
@@ -22688,7 +22692,14 @@ elements along a turn of a curved face; the middle nodes of the 10-node elements
 the faces of the CAD geometry, so that their edges follow the curved faces (isoparametric
 elements; the ratio of their volume element to that of their straight tetrahedra checked
 positive). The boundary faces of the elements are labelled by the triangles of the faces of
-the kernel, matched by their corners.
+the kernel, matched by their corners. gmsh 4.13 and later mesh them; gmsh 5 puts fewer
+nodes inside the solids at the same size. The optimizer of Netgen that gmsh 4 runs
+(`Mesh.OptimizeNetgen`) also splits the longest edges, which inserts nodes, while that of
+gmsh 5 (Netgen 6.2) only moves nodes and reconnects elements: a cube of side 10 meshed at
+1 has 1 088 nodes of 4-node tetrahedra with gmsh 5 against 1 244 with gmsh 4, a plate 4
+thick meshed at 4 none inside against 69, and the beam 1 × 1 × 10 of the tests, meshed at
+0.5, 481 10-node elements against 808. The optimizer of Netgen still raises the quality of
+the elements of gmsh 5 (the worst of a plate with a hole, 0.43 against 0.26 without it).
 
 **Proprietary formats.** CATIA V5 and SolidWorks export their documents as STEP through their
 automation interfaces (`CATIA.Application`: `Documents.Open`, `ExportData(target, "stp")`;
@@ -24696,7 +24707,12 @@ curved face multiplied.
 | LE1 | 18 000 nodes, 2.5 s | 92.600 MPa | −0.11 % | 92.634, 92.648 | 3.0 | 92.656 MPa (−0.05 %) | 0.01 % |
 | LE10 | 31 000 nodes, 4.6 s | −5.3776 MPa | −0.04 % | −5.361, −5.355 (×2) | — | — | — |
 | Cook | 6 500 nodes, 0.8 s | 23.960 | 0.00 % | 23.963, 23.966 | 1.2 | 23.973 (+0.05 %) | 0.04 % |
+| LE1, gmsh 5 | 16 300 nodes, 1.6 s | 92.617 MPa | −0.09 % | 92.644, 92.651 | 4.6 | 92.652 MPa (−0.05 %) | 0.002 % |
+| LE10, gmsh 5 | 25 900 nodes, 3.4 s | −5.3680 MPa | −0.22 % | −5.375, −5.361 (×2) | — | — | — |
+| Cook, gmsh 5 | 5 600 nodes, 0.5 s | 23.959 | −0.004 % | 23.962, 23.964 | 1.7 | 23.968 (+0.03 %) | 0.02 % |
 
+The first three rows are those of gmsh 4.15, the last three of gmsh 5.0, whose meshes of
+the same sizes have fewer nodes (§200); both converge to the same values.
 LE1 converges from below at the order 3, to 0.05 % of a reference given to three digits.
 Cook's membrane converges at the order 1.2 only: the upper corner of its clamped edge,
 where the free upper edge meets it at 108°, is singular, which limits the order; the
@@ -25089,7 +25105,21 @@ they give the stress outside, and over those of the hot spot the stress inside.
 | T3 | 1 500 nodes, 128 steps, 0.6 s | 36.640 °C | +0.11 % | 36.608, 36.603 | 5.9 | 36.6026 °C (+0.007 %) | 0.002 % |
 | T4 | 4 600 nodes, 0.3 s | 18.258 °C | +0.04 % | 18.2544, 18.2543 | — | — | — |
 | Sphere | 9 500 nodes, 1.4 s | −203.96 MPa | −0.06 % | −204.01, −204.06 | 0.55 | −204.24 MPa | 0.11 % |
+| LE11, gmsh 5 | 33 700 nodes, 4.1 s | −104.86 MPa | +0.13 % | −105.19, −105.36 | 2.0 | −105.51 MPa (−0.48 %) | 0.18 % |
+| T1, gmsh 5 | 11 200 nodes, 1.2 s | 50.534 MPa | +1.07 % | 50.489, 50.467 | 2.3 | 50.449 MPa (+0.90 %) | 0.04 % |
+| T3, gmsh 5 | 1 000 nodes, 128 steps, 0.2 s | 36.589 °C | −0.03 % | 36.602, 36.603 | 7.2 | 36.6029 °C (+0.008 %) | 0.0002 % |
+| T4, gmsh 5 | 4 000 nodes, 0.3 s | 18.260 °C | +0.06 % | 18.2542, 18.2547 | — | — | — |
+| Sphere, gmsh 5 | 8 200 nodes, 1.0 s | −203.88 MPa | −0.10 % | −204.02, −204.06 | 3.4 | −204.072 MPa (−0.005 %) | 0.01 % |
 
+The first five rows are those of gmsh 4.15, the last five of gmsh 5.0, whose meshes of the
+same sizes have fewer nodes (§200). On the meshes of gmsh 5 the cases converge to the
+values found with gmsh 4, at clearer orders: LE11 at the order 2.0 to −105.51 MPa, 0.16 %
+short of the axisymmetric value (on the default mesh `σzz` spreads over 1.9 % along the
+circle of A, and the radial stress at A is 0.2 % of the reference, against 0.01 % with
+gmsh 4); T1 from above at the order 2.3 to 50.449 MPa, 0.05 % below the extrapolation of
+gmsh 4; T3 from below; T4 within 4·10⁻⁴ °C of the value of gmsh 4; the sphere at the order
+3.4 to within 0.005 % of its closed form. The rest of this paragraph is about the meshes of
+gmsh 4.15.
 LE11 and T1 were timed with other jobs sharing the machine. LE11 converges slowly. Its
 values fall by 0.36 and then 0.38 MPa from one mesh to the next (39 000, 112 000 and
 347 000 nodes), so that the three meshes give no order of convergence (the observed
@@ -25138,15 +25168,18 @@ part, its flows summing to the heat stored; one that only conducts; the referenc
 temperature asked when a steady temperature strains the part. T3, T4 and the sphere within
 their tolerances (1 %), their balances to the round-off, the temperature at C rising from
 rest, the heat of T4 entering through the held edge and leaving through the cooled ones,
-the heat through the sphere within 10⁻⁴ and the hoop stress of its outer face within
-0.5 % of their closed forms. LE11 and T1 within their tolerances (2 % and 1.5 %): the
-radial stress at A nil within 0.2 % of the reference, `σzz` the same along the circle of A
-within 2 %; across the edge of the hot spot of T1, `σyy` jumping by `EαT` within 0.5 % and
-`σxx` continuous within 0.5 %, the stress inside `−EαT/2` within 1.5 %, the mean over all
-the elements between the two sides, `σyy` the same across the thickness within 2 % and at
-D′ (0, 1) within 0.5 %. The volume of LE11 that of its profile turned about the axis to
-10⁻⁹, its faces two spheres, a cone, two cylinders and four planes; the two solids of T1
-of the volumes of the hot spot and of the rest. Two blocks of different moduli pulled
+its temperature at E the same across the slab within 0.05 °C, the heat through the sphere
+within 10⁻⁴ and the hoop stress of its outer face within 0.5 % of their closed forms. LE11
+and T1 within their tolerances (2 % and 1.5 %): the radial stress at A nil within 0.5 % of
+the reference, `σzz` the same along the circle of A within 3 %; across the edge of the hot
+spot of T1, `σyy` jumping by `EαT` within 0.5 % and `σxx` continuous within 0.5 %, the
+stress inside `−EαT/2` within 1.5 %, the mean over all the elements between the two sides,
+`σyy` the same across the thickness within 2 % and at D′ (0, 1) within 0.5 %, and above the
+infinite plate, within 0.5 % of the value its meshes converge to (50.46 MPa). These bounds
+hold on the meshes of gmsh 4 and of gmsh 5. The volume of LE11 that of its profile turned
+about the axis to 10⁻⁹, its faces two spheres, a cone, two cylinders and four planes; the
+two solids of T1 of the volumes of the hot spot and of the rest, a product of the STEP file
+for each, named after it. Two blocks of different moduli pulled
 along the face they share: the stresses at the nodes averaged within each one its own to
 10⁻⁹, NaN elsewhere, the default mixing them on the face, a choice by name, each choice
 computed once, unknown solids refused. A block in plane strain with `E*`, `ν*` and `α*`,

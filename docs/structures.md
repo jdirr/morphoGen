@@ -35,12 +35,14 @@ for face in body.faces.values():
 The volume and the area of a CAD file are those of the kernel, exact for the solids of a
 STEP file; the envelope (`body.surface`) is the closed triangulation of the boundary, its
 triangles outwards and labelled by their face (`body.face_ids`). The solids keep the names
-of the file (the products of a STEP file); solids that touch are cut along their contact,
-so that their mesh is conforming and the faces between them are not on the envelope. The
-trimmed surfaces of an IGES file are sewn into the solids of their closed shells. The
-faces of a triangle mesh are its pieces between sharp edges (dihedral angles above
-`angle`, 40 degrees by default), each closed shell a solid, the shells inside another its
-cavities.
+of the file (the products of a STEP file: a file that holds solids sharing faces as one
+non-manifold product, as gmsh 5 writes them by default, names none of them, and morphoGen
+writes its own STEP files with a product for each solid); solids that touch are cut along
+their contact, so that their mesh is conforming and the faces between them are not on the
+envelope. The trimmed surfaces of an IGES file are sewn into the solids of their closed
+shells. The faces of a triangle mesh are its pieces between sharp edges (dihedral angles
+above `angle`, 40 degrees by default), each closed shell a solid, the shells inside another
+its cavities.
 
 The proprietary formats have no open reader. On Windows, with the program installed and
 the package pywin32, morphoGen drives CATIA V5 or SolidWorks through their automation
@@ -71,6 +73,10 @@ CAD geometry, so that a plate with a hole keeps its volume to 1e-5 with elements
 size of the hole. Every face of an element on the boundary is labelled by its CAD face
 (`mesh.faces`, `mesh.face_ids`), and the phase of an element is the index of its solid.
 A triangle mesh is remeshed at `size`, or its triangles kept as the boundary without one.
+gmsh 4.13 and later mesh the parts, gmsh 5 with fewer nodes at the same `size` (10 to 30 %
+fewer in the benchmarks below, none inside a plate as thin as the size): the optimizer of
+Netgen that gmsh 4 runs also splits the longest edges, and that of gmsh 5 no longer does.
+A smaller `size` gives gmsh 5 as many nodes as gmsh 4.
 
 ## The homogenized behaviour
 
@@ -448,6 +454,8 @@ study = convergence("le1", refinements=(1.0, 1.5, 2.25))
 print(study["richardson"])  # observed order, extrapolated value, grid convergence index
 ```
 
+With gmsh 4.15:
+
 | Case | Quantity | Reference | morphoGen (default mesh) | Extrapolated |
 |---|---|---|---|---|
 | LE1 | σyy at D (2, 0) | 92.7 MPa | 92.60 MPa (−0.11 %), 18 000 nodes | 92.656 MPa (order 3.0) |
@@ -458,6 +466,26 @@ print(study["richardson"])  # observed order, extrapolated value, grid convergen
 | T3 | T at C (0.08 m), 32 s | 36.60 °C | 36.640 °C (+0.11 %), 1 500 nodes, 128 steps | 36.6026 °C |
 | T4 | T at E (0.6, 0.2) | 18.25 °C | 18.258 °C (+0.04 %), 4 600 nodes | 18.2543 °C |
 | Sphere | σ hoop at r = 1 | −204.08 MPa | −203.96 MPa (−0.06 %), 9 500 nodes | −204.055 MPa at 81 000 nodes |
+
+With gmsh 5.0, whose meshes of the same sizes have 10 to 30 % fewer nodes:
+
+| Case | morphoGen (default mesh) | Extrapolated |
+|---|---|---|
+| LE1 | 92.62 MPa (−0.09 %), 16 300 nodes | 92.652 MPa (order 4.6) |
+| LE10 | −5.368 MPa (−0.22 %), 25 900 nodes | −5.36 to −5.375 MPa on finer meshes |
+| Cook | 23.959, 5 600 nodes | 23.968 (order 1.7) |
+| LE11 | −104.86 MPa (+0.13 %), 33 700 nodes | −105.51 MPa (order 2.0) |
+| T1 | 50.53 MPa (+1.07 %), 11 200 nodes | 50.449 MPa (order 2.3) |
+| T3 | 36.589 °C (−0.03 %), 1 000 nodes, 128 steps | 36.6029 °C |
+| T4 | 18.260 °C (+0.06 %), 4 000 nodes | 18.2547 °C |
+| Sphere | −203.88 MPa (−0.10 %), 8 200 nodes | −204.072 MPa (order 3.4) |
+
+The two versions converge to the same values, within 0.06 % of each other, from different
+sides at times: T1 from above on the meshes of gmsh 5 (50.534, 50.489 and 50.467 MPa), T3
+from below (36.589, 36.602 and 36.603 °C). LE11 and the sphere, whose orders the meshes of
+gmsh 4 left unclear, converge at the orders 2.0 and 3.4, LE11 to 0.16 % short of the
+axisymmetric value and the sphere to 0.005 % of its closed form. The text below gives the
+values of gmsh 4.15.
 
 LE1 is computed in plane strain, whose stresses are those of the plane stress of the
 benchmark: its tractions are given on the whole boundary of the ring, with no resultant

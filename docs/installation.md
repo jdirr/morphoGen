@@ -128,11 +128,11 @@ projects and reconstructs the virtual scans of `morphogen.imaging.tomography`
 ([Synthetic images](imaging.md#virtual-tomography)); add `tomojax[cuda12]` for an NVIDIA
 GPU. TomoJAX runs on Linux and macOS (on Windows, in WSL) and is not on conda-forge.
 
-**CAD files.** `python -m pip install "morphogen[cad]"` adds gmsh, whose OpenCascade
-kernel reads STEP, IGES and BREP files and meshes their solids ([Parts from CAD
-files](structures.md)); the files of CATIA V5 and SolidWorks are exported as STEP by the
-programs themselves, on Windows with the package pywin32 (`python -m pip install
-pywin32`).
+**CAD files.** `python -m pip install "morphogen[cad]"` adds gmsh (4.13 or later, gmsh 5
+included), whose OpenCascade kernel reads STEP, IGES and BREP files and meshes their
+solids ([Parts from CAD files](structures.md)); the files of CATIA V5 and SolidWorks are
+exported as STEP by the programs themselves, on Windows with the package pywin32
+(`python -m pip install pywin32`).
 
 **OpenRadioss.** The explicit dynamic simulations run OpenRadioss, a
 separate program: `morphogen radioss install` downloads its latest release from GitHub
