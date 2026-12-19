@@ -10661,6 +10661,13 @@ morphogen.validation.multiaxial_fatigue.COST_FILES
 morphogen.validation.multiaxial_fatigue.COST_MOVED
 morphogen.validation.multiaxial_fatigue.COST_RECORD
 morphogen.validation.multiaxial_fatigue.COST_URL
+morphogen.validation.multiaxial_fatigue.KAROLCZUK_DOI
+morphogen.validation.multiaxial_fatigue.KAROLCZUK_FILE
+morphogen.validation.multiaxial_fatigue.KAROLCZUK_MATERIAL
+morphogen.validation.multiaxial_fatigue.KAROLCZUK_PAPER
+morphogen.validation.multiaxial_fatigue.KAROLCZUK_SHA256
+morphogen.validation.multiaxial_fatigue.KAROLCZUK_SIZE
+morphogen.validation.multiaxial_fatigue.KAROLCZUK_URLS
 morphogen.validation.multiaxial_fatigue.LICENCE
 morphogen.validation.multiaxial_fatigue.LimitSeries(key, tests, cycles, bending, torsion, repeated, calibration)
 morphogen.validation.multiaxial_fatigue.SOURCES
@@ -10683,6 +10690,8 @@ morphogen.validation.multiaxial_fatigue.cost_summaries(directory)
 morphogen.validation.multiaxial_fatigue.cost_tests(directory)
 morphogen.validation.multiaxial_fatigue.fetch_chen(directory, *, timeout=120.0)
 morphogen.validation.multiaxial_fatigue.fetch_cost(directory, names=None, *, timeout=120.0)
+morphogen.validation.multiaxial_fatigue.fetch_karolczuk(directory, *, timeout=120.0)
+morphogen.validation.multiaxial_fatigue.karolczuk_tests(directory)
 morphogen.validation.multiaxial_fatigue.life_ratios(tests, criteria=('crossland', 'sines', 'dang_van', 'findley', 'matake'), *, steps=72, draws=2000)
 morphogen.validation.multiaxial_fatigue.limit_errors(tests, criteria=('crossland', 'sines', 'dang_van', 'findley', 'matake'), *, summaries=(), steps=72)
 morphogen.validation.multiaxial_fatigue.limit_series(tests, summaries=())

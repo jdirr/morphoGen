@@ -1,6 +1,6 @@
-"""Multiaxial fatigue tests of plain and notched metals from two open records, fetched at run
-time, against which the criteria of :mod:`morphogen.homogenization.fatigue` are set: at their
-fatigue limits (:func:`limit_errors`) and in finite life (:func:`life_ratios`).
+"""Multiaxial fatigue tests of plain and notched metals from three open records, fetched at
+run time, against which the criteria of :mod:`morphogen.homogenization.fatigue` are set: at
+their fatigue limits (:func:`limit_errors`) and in finite life (:func:`life_ratios`).
 
 **The benchmark of COST Action CA23109** (FABER, working group 4.3; Morettini, Chiocca &
 Janssens 2026, Zenodo record 23083493, doi:10.5281/zenodo.23083493, CC BY 4.0): twelve
@@ -40,16 +40,32 @@ pure tension and torsion are triangles that peak at π/2 times the amplitudes th
 give, and one path of 2198-T8 at 327 MPa where its name gives 275: they are left out of
 the finite lives (:data:`CHEN_EXCLUDED`).
 
-**Strain–life** (:func:`strain_life_ratios`). The tests of Chen et al. under strain control
-are set against the criteria of strain of :mod:`morphogen.homogenization.strain_life`: each
-material's strain–life curve fitted on its own fully reversed uniaxial tests (the strains
-alone, the archive giving no stresses), a von Mises plasticity whose stabilized cycles
-follow the cyclic curve those constants imply, driven at a material point by the axial and
-shear strains of each other test over a few periods (the hoop and radial stresses free, as
-in a thin tube), the strains and stresses of its last period judged. The archive's lives of
-the tests of Pejkowski & Skibicki (2019; X5CrNi18-10, E355, CuZn37, PA38-T6) are twice
-those their paper's tables give: reversals. A factor common to the tests of a material
-cancels, its curve being fitted on its own lives.
+**The tests of Karolczuk & Kurek (2025)** (Mendeley Data, doi:10.17632/sfkgmjnf37.1,
+CC BY 4.0; the paper doi:10.1016/j.ijfatigue.2025.109023): 313 thin-walled tubes of
+18Ni300 maraging steel built by laser powder bed fusion, aged, their surfaces as built,
+under force and torque control in 22 load paths of constant amplitude, sinusoidal axial
+and shear stresses in phase or a quarter of a cycle apart, fully reversed or with means
+(:func:`karolczuk_tests`). The record is one workbook (:data:`KAROLCZUK_FILE`), one sheet,
+one row per test: *Label* (the test's number within its path), *phase shift* (degrees,
+0 or 90: that of the shear stress, the axial one at 0), *Sig_a, MPa* and *Sig_m, MPa*
+(the amplitude and the mean of the axial stress), *R_sig* (its ratio, ``-`` without
+one), *Tau_a, MPa*, *Tau_m, MPa* and *R_tau* (the same of the shear stress), *Nexp,
+cycles* (the life), *Crack?* (1 or 0) and *Load path* (1 to 22). A test's family is its
+path (``"path 7"``), its specimen its path and its label (``"7-18"``). The stresses are
+the tube's nominal ones as the record gives them, and its columns are amplitudes, not
+ranges: each ratio ``R = (m - a) / (m + a)`` of its rows agrees with its mean ``m`` and
+amplitude ``a`` within 1e-9 (a range in place of ``a`` would give ``R = -0.2`` where the
+paths at ``R = -0.5`` hold ``m = a / 3``). The record gives no frequency: the two stresses
+of a test share one. Its description gives the complete fracture (separation) of the
+specimen as the end of the tests, but nine tests hold ``Crack? = 0`` at 2.5 × 10⁶ to
+1.4 × 10⁷ cycles, the longest lives of their paths: they are read as run-outs. The two
+run-outs of path 21 hold a ratio of the shear to the axial amplitude of 0.513 and 0.515
+where the path's eight other tests hold 0.494: read as given. Mendeley Data serves its
+files behind a JavaScript challenge that a script does not pass (December 2026): the same
+file, checked by the SHA-256 sum Mendeley publishes, is then fetched from a copy on
+GitHub (:data:`KAROLCZUK_URLS`). The fully reversed tensions (path 1) and torsions
+(path 2) give the two S–N curves of the criteria, the repeated tensions (path 7,
+``R = 0``) that of Sines.
 
 **Fatigue limits** (:func:`limit_errors`). A series whose tests all ran out at one life
 holds combinations of stresses at the fatigue limit: its fully reversed tension (or
@@ -60,11 +76,23 @@ criterion that sees the test exactly at its limit, negative where it would let t
 fail at a stress the test survived, the unsafe side.
 
 **Finite lives** (:func:`life_ratios`). For each series of finite lives, the S–N curves of
-its fully reversed tests in tension (or bending) and in torsion are fitted with their
-run-outs kept (:func:`~morphogen.homogenization.sn_curves.fit_sn`); each criterion in
-finite life on these medians (:class:`~morphogen.homogenization.fatigue.FiniteLife`)
-predicts the life of the other tests, counted in cycles of their slowest sinusoid, and
-the ratio of the predicted to the measured life tells it apart.
+its fully reversed tests in tension (or bending) and in torsion, and of its repeated
+tensions where it has them, are fitted with their run-outs kept
+(:func:`~morphogen.homogenization.sn_curves.fit_sn`); each criterion in finite life on
+the medians of its two curves (:class:`~morphogen.homogenization.fatigue.FiniteLife`)
+predicts the lives of the tests that did not give them, counted in cycles of their
+slowest sinusoid, and the ratio of the predicted to the measured life tells it apart.
+
+**Strain–life** (:func:`strain_life_ratios`). The tests of Chen et al. under strain control
+are set against the criteria of strain of :mod:`morphogen.homogenization.strain_life`: each
+material's strain–life curve fitted on its own fully reversed uniaxial tests (the strains
+alone, the archive giving no stresses), a von Mises plasticity whose stabilized cycles
+follow the cyclic curve those constants imply, driven at a material point by the axial and
+shear strains of each other test over a few periods (the hoop and radial stresses free, as
+in a thin tube), the strains and stresses of its last period judged. The archive's lives of
+the tests of Pejkowski & Skibicki (2019; X5CrNi18-10, E355, CuZn37, PA38-T6) are twice
+those their paper's tables give: reversals. A factor common to the tests of a material
+cancels, its curve being fitted on its own lives.
 """
 
 from __future__ import annotations
@@ -123,7 +151,7 @@ def _excluded(test: Test) -> str:
             if (f"{test.material}.xlsx" == book and test.reference.startswith(start)
                     and test.family.startswith(family)):  # fmt: skip
                 return reason
-    else:
+    elif test.source == "chen":
         for (material, start), reason in CHEN_EXCLUDED.items():
             if test.material == material and test.specimen.startswith(start):
                 return reason
@@ -138,6 +166,24 @@ CHEN_URL = ("https://archive.materialscloud.org/records/bdezc-6ph93/files/"
             "%20Prediction.zip?download=1")  # fmt: skip
 #: Its size in bytes and its MD5 sum, as Materials Cloud publishes them
 CHEN_SIZE, CHEN_MD5 = 1929410, "e5c8588f0589616213adfd36d066d2a3"
+#: The record of Karolczuk & Kurek (2025) on Mendeley Data (version 1), its DOI, the DOI of
+#: their paper and the record's workbook
+KAROLCZUK_DOI = "10.17632/sfkgmjnf37.1"
+KAROLCZUK_PAPER = "10.1016/j.ijfatigue.2025.109023"
+KAROLCZUK_FILE = "MS1_FatigueData.xlsx"
+#: Its size in bytes and its SHA-256 sum, as Mendeley Data publishes them
+KAROLCZUK_SIZE = 32389
+KAROLCZUK_SHA256 = "b8d8970ea0571f0d0f0a94068bcdb3624a35fb0af4342842cd343c7848a9bcb5"
+#: Where it is fetched from, in turn: Mendeley Data, then a copy of the same file on GitHub
+#: (the repository halidcan/fatlas at its commit 019a909), both checked by that sum
+KAROLCZUK_URLS = (
+    "https://data.mendeley.com/public-files/datasets/sfkgmjnf37/files/"
+    "0c85aa20-a8fb-431c-8dbd-9e3ba4946590/file_downloaded",
+    "https://raw.githubusercontent.com/halidcan/fatlas/019a909d12237107e53ab10663be6811a6db5844"
+    "/data/external/karolczuk2025_18ni300/MS1_FatigueData.xlsx",
+)
+#: The material of its tests
+KAROLCZUK_MATERIAL = "18Ni300 (LPBF)"
 LICENCE = "CC BY 4.0"
 #: The sources of the tests
 SOURCES = (
@@ -147,6 +193,10 @@ SOURCES = (
     "S. Chen, Y. Bai, X. Zhou, A. Yang (2024), A deep learning dataset for metal multiaxial "
     "fatigue life prediction, Materials Cloud Archive 2024.155, "
     "doi:10.24435/materialscloud:2d-bz, CC BY 4.0",
+    "A. Karolczuk, A. Kurek (2025), Data for: Machine learning insight into the mean stress "
+    "impact on fatigue life of additively manufactured 18Ni300 maraging steel under various "
+    "multiaxial stress paths, Mendeley Data, V1, doi:10.17632/sfkgmjnf37.1, CC BY 4.0; the "
+    "paper: Int. J. Fatigue 198 (2025) 109023, doi:10.1016/j.ijfatigue.2025.109023",
 )
 #: Tests of Chen et al. (2024) left out of the finite lives (by material, and the start of the
 #: names of their paths: all when empty), with the reason
@@ -206,16 +256,24 @@ CHEN_MATERIALS = {
 # -- fetching ----------------------------------------------------------------------------------
 
 
-def _md5(path: Path) -> str:
-    digest = hashlib.md5(usedforsecurity=False)
+#: The sums the records publish, by the name of their algorithm in :mod:`hashlib`
+_SUMS = {"md5": "MD5", "sha256": "SHA-256"}
+
+
+def _digest(path: Path, algorithm: str = "md5") -> str:
+    digest = hashlib.new(algorithm, usedforsecurity=False)
     with open(path, "rb") as handle:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
 
 
-def _download(url: str, path: Path, size: int, md5: str, timeout: float) -> Path:
-    if path.is_file() and path.stat().st_size == size and _md5(path) == md5:
+def _download(url: str, path: Path, size: int, digest: str, timeout: float,
+              algorithm: str = "md5") -> Path:  # fmt: skip
+    """The file of ``url`` at ``path``, kept where it is already there with the ``size`` and
+    the sum ``digest`` (by ``algorithm``) that its record publishes, downloaded otherwise and
+    checked by them."""
+    if path.is_file() and path.stat().st_size == size and _digest(path, algorithm) == digest:
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.download")
@@ -223,9 +281,10 @@ def _download(url: str, path: Path, size: int, md5: str, timeout: float) -> Path
     with urllib.request.urlopen(request, timeout=timeout) as reply, open(tmp, "wb") as handle:
         for block in iter(lambda: reply.read(1 << 20), b""):
             handle.write(block)
-    if tmp.stat().st_size != size or _md5(tmp) != md5:
+    if tmp.stat().st_size != size or _digest(tmp, algorithm) != digest:
         tmp.unlink()
-        raise OSError(f"{path.name}: its size or MD5 sum is not the one the record publishes")
+        raise OSError(f"{path.name}: its size or {_SUMS[algorithm]} sum is not the one the "
+                      "record publishes")  # fmt: skip
     return tmp.replace(path)
 
 
@@ -250,6 +309,20 @@ def fetch_chen(directory, *, timeout: float = 120.0) -> Path:
     return _download(CHEN_URL, Path(directory) / CHEN_ARCHIVE, CHEN_SIZE, CHEN_MD5, timeout)
 
 
+def fetch_karolczuk(directory, *, timeout: float = 120.0) -> Path:
+    """The workbook of Karolczuk & Kurek (2025) in ``directory``, downloaded where missing or
+    where its SHA-256 sum is not the record's: from Mendeley Data or, where it does not
+    serve the file, from the copy of :data:`KAROLCZUK_URLS`; its path."""
+    path = Path(directory) / KAROLCZUK_FILE
+    failures = []
+    for url in KAROLCZUK_URLS:
+        try:
+            return _download(url, path, KAROLCZUK_SIZE, KAROLCZUK_SHA256, timeout, "sha256")
+        except OSError as exc:  # refused, unreachable, or not the record's file
+            failures.append(f"{url}: {exc}")
+    raise OSError(f"{KAROLCZUK_FILE}: served by none of its hosts\n" + "\n".join(failures))
+
+
 # -- the tests ---------------------------------------------------------------------------------
 
 
@@ -270,14 +343,15 @@ class Wave:
 
 @dataclass(frozen=True)
 class Test:
-    """A fatigue test: the record it comes from (``source``: ``"cost"`` or ``"chen"``), its
-    ``material``, the publication of its ``reference``, the ``family`` of its specimens
-    within it, its ``specimen``, its life (``cycles``, or those after which it was stopped
-    when ``runout``), whether its specimen is ``notched`` and its axial stress from
-    ``bending``; its cycle: the sinusoids ``axial`` (``σ_x``), ``hoop`` (``σ_y``) and
-    ``shear`` (``τ_xy``), or a ``path`` sampled over it (steps x 2: the axial and the shear
-    stress, or under ``control="strain"`` the axial and the engineering shear strain); and
-    the ``properties`` of its material that the record gives."""
+    """A fatigue test: the record it comes from (``source``: ``"cost"``, ``"chen"`` or
+    ``"karolczuk"``), its ``material``, the publication of its ``reference``, the ``family``
+    of its specimens within it (in Karolczuk & Kurek's record, its load path), its
+    ``specimen``, its life (``cycles``, or those after which it was stopped when
+    ``runout``), whether its specimen is ``notched`` and its axial stress from ``bending``;
+    its cycle: the sinusoids ``axial`` (``σ_x``), ``hoop`` (``σ_y``) and ``shear``
+    (``τ_xy``), or a ``path`` sampled over it (steps x 2: the axial and the shear stress, or
+    under ``control="strain"`` the axial and the engineering shear strain); and the
+    ``properties`` of its material that the record gives."""
 
     source: str
     material: str
@@ -638,6 +712,49 @@ def _common_start(names: list[str]) -> str:
     return start
 
 
+def karolczuk_tests(directory) -> list[Test]:
+    """The tests of Karolczuk & Kurek (2025) from their workbook in ``directory``
+    (:func:`fetch_karolczuk`), in the order of its rows: each its axial and shear sinusoids
+    (their means and amplitudes in MPa, the phase of the shear in degrees, one frequency),
+    its life, run out where the record finds no crack, its load path as its family."""
+    path = Path(directory) / KAROLCZUK_FILE
+    if not path.is_file():
+        raise FileNotFoundError(f"{path}: fetch the record first (fetch_karolczuk)")
+    for rows in read_xlsx(path).values():
+        heads = [str(h).strip().lower() if h is not None else "" for h in (rows or [[]])[0]]
+        if any(head.startswith("load path") for head in heads):
+            break
+    else:
+        raise KeyError(f"{KAROLCZUK_FILE}: no sheet with a column 'Load path'")
+
+    def column(prefix: str) -> int:
+        for index, head in enumerate(heads):
+            if head.startswith(prefix.lower()):
+                return index
+        raise KeyError(f"{KAROLCZUK_FILE}: no column {prefix!r}")
+
+    at = {key: column(prefix) for key, prefix in {
+        "label": "Label", "phase": "phase shift", "amp_a": "Sig_a", "mean_a": "Sig_m",
+        "amp_t": "Tau_a", "mean_t": "Tau_m", "cycles": "Nexp", "crack": "Crack",
+        "path": "Load path"}.items()}  # fmt: skip
+    out = []
+    for row in rows[1:]:
+        row = list(row) + [None] * (len(heads) - len(row))
+        cycles = _number(row[at["cycles"]])
+        if not cycles > 0:
+            continue
+        loading, label = _number(row[at["path"]]), _number(row[at["label"]])
+        out.append(Test(
+            source="karolczuk", material=KAROLCZUK_MATERIAL, reference=KAROLCZUK_PAPER,
+            family=f"path {loading:g}", specimen=f"{loading:g}-{label:g}", cycles=cycles,
+            runout=_number(row[at["crack"]]) == 0.0,
+            axial=Wave(_zero(row[at["mean_a"]]), abs(_zero(row[at["amp_a"]]))),
+            shear=Wave(_zero(row[at["mean_t"]]), abs(_zero(row[at["amp_t"]])),
+                       _zero(row[at["phase"]])),
+        ))  # fmt: skip
+    return out
+
+
 # -- the criteria at their limits --------------------------------------------------------------
 
 
@@ -759,8 +876,9 @@ def life_ratios(tests, criteria=CRITERIA, *, steps: int = 72, draws: int = 2000)
     the series of finite lives among ``tests`` (the plain specimens of a material in one
     publication, under stress), each series on the median S–N curves of its own fully
     reversed tests in tension (or bending) and torsion, fitted with their run-outs (and of
-    its repeated tensions, for Sines, where it has three): rows of the ``material``,
-    ``reference``, ``specimen``, whether it is ``proportional``, its measured life
+    its repeated tensions, for Sines, where it has three): for each criterion, rows of the
+    tests that did not give its two curves, of the ``material``, ``reference``, ``family``,
+    ``specimen``, whether it is ``proportional``, its ``kind``, its measured life
     (``cycles``, and ``runout``), the ``criterion``, the ``predicted`` life and the
     ``ratio`` of the predicted to the measured life; NaN with the ``reason`` where the
     criterion has no meaning for the series."""
@@ -772,7 +890,7 @@ def life_ratios(tests, criteria=CRITERIA, *, steps: int = 72, draws: int = 2000)
     for key, members in groups.items():
         if all(t.runout for t in members):
             continue
-        curves, used = {}, []
+        curves, used = {}, {}
         for kind in ("bending", "torsion", "repeated"):
             chosen = _pure_finite(members, kind)
             if len(chosen) < 3 or all(t.runout for t in chosen):
@@ -784,16 +902,17 @@ def life_ratios(tests, criteria=CRITERIA, *, steps: int = 72, draws: int = 2000)
             except ValueError:
                 continue
             curves[kind] = fit.median
-            used += chosen
+            used[kind] = chosen
         if "bending" not in curves or "torsion" not in curves:
-            continue
-        others = [t for t in members if t not in used]
-        if not others:
             continue
         lives = np.array([t.cycles for t in members])
         lowest, highest = 0.1 * lives.min(), 100.0 * lives.max()
-        laws = {}
+        laws, calibration = {}, {}
         for name in criteria:
+            # the tests of the two curves the criterion is calibrated on, which it does not judge
+            pair = ("torsion", "repeated") if name == "sines" and "repeated" in curves else (
+                "bending", "torsion")  # fmt: skip
+            calibration[name] = [t for kind in pair for t in used[kind]]
             try:
                 if name == "sines":
                     if "repeated" not in curves:
@@ -807,13 +926,17 @@ def life_ratios(tests, criteria=CRITERIA, *, steps: int = 72, draws: int = 2000)
                                             highest=highest)  # fmt: skip
             except ValueError as exc:
                 laws[name] = str(exc)
-        for test in others:
+        for test in members:
+            judged = [name for name in laws if test not in calibration[name]]
+            if not judged:
+                continue
             history = test.history(steps)
             proportional = test.proportional
-            for name, law in laws.items():
-                row = {"material": key[1], "reference": key[2], "specimen": test.specimen,
-                       "proportional": proportional, "kind": test.kind,
-                       "cycles": test.cycles, "runout": test.runout,
+            for name in judged:
+                law = laws[name]
+                row = {"material": key[1], "reference": key[2], "family": test.family,
+                       "specimen": test.specimen, "proportional": proportional,
+                       "kind": test.kind, "cycles": test.cycles, "runout": test.runout,
                        "criterion": name}  # fmt: skip
                 if isinstance(law, str):
                     row.update(predicted=math.nan, ratio=math.nan, reason=law)
@@ -1024,6 +1147,10 @@ __all__ = [
     "COST_FILES",
     "COST_MOVED",
     "COST_RECORD",
+    "KAROLCZUK_DOI",
+    "KAROLCZUK_FILE",
+    "KAROLCZUK_MATERIAL",
+    "KAROLCZUK_PAPER",
     "LICENCE",
     "SOURCES",
     "LimitSeries",
@@ -1034,6 +1161,8 @@ __all__ = [
     "cost_tests",
     "fetch_chen",
     "fetch_cost",
+    "fetch_karolczuk",
+    "karolczuk_tests",
     "life_ratios",
     "limit_errors",
     "limit_series",
