@@ -10540,6 +10540,29 @@ morphogen.validation.alsi_foam.seat(ends, axis, seated, force, *, flow_stress=16
 morphogen.validation.alsi_foam.simulated_compression(directory, specimen)
 morphogen.validation.alsi_foam.source(name)
 morphogen.validation.alsi_foam.volume(directory, specimen, *, box='specimen')
+morphogen.validation.am_coupons.ARTICLE
+morphogen.validation.am_coupons.AXIAL
+morphogen.validation.am_coupons.CYCLES
+morphogen.validation.am_coupons.DOI
+morphogen.validation.am_coupons.EXCLUDED
+morphogen.validation.am_coupons.FILES
+morphogen.validation.am_coupons.LICENCE
+morphogen.validation.am_coupons.PAPER_DOI
+morphogen.validation.am_coupons.SOURCES
+morphogen.validation.am_coupons.Strength(group, tests, runouts, cycles, slope, scatter, median, characteristic, longest, fit=None, reason='')
+morphogen.validation.am_coupons.Strength.outlasting(self, stress)
+morphogen.validation.am_coupons.Test(dataset, study, cycles, amplitude, runout, ratio, material='', process='', processing=(), loading='uniaxial', kt=1.0, temperature=25.0, environment='air', control='force', specimen='', direction=nan, year=0, title='')
+morphogen.validation.am_coupons.Test.hip
+morphogen.validation.am_coupons.Test.maximum
+morphogen.validation.am_coupons.Test.mean
+morphogen.validation.am_coupons.Test.surface
+morphogen.validation.am_coupons.URL
+morphogen.validation.am_coupons.excluded(test, table=None)
+morphogen.validation.am_coupons.fetch(directory, *, timeout=120.0)
+morphogen.validation.am_coupons.fit(tests, *, stress='maximum', cycles=1000000.0, draws=4000, seed=0)
+morphogen.validation.am_coupons.select(tests, *, material='Ti-6Al-4V', process='L-PBF', surface='as-built', hip=False, loadings=('uniaxial', 'uniaxial; resonance'), ratio=0.1, plain=True, ambient=True, exclude=None)
+morphogen.validation.am_coupons.strengths(tests, *, stress='maximum', cycles=1000000.0, draws=4000, seed=0)
+morphogen.validation.am_coupons.tests(path)
 morphogen.validation.battery_electrodes.COLUMNS_THROUGH_PLANE
 morphogen.validation.battery_electrodes.ELECTRODES
 morphogen.validation.battery_electrodes.FILES

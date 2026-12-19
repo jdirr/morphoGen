@@ -6,7 +6,9 @@ the Python snippets of each run one after another in one session, at smaller siz
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
 volumes of the electrodes are fetched from the library of NLR (37 MB for the four that the
-test takes); without the network, their test is skipped."""
+test takes); without the network, their test is skipped. The coupons of the fatigue case
+are fetched from figshare (7 MB); without the network, its page is run up to them and its
+test skipped there."""
 
 from __future__ import annotations
 
@@ -101,6 +103,8 @@ ALSI_FOAM_SCANS = {
 }
 #: The first snippet of the foam's page that reads the raw scans
 ALSI_FOAM_STOP = "af.fetch_scans(DATA, name)"
+#: The first snippet of the fatigue case that fetches the coupons of FatigueData-AM2022
+FATIGUE_STOP = "ac.fetch(DATA)"
 
 
 def _blocks(page: Path) -> list[str]:
@@ -136,6 +140,8 @@ def test_the_sizes_replaced_are_in_the_page(page):
         assert code.count(text) == 1, text
     if page == ALSI_FOAM:
         assert sum(ALSI_FOAM_STOP in block for block in _blocks(page)) == 1
+    if page == FATIGUE:
+        assert sum(FATIGUE_STOP in block for block in _blocks(page)) == 1
 
 
 def test_the_figures_of_the_case_studies_are_there():
@@ -184,8 +190,25 @@ def test_implant_case_snippets(tmp_path, monkeypatch):
 def test_fatigue_case_snippets(tmp_path, monkeypatch):
     """The fatigue of the lattices: by tension the cubic lattice lasts several times longer
     than the cells that bend, by the readings of shear it does not; the rhombic
-    dodecahedron is the calibration of every reading."""
-    ns = _run(FATIGUE, tmp_path, monkeypatch)
+    dodecahedron is the calibration of every reading. Against the coupons of
+    FatigueData-AM2022 (fetched from figshare; without the network the test stops before
+    them and is skipped there): 138 tests of ten studies, the struts below the median coupon
+    by every reading, the median coupon predicting the cells that bend above the calibrated
+    endurance and the cubic one several times longer by tension."""
+    import urllib.error
+
+    from morphogen.validation import am_coupons as ac
+
+    unreachable = ""
+    try:
+        ac.fetch(tmp_path / "am_coupons")  # where the page fetches it, run in tmp_path
+    except urllib.error.HTTPError as error:
+        if error.code in (404, 410):
+            raise
+        unreachable = str(error)
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+        unreachable = str(error)
+    ns = _run(FATIGUE, tmp_path, monkeypatch, until=FATIGUE_STOP if unreachable else None)
     predicted = ns["predicted"]
     for name in ns["readings"]:
         assert predicted["rhombic_dodecahedron", name] == pytest.approx(0.12)
@@ -193,6 +216,18 @@ def test_fatigue_case_snippets(tmp_path, monkeypatch):
     assert predicted["cubic", "Crossland"] < 0.5 * predicted["cubic", "tension"]
     for name in ("fatigue_tension.png", "fatigue_endurance.png"):
         assert (tmp_path / name).is_file(), name
+    if unreachable:
+        pytest.skip(f"figshare cannot be reached: {unreachable}")
+    pooled, struts, coupons = ns["pooled"], ns["struts"], ns["from_coupons"]
+    assert len(ns["coupons"]) == 138 and len(ns["rows"]) == 11  # ten studies and the pool
+    assert pooled.median == pytest.approx(228.8, abs=0.5)
+    assert pooled.characteristic == pytest.approx(108.1, abs=0.5)
+    for name in ns["readings"]:
+        assert struts[name] < pooled.median
+        assert coupons["rhombic_dodecahedron", name][0] > predicted["rhombic_dodecahedron", name]
+        assert coupons["diamond", name][0] > predicted["diamond", name]
+    assert coupons["cubic", "tension"][0] > 2.0 * coupons["diamond", "tension"][0]
+    assert (tmp_path / "fatigue_coupons.png").is_file()
 
 
 @pytest.mark.slow

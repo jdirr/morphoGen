@@ -43,7 +43,7 @@ lattice outlasts the diamond and the rhombic dodecahedron in the tests of Amin Y
 et al. (2013, 2015): the tension that bending makes in the struts, three readings of a
 cycle (the largest principal stress, Crossland's and Dang Van's criteria), the
 collapse of the normalized S–N curves, the endurance of the cells predicted from one of
-them.
+them, and from coupons of the alloy as built (FatigueData-AM2022).
 
 *Industry. About half an hour.*
 :::

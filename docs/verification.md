@@ -259,6 +259,18 @@ The case studies that compare are written so that each step can be checked:
   curve): Smith, Watson and Topper within a factor 2 for 81 % of the proportional tests
   and five to six times too long in torsion and out of phase; Fatemi and Socie and Brown
   and Miller within a factor 2 for about half of the non-proportional tests.
+* [The fatigue of titanium lattices](case_fatigue.md#5-the-struts-against-coupons-of-the-alloy)
+  against coupons of the alloy as built (`morphogen.validation.am_coupons`,
+  [theory notes](theory.md) §318): 138 tests of ten studies of FatigueData-AM2022 at
+  R = 0.1, their S–N curves fitted with their run-outs. The endurance of the struts that
+  the case calibrates on one lattice is that of a coupon at 130 to 137 MPa, 0.57 to 0.60 of
+  the median coupon (229 MPa) and above the characteristic one (108 MPa); from the coupons
+  alone, the median coupon puts the rhombic dodecahedron at 0.21 of its yield stress where
+  its tests give 0.12, the characteristic coupon at 0.10, and by tension the cubic lattice
+  above the 0.80 that its tests survived. The comparison cannot share the loss out between
+  the struts, the reading of the field and the alloys of the studies, whose medians part
+  by a factor of three; the scaffolds and lattices that the record holds among its coupons
+  are left out as documented.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

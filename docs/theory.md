@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
@@ -32760,6 +32760,118 @@ tests left with its reason.
 paths are those of the archive, resampled to 96 steps per period; the lives of the
 archive are taken as it gives them, cycles or reversals within each material.
 
+## 318. Coupons of an additively manufactured alloy against the struts of its lattices (`validation.am_coupons`)
+
+**The record.** FatigueData-AM2022 (Zhang & Xu 2023) gathers the fatigue tests of
+additively manufactured alloys published until the end of 2022, read out of the figures,
+tables and texts of their articles by programs and checked by hand: 1,610 S–N datasets
+of 459 articles, 15,146 tests. Its workbook (figshare article 22337629, version 2, 7 MB;
+the figshare record states no licence, the article that describes it is CC BY 4.0) is
+fetched at run time, checked by figshare's MD5 sum and never shipped (`fetch`); it is read
+without a spreadsheet library (`tests`): its sheet *S-N*, one row per test (the dataset,
+the life, the stress amplitude, a flag of run-out), and its sheet *parameter*, one row per
+dataset under two rows of heads read by their names (the article, the material, the
+process, the direction of the specimen, the steps of the processing in one text, the type
+of test, its temperature, environment, load ratio `R` and control, the specimen and its
+`Kt`). The record gives each test by its stress amplitude and converts the largest
+stresses that 35 % of its articles give, `σa = σmax (1 − R)/2`; `Test.maximum` gives back
+`σmax = 2 σa/(1 − R)`, the stress in which tests at `R = 0.1` are compared.
+
+The record is read as published, with these exceptions and caveats, each in the module.
+It means to leave out architectured materials, and holds four studies of them in
+Ti-6Al-4V melted by laser, left out (`EXCLUDED`): the gyroid-sheet scaffolds of Kelly et
+al. (2021), whose fatigue its abstract reports in compression, recorded as uniaxial tests
+of plain specimens; the coupons of Kelly et al. (2019) wrapped in 0.5 mm of diamond cells,
+stressed over their outer section and, as all that study, pressed hot (the record gives
+them no HIP); the lattices of Dallago et al. (2021) and the thin struts of Murchio et al.
+(2021). An entry that an article does not state takes a default (a surface as built, no
+heat treatment, a uniaxial test at 25 °C in air, `Kt = 1`): for the selection below, the
+surfaces as built were checked in the articles of Le et al. (2020), Segurajauregi et al.
+(2021) and Benedetti et al. (2018), the abstract of Bezuidenhout et al. (2020) and a figure
+of Le et al. that shows Wycisk et al.'s (2014) and Greitemeier et al.'s (2017) coupons as
+built; the articles of Xin et al. (2022), Macallister & Becker (2022), Bhandari & Gaur
+(2022) and Lee et al. (2021) could not be read. The JSON form of the record gives the
+stresses of one article twice as large as the workbook (doi:10.1016/j.cirp.2022.04.021,
+`R = −1`); the two forms hold the same tests otherwise, and the workbook is read. Where
+markers overlap in a figure, the record holds fewer tests than the article: 23 for the 29
+coupons as built of Le et al. (2020), some of them loaded again after a run-out.
+
+**The selection** (`select`). Ti-6Al-4V melted by laser on a powder bed, every treatment of
+the surface `as-built`, no HIP, loaded along its axis (`uniaxial`, resonant machines
+included), `R = 0.1`, plain, in air at room temperature: 138 tests of 10 studies, 14 of
+them run-outs (193 tests of 12 studies without the exclusions); 121 of the coupons were
+built upright.
+
+**The strengths** (`strengths`). The tests of each study (its datasets together) and all of
+them pooled are fitted in `σmax` by `fit_sn` (§313), the run-outs kept as right-censored
+lives; the median and the characteristic (a survival of 95 % read with a confidence of
+75 %) strengths at 10⁶ cycles:
+
+| tests | count | run-outs | median `σmax` | characteristic `σmax` |
+|---|---|---|---|---|
+| each of the ten studies | 5 to 24 | 0 to 4 | 136 to 429 MPa | 96 to 364 MPa |
+| pooled | 138 | 14 | 229 MPa | 108 MPa |
+
+The pooled curve, of slope 4.0 and scatter 0.70 decade of life, is that of a coupon of any
+of the studies: its scatter holds their differences. One study's tests all ended before
+5 × 10⁴ cycles; its strength at 10⁶ is extrapolated.
+
+**Against the struts** ([the case study](case_fatigue.md), §5). A reading `r` of a cycle
+(the largest principal stress at its peak, Crossland's or Dang Van's equivalent stress
+with the ratio 0.6 of the limits in torsion and in tension) grows in proportion to the
+stresses of a cycle scaled together; that of a coupon's cycle, uniaxial from `0.1 σmax`
+to `σmax`, is `r₁ σmax`, with `r₁` = 1, 0.282 and 0.325 for the three. A cell of severity
+`s` (the 99th percentile of the reading over its struts at its yield stress, in units of
+the alloy's yield stress `σY`, §3 of the case) whose endurance at 10⁶ cycles is a fraction
+`E` of its yield stress puts its hot spots at the reading `E s σY`, that of a coupon at
+`σmax = E s σY / r₁`; and a coupon of strength `σc` predicts the cell's endurance
+
+$$
+E = \frac{r_1\, \sigma_c}{s\, \sigma_Y} .
+$$
+
+The endurance of the struts calibrated on the rhombic dodecahedron (`E` = 0.12) is that of
+a coupon at `σmax` = 130 MPa by the largest principal stress, 130 MPa by Crossland's
+criterion and 137 MPa by Dang Van's: 0.57 to 0.60 of the pooled median, 1.20 to 1.27 times
+the characteristic strength. 90 to 92 % of the pooled coupons outlast 10⁶ cycles at that
+stress, and the weakest study's median is 136 MPa. From the coupons alone:
+
+| cell | tension: median coupon (characteristic; the studies) | Crossland | Dang Van | tests |
+|---|---|---|---|---|
+| cubic | 1.14 (0.54; 0.68 to 2.14) | 0.24 | 0.33 | no failure at 0.80 |
+| diamond | 0.20 (0.09; 0.12 to 0.37) | 0.19 | 0.19 | below 0.20 |
+| rhombic dodecahedron | 0.21 (0.10; 0.13 to 0.40) | 0.21 | 0.20 | 0.12 |
+
+The median coupon puts the cells that bend at a fifth of their yield stress, the rhombic
+dodecahedron at 1.7 times its tests, which by tension the coupons of every study
+overestimate and the characteristic coupon underestimates, at 0.10. By tension the cubic cell stays above the 0.80
+its tests survived with the median coupon and below it, on the safe side, with the
+characteristic one; by the readings of shear it falls to a quarter or a third of its
+yield stress, against its tests.
+
+*Checked* (on a small workbook of the record's form): the columns read by the starts of
+their heads under two rows of heads, the steps of the processing, a range of load ratios
+read as unknown, a material named by a number, a test of a dataset of another kind and a
+test without its dataset refused; the largest and the mean stresses of a test from its
+amplitude; the selection by each of its criteria, and the exclusions by study or by
+dataset; the strengths of synthetic coupons of two studies drawn from known lines of
+Basquin with their run-outs, found again within 5 % (their slopes within 20 %), the pooled
+strength between them, a study of two tests refused with its reason, half of the coupons
+outlasting the median strength; the record fetched with its User-Agent, kept when its sum
+matches, refused when it does not. On the record itself when the module was written: its
+1,610 S–N datasets and 15,146 tests, as its paper gives them.
+
+*Limits.* The surfaces, heat treatments and run-outs are those that the record gives, read
+out of figures, and four of the articles could not be read to check them. A study's
+coupons share one curve whatever their heat treatments, sizes and directions, and the
+pooled curve lumps the differences between the studies into its scatter (no random effect
+of the study). The lines of Basquin pass through the knee that some of the curves show
+(the run-outs at 5 × 10⁷ cycles of Benedetti et al. 2018). The comparison sets the struts
+against the coupons by one number per reading: it cannot separate the thinness, the
+direction of building and the nodes of the struts from the reading of the field and from
+the alloys of the studies, and the coupons, cycled in tension, say nothing of the cycles in
+compression that part the readings on the cubic cell.
+
 ## 319. The criteria in finite life on a steel built by laser powder bed fusion (`validation.multiaxial_fatigue`)
 
 **The record.** Karolczuk & Kurek (2025) tested thin-walled tubes of 18Ni300 maraging
@@ -35334,3 +35446,50 @@ See [specification.md](specification.md#14-references). In addition:
 * Karolczuk, A., Kurek, A. (2025). Data for: Machine learning insight into the mean stress
   impact on fatigue life of additively manufactured 18Ni300 maraging steel under various
   multiaxial stress paths. Mendeley Data, version 1, doi:10.17632/sfkgmjnf37.1.
+* Zhang, Z., Xu, Z. (2023). Fatigue database of additively manufactured alloys. *Sci.
+  Data* 10, 249, doi:10.1038/s41597-023-02150-x; the data: figshare,
+  doi:10.6084/m9.figshare.22337629.v2.
+* Kelly, C. N., Evans, N. T., Irvin, C. W., Chapman, S. C., Gall, K., Safranski, D. L.
+  (2019). The effect of surface topography and porosity on the tensile fatigue of 3D
+  printed Ti-6Al-4V fabricated by selective laser melting. *Mater. Sci. Eng. C* 98,
+  726–736.
+* Kelly, C. N., Kahra, C., Maier, H. J., Gall, K. (2021). Processing, structure, and
+  properties of additively manufactured titanium scaffolds with gyroid-sheet architecture.
+  *Addit. Manuf.* 41, 101916.
+* Dallago, M., Raghavendra, S., Luchin, V., Zappini, G., Pasini, D., Benedetti, M. (2021).
+  The role of node fillet, unit-cell size and strut orientation on the fatigue strength of
+  Ti-6Al-4V lattice materials additively manufactured via laser powder bed fusion. *Int. J.
+  Fatigue* 142, 105946.
+* Murchio, S., Dallago, M., Zanini, F., Carmignato, S., Zappini, G., Berto, F., Maniglio,
+  D., Benedetti, M. (2021). Additively manufactured Ti–6Al–4V thin struts via laser powder
+  bed fusion: effect of building orientation on geometrical accuracy and mechanical
+  properties. *J. Mech. Behav. Biomed. Mater.* 119, 104495.
+* Le, V.-D., Pessard, E., Morel, F., Prigent, S. (2020). Fatigue behaviour of additively
+  manufactured Ti-6Al-4V alloy: the role of defects on scatter and statistical size
+  effect. *Int. J. Fatigue* 140, 105811.
+* Segurajauregi, U., Álvarez-Vázquez, A., Muñiz-Calvente, M., Urresti, Í., Naveiras, H.
+  (2021). Fatigue assessment of selective laser melted Ti-6Al-4V: influence of speed
+  manufacturing and porosity. *Metals* 11, 1022.
+* Benedetti, M., Fontanari, V., Bandini, M., Zanini, F., Carmignato, S. (2018). Low- and
+  high-cycle fatigue resistance of Ti-6Al-4V ELI additively manufactured via selective
+  laser melting: mean stress and defect sensitivity. *Int. J. Fatigue* 107, 96–109.
+* Bezuidenhout, M. B., ter Haar, G. M., Becker, T. H., Rudolph, S. M., Damm, O., Sacks, N.
+  (2020). The effect of HF-HNO3 chemical polishing on the surface roughness and fatigue
+  life of laser powder bed fusion produced Ti6Al4V. *Mater. Today Commun.* 25, 101396.
+* Wycisk, E., Solbach, A., Siddique, S., Herzog, D., Walther, F., Emmelmann, C. (2014).
+  Effects of defects in laser additive manufactured Ti-6Al-4V on fatigue properties.
+  *Phys. Procedia* 56, 371–378.
+* Greitemeier, D., Palm, F., Syassen, F., Melz, T. (2017). Fatigue performance of additive
+  manufactured TiAl6V4 using electron and laser beam melting. *Int. J. Fatigue* 94,
+  211–217.
+* Xin, R., Lan, L., Bai, C., Gao, S., He, B., Wang, J. (2022). Fatigue properties of
+  selective laser melted Ti-6Al-4V alloy subjected to laser shock processing. *J. Mater.
+  Sci.* 57, 9619–9630.
+* Macallister, N., Becker, T. H. (2022). Fatigue life estimation of additively manufactured
+  Ti-6Al-4V: sensitivity, scatter and defect description in damage-tolerant models. *Acta
+  Mater.* 237, 118189.
+* Bhandari, L., Gaur, V. (2022). On study of process induced defects-based fatigue
+  performance of additively manufactured Ti6Al4V alloy. *Addit. Manuf.* 60, 103227.
+* Lee, S.-J., Rasoolian, B., Silva, D. F., Pegues, J. W., Shamsaei, N. (2021). Surface
+  roughness parameter and modeling for fatigue behavior of additive manufactured parts: a
+  non-destructive data-driven approach. *Addit. Manuf.* 46, 102094.
