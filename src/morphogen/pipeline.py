@@ -365,7 +365,8 @@ def _homogenize(
     for key, res in results.items():
         if isinstance(res, PathResult):
             if spec.fatigue and res.name == spec.fatigue["path"] and res.fields:
-                cycle = path_fatigue(res, spec.fatigue["criteria"], cycle=spec.fatigue["cycle"])
+                cycle = path_fatigue(res, spec.fatigue["criteria"], cycle=spec.fatigue["cycle"],
+                                     distance=spec.fatigue.get("distance"))  # fmt: skip
                 res.scalars.update({f"fatigue_{n}": v for n, v in cycle.components().items()})
                 # with the fields of the end of the path, for its figures
                 res.fields[max(res.fields)].update(cycle.fields())
@@ -373,8 +374,10 @@ def _homogenize(
                 written = write_path_fields(target, res.support, cycle.fields())
                 log.info(
                     "fatigue of %s: largest utilization %.4g, factor of safety %.4g, %.3g %% "
-                    "of the points beyond their limit; fields: %s",
-                    key, cycle.largest, cycle.safety, 100 * cycle.fraction(), written.name,
+                    "of the points beyond their limit%s; fields: %s",
+                    key, cycle.largest, cycle.safety, 100 * cycle.fraction(),
+                    "" if cycle.life is None else f", shortest life {cycle.shortest:.4g} cycles",
+                    written.name,
                 )  # fmt: skip
             if spec.beremin and res.name == spec.beremin["path"] and res.fields:
                 found = path_beremin(res, spec.beremin["criterion"],

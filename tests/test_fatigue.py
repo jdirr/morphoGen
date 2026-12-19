@@ -7,7 +7,10 @@ of an obtuse one. The criteria of Crossland, Sines, Dang Van, Findley and Matake
 two fatigue limits that calibrate them, under a mean stress and under a hydrostatic
 cycle, in any frame. The fields of a cyclic loading path: a homogeneous cell at the
 closed form of its criterion (finite elements and FFT), a stiff particle that
-concentrates the stress, a criterion per phase, the factor of safety.
+concentrates the stress, a criterion per phase, the factor of safety. In finite life:
+the two tests of the curves found again by the five criteria whatever their slopes, a
+combined cycle against the root of its criterion's equation, Findley's plane at the life
+found, the endurance limits, the configuration and the life of the points in a run.
 """
 
 import csv
@@ -31,12 +34,16 @@ from morphogen.homogenization import (
     stress_amplitude,
 )
 from morphogen.homogenization.bloch import voxel_tet_mesh
+from morphogen.homogenization.critical_distance import CriticalDistance
 from morphogen.homogenization.fatigue import (
     CRITERIA,
+    LIVES,
     FatigueResult,
+    FiniteLife,
     criterion_from_config,
     hydrostatic,
 )
+from morphogen.homogenization.sn_curves import SNCurve
 from morphogen.image import VoxelImage
 from morphogen.mesh.conforming import has_mmg
 
@@ -403,14 +410,18 @@ def _config(tmp_path, **fatigue) -> dict:
 def test_configuration_of_the_fatigue(tmp_path):
     law = {"criterion": "crossland", "bending": BENDING, "torsion": TORSION}
     spec = load_config(_config(tmp_path)).homogenization.fatigue
-    assert spec == {"path": "cycle", "cycle": (1.0, 4.0), "criteria": {0: law, 1: law}}
+    assert spec == {"path": "cycle", "cycle": (1.0, 4.0), "criteria": {0: law, 1: law},
+                    "life": False, "distance": None}  # fmt: skip
+    near = load_config(_config(tmp_path, distance=0.5)).homogenization.fatigue
+    assert near["distance"] == CriticalDistance(0.5, "volume")
     one = load_config(_config(tmp_path, phases=[0])).homogenization.fatigue
     assert one["criteria"] == {0: law}
     data = _config(tmp_path)
     other = {"criterion": "dang_van", "alpha": 0.45, "beta": 260.0}
     data["homogenization"]["fatigue"] = {"criteria": {0: law, 1: other}}
     spec = load_config(data).homogenization.fatigue
-    assert spec == {"path": "cycle", "cycle": None, "criteria": {0: law, 1: other}}
+    assert spec == {"path": "cycle", "cycle": None, "criteria": {0: law, 1: other},
+                    "life": False, "distance": None}  # fmt: skip
     # the results of the fatigue are quantities of the statistics of volume elements
     data = _config(tmp_path)
     data["domain"].pop("size")
@@ -455,6 +466,8 @@ def test_configuration_of_the_fatigue(tmp_path):
         (changed(criterion="crossland", bending=400.0), "its limits"),
         (changed(criterion="crossland", bending=400.0, torsion=100.0), "torsion limit between"),
         (level_set, "method: fe or fft"),
+        (_config(tmp_path, distance=-1.0), "distance: critical distance: the length"),
+        (_config(tmp_path, distance={"length": 0.5, "method": "point"}), "the volume method"),
     ]:
         with pytest.raises(ConfigError, match=match):
             load_config(data)
@@ -493,6 +506,11 @@ def test_fatigue_in_the_pipeline(tmp_path):
     assert utilization.shape == (12, 12, 12) and np.isnan(utilization).any()
     assert np.nanmax(utilization) == pytest.approx(largest, rel=1e-6)
     assert np.all(np.isfinite(images["fatigue_amplitude"].data))
+    # read over balls of the matrix, the peak at the stiff sphere falls
+    near = _config(tmp_path / "near", phases=[0], distance=1.0)
+    with (pipeline.run(load_config(near)) / "results.csv").open(encoding="utf-8") as stream:
+        averaged = float(next(csv.DictReader(stream))["cycle.periodic.fatigue_utilization"])
+    assert alone < averaged < largest
 
 
 @pytest.mark.slow
@@ -558,3 +576,140 @@ def test_pores_of_an_image_are_not_judged():
                    law).largest == pytest.approx(res.largest)  # fmt: skip
     with pytest.raises(ValueError, match="not finite"):
         fatigue(np.full((3, 4, 6), np.nan), law)
+
+
+# -- finite lives ---------------------------------------------------------------------------------
+
+BENDING_CURVE = SNCurve(BENDING, 10.0, knee=1e7)
+TORSION_CURVE = SNCurve(TORSION, 11.0, knee=1e7)
+REPEATED_CURVE = SNCurve(REPEATED, 10.0, knee=1e7)
+
+
+def _finite(name: str) -> FiniteLife:
+    if name == "sines":
+        return FiniteLife(name, torsion=TORSION_CURVE, repeated=REPEATED_CURVE)
+    return FiniteLife(name, bending=BENDING_CURVE, torsion=TORSION_CURVE)
+
+
+@pytest.mark.parametrize("name", CRITERIA)
+def test_finite_life_finds_the_tests_of_its_curves(name):
+    law = _finite(name)
+    accuracy = {"findley": 1e-5, "matake": 2e-2}.get(name, 1e-9)
+    # the torsion test and the bending (or repeated tension) test, whatever their slopes
+    assert law.life(_torsion(300.0)) == pytest.approx(TORSION_CURVE.life(300.0), rel=accuracy)
+    if name == "sines":
+        found = law.life(_tension(0.5 * 640.0, 0.5 * 640.0))
+        assert found == pytest.approx(REPEATED_CURVE.life(640.0), rel=accuracy)
+    else:
+        assert law.life(_tension(450.0)) == pytest.approx(BENDING_CURVE.life(450.0), rel=accuracy)
+    # below the endurance limits of both curves, beyond their knees: no failure
+    assert law.life(_torsion(0.95 * TORSION_CURVE.endurance)) == math.inf
+    # above the stress of the lowest life searched: that life
+    assert law.life(_torsion(2.0 * TORSION_CURVE.stress(LIVES[0]))) == LIVES[0]
+    # the criterion at a life is the one of the stresses of the curves there
+    at = law.at(1e5)
+    assert at.limit == pytest.approx(TORSION_CURVE.stress(1e5) * (
+        math.sqrt(1 + at.k**2) if name == "findley" else 1.0))  # fmt: skip
+    assert law.limit == law.at(2e6).limit and law.name == name
+
+
+def test_finite_life_of_combined_cycles():
+    from scipy import optimize
+
+    crossland = _finite("crossland")
+    sa, ta = 300.0, 180.0
+
+    def excess(log_life):
+        law = crossland.at(10.0**log_life)
+        return (math.sqrt(sa**2 / 3 + ta**2) + law.alpha * sa / 3) / law.beta - 1.0
+
+    expected = 10.0 ** optimize.brentq(excess, 3.0, 7.0, xtol=1e-14)
+    in_phase = _tension(sa) + _torsion(ta)
+    assert crossland.life(in_phase) == pytest.approx(expected, rel=1e-9)
+    # Findley: the plane of the life found, against the criterion searched at each life
+    findley = _finite("findley")
+    apart = _tension(sa) + _torsion(ta, phase=np.pi / 2)
+    found = float(findley.life(apart))
+
+    def utilization(log_life):
+        law = findley.at(10.0**log_life)
+        return float(law.equivalent(apart)) / law.limit - 1.0
+
+    assert found == pytest.approx(10.0 ** optimize.brentq(utilization, 3.0, 9.0), rel=1e-4)
+    # out of phase lasts longer than in phase, for the criteria of the invariants
+    assert crossland.life(apart) > crossland.life(in_phase)
+    # the points of a cell: the life of each, the shortest, the utilization at the design life
+    cell = np.stack([in_phase, 0.2 * in_phase], axis=1)
+    result = fatigue(cell, crossland)
+    assert result.life[0] == pytest.approx(expected) and result.life[1] == math.inf
+    assert result.shortest == pytest.approx(expected)
+    assert result.components()["life"] == pytest.approx(expected)
+    assert result.utilization[0] > 1.0 and "fatigue_life" in result.fields()
+    assert fatigue(cell, Crossland.from_limits(BENDING, TORSION)).life is None
+
+
+def test_finite_life_from_mappings_and_its_errors():
+    law = criterion_from_config({
+        "criterion": "findley", "bending": {"strength": 400, "slope": 10},
+        "torsion": {"strength": 260, "slope": 11}, "cycles": 1e6, "highest": 1e9,
+    })  # fmt: skip
+    assert isinstance(law, FiniteLife) and law.design == 1e6 and law.highest == 1e9
+    assert law.bending == SNCurve(400.0, 10.0) and law.planes == 400
+    sines = criterion_from_config({"criterion": "sines", "torsion": {"strength": 260, "slope": 11},
+                                   "repeated": {"strength": 560, "slope": 10}})  # fmt: skip
+    assert sines.repeated == SNCurve(560.0, 10.0)
+    for spec, match in [
+        ({"criterion": "crossland", "bending": {"strength": 400, "slope": 10}, "torsion": 260},
+         "takes the curves"),
+        ({"criterion": "crossland", "bending": {"strength": 400, "slope": 10},
+          "torsion": {"strength": 260, "slope": 11}, "knee": 1e7}, "unknown"),
+        ({"criterion": "crossland", "bending": {"strength": 400},
+          "torsion": {"strength": 260, "slope": 11}}, "strength and slope"),
+    ]:  # fmt: skip
+        with pytest.raises(ValueError, match=match):
+            criterion_from_config(spec)
+    # curves whose ratio leaves the range of the criterion at short lives: the lives
+    # searched narrowed to where it has a meaning, NaN for a point that fails before
+    bending, torsion = SNCurve(400.0, 10.0), SNCurve(240.0, 14.0)
+    narrowed = FiniteLife("crossland", bending=bending, torsion=torsion)
+    low, high = narrowed.span
+    ratio = torsion.stress(low) / bending.stress(low)
+    assert 4e5 < low < 7e5 and high == narrowed.highest
+    assert ratio >= 1 / math.sqrt(3.0) > ratio * (10.0**-0.05) ** (-1 / 14 + 1 / 10)
+    assert math.isnan(float(narrowed.life(_torsion(torsion.stress(1e4)))))
+    assert narrowed.life(_torsion(torsion.stress(1e8))) == pytest.approx(1e8, rel=1e-9)
+    with pytest.raises(ValueError, match="meaningful at no life"):
+        FiniteLife("crossland", bending=SNCurve(400.0, 10.0), torsion=SNCurve(200.0, 10.0))
+    with pytest.raises(ValueError, match="takes the curves"):
+        FiniteLife("sines", bending=BENDING_CURVE, torsion=TORSION_CURVE)
+    with pytest.raises(ValueError, match="lowest life below"):
+        FiniteLife("crossland", bending=BENDING_CURVE, torsion=TORSION_CURVE, lowest=1e8,
+                   highest=1e6)  # fmt: skip
+
+
+def test_finite_life_in_a_configuration(tmp_path):
+    curves = {"bending": {"strength": BENDING, "slope": 10.0},
+              "torsion": {"strength": TORSION, "slope": 11.0}}  # fmt: skip
+    data = _config(tmp_path, phases=[0], **curves)
+    spec = load_config(data).homogenization.fatigue
+    assert spec["life"] is True
+    study = {"sizes": [6.0], "realizations": 1, "properties": ["cycle.fatigue_life"]}
+    model = {"type": "hardcore_spheres", "radius": 1.2, "volume_fraction": 0.03}
+    for case in (data, _config(tmp_path, phases=[0])):
+        case.update(rve=study, model=model, voxels={"voxel_size": 0.5})
+        case["domain"].pop("size")
+        if case["homogenization"]["fatigue"]["bending"] == curves["bending"]:
+            assert load_config(case).rve.properties == ["cycle.fatigue_life"]
+        else:  # at the limits: no life
+            with pytest.raises(ConfigError, match="unknown quantity 'fatigue_life'"):
+                load_config(case)
+    out = pipeline.run(load_config(_config(tmp_path, phases=[0], **curves)))
+    with (out / "results.csv").open(encoding="utf-8") as stream:
+        row = next(csv.DictReader(stream))
+    shortest = float(row["cycle.periodic.fatigue_life"])
+    images = {image.name: image for image in io.read_vti(out / "s_0000_cycle_periodic_fatigue.vti")}
+    lives = images["fatigue_life"].data
+    assert np.nanmin(lives) == pytest.approx(shortest, rel=1e-6)
+    # the matrix alone, without its particle, would last longer
+    alone = FiniteLife("crossland", bending=SNCurve(BENDING, 10.0), torsion=SNCurve(TORSION, 11.0))
+    assert shortest < float(alone.life(_tension(200.0, 100.0)))

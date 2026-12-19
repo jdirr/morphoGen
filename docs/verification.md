@@ -237,6 +237,54 @@ The case studies that compare are written so that each step can be checked:
   scans, the plates are isotropic in their plane within 10 %, where the tests find 32 to
   42 %; the walls of their ends that the platens touch make them read as anisotropic as the
   tests (0.44 to 1.58 over the placings), bracketing two plates of three, not the third.
+* Multiaxial fatigue against three open records (`morphogen.validation.multiaxial_fatigue`,
+  [theory notes](theory.md) §315 and §319): the benchmark of COST CA23109, the
+  tension–torsion tests of Chen et al. (2024) and the tubes of 18Ni300 maraging steel built
+  by laser powder bed fusion of Karolczuk & Kurek (2025). At the fatigue limit, ten series
+  in seven materials, 107 tests: the four criteria within a few per cent on Nishihara and
+  Kawamoto's hard steel; out of phase, Crossland's error index −14 ± 13 %, Dang Van's
+  −7 ± 14 %, Findley's +8 ± 14 % (the safe side). In finite life, each series calibrated on
+  S–N curves fitted to its own tests with their run-outs: out of phase, Findley's median
+  ratio of predicted to measured lives 1.03 (three quarters within a factor 2), Crossland's
+  2.8 and Dang Van's 4.4; under a mean torsion beyond the yield none of them holds. On the
+  additively manufactured steel (313 tests in 22 load paths), in phase the four criteria
+  predict 0.58 to 0.82 times the lives; out of phase Findley 0.72 (72 % within a factor 2),
+  Crossland 1.8, Dang Van 2.4; a torsion from zero lasts 4.4 times less than the criteria
+  of the invariants predict, and the failures beyond 10⁶ cycles last 8 to 20 times longer
+  than the criteria predict on straight S–N lines. The records' own errors (rows moved
+  between workbooks, phases lost, a corrupt scaling of paths, tests without a crack in a
+  record said to run to fracture) are listed and read as documented. The criteria of
+  strain, on the 914 tests under strain control of Chen et al. (each material calibrated
+  on its own uniaxial and torsion tests, the stresses of a material point of its cyclic
+  curve): Smith, Watson and Topper within a factor 2 for 81 % of the proportional tests
+  and five to six times too long in torsion and out of phase; Fatemi and Socie and Brown
+  and Miller within a factor 2 for about half of the non-proportional tests.
+* [The fatigue of titanium lattices](case_fatigue.md#5-the-struts-against-coupons-of-the-alloy)
+  against coupons of the alloy as built (`morphogen.validation.am_coupons`,
+  [theory notes](theory.md) §318): 138 tests of ten studies of FatigueData-AM2022 at
+  R = 0.1, their S–N curves fitted with their run-outs. The endurance of the struts that
+  the case calibrates on one lattice is that of a coupon at 130 to 137 MPa, 0.57 to 0.60 of
+  the median coupon (229 MPa) and above the characteristic one (108 MPa); from the coupons
+  alone, the median coupon puts the rhombic dodecahedron at 0.21 of its yield stress where
+  its tests give 0.12, the characteristic coupon at 0.10, and by tension the cubic lattice
+  above the 0.80 that its tests survived. The comparison cannot share the loss out between
+  the struts, the reading of the field and the alloys of the studies, whose medians part
+  by a factor of three; the scaffolds and lattices that the record holds among its coupons
+  are left out as documented.
+* Critical distances against the notched specimens of COST CA23109
+  (`morphogen.validation.notched_fatigue`, [theory notes](theory.md) §320 and §321): the
+  elastic fields of round bars under tension, torsion and bending and of plates in their
+  plane (the force, torque and moment of the net section within `1e-4`, the peaks converged
+  within `5e-4`); the stress concentration factors of four papers found again within 1 to
+  4 %, the lengths of Santus et al. (2018) within 2 % and the power laws of Susmel & Taylor
+  (2007) within 2 %. With the length and the intrinsic strength of the cast iron EN-GJS-600-3
+  found from its sharp and blunt notches, its tests of tension and torsion in phase are
+  predicted at median ratios of 1.0 to 1.3 by Crossland, Findley and Matake, where the stress
+  at the root predicts lives 4 to 17 times too short. In 42CrMo4+QT the length of torsion is
+  nearly ten times that of tension; in En3B one length of tension predicts its notched
+  torsions (median 0.96), its multiaxial tests and its plates on the safe side (0.14 to 0.48,
+  0.39); the notched strengths of Ti-6Al-4V at 2 × 10⁶ cycles lie within 2 to 33 % of the
+  paper's, on the safe side.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

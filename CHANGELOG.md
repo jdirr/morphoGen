@@ -6,6 +6,111 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* The criteria in finite life against the multiaxial tests of an additively manufactured
+  steel (`morphogen.validation.multiaxial_fatigue`; [theory notes](docs/theory.md) §319):
+  the 313 tests of Karolczuk & Kurek (2025, Mendeley Data, CC BY 4.0) on thin-walled tubes
+  of 18Ni300 maraging steel built by laser powder bed fusion, aged, as built, in 22
+  axial–torsional load paths in phase and a quarter of a cycle apart, fully reversed and
+  with means; fetched at run time from Mendeley Data or, where it refuses a script, from a
+  copy of the same file, checked by the SHA-256 sum Mendeley publishes (`fetch_karolczuk`,
+  `KAROLCZUK_*`), and read as documented (`karolczuk_tests`: amplitudes, not ranges; the
+  nine tests without a crack as run-outs). In `life_ratios` each criterion now judges the
+  tests but those of its own two curves (Sines the fully reversed tensions, the others the
+  repeated ones), and the rows hold the `family` of their test; the lives of the two
+  records before are unchanged. In phase, the four criteria calibrated on tension and
+  torsion predict 0.58 to 0.82 times the lives measured; a quarter of a cycle apart,
+  Findley 0.72 (72 % within a factor 2), Crossland 1.8 and Dang Van 2.4; a torsion from
+  zero lasts 4.4 times less than the criteria of the invariants predict (Findley 0.64).
+* Coupons of an additively manufactured alloy against the struts of its lattices
+  (`morphogen.validation.am_coupons`; [theory notes](docs/theory.md) §318; a new section of
+  [the case study of the fatigue of titanium lattices](docs/case_fatigue.md#5-the-struts-against-coupons-of-the-alloy)):
+  the S–N tests of FatigueData-AM2022 (Zhang & Xu 2023), its workbook fetched at run time
+  from figshare, checked by its MD5 sum and read without a spreadsheet library (`tests`: the
+  amplitude and the largest stress of each test, its study, steps of processing, surface,
+  loading, load ratio and notch); the tests of one alloy, process, surface and cycle
+  (`select`: L-PBF Ti-6Al-4V as built, not pressed hot, axial, R = 0.1, plain), the
+  scaffolds, lattices, thin struts and porous coatings that the record holds left out
+  (`EXCLUDED`): 138 tests of ten studies; their S–N curves with the run-outs kept, per study
+  and pooled (`strengths`): medians at 10⁶ cycles of 136 to 429 MPa by study, 229 MPa
+  pooled, characteristic 108 MPa. The endurance of the struts that the case calibrates on
+  the rhombic dodecahedron is that of a coupon at 130 to 137 MPa, 0.57 to 0.60 of the median
+  coupon, in the lower tail of all of them; from the coupons alone the median coupon puts
+  the cells that bend at a fifth of their yield stress (the rhombic dodecahedron's tests
+  0.12), the characteristic one at a tenth, and by tension the cubic lattice above the 0.80
+  that its tests survived.
+* Critical distances (`morphogen.homogenization.critical_distance`; [theory notes](docs/theory.md)
+  §320): El Haddad's length of a threshold and a plain limit (`critical_length`); the point,
+  line and volume methods (`CriticalDistance`, `along`; the ball of radius `1.54 L` whose
+  radius Bellett et al. chose, found again from the field of a crack); the inverse search of
+  the length from a plain and a notched strength (`inverse_length`) or of the length and the
+  intrinsic strength from two notches (`two_notches`), the lengths of lives as a power law
+  (`length_of_life`); means over balls of the solid in each point's phase on voxel grids and
+  over points (`ball_mean`). `fatigue` and `path_fatigue` take `distance=` (the volume
+  method), and a configuration `homogenization.fatigue.distance`: the fields of a cell read
+  over balls before the criteria judge them.
+* The critical distances against the notched specimens of COST CA23109
+  (`morphogen.validation.notched_fatigue`; §321): the bars and plates of Santus et al.
+  (2018), Benedetti et al. (2022), Pedranz et al. (2023), Meneghetti et al. (2018), Susmel &
+  Taylor (2007, 2008) and Braun et al. (2024) read from their drawings (`SPECIMENS`); their
+  elastic fields on 9-node quadrilaterals (`notch_field`, `meridian_mesh`): round bars under
+  a unit nominal tension, torsion and bending (the first harmonic), plates in their plane
+  (plane stress, edge notches, cutouts, central holes), the papers' stress concentration
+  factors found again within 1 to 4 %; Santus et al.'s lengths within 2 % (`santus_lengths`)
+  and Susmel & Taylor's power laws within 2 %; the lengths in finite life from a plain and a
+  notched series, the paper's curves where the record lacks them (`PUBLISHED`), or from two
+  notched ones (`calibrate`); the lives of the other notched tests predicted by the criteria
+  in finite life read at the lengths or at the root, by the plain curve of their load ratio
+  for plates (`notched_life_ratios`). The cast iron's tests in phase at median ratios of 1.0
+  to 1.3 (Crossland, Findley, Matake), at the root 4 to 17 times too short; the length of
+  torsion nearly ten times that of tension in 42CrMo4+QT, one length serving both in En3B.
+* S–N curves fitted to fatigue tests whose run-outs are kept
+  (`morphogen.homogenization.sn_curves`; [theory notes](docs/theory.md) §313): Basquin's
+  law with a knee and a second slope or an endurance limit (`SNCurve`); its fit by Bayesian
+  inference, the run-outs entering the likelihood by the survival of their lives and drawn
+  by Gibbs' sampler, the slope free, held or given a prior (`fit_sn`, `SNFit`); the median
+  and the characteristic curves (95 % survival with 75 % confidence, as the IIW and
+  EN 1993-1-9 read them; without run-outs, exactly the noncentral-t tolerance limit), bands
+  of the median and of one more test; the regression of ASTM E739 with its intervals, its
+  band, its replication and its test of linearity (`astm_e739`).
+* The five multiaxial criteria in finite life (`FiniteLife`; §314): their two limits
+  replaced by S–N curves, the life of each point of a cell along a cycle where its
+  utilization reaches 1, Findley's plane at the life found, the lives searched where the
+  ratio of the curves keeps the criterion meaningful; `FatigueResult.life` and `shortest`,
+  and in configurations curves in place of the limits (`bending: {strength, slope}`...)
+  with the design life `cycles`, the field `fatigue_life` and the quantity
+  `<path>.fatigue_life`.
+* Strain–life (`morphogen.homogenization.strain_life`; §316): Coffin, Manson and Basquin's
+  curve with Morrow's mean stress and Smith, Watson and Topper's parameter, the torsion
+  curve after von Mises or given, the cyclic curve of the compatibility (`StrainLife`);
+  its fit to strain-controlled tests, with their stresses as ASTM E606 or with their
+  strains alone (`fit_strain_life`); a von Mises plasticity with four kinematic
+  hardenings that follows the cyclic curve on stabilized cycles (`cyclic_plasticity`);
+  three criteria of a critical plane on the strains and stresses of the points along a
+  cycle (`SmithWatsonTopper`, `FatemiSocie`, `BrownMiller`), a period counted as one
+  cycle or by rainflow (`rainflow`, ASTM E1049) with Miner's sum. `fatigue` and
+  `path_fatigue` read the strains for them (`strain=`), and a configuration takes
+  `criterion: fatemi_socie` with its `curve`; the lives of the points of a cell that
+  yields along a cycle.
+* The criteria of strain against the 914 tension–torsion tests under strain control of
+  Chen et al. (2024) (`strain_life_ratios`; §317), each material calibrated on its own
+  uniaxial and torsion tests, the stresses of a material point of its cyclic curve:
+  Smith, Watson and Topper within a factor 2 for 81 % of the proportional tests and five
+  times too long on non-proportional ones and in torsion; Fatemi and Socie and Brown and
+  Miller within a factor 2 for about half of the non-proportional tests, their lives too
+  long a quarter of a cycle apart (the plasticity has no additional hardening of
+  non-proportional cycles). The archive's lives of the tests of Pejkowski and Skibicki
+  are reversals, twice their paper's.
+* The criteria against multiaxial tests of two open records
+  (`morphogen.validation.multiaxial_fatigue`; §315): the benchmark of COST Action CA23109
+  (Zenodo 23083493, 723 tests in 12 materials, plain and notched) and the tension–torsion
+  tests of Chen et al. (2024, Materials Cloud), fetched at run time and checked by their
+  MD5 sums; the records' errors read as documented (fills of the spreadsheet, rows of
+  CX18 in 30NCD16, series left out); the error indices at the fatigue limit of ten series
+  (`limit_errors`: within a few per cent on Nishihara and Kawamoto's hard steel, Crossland
+  14 % on the unsafe side out of phase) and the lives predicted on the curves of each
+  series' own tests (`life_ratios`: out of phase, Findley's median ratio 1.03, the
+  criteria of the invariants three to four times too long).
+
 * Persistent homology of images (`morphogen.analysis.persistence`): the components,
   tunnels and cavities of the sublevel sets of a field, or of the signed distance of a
   phase (`persistence(image, phase=1)`: its erosions below zero, its dilations above), each

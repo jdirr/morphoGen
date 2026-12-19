@@ -44,8 +44,13 @@ freedom (the periodic element): by finite elements (:class:`NonlinearFEProblem`)
 the FFT solver of voxel images (:class:`NonlinearFFTProblem`); :func:`simulate_point`
 integrates a material point. The stresses of the points along a cycle of a path are
 judged by criteria of multiaxial fatigue (:mod:`morphogen.homogenization.fatigue`:
-Crossland, Sines, Dang Van, Findley, Matake), and those of a path by the criterion of
-cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull stress).
+Crossland, Sines, Dang Van, Findley, Matake), at their limits or in finite life from S–N
+curves (:mod:`morphogen.homogenization.sn_curves`, fitted to tests whose run-outs are
+kept), or from their strains where they yield (:mod:`morphogen.homogenization.strain_life`:
+Smith–Watson–Topper, Fatemi–Socie, Brown–Miller), read over a critical distance where the
+stress peaks over a small volume (:mod:`morphogen.homogenization.critical_distance`), and
+those of a path by the criterion of cleavage of Beremin
+(:mod:`morphogen.homogenization.beremin`: the Weibull stress).
 
 Typical use::
 
@@ -130,6 +135,7 @@ from morphogen.homogenization.fatigue import (
     Crossland,
     DangVan,
     Findley,
+    FiniteLife,
     Matake,
     Sines,
     fatigue,
@@ -217,6 +223,7 @@ __all__ = [
     "FFTElasticProblem",
     "FFTThermalProblem",
     "Findley",
+    "FiniteLife",
     "Frame",
     "Hyperelasticity",
     "LevelSetSample",

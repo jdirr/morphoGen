@@ -56,6 +56,28 @@ with them.
   fetched and checked by :func:`fetch_wing_box_report`), its cross-section meshed ply by
   ply for morphoGen's beams (:func:`~morphogen.validation.wing_box.box_section`), the
   report's closed-form code run again and the prismatic cantilever;
+* :mod:`morphogen.validation.multiaxial_fatigue`: the multiaxial fatigue tests of the
+  benchmark of COST CA23109 (Zenodo), of Chen et al. (2024, Materials Cloud) and of
+  Karolczuk & Kurek (2025, Mendeley Data: tubes of 18Ni300 built by laser powder bed
+  fusion), fetched at run time (:func:`~morphogen.validation.multiaxial_fatigue.fetch_cost`,
+  :func:`~morphogen.validation.multiaxial_fatigue.fetch_chen`,
+  :func:`~morphogen.validation.multiaxial_fatigue.fetch_karolczuk`), against which the
+  criteria of :mod:`morphogen.homogenization.fatigue` are set at their fatigue limits and in
+  finite life, and those of :mod:`morphogen.homogenization.strain_life` on the tests under
+  strain control;
+* :mod:`morphogen.validation.notched_fatigue`: the notched bars and plates of that
+  benchmark (42CrMo4+QT, EN-GJS-600-3, Ti-6Al-4V, En3B, AISI 316L), their elastic fields
+  under tension, torsion and bending solved on their meridian or in their plane, the
+  critical distances of
+  :mod:`morphogen.homogenization.critical_distance` found from some of their series and
+  the lives of the others predicted, and the lengths of Santus et al. (2018) found again;
+* :mod:`morphogen.validation.am_coupons`: the S–N tests of additively manufactured coupons
+  of FatigueData-AM2022 (Zhang & Xu 2023), fetched at run time from figshare
+  (:func:`~morphogen.validation.am_coupons.fetch`), those of one alloy, process, surface and
+  cycle (:func:`~morphogen.validation.am_coupons.select`: Ti-6Al-4V melted by laser, as
+  built, at R = 0.1 by default) and their S–N curves fitted with the run-outs kept, per study
+  and pooled (:func:`~morphogen.validation.am_coupons.strengths`), against which the struts
+  of the case study of the fatigue of titanium lattices are set;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

@@ -356,3 +356,79 @@ path and adds `fatigue_utilization`, `fatigue_safety` and `fatigue_beyond` to th
 results (the template `homogenization_fatigue`: pores in a cast alloy; a spherical pore
 doubles the stress at its equator, where the utilization is the largest). In the
 graphical interface, the box *Fatigue* of the tool *Loading path of a morphology*.
+
+**Finite lives** (§313, §314). The two limits become the S–N curves of their tests,
+fitted to the tests with their run-outs kept (a run-out says that the life exceeds its
+count), and each point gets the life at which its utilization reaches 1:
+
+```python
+from morphogen.homogenization import FiniteLife
+from morphogen.homogenization.sn_curves import fit_sn
+
+tension = fit_sn(amplitudes, lives, runouts)  # Bayesian, the run-outs censored
+tension.median, tension.characteristic  # 50 %; 95 % survival with 75 % confidence
+torsion = fit_sn(shear_amplitudes, shear_lives, shear_runouts)
+law = FiniteLife("findley", bending=tension.median, torsion=torsion.median)
+res = path_fatigue(out["cycle.periodic"], {0: law}, cycle=(1, 3))
+res.life, res.shortest  # the life of each point, of the cell
+```
+
+In a configuration, curves in place of the limits: `bending: {strength: 400, slope: 10}`,
+`torsion: {strength: 260, slope: 11}`, with the design life `cycles`; the run adds
+`fatigue_life`. The criteria are set against open multiaxial tests in
+`morphogen.validation.multiaxial_fatigue` (§315): at the fatigue limit, Crossland and Dang
+Van lose about a tenth on the unsafe side out of phase while Findley stays on the safe
+side; in finite life, out of phase, Findley's median life is within 3 % of the tests', the
+criteria of the invariants' three to four times too long. On tubes of a maraging steel
+built by laser powder bed fusion (§319), Findley's median ratio is 0.72 out of phase and
+1.06 under a mean stress, while the criteria of the invariants, blind to a mean shear,
+let a torsion from zero last 4.4 times its life.
+
+**Low-cycle fatigue** (§316, §317). Where the cycle yields, the life is read from the
+strains: Coffin, Manson and Basquin's curve, fitted to strain-controlled tests, and three
+criteria of a critical plane on the strains and stresses of the points (the cell's own
+plasticity, or one that follows the cyclic curve):
+
+```python
+from morphogen.homogenization import Material
+from morphogen.homogenization.strain_life import FatemiSocie, StrainLife, cyclic_plasticity
+
+steel = StrainLife(
+    modulus=208.6e3,
+    strength=1001.0,
+    exponent=-0.09,
+    ductility=0.608,
+    ductility_exponent=-0.616,
+    poisson=0.29,
+)
+phase = Material(young=208.6e3, poisson=0.29, plasticity=cyclic_plasticity(steel))
+law = FatemiSocie(steel, yield_stress=380.0, k=1.0)  # or SmithWatsonTopper, BrownMiller
+res = path_fatigue(out["cycle.periodic"], {0: law}, cycle=(1, 3))  # strains and stresses
+res.life, res.shortest
+```
+
+Against the tension–torsion tests of Chen et al. (2024), each material calibrated on its
+own uniaxial and torsion tests, Smith, Watson and Topper holds for proportional cycles
+and misses shear; Fatemi and Socie and Brown and Miller predict about half of the
+non-proportional lives within a factor 2.
+
+**Critical distances** (§320, §321). Where the stress peaks over a volume small beside the
+grains and defects, at the nodes of a lattice or the root of a notch, the criteria read it
+over a length of the material, El Haddad's `L = (ΔK_th / Δσ_0)² / π`: the fields of the cell
+averaged over balls of radius `1.54 L` of the solid before they are judged (the volume
+method), or a hot spot read at `L/2` or over `2L` along a direction (the point and the line):
+
+```python
+from morphogen.homogenization.critical_distance import CriticalDistance, critical_length
+
+length = 1e3 * critical_length(threshold=9.1, endurance=2 * 390.0)  # mm: 0.0433
+res = path_fatigue(
+    out["cycle.periodic"], law, cycle=(1, 3), distance=CriticalDistance(length, "volume")
+)
+```
+
+On the notched bars of a ductile cast iron, the length and the intrinsic strength found
+from a sharp and a blunt notch predict its tests of tension and torsion in phase at median
+ratios of 1.0 to 1.3, where the stress at the root predicts lives 4 to 17 times too short;
+in one steel the length of torsion is nearly ten times that of tension, in another one
+length serves both.

@@ -129,7 +129,9 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "plates", "beam_sections", "panels", "plate_buckling", "plate_collapse",
             "plate_strength", "frames", "networks", "strands", "coextrusion", "hierarchy",
             "hierarchy_buckling"),
-        "instabilities, fatigue and failure": ("bifurcation", "fatigue", "beremin"),
+        "instabilities, fatigue and failure": (
+            "bifurcation", "fatigue", "sn_curves", "strain_life", "critical_distance",
+            "beremin"),
     },
 }  # fmt: skip
 
