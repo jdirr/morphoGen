@@ -62,6 +62,13 @@ with them.
   :func:`~morphogen.validation.multiaxial_fatigue.fetch_chen`), against which the criteria
   of :mod:`morphogen.homogenization.fatigue` are set at their fatigue limits and in finite
   life;
+* :mod:`morphogen.validation.am_coupons`: the S–N tests of additively manufactured coupons
+  of FatigueData-AM2022 (Zhang & Xu 2023), fetched at run time from figshare
+  (:func:`~morphogen.validation.am_coupons.fetch`), those of one alloy, process, surface and
+  cycle (:func:`~morphogen.validation.am_coupons.select`: Ti-6Al-4V melted by laser, as
+  built, at R = 0.1 by default) and their S–N curves fitted with the run-outs kept, per study
+  and pooled (:func:`~morphogen.validation.am_coupons.strengths`), against which the struts
+  of the case study of the fatigue of titanium lattices are set;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
