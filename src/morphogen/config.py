@@ -2050,7 +2050,8 @@ def _fatigue(value, paths: dict, materials: dict) -> dict | None:
     life = False
     for phase, spec in specs.items():
         try:
-            life |= isinstance(criterion_from_config(spec), FiniteLife)
+            law = criterion_from_config(spec)
+            life |= isinstance(law, FiniteLife) or getattr(law, "needs_strain", False)
         except ValueError as exc:
             raise ConfigError(f"{name} (phase {phase}): {exc}") from None
     return {"path": path, "cycle": cycle, "criteria": specs, "life": life}

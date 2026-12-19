@@ -2688,7 +2688,7 @@ morphogen.homogenization.fatigue.Sines.equivalent(self, history)
 morphogen.homogenization.fatigue.Sines.from_limits(cls, torsion, repeated)
 morphogen.homogenization.fatigue.Sines.limit
 morphogen.homogenization.fatigue.criterion_from_config(spec)
-morphogen.homogenization.fatigue.fatigue(history, criterion, *, phases=None, weights=None, times=None, support=None)
+morphogen.homogenization.fatigue.fatigue(history, criterion, *, phases=None, weights=None, times=None, support=None, strain=None)
 morphogen.homogenization.fatigue.hydrostatic(history)
 morphogen.homogenization.fatigue.path_fatigue(result, criterion, *, cycle=None)
 morphogen.homogenization.fatigue.stress_amplitude(history, tol=1e-10)
@@ -3449,6 +3449,32 @@ morphogen.homogenization.solvers.gmres(apply, precondition, rhs, tol, maxiter, r
 morphogen.homogenization.solvers.minres(apply, precondition, rhs, tol, maxiter)
 morphogen.homogenization.solvers.norm(a)
 morphogen.homogenization.solvers.times(a, b)
+morphogen.homogenization.strain_life.BrownMiller(curve, s=0.3, planes=400, counting='block', cycles=1000000.0)
+morphogen.homogenization.strain_life.BrownMiller.coefficient
+morphogen.homogenization.strain_life.BrownMiller.life_terms(self)
+morphogen.homogenization.strain_life.COUNTINGS
+morphogen.homogenization.strain_life.FatemiSocie(curve, yield_stress, k=1.0, planes=400, counting='block', cycles=1000000.0)
+morphogen.homogenization.strain_life.FatemiSocie.coefficient
+morphogen.homogenization.strain_life.FatemiSocie.life_terms(self)
+morphogen.homogenization.strain_life.STRAIN_CRITERIA
+morphogen.homogenization.strain_life.SmithWatsonTopper(curve, planes=400, counting='block', cycles=1000000.0)
+morphogen.homogenization.strain_life.SmithWatsonTopper.life_terms(self)
+morphogen.homogenization.strain_life.StrainLife(modulus, strength, exponent, ductility, ductility_exponent, poisson=0.3, shear=None, cyclic=None)
+morphogen.homogenization.strain_life.StrainLife.amplitude(self, cycles, mean=0.0)
+morphogen.homogenization.strain_life.StrainLife.hardening
+morphogen.homogenization.strain_life.StrainLife.life(self, amplitude, mean=0.0)
+morphogen.homogenization.strain_life.StrainLife.shear_amplitude(self, cycles)
+morphogen.homogenization.strain_life.StrainLife.shear_terms(self)
+morphogen.homogenization.strain_life.StrainLife.stress(self, amplitude)
+morphogen.homogenization.strain_life.StrainLife.swt(self, cycles)
+morphogen.homogenization.strain_life.StrainLife.swt_terms(self)
+morphogen.homogenization.strain_life.StrainLife.terms(self, mean=0.0)
+morphogen.homogenization.strain_life.StrainLife.torsion
+morphogen.homogenization.strain_life.curve_from_config(spec)
+morphogen.homogenization.strain_life.cyclic_plasticity(curve, *, terms=4, low=1e-05, high=0.02)
+morphogen.homogenization.strain_life.fit_strain_life(strain, cycles, stress=None, *, modulus, poisson=0.3, runout=None)
+morphogen.homogenization.strain_life.rainflow(series)
+morphogen.homogenization.strain_life.strain_criterion_from_config(spec)
 morphogen.homogenization.strands.RESULTANTS
 morphogen.homogenization.strands.STRAINS
 morphogen.homogenization.strands.StrandCell(geometry, materials, elements_per_lay=24, contact=<factory>, spring=1e-06)
@@ -10640,6 +10666,7 @@ morphogen.validation.multiaxial_fatigue.LimitSeries(key, tests, cycles, bending,
 morphogen.validation.multiaxial_fatigue.SOURCES
 morphogen.validation.multiaxial_fatigue.Test(source, material, reference, family, specimen, cycles, runout=False, notched=False, bending=False, axial=Wave(mean=0.0, amplitude=0.0, phase=0.0, frequency=1.0), hoop=Wave(mean=0.0, amplitude=0.0, phase=0.0, frequency=1.0), shear=Wave(mean=0.0, amplitude=0.0, phase=0.0, frequency=1.0), path=None, control='stress', properties=<factory>)
 morphogen.validation.multiaxial_fatigue.Test.amplitudes
+morphogen.validation.multiaxial_fatigue.Test.asynchronous
 morphogen.validation.multiaxial_fatigue.Test.blocks
 morphogen.validation.multiaxial_fatigue.Test.fully_reversed(self, tolerance=0.02)
 morphogen.validation.multiaxial_fatigue.Test.history(self, steps=72)
@@ -10659,6 +10686,7 @@ morphogen.validation.multiaxial_fatigue.fetch_cost(directory, names=None, *, tim
 morphogen.validation.multiaxial_fatigue.life_ratios(tests, criteria=('crossland', 'sines', 'dang_van', 'findley', 'matake'), *, steps=72, draws=2000)
 morphogen.validation.multiaxial_fatigue.limit_errors(tests, criteria=('crossland', 'sines', 'dang_van', 'findley', 'matake'), *, summaries=(), steps=72)
 morphogen.validation.multiaxial_fatigue.limit_series(tests, summaries=())
+morphogen.validation.multiaxial_fatigue.strain_life_ratios(tests, criteria=('smith_watson_topper', 'fatemi_socie', 'brown_miller'), *, blocks=3, steps=96, s=0.3, counting='block', curves=None)
 morphogen.validation.multiaxial_fatigue.summary(rows, *, key='index', by=('criterion', 'proportional'))
 morphogen.validation.notched_bar.AsterStudy(directory, name, behaviour, files)
 morphogen.validation.notched_bar.BarHistory(program, times, axial, twist, force, torque, notch_plastic_strain, plastic_strain=None, porosity=None, seconds=nan, iterations=None)

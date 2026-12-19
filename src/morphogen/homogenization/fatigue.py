@@ -843,10 +843,20 @@ def criterion_from_config(spec):
     planes, with their ``planes``), or, in finite life (:class:`FiniteLife`), S–N curves in
     place of the limits (mappings of their ``strength`` and ``slope``, and their
     ``cycles``, ``knee`` and ``after`` if any) with the design life ``cycles`` and the
-    ``lowest`` and ``highest`` lives searched."""
+    ``lowest`` and ``highest`` lives searched; or a criterion of strain of
+    :mod:`morphogen.homogenization.strain_life` (``smith_watson_topper``,
+    ``fatemi_socie``, ``brown_miller``) with its ``curve``
+    (:func:`~morphogen.homogenization.strain_life.strain_criterion_from_config`)."""
     if not isinstance(spec, dict):
         raise ValueError("fatigue: a mapping of a criterion and its limits")
     spec = dict(spec)
+    from morphogen.homogenization.strain_life import (
+        STRAIN_CRITERIA,
+        strain_criterion_from_config,
+    )
+
+    if spec.get("criterion") in STRAIN_CRITERIA:
+        return strain_criterion_from_config(spec)
     name = spec.pop("criterion", None)
     classes = {"crossland": Crossland, "sines": Sines, "dang_van": DangVan,
                "findley": Findley, "matake": Matake}  # fmt: skip
@@ -977,15 +987,25 @@ class FatigueResult:
         return out
 
 
-def fatigue(history, criterion, *, phases=None, weights=None, times=None, support=None):
+def fatigue(history, criterion, *, phases=None, weights=None, times=None, support=None,
+            strain=None):  # fmt: skip
     """The fatigue of points along a cycle of stresses (``history``: steps x ... x 6):
     a :class:`FatigueResult`. ``criterion``: one criterion for all the points, or a
     mapping of the phases to their criteria (or to mappings of them:
     :func:`criterion_from_config`), with ``phases`` the phase of each point; the points
-    of the other phases are not judged."""
+    of the other phases are not judged. The criteria of strain
+    (:mod:`morphogen.homogenization.strain_life`) read the ``strain`` of the points too
+    (tensor components, of the shape of the stresses): their parameter is the equivalent,
+    compared with its value at their design life."""
     stress = np.asarray(history, dtype=float)
+    if strain is not None:
+        strain = np.asarray(strain, dtype=float)
+        if strain.shape != stress.shape:
+            raise ValueError(
+                f"fatigue: strains of the shape of the stresses {stress.shape}, got {strain.shape}"
+            )
     if stress.ndim >= 2 and stress.shape[-1] == 6 and np.isnan(stress).any():
-        return _fatigue_of_the_solid(stress, criterion, phases, weights, times, support)
+        return _fatigue_of_the_solid(stress, criterion, phases, weights, times, support, strain)
     stress = _history(stress)
     shape = stress.shape[1:-1]
     amplitude, _ = stress_amplitude(stress)
@@ -1006,16 +1026,21 @@ def fatigue(history, criterion, *, phases=None, weights=None, times=None, suppor
         law = criterion_from_config(law) if isinstance(law, dict) else law
         if not hasattr(law, "equivalent") or not hasattr(law, "limit"):
             raise TypeError(
-                "fatigue: a criterion (Crossland, Sines, DangVan, Findley, Matake, FiniteLife)"
+                "fatigue: a criterion (Crossland, Sines, DangVan, Findley, Matake, FiniteLife, "
+                "SmithWatsonTopper, FatemiSocie, BrownMiller)"
             )
         if not mask.any():
             continue
-        equivalent[mask] = law.equivalent(stress[:, mask])
+        of_strain = getattr(law, "needs_strain", False)
+        if of_strain and strain is None:
+            raise ValueError(f"fatigue: the criterion {law.name} reads the strains too")
+        judged = (strain[:, mask], stress[:, mask]) if of_strain else (stress[:, mask],)
+        equivalent[mask] = law.equivalent(*judged)
         utilization[mask] = equivalent[mask] / law.limit
-        if isinstance(law, FiniteLife):
+        if isinstance(law, FiniteLife) or of_strain:
             if life is None:
                 life = np.full(shape, np.nan)
-            life[mask] = law.life(stress[:, mask])
+            life[mask] = law.life(*judged)
     if weights is not None:
         weights = np.asarray(weights, dtype=float)
         if weights.shape != shape:
@@ -1034,7 +1059,8 @@ def fatigue(history, criterion, *, phases=None, weights=None, times=None, suppor
     )
 
 
-def _fatigue_of_the_solid(stress, criterion, phases, weights, times, support) -> FatigueResult:
+def _fatigue_of_the_solid(stress, criterion, phases, weights, times, support,
+                          strain=None) -> FatigueResult:  # fmt: skip
     """:func:`fatigue` for points some of which have no stress (NaN: the voxels of the
     pores of an image): the others are judged, and these are left out of every field."""
     shape = stress.shape[1:-1]
@@ -1051,6 +1077,7 @@ def _fatigue_of_the_solid(stress, criterion, phases, weights, times, support) ->
         criterion,
         phases=None if labels is None else labels[solid],
         times=times,
+        strain=None if strain is None else strain[:, solid],
     )
 
     def whole(values):
@@ -1077,7 +1104,8 @@ def path_fatigue(result, criterion, *, cycle=None) -> FatigueResult:
     steps of the cycle (``fields="steps"``); ``criterion``: as for :func:`fatigue`, the
     phases being those of the support of the fields; ``cycle``: the times of its start
     and of its end (by default the whole path). The stresses are those of the fields
-    (Cauchy's in finite strains)."""
+    (Cauchy's in finite strains), the strains too for the criteria of strain (tensor
+    components; logarithmic in finite strains)."""
     times = np.array(sorted(result.fields))
     if cycle is not None:
         start, end = (float(v) for v in cycle)
@@ -1092,6 +1120,9 @@ def path_fatigue(result, criterion, *, cycle=None) -> FatigueResult:
             "with fields='steps')"
         )
     history = np.stack([np.asarray(result.fields[t]["stress"], dtype=float) for t in times])
+    strain = None
+    if all("strain" in result.fields[t] for t in times):
+        strain = np.stack([np.asarray(result.fields[t]["strain"], dtype=float) for t in times])
     support = result.support
     phases = weights = None
     if support is not None and hasattr(support, "volumes"):  # a mesh
@@ -1101,4 +1132,4 @@ def path_fatigue(result, criterion, *, cycle=None) -> FatigueResult:
     if phases is not None and phases.shape != history.shape[1:-1]:
         phases = weights = None
     return fatigue(history, criterion, phases=phases, weights=weights, times=times,
-                   support=support)  # fmt: skip
+                   support=support, strain=strain)  # fmt: skip

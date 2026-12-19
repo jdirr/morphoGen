@@ -247,7 +247,12 @@ The case studies that compare are written so that each step can be checked:
   measured lives 1.03 (three quarters within a factor 2), Crossland's 2.8 and Dang Van's
   4.4; under a mean torsion beyond the yield none of them holds. The records' own errors
   (rows moved between workbooks, phases lost, a corrupt scaling of paths) are listed and
-  read as documented.
+  read as documented. The criteria of strain, on the 914 tests under strain control of
+  the same archive (each material calibrated on its own uniaxial and torsion tests, the
+  stresses of a material point of its cyclic curve): Smith, Watson and Topper within a
+  factor 2 for 81 % of the proportional tests and five to six times too long in torsion
+  and out of phase; Fatemi and Socie and Brown and Miller within a factor 2 for about half
+  of the non-proportional tests.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

@@ -40,6 +40,17 @@ pure tension and torsion are triangles that peak at π/2 times the amplitudes th
 give, and one path of 2198-T8 at 327 MPa where its name gives 275: they are left out of
 the finite lives (:data:`CHEN_EXCLUDED`).
 
+**Strain–life** (:func:`strain_life_ratios`). The tests of Chen et al. under strain control
+are set against the criteria of strain of :mod:`morphogen.homogenization.strain_life`: each
+material's strain–life curve fitted on its own fully reversed uniaxial tests (the strains
+alone, the archive giving no stresses), a von Mises plasticity whose stabilized cycles
+follow the cyclic curve those constants imply, driven at a material point by the axial and
+shear strains of each other test over a few periods (the hoop and radial stresses free, as
+in a thin tube), the strains and stresses of its last period judged. The archive's lives of
+the tests of Pejkowski & Skibicki (2019; X5CrNi18-10, E355, CuZn37, PA38-T6) are twice
+those their paper's tables give: reversals. A factor common to the tests of a material
+cancels, its curve being fitted on its own lives.
+
 **Fatigue limits** (:func:`limit_errors`). A series whose tests all ran out at one life
 holds combinations of stresses at the fatigue limit: its fully reversed tension (or
 bending) and torsion give the two limits that calibrate each criterion, its repeated
@@ -145,7 +156,8 @@ CHEN_EXCLUDED = {
     ("2198-T8", "2198-T8-1-275"): "its path peaks at 327 MPa, its name gives 275",
 }
 #: The materials of Chen et al. (2024) by their properties (modulus in GPa, tensile and yield
-#: strengths in MPa, Poisson's ratio), as its table gives them, with their names
+#: strengths in MPa, Poisson's ratio, rounded to six decimals), as its table gives them, with
+#: their names
 CHEN_MATERIALS = {
     (197.0, 1400.0, 900.0, 0.3): "5% Cr work roll steel",
     (203.0, 1177.0, 1105.0, 0.3): "30CrMnSiA",
@@ -155,6 +167,39 @@ CHEN_MATERIALS = {
     (72.0, 560.0, 504.0, 0.306): "7075-T651",
     (73.0, 545.0, 400.0, 0.33): "LY12CZ",
     (208.6, 731.0, 418.0, 0.295652): "SM45C",
+    (193.0, 605.0, 310.0, 0.3): "1Cr18Ni9Ti",
+    (212.5, 544.5, 324.4, 0.31): "16MnR",
+    (206.0, 610.0, 370.0, 0.3): "45 steel",
+    (183.0, 650.0, 325.0, 0.10507): "304 stainless steel",
+    (208.0, 591.0, 489.0, 0.3): "410 stainless steel",
+    (205.0, 652.0, 382.0, 0.29): "1045 HR",
+    (69.0, 310.0, 276.0, 0.3): "6061-T6",
+    (71.7, 561.0, 501.0, 0.306): "7075-T651 (strain)",
+    (193.0, 610.0, 272.0, 0.3): "AISI 316L",
+    (68.0, 340.0, 169.0, 0.33): "5083",
+    (44.8, 298.0, 244.0, 0.325444): "AZ31B",
+    (43.3, 279.0, 192.0, 0.320122): "AZ61A",
+    (118.0, 1080.0, 910.0, 0.37): "BT9",
+    (203.0, 463.0, 307.0, 0.3): "SA 333 Gr.6",
+    (108.21, 418.23, 367.75, 0.305623): "CP-Ti",
+    (132.0, 366.0, 138.0, 0.33): "CuZn37",
+    (196.4, 375.4, 247.8, 0.3): "E235",
+    (208.6, 473.0, 318.4, 0.29): "E355",
+    (146.0, 1150.0, 1000.0, 0.33): "GH4169 (650 °C)",
+    (146.93456, 490.0, 268.0, 0.5): "Haynes 188 (760 °C)",
+    (210.0, 520.0, 355.0, 0.3): "HRB335",
+    (209.0, 1445.3125, 1160.0, 0.3): "Inconel 718",
+    (210.0, 316.0, 210.0, 0.40374): "mild steel",
+    (68.3, 229.1, 191.5, 0.35): "PA38-T6",
+    (112.0, 558.0, 475.0, 0.4): "pure Ti",
+    (206.0, 412.0, 235.0, 0.304): "Q235B",
+    (186.0, 770.0, 496.0, 0.28): "S45C",
+    (200.0, 588.0, 251.0, 0.3): "S347",
+    (208.5, 643.0, 500.0, 0.3): "S460N",
+    (196.0, 1103.0, 951.0, 0.273): "SNCM630",
+    (108.4, 1054.0, 942.5, 0.25): "TC4 (Ti-6Al-4V)",
+    (200.8, 654.4, 265.0, 0.29): "X5CrNi18-10",
+    (44.3, 284.0, 220.7, 0.310651): "ZK60",
 }
 
 
@@ -345,6 +390,21 @@ class Test:
         return self.axial.mean, self.shear.mean
 
     @property
+    def asynchronous(self) -> bool:
+        """Whether its components cycle at different frequencies: of its sinusoids, or, for a
+        sampled path, the upward crossings of their means by its two components."""
+        if self.path is None:
+            return len({w.frequency for w in self._waves()}) > 1
+        counts = []
+        for column in self.path.T:
+            centred = column - 0.5 * (column.max() + column.min())
+            if np.ptp(column) <= 1e-12 * max(np.abs(column).max(), 1e-300):
+                continue
+            signs = np.sign(centred[np.abs(centred) > 1e-9 * np.ptp(column)])
+            counts.append(int(np.sum((signs < 0) & (np.roll(signs, -1) > 0))))  # periodic
+        return len(set(counts)) > 1
+
+    @property
     def kind(self) -> str:
         """``"mean stress"`` for a test in tension (or bending) or in torsion alone with a
         mean, ``"proportional"`` or ``"non-proportional"`` for a multiaxial one, ``"uniaxial"``
@@ -503,8 +563,8 @@ def chen_tests(directory, control: str = "stress") -> list[Test]:
     """The tests of Chen et al. (2024) under ``control`` (``"stress"`` or ``"strain"``),
     from its archive in ``directory`` (:func:`fetch_chen`): each its path, its life and the
     properties of its material (``young`` in GPa, ``tensile`` and ``yield`` in MPa,
-    ``poisson``); the materials named by :data:`CHEN_MATERIALS` where it names them (under
-    stress control), by the common start of the names of their files otherwise."""
+    ``poisson``); the materials named by :data:`CHEN_MATERIALS`, by the common start of the
+    names of their files where it does not name them."""
     if control not in ("stress", "strain"):
         raise ValueError(f"chen_tests: control 'stress' or 'strain', not {control!r}")
     path = Path(directory) / CHEN_ARCHIVE
@@ -535,7 +595,7 @@ def chen_tests(directory, control: str = "stress") -> list[Test]:
         groups.setdefault(key, []).append(name)
     names_of = {}
     for key, members in groups.items():
-        known = CHEN_MATERIALS.get(key) if control == "stress" else None
+        known = CHEN_MATERIALS.get(key)
         start = re.sub(r"[-_ ]+$", "", _common_start(members)) or members[0]
         names_of[key] = known or start
     out = []
@@ -767,6 +827,140 @@ def life_ratios(tests, criteria=CRITERIA, *, steps: int = 72, draws: int = 2000)
     return rows
 
 
+def _strain_history(test: Test, material, blocks: int, steps: int):
+    """The strains (tensor components) and stresses of the last of ``blocks`` periods of the
+    strain path of ``test`` at a material point of ``material``: the axial and engineering
+    shear strains prescribed, the other stresses free; the path resampled to ``steps`` per
+    period."""
+    from morphogen.homogenization.nonlinear import simulate_point
+    from morphogen.homogenization.paths import LoadingPath
+
+    sampled = test.path[:-1] if np.allclose(test.path[0], test.path[-1]) else test.path
+    phase = np.linspace(0.0, 1.0, sampled.shape[0], endpoint=False)
+    grid = np.linspace(0.0, 1.0, steps, endpoint=False)
+    period = np.column_stack([np.interp(grid, phase, sampled[:, c], period=1.0) for c in (0, 1)])
+    values = np.zeros((1 + blocks * steps + 1, 6))
+    cycle = np.vstack([np.tile(period, (blocks, 1)), period[:1]])
+    values[1:, 0], values[1:, 5] = cycle[:, 0], cycle[:, 1]
+    times = np.r_[0.0, 1.0 + np.arange(cycle.shape[0]) / steps]
+    increments = (4,) + (1,) * (cycle.shape[0] - 1)
+    controls = (True, False, False, False, False, True)
+    result = simulate_point(material, LoadingPath(tuple(times), values, controls, (), increments))
+    strain = np.asarray(result.strain, dtype=float)[-steps - 1 :].copy()
+    strain[:, 3:] *= 0.5  # tensor components
+    return strain, np.asarray(result.stress, dtype=float)[-steps - 1 :]
+
+
+def strain_life_ratios(tests, criteria=("smith_watson_topper", "fatemi_socie", "brown_miller"),
+                       *, blocks: int = 3, steps: int = 96, s: float = 0.3,
+                       counting: str = "block", curves=None) -> list[dict]:  # fmt: skip
+    """The lives that the criteria of strain predict for the tests under strain control
+    among ``tests`` (:func:`chen_tests` with ``control="strain"``). Each material is
+    calibrated on its own fully reversed tests: its strain–life curve on the uniaxial ones
+    (or that of ``curves``, a mapping of the materials to their
+    :class:`~morphogen.homogenization.strain_life.StrainLife`), its torsion curve on the
+    torsion ones where it has three at two lives (von Mises' otherwise), Fatemi and
+    Socie's ``k`` on the uniaxial ones (the life of each through the torsion curve, least
+    squares on ``log N``); the stresses are those of a material point with the plasticity
+    of its cyclic curve (:func:`~morphogen.homogenization.strain_life.cyclic_plasticity`)
+    over ``blocks`` periods of the path, ``steps`` per period; Brown and Miller's ``s``;
+    the ``counting`` of the cycles. Rows of the ``material``, ``specimen``, ``kind``,
+    measured ``cycles``, ``criterion``, ``predicted`` life and ``ratio``, whether the test
+    ``calibrated`` the criterion (its uniaxial and, for Fatemi and Socie, torsion tests:
+    left out of :func:`summary`), and NaN with the ``reason`` where a material has too few
+    uniaxial tests."""
+    from scipy import optimize
+
+    from morphogen.homogenization.materials import Material
+    from morphogen.homogenization.strain_life import (
+        BrownMiller,
+        FatemiSocie,
+        SmithWatsonTopper,
+        StrainLife,
+        cyclic_plasticity,
+        fit_strain_life,
+    )
+
+    groups: dict[tuple, list[Test]] = {}
+    for test in tests:
+        if test.control == "strain" and test.path is not None:
+            groups.setdefault(test.series, []).append(test)
+    rows = []
+    for key, members in groups.items():
+        props = members[0].properties
+        modulus, poisson = 1e3 * props["young"], min(props["poisson"], 0.49)
+        uniaxial = [t for t in members if t.uniaxial and t.fully_reversed(0.05)]
+        torsion = [t for t in members if t.torsional and t.fully_reversed(0.05)]
+        curve = None if curves is None else curves.get(key[1])
+        reason = ""
+        try:
+            if curve is None:
+                curve = fit_strain_life([t.amplitudes[0] for t in uniaxial],
+                                        [t.cycles for t in uniaxial], modulus=modulus,
+                                        poisson=poisson)  # fmt: skip
+            shear = None
+            try:
+                shear_modulus = modulus / (2.0 * (1.0 + poisson))
+                gammas = [t.amplitudes[1] for t in torsion]
+                fitted = fit_strain_life(gammas, [t.cycles for t in torsion],
+                                         modulus=shear_modulus)  # fmt: skip
+                shear = (shear_modulus, fitted.strength, fitted.exponent, fitted.ductility,
+                         fitted.ductility_exponent)  # fmt: skip
+            except ValueError:
+                pass
+            if shear is not None:
+                curve = StrainLife(curve.modulus, curve.strength, curve.exponent,
+                                   curve.ductility, curve.ductility_exponent, curve.poisson,
+                                   shear=shear, cyclic=curve.cyclic)  # fmt: skip
+        except ValueError as exc:
+            curve, reason = None, str(exc)
+        if curve is None:
+            for test in members:
+                base = {"material": key[1], "specimen": test.specimen, "kind": test.kind,
+                        "cycles": test.cycles, "runout": test.runout,
+                        "calibrated": False}  # fmt: skip
+                rows += [base | {"criterion": n, "predicted": math.nan, "ratio": math.nan,
+                                 "reason": reason} for n in criteria]  # fmt: skip
+            continue
+        material = Material(young=modulus, poisson=poisson, plasticity=cyclic_plasticity(curve))
+        histories = {id(t): _strain_history(t, material, blocks, steps) for t in members}
+        laws = {}
+        for name in criteria:
+            if name == "smith_watson_topper":
+                laws[name] = SmithWatsonTopper(curve, counting=counting)
+            elif name == "brown_miller":
+                laws[name] = BrownMiller(curve, s=s, counting=counting)
+            elif name == "fatemi_socie":
+
+                def misfit(k, curve=curve, props=props, seen=histories, used=uniaxial):
+                    law = FatemiSocie(curve, yield_stress=props["yield"], k=k, counting=counting)
+                    lives = np.log10([float(law.life(*seen[id(t)])) for t in used])
+                    return float(np.sum((lives - np.log10([t.cycles for t in used])) ** 2))
+
+                k = optimize.minimize_scalar(misfit, bounds=(0.0, 3.0), method="bounded",
+                                             options={"xatol": 1e-3}).x  # fmt: skip
+                laws[name] = FatemiSocie(curve, yield_stress=props["yield"], k=float(k),
+                                         counting=counting)  # fmt: skip
+            else:
+                raise ValueError(f"strain_life_ratios: no criterion of strain {name!r}")
+        for test in members:
+            base = {"material": key[1], "specimen": test.specimen, "kind": test.kind,
+                    "asynchronous": test.asynchronous, "cycles": test.cycles,
+                    "runout": test.runout}  # fmt: skip
+            for name, law in laws.items():
+                calibrated = (test in uniaxial and curves is None) or (
+                    name == "fatemi_socie" and test in uniaxial) or (
+                    name == "fatemi_socie" and shear is not None and test in torsion)  # fmt: skip
+                predicted = float(law.life(*histories[id(test)]))
+                row = base | {"criterion": name, "predicted": predicted,
+                              "ratio": predicted / test.cycles, "calibrated": calibrated,
+                              "reason": ""}  # fmt: skip
+                if name == "fatemi_socie":
+                    row["k"] = law.k
+                rows.append(row)
+    return rows
+
+
 def _pure_finite(tests, kind: str) -> list[Test]:
     chosen = []
     for test in tests:
@@ -789,14 +983,17 @@ def _reference_stress(test: Test, kind: str) -> float:
 
 def summary(rows, *, key: str = "index", by=("criterion", "proportional")) -> list[dict]:
     """The statistics of the ``key`` of ``rows`` (:func:`limit_errors`: ``"index"``;
-    :func:`life_ratios`: ``"ratio"``, of which the logarithms are taken and the run-outs left
-    out) grouped by the fields ``by``: their count, mean and standard deviation (of
+    :func:`life_ratios`, :func:`strain_life_ratios`: ``"ratio"``, of which the logarithms
+    are taken, the run-outs and the tests that calibrated the criterion left out) grouped by
+    the fields ``by``: their count, mean and standard deviation (of
     ``log10`` of the ratios), and for the ratios their median and the shares within factors
     of 2 and 3."""
     groups: dict[tuple, list[float]] = {}
     for row in rows:
         value = row.get(key, math.nan)
         if not np.isfinite(value) or (key == "ratio" and row.get("runout")):
+            continue
+        if row.get("calibrated"):
             continue
         groups.setdefault(tuple(row[b] for b in by), []).append(float(value))
     out = []
@@ -840,5 +1037,6 @@ __all__ = [
     "life_ratios",
     "limit_errors",
     "limit_series",
+    "strain_life_ratios",
     "summary",
 ]

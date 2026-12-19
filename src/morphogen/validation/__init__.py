@@ -61,7 +61,8 @@ with them.
   run time (:func:`~morphogen.validation.multiaxial_fatigue.fetch_cost`,
   :func:`~morphogen.validation.multiaxial_fatigue.fetch_chen`), against which the criteria
   of :mod:`morphogen.homogenization.fatigue` are set at their fatigue limits and in finite
-  life;
+  life, and those of :mod:`morphogen.homogenization.strain_life` on the tests under strain
+  control;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

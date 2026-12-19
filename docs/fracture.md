@@ -380,3 +380,31 @@ In a configuration, curves in place of the limits: `bending: {strength: 400, slo
 Van lose about a tenth on the unsafe side out of phase while Findley stays on the safe
 side; in finite life, out of phase, Findley's median life is within 3 % of the tests', the
 criteria of the invariants' three to four times too long.
+
+**Low-cycle fatigue** (§316, §317). Where the cycle yields, the life is read from the
+strains: Coffin, Manson and Basquin's curve, fitted to strain-controlled tests, and three
+criteria of a critical plane on the strains and stresses of the points (the cell's own
+plasticity, or one that follows the cyclic curve):
+
+```python
+from morphogen.homogenization import Material
+from morphogen.homogenization.strain_life import FatemiSocie, StrainLife, cyclic_plasticity
+
+steel = StrainLife(
+    modulus=208.6e3,
+    strength=1001.0,
+    exponent=-0.09,
+    ductility=0.608,
+    ductility_exponent=-0.616,
+    poisson=0.29,
+)
+phase = Material(young=208.6e3, poisson=0.29, plasticity=cyclic_plasticity(steel))
+law = FatemiSocie(steel, yield_stress=380.0, k=1.0)  # or SmithWatsonTopper, BrownMiller
+res = path_fatigue(out["cycle.periodic"], {0: law}, cycle=(1, 3))  # strains and stresses
+res.life, res.shortest
+```
+
+Against the tension–torsion tests of Chen et al. (2024), each material calibrated on its
+own uniaxial and torsion tests, Smith, Watson and Topper holds for proportional cycles
+and misses shear; Fatemi and Socie and Brown and Miller predict about half of the
+non-proportional lives within a factor 2.

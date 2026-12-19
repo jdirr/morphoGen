@@ -269,3 +269,58 @@ def test_records_fetched_and_checked(monkeypatch, tmp_path):
     monkeypatch.setattr(mf, "CHEN_SIZE", len(archive))
     monkeypatch.setattr(mf, "CHEN_MD5", hashlib.md5(archive, usedforsecurity=False).hexdigest())
     assert mf.fetch_chen(tmp_path).read_bytes() == archive
+
+
+def _strain_archive(path, tests: dict[str, tuple[np.ndarray, float]]):
+    """An archive of the form of Chen et al. (2024) holding tests under strain control of
+    one material (the properties of E355): the paths of the axial and engineering shear
+    strains and the lives."""
+    folder = "A Deep Learning Dataset for Metal Multiaxial Fatigue Life Prediction/"
+    lines = ["load,E(Gpa),TS(Mpa),ss(Mpa),m,,Nf(label)"]
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, (sampled, cycles) in tests.items():
+            lines.append(f"{name}.csv,208.6,473,318.4,0.29,,{math.log10(cycles)}")
+            text = "\n".join(f"{a:.10f} ,{b:.10f} ,,,,,," for a, b in sampled).encode()
+            archive.writestr(f"{folder}All data_Strain/{name}.csv", text)
+        archive.writestr(f"{folder}data_all_strain-controlled.csv", "\n".join(lines))
+        archive.writestr(f"{folder}data_all_stress-controlled.csv", lines[0])
+
+
+def test_strain_life_of_tests_under_strain_control(tmp_path):
+    """Lives drawn from a strain–life curve: the uniaxial tests found again by Smith,
+    Watson and Topper and by Brown and Miller through the material point of the cyclic
+    curve (within the fit of its plasticity), the torsion curve fitted, Fatemi and Socie's
+    k fitted, the multiaxial tests predicted, the tests that calibrate left out of the
+    statistics, a material without uniaxial tests given its reason."""
+    from morphogen.homogenization.strain_life import StrainLife, _invert
+
+    curve = StrainLife(208.6e3, 900.0, -0.09, 0.4, -0.6, 0.29)
+    tests = {}
+    for k, amplitude in enumerate((0.003, 0.004, 0.006, 0.008)):
+        tests[f"E355-u-{k}"] = (_sine(amplitude, 0.0, steps=96), curve.life(amplitude))
+    for k, gamma in enumerate((0.005, 0.007, 0.010)):
+        tests[f"E355-t-{k}"] = (_sine(0.0, gamma, steps=96),
+                                float(_invert(curve.shear_terms(), gamma)))  # fmt: skip
+    tests["E355-p-0"] = (_sine(0.003, 0.005, steps=96), 4000.0)
+    tests["E355-n-0"] = (_sine(0.003, 0.005, 90.0, steps=96), 3000.0)
+    _strain_archive(tmp_path / mf.CHEN_ARCHIVE, tests)
+    found = mf.chen_tests(tmp_path, "strain")
+    assert {t.material for t in found} == {"E355"} and found[0].control == "strain"
+    assert not found[-2].asynchronous and found[-1].kind == "non-proportional"
+    rows = mf.strain_life_ratios(found, steps=48, blocks=2)
+    by = {(r["specimen"], r["criterion"]): r for r in rows}
+    for k in range(4):
+        for name in ("smith_watson_topper", "brown_miller"):
+            row = by[(f"E355-u-{k}", name)]
+            assert row["calibrated"] and row["ratio"] == pytest.approx(1.0, rel=0.15), (k, name)
+    fs = by[("E355-t-0", "fatemi_socie")]
+    assert fs["calibrated"] and 0.0 <= fs["k"] <= 3.0
+    assert fs["ratio"] == pytest.approx(1.0, rel=0.15)
+    multi = [r for r in rows if r["specimen"] in ("E355-p-0", "E355-n-0")]
+    assert len(multi) == 6 and all(np.isfinite(r["ratio"]) and not r["calibrated"] for r in multi)
+    table = mf.summary(rows, key="ratio", by=("criterion",))
+    assert all(e["count"] == 2 for e in table if e["criterion"] == "fatemi_socie")
+    # without three uniaxial tests, no curve: the reason
+    few = [t for t in found if not t.specimen.startswith("E355-u-")]
+    rows = mf.strain_life_ratios(few, steps=48, blocks=2)
+    assert all(math.isnan(r["ratio"]) and "three" in r["reason"] for r in rows)

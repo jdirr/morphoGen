@@ -22,6 +22,27 @@ What changed from one version of morphoGen to the next, newest first.
   and in configurations curves in place of the limits (`bending: {strength, slope}`...)
   with the design life `cycles`, the field `fatigue_life` and the quantity
   `<path>.fatigue_life`.
+* Strain–life (`morphogen.homogenization.strain_life`; §316): Coffin, Manson and Basquin's
+  curve with Morrow's mean stress and Smith, Watson and Topper's parameter, the torsion
+  curve after von Mises or given, the cyclic curve of the compatibility (`StrainLife`);
+  its fit to strain-controlled tests, with their stresses as ASTM E606 or with their
+  strains alone (`fit_strain_life`); a von Mises plasticity with four kinematic
+  hardenings that follows the cyclic curve on stabilized cycles (`cyclic_plasticity`);
+  three criteria of a critical plane on the strains and stresses of the points along a
+  cycle (`SmithWatsonTopper`, `FatemiSocie`, `BrownMiller`), a period counted as one
+  cycle or by rainflow (`rainflow`, ASTM E1049) with Miner's sum. `fatigue` and
+  `path_fatigue` read the strains for them (`strain=`), and a configuration takes
+  `criterion: fatemi_socie` with its `curve`; the lives of the points of a cell that
+  yields along a cycle.
+* The criteria of strain against the 914 tension–torsion tests under strain control of
+  Chen et al. (2024) (`strain_life_ratios`; §317), each material calibrated on its own
+  uniaxial and torsion tests, the stresses of a material point of its cyclic curve:
+  Smith, Watson and Topper within a factor 2 for 81 % of the proportional tests and five
+  times too long on non-proportional ones and in torsion; Fatemi and Socie and Brown and
+  Miller within a factor 2 for about half of the non-proportional tests, their lives too
+  long a quarter of a cycle apart (the plasticity has no additional hardening of
+  non-proportional cycles). The archive's lives of the tests of Pejkowski and Skibicki
+  are reversals, twice their paper's.
 * The criteria against multiaxial tests of two open records
   (`morphogen.validation.multiaxial_fatigue`; §315): the benchmark of COST Action CA23109
   (Zenodo 23083493, 723 tests in 12 materials, plain and notched) and the tension–torsion
