@@ -32501,8 +32501,10 @@ same to the last digit.
 
 **Observed** (4 vCPUs): Gaussian noise on 64³ voxels, in a box: 37 980 pairs of components,
 47 953 of tunnels and 8 776 of cavities in 0.8 s, and periodic in 1.0 s, where GUDHI takes
-1.9 s for the same diagrams; Boolean spheres of radius 4 at 20 % on 64³ voxels filtered by
-their signed distance in 1.5 s, the distance transform included.
+1.9 s for the same diagrams; on 128³ voxels, periodic, 299 723, 393 953 and 77 655 pairs in
+9.0 s and 1.3 GB at the peak (about 510 bytes per voxel: the values, ranks and cofaces of
+the cells and the reduced columns); Boolean spheres of radius 4 at 20 % on 64³ voxels
+filtered by their signed distance in 1.5 s, the distance transform included.
 
 ## References
 

@@ -224,7 +224,8 @@ and its complement 26-connected: at every level, the diagrams give the Betti num
 sublevel set, and their alternating sum is its Euler characteristic. A periodic image is a
 torus (the whole box: one component, three tunnels, three cavities and one cell of
 dimension 3). The diagrams are those of GUDHI's cubical complexes built on the vertices,
-computed in about half its time (a 64³ field in a second). `Persistence` turns them into
+computed in about half its time: a 64³ field in a second, 128³ in 9 s, with about 500 bytes
+of memory per voxel (1.3 GB at 128³). `Persistence` turns them into
 numbers for statistics and learning: `betti_curve`, `euler_curve`, `landscape` (Bubenik's
 landscapes), `image` (the persistence images of Adams et al.; give fixed ranges to compare
 images), `total_persistence` and `entropy`; `bottleneck` and `wasserstein` compare two
