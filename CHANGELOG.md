@@ -6,6 +6,33 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* S–N curves fitted to fatigue tests whose run-outs are kept
+  (`morphogen.homogenization.sn_curves`; [theory notes](docs/theory.md) §313): Basquin's
+  law with a knee and a second slope or an endurance limit (`SNCurve`); its fit by Bayesian
+  inference, the run-outs entering the likelihood by the survival of their lives and drawn
+  by Gibbs' sampler, the slope free, held or given a prior (`fit_sn`, `SNFit`); the median
+  and the characteristic curves (95 % survival with 75 % confidence, as the IIW and
+  EN 1993-1-9 read them; without run-outs, exactly the noncentral-t tolerance limit), bands
+  of the median and of one more test; the regression of ASTM E739 with its intervals, its
+  band, its replication and its test of linearity (`astm_e739`).
+* The five multiaxial criteria in finite life (`FiniteLife`; §314): their two limits
+  replaced by S–N curves, the life of each point of a cell along a cycle where its
+  utilization reaches 1, Findley's plane at the life found, the lives searched where the
+  ratio of the curves keeps the criterion meaningful; `FatigueResult.life` and `shortest`,
+  and in configurations curves in place of the limits (`bending: {strength, slope}`...)
+  with the design life `cycles`, the field `fatigue_life` and the quantity
+  `<path>.fatigue_life`.
+* The criteria against multiaxial tests of two open records
+  (`morphogen.validation.multiaxial_fatigue`; §315): the benchmark of COST Action CA23109
+  (Zenodo 23083493, 723 tests in 12 materials, plain and notched) and the tension–torsion
+  tests of Chen et al. (2024, Materials Cloud), fetched at run time and checked by their
+  MD5 sums; the records' errors read as documented (fills of the spreadsheet, rows of
+  CX18 in 30NCD16, series left out); the error indices at the fatigue limit of ten series
+  (`limit_errors`: within a few per cent on Nishihara and Kawamoto's hard steel, Crossland
+  14 % on the unsafe side out of phase) and the lives predicted on the curves of each
+  series' own tests (`life_ratios`: out of phase, Findley's median ratio 1.03, the
+  criteria of the invariants three to four times too long).
+
 * The anisotropy of the foam's tests, in [its case study](docs/case_alsi_foam.md#8-the-anisotropy):
   the plates whole, from the 16 archives of their raw scans (12.4 GB, fetched by parallel
   range requests and checked against Zenodo's MD5 sums, each slice reduced to its grey

@@ -356,3 +356,27 @@ path and adds `fatigue_utilization`, `fatigue_safety` and `fatigue_beyond` to th
 results (the template `homogenization_fatigue`: pores in a cast alloy; a spherical pore
 doubles the stress at its equator, where the utilization is the largest). In the
 graphical interface, the box *Fatigue* of the tool *Loading path of a morphology*.
+
+**Finite lives** (§313, §314). The two limits become the S–N curves of their tests,
+fitted to the tests with their run-outs kept (a run-out says that the life exceeds its
+count), and each point gets the life at which its utilization reaches 1:
+
+```python
+from morphogen.homogenization import FiniteLife
+from morphogen.homogenization.sn_curves import fit_sn
+
+tension = fit_sn(amplitudes, lives, runouts)  # Bayesian, the run-outs censored
+tension.median, tension.characteristic  # 50 %; 95 % survival with 75 % confidence
+torsion = fit_sn(shear_amplitudes, shear_lives, shear_runouts)
+law = FiniteLife("findley", bending=tension.median, torsion=torsion.median)
+res = path_fatigue(out["cycle.periodic"], {0: law}, cycle=(1, 3))
+res.life, res.shortest  # the life of each point, of the cell
+```
+
+In a configuration, curves in place of the limits: `bending: {strength: 400, slope: 10}`,
+`torsion: {strength: 260, slope: 11}`, with the design life `cycles`; the run adds
+`fatigue_life`. The criteria are set against open multiaxial tests in
+`morphogen.validation.multiaxial_fatigue` (§315): at the fatigue limit, Crossland and Dang
+Van lose about a tenth on the unsafe side out of phase while Findley stays on the safe
+side; in finite life, out of phase, Findley's median life is within 3 % of the tests', the
+criteria of the invariants' three to four times too long.

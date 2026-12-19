@@ -1,0 +1,844 @@
+"""Multiaxial fatigue tests of plain and notched metals from two open records, fetched at run
+time, against which the criteria of :mod:`morphogen.homogenization.fatigue` are set: at their
+fatigue limits (:func:`limit_errors`) and in finite life (:func:`life_ratios`).
+
+**The benchmark of COST Action CA23109** (FABER, working group 4.3; Morettini, Chiocca &
+Janssens 2026, Zenodo record 23083493, doi:10.5281/zenodo.23083493, CC BY 4.0): twelve
+workbooks, one per material (:data:`COST_FILES`), each with a sheet *Summary* (the static
+properties of the batches and their fatigue limits in fully reversed tension and torsion)
+and a sheet *Dataset*, one row per test: its source, its specimen, its life and whether it
+ran out, its geometry, notched or not, and the stresses of its cycle at the surface: the
+mean and the amplitude of the axial stress ``σ_x`` (from an axial load or from bending),
+of the second normal stress ``σ_y`` (the record's *radial* stress, the hoop stress of an
+internal pressure) and of the shear stress ``τ_xy`` of the torsion, each a sinusoid with
+its phase (degrees, behind the axial one) and its frequency (:func:`cost_tests`). The
+cycle of a test is that of its stresses over the common period of its sinusoids
+(:meth:`Test.history`). Read as published, with three exceptions. Two runs of rows have
+years and lives that a fill of the spreadsheet incremented one by one (Gough's GGG60,
+1950 to 1966 and 10⁷ to 10⁷ + 26 cycles; Heidenreich's 34Cr4, 1.5 × 10⁶ to
+1.5 × 10⁶ + 14 cycles): the rows of a specimen of a source are one series, at the life of
+its first row. The series of 1992 of 30NCD16 ends with five tests of CX18, their own
+tension and torsion (310 and 179 MPa) first, two of which the workbook of CX18 repeats
+(whose summary is that of 30NCD16): they are read with CX18, once
+(:data:`COST_MOVED`). Gough's tests in the workbook of GGG60 do not hold together
+with its summary's limits (those of a nodular cast iron, 275 and 249 MPa, where the tests
+reach stress amplitudes near 550 MPa), and Janssens' tests of 316L named non-proportional
+have all their phases at 0: both are left out (:data:`COST_EXCLUDED`). A series of limits
+without its own fully reversed tension and torsion takes them from the summary of its
+workbook, the row of the same publication (:func:`cost_summaries`).
+
+**The tension–torsion tests of Chen et al. (2024)** (Materials Cloud, version 2,
+doi:10.24435/materialscloud:2d-bz, CC BY 4.0), compiled from about forty publications:
+253 tests under stress control in 8 materials and 914 under strain control in 34, each a
+path sampled over its cycle (the axial and the shear stress, MPa; or the axial and the
+engineering shear strain) with its life, and the modulus, the tensile and yield strengths
+and Poisson's ratio of its material (:func:`chen_tests`; its materials are told apart by
+these properties, :data:`CHEN_MATERIALS`). The archive does not hold the paths of 44
+tests of 6082-T6 under stress control, which are left out; one name of its table differs
+from its file by a digit and is matched by its start. The paths of the work roll steel in
+pure tension and torsion are triangles that peak at π/2 times the amplitudes their names
+give, and one path of 2198-T8 at 327 MPa where its name gives 275: they are left out of
+the finite lives (:data:`CHEN_EXCLUDED`).
+
+**Fatigue limits** (:func:`limit_errors`). A series whose tests all ran out at one life
+holds combinations of stresses at the fatigue limit: its fully reversed tension (or
+bending) and torsion give the two limits that calibrate each criterion, its repeated
+tension (from zero), where it has one, that of Sines. The error index of a criterion on a
+test is its equivalent stress over its limit, less one (Papadopoulos et al. 1997): 0 for a
+criterion that sees the test exactly at its limit, negative where it would let the test
+fail at a stress the test survived, the unsafe side.
+
+**Finite lives** (:func:`life_ratios`). For each series of finite lives, the S–N curves of
+its fully reversed tests in tension (or bending) and in torsion are fitted with their
+run-outs kept (:func:`~morphogen.homogenization.sn_curves.fit_sn`); each criterion in
+finite life on these medians (:class:`~morphogen.homogenization.fatigue.FiniteLife`)
+predicts the life of the other tests, counted in cycles of their slowest sinusoid, and
+the ratio of the predicted to the measured life tells it apart.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+import re
+import urllib.request
+import zipfile
+from dataclasses import dataclass, field, replace
+from fractions import Fraction
+from pathlib import Path
+
+import numpy as np
+
+from morphogen.homogenization.fatigue import CRITERIA, FiniteLife, criterion_from_config
+from morphogen.homogenization.sn_curves import fit_sn
+from morphogen.validation.alsi_foam import USER_AGENT, read_xlsx
+
+#: The Zenodo record of the benchmark of COST CA23109, its DOI and its licence
+COST_RECORD = 23083493
+COST_DOI = "10.5281/zenodo.23083493"
+COST_URL = "https://zenodo.org/api/records/23083493/files/{}/content"
+#: The workbooks of the benchmark: their size in bytes and the MD5 sum that Zenodo publishes
+COST_FILES = {
+    "25CrMo4.xlsx": (273414, "997019235a4ea43a11f2cb4d4aa3a167"),
+    "30NCD16.xlsx": (216882, "44f80f279d02c8db2c68c950a9ddd7df"),
+    "34Cr4.xlsx": (279267, "485ff266577a06a8c9b6b7809630588c"),
+    "42CrMo4_QT.xlsx": (366310, "bc0fa233075d42c9260e6d4ea5925209"),
+    "982FA.xlsx": (124347, "491d721793d1bb9efc6b17e909aaa026"),
+    "AISI316L.xlsx": (196182, "51aa35ab5c45e4229b098815f2f6da13"),
+    "CX18.xlsx": (92049, "00025ca7e3e6d46bd10ace29afb83f7d"),
+    "En3B.xlsx": (520047, "edc105fe80867800a20cf46cb1ce5082"),
+    "GGG60.xlsx": (157987, "7cb48c947ea95a83d038ccae6bb5de30"),
+    "GJS600.xlsx": (629906, "92403614081a455e4f1c8e544d92c762"),
+    "S65A.xlsx": (62365, "b71859a35b191c70f9a335f848cbf0e9"),
+    "Ti6Al4V.xlsx": (349267, "187e1451c339a732b7d01b5cc86e2ce0"),
+}
+#: Rows of a series of a workbook (its name, the reference of the publication) that are another
+#: workbook's, from the row of the series given on: read with that workbook, once
+COST_MOVED = {("30NCD16.xlsx", "10.1016/0142-1123(92)90087-S"): ("CX18.xlsx", 10)}
+#: Tests left out, by workbook and the starts of their reference and of the family of their
+#: specimens, with the reason
+COST_EXCLUDED = {
+    ("GGG60.xlsx", "Gough", ""): "the tests do not hold together with the limits of the summary",
+    ("AISI316L.xlsx", "10.1016/j.ijfatigue.2017", "Non_prop"): "named non-proportional, "
+    "recorded with all their phases at 0",
+}
+
+
+def _excluded(test: Test) -> str:
+    """The reason why a test is left out (:data:`COST_EXCLUDED`, :data:`CHEN_EXCLUDED`), or
+    an empty string."""
+    if test.source == "cost":
+        for (book, start, family), reason in COST_EXCLUDED.items():
+            if (f"{test.material}.xlsx" == book and test.reference.startswith(start)
+                    and test.family.startswith(family)):  # fmt: skip
+                return reason
+    else:
+        for (material, start), reason in CHEN_EXCLUDED.items():
+            if test.material == material and test.specimen.startswith(start):
+                return reason
+    return ""
+
+
+#: The record of Chen et al. (2024) on Materials Cloud (version 2), its DOI and its archive
+CHEN_DOI = "10.24435/materialscloud:2d-bz"
+CHEN_ARCHIVE = "A Deep Learning Dataset for Metal Multiaxial Fatigue Life Prediction.zip"
+CHEN_URL = ("https://archive.materialscloud.org/records/bdezc-6ph93/files/"
+            "A%20Deep%20Learning%20Dataset%20for%20Metal%20Multiaxial%20Fatigue%20Life"
+            "%20Prediction.zip?download=1")  # fmt: skip
+#: Its size in bytes and its MD5 sum, as Materials Cloud publishes them
+CHEN_SIZE, CHEN_MD5 = 1929410, "e5c8588f0589616213adfd36d066d2a3"
+LICENCE = "CC BY 4.0"
+#: The sources of the tests
+SOURCES = (
+    "G. Morettini, A. Chiocca, K. Janssens (2026), Multiaxial Fatigue Dataset for Benchmark "
+    "and Verification of Multiaxial Criteria (COST Action CA23109 - WG4.3 - Fatigue "
+    "Estimation. Load Multiaxiality Effect), Zenodo, doi:10.5281/zenodo.23083493, CC BY 4.0",
+    "S. Chen, Y. Bai, X. Zhou, A. Yang (2024), A deep learning dataset for metal multiaxial "
+    "fatigue life prediction, Materials Cloud Archive 2024.155, "
+    "doi:10.24435/materialscloud:2d-bz, CC BY 4.0",
+)
+#: Tests of Chen et al. (2024) left out of the finite lives (by material, and the start of the
+#: names of their paths: all when empty), with the reason
+CHEN_EXCLUDED = {
+    ("5% Cr work roll steel", ""): "its paths in pure tension and torsion peak at pi/2 times "
+    "the amplitudes of their names",
+    ("2198-T8", "2198-T8-1-275"): "its path peaks at 327 MPa, its name gives 275",
+}
+#: The materials of Chen et al. (2024) by their properties (modulus in GPa, tensile and yield
+#: strengths in MPa, Poisson's ratio), as its table gives them, with their names
+CHEN_MATERIALS = {
+    (197.0, 1400.0, 900.0, 0.3): "5% Cr work roll steel",
+    (203.0, 1177.0, 1105.0, 0.3): "30CrMnSiA",
+    (73.4, 495.0, 330.0, 0.343): "2024-T3",
+    (71.1, 608.8, 546.3, 0.33): "2198-T8",
+    (69.4, 343.0, 301.0, 0.3): "6082-T6",
+    (72.0, 560.0, 504.0, 0.306): "7075-T651",
+    (73.0, 545.0, 400.0, 0.33): "LY12CZ",
+    (208.6, 731.0, 418.0, 0.295652): "SM45C",
+}
+
+
+# -- fetching ----------------------------------------------------------------------------------
+
+
+def _md5(path: Path) -> str:
+    digest = hashlib.md5(usedforsecurity=False)
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _download(url: str, path: Path, size: int, md5: str, timeout: float) -> Path:
+    if path.is_file() and path.stat().st_size == size and _md5(path) == md5:
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.download")
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout) as reply, open(tmp, "wb") as handle:
+        for block in iter(lambda: reply.read(1 << 20), b""):
+            handle.write(block)
+    if tmp.stat().st_size != size or _md5(tmp) != md5:
+        tmp.unlink()
+        raise OSError(f"{path.name}: its size or MD5 sum is not the one the record publishes")
+    return tmp.replace(path)
+
+
+def fetch_cost(directory, names=None, *, timeout: float = 120.0) -> dict[str, Path]:
+    """The workbooks ``names`` of the benchmark of COST CA23109 (by default all of
+    :data:`COST_FILES`) in ``directory``, downloaded where missing or where their MD5 sum is
+    not Zenodo's: their paths by name."""
+    folder = Path(directory)
+    names = list(COST_FILES) if names is None else ([names] if isinstance(names, str) else names)
+    out = {}
+    for name in names:
+        if name not in COST_FILES:
+            raise ValueError(f"{name}: not a workbook of the record {COST_RECORD}")
+        size, md5 = COST_FILES[name]
+        out[name] = _download(COST_URL.format(name), folder / name, size, md5, timeout)
+    return out
+
+
+def fetch_chen(directory, *, timeout: float = 120.0) -> Path:
+    """The archive of Chen et al. (2024) in ``directory``, downloaded where missing or where
+    its MD5 sum is not the record's: its path."""
+    return _download(CHEN_URL, Path(directory) / CHEN_ARCHIVE, CHEN_SIZE, CHEN_MD5, timeout)
+
+
+# -- the tests ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Wave:
+    """A component of a cycle, ``mean + amplitude sin(2π frequency t + phase)``: the phase in
+    degrees, the frequency in any unit common to the components of a test."""
+
+    mean: float = 0.0
+    amplitude: float = 0.0
+    phase: float = 0.0
+    frequency: float = 1.0
+
+    def at(self, time) -> np.ndarray:
+        angle = 2.0 * math.pi * self.frequency * np.asarray(time) + math.radians(self.phase)
+        return self.mean + self.amplitude * np.sin(angle)
+
+
+@dataclass(frozen=True)
+class Test:
+    """A fatigue test: the record it comes from (``source``: ``"cost"`` or ``"chen"``), its
+    ``material``, the publication of its ``reference``, the ``family`` of its specimens
+    within it, its ``specimen``, its life (``cycles``, or those after which it was stopped
+    when ``runout``), whether its specimen is ``notched`` and its axial stress from
+    ``bending``; its cycle: the sinusoids ``axial`` (``σ_x``), ``hoop`` (``σ_y``) and
+    ``shear`` (``τ_xy``), or a ``path`` sampled over it (steps x 2: the axial and the shear
+    stress, or under ``control="strain"`` the axial and the engineering shear strain); and
+    the ``properties`` of its material that the record gives."""
+
+    source: str
+    material: str
+    reference: str
+    family: str
+    specimen: str
+    cycles: float
+    runout: bool = False
+    notched: bool = False
+    bending: bool = False
+    axial: Wave = Wave()
+    hoop: Wave = Wave()
+    shear: Wave = Wave()
+    path: np.ndarray | None = field(default=None, repr=False, compare=False)
+    control: str = "stress"
+    properties: dict = field(default_factory=dict, repr=False, compare=False)
+
+    @property
+    def series(self) -> tuple[str, str, str]:
+        """The tests read together: those of a material in one publication."""
+        return self.source, self.material, self.reference
+
+    def _waves(self):
+        return [w for w in (self.axial, self.hoop, self.shear) if w.amplitude != 0.0]
+
+    @property
+    def blocks(self) -> int:
+        """The cycles of the slowest sinusoid in the common period of the test's sinusoids
+        (1 when they all have one frequency): its life counts those cycles, and a criterion
+        that judges the common period as one cycle divides it by this number."""
+        waves = self._waves()
+        if self.path is not None or not waves:
+            return 1
+        slowest = min(w.frequency for w in waves)
+        ratios = [Fraction(w.frequency / slowest).limit_denominator(64) for w in waves]
+        return math.lcm(*(r.denominator for r in ratios))
+
+    def history(self, steps: int = 72) -> np.ndarray:
+        """The stresses of its cycle (steps x 6, Voigt 11 22 33 23 31 12: ``σ_x``, ``σ_y`` and
+        ``τ_xy`` at the surface), over the common period of its sinusoids with ``steps`` per
+        cycle of the fastest; its sampled path as it is."""
+        if self.path is not None:
+            if self.control != "stress":
+                raise ValueError(f"{self.specimen}: a test under strain control has no stresses")
+            out = np.zeros((self.path.shape[0], 6))
+            out[:, 0], out[:, 5] = self.path[:, 0], self.path[:, 1]
+            return out
+        waves = self._waves()
+        if not waves:
+            out = np.zeros((2, 6))
+            out[:, 0], out[:, 1], out[:, 5] = self.axial.mean, self.hoop.mean, self.shear.mean
+            return out
+        slowest = min(w.frequency for w in waves)
+        fastest = max(w.frequency for w in waves) / slowest
+        span = self.blocks / slowest
+        count = math.ceil(steps * fastest * self.blocks) + 1
+        time = np.linspace(0.0, span, count)
+        out = np.zeros((count, 6))
+        for component, wave in ((0, self.axial), (1, self.hoop), (5, self.shear)):
+            out[:, component] = wave.at(time) if wave.amplitude != 0.0 else wave.mean
+        return out
+
+    @property
+    def proportional(self) -> bool:
+        """Whether the alternating part of its cycle keeps its directions: the stresses less
+        their means on one line."""
+        history = self.history(24) if self.path is None else self._path_history()
+        alternating = history - history.mean(axis=0)
+        values = np.linalg.svd(alternating, compute_uv=False)
+        return bool(values.size < 2 or values[1] <= 1e-6 * max(values[0], 1e-300))
+
+    def _path_history(self) -> np.ndarray:
+        out = np.zeros((self.path.shape[0], 6))
+        out[:, 0], out[:, 5] = self.path[:, 0], self.path[:, 1]
+        return out
+
+    @property
+    def uniaxial(self) -> bool:
+        """An axial (or bending) test, alone."""
+        return self.hoop.amplitude == 0.0 and self.hoop.mean == 0.0 and self._shear_free
+
+    @property
+    def _shear_free(self) -> bool:
+        if self.path is not None:
+            return bool(np.allclose(self.path[:, 1], 0.0))
+        return self.shear.amplitude == 0.0 and self.shear.mean == 0.0
+
+    @property
+    def torsional(self) -> bool:
+        """A torsion test, alone."""
+        if self.path is not None:
+            return bool(np.allclose(self.path[:, 0], 0.0))
+        quiet = self.axial.amplitude == 0.0 and self.axial.mean == 0.0
+        return quiet and self.hoop.amplitude == 0.0 and self.hoop.mean == 0.0
+
+    @property
+    def amplitudes(self) -> tuple[float, float]:
+        """The amplitudes of its axial and its shear stress (or strain)."""
+        if self.path is not None:
+            spread = 0.5 * (self.path.max(axis=0) - self.path.min(axis=0))
+            return float(spread[0]), float(spread[1])
+        return self.axial.amplitude, self.shear.amplitude
+
+    @property
+    def means(self) -> tuple[float, float]:
+        """The means of its axial and its shear stress (or strain), those of their extremes."""
+        if self.path is not None:
+            centre = 0.5 * (self.path.max(axis=0) + self.path.min(axis=0))
+            return float(centre[0]), float(centre[1])
+        return self.axial.mean, self.shear.mean
+
+    @property
+    def kind(self) -> str:
+        """``"mean stress"`` for a test in tension (or bending) or in torsion alone with a
+        mean, ``"proportional"`` or ``"non-proportional"`` for a multiaxial one, ``"uniaxial"``
+        or ``"torsion"`` for a fully reversed one."""
+        if self.uniaxial or self.torsional:
+            if not self.fully_reversed():
+                return "mean stress"
+            return "uniaxial" if self.uniaxial else "torsion"
+        return "proportional" if self.proportional else "non-proportional"
+
+    def fully_reversed(self, tolerance: float = 0.02) -> bool:
+        """Whether its means are nought (within ``tolerance`` of its amplitudes)."""
+        amplitudes = np.abs(self.amplitudes)
+        return bool(np.all(np.abs(self.means) <= tolerance * max(amplitudes.max(), 1e-300)))
+
+
+def _number(value) -> float:
+    if isinstance(value, bool) or value is None:
+        return math.nan
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).strip().replace(",", ".")
+    try:
+        return float(text)
+    except ValueError:
+        return math.nan
+
+
+def _zero(value) -> float:
+    number = _number(value)
+    return 0.0 if math.isnan(number) else number
+
+
+def _yes(value) -> bool:
+    return str(value).strip().lower() in ("yes", "y", "true", "1")
+
+
+def _family(specimen: str) -> str:
+    """The family of a specimen: its name without its trailing number."""
+    return re.sub(r"[ _]*\d+\s*$", "", str(specimen).strip()) or str(specimen).strip()
+
+
+def _signature(test: Test) -> tuple:
+    return (test.reference, test.axial, test.hoop, test.shear, test.runout)
+
+
+def cost_tests(directory) -> list[Test]:
+    """The tests of the benchmark of COST CA23109 from its workbooks in ``directory``
+    (:func:`fetch_cost`), in the order of the workbooks and of their rows; the rows of a
+    series that are another workbook's (:data:`COST_MOVED`) read with it, once."""
+    tests = _cost_rows(directory)
+    out, seen = [], {}
+    for test in tests:
+        moved = COST_MOVED.get((f"{test.material}.xlsx", test.reference))
+        if moved is not None:
+            position = seen.get((test.material, test.reference), 0)
+            seen[(test.material, test.reference)] = position + 1
+            if position >= moved[1]:
+                owner = moved[0].removesuffix(".xlsx")
+                theirs = {_signature(t) for t in tests if t.material == owner}
+                test = replace(test, material=owner)
+                if _signature(test) in theirs:
+                    continue
+        out.append(test)
+    return out
+
+
+def cost_summaries(directory) -> list[dict]:
+    """The rows of the sheets *Summary* of the workbooks of COST CA23109 in ``directory``:
+    the ``material`` (the workbook), the ``reference`` and the ``authors`` of the
+    publication, the fatigue limits in fully reversed ``tension`` and ``torsion`` (NaN where
+    not given) and the ``cycles`` at which they are given."""
+    out = []
+    for name in COST_FILES:
+        rows = read_xlsx(Path(directory) / name)["Summary"]
+        for row in rows[1:]:
+            row = list(row) + [None] * 13
+            reference = re.sub(r"\s+", " ", str(row[0] or "")).strip()
+            if not reference or reference in ("None", "Average", "Standard deviation") or (
+                    reference.startswith("LEGEND")):  # fmt: skip
+                continue
+            tension, torsion = _number(row[8]), _number(row[9])
+            if math.isnan(tension) and math.isnan(torsion):
+                continue
+            out.append({"material": name.removesuffix(".xlsx"), "reference": reference,
+                        "authors": str(row[1] or "").strip(), "tension": tension,
+                        "torsion": torsion, "cycles": _number(row[10])})  # fmt: skip
+    return out
+
+
+def _cost_rows(directory) -> list[Test]:
+    folder = Path(directory)
+    out = []
+    for name in COST_FILES:
+        path = folder / name
+        if not path.is_file():
+            raise FileNotFoundError(f"{path}: fetch the record first (fetch_cost)")
+        rows = read_xlsx(path)["Dataset"]
+        heads = [str(h).strip() if h is not None else "" for h in rows[0]]
+
+        def column(prefix: str, heads=heads, name=name) -> int:
+            for index, head in enumerate(heads):
+                if head.lower().startswith(prefix.lower()):
+                    return index
+            raise KeyError(f"{name}: no column {prefix!r}")
+
+        at = {key: column(prefix) for key, prefix in {
+            "authors": "Authors", "reference": "Article DOI", "specimen": "Specimen name",
+            "cycles": "Number of cycles", "runout": "Run out", "notched": "Notched",
+            "phase_r": "Phase RADIAL", "phase_a": "Phase AXIAL", "phase_t": "Phase TORSIONAL",
+            "freq_r": "Freq RADIAL", "freq_a": "Freq AXIAL", "freq_t": "Freq TORSIONAL",
+            "mean_r": "Mean RADIAL stress", "amp_r": "Amplitude RADIAL stress",
+            "mean_a": "Mean AXIAL stress", "amp_a": "Amplitude AXIAL stress",
+            "derived": "derived from", "mean_t": "Mean SHEAR stress",
+            "amp_t": "Amplitude SHEAR stress"}.items()}  # fmt: skip
+        material = name.removesuffix(".xlsx")
+        first: dict[tuple, float] = {}
+        for row in rows[1:]:
+            row = list(row) + [None] * (len(heads) - len(row))
+            cycles = _number(row[at["cycles"]])
+            if not cycles > 0:
+                continue
+            reference = re.sub(r"\s+", " ", str(row[at["reference"]] or "")).strip()
+            specimen = str(row[at["specimen"]] or "").strip()
+            runout = _yes(row[at["runout"]])
+            key = (reference, specimen)
+            if runout and specimen.upper().startswith("SPECIMEN"):
+                # the fills of the spreadsheet: one life for the rows of a specimen
+                cycles = first.setdefault(key, cycles)
+            frequency = _number(row[at["freq_a"]])
+            frequency = frequency if frequency > 0 else 1.0
+
+            def wave(mean, amp, phase, freq, base=frequency, row=row, at=at):
+                f = _number(row[at[freq]])
+                return Wave(_zero(row[at[mean]]), abs(_zero(row[at[amp]])),
+                            _zero(row[at[phase]]), f if f > 0 else base)  # fmt: skip
+
+            out.append(Test(
+                source="cost", material=material, reference=reference,
+                family=_family(specimen), specimen=specimen, cycles=cycles, runout=runout,
+                notched=_yes(row[at["notched"]]),
+                bending=str(row[at["derived"]] or "").strip().upper() == "BENDING",
+                axial=wave("mean_a", "amp_a", "phase_a", "freq_a"),
+                hoop=wave("mean_r", "amp_r", "phase_r", "freq_r"),
+                shear=wave("mean_t", "amp_t", "phase_t", "freq_t"),
+                properties={"authors": str(row[at["authors"]] or "").strip()},
+            ))  # fmt: skip
+    return out
+
+
+def _chen_key(values) -> tuple[float, ...]:
+    return tuple(round(float(str(v).replace(" ", "")), 6) for v in values)
+
+
+def chen_tests(directory, control: str = "stress") -> list[Test]:
+    """The tests of Chen et al. (2024) under ``control`` (``"stress"`` or ``"strain"``),
+    from its archive in ``directory`` (:func:`fetch_chen`): each its path, its life and the
+    properties of its material (``young`` in GPa, ``tensile`` and ``yield`` in MPa,
+    ``poisson``); the materials named by :data:`CHEN_MATERIALS` where it names them (under
+    stress control), by the common start of the names of their files otherwise."""
+    if control not in ("stress", "strain"):
+        raise ValueError(f"chen_tests: control 'stress' or 'strain', not {control!r}")
+    path = Path(directory) / CHEN_ARCHIVE
+    if not path.is_file():
+        raise FileNotFoundError(f"{path}: fetch the record first (fetch_chen)")
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        table = next(n for n in names if n.endswith(f"data_all_{control}-controlled.csv"))
+        folder = table.rsplit("/", 1)[0] + ("/All data_Stress/" if control == "stress"
+                                            else "/All data_Strain/")  # fmt: skip
+        lines = archive.read(table).decode("latin1").splitlines()[1:]
+        files = {n[len(folder) :] for n in names if n.startswith(folder) and n != folder}
+        rows = []
+        for line in lines:
+            parts = [p.strip() for p in line.split(",")]
+            if len(parts) < 7 or not parts[0]:
+                continue
+            member = _member(parts[0], files)
+            if member is None:  # a path the archive does not hold
+                continue
+            key = _chen_key(parts[1:5])
+            data = archive.read(folder + member).removeprefix(b"\xef\xbb\xbf")
+            sampled = np.array([v for v in map(_pair, data.decode("latin1").splitlines())
+                                if v is not None], dtype=float)  # fmt: skip
+            rows.append((parts[0].removesuffix(".csv"), key, 10.0 ** float(parts[6]), sampled))
+    groups: dict[tuple, list[str]] = {}
+    for name, key, _, _ in rows:
+        groups.setdefault(key, []).append(name)
+    names_of = {}
+    for key, members in groups.items():
+        known = CHEN_MATERIALS.get(key) if control == "stress" else None
+        start = re.sub(r"[-_ ]+$", "", _common_start(members)) or members[0]
+        names_of[key] = known or start
+    out = []
+    for name, key, cycles, sampled in rows:
+        young, tensile, yielding, poisson = key
+        out.append(Test(
+            source="chen", material=names_of[key], reference=CHEN_DOI, family=control,
+            specimen=name, cycles=cycles, path=sampled, control=control,
+            properties={"young": young, "tensile": tensile, "yield": yielding,
+                        "poisson": poisson},
+        ))  # fmt: skip
+    return out
+
+
+def _member(name: str, files: set[str]) -> str | None:
+    """The file of the archive that holds the path of the test ``name``: of that name, or
+    the one file whose name starts as it (a digit more: ``178.981csv.csv`` for
+    ``178.98csv.csv``); None where the archive holds none."""
+    if name in files:
+        return name
+    stem = name.removesuffix(".csv").removesuffix("csv")
+    found = [f for f in files if f.startswith(stem)]
+    return found[0] if len(found) == 1 else None
+
+
+def _pair(line: str) -> tuple[float, float] | None:
+    """The first two numbers of a line of a sampled path (None where it has not two)."""
+    fields = [v for v in re.split(r"[,;\s]+", line.strip()) if v]
+    try:
+        return float(fields[0]), float(fields[1])
+    except (IndexError, ValueError):
+        return None
+
+
+def _common_start(names: list[str]) -> str:
+    start = names[0]
+    for name in names[1:]:
+        while not name.startswith(start):
+            start = start[:-1]
+    return start
+
+
+# -- the criteria at their limits --------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LimitSeries:
+    """A series of tests at the fatigue limit (:func:`limit_series`): its ``key`` (record,
+    material, reference, family), its ``tests``, the life they all ran out at (``cycles``),
+    its limits in fully reversed ``bending`` (or tension) and ``torsion`` and, where it has
+    one, in ``repeated`` tension (the largest stress of the cycle from zero), and the tests
+    that gave them (``calibration``)."""
+
+    key: tuple[str, str, str, str]
+    tests: tuple[Test, ...]
+    cycles: float
+    bending: float
+    torsion: float
+    repeated: float | None
+    calibration: tuple[Test, ...]
+
+
+def _pure(tests, kind: str) -> list[Test]:
+    found = []
+    for test in tests:
+        if kind == "torsion" and test.torsional and test.fully_reversed():
+            found.append(test)
+        elif kind != "torsion" and test.uniaxial and test.axial.amplitude > 0:
+            mean, amplitude = test.axial.mean, test.axial.amplitude
+            if kind == "bending" and abs(mean) <= 0.02 * amplitude:
+                found.append(test)
+            if kind == "repeated" and abs(mean - amplitude) <= 0.02 * amplitude:
+                found.append(test)
+    return found
+
+
+def limit_series(tests, summaries=()) -> list[LimitSeries]:
+    """The series of tests at the fatigue limit among ``tests``: those of a plain specimen
+    of one family in one publication that all ran out, calibrated on their own fully
+    reversed tension (or bending) and torsion (their mean where they hold several), or
+    failing those on the row of ``summaries`` (:func:`cost_summaries`) of the same workbook
+    whose reference starts as theirs; but the series of :data:`COST_EXCLUDED`."""
+    groups: dict[tuple, list[Test]] = {}
+    for test in tests:
+        if not test.notched and test.path is None and not _excluded(test):
+            groups.setdefault((test.source, test.material, test.reference, test.family),
+                              []).append(test)  # fmt: skip
+    out = []
+    for key, members in groups.items():
+        if not all(t.runout for t in members) or len({t.cycles for t in members}) != 1:
+            continue
+        bending, torsion = _pure(members, "bending"), _pure(members, "torsion")
+        repeated = _pure(members, "repeated")
+        if bending and torsion:
+            limits = (float(np.mean([t.axial.amplitude for t in bending])),
+                      float(np.mean([t.shear.amplitude for t in torsion])))  # fmt: skip
+        else:
+            found = [s for s in summaries if s["material"] == key[1]
+                     and s["reference"][:20].lower() == key[2][:20].lower()
+                     and np.isfinite(s["tension"]) and np.isfinite(s["torsion"])]  # fmt: skip
+            if not found:
+                continue
+            limits, bending, torsion = (found[0]["tension"], found[0]["torsion"]), [], []
+        out.append(LimitSeries(
+            key, tuple(members), members[0].cycles, *limits,
+            float(np.mean([2.0 * t.axial.amplitude for t in repeated])) if repeated else None,
+            tuple(bending + torsion + repeated),
+        ))  # fmt: skip
+    return out
+
+
+def _limit_law(name: str, series: LimitSeries):
+    if name == "sines":
+        if series.repeated is None:
+            raise ValueError("Sines: no repeated tension in the series")
+        spec = {"criterion": "sines", "torsion": series.torsion, "repeated": series.repeated}
+    else:
+        spec = {"criterion": name, "bending": series.bending, "torsion": series.torsion}
+    return criterion_from_config(spec)
+
+
+def limit_errors(tests, criteria=CRITERIA, *, summaries=(), steps: int = 72) -> list[dict]:
+    """The error index of each criterion of ``criteria`` on each test of the series at the
+    fatigue limit among ``tests`` (:func:`limit_series`, with the ``summaries`` of their
+    workbooks where they lack their own limits) but those that calibrate them: rows
+    of the ``material``, ``reference``, ``specimen``, whether the cycle is ``proportional``,
+    the ``criterion`` and its ``index`` (its equivalent stress over its limit, less one);
+    where a criterion has no meaning for a series (the ratio of its limits, or no repeated
+    tension for Sines), its rows hold its ``reason`` and a NaN index."""
+    rows = []
+    for series in limit_series(tests, summaries):
+        laws = {}
+        for name in criteria:
+            try:
+                laws[name] = _limit_law(name, series)
+            except ValueError as exc:
+                laws[name] = str(exc)
+        for test in series.tests:
+            if test in series.calibration:
+                continue
+            history = test.history(steps)
+            proportional = test.proportional
+            for name, law in laws.items():
+                row = {"material": series.key[1], "reference": series.key[2],
+                       "specimen": test.specimen, "proportional": proportional,
+                       "kind": test.kind, "summary": not series.calibration,
+                       "criterion": name}  # fmt: skip
+                if isinstance(law, str):
+                    row.update(index=math.nan, reason=law)
+                else:
+                    row.update(index=float(law.equivalent(history)) / law.limit - 1.0, reason="")
+                rows.append(row)
+    return rows
+
+
+# -- the criteria in finite life ---------------------------------------------------------------
+
+
+def life_ratios(tests, criteria=CRITERIA, *, steps: int = 72, draws: int = 2000) -> list[dict]:
+    """The lives that each criterion of ``criteria`` in finite life predicts for the tests of
+    the series of finite lives among ``tests`` (the plain specimens of a material in one
+    publication, under stress), each series on the median S–N curves of its own fully
+    reversed tests in tension (or bending) and torsion, fitted with their run-outs (and of
+    its repeated tensions, for Sines, where it has three): rows of the ``material``,
+    ``reference``, ``specimen``, whether it is ``proportional``, its measured life
+    (``cycles``, and ``runout``), the ``criterion``, the ``predicted`` life and the
+    ``ratio`` of the predicted to the measured life; NaN with the ``reason`` where the
+    criterion has no meaning for the series."""
+    groups: dict[tuple, list[Test]] = {}
+    for test in tests:
+        if not test.notched and test.control == "stress" and not _excluded(test):
+            groups.setdefault(test.series, []).append(test)
+    rows = []
+    for key, members in groups.items():
+        if all(t.runout for t in members):
+            continue
+        curves, used = {}, []
+        for kind in ("bending", "torsion", "repeated"):
+            chosen = _pure_finite(members, kind)
+            if len(chosen) < 3 or all(t.runout for t in chosen):
+                continue
+            stress = [_reference_stress(t, kind) for t in chosen]
+            try:
+                fit = fit_sn(stress, [t.cycles for t in chosen], [t.runout for t in chosen],
+                             draws=draws)  # fmt: skip
+            except ValueError:
+                continue
+            curves[kind] = fit.median
+            used += chosen
+        if "bending" not in curves or "torsion" not in curves:
+            continue
+        others = [t for t in members if t not in used]
+        if not others:
+            continue
+        lives = np.array([t.cycles for t in members])
+        lowest, highest = 0.1 * lives.min(), 100.0 * lives.max()
+        laws = {}
+        for name in criteria:
+            try:
+                if name == "sines":
+                    if "repeated" not in curves:
+                        raise ValueError("Sines: no curve of repeated tension in the series")
+                    laws[name] = FiniteLife(name, torsion=curves["torsion"],
+                                            repeated=curves["repeated"], lowest=lowest,
+                                            highest=highest)  # fmt: skip
+                else:
+                    laws[name] = FiniteLife(name, bending=curves["bending"],
+                                            torsion=curves["torsion"], lowest=lowest,
+                                            highest=highest)  # fmt: skip
+            except ValueError as exc:
+                laws[name] = str(exc)
+        for test in others:
+            history = test.history(steps)
+            proportional = test.proportional
+            for name, law in laws.items():
+                row = {"material": key[1], "reference": key[2], "specimen": test.specimen,
+                       "proportional": proportional, "kind": test.kind,
+                       "cycles": test.cycles, "runout": test.runout,
+                       "criterion": name}  # fmt: skip
+                if isinstance(law, str):
+                    row.update(predicted=math.nan, ratio=math.nan, reason=law)
+                else:
+                    predicted = float(law.life(history)) * test.blocks
+                    reason = "" if np.isfinite(predicted) else (
+                        "a life beyond those where the criterion has a meaning"
+                        if math.isnan(predicted) else "no failure")  # fmt: skip
+                    row.update(predicted=predicted, ratio=predicted / test.cycles, reason=reason)
+                rows.append(row)
+    return rows
+
+
+def _pure_finite(tests, kind: str) -> list[Test]:
+    chosen = []
+    for test in tests:
+        axial, _ = test.amplitudes
+        mean_axial, _ = test.means
+        if kind == "torsion" and test.torsional and test.fully_reversed():
+            chosen.append(test)
+        elif kind == "bending" and test.uniaxial and axial > 0 and test.fully_reversed():
+            chosen.append(test)
+        elif (kind == "repeated" and test.uniaxial and axial > 0
+              and abs(mean_axial - axial) <= 0.02 * axial):  # fmt: skip
+            chosen.append(test)
+    return chosen
+
+
+def _reference_stress(test: Test, kind: str) -> float:
+    axial, shear = test.amplitudes
+    return shear if kind == "torsion" else (2.0 * axial if kind == "repeated" else axial)
+
+
+def summary(rows, *, key: str = "index", by=("criterion", "proportional")) -> list[dict]:
+    """The statistics of the ``key`` of ``rows`` (:func:`limit_errors`: ``"index"``;
+    :func:`life_ratios`: ``"ratio"``, of which the logarithms are taken and the run-outs left
+    out) grouped by the fields ``by``: their count, mean and standard deviation (of
+    ``log10`` of the ratios), and for the ratios their median and the shares within factors
+    of 2 and 3."""
+    groups: dict[tuple, list[float]] = {}
+    for row in rows:
+        value = row.get(key, math.nan)
+        if not np.isfinite(value) or (key == "ratio" and row.get("runout")):
+            continue
+        groups.setdefault(tuple(row[b] for b in by), []).append(float(value))
+    out = []
+    for group, values in sorted(groups.items(), key=lambda kv: tuple(map(str, kv[0]))):
+        data = np.asarray(values)
+        entry = dict(zip(by, group, strict=True)) | {"count": int(data.size)}
+        if key == "ratio":
+            logs = np.log10(data)
+            entry.update(median=float(10.0 ** np.median(logs)), mean=float(logs.mean()),
+                         deviation=float(logs.std(ddof=1)) if data.size > 1 else 0.0,
+                         within_2=float(np.mean(np.abs(logs) <= math.log10(2.0))),
+                         within_3=float(np.mean(np.abs(logs) <= math.log10(3.0))))  # fmt: skip
+        else:
+            entry.update(mean=float(data.mean()),
+                         deviation=float(data.std(ddof=1)) if data.size > 1 else 0.0,
+                         largest=float(np.abs(data).max()))  # fmt: skip
+        out.append(entry)
+    return out
+
+
+__all__ = [
+    "CHEN_ARCHIVE",
+    "CHEN_DOI",
+    "CHEN_EXCLUDED",
+    "CHEN_MATERIALS",
+    "COST_DOI",
+    "COST_EXCLUDED",
+    "COST_FILES",
+    "COST_MOVED",
+    "COST_RECORD",
+    "LICENCE",
+    "SOURCES",
+    "LimitSeries",
+    "Test",
+    "Wave",
+    "chen_tests",
+    "cost_summaries",
+    "cost_tests",
+    "fetch_chen",
+    "fetch_cost",
+    "life_ratios",
+    "limit_errors",
+    "limit_series",
+    "summary",
+]

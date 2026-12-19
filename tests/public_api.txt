@@ -2139,6 +2139,7 @@ morphogen.homogenization: FEThermalProblem
 morphogen.homogenization: FFTElasticProblem
 morphogen.homogenization: FFTThermalProblem
 morphogen.homogenization: Findley
+morphogen.homogenization: FiniteLife
 morphogen.homogenization: Frame
 morphogen.homogenization: Hyperelasticity
 morphogen.homogenization: LevelSetSample
@@ -2661,14 +2662,24 @@ morphogen.homogenization.fatigue.DangVan(alpha, beta)
 morphogen.homogenization.fatigue.DangVan.equivalent(self, history)
 morphogen.homogenization.fatigue.DangVan.from_limits(cls, bending, torsion)
 morphogen.homogenization.fatigue.DangVan.limit
-morphogen.homogenization.fatigue.FatigueResult(equivalent, utilization, amplitude, hydrostatic_max, hydrostatic_mean, times, weights=None, support=None)
+morphogen.homogenization.fatigue.FatigueResult(equivalent, utilization, amplitude, hydrostatic_max, hydrostatic_mean, times, weights=None, support=None, life=None)
 morphogen.homogenization.fatigue.FatigueResult.components(self)
 morphogen.homogenization.fatigue.FatigueResult.fields(self)
 morphogen.homogenization.fatigue.FatigueResult.fraction(self, level=1.0)
 morphogen.homogenization.fatigue.FatigueResult.largest
 morphogen.homogenization.fatigue.FatigueResult.safety
+morphogen.homogenization.fatigue.FatigueResult.shortest
 morphogen.homogenization.fatigue.Findley(k, limit, planes=400)
 morphogen.homogenization.fatigue.Findley.from_limits(cls, bending, torsion, planes=400)
+morphogen.homogenization.fatigue.FiniteLife(criterion, bending=None, torsion=None, repeated=None, cycles=None, planes=400, lowest=1000.0, highest=10000000000.0)
+morphogen.homogenization.fatigue.FiniteLife.at(self, cycles)
+morphogen.homogenization.fatigue.FiniteLife.design
+morphogen.homogenization.fatigue.FiniteLife.equivalent(self, history)
+morphogen.homogenization.fatigue.FiniteLife.life(self, history)
+morphogen.homogenization.fatigue.FiniteLife.limit
+morphogen.homogenization.fatigue.FiniteLife.name
+morphogen.homogenization.fatigue.FiniteLife.span
+morphogen.homogenization.fatigue.LIVES
 morphogen.homogenization.fatigue.Matake(k, limit, planes=400)
 morphogen.homogenization.fatigue.Matake.from_limits(cls, bending, torsion, planes=400)
 morphogen.homogenization.fatigue.PLANES
@@ -3385,6 +3396,32 @@ morphogen.homogenization.postprocess.notation(stiffness)
 morphogen.homogenization.postprocess.solid_fraction(fractions, materials)
 morphogen.homogenization.postprocess.spatial_modulus(stiffness, directions)
 morphogen.homogenization.postprocess.sphere_directions(count=2000)
+morphogen.homogenization.sn_curves.CHARACTERISTIC
+morphogen.homogenization.sn_curves.E739(intercept, slope, scatter, count, levels, replication, confidence, intercept_interval, slope_interval, linearity, limit, mean, squares)
+morphogen.homogenization.sn_curves.E739.band(self, stress)
+morphogen.homogenization.sn_curves.E739.curve(self, cycles=2000000.0)
+morphogen.homogenization.sn_curves.E739.life(self, stress)
+morphogen.homogenization.sn_curves.E739.linear
+morphogen.homogenization.sn_curves.REFERENCE
+morphogen.homogenization.sn_curves.SNCurve(strength, slope, cycles=2000000.0, knee=None, after=None)
+morphogen.homogenization.sn_curves.SNCurve.endurance
+morphogen.homogenization.sn_curves.SNCurve.life(self, stress)
+morphogen.homogenization.sn_curves.SNCurve.scaled(self, factor)
+morphogen.homogenization.sn_curves.SNCurve.stress(self, cycles)
+morphogen.homogenization.sn_curves.SNFit(draws, estimate, stress, cycles, runout, reference=2000000.0)
+morphogen.homogenization.sn_curves.SNFit.band(self, stress, probability=0.95, *, predictive=False)
+morphogen.homogenization.sn_curves.SNFit.characteristic
+morphogen.homogenization.sn_curves.SNFit.curve(self, survival=0.5, confidence=0.5, *, cycles=None, knee=None, after=None)
+morphogen.homogenization.sn_curves.SNFit.failures
+morphogen.homogenization.sn_curves.SNFit.life(self, stress, survival=0.5, confidence=0.5)
+morphogen.homogenization.sn_curves.SNFit.median
+morphogen.homogenization.sn_curves.SNFit.runouts
+morphogen.homogenization.sn_curves.SNFit.scatter
+morphogen.homogenization.sn_curves.SNFit.slope
+morphogen.homogenization.sn_curves.SNFit.strength(self, cycles=None, survival=0.5, confidence=0.5)
+morphogen.homogenization.sn_curves.astm_e739(stress, cycles, runout=None, *, confidence=0.95)
+morphogen.homogenization.sn_curves.curve_from_config(spec)
+morphogen.homogenization.sn_curves.fit_sn(stress, cycles, runout=None, *, slope=None, slope_prior=None, reference=2000000.0, draws=4000, burn=1000, seed=0)
 morphogen.homogenization.solvers.DIRECT_LIMIT
 morphogen.homogenization.solvers.GMRES_DEFLATE
 morphogen.homogenization.solvers.GMRES_RESTART
@@ -10585,6 +10622,44 @@ morphogen.validation.mortar.loading_stiffness(deflection, force, low=0.2, high=0
 morphogen.validation.mortar.mortar_beams()
 morphogen.validation.mortar.prepare_mortar_beams(directory, output=None)
 morphogen.validation.mortar.read_raw_beam(path)
+morphogen.validation.multiaxial_fatigue.CHEN_ARCHIVE
+morphogen.validation.multiaxial_fatigue.CHEN_DOI
+morphogen.validation.multiaxial_fatigue.CHEN_EXCLUDED
+morphogen.validation.multiaxial_fatigue.CHEN_MATERIALS
+morphogen.validation.multiaxial_fatigue.CHEN_MD5
+morphogen.validation.multiaxial_fatigue.CHEN_SIZE
+morphogen.validation.multiaxial_fatigue.CHEN_URL
+morphogen.validation.multiaxial_fatigue.COST_DOI
+morphogen.validation.multiaxial_fatigue.COST_EXCLUDED
+morphogen.validation.multiaxial_fatigue.COST_FILES
+morphogen.validation.multiaxial_fatigue.COST_MOVED
+morphogen.validation.multiaxial_fatigue.COST_RECORD
+morphogen.validation.multiaxial_fatigue.COST_URL
+morphogen.validation.multiaxial_fatigue.LICENCE
+morphogen.validation.multiaxial_fatigue.LimitSeries(key, tests, cycles, bending, torsion, repeated, calibration)
+morphogen.validation.multiaxial_fatigue.SOURCES
+morphogen.validation.multiaxial_fatigue.Test(source, material, reference, family, specimen, cycles, runout=False, notched=False, bending=False, axial=Wave(mean=0.0, amplitude=0.0, phase=0.0, frequency=1.0), hoop=Wave(mean=0.0, amplitude=0.0, phase=0.0, frequency=1.0), shear=Wave(mean=0.0, amplitude=0.0, phase=0.0, frequency=1.0), path=None, control='stress', properties=<factory>)
+morphogen.validation.multiaxial_fatigue.Test.amplitudes
+morphogen.validation.multiaxial_fatigue.Test.blocks
+morphogen.validation.multiaxial_fatigue.Test.fully_reversed(self, tolerance=0.02)
+morphogen.validation.multiaxial_fatigue.Test.history(self, steps=72)
+morphogen.validation.multiaxial_fatigue.Test.kind
+morphogen.validation.multiaxial_fatigue.Test.means
+morphogen.validation.multiaxial_fatigue.Test.proportional
+morphogen.validation.multiaxial_fatigue.Test.series
+morphogen.validation.multiaxial_fatigue.Test.torsional
+morphogen.validation.multiaxial_fatigue.Test.uniaxial
+morphogen.validation.multiaxial_fatigue.Wave(mean=0.0, amplitude=0.0, phase=0.0, frequency=1.0)
+morphogen.validation.multiaxial_fatigue.Wave.at(self, time)
+morphogen.validation.multiaxial_fatigue.chen_tests(directory, control='stress')
+morphogen.validation.multiaxial_fatigue.cost_summaries(directory)
+morphogen.validation.multiaxial_fatigue.cost_tests(directory)
+morphogen.validation.multiaxial_fatigue.fetch_chen(directory, *, timeout=120.0)
+morphogen.validation.multiaxial_fatigue.fetch_cost(directory, names=None, *, timeout=120.0)
+morphogen.validation.multiaxial_fatigue.life_ratios(tests, criteria=('crossland', 'sines', 'dang_van', 'findley', 'matake'), *, steps=72, draws=2000)
+morphogen.validation.multiaxial_fatigue.limit_errors(tests, criteria=('crossland', 'sines', 'dang_van', 'findley', 'matake'), *, summaries=(), steps=72)
+morphogen.validation.multiaxial_fatigue.limit_series(tests, summaries=())
+morphogen.validation.multiaxial_fatigue.summary(rows, *, key='index', by=('criterion', 'proportional'))
 morphogen.validation.notched_bar.AsterStudy(directory, name, behaviour, files)
 morphogen.validation.notched_bar.BarHistory(program, times, axial, twist, force, torque, notch_plastic_strain, plastic_strain=None, porosity=None, seconds=nan, iterations=None)
 morphogen.validation.notched_bar.BarHistory.histories(self)

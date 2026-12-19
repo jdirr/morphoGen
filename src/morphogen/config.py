@@ -460,8 +460,9 @@ class HomogenizationSpec:
     #: tetrahedra: the elastic problems and the loading paths; voxels: the loading paths)
     integration: str | None = None
     #: the fatigue of the points along a cycle of a loading path: its ``path``, the
-    #: times of its ``cycle`` (None: the whole path) and the ``criteria`` of the phases
-    #: (mappings for morphogen.homogenization.fatigue.criterion_from_config)
+    #: times of its ``cycle`` (None: the whole path), the ``criteria`` of the phases
+    #: (mappings for morphogen.homogenization.fatigue.criterion_from_config) and whether
+    #: one of them is in finite ``life`` (S–N curves in place of its limits)
     fatigue: dict | None = None
     #: the criterion of cleavage of Beremin along a loading path: its ``path`` and its
     #: ``criterion`` (a mapping for morphogen.homogenization.beremin.Beremin)
@@ -1992,7 +1993,7 @@ def _fatigue(value, paths: dict, materials: dict) -> dict | None:
     fatigue``): one criterion and its limits for the solid phases (or those of
     ``phases``), or the ``criteria`` of the phases; the ``path`` (the only one, when
     left out) and the times of its ``cycle`` (the whole path)."""
-    from morphogen.homogenization.fatigue import criterion_from_config
+    from morphogen.homogenization.fatigue import FiniteLife, criterion_from_config
 
     if value is None:
         return None
@@ -2046,12 +2047,13 @@ def _fatigue(value, paths: dict, materials: dict) -> dict | None:
     absent = sorted(set(specs) - set(solid))
     if absent:
         raise ConfigError(f"{name}: {absent} are not solid phases of the materials {solid}")
+    life = False
     for phase, spec in specs.items():
         try:
-            criterion_from_config(spec)
+            life |= isinstance(criterion_from_config(spec), FiniteLife)
         except ValueError as exc:
             raise ConfigError(f"{name} (phase {phase}): {exc}") from None
-    return {"path": path, "cycle": cycle, "criteria": specs}
+    return {"path": path, "cycle": cycle, "criteria": specs, "life": life}
 
 
 def _ntfa(raw, paths, base: Path | None) -> dict:
@@ -2490,8 +2492,9 @@ def _path_quantity(item: str, homog: HomogenizationSpec) -> str:
     twinned = list(dict.fromkeys(name for cp in crystals for name in cp.field_names))
     allowed += twinned
     fatigue = homog.fatigue is not None and homog.fatigue["path"] == q.path
+    life = fatigue and bool(homog.fatigue.get("life"))
     if fatigue:
-        allowed += list(FATIGUE_QUANTITIES)
+        allowed += list(FATIGUE_QUANTITIES) + (["fatigue_life"] if life else [])
     beremin = homog.beremin is not None and homog.beremin["path"] == q.path
     if beremin:
         from morphogen.homogenization.beremin import SERIES as BEREMIN
@@ -2514,6 +2517,7 @@ def _path_quantity(item: str, homog: HomogenizationSpec) -> str:
                 else ""
             )
             + (", fatigue_utilization, fatigue_safety, fatigue_beyond" if fatigue else "")
+            + (", fatigue_life" if life else "")
             + (f", {', '.join(twinned)}" if twinned else "")
             + (", beremin_weibull, beremin_probability" if beremin else "")
         )

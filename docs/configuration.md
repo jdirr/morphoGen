@@ -380,10 +380,14 @@ homogenization:        # apparent properties of every realization
                        # kept at each step. criterion: crossland | sines | dang_van |
                        # findley | matake, with the fatigue limits of the phase (bending
                        # and torsion, fully reversed; torsion and repeated for sines) or
-                       # its coefficients (alpha, beta; k, limit); phases: those judged
-                       # (default: the solid ones), or criteria: {phase: {...}}; cycle:
-                       # its times (default: the whole path). Results: fatigue_utilization,
-                       # fatigue_safety, fatigue_beyond; the map <path>_<bc>_fatigue
+                       # its coefficients (alpha, beta; k, limit), or in finite life the
+                       # S-N curves of the two tests in place of the limits ({strength:
+                       # 400, slope: 10, cycles: 2.0e+6, knee, after}) with the design life
+                       # cycles and the lives searched (lowest, highest); phases: those
+                       # judged (default: the solid ones), or criteria: {phase: {...}};
+                       # cycle: its times (default: the whole path). Results:
+                       # fatigue_utilization, fatigue_safety, fatigue_beyond (fatigue_life
+                       # in finite life, the shortest); the map <path>_<bc>_fatigue
   beremin:                   # cleavage by the local approach, on the fields of a path (fe,
     {modulus: 22.0, scale: 1550.0, volume: 1.25e-10, planes: cube, plastic: 1.0e-4}
                        # fft): the Weibull stress of the points of the plastic zone (those

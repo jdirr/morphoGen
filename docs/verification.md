@@ -237,6 +237,17 @@ The case studies that compare are written so that each step can be checked:
   scans, the plates are isotropic in their plane within 10 %, where the tests find 32 to
   42 %; the walls of their ends that the platens touch make them read as anisotropic as the
   tests (0.44 to 1.58 over the placings), bracketing two plates of three, not the third.
+* Multiaxial fatigue against two open records (`morphogen.validation.multiaxial_fatigue`,
+  [theory notes](theory.md) §315): the benchmark of COST CA23109 and the tension–torsion
+  tests of Chen et al. (2024). At the fatigue limit, ten series in seven materials, 107
+  tests: the four criteria within a few per cent on Nishihara and Kawamoto's hard steel;
+  out of phase, Crossland's error index −14 ± 13 %, Dang Van's −7 ± 14 %, Findley's
+  +8 ± 14 % (the safe side). In finite life, each series calibrated on S–N curves fitted to
+  its own tests with their run-outs: out of phase, Findley's median ratio of predicted to
+  measured lives 1.03 (three quarters within a factor 2), Crossland's 2.8 and Dang Van's
+  4.4; under a mean torsion beyond the yield none of them holds. The records' own errors
+  (rows moved between workbooks, phases lost, a corrupt scaling of paths) are listed and
+  read as documented.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

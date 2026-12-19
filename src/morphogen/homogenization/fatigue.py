@@ -39,6 +39,17 @@ zero; each criterion gives an equivalent stress, to be compared with its limit):
 
 The planes are searched on a spiral of normals over a hemisphere, then around the best
 of them by grids three times finer at each of four levels.
+
+*Finite lives* (:class:`FiniteLife`). With the two limits replaced by the S–N curves of
+the two tests, ``f(N)`` and ``t(N)`` (``t(N)`` and ``f0(N)`` for Sines;
+:class:`~morphogen.homogenization.sn_curves.SNCurve`), the criterion at a life ``N`` is
+the one calibrated on their stresses at ``N``, and the life of a point is the ``N`` at
+which its utilization reaches 1: the first on a grid of lives a twentieth of a decade
+apart, then refined by bisection. Both tests are found again exactly, whatever the two
+curves; beyond knees where both curves stay at their endurance limits, a point below its
+limit lasts forever. Findley's critical plane depends on ``k(N)`` when the two curves do
+not have the same slope: it is searched again at the ``k`` of the life found until the
+life no longer moves it.
 """
 
 from __future__ import annotations
@@ -48,6 +59,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from numba import njit, prange
+
+from morphogen.homogenization.sn_curves import SNCurve, curve_from_config
 
 #: The criteria by their names in configurations
 CRITERIA = ("crossland", "sines", "dang_van", "findley", "matake")
@@ -185,6 +198,19 @@ def _dang_van(deviators, hydro, means, alpha, out):
         out[p] = best
 
 
+@njit(parallel=True, cache=True)
+def _shaken_shears(deviators, means, out):
+    """Tresca's shear ``τ(t)`` of the deviator less its mean, at each step of each point
+    (``deviators``: steps x points x 6)."""
+    steps, n, _ = deviators.shape
+    for p in prange(n):
+        s = np.empty(6)
+        for t in range(steps):
+            for c in range(6):
+                s[c] = deviators[t, p, c] - means[p, c]
+            out[t, p] = _tresca(s)
+
+
 # -- critical planes ---------------------------------------------------------------------------
 
 
@@ -220,17 +246,18 @@ def _plane(stress, normal, tol, shear, weights, centre):
 
 
 @njit(parallel=True, cache=True)
-def _critical_planes(stress, normals, k, matake, tol, values, planes, shears, pressures):
+def _critical_planes(stress, normals, ks, matake, tol, values, planes, shears, pressures):
     """The critical plane of each point (``stress``: steps x points x 6): the value of
     its criterion, its normal, its shear amplitude and its largest normal stress.
     ``matake``: the plane of the largest shear amplitude (among the planes within a
     thousandth of it, that of the largest value); otherwise that of the largest value
-    ``τ_a + k σ_n,max``."""
+    ``τ_a + k σ_n,max``, ``k`` that of the point in ``ks``."""
     steps, n, _ = stress.shape
     m = normals.shape[0]
     spacing = math.sqrt(2.0 * math.pi / m)
     starts = 6
     for p in prange(n):
+        k = ks[p]
         history = np.empty((steps, 6))
         for t in range(steps):
             for c in range(6):
@@ -470,6 +497,18 @@ class DangVan:
         return out.reshape(shape)
 
 
+def _search_planes(flat, ks, planes: int, matake: bool) -> dict:
+    """The critical planes of the points of ``flat`` (steps x points x 6), each with its
+    coefficient ``k`` in ``ks``: the value, the normal, the shear amplitude and the
+    largest normal stress of each."""
+    n = flat.shape[1]
+    values, shears, pressures = np.zeros(n), np.zeros(n), np.zeros(n)
+    normals = np.zeros((n, 3))
+    _critical_planes(flat, _spiral(planes), np.ascontiguousarray(ks, dtype=float), matake,
+                     1e-7, values, normals, shears, pressures)  # fmt: skip
+    return {"equivalent": values, "normal": normals, "shear": shears, "normal_stress": pressures}
+
+
 class _CriticalPlane:
     """The criteria of a critical plane: ``τ_a + k σ_n,max <= limit`` on a plane."""
 
@@ -485,16 +524,13 @@ class _CriticalPlane:
         stress = _history(history)
         shape = stress.shape[1:-1]
         flat = np.ascontiguousarray(stress.reshape(stress.shape[0], -1, 6))
-        n = flat.shape[1]
-        values, shears, pressures = np.zeros(n), np.zeros(n), np.zeros(n)
-        normals = np.zeros((n, 3))
-        _critical_planes(flat, _spiral(self.planes), float(self.k), self._matake, 1e-7,
-                         values, normals, shears, pressures)  # fmt: skip
+        found = _search_planes(flat, np.full(flat.shape[1], float(self.k)), self.planes,
+                               self._matake)  # fmt: skip
         return {
-            "equivalent": values.reshape(shape),
-            "normal": normals.reshape(*shape, 3),
-            "shear": shears.reshape(shape),
-            "normal_stress": pressures.reshape(shape),
+            "equivalent": found["equivalent"].reshape(shape),
+            "normal": found["normal"].reshape(*shape, 3),
+            "shear": found["shear"].reshape(shape),
+            "normal_stress": found["normal_stress"].reshape(shape),
         }
 
     def equivalent(self, history) -> np.ndarray:
@@ -550,11 +586,264 @@ class Matake(_CriticalPlane):
         return cls(2.0 * ratio - 1.0, float(torsion), planes)
 
 
+# -- finite lives ------------------------------------------------------------------------------
+
+#: The lives between which the criteria in finite life search the life of a point, by default
+LIVES = (1e3, 1e10)
+#: The step of the first search of a life, in decades
+_DECADE = 0.05
+#: The bounds of the ratio of the torsion limit to the bending limit of each criterion
+_RATIOS = {"crossland": (1.0 / math.sqrt(3.0), math.inf), "dang_van": (0.5, math.inf),
+           "matake": (0.5, math.inf), "findley": (0.5, 1.0 - 1e-12)}  # fmt: skip
+
+
+def _curve(value, label: str) -> SNCurve | None:
+    if value is None or isinstance(value, SNCurve):
+        return value
+    if isinstance(value, dict):
+        try:
+            return curve_from_config(value)
+        except ValueError as exc:
+            raise ValueError(f"FiniteLife: the {label} curve: {exc}") from None
+    raise ValueError(f"FiniteLife: the {label} curve, an SNCurve or a mapping of its strength "
+                     "and slope")  # fmt: skip
+
+
+@dataclass(frozen=True)
+class FiniteLife:
+    """A criterion of :data:`CRITERIA` in finite life (see the module): its fatigue limits
+    replaced by the S–N curves of fully reversed tests
+    (:class:`~morphogen.homogenization.sn_curves.SNCurve`, their stresses amplitudes),
+    ``bending`` (or tension) and ``torsion``, or for Sines ``torsion`` and ``repeated``
+    (the largest stress of a cycle from zero); the criterion at a life ``N`` is the one
+    calibrated on their stresses at ``N`` (:meth:`at`). The life of a point is the ``N`` at
+    which its utilization reaches 1 (:meth:`life`), searched from ``lowest`` to ``highest``
+    cycles, or over the part of that range where the ratio of the two curves keeps the
+    criterion meaningful (:attr:`span`); its equivalent stress and its utilization are
+    those of the criterion at the design life ``cycles`` (by default the reference life of
+    the torsion curve)."""
+
+    criterion: str
+    bending: SNCurve | None = None
+    torsion: SNCurve | None = None
+    repeated: SNCurve | None = None
+    cycles: float | None = None
+    planes: int = PLANES
+    lowest: float = LIVES[0]
+    highest: float = LIVES[1]
+
+    def __post_init__(self) -> None:
+        if self.criterion not in CRITERIA:
+            raise ValueError(
+                f"FiniteLife: the criterion is one of {list(CRITERIA)}, got {self.criterion!r}"
+            )
+        for label in ("bending", "torsion", "repeated"):
+            object.__setattr__(self, label, _curve(getattr(self, label), label))
+        needed = ("torsion", "repeated") if self.criterion == "sines" else ("bending", "torsion")
+        given = [label for label in ("bending", "torsion", "repeated") if getattr(self, label)]
+        if sorted(given) != sorted(needed):
+            raise ValueError(f"FiniteLife: the criterion {self.criterion!r} takes the curves "
+                             f"{list(needed)}, got {given}")  # fmt: skip
+        _positive("FiniteLife", lowest=self.lowest, highest=self.highest)
+        if not self.lowest < self.highest:
+            raise ValueError("FiniteLife: a lowest life below the highest")
+        if self.cycles is not None:
+            _positive("FiniteLife", cycles=self.cycles)
+        if int(self.planes) < 20:
+            raise ValueError("FiniteLife: 20 planes at least for the first search")
+        grid = self._grid()
+        meaningful = self._meaningful(grid)
+        if not meaningful.any():
+            raise ValueError(
+                f"FiniteLife ({self.criterion}): the ratio of its curves keeps it meaningful "
+                f"at no life from {self.lowest:.3g} to {self.highest:.3g} cycles"
+            )
+        # the longest run of the lives searched where it has a meaning (one for two power laws)
+        edges = np.flatnonzero(np.diff(np.r_[0, meaningful.astype(int), 0]))
+        runs = list(zip(edges[::2], edges[1::2] - 1, strict=True))
+        first, last = max(runs, key=lambda run: run[1] - run[0])
+        object.__setattr__(self, "_span", (int(first), int(last)))
+
+    @property
+    def span(self) -> tuple[float, float]:
+        """The lives between which the criterion has a meaning and its lives are searched:
+        ``lowest`` and ``highest``, or narrower where the ratio of the two curves leaves the
+        range of the criterion (a torsion strength between ``1 / sqrt(3)`` and infinite
+        times the bending strength for Crossland, between 1/2 and infinite for Dang Van and
+        Matake, between 1/2 and 1 for Findley; a repeated tension below ``2 sqrt(3)`` times
+        the torsion for Sines)."""
+        grid = self._grid()
+        first, last = self._span
+        return float(10.0 ** grid[first]), float(10.0 ** grid[last])
+
+    @property
+    def name(self) -> str:
+        return self.criterion
+
+    @property
+    def design(self) -> float:
+        """The life at which :attr:`limit`, :meth:`equivalent` and the utilization are
+        read."""
+        return float(self.torsion.cycles if self.cycles is None else self.cycles)
+
+    def at(self, cycles: float):
+        """The criterion at the life ``cycles``, calibrated on the stresses of the curves
+        there."""
+        n = float(cycles)
+        if self.criterion == "sines":
+            return Sines.from_limits(self.torsion.stress(n), self.repeated.stress(n))
+        cls = {"crossland": Crossland, "dang_van": DangVan, "findley": Findley,
+               "matake": Matake}[self.criterion]  # fmt: skip
+        extra = {"planes": int(self.planes)} if self.criterion in ("findley", "matake") else {}
+        return cls.from_limits(self.bending.stress(n), self.torsion.stress(n), **extra)
+
+    @property
+    def limit(self) -> float:
+        return self.at(self.design).limit
+
+    def equivalent(self, history) -> np.ndarray:
+        """The equivalent stress of each point at the design life, to be compared with
+        :attr:`limit`."""
+        return self.at(self.design).equivalent(history)
+
+    def _grid(self) -> np.ndarray:
+        low, high = math.log10(self.lowest), math.log10(self.highest)
+        return np.linspace(low, high, max(2, math.ceil((high - low) / _DECADE) + 1))
+
+    def _meaningful(self, logs) -> np.ndarray:
+        """Whether the ratio of the curves at the lives ``10**logs`` keeps the criterion
+        meaningful."""
+        n = 10.0 ** np.asarray(logs, dtype=float)
+        torsion = np.asarray(self.torsion.stress(n), dtype=float)
+        if self.criterion == "sines":
+            return 6.0 * torsion / np.asarray(self.repeated.stress(n)) - math.sqrt(3.0) >= 0.0
+        ratio = torsion / np.asarray(self.bending.stress(n), dtype=float)
+        low, high = _RATIOS[self.criterion]
+        return (ratio >= low) & (ratio <= high)
+
+    def _constants(self, logs):
+        """The coefficient (``α`` or ``k``) and the limit of the criterion at the lives
+        ``10**logs`` (where it has a meaning)."""
+        n = 10.0 ** np.asarray(logs, dtype=float)
+        torsion = np.asarray(self.torsion.stress(n), dtype=float)
+        if self.criterion == "sines":
+            return 6.0 * torsion / np.asarray(self.repeated.stress(n)) - math.sqrt(3.0), torsion
+        ratio = torsion / np.asarray(self.bending.stress(n), dtype=float)
+        if self.criterion == "crossland":
+            return 3.0 * ratio - math.sqrt(3.0), torsion
+        if self.criterion == "dang_van":
+            return 3.0 * ratio - 1.5, torsion
+        if self.criterion == "matake":
+            return 2.0 * ratio - 1.0, torsion
+        r = 1.0 / ratio
+        k = (2.0 - r) / (2.0 * np.sqrt(r - 1.0))
+        return k, torsion * np.sqrt(1.0 + k * k)
+
+    def _features(self, flat, ks=None):
+        """What the utilization of the points of ``flat`` (steps x points x 6) needs, their
+        lives aside: a shear and a pressure per point, or for Dang Van those of each step;
+        the critical planes found with the coefficients ``ks``."""
+        if self.criterion in ("crossland", "sines"):
+            amplitude, _ = stress_amplitude(flat)
+            hydro = hydrostatic(flat)
+            if self.criterion == "crossland":
+                return amplitude, hydro.max(axis=0)
+            return amplitude, 0.5 * (hydro.max(axis=0) + hydro.min(axis=0))
+        if self.criterion == "dang_van":
+            _, mean = stress_amplitude(flat)
+            hydro = flat[..., :3].mean(axis=-1)
+            deviator = flat.copy()
+            deviator[..., :3] -= hydro[..., None]
+            shears = np.zeros(hydro.shape)
+            _shaken_shears(np.ascontiguousarray(deviator), np.ascontiguousarray(mean), shears)
+            return shears, np.ascontiguousarray(hydro)
+        found = _search_planes(flat, ks, int(self.planes), self.criterion == "matake")
+        return found["shear"], found["normal_stress"]
+
+    def _utilization(self, features, logs):
+        coefficient, limit = self._constants(logs)
+        shear, pressure = features
+        if self.criterion == "dang_van":
+            return (shear + coefficient * pressure).max(axis=0) / limit
+        return (shear + coefficient * pressure) / limit
+
+    def _solve(self, features, count: int) -> np.ndarray:
+        """The lives of ``count`` points: the first life of the grid of the lives searched
+        (a twentieth of a decade apart) at which the utilization reaches 1, then bisection
+        in its interval; NaN where it lies beyond the lives where the criterion has a
+        meaning, when they are narrower than those searched."""
+        full = self._grid()
+        first, last = self._span
+        grid = full[first : last + 1]
+        lives = np.full(count, np.inf if last == full.size - 1 else np.nan)
+        low, high = np.zeros(count), np.zeros(count)
+        open_, bracketed = np.ones(count, dtype=bool), np.zeros(count, dtype=bool)
+        for j, level in enumerate(grid):
+            hit = open_ & (self._utilization(features, level) >= 1.0)
+            if j == 0:
+                lives[hit] = self.lowest if first == 0 else np.nan
+            else:
+                low[hit], high[hit] = grid[j - 1], level
+                bracketed |= hit
+            open_ &= ~hit
+            if not open_.any():
+                break
+        index = np.flatnonzero(bracketed)
+        if index.size:
+            shear, pressure = features
+            sub = (shear[:, index], pressure[:, index]) if shear.ndim == 2 else (
+                shear[index], pressure[index])  # fmt: skip
+            lo, hi = low[index], high[index]
+            for _ in range(40):
+                mid = 0.5 * (lo + hi)
+                above = self._utilization(sub, mid) >= 1.0
+                hi, lo = np.where(above, mid, hi), np.where(above, lo, mid)
+            lives[index] = 10.0**hi
+        return lives
+
+    def life(self, history) -> np.ndarray:
+        """The life of each point of a cycle of stresses ``history`` (steps x ... x 6): the
+        number of cycles at which the utilization of the criterion reaches 1; infinite
+        where it stays below 1 up to ``highest``, ``lowest`` where it is above it there;
+        NaN where the life lies beyond the lives where the criterion has a meaning
+        (:attr:`span`). Findley's critical plane is that of the criterion at the life
+        found: searched again at its coefficient ``k`` until the life no longer moves it."""
+        stress = _history(history)
+        shape = stress.shape[1:-1]
+        flat = np.ascontiguousarray(stress.reshape(stress.shape[0], -1, 6))
+        n = flat.shape[1]
+        first, last = self._span
+        grid = self._grid()
+        reference = min(max(math.log10(self.design), grid[first]), grid[last])
+        ks = np.full(n, float(self._constants(reference)[0]))
+        features = self._features(flat, ks)
+        lives = self._solve(features, n)
+        if self.criterion == "findley":
+            for _ in range(8):
+                found_logs = np.log10(np.where(np.isfinite(lives), lives, 10.0 ** grid[last]))
+                target = np.clip(found_logs, grid[first], grid[last])
+                moved_k = np.asarray(self._constants(target)[0], dtype=float)
+                moved = np.abs(moved_k - ks) > 1e-9 * np.maximum(1.0, np.abs(ks))
+                if not moved.any():
+                    break
+                index = np.flatnonzero(moved)
+                found = _search_planes(np.ascontiguousarray(flat[:, index]), moved_k[index],
+                                       int(self.planes), False)  # fmt: skip
+                features[0][index] = found["shear"]
+                features[1][index] = found["normal_stress"]
+                ks[index] = moved_k[index]
+                lives = self._solve(features, n)
+        return lives.reshape(shape)
+
+
 def criterion_from_config(spec):
     """A criterion from a mapping: its ``criterion`` (one of :data:`CRITERIA`) and either
     its fatigue limits (``bending`` and ``torsion``; ``torsion`` and ``repeated`` for
-    Sines) or its coefficients (``alpha`` and ``beta``; ``k`` and ``limit`` for the
-    critical planes, with their ``planes``)."""
+    Sines), its coefficients (``alpha`` and ``beta``; ``k`` and ``limit`` for the critical
+    planes, with their ``planes``), or, in finite life (:class:`FiniteLife`), S–N curves in
+    place of the limits (mappings of their ``strength`` and ``slope``, and their
+    ``cycles``, ``knee`` and ``after`` if any) with the design life ``cycles`` and the
+    ``lowest`` and ``highest`` lives searched."""
     if not isinstance(spec, dict):
         raise ValueError("fatigue: a mapping of a criterion and its limits")
     spec = dict(spec)
@@ -567,6 +856,26 @@ def criterion_from_config(spec):
     plane = name in ("findley", "matake")
     coefficients = ("k", "limit") if plane else ("alpha", "beta")
     limits = ("torsion", "repeated") if name == "sines" else ("bending", "torsion")
+    if any(isinstance(spec.get(key), (dict, SNCurve)) for key in limits):
+        allowed = set(limits) | {"cycles", "lowest", "highest"} | ({"planes"} if plane else set())
+        unknown = sorted(set(spec) - allowed)
+        if unknown or not all(isinstance(spec.get(key), (dict, SNCurve)) for key in limits):
+            raise ValueError(
+                f"fatigue: the criterion {name!r} in finite life takes the curves "
+                f"{list(limits)} and its cycles, lowest, highest"
+                + (" and planes" if plane else "")
+                + (f"; unknown {unknown}" if unknown else "")
+            )
+        try:
+            extra = {
+                key: float(spec[key]) for key in ("cycles", "lowest", "highest") if key in spec
+            }
+            if "planes" in spec:
+                extra["planes"] = int(spec["planes"])
+        except (TypeError, ValueError):
+            raise ValueError(f"fatigue: the cycles, lowest, highest and planes of the "
+                             f"criterion {name!r} are numbers") from None  # fmt: skip
+        return FiniteLife(name, **{key: spec[key] for key in limits}, **extra)
     allowed = set(coefficients) | set(limits) | ({"planes"} if plane else set())
     unknown = sorted(set(spec) - allowed)
     if unknown:
@@ -596,11 +905,13 @@ def criterion_from_config(spec):
 class FatigueResult:
     """The fatigue of the points of a cell along a cycle: the ``equivalent`` stress of
     the criterion of each point and its ``utilization``, the equivalent stress over the
-    limit (1: at the fatigue limit; NaN where no criterion applies), the ``amplitude``
-    ``sqrt(J2)_a`` of the deviator, the largest and the mean hydrostatic stress
-    (``hydrostatic_max``, ``hydrostatic_mean``), the ``times`` of the cycle, the
-    ``weights`` of the points (volumes, when their support gives them) and their
-    ``support`` (mesh or image)."""
+    limit (1: at the fatigue limit, or at the design life of a criterion in finite life;
+    NaN where no criterion applies), the ``amplitude`` ``sqrt(J2)_a`` of the deviator,
+    the largest and the mean hydrostatic stress (``hydrostatic_max``,
+    ``hydrostatic_mean``), the ``times`` of the cycle, the ``weights`` of the points
+    (volumes, when their support gives them), their ``support`` (mesh or image) and, for
+    the criteria in finite life, the ``life`` of each point (cycles: infinite where it
+    stays below its endurance; NaN where no such criterion applies)."""
 
     equivalent: np.ndarray
     utilization: np.ndarray
@@ -610,6 +921,15 @@ class FatigueResult:
     times: np.ndarray
     weights: np.ndarray | None = field(default=None, repr=False)
     support: object | None = field(default=None, repr=False)
+    life: np.ndarray | None = field(default=None, repr=False)
+
+    @property
+    def shortest(self) -> float:
+        """The shortest life of the points (NaN without a criterion in finite life)."""
+        if self.life is None:
+            return float("nan")
+        judged = self.life[~np.isnan(self.life)]
+        return float(judged.min()) if judged.size else float("nan")
 
     @property
     def largest(self) -> float:
@@ -637,17 +957,24 @@ class FatigueResult:
 
     def fields(self) -> dict:
         """The fields of the points, by name (for the writers of fields)."""
-        return {
+        out = {
             "fatigue_utilization": self.utilization,
             "fatigue_equivalent": self.equivalent,
             "fatigue_amplitude": self.amplitude,
             "fatigue_hydrostatic_max": self.hydrostatic_max,
         }
+        if self.life is not None:
+            out["fatigue_life"] = self.life
+        return out
 
     def components(self) -> dict:
         """The scalar results: the largest utilization, the safety factor and the share
-        of the points beyond their limit."""
-        return {"utilization": self.largest, "safety": self.safety, "beyond": self.fraction()}
+        of the points beyond their limit; with criteria in finite life, the shortest
+        life."""
+        out = {"utilization": self.largest, "safety": self.safety, "beyond": self.fraction()}
+        if self.life is not None:
+            out["life"] = self.shortest
+        return out
 
 
 def fatigue(history, criterion, *, phases=None, weights=None, times=None, support=None):
@@ -674,14 +1001,21 @@ def fatigue(history, criterion, *, phases=None, weights=None, times=None, suppor
         groups = [(labels == phase, law) for phase, law in criterion.items()]
     else:
         groups = [(np.ones(shape, dtype=bool), criterion)]
+    life = None
     for mask, law in groups:
         law = criterion_from_config(law) if isinstance(law, dict) else law
         if not hasattr(law, "equivalent") or not hasattr(law, "limit"):
-            raise TypeError("fatigue: a criterion (Crossland, Sines, DangVan, Findley, Matake)")
+            raise TypeError(
+                "fatigue: a criterion (Crossland, Sines, DangVan, Findley, Matake, FiniteLife)"
+            )
         if not mask.any():
             continue
         equivalent[mask] = law.equivalent(stress[:, mask])
         utilization[mask] = equivalent[mask] / law.limit
+        if isinstance(law, FiniteLife):
+            if life is None:
+                life = np.full(shape, np.nan)
+            life[mask] = law.life(stress[:, mask])
     if weights is not None:
         weights = np.asarray(weights, dtype=float)
         if weights.shape != shape:
@@ -696,6 +1030,7 @@ def fatigue(history, criterion, *, phases=None, weights=None, times=None, suppor
         times=np.arange(count, dtype=float) if times is None else np.asarray(times, dtype=float),
         weights=weights,
         support=support,
+        life=life,
     )
 
 
@@ -732,6 +1067,7 @@ def _fatigue_of_the_solid(stress, criterion, phases, weights, times, support) ->
         times=part.times,
         weights=None if weights is None else np.asarray(weights, dtype=float),
         support=support,
+        life=None if part.life is None else whole(part.life),
     )
 
 

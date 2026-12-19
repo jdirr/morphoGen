@@ -56,6 +56,12 @@ with them.
   fetched and checked by :func:`fetch_wing_box_report`), its cross-section meshed ply by
   ply for morphoGen's beams (:func:`~morphogen.validation.wing_box.box_section`), the
   report's closed-form code run again and the prismatic cantilever;
+* :mod:`morphogen.validation.multiaxial_fatigue`: the multiaxial fatigue tests of the
+  benchmark of COST CA23109 (Zenodo) and of Chen et al. (2024, Materials Cloud), fetched at
+  run time (:func:`~morphogen.validation.multiaxial_fatigue.fetch_cost`,
+  :func:`~morphogen.validation.multiaxial_fatigue.fetch_chen`), against which the criteria
+  of :mod:`morphogen.homogenization.fatigue` are set at their fatigue limits and in finite
+  life;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

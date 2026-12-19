@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
@@ -32394,6 +32394,229 @@ do not fix to the micrometre: the foam is isotropic in its plane.
 References: Schlüter, A., et al. (2026), Production Engineering 20, 24,
 doi:10.1007/s11740-025-01403-5; Zenodo record 16980358 (CC BY 4.0).
 
+## 313. S–N curves fitted to fatigue tests whose run-outs are kept (`homogenization.sn_curves`)
+
+A fatigue test gives a stress `S` and the number of cycles `N` its specimen lasted, or
+the number after which it was stopped unbroken: a *run-out*. Over the range of finite
+lives, `log N` is linear in `log S` and scattered about the line normally (Basquin 1910;
+ASTM E739):
+
+$$
+y = \log_{10} N = a - m \log_{10} S + e, \qquad e \sim \mathcal{N}(0, s^2),
+$$
+
+`m` the slope of the curve (3 for welded joints, 5 to 15 for plain metals) and `s` the
+scatter of the lives. `SNCurve(strength, slope, cycles, knee, after)` is the stress
+`S(N) = strength (cycles / N)^{1/m}` that lasts `N` cycles, given at `cycles` (2 × 10⁶ by
+default); beyond a `knee` the stress falls with a second slope `after` or stays at the
+endurance limit, below which the life is infinite.
+
+**Run-outs kept** (`fit_sn`). A run-out stopped at `N_r` says that the life at its stress
+exceeds `N_r`: it enters the likelihood by the survival function of its life, where a
+failure enters by the density of its own (a right-censored observation, the model of
+Tobin 1958),
+
+$$
+L = \prod_{\text{failures}} \frac{1}{s}\,\varphi\!\left(\frac{y_i - \mu_i}{s}\right)
+\prod_{\text{run-outs}} \left[1 - \Phi\!\left(\frac{y_i - \mu_i}{s}\right)\right],
+\qquad \mu_i = a - m \log_{10} S_i .
+$$
+
+Dropping the run-outs, or taking them for failures, biases the lives down at the low
+stresses where most tests run out, the stresses that design reads. The posterior of
+`(a, m, s)` is drawn by Gibbs' sampler with the lives of the run-outs as unknowns (data
+augmentation: Tanner & Wong 1987; Chib 1992): given `(a, m, s)`, each such life is drawn
+from the normal law of its life truncated below at its run-out (by the inverse of its
+survival function, in logarithms: `-Φ⁻¹(log u + log Φ(-z))`, with no underflow in the far
+tail); given the lives, `(a, m)` is drawn from the normal law of the linear regression
+and `s²` from `SSR / χ²_n`. The priors are flat on `a` and on `m`, or normal on `m`
+(`slope_prior`), or `m` held (as the IIW holds 3 for welds), and Jeffreys' on the scatter,
+`p(s²) ∝ 1/s²`. Without run-outs and with `m` free and flat, the posterior is the
+normal–inverse-χ² law on `n − 2` degrees of freedom and is drawn exactly. The draws
+follow from the seed: the same at each call. The `estimate` is the maximum of the
+censored likelihood (times the prior of the slope), found by the simplex then BFGS.
+
+**Survival and confidence.** At a stress `S`, the life that a share `p` of the specimens
+outlast is `log N_p = μ(S) − z_p s`; read with a confidence `γ` it is the `1 − γ`
+quantile of its posterior (`SNFit.life`). The characteristic curve of the IIW and of
+EN 1993-1-9 is that of `p = 0.95` read with `γ = 0.75`, drawn parallel to the median
+through its strength at 2 × 10⁶ cycles, the FAT class of a weld (`SNFit.characteristic`,
+`SNFit.strength`). With the flat priors and no run-out, the posterior of
+`(ŷ_0 − (μ_0 − z_p s))/ŝ` is that of the pivot of the frequentist, so that the posterior
+quantile is the one-sided tolerance limit exactly (Owen 1968):
+
+$$
+\log N_{p,\gamma}(x_0) = \hat{y}_0 - K \hat{s}, \qquad
+K = \sqrt{h}\; t'_{n-2,\; z_p/\sqrt{h}}(\gamma), \qquad
+h = \frac{1}{n} + \frac{(x_0 - \bar{x})^2}{S_{xx}} .
+$$
+
+**ASTM E739** (`astm_e739`). The least-squares line of the failures,
+`log N = A + B log S`; the scatter `ŝ` on `n − 2` degrees of freedom; the intervals of `A`
+and `B` (Student's t); the band of the whole median line (Working and Hotelling),
+`± sqrt(2 F_{2, n−2}(P)) ŝ sqrt(h)`; the replication `100 (1 − l/n)` of `l` stress levels;
+and the test of linearity, the scatter of the means of the levels about the line against
+that of the replicates about their means,
+`F = [Σ n_i (ȳ_i − ŷ_i)² / (l − 2)] / [ΣΣ (y_ij − ȳ_i)² / (n − l)]` against
+`F_{l−2, n−l}(P)`.
+
+*Checked.* The curve and its inverse to `1e-12`, its knee, its endurance limit and its
+second slope. Without run-outs, on twenty tests drawn from a known curve: the estimate is
+the least-squares line with `s` on `n` degrees of freedom (`1e-6`), and the
+characteristic life at three stresses is the noncentral-t limit above within `2e-3` in
+`log N` (40 000 exact draws). With 16 run-outs among 50 tests stopped at 3 × 10⁶ cycles:
+the slope found within 2.5 posterior deviations of the truth, the strength at 2 × 10⁶
+within 3 %, the life at the lowest stress within 25 %, where dropping the run-outs or
+taking them for failures underestimates it by half; the estimate is a maximum of the
+censored likelihood (its gradient below `1e-2`, every neighbour lower). The slope held
+and a tight prior on it. E739 against scipy's least squares, its band, the replication,
+the test passed by a line and failed by a curved set of tests.
+
+*Limits.* The scatter is the same at all stresses (no heteroscedastic model); the knee
+is given, not fitted; the random fatigue-limit model of Pascual and Meeker (1999), which
+lets each specimen have its own endurance, is not implemented.
+
+## 314. Multiaxial criteria in finite life (`homogenization.fatigue.FiniteLife`)
+
+The five criteria of §85 are calibrated on two fatigue limits: `f` in fully reversed
+bending (or tension) and `t` in fully reversed torsion, or `t` and the repeated tension
+`f_0` for Sines. In finite life, each limit becomes the S–N curve of its test (§313),
+`f(N)`, `t(N)` and `f_0(N)`, and the criterion at a life `N` is the one calibrated on the
+stresses of the curves there (Socie & Marquis 2000; Papuga 2011):
+
+| criterion | coefficient at `N` | limit at `N` |
+|---|---|---|
+| Crossland | `α(N) = 3 t(N)/f(N) − sqrt(3)` | `t(N)` |
+| Sines | `α(N) = 6 t(N)/f_0(N) − sqrt(3)` | `t(N)` |
+| Dang Van | `α(N) = 3 t(N)/f(N) − 3/2` | `t(N)` |
+| Findley | `k(N) = (2 − r)/(2 sqrt(r − 1))`, `r = f(N)/t(N)` | `t(N) sqrt(1 + k(N)²)` |
+| Matake | `k(N) = 2 t(N)/f(N) − 1` | `t(N)` |
+
+The life of a point is the `N` at which its utilization `u(N)` (its equivalent stress at
+`N` over the limit at `N`) reaches 1: the first life of a grid a twentieth of a decade
+apart where `u ≥ 1`, then bisection on `log N` within that step (40 halvings). What
+`u(N)` needs of the cycle does not depend on `N` and is computed once: the amplitude and
+the largest (Crossland) or mean (Sines) hydrostatic stress, Tresca's shear of the
+shaken-down deviator and the hydrostatic stress at each step (Dang Van), the shear
+amplitude and the largest normal stress of the critical plane (Matake, whose plane, that
+of the largest shear amplitude, does not depend on `N`). Findley's plane does: it is
+searched at the `k` of the design life, the life is found on it, the plane is searched
+again at the `k` of that life for the points where `k` moved, until it no longer does — a
+fixed point at which the plane is that of the criterion at the life found. A cell's
+result then holds the life of each point (`fatigue_life`), the shortest (`life`), and the
+utilization at the design life `cycles` (by default that of the torsion curve).
+
+The ratio of the two curves must keep the criterion meaningful (§85: `t/f` above
+`1/sqrt(3)` for Crossland, above 1/2 for Dang Van and Matake, between 1/2 and 1 for
+Findley; `α ≥ 0` for Sines). Curves of different slopes leave that range at some lives:
+the lives are then searched only over the longest run of the range `[lowest, highest]`
+(10³ to 10¹⁰ cycles by default) where the criterion has a meaning (`span`), and a life
+that falls outside it is NaN rather than a bound.
+
+*Checked.* Both tests of the curves found again by the five criteria, whatever their
+slopes (10 and 11): the tension (or the repeated tension for Sines) and the torsion to
+`1e-9` for the criteria of the invariants, `1e-5` for Findley and `2e-2` for Matake (the
+accuracy of their plane searches); below the endurance limits of both curves, beyond
+their knees, an infinite life; above the stress of the lowest life searched, that life. A
+tension and a torsion in phase against the root of Crossland's equation found by Brent's
+method (`1e-9`); Findley's fixed point against the criterion searched again at each life
+(`1e-4`); a tension and a torsion a quarter of a cycle apart outlasting the same in phase,
+for the criteria of the invariants. Curves whose ratio leaves Crossland's range below
+5 × 10⁵ cycles: the span begins at the first life of the grid where the ratio is back in
+it, a point that fails before is NaN, one that fails after has the life of the curves. In
+a run: the field of the lives and the shortest of them as a quantity of the statistics of
+volume elements, shorter than the life of the matrix alone.
+
+*Limits.* A cycle is the common period of its components, counted as one cycle: cycles
+within it (a component at twice the frequency of another) are not counted apart (no
+rainflow counting on the planes), so that asynchronous loads are judged by the amplitude
+of the whole period. The criteria stay those of an elastic shakedown: a cycle whose
+stresses pass the yield (a large mean shear) is judged on the stresses given.
+
+## 315. The criteria against multiaxial tests of two open records (`validation.multiaxial_fatigue`)
+
+**The records.** The benchmark of COST Action CA23109 (FABER, working group 4.3:
+Morettini, Chiocca & Janssens 2026, Zenodo record 23083493, CC BY 4.0): twelve workbooks,
+one per material, of 723 tests from their sources, each with the means and amplitudes of
+its axial stress, its second normal stress (the hoop stress of an internal pressure) and
+its torsion, their phases and frequencies, its life and whether it ran out, its
+specimen, plain or notched (`cost_tests`). And the tension–torsion tests compiled by Chen
+et al. (2024, Materials Cloud, version 2, CC BY 4.0): 253 under stress control in 8
+materials, each a path sampled over its cycle with its life (`chen_tests`). Both are
+fetched at run time and checked by the MD5 sums their records publish.
+
+The records were read as published, with these exceptions, each in the module: the
+lives and years that a fill of the spreadsheet incremented row after row (one series,
+one life); five tests of CX18 at the end of a series of 30NCD16 (moved to CX18, once);
+Gough's tests in the workbook of GGG60, whose amplitudes near 550 MPa do not hold
+together with the summary's limits of a nodular cast iron (275 and 249 MPa: left out);
+Janssens' tests of 316L named non-proportional and recorded in phase (left out); 44
+paths of 6082-T6 missing from Chen's archive; the paths of the work roll steel in pure
+tension and torsion, triangles that peak at π/2 times the amplitudes their names give,
+and one path of 2198-T8 at 327 MPa named 275 (left out of the lives).
+
+**Fatigue limits** (`limit_errors`). A series whose tests all ran out at one life holds
+combinations at the fatigue limit; it is calibrated on its own fully reversed tension (or
+bending) and torsion, or failing those on its workbook's summary for the same
+publication. Ten series in seven materials remain, 107 tests besides those that
+calibrate them: 25CrMo4 (Troost et al. 1987, internal pressure with phases), 30NCD16
+(Froustey & Lasserre 1989; Lasserre & Froustey 1992), CX18 (1992), 34Cr4 (Heidenreich et
+al. 1984; Zenner et al. 1983; Heidenreich 1983), the hard steel of Nishihara & Kawamoto
+(1945), S65A (Bomas et al. 2010) and Ti-6Al-4V (Delahay & Palin-Luc 2006). The error
+index of a criterion is `I = σ_eq / limit − 1` (Papadopoulos et al. 1997): 0 when it
+sees the test at its limit, negative on the unsafe side. None of the series has a
+repeated tension, so Sines' criterion is not judged. The mean and the standard deviation
+of `I`:
+
+| tests | Crossland | Dang Van | Findley | Matake |
+|---|---|---|---|---|
+| proportional (43) | −4.6 ± 9.0 % | +3.1 ± 8.8 % | +8.1 ± 9.6 % | +6.9 ± 10.2 % |
+| non-proportional (51) | −13.7 ± 12.8 % | −6.6 ± 14.3 % | +8.0 ± 13.9 % | +6.9 ± 17.6 % |
+| a mean stress (13) | −22.7 ± 13.6 % | −11.7 ± 9.9 % | −4.2 ± 9.1 % | −11.7 ± 9.9 % |
+| Nishihara & Kawamoto (10) | −4.0 ± 5.6 % | −2.8 ± 6.4 % | +2.5 ± 3.5 % | +2.3 ± 6.7 % |
+
+On the classic hard steel the four criteria are within a few per cent, as the
+comparative studies found them. Out of phase, the criteria of the deviator's amplitude
+(the smallest hypersphere of §85) lose about a tenth on the unsafe side: Crossland down
+to −30 % on 30NCD16 at a quarter of a cycle, where the hypersphere's amplitude falls to
+the larger of `σ_a/sqrt(3)` and `τ_a`; Findley stays on the safe side.
+
+**Finite lives** (`life_ratios`). Each series of finite lives is calibrated on the median
+S–N curves of its own fully reversed tensions and torsions, fitted with their run-outs
+(§313); each criterion in finite life (§314) predicts the lives of its other tests, in
+cycles of their slowest component. Three alloys of Chen's archive have both curves and
+multiaxial tests (2024-T3, 2198-T8 and 7075-T651); 42CrMo4 of the COST record (Benedetti
+et al. 2022) has tests with a mean stress. The median of the predicted over the measured
+lives of the failures, and the share within a factor 2:
+
+| tests | Crossland | Dang Van | Findley | Matake |
+|---|---|---|---|---|
+| proportional | 0.82 (75 %, 12) | 0.66 (71 %, 14) | 0.66 (80 %, 15) | 0.66 (87 %, 15) |
+| non-proportional | 2.85 (26 %, 27) | 4.41 (20 %, 40) | 1.03 (75 %, 40) | 0.78 (50 %, 40) |
+| a mean torsion beyond the yield | 335 (0 %, 9) | 335 (0 %, 9) | 0.07 (0 %, 9) | 321 (0 %, 9) |
+
+Findley's critical plane predicts the non-proportional lives of the aluminium alloys
+(median 1.03, 97 % within a factor 3), the criteria of the invariants overestimate them
+three to four times: the hypersphere that halves the amplitude of a cycle out of phase
+lets them last too long. The tests of 42CrMo4 under a mean torsion of 300 to 370 MPa
+with amplitudes of 250 to 300 MPa pass the shear yield: none of the criteria, which judge
+an elastic shakedown, holds there (the criteria of the invariants ignore a mean shear,
+Findley's normal stress overweights it). Under Crossland's and Dang Van's limits of the
+ratio, 7075-T651 (whose torsion curve is the steeper, `t/f` falling from 0.95 at 10³
+cycles to 0.43 at 10⁷) has lives outside their span: NaN, not counted.
+
+*Checked* (on small files of the records' forms): the columns read by their heads, the
+fills of the spreadsheet, the moved rows read once, the series left out, a byte-order
+mark, a path missing and a name a digit short; the common period of two frequencies; a
+series built at Crossland's limit found at `I = 0` within `2e-3`, with its own tests or
+its summary's limits; the lives of a series built on Crossland's curves found again
+within 5 %; the records fetched and checked by their sums.
+
+*Limits.* The stresses are the nominal ones of the plain specimens (the notched series
+are left to the critical distances); bending is taken as its surface stress, without its gradient. The fatigue
+limits of the summaries are trusted for the four series that lack their own tests. Chen's
+lives are counted per path, which the archive gives as one cycle.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -34769,3 +34992,55 @@ See [specification.md](specification.md#14-references). In addition:
   *IEEE Trans. Med. Imaging* 1, 192–196.
 * Feldkamp, L. A., Davis, L. C., Kress, J. W. (1984). Practical cone-beam algorithm. *J.
   Opt. Soc. Am. A* 1, 612–619.
+
+* Basquin, O. H. (1910). The exponential law of endurance tests. *Proc. ASTM* 10, 625–630.
+* ASTM E739-10 (2015). *Standard Practice for Statistical Analysis of Linear or Linearized
+  Stress-Life (S-N) and Strain-Life (ε-N) Fatigue Data*. ASTM International.
+* Tobin, J. (1958). Estimation of relationships for limited dependent variables.
+  *Econometrica* 26, 24–36.
+* Tanner, M. A., Wong, W. H. (1987). The calculation of posterior distributions by data
+  augmentation. *J. Am. Stat. Assoc.* 82, 528–540.
+* Chib, S. (1992). Bayes inference in the Tobit censored regression model. *J.
+  Econometrics* 51, 79–99.
+* Owen, D. B. (1968). A survey of properties and applications of the noncentral
+  t-distribution. *Technometrics* 10, 445–478.
+* Pascual, F. G., Meeker, W. Q. (1999). Estimating fatigue curves with the random
+  fatigue-limit model. *Technometrics* 41, 277–290.
+* Hobbacher, A. F., Baumgartner, J. (2024). *Recommendations for Fatigue Design of Welded
+  Joints and Components*, 3rd ed. IIW Collection, Springer, Cham.
+* CEN (2025). EN 1993-1-9:2025, *Eurocode 3: Design of steel structures, Part 1-9:
+  Fatigue*. European Committee for Standardization, Brussels.
+* Socie, D. F., Marquis, G. B. (2000). *Multiaxial Fatigue*. SAE International,
+  Warrendale.
+* Papuga, J. (2011). A survey on evaluating the fatigue limit under multiaxial loading.
+  *Int. J. Fatigue* 33, 153–165.
+* Morettini, G., Chiocca, A., Janssens, K. (2026). Multiaxial fatigue dataset for benchmark
+  and verification of multiaxial criteria (COST Action CA23109, WG4.3, fatigue estimation:
+  load multiaxiality effect). Zenodo, doi:10.5281/zenodo.23083493.
+* Chen, S., Bai, Y., Zhou, X., Yang, A. (2024). A deep learning dataset for metal multiaxial
+  fatigue life prediction. Materials Cloud Archive 2024.155,
+  doi:10.24435/materialscloud:2d-bz.
+* Froustey, C., Lasserre, S. (1989). Multiaxial fatigue endurance of 30NCD16 steel. *Int.
+  J. Fatigue* 11, 169–175, doi:10.1016/0142-1123(89)90436-2.
+* Lasserre, S., Froustey, C. (1992). Multiaxial fatigue of steel – testing out of phase and
+  in blocks: validity and applicability of some criteria. *Int. J. Fatigue* 14, 113–120,
+  doi:10.1016/0142-1123(92)90087-S.
+* Nishihara, T., Kawamoto, M. (1945). The strength of metals under combined alternating
+  bending and torsion with phase difference. *Mem. Coll. Eng. Kyoto Imp. Univ.* 11, 85–112.
+* Heidenreich, R., Richter, I., Zenner, H. (1984). Schubspannungsintensitätshypothese:
+  weitere experimentelle und theoretische Untersuchungen. *Konstruktion* 36, 99–104.
+* Zenner, H., Heidenreich, R., Richter, I. (1983). Bewertung von Festigkeitshypothesen für
+  kombinierte statische und schwingende sowie synchrone schwingende Beanspruchung. *Z.
+  Werkstofftech.* 14, 406–417.
+* Heidenreich, R. (1983). Dauerschwingfestigkeit bei mehrachsiger Beanspruchung.
+  *Forschungshefte FKM* 105.
+* Troost, A., Akin, O., Klubberg, F. (1987). Dauerfestigkeitsverhalten metallischer
+  Werkstoffe bei zweiachsiger Beanspruchung durch drei phasenverschoben schwingende
+  Lastspannungen. *Konstruktion* 39, 479–488.
+* Bomas, H., Bacher-Höchst, M., Kienzler, R., et al. (2010). Crack initiation and endurance
+  limit of a hard steel under multiaxial cyclic loads. *Fatigue Fract. Eng. Mater. Struct.*
+  33, 126–139.
+* Delahay, T., Palin-Luc, T. (2006). Estimation of the fatigue strength distribution in
+  high-cycle multiaxial fatigue taking into account the stress–strain gradient. *Int. J.
+  Fatigue* 28, 474–484.
+* Benedetti, M., et al. (2022). *Int. J. Fatigue*, doi:10.1016/j.ijfatigue.2022.106787.

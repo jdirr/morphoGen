@@ -373,8 +373,10 @@ def _homogenize(
                 written = write_path_fields(target, res.support, cycle.fields())
                 log.info(
                     "fatigue of %s: largest utilization %.4g, factor of safety %.4g, %.3g %% "
-                    "of the points beyond their limit; fields: %s",
-                    key, cycle.largest, cycle.safety, 100 * cycle.fraction(), written.name,
+                    "of the points beyond their limit%s; fields: %s",
+                    key, cycle.largest, cycle.safety, 100 * cycle.fraction(),
+                    "" if cycle.life is None else f", shortest life {cycle.shortest:.4g} cycles",
+                    written.name,
                 )  # fmt: skip
             if spec.beremin and res.name == spec.beremin["path"] and res.fields:
                 found = path_beremin(res, spec.beremin["criterion"],
