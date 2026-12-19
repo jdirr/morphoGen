@@ -389,7 +389,9 @@ homogenization:        # apparent properties of every realization
                        # strain for cycles that yield: smith_watson_topper | fatemi_socie |
                        # brown_miller, with its curve {modulus, strength, exponent,
                        # ductility, ductility_exponent} (yield_stress and k; s), counting:
-                       # block | rainflow, and its design life cycles. Results:
+                       # block | rainflow, and its design life cycles. distance: a
+                       # critical distance L (or {length, method: volume}): the fields
+                       # averaged over balls of radius 1.54 L of the solid. Results:
                        # fatigue_utilization, fatigue_safety, fatigue_beyond (fatigue_life
                        # in finite life and for the criteria of strain, the shortest); the
                        # map <path>_<bc>_fatigue

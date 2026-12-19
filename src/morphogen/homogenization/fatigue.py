@@ -988,7 +988,7 @@ class FatigueResult:
 
 
 def fatigue(history, criterion, *, phases=None, weights=None, times=None, support=None,
-            strain=None):  # fmt: skip
+            strain=None, distance=None):  # fmt: skip
     """The fatigue of points along a cycle of stresses (``history``: steps x ... x 6):
     a :class:`FatigueResult`. ``criterion``: one criterion for all the points, or a
     mapping of the phases to their criteria (or to mappings of them:
@@ -996,7 +996,12 @@ def fatigue(history, criterion, *, phases=None, weights=None, times=None, suppor
     of the other phases are not judged. The criteria of strain
     (:mod:`morphogen.homogenization.strain_life`) read the ``strain`` of the points too
     (tensor components, of the shape of the stresses): their parameter is the equivalent,
-    compared with its value at their design life."""
+    compared with its value at their design life. With a critical ``distance``
+    (:class:`~morphogen.homogenization.critical_distance.CriticalDistance`, the volume
+    method), the history of each point is first replaced by its mean over the ball of
+    radius ``1.54 L`` about it, over the points of its phase that have stresses, the
+    geometry that of the ``support`` (a voxel image, or a mesh whose elements are the
+    points)."""
     stress = np.asarray(history, dtype=float)
     if strain is not None:
         strain = np.asarray(strain, dtype=float)
@@ -1004,6 +1009,8 @@ def fatigue(history, criterion, *, phases=None, weights=None, times=None, suppor
             raise ValueError(
                 f"fatigue: strains of the shape of the stresses {stress.shape}, got {strain.shape}"
             )
+    if distance is not None:
+        stress, strain = _read_over_balls(stress, strain, distance, support, phases)
     if stress.ndim >= 2 and stress.shape[-1] == 6 and np.isnan(stress).any():
         return _fatigue_of_the_solid(stress, criterion, phases, weights, times, support, strain)
     stress = _history(stress)
@@ -1059,6 +1066,31 @@ def fatigue(history, criterion, *, phases=None, weights=None, times=None, suppor
     )
 
 
+def _read_over_balls(stress, strain, distance, support, phases):
+    """The histories of stress (and of strain) of the points averaged over the balls of the
+    volume method of ``distance`` (:func:`~morphogen.homogenization.critical_distance.
+    mean_of_support`)."""
+    from morphogen.homogenization.critical_distance import distance_from_config, mean_of_support
+
+    distance = distance_from_config(distance)
+    if support is None:
+        raise ValueError(
+            "fatigue: a critical distance reads the geometry of the points (support: a voxel "
+            "image or a mesh)"
+        )
+    spatial = stress.shape[1:-1]
+    expected = (
+        tuple(np.shape(support.data)) if hasattr(support, "spacing")
+        else (len(support.elements),) if hasattr(support, "elements") else None
+    )  # fmt: skip
+    if expected is not None and spatial != expected:
+        raise ValueError(f"fatigue: one stress per point of the support {expected}, got {spatial}")
+    stress = mean_of_support(stress, distance, support, phases)
+    if strain is not None:
+        strain = mean_of_support(strain, distance, support, phases)
+    return stress, strain
+
+
 def _fatigue_of_the_solid(stress, criterion, phases, weights, times, support,
                           strain=None) -> FatigueResult:  # fmt: skip
     """:func:`fatigue` for points some of which have no stress (NaN: the voxels of the
@@ -1098,14 +1130,15 @@ def _fatigue_of_the_solid(stress, criterion, phases, weights, times, support,
     )
 
 
-def path_fatigue(result, criterion, *, cycle=None) -> FatigueResult:
+def path_fatigue(result, criterion, *, cycle=None, distance=None) -> FatigueResult:
     """The fatigue of the points of a cell along a cycle of a loading path: ``result``, a
     :class:`~morphogen.homogenization.paths.PathResult` that kept its fields at the
     steps of the cycle (``fields="steps"``); ``criterion``: as for :func:`fatigue`, the
     phases being those of the support of the fields; ``cycle``: the times of its start
-    and of its end (by default the whole path). The stresses are those of the fields
-    (Cauchy's in finite strains), the strains too for the criteria of strain (tensor
-    components; logarithmic in finite strains)."""
+    and of its end (by default the whole path); ``distance``: a critical distance, its
+    volume method reading the fields over balls (:func:`fatigue`). The stresses are those
+    of the fields (Cauchy's in finite strains), the strains too for the criteria of strain
+    (tensor components; logarithmic in finite strains)."""
     times = np.array(sorted(result.fields))
     if cycle is not None:
         start, end = (float(v) for v in cycle)
@@ -1132,4 +1165,4 @@ def path_fatigue(result, criterion, *, cycle=None) -> FatigueResult:
     if phases is not None and phases.shape != history.shape[1:-1]:
         phases = weights = None
     return fatigue(history, criterion, phases=phases, weights=weights, times=times,
-                   support=support, strain=strain)  # fmt: skip
+                   support=support, strain=strain, distance=distance)  # fmt: skip

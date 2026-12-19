@@ -411,3 +411,23 @@ Against the tension–torsion tests of Chen et al. (2024), each material calibra
 own uniaxial and torsion tests, Smith, Watson and Topper holds for proportional cycles
 and misses shear; Fatemi and Socie and Brown and Miller predict about half of the
 non-proportional lives within a factor 2.
+
+**Critical distances** (§320, §321). Where the stress peaks over a volume small beside the
+grains and defects, at the nodes of a lattice or the root of a notch, the criteria read it
+over a length of the material, El Haddad's `L = (ΔK_th / Δσ_0)² / π`: the fields of the cell
+averaged over balls of radius `1.54 L` of the solid before they are judged (the volume
+method), or a hot spot read at `L/2` or over `2L` along a direction (the point and the line):
+
+```python
+from morphogen.homogenization.critical_distance import CriticalDistance, critical_length
+
+length = 1e3 * critical_length(threshold=9.1, endurance=2 * 390.0)  # mm: 0.0433
+res = path_fatigue(
+    out["cycle.periodic"], law, cycle=(1, 3), distance=CriticalDistance(length, "volume")
+)
+```
+
+On the V-notched bars of a ductile cast iron, the length and the intrinsic strength found
+from a sharp and a blunt notch predict its tests of tension and torsion in phase at median
+ratios of 1.0 to 1.3, where the stress at the root predicts lives 4 to 17 times too short;
+in a steel the length of torsion is nearly ten times that of tension.

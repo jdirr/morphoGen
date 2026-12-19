@@ -365,7 +365,8 @@ def _homogenize(
     for key, res in results.items():
         if isinstance(res, PathResult):
             if spec.fatigue and res.name == spec.fatigue["path"] and res.fields:
-                cycle = path_fatigue(res, spec.fatigue["criteria"], cycle=spec.fatigue["cycle"])
+                cycle = path_fatigue(res, spec.fatigue["criteria"], cycle=spec.fatigue["cycle"],
+                                     distance=spec.fatigue.get("distance"))  # fmt: skip
                 res.scalars.update({f"fatigue_{n}": v for n, v in cycle.components().items()})
                 # with the fields of the end of the path, for its figures
                 res.fields[max(res.fields)].update(cycle.fields())

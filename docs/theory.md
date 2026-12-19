@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-bars-of-two-steels-validationnotched_fatigue) Critical distances against the notched bars of two steels |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
@@ -32976,6 +32976,222 @@ built and its defects enter through the curves of the same tubes, not through th
 (no defect size, no gradient). The frequencies of the tests are not given; both stresses
 of a test are taken at one.
 
+## 320. Critical distances: the stresses of fatigue read near a stress raiser (`homogenization.critical_distance`)
+
+At the root of a notch, or at a node of a lattice, the elastic stress peaks over a region
+that can be small beside the grains and the defects from which fatigue cracks grow. The
+criteria of §85 and §314 read at the peak then overrate the damage: a sharp notch lowers the
+fatigue strength by much less than its stress concentration factor. The theory of critical
+distances (Taylor 1999, 2007) reads the stress over a length of the material instead, the
+length at which a crack stops behaving as a short one (El Haddad, Topper & Smith 1979):
+
+$$
+L = \frac{1}{\pi} \left( \frac{\Delta K_{th}}{\Delta \sigma_0} \right)^2,
+$$
+
+`ΔK_th` the threshold range of the stress intensity factor of long cracks and `Δσ_0` the
+range of the plain fatigue limit at the same load ratio (`critical_length`).
+
+**Methods** (`CriticalDistance(length, method)`): the stress at the distance `L/2` from the
+hot spot (`"point"`) or its mean over `2L` (`"line"`), both along the direction into the
+material in which it decays, the bisector of a notch (`CriticalDistance.along`, the line by
+Gauss and Legendre's rule); or its mean over the ball of radius `1.54 L` about the hot spot
+that the solid holds (`"volume"`, a half ball at a flat surface; Bellett et al. 2005). That
+radius is the one at which, in the singular field of a crack at its threshold
+(`K = σ_0 sqrt(π L)`), the mean of the largest principal stress
+`K / sqrt(2 π r) cos(θ/2) (1 + sin(|θ|/2))` over the half ball ahead of its front is the
+plain limit, as the point and the line read it: 1.535 `L` (1.320 `L` over the half disc of
+the plane). The stress tensors are read or averaged component by component and instant by
+instant, and the criteria judge the history of the tensor so obtained, as Susmel & Taylor
+(2003) read the modified Wöhler curve at a critical distance.
+
+**Inverse searches.** The length is found from the plain fatigue strength `σ_0` and the
+nominal strength `σ_n` of a notch: that at which a method reads `σ_0` in the field of the
+notch under `σ_n` (`inverse_length`: Brent's method on `log L`, its bracket widened until it
+holds the root; Susmel & Taylor 2008; Santus et al. 2018). From two notches of different
+sharpness and no plain specimen (`two_notches`), the length and the strength at which both
+read one stress: where plain specimens fail from defects that the small volumes stressed at
+notches do not hold, as in thick-walled cast irons, the strength so found is the intrinsic
+one of the material (Benedetti et al. 2021; Pedranz et al. 2023). In finite life the length
+depends on the life (Susmel & Taylor 2007): the lengths found at two lives or more give a
+power law `L(N) = A N^B` (`length_of_life`).
+
+**Fields of a cell.** In `fatigue` and `path_fatigue` a critical `distance` (the volume
+method) replaces the history of each point by its mean over the ball of radius `1.54 L`
+about it, over the points of its own phase that have stresses (the voids, NaN, left out),
+before the criterion judges it (`mean_of_support`, `ball_mean`): the stresses, and the
+strains for the criteria of strain. On a voxel image the mean is a convolution, by FFT on a
+periodic image and on an image padded with zeros otherwise, each voxel weighted by the share
+of its volume within the ball (`5³` sub-samples) and divided by the same convolution of the
+indicator of the phase; on a mesh, over the elements whose centroids lie in the ball,
+weighted by their volumes, periodic across the box of a periodic mesh. In a configuration,
+`homogenization.fatigue.distance` gives the length (or a mapping of it and of the method).
+
+*Checked.* El Haddad's length of Santus et al.'s 42CrMo4+QT at `R = 0.1` (7.2 MPa √m, `2 ×
+337` MPa): 0.0363 mm. The point and the line read a field `1 + 2 / sqrt(1 + r / a)` exactly
+(`1e-12`, `1e-9`); the radius of the volume method found again by integrating the crack's
+field (1.535 `L`, within `2e-3`); the inverse searches find the length of that field again
+(`1e-8`), and two notches of scales 0.02 and 0.2 the length and the strength at which both
+were built (`1e-8`); the power law through three lengths. Over balls: a linear field is its
+mean inside a padded grid to the round-off; the mean of a periodic cosine over a ball of
+radius `R` is `3 (sin kR - kR cos kR) / (kR)³` times its value, found within `2e-3` on a
+grid of 40³ voxels and within `1e-2` over the centroids of a coarser periodic cloud; two
+phases side by side keep their values; voids stay NaN and are left out of the means. A hot
+voxel in a uniform cycle loses more than half its utilization when read over balls, the
+uniform part of the cell keeps its own; in the pipeline, the largest utilization of a matrix
+about a stiff sphere falls when read over balls of radius 1.54, and stays above that of the
+matrix alone.
+
+*Limits.* The volume method averages the components of the tensor, where Bellett et al.
+averaged the largest principal stress: the two agree where the principal directions do not
+turn over the ball, as on the bisector of a notch. On a mesh the ball is resolved to the
+size of the elements (their centroids). The point and the line read a hot spot along a
+direction that is given; the fields of a cell are read by the volume method only. One length
+serves every load (§321 shows the length of torsion ten times that of tension in a steel);
+no size effect of the stressed volume or of its defects is modelled beyond the length.
+
+## 321. Critical distances against the notched bars of two steels (`validation.notched_fatigue`)
+
+**The specimens.** The benchmark of COST CA23109 (§315) holds 466 tests of notched
+specimens, without their notches' dimensions. Those of three publications, read from their
+drawings (`SPECIMENS`; outer diameter `D`, net diameter at the root `d`, opening angle `2α`,
+root radius `ρ` as measured where the papers measured it, mm), are V-notched round bars:
+
+| material, publication | family of the record | `D` | `d` | `2α` | `ρ` | tests |
+|---|---|---|---|---|---|---|
+| 42CrMo4+QT, Santus et al. 2018 | sharp, tension | 20 | 14 | 90° | 0.21 | 14 |
+| 42CrMo4+QT, Benedetti et al. 2022 | sharp, tension | 20 | 14 | 60° | 0.120 | 14 |
+| | sharp, torsion | 30 | 22.5 | 60° | 0.157 | 9 |
+| EN-GJS-600-3, Pedranz et al. 2023 | sharp, tension, `R = -1` (c) | 20 | 14 | 60° | 0.30 | 12 |
+| | sharp, tension, `R = 0.1` (i) | 20 | 14 | 90° | 0.22 | 24 |
+| | sharp, torsion (d) | 18.6 | 14 | 60° | 0.23 | 16 |
+| | sharp, tension–torsion (e) | 20 | 14 | 60° | 0.23 | 33 |
+| | blunt, tension (f), torsion (g), tension–torsion (h) | 20, 18.6, 20 | 14 | 60° | 1 | 21, 23, 48 |
+
+The record keeps Pedranz et al.'s two sharp notches in tension in one family; their tables
+tell them apart by the load ratio, as `specimen_of` does. The stresses are the nominal ones
+of the net section, `σ_n = 4 F / (π d²)` and `τ_n = 16 T / (π d³)` (the record's torques and
+diameters give them again), and the elastic constants those of the record's summaries.
+
+**The fields** (`notch_field`). A tension and a torsion of an axisymmetric bar are each a
+problem of its meridian: the half `z >= 0`, the plane of the notch a plane of symmetry (`u_z
+= 0` in tension, `u_θ = 0` in torsion), the far end `2 D` away loaded by the stresses of the
+unnotched bar, `u_r` and `u_θ` zero on the axis; the strains `ε_rr`, `ε_zz`, `ε_θθ = u_r /
+r`, `γ_rz` of `(u_r, u_z)`, or `γ_rθ = ∂u_θ/∂r - u_θ / r` and `γ_zθ` of `u_θ`, on 9-node
+quadrilaterals integrated by Gauss' rule of 3 × 3 points weighted by `2 π r`. The mesh
+(`meridian_mesh`) is a transfinite interpolation of the surface (the arc of the root, the
+flank, the cylinder: steps from a fortieth of `ρ` growing by 12 %, a node on each turn of
+the surface), the plane of the notch graded alike towards the root, the axis and the far
+end; its rows lie at the heights of the nodes of the surface, so that the elements at the
+root are squares of the first step. Along the bisector the stresses are read in the first
+row of elements; the mean over the ball about the root integrates the meridian (8 × 8 points
+per element) with the arc of each circle about the axis inside the ball, `|θ| <= arccos((r²
++ r_0² + z² - R²) / (2 r r_0))`, the components turned to the frame of the root. The peaks:
+5.55 and 2.62 in tension and torsion for Santus et al.'s notch, 7.46 in tension and 3.71 in
+torsion for Benedetti et al.'s two.
+
+**Santus et al.'s lengths found again** (`santus_lengths`). From their fatigue limits at 10⁷
+cycles (P50, amplitudes: plain 390 and 337 MPa, blunt 163 and 119, sharp 87.5 and 80.5 at
+`R = -1` and 0.1) the inverse search finds, in the fields solved here (mm):
+
+| `R` | notch | `K_t` | line | point | volume | theirs (line, point) | El Haddad |
+|---|---|---|---|---|---|---|---|
+| −1 | sharp | 5.547 | 0.0271 | 0.0503 | 0.0407 | 0.0273, 0.0505 | 0.0433 |
+| −1 | blunt | 2.838 | 0.0955 | 0.1799 | 0.1476 | 0.0970, 0.1836 | 0.0433 |
+| 0.1 | sharp | 5.547 | 0.0370 | 0.0671 | 0.0532 | 0.0367, 0.0671 | 0.0363 |
+| 0.1 | blunt | 2.838 | 0.0010 | 0.0020 | 0.0017 | 0.0078, 0.0063 | 0.0363 |
+
+Within 1 % of theirs for the sharp notch, 2 % for the blunt one at `R = -1`. At `R = 0.1`
+the blunt notch's fatigue factor, `337 / 119 = 2.832`, lies within 0.2 % of its `K_t`: the
+length is then the small difference of two close numbers, theirs and these both near zero;
+Santus et al. found the sharp notch the one that gives a robust length. The volume method's
+lengths of the sharp notch lie within 6 % of El Haddad's at `R = -1`.
+
+**The lengths in finite life** (`calibrate`, the point method). At thirteen lives over those
+that the failures of both series reach, the median S–N curves (§313, the run-outs kept) give
+the strengths; the lengths:
+
+* 42CrMo4+QT, Santus et al. (plain and sharp in tension): 0.148 mm at 4.0 × 10⁵ cycles,
+  0.122 at 10⁶, 0.099 at 2.6 × 10⁶, the plain strength 416 to 347 MPa.
+* 42CrMo4+QT, Benedetti et al.: in tension 0.155 mm at 1.3 × 10⁵ cycles to 0.076 at 1.3 ×
+  10⁶; in torsion 1.07 mm at 6.3 × 10⁵ to 0.49 at 2.7 × 10⁶, nearly ten times the length of
+  tension at their common life: the sharp notch, of `K_t` 3.7 in torsion, lowers the torsion
+  strength by a factor 1.5 only (225 MPa nominal against 330 MPa plain for 1.5 to 2.7 × 10⁶
+  cycles), as Benedetti et al. found the control radius of mode III far larger than that of
+  mode I.
+* EN-GJS-600-3 (two notches, sharp and blunt, no plain series in the record): in tension
+  0.201 to 0.204 mm and the intrinsic strength 402 to 287 MPa from 2.6 × 10⁵ to 3.7 × 10⁶
+  cycles (311 MPa at 2 × 10⁶, twice the plain limit of 156 MPa that the record's summary
+  gives: the plain bars fail from the shrinkage pores of the thick casting); in torsion
+  0.340 to 0.362 mm and 366 to 299 MPa from 7.8 × 10⁴ to 9.5 × 10⁵ cycles.
+
+**The lives** (`notched_life_ratios`). Each criterion in finite life (§314) is calibrated on
+the plain curves, or on the intrinsic strengths of the two notches (Basquin's line through
+them, slopes 7.9 and 12.4 for the cast iron); the history read is `σ_n(t) A + τ_n(t) T`,
+`A` and `T` the tensors that the point reads under a unit nominal tension and torsion of the
+test's bar, and the life the fixed point of the criterion's life at the length of that life:
+the length of tension for both loads (`"mode I"`), or of each mode for its own load
+(`"modes"`), or none, the stress at the root (`"root"`). The tests that gave the curves or
+the lengths are not counted. Of the cast iron, the median of the predicted over the measured
+lives of the failures and the share within a factor 2 (mode I):
+
+| tests (failures) | Crossland | Dang Van | Findley | Matake |
+|---|---|---|---|---|
+| sharp, in phase (17) | 1.01 · 71 % | 0.54 · 59 % | 1.02 · 71 % | 1.02 · 71 % |
+| blunt, in phase (16) | 1.28 · 69 % | 0.94 · 69 % | 1.09 · 73 % | 1.11 · 69 % |
+| sharp, a quarter of a cycle apart (11) | 0.23 · 9 % | 0.79 · 73 % | 0.11 · 0 % | 0.06 · 0 % |
+| blunt, 90° and 45° apart (26) | 1.33 · 61 % | 2.20 · 42 % | 0.40 · 27 % | 0.30 · 19 % |
+| sharp at 90°, tension at `R = 0.1` (20) | 1.27 · 100 % | 0.44 · 45 % | 0.57 · 70 % | 1.33 · 85 % |
+| blunt, tension at `R = 0.5` (8) | 1.21 · 100 % | 0.44 · 0 % | 0.17 · 0 % | 1.30 · 100 % |
+| blunt, torsion at `R = 0.1` (8) | 274 (5), 3 beyond | 274 (5), 3 beyond | 0.64 · 62 % | 255 (5), 3 beyond |
+| all (103) | 1.20 · 66 % | 0.74 · 48 % | 0.55 · 47 % | 1.11 · 52 % |
+| all, read at the root | 0.25 · 17 % | 0.19 · 15 % | 0.07 · 5 % | 0.06 · 17 % |
+
+Read at the length, the tests in phase, sharp and blunt, are found again at medians of 1.01
+to 1.28 by Crossland, Findley and Matake; read at the root, every criterion predicts lives 4
+to 17 times too short in the median, those of the sharp notches 20 to 300 times. A mean
+tension is followed by Crossland and Matake; a mean shear by Findley alone (0.64, and 1.03
+at the length of torsion), the criteria of the invariants and Matake's plane in torsion
+ignoring it: they let the torsions at `R = 0.1` last 250 to 700 times too long, or beyond
+the lives searched, the torsion curve of the cast iron being flat. Out of phase the cast
+iron lasts longer than the critical planes predict, nine and eighteen times on the sharp
+notch (Findley, Matake): Pedranz et al. found its strength raised by the phase and wrote it
+into their criterion as a factor that these criteria lack. The length of each mode for its
+own load (`"modes"`) raises the medians of all the tests (Crossland 1.42, Dang Van 1.01,
+Findley 0.65, Matake 1.31) and gives Findley's torsions at `R = 0.1` at 1.03. With the line
+method (lengths 0.14 mm in tension, 0.25 to 0.27 mm in torsion) the medians are 1.12, 0.66,
+0.51 and 1.06.
+
+Of the steel (Benedetti et al.), the sharp notch in torsion read at the length of tension
+predicts the eight failures to last less than 1.3 × 10⁴ cycles, a tenth of the shortest life
+of the series and beyond the lives searched: one length for both modes does not hold for it.
+Read at the root, the eleven failures of the sharp notch in tension are predicted as short.
+
+*Checked.* The mesh's volume is that of the half bar, `π ∫ r² dz` (`1e-6`); the axial force
+and the torque that the stresses of the net section carry are the nominal ones (`1e-4`); the
+peaks change by less than `5e-4` on a mesh twice as fine; three diameters from the notch the
+stress is the nominal stress of the outer section (`1e-3`, Saint-Venant's decay); the mean
+over a ball lies between the nominal stress and the peak, and below the point's reading at
+the same reach. Santus et al.'s lengths of the sharp notch within 2 % and of the blunt one
+at `R = -1` within 2.5 %; El Haddad's length of their threshold. A synthetic series of the
+cast iron's specimens, its four calibrating families built on intrinsic curves read at 0.2
+mm with scattered lives, and tests of tension and torsion in phase on the multiaxial notch
+whose lives Crossland gives at that length: the lengths found within 5 %, the intrinsic
+strengths within 2 %, the lives within 2 % at the length of mode I and of the modes, and
+lives at the root shorter than a third of them. The two sharp notches of the cast iron told
+apart by their load ratio.
+
+*Limits.* The dimensions are the nominal ones of the drawings, with the radii measured where
+the papers give them; the stresses are the record's nominal ones and the fields elastic, so
+that the yield at the roots of the sharp notches at short lives (the cast iron yields at 363
+MPa) is not seen. The lengths in finite life are found over the lives that the failures of
+both series reach and held beyond them; the intrinsic strengths of the cast iron are those
+of the point method, other methods giving others. One curve per load is a straight line.
+Bending is not solved (the harmonics of the meridian are those of tension and torsion). The
+notched series of En3B (Susmel & Taylor 2007, 2008), of Ti-6Al-4V (Meneghetti et al. 2018)
+and of AISI 316L (Braun et al. 2024) are not used: the drawings of their specimens are in
+papers that could not be read from here.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -35402,7 +35618,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Delahay, T., Palin-Luc, T. (2006). Estimation of the fatigue strength distribution in
   high-cycle multiaxial fatigue taking into account the stress–strain gradient. *Int. J.
   Fatigue* 28, 474–484.
-* Benedetti, M., et al. (2022). *Int. J. Fatigue*, doi:10.1016/j.ijfatigue.2022.106787.
 * Coffin, L. F. (1954). A study of the effects of cyclic thermal stresses on a ductile metal.
   *Trans. ASME* 76, 931–950.
 * Manson, S. S. (1953). Behavior of materials under conditions of thermal stress. NACA
@@ -35493,3 +35708,32 @@ See [specification.md](specification.md#14-references). In addition:
 * Lee, S.-J., Rasoolian, B., Silva, D. F., Pegues, J. W., Shamsaei, N. (2021). Surface
   roughness parameter and modeling for fatigue behavior of additive manufactured parts: a
   non-destructive data-driven approach. *Addit. Manuf.* 46, 102094.
+* El Haddad, M. H., Topper, T. H., Smith, K. N. (1979). Prediction of non propagating cracks.
+  *Eng. Fract. Mech.* 11, 573–584.
+* Taylor, D. (1999). Geometrical effects in fatigue: a unifying theoretical model. *Int. J.
+  Fatigue* 21, 413–420.
+* Taylor, D. (2007). *The Theory of Critical Distances: A New Perspective in Fracture
+  Mechanics*. Elsevier, Oxford.
+* Bellett, D., Taylor, D., Marco, S., Mazzeo, E., Guillois, J., Pircher, T. (2005). The fatigue
+  behaviour of three-dimensional stress concentrations. *Int. J. Fatigue* 27, 207–221.
+* Susmel, L., Taylor, D. (2003). Fatigue design in the presence of stress concentrations.
+  *J. Strain Anal. Eng. Des.* 38, 443–452.
+* Susmel, L., Taylor, D. (2007). A novel formulation of the theory of critical distances to
+  estimate lifetime of notched components in the medium-cycle fatigue regime. *Fatigue Fract.
+  Eng. Mater. Struct.* 30, 567–581.
+* Susmel, L., Taylor, D. (2008). The modified Wöhler curve method applied along with the
+  theory of critical distances to estimate finite life of notched components subjected to
+  complex multiaxial loading paths. *Fatigue Fract. Eng. Mater. Struct.* 31, 1047–1064.
+* Santus, C., Taylor, D., Benedetti, M. (2018). Experimental determination and sensitivity
+  analysis of the fatigue critical distance obtained with rounded V-notched specimens. *Int.
+  J. Fatigue* 113, 113–125.
+* Benedetti, M., Santus, C., Fontanari, V., Lusuardi, D., Zanini, F., Carmignato, S. (2021).
+  Plain and notch fatigue strength of thick-walled ductile cast iron EN-GJS-600-3: a
+  double-notch critical distance approach to defect sensitivity. *Int. J. Fatigue* 152,
+  106414.
+* Benedetti, M., Santus, C., Berto, F. (2022). Inverse determination and probability
+  distribution of the mode III strain energy density control radius. *Int. J. Fatigue* 159,
+  106787.
+* Pedranz, M., Fontanari, V., Santus, C., Lusuardi, D., Berto, F., Benedetti, M. (2023). A
+  strain energy density design approach for large cast iron components: from
+  microstructural analysis to multiaxial fatigue response. *Int. J. Fatigue* 175, 107824.

@@ -34,6 +34,7 @@ from morphogen.homogenization import (
     stress_amplitude,
 )
 from morphogen.homogenization.bloch import voxel_tet_mesh
+from morphogen.homogenization.critical_distance import CriticalDistance
 from morphogen.homogenization.fatigue import (
     CRITERIA,
     LIVES,
@@ -410,7 +411,9 @@ def test_configuration_of_the_fatigue(tmp_path):
     law = {"criterion": "crossland", "bending": BENDING, "torsion": TORSION}
     spec = load_config(_config(tmp_path)).homogenization.fatigue
     assert spec == {"path": "cycle", "cycle": (1.0, 4.0), "criteria": {0: law, 1: law},
-                    "life": False}  # fmt: skip
+                    "life": False, "distance": None}  # fmt: skip
+    near = load_config(_config(tmp_path, distance=0.5)).homogenization.fatigue
+    assert near["distance"] == CriticalDistance(0.5, "volume")
     one = load_config(_config(tmp_path, phases=[0])).homogenization.fatigue
     assert one["criteria"] == {0: law}
     data = _config(tmp_path)
@@ -418,7 +421,7 @@ def test_configuration_of_the_fatigue(tmp_path):
     data["homogenization"]["fatigue"] = {"criteria": {0: law, 1: other}}
     spec = load_config(data).homogenization.fatigue
     assert spec == {"path": "cycle", "cycle": None, "criteria": {0: law, 1: other},
-                    "life": False}  # fmt: skip
+                    "life": False, "distance": None}  # fmt: skip
     # the results of the fatigue are quantities of the statistics of volume elements
     data = _config(tmp_path)
     data["domain"].pop("size")
@@ -463,6 +466,8 @@ def test_configuration_of_the_fatigue(tmp_path):
         (changed(criterion="crossland", bending=400.0), "its limits"),
         (changed(criterion="crossland", bending=400.0, torsion=100.0), "torsion limit between"),
         (level_set, "method: fe or fft"),
+        (_config(tmp_path, distance=-1.0), "distance: critical distance: the length"),
+        (_config(tmp_path, distance={"length": 0.5, "method": "point"}), "the volume method"),
     ]:
         with pytest.raises(ConfigError, match=match):
             load_config(data)
@@ -501,6 +506,11 @@ def test_fatigue_in_the_pipeline(tmp_path):
     assert utilization.shape == (12, 12, 12) and np.isnan(utilization).any()
     assert np.nanmax(utilization) == pytest.approx(largest, rel=1e-6)
     assert np.all(np.isfinite(images["fatigue_amplitude"].data))
+    # read over balls of the matrix, the peak at the stiff sphere falls
+    near = _config(tmp_path / "near", phases=[0], distance=1.0)
+    with (pipeline.run(load_config(near)) / "results.csv").open(encoding="utf-8") as stream:
+        averaged = float(next(csv.DictReader(stream))["cycle.periodic.fatigue_utilization"])
+    assert alone < averaged < largest
 
 
 @pytest.mark.slow

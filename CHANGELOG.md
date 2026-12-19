@@ -38,6 +38,27 @@ What changed from one version of morphoGen to the next, newest first.
   the cells that bend at a fifth of their yield stress (the rhombic dodecahedron's tests
   0.12), the characteristic one at a tenth, and by tension the cubic lattice above the 0.80
   that its tests survived.
+* Critical distances (`morphogen.homogenization.critical_distance`; [theory notes](docs/theory.md)
+  §320): El Haddad's length of a threshold and a plain limit (`critical_length`); the point,
+  line and volume methods (`CriticalDistance`, `along`; the ball of radius `1.54 L` whose
+  radius Bellett et al. chose, found again from the field of a crack); the inverse search of
+  the length from a plain and a notched strength (`inverse_length`) or of the length and the
+  intrinsic strength from two notches (`two_notches`), the lengths of lives as a power law
+  (`length_of_life`); means over balls of the solid in each point's phase on voxel grids and
+  over points (`ball_mean`). `fatigue` and `path_fatigue` take `distance=` (the volume
+  method), and a configuration `homogenization.fatigue.distance`: the fields of a cell read
+  over balls before the criteria judge them.
+* The critical distances against the V-notched round bars of two steels of COST CA23109
+  (`morphogen.validation.notched_fatigue`; §321): the bars of Santus et al. (2018),
+  Benedetti et al. (2022) and Pedranz et al. (2023) read from their drawings (`SPECIMENS`);
+  their elastic fields under a unit nominal tension and torsion on 9-node quadrilaterals of
+  the meridian (`notch_field`, `meridian_mesh`); Santus et al.'s lengths found again within
+  2 % (`santus_lengths`); the lengths in finite life from a plain and a notched series or from
+  two notched ones (`calibrate`); the lives of the other notched tests predicted by the
+  criteria in finite life read at the lengths or at the root (`notched_life_ratios`). The
+  cast iron's tests in phase at median ratios of 1.0 to 1.3 (Crossland, Findley, Matake), at
+  the root 4 to 17 times too short; the steel's length of torsion nearly ten times that of
+  tension.
 * S–N curves fitted to fatigue tests whose run-outs are kept
   (`morphogen.homogenization.sn_curves`; [theory notes](docs/theory.md) §313): Basquin's
   law with a knee and a second slope or an endurance limit (`SNCurve`); its fit by Bayesian

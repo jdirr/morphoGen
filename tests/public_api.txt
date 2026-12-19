@@ -2522,6 +2522,20 @@ morphogen.homogenization.coupled.layout_sizes(layout)
 morphogen.homogenization.coupled.poled_ceramic(e31, e33, e15)
 morphogen.homogenization.coupled.rotate_piezo(e, euler)
 morphogen.homogenization.coupled.split_law(law, coupling, *, temperature=300.0)
+morphogen.homogenization.critical_distance.CriticalDistance(length, method='point')
+morphogen.homogenization.critical_distance.CriticalDistance.along(self, field, start, direction, *, samples=32)
+morphogen.homogenization.critical_distance.CriticalDistance.reach
+morphogen.homogenization.critical_distance.CriticalDistance.scaled(self, factor)
+morphogen.homogenization.critical_distance.LengthOfLife(factor, exponent)
+morphogen.homogenization.critical_distance.METHODS
+morphogen.homogenization.critical_distance.REACH
+morphogen.homogenization.critical_distance.ball_mean(values, radius, *, spacing=None, periodic=False, points=None, volumes=None, box=None, phases=None)
+morphogen.homogenization.critical_distance.critical_length(threshold, endurance)
+morphogen.homogenization.critical_distance.distance_from_config(spec)
+morphogen.homogenization.critical_distance.inverse_length(effective, target, *, lower=0.0001, upper=1.0)
+morphogen.homogenization.critical_distance.length_of_life(lives, lengths)
+morphogen.homogenization.critical_distance.mean_of_support(history, distance, support, phases=None)
+morphogen.homogenization.critical_distance.two_notches(sharp, blunt, *, lower=0.0001, upper=1.0)
 morphogen.homogenization.crystal.ACCOMMODATION
 morphogen.homogenization.crystal.CLEAVAGE
 morphogen.homogenization.crystal.CLEAVAGE_PARAMS
@@ -2688,9 +2702,9 @@ morphogen.homogenization.fatigue.Sines.equivalent(self, history)
 morphogen.homogenization.fatigue.Sines.from_limits(cls, torsion, repeated)
 morphogen.homogenization.fatigue.Sines.limit
 morphogen.homogenization.fatigue.criterion_from_config(spec)
-morphogen.homogenization.fatigue.fatigue(history, criterion, *, phases=None, weights=None, times=None, support=None, strain=None)
+morphogen.homogenization.fatigue.fatigue(history, criterion, *, phases=None, weights=None, times=None, support=None, strain=None, distance=None)
 morphogen.homogenization.fatigue.hydrostatic(history)
-morphogen.homogenization.fatigue.path_fatigue(result, criterion, *, cycle=None)
+morphogen.homogenization.fatigue.path_fatigue(result, criterion, *, cycle=None, distance=None)
 morphogen.homogenization.fatigue.stress_amplitude(history, tol=1e-10)
 morphogen.homogenization.fe.CHUNKS
 morphogen.homogenization.fe.FEElasticProblem(mesh, materials, bc='kubc', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None, integration='full')
@@ -10749,6 +10763,48 @@ morphogen.validation.notched_bar.read_aster_study(directory, name='notched_bar')
 morphogen.validation.notched_bar.run_aster_study(directory, name='notched_bar', *, run_aster=None, timeout=None)
 morphogen.validation.notched_bar.run_morphogen(bar, case, *, tol=1e-10, fields=True)
 morphogen.validation.notched_bar.write_aster_study(directory, bar, case, *, times=None, name='notched_bar', tol=1e-10, memory=4096.0, time_limit=3600.0)
+morphogen.validation.notched_fatigue.BENEDETTI_2022
+morphogen.validation.notched_fatigue.CALIBRATIONS
+morphogen.validation.notched_fatigue.Calibration(material, reference, axial, torsion, notches=False)
+morphogen.validation.notched_fatigue.ELASTIC
+morphogen.validation.notched_fatigue.LIFE_CRITERIA
+morphogen.validation.notched_fatigue.Lengths(lives, lengths, strength, method, kind)
+morphogen.validation.notched_fatigue.Lengths.curve(self)
+morphogen.validation.notched_fatigue.Lengths.distance(self, cycles)
+morphogen.validation.notched_fatigue.MeridianMesh(nodes, elements, axis, plane, end, bar)
+morphogen.validation.notched_fatigue.NotchField(mesh, kind, young, poisson, displacements, tables=<factory>)
+morphogen.validation.notched_fatigue.NotchField.ball(self, radius, *, points=8)
+morphogen.validation.notched_fatigue.NotchField.bisector(self, depth)
+morphogen.validation.notched_fatigue.NotchField.peak
+morphogen.validation.notched_fatigue.NotchField.stresses(self, elements, xi, eta)
+morphogen.validation.notched_fatigue.NotchedBar(outer, net, angle, radius, length=None)
+morphogen.validation.notched_fatigue.NotchedBar.corners
+morphogen.validation.notched_fatigue.NotchedBar.depth
+morphogen.validation.notched_fatigue.NotchedBar.half_length
+morphogen.validation.notched_fatigue.NotchedBar.perimeter
+morphogen.validation.notched_fatigue.NotchedBar.profile(self, s)
+morphogen.validation.notched_fatigue.PEDRANZ_2023
+morphogen.validation.notched_fatigue.READINGS
+morphogen.validation.notched_fatigue.SANTUS_2018
+morphogen.validation.notched_fatigue.SANTUS_BARS
+morphogen.validation.notched_fatigue.SANTUS_LENGTHS
+morphogen.validation.notched_fatigue.SANTUS_LIMITS
+morphogen.validation.notched_fatigue.SANTUS_THRESHOLDS
+morphogen.validation.notched_fatigue.SOURCES
+morphogen.validation.notched_fatigue.SPECIMENS
+morphogen.validation.notched_fatigue.Series(calibration, lengths, bending, torsion, used, curves_used)
+morphogen.validation.notched_fatigue.Series.calibrated(self, test, reading)
+morphogen.validation.notched_fatigue.Specimen(material, reference, family, bar, ratio=None, label='')
+morphogen.validation.notched_fatigue.calibrate(tests, calibration, *, method='point', draws=2000, grid=13)
+morphogen.validation.notched_fatigue.lengths_from_notches(sharp, blunt, sharp_field, blunt_field, lives, *, method='point')
+morphogen.validation.notched_fatigue.lengths_from_plain(plain, notched, field, lives, *, method='point')
+morphogen.validation.notched_fatigue.meridian_mesh(bar, *, first=None, growth=1.12, columns=48)
+morphogen.validation.notched_fatigue.notch_field(bar, kind, *, young=200000.0, poisson=0.3, mesh=None, **options)
+morphogen.validation.notched_fatigue.notched_life_ratios(tests, criteria=('crossland', 'dang_van', 'findley', 'matake'), *, method='point', steps=72, draws=2000)
+morphogen.validation.notched_fatigue.read(field, distance)
+morphogen.validation.notched_fatigue.reader(field, method)
+morphogen.validation.notched_fatigue.santus_lengths(methods=('line', 'point', 'volume'))
+morphogen.validation.notched_fatigue.specimen_of(test)
 morphogen.validation.opensg_cases.BEAMS
 morphogen.validation.opensg_cases.BeamCase(name, sg, refined, element_types, mesh, split, image, materials, reference, axis=2, aperiodic=False, thermal=None, thermal_index=None)
 morphogen.validation.opensg_cases.CASES

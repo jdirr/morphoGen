@@ -271,6 +271,17 @@ The case studies that compare are written so that each step can be checked:
   the struts, the reading of the field and the alloys of the studies, whose medians part
   by a factor of three; the scaffolds and lattices that the record holds among its coupons
   are left out as documented.
+* Critical distances against the V-notched bars of two steels of COST CA23109
+  (`morphogen.validation.notched_fatigue`, [theory notes](theory.md) §320 and §321): their
+  elastic fields under tension and torsion solved on the meridian (the force and torque of
+  the net section within `1e-4`, the peaks converged within `5e-4`); the lengths of Santus
+  et al. (2018) found again from their fatigue limits within 2 % for the sharp notch. With
+  the length and the intrinsic strength of the cast iron EN-GJS-600-3 found from its sharp
+  and blunt notches, its tests of tension and torsion in phase are predicted at median ratios
+  of 1.0 to 1.3 by Crossland, Findley and Matake, where the stress at the root predicts
+  lives 4 to 17 times too short; a mean shear is followed by Findley alone, and out of
+  phase the cast iron outlasts the critical planes. In the steel 42CrMo4+QT the length of
+  torsion is nearly ten times that of tension, and one length for both does not hold.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out
