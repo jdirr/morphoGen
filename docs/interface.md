@@ -329,9 +329,10 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
    maximal modulus or conductivity, a negative Poisson's ratio or target conductivities
    along the axes (anisotropic conductors); the
    design joins the workspace as a morphology (its level set: the densities about 1/2),
-   to simulate on a conforming mesh or to export. From a morphology of spheres (Boolean or
-   Cox spheres, a packing), the *Design* may be its particles, each kept or removed whole
-   on a grid in space: the design is then the spheres kept;
+   to simulate on a conforming mesh or to export. From a morphology of units (the
+   particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the
+   grains of tessellations), the *Design* may be its units, each kept or removed whole on
+   a grid in space: the design is then the units kept, seen in 3D;
 * **Solvers & formats**: the inputs of AMITEX_FFTP (and the reading of its results) and
   of Abaqus (materials, orientations, MFront laws, periodic equations, loading steps) of
   a morphology, the study of Code_Aster of its apparent properties and the case of

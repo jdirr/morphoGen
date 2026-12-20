@@ -516,13 +516,14 @@ Topology optimizations have their own configuration files (`morphogen optimize`)
 optimization:
   objective: poisson_ratio   # bulk_modulus | shear_modulus | poisson_ratio | conductivity |
                              # target | target_conductivity
-  volume_fraction: 0.35      # required, but for a design of particles or from a start
+  volume_fraction: 0.35      # required, but for a design of units or from a start
   grid: [64, 64, 1]          # required: voxels (nz = 1: planar, prismatic cell)
   cell_size: 1.0             # edge of the cell along x (from a start: its box)
   start: null                # a morphology (.json of a realization): the initial densities
-  design: voxels             # voxels | particles: those of start (spheres), each kept or
-                             # removed whole, on a grid of its box in space
-  supersampling: 4           # particles: samples per voxel edge of their coverage
+  design: voxels             # voxels | units: those of start (its particles, fibres,
+                             # struts or grains), each kept or removed whole, on a grid of
+                             # its box in space
+  supersampling: 4           # units: samples per voxel edge of their coverage
   material: {young: 1.0, poisson: 0.3, conductivity: 1.0}
   method: mma                # oc | mma | beso | hca (oc, beso, hca: monotone objectives)
   penalty: 3.0               # SIMP exponent
@@ -806,14 +807,16 @@ A run directory contains:
   of each component, `rve_stiffness.csv` and `rve_stiffness_<bc>.png`; Voigt order 11 22
   33 23 31 12, engineering shears).
 
-A design of particles (`design: particles`, [theory notes](theory.md) §323) starts from
-the spheres of a morphology (Boolean or Cox spheres, a packing) in a periodic box: the
-optimization keeps or removes each particle whole (MMA, no filter nor symmetry), the
-volume fraction, optional, bounds that of the particles kept, and the design is the
-spheres kept.
+A design of units (`design: units`, [theory notes](theory.md) §323) starts from the units
+of a morphology in a periodic box: the spheres of Boolean or Cox models and packings, the
+fibres of networks (the chain of segments of a curved fibre is one unit), the struts of
+lattices, the grains of tessellations. The optimization keeps or removes each unit whole
+(MMA, no filter nor symmetry), the volume fraction, optional, bounds that of the units kept
+(that of the start by default), and the design is a morphology of the same kind: the
+spheres and segments kept, or the tessellation with the grains kept in phase 1.
 
 An optimization directory contains `<name>.json` (the design as a `LatticeField`, or the
-spheres kept by a design of particles),
+units kept by a design of units),
 `<name>.vti` (thresholded design), `<name>_density.vti`, `history.csv` (objective,
 volume, change, projection sharpness, solver iterations per iteration) and
 `optimization.json` (settings, homogenized tensors of the density and thresholded

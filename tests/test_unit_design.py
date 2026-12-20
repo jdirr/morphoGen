@@ -1,0 +1,323 @@
+"""Designs of units: topology optimization whose variables are the units of a microstructure
+(particles, fibres, struts, grains), each kept or removed whole."""
+
+import json
+
+import numpy as np
+import pytest
+import yaml
+
+import morphogen as mg
+from morphogen import cli, io
+from morphogen.config import ConfigError
+from morphogen.models.tessellation import Tessellation
+from morphogen.models.union import PrimitiveUnion
+from morphogen.optimization import (
+    PeriodicCell,
+    UnitDesign,
+    UnitOptimization,
+    UnitSet,
+    fibre_chains,
+    load_optimization_config,
+    unit_coverage,
+)
+from morphogen.primitives import Segments, Spheres
+
+BOX = mg.Domain(size=1.0, periodic=True)
+
+
+def _cox(seed=2):
+    """A Cox model of a few large particles (about three voxels of radius on 20³)."""
+    model = mg.model_from_config(
+        {
+            "type": "cox_spheres",
+            "aggregates": {"type": "boolean_spheres", "radius": 0.3, "volume_fraction": 0.5},
+            "radius": 0.13,
+            "local_fraction": 0.6,
+        }
+    )
+    return model.generate(BOX, seed)
+
+
+def _fibres(seed=2):
+    """Thick curved fibres, chains of three segments (two voxels of radius on 20³)."""
+    model = mg.model_from_config(
+        {"type": "curved_fibers", "radius": 0.1, "length": 0.7, "persistence": 1.0,
+         "segments": 3, "volume_fraction": 0.35}
+    )  # fmt: skip
+    return model.generate(BOX, seed)
+
+
+def _grains(seed=5, cells=30):
+    return mg.model_from_config({"type": "voronoi", "n_cells": cells}).generate(BOX, seed)
+
+
+def test_coverage_of_particles():
+    """The fractions of the voxels inside each particle: their volumes, those cut by the
+    sides of the box included (periodic images), and the union of the voxelization."""
+    spheres = Spheres(
+        np.array([[0.02, 0.5, 0.97], [0.5, 0.5, 0.5], [0.55, 0.52, 0.5], [0.3, 0.8, 0.2]]),
+        np.array([0.12, 0.1, 0.08, 0.6]),  # the last one wider than the cell
+    )
+    cov = unit_coverage(spheres, (40, 40, 40), domain=BOX)
+    volumes = cov.per_unit() / 40**3
+    np.testing.assert_allclose(volumes[:3], spheres.volumes()[:3], rtol=0.01)
+    assert volumes[3] <= 1.0 and cov.values.max() <= 1.0  # its images counted once
+    density, _ = cov.union(np.array([1.0, 1.0, 1.0, 0.0]))
+    union = PrimitiveUnion(BOX, spheres=spheres.subset([0, 1, 2]))
+    exact = union.voxelize(shape=40, supersampling=4).data.astype(float).ravel()
+    assert density.mean() == pytest.approx(exact.mean(), rel=0.01)
+    assert np.abs(density - exact).mean() < 2e-3  # products where two particles share voxels
+    with pytest.raises(ValueError, match="domain"):
+        unit_coverage(spheres, (8, 8, 8))
+
+
+def test_coverage_of_fibres_and_grains():
+    """Segments (round and flat caps, across the sides of the box): their volumes and the
+    voxelization of their union; the grains of a tessellation tile every voxel."""
+    for caps in (True, False):
+        rods = Segments([[0.9, 0.5, 0.5], [0.2, 0.3, 0.3]], [[1.3, 0.6, 0.55], [0.25, 0.35, 0.75]],
+                        [0.05, 0.04], round_caps=caps)  # fmt: skip
+        micro = PrimitiveUnion(BOX, segments=rods)
+        cov = unit_coverage(micro, (40, 40, 40))
+        np.testing.assert_allclose(cov.per_unit() / 40**3, rods.volumes(), rtol=0.01)
+        exact = micro.voxelize(shape=40, supersampling=4).data.astype(float).ravel()
+        np.testing.assert_allclose(cov.union(np.ones(2))[0], exact, atol=1e-12)
+    grains = _grains()
+    cov = unit_coverage(grains, (16, 16, 16))
+    assert cov.partition and cov.n_units == grains.n_cells
+    np.testing.assert_allclose(cov.union(np.ones(cov.n_units))[0], 1.0)
+    half = np.arange(cov.n_units) % 2 == 0
+    density, other = cov.union(half)
+    assert np.all(other == 1.0)
+    phases = UnitSet(grains).realize(half).voxelize(shape=16, supersampling=4).data
+    np.testing.assert_allclose(density, np.asarray(phases).ravel(), atol=1e-6)
+
+
+def test_fibre_chains():
+    """A curved fibre is one unit (its chain of segments), also across the sides of the
+    box; segments meeting by three (a node of a lattice) are units of their own."""
+    fibres = _fibres()
+    chains = fibre_chains(fibres.segments, fibres.domain)
+    assert np.all(np.bincount(chains) == 3)
+    units = UnitSet(fibres)
+    assert units.noun == "fibres" and units.n == len(fibres.segments) // 3
+    # a chain of two segments whose joint is seen across a side of the box
+    folded = Segments([[0.8, 0.5, 0.5], [0.0, 0.5, 0.5]], [[1.0, 0.5, 0.5], [0.2, 0.5, 0.5]],
+                      [0.05, 0.05])  # fmt: skip
+    np.testing.assert_array_equal(fibre_chains(folded, BOX), [0, 0])
+    star = Segments([[0.5, 0.5, 0.5]] * 3, [[0.7, 0.5, 0.5], [0.5, 0.7, 0.5], [0.5, 0.5, 0.7]],
+                    [0.05] * 3)  # fmt: skip
+    path = Segments([[0.2, 0.5, 0.5], [0.4, 0.5, 0.5], [0.4, 0.5, 0.5]],
+                    [[0.4, 0.5, 0.5], [0.4, 0.7, 0.5], [0.4, 0.3, 0.5]], [0.05] * 3)  # fmt: skip
+    np.testing.assert_array_equal(fibre_chains(star, BOX), [0, 1, 2])  # no joint end to start
+    np.testing.assert_array_equal(fibre_chains(path, BOX), [0, 1, 2])  # a node of three
+    together = UnitSet(PrimitiveUnion(BOX, segments=star), groups=[4, 4, 9])
+    assert together.n == 2
+
+
+@pytest.mark.parametrize("kind", ["particles", "fibres", "grains"])
+def test_unit_derivatives(kind):
+    """The derivatives of the objective with respect to the presences of the units (the
+    union, or the sum of grains, and the chain rule) are those of finite differences,
+    presences of 1 included (voxels covered whole)."""
+    rng = np.random.default_rng(3)
+    if kind == "particles":
+        units = PrimitiveUnion(BOX, spheres=Spheres(rng.random((14, 3)), np.full(14, 0.18)))
+    elif kind == "fibres":
+        a = rng.random((10, 3))
+        rods = Segments(a, a + 0.4 * rng.random((10, 3)), [0.18] * 10)
+        units = PrimitiveUnion(BOX, segments=rods)
+    else:
+        units = _grains(cells=12)
+    opt = UnitOptimization(units, (12, 12, 12), 0.9, objective="conductivity", projection=0.0)
+    cell = PeriodicCell(opt.shape, (opt.voxel_size,) * 3, physics="thermal",
+                        material=opt.material, cases=opt.cases, tol=1e-10)  # fmt: skip
+
+    def objective(x):
+        density, other = opt.coverage.union(x)
+        density = density.reshape(opt.shape)
+        tensor, energies = cell.solve(opt.eps + (1 - opt.eps) * density**3)
+        value, grad, _ = opt.objective_value(tensor, cell, energies, 1)
+        factor = (1 - opt.eps) * 3 * np.maximum(density, 1e-12) ** 2
+        return value, opt.coverage.transpose(grad.reshape(opt.shape) * factor, other)
+
+    n = opt.units.n
+    x = rng.uniform(0.3, 0.9, n)
+    x[[0, 3]] = 1.0
+    _, grad = objective(x)
+    h = 1e-6
+    for i in (2, 5, n - 1):
+        up, down = x.copy(), x.copy()
+        up[i] += h
+        down[i] -= h
+        fd = (objective(up)[0] - objective(down)[0]) / (2 * h)
+        assert grad[i] == pytest.approx(fd, rel=1e-5, abs=1e-12)
+    down = x.copy()
+    down[0] -= h
+    assert grad[0] == pytest.approx((objective(x)[0] - objective(down)[0]) / h, rel=1e-4)
+
+
+def test_particles_kept_whole():
+    """From a Cox model: the particles kept make a conductor along x insulated across
+    (the target), and the design is a morphology of whole spheres of the start."""
+    micro = _cox()
+    target = [0.0488, 0.0037, 0.0037]
+    opt = UnitOptimization(micro, (20, 20, 20), objective="target_conductivity", target=target)
+    assert opt.volume_fraction == pytest.approx(opt.full_fraction)  # no bound
+    design = opt.run(np.random.default_rng(0))
+    assert isinstance(design, UnitDesign) and design.converged
+    assert 0 < design.kept.sum() < len(micro.spheres)
+    assert design.history["kept"][-1] == design.kept.sum()
+    p = design.properties()
+    assert p["conductivity_x"] == pytest.approx(target[0], rel=0.05)
+    assert max(p["conductivity_y"], p["conductivity_z"]) < 0.15 * p["conductivity_x"]
+    fine = design.refined_properties(2)
+    assert fine["anisotropy"] > 8 and fine["conductivity_x"] > 0.7 * p["conductivity_x"]
+    kept = design.to_microstructure()
+    assert isinstance(kept, PrimitiveUnion) and kept.domain is micro.domain
+    np.testing.assert_array_equal(kept.spheres.centers, micro.spheres.centers[design.kept])
+    np.testing.assert_array_equal(kept.spheres.radii, micro.spheres.radii[design.kept])
+    settings = kept.metadata["optimization"]
+    assert settings["design"] == "units" and settings["units"] == "particles"
+    # the densities are the coverage of the particles kept
+    exact = kept.voxelize(shape=20, supersampling=4).data
+    assert design.volume_fraction == pytest.approx(float(np.mean(exact)), rel=0.02)
+
+
+def test_fibres_kept_whole():
+    """From curved fibres: every fibre kept with all its segments, or none of them, and
+    a conductor along x."""
+    micro = _fibres()
+    opt = UnitOptimization(micro, (20, 20, 20), objective="target_conductivity",
+                           target=[0.04, 0.006, 0.006], iterations=60)  # fmt: skip
+    design = opt.run(np.random.default_rng(0))
+    kept = design.to_microstructure()
+    assert isinstance(kept, PrimitiveUnion) and not len(kept.spheres)
+    chains = fibre_chains(micro.segments, micro.domain)
+    whole = np.repeat(design.kept, 3)  # the segments of the fibres kept
+    np.testing.assert_array_equal(kept.segments.start, micro.segments.start[whole])
+    assert np.all(np.bincount(chains[whole]) % 3 == 0)
+    p = design.properties()
+    assert p["conductivity_x"] > 1.5 * max(p["conductivity_y"], p["conductivity_z"])
+
+
+def test_grains_kept_whole():
+    """From a Voronoi polycrystal, 40 % of it at most: the grains kept (phase 1) make a
+    conductor along x, the design is the tessellation with their phases."""
+    micro = _grains(cells=40)
+    opt = UnitOptimization(micro, (20, 20, 20), 0.4, objective="target_conductivity",
+                           target=[0.2, 0.01, 0.01])  # fmt: skip
+    assert opt.units.noun == "grains" and opt.coverage.partition
+    np.testing.assert_array_equal(opt.initial_presence(None), 1.0)  # the start: all phase 1
+    design = opt.run(np.random.default_rng(0))
+    tess = design.to_microstructure()
+    assert isinstance(tess, Tessellation) and tess.model is None
+    np.testing.assert_array_equal(tess.cell_phases, design.kept.astype(np.uint8))
+    np.testing.assert_array_equal(tess.germs, micro.germs)
+    assert design.volume_fraction < 0.41
+    p = design.properties()
+    assert p["conductivity_x"] > 10 * max(p["conductivity_y"], p["conductivity_z"])
+    # a start of phases: its grains of phase 1
+    mixed = Tessellation(BOX, micro.germs, cell_phases=np.arange(40) % 3 == 0)
+    start = UnitOptimization(mixed, (16, 16, 16)).initial_presence(None)
+    np.testing.assert_array_equal(start, np.arange(40) % 3 == 0)
+
+
+def test_unit_design_settings():
+    micro = _cox()
+    with pytest.raises(ValueError, match="cell in space"):
+        UnitOptimization(micro, (20, 20, 1))
+    with pytest.raises(ValueError, match="cubic voxels"):
+        UnitOptimization(micro, (20, 20, 10))
+    with pytest.raises(ValueError, match="periodic"):
+        UnitOptimization(micro.spheres, (20, 20, 20), domain=mg.Domain(size=1.0, periodic=False))
+    for key, value in (("method", "oc"), ("symmetry", "cubic")):
+        with pytest.raises(ValueError, match=key):
+            UnitOptimization(micro, (20, 20, 20), **{key: value})
+    with pytest.raises(ValueError, match="presences"):
+        UnitOptimization(micro, (20, 20, 20), initial=np.ones(3))
+    with pytest.raises(ValueError, match="at least two"):
+        UnitOptimization(micro.spheres.subset([0]), (20, 20, 20), domain=micro.domain)
+    with pytest.raises(ValueError, match="groups"):
+        UnitSet(micro, groups=[0, 1])
+    with pytest.raises(ValueError, match="boundary phase"):
+        UnitSet(Tessellation(BOX, np.random.default_rng(0).random((5, 3)), boundary_thickness=0.01))
+    with pytest.raises(ValueError, match="no unit present"):
+        UnitOptimization(Tessellation(BOX, _grains().germs, cell_phases=np.zeros(30)), (8, 8, 8))
+    with pytest.raises(ValueError, match="units: a morphology"):
+        UnitSet(mg.model_from_config({"type": "tpms", "volume_fraction": 0.3}).generate(BOX, 0))
+    with pytest.warns(UserWarning, match="median radius"):
+        UnitOptimization(micro, (10, 10, 10))
+    # removing units only lowers the conductivities: a target above the start is told
+    with pytest.warns(UserWarning, match="only lowers them") as told:
+        far = UnitOptimization(micro, (20, 20, 20), objective="target_conductivity",
+                               target=[0.2, 0.01, None])  # fmt: skip
+    assert "x: 0.2 >" in str(told[0].message) and "y:" not in str(told[0].message)
+    assert far.start_tensor[0, 0] < 0.2
+    opt = UnitOptimization(micro, (20, 20, 20), 0.2, initial="uniform")
+    np.testing.assert_allclose(opt.initial_presence(None), 0.2 / opt.full_fraction)
+    settings = opt.settings()
+    assert settings["design"] == "units" and settings["count"] == len(micro.spheres)
+    assert settings["symmetry"] == "none" and "filter_radius" not in settings
+
+
+def test_unit_design_from_a_configuration(tmp_path, capsys):
+    """``morphogen optimize`` with a design of units: the start is the .json of a
+    morphology; the design is written as the units kept."""
+    micro = _cox()
+    io.save_microstructure(micro, tmp_path / "cox.json")
+    io.save_microstructure(_grains(), tmp_path / "grains.json")
+    config = {
+        "optimization": {
+            "design": "units",
+            "start": "cox.json",
+            "grid": [20, 20, 20],
+            "objective": "target_conductivity",
+            "target": [0.0488, 0.0037, 0.0037],
+            "iterations": 4,
+        },
+        "outputs": {"directory": "out", "geometry": ["json"], "image": ["npy"],
+                    "check_refinement": 0},
+    }  # fmt: skip
+    path = tmp_path / "units.yaml"
+    path.write_text(yaml.safe_dump(config))
+    cfg = load_optimization_config(path)
+    assert isinstance(cfg.optimization, UnitOptimization)
+    assert cli.main(["optimize", str(path)]) == 0
+    printed = capsys.readouterr().out
+    assert "the particles kept:" in printed and "hinges" not in printed
+    out = tmp_path / "out"
+    data = json.loads((out / "optimization.json").read_text())
+    assert data["settings"]["design"] == "units" and data["iterations"] == 4
+    design = io.load_microstructure(out / "cell.json")
+    assert isinstance(design, PrimitiveUnion) and 0 < len(design.spheres) <= len(micro.spheres)
+    assert np.load(out / "cell.npy").shape == (20, 20, 20)
+    grains = load_optimization_config(
+        {"optimization": {"design": "units", "start": "grains.json", "grid": [16, 16, 16],
+                          "volume_fraction": 0.5}}, base_dir=tmp_path,
+    )  # fmt: skip
+    assert grains.optimization.units.noun == "grains"
+    bad = [
+        ({"start": None}, "starts from a morphology"),
+        ({"cell_size": 2.0}, "box of its start"),
+        ({"design": "shapes"}, "design"),
+    ]
+    for change, message in bad:
+        opt = {**config["optimization"], **change}
+        opt = {k: v for k, v in opt.items() if v is not None}
+        with pytest.raises(ConfigError, match=message):
+            load_optimization_config({"optimization": opt}, base_dir=tmp_path)
+    with pytest.raises(ConfigError, match="supersampling"):
+        load_optimization_config(
+            {"optimization": {"grid": [8, 8, 8], "volume_fraction": 0.3, "supersampling": 2}}
+        )
+    with pytest.raises(ConfigError, match="volume_fraction"):
+        load_optimization_config({"optimization": {"grid": [8, 8, 8]}})
+    # a start for the densities of the voxels: its fraction, unless given
+    voxels = load_optimization_config(
+        {"optimization": {"start": "cox.json", "grid": [16, 16, 1]}}, base_dir=tmp_path
+    )
+    assert voxels.optimization.volume_fraction == pytest.approx(
+        float(np.mean(voxels.optimization.initial))
+    )

@@ -438,7 +438,7 @@ async function caseCox(page, folder, state) {
   await s.camOn('#opt-start', { extra: '#opt-grid', minW: 640, pad: 30, dur: 0.6 });
   const cox = await page.evaluate(() => [...document.getElementById('opt-start').options].find((o) => /cox_spheres/.test(o.textContent)).value);
   await s.select('#opt-start', cox, { dur: 0.5, after: 0.3 });
-  await s.select('#opt-design', 'particles', { dur: 0.5, after: 0.3 });
+  await s.select('#opt-design', 'units', { dur: 0.5, after: 0.3 });
   await s.select('#opt-objective', 'target_conductivity', { dur: 0.5, after: 0.3 });
   await s.camOn('#opt-start', { extra: '#opt-grid', minW: 640, pad: 30, dur: 0.4 });
   await s.click('#opt-target', { dur: 0.45, dx: 0.85, after: 0.05 });

@@ -23,12 +23,13 @@ Example::
       geometry: [json]              # lattice microstructure: re-voxelize, mesh, homogenize
       check_refinement: 2           # re-evaluate the design on a grid twice as fine (0: no)
 
-A morphology of spheres (``start``, the .json of a realization: Boolean or Cox spheres, a
-packing) gives a design of particles (``design: particles``, see
-:mod:`morphogen.optimization.particles`): each of its particles is kept or removed whole,
-on a grid of the box of the morphology in space; ``volume_fraction`` is then optional (a
-bound on the particles kept). Without ``design``, a ``start`` gives the initial densities
-of the voxels (and the volume fraction, when it is not given).
+A morphology of units (``start``, the .json of a realization: Boolean or Cox spheres, a
+packing, fibres, a lattice of struts, a tessellation) gives a design of units (``design:
+units``, see :mod:`morphogen.optimization.units`): each of its particles, fibres, struts or
+grains is kept or removed whole, on a grid of the box of the morphology in space;
+``volume_fraction`` is then optional (a bound on the units kept, that of the start by
+default). Without ``design``, a ``start`` gives the initial densities of the voxels (and
+the volume fraction, when it is not given).
 
 Results: ``optimization.json`` (settings, homogenized tensors of the density and of the
 thresholded designs, ``tensor`` and ``binary_tensor``, with their compliances
@@ -50,8 +51,8 @@ from morphogen import io
 from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError, _check_keys, _list_of, read_config_file
 from morphogen.homogenization.materials import Material
-from morphogen.optimization.particles import ParticleDesign, ParticleOptimization
 from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density
+from morphogen.optimization.units import UnitDesign, UnitOptimization
 
 IMAGE_FORMATS = ("vti", "vtk", "mhd", "npz", "npy", "tif", "tiff", "raw")
 SETTINGS = {
@@ -77,8 +78,8 @@ SETTINGS = {
     "start",
     "supersampling",
 }
-#: The designs: the densities of the voxels, or the particles of the start
-DESIGNS = ("voxels", "particles")
+#: The designs: the densities of the voxels, or the units of the start
+DESIGNS = ("voxels", "units")
 
 
 @dataclass
@@ -131,23 +132,22 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
     material = opt.pop("material", None)
     try:
         mat = Material.from_config(material) if material is not None else None
-        if design == "particles":
+        if design == "units":
             if micro is None:
                 raise ConfigError(
-                    "optimization.start: a design of particles starts from a morphology of "
-                    "spheres (the .json of a realization)"
+                    "optimization.start: a design of units starts from a morphology of "
+                    "particles, fibres, struts or grains (the .json of a realization)"
                 )
             if "cell_size" in opt:
                 raise ConfigError(
-                    "optimization.cell_size: the cell of a design of particles is the box of "
-                    "its start"
+                    "optimization.cell_size: the cell of a design of units is the box of its start"
                 )
-            optimization = ParticleOptimization(
-                micro, micro.domain, grid, opt.pop("volume_fraction", None), material=mat, **opt
+            optimization = UnitOptimization(
+                micro, grid, opt.pop("volume_fraction", None), material=mat, **opt
             )
         else:
             if "supersampling" in opt:
-                raise ConfigError("optimization.supersampling: for a design of particles")
+                raise ConfigError("optimization.supersampling: for a design of units")
             default = 1.0 if micro is None else float(micro.domain.lengths[0])
             cell_size = float(opt.pop("cell_size", default))
             if not cell_size > 0:
@@ -157,8 +157,8 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
                 opt.setdefault("volume_fraction", float(np.mean(opt["initial"])))
             if "volume_fraction" not in opt:
                 raise ConfigError(
-                    "optimization.volume_fraction: required (but for a design of particles, "
-                    "or a start that gives it)"
+                    "optimization.volume_fraction: required (but for a design of units, or a "
+                    "start that gives it)"
                 )
             volume = opt.pop("volume_fraction")
             optimization = CellOptimization(
@@ -221,7 +221,7 @@ def write_results(design: CellDesign, cfg: OptimizationConfig) -> Path:
     outdir = cfg.directory
     outdir.mkdir(parents=True, exist_ok=True)
     micro = design.to_microstructure()
-    if isinstance(design, ParticleDesign):  # the spheres kept, on the grid of the optimization
+    if isinstance(design, UnitDesign):  # the units kept, on the grid of the optimization
         image = micro.voxelize(shape=design.density.shape)
     else:
         image = micro.voxelize()

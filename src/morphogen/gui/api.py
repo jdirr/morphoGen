@@ -49,9 +49,9 @@ MAX_SHAPE = 2048  # voxels per edge of the voxel images of the exports
 MAX_FFT_SHAPE = 256  # voxels per edge of the FFT simulations
 MAX_FRAMES = 60
 MAX_OPT_VOXELS = 64**3
-#: The designs of the optimization: the densities of the voxels, or the particles of the
-#: start (a morphology of spheres), each kept or removed whole
-DESIGNS = ("voxels", "particles")
+#: The designs of the optimization: the densities of the voxels, or the units of the start
+#: (its particles, fibres, struts or grains), each kept or removed whole
+DESIGNS = ("voxels", "units")
 #: Resolution of the measures of the level sets (cells per edge)
 MEASURE_RESOLUTION = 128
 #: Sections larger than this are files of the session, smaller ones data URLs
@@ -465,8 +465,8 @@ TRAITS = {
     "framework": "a network of fibres or struts (a realization of delaunay_network, open_foam "
     "or random_lattice, which keep their framework for a frame of beams)",
     "hierarchy": "a hierarchical structure (a realization of the model hierarchy: its levels)",
-    "particles": "a morphology of spheres in a periodic box (Boolean or Cox spheres, a packing), "
-    "whose particles a design keeps or removes whole",
+    "units": "a morphology of units in a periodic box (particles, fibres, struts or the grains "
+    "of a tessellation), which a design keeps or removes whole",
 }
 #: The tools whose runs have curves (:func:`curves_of`), and the names of their tables
 CURVE_TOOLS = {
@@ -481,27 +481,28 @@ CURVE_TOOLS = {
 }
 
 
-def _of_particles(micro) -> bool:
-    """Whether a morphology is made of spheres alone in a periodic box: the ground set of a
-    design of particles."""
-    from morphogen.primitives import Spheres
+def _of_units(micro) -> bool:
+    """Whether a morphology has units that a design keeps or removes whole: spheres and
+    segments, or the grains of a tessellation without boundary phase, in a periodic box."""
+    from morphogen.models.tessellation import Tessellation
+    from morphogen.primitives import Segments, Spheres
 
-    spheres = getattr(micro, "spheres", None)
-    segments = getattr(micro, "segments", None)
-    return (
-        isinstance(spheres, Spheres)
-        and len(spheres) > 1
-        and not (segments is not None and len(segments))
-        and bool(getattr(micro.domain, "periodic", False))
-    )
+    if not bool(getattr(micro.domain, "periodic", False)):
+        return False
+    if isinstance(micro, Tessellation):
+        return not micro.boundary_thickness > 0 and micro.n_grains > 1
+    spheres, segments = getattr(micro, "spheres", None), getattr(micro, "segments", None)
+    count = len(spheres) if isinstance(spheres, Spheres) else 0
+    count += len(segments) if isinstance(segments, Segments) else 0
+    return count > 1
 
 
 def item_traits(item: dict) -> list[str]:
     """The traits of an item of the workspace (:data:`TRAITS`)."""
     micro = item.get("micro")
     out = ["model"] if item.get("model") else []
-    if micro is not None and _of_particles(micro):
-        out.append("particles")
+    if micro is not None and _of_units(micro):
+        out.append("units")
     if micro is not None and hasattr(micro, "cell_of") and hasattr(micro, "germs"):
         out.append("grains")
     if micro is not None and callable(getattr(micro, "seed_comparison", None)):
@@ -887,21 +888,31 @@ def _finite(values: dict) -> dict:
 # -- optimization ----------------------------------------------------------------------------
 
 
+def _design_phases(noun: str | None) -> dict[str, str]:
+    """The phases of a design: solid and void, the units kept (``noun``) in their matrix,
+    or the grains kept among the others."""
+    if noun is None:
+        return {"0": "void", "1": "solid"}
+    if noun == "grains":
+        return {"0": "other grains", "1": "grains kept"}
+    return {"0": "matrix", "1": noun}
+
+
 class OptimizationJob:
     """A topology optimization running in a thread, with its progress; it starts from a
     void ball, noise, or a morphology of the workspace (``start``: its key, or that of a
     simulation, whose morphology and solid material it takes), and keeps its design in the
     workspace as a morphology (its level set: the densities about 1/2), also when it is
-    stopped (:meth:`stop`: the design of its last iteration). With ``design: particles``
-    the design variables are the particles of the start, a morphology of spheres, each kept
-    or removed whole (:class:`~morphogen.optimization.particles.ParticleOptimization`): the
-    design is a morphology of the spheres kept."""
+    stopped (:meth:`stop`: the design of its last iteration). With ``design: units`` the
+    design variables are the units of the start (its particles, fibres, struts or grains),
+    each kept or removed whole (:class:`~morphogen.optimization.units.UnitOptimization`):
+    the design is a morphology of the units kept."""
 
     def __init__(self, request: dict, session: Session | None = None):
         from morphogen.homogenization.materials import Material
         from morphogen.optimization import CellOptimization, initial_density
-        from morphogen.optimization.particles import ParticleOptimization
         from morphogen.optimization.topology import INITIAL
+        from morphogen.optimization.units import UnitOptimization
 
         grid = request.get("grid", [48, 48, 1])
         grid = [int(grid)] * 3 if np.ndim(grid) == 0 else [int(n) for n in grid]
@@ -910,7 +921,7 @@ class OptimizationJob:
         design = request.get("design") or "voxels"
         if design not in DESIGNS:
             raise ValueError(f"design: one of {DESIGNS}")
-        self.particles = design == "particles"
+        self.units = design == "units"
         settings = _clean(request.get("settings", {}))
         start = request.get("start") or settings.pop("initial", None) or "centered_void"
         self.source = None
@@ -920,9 +931,9 @@ class OptimizationJob:
             item = session.item(start)
             morphology = session.morphology_of(start)
             phase = int(request.get("solid_phase", 1))
-            if self.particles and phase != 1:
-                raise ValueError("design: the particles are the phase 1 of the morphology")
-            if not self.particles:
+            if self.units and phase != 1:
+                raise ValueError("design: the units are the phase 1 of the morphology")
+            if not self.units:
                 settings["initial"] = initial_density(morphology["micro"], grid, phase=phase)
             solid = (item.get("materials") or {}).get(str(phase))
             if isinstance(solid, dict) and "material" not in settings:
@@ -930,23 +941,22 @@ class OptimizationJob:
                     young=float(solid["young"]), poisson=float(solid["poisson"]), conductivity=1.0
                 )
             self.source = (item, morphology)
-        elif self.particles:
+        elif self.units:
             raise ValueError(
-                "design: particles start from a morphology of spheres of the workspace"
+                "design: units start from a morphology of the workspace (particles, fibres, "
+                "struts or grains)"
             )
         else:
             settings["initial"] = start
         volume = request.get("volume_fraction")
         with warnings.catch_warnings(record=True) as caught:  # told on the page
             warnings.simplefilter("always")
-            if self.particles:  # the particles of the start, each kept or removed whole
+            if self.units:  # the units of the start, each kept or removed whole
                 micro = self.source[1]["micro"]
                 volume = None if volume in (None, "") else float(volume)
                 for key in ("method", "symmetry", "filter_radius"):  # MMA, none, no filter
                     settings.pop(key, None)
-                self.optimization = ParticleOptimization(
-                    micro, micro.domain, tuple(grid), volume, **settings
-                )
+                self.optimization = UnitOptimization(micro, tuple(grid), volume, **settings)
             else:
                 if volume in (None, "") and self.source is not None:
                     volume = float(np.mean(settings["initial"]))
@@ -1005,11 +1015,16 @@ class OptimizationJob:
                 "hinges": design.hinges,
                 "time_s": round(design.time_s, 2),
             }
-            if self.particles:
-                result["particles"] = {"kept": int(design.kept.sum()), "of": len(design.kept)}
+            noun = self.optimization.units.noun if self.units else None
+            if self.units:
+                result["units"] = {
+                    "kept": int(design.kept.sum()),
+                    "of": len(design.kept),
+                    "noun": noun,
+                }
             if self.session is not None:
                 key, folder = self.session.folder()
-                if self.particles:  # the spheres kept, in the box of the start
+                if self.units:  # the units kept, in the box of the start
                     micro = design.to_microstructure()
                 else:
                     micro = design.to_microstructure(
@@ -1032,7 +1047,7 @@ class OptimizationJob:
                 plane = slice_of(design.density, 2)
                 origin = "" if self.source is None else f" from #{self.source[0]['number']}"
                 objective = self.optimization.objective.replace("_", " ")
-                kind = ", particles" if self.particles else ""
+                kind = f", {noun}" if self.units else ""
                 item = self.session.add(
                     key,
                     "morphology",
@@ -1041,11 +1056,7 @@ class OptimizationJob:
                     origin="optimize",
                     source=None if self.source is None else self.source[0]["key"],
                     model=None,
-                    phases=(
-                        {"0": "matrix", "1": "particles"}
-                        if self.particles
-                        else {"0": "void", "1": "solid"}
-                    ),
+                    phases=_design_phases(noun),
                     thumbnail=png_url(plane, "field", vmin=0.0, vmax=1.0, size=96),
                     fraction=design.binary_fraction,
                     planar=bool(design.planar),

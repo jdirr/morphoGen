@@ -2677,6 +2677,9 @@ def cmd_optimize(args) -> int:
         f"{design.iterations} iterations ({state}), {design.time_s:.1f} s; volume fraction "
         f"{design.volume_fraction:.4f} (thresholded design: {design.binary_fraction:.4f})"
     )
+    units = getattr(design, "units", None)  # a design of units: those kept, whole
+    if units is not None:
+        print(f"the {units.noun} kept: {int(design.kept.sum())} of {units.n}")
     refined = design.check.get("properties", {})
     if refined:
         print(f"{'':>16s}  {'design grid':>12s}  {design.check['refinement']} x finer")
@@ -2692,7 +2695,7 @@ def cmd_optimize(args) -> int:
             _print_elastic(tensor, units=("of the material", "its inverse"))
         except np.linalg.LinAlgError:
             print("a singular stiffness (no compliance)")
-    if design.hinges:
+    if design.hinges and units is None:  # the units conduct by their coverage, not voxels
         print(
             f"warning: {design.hinges} blocks of voxels touch only along an edge or at a "
             "corner (hinges): check the constants on the finer grid, or use a larger "

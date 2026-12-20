@@ -101,13 +101,13 @@ cell = opt.run()
 print(cell.properties())  # conductivity_x 0.159, conductivity_y 0.059, anisotropy 2.7
 ```
 
-The design of voxels turns the clusters into free shapes. A design of particles keeps the
-particles as they are: each is kept or removed whole, and the design is a sphere assembly,
-a subset of the particles of the start ([theory notes](theory.md) §323). It needs a grid
-in space of about 3 voxels or more per radius:
+The design of voxels turns the clusters into free shapes. A design of units keeps the
+units of the start as they are: its particles, fibres, struts or grains, each kept or
+removed whole, and the design is a morphology of the same kind ([theory notes](theory.md)
+§323). It needs a grid in space of about 3 voxels or more per radius:
 
 ```python
-from morphogen.optimization import ParticleOptimization
+from morphogen.optimization import UnitOptimization
 
 cox = mg.model_from_config(
     {
@@ -118,18 +118,44 @@ cox = mg.model_from_config(
     }
 )
 micro = cox.generate(mg.Domain(size=1.0, periodic=True), 11)  # 397 particles
-opt = ParticleOptimization(
+opt = UnitOptimization(
     micro,
-    micro.domain,
     (48, 48, 48),
     objective="target_conductivity",
     target=[0.06, 0.005, 0.005],  # a conductor along x, insulated across
 )
-design = opt.run()  # 111 iterations, about 2.5 min
+design = opt.run()  # 111 iterations, a few minutes
 print(design.kept.sum(), design.properties())  # 268 kept; 0.0605, 0.0050, 0.0050: 12.2
-print(design.refined_properties(2))  # 0.057, 0.0042, 0.0044 on 96³: 13.5
+print(design.refined_properties(2))  # 0.0575, 0.0042, 0.0044 on 96³: 13.6
 spheres = design.to_microstructure()  # the particles kept, a morphology of spheres
 ```
+
+The fibres of a network are units the same way, a curved fibre (a chain of segments) at
+once, and so are the grains of a tessellation, each kept in phase 1 or turned to phase 0:
+
+```python
+box = mg.Domain(size=1.0, periodic=True)
+fibres = mg.model_from_config(
+    {"type": "curved_fibers", "radius": 0.045, "length": 0.6, "persistence": 1.0,
+     "segments": 4, "volume_fraction": 0.3}
+).generate(box, 1)  # 85 fibres of 4 segments
+design = UnitOptimization(
+    fibres, (48, 48, 48), objective="target_conductivity", target=[0.054, 0.006, 0.006]
+).run()
+print(design.kept.sum(), design.properties())  # 56 kept; 0.0493, 0.0068, 0.0085: 7.2
+
+grains = mg.model_from_config({"type": "voronoi", "n_cells": 100}).generate(box, 3)
+design = UnitOptimization(
+    grains, (40, 40, 40), 0.35,  # 35 % of the cell at most
+    objective="target_conductivity", target=[0.2, 0.01, 0.01],
+).run()
+print(design.kept.sum(), design.properties())  # 37 kept; 0.199, 0.0041, 0.0026: 77
+polycrystal = design.to_microstructure()  # the tessellation, the grains kept in phase 1
+```
+
+In a configuration file, `design: units` with `start: micro.json` (a realization saved by
+`morphogen generate`); in the interface, the choice *Design* of the tab Topology
+optimization, offered for the morphologies of units.
 
 ## Cells designed for their fracture
 

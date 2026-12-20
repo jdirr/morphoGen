@@ -463,7 +463,7 @@
       <div class="row" id="opt-design-row" hidden>
         <div><label>Design <small>(what the optimization changes)</small></label><select id="opt-design">
           <option value="voxels">the density of every voxel</option>
-          <option value="particles">the particles of the start, each kept or removed whole</option></select></div>
+          <option value="units">the units of the start (particles, fibres or grains), each kept or removed whole</option></select></div>
       </div>
       <div class="row">
         <div><label>Objective</label><select id="opt-objective">
@@ -492,7 +492,7 @@
           <option>orthotropic</option><option>none</option></select></div>
         <div><label>Iterations</label><input id="opt-iterations" type="number" value="300"></div>
       </div>
-      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels. A target conductivity tensor makes anisotropic conductors (the symmetry orthotropic or none, the method MMA); the targets out of reach of any cell at the volume fraction are told. From a morphology of spheres (Boolean or Cox spheres, a packing), the design may be its particles: each is kept or removed whole, on a grid in space of 3 voxels or more per radius, and the design is the spheres kept (the volume fraction bounds theirs; MMA, no filter nor symmetry).</p>
+      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels. A target conductivity tensor makes anisotropic conductors (the symmetry orthotropic or none, the method MMA); the targets out of reach of any cell at the volume fraction are told. From a morphology of units (the particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the grains of tessellations), the design may be its units: each is kept or removed whole (a curved fibre at once, a grain turned to phase 0), on a grid in space of 3 voxels or more per radius, and the design is the units kept (the volume fraction bounds theirs; MMA, no filter nor symmetry).</p>
       <div class="runbar"><button class="go" id="opt-go">Optimize</button></div>
     </div>
     <div class="panel results" id="opt-out"><p class="muted">Inverse homogenization with the FFT solver: the cell evolves live. The design is kept in the workspace as a morphology (its level set: the densities about 1/2), to simulate on a conforming mesh or to export.</p></div>
@@ -1502,7 +1502,7 @@ function optStart() {
   const it = item($("opt-start").value);
   $("opt-card").innerHTML = it ? card(it) : "";
   $("opt-phase-row").hidden = !it;
-  $("opt-design-row").hidden = !(it && (it.traits || []).includes("particles"));
+  $("opt-design-row").hidden = !(it && (it.traits || []).includes("units"));
   if ($("opt-design-row").hidden) $("opt-design").value = "voxels";
   optDesign();
   if (!it || $("opt-card").dataset.key === it.key) return;
@@ -1516,12 +1516,12 @@ function optStart() {
   optObjective();
 }
 $("opt-start").onchange = optStart;
-function optDesign() {  // the particles of the start: a grid in space, MMA, no filter nor symmetry
-  const particles = $("opt-design").value === "particles";
-  for (const id of ["opt-method-box", "opt-filter-box", "opt-symmetry-box"]) $(id).hidden = particles;
-  if (!particles) return;
+function optDesign() {  // the units of the start: a grid in space, MMA, no filter nor symmetry
+  const units = $("opt-design").value === "units";
+  for (const id of ["opt-method-box", "opt-filter-box", "opt-symmetry-box"]) $(id).hidden = units;
+  if (!units) return;
   $("opt-method").value = "mma";
-  const grid = numbers($("opt-grid").value);  // particles of 3 voxels or more per radius
+  const grid = numbers($("opt-grid").value);  // units of 3 voxels or more per radius
   if (grid.length !== 3 || Math.min(...grid) < 48) $("opt-grid").value = "48, 48, 48";
 }
 $("opt-design").onchange = optDesign;
@@ -1561,13 +1561,13 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
       html += (s.notes || []).map((n) => `<p class="error">${esc(n)}</p>`).join("");  // targets out of reach
       if (s.result) {
         if (s.result.item) html += `<h3>${esc(s.result.item.title)}</h3>` + sendButtons(s.result.item);
-        const kept = s.result.particles;
-        html += `<h3>${kept ? `The particles kept: ${kept.kept} of ${kept.of}` : "Thresholded design"}</h3>${table(s.result.properties)}${(s.result.tables || []).map(dataTable).join("")}
+        const kept = s.result.units;
+        html += `<h3>${kept ? `The ${esc(kept.noun)} kept: ${kept.kept} of ${kept.of}` : "Thresholded design"}</h3>${table(s.result.properties)}${(s.result.tables || []).map(dataTable).join("")}
           <h3>On a grid twice as fine</h3>${table(s.result.refined_properties)}
           <p class="muted">${s.result.iterations} iterations (${s.result.converged ? "converged" : s.result.stopped ? "stopped: the design so far" : "not converged"}), ${s.result.time_s} s; volume fraction ${(kept ? s.result.volume_fraction : s.result.binary_fraction).toFixed(3)}</p>`;
         if (s.result.hinges && !kept) html += `<p class="error">${s.result.hinges} blocks of voxels touch only at an edge or a corner (hinges, stiff for voxel elements): trust the finer grid, or simulate the design on a conforming mesh.</p>`;
         if (s.result.item && !s.result.item.planar && window.MorphoViewer)  // a cell in space: seen at once
-          html += MorphoViewer.slot(s.result.item.key, {auto: true, title: kept ? "The particles kept, in 3D" : "The design in 3D"});
+          html += MorphoViewer.slot(s.result.item.key, {auto: true, title: kept ? `The ${kept.noun} kept, in 3D` : "The design in 3D"});
       }
       if (s.error) html += `<p class="error">${esc(s.error)}</p>`;
       out.innerHTML = html;

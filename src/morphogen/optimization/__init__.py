@@ -7,9 +7,9 @@
 * :mod:`morphogen.optimization.topology`: objectives (bulk and shear moduli, Poisson's
   ratio, conductivity, target stiffness or conductivity tensor) and methods (OC, MMA,
   BESO, hybrid cellular automaton); the bounds of two-phase conductors;
-* :mod:`morphogen.optimization.particles`: designs of particles, whose variables are the
-  particles of a sphere assembly (Boolean or Cox spheres, packings), each kept or removed
-  whole;
+* :mod:`morphogen.optimization.units`: designs of units, whose variables are the units of
+  a microstructure, each kept or removed whole: the particles of Boolean or Cox models and
+  packings, the fibres of networks, the struts of lattices, the grains of tessellations;
 * :mod:`morphogen.optimization.run`: configuration files and outputs
   (``morphogen optimize``);
 * :mod:`morphogen.optimization.morphing`: the inverse design of active structures, the
@@ -30,12 +30,6 @@ from morphogen.optimization.morphing import (
     MorphingTarget,
     hat_filter,
 )
-from morphogen.optimization.particles import (
-    Coverage,
-    ParticleDesign,
-    ParticleOptimization,
-    particle_coverage,
-)
 from morphogen.optimization.run import load_optimization_config, run_optimization
 from morphogen.optimization.topology import (
     METHODS,
@@ -46,6 +40,14 @@ from morphogen.optimization.topology import (
     count_hinges,
     initial_density,
     tensor_properties,
+)
+from morphogen.optimization.units import (
+    Coverage,
+    UnitDesign,
+    UnitOptimization,
+    UnitSet,
+    fibre_chains,
+    unit_coverage,
 )
 
 __all__ = [
@@ -60,19 +62,21 @@ __all__ = [
     "MorphingDesign",
     "MorphingOptimization",
     "MorphingTarget",
-    "ParticleDesign",
-    "ParticleOptimization",
     "PeriodicCell",
     "Symmetry",
+    "UnitDesign",
+    "UnitOptimization",
+    "UnitSet",
     "conductivity_bounds",
     "count_hinges",
     "cvar",
+    "fibre_chains",
     "hat_filter",
     "heaviside",
     "initial_density",
     "load_optimization_config",
     "optimize_fracture",
-    "particle_coverage",
     "run_optimization",
     "tensor_properties",
+    "unit_coverage",
 ]

@@ -617,10 +617,10 @@ def test_interface_actions(tmp_path):
                     "radius": 0.13, "local_fraction": 0.6}},
         session,
     )  # fmt: skip
-    assert "particles" in coarse["item"]["traits"]
+    assert "units" in coarse["item"]["traits"]
     spheres = session.item(coarse["item"]["key"])["micro"].spheres
     chosen = api.OptimizationJob(
-        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "particles",
+        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",
          "settings": {"objective": "target_conductivity", "target": [0.0488, 0.0037, 0.0037],
                       "symmetry": "orthotropic", "method": "mma", "filter_radius": 2.0,
                       "iterations": 30}},
@@ -628,25 +628,43 @@ def test_interface_actions(tmp_path):
     )  # fmt: skip
     chosen._run()
     found = chosen.status()["result"]
-    assert 0 < found["particles"]["kept"] < found["particles"]["of"] == len(spheres)
+    assert 0 < found["units"]["kept"] < found["units"]["of"] == len(spheres)
+    assert found["units"]["noun"] == "particles"
     assert "(target conductivity, particles)" in found["item"]["title"]
     assert found["item"]["phases"] == {"0": "matrix", "1": "particles"}
     kept = session.item(found["item"]["key"])["micro"]
-    assert len(kept.spheres) == found["particles"]["kept"]
+    assert len(kept.spheres) == found["units"]["kept"]
     assert set(map(tuple, kept.spheres.centers)) <= set(map(tuple, spheres.centers))
     far = api.OptimizationJob(
-        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "particles",
+        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",
          "settings": {"objective": "target_conductivity", "target": [0.5, 0.0037, 0.0037]}},
         session,
     )  # fmt: skip
     assert any("only lowers them" in note for note in far.status()["notes"])  # told on the page
-    with pytest.raises(ValueError, match="start from a morphology of spheres"):
-        api.OptimizationJob({"grid": [16, 16, 16], "design": "particles"}, session)
-    lattice = status["result"]["item"]["key"]  # the design of voxels above: no particles
-    with pytest.raises(ValueError, match="morphology of spheres"):
-        api.OptimizationJob(
-            {"start": lattice, "grid": [16, 16, 16], "design": "particles"}, session
-        )
+    # the grains of a polycrystal, each turned to phase 0 or kept in phase 1
+    poly = api.generate(
+        {"model": "voronoi", "domain": {"size": 1.0}, "seed": 5, "resolution": 32,
+         "params": {"n_cells": 30}},
+        session,
+    )  # fmt: skip
+    assert {"units", "grains"} <= set(poly["item"]["traits"])
+    grains = api.OptimizationJob(
+        {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
+         "volume_fraction": 0.4, "settings": {"objective": "conductivity", "iterations": 12}},
+        session,
+    )  # fmt: skip
+    grains._run()
+    found = grains.status()["result"]
+    assert found["units"]["noun"] == "grains" and found["units"]["of"] == 30
+    assert found["item"]["phases"] == {"0": "other grains", "1": "grains kept"}
+    tess = session.item(found["item"]["key"])["micro"]
+    assert int(tess.cell_phases.sum()) == found["units"]["kept"]
+    with pytest.raises(ValueError, match="start from a morphology"):
+        api.OptimizationJob({"grid": [16, 16, 16], "design": "units"}, session)
+    lattice = status["result"]["item"]["key"]  # the design of voxels above: no units
+    assert "units" not in status["result"]["item"]["traits"]
+    with pytest.raises(ValueError, match="units: a morphology"):
+        api.OptimizationJob({"start": lattice, "grid": [16, 16, 16], "design": "units"}, session)
     with pytest.raises(ValueError, match="free memory"):
         api.check_memory(1e18, "a voxel image")
 

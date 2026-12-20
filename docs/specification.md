@@ -429,7 +429,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-O7 | Inverse design of active structures that expand with a stimulus, with exact adjoint sensitivities | S | Done |
 | FR-O8 | Plane cells designed for their fracture over random disorder and loading directions | S | Done |
 | FR-O9 | Cells of a target conductivity tensor (anisotropic conductors), the targets checked against the bounds of two-phase conductors | S | Done |
-| FR-O10 | Designs of particles: the particles of a sphere assembly (a Cox or Boolean model, a packing) kept or removed whole by topology optimization, the design a morphology of the spheres kept | S | Done |
+| FR-O10 | Designs of units: the units of a microstructure (the particles of Boolean or Cox models and packings, the fibres of networks, the struts of lattices, the grains of tessellations) kept or removed whole by topology optimization, the design a morphology of the same kind | S | Done |
 
 ### 4.7 Laser-architectured sheets
 
@@ -726,6 +726,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.81 | 2026-12-19 | Braun et al.'s stress concentration factors found to be those of their notches on both edges of the plate, 15 and 13 % above those of the plates they tested (a notch across from a cutout); plates notched on both edges (`symmetric_axis`); the readings along the bisector held within the ligament, where the line method raised on the plates of 316L and the bars of Ti-6Al-4V and En3B (FR-H104) |
 | 2.82 | 2026-12-20 | Cells of a target conductivity: the conductivities along the axes or the whole tensor reached by topology optimization, from a morphology of the workspace too (a Cox model's clusters gathered into paths along x); the targets checked against the bounds of two-phase conductors of Lurie and Cherkaev, Murat and Tartar; the conductivities of the designs along each axis and their anisotropy; the objective in the interface (FR-O9) |
 | 2.83 | 2026-12-20 | Designs of particles: the topology optimization of a cell whose variables are the particles of a morphology of spheres, each kept or removed whole (their presences, projected; the coverage of the voxels by their union and its exact derivatives), the design a morphology of the spheres kept; the rule of the partly covered voxels checked against finer grids; from configuration files (`design: particles`, `start`) and in the interface, where a Cox model stays a sphere assembly (FR-O10) |
+| 2.84 | 2026-12-20 | Designs of units: besides the particles, the fibres of networks (the chain of segments of a curved fibre at once, `fibre_chains`), the struts of lattices and the grains of tessellations (their sum, exact), any group of spheres and segments as one unit; the samples of a unit counted once; the design a morphology of the same kind. `optimization.units` (`UnitOptimization`, `UnitDesign`, `UnitSet`, `unit_coverage`) replaces `optimization.particles`, `design: units` replaces `design: particles` and the trait `units` the trait `particles`; `morphogen optimize` tells the units kept (FR-O10) |
 
 ## 14. References
 
