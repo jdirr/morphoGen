@@ -22,6 +22,17 @@ What changed from one version of morphoGen to the next, newest first.
   Topology optimization of the interface, the choice *Design* for the morphologies of
   units, whose items have the trait `units`, a 3D view of the designs in space, and the
   warnings of an optimization (targets out of reach) under its progress.
+* Units that move: with `motion`, the particles and fibres of a design of units move as
+  well, each whole, their translations design variables beside their presences (a
+  coverage smoothed over a voxel across their surfaces, with exact derivatives; `travel`,
+  `step`), and particles may keep hard cores (`hard_core`); in configuration files and in
+  the interface (*the units move too*). MMA takes a move limit for each variable.
+* Designs of units against designs of voxels (`examples/unit_designs.py`): particles,
+  fibres and grains in place, moving or moving apart, against voxel designs of the same
+  volume and feature size, on a conductor insulated across and on the largest conductivity
+  along x, with the bound of Wiener.
+* `target_conductivity` solves only the load cases of the entries it targets (one, for a
+  conductivity along x alone).
 * Cells of a target conductivity: the topology optimization reaches the conductivities
   asked along the axes of a cell, or its whole conductivity tensor, for anisotropic
   conductors (`objective="target_conductivity"`, `target=[k_x, k_y]`; [theory

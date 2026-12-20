@@ -312,6 +312,15 @@ def test_unit_design_from_a_configuration(tmp_path, capsys):
         load_optimization_config(
             {"optimization": {"grid": [8, 8, 8], "volume_fraction": 0.3, "supersampling": 2}}
         )
+    with pytest.raises(ConfigError, match="motion: for a design of units"):
+        load_optimization_config(
+            {"optimization": {"grid": [8, 8, 8], "volume_fraction": 0.3, "motion": True}}
+        )
+    moving = load_optimization_config(
+        {"optimization": {**config["optimization"], "motion": True, "hard_core": 0.9,
+                          "travel": 0.1}}, base_dir=tmp_path,
+    )  # fmt: skip
+    assert moving.optimization.motion and moving.optimization.travel == 0.1
     with pytest.raises(ConfigError, match="volume_fraction"):
         load_optimization_config({"optimization": {"grid": [8, 8, 8]}})
     # a start for the densities of the voxels: its fraction, unless given
@@ -321,3 +330,111 @@ def test_unit_design_from_a_configuration(tmp_path, capsys):
     assert voxels.optimization.volume_fraction == pytest.approx(
         float(np.mean(voxels.optimization.initial))
     )
+
+
+def test_moving_unit_derivatives():
+    """With motion, the derivatives of the objective with respect to the translations of
+    the units (the smoothed coverage and its chain rule) are those of finite differences,
+    for particles and for fibres with round or flat caps."""
+    rng = np.random.default_rng(4)
+    a = rng.random((4, 3))
+    for units in (
+        PrimitiveUnion(BOX, spheres=Spheres(rng.random((8, 3)), np.full(8, 0.18))),
+        PrimitiveUnion(BOX, segments=Segments(a, a + 0.3, [0.17] * 4)),
+        PrimitiveUnion(BOX, segments=Segments(a, a + 0.3, [0.17] * 4, round_caps=False)),
+    ):
+        opt = UnitOptimization(units, (12, 12, 12), objective="conductivity", motion=True)
+        unit_set = opt.units
+        cell = PeriodicCell(opt.shape, (opt.voxel_size,) * 3, physics="thermal",
+                            material=opt.material, cases=opt.cases, tol=1e-10)  # fmt: skip
+        y = rng.uniform(0.4, 1.0, unit_set.n)
+
+        def objective(shifts, y=y, unit_set=unit_set, opt=opt, cell=cell):
+            cov = unit_set.smooth_coverage(opt.shape, shifts)
+            density, other = cov.union(y)
+            density = density.reshape(opt.shape)
+            tensor, energies = cell.solve(opt.eps + (1 - opt.eps) * density**3)
+            value, grad, _ = opt.objective_value(tensor, cell, energies, 1)
+            factor = (1 - opt.eps) * 3 * np.maximum(density, 1e-12) ** 2
+            return value, cov.transpose_shifts(grad.reshape(opt.shape) * factor, other, y)
+
+        shifts = rng.normal(0.0, 0.02, (unit_set.n, 3))
+        _, grad = objective(shifts)
+        h = 1e-6
+        for i, d in ((0, 0), (1, 2), (unit_set.n - 1, 1)):
+            up, down = shifts.copy(), shifts.copy()
+            up[i, d] += h
+            down[i, d] -= h
+            fd = (objective(up)[0] - objective(down)[0]) / (2 * h)
+            assert grad[i, d] == pytest.approx(fd, rel=1e-5, abs=1e-10)
+
+
+def test_particles_move():
+    """Particles that move gather into paths along x, conducting far more than any choice
+    of them in place; with a hard core they stay apart, all within the travel."""
+    micro = mg.model_from_config(
+        {"type": "boolean_spheres", "radius": 0.1, "volume_fraction": 0.3}
+    ).generate(BOX, 4)
+    common = {"objective": "target_conductivity", "target": [1.0, None, None], "iterations": 50}
+    with pytest.warns(UserWarning, match="only lowers them"):
+        still = UnitOptimization(micro, (20, 20, 20), **common).run(np.random.default_rng(0))
+    moving = UnitOptimization(micro, (20, 20, 20), motion=True, **common)  # no reach told
+    design = moving.run(np.random.default_rng(0))
+    k_still, k_moving = still.properties(), design.properties()
+    assert k_moving["conductivity_x"] > 3 * k_still["conductivity_x"]
+    assert design.shifts.shape == (len(micro.spheres), 3)
+    assert np.abs(design.shifts).max() <= moving.travel + 1e-12
+    assert design.history["moved"][-1] > 1.0  # voxels
+    moved = design.to_microstructure()
+    centres = micro.spheres.centers[design.kept] + design.shifts[design.kept]
+    np.testing.assert_allclose(np.mod(moved.spheres.centers - centres + 0.5, 1.0), 0.5, atol=1e-9)
+    assert np.all((moved.spheres.centers >= 0.0) & (moved.spheres.centers < 1.0))
+    assert design.settings["motion"] and design.settings["travel"] == moving.travel
+
+
+def test_hard_cores():
+    """Overlapping particles that move apart to their hard cores (within the slack of 2 %
+    for a pair), all of them kept."""
+    from scipy.spatial import cKDTree
+
+    centres = np.array([[0.3, 0.5, 0.5], [0.42, 0.5, 0.5], [0.7, 0.3, 0.5], [0.7, 0.42, 0.55]])
+    pairs = PrimitiveUnion(BOX, spheres=Spheres(centres, np.full(4, 0.1)))
+    opt = UnitOptimization(pairs, (20, 20, 20), objective="target_conductivity",
+                           target=[0.05, None, None], motion=True, hard_core=1.0,
+                           iterations=40)  # fmt: skip
+    design = opt.run(np.random.default_rng(0))
+    kept = design.to_microstructure()
+    assert design.kept.all() and design.settings["hard_core"] == 1.0
+    tree = cKDTree(kept.spheres.centers, boxsize=1.0)
+    assert tree.query(kept.spheres.centers, k=2)[0][:, 1].min() >= 0.98 * 0.2
+
+
+def test_fibres_move_whole():
+    """A curved fibre moves as one: its segments translated alike."""
+    micro = _fibres()
+    opt = UnitOptimization(micro, (20, 20, 20), motion=True, objective="conductivity",
+                           iterations=6)  # fmt: skip
+    design = opt.run(np.random.default_rng(0))
+    assert np.abs(design.shifts).max() > 0
+    moved = design.to_microstructure()
+    kept = np.repeat(design.kept, 3)  # the three segments of each fibre kept
+    delta = (moved.segments.start - micro.segments.start[kept]).reshape(-1, 3, 3)
+    same = np.mod(delta - delta[:, :1] + 0.5, 1.0) - 0.5  # up to the periods of the box
+    np.testing.assert_allclose(same, 0.0, atol=1e-9)
+    np.testing.assert_allclose(
+        np.mod(delta[:, 0] - design.shifts[design.kept] + 0.5, 1.0) - 0.5, 0.0, atol=1e-9
+    )
+
+
+def test_motion_settings():
+    with pytest.raises(ValueError, match="grains"):
+        UnitOptimization(_grains(), (16, 16, 16), motion=True)
+    micro = _cox()
+    with pytest.raises(ValueError, match="hard_core: for particles"):
+        UnitOptimization(micro, (20, 20, 20), hard_core=0.9)  # without motion
+    with pytest.raises(ValueError, match="hard_core: for particles"):
+        UnitOptimization(_fibres(), (20, 20, 20), motion=True, hard_core=0.9)
+    with pytest.raises(ValueError, match="hard_core: in"):
+        UnitOptimization(micro, (20, 20, 20), motion=True, hard_core=1.5)
+    with pytest.raises(ValueError, match="travel"):
+        UnitOptimization(micro, (20, 20, 20), motion=True, travel=0.8)

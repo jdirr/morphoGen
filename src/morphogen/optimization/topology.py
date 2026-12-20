@@ -381,6 +381,11 @@ class CellOptimization:
         self.shear = [5] if self.planar else [3, 4, 5]
         if self.physics == "thermal":
             self.cases = self.normal
+            if objective == "target_conductivity":  # the gradients of the entries targeted
+                d = len(self.normal)
+                block = np.isfinite(self.target[:d, :d])
+                needed = set(np.flatnonzero(block.any(axis=0) | block.any(axis=1)).tolist())
+                self.cases = [i for i in self.normal if i in needed] or self.normal
         elif objective == "shear_modulus":
             self.cases = self.shear
         elif objective == "target":

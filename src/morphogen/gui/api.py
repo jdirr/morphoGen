@@ -951,11 +951,15 @@ class OptimizationJob:
         volume = request.get("volume_fraction")
         with warnings.catch_warnings(record=True) as caught:  # told on the page
             warnings.simplefilter("always")
-            if self.units:  # the units of the start, each kept or removed whole
+            if self.units:  # the units of the start, each kept or removed whole (and moved)
                 micro = self.source[1]["micro"]
                 volume = None if volume in (None, "") else float(volume)
                 for key in ("method", "symmetry", "filter_radius"):  # MMA, none, no filter
                     settings.pop(key, None)
+                if request.get("motion"):
+                    settings["motion"] = True
+                    if request.get("hard_core") not in (None, ""):
+                        settings["hard_core"] = float(request["hard_core"])
                 self.optimization = UnitOptimization(micro, tuple(grid), volume, **settings)
             else:
                 if volume in (None, "") and self.source is not None:
@@ -1022,6 +1026,8 @@ class OptimizationJob:
                     "of": len(design.kept),
                     "noun": noun,
                 }
+                if design.history.get("moved"):  # the farthest a unit kept moved, in voxels
+                    result["units"]["moved"] = round(float(design.history["moved"][-1]), 2)
             if self.session is not None:
                 key, folder = self.session.folder()
                 if self.units:  # the units kept, in the box of the start

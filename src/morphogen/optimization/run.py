@@ -28,8 +28,9 @@ packing, fibres, a lattice of struts, a tessellation) gives a design of units (`
 units``, see :mod:`morphogen.optimization.units`): each of its particles, fibres, struts or
 grains is kept or removed whole, on a grid of the box of the morphology in space;
 ``volume_fraction`` is then optional (a bound on the units kept, that of the start by
-default). Without ``design``, a ``start`` gives the initial densities of the voxels (and
-the volume fraction, when it is not given).
+default); with ``motion: true`` the units move too (``travel``, ``step``, and
+``hard_core`` for particles). Without ``design``, a ``start`` gives the initial densities of
+the voxels (and the volume fraction, when it is not given).
 
 Results: ``optimization.json`` (settings, homogenized tensors of the density and of the
 thresholded designs, ``tensor`` and ``binary_tensor``, with their compliances
@@ -77,7 +78,13 @@ SETTINGS = {
     "design",
     "start",
     "supersampling",
+    "motion",
+    "travel",
+    "step",
+    "hard_core",
 }
+#: The settings of the designs of units alone
+UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core")
 #: The designs: the densities of the voxels, or the units of the start
 DESIGNS = ("voxels", "units")
 
@@ -146,8 +153,9 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
                 micro, grid, opt.pop("volume_fraction", None), material=mat, **opt
             )
         else:
-            if "supersampling" in opt:
-                raise ConfigError("optimization.supersampling: for a design of units")
+            for key in UNIT_SETTINGS:
+                if key in opt:
+                    raise ConfigError(f"optimization.{key}: for a design of units")
             default = 1.0 if micro is None else float(micro.domain.lengths[0])
             cell_size = float(opt.pop("cell_size", default))
             if not cell_size > 0:

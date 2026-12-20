@@ -33550,6 +33550,62 @@ particles is reached too, (0.060, 0.019, 0.020) with 235 of them, but gives (0.0
 which the finer grid narrows. Targets that keep the contacts whole or cut them, as the
 conductors insulated across, are robust; the others call for a finer grid.
 
+**Moving units.** With `motion`, every unit that is not a grain also moves, whole (a
+fibre with all its segments): its translation $t_i$, within `travel` of its start along
+each axis (a quarter of the box by default) and by `step` voxels at most an iteration
+(half a voxel; MMA with a move limit of its own for each variable), joins its presence.
+The coverage is then smoothed across the surfaces of the units over a voxel $w$,
+
+$$a_{ie} = \frac{1}{S} \sum_{s \in e} H_w\!\left(r_i - d_{is}\right), \qquad
+\frac{\partial a_{ie}}{\partial t_i} = \frac{1}{S} \sum_{s \in e} H_w'\!\left(r_i -
+d_{is}\right) \frac{p_s - q_{is}}{d_{is}}$$
+
+over the $S$ samples $p_s$ of the voxel, $d_{is}$ their distance to the centre or the axis
+of the unit and $q_{is}$ its point nearest to them ($H_w$ a smooth step of width $w$; for
+flat caps, a radial step times an axial one), so that the derivatives
+$\partial \rho_e / \partial t_i = y_i \prod_{j \ne i}(1 - a_{je} y_j)\, \partial
+a_{ie} / \partial t_i$ exist (checked against finite differences to $10^{-5}$ for
+spheres and for segments of round and flat caps); the smoothing adds about 3 % to the
+volume of a particle of 2.4 voxels of radius. Units that move may conduct more than at the
+start: no target is told out of reach. A `hard_core` $\lambda$ (particles) keeps the
+centres of two particles present $\lambda (r_i + r_j)$ apart, by the constraint
+$\sum_{i<j} y_i y_j (1 - d_{ij} / \lambda (r_i + r_j))_+^2 \le 0.02^2$ (a pair 2 % short
+at most): $\lambda = 1$ for particles that touch without entering each other. The design
+is the units kept where they moved, their tensor that of their exact coverage, the move
+of each unit the history's `moved` (in voxels). This is the place of the feature mapping
+methods, which move and size a few components of a design (moving morphable components,
+Guo, Zhang & Zhong 2014; geometry projection, Norato, Bell & Tortorelli 2015), here every
+unit of a random microstructure.
+
+**Units against voxels.** `examples/unit_designs.py` sets each ground set of the checks
+against designs of voxels of the same volume, that of the units kept for the conductor
+insulated across, and of features of the size of the units (a filter of their radius),
+started from the densities of the ground set (the grains from a mosaic of 35 % of them in
+phase 1 at random, as a solid of grains alone gives the voxels a uniform start, which no
+gradient breaks), all evaluated alike from their geometry on a grid twice as fine. Two
+problems: the conductor insulated across (the targets above; the volume each design needs)
+and the largest $k_x$ at that volume, over the bound of Wiener (the volume fraction: rods
+along x). The units in place take the better of two starts for the largest $k_x$, the
+ground set and their design insulated across, as a choice among whole units has local
+optima. The particles also move freely, and apart (hard cores of 0.9); the fibres move
+whole; the grains do not move.
+
+| Ground set (volume) | Insulated: in place | moving | apart | voxels | Largest $k_x$: in place | moving | apart | voxels |
+|---|---|---|---|---|---|---|---|---|
+| particles (0.270) | 0.269 | 0.190 | 0.217 | 0.105 | 0.24 | 0.94 | 0.65 | 0.99 |
+| fibres (0.202) | 0.202 | 0.149 | | 0.092 | 0.31 | 0.64 | | 0.97 |
+| grains (0.287) | 0.287 | | | 0.213 | 0.73 | | | 0.99 |
+
+The voxel designs reach the bound of Wiener with rods along x and meet the targets with 39
+to 74 % of the material of the units in place. The units in place, a choice among what one
+realization holds, reach a quarter (particles) to three quarters (grains) of the bound:
+what keeping the units where they are costs. Moving them takes most of it back: the
+particles gather into rods along x, of spheres entering each other (0.94 of the bound) or
+held apart by their hard cores (0.65), and the fibres, which translate but keep their
+directions, reach 0.64; the units that move also meet the targets with less material
+(0.190 and 0.149, against 0.269 and 0.202). The designs that move stop at 300 iterations,
+not converged (4 to 16 min each on four cores at 48³).
+
 **Toward the design of random models.** The presences of the relaxation are the
 probabilities of an independent thinning of the units of one realization. Thinning the
 germs of a model with a probability that varies in space is a model of its own (an
@@ -36147,3 +36203,9 @@ See [specification.md](specification.md#14-references). In addition:
   *Am. J. Math.* 76, 620–630.
 * Dorn, W. S., Gomory, R. E., Greenberg, H. J. (1964). Automatic design of optimal
   structures. *J. Méc.* 3, 25–52.
+* Guo, X., Zhang, W., Zhong, W. (2014). Doing topology optimization explicitly and
+  geometrically: a new moving morphable components based framework. *J. Appl. Mech.* 81,
+  081009.
+* Norato, J. A., Bell, B. K., Tortorelli, D. A. (2015). A geometry projection method for
+  continuum-based topology optimization with discrete elements. *Comput. Methods Appl.
+  Mech. Eng.* 293, 306–327.

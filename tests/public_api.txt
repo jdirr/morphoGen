@@ -9776,6 +9776,7 @@ morphogen.optimization.run.DESIGNS
 morphogen.optimization.run.IMAGE_FORMATS
 morphogen.optimization.run.OptimizationConfig(optimization, seed, directory, name, image, density, geometry, source, check_refinement=2)
 morphogen.optimization.run.SETTINGS
+morphogen.optimization.run.UNIT_SETTINGS
 morphogen.optimization.run.load_optimization_config(source, *, base_dir=None)
 morphogen.optimization.run.run_optimization(cfg, callback=None)
 morphogen.optimization.run.write_results(design, cfg)
@@ -9800,24 +9801,28 @@ morphogen.optimization.topology.conductivity_bounds(conductivities, fraction, lo
 morphogen.optimization.topology.count_hinges(binary)
 morphogen.optimization.topology.initial_density(micro, shape, *, phase=1, supersampling=4)
 morphogen.optimization.topology.tensor_properties(c, *, planar=False)
-morphogen.optimization.units.Coverage(rows, cols, values, n_voxels, n_units, partition=False)
+morphogen.optimization.units.Coverage(rows, cols, values, n_voxels, n_units, partition=False, grads=None)
 morphogen.optimization.units.Coverage.per_unit(self)
 morphogen.optimization.units.Coverage.transpose(self, g, other)
+morphogen.optimization.units.Coverage.transpose_shifts(self, g, other, presence)
 morphogen.optimization.units.Coverage.union(self, presence)
+morphogen.optimization.units.HARD_CORE_SLACK
 morphogen.optimization.units.UNIT_INITIAL
-morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>)
+morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>, shifts=None)
 morphogen.optimization.units.UnitDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.units.UnitDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
-morphogen.optimization.units.UnitOptimization(units, shape, volume_fraction=None, *, domain=None, groups=None, projection=32.0, initial='start', supersampling=4, **kwargs)
+morphogen.optimization.units.UnitOptimization(units, shape, volume_fraction=None, *, domain=None, groups=None, projection=32.0, initial='start', supersampling=4, motion=False, travel=None, step=0.5, hard_core=None, **kwargs)
 morphogen.optimization.units.UnitOptimization.initial_presence(self, rng)
 morphogen.optimization.units.UnitOptimization.run(self, rng=None, callback=None)
 morphogen.optimization.units.UnitOptimization.settings(self)
 morphogen.optimization.units.UnitSet(micro, *, groups=None)
-morphogen.optimization.units.UnitSet.coverage(self, shape, *, supersampling=4)
+morphogen.optimization.units.UnitSet.coverage(self, shape, *, supersampling=4, shifts=None)
+morphogen.optimization.units.UnitSet.moved(self, shifts=None)
 morphogen.optimization.units.UnitSet.noun
 morphogen.optimization.units.UnitSet.partition
-morphogen.optimization.units.UnitSet.realize(self, kept, metadata=None)
+morphogen.optimization.units.UnitSet.realize(self, kept, metadata=None, shifts=None)
 morphogen.optimization.units.UnitSet.size(self, voxel)
+morphogen.optimization.units.UnitSet.smooth_coverage(self, shape, shifts=None, *, supersampling=4, width=None)
 morphogen.optimization.units.UnitSet.start(self)
 morphogen.optimization.units.fibre_chains(segments, domain)
 morphogen.optimization.units.unit_coverage(units, shape, *, domain=None, groups=None, supersampling=4)

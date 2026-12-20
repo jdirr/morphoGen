@@ -309,10 +309,22 @@ def test_target_conductivity():
         (8, 8, 1), 0.4, objective="target_conductivity", target=[0.3, None], symmetry="none"
     )
     assert free.reachable is None and np.isnan(free.target[1, 1])
+    assert free.cases == [0]  # the gradient of the conductivity along x alone
     space = CellOptimization(
         (8, 8, 8), 0.3, objective="target_conductivity", target=[0.2, 0.1, 0.05], symmetry="none"
     )
     assert space.cases == [0, 1, 2] and space.reachable
+    coupled = CellOptimization(  # an off-diagonal entry needs the cases of its row and column
+        (8, 8, 8), 0.3, objective="target_conductivity", symmetry="none",
+        target=[[np.nan, 0.01, np.nan], [0.01, np.nan, np.nan], [np.nan, np.nan, np.nan]],
+    )  # fmt: skip
+    assert coupled.cases == [0, 1]
+    design = CellOptimization(
+        (8, 8, 8), 0.3, objective="target_conductivity", target=[0.25, None, None],
+        symmetry="none", iterations=3,
+    ).run(np.random.default_rng(0))  # fmt: skip
+    assert np.isfinite(design.tensor[0, 0]) and np.isnan(design.tensor[1, 1])
+    assert np.all(np.isfinite(np.diag(design.binary_tensor)))  # the design: every case
 
 
 def test_target_conductivity_from_a_cox_model():

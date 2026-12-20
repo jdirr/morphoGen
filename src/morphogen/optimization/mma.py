@@ -37,7 +37,8 @@ class MMA:
             raise ValueError("MMA here needs 1 <= m < n constraints")
         self.xmin = np.broadcast_to(np.asarray(xmin, dtype=float), (self.n,)).copy()
         self.xmax = np.broadcast_to(np.asarray(xmax, dtype=float), (self.n,)).copy()
-        self.move = float(move)
+        # the largest step of a variable, a fraction of its range (one for all, or each its own)
+        self.move = float(move) if np.ndim(move) == 0 else np.asarray(move, float).reshape(self.n)
         self.asyinit, self.asyincr, self.asydecr = asyinit, asyincr, asydecr
         self.a0 = 1.0
         self.a = np.zeros(self.m)

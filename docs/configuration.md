@@ -524,6 +524,10 @@ optimization:
                              # struts or grains), each kept or removed whole, on a grid of
                              # its box in space
   supersampling: 4           # units: samples per voxel edge of their coverage
+  motion: false              # units: they move too, whole (particles, fibres; not grains)
+  travel: null               # moving units: the largest translation (a quarter of the box)
+  step: 0.5                  # moving units: voxels an iteration at most
+  hard_core: null            # moving particles: their closest centres over the sum of radii
   material: {young: 1.0, poisson: 0.3, conductivity: 1.0}
   method: mma                # oc | mma | beso | hca (oc, beso, hca: monotone objectives)
   penalty: 3.0               # SIMP exponent
@@ -813,7 +817,9 @@ fibres of networks (the chain of segments of a curved fibre is one unit), the st
 lattices, the grains of tessellations. The optimization keeps or removes each unit whole
 (MMA, no filter nor symmetry), the volume fraction, optional, bounds that of the units kept
 (that of the start by default), and the design is a morphology of the same kind: the
-spheres and segments kept, or the tessellation with the grains kept in phase 1.
+spheres and segments kept, or the tessellation with the grains kept in phase 1. With
+`motion: true` the particles and fibres move too, each whole, and the design is the units
+kept where they moved; `hard_core: 1` keeps the particles from entering each other.
 
 An optimization directory contains `<name>.json` (the design as a `LatticeField`, or the
 units kept by a design of units),
