@@ -428,6 +428,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-O6 | Validation against exact solutions, finite differences and bounds; designs checked for hinges | M | Done |
 | FR-O7 | Inverse design of active structures that expand with a stimulus, with exact adjoint sensitivities | S | Done |
 | FR-O8 | Plane cells designed for their fracture over random disorder and loading directions | S | Done |
+| FR-O9 | Cells of a target conductivity tensor (anisotropic conductors), the targets checked against the bounds of two-phase conductors | S | Done |
 
 ### 4.7 Laser-architectured sheets
 
@@ -722,6 +723,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.79 | 2026-12-19 | Critical distances: El Haddad's length, the point, line and volume methods, the inverse searches from one or two notches, the lengths of lives, and the fields of cells read over balls in the fatigue of paths and in configurations (FR-H103) |
 | 2.80 | 2026-12-19 | The critical distances against the notched specimens of COST CA23109: round bars in tension, torsion and bending and plates in their plane, the papers' stress concentration factors and lengths found again, the lengths in finite life and the lives of the other notched tests (FR-H104) |
 | 2.81 | 2026-12-19 | Braun et al.'s stress concentration factors found to be those of their notches on both edges of the plate, 15 and 13 % above those of the plates they tested (a notch across from a cutout); plates notched on both edges (`symmetric_axis`); the readings along the bisector held within the ligament, where the line method raised on the plates of 316L and the bars of Ti-6Al-4V and En3B (FR-H104) |
+| 2.82 | 2026-12-20 | Cells of a target conductivity: the conductivities along the axes or the whole tensor reached by topology optimization, from a morphology of the workspace too (a Cox model's clusters gathered into paths along x); the targets checked against the bounds of two-phase conductors of Lurie and Cherkaev, Murat and Tartar; the conductivities of the designs along each axis and their anisotropy; the objective in the interface (FR-O9) |
 
 ## 14. References
 

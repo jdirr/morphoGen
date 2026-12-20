@@ -584,6 +584,31 @@ def test_interface_actions(tmp_path):
     assert status["result"]["item"]["kind"] == "morphology"  # the design, in the workspace
     with pytest.raises(ValueError, match="grid"):
         api.OptimizationJob({"grid": [128, 128, 32], "volume_fraction": 0.4})
+    # an anisotropic conductor from the clusters of a Cox model of the workspace
+    cox = api.generate(
+        {"model": "cox_spheres", "domain": {"size": 1.0}, "seed": 11, "resolution": 64,
+         "params": {"aggregates": {"type": "boolean_spheres", "radius": 0.1,
+                                   "volume_fraction": 0.5},
+                    "radius": 0.025, "local_fraction": 0.55}},
+        session,
+    )  # fmt: skip
+    conductor = api.OptimizationJob(
+        {"start": cox["item"]["key"], "grid": [32, 32, 1],
+         "settings": {"objective": "target_conductivity", "target": [0.15, 0.06],
+                      "symmetry": "none", "filter_radius": 2.0, "projection": 32.0,
+                      "iterations": 150}},
+        session,
+    )  # fmt: skip
+    conductor._run()
+    found = conductor.status()["result"]
+    assert found["properties"]["conductivity_x"] > 2 * found["properties"]["conductivity_y"] > 0
+    number = found["item"]["number"]
+    assert found["item"]["title"].startswith(f"#{number} design (target conductivity)")
+    with pytest.raises(ValueError, match="orthotropic"):
+        api.OptimizationJob(
+            {"grid": [16, 16, 1], "volume_fraction": 0.4,
+             "settings": {"objective": "target_conductivity", "target": [0.3, 0.1]}}
+        )  # fmt: skip
     with pytest.raises(ValueError, match="free memory"):
         api.check_memory(1e18, "a voxel image")
 

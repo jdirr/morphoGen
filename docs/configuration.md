@@ -514,7 +514,8 @@ Topology optimizations have their own configuration files (`morphogen optimize`)
 
 ```yaml
 optimization:
-  objective: poisson_ratio   # bulk_modulus | shear_modulus | poisson_ratio | conductivity | target
+  objective: poisson_ratio   # bulk_modulus | shear_modulus | poisson_ratio | conductivity |
+                             # target | target_conductivity
   volume_fraction: 0.35      # required
   grid: [64, 64, 1]          # required: voxels (nz = 1: planar, prismatic cell)
   cell_size: 1.0             # edge of the cell along x
@@ -529,7 +530,8 @@ optimization:
   iterations: 300
   tolerance: 0.01            # largest change of the design variables
   move: 0.2
-  target: null               # 6 x 6 stiffness (NaN entries ignored) for objective target
+  target: null               # target: a 6 x 6 stiffness (NaN entries ignored);
+                             # target_conductivity: [k_x, k_y(, k_z)] or the tensor
   evolution_rate: 0.02       # beso
   initial: centered_void     # centered_void | random | uniform
 seed: 1

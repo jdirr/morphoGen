@@ -9713,6 +9713,7 @@ morphogen.optimization: MorphingOptimization
 morphogen.optimization: MorphingTarget
 morphogen.optimization: PeriodicCell
 morphogen.optimization: Symmetry
+morphogen.optimization: conductivity_bounds
 morphogen.optimization: count_hinges
 morphogen.optimization: cvar
 morphogen.optimization: hat_filter
@@ -9787,6 +9788,8 @@ morphogen.optimization.topology.INITIAL
 morphogen.optimization.topology.METHODS
 morphogen.optimization.topology.MONOTONE
 morphogen.optimization.topology.OBJECTIVES
+morphogen.optimization.topology.THERMAL
+morphogen.optimization.topology.conductivity_bounds(conductivities, fraction, low, high)
 morphogen.optimization.topology.count_hinges(binary)
 morphogen.optimization.topology.initial_density(micro, shape, *, phase=1, supersampling=4)
 morphogen.optimization.topology.tensor_properties(c, *, planar=False)

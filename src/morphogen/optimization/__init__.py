@@ -5,8 +5,8 @@
 * :mod:`morphogen.optimization.filters`: density filter, Heaviside projection, symmetry;
 * :mod:`morphogen.optimization.mma`: method of moving asymptotes (Svanberg);
 * :mod:`morphogen.optimization.topology`: objectives (bulk and shear moduli, Poisson's
-  ratio, conductivity, target tensor) and methods (OC, MMA, BESO, hybrid cellular
-  automaton);
+  ratio, conductivity, target stiffness or conductivity tensor) and methods (OC, MMA,
+  BESO, hybrid cellular automaton); the bounds of two-phase conductors;
 * :mod:`morphogen.optimization.run`: configuration files and outputs
   (``morphogen optimize``);
 * :mod:`morphogen.optimization.morphing`: the inverse design of active structures, the
@@ -33,6 +33,7 @@ from morphogen.optimization.topology import (
     OBJECTIVES,
     CellDesign,
     CellOptimization,
+    conductivity_bounds,
     count_hinges,
     initial_density,
     tensor_properties,
@@ -51,6 +52,7 @@ __all__ = [
     "MorphingTarget",
     "PeriodicCell",
     "Symmetry",
+    "conductivity_bounds",
     "count_hinges",
     "cvar",
     "hat_filter",

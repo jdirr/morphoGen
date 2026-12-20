@@ -3,7 +3,8 @@
 Example::
 
     optimization:
-      objective: poisson_ratio      # bulk_modulus, shear_modulus, conductivity, target
+      objective: poisson_ratio      # bulk_modulus, shear_modulus, conductivity, target,
+                                    # target_conductivity (with target: [k_x, k_y])
       volume_fraction: 0.35
       grid: [64, 64, 1]             # voxels of the cell (nz = 1: planar, prismatic cell)
       cell_size: 1.0                # edge of the cell along x

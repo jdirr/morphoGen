@@ -325,7 +325,9 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   directions, from a uniform grey or a canonical motif; the design, its history, its rose
   in twelve directions and its nearest motif);
 * **Optimize**: topology optimization, drawn live, from a void ball, noise, or a
-   morphology or simulation of the workspace (its densities, its solid material); the
+   morphology or simulation of the workspace (its densities, its solid material), for a
+   maximal modulus or conductivity, a negative Poisson's ratio or target conductivities
+   along the axes (anisotropic conductors); the
    design joins the workspace as a morphology (its level set: the densities about 1/2),
    to simulate on a conforming mesh or to export;
 * **Solvers & formats**: the inputs of AMITEX_FFTP (and the reading of its results) and

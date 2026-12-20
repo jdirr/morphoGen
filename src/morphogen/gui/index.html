@@ -465,10 +465,14 @@
           <option value="bulk_modulus">bulk modulus (max)</option>
           <option value="shear_modulus">shear modulus (max)</option>
           <option value="poisson_ratio">Poisson's ratio (min: auxetic)</option>
-          <option value="conductivity">conductivity (max)</option></select></div>
+          <option value="conductivity">conductivity (max)</option>
+          <option value="target_conductivity">conductivity tensor (target)</option></select></div>
         <div><label>Method</label><select id="opt-method">
           <option value="mma">MMA</option><option value="oc">optimality criteria</option>
           <option value="beso">BESO</option><option value="hca">hybrid cellular automaton</option></select></div>
+      </div>
+      <div class="row" id="opt-target-row" hidden>
+        <div><label>Target conductivities <small>(along x, y; and z for a cell in space: in units of the solid's)</small></label><input id="opt-target" value="0.3, 0.1"></div>
       </div>
       <div class="row">
         <div><label>Volume fraction</label><input id="opt-volume" value="0.4"></div>
@@ -483,7 +487,7 @@
           <option>orthotropic</option><option>none</option></select></div>
         <div><label>Iterations</label><input id="opt-iterations" type="number" value="300"></div>
       </div>
-      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels.</p>
+      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels. A target conductivity tensor makes anisotropic conductors (the symmetry orthotropic or none, the method MMA); the targets out of reach of any cell at the volume fraction are told.</p>
       <div class="runbar"><button class="go" id="opt-go">Optimize</button></div>
     </div>
     <div class="panel results" id="opt-out"><p class="muted">Inverse homogenization with the FFT solver: the cell evolves live. The design is kept in the workspace as a morphology (its level set: the densities about 1/2), to simulate on a conforming mesh or to export.</p></div>
@@ -1501,8 +1505,16 @@ function optStart() {
   if (typeof it.fraction === "number" && isFinite(it.fraction)) $("opt-volume").value = it.fraction.toFixed(3);
   if (it.property) $("opt-objective").value = it.property;
   $("opt-grid").value = it.planar ? "48, 48, 1" : "32, 32, 32";
+  optObjective();
 }
 $("opt-start").onchange = optStart;
+function optObjective() {  // a target conductivity: its values, a symmetry and a method that allow it
+  const target = $("opt-objective").value === "target_conductivity";
+  $("opt-target-row").hidden = !target;
+  if (target && $("opt-symmetry").value === "cubic") $("opt-symmetry").value = "orthotropic";
+  if (target && $("opt-method").value !== "mma") $("opt-method").value = "mma";
+}
+$("opt-objective").onchange = optObjective;
 function chart(values) {
   if (values.length < 2) return "";
   const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
@@ -1521,7 +1533,8 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
       grid: numbers($("opt-grid").value), volume_fraction: Number($("opt-volume").value),
       settings: {objective: $("opt-objective").value, method: $("opt-method").value,
         filter_radius: Number($("opt-filter").value), projection,
-        symmetry: $("opt-symmetry").value, iterations: Number($("opt-iterations").value)},
+        symmetry: $("opt-symmetry").value, iterations: Number($("opt-iterations").value),
+        target: $("opt-objective").value === "target_conductivity" ? numbers($("opt-target").value) : undefined},
     });
     for (;;) {
       const s = await api(`/api/job/${job}`);

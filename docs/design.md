@@ -38,11 +38,11 @@ print(lattice.summary()["floppy_strains"])
 ## Topology optimization
 
 `morphogen.optimization` designs periodic cells of maximal bulk or shear modulus or
-conductivity, of negative Poisson's ratio, or of a target stiffness tensor, by inverse
-homogenization with the FFT solver and exact sensitivities: SIMP, density filter,
-Heaviside projection, cubic or orthotropic symmetry; optimality criteria, method of
-moving asymptotes, BESO and the hybrid cellular automaton. Designs are microstructures
-like any other (meshing, finite element validation, exports).
+conductivity, of negative Poisson's ratio, or of a target stiffness or conductivity
+tensor, by inverse homogenization with the FFT solver and exact sensitivities: SIMP,
+density filter, Heaviside projection, cubic or orthotropic symmetry; optimality criteria,
+method of moving asymptotes, BESO and the hybrid cellular automaton. Designs are
+microstructures like any other (meshing, finite element validation, exports).
 
 ```python
 from morphogen.optimization import CellOptimization
@@ -66,6 +66,40 @@ micro = cell.to_microstructure()  # smooth level set: mesh it, homogenize it
 The same from a configuration file: `morphogen template optimize_auxetic -o
 auxetic.yaml`, then `morphogen optimize auxetic.yaml`; in three dimensions, the template
 `optimize_auxetic_3d` (a cell auxetic along its three axes, on 24³ voxels).
+
+A target conductivity tensor makes anisotropic conductors: the conductivities asked along
+the axes (in units of the solid's), reached from any start, here the clusters of a Cox
+nanocomposite gathered into paths along x ([theory notes](theory.md) §322). A target out of
+reach of any cell of the two phases at the volume fraction is told
+(`conductivity_bounds`):
+
+```python
+import morphogen as mg
+from morphogen.optimization import CellOptimization, initial_density
+
+cox = mg.model_from_config(
+    {
+        "type": "cox_spheres",  # particles clustered in the grains of a Boolean model
+        "aggregates": {"type": "boolean_spheres", "radius": 0.1, "volume_fraction": 0.5},
+        "radius": 0.025,
+        "local_fraction": 0.55,
+    }
+)
+start = initial_density(cox.generate(mg.Domain(size=1.0, periodic=True), 11), (48, 48, 1))
+opt = CellOptimization(
+    (48, 48, 1),
+    float(start.mean()),  # 26.5 % solid
+    objective="target_conductivity",
+    target=[0.16, 0.06],  # along x and along y
+    initial=start,
+    symmetry="none",  # orthotropic or none: a cubic symmetry makes them equal
+    filter_radius=2.0,
+    projection=32.0,
+    iterations=300,
+)
+cell = opt.run()
+print(cell.properties())  # conductivity_x 0.159, conductivity_y 0.059, anisotropy 2.7
+```
 
 ## Cells designed for their fracture
 

@@ -21,6 +21,7 @@ from morphogen.optimization import (
     DensityFilter,
     PeriodicCell,
     Symmetry,
+    conductivity_bounds,
     count_hinges,
     initial_density,
     load_optimization_config,
@@ -232,6 +233,118 @@ def test_target_tensor():
         CellOptimization((8, 8, 1), 0.3, objective="target")
 
 
+def test_conductivity_bounds():
+    """The bounds of two-phase conductors (Lurie & Cherkaev 1984, Murat & Tartar 1985):
+    the simple laminate lies on both, isotropic composites on the bound of Hashin and
+    Shtrikman of their side, in the plane and in space."""
+    f, low, high = 0.4, 1e-3, 1.0
+    mean, harmonic = f * high + (1 - f) * low, 1.0 / (f / high + (1 - f) / low)
+    for d in (2, 3):
+        laminate = [mean] * (d - 1) + [harmonic]
+        np.testing.assert_allclose(conductivity_bounds(laminate, f, low, high), 0.0, atol=1e-9)
+        upper = high + (1 - f) / (1 / (low - high) + f / (d * high))  # Hashin-Shtrikman
+        lower = low + f / (1 / (high - low) + (1 - f) / (d * low))
+        assert conductivity_bounds([upper] * d, f, low, high)[1] == pytest.approx(0, abs=1e-9)
+        assert conductivity_bounds([lower] * d, f, low, high)[0] == pytest.approx(0, abs=1e-9)
+        assert max(conductivity_bounds([0.5 * (upper + lower)] * d, f, low, high)) < 0
+    assert conductivity_bounds([0.39, 0.3], f, low, high)[1] > 0  # beyond the laminates
+    assert conductivity_bounds([0.5, 0.1], f, low, high) == (np.inf, np.inf)  # above lambda+
+    with pytest.raises(ValueError, match="principal"):
+        conductivity_bounds([0.1], f, low, high)
+
+
+def test_target_conductivity():
+    """Anisotropic conductors: the thresholded designs reach the conductivities asked along
+    the axes, also on a grid twice as fine; the targets that a symmetry forbids, that no
+    cell reaches or that exceed the solid's are refused or told."""
+    for target in ([0.30, 0.08], [0.25, 0.12]):
+        opt = CellOptimization(
+            (32, 32, 1),
+            0.4,
+            objective="target_conductivity",
+            target=target,
+            symmetry="orthotropic",
+            filter_radius=2.0,
+            projection=32.0,
+            iterations=200,
+        )
+        assert opt.reachable and opt.physics == "thermal" and opt.cases == [0, 1]
+        design = opt.run(np.random.default_rng(0))
+        props, fine = design.properties(), design.refined_properties(2)
+        for p in (props, fine):
+            got = [p["conductivity_x"], p["conductivity_y"]]
+            np.testing.assert_allclose(got, target, rtol=0.06)
+        assert design.hinges == 0 and design.converged
+        settings = design.settings
+        assert settings["objective"] == "target_conductivity"
+        assert settings["target"][0][0] == target[0] and settings["target"][0][1] is None
+    with pytest.raises(ValueError, match="symmetry 'orthotropic' or 'none'"):
+        CellOptimization((8, 8, 1), 0.4, objective="target_conductivity", target=[0.3, 0.1])
+    with pytest.raises(ValueError, match="symmetry 'none'"):
+        CellOptimization(
+            (8, 8, 1),
+            0.4,
+            objective="target_conductivity",
+            target=[[0.3, 0.05], [0.05, 0.1]],
+            symmetry="orthotropic",
+        )
+    with pytest.raises(ValueError, match="no cell of it conducts more"):
+        CellOptimization(
+            (8, 8, 1), 0.4, objective="target_conductivity", target=[1.2, 0.1], symmetry="none"
+        )
+    with pytest.raises(ValueError, match="2 conductivities"):
+        CellOptimization(
+            (8, 8, 1), 0.4, objective="target_conductivity", target=[0.3, 0.1, 0.1], symmetry="none"
+        )
+    with pytest.raises(ValueError, match="mma"):
+        CellOptimization(
+            (8, 8, 1), 0.4, objective="target_conductivity", target=[0.3, 0.1], method="oc"
+        )
+    with pytest.warns(UserWarning, match="no cell of the solid and the void"):
+        far = CellOptimization(
+            (8, 8, 1), 0.4, objective="target_conductivity", target=[0.39, 0.3], symmetry="none"
+        )
+    assert far.reachable is False
+    free = CellOptimization(  # a free conductivity along y: nothing to check
+        (8, 8, 1), 0.4, objective="target_conductivity", target=[0.3, None], symmetry="none"
+    )
+    assert free.reachable is None and np.isnan(free.target[1, 1])
+    space = CellOptimization(
+        (8, 8, 8), 0.3, objective="target_conductivity", target=[0.2, 0.1, 0.05], symmetry="none"
+    )
+    assert space.cases == [0, 1, 2] and space.reachable
+
+
+def test_target_conductivity_from_a_cox_model():
+    """From the clusters of a Cox nanocomposite (the section of its particles), without
+    symmetry: the clusters gathered into paths along x, at the conductivities asked."""
+    model = mg.model_from_config(
+        {
+            "type": "cox_spheres",
+            "aggregates": {"type": "boolean_spheres", "radius": 0.1, "volume_fraction": 0.5},
+            "radius": 0.025,
+            "local_fraction": 0.55,
+        }
+    )
+    start = initial_density(model.generate(mg.Domain(size=1.0, periodic=True), 11), (48, 48, 1))
+    opt = CellOptimization(
+        (48, 48, 1),
+        float(start.mean()),
+        objective="target_conductivity",
+        target=[0.16, 0.06],
+        initial=start,
+        symmetry="none",
+        filter_radius=2.0,
+        projection=32.0,
+        iterations=300,
+    )
+    design = opt.run(np.random.default_rng(0))
+    for p in (design.properties(), design.refined_properties(2)):
+        np.testing.assert_allclose([p["conductivity_x"], p["conductivity_y"]], [0.16, 0.06],
+                                   rtol=0.06)  # fmt: skip
+        assert p["anisotropy"] == pytest.approx(p["conductivity_x"] / p["conductivity_y"])
+
+
 def _fixed_design(density):
     """A black-and-white design given voxel by voxel."""
     c, _ = PeriodicCell(density.shape, material=STEEL, tol=1e-10).solve(density)
@@ -370,3 +483,8 @@ def test_tensor_properties():
     planar = tensor_properties(c, planar=True)
     assert planar["poisson_12"] == pytest.approx(lam / (lam + 2 * mu))  # plane strain
     assert tensor_properties(np.eye(3) * 2.0)["conductivity"] == 2.0
+    k = tensor_properties(np.diag([0.3, 0.1, 0.5]), planar=True)  # in the plane
+    assert k == pytest.approx(
+        {"conductivity": 0.2, "conductivity_x": 0.3, "conductivity_y": 0.1, "anisotropy": 3.0}
+    )
+    assert tensor_properties(np.diag([0.3, 0.0, 0.5]))["anisotropy"] == np.inf
