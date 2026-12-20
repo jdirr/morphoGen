@@ -156,10 +156,11 @@ polycrystal = design.to_microstructure()  # the tessellation, the grains kept in
 The particles and fibres may move too (`motion=True`): each is translated whole, within a
 quarter of the box, as well as kept or removed, and the design is the units kept where they
 moved; grains move by their germs, their faces following (the design: the tessellation of
-the germs moved); `hard_core` keeps particles from entering each other (1: they may touch,
-0.9: a tenth of the sum of their radii). Fibres may turn as well (`turn=True`), each
-rigidly about its centre, curved ones included. The particles of the Cox model above, at
-27 %, gather into rods along x:
+the germs moved), the volume of each within a factor of its start with `size_limit`;
+`hard_core` keeps particles from entering each other (1: they may touch, 0.9: a tenth of
+the sum of their radii). Fibres may turn as well (`turn=True`), each rigidly about its
+centre, curved ones included. The particles of the Cox model above, at 27 %, gather into
+rods along x:
 
 ```python
 moving = UnitOptimization(
@@ -176,7 +177,7 @@ voxels of the same volume and feature size ([theory notes](theory.md) §323): th
 $k_x$ reaches 0.24 of the bound of Wiener with the particles in place, 0.94 when they move
 (0.65 with hard cores of 0.9), 0.99 with voxels; 0.31 with the fibres in place, 0.64 moving,
 0.83 moving and turning, 0.97 with voxels; 0.73 with the grains in place, 0.97 when their
-germs move (a slab along x, the grains reshaped), 0.99 with voxels.
+germs move (a slab along x), freely or within 25 % of their volumes, 0.99 with voxels.
 
 ![The ground sets and their designs of the largest conductivity along x, at equal volume:
 the means of the phase of the units along z (top of each pair) and along x (bottom), the

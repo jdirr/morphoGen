@@ -526,6 +526,8 @@ optimization:
   supersampling: 4           # units: samples per voxel edge of their coverage
   motion: false              # units: they move too (particles, fibres whole; grains by
                              # their germs)
+  size_limit: null           # moving grains: the factor by which the volume of each may
+                             # grow or shrink (null: free)
   travel: null               # moving units: the largest translation (a quarter of the box)
   step: 0.5                  # moving units: voxels an iteration at most
   hard_core: null            # moving particles: their closest centres over the sum of radii
@@ -823,8 +825,9 @@ lattices, the grains of tessellations. The optimization keeps or removes each un
 spheres and segments kept, or the tessellation with the grains kept in phase 1. With
 `motion: true` the particles and fibres move too, each whole, and the grains by their
 germs (their faces follow), and the design is the units kept where they moved (the
-tessellation of the germs moved); `hard_core: 1` keeps the particles from entering each
-other; `turn: true` turns the fibres too, each about its centre.
+tessellation of the germs moved); `size_limit: 1.25` keeps the volume of every grain within
+25 % of its start; `hard_core: 1` keeps the particles from entering each other; `turn:
+true` turns the fibres too, each about its centre.
 
 An optimization directory contains `<name>.json` (the design as a `LatticeField`, or the
 units kept by a design of units),

@@ -50,12 +50,18 @@ class MMA:
         self.low = None
         self.upp = None
 
-    def reset(self) -> None:
+    def reset(self, fresh=None) -> None:
         """Forget the asymptotes after a change of the problem (a continuation step):
-        asymptotes tightened by past oscillations would hold the design in place."""
-        self.iteration = 0
-        self.xold1 = None
-        self.xold2 = None
+        asymptotes tightened by past oscillations would hold the design in place. ``fresh``
+        (a mask of the variables) forgets those of these variables alone, the others keeping
+        theirs."""
+        if fresh is None:
+            self.iteration = 0
+            self.xold1 = None
+            self.xold2 = None
+            self._fresh = None
+        else:
+            self._fresh = np.asarray(fresh, dtype=bool).reshape(self.n)
 
     def update(self, x, f0, df0, fval, dfdx) -> np.ndarray:
         x = np.asarray(x, dtype=float).copy()
@@ -76,6 +82,11 @@ class MMA:
             self.upp = x + factor * (self.upp - self.xold1)
             self.low = np.clip(self.low, x - 10.0 * span, x - 0.01 * span)
             self.upp = np.clip(self.upp, x + 0.01 * span, x + 10.0 * span)
+            fresh = getattr(self, "_fresh", None)
+            if fresh is not None:  # the variables forgotten start afresh
+                self.low[fresh] = x[fresh] - self.asyinit * span[fresh]
+                self.upp[fresh] = x[fresh] + self.asyinit * span[fresh]
+                self._fresh = None
         albefa = 0.1
         alpha = np.maximum.reduce(
             [self.xmin, self.low + albefa * (x - self.low), x - self.move * span]

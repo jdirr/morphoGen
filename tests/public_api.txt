@@ -9756,7 +9756,7 @@ morphogen.optimization.fracture.load_fracture_config(source, *, base_dir=None)
 morphogen.optimization.fracture.optimize_fracture(shape=(48, 48), *, width=1.0, solid=None, disorder=None, objective='work', direction=0.0, volume_fraction=0.35, batch=4, alpha=0.5, iterations=200, move=0.012, filter_radius=2.5, gray=0.04, beta_start=1.0, beta_factor=1.5, beta_max=128.0, gate=0.005, beta_patience=8, beta_interval=20, strain=0.02, steps=20, sweeps=2, local_volume=None, initial=None, dip=0.5, smooth_gradient=True, temperature=0.05, seed=None, jobs=1, checkpoint=None, checkpoint_every=10, resume=False, callback=None)
 morphogen.optimization.fracture.run_fracture_design(cfg, callback=None)
 morphogen.optimization.mma.MMA(n, m, xmin, xmax, *, move=0.5, asyinit=0.5, asyincr=1.2, asydecr=0.7, c=1000.0)
-morphogen.optimization.mma.MMA.reset(self)
+morphogen.optimization.mma.MMA.reset(self, fresh=None)
 morphogen.optimization.mma.MMA.update(self, x, f0, df0, fval, dfdx)
 morphogen.optimization.morphing.MorphingDesign(density, solid, design, objective, displacement, reached, wanted, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0)
 morphogen.optimization.morphing.MorphingDesign.grey
@@ -9807,6 +9807,8 @@ morphogen.optimization.units.Coverage.transpose(self, g, other)
 morphogen.optimization.units.Coverage.transpose_ends(self, g, other, presence, n_primitives)
 morphogen.optimization.units.Coverage.transpose_shifts(self, g, other, presence)
 morphogen.optimization.units.Coverage.union(self, presence)
+morphogen.optimization.units.Coverage.volume_shifts(self)
+morphogen.optimization.units.GERM_SPACING
 morphogen.optimization.units.GRAIN_NEIGHBOURS
 morphogen.optimization.units.GRAIN_SAMPLES
 morphogen.optimization.units.HARD_CORE_SLACK
@@ -9814,7 +9816,7 @@ morphogen.optimization.units.UNIT_INITIAL
 morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>, shifts=None, turns=None)
 morphogen.optimization.units.UnitDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.units.UnitDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
-morphogen.optimization.units.UnitOptimization(units, shape, volume_fraction=None, *, domain=None, groups=None, projection=32.0, initial='start', supersampling=4, motion=False, travel=None, step=0.5, hard_core=None, turn=False, turn_limit=90.0, **kwargs)
+morphogen.optimization.units.UnitOptimization(units, shape, volume_fraction=None, *, domain=None, groups=None, projection=32.0, initial='start', supersampling=4, motion=False, travel=None, step=0.5, hard_core=None, turn=False, turn_limit=90.0, size_limit=None, **kwargs)
 morphogen.optimization.units.UnitOptimization.initial_presence(self, rng)
 morphogen.optimization.units.UnitOptimization.run(self, rng=None, callback=None)
 morphogen.optimization.units.UnitOptimization.settings(self)

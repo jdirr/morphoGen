@@ -676,13 +676,15 @@ def test_interface_actions(tmp_path):
     assert any("all of one phase" in note for note in grains.status()["notes"])
     shifting = api.OptimizationJob(  # the grains move by their germs, the faces follow
         {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
-         "volume_fraction": 0.4, "motion": True,
+         "volume_fraction": 0.4, "motion": True, "size_limit": "1.3",
          "settings": {"objective": "conductivity", "iterations": 6}},
         session,
     )  # fmt: skip
+    assert shifting.optimization.size_limit == 1.3
     shifting._run()
     found = shifting.status()["result"]
     assert found["units"]["moved"] > 0 and found["units"]["noun"] == "grains"
+    assert found["units"]["resized"] >= 1.0  # told; the bound holds as the design settles
     moved = session.item(found["item"]["key"])["micro"]
     assert not np.allclose(moved.germs, tess.germs)
     with pytest.raises(ValueError, match="grains move by their germs"):

@@ -964,6 +964,8 @@ class OptimizationJob:
                     "hard_core"
                 ) not in (None, ""):
                     settings["hard_core"] = float(request["hard_core"])
+                if request.get("motion") and request.get("size_limit") not in (None, ""):
+                    settings["size_limit"] = float(request["size_limit"])
                 self.optimization = UnitOptimization(micro, tuple(grid), volume, **settings)
             else:
                 if volume in (None, "") and self.source is not None:
@@ -1034,6 +1036,8 @@ class OptimizationJob:
                     result["units"]["moved"] = round(float(design.history["moved"][-1]), 2)
                 if design.history.get("turned"):  # the most a unit kept turned, in degrees
                     result["units"]["turned"] = round(float(design.history["turned"][-1]), 1)
+                if design.history.get("resized"):  # the largest factor of a grain's volume
+                    result["units"]["resized"] = round(float(design.history["resized"][-1]), 2)
             if self.session is not None:
                 key, folder = self.session.folder()
                 if self.units:  # the units kept, in the box of the start

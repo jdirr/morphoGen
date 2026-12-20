@@ -303,9 +303,15 @@ def test_unit_design_from_a_configuration(tmp_path, capsys):
     with pytest.warns(UserWarning, match="all of one phase"):  # at random, then
         grains = load_optimization_config(
             {"optimization": {"design": "units", "start": "grains.json", "grid": [16, 16, 16],
-                              "volume_fraction": 0.5}}, base_dir=tmp_path,
+                              "volume_fraction": 0.5, "motion": True, "size_limit": 1.5}},
+            base_dir=tmp_path,
         )  # fmt: skip
     assert grains.optimization.units.noun == "grains"
+    assert grains.optimization.motion and grains.optimization.size_limit == 1.5
+    with pytest.raises(ConfigError, match="size_limit: for a design of units"):
+        load_optimization_config(
+            {"optimization": {"grid": [8, 8, 8], "volume_fraction": 0.3, "size_limit": 1.5}}
+        )
     bad = [
         ({"start": None}, "starts from a morphology"),
         ({"cell_size": 2.0}, "box of its start"),
@@ -572,12 +578,37 @@ def test_moving_grain_derivatives():
         exact = unit_set.coverage(opt.shape, shifts=shifts)
         n = np.prod(opt.shape)
         assert np.abs(soft.per_unit() - exact.per_unit()).max() / n < 0.01  # of the box
+        jac = soft.volume_shifts()  # the volumes of the grains as the germs move
+        np.testing.assert_allclose(jac.sum(axis=0), 0.0, atol=1e-9)  # the box stays full
+        for i, d in ((0, 1), (unit_set.n - 1, 2)):
+            up, down = shifts.copy(), shifts.copy()
+            up[i, d] += h
+            down[i, d] -= h
+            fd = (unit_set.smooth_coverage(opt.shape, up).per_unit()
+                  - unit_set.smooth_coverage(opt.shape, down).per_unit()) / (2 * h)  # fmt: skip
+            np.testing.assert_allclose(jac[:, i, d], fd, rtol=1e-5, atol=1e-6 * np.abs(fd).max())
+        bounded = UnitOptimization(micro, (12, 12, 12), 0.5, motion=True, size_limit=1.3,
+                                   initial="uniform")  # fmt: skip
+        assert bounded._germ_spacing(None)[0] == 0.0  # the start as it is
+        first = [np.flatnonzero(unit_set.unit_of_cell == u)[0] for u in (0, 1)]
+        gap = unit_set.germs[first[0]] - unit_set.germs[first[1]]
+        far = rng.normal(0.0, 0.01, (unit_set.n, 3))
+        far[1] = gap - np.round(gap) + [0.01, 0.0, 0.0]  # a germ of grain 1 onto grain 0's
+        value, grad = bounded._germ_spacing(far)
+        assert value > 0
+        for i, d in ((0, 0), (unit_set.n - 1, 2)):
+            up, down = far.copy(), far.copy()
+            up[i, d] += h
+            down[i, d] -= h
+            fd = (bounded._germ_spacing(up)[0] - bounded._germ_spacing(down)[0]) / (2 * h)
+            assert grad[i, d] == pytest.approx(fd, rel=1e-5, abs=1e-8)
 
 
 def test_grains_move():
     """Grains that move by their germs gather into a conductor along x far better than
     any choice of them in place; the design is the tessellation of the germs moved, its
-    grains of phase 1 those kept."""
+    grains of phase 1 those kept. Their volumes change as the germs move, or stay within a
+    factor of their start (``size_limit``) at little cost."""
     micro = _grains(cells=40)
     rng = np.random.default_rng(1)
     mosaic = Tessellation(BOX, micro.germs, cell_phases=rng.random(40) < 0.35)
@@ -601,6 +632,16 @@ def test_grains_move():
     fraction = np.mean(tess.voxelize(shape=(20, 20, 20), supersampling=2).data)
     assert fraction == pytest.approx(design.volume_fraction, abs=0.02)
     assert design.settings["motion"] and design.settings["units"] == "grains"
+    assert design.history["resized"][-1] > 1.5  # some grain grew or shrank by half
+    bounded = UnitOptimization(mosaic, (20, 20, 20), 0.35, motion=True, size_limit=1.25,
+                               **common).run(np.random.default_rng(0))  # fmt: skip
+    assert bounded.history["resized"][-1] <= 1.25 * 1.01
+    assert bounded.properties()["conductivity_x"] > 1.3 * k_still["conductivity_x"]
+    start = np.bincount(mosaic.labels(shape=(40, 40, 40)).data.ravel(), minlength=40)
+    end = np.bincount(bounded.to_microstructure().labels(shape=(40, 40, 40)).data.ravel(),
+                      minlength=40)  # fmt: skip
+    assert np.abs(np.log(end / start)).max() < np.log(1.4)  # the exact cells, near the bound
+    assert bounded.settings["size_limit"] == 1.25
 
 
 def test_grains_of_seeds():
@@ -626,6 +667,14 @@ def test_grains_of_seeds():
 
 def test_motion_settings():
     UnitOptimization(_grains(), (16, 16, 16), motion=True, initial="uniform")  # by their germs
+    for kwargs, match in (
+        ({"size_limit": 1.5}, "size_limit: for grains that move"),  # in place
+        ({"motion": True, "size_limit": 1.0}, "size_limit: above 1"),
+    ):
+        with pytest.raises(ValueError, match=match):
+            UnitOptimization(_grains(), (16, 16, 16), initial="uniform", **kwargs)
+    with pytest.raises(ValueError, match="size_limit: for grains"):
+        UnitOptimization(_cox(), (20, 20, 20), motion=True, size_limit=1.5)
     with pytest.raises(ValueError, match="grains move by their germs"):
         UnitOptimization(_grains(), (16, 16, 16), motion=True, turn=True)
     with pytest.raises(ValueError, match="hard_core: for particles"):

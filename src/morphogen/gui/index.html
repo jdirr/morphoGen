@@ -469,6 +469,7 @@
         <div><label title="particles and fibres whole, grains by their germs (their faces follow): each moves as well, within a quarter of the box"><input type="checkbox" id="opt-motion"> the units move too</label>
           <label id="opt-turn-label" title="fibres, struts (not lone particles): each turns about its centre, within 90 degrees about every axis"><input type="checkbox" id="opt-turn"> and turn (fibres)</label></div>
         <div id="opt-hardcore-box"><label>Hard core <small>(particles: the closest centres, a fraction of the sum of radii; blank: they may overlap)</small></label><input id="opt-hardcore" value="" placeholder="0.9"></div>
+        <div id="opt-size-box" hidden><label>Size limit <small>(grains: the factor by which the volume of each may grow or shrink; blank: free)</small></label><input id="opt-size" value="" placeholder="1.5"></div>
       </div>
       <div class="row">
         <div><label>Objective</label><select id="opt-objective">
@@ -497,7 +498,7 @@
           <option>orthotropic</option><option>none</option></select></div>
         <div><label>Iterations</label><input id="opt-iterations" type="number" value="300"></div>
       </div>
-      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels. A target conductivity tensor makes anisotropic conductors (the symmetry orthotropic or none, the method MMA); the targets out of reach of any cell at the volume fraction are told. From a morphology of units (the particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the grains of tessellations), the design may be its units: each is kept or removed whole (a curved fibre at once, a grain turned to phase 0), on a grid in space of 3 voxels or more per radius, and the design is the units kept (the volume fraction bounds theirs; MMA, no filter nor symmetry). Particles and fibres may move too, each whole within a quarter of the box, and grains by their germs (their faces follow), with hard cores for particles that may touch but not enter each other (1) or a little (0.9), and fibres may turn about their centres.</p>
+      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels. A target conductivity tensor makes anisotropic conductors (the symmetry orthotropic or none, the method MMA); the targets out of reach of any cell at the volume fraction are told. From a morphology of units (the particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the grains of tessellations), the design may be its units: each is kept or removed whole (a curved fibre at once, a grain turned to phase 0), on a grid in space of 3 voxels or more per radius, and the design is the units kept (the volume fraction bounds theirs; MMA, no filter nor symmetry). Particles and fibres may move too, each whole within a quarter of the box, and grains by their germs (their faces follow, the volume of each within a size limit if given), with hard cores for particles that may touch but not enter each other (1) or a little (0.9), and fibres may turn about their centres.</p>
       <div class="runbar"><button class="go" id="opt-go">Optimize</button></div>
     </div>
     <div class="panel results" id="opt-out"><p class="muted">Inverse homogenization with the FFT solver: the cell evolves live. The design is kept in the workspace as a morphology (its level set: the densities about 1/2), to simulate on a conforming mesh or to export.</p></div>
@@ -1528,6 +1529,7 @@ function optDesign() {  // the units of the start: a grid in space, MMA, no filt
   const grains = !!it && (it.traits || []).includes("grains");  // they move by their germs, points
   $("opt-motion-row").hidden = !units;
   $("opt-turn-label").hidden = $("opt-hardcore-box").hidden = grains;  // that neither turn nor touch
+  $("opt-size-box").hidden = !grains;  // their cells grow or shrink as the germs move
   if ($("opt-motion-row").hidden) $("opt-motion").checked = false;
   if ($("opt-motion-row").hidden || grains) $("opt-turn").checked = false;
   if (!units) return;
@@ -1562,6 +1564,7 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
       motion: !$("opt-motion-row").hidden && $("opt-motion").checked,
       turn: !$("opt-motion-row").hidden && !$("opt-turn-label").hidden && $("opt-turn").checked,
       hard_core: !$("opt-motion-row").hidden && !$("opt-hardcore-box").hidden && ($("opt-motion").checked || $("opt-turn").checked) ? $("opt-hardcore").value.trim() : "",
+      size_limit: !$("opt-motion-row").hidden && !$("opt-size-box").hidden && $("opt-motion").checked ? $("opt-size").value.trim() : "",
       grid: numbers($("opt-grid").value), volume_fraction: Number($("opt-volume").value),
       settings: {objective: $("opt-objective").value, method: $("opt-method").value,
         filter_radius: Number($("opt-filter").value), projection,
@@ -1577,7 +1580,8 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
         if (s.result.item) html += `<h3>${esc(s.result.item.title)}</h3>` + sendButtons(s.result.item);
         const kept = s.result.units;
         const motions = kept ? [kept.moved !== undefined ? `moved up to ${kept.moved} voxels` : "",
-          kept.turned !== undefined ? `turned up to ${kept.turned} degrees` : ""].filter(Boolean).join(", ") : "";
+          kept.turned !== undefined ? `turned up to ${kept.turned} degrees` : "",
+          kept.resized !== undefined ? `the grains resized by a factor of ${kept.resized} at most` : ""].filter(Boolean).join(", ") : "";
         const moved = motions ? ` (${motions})` : "";
         html += `<h3>${kept ? `The ${esc(kept.noun)} kept: ${kept.kept} of ${kept.of}${moved}` : "Thresholded design"}</h3>${table(s.result.properties)}${(s.result.tables || []).map(dataTable).join("")}
           <h3>On a grid twice as fine</h3>${table(s.result.refined_properties)}

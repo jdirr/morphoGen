@@ -147,6 +147,18 @@ def test_mma_on_svanberg_toy_problem():
     )
     np.testing.assert_allclose(x, ref.x, atol=1e-5)
     np.testing.assert_allclose(x, [2.0175, 1.7800, 1.2375], atol=1e-4)  # Svanberg 2007
+    x = np.array([4.0, 3.0, 2.0])
+    part = MMA(3, 2, 0.0, 5.0)
+    for it in range(40):
+        g, dg = constraints(x)
+        before = x
+        x = part.update(x, x @ x, 2 * x, g, dg)
+        if it == 5:
+            part.reset(fresh=[True, False, False])  # the first variable afresh, the others not
+        if it == 6:  # its asymptotes start again at half its range, the others' go on
+            assert part.low[0] == pytest.approx(before[0] - 2.5)
+            assert part.low[1] != pytest.approx(before[1] - 2.5)
+    np.testing.assert_allclose(x, ref.x, atol=1e-5)
     with pytest.raises(ValueError, match="constraints"):
         MMA(2, 2, 0.0, 1.0)
 
