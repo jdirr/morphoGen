@@ -101,6 +101,36 @@ cell = opt.run()
 print(cell.properties())  # conductivity_x 0.159, conductivity_y 0.059, anisotropy 2.7
 ```
 
+The design of voxels turns the clusters into free shapes. A design of particles keeps the
+particles as they are: each is kept or removed whole, and the design is a sphere assembly,
+a subset of the particles of the start ([theory notes](theory.md) §323). It needs a grid
+in space of about 3 voxels or more per radius:
+
+```python
+from morphogen.optimization import ParticleOptimization
+
+cox = mg.model_from_config(
+    {
+        "type": "cox_spheres",
+        "aggregates": {"type": "boolean_spheres", "radius": 0.2, "volume_fraction": 0.5},
+        "radius": 0.07,  # 3.4 voxels on 48³
+        "local_fraction": 0.6,
+    }
+)
+micro = cox.generate(mg.Domain(size=1.0, periodic=True), 11)  # 397 particles
+opt = ParticleOptimization(
+    micro,
+    micro.domain,
+    (48, 48, 48),
+    objective="target_conductivity",
+    target=[0.06, 0.005, 0.005],  # a conductor along x, insulated across
+)
+design = opt.run()  # 111 iterations, about 2.5 min
+print(design.kept.sum(), design.properties())  # 268 kept; 0.0605, 0.0050, 0.0050: 12.2
+print(design.refined_properties(2))  # 0.057, 0.0042, 0.0044 on 96³: 13.5
+spheres = design.to_microstructure()  # the particles kept, a morphology of spheres
+```
+
 ## Cells designed for their fracture
 
 `morphogen.optimization.fracture` designs periodic cells of the plane for the way they

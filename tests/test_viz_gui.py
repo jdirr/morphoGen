@@ -609,6 +609,44 @@ def test_interface_actions(tmp_path):
             {"grid": [16, 16, 1], "volume_fraction": 0.4,
              "settings": {"objective": "target_conductivity", "target": [0.3, 0.1]}}
         )  # fmt: skip
+    # its particles, each kept or removed whole: the design is a morphology of spheres
+    coarse = api.generate(
+        {"model": "cox_spheres", "domain": {"size": 1.0}, "seed": 2, "resolution": 32,
+         "params": {"aggregates": {"type": "boolean_spheres", "radius": 0.3,
+                                   "volume_fraction": 0.5},
+                    "radius": 0.13, "local_fraction": 0.6}},
+        session,
+    )  # fmt: skip
+    assert "particles" in coarse["item"]["traits"]
+    spheres = session.item(coarse["item"]["key"])["micro"].spheres
+    chosen = api.OptimizationJob(
+        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "particles",
+         "settings": {"objective": "target_conductivity", "target": [0.0488, 0.0037, 0.0037],
+                      "symmetry": "orthotropic", "method": "mma", "filter_radius": 2.0,
+                      "iterations": 30}},
+        session,
+    )  # fmt: skip
+    chosen._run()
+    found = chosen.status()["result"]
+    assert 0 < found["particles"]["kept"] < found["particles"]["of"] == len(spheres)
+    assert "(target conductivity, particles)" in found["item"]["title"]
+    assert found["item"]["phases"] == {"0": "matrix", "1": "particles"}
+    kept = session.item(found["item"]["key"])["micro"]
+    assert len(kept.spheres) == found["particles"]["kept"]
+    assert set(map(tuple, kept.spheres.centers)) <= set(map(tuple, spheres.centers))
+    far = api.OptimizationJob(
+        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "particles",
+         "settings": {"objective": "target_conductivity", "target": [0.5, 0.0037, 0.0037]}},
+        session,
+    )  # fmt: skip
+    assert any("only lowers them" in note for note in far.status()["notes"])  # told on the page
+    with pytest.raises(ValueError, match="start from a morphology of spheres"):
+        api.OptimizationJob({"grid": [16, 16, 16], "design": "particles"}, session)
+    lattice = status["result"]["item"]["key"]  # the design of voxels above: no particles
+    with pytest.raises(ValueError, match="morphology of spheres"):
+        api.OptimizationJob(
+            {"start": lattice, "grid": [16, 16, 16], "design": "particles"}, session
+        )
     with pytest.raises(ValueError, match="free memory"):
         api.check_memory(1e18, "a voxel image")
 

@@ -9706,11 +9706,14 @@ morphogen.optimization: MMA
 morphogen.optimization: OBJECTIVES
 morphogen.optimization: CellDesign
 morphogen.optimization: CellOptimization
+morphogen.optimization: Coverage
 morphogen.optimization: DensityFilter
 morphogen.optimization: FractureDesign
 morphogen.optimization: MorphingDesign
 morphogen.optimization: MorphingOptimization
 morphogen.optimization: MorphingTarget
+morphogen.optimization: ParticleDesign
+morphogen.optimization: ParticleOptimization
 morphogen.optimization: PeriodicCell
 morphogen.optimization: Symmetry
 morphogen.optimization: conductivity_bounds
@@ -9721,6 +9724,7 @@ morphogen.optimization: heaviside
 morphogen.optimization: initial_density
 morphogen.optimization: load_optimization_config
 morphogen.optimization: optimize_fracture
+morphogen.optimization: particle_coverage
 morphogen.optimization: run_optimization
 morphogen.optimization: tensor_properties
 morphogen.optimization.cell.ELASTIC_CASES
@@ -9766,6 +9770,21 @@ morphogen.optimization.morphing.MorphingOptimization.verify(self, design, thresh
 morphogen.optimization.morphing.MorphingTarget(points, component, values, time=-1, weight=1.0)
 morphogen.optimization.morphing.STIMULI
 morphogen.optimization.morphing.hat_filter(shape, radius)
+morphogen.optimization.particles.Coverage(rows, cols, values, n_voxels, n_particles)
+morphogen.optimization.particles.Coverage.per_particle(self)
+morphogen.optimization.particles.Coverage.transpose(self, g, other)
+morphogen.optimization.particles.Coverage.union(self, presence)
+morphogen.optimization.particles.PARTICLE_INITIAL
+morphogen.optimization.particles.ParticleDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, particles=None, kept=<factory>, domain=None)
+morphogen.optimization.particles.ParticleDesign.refined_properties(self, factor=2, *, tol=1e-06)
+morphogen.optimization.particles.ParticleDesign.spheres
+morphogen.optimization.particles.ParticleDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
+morphogen.optimization.particles.ParticleOptimization(particles, domain, shape, volume_fraction=None, *, projection=32.0, initial='all', supersampling=4, **kwargs)
+morphogen.optimization.particles.ParticleOptimization.initial_presence(self, rng)
+morphogen.optimization.particles.ParticleOptimization.run(self, rng=None, callback=None)
+morphogen.optimization.particles.ParticleOptimization.settings(self)
+morphogen.optimization.particles.particle_coverage(particles, domain, shape, *, supersampling=4)
+morphogen.optimization.run.DESIGNS
 morphogen.optimization.run.IMAGE_FORMATS
 morphogen.optimization.run.OptimizationConfig(optimization, seed, directory, name, image, density, geometry, source, check_refinement=2)
 morphogen.optimization.run.SETTINGS

@@ -429,6 +429,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-O7 | Inverse design of active structures that expand with a stimulus, with exact adjoint sensitivities | S | Done |
 | FR-O8 | Plane cells designed for their fracture over random disorder and loading directions | S | Done |
 | FR-O9 | Cells of a target conductivity tensor (anisotropic conductors), the targets checked against the bounds of two-phase conductors | S | Done |
+| FR-O10 | Designs of particles: the particles of a sphere assembly (a Cox or Boolean model, a packing) kept or removed whole by topology optimization, the design a morphology of the spheres kept | S | Done |
 
 ### 4.7 Laser-architectured sheets
 
@@ -724,6 +725,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.80 | 2026-12-19 | The critical distances against the notched specimens of COST CA23109: round bars in tension, torsion and bending and plates in their plane, the papers' stress concentration factors and lengths found again, the lengths in finite life and the lives of the other notched tests (FR-H104) |
 | 2.81 | 2026-12-19 | Braun et al.'s stress concentration factors found to be those of their notches on both edges of the plate, 15 and 13 % above those of the plates they tested (a notch across from a cutout); plates notched on both edges (`symmetric_axis`); the readings along the bisector held within the ligament, where the line method raised on the plates of 316L and the bars of Ti-6Al-4V and En3B (FR-H104) |
 | 2.82 | 2026-12-20 | Cells of a target conductivity: the conductivities along the axes or the whole tensor reached by topology optimization, from a morphology of the workspace too (a Cox model's clusters gathered into paths along x); the targets checked against the bounds of two-phase conductors of Lurie and Cherkaev, Murat and Tartar; the conductivities of the designs along each axis and their anisotropy; the objective in the interface (FR-O9) |
+| 2.83 | 2026-12-20 | Designs of particles: the topology optimization of a cell whose variables are the particles of a morphology of spheres, each kept or removed whole (their presences, projected; the coverage of the voxels by their union and its exact derivatives), the design a morphology of the spheres kept; the rule of the partly covered voxels checked against finer grids; from configuration files (`design: particles`, `start`) and in the interface, where a Cox model stays a sphere assembly (FR-O10) |
 
 ## 14. References
 

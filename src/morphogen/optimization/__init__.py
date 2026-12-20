@@ -7,6 +7,9 @@
 * :mod:`morphogen.optimization.topology`: objectives (bulk and shear moduli, Poisson's
   ratio, conductivity, target stiffness or conductivity tensor) and methods (OC, MMA,
   BESO, hybrid cellular automaton); the bounds of two-phase conductors;
+* :mod:`morphogen.optimization.particles`: designs of particles, whose variables are the
+  particles of a sphere assembly (Boolean or Cox spheres, packings), each kept or removed
+  whole;
 * :mod:`morphogen.optimization.run`: configuration files and outputs
   (``morphogen optimize``);
 * :mod:`morphogen.optimization.morphing`: the inverse design of active structures, the
@@ -27,6 +30,12 @@ from morphogen.optimization.morphing import (
     MorphingTarget,
     hat_filter,
 )
+from morphogen.optimization.particles import (
+    Coverage,
+    ParticleDesign,
+    ParticleOptimization,
+    particle_coverage,
+)
 from morphogen.optimization.run import load_optimization_config, run_optimization
 from morphogen.optimization.topology import (
     METHODS,
@@ -45,11 +54,14 @@ __all__ = [
     "OBJECTIVES",
     "CellDesign",
     "CellOptimization",
+    "Coverage",
     "DensityFilter",
     "FractureDesign",
     "MorphingDesign",
     "MorphingOptimization",
     "MorphingTarget",
+    "ParticleDesign",
+    "ParticleOptimization",
     "PeriodicCell",
     "Symmetry",
     "conductivity_bounds",
@@ -60,6 +72,7 @@ __all__ = [
     "initial_density",
     "load_optimization_config",
     "optimize_fracture",
+    "particle_coverage",
     "run_optimization",
     "tensor_properties",
 ]

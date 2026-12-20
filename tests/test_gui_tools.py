@@ -95,9 +95,9 @@ def test_items_with_the_traits_the_tools_need(tmp_path):
     session.add(design, "morphology", "design", micro=session.item(key)["micro"], model=None)
     traits = {i["title"]: i["traits"] for i in session.workspace()}
     assert traits == {
-        "#1 boolean_spheres (seed 7)": ["model"],
+        "#1 boolean_spheres (seed 7)": ["model", "particles"],
         "#2 voronoi (seed 1)": ["model", "grains"],
-        "#3 design": [],
+        "#3 design": ["particles"],
     }
     catalog = {t["name"]: t for t in tools.catalog()["tools"]}
     assert catalog["rve"]["fields"][0]["needs"] == ["model"]

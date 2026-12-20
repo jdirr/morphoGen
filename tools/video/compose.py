@@ -587,7 +587,13 @@ class GuiShot(Segment):
 
 def draw_badge(content: Image.Image, seconds: float, alpha: float) -> None:
     """How long the computation took: its wait is cut from the video."""
-    text = f"computed in {seconds:.1f} s" if seconds < 10 else f"computed in {seconds:.0f} s"
+    if seconds < 10:
+        text = f"computed in {seconds:.1f} s"
+    elif seconds < 90:
+        text = f"computed in {seconds:.0f} s"
+    else:
+        minutes, rest = divmod(round(seconds), 60)
+        text = f"computed in {minutes} min {rest:02d} s"
     label = text_image(text, "semibold", 24, WHITE)
     w, h = label.width + 64, 46
     pill = Image.new("RGBA", (w, h), (0, 0, 0, 0))

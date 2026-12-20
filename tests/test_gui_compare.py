@@ -36,7 +36,7 @@ def test_curves_of_runs(tmp_path):
                                   "phase": 0, **TENSION, **MISES})  # fmt: skip
     runs = [point["key"], harder["key"], path["key"]]
     traits = {i["key"]: i["traits"] for i in session.workspace()}
-    assert all(traits[k] == ["curves"] for k in runs) and traits[key] == ["model"]
+    assert all(traits[k] == ["curves"] for k in runs) and traits[key] == ["model", "particles"]
     out = _run(
         session, "compare_curves", {"runs": runs, "reference": "0.005, 0.0021\n0.01, 0.0023"}
     )

@@ -6,6 +6,19 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Designs of particles: the topology optimization of a cell whose variables are the
+  particles of a morphology of spheres (Boolean or Cox spheres, packings), each kept or
+  removed whole, so that the design stays a sphere assembly, a subset of the particles of
+  the start (`morphogen.optimization.ParticleOptimization`, `ParticleDesign`,
+  `particle_coverage`; [theory notes](docs/theory.md) §323). The voxels are covered by the
+  union of the particles present, with exact derivatives; the partly covered voxels
+  conduct as the cube of their coverage, checked against finer grids. In configuration
+  files, `start` (a morphology, also the initial densities of a design of voxels) and
+  `design: particles`; in the tab Topology optimization of the interface, the choice
+  *Design* for the morphologies of spheres, whose items have the trait `particles`, and
+  a 3D view of the designs in space. A target above the conductivities of all the
+  particles is told (removing particles only lowers them), and the interface now shows
+  the warnings of an optimization (targets out of reach) under its progress.
 * Cells of a target conductivity: the topology optimization reaches the conductivities
   asked along the axes of a cell, or its whole conductivity tensor, for anisotropic
   conductors (`objective="target_conductivity"`, `target=[k_x, k_y]`; [theory
