@@ -196,7 +196,10 @@ def test_fibres_kept_whole():
     assert isinstance(kept, PrimitiveUnion) and not len(kept.spheres)
     chains = fibre_chains(micro.segments, micro.domain)
     whole = np.repeat(design.kept, 3)  # the segments of the fibres kept
-    np.testing.assert_array_equal(kept.segments.start, micro.segments.start[whole])
+    folded = kept.segments.start - micro.segments.start[whole]  # whole periods of the box
+    np.testing.assert_allclose(np.mod(folded + 0.5, 1.0) - 0.5, 0.0, atol=1e-12)
+    axes = micro.segments.end - micro.segments.start
+    np.testing.assert_allclose(kept.segments.end - kept.segments.start, axes[whole], atol=1e-12)
     assert np.all(np.bincount(chains[whole]) % 3 == 0)
     p = design.properties()
     assert p["conductivity_x"] > 1.5 * max(p["conductivity_y"], p["conductivity_z"])
@@ -321,6 +324,12 @@ def test_unit_design_from_a_configuration(tmp_path, capsys):
                           "travel": 0.1}}, base_dir=tmp_path,
     )  # fmt: skip
     assert moving.optimization.motion and moving.optimization.travel == 0.1
+    io.save_microstructure(_fibres(), tmp_path / "fibres.json")
+    turning = load_optimization_config(
+        {"optimization": {"design": "units", "start": "fibres.json", "grid": [20, 20, 20],
+                          "turn": True, "turn_limit": 45.0}}, base_dir=tmp_path,
+    )  # fmt: skip
+    assert turning.optimization.turn and turning.optimization.turn_limit == 45.0
     with pytest.raises(ConfigError, match="volume_fraction"):
         load_optimization_config({"optimization": {"grid": [8, 8, 8]}})
     # a start for the densities of the voxels: its fraction, unless given
@@ -426,9 +435,105 @@ def test_fibres_move_whole():
     )
 
 
+def test_turning_unit_derivatives():
+    """The derivatives with respect to the rotations of the units about their pivots (the
+    ends of the primitives, the derivative of a rotation in exponential coordinates) are
+    those of finite differences: straight fibres of round and flat caps, a curved fibre (a
+    chain that turns rigidly), a group of spheres."""
+    from morphogen.optimization.units import rotation, rotation_derivative
+
+    rng = np.random.default_rng(5)
+    theta, v = rng.normal(0.0, 0.7, 3), rng.normal(size=3)
+    fd = np.stack(
+        [(rotation(theta + e) @ v - rotation(theta - e) @ v) / 2e-6 for e in 1e-6 * np.eye(3)],
+        axis=1,
+    )
+    np.testing.assert_allclose(rotation_derivative(theta, v), fd, atol=1e-8)
+    np.testing.assert_allclose(rotation_derivative(np.zeros(3), v), fd * 0 - [
+        [0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]], atol=1e-12)  # fmt: skip
+    chain = np.array([[0.2, 0.3, 0.4], [0.35, 0.4, 0.45], [0.5, 0.42, 0.6], [0.62, 0.55, 0.62]])
+    rods = ([[0.2, 0.3, 0.4], [0.6, 0.6, 0.2]], [[0.55, 0.5, 0.6], [0.9, 0.7, 0.5]], [0.06, 0.05])
+    cases = [
+        (PrimitiveUnion(BOX, segments=Segments(*rods)), None),
+        (PrimitiveUnion(BOX, segments=Segments(*rods, round_caps=False)), None),
+        (PrimitiveUnion(BOX, segments=Segments(np.concatenate([chain[:-1], [[0.8, 0.1, 0.1]]]),
+                                               np.concatenate([chain[1:], [[0.9, 0.3, 0.2]]]),
+                                               [0.05] * 4)), None),
+        (PrimitiveUnion(BOX, spheres=Spheres([[0.3, 0.3, 0.3], [0.42, 0.35, 0.3], [0.7, 0.7, 0.7]],
+                                             [0.08, 0.07, 0.09])), [0, 0, 1]),
+    ]  # fmt: skip
+    for micro, groups in cases:
+        units = UnitSet(micro, groups=groups)
+        weights = rng.random(16**3)
+        y = np.ones(units.n)
+
+        def f(turns, units=units, weights=weights, y=y):
+            cov = units.smooth_coverage((16, 16, 16), turns=turns)
+            rho, other = cov.union(y)
+            return float(weights @ rho), cov, other
+
+        turns = rng.normal(0.0, 0.2, (units.n, 3))
+        _, cov, other = f(turns)
+        ends_a, ends_b = cov.transpose_ends(weights, other, y, len(units.unit_of_primitive))
+        arm_a, arm_b = units.arms(turns)
+        twist = np.einsum("kij,ki->kj", arm_a, ends_a) + np.einsum("kij,ki->kj", arm_b, ends_b)
+        grad = np.stack([np.bincount(units.unit_of_primitive, twist[:, d], minlength=units.n)
+                         for d in range(3)], axis=1)  # fmt: skip
+        for i, d in ((0, 0), (0, 2), (units.n - 1, 1)):
+            e = np.zeros((units.n, 3))
+            e[i, d] = 1e-6
+            fd = (f(turns + e)[0] - f(turns - e)[0]) / 2e-6
+            assert grad[i, d] == pytest.approx(fd, rel=1e-6, abs=1e-9)
+    # a curved fibre turns rigidly: its joints stay joined, its segments keep their lengths
+    units = UnitSet(cases[2][0])
+    _, turned = units.moved(turns=rng.normal(0.0, 0.5, (units.n, 3)))
+    np.testing.assert_allclose(turned.end[:2], turned.start[1:3], atol=1e-12)
+    before = units.segments
+    np.testing.assert_allclose(np.linalg.norm(turned.end - turned.start, axis=1),
+                               np.linalg.norm(before.end - before.start, axis=1))  # fmt: skip
+
+
+def test_fibres_turn():
+    """Fibres that move and turn align with x and conduct along it more than those that only
+    move, every one kept whole: a rigid turn of its chain."""
+    fibres = mg.model_from_config(
+        {"type": "curved_fibers", "radius": 0.1, "length": 0.6, "persistence": 1.0,
+         "segments": 3, "volume_fraction": 0.3}
+    ).generate(BOX, 3)  # fmt: skip
+    common = {"objective": "target_conductivity", "target": [1.0, None, None], "iterations": 60}
+    moving = UnitOptimization(fibres, (20, 20, 20), motion=True, **common)
+    turning = UnitOptimization(fibres, (20, 20, 20), motion=True, turn=True, **common)
+    assert len(turning.turning) == turning.units.n  # every fibre can turn
+    moved = moving.run(np.random.default_rng(0))
+    turned = turning.run(np.random.default_rng(0))
+    assert turned.properties()["conductivity_x"] > moved.properties()["conductivity_x"]
+    assert turned.history["turned"][-1] > 10.0  # degrees
+    assert np.abs(np.degrees(turned.turns)).max() <= 90.0 + 1e-9  # the limit on each axis
+
+    def along_x(micro):
+        e = micro.segments.end - micro.segments.start
+        return float(np.mean(e[:, 0] ** 2 / np.sum(e**2, axis=1)))
+
+    design = turned.to_microstructure()
+    assert along_x(design) > along_x(fibres) + 0.15
+    lengths = np.linalg.norm(design.segments.end - design.segments.start, axis=1)
+    kept = np.repeat(turned.kept, 3)
+    start = fibres.segments
+    np.testing.assert_allclose(
+        lengths, np.linalg.norm(start.end - start.start, axis=1)[kept], rtol=1e-12
+    )
+    assert turned.settings["turn"] and turned.settings["turn_limit"] == 90.0
+
+
 def test_motion_settings():
     with pytest.raises(ValueError, match="grains"):
         UnitOptimization(_grains(), (16, 16, 16), motion=True)
+    with pytest.raises(ValueError, match="grains"):
+        UnitOptimization(_grains(), (16, 16, 16), turn=True)
+    with pytest.raises(ValueError, match="lone spheres"):
+        UnitOptimization(_cox(), (20, 20, 20), turn=True)
+    with pytest.raises(ValueError, match="turn_limit"):
+        UnitOptimization(_fibres(), (20, 20, 20), turn=True, turn_limit=200.0)
     micro = _cox()
     with pytest.raises(ValueError, match="hard_core: for particles"):
         UnitOptimization(micro, (20, 20, 20), hard_core=0.9)  # without motion

@@ -84,9 +84,11 @@ class Coverage:
     n_voxels: int
     n_units: int
     partition: bool = False
-    #: The derivatives of the fractions with respect to the translation of their unit
-    #: (one row of 3 per entry; the smoothed coverage of units that move), or None
+    #: The derivatives of the fractions with respect to the two ends of their primitive (a
+    #: row of 6 per entry: ``a`` then ``b``; the smoothed coverage of units that move), and
+    #: the primitive of each entry, or None
     grads: np.ndarray | None = None
+    prims: np.ndarray | None = None
 
     def union(self, presence) -> tuple[np.ndarray, np.ndarray]:
         """The densities of the voxels for the presences of the units and, for each entry
@@ -122,17 +124,37 @@ class Coverage:
         """The volume of each unit in voxels (its periodic images included)."""
         return np.bincount(self.cols, weights=self.values, minlength=self.n_units)
 
+    def transpose_ends(self, g, other, presence, n_primitives: int):
+        """The derivatives of a function of the densities with respect to the two ends of
+        every primitive (``n_primitives`` x 3 each, ``a`` then ``b``), from its derivatives
+        ``g`` with respect to the densities (``other``: from :meth:`union` at the same
+        ``presence``)."""
+        if self.grads is None:
+            raise ValueError("coverage: no derivatives with respect to the units' places")
+        g = np.asarray(g, dtype=float).ravel()
+        weights = g[self.rows] * np.asarray(presence, dtype=float)[self.cols] * other
+
+        def by_primitive(d):
+            return np.bincount(self.prims, weights=weights * self.grads[:, d],
+                               minlength=n_primitives)  # fmt: skip
+
+        ends_a = np.stack([by_primitive(d) for d in range(3)], axis=1)
+        ends_b = np.stack([by_primitive(d) for d in range(3, 6)], axis=1)
+        return ends_a, ends_b
+
     def transpose_shifts(self, g, other, presence) -> np.ndarray:
         """The derivatives with respect to the translations of the units (``n_units`` x 3)
         of a function of the densities, from its derivatives ``g`` with respect to the
-        densities (``other``: from :meth:`union` at the same ``presence``)."""
+        densities (``other``: from :meth:`union` at the same ``presence``): a translation
+        moves both ends of a primitive."""
         if self.grads is None:
-            raise ValueError("coverage: no derivatives with respect to translations")
+            raise ValueError("coverage: no derivatives with respect to the units' places")
         g = np.asarray(g, dtype=float).ravel()
         weights = g[self.rows] * np.asarray(presence, dtype=float)[self.cols] * other
+        both = self.grads[:, :3] + self.grads[:, 3:]
         return np.stack(
             [
-                np.bincount(self.cols, weights=weights * self.grads[:, d], minlength=self.n_units)
+                np.bincount(self.cols, weights=weights * both[:, d], minlength=self.n_units)
                 for d in range(3)
             ],
             axis=1,
@@ -154,8 +176,9 @@ def _step(x, width):
 def _smooth_samples(a, b, radius, sphere, round_caps, h, shape, ss, width):
     """The smoothed coverage of the voxels near a sphere (centre ``a``) or a segment
     ``[a, b]`` (positions from the lower corner of the box, spacing ``h``) and its
-    derivatives with respect to a translation of the primitive: voxels (flat indices, the
-    periodic images folded in), fractions and their gradients."""
+    derivatives with respect to the two ends: voxels (flat indices, the periodic images
+    folded in), fractions, and their gradients with respect to ``a`` then ``b`` (6 per
+    voxel; a translation moves both, a rotation each its own way)."""
     reach = radius + width
     lo = np.empty(3, np.int64)
     hi = np.empty(3, np.int64)
@@ -165,7 +188,7 @@ def _smooth_samples(a, b, radius, sphere, round_caps, h, shape, ss, width):
     size = (hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1)
     voxels = np.empty(size, np.int64)
     values = np.empty(size)
-    grads = np.empty((size, 3))
+    grads = np.empty((size, 6))
     axis = b - a
     length2 = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]
     point = sphere or length2 <= 0.0
@@ -175,7 +198,7 @@ def _smooth_samples(a, b, radius, sphere, round_caps, h, shape, ss, width):
     count = 0
     q = np.empty(3)
     v = np.empty(3)
-    g = np.empty(3)
+    g = np.empty(6)
     for i in range(lo[0], hi[0] + 1):
         for j in range(lo[1], hi[1] + 1):
             for k in range(lo[2], hi[2] + 1):
@@ -210,9 +233,10 @@ def _smooth_samples(a, b, radius, sphere, round_caps, h, shape, ss, width):
                                 d = np.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
                                 phi, dphi = _step(radius - d, width)
                                 acc += phi
-                                if dphi > 0.0 and d > 0.0:
+                                if dphi > 0.0 and d > 0.0:  # the nearest point between the ends
                                     for c in range(3):
-                                        g[c] += dphi * v[c] / d
+                                        g[c] += dphi * (1.0 - t) * v[c] / d
+                                        g[3 + c] += dphi * t * v[c] / d
                                 continue
                             # flat caps: a radial step times an axial one
                             for c in range(3):
@@ -221,19 +245,53 @@ def _smooth_samples(a, b, radius, sphere, round_caps, h, shape, ss, width):
                             radial, dradial = _step(radius - d, width)
                             axial, daxial = _step(min(s, 1.0 - s) * length, width)
                             acc += radial * axial
-                            sign = -1.0 if s < 0.5 else 1.0  # how the nearest cap moves
                             for c in range(3):
                                 gr = dradial * v[c] / d if (dradial > 0.0 and d > 0.0) else 0.0
-                                g[c] += gr * axial + radial * daxial * sign * axis[c] / length
+                                u = axis[c] / length
+                                w = v[c] / length
+                                if s < 0.5:  # the distance to the cap at a
+                                    ma, mb = -u - w, w
+                                else:  # to the cap at b
+                                    ma, mb = w, u - w
+                                g[c] += gr * (1.0 - s) * axial + radial * daxial * ma
+                                g[3 + c] += gr * s * axial + radial * daxial * mb
                 if acc > 0.0:
-                    voxels[count] = ((i % shape[0]) * shape[1] + j % shape[1]) * shape[
-                        2
-                    ] + k % shape[2]
+                    ii, jj, kk = i % shape[0], j % shape[1], k % shape[2]
+                    voxels[count] = (ii * shape[1] + jj) * shape[2] + kk
                     values[count] = acc * inv
-                    for c in range(3):
+                    for c in range(6):
                         grads[count, c] = g[c] * inv
                     count += 1
     return voxels[:count], values[:count], grads[:count]
+
+
+def _cross(v) -> np.ndarray:
+    """The matrix of the cross product by ``v``: ``[v]x w = v x w``."""
+    return np.array([[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]])
+
+
+def rotation(theta) -> np.ndarray:
+    """The rotation of rotation vector ``theta`` (its axis, by its norm in radians):
+    Rodrigues' formula."""
+    theta = np.asarray(theta, dtype=float)
+    angle = float(np.linalg.norm(theta))
+    k = _cross(theta)
+    if angle < 1e-12:
+        return np.eye(3) + k
+    return np.eye(3) + np.sin(angle) / angle * k + (1.0 - np.cos(angle)) / angle**2 * (k @ k)
+
+
+def rotation_derivative(theta, v) -> np.ndarray:
+    """The derivative of ``R(theta) v`` with respect to the rotation vector ``theta``
+    (3 x 3): ``-R [v]x (theta theta^T + (R^T - I) [theta]x) / |theta|^2``, ``-[v]x`` at
+    ``theta = 0`` (Gallego & Yezzi 2015)."""
+    theta = np.asarray(theta, dtype=float)
+    angle2 = float(theta @ theta)
+    if angle2 < 1e-24:
+        return -_cross(v)
+    r = rotation(theta)
+    m = (np.outer(theta, theta) + (r.T - np.eye(3)) @ _cross(theta)) / angle2
+    return -r @ _cross(v) @ m
 
 
 def fibre_chains(segments, domain) -> np.ndarray:
@@ -368,8 +426,49 @@ class UnitSet:
                 )
             _, self.unit_of_primitive = np.unique(groups, return_inverse=True)
             self.n = int(self.unit_of_primitive.max(initial=-1)) + 1
+            self._unfold()
         if self.n < 2:
             raise ValueError("units: at least two")
+
+    def _unfold(self) -> None:
+        """Bring the primitives of each unit into one periodic image (a segment of a chain
+        joined to the one before, a sphere of a group near its first one), and take the
+        centre of each unit, the mean of its centres and ends, as the pivot of its rotations,
+        and the farthest of them from it (its arm)."""
+        from morphogen.primitives import Segments, Spheres
+
+        period = np.asarray(self.domain.lengths, dtype=float)
+        n_s = len(self.spheres)
+        centres = self.spheres.centers.copy()
+        start, end = self.segments.start.copy(), self.segments.end.copy()
+        unit = self.unit_of_primitive
+        first = {}
+        for i in range(n_s):  # the spheres of a group: the image nearest its first sphere
+            u = int(unit[i])
+            if u in first:
+                centres[i] -= period * np.round((centres[i] - first[u]) / period)
+            else:
+                first[u] = centres[i].copy()
+        for k in range(len(start)):  # a segment: joined to the one before in its unit
+            u = int(unit[n_s + k])
+            if u in first:
+                anchor = end[k - 1] if k > 0 and unit[n_s + k - 1] == u else first[u]
+                fold = period * np.round((start[k] - anchor) / period)
+                start[k] -= fold
+                end[k] -= fold
+            else:
+                first[u] = start[k].copy()
+        self.spheres = Spheres(centres, self.spheres.radii)
+        self.segments = Segments(start, end, self.segments.radii, self.segments.round_caps)
+        points = np.concatenate([centres, start, end])
+        owner = np.concatenate([unit[:n_s], unit[n_s:], unit[n_s:]])
+        count = np.bincount(owner, minlength=self.n)
+        self.pivots = np.stack(
+            [np.bincount(owner, points[:, d], self.n) / count for d in range(3)], axis=1
+        )
+        arm = np.linalg.norm(points - self.pivots[owner], axis=1)
+        self.arm = np.zeros(self.n)  # the farthest centre or end of each unit from its pivot
+        np.maximum.at(self.arm, owner, arm)
 
     @property
     def partition(self) -> bool:
@@ -401,34 +500,71 @@ class UnitSet:
             return 0.5 * (float(self.domain.volume) / self.n) ** (1.0 / 3.0) / voxel
         return float(np.median(np.concatenate([self.spheres.radii, self.segments.radii]))) / voxel
 
-    def moved(self, shifts=None):
-        """The spheres and segments with every unit translated by its row of ``shifts``
+    def moved(self, shifts=None, turns=None):
+        """The spheres and segments with every unit turned about its pivot by its row of
+        ``turns`` (rotation vectors, ``n`` x 3) then translated by its row of ``shifts``
         (``n`` x 3), or as they are."""
-        if shifts is None:
+        if shifts is None and turns is None:
             return self.spheres, self.segments
         from morphogen.primitives import Segments, Spheres
 
         if self.kind == "grains":
             raise ValueError("shifts: grains tile the cell, they do not move")
-        shifts = np.asarray(shifts, dtype=float).reshape(self.n, 3)
-        by = shifts[self.unit_of_primitive]
         n_s = len(self.spheres)
-        spheres = Spheres(self.spheres.centers + by[:n_s], self.spheres.radii)
+        unit = self.unit_of_primitive
+
+        def place(points, owner):
+            out = points.copy()
+            if turns is not None:
+                turn = np.asarray(turns, dtype=float).reshape(self.n, 3)
+                for u in np.unique(owner):
+                    if np.any(turn[u]):
+                        mine = owner == u
+                        arm = points[mine] - self.pivots[u]
+                        out[mine] = self.pivots[u] + arm @ rotation(turn[u]).T
+            if shifts is not None:
+                out += np.asarray(shifts, dtype=float).reshape(self.n, 3)[owner]
+            return out
+
+        spheres = Spheres(place(self.spheres.centers, unit[:n_s]), self.spheres.radii)
         segments = Segments(
-            self.segments.start + by[n_s:],
-            self.segments.end + by[n_s:],
+            place(self.segments.start, unit[n_s:]),
+            place(self.segments.end, unit[n_s:]),
             self.segments.radii,
             self.segments.round_caps,
         )
         return spheres, segments
 
+    def arms(self, turns):
+        """The derivatives of the places of the ends of every primitive with respect to the
+        rotation vector of its unit (``n_primitives`` x 3 x 3, ``a`` then ``b``; a sphere's
+        ``b`` is its centre too)."""
+        turn = np.asarray(turns, dtype=float).reshape(self.n, 3)
+        unit = self.unit_of_primitive
+        ends_a = np.concatenate([self.spheres.centers, self.segments.start])
+        ends_b = np.concatenate([self.spheres.centers, self.segments.end])
+        out_a = np.empty((len(unit), 3, 3))
+        out_b = np.empty((len(unit), 3, 3))
+        for k in range(len(unit)):
+            u = unit[k]
+            out_a[k] = rotation_derivative(turn[u], ends_a[k] - self.pivots[u])
+            out_b[k] = rotation_derivative(turn[u], ends_b[k] - self.pivots[u])
+        return out_a, out_b
+
     def smooth_coverage(
-        self, shape, shifts=None, *, supersampling: int = 4, width: float | None = None
+        self,
+        shape,
+        shifts=None,
+        *,
+        supersampling: int = 4,
+        width: float | None = None,
+        turns=None,
     ) -> Coverage:
-        """The coverage of the voxels by the units translated by ``shifts``, smoothed across
-        their surfaces over ``width`` (default: a voxel), with its derivatives with respect
-        to the translations (:attr:`Coverage.grads`): an entry per primitive and voxel, the
-        primitives of a unit sharing its presence."""
+        """The coverage of the voxels by the units turned by ``turns`` and translated by
+        ``shifts`` (:meth:`moved`), smoothed across their surfaces over ``width`` (default: a
+        voxel), with its derivatives with respect to the ends of the primitives
+        (:attr:`Coverage.grads`): an entry per primitive and voxel, the primitives of a unit
+        sharing its presence."""
         if self.kind == "grains":
             raise ValueError("motion: grains tile the cell, they do not move")
         shape = tuple(int(n) for n in shape)
@@ -438,15 +574,17 @@ class UnitSet:
         h = np.asarray(self.domain.lengths, dtype=float) / np.asarray(shape)
         width = float(h.max()) if width is None else float(width)
         lower = np.asarray(self.domain.lower, dtype=float)
-        spheres, segments = self.moved(shifts)
+        spheres, segments = self.moved(shifts, turns)
         size = np.asarray(shape, dtype=np.int64)
-        rows, cols, values, grads = [], [], [], []
+        rows, cols, values, grads, prims = [], [], [], [], []
         primitives = [(c, c, r, True) for c, r in zip(spheres.centers, spheres.radii, strict=True)]
         primitives += [
             (a, b, r, False)
             for a, b, r in zip(segments.start, segments.end, segments.radii, strict=True)
         ]
-        for unit, (a, b, r, sphere) in zip(self.unit_of_primitive, primitives, strict=True):
+        for k, (unit, (a, b, r, sphere)) in enumerate(
+            zip(self.unit_of_primitive, primitives, strict=True)
+        ):
             vox, val, grad = _smooth_samples(
                 a - lower, b - lower, float(r), sphere, segments.round_caps, h, size, ss, width
             )
@@ -454,13 +592,14 @@ class UnitSet:
                 where, inverse = np.unique(vox, return_inverse=True)
                 val = np.minimum(np.bincount(inverse, weights=val), 1.0)
                 grad = np.stack(
-                    [np.bincount(inverse, weights=grad[:, d]) for d in range(3)], axis=1
+                    [np.bincount(inverse, weights=grad[:, d]) for d in range(6)], axis=1
                 )
                 vox = where
             rows.append(vox)
             cols.append(np.full(len(vox), unit))
             values.append(val)
             grads.append(grad)
+            prims.append(np.full(len(vox), k))
         return Coverage(
             np.concatenate(rows),
             np.concatenate(cols),
@@ -468,13 +607,14 @@ class UnitSet:
             int(np.prod(shape)),
             self.n,
             grads=np.concatenate(grads),
+            prims=np.concatenate(prims),
         )
 
-    def coverage(self, shape, *, supersampling: int = 4, shifts=None) -> Coverage:
+    def coverage(self, shape, *, supersampling: int = 4, shifts=None, turns=None) -> Coverage:
         """The fraction of each voxel of the grid ``shape`` on the box inside each unit
         (``supersampling**3`` samples a voxel; the periodic images of the units included,
-        a sample inside two primitives of a unit counted once), the units translated by
-        ``shifts`` (``n`` x 3) if given."""
+        a sample inside two primitives of a unit counted once), the units turned and
+        translated by ``turns`` and ``shifts`` (``n`` x 3) if given."""
         from morphogen.domain import Grid
 
         shape = tuple(int(n) for n in shape)
@@ -497,7 +637,7 @@ class UnitSet:
             )
         h = np.asarray(self.domain.lengths, dtype=float) / np.asarray(fine)
         lower = np.asarray(self.domain.lower, dtype=float)
-        spheres, segments = self.moved(shifts)
+        spheres, segments = self.moved(shifts, turns)
         samples = [
             _sphere_samples(c - lower, r, h, fine)
             for c, r in zip(spheres.centers, spheres.radii, strict=True)
@@ -523,11 +663,11 @@ class UnitSet:
             np.concatenate(rows), np.concatenate(cols), np.concatenate(values), n_voxels, self.n
         )
 
-    def realize(self, kept, metadata: dict | None = None, shifts=None):
+    def realize(self, kept, metadata: dict | None = None, shifts=None, turns=None):
         """The morphology of the units ``kept`` (a mask): the spheres and segments kept,
-        translated by ``shifts`` if given (their centres and midpoints brought back into the
-        box), or the tessellation with the grains kept in phase 1 and the others in phase
-        0."""
+        turned and translated by ``turns`` and ``shifts`` if given (their centres and
+        midpoints brought back into the box), or the tessellation with the grains kept in
+        phase 1 and the others in phase 0."""
         from morphogen.models.base import Microstructure
         from morphogen.models.union import PrimitiveUnion
         from morphogen.primitives import Segments, Spheres
@@ -543,17 +683,16 @@ class UnitSet:
             return Microstructure.from_dict(data)
         mask = kept[self.unit_of_primitive]
         n_s = len(self.spheres)
-        spheres, segments = self.moved(shifts)
-        if shifts is not None:  # the reference points inside the periodic box
-            lower = np.asarray(self.domain.lower, dtype=float)
-            period = np.asarray(self.domain.lengths, dtype=float)
-            fold = -period * np.floor((spheres.centers - lower) / period)
-            spheres = Spheres(spheres.centers + fold, spheres.radii)
-            middle = 0.5 * (segments.start + segments.end)
-            fold = -period * np.floor((middle - lower) / period)
-            segments = Segments(
-                segments.start + fold, segments.end + fold, segments.radii, segments.round_caps
-            )
+        spheres, segments = self.moved(shifts, turns)
+        lower = np.asarray(self.domain.lower, dtype=float)  # reference points inside the box
+        period = np.asarray(self.domain.lengths, dtype=float)
+        fold = -period * np.floor((spheres.centers - lower) / period)
+        spheres = Spheres(spheres.centers + fold, spheres.radii)
+        middle = 0.5 * (segments.start + segments.end)
+        fold = -period * np.floor((middle - lower) / period)
+        segments = Segments(
+            segments.start + fold, segments.end + fold, segments.radii, segments.round_caps
+        )
         return PrimitiveUnion(
             self.domain,
             spheres=spheres.subset(mask[:n_s]),
@@ -598,6 +737,8 @@ class UnitDesign(CellDesign):
     kept: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=bool))
     #: The translations of the units (``n`` x 3) when they moved, None otherwise
     shifts: np.ndarray | None = None
+    #: The rotation vectors of the units (``n`` x 3) when they turned, None otherwise
+    turns: np.ndarray | None = None
 
     def refined_properties(self, factor: int = 2, *, tol: float = 1e-6) -> dict[str, float]:
         """Engineering constants of the units kept on a grid ``factor`` times finer, with
@@ -637,7 +778,7 @@ class UnitDesign(CellDesign):
         kept, whole (phase 1 the units, phase 0 the matrix), or the tessellation with the
         grains kept in phase 1; ``domain`` and ``smoothing`` have nothing to change."""
         return self.units.realize(
-            self.kept, {"optimization": dict(self.settings)}, shifts=self.shifts
+            self.kept, {"optimization": dict(self.settings)}, shifts=self.shifts, turns=self.turns
         )
 
 
@@ -658,9 +799,12 @@ class UnitOptimization(CellOptimization):
 
     ``motion``: the units move too (particles, fibres whole; not grains), each within
     ``travel`` of its start along every axis (default: a quarter of the smallest side of the
-    box), by ``step`` voxels at most an iteration; ``hard_core`` (spheres): the centres of
-    two particles present stay ``hard_core (r_i + r_j)`` apart, 1 for particles that may
-    touch but not overlap (default: they may overlap, as in Boolean models)."""
+    box), by ``step`` voxels at most an iteration; ``turn``: the units turn too about their
+    centres (fibres, struts, groups of particles; a sphere turns into itself), within
+    ``turn_limit`` degrees about every axis, their ends by ``step`` voxels at most an
+    iteration; ``hard_core`` (spheres): the centres of two particles present stay
+    ``hard_core (r_i + r_j)`` apart, 1 for particles that may touch but not overlap
+    (default: they may overlap, as in Boolean models)."""
 
     def __init__(
         self,
@@ -677,25 +821,37 @@ class UnitOptimization(CellOptimization):
         travel: float | None = None,
         step: float = 0.5,
         hard_core: float | None = None,
+        turn: bool = False,
+        turn_limit: float = 90.0,
         **kwargs,
     ):
         unit_set = _unit_set(units, domain, groups)
         domain = unit_set.domain
         self.motion = bool(motion)
-        if self.motion and unit_set.partition:
+        self.turn = bool(turn)
+        if (self.motion or self.turn) and unit_set.partition:
             raise ValueError("motion: grains tile the cell, they do not move")
+        self.turn_limit = float(turn_limit)
+        self.turning = np.zeros(0, dtype=np.int64)
+        if self.turn:
+            if not 0.0 < self.turn_limit <= 180.0:
+                raise ValueError("turn_limit: in (0, 180] degrees")
+            side0 = float(np.min(domain.lengths))
+            self.turning = np.flatnonzero(unit_set.arm > 1e-9 * side0)  # not lone spheres
+            if not len(self.turning):
+                raise ValueError("turn: the units are lone spheres, which turn into themselves")
         side = float(np.min(domain.lengths))
         self.travel = 0.25 * side if travel is None else float(travel)
         if self.motion and not 0.0 < self.travel <= 0.5 * side:
             raise ValueError("travel: positive, at most half the smallest side of the box")
         self.step = float(step)
-        if self.motion and not self.step > 0:
+        if (self.motion or self.turn) and not self.step > 0:
             raise ValueError("step: a positive number of voxels an iteration")
         self.hard_core = None if hard_core is None else float(hard_core)
         if self.hard_core is not None:
             if not 0.0 < self.hard_core <= 1.0:
                 raise ValueError("hard_core: in (0, 1], a fraction of the sum of two radii")
-            if not self.motion or len(getattr(unit_set, "segments", ())):
+            if not (self.motion or self.turn) or len(getattr(unit_set, "segments", ())):
                 raise ValueError("hard_core: for particles (spheres alone) that move")
         shape = tuple(int(n) for n in shape)
         if len(shape) != 3 or min(shape) < 1:
@@ -756,7 +912,7 @@ class UnitOptimization(CellOptimization):
             )
         self.start_tensor = None
         if self.objective == "target_conductivity" and not unit_set.partition:
-            if not self.motion:  # units that move may conduct more than at the start
+            if not (self.motion or self.turn):  # units that move may conduct more
                 self._check_start()
 
     def _check_start(self) -> None:
@@ -799,7 +955,11 @@ class UnitOptimization(CellOptimization):
             initial=self.initial if isinstance(self.initial, str) else "given",
         )
         if self.motion:
-            out.update(motion=True, travel=self.travel, step=self.step)
+            out.update(motion=True, travel=self.travel)
+        if self.turn:
+            out.update(turn=True, turn_limit=self.turn_limit)
+        if self.motion or self.turn:
+            out["step"] = self.step
             if self.hard_core is not None:
                 out["hard_core"] = self.hard_core
         return out
@@ -818,13 +978,14 @@ class UnitOptimization(CellOptimization):
             return np.full(n, v)
         return np.clip(v + 0.25 * min(v, 1 - v) * (2 * rng.random(n) - 1), 0.0, 1.0)
 
-    def _hard_core(self, shifts, y):
+    def _hard_core(self, shifts, turns, y):
         """The overlap of the particles present beyond their hard cores: the sum over the
-        pairs closer than ``hard_core (r_i + r_j)`` of ``y_i y_j (1 - d / d_min)^2``, and its
-        derivatives with respect to the presences and the translations."""
+        pairs of different units closer than ``hard_core (r_i + r_j)`` of
+        ``y_i y_j (1 - d / d_min)^2``, and its derivatives with respect to the presences of
+        the units and to the centres of the spheres (as placed)."""
         from scipy.spatial import cKDTree
 
-        spheres, _ = self.units.moved(shifts)
+        spheres, _ = self.units.moved(shifts, turns)
         n = self.units.n
         lower = np.asarray(self.domain.lower, dtype=float)
         period = np.asarray(self.domain.lengths, dtype=float)
@@ -834,7 +995,9 @@ class UnitOptimization(CellOptimization):
         tree = cKDTree(centres, boxsize=period)
         pairs = tree.query_pairs(self.hard_core * 2.0 * float(radii.max()), output_type="ndarray")
         unit = self.units.unit_of_primitive
-        value, d_y, d_t = 0.0, np.zeros(n), np.zeros((n, 3))
+        value, d_y, d_c = 0.0, np.zeros(n), np.zeros((len(radii), 3))
+        if len(pairs):
+            pairs = pairs[unit[pairs[:, 0]] != unit[pairs[:, 1]]]  # a unit moves rigidly
         if len(pairs):
             i, j = pairs[:, 0], pairs[:, 1]
             gap = centres[i] - centres[j]
@@ -848,14 +1011,49 @@ class UnitOptimization(CellOptimization):
             np.add.at(d_y, ui, y[uj] * lack**2)
             np.add.at(d_y, uj, y[ui] * lack**2)
             push = (-2.0 * both * lack / least / dist)[:, None] * gap  # d / d c_i
-            np.add.at(d_t, ui, push)
-            np.add.at(d_t, uj, -push)
-        return value, d_y, d_t
+            np.add.at(d_c, i, push)
+            np.add.at(d_c, j, -push)
+        return value, d_y, d_c
+
+    def _places(self, z):
+        """The translations and rotation vectors of the units in the variables ``z`` (None
+        for those that do not move or turn)."""
+        n_units = self.units.n
+        offset = n_units
+        shifts = turns = None
+        if self.motion:
+            shifts = self.travel * z[offset : offset + 3 * n_units].reshape(n_units, 3)
+            offset += 3 * n_units
+        if self.turn:
+            turns = np.zeros((n_units, 3))
+            limit = np.radians(self.turn_limit)
+            turns[self.turning] = limit * z[offset:].reshape(len(self.turning), 3)
+        return shifts, turns
+
+    def _variables(self, x):
+        """The variables of the start, their bounds and the largest step of each: the
+        presences, then the translations over the travel, then the rotation vectors over
+        the limit of the units that turn, all of them in [-1, 1] but the presences."""
+        n_units = self.units.n
+        parts, lower, move = [x], [np.zeros(n_units)], [np.full(n_units, self.move)]
+        if self.motion:
+            parts.append(np.zeros(3 * n_units))
+            lower.append(-np.ones(3 * n_units))
+            move.append(np.full(3 * n_units, self.step * self.voxel_size / (2.0 * self.travel)))
+        if self.turn:
+            k = len(self.turning)
+            limit = np.radians(self.turn_limit)
+            angle = self.step * self.voxel_size / self.units.arm[self.turning]  # the ends
+            parts.append(np.zeros(3 * k))
+            lower.append(-np.ones(3 * k))
+            move.append(np.repeat(np.minimum(angle / (2.0 * limit), 0.25), 3))
+        return np.concatenate(parts), np.concatenate(lower), np.concatenate(move)
 
     def run(self, rng: np.random.Generator | None = None, callback=None) -> UnitDesign:
-        """Optimize the presences (and with ``motion`` the translations of the units);
-        ``callback(iteration, density, objective)`` is called every iteration and stops the
-        optimization there when it returns True (the units of presence above 1/2 so far)."""
+        """Optimize the presences (with ``motion`` and ``turn``, the translations and the
+        rotations of the units too); ``callback(iteration, density, objective)`` is called
+        every iteration and stops the optimization there when it returns True (the units of
+        presence above 1/2 so far)."""
         rng = np.random.default_rng() if rng is None else rng
         t0 = time.perf_counter()
         n = int(np.prod(self.shape))
@@ -870,22 +1068,21 @@ class UnitOptimization(CellOptimization):
         )
         p, eps = self.penalty, self.eps
         beta = 1.0 if self.projection > 0 else 0.0
-        x = self.initial_presence(rng)
         hard = self.hard_core is not None
+        moving = self.motion or self.turn
         n_cons = 1 + int(self.objective == "poisson_ratio" and self.min_stiffness > 0) + int(hard)
-        if self.motion:  # the presences, then the translations over the travel, in [-1, 1]
-            z = np.concatenate([x, np.zeros(3 * n_units)])
-            lower = np.concatenate([np.zeros(n_units), -np.ones(3 * n_units)])
-            move = np.concatenate(
-                [
-                    np.full(n_units, self.move),
-                    np.full(3 * n_units, self.step * self.voxel_size / (2.0 * self.travel)),
-                ]
+        z, lower, move = self._variables(self.initial_presence(rng))
+        mma = MMA(len(z), n_cons, lower, 1.0, move=move)
+        n_primitives = len(self.units.unit_of_primitive) if moving else 0
+        unit = self.units.unit_of_primitive if moving else None
+        limit = np.radians(self.turn_limit)
+
+        def per_unit(values):  # sums over the primitives (or spheres) of each unit
+            owner = unit[: len(values)]
+            return np.stack(
+                [np.bincount(owner, values[:, d], minlength=n_units) for d in range(3)], axis=1
             )
-            mma = MMA(len(z), n_cons, lower, 1.0, move=move)
-        else:
-            z = x
-            mma = MMA(len(z), n_cons, 0.0, 1.0, move=self.move)
+
         hist = {
             "iteration": [],
             "objective": [],
@@ -897,20 +1094,25 @@ class UnitOptimization(CellOptimization):
         }
         if self.motion:
             hist["moved"] = []  # the largest translation of a unit kept, in voxels
+        if self.turn:
+            hist["turned"] = []  # the largest rotation of a unit kept, in degrees
         scale0 = None
         converged = False
         it = 0
         tensor = np.full((6, 6), np.nan)
         value = np.nan
-        shifts = None
+        shifts = turns = None
         for it in range(1, self.iterations + 1):
             x = z[:n_units]
             y = heaviside(x, beta) if beta > 0 else x
-            if self.motion:
-                shifts = self.travel * z[n_units:].reshape(n_units, 3)
+            shifts, turns = self._places(z)
+            arms = None
+            if moving:
                 cov = self.units.smooth_coverage(
-                    self.shape, shifts, supersampling=self.supersampling
+                    self.shape, shifts, supersampling=self.supersampling, turns=turns
                 )
+                if self.turn:
+                    arms = self.units.arms(turns)
             else:
                 cov = self.coverage
             density, other = cov.union(y)
@@ -922,16 +1124,27 @@ class UnitOptimization(CellOptimization):
             value, grad_s, extra = self.objective_value(tensor, cell, energies, it)
             dy = heaviside_derivative(x, beta)
 
+            def places(ends_a, ends_b, arms=arms):
+                """The derivatives with respect to the translations and the rotations of the
+                units, from those with respect to the ends of their primitives."""
+                out = []
+                if self.motion:
+                    out.append(per_unit(ends_a + ends_b).ravel() * self.travel)
+                if self.turn:
+                    twist = np.einsum("kij,ki->kj", arms[0][: len(ends_a)], ends_a)
+                    twist += np.einsum("kij,ki->kj", arms[1][: len(ends_b)], ends_b)
+                    out.append(per_unit(twist)[self.turning].ravel() * limit)
+                return out
+
             def to_design(g, factor=ds, cov=cov, other=other, y=y, dy=dy):
                 """Derivatives with respect to the variables (chain rule through the
                 interpolation, the union or the sum of the units, their projection and, with
-                motion, the translations over the travel)."""
+                motion, their translations and rotations)."""
                 g = np.asarray(g).reshape(self.shape) * factor
-                out = cov.transpose(g, other) * dy
-                if not self.motion:
-                    return out
-                moves = cov.transpose_shifts(g, other, y) * self.travel
-                return np.concatenate([out, moves.ravel()])
+                out = [cov.transpose(g, other) * dy]
+                if moving:
+                    out += places(*cov.transpose_ends(g, other, y, n_primitives))
+                return np.concatenate(out)
 
             g_z = to_design(grad_s)
             g_v = to_design(np.full(self.shape, 1.0 / n), 1.0)
@@ -941,16 +1154,22 @@ class UnitOptimization(CellOptimization):
             cons = [volume / self.volume_fraction - 1.0] + [c for c, _ in extra]
             grads = [g_v / self.volume_fraction] + [to_design(g) for _, g in extra]
             if hard:  # a pair may lack 2 % of its distance at most
-                overlap, d_y, d_t = self._hard_core(shifts, y)
+                overlap, d_y, d_c = self._hard_core(shifts, turns, y)
                 cons.append(overlap / HARD_CORE_SLACK - 1.0)
-                grads.append(
-                    np.concatenate([d_y * dy, (d_t * self.travel).ravel()]) / HARD_CORE_SLACK
-                )
+                grads.append(np.concatenate([d_y * dy, *places(d_c, np.zeros_like(d_c))])
+                             / HARD_CORE_SLACK)  # fmt: skip
             z_new = mma.update(z, scale0 * value, scale0 * g_z, cons, np.array(grads))
             z_new = np.clip(z_new, mma.xmin, mma.xmax)
             change = float(np.max(np.abs(z_new[:n_units] - z[:n_units])))
-            if self.motion:  # a tenth of a voxel counts as the tolerance
-                moved = np.abs(z_new[n_units:] - z[n_units:]).max() * self.travel
+            if moving:  # a tenth of a voxel at the ends counts as the tolerance
+                before_s, before_t = self._places(z)
+                after_s, after_t = self._places(z_new)
+                moved = 0.0
+                if self.motion:
+                    moved = np.abs(after_s - before_s).max()
+                if self.turn:
+                    angles = np.linalg.norm(after_t - before_t, axis=1)
+                    moved = max(moved, float(np.max(angles * self.units.arm)))
                 change = max(change, moved / self.voxel_size * self.tolerance * 10.0)
             z = z_new
             hist["iteration"].append(it)
@@ -959,10 +1178,14 @@ class UnitOptimization(CellOptimization):
             hist["change"].append(change)
             hist["beta"].append(beta)
             hist["solver_iterations"].append(cell.iterations - before)
-            hist["kept"].append(int(np.count_nonzero(z[:n_units] > 0.5)))
+            kept_now = z[:n_units] > 0.5
+            hist["kept"].append(int(np.count_nonzero(kept_now)))
             if self.motion:
-                far = np.linalg.norm(shifts, axis=1)[z[:n_units] > 0.5]
+                far = np.linalg.norm(shifts, axis=1)[kept_now]
                 hist["moved"].append(float(far.max(initial=0.0)) / self.voxel_size)
+            if self.turn:
+                angle = np.degrees(np.linalg.norm(turns, axis=1))[kept_now]
+                hist["turned"].append(float(angle.max(initial=0.0)))
             if callback is not None and callback(it, density, value) is True:
                 break  # stopped by the caller: the units kept so far
             done = change < self.tolerance
@@ -974,9 +1197,11 @@ class UnitOptimization(CellOptimization):
                 beta = min(2.0 * beta, self.projection)
                 mma.reset()
         kept = z[:n_units] > 0.5  # the presences projected above 1/2
-        if self.motion:
-            shifts = self.travel * z[n_units:].reshape(n_units, 3)
-            exact = self.units.coverage(self.shape, supersampling=self.supersampling, shifts=shifts)
+        shifts, turns = self._places(z)
+        if moving:
+            exact = self.units.coverage(
+                self.shape, supersampling=self.supersampling, shifts=shifts, turns=turns
+            )
         else:
             exact = self.coverage
         density = exact.union(kept.astype(float))[0].reshape(self.shape)
@@ -1005,4 +1230,5 @@ class UnitOptimization(CellOptimization):
             units=self.units,
             kept=kept,
             shifts=shifts,
+            turns=turns,
         )

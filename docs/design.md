@@ -156,7 +156,8 @@ polycrystal = design.to_microstructure()  # the tessellation, the grains kept in
 The particles and fibres may move too (`motion=True`): each is translated whole, within a
 quarter of the box, as well as kept or removed, and the design is the units kept where they
 moved; `hard_core` keeps particles from entering each other (1: they may touch, 0.9: a
-tenth of the sum of their radii). The particles of the Cox model above, at 27 %, gather
+tenth of the sum of their radii). Fibres may turn as well (`turn=True`), each rigidly about
+its centre, curved ones included. The particles of the Cox model above, at 27 %, gather
 into rods along x:
 
 ```python
@@ -172,12 +173,12 @@ rods = design.to_microstructure()  # the particles kept, where they moved
 `examples/unit_designs.py` sets units in place, moving and moving apart against designs of
 voxels of the same volume and feature size ([theory notes](theory.md) §323): the largest
 $k_x$ reaches 0.24 of the bound of Wiener with the particles in place, 0.94 when they move
-(0.65 with hard cores of 0.9), 0.99 with voxels; 0.31 and 0.64 with the fibres, 0.97 with
-voxels; 0.73 with the grains, 0.99 with voxels.
+(0.65 with hard cores of 0.9), 0.99 with voxels; 0.31 with the fibres in place, 0.64 moving,
+0.83 moving and turning, 0.97 with voxels; 0.73 with the grains, 0.99 with voxels.
 
 ![The ground sets and their designs of the largest conductivity along x, at equal volume:
 the means of the phase of the units along z (top of each pair) and along x (bottom), the
-units in place, moving, moving apart and the voxels](_static/unit_designs.png)
+units in place, moving, moving apart or turning, and the voxels](_static/unit_designs.png)
 
 In a configuration file, `design: units` with `start: micro.json` (a realization saved by
 `morphogen generate`), and `motion: true`; in the interface, the choice *Design* of the tab

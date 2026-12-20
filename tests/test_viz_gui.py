@@ -644,6 +644,11 @@ def test_interface_actions(tmp_path):
     assert moving.optimization.motion and moving.optimization.hard_core == 0.9
     moving._run()
     assert moving.status()["result"]["units"]["moved"] > 0
+    with pytest.raises(ValueError, match="lone spheres"):  # particles alone do not turn
+        api.OptimizationJob(
+            {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",
+             "turn": True}, session,
+        )  # fmt: skip
     far = api.OptimizationJob(
         {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",
          "settings": {"objective": "target_conductivity", "target": [0.5, 0.0037, 0.0037]}},

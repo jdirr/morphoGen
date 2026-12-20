@@ -33572,7 +33572,29 @@ centres of two particles present $\lambda (r_i + r_j)$ apart, by the constraint
 $\sum_{i<j} y_i y_j (1 - d_{ij} / \lambda (r_i + r_j))_+^2 \le 0.02^2$ (a pair 2 % short
 at most): $\lambda = 1$ for particles that touch without entering each other. The design
 is the units kept where they moved, their tensor that of their exact coverage, the move
-of each unit the history's `moved` (in voxels). This is the place of the feature mapping
+of each unit the history's `moved` (in voxels).
+
+With `turn`, the units turn too, rigidly about their pivots (the mean of their centres and
+ends): a rotation vector $\theta_i$ per unit that can turn (fibres, struts, groups of
+particles; a lone sphere turns into itself), within `turn_limit` degrees about each axis
+(90 by default: a fibre reaches any direction), its ends moving by `step` voxels at most an
+iteration. An end $p$ of a primitive goes to $c_i + R(\theta_i)(p - c_i) + t_i$
+(Rodrigues' formula), and the smoothed coverage has its derivatives with respect to the two
+ends of each primitive (a sample's nearest point on the axis, a fraction $1 - \tau$ of the
+way from the end $b$, gives $(1 - \tau)$ of the derivative to $a$ and $\tau$ to $b$; for
+flat caps, the radial and the axial steps each their own), carried to the rotation vector
+by
+
+$$\frac{\partial\, R(\theta) v}{\partial \theta} = -R(\theta)\, [v]_\times\,
+\frac{\theta \theta^T + (R(\theta)^T - I) [\theta]_\times}{|\theta|^2}$$
+
+($-[v]_\times$ at $\theta = 0$; Gallego & Yezzi 2015), all checked against finite
+differences to $10^{-6}$ for straight fibres of round and flat caps, curved fibres and
+groups of spheres. The segments of a curved fibre are first brought into one periodic image,
+joined end to start, so that it turns rigidly: its joints stay joined and its segments keep
+their lengths. On 18 curved fibres (radius 0.07 of the box, length 0.6, three segments,
+17 %), for the largest $k_x$ on 24³: 0.014 in place, 0.101 moving, 0.136 moving and turning
+(on 48³), the mean of $(e \cdot x)^2$ over their segments rising from 0.31 to 0.66. This is the place of the feature mapping
 methods, which move and size a few components of a design (moving morphable components,
 Guo, Zhang & Zhong 2014; geometry projection, Norato, Bell & Tortorelli 2015), here every
 unit of a random microstructure.
@@ -33588,12 +33610,12 @@ and the largest $k_x$ at that volume, over the bound of Wiener (the volume fract
 along x). The units in place take the better of two starts for the largest $k_x$, the
 ground set and their design insulated across, as a choice among whole units has local
 optima. The particles also move freely, and apart (hard cores of 0.9); the fibres move
-whole; the grains do not move.
+whole, and move and turn; the grains do not move.
 
-| Ground set (volume) | Insulated: in place | moving | apart | voxels | Largest $k_x$: in place | moving | apart | voxels |
+| Ground set (volume) | Insulated: in place | moving | apart / turning | voxels | Largest $k_x$: in place | moving | apart / turning | voxels |
 |---|---|---|---|---|---|---|---|---|
 | particles (0.270) | 0.269 | 0.190 | 0.217 | 0.105 | 0.24 | 0.94 | 0.65 | 0.99 |
-| fibres (0.202) | 0.202 | 0.149 | | 0.092 | 0.31 | 0.64 | | 0.97 |
+| fibres (0.202) | 0.202 | 0.149 | 0.131 | 0.092 | 0.31 | 0.64 | 0.83 | 0.97 |
 | grains (0.287) | 0.287 | | | 0.213 | 0.73 | | | 0.99 |
 
 The voxel designs reach the bound of Wiener with rods along x and meet the targets with 39
@@ -33601,10 +33623,12 @@ to 74 % of the material of the units in place. The units in place, a choice amon
 realization holds, reach a quarter (particles) to three quarters (grains) of the bound:
 what keeping the units where they are costs. Moving them takes most of it back: the
 particles gather into rods along x, of spheres entering each other (0.94 of the bound) or
-held apart by their hard cores (0.65), and the fibres, which translate but keep their
-directions, reach 0.64; the units that move also meet the targets with less material
-(0.190 and 0.149, against 0.269 and 0.202). The designs that move stop at 300 iterations,
-not converged (4 to 16 min each on four cores at 48³).
+held apart by their hard cores (0.65); the fibres reach 0.64 when they translate and keep
+their directions, 0.83 when they also turn, the mean of $(e \cdot x)^2$ over their
+segments rising from 0.32 (the network) and 0.39 (moving) to 0.63; the units that move also
+meet the targets with less material (particles 0.190, fibres 0.149 and 0.131 turning,
+against 0.269 and 0.202 in place). The designs that move stop at 300 iterations, not
+converged (4 to 16 min each on four cores at 48³).
 
 **Toward the design of random models.** The presences of the relaxation are the
 probabilities of an independent thinning of the units of one realization. Thinning the
@@ -36209,3 +36233,5 @@ See [specification.md](specification.md#14-references). In addition:
 * Norato, J. A., Bell, B. K., Tortorelli, D. A. (2015). A geometry projection method for
   continuum-based topology optimization with discrete elements. *Comput. Methods Appl.
   Mech. Eng.* 293, 306–327.
+* Gallego, G., Yezzi, A. (2015). A compact formula for the derivative of a 3-D rotation
+  in exponential coordinates. *J. Math. Imaging Vis.* 51, 378–384.

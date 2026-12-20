@@ -29,8 +29,9 @@ units``, see :mod:`morphogen.optimization.units`): each of its particles, fibres
 grains is kept or removed whole, on a grid of the box of the morphology in space;
 ``volume_fraction`` is then optional (a bound on the units kept, that of the start by
 default); with ``motion: true`` the units move too (``travel``, ``step``, and
-``hard_core`` for particles). Without ``design``, a ``start`` gives the initial densities of
-the voxels (and the volume fraction, when it is not given).
+``hard_core`` for particles), with ``turn: true`` they turn about their centres
+(``turn_limit`` degrees about each axis). Without ``design``, a ``start`` gives the
+initial densities of the voxels (and the volume fraction, when it is not given).
 
 Results: ``optimization.json`` (settings, homogenized tensors of the density and of the
 thresholded designs, ``tensor`` and ``binary_tensor``, with their compliances
@@ -82,9 +83,11 @@ SETTINGS = {
     "travel",
     "step",
     "hard_core",
+    "turn",
+    "turn_limit",
 }
 #: The settings of the designs of units alone
-UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core")
+UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core", "turn", "turn_limit")
 #: The designs: the densities of the voxels, or the units of the start
 DESIGNS = ("voxels", "units")
 

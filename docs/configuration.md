@@ -528,6 +528,8 @@ optimization:
   travel: null               # moving units: the largest translation (a quarter of the box)
   step: 0.5                  # moving units: voxels an iteration at most
   hard_core: null            # moving particles: their closest centres over the sum of radii
+  turn: false                # units: they turn too about their centres (fibres, struts)
+  turn_limit: 90             # turning units: the largest rotation about each axis, degrees
   material: {young: 1.0, poisson: 0.3, conductivity: 1.0}
   method: mma                # oc | mma | beso | hca (oc, beso, hca: monotone objectives)
   penalty: 3.0               # SIMP exponent
@@ -819,7 +821,8 @@ lattices, the grains of tessellations. The optimization keeps or removes each un
 (that of the start by default), and the design is a morphology of the same kind: the
 spheres and segments kept, or the tessellation with the grains kept in phase 1. With
 `motion: true` the particles and fibres move too, each whole, and the design is the units
-kept where they moved; `hard_core: 1` keeps the particles from entering each other.
+kept where they moved; `hard_core: 1` keeps the particles from entering each other;
+`turn: true` turns the fibres too, each about its centre.
 
 An optimization directory contains `<name>.json` (the design as a `LatticeField`, or the
 units kept by a design of units),

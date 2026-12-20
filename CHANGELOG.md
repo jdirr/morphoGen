@@ -27,8 +27,14 @@ What changed from one version of morphoGen to the next, newest first.
   coverage smoothed over a voxel across their surfaces, with exact derivatives; `travel`,
   `step`), and particles may keep hard cores (`hard_core`); in configuration files and in
   the interface (*the units move too*). MMA takes a move limit for each variable.
+* Units that turn: with `turn`, fibres, struts and groups of particles also turn, each
+  rigidly about its centre (a rotation vector per unit, within `turn_limit` degrees about
+  each axis), with exact derivatives (those of the smoothed coverage with respect to both
+  ends of each segment, and that of a rotation in exponential coordinates); a curved fibre
+  is unfolded into one periodic image first. Fibres that move and turn align with the
+  conduction asked; in configuration files and in the interface (*and turn*).
 * Designs of units against designs of voxels (`examples/unit_designs.py`): particles,
-  fibres and grains in place, moving or moving apart, against voxel designs of the same
+  fibres and grains in place, moving, moving apart or turning, against voxel designs of the same
   volume and feature size, on a conductor insulated across and on the largest conductivity
   along x, with the bound of Wiener.
 * `target_conductivity` solves only the load cases of the entries it targets (one, for a

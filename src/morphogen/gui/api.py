@@ -958,8 +958,12 @@ class OptimizationJob:
                     settings.pop(key, None)
                 if request.get("motion"):
                     settings["motion"] = True
-                    if request.get("hard_core") not in (None, ""):
-                        settings["hard_core"] = float(request["hard_core"])
+                if request.get("turn"):
+                    settings["turn"] = True
+                if (request.get("motion") or request.get("turn")) and request.get(
+                    "hard_core"
+                ) not in (None, ""):
+                    settings["hard_core"] = float(request["hard_core"])
                 self.optimization = UnitOptimization(micro, tuple(grid), volume, **settings)
             else:
                 if volume in (None, "") and self.source is not None:
@@ -1028,6 +1032,8 @@ class OptimizationJob:
                 }
                 if design.history.get("moved"):  # the farthest a unit kept moved, in voxels
                     result["units"]["moved"] = round(float(design.history["moved"][-1]), 2)
+                if design.history.get("turned"):  # the most a unit kept turned, in degrees
+                    result["units"]["turned"] = round(float(design.history["turned"][-1]), 1)
             if self.session is not None:
                 key, folder = self.session.folder()
                 if self.units:  # the units kept, in the box of the start
