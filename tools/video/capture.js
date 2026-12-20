@@ -20,6 +20,10 @@ const VIEW = { width: 1440, height: 1284 };
 const ASPECT = 1032 / 920;
 const SCALE = 2; // device pixels per CSS pixel: sharp when the camera zooms in
 
+// Frames per second of the clock of a shot for the scrolls and the turning 3D views: 45,
+// so that they stay smooth when compose.py slows the video down (1.5 times by default)
+const FPS = 45;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 
@@ -152,7 +156,7 @@ class Shot {
     await this.snap(after);
   }
 
-  async scrollTo(top, { dur = 0.8, fps = 30 } = {}) {
+  async scrollTo(top, { dur = 0.8, fps = FPS } = {}) {
     // the page scrolled to `top` (or by a block whose top it brings to `top` pixels)
     const from = await this.page.evaluate(() => window.scrollY);
     const n = Math.max(2, Math.round(dur * fps));
@@ -170,8 +174,11 @@ class Shot {
     await this.scrollTo(Math.max(0, y + bb.y - margin), { dur });
   }
 
-  async drag(target, { dx = 4, dy = 0.8, dur = 2.5, fps = 30 } = {}) {
-    // the 3D view turned by the pointer, a frame of the video at each move
+  async drag(target, { dx = 4, dy = 0.8, dur = 2.5, fps = FPS } = {}) {
+    // the 3D view turned by the pointer, a frame of the video at each move (dx, dy: pixels
+    // per thirtieth of a second, whatever the frames)
+    dx *= 30 / fps;
+    dy *= 30 / fps;
     const bb = await this.box(target);
     const x0 = bb.x + bb.width * 0.45, y0 = bb.y + bb.height * 0.5;
     await this.move(x0, y0, 0.45);

@@ -776,11 +776,30 @@ class Closing(Segment):
 # -- the timeline --------------------------------------------------------------------------
 
 
+class Slowed(Segment):
+    """A segment played `factor` times slower: its clock, its length and its crossfade (the
+    camera, the pointer, the captions and the animations eased on the slower clock)."""
+
+    def __init__(self, inner: Segment, factor: float):
+        self.inner = inner
+        self.factor = float(factor)
+        self.duration = inner.duration * self.factor
+        self.fade_in = inner.fade_in * self.factor
+        self.footer = inner.footer
+        self.data = getattr(inner, "data", {})
+
+    def render(self, t: float) -> Image.Image:
+        return self.inner.render(t / self.factor)
+
+
+#: How much slower than the clock of the capture the video plays (the pace asked for)
+SLOW = 1.5
+
 #: The shots of capture.js, in their order in the video
 CASES = ("am", "cox", "woven", "ebsd")
 
 
-def timeline(frames: Path, terminal: Path) -> list[Segment]:
+def timeline(frames: Path, terminal: Path, slow: float = SLOW) -> list[Segment]:
     script = json.loads(terminal.read_text())
     hook = [
         {
@@ -827,6 +846,8 @@ def timeline(frames: Path, terminal: Path) -> list[Segment]:
     captions: list[dict] = []
     segments.append(Terminal(script, captions))
     segments.append(Closing(6.5))
+    if slow != 1.0:
+        segments = [Slowed(segment, slow) for segment in segments]
     return segments
 
 
@@ -871,8 +892,11 @@ def main(argv=None) -> int:
         "--still", type=float, action="append", help="a frame at this time, as a PNG"
     )
     parser.add_argument("--crf", type=int, default=17)
+    parser.add_argument(
+        "--slow", type=float, default=SLOW, help=f"times slower than the capture ({SLOW})"
+    )
     args = parser.parse_args(argv)
-    segments = timeline(args.frames, args.terminal)
+    segments = timeline(args.frames, args.terminal, args.slow)
     starts, total = layout(segments)
     print(f"{len(segments)} segments, {total:.1f} s")
     for segment, start in zip(segments, starts, strict=False):

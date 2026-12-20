@@ -34,13 +34,20 @@ OUT = HERE / "out"
 PORT = 8765
 
 
-def free(port: int) -> bool:
-    with socket.socket() as s:
-        try:
-            s.bind(("127.0.0.1", port))
-        except OSError:
-            return False
-    return True
+def free(port: int, wait: float = 15.0) -> bool:
+    """Whether the server can take the port, as it binds it (SO_REUSEADDR: a port left in
+    TIME_WAIT by the server of the previous case is free), waiting a little for it."""
+    end = time.monotonic() + wait
+    while True:
+        with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("127.0.0.1", port))
+                return True
+            except OSError:
+                if time.monotonic() > end:
+                    return False
+        time.sleep(0.5)
 
 
 #: The cases of capture.js, each captured in a fresh session of the interface (its own
@@ -48,19 +55,22 @@ def free(port: int) -> bool:
 CASES = ("am", "cox", "woven", "ebsd")
 
 
-def capture(frames: Path) -> None:
+def capture(frames: Path, cases=CASES) -> None:
     node = shutil.which("node")
     if node is None:
         raise SystemExit("Node.js (with Playwright) drives the page: not found")
-    if frames.exists():
+    if set(cases) == set(CASES) and frames.exists():
         shutil.rmtree(frames)
-    frames.mkdir(parents=True)
+    frames.mkdir(parents=True, exist_ok=True)
+    for case in cases:  # the frames of a case captured again
+        for old in frames.glob(f"{case}_*.png"):
+            old.unlink()
     env = dict(os.environ)
     if "NODE_PATH" not in env:  # a Playwright installed globally (npm install -g playwright)
         root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()
         if root:
             env["NODE_PATH"] = root
-    for case in CASES:
+    for case in cases:
         port = PORT if free(PORT) else 0
         if port == 0:
             with socket.socket() as s:
@@ -137,16 +147,19 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("-o", "--output", type=Path, default=OUT / "morphogen.mp4")
     parser.add_argument("--skip-capture", action="store_true", help="compose from the frames kept")
+    parser.add_argument(
+        "--cases", nargs="+", choices=CASES, default=CASES, help="capture these cases only"
+    )
     args = parser.parse_args(argv)
     frames, script = OUT / "frames", OUT / "terminal.json"
     if not args.skip_capture:
-        capture(frames)
+        capture(frames, args.cases)
         terminal(script)
     compose = [sys.executable, str(HERE / "compose.py"), str(frames), str(script)]
     subprocess.run([*compose, "-o", str(args.output)], check=True)
     # the cover of the post (the frame of the hook), for a custom thumbnail
     subprocess.run(
-        [*compose, "-o", str(args.output.with_name("cover.png")), "--still", "2.6"], check=True
+        [*compose, "-o", str(args.output.with_name("cover.png")), "--still", "3.0"], check=True
     )
     return 0
 
