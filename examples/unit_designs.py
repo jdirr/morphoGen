@@ -16,7 +16,8 @@ same volume fraction on the same grid:
    choice among whole units has local optima: one start can end below the other).
 
 Besides the units kept or removed in place, the units that move (``motion``: particles and
-fibres translated whole, within a quarter of the box; ``moving``), for the particles moving
+fibres translated whole, grains by their germs, within a quarter of the box; ``moving``),
+for the particles moving
 with hard cores (``apart``: the centres of two particles 0.9 of the sum of their radii apart
 at least), and for the fibres moving and turning about their centres (``turning``). All
 the designs are evaluated alike from their geometry, on a grid twice as fine (the cube of
@@ -28,6 +29,7 @@ run: ``--kinds`` adds kinds of designs to it), the designs (``designs/*.json``) 
     python examples/unit_designs.py                 # three hours or so on four cores
     python examples/unit_designs.py --quick         # coarser grids and fewer iterations
     python examples/unit_designs.py --cases particles --kinds moving apart
+    python examples/unit_designs.py --cases grains --kinds moving
 """
 
 from __future__ import annotations
@@ -202,9 +204,7 @@ def run(names, kinds, quick: bool, out: Path) -> dict:
                 if kind == "apart" and name != "particles":
                     continue  # hard cores: spheres
                 if kind == "turning" and name != "fibres":
-                    continue  # lone spheres turn into themselves, grains do not move
-                if kind != "voxels" and kind != "units" and name == "grains":
-                    continue  # grains do not move
+                    continue  # lone spheres turn into themselves, germs are points
                 if problem == "target" and kind == "units":
                     got = row["target"]["units"]
                 elif problem == "max_x" and kind == "units":

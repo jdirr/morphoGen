@@ -33599,6 +33599,44 @@ methods, which move and size a few components of a design (moving morphable comp
 Guo, Zhang & Zhong 2014; geometry projection, Norato, Bell & Tortorelli 2015), here every
 unit of a random microstructure.
 
+**Moving grains.** Grains move by their germs (all the germs of a grain of seeds by its
+translation), and their faces follow. The cells are then soft: a sample $x$ gives cell $c$
+the weight
+
+$$p_c(x) = \frac{f(r_c)}{\sum_k f(r_k)}, \qquad r_c = \frac{\pi_c(x) - \min_k
+\pi_k(x)}{\tau}, \qquad \pi_c(x) = |x - g_c|^2 - w_c$$
+
+($\pi_c$ the power distance to the germ $g_c$ of weight $w_c$, 0 for Voronoi cells; $f$
+falling from 1 at 0 to 0 at 1 by a smooth step), and $\rho(x) = \sum_c p_c(x)\, y_c$, a
+voxel the mean over its 2³ samples. Deep in a cell a sample weighs 1 there and 0 elsewhere.
+Across the face of cells $c$ and $m$, $\pi_m - \pi_c$ varies linearly, at the rate $2|g_c -
+g_m|$, so the weights turn within a band of width $\tau / |g_c - g_m|$ about the face: a
+voxel $h$ with $\tau = D h$, $D = (V/n)^{1/3}$ the mean spacing of the germs. About a face
+the weights are symmetric about 1/2, so the soft cells tile the box and keep the volume of
+each cell, but near its edges. With weights of compact support, a sample sees only the
+germs within $\tau$ of its least power distance, one inside a cell and two to four near its
+faces and edges, found among its nearest germs by a k-d tree (lifted to four dimensions for
+Laguerre cells, §4). Then
+
+$$\frac{\partial \rho}{\partial \pi_m} = \frac{1}{\tau} \Big( (y_m - \rho)\, q_m -
+[m = m^*] \sum_c (y_c - \rho)\, q_c \Big), \qquad \frac{\partial \pi_m}{\partial g_m}
+= -2\, (x - g_m)$$
+
+with $q_c = f'(r_c) / \sum_k f(r_k)$ and $m^*$ the nearest germ, from which every $r$
+counts: nothing but at the faces between grains of different presences (checked against
+finite differences to $10^{-9}$ for Voronoi and Laguerre cells and for grains of seeds).
+The design is the tessellation of the germs moved, brought back into the box (with the
+centres of the seeds of grains of seeds), its tensor that of its exact cells. A start of
+grains all of one phase, a polycrystal, is a uniform density that no derivative makes
+uneven: the presences then start at random about the volume fraction. On 40 Voronoi grains,
+35 % of them in phase 1 at random, for the largest $k_x$ at a volume of 0.35 on 20³: 0.21
+in place (0.58 of the bound of Wiener), 0.32 moving (0.92), the conductivities across
+falling from 0.08 and 0.10 to 0.003. Moving a germ reshapes its grain and those around it:
+the design is a tessellation of the same kind and of as many cells, but its grains are of
+other sizes, the grains kept growing where the germs around them move away. Bounds on the
+volumes of the grains, or the weights of Laguerre cells, which size them, would be
+variables and constraints of the same kind.
+
 **Units against voxels.** `examples/unit_designs.py` sets each ground set of the checks
 against designs of voxels of the same volume, that of the units kept for the conductor
 insulated across, and of features of the size of the units (a filter of their radius),
@@ -33610,13 +33648,18 @@ and the largest $k_x$ at that volume, over the bound of Wiener (the volume fract
 along x). The units in place take the better of two starts for the largest $k_x$, the
 ground set and their design insulated across, as a choice among whole units has local
 optima. The particles also move freely, and apart (hard cores of 0.9); the fibres move
-whole, and move and turn; the grains do not move.
+whole, and move and turn; the grains move by their germs.
 
 | Ground set (volume) | Insulated: in place | moving | apart / turning | voxels | Largest $k_x$: in place | moving | apart / turning | voxels |
 |---|---|---|---|---|---|---|---|---|
 | particles (0.270) | 0.269 | 0.190 | 0.217 | 0.105 | 0.24 | 0.94 | 0.65 | 0.99 |
 | fibres (0.202) | 0.202 | 0.149 | 0.131 | 0.092 | 0.31 | 0.64 | 0.83 | 0.97 |
-| grains (0.287) | 0.287 | | | 0.213 | 0.73 | | | 0.99 |
+| grains (0.287) | 0.287 | 0.268* | | 0.213 | 0.73 | 0.97 | | 0.99 |
+
+\* $k_z$ = 0.018, above its target of 0.01, the only design that moves to miss a target
+across. Under a bound of 0.287 rather than 0.28697 the same design comes within 5 % of the
+target, (0.208, 0.0105, 0.0103), with 0.244 of the cell: the designs that move stop at 300
+iterations, not converged, and end in one local optimum or another.
 
 The voxel designs reach the bound of Wiener with rods along x and meet the targets with 39
 to 74 % of the material of the units in place. The units in place, a choice among what one
@@ -33625,10 +33668,13 @@ what keeping the units where they are costs. Moving them takes most of it back: 
 particles gather into rods along x, of spheres entering each other (0.94 of the bound) or
 held apart by their hard cores (0.65); the fibres reach 0.64 when they translate and keep
 their directions, 0.83 when they also turn, the mean of $(e \cdot x)^2$ over their
-segments rising from 0.32 (the network) and 0.39 (moving) to 0.63; the units that move also
-meet the targets with less material (particles 0.190, fibres 0.149 and 0.131 turning,
-against 0.269 and 0.202 in place). The designs that move stop at 300 iterations, not
-converged (4 to 16 min each on four cores at 48³).
+segments rising from 0.32 (the network) and 0.39 (moving) to 0.63; the grains, moving
+their germs, form a slab along x (0.97), their cells reshaped: 24 of the 100 grains fill
+29 % of the cell. The units that move also meet the targets with less material (particles
+0.190, fibres 0.149 and 0.131 turning, against 0.269 and 0.202 in place), and the grains
+with 0.268, 7 of them grown to fill it, though with a conduction along z above its target.
+The designs that move stop at 300 iterations, not converged (4 to 16 min each on four
+cores at 48³, the grains 4 to 8 min at 40³).
 
 **Toward the design of random models.** The presences of the relaxation are the
 probabilities of an independent thinning of the units of one realization. Thinning the

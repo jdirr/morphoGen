@@ -334,7 +334,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
    grains of tessellations), the *Design* may be its units, each kept or removed whole on
    a grid in space: the design is then the units kept, seen in 3D; particles and fibres
    may move too (*the units move too*), particles with a hard core, and fibres turn (*and
-   turn*);
+   turn*); grains move by their germs, their faces following (a polycrystal of one phase
+   starts at random, told under the progress);
 * **Solvers & formats**: the inputs of AMITEX_FFTP (and the reading of its results) and
   of Abaqus (materials, orientations, MFront laws, periodic equations, loading steps) of
   a morphology, the study of Code_Aster of its apparent properties and the case of

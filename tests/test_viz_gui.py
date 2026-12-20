@@ -673,6 +673,23 @@ def test_interface_actions(tmp_path):
     assert found["item"]["phases"] == {"0": "other grains", "1": "grains kept"}
     tess = session.item(found["item"]["key"])["micro"]
     assert int(tess.cell_phases.sum()) == found["units"]["kept"]
+    assert any("all of one phase" in note for note in grains.status()["notes"])
+    shifting = api.OptimizationJob(  # the grains move by their germs, the faces follow
+        {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
+         "volume_fraction": 0.4, "motion": True,
+         "settings": {"objective": "conductivity", "iterations": 6}},
+        session,
+    )  # fmt: skip
+    shifting._run()
+    found = shifting.status()["result"]
+    assert found["units"]["moved"] > 0 and found["units"]["noun"] == "grains"
+    moved = session.item(found["item"]["key"])["micro"]
+    assert not np.allclose(moved.germs, tess.germs)
+    with pytest.raises(ValueError, match="grains move by their germs"):
+        api.OptimizationJob(
+            {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
+             "motion": True, "turn": True}, session,
+        )  # fmt: skip
     with pytest.raises(ValueError, match="start from a morphology"):
         api.OptimizationJob({"grid": [16, 16, 16], "design": "units"}, session)
     lattice = status["result"]["item"]["key"]  # the design of voxels above: no units

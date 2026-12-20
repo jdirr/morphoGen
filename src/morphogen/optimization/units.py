@@ -47,6 +47,22 @@ A ``hard_core`` keeps the particles present from entering each other: the centre
 spheres stay ``hard_core (r_i + r_j)`` apart (1: they may touch, not overlap), a constraint
 on the sum of the squares of what they lack, relative to that distance (2 % for one pair at
 most). The design is the units kept, moved.
+
+Grains move by their germs (all the germs of a grain of seeds by the same translation),
+and their faces follow. The cells are then soft: a sample ``x`` gives cell ``c`` the weight
+``p_c(x) = f(r_c) / sum_k f(r_k)``, ``r_c = (pi_c(x) - min_k pi_k(x)) / tau``, with
+``pi_c(x) = |x - g_c|^2 - w_c`` the power distance (``w_c`` the weight of a Laguerre cell,
+0 for Voronoi) and ``f`` falling from 1 at 0 to 0 at 1 by a smooth step, so that
+``rho(x) = sum_c p_c(x) y_c`` and
+
+    d rho / d pi_m = ((y_m - rho) q_m - [m the nearest] sum_c (y_c - rho) q_c) / tau,
+    d pi_m / d g_m = -2 (x - g_m),
+
+``q_c = f'(r_c) / sum_k f(r_k)``: nothing but at the faces between grains of different
+presences. With ``tau = D h``, ``D`` the mean spacing of the germs and ``h`` the voxel, a
+cell turns into the next over about a voxel, and a sample sees only the germs within
+``tau`` of its least power distance (one inside a cell, a few near its faces). The design
+is the tessellation of the germs moved.
 """
 
 from __future__ import annotations
@@ -70,6 +86,32 @@ UNIT_INITIAL = ("start", "uniform", "random")
 #: The sum of the squares of the relative lacks of distance that the hard cores allow: a
 #: pair of particles 2 % closer than their hard cores, or many pairs less
 HARD_CORE_SLACK = 0.02**2
+#: The germs nearest to a sample sought first for the soft cells of grains that move (more
+#: where the last of them still weighs)
+GRAIN_NEIGHBOURS = 8
+#: The samples of a voxel along each axis for the soft cells of grains that move (at most)
+GRAIN_SAMPLES = 2
+
+
+@dataclass
+class _SoftCells:
+    """The soft cells of grains that move, sample by sample: the samples (``points``, from
+    the lower corner of the box, ``per_voxel`` of each voxel in a row), the cells that
+    weigh at each (``cells``, in rows ``ptr``, the nearest first), their weights (``p``)
+    and the derivatives of these (``q``, see :func:`_soft_cells`), the germs as moved
+    (``germs``), the period, the width ``tau`` of the power distances and the unit of each
+    cell."""
+
+    points: np.ndarray
+    ptr: np.ndarray
+    cells: np.ndarray
+    p: np.ndarray
+    q: np.ndarray
+    germs: np.ndarray
+    period: np.ndarray
+    tau: float
+    unit_of_cell: np.ndarray
+    per_voxel: int
 
 
 @dataclass
@@ -89,6 +131,8 @@ class Coverage:
     #: the primitive of each entry, or None
     grads: np.ndarray | None = None
     prims: np.ndarray | None = None
+    #: The soft cells of grains that move (their germs), or None
+    soft: _SoftCells | None = None
 
     def union(self, presence) -> tuple[np.ndarray, np.ndarray]:
         """The densities of the voxels for the presences of the units and, for each entry
@@ -146,7 +190,16 @@ class Coverage:
         """The derivatives with respect to the translations of the units (``n_units`` x 3)
         of a function of the densities, from its derivatives ``g`` with respect to the
         densities (``other``: from :meth:`union` at the same ``presence``): a translation
-        moves both ends of a primitive."""
+        moves both ends of a primitive, or all the germs of a grain."""
+        if self.soft is not None:
+            s = self.soft
+            y = np.asarray(presence, dtype=float)[s.unit_of_cell]
+            g = np.ascontiguousarray(np.asarray(g, dtype=float).ravel())
+            d = _soft_cells_germs(g, s.points, s.ptr, s.cells, s.p, s.q, s.germs, s.period,
+                                  s.tau, y, s.per_voxel)  # fmt: skip
+            return np.stack(
+                [np.bincount(s.unit_of_cell, d[:, a], self.n_units) for a in range(3)], axis=1
+            )
         if self.grads is None:
             raise ValueError("coverage: no derivatives with respect to the units' places")
         g = np.asarray(g, dtype=float).ravel()
@@ -263,6 +316,148 @@ def _smooth_samples(a, b, radius, sphere, round_caps, h, shape, ss, width):
                         grads[count, c] = g[c] * inv
                     count += 1
     return voxels[:count], values[:count], grads[:count]
+
+
+@njit(cache=True)
+def _taper(r):
+    """The weight of a cell at a sample, by ``r``, its power distance beyond the least over
+    ``tau``: 1 at 0 (the nearest germ), down to 0 at 1 by a smooth step, and its
+    derivative."""
+    if r >= 1.0:
+        return 0.0, 0.0
+    if r <= 0.0:
+        return 1.0, 0.0
+    return 1.0 - r * r * (3.0 - 2.0 * r), -6.0 * r * (1.0 - r)
+
+
+@njit(cache=True)
+def _soft_cells(points, idx, germs, weights, period, tau):
+    """The soft cells at the samples, from the germs ``idx`` nearest to each (in order):
+    for every sample, the cells of weight above 0 (the nearest first), their weights ``f``
+    over their sum (``p``) and the derivatives of ``f`` with respect to ``r`` over that sum
+    (``q``), in rows (``ptr``); and the samples whose last germ still weighs, which more
+    germs may reach."""
+    n, k = idx.shape
+    ptr = np.zeros(n + 1, np.int64)
+    cells = np.empty(n * k, np.int64)
+    p = np.empty(n * k)
+    q = np.empty(n * k)
+    pi = np.empty(k)
+    full = 0
+    m = 0
+    for s in range(n):
+        for j in range(k):
+            c = idx[s, j]
+            d2 = 0.0
+            for a in range(3):
+                v = points[s, a] - germs[c, a]
+                v -= period[a] * np.floor(v / period[a] + 0.5)
+                d2 += v * v
+            pi[j] = d2 - weights[c]  # the power distance (to the nearest image)
+        first = np.argmin(pi)
+        start = m
+        cells[m] = idx[s, first]
+        p[m] = 1.0
+        q[m] = 0.0
+        m += 1
+        total = 1.0
+        for j in range(k):
+            if j == first:
+                continue
+            f, df = _taper((pi[j] - pi[first]) / tau)
+            if f > 0.0:
+                cells[m] = idx[s, j]
+                p[m] = f
+                q[m] = df
+                m += 1
+                total += f
+                if j == k - 1:
+                    full += 1
+        for i in range(start, m):
+            p[i] /= total
+            q[i] /= total
+        ptr[s + 1] = m
+    return ptr, cells[:m], p[:m], q[:m], full
+
+
+@njit(cache=True)
+def _soft_entries(ptr, cells, p, unit_of_cell, per_voxel):
+    """The coverage of the voxels by the units of soft cells: for each voxel (``per_voxel``
+    samples in a row), the mean weight of the cells of each unit over its samples."""
+    n_voxels = (len(ptr) - 1) // per_voxel
+    most = 1
+    for e in range(n_voxels):
+        most = max(most, ptr[(e + 1) * per_voxel] - ptr[e * per_voxel])
+    rows = np.empty(len(cells), np.int64)
+    cols = np.empty(len(cells), np.int64)
+    values = np.empty(len(cells))
+    units = np.empty(most, np.int64)
+    acc = np.empty(most)
+    count = 0
+    for e in range(n_voxels):
+        found = 0
+        for i in range(ptr[e * per_voxel], ptr[(e + 1) * per_voxel]):
+            u = unit_of_cell[cells[i]]
+            for j in range(found + 1):
+                if j == found:
+                    units[found] = u
+                    acc[found] = p[i]
+                    found += 1
+                    break
+                if units[j] == u:
+                    acc[j] += p[i]
+                    break
+        for j in range(found):
+            rows[count] = e
+            cols[count] = units[j]
+            values[count] = acc[j] / per_voxel
+            count += 1
+    return rows[:count], cols[:count], values[:count]
+
+
+@njit(cache=True)
+def _soft_cells_germs(g, points, ptr, cells, p, q, germs, period, tau, y, per_voxel):
+    """The derivatives with respect to the germs of ``sum_e g_e rho_e``, the densities of
+    the voxels the means over their samples of ``rho = sum_c y_c f_c / sum_c f_c``, ``f_c``
+    the weight of cell ``c`` by ``r_c = (pi_c - pi_min) / tau``:
+    ``d rho / d pi_m = ((y_m - rho) q_m - [m nearest] sum_c (y_c - rho) q_c) / tau`` and
+    ``d pi_m / d g_m = -2 (x - g_m)``."""
+    n = len(ptr) - 1
+    out = np.zeros((germs.shape[0], 3))
+    for s in range(n):
+        lo, hi = ptr[s], ptr[s + 1]
+        weight = g[s // per_voxel] / per_voxel
+        if hi - lo < 2 or weight == 0.0:  # inside a cell, away from its faces
+            continue
+        rho = 0.0
+        for i in range(lo, hi):
+            rho += p[i] * y[cells[i]]
+        total = 0.0
+        for i in range(lo, hi):
+            total += (y[cells[i]] - rho) * q[i]
+        for i in range(lo, hi):
+            c = cells[i]
+            f = (y[c] - rho) * q[i]
+            if i == lo:  # the nearest germ: every r counts from it
+                f -= total
+            f *= -2.0 * weight / tau
+            if f == 0.0:
+                continue
+            for a in range(3):
+                v = points[s, a] - germs[c, a]
+                v -= period[a] * np.floor(v / period[a] + 0.5)
+                out[c, a] += f * v
+    return out
+
+
+def _voxel_samples(shape, ss: int, h) -> np.ndarray:
+    """The points of ``ss**3`` samples of every voxel of the grid ``shape`` (spacing ``h``,
+    from the lower corner), voxel by voxel."""
+    sub = (np.arange(ss) + 0.5) / ss
+    voxel = np.stack(np.meshgrid(*[np.arange(n) for n in shape], indexing="ij"), axis=-1)
+    offset = np.stack(np.meshgrid(sub, sub, sub, indexing="ij"), axis=-1)
+    points = voxel.reshape(-1, 1, 3) + offset.reshape(1, -1, 3)
+    return np.ascontiguousarray((points * np.asarray(h)).reshape(-1, 3))
 
 
 def _cross(v) -> np.ndarray:
@@ -396,6 +591,9 @@ class UnitSet:
             self.kind = "grains"
             _, self.unit_of_cell = np.unique(micro.cell_grains(), return_inverse=True)
             self.n = int(self.unit_of_cell.max(initial=-1)) + 1
+            self.germs = np.array(micro.germs, dtype=float)
+            self.weights = None if micro.weights is None else np.array(micro.weights, float)
+            self._samples = {}  # the samples of the soft cells, by grid
         else:
             spheres = getattr(micro, "spheres", None)
             segments = getattr(micro, "segments", None)
@@ -509,7 +707,7 @@ class UnitSet:
         from morphogen.primitives import Segments, Spheres
 
         if self.kind == "grains":
-            raise ValueError("shifts: grains tile the cell, they do not move")
+            raise ValueError("shifts: grains move by their germs (moved_germs)")
         n_s = len(self.spheres)
         unit = self.unit_of_primitive
 
@@ -534,6 +732,65 @@ class UnitSet:
             self.segments.round_caps,
         )
         return spheres, segments
+
+    def moved_germs(self, shifts=None) -> np.ndarray:
+        """The germs of the grains, each translated by the row of ``shifts`` (``n`` x 3)
+        of its grain (all the germs of a grain of seeds together), or as they are."""
+        if self.kind != "grains":
+            raise ValueError("germs: those of grains")
+        if shifts is None:
+            return self.germs.copy()
+        return self.germs + np.asarray(shifts, dtype=float).reshape(self.n, 3)[self.unit_of_cell]
+
+    def _soft_grains(self, shape, shifts, ss: int, width: float) -> Coverage:
+        """The coverage of the voxels by the soft cells of the germs moved by ``shifts``
+        (``ss**3`` samples a voxel; ``tau = D width``, ``D`` the mean spacing of the germs:
+        a cell turns into the next over about ``width``), with what its derivatives with
+        respect to the germs need."""
+        from scipy.spatial import cKDTree
+
+        from morphogen import settings
+
+        period = np.asarray(self.domain.lengths, dtype=float)
+        h = period / np.asarray(shape)
+        germs = np.mod(self.moved_germs(shifts) - np.asarray(self.domain.lower), period)
+        germs[germs >= period] = 0.0
+        key = (shape, ss)
+        if key not in self._samples:
+            self._samples = {key: _voxel_samples(shape, ss, h)}  # the last grid only
+        points = self._samples[key]
+        n_cells = len(germs)
+        weights = np.zeros(n_cells) if self.weights is None else self.weights
+        if self.weights is None:
+            tree = cKDTree(germs, boxsize=period)
+            lift = None
+        else:  # the power distance by a fourth coordinate (as Tessellation does)
+            lift = np.sqrt(np.maximum(weights.max() - weights, 0.0))
+            box = [*period, 2.0 * float(lift.max()) + float(period.max()) + 1.0]
+            tree = cKDTree(np.column_stack([germs, lift]), boxsize=box)
+        tau = (float(self.domain.volume) / n_cells) ** (1.0 / 3.0) * float(width)
+        parts = []
+        chunk = 1 << 16
+        for lo in range(0, len(points), chunk):
+            block = points[lo : lo + chunk]
+            query = block if lift is None else np.column_stack([block, np.zeros(len(block))])
+            k = min(GRAIN_NEIGHBOURS, n_cells)
+            while True:  # more germs where the last one still weighs
+                _, idx = tree.query(query, k=k, workers=settings.workers())
+                idx = np.ascontiguousarray(np.asarray(idx, np.int64).reshape(len(block), k))
+                part = _soft_cells(block, idx, germs, weights, period, tau)
+                if part[4] == 0 or k == n_cells:
+                    break
+                k = min(2 * k, n_cells)
+            parts.append(part)
+        sizes = np.concatenate([[0], np.cumsum([len(part[1]) for part in parts])])
+        ptr = np.concatenate([parts[0][0][:1]] + [part[0][1:] + sizes[i]
+                                                   for i, part in enumerate(parts)])  # fmt: skip
+        cells, p, q = (np.concatenate([part[i] for part in parts]) for i in (1, 2, 3))
+        rows, cols, values = _soft_entries(ptr, cells, p, self.unit_of_cell, ss**3)
+        soft = _SoftCells(points, ptr, cells, p, q, germs, period, tau, self.unit_of_cell, ss**3)
+        n_voxels = int(np.prod(shape))
+        return Coverage(rows, cols, values, n_voxels, self.n, partition=True, soft=soft)
 
     def arms(self, turns):
         """The derivatives of the places of the ends of every primitive with respect to the
@@ -564,15 +821,20 @@ class UnitSet:
         ``shifts`` (:meth:`moved`), smoothed across their surfaces over ``width`` (default: a
         voxel), with its derivatives with respect to the ends of the primitives
         (:attr:`Coverage.grads`): an entry per primitive and voxel, the primitives of a unit
-        sharing its presence."""
-        if self.kind == "grains":
-            raise ValueError("motion: grains tile the cell, they do not move")
+        sharing its presence. Grains move by their germs (:meth:`moved_germs`), their cells
+        soft (``tau = D width``; :data:`GRAIN_SAMPLES` samples a voxel along each axis at
+        most), with what the derivatives with respect to the germs need
+        (:attr:`Coverage.soft`)."""
         shape = tuple(int(n) for n in shape)
         ss = int(supersampling)
         if not 1 <= ss <= 6:
             raise ValueError("supersampling: an integer between 1 and 6")
         h = np.asarray(self.domain.lengths, dtype=float) / np.asarray(shape)
         width = float(h.max()) if width is None else float(width)
+        if self.kind == "grains":
+            if turns is not None:
+                raise ValueError("turns: grains move by their germs, points that do not turn")
+            return self._soft_grains(shape, shifts, min(ss, GRAIN_SAMPLES), width)
         lower = np.asarray(self.domain.lower, dtype=float)
         spheres, segments = self.moved(shifts, turns)
         size = np.asarray(shape, dtype=np.int64)
@@ -614,8 +876,10 @@ class UnitSet:
         """The fraction of each voxel of the grid ``shape`` on the box inside each unit
         (``supersampling**3`` samples a voxel; the periodic images of the units included,
         a sample inside two primitives of a unit counted once), the units turned and
-        translated by ``turns`` and ``shifts`` (``n`` x 3) if given."""
+        translated by ``turns`` and ``shifts`` (``n`` x 3) if given (grains: their germs
+        translated, the cells of the germs moved)."""
         from morphogen.domain import Grid
+        from morphogen.models.tessellation import Tessellation
 
         shape = tuple(int(n) for n in shape)
         if len(shape) != 3 or min(shape) < 1:
@@ -626,7 +890,15 @@ class UnitSet:
         fine = tuple(n * ss for n in shape)
         n_voxels = int(np.prod(shape))
         if self.kind == "grains":
-            labels = self.micro.labels(grid=Grid(self.domain, fine)).data
+            if turns is not None:
+                raise ValueError("turns: grains move by their germs, points that do not turn")
+            cells = (
+                self.micro
+                if shifts is None
+                else Tessellation(self.domain, self.moved_germs(shifts), self.weights)
+            )
+            # the labels of the cells (those of grains of seeds are of their grains)
+            labels = Tessellation.labels(cells, grid=Grid(self.domain, fine)).data
             units = self.unit_of_cell[labels]
             v = [np.arange(n) // ss for n in fine]
             voxel = (v[0][:, None, None] * shape[1] + v[1][None, :, None]) * shape[2]
@@ -667,15 +939,38 @@ class UnitSet:
         """The morphology of the units ``kept`` (a mask): the spheres and segments kept,
         turned and translated by ``turns`` and ``shifts`` if given (their centres and
         midpoints brought back into the box), or the tessellation with the grains kept in
-        phase 1 and the others in phase 0."""
+        phase 1 and the others in phase 0 (its germs translated by ``shifts`` if given,
+        brought back into the box, and the centres of the seeds of grains of seeds with
+        them)."""
         from morphogen.models.base import Microstructure
         from morphogen.models.union import PrimitiveUnion
         from morphogen.primitives import Segments, Spheres
 
         kept = np.asarray(kept, dtype=bool)
         if self.kind == "grains":
+            if turns is not None:
+                raise ValueError("turns: grains move by their germs, points that do not turn")
             data = self.micro.to_dict()
-            data["geometry"]["cell_phases"] = kept[self.unit_of_cell].astype(int).tolist()
+            geometry = data["geometry"]
+            lower = np.asarray(self.domain.lower, dtype=float)
+            period = np.asarray(self.domain.lengths, dtype=float)
+            grain = np.asarray(self.micro.cell_grains())
+            if shifts is not None:
+                germs = lower + np.mod(self.moved_germs(shifts) - lower, period)
+                geometry["germs"] = germs.tolist()
+                seeds = geometry.get("seeds") or {}
+                centres = np.array(seeds.get("centres", []), dtype=float)  # null: NaN
+                if centres.ndim == 2 and centres.shape[1] == 3:  # moved with their grains
+                    move = np.zeros_like(centres)
+                    move[grain] = np.reshape(shifts, (self.n, 3))[self.unit_of_cell]
+                    centres = lower + np.mod(centres + move - lower, period)
+                    seeds["centres"] = np.where(np.isfinite(centres), centres, None).tolist()
+            if "grain_phases" in geometry:  # grains of seeds: the phases of their grains
+                phases = np.array(geometry["grain_phases"], dtype=int)
+                phases[grain] = kept[self.unit_of_cell]
+                geometry["grain_phases"] = phases.tolist()
+            else:
+                geometry["cell_phases"] = kept[self.unit_of_cell].astype(int).tolist()
             data["model"] = None
             data["seed"] = None
             extra = {k: v for k, v in (data.get("metadata") or {}).items() if k != "summary"}
@@ -794,12 +1089,13 @@ class UnitOptimization(CellOptimization):
     bound when all its units are present). The other settings are those of
     :class:`CellOptimization`, with the method MMA, no symmetry (that of a random set is
     none) and a projection of the presences (``projection``, its final sharpness).
-    ``initial``: the units of the ``start`` (the morphology as it is), a ``uniform``
-    presence, ``random`` presences, or the presences given.
+    ``initial``: the units of the ``start`` (the morphology as it is; random presences for
+    grains all of one phase, a uniform density), a ``uniform`` presence, ``random``
+    presences, or the presences given.
 
-    ``motion``: the units move too (particles, fibres whole; not grains), each within
-    ``travel`` of its start along every axis (default: a quarter of the smallest side of the
-    box), by ``step`` voxels at most an iteration; ``turn``: the units turn too about their
+    ``motion``: the units move too (particles, fibres whole, grains by their germs), each
+    within ``travel`` of its start along every axis (default: a quarter of the smallest side
+    of the box), by ``step`` voxels at most an iteration; ``turn``: the units turn too about their
     centres (fibres, struts, groups of particles; a sphere turns into itself), within
     ``turn_limit`` degrees about every axis, their ends by ``step`` voxels at most an
     iteration; ``hard_core`` (spheres): the centres of two particles present stay
@@ -829,8 +1125,8 @@ class UnitOptimization(CellOptimization):
         domain = unit_set.domain
         self.motion = bool(motion)
         self.turn = bool(turn)
-        if (self.motion or self.turn) and unit_set.partition:
-            raise ValueError("motion: grains tile the cell, they do not move")
+        if self.turn and unit_set.partition:
+            raise ValueError("turn: grains move by their germs, points that do not turn")
         self.turn_limit = float(turn_limit)
         self.turning = np.zeros(0, dtype=np.int64)
         if self.turn:
@@ -851,7 +1147,8 @@ class UnitOptimization(CellOptimization):
         if self.hard_core is not None:
             if not 0.0 < self.hard_core <= 1.0:
                 raise ValueError("hard_core: in (0, 1], a fraction of the sum of two radii")
-            if not (self.motion or self.turn) or len(getattr(unit_set, "segments", ())):
+            alone = unit_set.kind == "primitives" and not len(unit_set.segments)
+            if not (self.motion or self.turn) or not alone:
                 raise ValueError("hard_core: for particles (spheres alone) that move")
         shape = tuple(int(n) for n in shape)
         if len(shape) != 3 or min(shape) < 1:
@@ -888,6 +1185,14 @@ class UnitOptimization(CellOptimization):
         if isinstance(initial, str):
             if initial not in UNIT_INITIAL:
                 raise ValueError(f"initial: one of {UNIT_INITIAL}, or presences of the units")
+            if initial == "start" and unit_set.partition and np.ptp(self.start_presence) == 0:
+                warnings.warn(
+                    "initial: the grains of the start are all of one phase, a uniform density "
+                    "that no derivative makes uneven; the presences start at random about the "
+                    "volume fraction",
+                    stacklevel=2,
+                )
+                initial = "random"
         else:
             initial = np.asarray(initial, dtype=float)
             if initial.shape != (unit_set.n,):
@@ -969,6 +1274,7 @@ class UnitOptimization(CellOptimization):
         fraction over that of all the units (``uniform``), noise about it (``random``), or
         those given."""
         n = self.units.n
+        rng = np.random.default_rng() if rng is None else rng
         if not isinstance(self.initial, str):
             return np.array(self.initial, dtype=float)
         if self.initial == "start":
@@ -1073,8 +1379,9 @@ class UnitOptimization(CellOptimization):
         n_cons = 1 + int(self.objective == "poisson_ratio" and self.min_stiffness > 0) + int(hard)
         z, lower, move = self._variables(self.initial_presence(rng))
         mma = MMA(len(z), n_cons, lower, 1.0, move=move)
-        n_primitives = len(self.units.unit_of_primitive) if moving else 0
-        unit = self.units.unit_of_primitive if moving else None
+        grains = self.units.partition  # they move by their germs
+        n_primitives = len(self.units.unit_of_primitive) if moving and not grains else 0
+        unit = self.units.unit_of_primitive if moving and not grains else None
         limit = np.radians(self.turn_limit)
 
         def per_unit(values):  # sums over the primitives (or spheres) of each unit
@@ -1142,7 +1449,9 @@ class UnitOptimization(CellOptimization):
                 motion, their translations and rotations)."""
                 g = np.asarray(g).reshape(self.shape) * factor
                 out = [cov.transpose(g, other) * dy]
-                if moving:
+                if moving and grains:  # the germs of each grain, together
+                    out.append(cov.transpose_shifts(g, other, y).ravel() * self.travel)
+                elif moving:
                     out += places(*cov.transpose_ends(g, other, y, n_primitives))
                 return np.concatenate(out)
 

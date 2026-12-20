@@ -9801,12 +9801,14 @@ morphogen.optimization.topology.conductivity_bounds(conductivities, fraction, lo
 morphogen.optimization.topology.count_hinges(binary)
 morphogen.optimization.topology.initial_density(micro, shape, *, phase=1, supersampling=4)
 morphogen.optimization.topology.tensor_properties(c, *, planar=False)
-morphogen.optimization.units.Coverage(rows, cols, values, n_voxels, n_units, partition=False, grads=None, prims=None)
+morphogen.optimization.units.Coverage(rows, cols, values, n_voxels, n_units, partition=False, grads=None, prims=None, soft=None)
 morphogen.optimization.units.Coverage.per_unit(self)
 morphogen.optimization.units.Coverage.transpose(self, g, other)
 morphogen.optimization.units.Coverage.transpose_ends(self, g, other, presence, n_primitives)
 morphogen.optimization.units.Coverage.transpose_shifts(self, g, other, presence)
 morphogen.optimization.units.Coverage.union(self, presence)
+morphogen.optimization.units.GRAIN_NEIGHBOURS
+morphogen.optimization.units.GRAIN_SAMPLES
 morphogen.optimization.units.HARD_CORE_SLACK
 morphogen.optimization.units.UNIT_INITIAL
 morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>, shifts=None, turns=None)
@@ -9820,6 +9822,7 @@ morphogen.optimization.units.UnitSet(micro, *, groups=None)
 morphogen.optimization.units.UnitSet.arms(self, turns)
 morphogen.optimization.units.UnitSet.coverage(self, shape, *, supersampling=4, shifts=None, turns=None)
 morphogen.optimization.units.UnitSet.moved(self, shifts=None, turns=None)
+morphogen.optimization.units.UnitSet.moved_germs(self, shifts=None)
 morphogen.optimization.units.UnitSet.noun
 morphogen.optimization.units.UnitSet.partition
 morphogen.optimization.units.UnitSet.realize(self, kept, metadata=None, shifts=None, turns=None)

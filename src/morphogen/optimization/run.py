@@ -28,8 +28,8 @@ packing, fibres, a lattice of struts, a tessellation) gives a design of units (`
 units``, see :mod:`morphogen.optimization.units`): each of its particles, fibres, struts or
 grains is kept or removed whole, on a grid of the box of the morphology in space;
 ``volume_fraction`` is then optional (a bound on the units kept, that of the start by
-default); with ``motion: true`` the units move too (``travel``, ``step``, and
-``hard_core`` for particles), with ``turn: true`` they turn about their centres
+default); with ``motion: true`` the units move too (grains by their germs; ``travel``,
+``step``, and ``hard_core`` for particles), with ``turn: true`` they turn about their centres
 (``turn_limit`` degrees about each axis). Without ``design``, a ``start`` gives the
 initial densities of the voxels (and the volume fraction, when it is not given).
 

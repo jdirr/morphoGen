@@ -130,7 +130,8 @@ def test_unit_derivatives(kind):
         units = PrimitiveUnion(BOX, segments=rods)
     else:
         units = _grains(cells=12)
-    opt = UnitOptimization(units, (12, 12, 12), 0.9, objective="conductivity", projection=0.0)
+    opt = UnitOptimization(units, (12, 12, 12), 0.9, objective="conductivity", projection=0.0,
+                           initial="uniform")  # fmt: skip
     cell = PeriodicCell(opt.shape, (opt.voxel_size,) * 3, physics="thermal",
                         material=opt.material, cases=opt.cases, tol=1e-10)  # fmt: skip
 
@@ -209,10 +210,13 @@ def test_grains_kept_whole():
     """From a Voronoi polycrystal, 40 % of it at most: the grains kept (phase 1) make a
     conductor along x, the design is the tessellation with their phases."""
     micro = _grains(cells=40)
-    opt = UnitOptimization(micro, (20, 20, 20), 0.4, objective="target_conductivity",
-                           target=[0.2, 0.01, 0.01])  # fmt: skip
+    with pytest.warns(UserWarning, match="all of one phase"):  # a uniform start: at random
+        opt = UnitOptimization(micro, (20, 20, 20), 0.4, objective="target_conductivity",
+                               target=[0.2, 0.01, 0.01])  # fmt: skip
     assert opt.units.noun == "grains" and opt.coverage.partition
-    np.testing.assert_array_equal(opt.initial_presence(None), 1.0)  # the start: all phase 1
+    assert opt.initial == "random" and opt.settings()["initial"] == "random"
+    start = opt.initial_presence(np.random.default_rng(0))
+    assert np.ptp(start) > 0.05 and start.mean() == pytest.approx(0.4, abs=0.05)
     design = opt.run(np.random.default_rng(0))
     tess = design.to_microstructure()
     assert isinstance(tess, Tessellation) and tess.model is None
@@ -296,10 +300,11 @@ def test_unit_design_from_a_configuration(tmp_path, capsys):
     design = io.load_microstructure(out / "cell.json")
     assert isinstance(design, PrimitiveUnion) and 0 < len(design.spheres) <= len(micro.spheres)
     assert np.load(out / "cell.npy").shape == (20, 20, 20)
-    grains = load_optimization_config(
-        {"optimization": {"design": "units", "start": "grains.json", "grid": [16, 16, 16],
-                          "volume_fraction": 0.5}}, base_dir=tmp_path,
-    )  # fmt: skip
+    with pytest.warns(UserWarning, match="all of one phase"):  # at random, then
+        grains = load_optimization_config(
+            {"optimization": {"design": "units", "start": "grains.json", "grid": [16, 16, 16],
+                              "volume_fraction": 0.5}}, base_dir=tmp_path,
+        )  # fmt: skip
     assert grains.optimization.units.noun == "grains"
     bad = [
         ({"start": None}, "starts from a morphology"),
@@ -525,11 +530,106 @@ def test_fibres_turn():
     assert turned.settings["turn"] and turned.settings["turn_limit"] == 90.0
 
 
+@pytest.mark.filterwarnings("ignore:units. grains of a median radius")
+def test_moving_grain_derivatives():
+    """Grains that move by their germs: the derivatives of the objective with respect to
+    the translations of the grains (the soft cells and their chain rule) are those of finite
+    differences, for the cells of Voronoi and of Laguerre (weights) and for grains of seeds
+    (several germs a grain); the soft cells tile the cell and keep the volumes of the grains."""
+    rng = np.random.default_rng(6)
+    seeded = mg.model_from_config(
+        {"type": "seeded_laguerre", "diameter": 0.4, "aspect_ratio": 2.5}
+    ).generate(BOX, 1)
+    laguerre = mg.model_from_config({"type": "laguerre", "n_cells": 25}).generate(BOX, 2)
+    for micro in (_grains(cells=25), laguerre, seeded):
+        opt = UnitOptimization(micro, (12, 12, 12), 0.5, objective="conductivity",
+                               motion=True, initial="uniform")  # fmt: skip
+        unit_set = opt.units
+        cell = PeriodicCell(opt.shape, (opt.voxel_size,) * 3, physics="thermal",
+                            material=opt.material, cases=opt.cases, tol=1e-10)  # fmt: skip
+        y = rng.uniform(0.2, 1.0, unit_set.n)
+
+        def objective(shifts, y=y, unit_set=unit_set, opt=opt, cell=cell):
+            cov = unit_set.smooth_coverage(opt.shape, shifts)
+            density, other = cov.union(y)
+            density = density.reshape(opt.shape)
+            tensor, energies = cell.solve(opt.eps + (1 - opt.eps) * density**3)
+            value, grad, _ = opt.objective_value(tensor, cell, energies, 1)
+            factor = (1 - opt.eps) * 3 * np.maximum(density, 1e-12) ** 2
+            return value, cov.transpose_shifts(grad.reshape(opt.shape) * factor, other, y)
+
+        shifts = rng.normal(0.0, 0.03, (unit_set.n, 3))
+        _, grad = objective(shifts)
+        h = 1e-6
+        for i, d in ((0, 0), (1, 2), (unit_set.n - 1, 1)):
+            up, down = shifts.copy(), shifts.copy()
+            up[i, d] += h
+            down[i, d] -= h
+            fd = (objective(up)[0] - objective(down)[0]) / (2 * h)
+            assert grad[i, d] == pytest.approx(fd, rel=1e-5, abs=1e-10)
+        soft = unit_set.smooth_coverage(opt.shape, shifts)
+        np.testing.assert_allclose(soft.union(np.ones(unit_set.n))[0], 1.0, atol=1e-12)
+        exact = unit_set.coverage(opt.shape, shifts=shifts)
+        n = np.prod(opt.shape)
+        assert np.abs(soft.per_unit() - exact.per_unit()).max() / n < 0.01  # of the box
+
+
+def test_grains_move():
+    """Grains that move by their germs gather into a conductor along x far better than
+    any choice of them in place; the design is the tessellation of the germs moved, its
+    grains of phase 1 those kept."""
+    micro = _grains(cells=40)
+    rng = np.random.default_rng(1)
+    mosaic = Tessellation(BOX, micro.germs, cell_phases=rng.random(40) < 0.35)
+    common = {"objective": "target_conductivity", "target": [1.0, None, None],
+              "iterations": 60}  # fmt: skip
+    still = UnitOptimization(mosaic, (20, 20, 20), 0.35, **common).run(np.random.default_rng(0))
+    moving = UnitOptimization(mosaic, (20, 20, 20), 0.35, motion=True, **common)
+    design = moving.run(np.random.default_rng(0))
+    k_still, k_moving = still.properties(), design.properties()
+    assert k_moving["conductivity_x"] > 1.3 * k_still["conductivity_x"]
+    assert k_moving["conductivity_x"] > 10 * k_moving["conductivity_y"]
+    assert design.shifts.shape == (40, 3)
+    assert np.abs(design.shifts).max() <= moving.travel + 1e-12
+    assert design.history["moved"][-1] > 1.0  # voxels
+    tess = design.to_microstructure()
+    assert isinstance(tess, Tessellation)
+    np.testing.assert_array_equal(tess.cell_phases, design.kept.astype(np.uint8))
+    gap = tess.germs - (micro.germs + design.shifts)
+    np.testing.assert_allclose(np.mod(gap + 0.5, 1.0), 0.5, atol=1e-9)
+    assert np.all((tess.germs >= 0.0) & (tess.germs < 1.0))
+    fraction = np.mean(tess.voxelize(shape=(20, 20, 20), supersampling=2).data)
+    assert fraction == pytest.approx(design.volume_fraction, abs=0.02)
+    assert design.settings["motion"] and design.settings["units"] == "grains"
+
+
+def test_grains_of_seeds():
+    """Grains of seeds (several cells a grain): their coverage counts the cells of each
+    grain, and their design keeps the phases of its grains and moves their seeds too."""
+    micro = mg.model_from_config(
+        {"type": "seeded_laguerre", "diameter": 0.4, "aspect_ratio": 2.5}
+    ).generate(BOX, 1)
+    units = UnitSet(micro)
+    assert units.n == micro.n_grains < micro.n_cells
+    cov = units.coverage((16, 16, 16), supersampling=2)
+    grains = micro.labels(shape=(32, 32, 32)).data  # those of the grains
+    volume = np.bincount(grains.ravel(), minlength=micro.n_grains) / grains.size
+    np.testing.assert_allclose(cov.per_unit() / 16**3, volume, atol=1e-12)
+    kept = np.arange(units.n) % 2 == 0
+    shifts = np.zeros((units.n, 3))
+    shifts[:, 0] = 0.05
+    design = units.realize(kept, shifts=shifts)
+    np.testing.assert_array_equal(design.grain_phases, kept.astype(np.uint8))
+    seeds, moved = micro.seeds["centres"], design.seeds["centres"]
+    np.testing.assert_allclose(np.mod(moved - seeds - [0.05, 0, 0] + 0.5, 1.0), 0.5, atol=1e-9)
+
+
 def test_motion_settings():
-    with pytest.raises(ValueError, match="grains"):
-        UnitOptimization(_grains(), (16, 16, 16), motion=True)
-    with pytest.raises(ValueError, match="grains"):
-        UnitOptimization(_grains(), (16, 16, 16), turn=True)
+    UnitOptimization(_grains(), (16, 16, 16), motion=True, initial="uniform")  # by their germs
+    with pytest.raises(ValueError, match="grains move by their germs"):
+        UnitOptimization(_grains(), (16, 16, 16), motion=True, turn=True)
+    with pytest.raises(ValueError, match="hard_core: for particles"):
+        UnitOptimization(_grains(), (16, 16, 16), motion=True, hard_core=0.9)
     with pytest.raises(ValueError, match="lone spheres"):
         UnitOptimization(_cox(), (20, 20, 20), turn=True)
     with pytest.raises(ValueError, match="turn_limit"):

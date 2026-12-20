@@ -33,6 +33,15 @@ What changed from one version of morphoGen to the next, newest first.
   ends of each segment, and that of a rotation in exponential coordinates); a curved fibre
   is unfolded into one periodic image first. Fibres that move and turn align with the
   conduction asked; in configuration files and in the interface (*and turn*).
+* Grains that move: with `motion`, the grains of a design of units move by their germs
+  (all the germs of a grain of seeds together), their faces following: soft cells, the
+  weights of a sample of compact support over its least power distances (Voronoi and
+  Laguerre cells), with exact derivatives with respect to the germs; the design is the
+  tessellation of the germs moved. A start of grains all of one phase starts at random
+  about the volume fraction (a uniform density that no derivative makes uneven, told). The
+  designs of grains of seeds count the cells of each grain and keep the phases of the
+  grains kept; in configuration files and in the interface (*the units move too*, for
+  grains as well).
 * Designs of units against designs of voxels (`examples/unit_designs.py`): particles,
   fibres and grains in place, moving, moving apart or turning, against voxel designs of the same
   volume and feature size, on a conductor insulated across and on the largest conductivity
