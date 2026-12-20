@@ -776,6 +776,10 @@ class Closing(Segment):
 # -- the timeline --------------------------------------------------------------------------
 
 
+#: The shots of capture.js, in their order in the video
+CASES = ("am", "cox", "woven", "ebsd")
+
+
 def timeline(frames: Path, terminal: Path) -> list[Segment]:
     script = json.loads(terminal.read_text())
     hook = [
@@ -797,31 +801,28 @@ def timeline(frames: Path, terminal: Path) -> list[Segment]:
         },
         {
             "t": 0.8,
-            "text": "Generate them, simulate them,",
+            "text": "Lattices, composites, polycrystals:",
             "font": "medium",
-            "size": 50,
+            "size": 48,
             "y": 690,
             "fill": PAPER,
         },
         {
             "t": 1.2,
-            "text": "check they can be printed.",
+            "text": "four studies, start to finish.",
             "font": "medium",
-            "size": 50,
-            "y": 755,
+            "size": 48,
+            "y": 753,
             "fill": PAPER,
         },
     ]
-    segments: list[Segment] = [Gallery(4.6, hook), Title(3.2)]
-    shots = ["create", "view_gen-out", "simulate", "view_sim-out", "print", "more"]
-    last = None
-    for i, name in enumerate(shots):
+    segments: list[Segment] = [Gallery(4.4, hook), Title(2.5)]
+    # the four cases, each in a session of its own (capture.js), one after the other
+    for i, name in enumerate(CASES):
         if (frames / f"{name}.json").is_file():
             shot = GuiShot(frames, name, enter=(i == 0))
-            if last is not None:  # the caption on the screen when the shot starts
-                shot.data["captions"].insert(0, {**last, "t": -1.0})
-            if shot.data["captions"]:
-                last = shot.data["captions"][-1]
+            if i > 0:
+                shot.fade_in = 0.4  # a crossfade from the case before
             segments.append(shot)
     captions: list[dict] = []
     segments.append(Terminal(script, captions))
