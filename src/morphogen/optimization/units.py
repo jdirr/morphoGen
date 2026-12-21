@@ -1699,9 +1699,11 @@ class UnitOptimization(CellOptimization):
                     grads += [np.concatenate([np.zeros(n_units), row.ravel() * self.travel])
                               for row in jac]  # fmt: skip
                     close, d_close = self._germ_spacing(shifts)  # 2 % short at most
-                    cons.append(close / HARD_CORE_SLACK - 1.0)
-                    grads.append(np.concatenate([np.zeros(n_units), d_close.ravel() * self.travel])
-                                 / HARD_CORE_SLACK)  # fmt: skip
+                    root = np.sqrt(close)  # a norm of the lacks, of slopes that stay bounded
+                    slack = np.sqrt(HARD_CORE_SLACK)
+                    cons.append(root / slack - 1.0)
+                    d_root = d_close / (2.0 * root * slack) if root > 0 else 0.0 * d_close
+                    grads.append(np.concatenate([np.zeros(n_units), d_root.ravel() * self.travel]))
             z_new = mma.update(z, scale0 * value, scale0 * g_z, cons, np.array(grads))
             z_new = np.clip(z_new, mma.xmin, mma.xmax)
             change = float(np.max(np.abs(z_new[:n_units] - z[:n_units])))

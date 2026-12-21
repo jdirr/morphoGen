@@ -825,9 +825,11 @@ lattices, the grains of tessellations. The optimization keeps or removes each un
 spheres and segments kept, or the tessellation with the grains kept in phase 1. With
 `motion: true` the particles and fibres move too, each whole, and the grains by their
 germs (their faces follow), and the design is the units kept where they moved (the
-tessellation of the germs moved); `size_limit: 1.25` keeps the volume of every grain within
-25 % of its start; `hard_core: 1` keeps the particles from entering each other; `turn:
-true` turns the fibres too, each about its centre.
+tessellation of the germs moved); `size_limit: 4` lets every grain grow or shrink fourfold
+at most, so that grains of one size may turn bimodal (polycrystals span far wider sizes:
+bimodal laws, harmonic structures), and 1.25 keeps them near their sizes; `hard_core: 1`
+keeps the particles from entering each other; `turn: true` turns the fibres too, each about
+its centre.
 
 An optimization directory contains `<name>.json` (the design as a `LatticeField`, or the
 units kept by a design of units),

@@ -177,7 +177,8 @@ voxels of the same volume and feature size ([theory notes](theory.md) §323): th
 $k_x$ reaches 0.24 of the bound of Wiener with the particles in place, 0.94 when they move
 (0.65 with hard cores of 0.9), 0.99 with voxels; 0.31 with the fibres in place, 0.64 moving,
 0.83 moving and turning, 0.97 with voxels; 0.73 with the grains in place, 0.97 when their
-germs move (a slab along x), freely or within 25 % of their volumes, 0.99 with voxels.
+germs move (a slab along x), freely or within a factor of 1.25 to 8 of their volumes, 0.99
+with voxels.
 
 ![The ground sets and their designs of the largest conductivity along x, at equal volume:
 the means of the phase of the units along z (top of each pair) and along x (bottom), the

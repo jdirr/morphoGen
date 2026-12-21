@@ -33662,9 +33662,12 @@ splitting a region by the face of two nearly coincident germs, of an orientation
 choose. The volumes of their cells then jump at the slightest move (a grain at 5.3 times its
 volume, the derivatives of its constraint at 2·10⁴), and no bound holds them. Under a size
 limit the germs of two grains therefore come no closer than a quarter of the mean spacing of
-the germs, or than they were at the start: $\sum (1 - d_{ij}/d^{min}_{ij})_+^2 \le 0.02^2$
-over the pairs of germs of different grains, as for the hard cores of particles. The
-continuation steps of the projection restart the asymptotes of the presences alone:
+the germs, or than they were at the start: $\big(\sum (1 - d_{ij}/d^{min}_{ij})_+^2
+\big)^{1/2} \le 0.02$ over the pairs of germs of different grains. Its square, as for the
+hard cores of particles, gave constraints of 600 and more for pairs half their distance
+short (pairs of fine grains both removed, which nothing in the objective holds apart),
+whose subproblem MMA's interior points no longer solved in reasonable time; the norm has
+bounded slopes. The continuation steps of the projection restart the asymptotes of the presences alone:
 restarting those of the translations let every germ take a full step at once, the volumes
 past their bounds. The first iterations still overshoot the bound (to 1.42 for 1.25), before
 the constraints hold it, and the design is the last point evaluated, as the step after it,
@@ -33672,8 +33675,24 @@ never evaluated, may throw sizes past their bounds. On 40 Voronoi grains, 35 % o
 phase 1 at random, for the largest $k_x$ at a volume of 0.35 on 20³: 0.21 in place (0.58 of
 the bound of Wiener), 0.33 moving (0.94), the conductivities across falling from 0.08 and
 0.10 to 0.003, but a grain 3 times its volume; within 1.25 or 1.5 of their volumes, 0.33
-still (0.94), the exact cells within 1.30 and 1.54. The weights of Laguerre cells, which
+still (0.94), the exact cells within 1.30 and 1.57. The weights of Laguerre cells, which
 size the grains, would be variables of the same kind.
+
+**How large a bound.** Grain sizes spread widely in polycrystals: the Poisson–Voronoi cells
+of the start already span a factor of 8 in volume (a coefficient of variation of 0.42),
+lognormal laws of grain sizes more, and bimodal polycrystals and the harmonic structures of
+metals sintered from milled powders (§179) hold coarse and fine grains 5 to 10 times apart
+in diameter, 100 to 1000 times in volume. A bound relative to each grain's start keeps such
+a start in kind, its modes apart while $f^2$ stays below the ratio of their volumes, and
+lets grains of one size turn bimodal up to $f^2$ in volume. On the 100 grains of the
+comparison below, for the largest $k_x$, every bound from 1.25 to 8 gives 0.97 of the bound
+of Wiener, as free grains do, the grains using what the bound allows (1.25, 2.00, 3.99 and
+4.31 at most for 8). On a bimodal start, 100 Laguerre cells of packed spheres of radii 1 and
+3 (15 coarse grains of 5.2 times the volume of the 85 fine ones, half of the volume each),
+35 % of them in phase 1 at random, on 24³: 0.53 in place, 0.96 free but the modes mixed
+(the smallest coarse grain 0.43 of the largest fine one) and a grain emptied (193 times
+smaller: a Laguerre cell may vanish), 0.95 within 4 or 2, the modes kept apart (1.14 and
+1.00). Bounds of 2 to 10 suit polycrystals; 1.25 keeps the sizes nearly as they are.
 
 **Units against voxels.** `examples/unit_designs.py` sets each ground set of the checks
 against designs of voxels of the same volume, that of the units kept for the conductor
@@ -33686,14 +33705,20 @@ and the largest $k_x$ at that volume, over the bound of Wiener (the volume fract
 along x). The units in place take the better of two starts for the largest $k_x$, the
 ground set and their design insulated across, as a choice among whole units has local
 optima. The particles also move freely, and apart (hard cores of 0.9); the fibres move
-whole, and move and turn; the grains move by their germs, freely, and within 25 % of their
-volumes (`size_limit` 1.25).
+whole, and move and turn; the grains move by their germs, freely, and within a factor of 4
+of their volumes (`size_limit` 4).
 
 | Ground set (volume) | Insulated: in place | moving | apart / turning / bounded | voxels | Largest $k_x$: in place | moving | apart / turning / bounded | voxels |
 |---|---|---|---|---|---|---|---|---|
 | particles (0.270) | 0.269 | 0.190 | 0.217 | 0.105 | 0.24 | 0.94 | 0.65 | 0.99 |
 | fibres (0.202) | 0.202 | 0.149 | 0.131 | 0.092 | 0.31 | 0.64 | 0.83 | 0.97 |
-| grains (0.287) | 0.287 | 0.213 | 0.242 | 0.213 | 0.73 | 0.97 | 0.97 | 0.99 |
+| grains (0.287) | 0.287 | 0.213 | 0.242* | 0.213 | 0.73 | 0.97 | 0.97 | 0.99 |
+
+\* $k_y$ and $k_z$ = 0.014, above their targets of 0.01; so for every bound from 1.25 to 8
+(0.012 to 0.017 across, with 0.240 to 0.252 of the cell). The soft cells meet the target
+(within 3 % for a bound of 2, neither the bound nor the spacing of the germs active), but
+the exact cells conduct more across: the faces blurred over a voxel weaken the thin contacts
+of grains kept that the exact cells keep whole, as for the contacts of particles above.
 
 The voxel designs reach the bound of Wiener with rods along x and meet the targets with 39
 to 74 % of the material of the units in place. The units in place, a choice among what one
@@ -33704,14 +33729,14 @@ held apart by their hard cores (0.65); the fibres reach 0.64 when they translate
 their directions, 0.83 when they also turn, the mean of $(e \cdot x)^2$ over their
 segments rising from 0.32 (the network) and 0.39 (moving) to 0.63; the grains, moving
 their germs, form a slab along x (0.97), freely (24 of the 100 grains, one 4 times its
-volume, 12 pairs of germs less than a voxel apart) or within 25 % of their volumes (0.97
-still, the exact cells within 1.27, no germs closer than 2.1 voxels). The units that move
-also meet the targets with less material (particles 0.190, fibres 0.149 and 0.131
-turning, against 0.269 and 0.202 in place), the grains 0.213, as the voxels, with 8 grains
-kept, one of them grown to 13 times its volume, or 0.242 within 25 % of their volumes (20
-grains kept, the exact cells within 1.20). The designs that move stop at 300 iterations,
-not converged, but the grains within bounds for the largest $k_x$, at 111 (4 to 16 min
-each on four cores at 48³, the grains 3 to 20 min at 40³).
+volume, 12 pairs of germs less than a voxel apart) or within a factor of 4 of their volumes
+(0.97 still, the exact cells within 4.06). The units that move also meet the targets with
+less material (particles 0.190, fibres 0.149 and 0.131 turning, against 0.269 and 0.202 in
+place), the grains 0.213, as the voxels, freely: 8 grains kept, of 3.1 times the volume of
+the others on average, one grown to 13 times its own, a bimodal design; within bounds, 0.24
+to 0.25 but a conduction across above its target. The designs that move stop at 300
+iterations, not converged, but the grains within bounds for the largest $k_x$ at 208 to 300
+(4 to 16 min each on four cores at 48³, the grains 3 to 30 min at 40³).
 
 **Toward the design of random models.** The presences of the relaxation are the
 probabilities of an independent thinning of the units of one realization. Thinning the

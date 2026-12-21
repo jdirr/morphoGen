@@ -20,7 +20,7 @@ fibres translated whole, grains by their germs, within a quarter of the box; ``m
 for the particles moving
 with hard cores (``apart``: the centres of two particles 0.9 of the sum of their radii apart
 at least), for the fibres moving and turning about their centres (``turning``), and for the
-grains moving within 25 % of their volumes (``bounded``). All
+grains moving within a factor of 4 of their volumes (``bounded``). All
 the designs are evaluated alike from their geometry, on a grid twice as fine (the cube of
 the coverage of each voxel, the matrix at 1e-3 of the units).
 The results go to ``unit_designs_out/``: ``results.json`` (merged with that of an earlier
@@ -99,7 +99,7 @@ MAX_X = [1.0, None, None]  # a conductivity along x out of reach: the largest on
 #: moving and turning (fibres), moving within bounds of their sizes (grains), voxels
 KINDS = ("units", "moving", "apart", "turning", "bounded", "voxels")
 HARD_CORE = 0.9
-SIZE_LIMIT = 1.25  # the grains moving within 25 % of their volumes
+SIZE_LIMIT = 4.0  # the grains moving within a factor of 4 of their volumes: bimodal at most
 
 
 def evaluate(micro, shape, factor: int = 2, keep: Path | None = None) -> dict:
