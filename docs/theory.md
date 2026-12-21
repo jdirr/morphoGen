@@ -33655,6 +33655,124 @@ angle carries its own curve at the same strain (fibres in parallel), with no int
 between bands and no length of band or of misalignment. The compression is uniform: a
 gradient of strain (bending) is not taken. The shear law is that of the ply in its plane.
 
+## 327. Fibres tracked through a volume image, and the model of the fibres measured (`morphology.fibre_tracking`)
+
+The orientation of §325 is that of the voxels. Tracking follows each fibre through the
+slices of a scan, as Czabaj, Riccio & Whitacre (2014) and Emerson et al. (2017) do for
+unidirectional composites. It gives the arrangement of a real specimen to the solvers, and
+the parameters of `long_fibers` (§95) to the models.
+
+**The sections.** The image is cut by the planes of its voxels normal to `axis`. The fibres
+are a phase of a phase image, or the voxels of a grey image above a threshold (Otsu's by
+default), the image first smoothed by a Gaussian of `denoise` if asked. In each plane the
+8-connected sections are found, those that touch split by the watershed of their distance
+map (§39, `analysis.stereology.separate_sections`), and the sections of fewer than
+`min_pixels` pixels left out. For a grey image, the grey levels are turned into a fill: 0
+at the median of the voxels below the threshold (the matrix), 1 at the median of those
+above it (the fibres). The centroid of a section is that of its fill over the section grown
+by a pixel, so that the partial volumes of its edge count, and its area is the sum of that
+fill. For a phase image the centroid is that of its pixels, and its area their count. The
+typical section is the median of all the sections of the image.
+
+**The links.** Slice after slice, each fibre still open predicts its centre from its own
+motion (its shift per slice over its last five observations). Sections are linked to
+fibres within `max_shift` of the predictions (by default half the equivalent radius of the
+typical section; times the square root of the slices since the fibre was last seen), in
+the order of the cost, one to one. The cost is the distance plus `max_shift` for every
+slice skipped, so that continuing a fibre beats reviving one that paused. A section that
+holds the predictions of two fibres or more and is at least 1.4 times the typical section
+is fibres touching that the watershed left as one: its pixels are shared among them, each
+to the nearest prediction. A section linked to a fibre that is more than 1.4 times the
+typical section is merged with a neighbour's that no prediction split. Its centroid lies
+between the two fibres, so the centre line bridges it as a slice missed. A fibre without
+a section stays open for `max_gap` slices, then ends; a section left over starts a fibre.
+A fibre never branches.
+
+**The fibres.** The centre line of a fibre is its centroids in the order of the slices, the
+slices it missed interpolated. Its equivalent radius is `√(A cos t/π)`, with `A` the median
+area of its sections and `t` its mean tilt: a fibre tilted by `t` cuts a plane in an ellipse
+of area `πr²/cos t`. A fibre is *whole* where its centre line stays at least its radius and
+a pixel from the sides of the slices. Its sections may be merged with others that reach the
+frame, so the sections that touch the frame do not decide it. `structure` makes the fibres
+a realization, chains of spherocylinders through their centre lines smoothed along the axis
+(by default by their median radius), in the box of the image: they can be voxelized,
+meshed and homogenized like any other.
+
+**The model identified** (`identify`), on the whole fibres that span at least 0.8 of the
+slices:
+- the fraction (the area of all the sections over that of the slices) and the radii;
+- the waviness length `l`, from the correlation along the axis of the fibres' displacements
+  `w` from their mean positions, on their raw centre lines. The mean taken over the window
+  of `N` slices biases the correlation, so the fit is to its expectation for a stationary
+  `w` of covariance `C(Δz) = exp(−Δz²/2l²)`: with `X = C − C̄_row − C̄_col + C̄`, the mean
+  of the diagonals of `X` at each lag over the first, by least squares on the lags up to
+  `N/2` (Brent's method on `log l`). For morphoGen's own fibres this also accounts for the
+  missing mode of zero wave number (§95: no static distortion), which makes their
+  correlation fall faster than the Gaussian;
+- the transverse correlation `l_t`, from the correlations of the displacements of the pairs
+  of fibres against the distance of their mean positions, fitted by `exp(−d²/2l_t²)` over
+  all the pairs;
+- the misalignment, the RMS angle to the axis of the centre lines smoothed by `s` (by
+  default the median radius), where the noise of the centroids is gone. The overlaps of
+  §95 are removed after the waviness, and they add bends at the scale of the segments, so
+  that a realization's RMS angle exceeds its parameter, and its smoothed one falls below
+  it. With `calibrate`, the parameter is the one whose own realization, in a periodic box
+  of the image's size and measured the same way on its exact centre lines
+  (`model_centrelines`), gives the angle measured: one realization (seed 0), the angle
+  being linear in the parameter.
+
+`identify` returns a `LongFibers` of these values. Realizations of it reproduce the
+fraction, radius, smoothed misalignment and correlation lengths measured.
+
+**Checked** (`tests/test_fibre_tracking.py`):
+- four straight fibres of partial volumes: found whole, their centres within 0.03 of a
+  pixel, their radii within 1 %, their angles nil;
+- a fibre missing from two slices: bridged with `max_gap = 2`, broken in two with 1;
+- two fibres drifting into each other, the watershed off: their merged sections shared,
+  both kept to the end;
+- the frame: a fibre across it not whole, the other whole;
+- wavy long fibres (0.45, radius 2.5, RMS 3°, `l` = 12, 80 × 80 × 160 voxels of partial
+  volumes) against their exact centre lines: no fibre swapped, centres within 0.1 on
+  average, every fibre a radius and two voxels from the frame found whole;
+- their parameters identified: the fraction within 2 %, the radius within 1 %, `l` and the
+  calibrated misalignment within 15 %;
+- the realization of the tracks voxelized against the image: a Dice coefficient above
+  0.95, the fraction within 3 %;
+- the exact centre lines of a realization giving its RMS angle within 10⁻³;
+- the watershed of sections public, as `section_sizes` uses it.
+
+**Measured** (long fibres of radius 2.5, RMS 3°, a box 40 × 40 × 80 in voxels of 0.5,
+seed 4; the scans parallel-beam, 180 views about `x`, attenuations 0.02 and 0.06, filtered
+back projection, tracked with `denoise` of a voxel; recall: the share of the sections of the
+fibres a radius from the frame found within half a radius; switches: the changes of nearest
+true fibre along the whole tracks; about 1 s for 1.0 million voxels):
+
+| | image | recall | centre error | switches | misalignment | `l` | `l_t` | radius | fraction |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.55, `l` 10, `l_t` 6 | partial volumes | 1.000 | 0.040 | 0 | 2.57° | 10.4 | 4.12 | 2.499 | 0.553 |
+| | 2000 photons, blur 0.5 | 1.000 | 0.144 | 0 | 2.79° | 10.2 | 4.00 | 2.490 | 0.534 |
+| | 500 photons, blur 1 | 0.982 | 0.247 | 0 | 3.20° | 9.3 | 3.95 | 2.424 | 0.494 |
+| 0.45, `l` = `l_t` = 12 | partial volumes | 1.000 | 0.040 | 0 | 2.77° | 12.8 | 16.0 | 2.498 | 0.455 |
+| | 2000 photons, blur 0.5 | 0.986 | 0.155 | 2 | 4.24° | 9.2 | 12.1 | 2.526 | 0.455 |
+| | 500 photons, blur 1 | 0.956 | 0.251 | 5 | 3.98° | 16.0 | 11.0 | 2.438 | 0.412 |
+
+The truths: misalignment 3° (realized 3.60° and 3.11°, the overlaps removed), fractions 0.553
+and 0.455. A partial-volume image gives the misalignment within 8–14 % and `l` within 4–7 %,
+as do the scans of the dense fibres. Their `l_t` is 4 for a parameter of 6: at 0.55 the
+removal of the overlaps pushes neighbours apart and decorrelates them, and the estimators
+on the exact centre lines give 4.3. A coherent waviness (`l_t` = 12) in a box 3.3 `l_t`
+wide holds a few transverse modes only (16 found). On its scans the few links taken to the
+wrong object kink the centre lines and raise the misalignment by a third. The radius and
+the fraction fall with the noise: the threshold of a blurred image erodes the sections.
+Smoothing the scan by two voxels merges neighbours (recall 0.40 to 0.85); without smoothing,
+the watershed splits the noisy sections of 500 photons into a thousand fragments of tracks.
+
+*Limits.* The fibres run along an axis, cross the slices once, and never branch; a fibre
+that ends (a broken fibre) is two. The watershed and the merges of touching sections depend
+on their shapes: fibres pressed together over long lengths, or flattened, are not split. The
+identified model is that of `long_fibers`: a Gaussian waviness, one radius. Without
+`calibrate` the misalignment is the measured angle at the scale of the smoothing.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -36266,3 +36384,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Ueda, M., Suzuki, Y., Pinho, S. T. (2023). Estimation of axial compressive strength of
   unidirectional carbon fiber-reinforced plastic considering the variability of fiber
   misalignment. *Compos. Part A* 175, 107821.
+* Czabaj, M. W., Riccio, M. L., Whitacre, W. W. (2014). Numerical reconstruction of
+  graphite/epoxy composite microstructure based on sub-micron resolution X-ray computed
+  tomography. *Compos. Sci. Technol.* 105, 174–182.
+* Emerson, M. J., Jespersen, K. M., Dahl, A. B., Conradsen, K., Mikkelsen, L. P. (2017).
+  Individual fibre segmentation from 3D X-ray computed tomography for characterising the
+  fibre orientation in unidirectional composite materials. *Compos. Part A* 97, 83–92.

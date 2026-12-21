@@ -178,7 +178,11 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   misalignment (its RMS, its law, its tilts in two planes), the orientation tensors `a2` and
   `a4`, the von Mises–Fisher, beta or girdle law of `orientations` fitted to them, and
   Voigt's and Reuss's stiffness of a ply whose fibres follow them ([below](#the-orientation-of-fibres);
-  [theory notes](theory.md) §325; the measure `fibre_orientation` of configurations).
+  [theory notes](theory.md) §325; the measure `fibre_orientation` of configurations);
+  the fibres tracked one by one through the slices of a scan
+  (`morphology.fibre_tracking`), their centre lines, a realization of them for the solvers
+  and the parameters of `long_fibers` identified ([below](#fibres-tracked-through-a-scan);
+  §327).
 * **Stereology**: section sizes and Saltykov's unfolding of the size distribution of
   spheres or oriented ellipsoids.
 * **Small-angle scattering** (`analysis.scattering`): the intensity that a phase scatters
@@ -275,6 +279,40 @@ is not periodic, where the filters see past its edge; `fit` compares the von Mis
 beta and girdle laws by their mean log-likelihoods. The measure `fibre_orientation` of
 configuration files writes the mean direction, the RMS misalignment and its 95th
 percentile, and the eigenvalues of `a2`.
+
+### Fibres tracked through a scan
+
+`track_fibres(image)` follows each fibre of a unidirectional composite through the slices
+of an image normal to its `axis` (z by default). It takes a phase of a phase image, or a
+grey image above a threshold (Otsu's by default). Touching sections are split by the
+watershed. The centroids of each slice are linked to the predictions of the fibres, slices
+missed are bridged, and sections merged with a neighbour's are shared or passed by.
+
+```python
+import morphogen as mg
+from morphogen.morphology.fibre_tracking import track_fibres
+
+domain = mg.Domain(size=(40.0, 40.0, 80.0), periodic=True)
+model = mg.models.LongFibers(volume_fraction=0.45, radius=2.5, misalignment=3.0,
+                             waviness_length=12.0)
+fibres = model.generate(domain, seed=4)
+image = fibres.voxelize(shape=(80, 80, 160), supersampling=4)  # partial volumes
+tracks = track_fibres(image, threshold=0.5)
+tracks.count, tracks.centreline(0)[:3]       # the fibres, a centre line (x, y, z)
+measured = tracks.structure()                # the fibres measured, a realization
+found = tracks.identify()                    # long_fibers identified from them
+found["misalignment"], found["waviness_length"], found["radius"]
+more = found["model"].generate(domain, seed=1)  # more of the same, periodic
+```
+
+For a scan, `denoise` smooths it first: about a voxel removes the noise that would make the
+watershed split its sections, and more merges neighbours (§327 measures both). `identify`
+uses the fibres that span most of the slices and stay clear of the frame. The waviness
+length is fitted to the correlation of their displacements along the axis, once their means
+are taken off. The transverse correlation is fitted across pairs of fibres. The
+misalignment is measured on centre lines smoothed by a radius and calibrated on a
+realization of the model. `model_centrelines` gives the exact centre lines of a realization
+of `long_fibers`, the truth against which §327 checks the tracks.
 
 ## Printability for additive manufacturing
 

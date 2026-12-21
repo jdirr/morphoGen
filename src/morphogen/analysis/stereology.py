@@ -55,6 +55,16 @@ class Sections:
         return float(np.average(self.radii, weights=self.weights))
 
 
+def separate_sections(sections, spacing=(1.0, 1.0), prominence: float | None = None) -> np.ndarray:
+    """Labels of the sections of a stack of planes (a boolean array, the planes along its
+    first axis), touching sections split: the binary watershed of the distance map of each
+    plane (pixels of ``spacing``) from its maxima of prominence at least ``prominence``
+    (default half a pixel) and the highest point of each section (Meyer's flooding). The
+    labels run on from plane to plane (0: outside)."""
+    work = np.ascontiguousarray(sections, dtype=bool)
+    return _separate(work, np.asarray(spacing, float), prominence)
+
+
 def _separate(work: np.ndarray, h, prominence) -> np.ndarray:
     """Watershed of the distance map of each slice from its maxima of the given
     prominence (and the highest point of each section)."""
