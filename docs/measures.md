@@ -173,6 +173,12 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   curves, landscapes, persistence images, total persistence and entropy, the bottleneck
   and Wasserstein distances between diagrams ([below](#persistent-homology); [theory
   notes](theory.md) §312).
+* **Orientation of fibres** (`analysis.fibre_orientation`): the fibre direction of each
+  voxel of a scan or of a phase by the structure tensor, the mean direction, the
+  misalignment (its RMS, its law, its tilts in two planes), the orientation tensors `a2` and
+  `a4`, the von Mises–Fisher, beta or girdle law of `orientations` fitted to them, and
+  Voigt's and Reuss's stiffness of a ply whose fibres follow them ([below](#the-orientation-of-fibres);
+  [theory notes](theory.md) §325; the measure `fibre_orientation` of configurations).
 * **Stereology**: section sizes and Saltykov's unfolding of the size distribution of
   spheres or oriented ellipsoids.
 * **Small-angle scattering** (`analysis.scattering`): the intensity that a phase scatters
@@ -233,6 +239,42 @@ diagrams, the bottleneck distance never more than the largest difference of thei
 The measure `persistence` of configuration files writes, for each dimension, the pairs that
 last longer than a voxel per unit volume, their mean and longest lifetimes and their
 persistent entropy.
+
+### The orientation of fibres
+
+`fibre_orientation(image, mask=...)` takes the gradient of the grey levels by derivatives of
+a Gaussian at `noise_scale`, averages its outer product over a Gaussian window of
+`integration_scale`, and gives each voxel of the mask the eigenvector of the smallest
+eigenvalue: the direction along which the image varies least. Both scales are lengths of
+the image.
+
+```python
+import morphogen as mg
+from morphogen.analysis import fibre_orientation
+from morphogen.laminates.plies import catalog
+
+domain = mg.Domain(size=(20.0, 20.0, 32.0), periodic=True)
+fibres = mg.models.LongFibers(volume_fraction=0.55, radius=2.0, misalignment=4.0,
+                              waviness_length=16.0).generate(domain, seed=5)
+image = fibres.voxelize(shape=(40, 40, 64), supersampling=4)  # partial volumes
+o = fibre_orientation(image, mask=image.data > 0.5, noise_scale=0.5, integration_scale=1.0)
+print(o.mean_direction, o.misalignment)        # along z, about 4 degrees RMS
+through, across = o.tilts(reference=(1.0, 0.0, 0.0))  # signed angles in xz and yz
+fit = o.fit("von_mises_fisher")                 # a law for the fibre models
+print(fit.law.to_config(), fit.log_likelihood)
+bounds = o.ply_bounds(catalog()["as4_3501_6"])  # Voigt and Reuss, 6 x 6
+print(bounds["voigt"][2, 2], bounds["reuss"][2, 2])
+```
+
+The scales are a compromise that the theory notes measure on virtual scans of wavy fibres
+of known directions (§325): the window averages away the waviness shorter than itself, the
+noise adds a spread of its own that a narrow window keeps. On a clean scan, a window of 0.4
+to 0.6 fibre radius gives the RMS misalignment within 2 %; on a noisy one (500 photons per
+pixel), a window of a radius. `trim=True` drops the voxels near the faces of an image that
+is not periodic, where the filters see past its edge; `fit` compares the von Mises–Fisher,
+beta and girdle laws by their mean log-likelihoods. The measure `fibre_orientation` of
+configuration files writes the mean direction, the RMS misalignment and its 95th
+percentile, and the eigenvalues of `a2`.
 
 ## Printability for additive manufacturing
 

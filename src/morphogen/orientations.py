@@ -450,6 +450,137 @@ def angle_weights(orientation: OrientationDistribution, direction=None, n: int =
     return grid, out
 
 
+def orientation_tensors(axes, weights=None) -> tuple[np.ndarray, np.ndarray]:
+    """The orientation tensors of undirected axes (Advani & Tucker 1987), ``a2 = <u u>``
+    (3 x 3, trace 1) and ``a4 = <u u u u>`` (3 x 3 x 3 x 3, fully symmetric, contracting
+    to ``a2``), means over the rows of ``axes`` weighted by ``weights`` (equal by
+    default): even in ``u``, so that the sign of an axis does not count."""
+    u = np.asarray(axes, dtype=float).reshape(-1, 3)
+    if not len(u):
+        raise ValueError("orientation tensors: no axes")
+    u = u / np.linalg.norm(u, axis=1, keepdims=True)
+    w = np.full(len(u), 1.0 / len(u)) if weights is None else np.asarray(weights, float)
+    if w.shape != (len(u),) or np.any(w < 0.0) or not w.sum() > 0.0:
+        raise ValueError("orientation tensors: one non-negative weight per axis, not all zero")
+    w = w / w.sum()
+    a2 = np.einsum("n,ni,nj->ij", w, u, u)
+    a4 = np.einsum("n,ni,nj,nk,nl->ijkl", w, u, u, u, u, optimize=True)
+    return a2, a4
+
+
+#: The laws that :func:`fit_orientation` fits to measured axes
+FITTED_LAWS = ("von_mises_fisher", "beta", "girdle")
+
+
+@dataclass(frozen=True)
+class OrientationFit:
+    """A law fitted to axes by maximum likelihood: the ``law`` (with its axis), the mean
+    log-likelihood of an axis (``log_likelihood``, of the density of ``c = |cos t|`` on
+    [0, 1], ``t`` the angle to the law's axis: 0 for isotropic axes), the
+    Kolmogorov-Smirnov distance ``ks`` between the law of ``c`` and that of the axes, and
+    the number of axes ``count`` (the voxels of an image are not independent draws: the
+    distance measures the fit, not a test)."""
+
+    law: OrientationDistribution
+    log_likelihood: float
+    ks: float
+    count: int
+
+
+def _girdle_norm(sigma: float) -> float:
+    """``Z = 2 int_0^(pi/2) cos s exp(-s^2 / 2 sigma^2) ds``, the normalizing constant of
+    the girdle's density of the angle (128 Gauss-Legendre nodes over [0, min(pi/2, 10
+    sigma)])."""
+    s, w = _legendre(128, 0.0, min(0.5 * np.pi, 10.0 * sigma))
+    return float(2.0 * np.sum(w * np.cos(s) * np.exp(-(s * s) / (2.0 * sigma * sigma))))
+
+
+def _axial_log_density(law: str, value: float, c: np.ndarray) -> np.ndarray:
+    """The log-density of ``c = |cos t|`` in [0, 1] for the parameter ``value`` of a law."""
+    if law == "von_mises_fisher":  # kappa cosh(kappa c) / sinh(kappa), stable for large kappa
+        k = value
+        if k < 1e-8:
+            return np.zeros_like(c)
+        return (math.log(k) + k * (c - 1.0) + np.log1p(np.exp(-2.0 * k * c))
+                - math.log1p(-math.exp(-2.0 * k)))  # fmt: skip
+    if law == "beta":  # beta / (1 + (beta^2 - 1) c^2)^(3/2)
+        b = value
+        return math.log(b) - 1.5 * np.log1p((b * b - 1.0) * c * c)
+    s = value  # girdle: 2 exp(-(acos c - pi/2)^2 / 2 sigma^2) / Z
+    t = np.arccos(np.clip(c, 0.0, 1.0))
+    return math.log(2.0 / _girdle_norm(s)) - (t - 0.5 * np.pi) ** 2 / (2.0 * s * s)
+
+
+def _axial_cdf(law: str, value: float, c: np.ndarray) -> np.ndarray:
+    """``P(|cos t| <= c)`` for the parameter ``value`` of a law."""
+    if law == "von_mises_fisher":
+        k = value
+        if k < 1e-8:
+            return np.asarray(c, float)
+        return np.exp(k * (c - 1.0)) * -np.expm1(-2.0 * k * c) / -math.expm1(-2.0 * k)
+    if law == "beta":
+        return value * c / np.sqrt(1.0 + (value * value - 1.0) * c * c)
+    s = value  # the angle t in [acos c, pi/2], twice (both halves of [0, pi])
+    t0 = np.arccos(np.clip(c, 0.0, 1.0))
+    x, w = _legendre(64)
+    tt = t0[:, None] + (0.5 * np.pi - t0[:, None]) * x[None, :]
+    f = np.sin(tt) * np.exp(-((tt - 0.5 * np.pi) ** 2) / (2.0 * s * s))
+    return 2.0 * (0.5 * np.pi - t0) * (f @ w) / _girdle_norm(s)
+
+
+#: The bounds of the logarithm of each law's parameter in the search of its likelihood
+_FIT_BOUNDS = {"von_mises_fisher": (-12.0, 14.0), "beta": (-12.0, 12.0),
+               "girdle": (math.log(1e-3), math.log(20.0))}  # fmt: skip
+
+
+def fit_orientation(axes, law: str = "von_mises_fisher", *, weights=None,
+                    axis=None) -> OrientationFit:  # fmt: skip
+    """The law ``law`` (von_mises_fisher, beta, girdle) fitted to undirected axes (rows of
+    ``axes``, weighted by ``weights``) by maximum likelihood. The axis of the law is
+    ``axis`` if given; otherwise the principal axis of the orientation tensor ``a2`` of the
+    largest eigenvalue (von Mises-Fisher: axes gathered about it) or of the smallest
+    (girdle: axes gathered about the plane normal to it), the better of the two for the
+    beta law (``beta < 1`` about the first, ``beta > 1`` about the second). The parameter
+    maximizes the weighted mean log-density of ``c = |cos t|`` (the law folded on the
+    half sphere, as the axes have no sign), its logarithm searched by Brent's method in
+    bounds wide enough for any law short of a single direction."""
+    from scipy.optimize import minimize_scalar
+
+    if law not in FITTED_LAWS:
+        raise ValueError(f"fit_orientation: law one of {FITTED_LAWS}, got {law!r}")
+    u = np.asarray(axes, dtype=float).reshape(-1, 3)
+    u = u / np.linalg.norm(u, axis=1, keepdims=True)
+    w = np.full(len(u), 1.0 / len(u)) if weights is None else np.asarray(weights, float)
+    w = w / w.sum()
+    if axis is not None:
+        candidates = [unit_vector(axis, "fit_orientation.axis")]
+    else:
+        a2, _ = orientation_tensors(u, w)
+        vecs = np.linalg.eigh(a2)[1]
+        first, last = vecs[:, 2], vecs[:, 0]
+        candidates = {"von_mises_fisher": [first], "girdle": [last], "beta": [first, last]}[law]
+    lo, hi = _FIT_BOUNDS[law]
+    best = None
+    for a in candidates:
+        c = np.clip(np.abs(u @ a), 0.0, 1.0)
+        res = minimize_scalar(lambda x, c=c: -float(w @ _axial_log_density(law, math.exp(x), c)),
+                              bounds=(lo, hi), method="bounded",
+                              options={"xatol": 1e-6})  # fmt: skip
+        if best is None or res.fun < best[0]:
+            best = (float(res.fun), math.exp(float(res.x)), a, c)
+    neg, value, a, c = best
+    order = np.argsort(c)
+    cdf_data = np.cumsum(w[order])
+    cdf_law = _axial_cdf(law, value, c[order])
+    ks = float(max(np.max(np.abs(cdf_data - cdf_law)),
+                   np.max(np.abs(cdf_data - w[order] - cdf_law))))  # fmt: skip
+    a = tuple(float(x) for x in a)
+    fitted = {"von_mises_fisher": lambda: VonMisesFisher(kappa=value, axis=a),
+              "beta": lambda: Beta(beta=value, axis=a),
+              "girdle": lambda: Girdle(sigma=value, axis=a)}[law]()  # fmt: skip
+    return OrientationFit(fitted, -neg, ks, len(u))
+
+
 _TYPES = "isotropic, aligned, planar, beta, girdle, von_mises_fisher, mixture, measured"
 
 

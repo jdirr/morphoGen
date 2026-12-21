@@ -19,6 +19,12 @@ from morphogen.analysis.correlation import (
     two_point_cluster,
 )
 from morphogen.analysis.covariance import AxisCovariance, AxisFunction, covariance, covariance_map
+from morphogen.analysis.fibre_orientation import (
+    FibreOrientation,
+    fibre_orientation,
+    orientation_average,
+    structure_tensor,
+)
 from morphogen.analysis.flooding import FloodingTree, boolean_maxima_density, flooding_tree
 from morphogen.analysis.fractal import box_counting, box_dimension
 from morphogen.analysis.measures import MEASURES, measure
@@ -130,6 +136,7 @@ __all__ = [
     "Components",
     "DirectionalPercolation",
     "Fabric",
+    "FibreOrientation",
     "Fire",
     "FloodingTree",
     "Granulometry",
@@ -180,6 +187,7 @@ __all__ = [
     "erosion",
     "euler_characteristic",
     "fabric_tensor",
+    "fibre_orientation",
     "flooding_tree",
     "geodesic_distance",
     "geometric_tortuosity",
@@ -200,6 +208,7 @@ __all__ = [
     "nearest_tiling",
     "opening",
     "order_descriptors",
+    "orientation_average",
     "particle_sizes",
     "percolation_anisotropy",
     "percolation_exponent",
@@ -225,6 +234,7 @@ __all__ = [
     "specific_surface",
     "steinhardt",
     "structure_factor",
+    "structure_tensor",
     "two_point_cluster",
     "unfold_sections",
     "volume_fraction",
