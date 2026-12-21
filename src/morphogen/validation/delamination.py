@@ -11,7 +11,8 @@ mixed-mode bending tests of AS4/PEEK of Reeder & Crews (their Table 2: 102 mm lo
 wide, two arms of 1.56 mm; ``E₁₁ = 122.7``, ``E₂₂ = E₃₃ = 10.1``, ``G₁₂ = G₁₃ = 5.5``,
 ``G₂₃ = 3.7`` GPa, ``ν₁₂ = ν₁₃ = 0.25``, ``ν₂₃ = 0.45``, ``G_Ic = 0.969``, ``G_IIc = 1.719``
 kJ/m², ``T = 80``, ``S = 100`` MPa, penalty ``10⁶`` N/mm³; their Table 3: the toughness and
-the precrack of each mode ratio; their Table 4: the largest loads measured and theirs;
+the precrack of each mode ratio; their Table 4: the largest loads measured and theirs, and
+those of the journal version, Camanho, Dávila & de Moura 2003, Table 3, a finer model;
 their Table 5: the levers). The exponent of Benzeggagh & Kenane is fitted to their Table 3
 (:func:`bk_exponent`; they give 2.284).
 """
@@ -53,7 +54,9 @@ T300_977 = _ply("T300/977-2", 150.0e3, 11.0e3, 6.0e3, 3.7e3, 0.25, 1.98)
 class Case:
     """A test: its ``kind`` (``"dcb"``, ``"enf"``, ``"mmb"``), mode ratio ``G_II / G_T``,
     toughness at that ratio, precrack, lever (mixed-mode bending), the largest load
-    measured and that of Camanho & Dávila's model (N)."""
+    measured, that of Camanho & Dávila's model (2002) and that of the journal version
+    (Camanho, Dávila & de Moura 2003, their Table 3: 150 interface elements along the
+    length, 4 across), in N."""
 
     name: str
     kind: str
@@ -63,15 +66,16 @@ class Case:
     lever: float | None
     measured: float
     their_model: float
+    their_journal: float
 
 
 #: The tests of AS4/PEEK (their Tables 3, 4 and 5; the levers of their numerical models)
 CASES = (
-    Case("DCB", "dcb", 0.0, 0.969, 32.9, None, 147.11, 153.27),
-    Case("MMB 20 %", "mmb", 0.2, 1.103, 33.7, 109.4, 108.09, 86.95),
-    Case("MMB 50 %", "mmb", 0.5, 1.131, 34.1, 44.4, 275.35, 236.60),
-    Case("MMB 80 %", "mmb", 0.8, 1.376, 31.4, 28.4, 518.66, 479.86),
-    Case("ENF", "enf", 1.0, 1.719, 39.3, None, 733.96, 695.94),
+    Case("DCB", "dcb", 0.0, 0.969, 32.9, None, 147.11, 153.27, 155.3),
+    Case("MMB 20 %", "mmb", 0.2, 1.103, 33.7, 109.4, 108.09, 86.95, 99.9),
+    Case("MMB 50 %", "mmb", 0.5, 1.131, 34.1, 44.4, 275.35, 236.60, 274.5),
+    Case("MMB 80 %", "mmb", 0.8, 1.376, 31.4, 28.4, 518.66, 479.86, 502.0),
+    Case("ENF", "enf", 1.0, 1.719, 39.3, None, 733.96, 695.94, 697.6),
 )
 #: The double cantilever beam of T300/977-2 (Morais et al.; their section on it)
 T300_DCB = {"length": 150.0, "width": 20.0, "arm": 1.98, "precrack": 55.0, "toughness": 0.268,
@@ -143,7 +147,8 @@ def table(cases=CASES, **options) -> list[dict]:
         rows.append({"test": case.name, "ratio": case.ratio, "predicted": peak,
                      "measured": case.measured, "their_model": case.their_model,
                      "error": peak / case.measured - 1.0,
-                     "their_error": case.their_model / case.measured - 1.0})  # fmt: skip
+                     "their_error": case.their_model / case.measured - 1.0,
+                     "journal_error": case.their_journal / case.measured - 1.0})  # fmt: skip
     return rows
 
 

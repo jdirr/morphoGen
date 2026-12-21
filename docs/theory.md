@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
@@ -33596,9 +33596,12 @@ normal traction under a complete shear (`(1 − q) σmax` at `Δn = δn` for `r 
 Schreurs and Geers (2006) replace it (`variant="modified"`) by `T_n = φn/δn (Δn/δn)
 e^{−Δn/δn} e^{−Δt²/δt²}`, `T_t = 2 φt/δt² Δt (1 + Δn/δn) e^{−Δn/δn} e^{−Δt²/δt²}`, where
 the shear vanishes under a large opening and the opening under a large shear (not from a
-potential). The forms of the modified law are to be checked against the paper.
+potential: path-dependent, as van den Bosch et al. show).
 
-**The trapezoid** of Tvergaard and Hutchinson (1992): with `λ = √((Δn/δnc)² + (Δt/δtc)²)`
+**The trapezoid** of Tvergaard and Hutchinson (1992, in mode I: `σ̂` reached at `δ₁`, held to
+`δ₂`, nothing at `δ_c`, their computations at `δ₁/δ_c = 0.15` and `δ₂/δ_c = 0.5`, the
+defaults here), in mixed modes by the effective separation as van den Bosch et al. (2006)
+describe it: with `λ = √((Δn/δnc)² + (Δt/δtc)²)`
 and `σ(λ)` rising linearly to `σ̂` at `λ1`, held to `λ2`, falling to 0 at 1, the potential
 `φ = δnc ∫₀^λ σ(λ') dλ'` gives `T_n = σ(λ)/λ Δn/δnc` and `T_t = σ(λ)/λ δnc/δtc² Δt`; the
 work of separation is `½ σ̂ δnc (1 − λ1 + λ2)` in every mode, and the shear peak `τ̂ = σ̂
@@ -33727,28 +33730,90 @@ bilinear law of the paper (`K = 10⁶`, `T = 80`, `S = 100` MPa, `G_Ic = 0.969`,
 1.719` kJ/m², `η` fitted), elements of 0.5 mm, the largest load before the crack reaches
 the mid-span:
 
-| test | precrack (mm) | `G_c` (kJ/m²) | measured (N) | morphoGen (N) | error | Camanho & Dávila (N) | their error |
+| test | precrack (mm) | `G_c` (kJ/m²) | measured (N) | morphoGen (N) | error | Camanho & Dávila 2002 | 2003 (journal) |
 |---|---|---|---|---|---|---|---|
-| DCB (mode I) | 32.9 | 0.969 | 147.11 | 140.12 | −4.8 % | 153.27 | +4.2 % |
-| MMB 20 % (lever 109.4) | 33.7 | 1.103 | 108.09 | 92.05 | −14.8 % | 86.95 | −19.6 % |
-| MMB 50 % (44.4) | 34.1 | 1.131 | 275.35 | 258.12 | −6.3 % | 236.60 | −14.1 % |
-| MMB 80 % (28.4) | 31.4 | 1.376 | 518.66 | 468.91 | −9.6 % | 479.86 | −7.5 % |
-| ENF (mode II) | 39.3 | 1.719 | 733.96 | 728.42 | −0.8 % | 695.94 | −5.2 % |
+| DCB (mode I) | 32.9 | 0.969 | 147.11 | 141.46 | −3.8 % | +4.2 % | +5.6 % |
+| MMB 20 % (lever 109.4) | 33.7 | 1.103 | 108.09 | 91.45 | −15.4 % | −19.6 % | −7.6 % |
+| MMB 50 % (44.4) | 34.1 | 1.131 | 275.35 | 257.91 | −6.3 % | −14.1 % | −0.3 % |
+| MMB 80 % (28.4) | 31.4 | 1.376 | 518.66 | 468.93 | −9.6 % | −7.5 % | −3.2 % |
+| ENF (mode II) | 39.3 | 1.719 | 733.96 | 727.56 | −0.9 % | −5.2 % | −5.0 % |
 
-The double cantilever beam of T300/977-2 (150 × 20 mm, arms of 1.98 mm, precrack 55 mm,
-`G_Ic = 0.268`, `T = 45` MPa) peaks at 55.11 N, as the corrected beam theory (55.1 N);
-Morais et al. measured 62.52 N and Camanho and Dávila's model gave 63.11 N, a toughness
-of about 0.35 kJ/m² by the beam theory. The runs take 15 s to 3 min (18 s for T300/977-2);
-the end-notched flexure divides 115 of its steps, the mixed-mode bending at 20 % refuses
-58 and returns 19 times to the forces.
+These are under the dissipation of Verhoosel et al. (2009) (§333); under the secant measure
+the peaks were within 1 % of these (140.12, 92.05, 258.12, 468.91, 728.42 N), but the
+bending tests had to switch early, the mixed-mode bending at 20 % refused 58 steps and
+returned 19 times to the forces, and the end-notched flexure divided 115 steps (45 now).
+The journal version of the paper (Camanho, Dávila and de Moura 2003) used a finer model,
+150 interface elements along the specimens and 4 across, closer to the tests at 20 and
+80 %; morphoGen's models have one element across. The double cantilever beam of T300/977-2
+(150 × 20 mm, arms of 1.98 mm, precrack 55 mm, `G_Ic = 0.268`, `T = 45` MPa) peaks at
+55.15 N, as the corrected beam theory (55.1 N); Morais et al. measured 62.52 N and Camanho
+and Dávila's model gave 63.11 N, a toughness of about 0.35 kJ/m² by the beam theory. The
+runs take 9 s to 3 min.
 
-*Limits.* The dissipation of §329 is measured by the secant energy `½ u · f`, which large
-rotations and the smoothed contact blur: the bending tests switch to its control early
-and with small steps, and some of their steps are refused or divided (the counts are in
-`result.path.info`); the general measure of Verhoosel et al. (2009) for geometrically
-nonlinear paths is not implemented. The delaminations run along the interfaces given
+*Limits.* The paths of the bending tests still divide some steps (the counts are in
+`result.path.info`) and may end where no step converges once the crack has passed under the
+nose (`info["stopped"]`); the peaks are read before that. The delaminations run along the interfaces given
 (no migration between plies, no cohesive segments in the plies: Remmers' chapter 5). The
 tangent of the interfaces neglects the turning of their frame. Plies are elastic.
+
+## 333. The control, the laws and the shell against their papers (`fracture.control`, `fracture.cohesive`, `laminates.delamination`)
+
+§329 to §332 were written from the open papers (Remmers 2006; May et al. 2016; Singh et al.
+2016; Camanho and Dávila 2002) and from the forms the others are known by; the papers
+themselves were then read.
+
+**The constraint.** Gutiérrez (2004), equation 18, is `½ [λ₀ Δa − Δλ a₀]ᵀ f̂ = Δτ`, the
+expression of §329 under forces; he solves it with the secant stiffness, switches from the
+control of the load when a step needs more Newton iterations than the optimum `n_d` (5),
+and scales the steps by `n_d/n_j`. morphoGen switches when a step dissipates more than a
+threshold (Remmers' `τ_init`) and scales by `0.5^((k − k_opt)/4)` (Riks; Remmers' 5.51).
+Verhoosel, Remmers and Gutiérrez (2009) give the same constraint for geometrically linear
+damage (their 24) and two more: for geometrically linear plasticity `Δaᵀ(λ₀ f̂ − f₀*) = Δτ`,
+`f* = ∫ Bᵀ Cᵀ D_e⁻¹ σ` (their 30–32), and for geometrically nonlinear damage (small strains,
+large rotations, secant unloading in `S`–`E`)
+
+$$\tfrac12\,\Delta a^T(\lambda_0\hat f - f_0^*) = \Delta\tau,\qquad f^* = \int_{\Omega_0}
+B^T C\,E\;d\Omega_0$$
+
+(their 47–49), `C` the material tangent: `f* = f` where nothing damages, so that the large
+rotations of an elastic body dissipate nothing, where the secant expression of §329 sees an
+area. morphoGen implements the last (`DissipationControl(measure="nonlinear")`): the
+system gives its dissipative forces `f − f*` at each converged state; for the laminates
+the shells are elastic with `S = C E` (`f* = f`: nothing) and each point of a bonded
+interface contributes `t − D_t δ`, `D_t δ` the derivative of the traction along the
+separation, forwards (`[t((1 + ε)δ) − t(δ)]/ε`: the loading of a point on its surface of
+damage, the secant, nothing, elsewhere). The constraint is linear in the displacements,
+`∂g/∂a = ½ (f₀ − f₀*)`. Forward Euler counts in a step only the points damaging at its
+start: the switch is decided by the secant measure (which counts the step's new damage),
+and a step that fails under the nonlinear measure (few points damaging) is tried again
+under the secant one. The double cantilever beam of AS4/PEEK on elements of 1 mm
+dissipates 9.6 % less than `G_Ic B Δa` by this sum (the secant one, within 5 %); a
+laminate that bends without damage gives forces `f − f*` of 10⁻⁸ of its forces (the
+derivatives by differences); on the tests of §332 the mixed-mode bending at 20 % refuses no
+step (58 under the secant measure) and returns once to the forces (19), in 19 s (117 s).
+Not implemented: plasticity (the integral form, their 58–60; the inelastic bulks of §51
+stay refused under the control). Lorentz and Badel (2004) control the path by the
+largest elastic predictor of the damage criteria (their constraint of an elastic
+prediction), which needs the criterion of each law: not implemented.
+
+**The laws.** Xu and Needleman (1993), their equations 4.7 to 4.11, write the potential and
+the tractions (with the opposite sign, `T = −∂φ/∂Δ`), `q = φt/φn`, `r = Δn*/δn`, `φn = e
+σmax δn`, `φt = √(e/2) τmax δt`: as §330. Van den Bosch, Schreurs and Geers (2006), their
+equations 12, 16 and 17: as §330, a law whose tractions follow no potential; they show that
+Xu and Needleman's law gives a total work of separation that is not monotonic between `φt`
+and `φn` when `q ≠ 1` (their Figures 7, 8) and theirs a monotonic one (11, 12), reversible
+as they write them (morphoGen unloads both along secants). Tvergaard and Hutchinson
+(1992) is in mode I (§330). Camacho and Ortiz (1996, equations 32–37), Yang and Thouless
+(2001, equations 1–3) and Jansson and Larsson (2001): §334.
+
+**The shell.** Remmers, Wells and de Borst (2003) repeat the slip of the thesis: their (88)
+and (C1) take `E₂₃` from the tying points A and C, `E₁₃` from B and D, their (C7) the other
+way, as Bathe and Dvorkin. Swapping the two in morphoGen's element locks the strip of
+§331: it deflects 0.025 of Euler–Bernoulli's `P L³/(3EI)` (0.987 as built). Parisch
+(1995) keeps the internal stretches at the corners (four per element, as here). Betsch
+and Stein (1995) also tie the thickness strain at the corners of the element, against an
+artificial thickness straining of curved shells: not implemented (the laminates of §331
+are flat).
 
 ## References
 
@@ -36370,3 +36435,10 @@ See [specification.md](specification.md#14-references). In addition:
   elements. *Int. J. Numer. Methods Eng.* 36, 43–66.
 * Williams, J. G. (1989). End corrections for orthotropic DCB specimens. *Compos. Sci.
   Technol.* 35, 367–376.
+* Betsch, P., Stein, E. (1995). An assumed strain approach avoiding artificial thickness
+  straining for a non-linear 4-node shell element. *Commun. Numer. Methods Eng.* 11,
+  899–909.
+* Camanho, P. P., Dávila, C. G., de Moura, M. F. (2003). Numerical simulation of mixed-mode
+  progressive delamination in composite materials. *J. Compos. Mater.* 37, 1415–1438.
+* Lorentz, E., Badel, P. (2004). A new path-following constraint for strain-softening finite
+  element simulations. *Int. J. Numer. Methods Eng.* 60, 499–526.
