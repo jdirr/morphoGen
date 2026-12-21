@@ -29,7 +29,12 @@ conditional value at risk of the objectives of the realizations instead of their
 mean of the ``ceil(alpha N)`` worst (:func:`~morphogen.optimization.fracture.cvar`; ``alpha``
 1/2 by default, ``1/N`` the worst realization alone), whose derivatives are the mean of theirs
 (exact where no two of them tie), so that the design is made for its weak realizations
-rather than for the mean of all. Thinning Poisson germs of intensity ``λ`` by ``p``
+rather than for the mean of all. With ``refresh`` the realizations are drawn afresh as the
+design goes, a new batch of ``N`` every ``refresh`` iterations (the stochastic
+approximation of the designs of :mod:`~morphogen.optimization.fracture`, which draw a batch
+every iteration): the design then meets the model through many more realizations than one
+batch holds, and cannot fit the weak places of a few, which a risk-averse design on fixed
+realizations does. Thinning Poisson germs of intensity ``λ`` by ``p``
 keeps Poisson germs of intensity ``λ p(x)``: designing ``p`` designs the intensity of an
 inhomogeneous Boolean model, whose realizations are drawn afresh at will
 (:meth:`IntensityDesign.validate`: those the design never saw). A field coarser than the
@@ -98,9 +103,12 @@ class IntensityOptimization(CellOptimization):
     kept. ``initial``: a ``uniform`` retention (that of the volume fraction), ``random``
     values about it, or the values at the nodes. ``risk``: the measure of the objectives of
     the realizations minimized, their ``mean`` or their conditional value at risk
-    (``"cvar"``: the mean of the ``ceil(alpha N)`` worst, ``alpha`` in (0, 1]). The other
-    settings are those of :class:`CellOptimization`, with the method MMA, no symmetry and the
-    continuation of the projection of the thresholds up to ``projection``."""
+    (``"cvar"``: the mean of the ``ceil(alpha N)`` worst, ``alpha`` in (0, 1]).
+    ``refresh``: a new batch of ``realizations`` every ``refresh`` iterations (0: the same
+    realizations throughout; the batch ``b`` of the seeds of the spawn keys ``(0, b N + r)``,
+    the first one that of the same realizations throughout). The other settings are those of
+    :class:`CellOptimization`, with the method MMA, no symmetry and the continuation of the
+    projection of the thresholds up to ``projection``."""
 
     def __init__(
         self,
@@ -117,10 +125,10 @@ class IntensityOptimization(CellOptimization):
         supersampling: int = 4,
         risk: str = "mean",
         alpha: float = 0.5,
+        refresh: int = 0,
         **kwargs,
     ):
-        from morphogen.models.thinned import retention_matrix, thresholds_stream
-        from morphogen.optimization.units import UnitSet
+        from morphogen.models.thinned import retention_matrix
         from morphogen.seeding import derive_seed
 
         model, domain = _domain_and_model(model, domain)
@@ -153,21 +161,19 @@ class IntensityOptimization(CellOptimization):
             raise ValueError(f"risk: one of {RISKS}")
         if not (np.isfinite(alpha) and 0.0 < float(alpha) <= 1.0):
             raise ValueError("alpha: the fraction of the worst realizations, in (0, 1]")
+        if isinstance(refresh, bool) or int(refresh) != refresh or int(refresh) < 0:
+            raise ValueError("refresh: the iterations of a batch of realizations (0: one batch)")
+        self.refresh = int(refresh)
+        self.n_realizations = int(realizations)
         self.risk = risk
         self.alpha = float(alpha)
         self.model = model
         self.domain = domain
         self.seed = int(seed)
         self.supersampling = int(supersampling)
-        self.samples: list[_Sample] = []
-        sizes = []
-        for r in range(int(realizations)):
-            ss = derive_seed(self.seed, TRAINING, r)
-            units = UnitSet(model.generate(domain, ss))
-            sizes.append(units.size(1.0))
-            cover = units.coverage(shape, supersampling=self.supersampling)
-            thresholds = thresholds_stream(ss).random(units.n)
-            self.samples.append(_Sample(ss, units, cover, None, thresholds))
+        self.samples = [self._sample(derive_seed(self.seed, TRAINING, r), shape)
+                        for r in range(self.n_realizations)]  # fmt: skip
+        sizes = [sample.units.size(1.0) for sample in self.samples]
         self.partition = self.samples[0].units.partition
         if controls is None:  # a node every median diameter (every mean edge of the grains)
             step = 2.0 * float(np.median(sizes))
@@ -231,7 +237,36 @@ class IntensityOptimization(CellOptimization):
         )
         if self.risk == "cvar":
             out["alpha"] = self.alpha
+        if self.refresh:
+            out["refresh"] = self.refresh
         return out
+
+    def _sample(self, ss, shape, controls=None) -> _Sample:
+        """The realization of the seed ``ss``: its units, their coverage of the grid
+        ``shape``, the weights of the field of ``controls`` nodes at their centres (none
+        without them) and their thresholds."""
+        from morphogen.models.thinned import retention_matrix, thresholds_stream
+        from morphogen.optimization.units import UnitSet
+
+        units = UnitSet(self.model.generate(self.domain, ss))
+        cover = units.coverage(shape, supersampling=self.supersampling)
+        weights = None
+        if controls is not None:
+            lower = np.asarray(self.domain.lower, dtype=float)
+            lengths = np.asarray(self.domain.lengths, dtype=float)
+            weights = retention_matrix(units.anchors(), controls, lower, lengths)
+        return _Sample(ss, units, cover, weights, thresholds_stream(ss).random(units.n))
+
+    def draw(self, batch: int) -> list[_Sample]:
+        """The realizations of the batch ``batch`` (``N`` of them, the seeds of the spawn
+        keys ``(0, batch N + r)``; the batch 0 is :attr:`samples`)."""
+        from morphogen.seeding import derive_seed
+
+        if batch == 0:
+            return list(self.samples)
+        n = self.n_realizations
+        return [self._sample(derive_seed(self.seed, TRAINING, batch * n + r), self.shape,
+                             self.controls) for r in range(n)]  # fmt: skip
 
     def risk_weights(self, losses) -> np.ndarray:
         """The weights of the objectives of the realizations in the measure minimized: all
@@ -304,20 +339,22 @@ class IntensityOptimization(CellOptimization):
             for _ in self.samples
         ]
 
-    def evaluate(self, theta, beta: float, cells=None, iteration: int = 1):
+    def evaluate(self, theta, beta: float, cells=None, iteration: int = 1, samples=None):
         """The objective (the measure ``risk`` of those of the realizations), the mean
         volume, the constraints of the maxima of every realization and their derivatives
         with respect to the values at the nodes; the tensors and densities of the
-        realizations, and their objectives (``losses``)."""
+        realizations, and their objectives (``losses``); the realizations ``samples``
+        (default :attr:`samples`, the first batch)."""
         theta = np.asarray(theta, dtype=float)
+        samples = self.samples if samples is None else samples
         cells = self._cells() if cells is None else cells
         p, eps = self.penalty, self.eps
         n_vox = int(np.prod(self.shape))
-        n_samples = len(self.samples)
+        n_samples = len(samples)
         volume = 0.0
         g_volume = np.zeros_like(theta)
         losses, gradients, extra, tensors, densities = [], [], [], [], []
-        for sample, cell in zip(self.samples, cells, strict=True):
+        for sample, cell in zip(samples, cells, strict=True):
             field_values = sample.weights @ theta
             inside = (field_values > 0.0) & (field_values < 1.0)
             clipped = np.clip(field_values, 0.0, 1.0)
@@ -369,15 +406,21 @@ class IntensityOptimization(CellOptimization):
             "mean": [],  # the mean of the objectives of the realizations
             "worst": [],  # the worst of them
         }
+        if self.refresh:
+            hist["batch"] = []  # the batch of realizations of the iteration
         scale0 = None
         converged = False
         it = 0
         value = np.nan
         tensors = []
+        samples, batch = self.samples, 0
         for it in range(1, self.iterations + 1):
+            if self.refresh and it > 1 and (it - 1) % self.refresh == 0:  # a new batch
+                batch += 1
+                samples = self.draw(batch)
             before = sum(c.iterations for c in cells)
             value, g_value, volume, g_volume, extra, tensors, densities, losses = self.evaluate(
-                theta, beta, cells, it
+                theta, beta, cells, it, samples
             )
             if scale0 is None:
                 scale0 = 10.0 / max(abs(value), 1e-12)
@@ -393,9 +436,9 @@ class IntensityOptimization(CellOptimization):
             hist["change"].append(change)
             hist["beta"].append(beta)
             hist["solver_iterations"].append(sum(c.iterations for c in cells) - before)
-            hist["retention"].append(
-                float(np.mean([np.mean(s.weights @ theta) for s in self.samples]))
-            )
+            hist["retention"].append(float(np.mean([np.mean(s.weights @ theta) for s in samples])))
+            if self.refresh:
+                hist["batch"].append(batch)
             hist["mean"].append(float(losses.mean()))
             hist["worst"].append(float(losses.max()))
             if callback is not None and callback(it, np.mean(densities, axis=0), value) is True:
@@ -428,7 +471,7 @@ class IntensityOptimization(CellOptimization):
             seed=self.seed,
         )
         # the realizations that trained the design, thinned (their exact tensors)
-        found = design.measure(seeds=[s.seed for s in self.samples], shape=self.shape)
+        found = design.measure(seeds=[s.seed for s in samples], shape=self.shape)  # the last
         design.training = found
         design.density = np.mean(found["densities"], axis=0)
         design.binary_tensor = np.mean(found["tensors"], axis=0)

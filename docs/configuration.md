@@ -531,6 +531,8 @@ optimization:
   validation: 8              # intensity: realizations it never saw, checked at the end
   risk: mean                 # intensity: mean | cvar: the mean of the worst alpha of the
   alpha: 0.5                 # realizations that train it (their conditional value at risk)
+  refresh: 0                 # intensity: a new batch of realizations every refresh
+                             # iterations (0: the same ones throughout)
   supersampling: 4           # units: samples per voxel edge of their coverage
   motion: false              # units: they move too (particles, fibres whole; grains by
                              # their germs)
@@ -864,7 +866,10 @@ made for its weak realizations rather than for their mean: the objective is the 
 objectives of the worst `alpha` of the realizations (their conditional value at risk; 0.5:
 the worse half, `1/realizations`: the worst alone). It equalizes the realizations that
 train the design, but a few realizations do not make the tail of the model: check those
-that it never saw ([theory notes](theory.md) §324).
+that it never saw ([theory notes](theory.md) §324). `refresh: 1` draws a new batch of
+realizations every iteration (two to five times the cost), so that the design meets its
+model through many realizations rather than fitting a few: its realizations that it never
+saw come closer to those that trained it, for the mean and for the worst alike.
 
 An optimization directory contains `<name>.json` (the design as a `LatticeField`, the
 units kept by a design of units, or the first realization that trained a design of

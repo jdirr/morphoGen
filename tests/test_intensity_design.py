@@ -142,6 +142,34 @@ def test_risk_averse_design():
     assert design.settings["risk"] == "cvar" and design.settings["alpha"] == 0.5
 
 
+def test_fresh_realizations():
+    """A new batch of realizations every iteration (``refresh``): the batch ``b`` of the
+    seeds of the spawn keys ``(0, b N + r)``, the first one that of the same realizations
+    throughout; the same seed, the same design; the realizations that trained it, those of
+    its last batch."""
+    from morphogen.optimization.intensity import TRAINING
+    from morphogen.seeding import derive_seed
+
+    settings = {"realizations": 2, "seed": 4, "controls": 2, "objective": "conductivity",
+                "iterations": 4, "refresh": 1}  # fmt: skip
+    opt = IntensityOptimization(BASE, (16, 16, 16), 0.3, **settings)
+    assert all(a is b for a, b in zip(opt.draw(0), opt.samples, strict=True))
+    keys = [s.seed.spawn_key for s in opt.draw(3)]
+    assert keys == [derive_seed(4, TRAINING, 6 + r).spawn_key for r in range(2)]
+    design = opt.run(np.random.default_rng(0))
+    again = IntensityOptimization(BASE, (16, 16, 16), 0.3, **settings).run(np.random.default_rng(0))
+    np.testing.assert_array_equal(design.retention, again.retention)
+    assert design.history["batch"] == [0, 1, 2, 3] and design.settings["refresh"] == 1
+    last = [derive_seed(4, TRAINING, 6 + r) for r in range(2)]  # the batch of iteration 4
+    kept = design.measure(seeds=last)["kept"]
+    assert design.training["kept"] == kept
+    for refresh in (-1, 1.5, True):
+        with pytest.raises(ValueError, match="refresh"):
+            IntensityOptimization(BASE, (16, 16, 16), 0.3, realizations=1, refresh=refresh)
+    assert "refresh" not in IntensityOptimization(BASE, (16, 16, 16), 0.3,
+                                                  realizations=1).settings()  # fmt: skip
+
+
 def test_intensity_design():
     """A conductor along x designed as a random model: the realizations that it never saw
     conduct far better than the uniform thinning of the same volume; the model designed
@@ -245,6 +273,14 @@ def test_intensity_configuration(tmp_path):
                           "alpha": 0.25}},
     )  # fmt: skip
     assert risky.optimization.risk == "cvar" and risky.optimization.alpha == 0.25
+    fresh = load_optimization_config(
+        {"optimization": {"design": "intensity", "model": BASE, "grid": 16,
+                          "volume_fraction": 0.3, "realizations": 2, "refresh": 3}},
+    )  # fmt: skip
+    assert fresh.optimization.refresh == 3
+    with pytest.raises(ConfigError, match="for a design of intensity"):
+        load_optimization_config({"optimization": {"grid": 8, "volume_fraction": 0.3,
+                                                   "refresh": 1}})  # fmt: skip
 
 
 def test_thinned_realizations_are_those_measured():

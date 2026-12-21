@@ -227,10 +227,15 @@ design and of 16 others, by the number of realizations that trained it, against 
 uniform thinning and the laminate of the model at its full
 intensity](_static/intensity_designs.png) A design of units on one of them conducts more
 (0.142, the spheres that touch chosen one by one), but it is that realization alone.
+On the same realizations throughout, a design fits their weak places a little;
+`refresh=1` draws a new batch of them every iteration (two to five times the cost), which
+carries the design to its model: on realizations that it never saw, the model designed for
+the largest $k_x$ then conducts 0.096 (0.089 on the same 8 throughout), and the conductor
+insulated across comes within 16 % of its target along x on average (24 %).
 `risk="cvar"` makes the design for the worst of its realizations (the mean of the worst
-`alpha` of them) rather than for their mean: it equalizes them, but on realizations that it
-never saw it did no better here (the field fits the weak places of the sample), so that the
-mean, with more realizations, is the safer choice. In a configuration file,
+`alpha` of them) rather than for their mean: on the same realizations it fits their weak
+places all the more, drawn afresh it did no better than the mean along x, but insulated more
+of the realizations (61 of 64, against 55). In a configuration file,
 `design: intensity` with `model: {...}` and `realizations`; in the interface, *the
 intensity of its model*, offered for the realizations of a model of units.
 

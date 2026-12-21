@@ -41,8 +41,9 @@ tessellation...) gives a design of its intensity (``design: intensity``, see
 its units, trained on ``realizations`` realizations of it in the periodic cell of edge
 ``cell_size`` (seeds derived from ``seed``), its values at ``controls`` nodes along each
 axis; ``risk: cvar`` makes it for the mean of the worst ``alpha`` of the realizations (their
-conditional value at risk) rather than for their mean; ``validation`` realizations it never
-saw are checked at the end (8 by default). The
+conditional value at risk) rather than for their mean; ``refresh: 1`` draws a new batch of
+realizations every iteration (every ``refresh`` iterations); ``validation`` realizations it
+never saw are checked at the end (8 by default). The
 random model designed is written as a configuration of ``morphogen generate``
 (``<name>_model.json``: the model ``thinned``), the retention field with the densities.
 
@@ -110,12 +111,14 @@ SETTINGS = {
     "validation",
     "risk",
     "alpha",
+    "refresh",
 }
 #: The settings of the designs of units alone
 UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core", "turn", "turn_limit",
                  "size_limit", "weights", "weight_limit")  # fmt: skip
 #: The settings of the designs of intensity alone
-INTENSITY_SETTINGS = ("model", "realizations", "controls", "validation", "risk", "alpha")
+INTENSITY_SETTINGS = ("model", "realizations", "controls", "validation", "risk", "alpha",
+                      "refresh")  # fmt: skip
 #: The designs: the densities of the voxels, the units of the start, or the intensity of a
 #: random model of units
 DESIGNS = ("voxels", "units", "intensity")

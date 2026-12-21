@@ -342,7 +342,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
    intensity of its model*): the probability of keeping a unit, a field of values at
    *Nodes* along each axis, trained on several *Realizations* of the model and *Checked*
    on others that it never saw, *Made for* their mean or their worst (the mean of the
-   *Worst fraction* of them: their conditional value at risk), the design a random model
+   *Worst fraction* of them: their conditional value at risk), drawn afresh *Fresh every*
+   so many iterations or the same throughout, the design a random model
    (`thinned`) kept with its first realization, which the tools that draw realizations of
    a model take (*RVE size*);
 * **Solvers & formats**: the inputs of AMITEX_FFTP (and the reading of its results) and

@@ -33915,6 +33915,50 @@ worse half meets the target along x better on the 64 others (a mean misfit of 21
 (49 against 54). A tail of the model rather than of a sample wants realizations drawn
 afresh as the design goes, as the designs of §153 draw a new batch every iteration.
 
+**Drawn afresh.** With `refresh` a design draws a new batch of $N$ realizations every
+`refresh` iterations (the batch $b$ of the seeds of the spawn keys $(0, bN + r)$, the first
+one that of the same realizations throughout), the stochastic approximation of the designs
+of §153: it then meets the model through as many realizations as it has iterations times
+$N$, and the field cannot fit the weak places of a few. A batch of 8 realizations on 32³
+takes 2.7 s to draw (their units, coverages and weights) and 3 s to solve from the last
+state of each cell, against 0.2 to 1 s for the same realizations again, so that a design
+costs two to five times as much. For the largest $k_x$, on the same 64 realizations that no
+design saw:
+
+| Design (realizations) | $k_x$ | worse half | lowest |
+|---|---|---|---|
+| mean, the same 8 | 0.089 ± 0.012 | 0.080 | 0.066 |
+| mean, the same 16 | 0.091 ± 0.013 | 0.080 | 0.064 |
+| mean, 8 drawn afresh every iteration | 0.096 ± 0.012 | 0.087 | 0.070 |
+| worse half, the same 8 | 0.083 ± 0.014 | 0.072 | 0.055 |
+| worse half, the same 16 | 0.083 ± 0.013 | 0.073 | 0.056 |
+| worse half, 8 drawn afresh every iteration | 0.088 ± 0.013 | 0.078 | 0.061 |
+
+Drawing afresh lifts both: the design of the mean by $0.0069 \pm 0.0010$ along x over the
+same 8 realizations and $0.0052 \pm 0.0012$ over the same 16 (paired), its worse half from
+0.080 to 0.087 (190 iterations, 20 min on two cores), and the design of the worse half by
+0.005. The design of the mean stays the better one for the worse half too ($0.009$ above,
+within $[0.006, 0.012]$ at 95 %): for the largest $k_x$, whose weak realizations are those
+of the model at the full intensity in the slab, which no field mends, the mean of many
+realizations is the measure to design for. For the conductor insulated across (8
+realizations a batch, 300 iterations, 70 min on two cores, not settled), on the same 64:
+
+| Design (realizations) | $k_x$ | misfit along x | worse half of it | within 10 % | insulated |
+|---|---|---|---|---|---|
+| mean, the same 8 | 0.047 ± 0.011 | 24 % | 36 % | 12 | 54 |
+| worse half, the same 8 | 0.049 ± 0.010 | 21 % | 33 % | 20 | 49 |
+| mean, drawn afresh | 0.055 ± 0.011 | 16 % | 25 % | 23 | 55 |
+| worse half, drawn afresh | 0.054 ± 0.012 | 18 % | 29 % | 25 | 61 |
+
+Drawing afresh brings the realizations of the design of the mean to the target along x
+(their misfit $0.085 \pm 0.014$ lower, paired), insulated as often; those of the design of
+the worse half come closer too ($0.035 \pm 0.019$) and are insulated more often (61 against
+49, $p$ = 0.008 by McNemar's test on the pairs). Drawn afresh, the two measures meet the
+target alike ($0.020 \pm 0.020$ apart), and the worse half insulates 61 realizations
+against 55 for the mean, a lead that 64 realizations do not settle ($p$ = 0.15). The
+realizations drawn afresh are what carries a design of intensity to its model; the
+measure, the mean or the worse half, then weighs the objective against the constraints.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:

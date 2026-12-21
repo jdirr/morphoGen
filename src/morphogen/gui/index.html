@@ -472,10 +472,11 @@
         <div><label>Checked <small>(realizations it never saw, after it)</small></label><input id="opt-validation" type="number" value="4" min="0"></div>
       </div>
       <div class="row" id="opt-risk-row" hidden>
-        <div><label>Made for <small>(the realizations that train it)</small></label><select id="opt-risk">
+        <div><label>Made for <small>(the realizations that train it; their worst: the conditional value at risk)</small></label><select id="opt-risk">
           <option value="mean">their mean</option>
-          <option value="cvar">their worst (CVaR)</option></select></div>
+          <option value="cvar">their worst</option></select></div>
         <div id="opt-alpha-box" hidden><label>Worst fraction <small>(of them, averaged; 0.5: the worse half)</small></label><input id="opt-alpha" value="0.5"></div>
+        <div><label>Fresh every <small>(iterations, a new batch of realizations; blank: the same throughout)</small></label><input id="opt-refresh" value="" placeholder="1"></div>
       </div>
       <div class="row" id="opt-motion-row" hidden>
         <div><label title="particles and fibres whole, grains by their germs (their faces follow): each moves as well, within a quarter of the box"><input type="checkbox" id="opt-motion"> the units move too</label>
@@ -1610,6 +1611,7 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
       validation: $("opt-intensity-row").hidden ? undefined : Number($("opt-validation").value),
       risk: $("opt-intensity-row").hidden ? undefined : $("opt-risk").value,
       alpha: $("opt-intensity-row").hidden || $("opt-alpha-box").hidden ? undefined : $("opt-alpha").value.trim(),
+      refresh: $("opt-intensity-row").hidden ? undefined : $("opt-refresh").value.trim(),
       grid: numbers($("opt-grid").value), volume_fraction: Number($("opt-volume").value),
       settings: {objective: $("opt-objective").value, method: $("opt-method").value,
         filter_radius: Number($("opt-filter").value), projection,
@@ -1631,7 +1633,8 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
           kept.reweighted !== undefined ? `faces moved by the weights up to ${kept.reweighted} voxels` : ""].filter(Boolean).join(", ") : "";
         const moved = motions ? ` (${motions})` : "";
         const random = s.result.intensity;  // a random model designed: its realizations
-        const made = random && random.risk === "cvar" ? `, made for the worst ${random.alpha} of its realizations` : "";
+        const made = (random && random.risk === "cvar" ? `, made for the worst ${random.alpha} of its realizations` : "")
+          + (random && random.refresh ? `, drawn afresh every ${random.refresh} iteration${random.refresh > 1 ? "s" : ""}` : "");
         if (random) html += `<h3>The random model designed: the ${esc(random.noun)} kept with the probability of a field of ${random.controls.join(" × ")} nodes${made}</h3>${intensityTable(random)}<p class="muted">The design: its first realization, whose model is the one designed: the tools that draw realizations of a model take it (Statistics › RVE size).</p>`;
         html += `<h3>${kept ? `The ${esc(kept.noun)} kept: ${kept.kept} of ${kept.of}${moved}` : random ? "The realizations that trained it, their mean" : "Thresholded design"}</h3>${table(s.result.properties)}${(s.result.tables || []).map(dataTable).join("")}
           <h3>On a grid twice as fine</h3>${table(s.result.refined_properties)}

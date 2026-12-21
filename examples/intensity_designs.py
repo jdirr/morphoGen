@@ -19,7 +19,9 @@ volume of 0.27 (``morphogen.optimization.IntensityOptimization``):
 4. the same designs made for the worse half of the realizations that train them, rather
    than for their mean (``--cvar 0.5``: the conditional value at risk of their objectives),
    compared with those of the mean on the realizations that they never saw (the spread of
-   k_x, the mean of its worse half, the realizations insulated).
+   k_x, the mean of its worse half, the realizations insulated);
+5. the same designs trained on realizations drawn afresh, a new batch every iteration
+   (``--refresh 1``), rather than on the same ones throughout.
 
 The realizations are evaluated as the designs of units: the spheres kept whole, the voxels
 conducting as the cube of their coverage, the matrix at 1e-3. The results go to
@@ -34,6 +36,9 @@ of the realizations that trained the design and of those that it never saw.
     python examples/intensity_designs.py --realizations 8 --insulated --cvar 0.5
     python examples/intensity_designs.py --realizations 8 16 --insulated --fresh 64
     python examples/intensity_designs.py --realizations 8 16 --insulated --fresh 64 --cvar 0.5
+    python examples/intensity_designs.py --realizations 8 --insulated --fresh 64 --refresh 1
+    python examples/intensity_designs.py --realizations 8 --insulated --fresh 64 --refresh 1 \
+        --cvar 0.5
     python examples/intensity_designs.py --quick               # a coarser grid, fewer of all
 """
 
@@ -62,12 +67,13 @@ INSULATED = (0.06, 0.005)  # k_x, and at most k_y and k_z
 
 
 def design(realizations: int, grid: int, iterations: int, fresh: int, target=None,
-           model=None, cvar=None) -> dict:  # fmt: skip
+           model=None, cvar=None, refresh=0) -> dict:  # fmt: skip
     """A design of intensity of ``model`` (default :data:`MODEL`; the largest k_x, or
     ``target``: k_x and the most across; for the mean of the objectives of its realizations,
-    or the mean of the worst ``cvar`` of them), the realizations that trained it and
-    ``fresh`` others; and the uniform thinning of the same volume, on ``fresh`` realizations
-    too."""
+    or the mean of the worst ``cvar`` of them; a new batch of them every ``refresh``
+    iterations, 0 for the same ones throughout), the realizations that trained it (its last
+    batch) and ``fresh`` others; and the uniform thinning of the same volume, on ``fresh``
+    realizations too."""
     if target is None:
         settings = {"target": [1.0, None, None]}
     else:
@@ -75,6 +81,8 @@ def design(realizations: int, grid: int, iterations: int, fresh: int, target=Non
                     "max_conductivity": [None, target[1], target[1]]}  # fmt: skip
     if cvar is not None:
         settings.update(risk="cvar", alpha=cvar)
+    if refresh:
+        settings["refresh"] = refresh
     t0 = time.perf_counter()
     opt = IntensityOptimization(model or MODEL, (grid,) * 3, VOLUME, realizations=realizations,
                                 seed=SEED, controls=CONTROLS, objective="target_conductivity",
@@ -227,6 +235,8 @@ def main(argv=None) -> int:
                         help="the coverage of the model at full intensity (0.6)")  # fmt: skip
     parser.add_argument("--cvar", type=float, default=None,
                         help="for the mean of this share of the worst realizations")  # fmt: skip
+    parser.add_argument("--refresh", type=int, default=0,
+                        help="a new batch of realizations every this many iterations")  # fmt: skip
     parser.add_argument("--fresh", type=int, default=None,
                         help="realizations never seen that check each design (16)")  # fmt: skip
     parser.add_argument("--out", type=Path, default=Path("intensity_designs_out"))
@@ -238,23 +248,25 @@ def main(argv=None) -> int:
     results = json.loads(path.read_text()) if path.exists() else {}
     warnings.simplefilter("ignore", UserWarning)  # spheres of 2.2 voxels told; 1.4 if quick
     risk = "" if args.cvar is None else f"_cvar{args.cvar}"  # designs for the worst
+    risk += f"_fresh{args.refresh}" if args.refresh else ""  # on realizations drawn afresh
     if args.fraction is not None and args.fraction != MODEL["volume_fraction"]:
         dense = {**MODEL, "volume_fraction": args.fraction}  # a model of its own
         results[f"laminate_{args.fraction}"] = laminate(grid, model=dense)
         for n in args.realizations:
             results[f"dense_{args.fraction}_{n}{risk}"] = design(
-                n, grid, iterations, fresh, model=dense, cvar=args.cvar
+                n, grid, iterations, fresh, model=dense, cvar=args.cvar, refresh=args.refresh
             )
             path.write_text(json.dumps(results, indent=1))
         return 0
     results["laminate"] = laminate(grid)
     for n in args.realizations:
-        results[f"max_x_{n}{risk}"] = design(n, grid, iterations, fresh, cvar=args.cvar)
+        results[f"max_x_{n}{risk}"] = design(n, grid, iterations, fresh, cvar=args.cvar,
+                                             refresh=args.refresh)  # fmt: skip
         path.write_text(json.dumps(results, indent=1))
         table(results)
     if args.insulated:
         results[f"insulated{risk}"] = design(8, grid, iterations, fresh, INSULATED,
-                                             cvar=args.cvar)  # fmt: skip
+                                             cvar=args.cvar, refresh=args.refresh)  # fmt: skip
         path.write_text(json.dumps(results, indent=1))
     risks(results)
     sections(results, args.out, grid)
