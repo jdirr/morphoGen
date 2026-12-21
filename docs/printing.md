@@ -7,10 +7,10 @@ powder or the resin of a closed cavity is removed, the overhangs it builds witho
 `morphogen.printing` checks a part against the limits of a process, makes it printable, and
 writes it for the machine: its closed surface as STL or 3MF, the struts of a lattice as a
 3MF beam lattice, its layers as a 3MF slice stack, its toolpaths (contours and hatches of a
-laser, perimeters and infill of a nozzle) with the toolpath extension of 3MF. The checks
-and the fixes live in `morphogen.analysis.printability`, which also measures a part
-against thresholds of one's own without a process ([measures](measures.md)); the files in
-`morphogen.io.printing`, which also writes the bodies of several phases as 3MF (a
+laser, perimeters and infill of a nozzle) with the toolpath extension of 3MF or as G-code.
+The checks and the fixes live in `morphogen.analysis.printability`, which also measures a
+part against thresholds of one's own without a process ([measures](measures.md)); the files
+in `morphogen.io.printing`, which also writes the bodies of several phases as 3MF (a
 material per body) and STEP ([interoperability](interop.md)); the parts ready to print,
 infills in shapes with shells, skins and supports, are the model `part`
 ([models](models.md)).
@@ -280,6 +280,20 @@ the infill are those of the process unless given; the profiles carry the paramet
 Toolpath extension (powers and speeds of a machine, in W and mm/s). The Toolpath extension
 is recent (1.0): the reference library lib3mf 2.5.0 does not read it yet, and the files are
 checked against the specification (`check_3mf`).
+
+A toolpath is also written as plain G-code (`.gcode`, `morphogen.io.gcode.write_gcode`), in
+millimetres: the speeds of the profiles or `speed` (mm/s); for a beam, the source switched
+around each path by `on` and `off` (`M3 S{power}` and `M5` by default; the power written as
+given, in the units of the machine); for beads, the filament of their volume along `E`
+(relative, or `extrusion="absolute"`), drawn back on the travels by `retract`; a wait
+between layers by `dwell` (s). `mg.io.read_gcode` reads G-code back, as the printed paths
+of each layer and the travels.
+
+```python
+path.write("bcc_toolpath.gcode", speed=1000, power=200)  # mm/s, the power of the machine
+path.write("bcc_fan.gcode", speed=1000, power=255, on="M106 S{power}", off="M107")
+back = mg.io.read_gcode("bcc_toolpath.gcode")  # back["layers"][0]["paths"]...
+```
 
 ## In configurations and on the command line
 

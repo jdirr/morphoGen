@@ -22911,7 +22911,7 @@ The measures of §147 take the thresholds that one gives; a process gives its ow
 the references they come from, and the checks below give its verdict on a part, the map of
 its faults and the part made printable (`analysis.printability` with a `process`), the
 bodies and STEP files of §145 joined by the struts, slices and toolpaths of 3MF
-(`io.printing`).
+(`io.printing`) and by the toolpaths as G-code (`io.gcode`).
 
 **The part.** A part is the box of a realization, or a voxel image: its solid the phase 1
 (the struts, plates or walls of the architected materials; `solid` names others), its voids
@@ -23106,6 +23106,42 @@ extensions, layer parts and their relationships). The Toolpath extension is rece
 reference library lib3mf 2.5.0 does not read it, and the toolpaths are checked against the
 specification only. Checked: a box read back exactly; a cubic lattice, 108 beams on 81
 vertices; toolpaths read back within half a unit; broken packages caught.
+
+**G-code.** `write_gcode` (`io.gcode`; `Toolpath.write` for `.gcode` files) writes the same
+paths in the G-code of numerical control (ISO 6983), in the plain dialect of the RepRap and
+Marlin firmware that many machines and programs of additive manufacturing read: in
+millimetres (`G21`) and absolute coordinates (`G90`) whatever the unit of the part, each
+layer reached at its top (`G0 Z`), each path by a travel (`G0`) and traced by printing moves
+(`G1`) at the feed rate of its speed (mm/min: the `laserspeed` or `depositionspeed` of its
+profile, or one's own), the contours closed, a dwell between two layers (`G4 P`) when one is
+given. A beam is switched on before each path and off after it by commands of one's own
+(`M3 S{power}` and `M5` by default), the power written as given, in the units of the
+machine. Beads push filament along the axis `E`, relative (`M83`) or absolute (`M82`), a
+move of length $L$ the volume of its bead over the cross-section of the filament,
+
+$$\Delta E = \frac{w\,h\,L}{\pi d^2/4},$$
+
+$w$ and $h$ the width and height of the bead of its profile, $d$ the diameter of the
+filament (1.75 mm by default); each length is written as the difference of the rounded
+sums, so that their sum stays within $10^{-5}$ mm of the exact one, and the filament is
+drawn back on the travels when asked. The lengths are written to the power of ten at most a
+micrometre and a hundredth of the layer, as in 3MF, with a fixed number of decimals: the
+same toolpath gives the same file. `read_gcode` reads such files back, and those of other
+programs: the moves, the arcs `G2` and `G3` of the plane (their centre by `I` and `J`, or
+their radius `R`), the units (`G20`, `G21`), the modes (`G90`, `G91`, `M82`, `M83`), the
+positions set by `G92` and the commands of the source. An arc of angle $\varphi$ and radius
+$r$ is cut into the fewest equal chords whose distance to it, the sagitta
+$r\,(1 - \cos(\theta/2))$ of a chord of angle $\theta$, stays within the tolerance $t$:
+
+$$n = \left\lceil \frac{|\varphi|}{2 \arccos(1 - t/r)} \right\rceil .$$
+
+A move prints when it moves in the plane with the source on or filament pushed; the printed
+moves that follow one another make a path, and the paths at one height a layer. Checked:
+the contours and hatches of a tube read back within half the last decimal written, with
+their speeds, powers and dwells; the filament of an extrusion, relative and absolute, equal
+to the volume of its beads within $10^{-5}$ mm; a toolpath in micrometres, millimetres and
+metres written as the same moves; arcs read back on their circle, their chords within the
+tolerance and no more of them than it needs.
 
 ## 204. Flow stresses of metals at high rates and temperatures (`homogenization.flow_stress`)
 
