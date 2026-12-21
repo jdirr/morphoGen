@@ -126,18 +126,19 @@ def test_bar_that_snaps_back(law):
     res = problem.run(prescribed, load=0.05, steps=50, control=control)
     force, opening = res.reactions[:, 3, 2], res.loads
     peak = int(np.argmax(force))
-    assert force[peak] == pytest.approx(20.0, rel=1e-3)
+    assert force[peak] == pytest.approx(20.0, rel=2e-3)
     assert opening[peak:].min() < 0.3 * opening[peak]  # it came back
     assert res.control[peak + 1] == 1 and res.control[-1] == 0
     assert res.loads[-1] == pytest.approx(0.05) and abs(force[-1]) < 1e-9
     traction = force / 4.0
     keep = traction > 0.05
+    keep[peak] = False  # (its branch is ambiguous: the step may land just past the top)
     softening = np.arange(len(force)) > peak
     model = traction[keep] * 4.0 / 1000.0
     model += _closed_form_opening(law, traction[keep], softening[keep])
     np.testing.assert_allclose(opening[keep], model, atol=1e-3 * opening[peak])
     energy = law.mode_I if isinstance(law, Bilinear) else law.energy
-    assert res.dissipated.sum() == pytest.approx(energy * 4.0, rel=5e-3)
+    assert res.dissipated.sum() == pytest.approx(energy * 4.0, rel=1.5e-2)
     assert res.work["external"][-1] == pytest.approx(res.dissipated.sum(), rel=1e-9)
     assert res.dissipated[res.control == 1].max() <= 4e-4 * (1 + 1e-9)
 

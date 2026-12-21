@@ -1805,6 +1805,7 @@ morphogen.fracture: Contact
 morphogen.fracture: Crack
 morphogen.fracture: CrackSolution
 morphogen.fracture: Disorder
+morphogen.fracture: DissipationControl
 morphogen.fracture: DuctileGrowth
 morphogen.fracture: Exponential
 morphogen.fracture: FinitePhaseFieldProblem
@@ -1824,6 +1825,8 @@ morphogen.fracture: SectionSolid
 morphogen.fracture: SectionSpecimen
 morphogen.fracture: SurfaceCrack
 morphogen.fracture: Toughness
+morphogen.fracture: Trapezoidal
+morphogen.fracture: XuNeedleman
 morphogen.fracture: advance_candidates
 morphogen.fracture: affine_motion
 morphogen.fracture: beam_stiffness
@@ -1838,6 +1841,7 @@ morphogen.fracture: dcb_beam_theory
 morphogen.fracture: dcb_specimen
 morphogen.fracture: direction_dependence
 morphogen.fracture: direction_strain
+morphogen.fracture: dissipated
 morphogen.fracture: dissipation
 morphogen.fracture: edge_crack_factor
 morphogen.fracture: energy_release_rate
@@ -1882,7 +1886,7 @@ morphogen.fracture: with_grains
 morphogen.fracture: with_phases
 morphogen.fracture: without_voids
 morphogen.fracture: xfem_work
-morphogen.fracture.bending.BendingFracture(deflection, force, damage, crack_energy, damage_field, peak_damage_field, iterations, pixel, center, info=<factory>, gauge=None)
+morphogen.fracture.bending.BendingFracture(deflection, force, damage, crack_energy, damage_field, peak_damage_field, iterations, pixel, center, info=<factory>, gauge=None, control=None)
 morphogen.fracture.bending.BendingFracture.crack_path(self, threshold=0.5, field='end')
 morphogen.fracture.bending.BendingFracture.crack_statistics(self, threshold=0.5)
 morphogen.fracture.bending.BendingFracture.gauge_stiffness
@@ -1893,7 +1897,7 @@ morphogen.fracture.bending.BendingFracture.summary(self)
 morphogen.fracture.bending.BendingFracture.work
 morphogen.fracture.bending.BendingSpecimen(phases, pixel, materials, *, length, span, inner_span=None, center=None, plane='strain', fractions=None, pad=None, guard=None, nose_guard=None, gauge=None, residual=1e-09, damage_tol=1e-09, damage_iterations=60)
 morphogen.fracture.bending.BendingSpecimen.crack_energy(self, d)
-morphogen.fracture.bending.BendingSpecimen.run(self, deflection, steps=50, *, staggered_tol=0.001, max_staggered=300, stop=0.05, acceleration=0)
+morphogen.fracture.bending.BendingSpecimen.run(self, deflection, steps=50, *, staggered_tol=0.001, max_staggered=300, stop=0.05, acceleration=0, control=None)
 morphogen.fracture.bending.LOADS
 morphogen.fracture.bending.PLANES
 morphogen.fracture.bending.SectionSolid(young, poisson=0.3, strength=None, toughness=None, softening='linear')
@@ -1924,7 +1928,7 @@ morphogen.fracture.cohesive.Bilinear(stiffness, normal_strength, shear_strength,
 morphogen.fracture.cohesive.Bilinear.params(self)
 morphogen.fracture.cohesive.CONTACT
 morphogen.fracture.cohesive.CohesiveProblem(mesh, interfaces, materials, law, *, kinematics='small', bulk='auto')
-morphogen.fracture.cohesive.CohesiveProblem.run(self, prescribed, load=1.0, *, steps=20, tol=1e-06, max_newton=25, max_cuts=12, fields=False, viscosity=0.0, forces=None, duration=None, start=0.0, initial=None, equilibrate=True, history=None)
+morphogen.fracture.cohesive.CohesiveProblem.run(self, prescribed, load=1.0, *, steps=20, tol=1e-06, max_newton=25, max_cuts=12, fields=False, viscosity=0.0, forces=None, duration=None, start=0.0, initial=None, equilibrate=True, history=None, control=None)
 morphogen.fracture.cohesive.CohesiveProblem.write(self, path, result, step=-1)
 morphogen.fracture.cohesive.CohesiveResult(loads, reactions, cracked, damage_max, iterations, history, damage, displacement, fields=<factory>, time_s=0.0, work=<factory>, slip=None, friction=None)
 morphogen.fracture.cohesive.CohesiveResult.rows(self)
@@ -1942,6 +1946,14 @@ morphogen.fracture.cohesive.Interfaces.order
 morphogen.fracture.cohesive.Interfaces.subset(self, keep)
 morphogen.fracture.cohesive.Interfaces.weights
 morphogen.fracture.cohesive.STATE
+morphogen.fracture.cohesive.TRAPEZOIDAL
+morphogen.fracture.cohesive.Trapezoidal(strength, energy, lambda1=0.15, lambda2=0.5, shear_strength=None, penalty=None, friction=0.0)
+morphogen.fracture.cohesive.Trapezoidal.openings
+morphogen.fracture.cohesive.Trapezoidal.params(self)
+morphogen.fracture.cohesive.XU_NEEDLEMAN
+morphogen.fracture.cohesive.XuNeedleman(strength, energy, shear_strength=None, shear_energy=None, r=0.0, variant='original', penalty=None, friction=0.0)
+morphogen.fracture.cohesive.XuNeedleman.openings
+morphogen.fracture.cohesive.XuNeedleman.params(self)
 morphogen.fracture.cohesive.cohesive_zone_length(young, energy, strength, factor=1.0)
 morphogen.fracture.cohesive.dcb_beam_theory(young, poisson, width, arm, precrack, energy, opening)
 morphogen.fracture.cohesive.dcb_specimen(length, width, arm, precrack, size, order=1)
@@ -1951,6 +1963,14 @@ morphogen.fracture.cohesive.lip_tractions(nodes, interfaces, displacement, law, 
 morphogen.fracture.cohesive.plus(a, b)
 morphogen.fracture.cohesive.traction(law, separation, history=0.0, slip=None)
 morphogen.fracture.cohesive.turon_strength(young, energy, element_size, elements=3)
+morphogen.fracture.control.DissipationControl(switch, step=None, min_step=0.0, max_step=inf, iterations=5, back=True, max_steps=2000)
+morphogen.fracture.control.DissipationControl.clip(self, value)
+morphogen.fracture.control.DissipationControl.first(self, dissipated_by_switch)
+morphogen.fracture.control.DissipationControl.next(self, previous, iterations)
+morphogen.fracture.control.Path(loads, forces, dissipated, control, iterations, fields, displacement, info=None)
+morphogen.fracture.control.dissipated(f0, u0, f1, u1)
+morphogen.fracture.control.follow_path(system, prescribed, *, load=1.0, steps=20, forces=None, control=None, tol=1e-06, max_newton=25, max_cuts=12, fields=False)
+morphogen.fracture.control.next_step(previous, iterations, optimal=5)
 morphogen.fracture.directions.FractureRose(directions, modulus, peak, work, solid_fraction, strain, curves, damage=<factory>)
 morphogen.fracture.directions.FractureRose.dependence(self, quantity, **kwargs)
 morphogen.fracture.directions.FractureRose.summary(self)
@@ -4706,6 +4726,35 @@ morphogen.laminates.clt.Layer(ply, angle=0.0)
 morphogen.laminates.clt.POSITIONS
 morphogen.laminates.clt.Progressive(first, events=<factory>, load_factor=0.0)
 morphogen.laminates.clt.Response(strains, curvatures, z, stress, ply_stress, thermal, ply_strain)
+morphogen.laminates.delamination.DelaminationResult(displacement, force, crack, path)
+morphogen.laminates.delamination.DelaminationResult.peak
+morphogen.laminates.delamination.DelaminationResult.peak_before(self, crack)
+morphogen.laminates.delamination.DelaminationResult.rows(self)
+morphogen.laminates.delamination.DelaminationSpecimen(kind, plate, prescribed, forces, measure, precrack, width, **info)
+morphogen.laminates.delamination.DelaminationSpecimen.run(self, load, steps=40, *, control=None, tol=1e-06, max_newton=25, fields=False)
+morphogen.laminates.delamination.LaminatePlate(length, width, stack, nx, ny, *, delaminations=(), law=None, bonded=None, through=1, integration='newton_cotes', contact=None, reference=(1.0, 0.0, 0.0))
+morphogen.laminates.delamination.LaminatePlate.commit(self)
+morphogen.laminates.delamination.LaminatePlate.damage(self, state=None)
+morphogen.laminates.delamination.LaminatePlate.delaminated_area(self, state=None, threshold=0.999)
+morphogen.laminates.delamination.LaminatePlate.dofs(self, nodes, components)
+morphogen.laminates.delamination.LaminatePlate.forces(self, u, tangent)
+morphogen.laminates.delamination.LaminatePlate.grew(self)
+morphogen.laminates.delamination.LaminatePlate.reset(self)
+morphogen.laminates.delamination.LaminatePlate.select(self, *, x=None, y=None, z=None, tol=None)
+morphogen.laminates.delamination.NDOF
+morphogen.laminates.delamination.bk_toughness(ratio, mode_I, mode_II, eta)
+morphogen.laminates.delamination.corrected_length(ply, arm)
+morphogen.laminates.delamination.dcb_force(ply, *, width, arm, crack, toughness)
+morphogen.laminates.delamination.double_cantilever_beam(ply, *, length, width, thickness, precrack, law, layup=None, size=0.5, coarse=5.0, ny=1, reach=None, integration='newton_cotes')
+morphogen.laminates.delamination.end_notched_flexure(ply, *, half_span, width, thickness, precrack, law, layup=None, size=0.5, coarse=5.0, ny=1, reach=None, integration='newton_cotes')
+morphogen.laminates.delamination.enf_compliance(ply, *, width, arm, crack, half_span)
+morphogen.laminates.delamination.enf_force(ply, *, width, arm, crack, toughness)
+morphogen.laminates.delamination.mixed_mode_bending(ply, *, half_span, width, thickness, precrack, law, lever, layup=None, size=0.5, coarse=5.0, ny=1, reach=None, integration='newton_cotes')
+morphogen.laminates.delamination.mmb_lever(ratio, half_span)
+morphogen.laminates.delamination.mmb_rates(ply, *, width, arm, crack, half_span, lever, force=1.0)
+morphogen.laminates.delamination.penalty_of(law)
+morphogen.laminates.delamination.ply_stiffness(ply, angle=0.0)
+morphogen.laminates.delamination.rotate_stiffness(c, angle)
 morphogen.laminates.failure.CRITERIA
 morphogen.laminates.failure.ORTHOTROPIC
 morphogen.laminates.failure.discount(ply, mode)
@@ -10640,6 +10689,17 @@ morphogen.validation.comparison.compare(simulated, measured, *, numerical=0.0, i
 morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
 morphogen.validation.comparison.trajectory_errors(reference, other)
+morphogen.validation.delamination.ARM
+morphogen.validation.delamination.CASES
+morphogen.validation.delamination.Case(name, kind, ratio, toughness, precrack, lever, measured, their_model)
+morphogen.validation.delamination.HALF_SPAN
+morphogen.validation.delamination.LENGTH
+morphogen.validation.delamination.T300_DCB
+morphogen.validation.delamination.WIDTH
+morphogen.validation.delamination.bk_exponent(cases=(Case(name='DCB', kind='dcb', ratio=0.0, toughness=0.969, precrack=32.9, lever=None, measured=147.11, their_model=153.27), Case(name='MMB 20 %', kind='mmb', ratio=0.2, toughness=1.103, precrack=33.7, lever=109.4, measured=108.09, their_model=86.95), Case(name='MMB 50 %', kind='mmb', ratio=0.5, toughness=1.131, precrack=34.1, lever=44.4, measured=275.35, their_model=236.6), Case(name='MMB 80 %', kind='mmb', ratio=0.8, toughness=1.376, precrack=31.4, lever=28.4, measured=518.66, their_model=479.86), Case(name='ENF', kind='enf', ratio=1.0, toughness=1.719, precrack=39.3, lever=None, measured=733.96, their_model=695.94)))
+morphogen.validation.delamination.predict(case, *, size=0.5, eta=None, steps=30, control=None)
+morphogen.validation.delamination.predict_t300(*, size=0.5, steps=30, control=None)
+morphogen.validation.delamination.table(cases=(Case(name='DCB', kind='dcb', ratio=0.0, toughness=0.969, precrack=32.9, lever=None, measured=147.11, their_model=153.27), Case(name='MMB 20 %', kind='mmb', ratio=0.2, toughness=1.103, precrack=33.7, lever=109.4, measured=108.09, their_model=86.95), Case(name='MMB 50 %', kind='mmb', ratio=0.5, toughness=1.131, precrack=34.1, lever=44.4, measured=275.35, their_model=236.6), Case(name='MMB 80 %', kind='mmb', ratio=0.8, toughness=1.376, precrack=31.4, lever=28.4, measured=518.66, their_model=479.86), Case(name='ENF', kind='enf', ratio=1.0, toughness=1.719, precrack=39.3, lever=None, measured=733.96, their_model=695.94)), **options)
 morphogen.validation.digital_rocks.ARNS
 morphogen.validation.digital_rocks.BOUNDARIES
 morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE

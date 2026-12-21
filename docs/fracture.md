@@ -91,7 +91,10 @@ The sections broken in bending take the same control, by the energy of their cra
 iterations=20))`): the deflection comes back after the peak of a brittle beam instead of
 the force falling at once.
 
-Laws: bilinear mixed-mode and the exponential law of Ortiz & Pandolfi; helpers: the
+Laws: bilinear mixed-mode, the exponential law of Ortiz & Pandolfi, the law of Xu &
+Needleman (`XuNeedleman`, with the modification of van den Bosch et al.,
+`variant="modified"`) and the trapezoid of Tvergaard & Hutchinson (`Trapezoidal`), the
+plateau of an adhesive layer ([theory notes](theory.md) §330); helpers: the
 length of the cohesive zone, the strength of coarse meshes (Turon et al.), the double
 cantilever beam (`dcb_specimen`) and its corrected beam theory (`dcb_beam_theory`).
 

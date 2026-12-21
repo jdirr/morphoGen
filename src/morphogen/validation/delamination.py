@@ -23,7 +23,17 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["AS4_PEEK", "CASES", "T300_977", "Case", "bk_exponent", "predict", "table"]
+__all__ = [
+    "AS4_PEEK",
+    "CASES",
+    "T300_977",
+    "T300_DCB",
+    "Case",
+    "bk_exponent",
+    "predict",
+    "predict_t300",
+    "table",
+]
 
 
 def _ply(name, e1, e2, g12, g23, nu12, thickness):
@@ -101,8 +111,12 @@ def predict(case: Case, *, size: float = 0.5, eta: float | None = None, steps: i
     eta = bk_exponent() if eta is None else eta
     law = Bilinear(1e6, 80.0, 100.0, 0.969, 1.719, eta=eta)
     gc = case.toughness
-    control = control or DissipationControl(switch=1.0, step=2.0, max_step=0.5 * gc * WIDTH * size,
-                                            iterations=12, max_steps=400)  # fmt: skip
+    # the bending tests switch early, with small steps: the secant measure of their
+    # dissipation is blurred by their large rotations before the peak
+    first = (0.1, 0.2) if case.kind == "mmb" else (1.0, 2.0)
+    control = control or DissipationControl(switch=first[0], step=first[1],
+                                            max_step=0.5 * gc * WIDTH * size, iterations=12,
+                                            max_steps=400)  # fmt: skip
     common = {"width": WIDTH, "thickness": 2 * ARM, "precrack": case.precrack, "law": law,
               "size": size}  # fmt: skip
     if case.kind == "dcb":
@@ -132,3 +146,24 @@ def table(cases=CASES, **options) -> list[dict]:
                      "error": peak / case.measured - 1.0,
                      "their_error": case.their_model / case.measured - 1.0})  # fmt: skip
     return rows
+
+
+def predict_t300(*, size: float = 0.5, steps: int = 30, control=None):
+    """The double cantilever beam of T300/977-2 (Morais et al.; Camanho & Dávila 2002): the
+    result and its largest load, against :data:`T300_DCB`."""
+    from morphogen.fracture.cohesive import Bilinear
+    from morphogen.fracture.control import DissipationControl
+    from morphogen.laminates import delamination as dl
+
+    d = T300_DCB
+    law = Bilinear(1e6, d["strength"], d["strength"], d["toughness"], d["toughness"])
+    spec = dl.double_cantilever_beam(T300_977, length=d["length"], width=d["width"],
+                                     thickness=2 * d["arm"], precrack=d["precrack"], law=law,
+                                     size=size)  # fmt: skip
+    _, opening = dl.dcb_force(T300_977, width=d["width"], arm=d["arm"], crack=d["precrack"],
+                              toughness=d["toughness"])  # fmt: skip
+    control = control or DissipationControl(switch=0.5, step=1.0,
+                                            max_step=0.5 * d["toughness"] * d["width"] * size,
+                                            iterations=12, max_steps=400)  # fmt: skip
+    res = spec.run(2.0 * float(opening), steps, control=control, max_newton=40)
+    return res, res.peak_before(d["precrack"] + 0.4 * (d["length"] - d["precrack"]))

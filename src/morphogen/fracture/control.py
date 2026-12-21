@@ -268,7 +268,8 @@ def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, force
                     tau = control.first(max(previous[2] if previous else 0.0, control.switch))
                     continue
                 if cuts > max_cuts:
-                    raise RuntimeError(f"path: no convergence at load {target:g}")
+                    raise RuntimeError(f"path: no convergence at load {target:g} (from {lam:g}; "
+                                       f"{info})")  # fmt: skip
                 step *= 0.5
                 continue
         new = np.zeros(n)
