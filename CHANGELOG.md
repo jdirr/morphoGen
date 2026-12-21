@@ -51,6 +51,11 @@ What changed from one version of morphoGen to the next, newest first.
   bound of 4 lets grains of one size turn bimodal, and keeps the modes of a bimodal start
   apart; the comparison with voxel designs and the interface take 4. MMA can restart the
   asymptotes of some variables alone (`MMA.reset(fresh=...)`).
+* Relative misfits for the target objectives: `target_error="relative"` measures every
+  entry of a target against the target itself (the off-diagonal ones against the
+  geometric mean of the two diagonal targets), where the absolute least squares weigh a
+  small target little (0.01 across a conductor of 0.2 along x, 400 times less than the
+  0.2); in configuration files too.
 * Designs of units against designs of voxels (`examples/unit_designs.py`): particles,
   fibres and grains in place, moving, moving apart or turning, against voxel designs of the same
   volume and feature size, on a conductor insulated across and on the largest conductivity

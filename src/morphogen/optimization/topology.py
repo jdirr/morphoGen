@@ -22,6 +22,11 @@ objective and its gradient (Sigmund 1994). Objectives:
     conductor) or the whole tensor (least squares, NaN entries ignored), within the
     bounds that any cell of the two phases obeys (:func:`conductivity_bounds`).
 
+The misfits of the targets are absolute by default, ``sum (C_ij - T_ij)^2 / sum T_ij^2``,
+which weighs small targets little (0.01 across a conductor of 0.2 along x, 400 times less);
+``target_error="relative"`` takes the mean of ``((C_ij - T_ij) / S_ij)^2``, ``S_ij =
+sqrt(T_ii T_jj)`` (the target of a diagonal entry itself).
+
 Planar cells (one voxel through the thickness, prismatic microstructures) use the
 in-plane components. The design is constrained to a volume fraction, regularized by a
 density filter, a Heaviside projection with continuation and a symmetry group.
@@ -64,6 +69,8 @@ OBJECTIVES = (
 )
 #: Objectives of conduction: the thermal problem of the cell (its conductivity tensor).
 THERMAL = ("conductivity", "target_conductivity")
+#: The misfits of the target objectives: absolute, or each entry relative to its target
+TARGET_ERRORS = ("absolute", "relative")
 METHODS = ("oc", "mma", "beso", "hca")
 INITIAL = ("centered_void", "random", "uniform")
 #: Monotone objectives (negative sensitivities), as needed by oc, beso and hca.
@@ -318,6 +325,7 @@ class CellOptimization:
         evolution_rate: float = 0.02,
         initial="centered_void",
         solver_tol: float = 1e-4,
+        target_error: str = "absolute",
     ):
         self.shape = tuple(int(n) for n in shape)
         if len(self.shape) != 3 or min(self.shape) < 1:
@@ -348,6 +356,9 @@ class CellOptimization:
             raise ValueError("stiffness_floor: in (0, 0.1)")
         if projection < 0:
             raise ValueError("projection: a non-negative final sharpness (0: no projection)")
+        if target_error not in TARGET_ERRORS:
+            raise ValueError(f"target_error: one of {TARGET_ERRORS}")
+        self.target_error = target_error
         self.volume_fraction = float(volume_fraction)
         self.objective = objective
         self.material = material or Material(young=1.0, poisson=0.3, conductivity=1.0)
@@ -476,6 +487,7 @@ class CellOptimization:
             "material": self.material.to_config(),
             "initial": self.initial if isinstance(self.initial, str) else "given",
             **({"target": target} if target is not None else {}),
+            **({"target_error": self.target_error} if target is not None else {}),
         }
 
     def _reference_scale(self) -> float:
@@ -524,7 +536,7 @@ class CellOptimization:
         # target tensor
         t = self.target
         mask = np.isfinite(t)
-        norm = float(np.sum(t[mask] ** 2)) or 1.0
+        weight = self._target_weights()  # 1 / the square of the scale of each entry's error
         value = 0.0
         grad = np.zeros(cell.n_voxels)
         for i in self.cases:
@@ -532,9 +544,25 @@ class CellOptimization:
                 if not mask[i, j]:
                     continue
                 diff = tensor[i, j] - t[i, j]
-                value += diff * diff / norm
-                grad += 2.0 * diff * cell.derivative(energies, i, j) / norm
+                value += diff * diff * weight[i, j]
+                grad += 2.0 * diff * weight[i, j] * cell.derivative(energies, i, j)
         return value, grad, []
+
+    def _target_weights(self) -> np.ndarray:
+        """The weight of the square of the error of each entry of the target: ``1 / sum
+        T_ij^2`` for absolute misfits, ``1 / (n S_ij^2)`` for relative ones (``n`` the
+        entries targeted, ``S_ij = sqrt(T_ii T_jj)``, or the mean of the diagonal targets
+        where one of the two is free)."""
+        t = self.target
+        mask = np.isfinite(t)
+        if self.target_error == "absolute":
+            return np.full(t.shape, 1.0 / (float(np.sum(t[mask] ** 2)) or 1.0))
+        diagonal = np.abs(np.diag(t))
+        given = diagonal[np.isfinite(diagonal) & (diagonal > 0)]
+        fallback = float(given.mean()) if given.size else 1.0
+        d = np.where(np.isfinite(diagonal) & (diagonal > 0), diagonal, fallback)
+        scale2 = np.outer(d, d)  # S_ij^2 = T_ii T_jj
+        return 1.0 / (max(int(mask.sum()), 1) * scale2)
 
     # -- design --------------------------------------------------------------------------
 

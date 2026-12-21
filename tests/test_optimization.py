@@ -265,6 +265,44 @@ def test_conductivity_bounds():
         conductivity_bounds([0.1], f, low, high)
 
 
+def test_relative_target_errors():
+    """With relative errors every entry of a target counts as much as any other: the misfit
+    is the mean of the squares of the errors over the targets, its derivatives those of
+    finite differences; the absolute misfit weighs a target of 0.01 next to 0.2 little."""
+    rng = np.random.default_rng(0)
+    target = [[0.2, 0.02, None], [0.02, 0.05, None], [None, None, 0.01]]
+    opt = CellOptimization((8, 8, 8), 0.3, objective="target_conductivity", target=target,
+                           symmetry="none", target_error="relative")  # fmt: skip
+    absolute = CellOptimization((8, 8, 8), 0.3, objective="target_conductivity",
+                                target=target, symmetry="none")  # fmt: skip
+    assert opt.settings()["target_error"] == "relative"
+    assert absolute.settings()["target_error"] == "absolute"
+    cell = PeriodicCell(opt.shape, (opt.voxel_size,) * 3, physics="thermal",
+                        material=opt.material, cases=opt.cases, tol=1e-10)  # fmt: skip
+    s = 1e-3 + rng.random(opt.shape)
+    tensor, energies = cell.solve(s)
+    value, grad, _ = opt.objective_value(tensor, cell, energies, 1)
+    t = opt.target
+    entries = [(i, j) for i in range(3) for j in range(3) if np.isfinite(t[i, j])]
+    expected = np.mean([((tensor[i, j] - t[i, j]) ** 2 / (t[i, i] * t[j, j])) for i, j in entries])
+    assert value == pytest.approx(expected, rel=1e-12)
+    for k in rng.choice(s.size, 3, replace=False):
+        up, down = s.ravel().copy(), s.ravel().copy()
+        up[k] += 1e-6
+        down[k] -= 1e-6
+        t_up, e_up = cell.solve(up.reshape(s.shape))
+        t_down, e_down = cell.solve(down.reshape(s.shape))
+        f_up = opt.objective_value(t_up, cell, e_up, 1)[0]
+        f_down = opt.objective_value(t_down, cell, e_down, 1)[0]
+        assert grad.ravel()[k] == pytest.approx((f_up - f_down) / 2e-6, rel=1e-5)
+    w_abs, w_rel = absolute._target_weights(), opt._target_weights()
+    assert w_abs[2, 2] == pytest.approx(w_abs[0, 0])  # the same weight whatever the target
+    assert w_rel[2, 2] / w_rel[0, 0] == pytest.approx(400.0)  # (0.2 / 0.01)^2
+    with pytest.raises(ValueError, match="target_error"):
+        CellOptimization((8, 8, 8), 0.3, objective="target_conductivity", target=[0.2] * 3,
+                         symmetry="none", target_error="squared")  # fmt: skip
+
+
 def test_target_conductivity():
     """Anisotropic conductors: the thresholded designs reach the conductivities asked along
     the axes, also on a grid twice as fine; the targets that a symmetry forbids, that no

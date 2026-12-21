@@ -428,7 +428,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-O6 | Validation against exact solutions, finite differences and bounds; designs checked for hinges | M | Done |
 | FR-O7 | Inverse design of active structures that expand with a stimulus, with exact adjoint sensitivities | S | Done |
 | FR-O8 | Plane cells designed for their fracture over random disorder and loading directions | S | Done |
-| FR-O9 | Cells of a target conductivity tensor (anisotropic conductors), the targets checked against the bounds of two-phase conductors | S | Done |
+| FR-O9 | Cells of a target conductivity tensor (anisotropic conductors), the targets checked against the bounds of two-phase conductors, their misfits absolute or relative | S | Done |
 | FR-O10 | Designs of units: the units of a microstructure (the particles of Boolean or Cox models and packings, the fibres of networks, the struts of lattices, the grains of tessellations) kept or removed whole by topology optimization, particles and fibres moved as well (hard cores for particles), grains by their germs (within bounds of their sizes), fibres and struts turned, the design a morphology of the same kind | S | Done |
 
 ### 4.7 Laser-architectured sheets
@@ -732,6 +732,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.87 | 2026-12-20 | Grains that move: the germs of the grains of a design of units as design variables (soft cells of compact support over the power distances, with exact derivatives with respect to the germs; Voronoi, Laguerre and grains of seeds), the design the tessellation of the germs moved; a start of grains of one phase at random about the volume fraction; the coverage and the designs of grains of seeds by their cells; in configuration files and in the interface; the grains of the comparison with voxel designs moving (FR-O10) |
 | 2.88 | 2026-12-20 | Grains within bounds of their sizes: `size_limit`, one constraint a grain on the logarithm of its volume over its start, with the derivatives of the volumes of the soft cells with respect to all the germs, and the germs of two grains kept apart; the soft cells blurred over a voxel at every face by the distance to it (a smooth partition, no minimum), its derivatives checked to 1e-8; MMA restarts the asymptotes of some variables alone, those of the presences under a size limit; in configuration files and in the interface; the grains of the comparison with voxel designs moving within bounds (FR-O10) |
 | 2.89 | 2026-12-21 | Larger bounds of the sizes of grains: the grains of the comparison with voxel designs within a factor of 4 (bimodal at most), the bounds from 1.25 to 8 compared and a bimodal start (Laguerre cells of packed spheres of two radii) whose modes the bounds keep apart; the spacing of the germs a norm of its lacks, whose subproblem MMA solves where its square stalled it; the interface suggests 4 (FR-O10) |
+| 2.90 | 2026-12-21 | Relative misfits of the target objectives (`target_error`), each entry against its target, where the absolute least squares weigh small targets little; the insulated conductors of the comparison of designs of units explained by that weighting, not by the soft cells (FR-O9) |
 
 ## 14. References
 

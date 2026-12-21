@@ -33434,7 +33434,12 @@ $$f = \sum_{(i,j) \in T} \left(K^H_{ij} - T_{ij}\right)^2 \Big/ \sum_{(i,j) \in 
 \qquad \frac{\partial K^H_{ij}}{\partial s_e} = \frac{1}{|Y|}\, \theta^{i\,T}_e K^0
 \theta^j_e$$
 
-with $\theta^i$ the temperatures of the cell under the unit gradient along $i$ (§18). The
+with $\theta^i$ the temperatures of the cell under the unit gradient along $i$ (§18). This
+misfit weighs small targets little: 0.01 across a conductor of 0.2 along x counts 400
+times less, a design 40 % above it, or 80 % below, costing next to nothing. With
+`target_error="relative"` every entry counts relative to its target,
+$f = \frac{1}{|T|} \sum_{(i,j) \in T} \big((K^H_{ij} - T_{ij}) / \sqrt{T_{ii} T_{jj}}\big)^2$
+(the mean of the diagonal targets standing for a free one). The
 objective is not monotone in the densities: the method of moving asymptotes. A cubic
 (square) symmetry makes the conductivities along the axes equal and the mirror planes of
 the orthotropic symmetry make the off-diagonal entries zero: targets that need otherwise
@@ -33715,10 +33720,12 @@ of their volumes (`size_limit` 4).
 | grains (0.287) | 0.287 | 0.213 | 0.242* | 0.213 | 0.73 | 0.97 | 0.97 | 0.99 |
 
 \* $k_y$ and $k_z$ = 0.014, above their targets of 0.01; so for every bound from 1.25 to 8
-(0.012 to 0.017 across, with 0.240 to 0.252 of the cell). The soft cells meet the target
-(within 3 % for a bound of 2, neither the bound nor the spacing of the germs active), but
-the exact cells conduct more across: the faces blurred over a voxel weaken the thin contacts
-of grains kept that the exact cells keep whole, as for the contacts of particles above.
+(0.012 to 0.017 across, with 0.240 to 0.252 of the cell), neither the bound nor the spacing
+of the germs active at the end (for a bound of 2). The soft cells already conduct so much
+across (0.011 to 0.012), within 5 % of the exact cells on the same grid, the grid twice as
+fine adding some 10 %: the misfit of least squares weighs the targets across 400 times less
+than the one along x ($0.01^2$ against $0.2^2$), so that a design 20 % above them, or 80 %
+below as the free grains (0.0017), costs the objective next to nothing.
 
 The voxel designs reach the bound of Wiener with rods along x and meet the targets with 39
 to 74 % of the material of the units in place. The units in place, a choice among what one
@@ -33734,7 +33741,8 @@ volume, 12 pairs of germs less than a voxel apart) or within a factor of 4 of th
 less material (particles 0.190, fibres 0.149 and 0.131 turning, against 0.269 and 0.202 in
 place), the grains 0.213, as the voxels, freely: 8 grains kept, of 3.1 times the volume of
 the others on average, one grown to 13 times its own, a bimodal design; within bounds, 0.24
-to 0.25 but a conduction across above its target. The designs that move stop at 300
+to 0.25 but a conduction across above its target, which the misfit of least squares hardly
+weighs. The designs that move stop at 300
 iterations, not converged, but the grains within bounds for the largest $k_x$ at 208 to 300
 (4 to 16 min each on four cores at 48³, the grains 3 to 30 min at 40³).
 

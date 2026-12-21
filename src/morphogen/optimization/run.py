@@ -74,6 +74,7 @@ SETTINGS = {
     "tolerance",
     "move",
     "target",
+    "target_error",
     "min_stiffness",
     "evolution_rate",
     "initial",

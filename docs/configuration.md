@@ -546,6 +546,8 @@ optimization:
   move: 0.2
   target: null               # target: a 6 x 6 stiffness (NaN entries ignored);
                              # target_conductivity: [k_x, k_y(, k_z)] or the tensor
+  target_error: absolute     # absolute (least squares, small targets weigh little) |
+                             # relative (each entry against its target)
   evolution_rate: 0.02       # beso
   initial: centered_void     # centered_void | random | uniform
 seed: 1
