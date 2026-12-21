@@ -65,6 +65,9 @@ from morphogen.fracture.cohesive import (
     Contact,
     Exponential,
     Interfaces,
+    Trapezoidal,
+    XuNeedleman,
+    _damage,
     _interfaces,
     _interfaces6,
     _shape6,
@@ -95,15 +98,36 @@ LAW_OPTIONS = {
     ),
     "exponential": ("strength", "energy", "beta", "penalty", "friction"),
     "contact": ("stiffness", "tangential", "friction"),
+    "xu_needleman": (
+        "strength",
+        "energy",
+        "shear_strength",
+        "shear_energy",
+        "r",
+        "variant",
+        "penalty",
+        "friction",
+    ),
+    "trapezoidal": (
+        "strength",
+        "energy",
+        "lambda1",
+        "lambda2",
+        "shear_strength",
+        "penalty",
+        "friction",
+    ),
 }
 
 
 def interface_law(spec, young: float, size: float):
     """The traction-separation law of a mapping: its ``law`` (``"bilinear"``, by default,
-    ``"exponential"`` or ``"contact"``: lips without adhesion) and the parameters of
-    :class:`~morphogen.fracture.cohesive.Bilinear` (``normal_strength`` and ``mode_I`` at
-    least), :class:`~morphogen.fracture.cohesive.Exponential` (``strength`` and
-    ``energy``) or :class:`~morphogen.fracture.cohesive.Contact`. Left out: the shear
+    ``"exponential"``, ``"xu_needleman"``, ``"trapezoidal"`` or ``"contact"``: lips without
+    adhesion) and the parameters of :class:`~morphogen.fracture.cohesive.Bilinear`
+    (``normal_strength`` and ``mode_I`` at least), :class:`~morphogen.fracture.cohesive.
+    Exponential`, :class:`~morphogen.fracture.cohesive.XuNeedleman` or
+    :class:`~morphogen.fracture.cohesive.Trapezoidal` (``strength`` and ``energy``) or
+    :class:`~morphogen.fracture.cohesive.Contact`. Left out: the shear
     strength is the normal one, the energy of mode II that of mode I times the square of
     the ratio of the strengths (the separations at failure in the ratio of the
     strengths), and the penalty ``stiffness`` is ``100 young / size``: a Young's modulus
@@ -118,6 +142,7 @@ def interface_law(spec, young: float, size: float):
             f"interfaces: unknown parameters {unknown} of the law {kind!r}; "
             f"use {list(LAW_OPTIONS[kind])}"
         )
+    variant = spec.pop("variant", "original") if kind == "xu_needleman" else None
     try:
         values = {key: None if value is None else float(value) for key, value in spec.items()}
     except (TypeError, ValueError):
@@ -135,6 +160,16 @@ def interface_law(spec, young: float, size: float):
             )
         if kind == "contact":
             return Contact(penalty, friction=friction, tangential=values.get("tangential"))
+        if kind == "xu_needleman":
+            return XuNeedleman(
+                values["strength"], values["energy"], values.get("shear_strength"),
+                values.get("shear_energy"), values.get("r") or 0.0, variant,
+                values.get("penalty"), friction)  # fmt: skip
+        if kind == "trapezoidal":
+            return Trapezoidal(
+                values["strength"], values["energy"], values.get("lambda1") or 0.15,
+                values.get("lambda2") or 0.5, values.get("shear_strength"),
+                values.get("penalty"), friction)  # fmt: skip
         normal = values["normal_strength"]
         shear = values.get("shear_strength") or normal
         mode_i = values["mode_I"]
@@ -666,7 +701,7 @@ class CohesiveCell(NonlinearFEProblem):
             if law.kind == CONTACT:  # the lips of a crack: broken; bonded points: sound
                 out[mine] = hist[mine] >= 0.0
             elif law.kind != BILINEAR:
-                out[mine] = 1.0 - np.exp(-hist[mine] * math.e * par[0] / par[1])
+                out[mine] = np.vectorize(lambda h, k=law.kind, p=par: _damage(k, p, h))(hist[mine])
         return out
 
     def _settle(self, state) -> bool:

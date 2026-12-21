@@ -19,6 +19,25 @@ separation, ``n`` the normal from side ``-`` to side ``+``, ``δ_n = δ · n`` a
   β² |δ_s|²)`` and the effective traction ``e σc (δ/δc) exp(-δ/δc)`` along its envelope
   (``G_c = e σc δc``), unloading linearly to the origin; ``t = (t_eff / δ) (<δ_n> n + β²
   δ_s)``, and a penalty ``K_c`` in compression.
+* :class:`XuNeedleman` (Xu & Needleman 1993; Remmers 2006, equations 5.23 to 5.25): the
+  tractions derive from the potential ``φ = φn + φn exp(−Δn/δn) [(1 − r + Δn/δn) (1 −
+  q)/(r − 1) − (q + (r − q)/(r − 1) Δn/δn) exp(−Δt²/δt²)]`` (``φn = e σmax δn``, ``φt =
+  sqrt(e/2) τmax δt``, ``q = φt/φn``, ``r`` the normal opening after a complete shear
+  separation over ``δn``): ``Tn = φn/δn exp(−Δn/δn) [Δn/δn exp(−Δt²/δt²) + (1 − q)/(r −
+  1) (1 − exp(−Δt²/δt²)) (r − Δn/δn)]``, ``Tt = 2 φn/δt² Δt [q + (r − q)/(r − 1) Δn/δn]
+  exp(−Δn/δn) exp(−Δt²/δt²)``; or, ``variant="modified"`` (van den Bosch, Schreurs &
+  Geers 2006), ``Tn = φn/δn (Δn/δn) exp(−Δn/δn) exp(−Δt²/δt²)``, ``Tt = 2 φt/δt² Δt (1 +
+  Δn/δn) exp(−Δn/δn) exp(−Δt²/δt²)``, the shear vanishing under a large opening and the
+  opening under a large shear. Made irreversible by secants: with the normalized
+  effective opening ``λ = sqrt(<Δn>²/δn² + |Δt|²/δt²)`` and its largest value ``κ``, a
+  separation below ``κ`` carries ``(λ/κ)`` the traction of the envelope at ``Δ κ/λ``
+  (the secant to the origin along its direction); compression meets a penalty.
+* :class:`Trapezoidal` (Tvergaard & Hutchinson 1992): the potential ``φ = δnc ∫₀^λ σ(λ')
+  dλ'`` of the effective separation ``λ = sqrt((Δn/δnc)² + (Δt/δtc)²)``, ``σ`` rising to
+  ``σ̂`` at ``λ1``, held to ``λ2`` and falling to 0 at 1: ``Tn = σ(λ)/λ Δn/δnc``, ``Tt =
+  σ(λ)/λ δnc/δtc² Δt``, the work of separation ``½ σ̂ δnc (1 − λ1 + λ2)`` in every mode
+  (the plateau of the plastic yield of an adhesive layer); irreversible by the secant at
+  the largest ``λ``, a penalty in compression.
 * :class:`Contact`: the contact of the lips of a crack, a penalty against their
   interpenetration and no normal traction otherwise (:mod:`morphogen.fracture.mixed`),
   frictionless or with Coulomb's friction.
@@ -96,6 +115,8 @@ from morphogen.mesh.tetra import TET_EDGES, TET_FACES, TetMesh
 BILINEAR = 0
 EXPONENTIAL = 1
 CONTACT = 2
+XU_NEEDLEMAN = 3
+TRAPEZOIDAL = 4
 #: The values kept at an interface point: the history of its law (the damage, or the
 #: largest effective opening), the two components of the frictional slip of its broken
 #: share, the energy dissipated there by friction per unit area, and its normal separation
@@ -242,6 +263,104 @@ class Contact:
     kind = CONTACT
 
 
+@dataclass(frozen=True)
+class XuNeedleman:
+    """The exponential law of Xu & Needleman (see the module): the normal ``strength``
+    σmax and work of separation ``energy`` φn, the ``shear_strength`` τmax and work
+    ``shear_energy`` φt (by default those of the normal direction), the normal opening
+    ``r`` (over δn) after a complete shear separation, the ``variant``, ``"original"``
+    (Xu & Needleman 1993) or ``"modified"`` (van den Bosch, Schreurs & Geers 2006), the
+    ``penalty`` stiffness in compression (by default ten times the initial normal one, ``e
+    σmax/δn``) and the coefficient of ``friction`` of the broken share."""
+
+    strength: float
+    energy: float
+    shear_strength: float | None = None
+    shear_energy: float | None = None
+    r: float = 0.0
+    variant: str = "original"
+    penalty: float | None = None
+    friction: float = 0.0
+
+    def __post_init__(self) -> None:
+        values = [self.strength, self.energy]
+        values += [
+            v for v in (self.shear_strength, self.shear_energy, self.penalty) if v is not None
+        ]
+        if not all(math.isfinite(v) and v > 0 for v in values):
+            raise ValueError("XuNeedleman: positive strengths, energies and penalty")
+        if self.variant not in ("original", "modified"):
+            raise ValueError("XuNeedleman: the variant 'original' or 'modified'")
+        if not (math.isfinite(self.r) and self.r >= 0 and self.r != 1.0):
+            raise ValueError("XuNeedleman: r of 0 or more, other than 1")
+        _check_friction("XuNeedleman", self.friction)
+
+    @property
+    def openings(self) -> tuple[float, float]:
+        """The characteristic openings ``δn = φn/(e σmax)`` and ``δt = φt/(sqrt(e/2)
+        τmax)``."""
+        tau = self.strength if self.shear_strength is None else self.shear_strength
+        phit = self.energy if self.shear_energy is None else self.shear_energy
+        return self.energy / (math.e * self.strength), phit / (math.sqrt(math.e / 2) * tau)
+
+    def params(self) -> np.ndarray:
+        dn, dt = self.openings
+        phit = self.energy if self.shear_energy is None else self.shear_energy
+        penalty = self.penalty if self.penalty is not None else 10 * math.e * self.strength / dn
+        return np.array(
+            [dn, dt, self.energy, phit / self.energy, self.r, penalty, 0.0, 1e-6 * min(dn, dt),
+             self.friction, penalty, 0.0, 1.0 if self.variant == "modified" else 0.0]
+        )  # fmt: skip
+
+    kind = XU_NEEDLEMAN
+
+
+@dataclass(frozen=True)
+class Trapezoidal:
+    """The trapezoidal law of Tvergaard & Hutchinson (see the module): the peak traction
+    ``strength`` σ̂, the work of separation ``energy`` Γ0, the ends ``lambda1`` and
+    ``lambda2`` of its plateau (fractions of the separation at failure), the
+    ``shear_strength`` (by default ``strength``: ``δtc = δnc σ̂ / τ̂``), the ``penalty``
+    stiffness in compression (by default ten times the initial one, ``σ̂/(λ1 δnc)``) and
+    the coefficient of ``friction`` of the broken share."""
+
+    strength: float
+    energy: float
+    lambda1: float = 0.15
+    lambda2: float = 0.5
+    shear_strength: float | None = None
+    penalty: float | None = None
+    friction: float = 0.0
+
+    def __post_init__(self) -> None:
+        values = [self.strength, self.energy]
+        values += [v for v in (self.shear_strength, self.penalty) if v is not None]
+        if not all(math.isfinite(v) and v > 0 for v in values):
+            raise ValueError("Trapezoidal: positive strengths, energy and penalty")
+        if not 0 < self.lambda1 <= self.lambda2 < 1:
+            raise ValueError("Trapezoidal: 0 < lambda1 <= lambda2 < 1")
+        _check_friction("Trapezoidal", self.friction)
+
+    @property
+    def openings(self) -> tuple[float, float]:
+        """The separations at failure ``δnc = 2 Γ0 / (σ̂ (1 − λ1 + λ2))`` and ``δtc = δnc σ̂
+        / τ̂``."""
+        dnc = 2 * self.energy / (self.strength * (1 - self.lambda1 + self.lambda2))
+        tau = self.strength if self.shear_strength is None else self.shear_strength
+        return dnc, dnc * self.strength / tau
+
+    def params(self) -> np.ndarray:
+        dnc, dtc = self.openings
+        k0 = self.strength / (self.lambda1 * dnc)
+        penalty = self.penalty if self.penalty is not None else 10 * k0
+        return np.array(
+            [dnc, dtc, self.strength, self.lambda1, self.lambda2, penalty, 0.0,
+             1e-6 * self.lambda1 * min(dnc, dtc), self.friction, penalty, 0.0]
+        )  # fmt: skip
+
+    kind = TRAPEZOIDAL
+
+
 def _check_friction(name: str, friction: float) -> None:
     if not (math.isfinite(friction) and friction >= 0):
         raise ValueError(f"{name}: a coefficient of friction of 0 or more")
@@ -340,6 +459,48 @@ def _law(kind, par, d, old, new):
         t[2] = tau2
         new[3] = old[3] + tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2])
         return t
+    if kind == 3 or kind == 4:  # Xu & Needleman, or the trapezoid: secants of a potential
+        a, b, kc = par[0], par[1], par[5]
+        lam = math.sqrt(dnp * dnp / (a * a) + dt2 / (b * b))
+        kap = max(hist, lam)
+        if par[6] > 0.0:
+            kap = (hist + par[6] * kap) / (1.0 + par[6])
+        new[0] = kap
+        if kind == 3:
+            sc = kap / lam if lam > 0.0 else 1.0  # the point of the envelope, and back
+            en, e1, e2 = dnp * sc, s1 * sc, s2 * sc
+            x = en / a
+            ex = math.exp(-x)
+            g = math.exp(-(e1 * e1 + e2 * e2) / (b * b))
+            phin, q, r = par[2], par[3], par[4]
+            if par[11] > 0.0:  # van den Bosch, Schreurs & Geers (2006)
+                tn = phin / a * x * ex * g
+                ts = 2.0 * q * phin / (b * b) * (1.0 + x) * ex * g
+            else:  # Xu & Needleman (1993)
+                tn = phin / a * ex * (x * g + (1.0 - q) / (r - 1.0) * (1.0 - g) * (r - x))
+                ts = 2.0 * phin / (b * b) * (q + (r - q) / (r - 1.0) * x) * ex * g
+            tn /= sc  # (the shear per unit separation is that of the envelope point)
+            decay = 1.0 - math.exp(-kap)
+        else:
+            smax, l1, l2 = par[2], par[3], par[4]
+            if kap <= l1:
+                sec = smax / l1
+            elif kap <= l2:
+                sec = smax / kap
+            elif kap < 1.0:
+                sec = smax * (1.0 - kap) / ((1.0 - l2) * kap)
+            else:
+                sec = 0.0
+            tn = sec * dnp / a
+            ts = sec * a / (b * b)
+            decay = 1.0 - sec * l1 / smax
+        tau1, tau2 = _friction(par[8], par[9], -kc * dn if dn < 0.0 else 0.0, s1, s2, old, new,
+                               predict)  # fmt: skip
+        t[0] = tn + (kc * dn if dn < 0.0 or predict else 0.0)
+        t[1] = ts * s1 + decay * tau1
+        t[2] = ts * s2 + decay * tau2
+        new[3] = old[3] + decay * (tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2]))
+        return t
     sc, gc, beta, kc = par[0], par[1], par[2], par[3]
     dc = gc / (math.e * sc)
     de = math.sqrt(dnp * dnp + beta * beta * dt2)
@@ -382,6 +543,16 @@ def _damage(kind, par, hist):
         return 1.0 if hist >= 0.0 else 0.0  # the lips of a crack: broken; bonded points: sound
     if kind == 0:
         return hist
+    if kind == 3:
+        return 1.0 - math.exp(-hist)
+    if kind == 4:
+        smax, l1, l2 = par[2], par[3], par[4]
+        if hist <= l1:
+            return 0.0
+        if hist >= 1.0:
+            return 1.0
+        sec = smax / hist if hist <= l2 else smax * (1.0 - hist) / ((1.0 - l2) * hist)
+        return 1.0 - sec * l1 / smax
     dc = par[1] / (math.e * par[0])
     return 1.0 - math.exp(-hist / dc)
 
