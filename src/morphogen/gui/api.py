@@ -964,7 +964,10 @@ class OptimizationJob:
                     "hard_core"
                 ) not in (None, ""):
                     settings["hard_core"] = float(request["hard_core"])
-                if request.get("motion") and request.get("size_limit") not in (None, ""):
+                if request.get("weights"):  # the Laguerre weights of grains
+                    settings["weights"] = True
+                resizing = request.get("motion") or request.get("weights")
+                if resizing and request.get("size_limit") not in (None, ""):
                     settings["size_limit"] = float(request["size_limit"])
                 self.optimization = UnitOptimization(micro, tuple(grid), volume, **settings)
             else:
@@ -1038,6 +1041,10 @@ class OptimizationJob:
                     result["units"]["turned"] = round(float(design.history["turned"][-1]), 1)
                 if design.history.get("resized"):  # the largest factor of a grain's volume
                     result["units"]["resized"] = round(float(design.history["resized"][-1]), 2)
+                if design.history.get("reweighted"):  # the farthest a face moved by a weight
+                    result["units"]["reweighted"] = round(
+                        float(design.history["reweighted"][-1]), 2
+                    )
             if self.session is not None:
                 key, folder = self.session.folder()
                 if self.units:  # the units kept, in the box of the start

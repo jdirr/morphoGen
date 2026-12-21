@@ -308,6 +308,17 @@ def test_unit_design_from_a_configuration(tmp_path, capsys):
         )  # fmt: skip
     assert grains.optimization.units.noun == "grains"
     assert grains.optimization.motion and grains.optimization.size_limit == 1.5
+    with pytest.warns(UserWarning, match="all of one phase"):
+        weighing = load_optimization_config(
+            {"optimization": {"design": "units", "start": "grains.json", "grid": [16, 16, 16],
+                              "volume_fraction": 0.5, "weights": True, "weight_limit": 0.5}},
+            base_dir=tmp_path,
+        )  # fmt: skip
+    assert weighing.optimization.reweight and weighing.optimization.weight_limit == 0.5
+    with pytest.raises(ConfigError, match="weights: for a design of units"):
+        load_optimization_config(
+            {"optimization": {"grid": [8, 8, 8], "volume_fraction": 0.3, "weights": True}}
+        )
     with pytest.raises(ConfigError, match="size_limit: for a design of units"):
         load_optimization_config(
             {"optimization": {"grid": [8, 8, 8], "volume_fraction": 0.3, "size_limit": 1.5}}
@@ -549,7 +560,7 @@ def test_moving_grain_derivatives():
     laguerre = mg.model_from_config({"type": "laguerre", "n_cells": 25}).generate(BOX, 2)
     for micro in (_grains(cells=25), laguerre, seeded):
         opt = UnitOptimization(micro, (12, 12, 12), 0.5, objective="conductivity",
-                               motion=True, initial="uniform")  # fmt: skip
+                               motion=True, weights=True, initial="uniform")  # fmt: skip
         unit_set = opt.units
         cell = PeriodicCell(opt.shape, (opt.voxel_size,) * 3, physics="thermal",
                             material=opt.material, cases=opt.cases, tol=1e-10)  # fmt: skip
@@ -587,6 +598,32 @@ def test_moving_grain_derivatives():
             fd = (unit_set.smooth_coverage(opt.shape, up).per_unit()
                   - unit_set.smooth_coverage(opt.shape, down).per_unit()) / (2 * h)  # fmt: skip
             np.testing.assert_allclose(jac[:, i, d], fd, rtol=1e-5, atol=1e-6 * np.abs(fd).max())
+        powers = rng.normal(0.0, 0.3, unit_set.n) * opt.spacing**2  # the weights vary too
+        y_w = rng.uniform(0.2, 1.0, unit_set.n)
+
+        def weighed(pw, y=y_w, unit_set=unit_set, opt=opt, cell=cell, shifts=shifts):
+            cov = unit_set.smooth_coverage(opt.shape, shifts, powers=pw)
+            density, other = cov.union(y)
+            density = density.reshape(opt.shape)
+            tensor, energies = cell.solve(opt.eps + (1 - opt.eps) * density**3)
+            value, grad, _ = opt.objective_value(tensor, cell, energies, 1)
+            factor = (1 - opt.eps) * 3 * np.maximum(density, 1e-12) ** 2
+            return value, cov.transpose_germs(grad.reshape(opt.shape) * factor, other, y)[:, 3]
+
+        _, d_w = weighed(powers)
+        jac_w = unit_set.smooth_coverage(opt.shape, shifts, powers=powers).volume_germs()[:, :, 3]
+        np.testing.assert_allclose(jac_w.sum(axis=1), 0.0, atol=1e-9)  # all weights alike
+        step = 1e-7 * opt.spacing**2
+        for i in (0, unit_set.n - 1):
+            up, down = powers.copy(), powers.copy()
+            up[i] += step
+            down[i] -= step
+            fd = (weighed(up)[0] - weighed(down)[0]) / (2 * step)
+            assert d_w[i] == pytest.approx(fd, rel=1e-5, abs=1e-10)
+            v_up = unit_set.smooth_coverage(opt.shape, shifts, powers=up).per_unit()
+            v_down = unit_set.smooth_coverage(opt.shape, shifts, powers=down).per_unit()
+            fd = (v_up - v_down) / (2 * step)
+            np.testing.assert_allclose(jac_w[:, i], fd, rtol=1e-5, atol=1e-6 * np.abs(fd).max())
         bounded = UnitOptimization(micro, (12, 12, 12), 0.5, motion=True, size_limit=1.3,
                                    initial="uniform")  # fmt: skip
         assert bounded._germ_spacing(None)[0] == 0.0  # the start as it is
@@ -644,6 +681,32 @@ def test_grains_move():
     assert bounded.settings["size_limit"] == 1.25
 
 
+def test_grains_weigh():
+    """Grains whose Laguerre weights vary, their germs where they are: a conductor along x
+    far better than any choice of them in place, within bounds of their sizes; the design is
+    a Laguerre tessellation of weights none negative, whose cells are those optimized."""
+    micro = _grains(cells=40)
+    rng = np.random.default_rng(1)
+    mosaic = Tessellation(BOX, micro.germs, cell_phases=rng.random(40) < 0.35)
+    common = {"objective": "target_conductivity", "target": [1.0, None, None],
+              "iterations": 60}  # fmt: skip
+    still = UnitOptimization(mosaic, (20, 20, 20), 0.35, **common).run(np.random.default_rng(0))
+    opt = UnitOptimization(mosaic, (20, 20, 20), 0.35, weights=True, size_limit=4.0, **common)
+    design = opt.run(np.random.default_rng(0))
+    assert design.properties()["conductivity_x"] > 1.3 * still.properties()["conductivity_x"]
+    assert design.shifts is None and design.powers.shape == (40,)
+    assert np.abs(design.powers).max() <= opt.weight_range + 1e-12
+    assert design.history["reweighted"][-1] > 0.5  # voxels
+    assert design.history["resized"][-1] <= 4.0 * 1.01
+    tess = design.to_microstructure()
+    assert isinstance(tess, Tessellation) and tess.weights.min() == 0.0
+    np.testing.assert_allclose(tess.germs, micro.germs)  # the germs where they were
+    exact = opt.units.coverage((20, 20, 20), powers=design.powers).per_unit()
+    labels = np.bincount(tess.labels(shape=(20, 20, 20)).data.ravel(), minlength=40)
+    assert np.abs(exact - labels).max() <= 0.05 * exact.max()  # the same cells
+    assert design.settings["weights"] and design.settings["weight_limit"] == 1.0
+
+
 def test_grains_of_seeds():
     """Grains of seeds (several cells a grain): their coverage counts the cells of each
     grain, and their design keeps the phases of its grains and moves their seeds too."""
@@ -667,6 +730,12 @@ def test_grains_of_seeds():
 
 def test_motion_settings():
     UnitOptimization(_grains(), (16, 16, 16), motion=True, initial="uniform")  # by their germs
+    UnitOptimization(_grains(), (16, 16, 16), weights=True, size_limit=2.0, initial="uniform")
+    with pytest.raises(ValueError, match="weights: those of grains"):
+        UnitOptimization(_cox(), (20, 20, 20), weights=True)
+    with pytest.raises(ValueError, match="weight_limit"):
+        UnitOptimization(_grains(), (16, 16, 16), weights=True, weight_limit=0.0,
+                         initial="uniform")  # fmt: skip
     for kwargs, match in (
         ({"size_limit": 1.5}, "size_limit: for grains that move"),  # in place
         ({"motion": True, "size_limit": 1.0}, "size_limit: above 1"),

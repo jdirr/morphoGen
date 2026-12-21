@@ -30,6 +30,7 @@ grains is kept or removed whole, on a grid of the box of the morphology in space
 ``volume_fraction`` is then optional (a bound on the units kept, that of the start by
 default); with ``motion: true`` the units move too (grains by their germs, within
 ``size_limit`` of their volumes; ``travel``, ``step``, and ``hard_core`` for particles),
+with ``weights: true`` the Laguerre weights of grains vary too (``weight_limit``),
 with ``turn: true`` they turn about their centres
 (``turn_limit`` degrees about each axis). Without ``design``, a ``start`` gives the
 initial densities of the voxels (and the volume fraction, when it is not given).
@@ -89,10 +90,12 @@ SETTINGS = {
     "turn",
     "turn_limit",
     "size_limit",
+    "weights",
+    "weight_limit",
 }
 #: The settings of the designs of units alone
 UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core", "turn", "turn_limit",
-                 "size_limit")  # fmt: skip
+                 "size_limit", "weights", "weight_limit")  # fmt: skip
 #: The designs: the densities of the voxels, or the units of the start
 DESIGNS = ("voxels", "units")
 

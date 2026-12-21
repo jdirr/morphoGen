@@ -67,7 +67,10 @@ one (one inside a cell, a few near its faces). The design is the tessellation of
 moved. ``size_limit`` keeps the volume of every grain within a factor of its start, one
 constraint a grain, with the derivatives of the volumes of the soft cells with respect to
 all the germs, and the germs of two grains apart (:data:`GERM_SPACING`), as nearly
-coincident germs make volumes that jump at the slightest move.
+coincident germs make volumes that jump at the slightest move. With ``weights``, the
+Laguerre weight of each grain varies too, ``d d_ab / d w_a = 1 / (2 |g_a - g_b|) = -d d_ab
+/ d w_b`` (a cell weighing more pushes its faces away), the design the Laguerre
+tessellation of the weights found.
 """
 
 from __future__ import annotations
@@ -200,14 +203,7 @@ class Coverage:
         densities (``other``: from :meth:`union` at the same ``presence``): a translation
         moves both ends of a primitive, or all the germs of a grain."""
         if self.soft is not None:
-            s = self.soft
-            y = np.asarray(presence, dtype=float)[s.unit_of_cell]
-            g = np.ascontiguousarray(np.asarray(g, dtype=float).ravel())
-            d = _soft_cells_germs(g, s.points, s.ptr, s.cells, s.germs, s.weights, s.period,
-                                  s.eps, y, s.per_voxel)  # fmt: skip
-            return np.stack(
-                [np.bincount(s.unit_of_cell, d[:, a], self.n_units) for a in range(3)], axis=1
-            )
+            return self.transpose_germs(g, other, presence)[:, :3]
         if self.grads is None:
             raise ValueError("coverage: no derivatives with respect to the units' places")
         g = np.asarray(g, dtype=float).ravel()
@@ -221,19 +217,42 @@ class Coverage:
             axis=1,
         )
 
-    def volume_shifts(self) -> np.ndarray:
+    def transpose_germs(self, g, other, presence) -> np.ndarray:
+        """The derivatives of a function of the densities with respect to the translations
+        and the weights of the units of soft cells (``n_units`` x 4: the translation, then
+        the weight added to all the cells of a grain), from its derivatives ``g`` with
+        respect to the densities."""
+        if self.soft is None:
+            raise ValueError("coverage: the germs of units move with soft cells (grains)")
+        s = self.soft
+        y = np.asarray(presence, dtype=float)[s.unit_of_cell]
+        g = np.ascontiguousarray(np.asarray(g, dtype=float).ravel())
+        d = _soft_cells_germs(g, s.points, s.ptr, s.cells, s.germs, s.weights, s.period,
+                              s.eps, y, s.per_voxel)  # fmt: skip
+        return np.stack(
+            [np.bincount(s.unit_of_cell, d[:, a], self.n_units) for a in range(4)], axis=1
+        )
+
+    def volume_germs(self) -> np.ndarray:
         """The derivatives of the volume of each unit of soft cells (in voxels,
-        :meth:`per_unit`) with respect to the translations of the units (``n_units`` x
-        ``n_units`` x 3): its volume changes as its germs and those around it move."""
+        :meth:`per_unit`) with respect to the translations and the weights of the units
+        (``n_units`` x ``n_units`` x 4): its volume changes as its germs and those around it
+        move, or weigh more."""
         if self.soft is None:
             raise ValueError("coverage: the volumes of units move with soft cells (grains)")
         s = self.soft
         d = _soft_cells_volumes(s.points, s.ptr, s.cells, s.germs, s.weights, s.period, s.eps,
                                 s.unit_of_cell, s.per_voxel, self.n_units)  # fmt: skip
-        out = np.zeros((self.n_units, self.n_units, 3))
-        for a in range(3):
+        out = np.zeros((self.n_units, self.n_units, 4))
+        for a in range(4):
             np.add.at(out[:, :, a].T, s.unit_of_cell, d[:, :, a].T)
         return out
+
+    def volume_shifts(self) -> np.ndarray:
+        """The derivatives of the volume of each unit of soft cells (in voxels,
+        :meth:`per_unit`) with respect to the translations of the units (``n_units`` x
+        ``n_units`` x 3): its volume changes as its germs and those around it move."""
+        return self.volume_germs()[:, :, :3]
 
 
 @njit(cache=True)
@@ -472,35 +491,39 @@ def _soft_entries(ptr, cells, p, unit_of_cell, per_voxel):
 @njit(cache=True)
 def _face_derivatives(a, b, vec, gap, length, da, db):
     """The derivatives of the distance ``d_ab`` of a sample to the face of cells ``a`` and
-    ``b`` with respect to their germs: ``(v_a - d_ab e_ab) / |g_a - g_b|`` and ``(-v_b +
-    d_ab e_ab) / |g_a - g_b|``, ``v`` the vectors from the germs to the sample and ``e_ab =
-    (v_b - v_a) / |g_a - g_b|``."""
+    ``b`` with respect to their germs, ``(v_a - d_ab e_ab) / |g_a - g_b|`` and ``(-v_b +
+    d_ab e_ab) / |g_a - g_b|`` (``v`` the vectors from the germs to the sample and ``e_ab =
+    (v_b - v_a) / |g_a - g_b|``), then to their weights, ``1 / (2 |g_a - g_b|)`` and its
+    opposite (a cell weighing more pushes its faces away)."""
     dd = length[a, b]
     for ax in range(3):
         e = (vec[b, ax] - vec[a, ax]) / dd
         da[ax] = (vec[a, ax] - gap[a, b] * e) / dd
         db[ax] = (-vec[b, ax] + gap[a, b] * e) / dd
+    da[3] = 0.5 / dd
+    db[3] = -0.5 / dd
 
 
 @njit(cache=True)
 def _soft_cells_germs(g, points, ptr, cells, germs, weights, period, eps, y, per_voxel):
-    """The derivatives with respect to the germs of ``sum_e g_e rho_e``, the densities of
-    the voxels the means over their samples of ``rho = sum_c y_c w_c / W`` (``W = sum_c
-    w_c``, :func:`_soft_cells`): ``d rho / d d_ab = (y_a - rho) S'(d_ab / eps) / eps
-    prod_{k != a, b} S(d_ak / eps) / W`` for each ordered pair of cells near a sample,
-    carried to their germs (:func:`_face_derivatives`)."""
+    """The derivatives with respect to the germs and their weights of ``sum_e g_e rho_e``
+    (germs x 4: the place, then the weight), the densities of the voxels the means over
+    their samples of ``rho = sum_c y_c w_c / W`` (``W = sum_c w_c``, :func:`_soft_cells`):
+    ``d rho / d d_ab = (y_a - rho) S'(d_ab / eps) / eps prod_{k != a, b} S(d_ak / eps) / W``
+    for each ordered pair of cells near a sample, carried to their germs and weights
+    (:func:`_face_derivatives`)."""
     n = len(ptr) - 1
     most = 1
     for s in range(n):
         most = max(most, ptr[s + 1] - ptr[s])
-    out = np.zeros((germs.shape[0], 3))
+    out = np.zeros((germs.shape[0], 4))
     vec = np.empty((most, 3))
     gap = np.empty((most, most))
     length = np.empty((most, most))
     share = np.empty((most, most))
     slope = np.empty((most, most))
-    da = np.empty(3)
-    db = np.empty(3)
+    da = np.empty(4)
+    db = np.empty(4)
     for s in range(n):
         lo, hi = ptr[s], ptr[s + 1]
         count = hi - lo
@@ -534,7 +557,7 @@ def _soft_cells_germs(g, points, ptr, cells, germs, weights, period, eps, y, per
                 if f == 0.0:
                     continue
                 _face_derivatives(a, b, vec, gap, length, da, db)
-                for ax in range(3):
+                for ax in range(4):
                     out[near[a], ax] += f * da[ax]
                     out[near[b], ax] += f * db[ax]
     return out
@@ -544,22 +567,22 @@ def _soft_cells_germs(g, points, ptr, cells, germs, weights, period, eps, y, per
 def _soft_cells_volumes(points, ptr, cells, germs, weights, period, eps, unit_of_cell,
                         per_voxel, n_units):  # fmt: skip
     """The derivatives of the volumes of the units of soft cells (in voxels, the sums over
-    the samples of their weights over ``per_voxel``) with respect to every germ (``n_units``
-    x germs x 3): ``d p_a / d d_cb = ([a = c] - p_a) (d w_c / d d_cb) / W``, carried to the
-    germs of ``c`` and ``b`` (:func:`_face_derivatives`)."""
+    the samples of their weights over ``per_voxel``) with respect to every germ and its
+    weight (``n_units`` x germs x 4): ``d p_a / d d_cb = ([a = c] - p_a) (d w_c / d d_cb) /
+    W``, carried to the germs and weights of ``c`` and ``b`` (:func:`_face_derivatives`)."""
     n = len(ptr) - 1
     most = 1
     for s in range(n):
         most = max(most, ptr[s + 1] - ptr[s])
-    out = np.zeros((n_units, germs.shape[0], 3))
+    out = np.zeros((n_units, germs.shape[0], 4))
     vec = np.empty((most, 3))
     gap = np.empty((most, most))
     length = np.empty((most, most))
     share = np.empty((most, most))
     slope = np.empty((most, most))
     w = np.empty(most)
-    da = np.empty(3)
-    db = np.empty(3)
+    da = np.empty(4)
+    db = np.empty(4)
     for s in range(n):
         lo, hi = ptr[s], ptr[s + 1]
         count = hi - lo
@@ -592,7 +615,7 @@ def _soft_cells_volumes(points, ptr, cells, germs, weights, period, eps, unit_of
                     if f == 0.0:
                         continue
                     u = unit_of_cell[near[a]]
-                    for ax in range(3):
+                    for ax in range(4):
                         out[u, near[c], ax] += f * da[ax]
                         out[u, near[b], ax] += f * db[ax]
     return out
@@ -890,10 +913,22 @@ class UnitSet:
             return self.germs.copy()
         return self.germs + np.asarray(shifts, dtype=float).reshape(self.n, 3)[self.unit_of_cell]
 
-    def _soft_grains(self, shape, shifts, ss: int, width: float) -> Coverage:
+    def moved_weights(self, powers=None) -> np.ndarray | None:
+        """The weights of the cells (Laguerre; 0 for Voronoi), each changed by the entry of
+        ``powers`` (``n``) of its grain (all the cells of a grain of seeds together), or as
+        they are (None for Voronoi cells)."""
+        if self.kind != "grains":
+            raise ValueError("weights: those of grains")
+        if powers is None:
+            return None if self.weights is None else self.weights.copy()
+        base = np.zeros(len(self.germs)) if self.weights is None else self.weights
+        return base + np.asarray(powers, dtype=float).reshape(self.n)[self.unit_of_cell]
+
+    def _soft_grains(self, shape, shifts, ss: int, width: float, powers=None) -> Coverage:
         """The coverage of the voxels by the soft cells of the germs moved by ``shifts``
-        (``ss**3`` samples a voxel; each face blurred over ``width``, ``eps`` a half of it on
-        either side), with what its derivatives with respect to the germs need."""
+        and weighed more by ``powers`` (``ss**3`` samples a voxel; each face blurred over
+        ``width``, ``eps`` a half of it on either side), with what its derivatives with
+        respect to the germs and their weights need."""
         from scipy.spatial import cKDTree
 
         from morphogen import settings
@@ -907,8 +942,9 @@ class UnitSet:
             self._samples = {key: _voxel_samples(shape, ss, h)}  # the last grid only
         points = self._samples[key]
         n_cells = len(germs)
-        weights = np.zeros(n_cells) if self.weights is None else self.weights
-        if self.weights is None:
+        moved = self.moved_weights(powers)
+        weights = np.zeros(n_cells) if moved is None else moved
+        if moved is None:
             tree = cKDTree(germs, boxsize=period)
             lift = None
         else:  # the power distance by a fourth coordinate (as Tessellation does)
@@ -965,15 +1001,16 @@ class UnitSet:
         supersampling: int = 4,
         width: float | None = None,
         turns=None,
+        powers=None,
     ) -> Coverage:
         """The coverage of the voxels by the units turned by ``turns`` and translated by
         ``shifts`` (:meth:`moved`), smoothed across their surfaces over ``width`` (default: a
         voxel), with its derivatives with respect to the ends of the primitives
         (:attr:`Coverage.grads`): an entry per primitive and voxel, the primitives of a unit
-        sharing its presence. Grains move by their germs (:meth:`moved_germs`), their cells
-        soft (``tau = D width``; :data:`GRAIN_SAMPLES` samples a voxel along each axis at
-        most), with what the derivatives with respect to the germs need
-        (:attr:`Coverage.soft`)."""
+        sharing its presence. Grains move by their germs (:meth:`moved_germs`) and weigh more
+        by ``powers`` (:meth:`moved_weights`), their cells soft (every face blurred over
+        ``width``; :data:`GRAIN_SAMPLES` samples a voxel along each axis at most), with what
+        the derivatives with respect to the germs and weights need (:attr:`Coverage.soft`)."""
         shape = tuple(int(n) for n in shape)
         ss = int(supersampling)
         if not 1 <= ss <= 6:
@@ -983,7 +1020,9 @@ class UnitSet:
         if self.kind == "grains":
             if turns is not None:
                 raise ValueError("turns: grains move by their germs, points that do not turn")
-            return self._soft_grains(shape, shifts, min(ss, GRAIN_SAMPLES), width)
+            return self._soft_grains(shape, shifts, min(ss, GRAIN_SAMPLES), width, powers)
+        if powers is not None:
+            raise ValueError("powers: the weights of grains (Laguerre cells)")
         lower = np.asarray(self.domain.lower, dtype=float)
         spheres, segments = self.moved(shifts, turns)
         size = np.asarray(shape, dtype=np.int64)
@@ -1021,12 +1060,14 @@ class UnitSet:
             prims=np.concatenate(prims),
         )
 
-    def coverage(self, shape, *, supersampling: int = 4, shifts=None, turns=None) -> Coverage:
+    def coverage(
+        self, shape, *, supersampling: int = 4, shifts=None, turns=None, powers=None
+    ) -> Coverage:
         """The fraction of each voxel of the grid ``shape`` on the box inside each unit
         (``supersampling**3`` samples a voxel; the periodic images of the units included,
         a sample inside two primitives of a unit counted once), the units turned and
         translated by ``turns`` and ``shifts`` (``n`` x 3) if given (grains: their germs
-        translated, the cells of the germs moved)."""
+        translated, their weights changed by ``powers``, the cells of the germs moved)."""
         from morphogen.domain import Grid
         from morphogen.models.tessellation import Tessellation
 
@@ -1043,8 +1084,8 @@ class UnitSet:
                 raise ValueError("turns: grains move by their germs, points that do not turn")
             cells = (
                 self.micro
-                if shifts is None
-                else Tessellation(self.domain, self.moved_germs(shifts), self.weights)
+                if shifts is None and powers is None
+                else Tessellation(self.domain, self.moved_germs(shifts), self.moved_weights(powers))
             )
             # the labels of the cells (those of grains of seeds are of their grains)
             labels = Tessellation.labels(cells, grid=Grid(self.domain, fine)).data
@@ -1084,13 +1125,14 @@ class UnitSet:
             np.concatenate(rows), np.concatenate(cols), np.concatenate(values), n_voxels, self.n
         )
 
-    def realize(self, kept, metadata: dict | None = None, shifts=None, turns=None):
+    def realize(self, kept, metadata: dict | None = None, shifts=None, turns=None, powers=None):
         """The morphology of the units ``kept`` (a mask): the spheres and segments kept,
         turned and translated by ``turns`` and ``shifts`` if given (their centres and
         midpoints brought back into the box), or the tessellation with the grains kept in
         phase 1 and the others in phase 0 (its germs translated by ``shifts`` if given,
         brought back into the box, and the centres of the seeds of grains of seeds with
-        them)."""
+        them; its weights changed by ``powers``, all raised by the same, which changes no
+        cell, where one would be negative)."""
         from morphogen.models.base import Microstructure
         from morphogen.models.union import PrimitiveUnion
         from morphogen.primitives import Segments, Spheres
@@ -1114,6 +1156,10 @@ class UnitSet:
                     move[grain] = np.reshape(shifts, (self.n, 3))[self.unit_of_cell]
                     centres = lower + np.mod(centres + move - lower, period)
                     seeds["centres"] = np.where(np.isfinite(centres), centres, None).tolist()
+            if powers is not None:
+                weights = self.moved_weights(powers)
+                weights -= min(float(weights.min()), 0.0)  # the same cells, none negative
+                geometry["weights"] = weights.tolist()
             if "grain_phases" in geometry:  # grains of seeds: the phases of their grains
                 phases = np.array(geometry["grain_phases"], dtype=int)
                 phases[grain] = kept[self.unit_of_cell]
@@ -1183,6 +1229,8 @@ class UnitDesign(CellDesign):
     shifts: np.ndarray | None = None
     #: The rotation vectors of the units (``n`` x 3) when they turned, None otherwise
     turns: np.ndarray | None = None
+    #: The changes of the weights of the grains (``n``) when they varied, None otherwise
+    powers: np.ndarray | None = None
 
     def refined_properties(self, factor: int = 2, *, tol: float = 1e-6) -> dict[str, float]:
         """Engineering constants of the units kept on a grid ``factor`` times finer, with
@@ -1222,7 +1270,11 @@ class UnitDesign(CellDesign):
         kept, whole (phase 1 the units, phase 0 the matrix), or the tessellation with the
         grains kept in phase 1; ``domain`` and ``smoothing`` have nothing to change."""
         return self.units.realize(
-            self.kept, {"optimization": dict(self.settings)}, shifts=self.shifts, turns=self.turns
+            self.kept,
+            {"optimization": dict(self.settings)},
+            shifts=self.shifts,
+            turns=self.turns,
+            powers=self.powers,
         )
 
 
@@ -1253,7 +1305,12 @@ class UnitOptimization(CellOptimization):
     the volume of every grain, kept or not, stays within that factor of its volume at the
     start, larger or smaller, and the germs of two grains no closer than a quarter of their
     mean spacing or than at the start (default: free, the cells growing where the germs
-    around them move away)."""
+    around them move away); ``weights`` (grains): the weight of each grain varies too (that
+    of its Laguerre cells, 0 for Voronoi ones, all the cells of a grain of seeds together),
+    within ``weight_limit`` times the square of the mean spacing ``D`` of the germs of its
+    start (a face moves by the changes of weight of its two cells over twice the distance of
+    their germs), its faces by ``step`` voxels at most an iteration (the weight of each grain
+    by the distance to the nearest germ of another grain times that)."""
 
     def __init__(
         self,
@@ -1273,6 +1330,8 @@ class UnitOptimization(CellOptimization):
         turn: bool = False,
         turn_limit: float = 90.0,
         size_limit: float | None = None,
+        weights: bool = False,
+        weight_limit: float = 1.0,
         **kwargs,
     ):
         unit_set = _unit_set(units, domain, groups)
@@ -1281,6 +1340,17 @@ class UnitOptimization(CellOptimization):
         self.turn = bool(turn)
         if self.turn and unit_set.partition:
             raise ValueError("turn: grains move by their germs, points that do not turn")
+        self.reweight = bool(weights)
+        self.weight_limit = float(weight_limit)
+        self.spacing = 0.0  # the mean spacing of the germs of grains
+        if unit_set.partition:
+            self.spacing = (float(domain.volume) / len(unit_set.germs)) ** (1.0 / 3.0)
+        if self.reweight:
+            if not unit_set.partition:
+                raise ValueError("weights: those of grains (Laguerre cells)")
+            if not (np.isfinite(self.weight_limit) and self.weight_limit > 0):
+                raise ValueError("weight_limit: positive, a fraction of the square of D")
+        self.weight_range = self.weight_limit * self.spacing**2  # the largest change
         self.turn_limit = float(turn_limit)
         self.turning = np.zeros(0, dtype=np.int64)
         if self.turn:
@@ -1311,9 +1381,10 @@ class UnitOptimization(CellOptimization):
                     "size_limit: above 1, the factor by which the volume of a grain may "
                     "grow or shrink"
                 )
-            if not (self.motion and unit_set.partition):
+            if not ((self.motion or self.reweight) and unit_set.partition):
                 raise ValueError(
-                    "size_limit: for grains that move (particles and fibres keep their sizes)"
+                    "size_limit: for grains that move or weigh (particles and fibres keep their "
+                    "sizes)"
                 )
         shape = tuple(int(n) for n in shape)
         if len(shape) != 3 or min(shape) < 1:
@@ -1434,6 +1505,10 @@ class UnitOptimization(CellOptimization):
                 out["hard_core"] = self.hard_core
             if self.size_limit is not None:
                 out["size_limit"] = self.size_limit
+        if self.reweight:
+            out.update(weights=True, weight_limit=self.weight_limit, step=self.step)
+            if self.size_limit is not None:
+                out["size_limit"] = self.size_limit
         return out
 
     def initial_presence(self, rng: np.random.Generator) -> np.ndarray:
@@ -1492,13 +1567,14 @@ class UnitOptimization(CellOptimization):
         """The changes of size of the grains, ``ln(V / V0)`` (``V`` the volume of a grain's
         soft cells, ``V0`` that at the start, a voxel at least) and, under a ``size_limit``,
         their constraints ``(ln(V / V0) / ln size_limit)^2 - 1 <= 0``, one a grain, with their
-        derivatives with respect to the translations of the grains (``n`` x ``n`` x 3)."""
+        derivatives with respect to the translations and the weights of the grains (``n`` x
+        ``n`` x 4)."""
         volume = np.maximum(cov.per_unit(), 1e-12)
         log = np.log(volume / start)
         if self.size_limit is None:
             return log, None, None
         bound = np.log(self.size_limit)
-        jac = cov.volume_shifts() * (2.0 * log / bound**2 / volume)[:, None, None]
+        jac = cov.volume_germs() * (2.0 * log / bound**2 / volume)[:, None, None]
         return log, (log / bound) ** 2 - 1.0, jac
 
     def _germ_spacing(self, shifts):
@@ -1538,19 +1614,23 @@ class UnitOptimization(CellOptimization):
         return value, d_units
 
     def _places(self, z):
-        """The translations and rotation vectors of the units in the variables ``z`` (None
-        for those that do not move or turn)."""
+        """The translations, the rotation vectors and the changes of weight of the units in
+        the variables ``z`` (None for those that do not move, turn or weigh)."""
         n_units = self.units.n
         offset = n_units
-        shifts = turns = None
+        shifts = turns = powers = None
         if self.motion:
             shifts = self.travel * z[offset : offset + 3 * n_units].reshape(n_units, 3)
             offset += 3 * n_units
         if self.turn:
+            k = len(self.turning)
             turns = np.zeros((n_units, 3))
             limit = np.radians(self.turn_limit)
-            turns[self.turning] = limit * z[offset:].reshape(len(self.turning), 3)
-        return shifts, turns
+            turns[self.turning] = limit * z[offset : offset + 3 * k].reshape(k, 3)
+            offset += 3 * k
+        if self.reweight:
+            powers = self.weight_range * z[offset : offset + n_units]
+        return shifts, turns, powers
 
     def _variables(self, x):
         """The variables of the start, their bounds and the largest step of each: the
@@ -1569,7 +1649,36 @@ class UnitOptimization(CellOptimization):
             parts.append(np.zeros(3 * k))
             lower.append(-np.ones(3 * k))
             move.append(np.repeat(np.minimum(angle / (2.0 * limit), 0.25), 3))
+        if self.reweight:  # faces by step voxels at most: the weights by the nearest germs
+            near = self._nearest_germs()
+            if self.motion:  # that may come as close as the spacing of the germs allows
+                near = np.minimum(near, GERM_SPACING * self.spacing)
+            step = near * self.step * self.voxel_size / self.weight_range
+            parts.append(np.zeros(n_units))
+            lower.append(-np.ones(n_units))
+            move.append(np.minimum(step / 2.0, 0.25))
         return np.concatenate(parts), np.concatenate(lower), np.concatenate(move)
+
+    def _nearest_germs(self) -> np.ndarray:
+        """The distance from each grain to the nearest germ of another grain, at the start:
+        a face moves by the changes of weight of its two cells over twice the distance of
+        their germs, so that the weight of a grain changes by that distance times a length
+        to move its faces by that length at most."""
+        from scipy.spatial import cKDTree
+
+        units = self.units
+        lower = np.asarray(self.domain.lower, dtype=float)
+        period = np.asarray(self.domain.lengths, dtype=float)
+        germs = np.mod(units.germs - lower, period)
+        germs[germs >= period] = 0.0
+        k = min(len(germs), 32)
+        dist, idx = cKDTree(germs, boxsize=period).query(germs, k=k)
+        other = units.unit_of_cell[idx] != units.unit_of_cell[:, None]
+        nearest = np.where(other, dist, np.inf).min(axis=1)  # each cell's
+        nearest[~np.isfinite(nearest)] = self.spacing  # no other grain among the 32 nearest
+        out = np.full(units.n, np.inf)
+        np.minimum.at(out, units.unit_of_cell, nearest)
+        return np.maximum(out, 1e-3 * self.spacing)
 
     def run(self, rng: np.random.Generator | None = None, callback=None) -> UnitDesign:
         """Optimize the presences (with ``motion`` and ``turn``, the translations and the
@@ -1592,9 +1701,9 @@ class UnitOptimization(CellOptimization):
         beta = 1.0 if self.projection > 0 else 0.0
         hard = self.hard_core is not None
         sized = self.size_limit is not None
-        moving = self.motion or self.turn
-        n_cons = 1 + self.extra_constraints()
-        n_cons += int(hard) + (n_units + 1 if sized else 0)  # a grain each, and their germs
+        moving = self.motion or self.turn or self.reweight
+        n_cons = 1 + self.extra_constraints()  # a grain each, and their germs if they move
+        n_cons += int(hard) + (n_units + int(self.motion) if sized else 0)
         z, lower, move = self._variables(self.initial_presence(rng))
         mma = MMA(len(z), n_cons, lower, 1.0, move=move)
         grains = self.units.partition  # they move by their germs
@@ -1621,8 +1730,10 @@ class UnitOptimization(CellOptimization):
             hist["moved"] = []  # the largest translation of a unit kept, in voxels
         if self.turn:
             hist["turned"] = []  # the largest rotation of a unit kept, in degrees
-        if self.motion and grains:
+        if (self.motion or self.reweight) and grains:
             hist["resized"] = []  # the largest factor of the volume of a grain, kept or not
+        if self.reweight:
+            hist["reweighted"] = []  # the largest move of a face by a weight, in voxels
         start_sizes = None  # the volumes of the grains at the start, in voxels (one at least)
         logs = None
         scale0 = None
@@ -1630,16 +1741,20 @@ class UnitOptimization(CellOptimization):
         it = 0
         tensor = np.full((6, 6), np.nan)
         value = np.nan
-        shifts = turns = None
+        shifts = turns = powers = None
         for it in range(1, self.iterations + 1):
             seen = z  # the point evaluated last (its sizes within their bounds)
             x = z[:n_units]
             y = heaviside(x, beta) if beta > 0 else x
-            shifts, turns = self._places(z)
+            shifts, turns, powers = self._places(z)
             arms = None
             if moving:
                 cov = self.units.smooth_coverage(
-                    self.shape, shifts, supersampling=self.supersampling, turns=turns
+                    self.shape,
+                    shifts,
+                    supersampling=self.supersampling,
+                    turns=turns,
+                    powers=powers,
                 )
                 if self.turn:
                     arms = self.units.arms(turns)
@@ -1672,8 +1787,12 @@ class UnitOptimization(CellOptimization):
                 motion, their translations and rotations)."""
                 g = np.asarray(g).reshape(self.shape) * factor
                 out = [cov.transpose(g, other) * dy]
-                if moving and grains:  # the germs of each grain, together
-                    out.append(cov.transpose_shifts(g, other, y).ravel() * self.travel)
+                if moving and grains:  # the germs of each grain, together, and its weight
+                    d = cov.transpose_germs(g, other, y)
+                    if self.motion:
+                        out.append(d[:, :3].ravel() * self.travel)
+                    if self.reweight:
+                        out.append(d[:, 3] * self.weight_range)
                 elif moving:
                     out += places(*cov.transpose_ends(g, other, y, n_primitives))
                 return np.concatenate(out)
@@ -1690,32 +1809,43 @@ class UnitOptimization(CellOptimization):
                 cons.append(overlap / HARD_CORE_SLACK - 1.0)
                 grads.append(np.concatenate([d_y * dy, *places(d_c, np.zeros_like(d_c))])
                              / HARD_CORE_SLACK)  # fmt: skip
-            if self.motion and grains:  # the sizes of the grains (the shifts are 0 at first)
+            if (self.motion or self.reweight) and grains:  # their sizes (no change at first)
                 if start_sizes is None:
                     start_sizes = np.maximum(cov.per_unit(), 1.0)
                 logs, sizes, jac = self._grain_sizes(cov, start_sizes)
                 if sized:  # each grain within the factor of its volume at the start
                     cons += list(sizes)
-                    grads += [np.concatenate([np.zeros(n_units), row.ravel() * self.travel])
-                              for row in jac]  # fmt: skip
-                    close, d_close = self._germ_spacing(shifts)  # 2 % short at most
+                    for row in jac:
+                        parts = [np.zeros(n_units)]
+                        if self.motion:
+                            parts.append(row[:, :3].ravel() * self.travel)
+                        if self.reweight:
+                            parts.append(row[:, 3] * self.weight_range)
+                        grads.append(np.concatenate(parts))
+                if sized and self.motion:  # their germs apart, 2 % short at most
+                    close, d_close = self._germ_spacing(shifts)
                     root = np.sqrt(close)  # a norm of the lacks, of slopes that stay bounded
                     slack = np.sqrt(HARD_CORE_SLACK)
                     cons.append(root / slack - 1.0)
                     d_root = d_close / (2.0 * root * slack) if root > 0 else 0.0 * d_close
-                    grads.append(np.concatenate([np.zeros(n_units), d_root.ravel() * self.travel]))
+                    tail = [np.zeros(n_units)] if self.reweight else []
+                    grads.append(np.concatenate([np.zeros(n_units),
+                                                 d_root.ravel() * self.travel, *tail]))  # fmt: skip
             z_new = mma.update(z, scale0 * value, scale0 * g_z, cons, np.array(grads))
             z_new = np.clip(z_new, mma.xmin, mma.xmax)
             change = float(np.max(np.abs(z_new[:n_units] - z[:n_units])))
             if moving:  # a tenth of a voxel at the ends counts as the tolerance
-                before_s, before_t = self._places(z)
-                after_s, after_t = self._places(z_new)
+                before_s, before_t, before_w = self._places(z)
+                after_s, after_t, after_w = self._places(z_new)
                 moved = 0.0
                 if self.motion:
                     moved = np.abs(after_s - before_s).max()
                 if self.turn:
                     angles = np.linalg.norm(after_t - before_t, axis=1)
                     moved = max(moved, float(np.max(angles * self.units.arm)))
+                if self.reweight:  # the faces, by the changes of weight over 2 D
+                    faces = np.abs(after_w - before_w).max() / (2.0 * self.spacing)
+                    moved = max(moved, float(faces))
                 change = max(change, moved / self.voxel_size * self.tolerance * 10.0)
             z = z_new
             hist["iteration"].append(it)
@@ -1734,6 +1864,9 @@ class UnitOptimization(CellOptimization):
                 hist["turned"].append(float(angle.max(initial=0.0)))
             if logs is not None:
                 hist["resized"].append(float(np.exp(np.abs(logs).max(initial=0.0))))
+            if self.reweight:
+                faces = np.abs(powers).max(initial=0.0) / (2.0 * self.spacing)
+                hist["reweighted"].append(float(faces) / self.voxel_size)
             if callback is not None and callback(it, density, value) is True:
                 break  # stopped by the caller: the units kept so far
             done = change < self.tolerance
@@ -1750,10 +1883,14 @@ class UnitOptimization(CellOptimization):
         if sized:  # the last step, never evaluated, may throw sizes past their bounds
             z = seen
         kept = z[:n_units] > 0.5  # the presences projected above 1/2
-        shifts, turns = self._places(z)
+        shifts, turns, powers = self._places(z)
         if moving:
             exact = self.units.coverage(
-                self.shape, supersampling=self.supersampling, shifts=shifts, turns=turns
+                self.shape,
+                supersampling=self.supersampling,
+                shifts=shifts,
+                turns=turns,
+                powers=powers,
             )
         else:
             exact = self.coverage
@@ -1784,4 +1921,5 @@ class UnitOptimization(CellOptimization):
             kept=kept,
             shifts=shifts,
             turns=turns,
+            powers=powers,
         )

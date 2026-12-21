@@ -21,7 +21,8 @@ fibres translated whole, grains by their germs, within a quarter of the box; ``m
 for the particles moving
 with hard cores (``apart``: the centres of two particles 0.9 of the sum of their radii apart
 at least), for the fibres moving and turning about their centres (``turning``), and for the
-grains moving within a factor of 4 of their volumes (``bounded``). All
+grains moving within a factor of 4 of their volumes (``bounded``), their Laguerre weights
+varying too (``weighted``). All
 the designs are evaluated alike from their geometry, on a grid twice as fine (the cube of
 the coverage of each voxel, the matrix at 1e-3 of the units).
 The results go to ``unit_designs_out/``: ``results.json`` (merged with that of an earlier
@@ -102,8 +103,9 @@ MAX_X = [1.0, None, None]  # a conductivity along x out of reach: the largest on
 #: The problems: the conductor insulated across (``target``), the largest k_x (``max_x``)
 PROBLEMS = ("target", "max_x")
 #: The kinds of designs: units kept or removed in place, moving, moving apart (particles),
-#: moving and turning (fibres), moving within bounds of their sizes (grains), voxels
-KINDS = ("units", "moving", "apart", "turning", "bounded", "voxels")
+#: moving and turning (fibres), moving within bounds of their sizes (grains), moving and
+#: weighing within those bounds (grains: their Laguerre weights vary too), voxels
+KINDS = ("units", "moving", "apart", "turning", "bounded", "weighted", "voxels")
 HARD_CORE = 0.9
 SIZE_LIMIT = 4.0  # the grains moving within a factor of 4 of their volumes: bimodal at most
 
@@ -158,6 +160,7 @@ def design(kind: str, case: dict, micro, objective_target, volume, iterations: i
                 "apart": {"motion": True, "hard_core": HARD_CORE},
                 "turning": {"motion": True, "turn": True},
                 "bounded": {"motion": True, "size_limit": SIZE_LIMIT},
+                "weighted": {"motion": True, "weights": True, "size_limit": SIZE_LIMIT},
             }
             opt = UnitOptimization(
                 micro, shape, volume, initial=start, **motion.get(kind, {}), **settings
@@ -218,8 +221,8 @@ def run(names, kinds, quick: bool, out: Path, problems=PROBLEMS) -> dict:
                     continue  # hard cores: spheres
                 if kind == "turning" and name != "fibres":
                     continue  # lone spheres turn into themselves, germs are points
-                if kind == "bounded" and name != "grains":
-                    continue  # particles and fibres keep their sizes
+                if kind in ("bounded", "weighted") and name != "grains":
+                    continue  # particles and fibres keep their sizes, and have no weights
                 if problem == "target" and kind == "units":
                     got = row["target"]["units"]
                 elif problem == "max_x" and kind == "units":
@@ -274,7 +277,7 @@ def sections(results: dict, out: Path) -> None:
 
     titles = {"units": "units in place", "moving": "units moving", "apart": "moving apart",
               "turning": "moving, turning", "bounded": "moving, sizes bounded",
-              "voxels": "voxels"}  # fmt: skip
+              "weighted": "moving, weighing", "voxels": "voxels"}  # fmt: skip
     kinds = [k for k in KINDS if any(k in row.get("max_x", {}) for row in results.values())]
     columns = ["start", *kinds]
     size = (2.6 * len(columns), 2.9 * 2 * len(results))

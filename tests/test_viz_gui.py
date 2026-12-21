@@ -694,6 +694,18 @@ def test_interface_actions(tmp_path):
     assert found["units"]["resized"] >= 1.0  # told; the bound holds as the design settles
     moved = session.item(found["item"]["key"])["micro"]
     assert not np.allclose(moved.germs, tess.germs)
+    weighing = api.OptimizationJob(  # their Laguerre weights vary, their germs in place
+        {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
+         "volume_fraction": 0.4, "weights": True, "size_limit": "4",
+         "settings": {"objective": "conductivity", "iterations": 6}},
+        session,
+    )  # fmt: skip
+    assert weighing.optimization.reweight and weighing.optimization.size_limit == 4.0
+    weighing._run()
+    found = weighing.status()["result"]
+    assert found["units"]["reweighted"] > 0 and "moved" not in found["units"]
+    weighed = session.item(found["item"]["key"])["micro"]
+    assert np.allclose(weighed.germs, tess.germs) and weighed.weights.min() == 0.0
     with pytest.raises(ValueError, match="grains move by their germs"):
         api.OptimizationJob(
             {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",

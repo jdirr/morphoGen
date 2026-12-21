@@ -175,16 +175,18 @@ rods = design.to_microstructure()  # the particles kept, where they moved
 `examples/unit_designs.py` sets units in place, moving and moving apart against designs of
 voxels of the same volume and feature size ([theory notes](theory.md) §323): the largest
 $k_x$ reaches 0.24 of the bound of Wiener with the particles in place, 0.94 when they move
-(0.65 with hard cores of 0.9), 0.99 with voxels; 0.31 with the fibres in place, 0.64 moving,
-0.83 moving and turning, 0.97 with voxels; 0.65 with the grains in place, 0.97 when their
-germs move (a slab along x), freely or within a factor of 1.25 to 8 of their volumes, 0.99
-with voxels. A conductor insulated across, a target along x and maxima across, takes 0.071
-to 0.206 of the cell with voxels, 0.134 to 0.238 with units that move, and the units in
-place fall short along x to stay insulated.
+(0.65 with hard cores of 0.9), 0.99 with voxels; 0.31 with the fibres in place, 0.64
+moving, 0.83 moving and turning, 0.97 with voxels; 0.65 with the grains in place, 0.97 when
+their germs move (a slab along x), freely or within a factor of 1.25 to 8 of their volumes,
+0.98 when their Laguerre weights vary too (`weights=True`), 0.99 with voxels. A conductor
+insulated across, a target along x and maxima across, takes 0.071 to 0.206 of the cell with
+voxels, 0.134 to 0.238 with units that move, and the units in place fall short along x to
+stay insulated.
 
 ![The ground sets and their designs of the largest conductivity along x, at equal volume:
 the means of the phase of the units along z (top of each pair) and along x (bottom), the
-units in place, moving, moving apart or turning, and the voxels](_static/unit_designs.png)
+units in place, moving, moving apart or turning, the grains within bounds of their sizes and
+weighing too, and the voxels](_static/unit_designs.png)
 
 In a configuration file, `design: units` with `start: micro.json` (a realization saved by
 `morphogen generate`), and `motion: true`; in the interface, the choice *Design* of the tab

@@ -467,7 +467,8 @@
       </div>
       <div class="row" id="opt-motion-row" hidden>
         <div><label title="particles and fibres whole, grains by their germs (their faces follow): each moves as well, within a quarter of the box"><input type="checkbox" id="opt-motion"> the units move too</label>
-          <label id="opt-turn-label" title="fibres, struts (not lone particles): each turns about its centre, within 90 degrees about every axis"><input type="checkbox" id="opt-turn"> and turn (fibres)</label></div>
+          <label id="opt-turn-label" title="fibres, struts (not lone particles): each turns about its centre, within 90 degrees about every axis"><input type="checkbox" id="opt-turn"> and turn (fibres)</label>
+          <label id="opt-weights-label" title="grains: the Laguerre weight of each varies, growing or shrinking its cell, its germ where it is" hidden><input type="checkbox" id="opt-weights"> the weights of the grains vary</label></div>
         <div id="opt-hardcore-box"><label>Hard core <small>(particles: the closest centres, a fraction of the sum of radii; blank: they may overlap)</small></label><input id="opt-hardcore" value="" placeholder="0.9"></div>
         <div id="opt-size-box" hidden><label>Size limit <small>(grains: the factor by which the volume of each may grow or shrink, 4 letting them turn bimodal; blank: free)</small></label><input id="opt-size" value="" placeholder="4"></div>
       </div>
@@ -1534,6 +1535,8 @@ function optDesign() {  // the units of the start: a grid in space, MMA, no filt
   $("opt-motion-row").hidden = !units;
   $("opt-turn-label").hidden = $("opt-hardcore-box").hidden = grains;  // that neither turn nor touch
   $("opt-size-box").hidden = !grains;  // their cells grow or shrink as the germs move
+  $("opt-weights-label").hidden = !grains;  // or as their weights vary
+  if (!grains) $("opt-weights").checked = false;
   if ($("opt-motion-row").hidden) $("opt-motion").checked = false;
   if ($("opt-motion-row").hidden || grains) $("opt-turn").checked = false;
   if (!units) return;
@@ -1568,7 +1571,8 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
       motion: !$("opt-motion-row").hidden && $("opt-motion").checked,
       turn: !$("opt-motion-row").hidden && !$("opt-turn-label").hidden && $("opt-turn").checked,
       hard_core: !$("opt-motion-row").hidden && !$("opt-hardcore-box").hidden && ($("opt-motion").checked || $("opt-turn").checked) ? $("opt-hardcore").value.trim() : "",
-      size_limit: !$("opt-motion-row").hidden && !$("opt-size-box").hidden && $("opt-motion").checked ? $("opt-size").value.trim() : "",
+      weights: !$("opt-motion-row").hidden && !$("opt-weights-label").hidden && $("opt-weights").checked,
+      size_limit: !$("opt-motion-row").hidden && !$("opt-size-box").hidden && ($("opt-motion").checked || $("opt-weights").checked) ? $("opt-size").value.trim() : "",
       grid: numbers($("opt-grid").value), volume_fraction: Number($("opt-volume").value),
       settings: {objective: $("opt-objective").value, method: $("opt-method").value,
         filter_radius: Number($("opt-filter").value), projection,
@@ -1586,7 +1590,8 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
         const kept = s.result.units;
         const motions = kept ? [kept.moved !== undefined ? `moved up to ${kept.moved} voxels` : "",
           kept.turned !== undefined ? `turned up to ${kept.turned} degrees` : "",
-          kept.resized !== undefined ? `the grains resized by a factor of ${kept.resized} at most` : ""].filter(Boolean).join(", ") : "";
+          kept.resized !== undefined ? `the grains resized by a factor of ${kept.resized} at most` : "",
+          kept.reweighted !== undefined ? `faces moved by the weights up to ${kept.reweighted} voxels` : ""].filter(Boolean).join(", ") : "";
         const moved = motions ? ` (${motions})` : "";
         html += `<h3>${kept ? `The ${esc(kept.noun)} kept: ${kept.kept} of ${kept.of}${moved}` : "Thresholded design"}</h3>${table(s.result.properties)}${(s.result.tables || []).map(dataTable).join("")}
           <h3>On a grid twice as fine</h3>${table(s.result.refined_properties)}

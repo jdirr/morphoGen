@@ -33686,7 +33686,7 @@ phase 1 at random, for the largest $k_x$ at a volume of 0.35 on 20³: 0.21 in pl
 the bound of Wiener), 0.33 moving (0.94), the conductivities across falling from 0.08 and
 0.10 to 0.003, but a grain 3 times its volume; within 1.25 or 1.5 of their volumes, 0.33
 still (0.94), the exact cells within 1.30 and 1.57. The weights of Laguerre cells, which
-size the grains, would be variables of the same kind.
+size the grains, are variables of the same kind (below).
 
 **How large a bound.** Grain sizes spread widely in polycrystals: the Poisson–Voronoi cells
 of the start already span a factor of 8 in volume (a coefficient of variation of 0.42),
@@ -33704,6 +33704,29 @@ of Wiener, as free grains do, the grains using what the bound allows (1.25, 2.00
 smaller: a Laguerre cell may vanish), 0.95 within 4 or 2, the modes kept apart (1.14 and
 1.00). Bounds of 2 to 10 suit polycrystals; 1.25 keeps the sizes nearly as they are.
 
+**Weighing grains.** With `weights`, the weight of each grain varies too (that of its
+Laguerre cells, 0 at first for Voronoi cells, all the cells of a grain of seeds by the
+same), within `weight_limit` times $D^2$ (1 by default). A face of cells $a$ and $b$ lies
+where $\pi_a = \pi_b$, so that a cell weighing more pushes its faces away,
+
+$$\frac{\partial d_{ab}}{\partial w_a} = \frac{1}{2\, |g_a - g_b|} = -\frac{\partial d_{ab}}
+{\partial w_b},$$
+
+carried by the kernels of the germs (checked against finite differences to $10^{-8}$; all
+the weights raised alike move no face, and the derivatives of the volumes sum to 0 along
+that direction). A face moves by the changes of weight of its two cells over twice the
+distance of their germs, so that the weight of each grain changes an iteration by the
+distance to the nearest germ of another grain times `step` at most: a step fixed by the
+mean spacing emptied, at the first iteration, a grain whose germ had a neighbour a voxel
+away, and a cell once empty has no derivative left to bring it back. The design is the
+Laguerre tessellation of the weights found, all raised alike to be none negative (which
+changes no cell). On the 40 Voronoi grains above, for the largest $k_x$ on 20³: the weights
+alone, the germs where they are, 0.90 of the bound of Wiener (0.58 in place), but four
+grains emptied (a Laguerre cell vanishes once its weight falls far enough below those
+around it); the weights and the germs, 0.94, as the germs alone, two grains emptied; within
+4 of their volumes, 0.95, the exact cells within 4.38, the weights moving faces by 0.76
+voxels.
+
 **Units against voxels.** `examples/unit_designs.py` sets each ground set of the checks
 against designs of voxels of the same volume (that of its units kept in place for a first
 form of the conductor insulated across, below: 0.270, 0.202 and 0.287) and of features of
@@ -33718,13 +33741,14 @@ over the bound of Wiener (the volume fraction: rods along x). The units in place
 better of two starts for the largest $k_x$, the ground set and their design insulated
 across, as a choice among whole units has local optima. The particles also move freely,
 and apart (hard cores of 0.9); the fibres move whole, and move and turn; the grains move by
-their germs, freely, and within a factor of 4 of their volumes (`size_limit` 4).
+their germs, freely, and within a factor of 4 of their volumes (`size_limit` 4), their
+Laguerre weights varying too or not (`weighted`).
 
-| Ground set (volume) | Insulated: in place | moving | apart / turning / bounded | voxels | Largest $k_x$: in place | moving | apart / turning / bounded | voxels |
-|---|---|---|---|---|---|---|---|---|
-| particles (0.270) | 0.237 (0.96) | 0.138 | 0.207 (0.83) | 0.071 | 0.24 | 0.94 | 0.65 | 0.99 |
-| fibres (0.202) | 0.178 (0.79) | 0.143 | 0.134 | 0.063 | 0.31 | 0.64 | 0.83 | 0.97 |
-| grains (0.287) | 0.288 (0.88) | 0.214 | 0.238 | 0.206 | 0.65 | 0.97 | 0.97 | 0.99 |
+| Ground set (volume) | Insulated: in place | moving | apart / turning / bounded | weighted | voxels | Largest $k_x$: in place | moving | apart / turning / bounded | weighted | voxels |
+|---|---|---|---|---|---|---|---|---|---|---|
+| particles (0.270) | 0.237 (0.96) | 0.138 | 0.207 (0.83) | | 0.071 | 0.24 | 0.94 | 0.65 | | 0.99 |
+| fibres (0.202) | 0.178 (0.79) | 0.143 | 0.134 | | 0.063 | 0.31 | 0.64 | 0.83 | | 0.97 |
+| grains (0.287) | 0.288 (0.88) | 0.214 | 0.238 | 0.221 (0.96) | 0.206 | 0.65 | 0.97 | 0.97 | 0.98 | 0.99 |
 
 The volume each insulated conductor uses, every one below its maxima across (at 0.17 to
 0.91 of them), and, where it falls short of its target along x by more than 3 %, the
@@ -33745,14 +33769,16 @@ directions, 0.83 when they also turn, the mean of $(e \cdot x)^2$ over their seg
 rising from 0.32 (the network) and 0.39 (moving) to 0.63; the grains, moving their germs,
 form a slab along x (0.97), freely (24 of the 100 grains, one 4 times its volume, 12 pairs
 of germs less than a voxel apart) or within a factor of 4 of their volumes (0.97 still, the
-exact cells within 4.06). The units that move also meet the insulated conductors with less
-material than in place: the particles 0.138 (0.207 apart, 17 % short along x), the fibres
-0.143 and 0.134 turning, the grains 0.214 free and 0.238 within a factor of 4 of their
-sizes, the voxels 0.206. The designs that move stop at 300 iterations, not converged, but
-the grains within bounds for the largest $k_x$ at 208 to 300 (4 to 25 min each at 48³,
-the grains 3 to 30 min at 40³). The largest $k_x$ of the grains in place
-was 0.73 from the first insulated design as a start, 0.65 from the ground set, the better of
-the two starts now: one more sign of the local optima of the choice among whole units.
+exact cells within 4.06), and 0.98 weighing too (within 4.38). The units that move also
+meet the insulated conductors with less material than in place: the particles 0.138 (0.207
+apart, 17 % short along x), the fibres 0.143 and 0.134 turning, the grains 0.214 free,
+0.238 within a factor of 4 of their sizes and 0.221 weighing too (4 % short along x, 16
+grains kept of 1.5 times the volume of the others), the voxels 0.206. The designs that move
+stop at 300 iterations, not converged, but the grains within bounds for the largest $k_x$
+at 208 to 300 (4 to 25 min each at 48³, the grains 3 to 30 min at 40³). The largest $k_x$
+of the grains in place was 0.73 from the first insulated design as a start, 0.65 from the
+ground set, the better of the two starts now: one more sign of the local optima of the
+choice among whole units.
 
 **Toward the design of random models.** The presences of the relaxation are the
 probabilities of an independent thinning of the units of one realization. Thinning the

@@ -528,6 +528,9 @@ optimization:
                              # their germs)
   size_limit: null           # moving grains: the factor by which the volume of each may
                              # grow or shrink (null: free)
+  weights: false             # grains: their Laguerre weights vary too
+  weight_limit: 1.0          # weighing grains: the largest change, times D^2 (D: the mean
+                             # spacing of the germs)
   travel: null               # moving units: the largest translation (a quarter of the box)
   step: 0.5                  # moving units: voxels an iteration at most
   hard_core: null            # moving particles: their closest centres over the sum of radii
@@ -829,7 +832,9 @@ lattices, the grains of tessellations. The optimization keeps or removes each un
 spheres and segments kept, or the tessellation with the grains kept in phase 1. With
 `motion: true` the particles and fibres move too, each whole, and the grains by their
 germs (their faces follow), and the design is the units kept where they moved (the
-tessellation of the germs moved); `size_limit: 4` lets every grain grow or shrink fourfold
+tessellation of the germs moved); `weights: true` lets the Laguerre weight of every grain
+vary too, its germ where it is unless it moves (the design: the Laguerre tessellation of the
+weights found); `size_limit: 4` lets every grain grow or shrink fourfold
 at most, so that grains of one size may turn bimodal (polycrystals span far wider sizes:
 bimodal laws, harmonic structures), and 1.25 keeps them near their sizes; `hard_core: 1`
 keeps the particles from entering each other; `turn: true` turns the fibres too, each about
