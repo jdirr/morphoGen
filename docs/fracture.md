@@ -70,6 +70,27 @@ result = problem.run(
 problem.write("debonding", result)  # the bulk and the interfaces (damage), VTU
 ```
 
+A brittle interface on a compliant body snaps back: past its peak the displacements turn
+back, and steps of the displacements find no equilibrium (the `viscosity` passes there,
+at the price of a higher peak). The energy that each step dissipates grows along the path
+whatever the load does: under its control the load factor becomes an unknown, and the
+path follows the snap-back (Gutiérrez 2004; [theory notes](theory.md) §329):
+
+```python
+from morphogen.fracture import DissipationControl
+
+control = DissipationControl(switch=1e-6, max_step=0.5 * 0.3 * 1.0)  # ≤ α G_c ℓ a step
+result = problem.run([(bottom, [0, 1, 2], 0.0), (top, 2, 1.0)], load=0.05, steps=50,
+                     control=control)
+result.control      # 0: a step of the displacements, 1: of the dissipation
+result.dissipated   # the energy of each step; they add up to G_c times the cracked area
+```
+
+The sections broken in bending take the same control, by the energy of their cracks
+(`BendingSpecimen.run(..., control=DissipationControl(switch=1e-5, max_step=1e-3,
+iterations=20))`): the deflection comes back after the peak of a brittle beam instead of
+the force falling at once.
+
 Laws: bilinear mixed-mode and the exponential law of Ortiz & Pandolfi; helpers: the
 length of the cohesive zone, the strength of coarse meshes (Turon et al.), the double
 cantilever beam (`dcb_specimen`) and its corrected beam theory (`dcb_beam_theory`).
