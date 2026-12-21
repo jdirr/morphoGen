@@ -168,3 +168,48 @@ def test_double_cantilever_beam_without_viscosity():
     np.testing.assert_allclose(load[growing], beam[growing], rtol=0.08)
     np.testing.assert_allclose(20.0 + res.cracked[growing] / 2.0, crack[growing], atol=1.6)
     assert res.control.sum() > 50 and 3.0 <= res.loads[-1] < 3.05  # (passed in its last step)
+
+
+# -- sections in bending broken by the phase-field cohesive zone model ------------------------
+
+
+def _brittle_beam():
+    """A beam of 8 x 40 notched to a quarter of its depth, in three-point bending over 32, of a
+    brittle solid (Irwin's length E G_c / f_t² = 1.8, under a quarter of the depth): its force
+    drops at once after the peak under the deflection."""
+    from morphogen.fracture import BendingSpecimen
+
+    h = 0.5
+    ph = np.ones((80, 16), dtype=int)
+    ph[40, :4] = 0
+    mat = {0: None, 1: {"young": 450.0, "poisson": 0.3, "strength": 1.0, "toughness": 0.004}}
+    return BendingSpecimen(ph, h, mat, length=2 * h, span=32.0, center=40.5 * h)
+
+
+def test_beam_that_snaps_back_under_the_energy_of_its_cracks():
+    """Under the deflection, the force of the brittle beam falls to a third in one step; under
+    the energy of its cracks, its deflection comes back by a fifth after the peak, which is
+    found again, and the beam ends as broken as under the deflection."""
+    spec = _brittle_beam()
+    plain = spec.run(0.3, 30)
+    k = int(np.argmax(plain.force))
+    assert plain.force[k + 1] < 0.35 * plain.force[k] and plain.control.sum() == 0
+    res = spec.run(0.3, 30, control=DissipationControl(switch=1e-5, max_step=2e-3, iterations=20))
+    k = int(np.argmax(res.force))
+    assert res.peak > plain.peak and res.control[k + 1] == 1
+    assert res.deflection[k:].min() < 0.85 * res.deflection[k]
+    assert np.all(np.diff(res.crack_energy) >= -1e-12)
+    assert np.diff(res.crack_energy)[res.control[1:] == 1].max() <= 2e-3 * (1 + 1e-6)
+    assert res.crack_energy[-1] == pytest.approx(plain.crack_energy[-1], rel=0.05)
+    with pytest.raises(ValueError, match="DissipationControl"):
+        spec.run(0.3, 30, control=1e-5)
+
+
+@pytest.mark.slow
+def test_peak_of_the_beam_under_the_energy_of_its_cracks():
+    """The peak under the energy of the cracks (steps of 1e-3) that of fine steps of the
+    deflection (1e-3) within 1 %."""
+    spec = _brittle_beam()
+    fine = spec.run(0.06, 60, stop=None)
+    res = spec.run(0.3, 30, control=DissipationControl(switch=1e-5, max_step=1e-3, iterations=20))
+    assert res.peak == pytest.approx(fine.peak, rel=0.01)

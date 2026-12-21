@@ -159,7 +159,8 @@ class BendingFracture:
     at the end (``damage_field``, ``(nx + 1, ny + 1)``, NaN off the solid) and at the peak
     (``peak_damage_field``), the ``iterations`` of alternate minimization of each step, the
     ``pixel`` size and the middle of the span ``center``; the deflection of the yoke at each
-    step (``gauge``, None without a yoke)."""
+    step (``gauge``, None without a yoke); ``control``: for each step, 0 under the control of
+    the deflection, 1 under that of the energy of the cracks (:meth:`BendingSpecimen.run`)."""
 
     deflection: np.ndarray
     force: np.ndarray
@@ -172,6 +173,7 @@ class BendingFracture:
     center: float
     info: dict = field(default_factory=dict)
     gauge: np.ndarray | None = None
+    control: np.ndarray | None = None
 
     @property
     def peak(self) -> float:
@@ -573,6 +575,50 @@ class _PixelSection:
             hist = np.maximum(hist, self._history(state[-1]))
         return d, hist, state, it
 
+    def _alternate_controlled(self, d, hist, solve, guess: float, target: float,
+                              staggered_tol: float, max_staggered: int):  # fmt: skip
+        """One step of the path under the control of the energy of the cracks
+        (:mod:`morphogen.fracture.control`): alternate minimization in which the load is an
+        unknown, the energy of the cracks reaching ``target``. At each alternation, the
+        displacement of a unit load at the damage ``d`` (``solve(d, load)``, linear in the
+        load: its strains, hence the history it adds, scale as the load and its square),
+        then the load at which the damage that minimizes the energy at the history of that
+        load has the energy ``target`` (the energy of the cracks grows with the load: a
+        bracketed root), and that damage. The damage, the history, the last solution, the
+        number of alternations and the load; None when no load reaches the target (nothing
+        more breaks)."""
+        committed = d
+        load = float(guess)
+        for it in range(1, int(max_staggered) + 1):  # noqa: B007
+            unit = self._history(solve(d, 1.0)[-1])
+
+            def damage_at(value, unit=unit):
+                return self._minimize_damage(np.maximum(hist, value * value * unit), committed)
+
+            def gap(value):
+                return self._crack_energy(damage_at(value)) - target
+
+            high = max(abs(load), 1e-12) * 1.5
+            for _ in range(60):  # a load beyond the target
+                if gap(high) > 0.0:
+                    break
+                high *= 2.0
+            else:
+                return None
+            load = brentq(gap, 0.0, high, xtol=1e-10 * high, rtol=1e-10)
+            new = damage_at(load)
+            change = float(np.abs(new - d).max()) if new.size else 0.0
+            d = new
+            if change < staggered_tol:
+                break
+        else:
+            log.warning("%s: the alternate minimization of a step under the control of its "
+                        "cracks stopped at a change of the damage of %.2e", self._name,
+                        change)  # fmt: skip
+        state = solve(d, load)
+        hist = np.maximum(hist, self._history(state[-1]))
+        return d, hist, state, it, load
+
     def _field(self, d: np.ndarray) -> np.ndarray:
         nx, ny = self.shape
         out = np.full((nx + 1) * (ny + 1), np.nan)
@@ -772,26 +818,66 @@ class BendingSpecimen(_PixelSection):
         max_staggered: int = 300,
         stop: float | None = 0.05,
         acceleration: int = 0,
+        control=None,
     ) -> BendingFracture:
         """Push the noses down to ``deflection`` in ``steps`` equal steps, each solved by
         alternate minimization (until the damage moves less than ``staggered_tol``, at most
         ``max_staggered`` times; ``acceleration``: the depth of Anderson's acceleration of its
         alternations, 0 for none); ``stop``: end the path once the force falls below this part
-        of its peak after it (the specimen broken), None to follow it to the end."""
+        of its peak after it (the specimen broken), None to follow it to the end.
+
+        ``control``: a :class:`~morphogen.fracture.control.DissipationControl`, whose energies
+        are those of the cracks (per unit thickness): once a step grows them by more than its
+        ``switch``, each step grows them by a prescribed amount, the deflection an unknown
+        of the step (:meth:`_alternate_controlled`; Singh, Verhoosel, de Borst & van
+        Brummelen 2016, the energy of the cracks of this model in place of their length),
+        which follows the snap-backs of brittle beams; the steps are scaled by the number
+        of alternations about ``control.iterations``; back under the deflection when nothing
+        more breaks. ``result.control``: 0 or 1 for each step, as in
+        :class:`~morphogen.fracture.cohesive.CohesiveResult`."""
         if not (math.isfinite(deflection) and deflection > 0):
             raise ValueError("deflection: a positive value")
         if steps < 1:
             raise ValueError("steps: at least 1")
+        if control is not None:
+            from morphogen.fracture.control import DissipationControl
+
+            if not isinstance(control, DissipationControl):
+                raise ValueError("control: a DissipationControl")
         d = np.zeros(self.n_d)
         hist = np.zeros((int(self.breakable.sum()), 4))
         defl, force, damage, energy, its = [0.0], [0.0], [0.0], [0.0], []
         gauge = [0.0]
+        controls = [0]
         peak, peak_field = 0.0, self._field(d)
-        for n in range(1, int(steps) + 1):
-            delta = float(deflection) * n / steps
-            d, hist, (u, f, _), it = self._alternate(
-                d, hist, lambda dn, delta=delta: self._solve(dn, delta), n, staggered_tol,
-                max_staggered, acceleration)  # fmt: skip
+        span = float(deflection) / steps
+        delta, mode, tau, n = 0.0, 0, 0.0, 0
+        while delta < float(deflection) * (1 - 1e-12):
+            n += 1
+            if mode == 1:  # the energy of the cracks grows by tau
+                if n > int(steps) + control.max_steps:
+                    break
+                out = self._alternate_controlled(
+                    d, hist, self._solve, delta, energy[-1] + tau, staggered_tol, max_staggered
+                )
+                if out is None:  # nothing more breaks: back under the deflection
+                    if not control.back:
+                        break
+                    mode = 0
+                    n -= 1
+                    continue
+                d, hist, (u, f, _), it, delta = out
+                tau = control.next(tau, it)
+            else:
+                delta = min(delta + span, float(deflection))
+                d, hist, (u, f, _), it = self._alternate(
+                    d, hist, lambda dn, delta=delta: self._solve(dn, delta), n, staggered_tol,
+                    max_staggered, acceleration)  # fmt: skip
+            controls.append(mode)
+            if mode == 0 and control is not None and n > 1:
+                grown = self.crack_energy(d) - energy[-1]
+                if grown > control.switch:
+                    mode, tau = 1, control.first(grown)
             if self.gauge is not None:
                 gauge.append(self._gauge(u))
             defl.append(delta)
@@ -822,6 +908,7 @@ class BendingSpecimen(_PixelSection):
                 "noses": self.points["noses"],
             },
             gauge=None if self.gauge is None else np.array(gauge),
+            control=np.array(controls, dtype=np.int8),
         )
 
 
