@@ -226,9 +226,13 @@ model designed that the design never saw and one of the uniform thinning of the 
 design and of 16 others, by the number of realizations that trained it, against the
 uniform thinning and the laminate of the model at its full
 intensity](_static/intensity_designs.png) A design of units on one of them conducts more
-(0.142, the spheres that touch chosen one by one), but it is that realization alone. In a
-configuration file, `design: intensity` with `model: {...}` and `realizations`; in the
-interface, *the intensity of its model*, offered for the realizations of a model of units.
+(0.142, the spheres that touch chosen one by one), but it is that realization alone.
+`risk="cvar"` makes the design for the worst of its realizations (the mean of the worst
+`alpha` of them) rather than for their mean: it equalizes them, but on realizations that it
+never saw it did no better here (the field fits the weak places of the sample), so that the
+mean, with more realizations, is the safer choice. In a configuration file,
+`design: intensity` with `model: {...}` and `realizations`; in the interface, *the
+intensity of its model*, offered for the realizations of a model of units.
 
 ## Cells designed for their fracture
 

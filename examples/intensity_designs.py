@@ -15,7 +15,11 @@ volume of 0.27 (``morphogen.optimization.IntensityOptimization``):
    realization that trains the design bounded), trained on 8 realizations
    (``--insulated``);
 3. the largest conductivity along x of a denser model, of a coverage of 0.8 at full
-   intensity (``--fraction 0.8``).
+   intensity (``--fraction 0.8``);
+4. the same designs made for the worse half of the realizations that train them, rather
+   than for their mean (``--cvar 0.5``: the conditional value at risk of their objectives),
+   compared with those of the mean on the realizations that they never saw (the spread of
+   k_x, the mean of its worse half, the realizations insulated).
 
 The realizations are evaluated as the designs of units: the spheres kept whole, the voxels
 conducting as the cube of their coverage, the matrix at 1e-3. The results go to
@@ -27,6 +31,9 @@ of the realizations that trained the design and of those that it never saw.
     python examples/intensity_designs.py                       # about an hour on four cores
     python examples/intensity_designs.py --realizations 8      # one design and its checks
     python examples/intensity_designs.py --realizations 8 --fraction 0.8 --insulated
+    python examples/intensity_designs.py --realizations 8 --insulated --cvar 0.5
+    python examples/intensity_designs.py --realizations 8 16 --insulated --fresh 64
+    python examples/intensity_designs.py --realizations 8 16 --insulated --fresh 64 --cvar 0.5
     python examples/intensity_designs.py --quick               # a coarser grid, fewer of all
 """
 
@@ -34,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 import warnings
 from pathlib import Path
@@ -54,15 +62,19 @@ INSULATED = (0.06, 0.005)  # k_x, and at most k_y and k_z
 
 
 def design(realizations: int, grid: int, iterations: int, fresh: int, target=None,
-           model=None) -> dict:  # fmt: skip
+           model=None, cvar=None) -> dict:  # fmt: skip
     """A design of intensity of ``model`` (default :data:`MODEL`; the largest k_x, or
-    ``target``: k_x and the most across), the realizations that trained it and ``fresh``
-    others; and the uniform thinning of the same volume, on ``fresh`` realizations too."""
+    ``target``: k_x and the most across; for the mean of the objectives of its realizations,
+    or the mean of the worst ``cvar`` of them), the realizations that trained it and
+    ``fresh`` others; and the uniform thinning of the same volume, on ``fresh`` realizations
+    too."""
     if target is None:
         settings = {"target": [1.0, None, None]}
     else:
         settings = {"target": [target[0], None, None],
                     "max_conductivity": [None, target[1], target[1]]}  # fmt: skip
+    if cvar is not None:
+        settings.update(risk="cvar", alpha=cvar)
     t0 = time.perf_counter()
     opt = IntensityOptimization(model or MODEL, (grid,) * 3, VOLUME, realizations=realizations,
                                 seed=SEED, controls=CONTROLS, objective="target_conductivity",
@@ -108,11 +120,17 @@ def laminate(grid: int, samples: int = 4, model=None) -> dict:
     return {"coverage": phi0, "k": k0, "bound": VOLUME / phi0 * k0}
 
 
+def _by_realizations(results: dict) -> list[str]:
+    """The keys of the designs of the largest k_x for the mean, by realizations."""
+    keys = [k for k in results if re.fullmatch(r"max_x_\d+", k)]
+    return sorted(keys, key=lambda k: int(k[6:]))
+
+
 def table(results: dict) -> None:
     """The conductivities along x of the designs of the largest k_x, by realizations."""
     wiener = VOLUME + (1.0 - VOLUME) * EPS
     print(f"{'N':>3s} {'trained':>8s} {'fresh':>16s} {'of Wiener':>9s} {'uniform':>8s}")
-    for key in sorted((k for k in results if k.startswith("max_x_")), key=lambda k: int(k[6:])):
+    for key in _by_realizations(results):
         row = results[key]
         trained = np.mean([k[0] for k in row["training"]["k"]])
         fresh = np.array([k[0] for k in row["fresh"]["k"]])
@@ -122,6 +140,24 @@ def table(results: dict) -> None:
     if "laminate" in results:
         bound = results["laminate"]["bound"]
         print(f"laminate of the model at full intensity: {bound:.4f} ({bound / wiener:.3f})")
+
+
+def risks(results: dict) -> None:
+    """The designs for the mean and for the worst of the realizations that train them, on
+    the realizations that they never saw: k_x (mean, spread, mean of the worse half, the
+    lowest), the most across and the realizations insulated."""
+    print(f"{'design':>24s} {'k_x':>16s} {'worse half':>10s} {'lowest':>7s} "
+          f"{'across':>7s} {'insulated':>9s}")  # fmt: skip
+    for key in sorted(results):
+        if not (key.startswith(("max_x_", "insulated", "dense_")) and "k" in results[key]["fresh"]):
+            continue
+        k = np.asarray(results[key]["fresh"]["k"])
+        x = np.sort(k[:, 0])
+        across = np.maximum(k[:, 1], k[:, 2])
+        insulated = int(np.sum(across <= INSULATED[1] * (1 + 1e-9)))
+        told = f"{insulated:5d}/{len(x)}" if key.startswith("insulated") else f"{'-':>8s}"
+        print(f"{key:>24s} {x.mean():8.4f} ± {x.std(ddof=1):.4f} {x[: len(x) // 2].mean():10.4f}"
+              f" {x[0]:7.4f} {across.max():7.4f} {told}")  # fmt: skip
 
 
 def sections(results: dict, out: Path, grid: int) -> None:
@@ -138,7 +174,7 @@ def sections(results: dict, out: Path, grid: int) -> None:
     from morphogen.optimization.intensity import CHECKING
     from morphogen.seeding import derive_seed
 
-    keys = sorted((k for k in results if k.startswith("max_x_")), key=lambda k: int(k[6:]))
+    keys = _by_realizations(results)
     if not keys:
         return
     row = results[keys[-1]]
@@ -189,28 +225,38 @@ def main(argv=None) -> int:
     parser.add_argument("--insulated", action="store_true", help="the conductor insulated")
     parser.add_argument("--fraction", type=float, default=None,
                         help="the coverage of the model at full intensity (0.6)")  # fmt: skip
+    parser.add_argument("--cvar", type=float, default=None,
+                        help="for the mean of this share of the worst realizations")  # fmt: skip
+    parser.add_argument("--fresh", type=int, default=None,
+                        help="realizations never seen that check each design (16)")  # fmt: skip
     parser.add_argument("--out", type=Path, default=Path("intensity_designs_out"))
     args = parser.parse_args(argv)
     grid, iterations, fresh = (20, 60, 4) if args.quick else (32, 300, 16)
+    fresh = fresh if args.fresh is None else args.fresh  # the same seeds, the first ones
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / "results.json"
     results = json.loads(path.read_text()) if path.exists() else {}
     warnings.simplefilter("ignore", UserWarning)  # spheres of 2.2 voxels told; 1.4 if quick
+    risk = "" if args.cvar is None else f"_cvar{args.cvar}"  # designs for the worst
     if args.fraction is not None and args.fraction != MODEL["volume_fraction"]:
         dense = {**MODEL, "volume_fraction": args.fraction}  # a model of its own
         results[f"laminate_{args.fraction}"] = laminate(grid, model=dense)
         for n in args.realizations:
-            results[f"dense_{args.fraction}_{n}"] = design(n, grid, iterations, fresh, model=dense)
+            results[f"dense_{args.fraction}_{n}{risk}"] = design(
+                n, grid, iterations, fresh, model=dense, cvar=args.cvar
+            )
             path.write_text(json.dumps(results, indent=1))
         return 0
     results["laminate"] = laminate(grid)
     for n in args.realizations:
-        results[f"max_x_{n}"] = design(n, grid, iterations, fresh)
+        results[f"max_x_{n}{risk}"] = design(n, grid, iterations, fresh, cvar=args.cvar)
         path.write_text(json.dumps(results, indent=1))
         table(results)
     if args.insulated:
-        results["insulated"] = design(8, grid, iterations, fresh, INSULATED)
+        results[f"insulated{risk}"] = design(8, grid, iterations, fresh, INSULATED,
+                                             cvar=args.cvar)  # fmt: skip
         path.write_text(json.dumps(results, indent=1))
+    risks(results)
     sections(results, args.out, grid)
     return 0
 

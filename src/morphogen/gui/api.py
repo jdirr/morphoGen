@@ -906,7 +906,10 @@ def _intensity_result(design, noun: str) -> dict:
         "noun": noun,
         "realizations": int(design.settings.get("realizations", 0)),
         "controls": list(design.retention.shape),
+        "risk": design.settings.get("risk", "mean"),
     }
+    if out["risk"] == "cvar":
+        out["alpha"] = float(design.settings.get("alpha", 0.5))
     for key, found in design.summary().items():
         mean = np.diag(np.asarray(found["mean_tensor"], dtype=float))
         spread = np.diag(np.asarray(found["std_tensor"], dtype=float))
@@ -1045,6 +1048,10 @@ class OptimizationJob:
         controls = request.get("controls")
         if controls not in (None, ""):
             settings["controls"] = int(controls)
+        if request.get("risk") not in (None, "", "mean"):  # the worst of the realizations
+            settings["risk"] = str(request["risk"])
+            if request.get("alpha") not in (None, ""):
+                settings["alpha"] = float(request["alpha"])
         self.validation = counts["validation"]
         seed = request.get("seed")
         return IntensityOptimization(

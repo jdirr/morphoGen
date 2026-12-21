@@ -723,6 +723,12 @@ def test_interface_actions(tmp_path):
     assert "the intensity of the particles" in found["item"]["title"]
     designed = session.item(found["item"]["key"])["model"]
     assert designed["type"] == "thinned" and designed["model"]["type"] == "cox_spheres"
+    assert found["intensity"]["risk"] == "mean" and "alpha" not in found["intensity"]
+    risky = api.OptimizationJob(  # made for the worse half of its realizations
+        {"start": coarse["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
+         "volume_fraction": 0.2, "realizations": 2, "risk": "cvar", "alpha": "0.5"}, session,
+    )  # fmt: skip
+    assert risky.optimization.risk == "cvar" and risky.optimization.alpha == 0.5
     again = api.OptimizationJob(  # a model designed already: its field afresh
         {"start": found["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
          "volume_fraction": 0.2, "realizations": 1}, session,

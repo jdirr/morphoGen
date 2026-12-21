@@ -51,6 +51,14 @@ What changed from one version of morphoGen to the next, newest first.
   bound of 4 lets grains of one size turn bimodal, and keeps the modes of a bimodal start
   apart; the comparison with voxel designs and the interface take 4. MMA can restart the
   asymptotes of some variables alone (`MMA.reset(fresh=...)`).
+* Risk-averse designs of intensity: `risk="cvar"` makes a design of intensity for the
+  worst of the realizations that train it rather than for their mean, its objective the
+  mean of the objectives of the `ceil(alpha N)` worst (their conditional value at risk, as
+  in `optimization.fracture`; `alpha` 1/2 by default, `1/N` the worst alone), with exact
+  derivatives; the history of a design of intensity keeps the mean and the worst of the
+  objectives of its realizations. In configuration files (`risk`, `alpha`), in the
+  interface (*Made for* their worst, *Worst fraction*) and in
+  `examples/intensity_designs.py` (`--cvar`).
 * Designs of the intensity of random models: the retention field of an independent
   thinning of the units of a model (particles, fibres, struts, grains), its values at the
   nodes of a periodic grid, designed for the properties of several realizations of the

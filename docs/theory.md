@@ -33895,8 +33895,25 @@ min on two cores). Of 16 others, 14 stay insulated (the other two conduct up to 
 across), and they conduct 0.050 ± 0.012 along x (0.033 to 0.080): 16 % short on average,
 the design for the mean of 8 realizations leaving the spread of the others as it comes,
 where those that trained it agree within 4 %. No uniform thinning insulates (0.021 across
-at 0.27). A quantile or the conditional value at risk of the misfits over the realizations
-(§153) would bound the spread, with more realizations.
+at 0.27). A design for the worst of its realizations follows.
+
+**Made for the worst realizations.** With `risk="cvar"` a design minimizes the conditional
+value at risk of the objectives of its realizations instead of their mean: the mean of the
+$\lceil \alpha N \rceil$ worst (the definition of §153; $\alpha$ = 1/2 by default, $1/N$
+the worst alone), whose derivatives are the mean of theirs (exact where none tie, checked
+against finite differences to $10^{-8}$). It equalizes the realizations that train the
+design: for the largest $k_x$ on 8 of them, they conduct 0.094 to 0.097 (0.071 to 0.116 for
+the design of the mean). It does not carry to the others. On the same 64 realizations that
+no design saw, compared pairwise, the designs made for the worse half of 8 or of 16
+realizations conduct $0.083 \pm 0.014$ along x, against 0.089 and 0.091 for those of the
+mean, and their worse half 0.072 to 0.073 against 0.080 (the difference within $[-0.010,
+-0.004]$ at 95 % for either): made for the weak realizations of a sample, the field fits
+their weak places, which the others do not share, the optimizer's curse of a sample whose
+tail holds 4 or 8 realizations. For the conductor insulated across, the design for the
+worse half meets the target along x better on the 64 others (a mean misfit of 21 % against
+24 %, 20 within 10 % against 12; $-0.030 \pm 0.014$ paired), but insulates fewer of them
+(49 against 54). A tail of the model rather than of a sample wants realizations drawn
+afresh as the design goes, as the designs of §153 draw a new batch every iteration.
 
 ## References
 

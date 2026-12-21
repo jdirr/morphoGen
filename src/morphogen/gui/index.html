@@ -471,6 +471,12 @@
         <div><label>Nodes <small>(of the field along each axis; blank: one every diameter of the units)</small></label><input id="opt-controls" value="" placeholder="7"></div>
         <div><label>Checked <small>(realizations it never saw, after it)</small></label><input id="opt-validation" type="number" value="4" min="0"></div>
       </div>
+      <div class="row" id="opt-risk-row" hidden>
+        <div><label>Made for <small>(the realizations that train it)</small></label><select id="opt-risk">
+          <option value="mean">their mean</option>
+          <option value="cvar">their worst (CVaR)</option></select></div>
+        <div id="opt-alpha-box" hidden><label>Worst fraction <small>(of them, averaged; 0.5: the worse half)</small></label><input id="opt-alpha" value="0.5"></div>
+      </div>
       <div class="row" id="opt-motion-row" hidden>
         <div><label title="particles and fibres whole, grains by their germs (their faces follow): each moves as well, within a quarter of the box"><input type="checkbox" id="opt-motion"> the units move too</label>
           <label id="opt-turn-label" title="fibres, struts (not lone particles): each turns about its centre, within 90 degrees about every axis"><input type="checkbox" id="opt-turn"> and turn (fibres)</label>
@@ -1549,7 +1555,7 @@ function optDesign() {  // the units of the start: a grid in space, MMA, no filt
   const design = $("opt-design-row").hidden ? "voxels" : $("opt-design").value;
   const units = design === "units", intensity = design === "intensity";  // its model's intensity
   for (const id of ["opt-method-box", "opt-filter-box", "opt-symmetry-box"]) $(id).hidden = units || intensity;
-  $("opt-intensity-row").hidden = !intensity;
+  $("opt-intensity-row").hidden = $("opt-risk-row").hidden = !intensity;
   if (intensity) {  // several realizations, each solved: a grid of 32 voxels at first
     $("opt-method").value = "mma";
     const grid = numbers($("opt-grid").value);
@@ -1570,6 +1576,7 @@ function optDesign() {  // the units of the start: a grid in space, MMA, no filt
   if (grid.length !== 3 || Math.min(...grid) < 48) $("opt-grid").value = "48, 48, 48";
 }
 $("opt-design").onchange = optDesign;
+$("opt-risk").onchange = () => { $("opt-alpha-box").hidden = $("opt-risk").value !== "cvar"; };
 function optObjective() {  // a target conductivity: its values, a symmetry and a method that allow it
   const target = $("opt-objective").value === "target_conductivity";
   $("opt-target-row").hidden = !target;
@@ -1601,6 +1608,8 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
       realizations: $("opt-intensity-row").hidden ? undefined : Number($("opt-realizations").value),
       controls: $("opt-intensity-row").hidden ? undefined : $("opt-controls").value.trim(),
       validation: $("opt-intensity-row").hidden ? undefined : Number($("opt-validation").value),
+      risk: $("opt-intensity-row").hidden ? undefined : $("opt-risk").value,
+      alpha: $("opt-intensity-row").hidden || $("opt-alpha-box").hidden ? undefined : $("opt-alpha").value.trim(),
       grid: numbers($("opt-grid").value), volume_fraction: Number($("opt-volume").value),
       settings: {objective: $("opt-objective").value, method: $("opt-method").value,
         filter_radius: Number($("opt-filter").value), projection,
@@ -1622,7 +1631,8 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
           kept.reweighted !== undefined ? `faces moved by the weights up to ${kept.reweighted} voxels` : ""].filter(Boolean).join(", ") : "";
         const moved = motions ? ` (${motions})` : "";
         const random = s.result.intensity;  // a random model designed: its realizations
-        if (random) html += `<h3>The random model designed: the ${esc(random.noun)} kept with the probability of a field of ${random.controls.join(" × ")} nodes</h3>${intensityTable(random)}<p class="muted">The design: its first realization, whose model is the one designed: the tools that draw realizations of a model take it (Statistics › RVE size).</p>`;
+        const made = random && random.risk === "cvar" ? `, made for the worst ${random.alpha} of its realizations` : "";
+        if (random) html += `<h3>The random model designed: the ${esc(random.noun)} kept with the probability of a field of ${random.controls.join(" × ")} nodes${made}</h3>${intensityTable(random)}<p class="muted">The design: its first realization, whose model is the one designed: the tools that draw realizations of a model take it (Statistics › RVE size).</p>`;
         html += `<h3>${kept ? `The ${esc(kept.noun)} kept: ${kept.kept} of ${kept.of}${moved}` : random ? "The realizations that trained it, their mean" : "Thresholded design"}</h3>${table(s.result.properties)}${(s.result.tables || []).map(dataTable).join("")}
           <h3>On a grid twice as fine</h3>${table(s.result.refined_properties)}
           <p class="muted">${s.result.iterations} iterations (${s.result.converged ? "converged" : s.result.stopped ? "stopped: the design so far" : "not converged"}), ${s.result.time_s} s; volume fraction ${(kept || random ? s.result.volume_fraction : s.result.binary_fraction).toFixed(3)}</p>`;

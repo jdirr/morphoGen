@@ -97,7 +97,7 @@ def test_intensity_derivatives():
                                 max_conductivity=[None, 0.05, 0.05], solver_tol=1e-10)  # fmt: skip
     theta = np.random.default_rng(1).uniform(0.2, 0.9, 27)
     for beta in (1.0, 6.0):
-        _, g_value, _, g_volume, extra, _, _ = opt.evaluate(theta, beta)
+        _, g_value, _, g_volume, extra, _, _, _ = opt.evaluate(theta, beta)
         assert len(extra) == 4  # two maxima for each realization
         h = 1e-6
         for k in (0, 26):
@@ -109,6 +109,37 @@ def test_intensity_derivatives():
             assert g_volume[k] == pytest.approx((a[2] - b[2]) / (2 * h), rel=1e-5, abs=1e-9)
             for (_, g), (ca, _), (cb, _) in zip(extra, a[4], b[4], strict=True):
                 assert g[k] == pytest.approx((ca - cb) / (2 * h), rel=1e-5, abs=1e-9)
+
+
+def test_risk_averse_design():
+    """The conditional value at risk of the objectives of the realizations: the mean of
+    the worst half of them (alpha 1/2; the worst alone for alpha 1/N), its derivatives the
+    mean of theirs, against finite differences; a design made for it, its measure above
+    the mean of the objectives and below the worst."""
+    opt = IntensityOptimization(BASE, (16, 16, 16), 0.3, realizations=4, seed=4, controls=3,
+                                objective="target_conductivity", target=[1.0, None, None],
+                                risk="cvar", solver_tol=1e-10)  # fmt: skip
+    np.testing.assert_allclose(opt.risk_weights([0.2, 0.5, 0.1, 0.4]), [0, 0.5, 0, 0.5])
+    np.testing.assert_allclose(opt.risk_weights([0.3, 0.3, 0.3, 0.1]), [0.5, 0.5, 0, 0])  # ties
+    theta = np.random.default_rng(1).uniform(0.2, 0.9, 27)
+    value, g_value, *_, losses = opt.evaluate(theta, 6.0)
+    assert value == pytest.approx(np.sort(losses)[-2:].mean())
+    h = 1e-6
+    for k in (0, 26):
+        up, down = theta.copy(), theta.copy()
+        up[k] += h
+        down[k] -= h
+        fd = (opt.evaluate(up, 6.0)[0] - opt.evaluate(down, 6.0)[0]) / (2 * h)
+        assert g_value[k] == pytest.approx(fd, rel=1e-5, abs=1e-9)
+    worst = IntensityOptimization(BASE, (16, 16, 16), 0.3, realizations=4, seed=4, controls=3,
+                                  risk="cvar", alpha=0.1)  # fmt: skip
+    np.testing.assert_allclose(worst.risk_weights([0.2, 0.5, 0.1, 0.4]), [0, 1, 0, 0])
+    opt.iterations = 6
+    design = opt.run(np.random.default_rng(0))
+    history = design.history
+    rows = zip(history["mean"], history["objective"], history["worst"], strict=True)
+    assert all(m - 1e-12 <= v <= w + 1e-12 for m, v, w in rows)
+    assert design.settings["risk"] == "cvar" and design.settings["alpha"] == 0.5
 
 
 def test_intensity_design():
@@ -157,8 +188,15 @@ def test_intensity_settings():
         IntensityOptimization(BASE, (16, 16, 16), 0.3, realizations=1, initial=np.ones(5))
     with pytest.warns(UserWarning, match="keeps them all"):
         IntensityOptimization(BASE, (16, 16, 16), 0.9, realizations=1, controls=2)
+    with pytest.raises(ValueError, match="risk"):
+        IntensityOptimization(BASE, (16, 16, 16), 0.3, realizations=1, risk="worst")
+    for alpha in (0.0, 1.5, float("nan")):
+        with pytest.raises(ValueError, match="alpha"):
+            IntensityOptimization(BASE, (16, 16, 16), 0.3, realizations=1, risk="cvar",
+                                  alpha=alpha)  # fmt: skip
     default = IntensityOptimization(BASE, (16, 16, 16), 0.3, realizations=1)
     assert default.controls == (4, 4, 4)  # a node every median diameter, 0.24
+    assert default.risk == "mean" and "alpha" not in default.settings()
 
 
 def test_intensity_configuration(tmp_path):
@@ -198,6 +236,15 @@ def test_intensity_configuration(tmp_path):
     with pytest.raises(ConfigError, match="for a design of intensity"):
         load_optimization_config({"optimization": {"grid": 8, "volume_fraction": 0.3,
                                                    "realizations": 4}})  # fmt: skip
+    with pytest.raises(ConfigError, match="for a design of intensity"):
+        load_optimization_config({"optimization": {"grid": 8, "volume_fraction": 0.3,
+                                                   "risk": "cvar"}})  # fmt: skip
+    risky = load_optimization_config(
+        {"optimization": {"design": "intensity", "model": BASE, "grid": 16,
+                          "volume_fraction": 0.3, "realizations": 2, "risk": "cvar",
+                          "alpha": 0.25}},
+    )  # fmt: skip
+    assert risky.optimization.risk == "cvar" and risky.optimization.alpha == 0.25
 
 
 def test_thinned_realizations_are_those_measured():

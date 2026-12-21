@@ -24,7 +24,12 @@ chain of the designs of units,
     d f / d theta_k = (1 / N) sum_r sum_i (d f_r / d y_ri) H'_beta(p(c_ri); u_ri) w_k(c_ri),
 
 the volume is the mean of those of the realizations, and the maxima of conductivities bound
-every realization (a constraint each). Thinning Poisson germs of intensity ``λ`` by ``p``
+every realization (a constraint each). A risk-averse design (``risk="cvar"``) minimizes the
+conditional value at risk of the objectives of the realizations instead of their mean: the
+mean of the ``ceil(alpha N)`` worst (:func:`~morphogen.optimization.fracture.cvar`; ``alpha``
+1/2 by default, ``1/N`` the worst realization alone), whose derivatives are the mean of theirs
+(exact where no two of them tie), so that the design is made for its weak realizations
+rather than for the mean of all. Thinning Poisson germs of intensity ``λ`` by ``p``
 keeps Poisson germs of intensity ``λ p(x)``: designing ``p`` designs the intensity of an
 inhomogeneous Boolean model, whose realizations are drawn afresh at will
 (:meth:`IntensityDesign.validate`: those the design never saw). A field coarser than the
@@ -35,6 +40,7 @@ realization, which the design of units does (one realization, a node at every un
 
 from __future__ import annotations
 
+import math
 import time
 import warnings
 from dataclasses import dataclass, field
@@ -50,6 +56,9 @@ from morphogen.optimization.units import UnitDesign
 #: Starts of a design of intensity: a uniform retention, of the volume fraction, or noise
 #: about it
 INTENSITY_INITIAL = ("uniform", "random")
+#: The measures of the objectives of the realizations that a design of intensity minimizes:
+#: their mean, or their conditional value at risk (the mean of the worst of them)
+RISKS = ("mean", "cvar")
 #: The spawn keys of the realizations that train a design and of those that check it
 TRAINING, CHECKING = 0, 1
 
@@ -87,9 +96,11 @@ class IntensityOptimization(CellOptimization):
     median diameter of the units, or every mean edge of the grains, 2 at least). The box is
     cut into ``shape`` cubic voxels; ``volume_fraction`` bounds the mean volume of the units
     kept. ``initial``: a ``uniform`` retention (that of the volume fraction), ``random``
-    values about it, or the values at the nodes. The other settings are those of
-    :class:`CellOptimization`, with the method MMA, no symmetry and the continuation of the
-    projection of the thresholds up to ``projection``."""
+    values about it, or the values at the nodes. ``risk``: the measure of the objectives of
+    the realizations minimized, their ``mean`` or their conditional value at risk
+    (``"cvar"``: the mean of the ``ceil(alpha N)`` worst, ``alpha`` in (0, 1]). The other
+    settings are those of :class:`CellOptimization`, with the method MMA, no symmetry and the
+    continuation of the projection of the thresholds up to ``projection``."""
 
     def __init__(
         self,
@@ -104,6 +115,8 @@ class IntensityOptimization(CellOptimization):
         projection: float = 32.0,
         initial="uniform",
         supersampling: int = 4,
+        risk: str = "mean",
+        alpha: float = 0.5,
         **kwargs,
     ):
         from morphogen.models.thinned import retention_matrix, thresholds_stream
@@ -136,6 +149,12 @@ class IntensityOptimization(CellOptimization):
             raise ValueError("realizations: a positive integer")
         if isinstance(seed, bool) or int(seed) != seed or int(seed) < 0:
             raise ValueError("seed: a non-negative integer")
+        if risk not in RISKS:
+            raise ValueError(f"risk: one of {RISKS}")
+        if not (np.isfinite(alpha) and 0.0 < float(alpha) <= 1.0):
+            raise ValueError("alpha: the fraction of the worst realizations, in (0, 1]")
+        self.risk = risk
+        self.alpha = float(alpha)
         self.model = model
         self.domain = domain
         self.seed = int(seed)
@@ -208,7 +227,25 @@ class IntensityOptimization(CellOptimization):
             controls=list(self.controls),
             supersampling=self.supersampling,
             initial=self.initial if isinstance(self.initial, str) else "given",
+            risk=self.risk,
         )
+        if self.risk == "cvar":
+            out["alpha"] = self.alpha
+        return out
+
+    def risk_weights(self, losses) -> np.ndarray:
+        """The weights of the objectives of the realizations in the measure minimized: all
+        alike for their mean; for their conditional value at risk, ``1 / m`` for the ``m =
+        ceil(alpha N)`` largest (the worst; ties go to the first realizations) and 0 for the
+        others."""
+        losses = np.asarray(losses, dtype=float)
+        n = len(losses)
+        if self.risk == "mean":
+            return np.full(n, 1.0 / n)
+        m = max(1, math.ceil(min(max(self.alpha, 1.0 / n), 1.0) * n))
+        worst = np.argsort(-losses, kind="stable")[:m]
+        out = np.zeros(n)
+        out[worst] = 1.0 / m
         return out
 
     # -- the field and the presences ----------------------------------------------------------
@@ -268,18 +305,18 @@ class IntensityOptimization(CellOptimization):
         ]
 
     def evaluate(self, theta, beta: float, cells=None, iteration: int = 1):
-        """The objective (the mean over the realizations), the mean volume, the
-        constraints of the maxima of every realization and their derivatives with respect to
-        the values at the nodes; the tensors and densities of the realizations."""
+        """The objective (the measure ``risk`` of those of the realizations), the mean
+        volume, the constraints of the maxima of every realization and their derivatives
+        with respect to the values at the nodes; the tensors and densities of the
+        realizations, and their objectives (``losses``)."""
         theta = np.asarray(theta, dtype=float)
         cells = self._cells() if cells is None else cells
         p, eps = self.penalty, self.eps
         n_vox = int(np.prod(self.shape))
         n_samples = len(self.samples)
-        value, volume = 0.0, 0.0
-        g_value = np.zeros_like(theta)
+        volume = 0.0
         g_volume = np.zeros_like(theta)
-        extra, tensors, densities = [], [], []
+        losses, gradients, extra, tensors, densities = [], [], [], [], []
         for sample, cell in zip(self.samples, cells, strict=True):
             field_values = sample.weights @ theta
             inside = (field_values > 0.0) & (field_values < 1.0)
@@ -297,14 +334,17 @@ class IntensityOptimization(CellOptimization):
                 g = np.asarray(g).reshape(self.shape) * factor
                 return sample.weights.T @ (sample.coverage.transpose(g, other) * dy)
 
-            value += v_r / n_samples
-            g_value += to_theta(grad_s) / n_samples
+            losses.append(float(v_r))
+            gradients.append(to_theta(grad_s))
             volume += float(density.mean()) / n_samples
             g_volume += to_theta(np.full(self.shape, 1.0 / n_vox), 1.0) / n_samples
             extra += [(c, to_theta(g)) for c, g in extra_r]
             tensors.append(tensor)
             densities.append(density)
-        return value, g_value, volume, g_volume, extra, tensors, densities
+        weights = self.risk_weights(losses)
+        value = float(weights @ np.asarray(losses))
+        g_value = np.asarray(gradients).T @ weights
+        return value, g_value, volume, g_volume, extra, tensors, densities, np.asarray(losses)
 
     def run(self, rng: np.random.Generator | None = None, callback=None) -> IntensityDesign:
         """Optimize the values of the field at its nodes; ``callback(iteration, density,
@@ -326,6 +366,8 @@ class IntensityOptimization(CellOptimization):
             "beta": [],
             "solver_iterations": [],
             "retention": [],  # the mean of the field at the units, over the realizations
+            "mean": [],  # the mean of the objectives of the realizations
+            "worst": [],  # the worst of them
         }
         scale0 = None
         converged = False
@@ -334,7 +376,7 @@ class IntensityOptimization(CellOptimization):
         tensors = []
         for it in range(1, self.iterations + 1):
             before = sum(c.iterations for c in cells)
-            value, g_value, volume, g_volume, extra, tensors, densities = self.evaluate(
+            value, g_value, volume, g_volume, extra, tensors, densities, losses = self.evaluate(
                 theta, beta, cells, it
             )
             if scale0 is None:
@@ -354,6 +396,8 @@ class IntensityOptimization(CellOptimization):
             hist["retention"].append(
                 float(np.mean([np.mean(s.weights @ theta) for s in self.samples]))
             )
+            hist["mean"].append(float(losses.mean()))
+            hist["worst"].append(float(losses.max()))
             if callback is not None and callback(it, np.mean(densities, axis=0), value) is True:
                 break
             done = change < self.tolerance

@@ -529,6 +529,8 @@ optimization:
   controls: null             # intensity: nodes of the field along each axis (null: one
                              # every median diameter of the units)
   validation: 8              # intensity: realizations it never saw, checked at the end
+  risk: mean                 # intensity: mean | cvar: the mean of the worst alpha of the
+  alpha: 0.5                 # realizations that train it (their conditional value at risk)
   supersampling: 4           # units: samples per voxel edge of their coverage
   motion: false              # units: they move too (particles, fibres whole; grains by
                              # their germs)
@@ -857,7 +859,12 @@ model `thinned` (the model thinned by the field; for a Boolean model, an inhomog
 Boolean model), written as a configuration of `morphogen generate`, `<name>_model.json`,
 whose seeds draw new realizations at will; `validation` realizations that it never saw are
 checked at the end, their tensors and volumes in `optimization.json` (`validation`, beside
-those of the realizations that trained it, `training`).
+those of the realizations that trained it, `training`). With `risk: cvar` the design is
+made for its weak realizations rather than for their mean: the objective is the mean of the
+objectives of the worst `alpha` of the realizations (their conditional value at risk; 0.5:
+the worse half, `1/realizations`: the worst alone). It equalizes the realizations that
+train the design, but a few realizations do not make the tail of the model: check those
+that it never saw ([theory notes](theory.md) §324).
 
 An optimization directory contains `<name>.json` (the design as a `LatticeField`, the
 units kept by a design of units, or the first realization that trained a design of

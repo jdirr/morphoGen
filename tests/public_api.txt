@@ -9782,13 +9782,15 @@ morphogen.optimization.intensity.IntensityDesign.retention_field(self, shape=Non
 morphogen.optimization.intensity.IntensityDesign.summary(self)
 morphogen.optimization.intensity.IntensityDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
 morphogen.optimization.intensity.IntensityDesign.validate(self, realizations=16, *, shape=None)
-morphogen.optimization.intensity.IntensityOptimization(model, shape, volume_fraction, *, domain=None, realizations=4, seed=0, controls=None, projection=32.0, initial='uniform', supersampling=4, **kwargs)
+morphogen.optimization.intensity.IntensityOptimization(model, shape, volume_fraction, *, domain=None, realizations=4, seed=0, controls=None, projection=32.0, initial='uniform', supersampling=4, risk='mean', alpha=0.5, **kwargs)
 morphogen.optimization.intensity.IntensityOptimization.evaluate(self, theta, beta, cells=None, iteration=1)
 morphogen.optimization.intensity.IntensityOptimization.initial_values(self, rng)
 morphogen.optimization.intensity.IntensityOptimization.mean_volume(self, theta, beta)
 morphogen.optimization.intensity.IntensityOptimization.presences(self, theta, beta)
+morphogen.optimization.intensity.IntensityOptimization.risk_weights(self, losses)
 morphogen.optimization.intensity.IntensityOptimization.run(self, rng=None, callback=None)
 morphogen.optimization.intensity.IntensityOptimization.settings(self)
+morphogen.optimization.intensity.RISKS
 morphogen.optimization.intensity.TRAINING
 morphogen.optimization.intensity.statistics(found)
 morphogen.optimization.mma.MMA(n, m, xmin, xmax, *, move=0.5, asyinit=0.5, asyincr=1.2, asydecr=0.7, c=1000.0)
