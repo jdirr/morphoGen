@@ -159,3 +159,52 @@ def test_the_watershed_of_the_sections():
                          (1.0, 1.0, 1.0), (0.0, 0.0, 0.0), (4, 4, 2), np.zeros(1, int))  # fmt: skip
     with pytest.raises(ValueError, match="fewer than two"):
         tracks.identify()
+
+
+def test_the_centre_of_a_disc_cut_by_the_frame():
+    from morphogen.morphology.fibre_tracking import _uncut
+
+    r, box = 2.0, np.array([20.0, 20.0])
+    for x in (-1.5, -0.4, 0.0, 0.7, 1.9):
+        visible = r * r * math.acos(-x / r) + x * math.sqrt(r * r - x * x)
+        np.testing.assert_allclose(_uncut(np.array([0.3, 9.0]), visible, r, box), [x, 9.0])
+        np.testing.assert_allclose(_uncut(np.array([19.7, 9.0]), visible, r, box), [20 - x, 9.0])
+        np.testing.assert_allclose(_uncut(np.array([9.0, 0.2]), visible, r, box), [9.0, x])
+    np.testing.assert_allclose(_uncut(np.array([5.0, 5.0]), math.pi * r * r, r, box), [5.0, 5.0])
+
+
+def test_a_periodic_cell_of_a_periodic_specimen(wavy):
+    """The image of a periodic realization, its periodicity forgotten: the cell rebuilds its
+    fibres, those seen on both sides of the frame once."""
+    _, micro, image = wavy
+    flat = VoxelImage(image.data, spacing=image.spacing)
+    cell = track_fibres(flat, threshold=0.5).periodic()
+    s, truth = cell.metadata["summary"], micro.metadata["summary"]
+    assert cell.domain.periodic and s["fibres"] == truth["fibres"] and s["dropped"] == 0
+    assert s["volume_fraction"] == pytest.approx(truth["volume_fraction"], rel=0.01)
+    assert s["closure_rms"] < 0.3 and s["largest_overlap"] < 1e-6
+    exact = model_centrelines(micro, (np.arange(160) + 0.5) * 0.5)
+    rebuilt = model_centrelines(cell, (np.arange(160) + 0.5) * 0.5)
+    box = np.asarray(micro.domain.lengths[:2])
+    gaps = []
+    for line in rebuilt:
+        d = line[None] - exact
+        d -= box * np.round(d / box)
+        gaps.append(np.linalg.norm(d, axis=2).mean(axis=1).min())
+    assert np.mean(gaps) < 0.15 and np.max(gaps) < 0.3
+
+
+def test_a_periodic_cell_of_a_cropped_region():
+    model = LongFibers(volume_fraction=0.5, radius=2.5, misalignment=3.0, waviness_length=12.0,
+                       transverse_correlation=6.0)  # fmt: skip
+    big = model.generate(mg.Domain(size=(60.0, 60.0, 80.0), periodic=True), seed=7)
+    data = big.voxelize((120, 120, 160), supersampling=2).data[20:100, 30:110, 20:140]
+    cell = track_fibres(np.ascontiguousarray(data), threshold=0.5).periodic()
+    s = cell.metadata["summary"]
+    assert cell.domain.periodic and tuple(cell.domain.lengths) == (80.0, 80.0, 120.0)
+    assert s["volume_fraction"] == pytest.approx(float(np.mean(data > 0.5)), abs=0.04)
+    assert s["largest_overlap"] < 1e-6 and s["outside"] > 0 and s["closure_rms"] < 3.0
+    with pytest.raises(ValueError, match="spans"):
+        track_fibres(np.ascontiguousarray(data[:, :, :8]), threshold=0.5, max_gap=0).periodic(
+            min_fraction=2.0
+        )

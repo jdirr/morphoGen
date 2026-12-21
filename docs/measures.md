@@ -314,6 +314,13 @@ misalignment is measured on centre lines smoothed by a radius and calibrated on 
 realization of the model. `model_centrelines` gives the exact centre lines of a realization
 of `long_fibers`, the truth against which §327 checks the tracks.
 
+`tracks.periodic()` makes the fibres measured a cell periodic along its three axes, for the
+FFT solver and the periodic element. Sections cut by the frame are put back whole, and the
+fibres whose centre lies in the box are kept, each once. Each fibre's drift over the
+height is taken off so that it closes on itself, and the overlaps that the seams of the
+torus bring are removed. The cell is a periodic image of the region, not the region; its
+summary says what was moved or left out (§328).
+
 ## Printability for additive manufacturing
 
 `morphogen.analysis.printability.printability(micro or image, build="+z", min_wall=...,

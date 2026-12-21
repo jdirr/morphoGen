@@ -30,6 +30,13 @@ a section left over starts a fibre. A fibre never branches, and has at most one 
 per slice: the centroids in the order of the slices are its centre line, bridged straight
 across the slices it missed.
 
+**A periodic cell.** :meth:`FibreTracks.periodic` makes the fibres a cell periodic along
+the three axes of the image's box, for the periodic solvers: the sections cut by the frame
+put back whole (the centre of a disc of the fibre's radius whose part inside has their
+area), the fibres whose mean centre lies in the box kept (each once), the drift of each
+fibre over the height taken off so that it closes on itself, and the overlaps on the torus
+removed by the steps of ``long_fibers``.
+
 **What they give.** :meth:`FibreTracks.structure` makes the fibres a realization of
 morphoGen (:class:`~morphogen.models.union.PrimitiveUnion`), chains of spherocylinders
 along their centre lines smoothed along the axis, of the equivalent radius of their
@@ -169,10 +176,13 @@ class FibreTracks:
 
     def radii(self) -> np.ndarray:
         """The equivalent radius of each fibre, ``sqrt(A cos t / pi)`` for the median area
-        ``A`` of its sections and its mean tilt ``t`` to the axis."""
+        ``A`` of its sections (those clear of the frame, if any) and its mean tilt ``t`` to
+        the axis."""
         out = np.zeros(self.count)
         for i in range(self.count):
             idx = self._of(i, clean=True)
+            inside = idx[~self.cut[idx]]
+            idx = inside if len(inside) else idx
             line = self.centreline(i)
             if len(line) > 1:
                 d = np.diff(line, axis=0)
@@ -310,9 +320,193 @@ class FibreTracks:
         out["model"] = LongFibers(**params)
         return out
 
+    def periodic(self, *, radius=None, smoothing: float | None = None,
+                 min_fraction: float = 0.9, min_gap: float = 0.0, stride: int | None = None,
+                 max_steps: int = 4000):  # fmt: skip
+        """The fibres made a cell periodic along the three axes of the image's box, as a
+        realization of closed chains (:class:`~morphogen.models.union.PrimitiveUnion`) for
+        the periodic solvers (see the module):
+
+        * the fibres that span at least ``min_fraction`` of the slices, held at their ends
+          over the slices they miss, of their own radii (:meth:`radii`; the median of the
+          others for a fibre whose every section is cut by the frame) or ``radius``;
+        * a section cut by a side of the frame has its centre moved to that of a disc of
+          the fibre's radius whose part inside the frame has the section's area;
+        * the fibres whose mean centre lies in the box are kept, whole, the others left
+          out: each fibre counts once, and the expected volume fraction is that of the
+          region (a fibre of a periodic image seen on both sides is kept on one);
+        * the centre lines smoothed by ``smoothing`` (by default the median radius) and
+          taken every ``stride`` slices (by default about a radius);
+        * two fibres whose lines wrapped on the torus of the plane stay within half a
+          radius of each other are one, seen on both sides: the one of larger sections is
+          kept;
+        * each fibre closes on itself across the faces normal to the axis: its drift
+          from its first slice to the slice after its last, extrapolated, is taken off in
+          proportion to the height (the angle it adds is in the summary);
+        * the overlaps left on the torus (fibres of opposite sides that meet, the drifts)
+          removed by the steps of ``long_fibers`` (smoothed pushes in the planes) down to
+          ``min_gap``; a fibre that cannot be freed is dropped, the deepest first.
+
+        The summary gives the fibres kept, left ``outside``, merged as ``duplicates`` and
+        ``dropped``, the volume fraction of the chains, their RMS and largest angles, the
+        RMS angle of the drifts taken off, the steps and the largest overlap left."""
+        from morphogen.domain import Domain
+        from morphogen.kernels.long_fibres import chain_overlaps, relax_chains
+        from morphogen.models.long_fibers import chain_volumes, segment_angles
+        from morphogen.models.union import PrimitiveUnion
+        from morphogen.primitives import Segments
+
+        a = self.axis
+        u, v = self.plane_axes
+        n = self.shape[a]
+        h = self.spacing[a]
+        lo = np.array([self.origin[u], self.origin[v]])
+        box = np.array([self.shape[u] * self.spacing[u], self.shape[v] * self.spacing[v]])
+        period = n * h
+        keep = np.nonzero(self.span() >= max(2, int(min_fraction * n)))[0]
+        if radius is None:
+            radii_all = self.radii()
+            clear = np.zeros(self.count, dtype=bool)
+            clear[self.fibre[~self.cut]] = True
+            typical = float(np.median(radii_all[clear] if clear.any() else radii_all))
+            radii_all[~clear] = typical  # always cut: the radius of the others
+        else:
+            radii_all = np.full(self.count, float(radius))
+        s = self._smoothing(smoothing)
+        lines, radii, weight = [], [], []
+        for i in keep:
+            idx = self._of(int(i), clean=True)
+            r = float(radii_all[i])
+            c = self.centre[idx] - lo
+            for q, j in enumerate(idx):
+                if self.cut[j]:
+                    c[q] = _uncut(c[q], float(self.area[j]), r, box)
+            k = self.slice[idx]
+            ks = np.arange(n)
+            line = np.stack([np.interp(ks, k, c[:, t]) for t in range(2)], axis=1)
+            if s > 0.0:
+                line = ndimage.gaussian_filter1d(line, s / h, axis=0, mode="nearest", truncate=4.0)
+            lines.append(line)
+            radii.append(r)
+            weight.append(float(np.median(self.area[idx])))
+        if not lines:
+            raise ValueError("periodic: no fibre spans the slices")
+        lines, radii, weight = np.asarray(lines), np.asarray(radii), np.asarray(weight)
+        # the fibres whose mean centre lies in the box: each counts whole, once
+        mean = lines.mean(axis=1)
+        inside = np.all((mean >= 0.0) & (mean < box), axis=1)
+        outside = int(np.sum(~inside))
+        lines, radii, weight = lines[inside], radii[inside], weight[inside]
+        if not len(lines):
+            raise ValueError("periodic: no fibre has its centre in the box")
+        # one fibre seen on both sides of the torus: keep the one of larger sections
+        order = np.argsort(-weight)
+        chosen: list[int] = []
+        for i in order:
+            dup = False
+            for j in chosen:
+                d = lines[i] - lines[j]
+                d -= box * np.round(d / box)
+                if np.median(np.linalg.norm(d, axis=1)) < 0.5 * min(radii[i], radii[j]):
+                    dup = True
+                    break
+            if not dup:
+                chosen.append(int(i))
+        chosen.sort()
+        lines, radii = lines[chosen], radii[chosen]
+        # each fibre closes on itself: its drift taken off in proportion to the height
+        ext = 2.0 * lines[:, -1] - lines[:, -2] if n > 1 else lines[:, -1]
+        drift = ext - lines[:, 0]
+        lines = lines - drift[:, None, :] * (np.arange(n) / n)[None, :, None]
+        closure = math.degrees(math.atan(float(np.sqrt(np.mean(np.sum(drift**2, axis=1))))
+                                         / period))  # fmt: skip
+        stride = max(1, round(float(np.median(radii)) / h)) if stride is None else int(stride)
+        m = n // stride
+        if m < 3:
+            raise ValueError("periodic: fewer than three nodes along the fibres")
+        nodes = lines[:, : m * stride : stride]
+        nodes = np.ascontiguousarray(nodes - box * np.floor(nodes[:, :1] / box))  # whole fibres
+        hn = period / m
+        gap = float(min_gap) + 1e-6 * float(radii.mean())
+        dropped = 0
+        steps = 0
+        while True:
+            span = int((2.0 * float(radii.max()) + gap) / hn) + 1
+            taken, largest = relax_chains(nodes, radii, gap, box, hn, span,
+                                          1e-7 * float(radii.min()), int(max_steps), 2,
+                                          0.25 * float(radii.min()))  # fmt: skip
+            steps += int(taken)
+            if largest <= 1e-7 * float(radii.min()) or len(radii) <= 1:
+                break
+            push = np.zeros(nodes.shape)
+            chain_overlaps(nodes, radii, gap, box, hn, span, push)
+            worst = int(np.argmax(np.max(np.linalg.norm(push, axis=2), axis=1)))
+            nodes = np.ascontiguousarray(np.delete(nodes, worst, axis=0))
+            radii = np.delete(radii, worst)
+            dropped += 1
+        closed = np.concatenate([nodes, nodes[:, :1]], axis=1)
+        coords = np.empty((len(nodes), m + 1, 3))
+        coords[..., a] = self.origin[a] + np.arange(m + 1) * hn
+        coords[..., u] = lo[0] + closed[..., 0]
+        coords[..., v] = lo[1] + closed[..., 1]
+        start = coords[:, :-1].reshape(-1, 3)
+        end = coords[:, 1:].reshape(-1, 3)
+        size = np.zeros(3)
+        size[a], size[u], size[v] = period, box[0], box[1]
+        origin = np.asarray(self.origin, float)
+        shift = -size * np.floor((0.5 * (start + end) - origin) / size)
+        segments = Segments(start + shift, end + shift, np.repeat(radii, m), round_caps=True)
+        domain = Domain(tuple(size), tuple(origin), periodic=True)
+        micro = PrimitiveUnion(domain, segments=segments)
+        angles = segment_angles(nodes, hn)
+        micro.metadata["summary"] = {
+            "fibres": len(radii),
+            "dropped": dropped,
+            "duplicates": len(inside) - outside - len(chosen),
+            "outside": outside,
+            "volume_fraction": float(np.sum(chain_volumes(nodes, hn, radii)))
+            / float(np.prod(size)),
+            "misalignment_rms": math.degrees(math.sqrt(float(np.mean(angles**2)))),
+            "misalignment_max": math.degrees(float(angles.max())),
+            "closure_rms": closure,
+            "relaxation_steps": steps,
+            "largest_overlap": float(largest),
+        }
+        return micro
+
     def _height_index(self, point) -> int:
         a = self.axis
         return round((float(point[a]) - self.origin[a]) / self.spacing[a] - 0.5)
+
+
+def _uncut(c: np.ndarray, area: float, r: float, box: np.ndarray) -> np.ndarray:
+    """The centre of a disc of radius ``r`` cut by the nearest side of the frame ``[0,
+    box]``, whose part inside has the area ``area`` (its centroid ``c`` moved along the
+    normal of that side; the area of the part of a disc of centre ``x`` inside the
+    half-plane ``x >= 0`` is ``r^2 acos(-x/r) + x sqrt(r^2 - x^2)``)."""
+    from scipy.optimize import brentq
+
+    gaps = np.array([c[0], box[0] - c[0], c[1], box[1] - c[1]])
+    side = int(np.argmin(gaps))
+    full = math.pi * r * r
+    if area >= full:
+        return c
+
+    def inside(x):
+        x = min(max(x, -r), r)
+        return r * r * math.acos(-x / r) + x * math.sqrt(max(r * r - x * x, 0.0)) - area
+
+    x = brentq(inside, -r, r, xtol=1e-10)
+    out = np.array(c, float)
+    if side == 0:
+        out[0] = x
+    elif side == 1:
+        out[0] = box[0] - x
+    elif side == 2:
+        out[1] = x
+    else:
+        out[1] = box[1] - x
+    return out
 
 
 def _windowed_gaussian(n: int, h: float, ell: float) -> np.ndarray:
