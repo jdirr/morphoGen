@@ -51,8 +51,9 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+import scipy.sparse.linalg as spla
 
-__all__ = ["DissipationControl", "dissipated", "next_step"]
+__all__ = ["DissipationControl", "Path", "dissipated", "follow_path", "next_step"]
 
 
 @dataclass(frozen=True)
@@ -106,3 +107,276 @@ def next_step(previous: float, iterations: int, optimal: int = 5) -> float:
     """The next ``Δτ`` after a step of ``iterations`` Newton iterations: ``previous ×
     0.5^((iterations − optimal)/4)`` (Remmers 2006, equation 5.51, after Riks)."""
     return previous * 0.5 ** ((iterations - optimal) / 4.0)
+
+
+# -- a path of any system --------------------------------------------------------------------
+
+
+@dataclass
+class Path:
+    """The steps of a path (:func:`follow_path`): the load factors, the forces (reactions
+    and loads) summed over the dofs of each prescribed set, the energy each step
+    dissipated, the control of each step (0: the prescribed values, 1: the dissipation),
+    the Newton iterations, the displacements of the steps (with ``fields``) and the last
+    one; ``info``: the steps under the dissipation refused (they damaged nothing or
+    leapt), failed, the hand-overs to the dissipation and the returns to the prescribed
+    values."""
+
+    loads: np.ndarray
+    forces: np.ndarray
+    dissipated: np.ndarray
+    control: np.ndarray
+    iterations: np.ndarray
+    fields: list
+    displacement: np.ndarray
+    info: dict = None
+
+
+def _course(value, size):
+    if callable(value):
+        return lambda t: np.broadcast_to(np.asarray(value(t), dtype=float), (size,)).ravel()
+    amplitude = np.broadcast_to(np.asarray(value, dtype=float), (size,)).ravel().copy()
+    return lambda t: t * amplitude
+
+
+def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, forces=None,
+                control: DissipationControl | None = None, tol: float = 1e-6,
+                max_newton: int = 25, max_cuts: int = 12,
+                fields: bool = False) -> Path:  # fmt: skip
+    """Follow the path of a ``system`` whose degrees of freedom ``prescribed`` (pairs of
+    dofs and their values: an amplitude multiplied by the load factor, or a function of the
+    load factor) and loads ``forces`` (an amplitude, or a function of the load factor,
+    over all the dofs) grow with the load factor to ``load`` in ``steps`` steps, divided
+    when Newton's method fails; with a ``control``, by the energy each step dissipates
+    once a step dissipates more than its ``switch`` (see the module).
+
+    The ``system`` has ``n_dofs``, ``forces(u, tangent)`` returning the internal forces
+    and their sparse tangent (None without ``tangent``) from its committed state, which it
+    updates as a trial; ``commit()``, which makes the trial its state; and ``grew()``,
+    whether the trial grew the history of any point (a step under the dissipation that
+    damages nothing is refused)."""
+    n = int(system.n_dofs)
+    sets, courses = [], []
+    for dofs, value in prescribed:
+        dofs = np.atleast_1d(np.asarray(dofs, dtype=np.int64))
+        sets.append(dofs)
+        courses.append(_course(value, len(dofs)))
+    dofs = np.concatenate(sets) if sets else np.zeros(0, dtype=np.int64)
+    if len(np.unique(dofs)) != len(dofs):
+        raise ValueError("prescribed: a degree of freedom is given twice")
+    free = np.setdiff1d(np.arange(n), dofs)
+
+    def values_at(t):
+        return np.concatenate([c(t) for c in courses]) if courses else np.zeros(0)
+
+    loads_at = _course(np.zeros(n) if forces is None else forces, n)
+
+    def residuals(u, lam, tangent):
+        u[dofs] = values_at(lam)
+        f, k = system.forces(u, tangent)
+        ext = loads_at(lam)
+        return f, k, ext, f[free] - ext[free]
+
+    def solve(k, rhs_columns):
+        lu = spla.splu(k[free][:, free].tocsc(), permc_spec="MMD_AT_PLUS_A")
+        return [lu.solve(r) for r in rhs_columns]
+
+    u = np.zeros(n)
+    lam = 0.0
+    applied = np.zeros(n)
+    loads, totals, spent_all, controls, its, snaps = [0.0], [], [0.0], [0], [0], []
+    totals.append(np.array([applied[s].sum() for s in sets]))
+    if fields:
+        snaps.append(u.copy())
+    span = (load - lam) / steps
+    step, cuts, mode, tau, previous, spurious, under = span, 0, 0, 0.0, None, 0, 0
+    flips = 0  # the hand-overs to the dissipation since the last converged step
+    info = {"refused": 0, "failed": 0, "handovers": 0, "returns": 0}
+    while lam < load * (1 - 1e-12):
+        if mode == 1:
+            if under >= control.max_steps:
+                break
+            if previous is not None:
+                scale = tau / previous[2] if previous[2] > 0 else 1.0
+                u_try, target = u + scale * previous[0], lam + scale * previous[1]
+            else:
+                u_try, target = u.copy(), lam
+            ok, iterations, u_try, target, f, ext = _bordered(
+                residuals, solve, values_at, loads_at, dofs, free, u, applied, u_try, target,
+                tau, tol, max_newton)  # fmt: skip
+            if ok and (not system.grew() or abs(target - lam) > _leap(span, lam)):
+                info["refused"] += 1
+                spurious += 1
+                tau *= 0.25
+                previous = None
+                if spurious > 2:
+                    if not control.back:
+                        break
+                    mode, cuts, step, spurious = 0, 0, span, 0
+                    info["returns"] += 1
+                continue
+            if not ok:
+                info["failed"] += 1
+                cuts += 1
+                tau *= 0.5
+                previous = None if cuts > 1 else previous
+                if cuts > max_cuts or tau < control.min_step:
+                    if not control.back:
+                        break
+                    mode, cuts, step, previous = 0, 0, span, None
+                    info["returns"] += 1
+                continue
+            spurious = 0
+            step = target - lam
+        else:
+            step = min(step, load - lam)
+            target = lam + step
+            u_try = _predicted(residuals, solve, values_at, loads_at, dofs, free, u, lam,
+                               target)  # fmt: skip
+            ok, iterations = False, 0
+            scale = None
+            for iterations in range(1, max_newton + 1):
+                f, k, ext, r = residuals(u_try, target, True)
+                norm = float(np.linalg.norm(r))
+                if scale is None:
+                    scale = max(float(np.linalg.norm(f)), float(np.linalg.norm(ext)), 1e-30)
+                if not np.isfinite(norm):
+                    break
+                if norm <= tol * scale and iterations > 1:
+                    ok = True
+                    break
+                try:
+                    (du,) = solve(k, [-r])
+                except RuntimeError:
+                    break
+                alpha = 1.0
+                for _ in range(4):
+                    trial = u_try.copy()
+                    trial[free] += alpha * du
+                    _, _, _, r_t = residuals(trial, target, False)
+                    if np.linalg.norm(r_t) < norm or alpha < 0.2:
+                        break
+                    alpha *= 0.5
+                u_try[free] += alpha * du
+                scale = max(scale, float(np.linalg.norm(f)))
+            if not ok:
+                cuts += 1
+                if control is not None and cuts > 2 and flips < 4:
+                    # a snap-back under the prescribed values: the dissipation takes over
+                    mode, cuts, flips = 1, 0, flips + 1
+                    info["handovers"] += 1
+                    tau = control.first(max(previous[2] if previous else 0.0, control.switch))
+                    continue
+                if cuts > max_cuts:
+                    raise RuntimeError(f"path: no convergence at load {target:g}")
+                step *= 0.5
+                continue
+        new = np.zeros(n)
+        new[dofs] = f[dofs]
+        new[free] = ext[free]
+        spent = dissipated(applied, u, new, u_try)
+        system.commit()
+        controls.append(mode)
+        flips = 0
+        if mode == 1:
+            under += 1
+            previous = (u_try - u, step, tau)
+            tau = control.next(tau, iterations)
+        elif control is not None:
+            previous = (u_try - u, step, spent)
+            if spent > control.switch:
+                mode, tau = 1, control.first(spent)
+        u, lam, applied = u_try, target, new
+        cuts = 0
+        loads.append(lam)
+        totals.append(np.array([applied[s].sum() for s in sets]))
+        spent_all.append(spent)
+        its.append(iterations)
+        if fields:
+            snaps.append(u.copy())
+        if mode == 0 and iterations <= 4:
+            step = min(step * 1.5, span)
+    return Path(np.array(loads), np.array(totals), np.array(spent_all),
+                np.array(controls, dtype=np.int8), np.array(its), snaps, u, info)  # fmt: skip
+
+
+def _predicted(residuals, solve, values_at, loads_at, dofs, free, u, lam, target):
+    """The first iterate of a step under the prescribed values: the converged state moved
+    along its tangent, ``K_ff δu_f = −(K_fD Δu_D − ΔF_f)`` (the prescribed displacements
+    alone would distort the elements next to them)."""
+    trial = u.copy()
+    _, k, _, _ = residuals(trial, lam, True)
+    change = values_at(target) - values_at(lam)
+    loads = loads_at(target)[free] - loads_at(lam)[free]
+    try:
+        (du,) = solve(k, [loads - k[free][:, dofs] @ change])
+    except RuntimeError:
+        return u.copy()
+    if not np.all(np.isfinite(du)):
+        return u.copy()
+    trial = u.copy()
+    trial[free] += du
+    return trial
+
+
+def _leap(span: float, lam: float) -> float:
+    """The change of the load factor beyond which a step under the dissipation leaps: it met
+    its constraint elsewhere than on the path (the forces nearly zero once broken)."""
+    return max(4.0 * abs(span), 0.5 * abs(lam))
+
+
+def _bordered(residuals, solve, values_at, loads_at, dofs, free, u0, f0, u_try, lam, tau, tol,
+              max_newton):  # fmt: skip
+    """Newton's method on the equilibrium and ``½ (f₀ · u − u₀ · f) = tau`` (see the module
+    and :meth:`morphogen.fracture.cohesive.CohesiveProblem.run`)."""
+    ok, iterations, scale = False, 0, None
+    energy = max(abs(float(f0 @ u0)), 1e-300)
+    f = ext = None
+
+    def constraint(f_t, ext_t, u_t):
+        fe = f_t.copy()
+        fe[free] = ext_t[free]
+        return 0.5 * (float(f0 @ u_t) - float(u0 @ fe)) - tau
+
+    for iterations in range(1, max_newton + 1):
+        f, k, ext, r = residuals(u_try, lam, True)
+        phi = constraint(f, ext, u_try)
+        if not (np.all(np.isfinite(r)) and math.isfinite(phi)):
+            break
+        norm = float(np.linalg.norm(r))
+        if scale is None:
+            scale = max(float(np.linalg.norm(f)), float(np.linalg.norm(ext)), 1e-30)
+        if norm <= tol * scale and abs(phi) <= max(tol * tau, 1e-13 * energy) and iterations > 1:
+            ok = True
+            break
+        h = 1e-7 * max(1.0, abs(lam))
+        dv = (values_at(lam + h) - values_at(lam - h)) / (2 * h)
+        dl = (loads_at(lam + h)[free] - loads_at(lam - h)[free]) / (2 * h)
+        kf, kd = k[free], k[dofs]
+        g = kf[:, dofs] @ dv - dl
+        c_free = 0.5 * f0[free] - 0.5 * (kd[:, free].T @ u0[dofs])
+        c_lam = 0.5 * float(f0[dofs] @ dv) - 0.5 * float(u0[free] @ dl)
+        c_lam -= 0.5 * float(u0[dofs] @ (kd[:, dofs] @ dv))
+        try:
+            a, b = solve(k, [-r, -g])
+        except RuntimeError:
+            break
+        denominator = c_lam + float(c_free @ b)
+        if not (np.all(np.isfinite(a)) and np.all(np.isfinite(b))) or denominator == 0.0:
+            break
+        dlam = -(phi + float(c_free @ a)) / denominator
+        du = a + dlam * b
+        merit = (norm / scale) ** 2 + (phi / tau) ** 2
+        alpha = 1.0
+        for _ in range(4):
+            trial = u_try.copy()
+            trial[free] += alpha * du
+            f_t, _, ext_t, r_t = residuals(trial, lam + alpha * dlam, False)
+            phi_t = constraint(f_t, ext_t, trial)
+            merit_t = (float(np.linalg.norm(r_t)) / scale) ** 2 + (phi_t / tau) ** 2
+            if merit_t < merit or alpha < 0.2:
+                break
+            alpha *= 0.5
+        u_try[free] += alpha * du
+        lam += alpha * dlam
+    return ok, iterations, u_try, lam, f, ext  # (the system's trial: the last evaluation)

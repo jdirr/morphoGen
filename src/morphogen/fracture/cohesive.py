@@ -1606,7 +1606,7 @@ class CohesiveProblem:
         ``result.control``: 0 for a step under the control of the
         displacements, 1 for one under that of the dissipation; ``result.dissipated``: the
         energy each step dissipated, ``½ (f₀ · u − u₀ · f)``."""
-        from morphogen.fracture.control import DissipationControl, dissipated
+        from morphogen.fracture.control import DissipationControl, _leap, dissipated
 
         if control is not None:
             if not isinstance(control, DissipationControl):
@@ -1748,7 +1748,7 @@ class CohesiveProblem:
                     # elsewhere than on the path (once the interfaces are broken)
                     grown = hist_try[..., 0] - hist[..., 0]
                     reach = 1e-12 * max(1.0, float(np.abs(hist[..., 0]).max(initial=0.0)))
-                    if not np.any(grown > reach) or abs(target - lam) > abs(span):
+                    if not np.any(grown > reach) or abs(target - lam) > _leap(span, lam):
                         spurious += 1
                         tau *= 0.25
                         previous = None

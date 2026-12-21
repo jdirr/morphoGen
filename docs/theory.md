@@ -33506,7 +33506,8 @@ predictor is the last step, scaled by the ratio of the energies.
 
 **The steps** (`DissipationControl`). A path starts under the control of its
 displacements and switches once a step dissipates more than `switch` (Remmers' `τ_init`),
-or once a step fails under the displacements three times in a row (a snap-back); the
+or once a step fails under the displacements three times in a row (a snap-back, four
+hand-overs at most between two converged steps); the
 first `Δτ` is what the switching step dissipated, or `step`. Each next one is `Δτ 0.5^((k −
 k_opt)/4)` after `k` Newton iterations (Riks' optimum `k_opt = 5`; Remmers' equation 5.51),
 within `[min_step, max_step]`; `α G_c ℓ`, Remmers' equation 5.52, keeps the front of a
@@ -33514,9 +33515,9 @@ cohesive zone within an element a step. A step that fails is tried again at half
 `Δτ`. Once the solid is broken, or while it unloads or reloads elastically, no step of
 positive `Δτ` exists, and Newton's method may meet the constraint on a step that damages
 nothing, or that leaps (the forces nearly zero, `f₀ · u` reaches `2Δτ` by a jump of `u`):
-a step that grows no history or moves the load factor by more than the step of the
-displacements is refused, its `Δτ` divided by 4, and after three such the control goes
-back to the displacements (Verhoosel et al. 2009), to the final load factor; the path ends
+a step that grows no history or leaps (its load factor moved by more than four steps of
+the displacements and half its value) is refused, its `Δτ` divided by 4, and after three
+such the control goes back to the displacements (Verhoosel et al. 2009), to the final load factor; the path ends
 once the load factor reaches it (the last step may pass it). `result.control` marks the
 steps (0 or 1) and `result.dissipated` holds the energy of each.
 
