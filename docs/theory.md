@@ -33544,6 +33544,117 @@ another (Poisson fibres) gives the voxels of the crossing an average of the two.
 of the ply are those of its orientations alone. The fitted laws are those of the voxels,
 weighted by volume: for fibres of one radius, by length.
 
+## 326. The compressive strength of a ply by kinking, from the law of its misalignment (`laminates.kinking`)
+
+The plies of §229 take their compressive strength `Xc` as a number. It is set by the
+kinking of their fibres, a band in which misaligned fibres rotate under the shear of the
+matrix (Argon 1972; Budiansky 1983; Budiansky & Fleck 1993). This section gives `Xc` from
+the law of the misalignment, measured (§325) or a model's.
+
+**The shear law.** The ply shears in its plane by Ramberg & Osgood's law (1943, their
+equation 8, with their secant yield at `m_1 = 0.7` of the modulus):
+$$\gamma(\tau) = \frac{\tau}{G} + \frac37\,\gamma_y\Big(\frac{|\tau|}{\tau_y}\Big)^n\operatorname{sign}\tau,
+\qquad \gamma_y = \frac{\tau_y}{G},$$
+so that the secant modulus at `τ_y` is `0.7 G`. `ShearLaw.tau` inverts it by Newton's
+iterations from the smaller of the elastic and plastic estimates. `ShearLaw.fit` fits it
+to a measured curve by least squares on the strains, in the logarithms of `τ_y`, `n − 1`
+and, unless it is given, `G`. The start is the slope of the points below 0.3 of the largest
+stress, and the stress where the secant falls to 0.7 of it.
+
+**One angle.** Fibres misaligned by `φ`, in a band normal to them, rotate by `γ` under the
+axial stress `σ` that the shear `τ` of the band balances: `σ = τ/(φ + γ(τ))`. Its largest
+value is the strength of the angle. It is reached where `φ + γ = τγ'(τ)`, at
+`τ* = τ_y (7φ/(3(n − 1)γ_y))^{1/n}` for Ramberg & Osgood's law:
+$$\sigma_c = \frac{G}{1 + n\,(3/7)^{1/n}\big(\phi/((n-1)\gamma_y)\big)^{(n-1)/n}}
+\quad\text{(Budiansky \& Fleck 1993)}.$$
+As `n` grows the law becomes elastic, perfectly plastic at `τ_y`, and `σ_c` becomes
+Budiansky's `G/(1 + φ/γ_y)`; with a rigid matrix, Argon's `τ_y/φ`; at `φ = 0`, Rosen's `G`.
+
+**The path.** At the shear `τ` the ply is turned by `ψ = φ + γ` in its plane. Its axial
+strain is that of the off-axis compliance for small angles, the shear at its secant
+compliance `γ/τ`:
+$$e = \sigma\Big(s_f(\sigma) + \frac{\psi^4}{E_2} + \Big(\frac{\gamma}{\tau}
+- \frac{2\nu_{12}}{E_1}\Big)\psi^2\Big).$$
+Here `s_f = 2/(E_1 + √(E_1² − 4aE_1σ))` is the secant compliance of fibres softening in
+compression, `σ_f = E_1e(1 − ae)` (Keryvin & Marchandise 2024: `a` from 6 to 23 for carbon
+fibres, their α′_f), held at its largest stress `E_1/4a`; it is `1/E_1` for `a = 0`. At
+`φ = 0` the ply first loads straight, `e = σs_f(σ)` up to `σ = G`, before the band forms.
+Under an increasing strain the stress rises to its peak and falls. Where the strain turns
+back (a snap-back), the ply jumps at the strain of the turn to the branch after the
+strain's next minimum, where it rises again. A path that turns back twice, or stops short
+of the strains asked, is an error; the shear stresses are then doubled, up to six times.
+
+**A law of angles.** The angles fall in bins of 0.1° (`misalignment_weights`): `[0, 0.05)`
+for 0, `[a − 0.05, a + 0.05)` for `a`. The probability of each comes from:
+- measured angles, their histogram (a `FibreOrientation`: the angles of its voxels to
+  their mean direction);
+- a von Mises–Fisher, beta or girdle law, the folded law of §325 about its axis, exactly;
+- another law of `orientations`, a million draws;
+- a normal law of the signed angle, the probability of `|x|`;
+- one angle, its bin.
+
+The grid ends at the largest angle measured, where less than 10⁻⁶ of a von Mises–Fisher,
+beta or girdle law lies beyond, at the 0.9999 quantile of the draws of another law, or six
+standard deviations past the mean of a normal law, unless `max_angle` is given; a law that
+leaves more than 10⁻³ beyond it is an error. The path of each angle is taken on a grid of strains (4000
+steps, by default up to 1.2 times the strain of the straight ply at `G`), weighted by its
+probability and summed (Ueda et al. 2021, 2023; Ichihara et al. 2026). The strength is the
+largest of the sum, at its strain. `KinkingResult.ply` returns the ply with it as `Xc`.
+
+**IM7/8552.** The catalog's ply holds the means of NASA's characterization (Maurya et al.
+2023): `E1` 159.3 GPa, `ν12` 0.3235, `Xt` 2705 MPa (Table 6); `E2` 8.96 GPa, `Yt` 81 MPa
+(Table 8); `Yc` 240 MPa (Table 14); `G12` 4.49 GPa and `S` 99.9 MPa, the stress at the
+engineering shear strain of 0.05 where the report ends its curves, the tests unbroken
+(Table 18); `G23` 2.86 GPa (Table 20); `G13` 5.27 GPa (Table 22). The cured ply is 0.18 mm
+thick, and its density, 1624 kg/m³, is 190 g/m² of fibres at 35 % resin by weight in that
+thickness (Table 1). Its `Xc` is left unknown: the specimens of Table 12, 805 MPa, failed by
+crushing at their ends.
+
+Its shear law comes from the report's Figure 34, the curves of the three V-notched beam
+tests, drawn as vector paths in its PDF. Their axes are mapped through the grid lines, the
+curves' Bézier segments sampled, the tensorial strains of the figure doubled into
+engineering ones, and the curves interpolated every 0.0005 up to 0.05
+(`laminates/data/im7_8552_shear.csv`; a work of the US government). Their largest
+stresses, 15088, 14204 and 14185 psi, are those of Table 18 (15089, 14202, 14184) within
+0.02 %. With `G` the report's 4.49 GPa, `τ_y` 82.25 MPa and `n` 6.277 are fitted to the
+mean of the three curves. With `G` fitted too: 4.20 GPa, 85.8 MPa, 7.03 (an RMS error of
+3.4·10⁻⁴ in the strain). The chord moduli of the curves between 0.0015 and 0.0055, 4430,
+4898 and 4480 MPa, are those of Table 18 (4290, 4596, 4574) within 7 %.
+
+**Checked** (`tests/test_kinking.py`): the 0.7 secant at `τ_y`; the law inverted within
+10⁻⁹, odd, its compliance against finite differences; the fit recovering `G`, `τ_y` and `n`
+of a law within 10⁻⁶, with `G` given or not; the closed form at 0.3°, 1°, 2° and 5° against
+the largest of `τ/(φ + γ)` on two million shears (10⁻⁹), and against Budiansky & Fleck's
+expression (10⁻¹²); Budiansky's elastic-plastic limit approached as `n` grows (within
+2·10⁻³ at `n` = 5000), and Argon's `τ_y/φ` for a rigid matrix (5·10⁻³); the path of 1°, its
+peak the closed form, its strain at the peak the formula; the straight path at 0° up to
+`G` at `G/E1`; softening fibres on `σ = E1 e(1 − ae)`. The laws of angles: one angle in its
+bin, a normal law's bin at 0 exact, 200 000 normal draws within 2·10⁻³ of it, a von
+Mises–Fisher law against 400 000 of its draws, a mixture, the laws left out beyond
+`max_angle`. One angle's strength equal to its peak (2·10⁻⁶ on 20 000 strains); the strength
+falling as the spread grows and with softening fibres; a fibre orientation measured on wavy
+long fibres giving the strength of its angles; IM7/8552: its constants, the report's peaks,
+its law refitted within 10⁻⁵, its `Xc` set by the result.
+
+**Measured** (IM7/8552, its catalog law, no softening; 9 ms for a law):
+
+| normal law of `sd` | 0.5° | 1° | 1.5° | 2° | 3° |
+|---|---|---|---|---|---|
+| strength (MPa) | 2223 | 1801 | 1601 | 1467 | 1280 |
+| strain at it | 1.57 % | 1.35 % | 1.26 % | 1.18 % | 1.15 % |
+| all the fibres at `sd` (MPa) | 2600 | 1951 | 1586 | 1348 | 1050 |
+
+A narrow law is weaker than its standard deviation would make it: fibres at larger angles
+kink first and the others carry less at that strain. A wide law is stronger, since the many
+fibres at small angles still carry load. Fibres softening by `a` = 8 (Keryvin & Marchandise's
+IM2C) take 2 % off at 1°: 1758 MPa.
+
+*Limits.* The band is normal to the fibres, and transverse stresses and the band's
+inclination (Budiansky & Fleck's `β`) are left out. The strain is that of small angles. Each
+angle carries its own curve at the same strain (fibres in parallel), with no interaction
+between bands and no length of band or of misalignment. The compression is uniform: a
+gradient of strain (bending) is not taken. The shear law is that of the ply in its plane.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -36134,3 +36245,24 @@ See [specification.md](specification.md#14-references). In addition:
 * Krause, M., Hausherr, J. M., Burgeth, B., Herrmann, C., Krenkel, W. (2010). Determination
   of the fibre orientation in composites using the structure tensor and local X-ray
   transform. *J. Mater. Sci.* 45, 888–896.
+* Argon, A. S. (1972). Fracture of composites. In *Treatise on Materials Science and
+  Technology*, vol. 1, Academic Press, New York, 79–114.
+* Budiansky, B. (1983). Micromechanics. *Comput. Struct.* 16, 3–12.
+* Budiansky, B., Fleck, N. A. (1993). Compressive failure of fibre composites. *J. Mech.
+  Phys. Solids* 41, 183–211.
+* Ichihara, N., Ueda, M., Ogihara, S., Pinho, S. T., Pimenta, S. (2026). Estimation of
+  axial compressive strength of unidirectional carbon fiber-reinforced plastics using
+  deviation angles. *Compos. Part A* 210, 110136.
+* Keryvin, V., Marchandise, A. (2024). The non-linear elasticity of unidirectional
+  continuous carbon fibre-reinforced composites and of carbon fibres. *Materials* 17, 34.
+* Maurya, A., Tanneru, S. P., Rajan, S., Pereira, J. M. (2023). Experimental tests to
+  characterize the behavior and properties of IM7-8552 composite. NASA/TM-20230001560.
+* Ramberg, W., Osgood, W. R. (1943). Description of stress-strain curves by three
+  parameters. NACA Technical Note 902.
+* Ueda, M., Tasaki, Y., Kawamura, C., Nishida, K., Honda, M., Hattori, K., Miyanaga,
+  T., Sugiyama, T. (2021). Estimation of axial compressive strength of unidirectional
+  carbon fiber reinforced plastic considering local fiber kinking. *Compos. Part C* 6,
+  100180.
+* Ueda, M., Suzuki, Y., Pinho, S. T. (2023). Estimation of axial compressive strength of
+  unidirectional carbon fiber-reinforced plastic considering the variability of fiber
+  misalignment. *Compos. Part A* 175, 107821.

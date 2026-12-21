@@ -4723,6 +4723,23 @@ morphogen.laminates.failure.discount(ply, mode)
 morphogen.laminates.failure.failure_index(ply, stress, criterion=None, *, f12=None, transverse_shear=None)
 morphogen.laminates.failure.strength_ratio(ply, stress, residual=None, criterion=None, **kwargs)
 morphogen.laminates.failure.strength_ratios(ply, stresses, residuals=None, criterion=None, **kwargs)
+morphogen.laminates.kinking.ANGLE_STEP
+morphogen.laminates.kinking.KinkingResult(strength, strain, strains, stress, angles, weights, peaks)
+morphogen.laminates.kinking.KinkingResult.mean_angle_strength
+morphogen.laminates.kinking.KinkingResult.ply(self, ply)
+morphogen.laminates.kinking.ShearLaw(G, tau_y, n, source='')
+morphogen.laminates.kinking.ShearLaw.compliance(self, tau)
+morphogen.laminates.kinking.ShearLaw.fit(cls, gamma, tau, *, G=None, source='')
+morphogen.laminates.kinking.ShearLaw.from_config(cls, config)
+morphogen.laminates.kinking.ShearLaw.gamma(self, tau)
+morphogen.laminates.kinking.ShearLaw.gamma_y
+morphogen.laminates.kinking.ShearLaw.tau(self, gamma, *, tol=1e-12)
+morphogen.laminates.kinking.ShearLaw.to_config(self)
+morphogen.laminates.kinking.im7_8552_shear_curves()
+morphogen.laminates.kinking.kink_curve(ply, law, angle, *, softening=0.0, taus=None)
+morphogen.laminates.kinking.kinking_strength(ply, law, misalignment, *, softening=0.0, step=0.1, max_angle=None, max_strain=None, strain_steps=4000, taus=None)
+morphogen.laminates.kinking.misalignment_weights(misalignment, *, step=0.1, max_angle=None)
+morphogen.laminates.kinking.peak(law, angle)
 morphogen.laminates.optimize.Evaluation(genes, laminate, objective, violation, details=<factory>)
 morphogen.laminates.optimize.Evaluation.feasible
 morphogen.laminates.optimize.LaminateDesign(options, slots, loads=(), *, objective='mass', panel=None, buckling_factor=None, stiffness=None, rules=None, buckling='whitney')
