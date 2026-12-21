@@ -55,7 +55,7 @@ face of cells ``c`` and ``k`` (positive on the side of ``c``; ``pi_c(x) = |x - g
 the power distance, ``w_c`` the weight of a Laguerre cell, 0 for Voronoi), cell ``c``
 weighs ``p_c(x) = q_c / sum_k q_k``, ``q_c = prod_{k != c} S(d_ck(x) / eps)``, ``S`` rising
 from 0 at -1 to 1 at 1 by a smooth step and ``eps`` half a voxel, so that
-``rho(x) = sum_c p_c(x) y_c`` and, for each ordered pair of cells near a sample,
+``rho(x) = sum_c p_c(x) y_c`` and, for each ordered pair of cells near a sample::
 
     d rho / d d_ab = (y_a - rho) S'(d_ab / eps) / eps prod_{k != a, b} S(d_ak / eps) / sum q,
     d d_ab / d g_a = (v_a - d_ab e_ab) / |g_a - g_b|,

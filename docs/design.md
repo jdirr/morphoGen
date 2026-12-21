@@ -136,8 +136,14 @@ once, and so are the grains of a tessellation, each kept in phase 1 or turned to
 ```python
 box = mg.Domain(size=1.0, periodic=True)
 fibres = mg.model_from_config(
-    {"type": "curved_fibers", "radius": 0.045, "length": 0.6, "persistence": 1.0,
-     "segments": 4, "volume_fraction": 0.3}
+    {
+        "type": "curved_fibers",
+        "radius": 0.045,
+        "length": 0.6,
+        "persistence": 1.0,
+        "segments": 4,
+        "volume_fraction": 0.3,
+    }
 ).generate(box, 1)  # 85 fibres of 4 segments
 design = UnitOptimization(
     fibres, (48, 48, 48), objective="target_conductivity", target=[0.054, 0.006, 0.006]
@@ -146,8 +152,11 @@ print(design.kept.sum(), design.properties())  # 56 kept; 0.0493, 0.0068, 0.0085
 
 grains = mg.model_from_config({"type": "voronoi", "n_cells": 100}).generate(box, 3)
 design = UnitOptimization(
-    grains, (40, 40, 40), 0.35,  # 35 % of the cell at most
-    objective="target_conductivity", target=[0.2, 0.01, 0.01],
+    grains,
+    (40, 40, 40),
+    0.35,  # 35 % of the cell at most
+    objective="target_conductivity",
+    target=[0.2, 0.01, 0.01],
 ).run()
 print(design.kept.sum(), design.properties())  # 37 kept; 0.199, 0.0041, 0.0026: 77
 polycrystal = design.to_microstructure()  # the tessellation, the grains kept in phase 1
@@ -164,9 +173,13 @@ rods along x:
 
 ```python
 moving = UnitOptimization(
-    micro, (48, 48, 48), 0.27,
-    objective="target_conductivity", target=[1.0, None, None],  # the largest k_x
-    motion=True, iterations=300,  # hard_core=0.9: particles held apart
+    micro,
+    (48, 48, 48),
+    0.27,
+    objective="target_conductivity",
+    target=[1.0, None, None],  # the largest k_x
+    motion=True,
+    iterations=300,  # hard_core=0.9: particles held apart
 )
 design = moving.run()  # about 4 min on four cores
 rods = design.to_microstructure()  # the particles kept, where they moved
@@ -207,8 +220,13 @@ from morphogen.optimization import IntensityOptimization
 
 boolean = {"type": "boolean_spheres", "radius": 0.07, "volume_fraction": 0.6}
 design = IntensityOptimization(
-    boolean, (32, 32, 32), 0.27, realizations=8, controls=7,
-    objective="target_conductivity", target=[1.0, None, None],  # the largest k_x
+    boolean,
+    (32, 32, 32),
+    0.27,
+    realizations=8,
+    controls=7,
+    objective="target_conductivity",
+    target=[1.0, None, None],  # the largest k_x
 ).run()  # about 5 min on four cores
 fresh = design.validate(16)  # 16 realizations that it never saw
 print(fresh["mean_tensor"][0, 0], fresh["std_tensor"][0, 0])  # 0.092, 0.012
