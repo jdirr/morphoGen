@@ -101,7 +101,8 @@ def predict(case: Case, *, size: float = 0.5, eta: float | None = None, steps: i
             control=None):  # fmt: skip
     """The response of one of the :data:`CASES`: its specimen (elements of ``size`` along
     the way of the delamination), the bilinear law of the paper (``eta`` fitted by default),
-    followed past its peak under the control of the dissipation. The result
+    followed past its peak under the control of the dissipation (the nonlinear measure of
+    Verhoosel et al. 2009). The result
     (:class:`~morphogen.laminates.delamination.DelaminationResult`) and its peak, the
     largest load before the crack reaches the mid-span."""
     from morphogen.fracture.cohesive import Bilinear
@@ -111,12 +112,10 @@ def predict(case: Case, *, size: float = 0.5, eta: float | None = None, steps: i
     eta = bk_exponent() if eta is None else eta
     law = Bilinear(1e6, 80.0, 100.0, 0.969, 1.719, eta=eta)
     gc = case.toughness
-    # the bending tests switch early, with small steps: the secant measure of their
-    # dissipation is blurred by their large rotations before the peak
-    first = (0.1, 0.2) if case.kind == "mmb" else (1.0, 2.0)
-    control = control or DissipationControl(switch=first[0], step=first[1],
-                                            max_step=0.5 * gc * WIDTH * size, iterations=12,
-                                            max_steps=400)  # fmt: skip
+    # the dissipation of Verhoosel et al. (2009), which the rotations of the arms do not blur
+    control = control or DissipationControl(switch=1.0, step=2.0, max_step=0.5 * gc * WIDTH * size,
+                                            iterations=12, max_steps=400,
+                                            measure="nonlinear")  # fmt: skip
     common = {"width": WIDTH, "thickness": 2 * ARM, "precrack": case.precrack, "law": law,
               "size": size}  # fmt: skip
     if case.kind == "dcb":
@@ -164,6 +163,7 @@ def predict_t300(*, size: float = 0.5, steps: int = 30, control=None):
                               toughness=d["toughness"])  # fmt: skip
     control = control or DissipationControl(switch=0.5, step=1.0,
                                             max_step=0.5 * d["toughness"] * d["width"] * size,
-                                            iterations=12, max_steps=400)  # fmt: skip
+                                            iterations=12, max_steps=400,
+                                            measure="nonlinear")  # fmt: skip
     res = spec.run(2.0 * float(opening), steps, control=control, max_newton=40)
     return res, res.peak_before(d["precrack"] + 0.4 * (d["length"] - d["precrack"]))

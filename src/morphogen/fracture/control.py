@@ -64,7 +64,11 @@ class DissipationControl:
     dissipated); ``min_step`` and ``max_step`` its bounds; ``iterations``, the optimal
     number of Newton iterations of a step (``k_opt``); ``back``, switch back to the
     control of the displacements when no step dissipates any more (otherwise stop there);
-    ``max_steps``, the largest number of steps under this control."""
+    ``max_steps``, the largest number of steps under this control; ``measure``, the
+    dissipation of a step: ``"secant"``, ``½ (f₀ · u − u₀ · f)`` (solids that unload along
+    secants, small rotations), or ``"nonlinear"``, ``½ (f₀ − f₀*) · Δu`` (Verhoosel,
+    Remmers & Gutiérrez 2009, their equation 49: large rotations, the dissipative forces
+    ``f₀ − f₀*`` of the converged state given by the system, :func:`follow_path`)."""
 
     switch: float
     step: float | None = None
@@ -73,6 +77,7 @@ class DissipationControl:
     iterations: int = 5
     back: bool = True
     max_steps: int = 2000
+    measure: str = "secant"
 
     def __post_init__(self) -> None:
         if not (math.isfinite(self.switch) and self.switch > 0):
@@ -83,6 +88,8 @@ class DissipationControl:
             raise ValueError("DissipationControl: 0 <= min_step < max_step")
         if self.iterations < 1 or self.max_steps < 1:
             raise ValueError("DissipationControl: positive iterations and max_steps")
+        if self.measure not in ("secant", "nonlinear"):
+            raise ValueError("DissipationControl: the measure 'secant' or 'nonlinear'")
 
     def first(self, dissipated_by_switch: float) -> float:
         """The first ``Δτ`` under this control."""
@@ -141,8 +148,8 @@ def _course(value, size):
 
 def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, forces=None,
                 control: DissipationControl | None = None, tol: float = 1e-6,
-                max_newton: int = 25, max_cuts: int = 12,
-                fields: bool = False) -> Path:  # fmt: skip
+                max_newton: int = 25, max_cuts: int = 12, fields: bool = False,
+                strict: bool = True) -> Path:  # fmt: skip
     """Follow the path of a ``system`` whose degrees of freedom ``prescribed`` (pairs of
     dofs and their values: an amplitude multiplied by the load factor, or a function of the
     load factor) and loads ``forces`` (an amplitude, or a function of the load factor,
@@ -154,8 +161,16 @@ def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, force
     and their sparse tangent (None without ``tangent``) from its committed state, which it
     updates as a trial; ``commit()``, which makes the trial its state; and ``grew()``,
     whether the trial grew the history of any point (a step under the dissipation that
-    damages nothing is refused)."""
+    damages nothing is refused). ``strict``: raise where no step converges (otherwise
+    the path ends there, ``info["stopped"]`` saying why). With the ``"nonlinear"``
+    measure of the control, it also has ``dissipative_forces(u)``: ``f − f*`` at its
+    committed state (Verhoosel et al. 2009), zero where nothing damages; the switch to the
+    control is decided by the secant measure (the earlier), and a step that fails under
+    the nonlinear one (few points damaging) is tried again under the secant one."""
     n = int(system.n_dofs)
+    nonlinear = control is not None and control.measure == "nonlinear"
+    if nonlinear and not hasattr(system, "dissipative_forces"):
+        raise ValueError("control: the 'nonlinear' measure needs dissipative_forces(u)")
     sets, courses = [], []
     for dofs, value in prescribed:
         dofs = np.atleast_1d(np.asarray(dofs, dtype=np.int64))
@@ -191,6 +206,8 @@ def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, force
     span = (load - lam) / steps
     step, cuts, mode, tau, previous, spurious, under = span, 0, 0, 0.0, None, 0, 0
     flips = 0  # the hand-overs to the dissipation since the last converged step
+    q0 = np.zeros(n) if nonlinear else None  # the dissipative forces of the converged state
+    secant_now = False
     info = {"refused": 0, "failed": 0, "handovers": 0, "returns": 0}
     while lam < load * (1 - 1e-12):
         if mode == 1:
@@ -203,7 +220,7 @@ def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, force
                 u_try, target = u.copy(), lam
             ok, iterations, u_try, target, f, ext = _bordered(
                 residuals, solve, values_at, loads_at, dofs, free, u, applied, u_try, target,
-                tau, tol, max_newton)  # fmt: skip
+                tau, tol, max_newton, None if secant_now else q0)  # fmt: skip
             if ok and (not system.grew() or abs(target - lam) > _leap(span, lam)):
                 info["refused"] += 1
                 spurious += 1
@@ -219,6 +236,7 @@ def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, force
                 info["failed"] += 1
                 cuts += 1
                 tau *= 0.5
+                secant_now = nonlinear  # retried under the secant measure (few points damaging)
                 previous = None if cuts > 1 else previous
                 if cuts > max_cuts or tau < control.min_step:
                     if not control.back:
@@ -268,25 +286,34 @@ def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, force
                     tau = control.first(max(previous[2] if previous else 0.0, control.switch))
                     continue
                 if cuts > max_cuts:
-                    raise RuntimeError(f"path: no convergence at load {target:g} (from {lam:g}; "
-                                       f"{info})")  # fmt: skip
+                    message = f"path: no convergence at load {target:g} (from {lam:g}; {info})"
+                    if strict:
+                        raise RuntimeError(message)
+                    info["stopped"] = message
+                    break
                 step *= 0.5
                 continue
         new = np.zeros(n)
         new[dofs] = f[dofs]
         new[free] = ext[free]
-        spent = dissipated(applied, u, new, u_try)
+        secant = dissipated(applied, u, new, u_try)
+        spent = 0.5 * float(q0 @ (u_try - u)) if nonlinear else secant
+        if nonlinear and mode == 1 and secant_now:
+            spent = secant
+        secant_now = False
         system.commit()
+        if nonlinear:
+            q0 = np.asarray(system.dissipative_forces(u_try), dtype=float)
         controls.append(mode)
         flips = 0
         if mode == 1:
             under += 1
             previous = (u_try - u, step, tau)
             tau = control.next(tau, iterations)
-        elif control is not None:
-            previous = (u_try - u, step, spent)
-            if spent > control.switch:
-                mode, tau = 1, control.first(spent)
+        elif control is not None:  # (the switch by the secant measure, the earlier)
+            previous = (u_try - u, step, max(spent, secant))
+            if max(spent, secant) > control.switch:
+                mode, tau = 1, control.first(max(spent, secant))
         u, lam, applied = u_try, target, new
         cuts = 0
         loads.append(lam)
@@ -327,14 +354,18 @@ def _leap(span: float, lam: float) -> float:
 
 
 def _bordered(residuals, solve, values_at, loads_at, dofs, free, u0, f0, u_try, lam, tau, tol,
-              max_newton):  # fmt: skip
+              max_newton, q0=None):  # fmt: skip
     """Newton's method on the equilibrium and ``½ (f₀ · u − u₀ · f) = tau`` (see the module
-    and :meth:`morphogen.fracture.cohesive.CohesiveProblem.run`)."""
+    and :meth:`morphogen.fracture.cohesive.CohesiveProblem.run`), or, with the dissipative
+    forces ``q0`` of the converged state, ``½ q0 · (u − u₀) = tau`` (Verhoosel et al. 2009,
+    equation 49)."""
     ok, iterations, scale = False, 0, None
     energy = max(abs(float(f0 @ u0)), 1e-300)
     f = ext = None
 
     def constraint(f_t, ext_t, u_t):
+        if q0 is not None:
+            return 0.5 * float(q0 @ (u_t - u0)) - tau
         fe = f_t.copy()
         fe[free] = ext_t[free]
         return 0.5 * (float(f0 @ u_t) - float(u0 @ fe)) - tau
@@ -355,9 +386,13 @@ def _bordered(residuals, solve, values_at, loads_at, dofs, free, u0, f0, u_try, 
         dl = (loads_at(lam + h)[free] - loads_at(lam - h)[free]) / (2 * h)
         kf, kd = k[free], k[dofs]
         g = kf[:, dofs] @ dv - dl
-        c_free = 0.5 * f0[free] - 0.5 * (kd[:, free].T @ u0[dofs])
-        c_lam = 0.5 * float(f0[dofs] @ dv) - 0.5 * float(u0[free] @ dl)
-        c_lam -= 0.5 * float(u0[dofs] @ (kd[:, dofs] @ dv))
+        if q0 is not None:
+            c_free = 0.5 * q0[free]
+            c_lam = 0.5 * float(q0[dofs] @ dv)
+        else:
+            c_free = 0.5 * f0[free] - 0.5 * (kd[:, free].T @ u0[dofs])
+            c_lam = 0.5 * float(f0[dofs] @ dv) - 0.5 * float(u0[free] @ dl)
+            c_lam -= 0.5 * float(u0[dofs] @ (kd[:, dofs] @ dv))
         try:
             a, b = solve(k, [-r, -g])
         except RuntimeError:

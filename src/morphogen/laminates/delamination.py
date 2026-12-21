@@ -476,6 +476,55 @@ def _interface(xr, um, up, kind, par, hist, hist_new, points, tangent):
     return f, k
 
 
+@njit(cache=True, parallel=True)
+def _dissipative(nodes, minus, plus, u, kind, par, hist, points, out):
+    """The dissipative forces ``f − f*`` of interface elements at their committed states
+    (Verhoosel et al. 2009, equations 47-49): at each point, ``t − D_t δ`` with ``D_t δ``
+    the derivative of the traction along the separation itself, taken forwards (the
+    loading of a point on its surface of damage; the secant elsewhere, where it is 0)."""
+    for e in prange(minus.shape[0]):
+        new = np.empty(STATE)
+        for q in range(points.shape[0]):
+            xi, eta, wq = points[q, 0], points[q, 1], points[q, 2]
+            n, dxi, deta = _shape(xi, eta)
+            t1r = np.zeros(3)
+            t2r = np.zeros(3)
+            t1 = np.zeros(3)
+            t2 = np.zeros(3)
+            jump = np.zeros(3)
+            for c in range(4):
+                for a in range(3):
+                    xr = nodes[minus[e, c], a]
+                    um = u[3 * minus[e, c] + a]
+                    up = u[3 * plus[e, c] + a]
+                    t1r[a] += dxi[c] * xr
+                    t2r[a] += deta[c] * xr
+                    t1[a] += dxi[c] * (xr + 0.5 * (um + up))
+                    t2[a] += deta[c] * (xr + 0.5 * (um + up))
+                    jump[a] += n[c] * (up - um)
+            nr = _cross(t1r, t2r)
+            area = math.sqrt(nr @ nr) * wq
+            nn = _cross(t1, t2)
+            nn /= math.sqrt(nn @ nn)
+            s1 = t1 / math.sqrt(t1 @ t1)
+            s2 = _cross(nn, s1)
+            rot = np.empty((3, 3))
+            for a in range(3):
+                rot[0, a] = nn[a]
+                rot[1, a] = s1[a]
+                rot[2, a] = s2[a]
+            local = rot @ jump
+            t0 = _law(kind, par, local, hist[e, q], new)
+            eps = 1e-6
+            t1s = _law(kind, par, (1.0 + eps) * local, hist[e, q], new)
+            q_loc = t0 - (t1s - t0) / eps
+            qg = rot.T @ q_loc
+            for c in range(4):
+                for a in range(3):
+                    out[e, 3 * c + a] -= n[c] * qg[a] * area
+                    out[e, 12 + 3 * c + a] += n[c] * qg[a] * area
+
+
 def _new_states(n_elements: int, n_points: int) -> np.ndarray:
     return np.zeros((n_elements, n_points, STATE))
 
@@ -760,6 +809,20 @@ class LaminatePlate:
         k = sp.csr_matrix((data, self._indices, self._indptr), shape=(n, n))
         return f, k
 
+    def dissipative_forces(self, u: np.ndarray) -> np.ndarray:
+        """The dissipative forces ``f − f*`` of the committed state at ``u`` (Verhoosel et al.
+        2009): the shells are elastic (``S = C E``: ``f* = f``) and the lips of the
+        precracks too; at each point of the bonded interfaces, ``t − D_t δ``."""
+        out = np.zeros(self.n_dofs)
+        sel = np.flatnonzero(self.bonded)
+        if not len(sel):
+            return out
+        q = np.zeros((len(sel), 24))
+        _dissipative(self.nodes, self.minus[sel], self.plus[sel], u, self.law.kind,
+                     self.law.params(), np.ascontiguousarray(self.state[sel]), self.points,
+                     q)  # fmt: skip
+        return np.bincount(self._interface_dofs[sel].ravel(), q.ravel(), minlength=self.n_dofs)
+
     # -- the results -------------------------------------------------------------------------
 
     def damage(self, state=None) -> np.ndarray:
@@ -901,11 +964,15 @@ class DelaminationSpecimen:
         self.info = info
 
     def run(self, load: float, steps: int = 40, *, control=None, tol: float = 1e-6,
-            max_newton: int = 25, fields: bool = False) -> DelaminationResult:  # fmt: skip
+            max_newton: int = 25, fields: bool = False,
+            strict: bool = False) -> DelaminationResult:  # fmt: skip
         """Load the specimen to ``load`` times its unit loading (a displacement of the
         opening or the deflection; the total force of the lever of a mixed-mode bending
         test) in ``steps`` steps, past its snap-backs under a
-        :class:`~morphogen.fracture.control.DissipationControl`."""
+        :class:`~morphogen.fracture.control.DissipationControl` (``measure="nonlinear"``:
+        the dissipation of Verhoosel et al. 2009, which the large rotations of the arms do
+        not blur). Where no step converges the path ends, ``result.path.info["stopped"]``
+        saying why (``strict``: raise instead)."""
         from morphogen.fracture.control import follow_path
 
         self.plate.reset()
@@ -921,14 +988,17 @@ class DelaminationSpecimen:
             def grew(self):
                 return self.plate.grew()
 
+            def dissipative_forces(self, u):
+                return self.plate.dissipative_forces(u)
+
             def commit(self):
                 self.plate.commit()
                 cracks.append(self.plate.delaminated_area())
 
         tracked = _Tracked(self.plate)
         path = follow_path(tracked, self.prescribed, load=load, steps=steps, forces=self.forces,
-                           control=control, tol=tol, max_newton=max_newton,
-                           fields=True)  # fmt: skip
+                           control=control, tol=tol, max_newton=max_newton, fields=True,
+                           strict=strict)  # fmt: skip
         disp, force = self._measure(path)
         crack = self.precrack + np.concatenate([[0.0], cracks]) / self.width
         if not fields:
