@@ -20,7 +20,7 @@ toolpaths of parts; with them, the checks of printability and the fixes of
   :func:`morphogen.export` calls for ``.stl`` and ``.3mf``);
 * :mod:`~morphogen.printing.toolpaths`: the toolpaths of a part, layer by layer (the
   contours and hatches of a beam, the perimeters and infill of beads), written with the
-  Toolpath extension of 3MF (:func:`toolpath`, a :class:`Toolpath`).
+  Toolpath extension of 3MF or as G-code (:func:`toolpath`, a :class:`Toolpath`).
 
 ::
 

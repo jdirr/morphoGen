@@ -82,6 +82,7 @@ from morphogen.io.code_aster import (
 from morphogen.io.dem import particles, write_particles
 from morphogen.io.ebsd import EBSDMap, read_ebsd, write_ebsd
 from morphogen.io.export import export
+from morphogen.io.gcode import read_gcode, write_gcode
 from morphogen.io.geometry import read_json, write_csv, write_geo, write_json
 from morphogen.io.meshes import (
     read_msh,
@@ -305,6 +306,7 @@ __all__ = [
     "read_dat",
     "read_ebsd",
     "read_frd",
+    "read_gcode",
     "read_json",
     "read_mhd",
     "read_msh",
@@ -349,6 +351,7 @@ __all__ = [
     "write_damask",
     "write_ebsd",
     "write_fenicsx",
+    "write_gcode",
     "write_geo",
     "write_inp",
     "write_inp_tet",

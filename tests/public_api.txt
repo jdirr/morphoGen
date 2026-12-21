@@ -3956,6 +3956,7 @@ morphogen.io: read_code_aster
 morphogen.io: read_dat
 morphogen.io: read_ebsd
 morphogen.io: read_frd
+morphogen.io: read_gcode
 morphogen.io: read_json
 morphogen.io: read_mhd
 morphogen.io: read_msh
@@ -4000,6 +4001,7 @@ morphogen.io: write_csv
 morphogen.io: write_damask
 morphogen.io: write_ebsd
 morphogen.io: write_fenicsx
+morphogen.io: write_gcode
 morphogen.io: write_geo
 morphogen.io: write_inp
 morphogen.io: write_inp_tet
@@ -4203,6 +4205,18 @@ morphogen.io.ebsd.write_ebsd(path, ebsd, *, axes='map', setting=1)
 morphogen.io.export.FIGURES
 morphogen.io.export.VIDEOS
 morphogen.io.export.export(obj, path, **options)
+morphogen.io.gcode.CHORD
+morphogen.io.gcode.EXTRUSION
+morphogen.io.gcode.E_DECIMALS
+morphogen.io.gcode.FILAMENT
+morphogen.io.gcode.F_DECIMALS
+morphogen.io.gcode.OFF
+morphogen.io.gcode.ON
+morphogen.io.gcode.POWER_DECIMALS
+morphogen.io.gcode.SPEEDS
+morphogen.io.gcode.SUFFIXES
+morphogen.io.gcode.read_gcode(path, *, on='M3 S{power}', off='M5', tolerance=0.001)
+morphogen.io.gcode.write_gcode(path, toolpath, *, speed=None, travel_speed=None, power=None, on='M3 S{power}', off='M5', source=None, extrude=None, filament=1.75, extrusion='relative', retract=0.0, retract_speed=None, dwell=None, decimals=None, start=None, end=None, title=None, metadata=None)
 morphogen.io.geometry.CAP_ENLARGEMENT
 morphogen.io.geometry.read_json(path)
 morphogen.io.geometry.write_csv(path, micro)
@@ -9974,7 +9988,7 @@ morphogen.printing.toolpaths.Toolpath(unit, layer, layers, profiles=<factory>, k
 morphogen.printing.toolpaths.Toolpath.bounds(self)
 morphogen.printing.toolpaths.Toolpath.length(self)
 morphogen.printing.toolpaths.Toolpath.to_slices(self)
-morphogen.printing.toolpaths.Toolpath.write(self, path, *, mesh=None, title=None, metadata=None, seed=None)
+morphogen.printing.toolpaths.Toolpath.write(self, path, *, mesh=None, title=None, metadata=None, seed=None, **options)
 morphogen.printing.toolpaths.Toolpath.zbottom
 morphogen.printing.toolpaths.ToolpathLayer(ztop, contours=<factory>, hatches=<factory>, polylines=<factory>, angle=0.0, contour_profile='contour', hatch_profile='hatch', polyline_profile='infill', ranks=None)
 morphogen.printing.toolpaths.ToolpathLayer.length(self)
