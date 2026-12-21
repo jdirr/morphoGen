@@ -192,6 +192,44 @@ In a configuration file, `design: units` with `start: micro.json` (a realization
 `morphogen generate`), and `motion: true`; in the interface, the choice *Design* of the tab
 Topology optimization, offered for the morphologies of units, and *the units move too*.
 
+### Designs of the intensity of random models
+
+A design of units chooses among the units of one realization. `IntensityOptimization`
+designs a random model instead ([theory notes](theory.md) §324): the units of several
+realizations of a model are kept with the probability of a retention field at their
+centres, and its values at the nodes of a periodic grid are optimized for the mean of the
+objective over the realizations. The design is the model `thinned` (for a Boolean model, an
+inhomogeneous Boolean model of intensity λ p(x)), which draws as many realizations as one
+wants:
+
+```python
+from morphogen.optimization import IntensityOptimization
+
+boolean = {"type": "boolean_spheres", "radius": 0.07, "volume_fraction": 0.6}
+design = IntensityOptimization(
+    boolean, (32, 32, 32), 0.27, realizations=8, controls=7,
+    objective="target_conductivity", target=[1.0, None, None],  # the largest k_x
+).run()  # about 5 min on four cores
+fresh = design.validate(16)  # 16 realizations that it never saw
+print(fresh["mean_tensor"][0, 0], fresh["std_tensor"][0, 0])  # 0.092, 0.012
+micro = design.model.generate(mg.Domain.cube(1.0), seed=1)  # one more realization
+```
+
+Its realizations conduct 4.4 times more along x than the Boolean model thinned uniformly to
+the same volume (0.021, below percolation), three quarters of what a laminate of the model
+at its full intensity would; the gap between the realizations that trained the design and
+the others closes as their number grows (`examples/intensity_designs.py`).
+
+![The retention field designed for the largest conductivity along x, a realization of the
+model designed that the design never saw and one of the uniform thinning of the same volume
+(their means along x), and the conductivities along x of the realizations that trained the
+design and of 16 others, by the number of realizations that trained it, against the
+uniform thinning and the laminate of the model at its full
+intensity](_static/intensity_designs.png) A design of units on one of them conducts more
+(0.142, the spheres that touch chosen one by one), but it is that realization alone. In a
+configuration file, `design: intensity` with `model: {...}` and `realizations`; in the
+interface, *the intensity of its model*, offered for the realizations of a model of units.
+
 ## Cells designed for their fracture
 
 `morphogen.optimization.fracture` designs periodic cells of the plane for the way they

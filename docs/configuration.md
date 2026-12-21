@@ -522,7 +522,13 @@ optimization:
   start: null                # a morphology (.json of a realization): the initial densities
   design: voxels             # voxels | units: those of start (its particles, fibres,
                              # struts or grains), each kept or removed whole, on a grid of
-                             # its box in space
+                             # its box in space | intensity: the retention field of a
+                             # thinning of the units of model, for its realizations
+  model: null                # intensity: the random model of units (a mapping with a type)
+  realizations: 4            # intensity: the realizations of the model that train it
+  controls: null             # intensity: nodes of the field along each axis (null: one
+                             # every median diameter of the units)
+  validation: 8              # intensity: realizations it never saw, checked at the end
   supersampling: 4           # units: samples per voxel edge of their coverage
   motion: false              # units: they move too (particles, fibres whole; grains by
                              # their germs)
@@ -840,8 +846,23 @@ bimodal laws, harmonic structures), and 1.25 keeps them near their sizes; `hard_
 keeps the particles from entering each other; `turn: true` turns the fibres too, each about
 its centre.
 
-An optimization directory contains `<name>.json` (the design as a `LatticeField`, or the
-units kept by a design of units),
+A design of intensity (`design: intensity`, [theory notes](theory.md) §324) designs a
+random model rather than one realization: the units of `realizations` realizations of a
+`model` (Boolean or Cox spheres, fibres, a tessellation...) in the periodic cell of edge
+`cell_size` are each kept with the probability of a retention field at its centre, whose
+values at `controls` nodes along each axis are optimized for the mean of the objective over
+the realizations, the volume fraction bounding their mean volume and `max_conductivity`
+every one of them. The seeds of the realizations derive from `seed`. The design is the
+model `thinned` (the model thinned by the field; for a Boolean model, an inhomogeneous
+Boolean model), written as a configuration of `morphogen generate`, `<name>_model.json`,
+whose seeds draw new realizations at will; `validation` realizations that it never saw are
+checked at the end, their tensors and volumes in `optimization.json` (`validation`, beside
+those of the realizations that trained it, `training`).
+
+An optimization directory contains `<name>.json` (the design as a `LatticeField`, the
+units kept by a design of units, or the first realization that trained a design of
+intensity, with `<name>_model.json`, the model designed, and `<name>_retention.vti`, its
+field on the grid),
 `<name>.vti` (thresholded design), `<name>_density.vti`, `history.csv` (objective,
 volume, change, projection sharpness, solver iterations per iteration) and
 `optimization.json` (settings, homogenized tensors of the density and thresholded

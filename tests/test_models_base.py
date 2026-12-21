@@ -67,6 +67,14 @@ CONFIGS = {
         },
         True,
     ),
+    "thinned": (
+        {
+            "model": {"type": "boolean_spheres", "radius": 0.8, "volume_fraction": 0.4},
+            "retention": [[[0.2, 0.9], [0.5, 0.1]], [[1.0, 0.0], [0.6, 0.3]]],
+            "field_size": 8.0,
+        },
+        True,
+    ),
     "hierarchical_boolean": (
         {
             "tessellation": {"type": "voronoi", "intensity": 0.05, "phase_fractions": [0.5, 0.5]},

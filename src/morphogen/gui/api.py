@@ -51,7 +51,7 @@ MAX_FRAMES = 60
 MAX_OPT_VOXELS = 64**3
 #: The designs of the optimization: the densities of the voxels, or the units of the start
 #: (its particles, fibres, struts or grains), each kept or removed whole
-DESIGNS = ("voxels", "units")
+DESIGNS = ("voxels", "units", "intensity")
 #: Resolution of the measures of the level sets (cells per edge)
 MEASURE_RESOLUTION = 128
 #: Sections larger than this are files of the session, smaller ones data URLs
@@ -186,7 +186,7 @@ MODEL_FAMILIES = {
         "boolean_spheres", "boolean_polyhedra", "penetrable_spheres", "hardcore_spheres",
         "sphere_chains",
         "cox_spheres", "multi_boolean", "three_phase_boolean", "thick_slice", "slice_mixture",
-        "germ_grain",
+        "germ_grain", "thinned",
         "hierarchical_boolean", "boolean_aggregates",
         "box_aggregates",
         "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
@@ -898,6 +898,27 @@ def _design_phases(noun: str | None) -> dict[str, str]:
     return {"0": "matrix", "1": noun}
 
 
+def _intensity_result(design, noun: str) -> dict:
+    """What the page tells of a design of intensity: its realizations and nodes, the mean
+    volume and conductivities (or the diagonal of the stiffness) of the realizations that
+    trained it and of those that it never saw, with their spreads."""
+    out = {
+        "noun": noun,
+        "realizations": int(design.settings.get("realizations", 0)),
+        "controls": list(design.retention.shape),
+    }
+    for key, found in design.summary().items():
+        mean = np.diag(np.asarray(found["mean_tensor"], dtype=float))
+        spread = np.diag(np.asarray(found["std_tensor"], dtype=float))
+        out[key] = {
+            "realizations": int(found["realizations"]),
+            "volume": round(float(found["volume"]), 4),
+            "diagonal": [round(float(v), 6) for v in mean],
+            "spread": [round(float(v), 6) for v in spread],
+        }
+    return out
+
+
 class OptimizationJob:
     """A topology optimization running in a thread, with its progress; it starts from a
     void ball, noise, or a morphology of the workspace (``start``: its key, or that of a
@@ -906,7 +927,11 @@ class OptimizationJob:
     stopped (:meth:`stop`: the design of its last iteration). With ``design: units`` the
     design variables are the units of the start (its particles, fibres, struts or grains),
     each kept or removed whole (:class:`~morphogen.optimization.units.UnitOptimization`):
-    the design is a morphology of the units kept."""
+    the design is a morphology of the units kept. With ``design: intensity`` they are the
+    values of the retention field of a thinning of the units of the model of the start
+    (:class:`~morphogen.optimization.intensity.IntensityOptimization`): the design is a
+    random model, kept with its first realization; ``validation`` realizations that it never
+    saw are checked."""
 
     def __init__(self, request: dict, session: Session | None = None):
         from morphogen.homogenization.materials import Material
@@ -922,6 +947,8 @@ class OptimizationJob:
         if design not in DESIGNS:
             raise ValueError(f"design: one of {DESIGNS}")
         self.units = design == "units"
+        self.intensity = design == "intensity"
+        self.validation = 0
         settings = _clean(request.get("settings", {}))
         start = request.get("start") or settings.pop("initial", None) or "centered_void"
         self.source = None
@@ -931,9 +958,9 @@ class OptimizationJob:
             item = session.item(start)
             morphology = session.morphology_of(start)
             phase = int(request.get("solid_phase", 1))
-            if self.units and phase != 1:
+            if (self.units or self.intensity) and phase != 1:
                 raise ValueError("design: the units are the phase 1 of the morphology")
-            if not self.units:
+            if not (self.units or self.intensity):
                 settings["initial"] = initial_density(morphology["micro"], grid, phase=phase)
             solid = (item.get("materials") or {}).get(str(phase))
             if isinstance(solid, dict) and "material" not in settings:
@@ -941,7 +968,7 @@ class OptimizationJob:
                     young=float(solid["young"]), poisson=float(solid["poisson"]), conductivity=1.0
                 )
             self.source = (item, morphology)
-        elif self.units:
+        elif self.units or self.intensity:
             raise ValueError(
                 "design: units start from a morphology of the workspace (particles, fibres, "
                 "struts or grains)"
@@ -951,7 +978,9 @@ class OptimizationJob:
         volume = request.get("volume_fraction")
         with warnings.catch_warnings(record=True) as caught:  # told on the page
             warnings.simplefilter("always")
-            if self.units:  # the units of the start, each kept or removed whole (and moved)
+            if self.intensity:  # the model of the start, its units thinned by a field
+                self.optimization = self._intensity(request, tuple(grid), volume, settings)
+            elif self.units:  # the units of the start, each kept or removed whole (and moved)
                 micro = self.source[1]["micro"]
                 volume = None if volume in (None, "") else float(volume)
                 for key in ("method", "symmetry", "filter_radius"):  # MMA, none, no filter
@@ -985,6 +1014,48 @@ class OptimizationJob:
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def _intensity(self, request: dict, grid, volume, settings: dict):
+        """The design of the intensity of the model of the start (its model thinned
+        afresh, when it is one designed already), in its box."""
+        from morphogen.models.base import model_from_config
+        from morphogen.models.thinned import ThinnedModel
+        from morphogen.optimization.intensity import IntensityOptimization
+
+        item, morphology = self.source
+        config = item.get("model") or morphology.get("model")
+        if not config:
+            raise ValueError(
+                "design: the intensity of a model, that of a realization generated in the "
+                "workspace (Generate)"
+            )
+        model = model_from_config(config)
+        if isinstance(model, ThinnedModel):  # designed already: its field afresh
+            model = model.model
+        if volume in (None, ""):
+            raise ValueError("volume_fraction: the mean volume of the units kept")
+        for key in ("method", "symmetry", "filter_radius"):  # MMA, none, no filter
+            settings.pop(key, None)
+        counts = {}
+        for key, default in (("realizations", 4), ("validation", 4)):
+            value = request.get(key)
+            counts[key] = default if value in (None, "") else int(value)
+        if counts["realizations"] < 1 or counts["validation"] < 0:
+            raise ValueError("realizations: one at least; validation: none or more")
+        controls = request.get("controls")
+        if controls not in (None, ""):
+            settings["controls"] = int(controls)
+        self.validation = counts["validation"]
+        seed = request.get("seed")
+        return IntensityOptimization(
+            model,
+            grid,
+            float(volume),
+            domain=morphology["micro"].domain,
+            realizations=counts["realizations"],
+            seed=0 if seed in (None, "") else int(seed),
+            **settings,
+        )
 
     def start(self) -> OptimizationJob:
         self.thread.start()
@@ -1029,6 +1100,11 @@ class OptimizationJob:
                 "time_s": round(design.time_s, 2),
             }
             noun = self.optimization.units.noun if self.units else None
+            if self.intensity:  # the random model designed, checked on fresh realizations
+                noun = self.optimization.samples[0].units.noun
+                if self.validation:
+                    design.validation = design.validate(self.validation)
+                result["intensity"] = _intensity_result(design, noun)
             if self.units:
                 result["units"] = {
                     "kept": int(design.kept.sum()),
@@ -1047,7 +1123,7 @@ class OptimizationJob:
                     )
             if self.session is not None:
                 key, folder = self.session.folder()
-                if self.units:  # the units kept, in the box of the start
+                if self.units or self.intensity:  # units kept, in the box of the start
                     micro = design.to_microstructure()
                 else:
                     micro = design.to_microstructure(
@@ -1071,6 +1147,8 @@ class OptimizationJob:
                 origin = "" if self.source is None else f" from #{self.source[0]['number']}"
                 objective = self.optimization.objective.replace("_", " ")
                 kind = f", {noun}" if self.units else ""
+                if self.intensity:
+                    kind = f", the intensity of the {noun}"
                 item = self.session.add(
                     key,
                     "morphology",
@@ -1078,7 +1156,7 @@ class OptimizationJob:
                     micro=micro,
                     origin="optimize",
                     source=None if self.source is None else self.source[0]["key"],
-                    model=None,
+                    model=design.model.to_config() if self.intensity else None,
                     phases=_design_phases(noun),
                     thumbnail=png_url(plane, "field", vmin=0.0, vmax=1.0, size=96),
                     fraction=design.binary_fraction,

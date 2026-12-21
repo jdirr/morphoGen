@@ -862,6 +862,20 @@ class UnitSet:
         count = np.bincount(self.unit_of_cell, minlength=self.n)
         return (np.bincount(self.unit_of_cell, ones, self.n) > 0.5 * count).astype(float)
 
+    def anchors(self) -> np.ndarray:
+        """The centre of each unit (``n`` x 3): the mean of its centres and ends (the pivot
+        of its rotations), or the mean of the germs of a grain (those of a grain of seeds
+        brought into one periodic image, near its first)."""
+        if self.kind != "grains":
+            return self.pivots.copy()
+        period = np.asarray(self.domain.lengths, dtype=float)
+        unit = self.unit_of_cell
+        first = np.full(self.n, len(self.germs))
+        np.minimum.at(first, unit, np.arange(len(self.germs)))
+        germs = self.germs - period * np.round((self.germs - self.germs[first[unit]]) / period)
+        count = np.bincount(unit, minlength=self.n)
+        return np.stack([np.bincount(unit, germs[:, d], self.n) / count for d in range(3)], axis=1)
+
     def size(self, voxel: float) -> float:
         """The radius of the median unit in voxels: that of the spheres and segments; for
         grains, half the edge of the cube of their mean volume."""
@@ -1125,14 +1139,16 @@ class UnitSet:
             np.concatenate(rows), np.concatenate(cols), np.concatenate(values), n_voxels, self.n
         )
 
-    def realize(self, kept, metadata: dict | None = None, shifts=None, turns=None, powers=None):
+    def realize(self, kept, metadata: dict | None = None, shifts=None, turns=None, powers=None,
+                *, model=None, seed: dict | None = None):  # fmt: skip
         """The morphology of the units ``kept`` (a mask): the spheres and segments kept,
         turned and translated by ``turns`` and ``shifts`` if given (their centres and
         midpoints brought back into the box), or the tessellation with the grains kept in
         phase 1 and the others in phase 0 (its germs translated by ``shifts`` if given,
         brought back into the box, and the centres of the seeds of grains of seeds with
         them; its weights changed by ``powers``, all raised by the same, which changes no
-        cell, where one would be negative)."""
+        cell, where one would be negative); ``model`` and ``seed``: the model that drew it
+        and the description of its seed, if any."""
         from morphogen.models.base import Microstructure
         from morphogen.models.union import PrimitiveUnion
         from morphogen.primitives import Segments, Spheres
@@ -1166,8 +1182,8 @@ class UnitSet:
                 geometry["grain_phases"] = phases.tolist()
             else:
                 geometry["cell_phases"] = kept[self.unit_of_cell].astype(int).tolist()
-            data["model"] = None
-            data["seed"] = None
+            data["model"] = None if model is None else model.to_config()
+            data["seed"] = seed
             extra = {k: v for k, v in (data.get("metadata") or {}).items() if k != "summary"}
             data["metadata"] = {**extra, **(metadata or {})}
             return Microstructure.from_dict(data)
@@ -1187,6 +1203,8 @@ class UnitSet:
             self.domain,
             spheres=spheres.subset(mask[:n_s]),
             segments=segments.subset(mask[n_s:]),
+            model=model,
+            seed=seed,
             metadata=dict(metadata or {}),
         )
 

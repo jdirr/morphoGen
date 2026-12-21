@@ -337,7 +337,12 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
    may move too (*the units move too*), particles with a hard core, and fibres turn (*and
    turn*); grains move by their germs, their faces following, and their Laguerre weights
    vary (*the weights of the grains vary*), the volume of each within a *Size limit* if
-   given (a polycrystal of one phase starts at random, told under the progress);
+   given (a polycrystal of one phase starts at random, told under the progress); from the
+   realization of a model of units, the *Design* may be the intensity of the model (*the
+   intensity of its model*): the probability of keeping a unit, a field of values at
+   *Nodes* along each axis, trained on several *Realizations* of the model and *Checked*
+   on others that it never saw, the design a random model (`thinned`) kept with its first
+   realization, which the tools that draw realizations of a model take (*RVE size*);
 * **Solvers & formats**: the inputs of AMITEX_FFTP (and the reading of its results) and
   of Abaqus (materials, orientations, MFront laws, periodic equations, loading steps) of
   a morphology, the study of Code_Aster of its apparent properties and the case of

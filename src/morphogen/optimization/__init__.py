@@ -10,6 +10,9 @@
 * :mod:`morphogen.optimization.units`: designs of units, whose variables are the units of
   a microstructure, each kept or removed whole: the particles of Boolean or Cox models and
   packings, the fibres of networks, the struts of lattices, the grains of tessellations;
+* :mod:`morphogen.optimization.intensity`: designs of the intensity of random models, the
+  retention field of an independent thinning of their units, for the properties of their
+  realizations (the random model designed: ``thinned``);
 * :mod:`morphogen.optimization.run`: configuration files and outputs
   (``morphogen optimize``);
 * :mod:`morphogen.optimization.morphing`: the inverse design of active structures, the
@@ -23,6 +26,7 @@
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import DensityFilter, Symmetry, heaviside
 from morphogen.optimization.fracture import FractureDesign, cvar, optimize_fracture
+from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
 from morphogen.optimization.mma import MMA
 from morphogen.optimization.morphing import (
     MorphingDesign,
@@ -59,6 +63,8 @@ __all__ = [
     "Coverage",
     "DensityFilter",
     "FractureDesign",
+    "IntensityDesign",
+    "IntensityOptimization",
     "MorphingDesign",
     "MorphingOptimization",
     "MorphingTarget",

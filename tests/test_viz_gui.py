@@ -706,6 +706,33 @@ def test_interface_actions(tmp_path):
     assert found["units"]["reweighted"] > 0 and "moved" not in found["units"]
     weighed = session.item(found["item"]["key"])["micro"]
     assert np.allclose(weighed.germs, tess.germs) and weighed.weights.min() == 0.0
+    # the intensity of the model of the particles: a random model, its realizations checked
+    random = api.OptimizationJob(
+        {"start": coarse["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
+         "volume_fraction": 0.2, "realizations": 2, "controls": "2", "validation": 2,
+         "settings": {"objective": "conductivity", "iterations": 4}},
+        session,
+    )  # fmt: skip
+    assert random.optimization.controls == (2, 2, 2) and len(random.optimization.samples) == 2
+    random._run()
+    found = random.status()["result"]
+    assert found["intensity"]["noun"] == "particles" and found["intensity"]["realizations"] == 2
+    assert found["intensity"]["validation"]["realizations"] == 2
+    assert len(found["intensity"]["training"]["diagonal"]) == 3
+    assert "model" in found["item"]["traits"]
+    assert "the intensity of the particles" in found["item"]["title"]
+    designed = session.item(found["item"]["key"])["model"]
+    assert designed["type"] == "thinned" and designed["model"]["type"] == "cox_spheres"
+    again = api.OptimizationJob(  # a model designed already: its field afresh
+        {"start": found["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
+         "volume_fraction": 0.2, "realizations": 1}, session,
+    )  # fmt: skip
+    assert again.optimization.model.name == "cox_spheres"
+    with pytest.raises(ValueError, match="the mean volume"):
+        api.OptimizationJob(
+            {"start": coarse["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
+             "volume_fraction": ""}, session,
+        )  # fmt: skip
     with pytest.raises(ValueError, match="grains move by their germs"):
         api.OptimizationJob(
             {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",

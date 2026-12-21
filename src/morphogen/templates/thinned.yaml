@@ -1,0 +1,23 @@
+# The Boolean model of spheres thinned by a retention field: each sphere kept with the
+# probability of the field at its centre, independently, an inhomogeneous Boolean model of
+# intensity lambda p(x): here a slab of the full intensity normal to y, none in the other
+# half of the cell, the field linear between its nodes and repeating beyond the cell. The
+# designs of intensity (morphogen optimize, design: intensity; the template
+# optimize_intensity) write such a model, its field designed (<name>_model.json).
+model:
+  type: thinned
+  model: {type: boolean_spheres, radius: 0.07, volume_fraction: 0.6}
+  retention: [[[1.0], [1.0], [0.0], [0.0]]]   # nodes along x, y, z: 1 x 4 x 1
+  field_size: 1.0
+domain:
+  size: 1.0
+  periodic: true
+seed: 7
+voxels:
+  shape: 64
+outputs:
+  directory: out/thinned
+  name: thinned
+  geometry: [json]
+  image: [vti]
+analysis: [phase_fractions, specific_surface]
