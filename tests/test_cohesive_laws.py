@@ -167,3 +167,20 @@ def test_laws_by_name():
     with pytest.raises(ValueError, match="unknown parameters"):
         interface_law({"law": "trapezoidal", "strength": 5.0, "energy": 0.01, "beta": 1.0},
                       1000.0, 1.0)  # fmt: skip
+
+
+def test_laws_in_the_configuration():
+    """The configuration of a cell checks the new laws: the variant a name, ``r`` of 0 or
+    more, the strength and the energy required."""
+    from morphogen.config import ConfigError, _interface_law
+
+    law = _interface_law("cell", {"law": "xu_needleman", "strength": 5, "energy": 0.01,
+                                  "variant": "modified", "r": 0})  # fmt: skip
+    assert law == {"law": "xu_needleman", "variant": "modified", "strength": 5.0,
+                   "energy": 0.01, "r": 0.0}  # fmt: skip
+    assert isinstance(interface_law(law, 1000.0, 1.0), XuNeedleman)
+    for bad in ({"law": "xu_needleman", "strength": 5}, {"law": "trapezoidal", "strength": 5,
+                "energy": 0.01, "lambda1": -0.1}, {"law": "xu_needleman", "strength": 5,
+                "energy": 0.01, "variant": "other"}):  # fmt: skip
+        with pytest.raises(ConfigError):
+            _interface_law("cell", bad)
