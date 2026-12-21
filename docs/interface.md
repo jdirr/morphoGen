@@ -327,7 +327,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
 * **Optimize**: topology optimization, drawn live, from a void ball, noise, or a
    morphology or simulation of the workspace (its densities, its solid material), for a
    maximal modulus or conductivity, a negative Poisson's ratio or target conductivities
-   along the axes (anisotropic conductors); the
+   along the axes (anisotropic conductors; - leaves an axis free), with conductivities at
+   most along others (*At most*: a conductor insulated across); the
    design joins the workspace as a morphology (its level set: the densities about 1/2),
    to simulate on a conforming mesh or to export. From a morphology of units (the
    particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the

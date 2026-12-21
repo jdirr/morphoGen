@@ -483,7 +483,8 @@
           <option value="beso">BESO</option><option value="hca">hybrid cellular automaton</option></select></div>
       </div>
       <div class="row" id="opt-target-row" hidden>
-        <div><label>Target conductivities <small>(along x, y; and z for a cell in space: in units of the solid's)</small></label><input id="opt-target" value="0.3, 0.1"></div>
+        <div><label>Target conductivities <small>(along x, y; and z for a cell in space: in units of the solid's; - for a free one)</small></label><input id="opt-target" value="0.3, 0.1"></div>
+        <div><label>At most <small>(the largest conductivities along the axes, - for none: a conductor insulated across, - , 0.01, 0.01)</small></label><input id="opt-maxima" value="" placeholder="-, 0.01, 0.01"></div>
       </div>
       <div class="row">
         <div><label>Volume fraction</label><input id="opt-volume" value="0.4"></div>
@@ -566,6 +567,9 @@ async function api(path, body) {
 }
 function numbers(text) {
   return String(text).split(/[\s,;]+/).filter((s) => s.length).map(Number);
+}
+function optionalNumbers(text) {  // "0.2, -, -": null for the entries left free
+  return String(text).split(/[,;]/).map((s) => s.trim()).map((s) => (s === "" || s === "-" ? null : Number(s)));
 }
 function table(obj) {
   const rows = Object.entries(obj || {}).map(([k, v]) =>
@@ -1569,7 +1573,8 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
       settings: {objective: $("opt-objective").value, method: $("opt-method").value,
         filter_radius: Number($("opt-filter").value), projection,
         symmetry: $("opt-symmetry").value, iterations: Number($("opt-iterations").value),
-        target: $("opt-objective").value === "target_conductivity" ? numbers($("opt-target").value) : undefined},
+        target: $("opt-objective").value === "target_conductivity" ? optionalNumbers($("opt-target").value) : undefined,
+        max_conductivity: $("opt-objective").value === "target_conductivity" && $("opt-maxima").value.trim() ? optionalNumbers($("opt-maxima").value) : undefined},
     });
     for (;;) {
       const s = await api(`/api/job/${job}`);

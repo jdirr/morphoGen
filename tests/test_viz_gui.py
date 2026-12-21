@@ -609,6 +609,13 @@ def test_interface_actions(tmp_path):
             {"grid": [16, 16, 1], "volume_fraction": 0.4,
              "settings": {"objective": "target_conductivity", "target": [0.3, 0.1]}}
         )  # fmt: skip
+    insulated = api.OptimizationJob(  # a target along x, a maximum across (as the page sends)
+        {"grid": [16, 16, 1], "volume_fraction": 0.4,
+         "settings": {"objective": "target_conductivity", "target": [0.3, None],
+                      "max_conductivity": [None, 0.05], "symmetry": "none"}}
+    )  # fmt: skip
+    assert insulated.optimization.settings()["max_conductivity"] == [None, 0.05]
+    assert insulated.optimization.extra_constraints() == 1
     # its particles, each kept or removed whole: the design is a morphology of spheres
     coarse = api.generate(
         {"model": "cox_spheres", "domain": {"size": 1.0}, "seed": 2, "resolution": 32,

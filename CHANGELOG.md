@@ -51,6 +51,13 @@ What changed from one version of morphoGen to the next, newest first.
   bound of 4 lets grains of one size turn bimodal, and keeps the modes of a bimodal start
   apart; the comparison with voxel designs and the interface take 4. MMA can restart the
   asymptotes of some variables alone (`MMA.reset(fresh=...)`).
+* Maximum conductivities: `max_conductivity` bounds the conductivities of a
+  `target_conductivity` design from above along some axes, constraints beside the targets
+  of the others, so that a conductor insulated across is a target along x and maxima
+  across (a design far below a maximum meets it, where a target counts it a miss); in
+  configuration files and in the interface (*At most*; `-` leaves an axis of a target
+  free). The insulated conductors of `examples/unit_designs.py` are posed so, the volume of
+  every design fixed for each ground set.
 * Relative misfits for the target objectives: `target_error="relative"` measures every
   entry of a target against the target itself (the off-diagonal ones against the
   geometric mean of the two diagonal targets), where the absolute least squares weigh a

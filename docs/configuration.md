@@ -548,6 +548,8 @@ optimization:
                              # target_conductivity: [k_x, k_y(, k_z)] or the tensor
   target_error: absolute     # absolute (least squares, small targets weigh little) |
                              # relative (each entry against its target)
+  max_conductivity: null     # target_conductivity: the largest conductivities along the
+                             # axes, constraints ([null, 0.01, 0.01]: insulated across)
   evolution_rate: 0.02       # beso
   initial: centered_void     # centered_void | random | uniform
 seed: 1

@@ -1593,7 +1593,7 @@ class UnitOptimization(CellOptimization):
         hard = self.hard_core is not None
         sized = self.size_limit is not None
         moving = self.motion or self.turn
-        n_cons = 1 + int(self.objective == "poisson_ratio" and self.min_stiffness > 0)
+        n_cons = 1 + self.extra_constraints()
         n_cons += int(hard) + (n_units + 1 if sized else 0)  # a grain each, and their germs
         z, lower, move = self._variables(self.initial_presence(rng))
         mma = MMA(len(z), n_cons, lower, 1.0, move=move)

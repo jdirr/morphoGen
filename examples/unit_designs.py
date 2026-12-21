@@ -4,12 +4,13 @@ The three ground sets of the theory notes (§323), in periodic boxes of side 1: 
 397 particles, a network of 85 curved fibres, a Voronoi mosaic of 100 grains (35 % of them
 in phase 1 at random: both designs start from it, as a solid of grains alone would give the
 design of voxels a uniform start, which no gradient breaks). For each, four designs of the
-same volume fraction on the same grid:
+same volume fraction on the same grid (the bound of every design, that of the units kept in
+place by the first comparison):
 
-1. the conductor along x insulated across (the target of §323): the design of units, and
-   the design of voxels started from the densities of the ground set, with a filter of the
-   radius of the units (features of their size), a projection up to 32 and no symmetry, its
-   volume bounded by that of the units kept;
+1. the conductor along x insulated across: a target along x and maxima across (constraints,
+   ``max_conductivity``), the design of units, and the design of voxels started from the
+   densities of the ground set, with a filter of the radius of the units (features of their
+   size), a projection up to 32 and no symmetry;
 2. the largest conductivity along x at that volume: both designs again, against the bound of
    Wiener (the volume fraction times the conductivity of the units: rods along x); for the
    units, the better of two starts, the ground set and the design insulated across (the
@@ -27,10 +28,11 @@ The results go to ``unit_designs_out/``: ``results.json`` (merged with that of a
 run: ``--kinds`` adds kinds of designs to it), the designs (``designs/*.json``) and
 ``sections.png``, the means along z and along x of the designs of the largest k_x.
 
-    python examples/unit_designs.py                 # three hours or so on four cores
+    python examples/unit_designs.py                 # four hours or so on four cores
     python examples/unit_designs.py --quick         # coarser grids and fewer iterations
     python examples/unit_designs.py --cases particles --kinds moving apart
     python examples/unit_designs.py --cases grains --kinds moving bounded
+    python examples/unit_designs.py --problems target   # the conductors insulated across
 """
 
 from __future__ import annotations
@@ -54,7 +56,9 @@ from morphogen.optimization import (
 )
 
 EPS = 1e-3  # the matrix (or the void) at this fraction of the conductivity of the units
-#: The ground sets, their grids and the targets of the conductors insulated across
+#: The ground sets, their grids, the conductors insulated across (k_x, at most k_y and k_z)
+#: and the volume of every design (that of the units kept in place by the first comparison,
+#: whose targets were three conductivities)
 CASES = {
     "particles": {
         "model": {
@@ -66,8 +70,8 @@ CASES = {
         "seed": 11,
         "grid": 48,
         "radius": 0.07,
-        "target": [0.06, 0.005, 0.005],
-        "volume": None,
+        "target": [0.06, 0.005, 0.005],  # k_x, and at most k_y and k_z
+        "volume": 0.26984385280282197,
     },
     "fibres": {
         "model": {
@@ -82,7 +86,7 @@ CASES = {
         "grid": 48,
         "radius": 0.045,
         "target": [0.054, 0.006, 0.006],
-        "volume": None,
+        "volume": 0.20205610512024813,
     },
     "grains": {
         "model": {"type": "voronoi", "n_cells": 100},
@@ -90,11 +94,13 @@ CASES = {
         "grid": 40,
         "radius": 0.5 * 0.01 ** (1 / 3),  # half the edge of the cube of the mean grain
         "target": [0.2, 0.01, 0.01],
-        "volume": 0.35,
+        "volume": 0.28696875,
         "mosaic": 0.35,  # the fraction of the grains in phase 1 at the start, at random
     },
 }
 MAX_X = [1.0, None, None]  # a conductivity along x out of reach: the largest one
+#: The problems: the conductor insulated across (``target``), the largest k_x (``max_x``)
+PROBLEMS = ("target", "max_x")
 #: The kinds of designs: units kept or removed in place, moving, moving apart (particles),
 #: moving and turning (fibres), moving within bounds of their sizes (grains), voxels
 KINDS = ("units", "moving", "apart", "turning", "bounded", "voxels")
@@ -118,17 +124,20 @@ def evaluate(micro, shape, factor: int = 2, keep: Path | None = None) -> dict:
 
 def design(kind: str, case: dict, micro, objective_target, volume, iterations: int,
            initial=None):  # fmt: skip
-    """A design of a kind (:data:`KINDS`) for a target (``MAX_X``: the largest k_x), from
-    the ground set or from the presences ``initial`` (units in place)."""
+    """A design of a kind (:data:`KINDS`) for a target (``MAX_X``: the largest k_x; three
+    conductivities: k_x, at most k_y and k_z), from the ground set or from the presences
+    ``initial`` (units in place)."""
     n = case["grid"]
     shape = (n, n, n)
     settings = {
         "objective": "target_conductivity",
-        "target": objective_target,
+        "target": [objective_target[0], None, None],
         "iterations": iterations,
         "projection": 32.0,
         "stiffness_floor": EPS,
     }
+    if objective_target[1] is not None:  # insulated across: maxima, not targets
+        settings["max_conductivity"] = [None, *objective_target[1:]]
     with warnings.catch_warnings():  # the largest k_x is out of reach by construction
         warnings.simplefilter("ignore", UserWarning)
         if kind == "voxels":
@@ -171,9 +180,9 @@ def ground_set(case: dict):
     return micro
 
 
-def run(names, kinds, quick: bool, out: Path) -> dict:
-    """The designs of the cases ``names`` of the ``kinds`` asked, added to the results of an
-    earlier run in ``out`` (written after each design)."""
+def run(names, kinds, quick: bool, out: Path, problems=PROBLEMS) -> dict:
+    """The designs of the cases ``names`` of the ``kinds`` asked, for the ``problems``
+    asked, added to the results of an earlier run in ``out`` (written after each design)."""
     path = out / "results.json"
     results = json.loads(path.read_text()) if path.exists() else {}
     (out / "designs").mkdir(exist_ok=True)
@@ -192,17 +201,18 @@ def run(names, kinds, quick: bool, out: Path) -> dict:
         row["grid"] = n
         if "start" not in row or not (out / f"designs/{name}_start.npy").exists():
             row["start"] = evaluate(micro, (n, n, n), keep=out / f"designs/{name}_start")
+        row["volume"] = volume = case["volume"]  # the material of every design
+        row["wiener"] = volume + (1.0 - volume) * EPS  # the largest k_x
         units = None
-        if "units" in kinds or "volume" not in row:  # the units in place set the volume
-            units, seconds = design("units", case, micro, case["target"], case["volume"],
-                                    iterations)  # fmt: skip
-            row.setdefault("target", {})["units"] = _summary(
-                units, seconds, n, out, f"{name}_target_units"
-            )
-            row["volume"] = float(units.volume_fraction)  # the material of every design
-            row["wiener"] = row["volume"] + (1.0 - row["volume"]) * EPS  # the largest k_x
-        volume = row["volume"]
+        if "units" in kinds:  # the insulated conductor of units: also a start of the largest k_x
+            units, seconds = design("units", case, micro, case["target"], volume, iterations)
+            if "target" in problems:
+                row.setdefault("target", {})["units"] = _summary(
+                    units, seconds, n, out, f"{name}_target_units"
+                )
         for problem, target in (("target", case["target"]), ("max_x", MAX_X)):
+            if problem not in problems:
+                continue
             for kind in kinds:
                 if kind == "apart" and name != "particles":
                     continue  # hard cores: spheres
@@ -216,13 +226,14 @@ def run(names, kinds, quick: bool, out: Path) -> dict:
                     tries = []  # from the ground set, then from the design insulated across
                     starts = [None] if units is None else [None, units.kept.astype(float)]
                     for initial in starts:
-                        best, seconds = design(kind, case, micro, target, volume, iterations,
-                                               initial)  # fmt: skip
-                        got = _summary(best, seconds, n, out, f"{name}_{problem}_{kind}")
-                        got["from"] = "ground set" if initial is None else "insulated design"
-                        tries.append(got)
-                    got = max(tries, key=lambda t: t["k"][0])
-                    got["tries"] = [t["k"][0] for t in tries]
+                        result, seconds = design(kind, case, micro, target, volume,
+                                                 iterations, initial)  # fmt: skip
+                        k_x = evaluate(result.to_microstructure(), (n, n, n))["k"][0]
+                        tries.append((k_x, result, seconds, initial is None))
+                    k_x, result, seconds, ground = max(tries, key=lambda t: t[0])
+                    got = _summary(result, seconds, n, out, f"{name}_{problem}_{kind}")
+                    got["from"] = "ground set" if ground else "insulated design"
+                    got["tries"] = [t[0] for t in tries]
                 else:
                     result, seconds = design(kind, case, micro, target, volume, iterations)
                     got = _summary(result, seconds, n, out, f"{name}_{problem}_{kind}")
@@ -303,12 +314,13 @@ def main(argv=None) -> int:
     parser.add_argument("--quick", action="store_true", help="coarser grids, fewer iterations")
     parser.add_argument("--cases", nargs="+", choices=list(CASES), default=list(CASES))
     parser.add_argument("--kinds", nargs="+", choices=KINDS, default=list(KINDS))
+    parser.add_argument("--problems", nargs="+", choices=PROBLEMS, default=list(PROBLEMS))
     parser.add_argument("--out", type=Path, default=Path("unit_designs_out"))
     args = parser.parse_args(argv)
     full_speed()
     args.out.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-    results = run(args.cases, args.kinds, args.quick, args.out)
+    results = run(args.cases, args.kinds, args.quick, args.out, args.problems)
     sections(results, args.out)
     print("\nthe largest k_x at equal volume over Wiener's bound:")
     for name, row in results.items():

@@ -303,6 +303,28 @@ def test_relative_target_errors():
                          symmetry="none", target_error="squared")  # fmt: skip
 
 
+def test_maximum_conductivities():
+    """Conductivities bounded from above along some axes, constraints beside a target along
+    another: the design reaches its target along x and stays below the maximum across."""
+    opt = CellOptimization((32, 32, 1), 0.4, objective="target_conductivity",
+                           target=[0.3, None], max_conductivity=[None, 0.05],
+                           symmetry="orthotropic", filter_radius=2.0, projection=32.0,
+                           iterations=200)  # fmt: skip
+    assert opt.cases == [0, 1] and opt.extra_constraints() == 1
+    design = opt.run(np.random.default_rng(0))
+    p = design.properties()
+    assert p["conductivity_x"] == pytest.approx(0.3, rel=0.06)
+    assert p["conductivity_y"] <= 0.05 * 1.05
+    assert design.settings["max_conductivity"] == [None, 0.05]
+    for maxima, match in (([0.1], "2 conductivities"), ([None, -0.1], "positive"),
+                          ([None, None], "one at least")):  # fmt: skip
+        with pytest.raises(ValueError, match=match):
+            CellOptimization((8, 8, 1), 0.4, objective="target_conductivity", target=[0.3, None],
+                             symmetry="orthotropic", max_conductivity=maxima)  # fmt: skip
+    with pytest.raises(ValueError, match="for the target_conductivity objective"):
+        CellOptimization((8, 8, 1), 0.4, objective="conductivity", max_conductivity=[None, 0.1])
+
+
 def test_target_conductivity():
     """Anisotropic conductors: the thresholded designs reach the conductivities asked along
     the axes, also on a grid twice as fine; the targets that a symmetry forbids, that no

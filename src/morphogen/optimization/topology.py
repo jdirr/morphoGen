@@ -25,7 +25,10 @@ objective and its gradient (Sigmund 1994). Objectives:
 The misfits of the targets are absolute by default, ``sum (C_ij - T_ij)^2 / sum T_ij^2``,
 which weighs small targets little (0.01 across a conductor of 0.2 along x, 400 times less);
 ``target_error="relative"`` takes the mean of ``((C_ij - T_ij) / S_ij)^2``, ``S_ij =
-sqrt(T_ii T_jj)`` (the target of a diagonal entry itself).
+sqrt(T_ii T_jj)`` (the target of a diagonal entry itself). ``max_conductivity``
+(``target_conductivity``) bounds conductivities along the axes from above, constraints
+``k_ii <= M_i`` beside the targets: a conductor insulated across is a target along x and
+maxima across, which a target would miss from above or below alike.
 
 Planar cells (one voxel through the thickness, prismatic microstructures) use the
 in-plane components. The design is constrained to a volume fraction, regularized by a
@@ -326,6 +329,7 @@ class CellOptimization:
         initial="centered_void",
         solver_tol: float = 1e-4,
         target_error: str = "absolute",
+        max_conductivity=None,
     ):
         self.shape = tuple(int(n) for n in shape)
         if len(self.shape) != 3 or min(self.shape) < 1:
@@ -388,6 +392,7 @@ class CellOptimization:
             self.target = self._conductivity_target(target)
         else:
             self.target = None
+        self.ceiling = self._conductivity_ceiling(max_conductivity)
         self.normal = [0, 1] if self.planar else [0, 1, 2]
         self.shear = [5] if self.planar else [3, 4, 5]
         if self.physics == "thermal":
@@ -396,6 +401,7 @@ class CellOptimization:
                 d = len(self.normal)
                 block = np.isfinite(self.target[:d, :d])
                 needed = set(np.flatnonzero(block.any(axis=0) | block.any(axis=1)).tolist())
+                needed |= set(np.flatnonzero(np.isfinite(self.ceiling[:d])).tolist())  # maxima
                 self.cases = [i for i in self.normal if i in needed] or self.normal
         elif objective == "shear_modulus":
             self.cases = self.shear
@@ -404,6 +410,30 @@ class CellOptimization:
         else:
             self.cases = self.normal
         self._scale = self._reference_scale()
+
+    def _conductivity_ceiling(self, maxima) -> np.ndarray:
+        """The largest conductivities along the axes (``max_conductivity``: two for a planar
+        cell, three in space; None or NaN for a free one), NaN where there is none."""
+        out = np.full(3, np.nan)
+        if maxima is None:
+            return out
+        if self.objective != "target_conductivity":
+            raise ValueError("max_conductivity: for the target_conductivity objective")
+        d = 2 if self.planar else 3
+        values = np.asarray(maxima, dtype=float)  # None: NaN, no bound
+        if values.shape != (d,):
+            raise ValueError(f"max_conductivity: {d} conductivities along the axes (None: free)")
+        given = values[np.isfinite(values)]
+        if not given.size or np.any(given <= 0):
+            raise ValueError("max_conductivity: positive conductivities, one at least")
+        out[:d] = values
+        return out
+
+    def extra_constraints(self) -> int:
+        """The constraints beside the volume that :meth:`objective_value` returns: the
+        stiffness of auxetic designs, the largest conductivities along the axes."""
+        stiff = int(self.objective == "poisson_ratio" and self.min_stiffness > 0)
+        return stiff + int(np.isfinite(self.ceiling).sum())
 
     def _conductivity_target(self, target) -> np.ndarray:
         """The target of ``target_conductivity`` as a 3 x 3 tensor, NaN where it is free:
@@ -472,6 +502,10 @@ class CellOptimization:
         target = None
         if self.target is not None:
             target = [[float(v) if np.isfinite(v) else None for v in row] for row in self.target]
+        maxima = None
+        if np.isfinite(self.ceiling).any():
+            d = len(self.normal)
+            maxima = [float(v) if np.isfinite(v) else None for v in self.ceiling[:d]]
         return {
             "shape": list(self.shape),
             "volume_fraction": self.volume_fraction,
@@ -488,6 +522,7 @@ class CellOptimization:
             "initial": self.initial if isinstance(self.initial, str) else "given",
             **({"target": target} if target is not None else {}),
             **({"target_error": self.target_error} if target is not None else {}),
+            **({"max_conductivity": maxima} if maxima is not None else {}),
         }
 
     def _reference_scale(self) -> float:
@@ -546,7 +581,12 @@ class CellOptimization:
                 diff = tensor[i, j] - t[i, j]
                 value += diff * diff * weight[i, j]
                 grad += 2.0 * diff * weight[i, j] * cell.derivative(energies, i, j)
-        return value, grad, []
+        constraints = []  # the largest conductivities: k_ii / M_i - 1 <= 0
+        for i in self.cases:
+            if np.isfinite(self.ceiling[i]):
+                m = float(self.ceiling[i])
+                constraints.append((tensor[i, i] / m - 1.0, cell.derivative(energies, i, i) / m))
+        return value, grad, constraints
 
     def _target_weights(self) -> np.ndarray:
         """The weight of the square of the error of each entry of the target: ``1 / sum
@@ -615,7 +655,7 @@ class CellOptimization:
             x = np.where(self.initial_design(rng) < self.volume_fraction, 1e-3, 1.0)
             x = sym(x)
             current_volume = float(x.mean())
-        n_cons = 2 if (self.objective == "poisson_ratio" and self.min_stiffness > 0) else 1
+        n_cons = 1 + self.extra_constraints()
         mma = MMA(n, n_cons, 0.0, 1.0, move=self.move) if self.method == "mma" else None
         hood = offsets("moore", 1, dims=2 if self.planar else 3, include_center=True)
 

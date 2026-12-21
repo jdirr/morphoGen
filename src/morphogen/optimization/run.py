@@ -75,6 +75,7 @@ SETTINGS = {
     "move",
     "target",
     "target_error",
+    "max_conductivity",
     "min_stiffness",
     "evolution_rate",
     "initial",

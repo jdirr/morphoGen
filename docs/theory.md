@@ -33439,7 +33439,12 @@ misfit weighs small targets little: 0.01 across a conductor of 0.2 along x count
 times less, a design 40 % above it, or 80 % below, costing next to nothing. With
 `target_error="relative"` every entry counts relative to its target,
 $f = \frac{1}{|T|} \sum_{(i,j) \in T} \big((K^H_{ij} - T_{ij}) / \sqrt{T_{ii} T_{jj}}\big)^2$
-(the mean of the diagonal targets standing for a free one). The
+(the mean of the diagonal targets standing for a free one). A conductor insulated across is
+better posed with maxima than with targets across: `max_conductivity` bounds the
+conductivities along some axes from above, constraints $K^H_{ii} \le M_i$ of MMA (their
+derivatives those of the entries, $\theta^{i\,T}_e K^0 \theta^i_e / |Y| M_i$), so that a
+design 80 % below a maximum meets it where a target would count it a miss as large as 80 %
+above. The
 objective is not monotone in the densities: the method of moving asymptotes. A cubic
 (square) symmetry makes the conductivities along the axes equal and the mirror planes of
 the orthotropic symmetry make the off-diagonal entries zero: targets that need otherwise
@@ -33700,51 +33705,54 @@ smaller: a Laguerre cell may vanish), 0.95 within 4 or 2, the modes kept apart (
 1.00). Bounds of 2 to 10 suit polycrystals; 1.25 keeps the sizes nearly as they are.
 
 **Units against voxels.** `examples/unit_designs.py` sets each ground set of the checks
-against designs of voxels of the same volume, that of the units kept for the conductor
-insulated across, and of features of the size of the units (a filter of their radius),
-started from the densities of the ground set (the grains from a mosaic of 35 % of them in
-phase 1 at random, as a solid of grains alone gives the voxels a uniform start, which no
-gradient breaks), all evaluated alike from their geometry on a grid twice as fine. Two
-problems: the conductor insulated across (the targets above; the volume each design needs)
-and the largest $k_x$ at that volume, over the bound of Wiener (the volume fraction: rods
-along x). The units in place take the better of two starts for the largest $k_x$, the
-ground set and their design insulated across, as a choice among whole units has local
-optima. The particles also move freely, and apart (hard cores of 0.9); the fibres move
-whole, and move and turn; the grains move by their germs, freely, and within a factor of 4
-of their volumes (`size_limit` 4).
+against designs of voxels of the same volume (that of its units kept in place for a first
+form of the conductor insulated across, below: 0.270, 0.202 and 0.287) and of features of
+the size of the units (a filter of their radius), started from the densities of the
+ground set (the grains from a mosaic of 35 % of them in phase 1 at random, as a solid of
+grains alone gives the voxels a uniform start, which no gradient breaks), all evaluated
+alike from their geometry on a grid twice as fine. Two problems: the conductor insulated
+across, a target along x and maxima across (`max_conductivity`, §322: 0.06, 0.054 and 0.2
+along x, at most 0.005, 0.006 and 0.01 across; the volume each design needs and the
+conductivity it reaches along x), and the largest $k_x$ at the volume of the comparison,
+over the bound of Wiener (the volume fraction: rods along x). The units in place take the
+better of two starts for the largest $k_x$, the ground set and their design insulated
+across, as a choice among whole units has local optima. The particles also move freely,
+and apart (hard cores of 0.9); the fibres move whole, and move and turn; the grains move by
+their germs, freely, and within a factor of 4 of their volumes (`size_limit` 4).
 
 | Ground set (volume) | Insulated: in place | moving | apart / turning / bounded | voxels | Largest $k_x$: in place | moving | apart / turning / bounded | voxels |
 |---|---|---|---|---|---|---|---|---|
-| particles (0.270) | 0.269 | 0.190 | 0.217 | 0.105 | 0.24 | 0.94 | 0.65 | 0.99 |
-| fibres (0.202) | 0.202 | 0.149 | 0.131 | 0.092 | 0.31 | 0.64 | 0.83 | 0.97 |
-| grains (0.287) | 0.287 | 0.213 | 0.242* | 0.213 | 0.73 | 0.97 | 0.97 | 0.99 |
+| particles (0.270) | 0.237 (0.96) | 0.138 | 0.207 (0.83) | 0.071 | 0.24 | 0.94 | 0.65 | 0.99 |
+| fibres (0.202) | 0.178 (0.79) | 0.143 | 0.134 | 0.063 | 0.31 | 0.64 | 0.83 | 0.97 |
+| grains (0.287) | 0.288 (0.88) | 0.214 | 0.238 | 0.206 | 0.65 | 0.97 | 0.97 | 0.99 |
 
-\* $k_y$ and $k_z$ = 0.014, above their targets of 0.01; so for every bound from 1.25 to 8
-(0.012 to 0.017 across, with 0.240 to 0.252 of the cell), neither the bound nor the spacing
-of the germs active at the end (for a bound of 2). The soft cells already conduct so much
-across (0.011 to 0.012), within 5 % of the exact cells on the same grid, the grid twice as
-fine adding some 10 %: the misfit of least squares weighs the targets across 400 times less
-than the one along x ($0.01^2$ against $0.2^2$), so that a design 20 % above them, or 80 %
-below as the free grains (0.0017), costs the objective next to nothing.
+The volume each insulated conductor uses, every one below its maxima across (at 0.17 to
+0.91 of them), and, where it falls short of its target along x by more than 3 %, the
+fraction of it reached; the others reach 0.97 to 1.09 of it. A first form of the problem,
+targets of three conductivities, $(0.06, 0.005, 0.005)$ and the like, missed: the least
+squares of §322 weigh the targets across 400 times less than the one along x, so that
+designs ended 20 to 70 % above them (the grains within bounds), or 80 % below (the free
+grains), at little cost to the objective, which a target counts alike.
 
-The voxel designs reach the bound of Wiener with rods along x and meet the targets with 39
-to 74 % of the material of the units in place. The units in place, a choice among what one
-realization holds, reach a quarter (particles) to three quarters (grains) of the bound:
-what keeping the units where they are costs. Moving them takes most of it back: the
-particles gather into rods along x, of spheres entering each other (0.94 of the bound) or
-held apart by their hard cores (0.65); the fibres reach 0.64 when they translate and keep
-their directions, 0.83 when they also turn, the mean of $(e \cdot x)^2$ over their
-segments rising from 0.32 (the network) and 0.39 (moving) to 0.63; the grains, moving
-their germs, form a slab along x (0.97), freely (24 of the 100 grains, one 4 times its
-volume, 12 pairs of germs less than a voxel apart) or within a factor of 4 of their volumes
-(0.97 still, the exact cells within 4.06). The units that move also meet the targets with
-less material (particles 0.190, fibres 0.149 and 0.131 turning, against 0.269 and 0.202 in
-place), the grains 0.213, as the voxels, freely: 8 grains kept, of 3.1 times the volume of
-the others on average, one grown to 13 times its own, a bimodal design; within bounds, 0.24
-to 0.25 but a conduction across above its target, which the misfit of least squares hardly
-weighs. The designs that move stop at 300
-iterations, not converged, but the grains within bounds for the largest $k_x$ at 208 to 300
-(4 to 16 min each on four cores at 48³, the grains 3 to 30 min at 40³).
+The voxel designs reach the bound of Wiener with rods along x and meet the insulated
+conductors with 30 to 72 % of the material of the units in place, which fall short along x
+(by 4 to 21 %) to stay below the maxima across. The units in place, a choice among what one
+realization holds, reach a quarter (particles) to two thirds (grains) of the bound: what
+keeping the units where they are costs. Moving them takes most of it back: the particles
+gather into rods along x, of spheres entering each other (0.94 of the bound) or held apart
+by their hard cores (0.65); the fibres reach 0.64 when they translate and keep their
+directions, 0.83 when they also turn, the mean of $(e \cdot x)^2$ over their segments
+rising from 0.32 (the network) and 0.39 (moving) to 0.63; the grains, moving their germs,
+form a slab along x (0.97), freely (24 of the 100 grains, one 4 times its volume, 12 pairs
+of germs less than a voxel apart) or within a factor of 4 of their volumes (0.97 still, the
+exact cells within 4.06). The units that move also meet the insulated conductors with less
+material than in place: the particles 0.138 (0.207 apart, 17 % short along x), the fibres
+0.143 and 0.134 turning, the grains 0.214 free and 0.238 within a factor of 4 of their
+sizes, the voxels 0.206. The designs that move stop at 300 iterations, not converged, but
+the grains within bounds for the largest $k_x$ at 208 to 300 (4 to 25 min each at 48³,
+the grains 3 to 30 min at 40³). The largest $k_x$ of the grains in place
+was 0.73 from the first insulated design as a start, 0.65 from the ground set, the better of
+the two starts now: one more sign of the local optima of the choice among whole units.
 
 **Toward the design of random models.** The presences of the relaxation are the
 probabilities of an independent thinning of the units of one realization. Thinning the
