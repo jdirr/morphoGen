@@ -8,7 +8,9 @@ and MFront (conda-forge); without them those tests are skipped."""
 
 import dataclasses
 import json
+import os
 import shutil
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -388,6 +390,46 @@ def test_mfront_errors(twins, tmp_path):
     broken.write_text("@DSL Implicit;\n@Behaviour Broken;\n@Nonsense;\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match="did not compile"):
         mf.compile_mfront(broken, directory=tmp_path / "cache")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a shell script stands for MFront")
+def test_compile_cache_follows_mfront(tmp_path, monkeypatch):
+    """A compiled behaviour is reused while its source and MFront stay the same, and built
+    again by another MFront (its version or its path: the libraries that MFront builds
+    link those of its TFEL, which an update removes). A shell script stands for MFront: it
+    prints its version, and writes it in the library that it builds."""
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    fake = tools / "mfront"
+
+    def release(version):
+        fake.write_text(
+            "#!/bin/sh\n"
+            f'if [ "$1" = --version ]; then echo "Version : {version}"; exit 0; fi\n'
+            f"mkdir -p src && echo {version} > src/libBehaviour.so\n",
+            encoding="utf-8",
+        )
+        fake.chmod(0o755)
+
+    monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ.get('PATH', '')}")
+    source = tmp_path / "Law.mfront"
+    source.write_text("@DSL Default;\n@Behaviour Law;\n", encoding="utf-8")
+    cache = tmp_path / "cache"
+    release("5.1.0")
+    first = mf.compile_mfront(source, directory=cache)
+    assert first.read_text().strip() == "5.1.0"
+    assert mf.compile_mfront(source, directory=cache) == first
+    release("5.2.0")
+    second = mf.compile_mfront(source, directory=cache)
+    assert second != first and second.read_text().strip() == "5.2.0"
+    assert mf.compile_mfront(source, directory=cache) == second
+    # the same version installed elsewhere (another environment) builds its own library
+    other = tmp_path / "other"
+    other.mkdir()
+    shutil.copy(fake, other / "mfront")
+    monkeypatch.setenv("PATH", f"{other}{os.pathsep}{os.environ.get('PATH', '')}")
+    third = mf.compile_mfront(source, directory=cache)
+    assert third not in (first, second) and third.read_text().strip() == "5.2.0"
 
 
 @needs_mfront

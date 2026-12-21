@@ -214,18 +214,31 @@ def _library_of(directory: Path) -> Path | None:
     return None
 
 
+def _generator(exe: str) -> bytes:
+    """What names the MFront code generator ``exe`` in the keys of the cache: its resolved
+    path and its ``--version`` (the version of TFEL and the compiler that built it)."""
+    try:
+        run = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=60)
+        version = run.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        version = ""
+    return f"{os.path.realpath(exe)}\0{version}".encode()
+
+
 def compile_mfront(source, *, directory=None) -> Path:
     """The library (``generic`` interface) of an MFront source, built by ``mfront
     --obuild --interface=generic`` in a cache directory named after its stem and the hash
-    of its contents (``directory``; by default ``MORPHOGEN_MFRONT_CACHE`` or
-    ``~/.cache/morphogen/mfront``), and reused while the source does not change."""
+    of its contents and of the MFront that builds it, its path and its version
+    (``directory``; by default ``MORPHOGEN_MFRONT_CACHE`` or ``~/.cache/morphogen/mfront``),
+    and reused while neither changes: a library links the libraries of the TFEL that built
+    it (``libTFELMaterial.so.5.1.0``...), which an update of TFEL removes."""
     source = Path(source).resolve()
     if not source.is_file():
         raise FileNotFoundError(f"mfront: no source {source}")
     exe = shutil.which("mfront")
     if exe is None:
         raise RuntimeError(f"mfront: the MFront code generator is not on the PATH ({INSTALL})")
-    key = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
+    key = hashlib.sha256(source.read_bytes() + b"\0" + _generator(exe)).hexdigest()[:16]
     base = directory or os.environ.get("MORPHOGEN_MFRONT_CACHE")
     base = Path(base) if base else Path.home() / ".cache" / "morphogen" / "mfront"
     target = base / f"{source.stem}-{key}"

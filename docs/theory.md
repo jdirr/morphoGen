@@ -3512,7 +3512,9 @@ Compiled with its `generic` interface, they are loaded and integrated point by p
 MGIS (MFrontGenericInterfaceSupport; Helfer et al. 2020), the library that TFEL provides
 for solvers. A material whose `mfront` key names a behaviour (a `.mfront` source,
 compiled on first use with `mfront --obuild --interface=generic` and cached by the
-SHA-256 of its text, or a compiled library and the name of its behaviour) has its points
+SHA-256 of its text and of the MFront that compiles it, its path and its version (the
+library links the libraries of that TFEL, which an update removes), or a compiled
+library and the name of its behaviour) has its points
 integrated by MGIS along the loading paths of §31 to §34: by finite elements, on voxels
 and at a material point, in small and finite strains. The rest of the solvers is
 unchanged: the periodic element and its macroscopic unknowns, Newton's method with its
