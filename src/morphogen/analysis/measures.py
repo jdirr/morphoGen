@@ -160,8 +160,9 @@ def _scattering(image: VoxelImage, labels=None) -> dict[str, float]:
 
 def _fibre_orientation(image: VoxelImage, labels=None) -> dict[str, float]:
     """The fibre directions of phase 1 by the structure tensor of its indicator (a voxel
-    for the noise, two for the window): the mean direction, the RMS misalignment and its
-    95th percentile, the eigenvalues of the orientation tensor ``a2``."""
+    for the noise, two for the window): the mean direction, the RMS, median and 95th
+    percentile of the misalignment, the spreads of its two tilts, the eigenvalues of the
+    orientation tensor ``a2``."""
     from morphogen.analysis.fibre_orientation import fibre_orientation
 
     data = np.asarray(image.data) == 1

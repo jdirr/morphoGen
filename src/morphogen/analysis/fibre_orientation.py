@@ -1,5 +1,6 @@
 """The orientation of fibres in a voxel image by the structure tensor (Bigün & Granlund 1987;
-Krause et al. 2010; Jeppesen et al. 2021): the direction of the fibres at each voxel, the
+Krause et al. 2010 for short-fibre and woven composites; Jeppesen et al. 2021 for
+unidirectional ones): the direction of the fibres at each voxel, the
 angles of their misalignment, their orientation tensors, the laws of morphoGen fitted to
 them, and the bounds of the stiffness of a ply of these fibres.
 
@@ -291,15 +292,19 @@ class FibreOrientation:
         return orientation_average(_ply_stiffness(stiffness), self.a2, self.a4)
 
     def summary(self) -> dict[str, float]:
-        """Flat numbers: the voxels, the mean direction, the RMS misalignment and its 95th
-        percentile (degrees), the eigenvalues of ``a2`` (decreasing)."""
+        """Flat numbers: the voxels, the mean direction, the RMS, median and 95th percentile
+        of the misalignment and the standard deviations of the two :meth:`tilts` (degrees,
+        as Jeppesen et al. 2021 report theirs), the eigenvalues of ``a2`` (decreasing)."""
         d = self.mean_direction
         a = self.angles()
         ev = np.sort(np.linalg.eigvalsh(self.a2))[::-1]
         out = {"orientation_voxels": float(self.count)}
         out.update({f"mean_direction_{c}": float(v) for c, v in zip("xyz", d, strict=True)})
         out["misalignment_rms"] = float(np.sqrt(np.mean(a**2)))
+        out["misalignment_median"] = float(np.median(a))
         out["misalignment_p95"] = float(np.percentile(a, 95.0))
+        first, second = self.tilts()
+        out["tilt_sd_1"], out["tilt_sd_2"] = float(np.std(first)), float(np.std(second))
         out.update({f"a2_{i + 1}": float(v) for i, v in enumerate(ev)})
         return out
 
@@ -391,7 +396,15 @@ def _ply_stiffness(ply) -> np.ndarray:
         raise ValueError(
             "ply bounds: a 6 x 6 stiffness or a ply of constants E1, E2, G12, nu12, G23"
         )
-    return 0.5 * (c + c.T)
+    c = 0.5 * (c + c.T)
+    # transversely isotropic about x: C22 = C33, C12 = C13, C55 = C66, C44 = (C22 - C23)/2
+    pairs = ((c[1, 1], c[2, 2]), (c[0, 1], c[0, 2]), (c[4, 4], c[5, 5]),
+             (c[3, 3], 0.5 * (c[1, 1] - c[1, 2])))  # fmt: skip
+    off = [c[i, j] for i in range(6) for j in range(6) if i != j and not (i < 3 and j < 3)]
+    tol = 1e-6 * float(np.abs(c).max())
+    if any(abs(a - b) > tol for a, b in pairs) or max(abs(x) for x in off) > tol:
+        raise ValueError("ply bounds: the stiffness must be transversely isotropic about x")
+    return c
 
 
 def ti_invariants(tensor: np.ndarray) -> np.ndarray:

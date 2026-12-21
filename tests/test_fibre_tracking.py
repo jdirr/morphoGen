@@ -208,3 +208,27 @@ def test_a_periodic_cell_of_a_cropped_region():
         track_fibres(np.ascontiguousarray(data[:, :, :8]), threshold=0.5, max_gap=0).periodic(
             min_fraction=2.0
         )
+
+
+def test_a_tilted_specimen_is_measured_about_its_mean_direction(wavy):
+    """The exact centre lines of the fibres, tilted by 2 degrees as a whole: the same
+    misalignment and lengths as upright, and the tilt found (Emerson et al. 2017 turn their
+    scans onto the mean direction)."""
+    _, micro, _ = wavy
+    heights = (np.arange(160) + 0.5) * 0.5
+    exact = model_centrelines(micro, heights)
+    n = len(exact)
+
+    def tracks(tilt_deg):
+        shift = math.tan(math.radians(tilt_deg)) * heights
+        lines = exact + np.stack([shift, 0.5 * shift], axis=1)[None] / math.sqrt(1.25)
+        fibre = np.repeat(np.arange(n), 160)
+        return FibreTracks(2, fibre, np.tile(np.arange(160), n), lines.reshape(-1, 2) + 20.0,
+                           np.full(n * 160, math.pi * 6.25), (0.5, 0.5, 0.5),
+                           (0.0, 0.0, 0.0), (200, 200, 160), np.zeros(n, int))  # fmt: skip
+
+    upright = tracks(0.0).identify(calibrate=False)
+    tilted = tracks(2.0).identify(calibrate=False)
+    assert tilted["mean_tilt"] == pytest.approx(2.0 + upright["mean_tilt"], abs=0.05)
+    for key in ("misalignment", "waviness_length", "transverse_correlation"):
+        assert tilted[key] == pytest.approx(upright[key], rel=0.01)

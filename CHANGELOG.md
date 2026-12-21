@@ -15,19 +15,21 @@ What changed from one version of morphoGen to the next, newest first.
   of a periodic specimen, its periodicity forgotten, gives back its 37 fibres within 0.1 and
   its conductivity within 1.3 %.
 * Fibres tracked through volume images, and the model of the fibres measured
-  (`morphogen.morphology.fibre_tracking`; [theory notes](docs/theory.md) §327; [the page of
-  measures](docs/measures.md#fibres-tracked-through-a-scan)): `track_fibres` links the
+  (`morphogen.morphology.fibre_tracking`; [theory notes](docs/theory.md) §327; [the page
+  of measures](docs/measures.md#fibres-tracked-through-a-scan)): `track_fibres` links the
   sections of each slice (a phase, or a grey image above a threshold, smoothed or not;
   touching sections split by the watershed, now public as
   `analysis.stereology.separate_sections`) to the predictions of the fibres, bridges the
-  slices missed, shares merged sections among the fibres they hold and passes by those left
-  whole; `FibreTracks` gives the centre lines, radii, angles and the fibres clear of the
-  frame, `structure` the fibres measured as a realization, and `identify` the parameters of
-  `long_fibers` (fraction, radius, waviness length, transverse correlation, misalignment
-  calibrated on a realization) with the model; `model_centrelines` gives the exact centre
-  lines of a realization of `long_fibers`. Against them, on images of partial volumes and
-  virtual scans of 2000 photons, no fibre is lost or swapped and the misalignment and the
-  waviness length are found within 15 %.
+  slices missed, shares merged sections among the fibres they hold and passes by those
+  left whole; `FibreTracks` gives the centre lines, radii, angles and the fibres clear of
+  the frame, `structure` the fibres measured as a realization, and `identify` the
+  parameters of `long_fibers` (fraction, radius, waviness length, transverse correlation,
+  misalignment calibrated on a realization) with the model, about the mean direction of
+  the fibres (`mean_tilt`), as Emerson et al. (2017) turn their scans; the links are the
+  one-to-one set of least cost (`assignment`), as Czabaj et al. (2014) take theirs;
+  `model_centrelines` gives the exact centre lines of a realization of `long_fibers`.
+  Against them, on images of partial volumes and virtual scans of 2000 photons, no fibre
+  is lost or swapped and the misalignment and the waviness length are found within 15 %.
 * The compressive strength of plies by kinking, from the law of their misalignment
   (`morphogen.laminates.kinking`; [theory notes](docs/theory.md) §326; [the page of
   laminates](docs/laminates.md#7-compressive-strength-by-kinking)): Ramberg & Osgood's shear
@@ -40,21 +42,28 @@ What changed from one version of morphoGen to the next, newest first.
   characterization (Maurya et al. 2023): its moduli and strengths, no `Xc` (its specimens
   crushed at their ends), its three in-plane shear curves read from the vector figure of
   the report (`im7_8552_shear_curves`, their peaks those of its table within 0.02 %) and
-  its shear law fitted to them (`ply.extra["shear_law"]`): a normal misalignment of 1°
-  gives 1801 MPa.
+  its shear law fitted to them (`ply.extra["shear_law"]`), its fibres softening as Murphey et
+  al. (2015) measured (`ply.extra["softening"]`): a normal misalignment of 1° gives 1716 MPa.
+  `ShearLaw.from_coefficient` and `from_matrix` take the laws as the papers write them, the
+  shear of the turned ply is at its secant or tangent `modulus`, `gauge` gives the strains of
+  a strain gauge, and `peak` a band inclined to the fibres. Against the papers: Ueda et al.
+  (2021, Table 1) within 0.7 %, Ichihara et al. (2026, Table 2) to the digit, Ueda et al.
+  (2023) within 0.2 % with their tangent modulus; the `K` printed in Ueda et al. (2021, Fig.
+  5) is 0.00006, not 0.0006, and their matrix row uses the two-dimensional fibre fraction.
 * The orientation of fibres in images by the structure tensor
-  (`morphogen.analysis.fibre_orientation`; [theory notes](docs/theory.md) §325; [the page of
-  measures](docs/measures.md#the-orientation-of-fibres)): `structure_tensor` (derivatives of
-  a Gaussian, exact on linear fields at any scale, by slabs, periodic or not, anisotropic
-  voxels) and `fibre_orientation`, the direction of each voxel of a mask, with the mean
-  direction, the misalignment and its tilts in two planes, the orientation tensors and
-  Voigt's and Reuss's stiffness of a ply whose fibres follow the directions
-  (`orientation_average`, through the invariants of Advani & Tucker); in `orientations`,
-  `orientation_tensors` and `fit_orientation`, the von Mises–Fisher, beta and girdle laws
-  fitted to axes by maximum likelihood; the measure `fibre_orientation`. Against wavy long
-  fibres of known directions and their virtual scans: a clean scan gives their RMS
-  misalignment within 2 % at a window of 0.4 to 0.6 fibre radius; noise inflates it and the
-  window deflates it.
+  (`morphogen.analysis.fibre_orientation`; [theory notes](docs/theory.md) §325; [the page
+  of measures](docs/measures.md#the-orientation-of-fibres)): `structure_tensor`
+  (derivatives of a Gaussian, exact on linear fields at any scale, by slabs, periodic or
+  not, anisotropic voxels) and `fibre_orientation`, the direction of each voxel of a mask,
+  with the mean direction, the misalignment and its tilts in two planes, the orientation
+  tensors and Voigt's and Reuss's stiffness of a ply whose fibres follow the directions
+  (`orientation_average`, through the invariants of Advani & Tucker; a stiffness that is
+  not transversely isotropic refused); in `orientations`, `orientation_tensors` and
+  `fit_orientation`, the von Mises–Fisher, beta and girdle laws fitted to axes by maximum
+  likelihood; the measure `fibre_orientation` (with the median angle and the spreads of
+  the two tilts that Jeppesen et al. 2021 report). Against wavy long fibres of known
+  directions and their virtual scans: a clean scan gives their RMS misalignment within 2 %
+  at a window of 0.4 to 0.6 fibre radius; noise inflates it and the window deflates it.
 * The criteria in finite life against the multiaxial tests of an additively manufactured
   steel (`morphogen.validation.multiaxial_fatigue`; [theory notes](docs/theory.md) §319):
   the 313 tests of Karolczuk & Kurek (2025, Mendeley Data, CC BY 4.0) on thin-walled tubes

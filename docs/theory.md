@@ -33427,15 +33427,16 @@ round bars only.
 
 A scan of a composite shows how its fibres are misaligned; the models of §2, §95 and §241
 need that misalignment as a law. The structure tensor measures it voxel by voxel (Bigün &
-Granlund 1987), as Krause et al. (2010) and Jeppesen et al. (2021) do for unidirectional
-composites.
+Granlund 1987), as Krause et al. (2010) do for short-fibre and woven composites and
+Jeppesen et al. (2021) for unidirectional ones.
 
 **The tensor.** The grey levels `I` vary across the fibres and little along them. Their
 gradient, by derivatives of a Gaussian of standard deviation `σ` (`noise_scale`), and its
 outer product averaged by a Gaussian window of `ρ` (`integration_scale`),
 $$S = G_\rho * \big(\nabla (G_\sigma * I)\,\nabla (G_\sigma * I)^T\big),$$
 have the fibre direction as the eigenvector of the smallest eigenvalue: the direction along
-which the grey levels vary least. The scales are lengths of the image, `σ/h_a` and `ρ/h_a`
+which the grey levels vary least (Krause et al. 2010, eqs. 6–10; Jeppesen et al. 2021, eq.
+4, who call `σ` and `ρ` the noise and the integration scales). The scales are lengths of the image, `σ/h_a` and `ρ/h_a`
 voxels along each axis `a` (the spacing may differ along the axes), and the gradient is
 that of space (each derivative divided by `h_a`), so that the directions are too. The
 derivative of a Gaussian sampled at the voxels underestimates slopes when the Gaussian is
@@ -33482,17 +33483,23 @@ $$C_{ijkl} = B_1 p_ip_jp_kp_l + B_2(p_ip_j\delta_{kl} + \delta_{ij}p_kp_l)
 + B_3(p_ip_k\delta_{jl} + p_ip_l\delta_{jk} + p_jp_k\delta_{il} + p_jp_l\delta_{ik})
 + B_4\delta_{ij}\delta_{kl} + B_5(\delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk}),$$
 has, with `p` along `x`, `B_4 = C_2233`, `B_5 = C_2323`, `B_2 = C_1122 − C_2233`, `B_3 =
-C_1212 − C_2323` and `B_1 = C_1111 − 2B_2 − 4B_3 − B_4 − 2B_5`. Linear in `pp` and `pppp`,
-its mean over the directions replaces them by `a2` and `a4` (Advani & Tucker 1987):
+C_1212 − C_2323` and `B_1 = C_1111 − 2B_2 − 4B_3 − B_4 − 2B_5`: Advani & Tucker's eq. 28
+and their A11–A15 in the contracted constants, the same since `C_2323 = (C_2222 −
+C_2233)/2` (a stiffness given as a 6 × 6 matrix must be so, or is refused). Linear in `pp`
+and `pppp`, its mean over the directions replaces them by `a2` and `a4`, exactly (their eq.
+29):
 Voigt's bound of a ply whose fibres follow the directions is that mean of its stiffness,
 Reuss's the inverse of that mean of its compliance tensor (converted through Mandel's
-notation, where the tensors are matrices), Voigt's the stiffer (Hill 1952). The ply is a
+notation, where the tensors are matrices), Voigt's the stiffer (Hill 1952; Advani & Tucker average the stiffness only, and note that the
+compliance has the same symmetries). The ply is a
 6 × 6 stiffness, its fibres along `x`, or its constants `E1`, `E2`, `G12`, `ν12`, `G23`. Both
 bounds ignore where the voxels lie: they take the whole law of the directions, and only it.
 
 **The measure.** `fibre_orientation` of the registry measures phase 1 of a phase image: the
 structure tensor of its indicator at one voxel for the noise and two for the window, the
-mean direction, the RMS misalignment and its 95th percentile, the eigenvalues of `a2`.
+mean direction, the RMS, median and 95th percentile of the misalignment, the standard
+deviations of its two tilts (Jeppesen et al. 2021 report the median angle and these), the
+eigenvalues of `a2`.
 
 **Checked** (`tests/test_fibre_orientation.py`): the tensor of a linear ramp `g · x`, `g gᵀ`
 within 10⁻⁵ at the noise scales of one and half a voxel, the same by slabs of 5 planes as
@@ -33535,12 +33542,18 @@ The window averages the waviness away (a fifth of it when the fibres wave over 4
 over 8 at a window of a radius), and the noise adds a spread of its own that a narrow window
 keeps: noise inflates the misalignment, the window deflates it. A clean scan wants a window
 of 0.4 to 0.6 radius (within 2 % of the truth); a scan of 500 photons a window of a radius
-(within 2 to 11 %). About 0.6 s per 90 000 voxels of a mask (`ρ` of 1 to 2.5 voxels) on 4
+(within 2 to 11 %). These are fibres of 5 voxels of radius and a noise scale of one voxel.
+Jeppesen et al. (2021, Table 1) took `σ` = 1.275 and `ρ` = 2.55 voxels for carbon fibres of
+about 1.25 voxels of radius (7.0 and 7.4 µm at 2.87 µm), about a radius and a diameter, at a
+resolution where the window cannot be narrower than the fibre: they report that a larger `ρ`
+smooths the law of the angles (p. 11). About 0.6 s per 90 000 voxels of a mask (`ρ` of 1 to 2.5 voxels) on 4
 vCPUs, the eigenvectors included.
 
 *Limits.* The fibre direction of a voxel is that of the grey levels about it within the
 window: misalignment that varies over less than the window is lost, and a fibre crossing
-another (Poisson fibres) gives the voxels of the crossing an average of the two. The bounds
+another (Poisson fibres) gives the voxels of the crossing an average of the two; the window
+carries the orientation of the fibres into the matrix about them and between bundles
+(Krause et al. 2010, p. 894; Jeppesen et al. 2021, p. 9). The bounds
 of the ply are those of its orientations alone. The fitted laws are those of the voxels,
 weighted by volume: for fibres of one radius, by length.
 
@@ -33559,33 +33572,53 @@ so that the secant modulus at `τ_y` is `0.7 G`. `ShearLaw.tau` inverts it by Ne
 iterations from the smaller of the elastic and plastic estimates. `ShearLaw.fit` fits it
 to a measured curve by least squares on the strains, in the logarithms of `τ_y`, `n − 1`
 and, unless it is given, `G`. The start is the slope of the points below 0.3 of the largest
-stress, and the stress where the secant falls to 0.7 of it.
+stress, and the stress where the secant falls to 0.7 of it. Papers write the law
+`γ = τ/G + K(τ/τ_ref)^n` with a coefficient `K` of its own (Ueda et al. 2021, 2023;
+Ichihara et al. 2026): `ShearLaw.from_coefficient` gives the same curve, of `τ_y =
+((7/3)GKτ_ref^{−n})^{1/(1−n)}`. Mechin et al. (2025) write it as here. The law of a ply
+whose fibres do not shear, from its matrix's (`from_matrix`): the matrix carries the ply's
+shear stress and its strain over `1 − V_f` of the width (Ueda et al. 2021, eq. 7),
+`γ_12 = (1 − V_f)γ_m(τ)`, that is `G/(1 − V_f)` with the same `τ_y` and `n`.
 
 **One angle.** Fibres misaligned by `φ`, in a band normal to them, rotate by `γ` under the
-axial stress `σ` that the shear `τ` of the band balances: `σ = τ/(φ + γ(τ))`. Its largest
+axial stress `σ` that the shear `τ` of the band balances: `σ = τ/(φ + γ(τ))` (Budiansky &
+Fleck 1993, eq. 44; Ueda et al. 2021, eq. 6; Ichihara et al. 2026, eq. 1). Its largest
 value is the strength of the angle. It is reached where `φ + γ = τγ'(τ)`, at
 `τ* = τ_y (7φ/(3(n − 1)γ_y))^{1/n}` for Ramberg & Osgood's law:
 $$\sigma_c = \frac{G}{1 + n\,(3/7)^{1/n}\big(\phi/((n-1)\gamma_y)\big)^{(n-1)/n}}
-\quad\text{(Budiansky \& Fleck 1993)}.$$
+\quad\text{(Budiansky \& Fleck 1993, eqs. 46, 48)}.$$
 As `n` grows the law becomes elastic, perfectly plastic at `τ_y`, and `σ_c` becomes
 Budiansky's `G/(1 + φ/γ_y)`; with a rigid matrix, Argon's `τ_y/φ`; at `φ = 0`, Rosen's `G`.
+A band inclined by `β` to the normal of the fibres, its transverse yield stress `R` times
+its shear's (`R² = E_T/G` for an elastic band), kinks as the normal band of the law of
+`G* = α²G` and `γ_y* = γ_y/α`, `α = √(1 + R² tan²β)` (their eqs. 54 to 59; `peak(...,
+band_angle, transverse_ratio)`).
 
 **The path.** At the shear `τ` the ply is turned by `ψ = φ + γ` in its plane. Its axial
 strain is that of the off-axis compliance for small angles, the shear at its secant
-compliance `γ/τ`:
+compliance `γ/τ` (Ichihara et al. 2026, eq. 4: total strains, which they show consistent
+with incremental ones in proportional loading):
 $$e = \sigma\Big(s_f(\sigma) + \frac{\psi^4}{E_2} + \Big(\frac{\gamma}{\tau}
 - \frac{2\nu_{12}}{E_1}\Big)\psi^2\Big).$$
 Here `s_f = 2/(E_1 + √(E_1² − 4aE_1σ))` is the secant compliance of fibres softening in
 compression, `σ_f = E_1e(1 − ae)` (Keryvin & Marchandise 2024: `a` from 6 to 23 for carbon
 fibres, their α′_f), held at its largest stress `E_1/4a`; it is `1/E_1` for `a = 0`. At
 `φ = 0` the ply first loads straight, `e = σs_f(σ)` up to `σ = G`, before the band forms.
+Keryvin et al. (2020) identify the same law as a secant modulus `E_0 + αε` in bending, and
+Murphey, Peterson & Grigoriev (2015) theirs as a tangent modulus `E_0(1 + γ_1C ε)`, that is
+`a = γ_1C/2`. Ueda et al. (2023, eq. 2) put the tangent compliance `dγ/dτ` in place of the
+secant one (`modulus="tangent"`), which stretches the paths of the large angles in strain:
+their strengths are found again with it, and the secant one gives up to 30 % less (below).
 Under an increasing strain the stress rises to its peak and falls. Where the strain turns
 back (a snap-back), the ply jumps at the strain of the turn to the branch after the
 strain's next minimum, where it rises again. A path that turns back twice, or stops short
 of the strains asked, is an error; the shear stresses are then doubled, up to six times.
 
-**A law of angles.** The angles fall in bins of 0.1° (`misalignment_weights`): `[0, 0.05)`
-for 0, `[a − 0.05, a + 0.05)` for `a`. The probability of each comes from:
+**A law of angles.** The angles fall in bins of `Δ` = 0.01° by default
+(`misalignment_weights`, `step`): `[0, Δ/2)` for 0, `[a − Δ/2, a + Δ/2)` for `a`, Ueda et
+al.'s fibre groups (2023, eq. 5; their `Δ` 0.1°). Ichihara et al. (2026, eqs. 2, 3) group
+their deviation angles, which are positive, in `[kΔ, (k + 1)Δ)` at the midpoints, with `Δ`
+= 0.01°: the angles differ by `Δ/2`. The probability of each comes from:
 - measured angles, their histogram (a `FibreOrientation`: the angles of its voxels to
   their mean direction);
 - a von Mises–Fisher, beta or girdle law, the folded law of §325 about its axis, exactly;
@@ -33599,7 +33632,12 @@ standard deviations past the mean of a normal law, unless `max_angle` is given; 
 leaves more than 10⁻³ beyond it is an error. The path of each angle is taken on a grid of strains (4000
 steps, by default up to 1.2 times the strain of the straight ply at `G`), weighted by its
 probability and summed (Ueda et al. 2021, 2023; Ichihara et al. 2026). The strength is the
-largest of the sum, at its strain. `KinkingResult.ply` returns the ply with it as `Xc`.
+largest of the sum, at its strain. `KinkingResult.ply` returns the ply with it as `Xc`, and
+`stress_at` reads the sum at a strain: Ueda et al. (2023) read their strengths at the failure
+strain of their tests. The strain is that of the band. A strain gauge of length `L_g`
+records `ē = e w_k/L_g + (σ/E_1)(1 − w_k/L_g)` over a band of width `w_k` (Ichihara et al.
+2026, eq. 5; `gauge = w_k/L_g`, `average_strains`): the same stresses, a stiffer curve
+that can snap back.
 
 **IM7/8552.** The catalog's ply holds the means of NASA's characterization (Maurya et al.
 2023): `E1` 159.3 GPa, `ν12` 0.3235, `Xt` 2705 MPa (Table 6); `E2` 8.96 GPa, `Yt` 81 MPa
@@ -33608,7 +33646,9 @@ engineering shear strain of 0.05 where the report ends its curves, the tests unb
 (Table 18); `G23` 2.86 GPa (Table 20); `G13` 5.27 GPa (Table 22). The cured ply is 0.18 mm
 thick, and its density, 1624 kg/m³, is 190 g/m² of fibres at 35 % resin by weight in that
 thickness (Table 1). Its `Xc` is left unknown: the specimens of Table 12, 805 MPa, failed by
-crushing at their ends.
+crushing at their ends. Its fibres soften in compression by `a` = 11.5 (`extra["softening"]`,
+which `kinking_strength` takes by default): half of the `γ_1C` of 23.0 that Murphey, Peterson
+& Grigoriev (2015) measured on IM7/8552 in bending, their `E_0(1 + γ_1C ε)` integrated.
 
 Its shear law comes from the report's Figure 34, the curves of the three V-notched beam
 tests, drawn as vector paths in its PDF. Their axes are mapped through the grid lines, the
@@ -33621,7 +33661,23 @@ mean of the three curves. With `G` fitted too: 4.20 GPa, 85.8 MPa, 7.03 (an RMS 
 3.4·10⁻⁴ in the strain). The chord moduli of the curves between 0.0015 and 0.0055, 4430,
 4898 and 4480 MPa, are those of Table 18 (4290, 4596, 4574) within 7 %.
 
-**Checked** (`tests/test_kinking.py`): the 0.7 secant at `τ_y`; the law inverted within
+**Checked against the papers** (`tests/test_kinking.py`):
+- Ueda et al. (2021), Table 1: the strengths of T700S/epoxy at 0.5°, 1° and 1.5° from the
+  laws of their Figs. 5, 7 and 9, within 0.7 % (1899, 1383, 1102; 1905, 1337, 1047; 2079,
+  1535, 1233 MPa against 1900, 1380, 1110; 1910, 1340, 1050; 2080, 1530, 1230). Two slips
+  of the paper are found. The `K` of the V-notched beam, printed 0.0006, is 0.00006: the
+  curve of its Fig. 5 (0.05 at 62.5 MPa) and its table need it. The epoxy's law is carried
+  to the ply by the two-dimensional fibre fraction, 0.64, not the 0.58 of its eq. 7 (with
+  0.58: 1882, 1419, 1153).
+- Ichihara et al. (2026), Table 2: Budiansky & Fleck's strengths of their CF/PEKK (Table 1)
+  at 1° and 2°, 1605.4 and 1064.5 MPa, to the printed digit.
+- Ueda et al. (2023), §4.3: T800S/#2592 (their Table 1 and Fig. 3a), normal laws of mean 0
+  and standard deviations 0.2° to 1°, groups every 0.1°, the tangent modulus, read at the
+  failure strain of 0.0092: 1503, 1422, 1307, 1206 and 1123 MPa, within 0.2 % (1503, 1422,
+  1307, 1206, 1123 found). With the secant modulus: 1480, 1231, 1024, 892, 802 MPa.
+- Budiansky & Fleck (1993): the inclined band against their eq. 59, β = 20°, `R` = 2.
+
+**Checked** besides: the 0.7 secant at `τ_y`; the law inverted within
 10⁻⁹, odd, its compliance against finite differences; the fit recovering `G`, `τ_y` and `n`
 of a law within 10⁻⁶, with `G` given or not; the closed form at 0.3°, 1°, 2° and 5° against
 the largest of `τ/(φ + γ)` on two million shears (10⁻⁹), and against Budiansky & Fleck's
@@ -33633,24 +33689,26 @@ bin, a normal law's bin at 0 exact, 200 000 normal draws within 2·10⁻³ of it
 Mises–Fisher law against 400 000 of its draws, a mixture, the laws left out beyond
 `max_angle`. One angle's strength equal to its peak (2·10⁻⁶ on 20 000 strains); the strength
 falling as the spread grows and with softening fibres; a fibre orientation measured on wavy
-long fibres giving the strength of its angles; IM7/8552: its constants, the report's peaks,
-its law refitted within 10⁻⁵, its `Xc` set by the result.
+long fibres giving the strength of its angles; a law with a coefficient against its own
+formula, and a matrix's law carried to the ply; the strains of a gauge; IM7/8552: its
+constants, the report's peaks, its law refitted within 10⁻⁵, its softening weakening it,
+its `Xc` set by the result.
 
-**Measured** (IM7/8552, its catalog law, no softening; 9 ms for a law):
+**Measured** (IM7/8552, its catalog law, bins of 0.01°; 0.1 to 0.6 s for a law):
 
 | normal law of `sd` | 0.5° | 1° | 1.5° | 2° | 3° |
 |---|---|---|---|---|---|
-| strength (MPa) | 2223 | 1801 | 1601 | 1467 | 1280 |
-| strain at it | 1.57 % | 1.35 % | 1.26 % | 1.18 % | 1.15 % |
-| all the fibres at `sd` (MPa) | 2600 | 1951 | 1586 | 1348 | 1050 |
+| strength, fibres softening by 11.5 (MPa) | 2124 | 1716 | 1528 | 1408 | 1237 |
+| strain at it | 1.99 % | 1.57 % | 1.37 % | 1.29 % | 1.24 % |
+| strength, fibres linear (MPa) | 2183 | 1786 | 1596 | 1467 | 1280 |
+| all the fibres at `sd` (MPa) | 2600 | 1951 | 1587 | 1348 | 1050 |
 
 A narrow law is weaker than its standard deviation would make it: fibres at larger angles
 kink first and the others carry less at that strain. A wide law is stronger, since the many
-fibres at small angles still carry load. Fibres softening by `a` = 8 (Keryvin & Marchandise's
-IM2C) take 2 % off at 1°: 1758 MPa.
+fibres at small angles still carry load. The softening of the fibres takes 3 to 4 % off.
 
-*Limits.* The band is normal to the fibres, and transverse stresses and the band's
-inclination (Budiansky & Fleck's `β`) are left out. The strain is that of small angles. Each
+*Limits.* The summed curves are those of a band normal to the fibres, without transverse
+stresses; the inclined band is in `peak` only. The strain is that of small angles. Each
 angle carries its own curve at the same strain (fibres in parallel), with no interaction
 between bands and no length of band or of misalignment. The compression is uniform: a
 gradient of strain (bending) is not taken. The shear law is that of the ply in its plane.
@@ -33659,8 +33717,10 @@ gradient of strain (bending) is not taken. The shear law is that of the ply in i
 
 The orientation of §325 is that of the voxels. Tracking follows each fibre through the
 slices of a scan, as Czabaj, Riccio & Whitacre (2014) and Emerson et al. (2017) do for
-unidirectional composites. It gives the arrangement of a real specimen to the solvers, and
-the parameters of `long_fibers` (§95) to the models.
+unidirectional composites; they find the centres otherwise, by matching templates of a fibre
+(Czabaj et al.) or by a classifier trained to mark a small region about each centre, so that
+the marks of touching fibres do not merge (Emerson et al.). It gives the arrangement of a
+real specimen to the solvers, and the parameters of `long_fibers` (§95) to the models.
 
 **The sections.** The image is cut by the planes of its voxels normal to `axis`. The fibres
 are a phase of a phase image, or the voxels of a grey image above a threshold (Otsu's by
@@ -33677,10 +33737,13 @@ typical section is the median of all the sections of the image.
 **The links.** Slice after slice, each fibre still open predicts its centre from its own
 motion (its shift per slice over its last five observations). Sections are linked to
 fibres within `max_shift` of the predictions (by default half the equivalent radius of the
-typical section; times the square root of the slices since the fibre was last seen), in
-the order of the cost, one to one. The cost is the distance plus `max_shift` for every
-slice skipped, so that continuing a fibre beats reviving one that paused. A section that
-holds the predictions of two fibres or more and is at least 1.4 times the typical section
+typical section; times the square root of the slices since the fibre was last seen). The
+cost of a pair is the distance plus `max_shift` for every slice skipped, so that continuing
+a fibre beats reviving one that paused. Of the one-to-one sets of the most links, the one
+of least total cost is taken (Munkres' algorithm, as Czabaj et al. 2014 link theirs;
+`assignment="greedy"` takes the pairs in the order of their costs, which gave the same
+tracks in every case below: with a gate of half a radius, links rarely compete). A section
+that holds the predictions of two fibres or more and is at least 1.4 times the typical section
 is fibres touching that the watershed left as one: its pixels are shared among them, each
 to the nearest prediction. A section linked to a fibre that is more than 1.4 times the
 typical section is merged with a neighbour's that no prediction split. Its centroid lies
@@ -33699,7 +33762,12 @@ a realization, chains of spherocylinders through their centre lines smoothed alo
 meshed and homogenized like any other.
 
 **The model identified** (`identify`), on the whole fibres that span at least 0.8 of the
-slices:
+slices, about their mean direction. A scan is seldom aligned with its fibres: Emerson et al.
+(2017) found its mean direction 0.53° and 2.14° off the axis, and turn their scans onto it.
+Here the mean of the fibres' local slopes, their shifts over the slices they share divided
+by the height, is taken off every centre line (a shear along the axis, the same as a
+rotation to second order in the tilt; `mean_tilt`), and each line is smoothed about its own
+trend from end to end, so that mirroring its ends does not fold it:
 - the fraction (the area of all the sections over that of the slices) and the radii;
 - the waviness length `l`, from the correlation along the axis of the fibres' displacements
   `w` from their mean positions, on their raw centre lines. The mean taken over the window
@@ -33739,6 +33807,8 @@ fraction, radius, smoothed misalignment and correlation lengths measured.
 - the realization of the tracks voxelized against the image: a Dice coefficient above
   0.95, the fraction within 3 %;
 - the exact centre lines of a realization giving its RMS angle within 10⁻³;
+- the same exact centre lines tilted by 2° as a whole: the tilt found within 0.05°, the
+  misalignment, `l` and `l_t` those of the upright ones within 1 %;
 - the watershed of sections public, as `section_sizes` uses it.
 
 **Measured** (long fibres of radius 2.5, RMS 3°, a box 40 × 40 × 80 in voxels of 0.5,
@@ -33749,26 +33819,30 @@ true fibre along the whole tracks; about 1 s for 1.0 million voxels):
 
 | | image | recall | centre error | switches | misalignment | `l` | `l_t` | radius | fraction |
 |---|---|---|---|---|---|---|---|---|---|
-| 0.55, `l` 10, `l_t` 6 | partial volumes | 1.000 | 0.040 | 0 | 2.57° | 10.4 | 4.12 | 2.499 | 0.553 |
-| | 2000 photons, blur 0.5 | 1.000 | 0.144 | 0 | 2.79° | 10.2 | 4.00 | 2.490 | 0.534 |
-| | 500 photons, blur 1 | 0.982 | 0.247 | 0 | 3.20° | 9.3 | 3.95 | 2.424 | 0.494 |
-| 0.45, `l` = `l_t` = 12 | partial volumes | 1.000 | 0.040 | 0 | 2.77° | 12.8 | 16.0 | 2.498 | 0.455 |
-| | 2000 photons, blur 0.5 | 0.986 | 0.155 | 2 | 4.24° | 9.2 | 12.1 | 2.526 | 0.455 |
-| | 500 photons, blur 1 | 0.956 | 0.251 | 5 | 3.98° | 16.0 | 11.0 | 2.438 | 0.412 |
+| 0.55, `l` 10, `l_t` 6 | partial volumes | 1.000 | 0.040 | 0 | 2.57° | 10.4 | 4.12 | 2.498 | 0.553 |
+| | 2000 photons, blur 0.5 | 1.000 | 0.144 | 0 | 2.80° | 10.2 | 4.00 | 2.489 | 0.534 |
+| | 500 photons, blur 1 | 0.982 | 0.247 | 0 | 3.33° | 9.6 | 4.28 | 2.423 | 0.494 |
+| 0.45, `l` = `l_t` = 12 | partial volumes | 1.000 | 0.040 | 0 | 2.77° | 12.7 | 15.6 | 2.498 | 0.455 |
+| | 2000 photons, blur 0.5 | 0.986 | 0.155 | 2 | 4.21° | 9.5 | 12.6 | 2.521 | 0.455 |
+| | 500 photons, blur 1 | 0.956 | 0.251 | 5 | 4.14° | 13.2 | 8.9 | 2.438 | 0.412 |
 
 The truths: misalignment 3° (realized 3.60° and 3.11°, the overlaps removed), fractions 0.553
-and 0.455. A partial-volume image gives the misalignment within 8–14 % and `l` within 4–7 %,
+and 0.455. A partial-volume image gives the misalignment within 8–14 % and `l` within 4–6 %,
 as do the scans of the dense fibres. Their `l_t` is 4 for a parameter of 6: at 0.55 the
 removal of the overlaps pushes neighbours apart and decorrelates them, and the estimators
 on the exact centre lines give 4.3. A coherent waviness (`l_t` = 12) in a box 3.3 `l_t`
 wide holds a few transverse modes only (16 found). On its scans the few links taken to the
 wrong object kink the centre lines and raise the misalignment by a third. The radius and
-the fraction fall with the noise: the threshold of a blurred image erodes the sections.
+the fraction fall with the noise: the threshold of a blurred image erodes the sections, as fibres measured in scans come out too
+thin elsewhere (Emerson et al. 2018 against electron microscopy: 2.8 % at about six pixels a
+diameter; Creveling et al. 2021, who suggest enlarging the radii when the true size is
+known: `structure(radius=...)` and `periodic(radius=...)` take it).
 Smoothing the scan by two voxels merges neighbours (recall 0.40 to 0.85); without smoothing,
 the watershed splits the noisy sections of 500 photons into a thousand fragments of tracks.
 
 *Limits.* The fibres run along an axis, cross the slices once, and never branch; a fibre
-that ends (a broken fibre) is two. The watershed and the merges of touching sections depend
+that ends (a broken fibre), or a track broken by a section missed longer than `max_gap`, is
+two: no fragments are stitched afterwards, as Czabaj et al. (2014) do. The watershed and the merges of touching sections depend
 on their shapes: fibres pressed together over long lengths, or flattened, are not split. The
 identified model is that of `long_fibers`: a Gaussian waviness, one radius. Without
 `calibrate` the misalignment is the measured angle at the scale of the smoothing.
@@ -33777,7 +33851,9 @@ identified model is that of `long_fibers`: a Gaussian waviness, one radius. With
 
 The periodic solvers (FFT, periodic finite elements) want a cell that repeats along its
 three axes. A region of a scan does not: fibres are cut by its sides, and they drift over
-its height. `periodic` makes the tracks of §327 such a cell, of the box of the image.
+its height. Czabaj et al. (2014) cut their fibres out of a box about them, which left a layer
+of matrix along its sides, and Creveling et al. (2021) mesh the region with its fibres cut by
+its sides and load it without periodicity, shrinking the radii of fibres that touch. `periodic` makes the tracks of §327 such a cell, of the box of the image.
 
 **The fibres kept.** The fibres span at least 0.9 of the slices (`min_fraction`). Their
 centres are held at the ends over the slices they miss, and smoothed along the axis by
@@ -36411,7 +36487,7 @@ See [specification.md](specification.md#14-references). In addition:
   91–106.
 * Zomorodian, A., Carlsson, G. (2005). Computing persistent homology. *Discrete Comput.
   Geom.* 33, 249–274.
-* Advani, S. G., Tucker, C. L. (1987). The use of tensors to describe and predict fiber
+* Advani, S. G., Tucker, C. L., III (1987). The use of tensors to describe and predict fiber
   orientation in short fiber composites. *J. Rheol.* 31, 751–784.
 * Bigün, J., Granlund, G. H. (1987). Optimal orientation detection of linear symmetry. In
   *Proc. First Int. Conf. Comput. Vision*, IEEE, London, 433–438.
@@ -36448,3 +36524,17 @@ See [specification.md](specification.md#14-references). In addition:
 * Emerson, M. J., Jespersen, K. M., Dahl, A. B., Conradsen, K., Mikkelsen, L. P. (2017).
   Individual fibre segmentation from 3D X-ray computed tomography for characterising the
   fibre orientation in unidirectional composite materials. *Compos. Part A* 97, 83–92.
+* Keryvin, V., Marchandise, A., Mechin, P.-Y., Grandidier, J.-C. (2020). Determination of
+  the longitudinal non linear elastic behaviour and compressive strength of a CFRP ply by
+  bending tests on laminates. *Compos. Part B* 187, 107863.
+* Mechin, P.-Y., Grabow, M., Launay, A., Grandidier, J.-C., Zhang, Z., Keryvin, V. (2025).
+  Estimation of compressive strength in thick continuous fibre composites: quantifying the
+  role of initial fibre misalignment. *Compos. Part A* 196, 108950.
+* Murphey, T. W., Peterson, M. E., Grigoriev, M. M. (2015). Large strain four-point bending
+  of thin unidirectional composites. *J. Spacecr. Rockets* 52, 882–895.
+* Creveling, P. J., Fisher, J., Dahlkamp, C., Czabaj, M. W. (2021). Modeling
+  as-manufactured fiber-reinforced microstructures based on X-ray microcomputed tomography.
+  *Compos. Sci. Technol.* 214, 109004.
+* Emerson, M. J., Dahl, V. A., Conradsen, K., Mikkelsen, L. P., Dahl, A. B. (2018).
+  Statistical validation of individual fibre segmentation from tomograms and microscopy.
+  *Compos. Sci. Technol.* 160, 208–215.

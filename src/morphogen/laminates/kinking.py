@@ -61,7 +61,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 #: The bin of the angles of a law of misalignment (degrees)
-ANGLE_STEP = 0.1
+ANGLE_STEP = 0.01
 #: The share of the law of angles beyond which the grid of angles must not stop
 _LEFT_OUT = 1e-3
 
@@ -152,6 +152,36 @@ class ShearLaw:
         mod = float(G) if G is not None else math.exp(x[2])
         return cls(mod, math.exp(x[0]), 1.0 + math.exp(x[1]), source=source)
 
+    @classmethod
+    def from_coefficient(cls, G: float, K: float, tau_ref: float, n: float, *,
+                         source: str = "") -> ShearLaw:  # fmt: skip
+        """The law written ``gamma = tau / G + K (tau / tau_ref)^n`` with a coefficient
+        ``K`` of its own (as Ueda et al. 2021, 2023 and Ichihara et al. 2026 give theirs):
+        the same curve, of the 0.7-secant stress ``tau_y = ((7/3) G K tau_ref^-n)^(1/(1 -
+        n))``."""
+        G, K, tau_ref, n = float(G), float(K), float(tau_ref), float(n)
+        if not (K > 0.0 and tau_ref > 0.0 and n > 1.0):
+            raise ValueError("shear law: K and tau_ref positive, n above 1")
+        tau_y = ((7.0 / 3.0) * G * K * tau_ref ** (-n)) ** (1.0 / (1.0 - n))
+        return cls(G, tau_y, n, source=source)
+
+    @property
+    def coefficient(self) -> float:
+        """``K`` of the form ``gamma = tau / G + K (tau / tau_y)^n``: ``(3/7) tau_y / G``."""
+        return 3.0 / 7.0 * self.gamma_y
+
+    def from_matrix(self, fibre_fraction: float) -> ShearLaw:
+        """The in-plane shear law of a ply whose fibres do not shear, this law being its
+        matrix's: the matrix carries the ply's shear stress and its strain over ``1 -
+        fibre_fraction`` of the width (Ueda et al. 2021, eq. 7), ``gamma_12 = (1 - V_f)
+        gamma_m(tau)``: ``G / (1 - V_f)``, the same ``tau_y`` and ``n``. Ueda et al. took
+        for ``V_f`` the two-dimensional equivalent fraction of their fibres (0.64 for 0.58),
+        which reproduces their table."""
+        v = float(fibre_fraction)
+        if not 0.0 <= v < 1.0:
+            raise ValueError("shear law: a fibre fraction in [0, 1)")
+        return ShearLaw(self.G / (1.0 - v), self.tau_y, self.n, source=self.source)
+
     def to_config(self) -> dict:
         out = {"G": self.G, "tau_y": self.tau_y, "n": self.n}
         if self.source:
@@ -185,10 +215,21 @@ def im7_8552_shear_curves() -> dict[str, tuple[np.ndarray, np.ndarray]]:
     return {n: (values[:, 0].copy(), 1e6 * values[:, i + 1]) for i, n in enumerate(names)}
 
 
-def peak(law: ShearLaw, angle: float) -> tuple[float, float]:
+def peak(law: ShearLaw, angle: float, *, band_angle: float = 0.0,
+         transverse_ratio: float | None = None) -> tuple[float, float]:  # fmt: skip
     """The peak of the kinking stress of fibres misaligned by ``angle`` (degrees): the
     stress ``sigma_c`` and the shear ``tau`` at which it is reached, by Budiansky &
-    Fleck's closed form (see the module; ``(G, 0)`` at ``angle = 0``)."""
+    Fleck's closed form (their eqs. 46 and 48; ``(G, 0)`` at ``angle = 0``). A band
+    inclined by ``band_angle`` ``beta`` (degrees) to the normal of the fibres, its
+    transverse yield stress ``R`` (``transverse_ratio``) times the shear's, kinks as the
+    normal band of the law of ``G* = a^2 G`` and ``gamma_y* = gamma_y / a``, ``a = sqrt(1 +
+    R^2 tan^2 beta)`` (their eqs. 54 to 58; ``R^2 = E_T / G`` for an elastic band, theirs
+    2); ``tau`` is then their effective shear ``tau_e``."""
+    if band_angle:
+        if transverse_ratio is None:
+            raise ValueError("kinking: an inclined band needs its transverse_ratio R")
+        a = math.sqrt(1.0 + (float(transverse_ratio) * math.tan(math.radians(band_angle))) ** 2)
+        law = ShearLaw(a * a * law.G, a * law.tau_y, law.n)
     phi = math.radians(abs(float(angle)))
     if phi == 0.0:
         return law.G, 0.0
@@ -213,19 +254,29 @@ def _fibre_compliance(e1: float, softening: float, sigma: np.ndarray) -> np.ndar
     return 2.0 / (e1 + np.sqrt(np.clip(e1 * e1 - 4.0 * softening * e1 * s, 0.0, None)))
 
 
+SHEAR_MODULI = ("secant", "tangent")
+
+
 def kink_curve(ply, law: ShearLaw, angle: float, *, softening: float = 0.0,
-               taus=None) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+               taus=None, modulus: str = "secant") -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
     """The path of fibres misaligned by ``angle`` (degrees): the axial strains and
     stresses (compressive magnitudes) at the shear stresses ``taus`` of the band (by default
     4000 steps up to four times ``tau_y``), ``ply`` giving ``E1``, ``E2`` and ``nu12`` (a
     :class:`~morphogen.laminates.plies.Ply` or a mapping), ``softening`` that of its fibres
-    in compression. At ``angle = 0`` the straight loading up to ``G`` comes first."""
+    in compression, the shear of the turned ply at its ``secant`` modulus (Ichihara et al.
+    2026, eq. 4, total strains) or its ``tangent`` one (Ueda et al. 2023, eq. 2). At ``angle
+    = 0`` the straight loading up to ``G`` comes first."""
+    if modulus not in SHEAR_MODULI:
+        raise ValueError(f"kinking: modulus one of {SHEAR_MODULI}, got {modulus!r}")
     e1, e2, nu12 = _ply_constants(ply)
     phi = math.radians(abs(float(angle)))
     tau = np.linspace(0.0, 4.0 * law.tau_y, 4001) if taus is None else np.asarray(taus, float)
     gam = law.gamma(tau)
     with np.errstate(divide="ignore", invalid="ignore"):
-        secant = np.where(tau > 0.0, gam / tau, 1.0 / law.G)
+        if modulus == "secant":
+            secant = np.where(tau > 0.0, gam / tau, 1.0 / law.G)
+        else:
+            secant = law.compliance(tau)
         sigma = np.where(phi + gam > 0.0, tau / (phi + gam), law.G)
     psi2 = (phi + gam) ** 2
     strain = sigma * (_fibre_compliance(e1, softening, sigma) + psi2 * psi2 / e2
@@ -389,6 +440,12 @@ class KinkingResult:
     angles: np.ndarray = field(repr=False)
     weights: np.ndarray = field(repr=False)
     peaks: np.ndarray = field(repr=False)
+    average_strains: np.ndarray | None = field(default=None, repr=False)
+
+    def stress_at(self, strain: float) -> float:
+        """The summed stress at a strain of the band (Ueda et al. 2023 read their strengths
+        at the failure strain measured)."""
+        return float(np.interp(float(strain), self.strains, self.stress))
 
     @property
     def mean_angle_strength(self) -> float:
@@ -412,18 +469,27 @@ def _law_of(ply, law):
     return ShearLaw.from_config(extra["shear_law"])
 
 
-def kinking_strength(ply, law: ShearLaw | None, misalignment, *, softening: float = 0.0,
+def kinking_strength(ply, law: ShearLaw | None, misalignment, *,
+                     softening: float | None = None,
                      step: float = ANGLE_STEP, max_angle: float | None = None,
                      max_strain: float | None = None, strain_steps: int = 4000,
-                     taus=None) -> KinkingResult:  # fmt: skip
+                     taus=None, modulus: str = "secant", gauge=None) -> KinkingResult:  # fmt: skip
     """The compressive strength of a ply whose fibres are misaligned by ``misalignment``
     (see :func:`misalignment_weights`), its in-plane shear the law ``law`` and its fibres
-    softening by ``softening`` in compression: the curves of the angles of the law summed
+    softening by ``softening`` in compression (by default the ply's own,
+    ``ply.extra["softening"]``, or none): the curves of the angles of the law summed
     at equal strains, weighted by their probabilities, and their largest sum, on
     ``strain_steps`` strains up to ``max_strain`` (by default 1.2 times that of the straight
-    ply at Rosen's stress ``G``), the paths taken at ``taus`` (:func:`kink_curve`). Without
-    ``law``, that of the ply (``ply.extra["shear_law"]``, as the catalog's IM7/8552 has)."""
+    ply at Rosen's stress ``G``), the paths taken at ``taus`` with the shear ``modulus`` of
+    :func:`kink_curve`. Without ``law``, that of the ply (``ply.extra["shear_law"]``, as the
+    catalog's IM7/8552 has). The strains are those of the kink band; with ``gauge``, a ratio
+    ``w_k / L_g`` of the width of the band to the length over which the strain is measured,
+    ``average_strains`` are those of the gauge, ``e w_k / L_g + (sigma / E1)(1 - w_k /
+    L_g)`` (Ichihara et al. 2026, eq. 5): the same stresses, the curve that a strain gauge
+    records."""
     law = _law_of(ply, law)
+    if softening is None:  # the ply's own, if it has one
+        softening = float((getattr(ply, "extra", None) or {}).get("softening", 0.0))
     angles, weights = misalignment_weights(misalignment, step=step, max_angle=max_angle)
     e1, _, _ = _ply_constants(ply)
     if max_strain is None:
@@ -434,23 +500,32 @@ def kinking_strength(ply, law: ShearLaw | None, misalignment, *, softening: floa
     total = np.zeros_like(grid)
     used = np.nonzero(weights > 0.0)[0]
     for i in used:
-        strain, stress = kink_curve(ply, law, angles[i], softening=softening, taus=taus)
+        strain, stress = kink_curve(ply, law, angles[i], softening=softening, taus=taus,
+                                    modulus=modulus)  # fmt: skip
         for _ in range(6):
             try:
                 total += weights[i] * _on_grid(strain, stress, grid, angles[i])
                 break
             except ValueError:  # the path stops short: reach further in shear
                 taus = np.linspace(0.0, 2.0 * taus[-1], 2 * len(taus) - 1)
-                strain, stress = kink_curve(ply, law, angles[i], softening=softening, taus=taus)
+                strain, stress = kink_curve(ply, law, angles[i], softening=softening,
+                                            taus=taus, modulus=modulus)  # fmt: skip
         else:
             total += weights[i] * _on_grid(strain, stress, grid, angles[i])
     k = int(np.argmax(total))
     peaks = np.array([peak(law, a)[0] for a in angles])
-    return KinkingResult(float(total[k]), float(grid[k]), grid, total, angles, weights, peaks)
+    out = KinkingResult(float(total[k]), float(grid[k]), grid, total, angles, weights, peaks)
+    if gauge is not None:
+        r = float(gauge)
+        if not 0.0 < r <= 1.0:
+            raise ValueError("kinking: gauge, the ratio of the band's width to the gauge's length")
+        out.average_strains = grid * r + total / e1 * (1.0 - r)
+    return out
 
 
 __all__ = [
     "ANGLE_STEP",
+    "SHEAR_MODULI",
     "KinkingResult",
     "ShearLaw",
     "im7_8552_shear_curves",

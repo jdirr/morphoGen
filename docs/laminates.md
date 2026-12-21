@@ -276,13 +276,16 @@ from morphogen.laminates.kinking import (ShearLaw, im7_8552_shear_curves, kinkin
 ply = catalog("im7_8552")
 law = ply.extra["shear_law"]  # Ramberg & Osgood's law of its shear tests
 r = kinking_strength(ply, None, {"type": "normal", "mean": 0.0, "sd": 1.0})
-r.strength / 1e6, r.strain  # 1801 MPa at 1.35 % strain
+r.strength / 1e6, r.strain  # 1716 MPa at 1.57 % strain, its fibres softening
 peak(law, 1.0)[0] / 1e6  # all the fibres at 1 degree: 1951 MPa
 designed = r.ply(ply)  # the ply with this strength as its Xc
 
 gamma, tau = im7_8552_shear_curves()["IM7S12-1"]  # one test of the report
 one = ShearLaw.fit(gamma, tau)  # its own law
 kinking_strength(ply, one, 1.0).strength / 1e6
+# a law as the papers write it, gamma = tau / G + K (tau / tau_ref)^n (MPa)
+t700 = ShearLaw.from_coefficient(4000.0, 0.0008, 34.0, 7.0)  # Ueda et al. 2021, Fig. 7
+peak(t700, 1.0)[0]  # 1337 MPa, their Table 1: 1340
 ```
 
 A `FibreOrientation` measured in a scan ([measures](measures.md#the-orientation-of-fibres))
@@ -291,20 +294,30 @@ is a law too: `kinking_strength(ply, None, orientation)` takes the angles of its
 **Each angle.** The fibres of one angle `φ` kink at the peak of `τ / (φ + γ(τ))`, the shear
 `τ` of the band against its rotation `γ`. This is Budiansky & Fleck's closed form for
 Ramberg & Osgood's law (`peak`). Along the path, the ply turned by `φ + γ` gives the strain,
-its fibres softening in compression if `softening` is given (Keryvin & Marchandise 2024).
-Where the strain turns back, the ply jumps to the branch where it rises again.
+its shear at its secant modulus (Ichihara et al. 2026; `modulus="tangent"` for Ueda et
+al. 2023's), its fibres softening in compression by the ply's `softening` (Keryvin &
+Marchandise 2024; Murphey et al. 2015 for IM7). Where the strain turns back, the ply jumps
+to the branch where it rises again. `peak` also takes a band inclined to the fibres
+(Budiansky & Fleck's `β`).
 
-**The law.** The curves of the angles, in bins of 0.1°, are summed at equal strains,
-weighted by their probabilities (Ueda et al. 2021, 2023; Ichihara et al. 2026). The
-strength is the peak of that sum. A spread law is weaker than its RMS angle predicts when
-the spread is narrow, and stronger when it is wide. For IM7/8552 and a normal law of
-standard deviation 0.5°, 1°, 2° and 3°, the strengths are 2223, 1801, 1467 and 1280 MPa.
-All the fibres at those angles would give 2600, 1951, 1348 and 1050 MPa.
+**The law.** The curves of the angles, in bins of 0.01°, are summed at equal strains,
+weighted by their probabilities (Ueda et al. 2023; Ichihara et al. 2026). The strength is
+the peak of that sum. A spread law is weaker than its RMS angle predicts when the spread is
+narrow, and stronger when it is wide. For IM7/8552 and a normal law of standard deviation
+0.5°, 1°, 2° and 3°, the strengths are 2124, 1716, 1408 and 1237 MPa. All the fibres at
+those angles would give 2600, 1951, 1348 and 1050 MPa. `gauge` gives the strains that a
+strain gauge longer than the kink band records.
+
+The functions reproduce the published values: Ueda et al. (2021, Table 1) within 0.7 %,
+Ichihara et al. (2026, Table 2) to the digit, Ueda et al. (2023) within 0.2 % with their
+tangent modulus. The theory notes (§326) list the two slips of Ueda et al. (2021) that this
+reproduction found.
 
 The catalog's IM7/8552 holds the moduli and strengths of NASA's report, but no `Xc`: its
 axial compression specimens crushed at their ends. Its shear law is fitted to the report's
 three V-notched beam curves, which morphoGen ships (`im7_8552_shear_curves`): `G` 4.49 GPa
-(the report's), `τ_y` 82.2 MPa, `n` 6.28 (theory notes, §326).
+(the report's), `τ_y` 82.2 MPa, `n` 6.28 (theory notes, §326). Its fibres soften by 11.5,
+from Murphey et al.'s measurement on IM7/8552.
 
 ## 8. What is checked
 
@@ -369,12 +382,17 @@ three V-notched beam curves, which morphoGen ships (`im7_8552_shear_curves`): `G
   deviation angles. *Compos. Part A* 210, 110136.
 * Ishikawa, T., Chou, T.-W. (1982). Stiffness and strength behaviour of woven fabric
   composites. *J. Mater. Sci.* 17, 3211–3220.
+* Keryvin, V., Marchandise, A., Mechin, P.-Y., Grandidier, J.-C. (2020). Determination of
+  the longitudinal non linear elastic behaviour and compressive strength of a CFRP ply by
+  bending tests on laminates. *Compos. Part B* 187, 107863.
 * Keryvin, V., Marchandise, A. (2024). The non-linear elasticity of unidirectional
   continuous carbon fibre-reinforced composites and of carbon fibres. *Materials* 17, 34.
 * Le Riche, R., Haftka, R. T. (1993). Optimization of laminate stacking sequence for
   buckling load maximization by genetic algorithm. *AIAA J.* 31, 951–956.
 * Maurya, A., Tanneru, S. P., Rajan, S., Pereira, J. M. (2023). Experimental tests to
   characterize the behavior and properties of IM7-8552 composite. NASA/TM-20230001560.
+* Murphey, T. W., Peterson, M. E., Grigoriev, M. M. (2015). Large strain four-point bending
+  of thin unidirectional composites. *J. Spacecr. Rockets* 52, 882–895.
 * Pinho, S. T., Dávila, C. G., Camanho, P. P., Iannucci, L., Robinson, P. (2005). Failure
   models and criteria for FRP under in-plane or three-dimensional stress states including
   shear non-linearity. NASA/TM-2005-213530.

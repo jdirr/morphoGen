@@ -107,12 +107,14 @@ def test_the_paths_of_one_angle():
 
 def test_the_laws_of_angles():
     angles, w = misalignment_weights(1.23)
-    assert w.sum() == 1.0 and angles[np.argmax(w)] == pytest.approx(1.2)
-    angles, w = misalignment_weights({"type": "normal", "mean": 0.0, "sd": 1.0})
+    assert w.sum() == 1.0 and angles[np.argmax(w)] == pytest.approx(1.23)  # bins of 0.01
+    angles, w = misalignment_weights(1.23, step=0.1)
+    assert angles[np.argmax(w)] == pytest.approx(1.2)
+    angles, w = misalignment_weights({"type": "normal", "mean": 0.0, "sd": 1.0}, step=0.1)
     assert w.sum() == pytest.approx(1.0, abs=1e-6) and angles[1] - angles[0] == pytest.approx(0.1)
     assert w[0] == pytest.approx(math.erf(0.05 / math.sqrt(2.0)), rel=1e-9)
     measured = np.random.default_rng(0).normal(0.0, 1.0, 200_000)
-    _, wm = misalignment_weights(measured, max_angle=angles[-1])
+    _, wm = misalignment_weights(measured, max_angle=angles[-1], step=0.1)
     np.testing.assert_allclose(wm, w, atol=2e-3)
     vmf = VonMisesFisher(kappa=2000.0)
     a, wv = misalignment_weights(vmf)
@@ -180,3 +182,94 @@ def test_im7_8552_of_the_catalog():
     assert r.ply(ply).Xc == r.strength
     with pytest.raises(ValueError, match="shear law"):
         kinking_strength(catalog("as4_3501_6"), None, 1.0)
+
+
+def test_the_laws_written_with_a_coefficient():
+    """``gamma = tau / G + K (tau / tau_ref)^n``, as the papers give their laws: the same
+    curve in the 0.7-secant form; the ply's law from its matrix's."""
+    law = ShearLaw.from_coefficient(3200.0, 0.0007, 25.0, 10.0)
+    tau = np.linspace(0.0, 40.0, 9)
+    np.testing.assert_allclose(law.gamma(tau), tau / 3200.0 + 0.0007 * (tau / 25.0) ** 10,
+                               rtol=1e-12)  # fmt: skip
+    back = ShearLaw.from_coefficient(law.G, law.coefficient, law.tau_y, law.n)
+    assert back.tau_y == pytest.approx(law.tau_y, rel=1e-12)
+    ply_law = law.from_matrix(0.6)
+    np.testing.assert_allclose(ply_law.gamma(tau), 0.4 * law.gamma(tau), rtol=1e-12)
+    with pytest.raises(ValueError):
+        law.from_matrix(1.0)
+
+
+def test_ueda_et_al_2021_table_1():
+    """The strengths of T700S/epoxy at 0.5, 1 and 1.5 degrees (Ueda et al. 2021, Table 1)
+    from the laws of their Figs. 5, 7 and 9: the V-notched beam (its K, printed 0.0006,
+    is 0.00006: the curve of Fig. 5 and the table need it), the in-plane shear, and the
+    epoxy in torsion carried to the ply through its fibre fraction (0.64, the
+    two-dimensional fraction of their fibres, reproduces the table; 0.58, their eq. 7's,
+    does not)."""
+    laws = {
+        "v-notched": ShearLaw.from_coefficient(3400.0, 0.00006, 30.0, 8.5),
+        "in-plane": ShearLaw.from_coefficient(4000.0, 0.0008, 34.0, 7.0),
+        "torsion": ShearLaw.from_coefficient(1300.0, 0.0007, 40.0, 8.0).from_matrix(0.64),
+    }
+    table = {"v-notched": (1900, 1380, 1110), "in-plane": (1910, 1340, 1050),
+             "torsion": (2080, 1530, 1230)}  # fmt: skip
+    for name, law in laws.items():
+        got = [peak(law, a)[0] for a in (0.5, 1.0, 1.5)]
+        np.testing.assert_allclose(got, table[name], rtol=0.008)
+    assert laws["v-notched"].gamma(62.5) == pytest.approx(0.05, rel=0.03)  # Fig. 5
+
+
+def test_ichihara_et_al_2026_budiansky_and_fleck():
+    """Their CF/PEKK (Table 1) at 1 and 2 degrees: 1605.4 and 1064.5 MPa (Table 2)."""
+    law = ShearLaw.from_coefficient(5450.0, 3.21e-3, 46.4, 4.6)
+    assert peak(law, 1.0)[0] == pytest.approx(1605.4, abs=0.05)
+    assert peak(law, 2.0)[0] == pytest.approx(1064.5, abs=0.05)
+
+
+def test_ueda_et_al_2023_strengths():
+    """T800S/#2592 (their Table 1 and Fig. 3a), fibre groups every 0.1 degree, the shear of
+    the turned ply at its tangent modulus (their eq. 2), the stress read at the failure
+    strain of 0.0092: 1503, 1422, 1307, 1206 and 1123 MPa for standard deviations of 0.2 to
+    1 degree (Section 4.3). The secant modulus (Ichihara et al. 2026) gives less."""
+    law = ShearLaw.from_coefficient(3200.0, 0.0007, 25.0, 10.0)
+    ply = {"E1": 164000.0, "E2": 9100.0, "nu12": 0.1}
+    paper = {0.2: 1503, 0.4: 1422, 0.6: 1307, 0.8: 1206, 1.0: 1123}
+    for sd, expected in paper.items():
+        r = kinking_strength(ply, law, {"type": "normal", "sd": sd}, step=0.1,
+                             modulus="tangent", max_strain=0.02, strain_steps=8000)  # fmt: skip
+        assert r.stress_at(0.0092) == pytest.approx(expected, rel=0.002)
+    secant = kinking_strength(ply, law, {"type": "normal", "sd": 0.6}, step=0.1,
+                              max_strain=0.02, strain_steps=8000)  # fmt: skip
+    assert secant.stress_at(0.0092) < 0.85 * 1307
+    with pytest.raises(ValueError, match="modulus"):
+        kink_curve(ply, law, 1.0, modulus="chord")
+
+
+def test_budiansky_and_fleck_an_inclined_band():
+    """Their eq. 59 against the law of G* and gamma_y* (eqs. 54 to 58); beta = 0 the
+    normal band."""
+    beta, r = 20.0, 2.0
+    a2 = 1.0 + (r * math.tan(math.radians(beta))) ** 2
+    for phi in (1.0, 3.0):
+        x = math.radians(phi) / LAW.gamma_y
+        n = LAW.n
+        eq59 = LAW.G * a2 / (1.0 + n * (3.0 / 7.0) ** (1.0 / n)
+                             * (x / (n - 1.0) * math.sqrt(a2)) ** ((n - 1.0) / n))  # fmt: skip
+        assert peak(LAW, phi, band_angle=beta, transverse_ratio=r)[0] == pytest.approx(eq59)
+        assert peak(LAW, phi, band_angle=0.0, transverse_ratio=r) == peak(LAW, phi)
+    with pytest.raises(ValueError, match="transverse_ratio"):
+        peak(LAW, 1.0, band_angle=10.0)
+
+
+def test_the_strain_of_a_gauge_and_the_softening_of_the_ply():
+    r = kinking_strength(PLY, LAW, {"type": "normal", "sd": 1.0}, gauge=0.05)
+    np.testing.assert_allclose(r.average_strains,
+                               0.05 * r.strains + 0.95 * r.stress / PLY["E1"])  # fmt: skip
+    assert kinking_strength(PLY, LAW, 1.0).average_strains is None
+    ply = catalog("im7_8552")
+    assert ply.extra["softening"] == 11.5
+    own = kinking_strength(ply, None, {"type": "normal", "sd": 1.0})
+    none = kinking_strength(ply, None, {"type": "normal", "sd": 1.0}, softening=0.0)
+    assert own.strength < none.strength
+    with pytest.raises(ValueError, match="gauge"):
+        kinking_strength(PLY, LAW, 1.0, gauge=1.5)

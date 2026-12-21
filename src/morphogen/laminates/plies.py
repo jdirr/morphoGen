@@ -591,7 +591,10 @@ def _catalog() -> dict[str, Ply]:
         "left unknown: the "
         "specimens of Table 12 crushed at their ends; kinking.kinking_strength gives it from "
         "a misalignment")  # fmt: skip
-    out["im7_8552"] = replace(out["im7_8552"], extra={"shear_law": im7_law})
+    # its fibres soften in compression: Murphey, Peterson & Grigoriev (2015) measured the
+    # fibre's tangent modulus E0 (1 + gamma_1C eps) on IM7/8552, gamma_1C 23.0 on average,
+    # that is sigma = E0 e (1 - a e) with a = gamma_1C / 2 at the compressive strain e
+    out["im7_8552"] = replace(out["im7_8552"], extra={"shear_law": im7_law, "softening": 11.5})
     out["e_glass_fabric"] = Ply.fabric(out["e_glass_my750"], thickness=0.25 * mm,
                                        crimp=0.9, name="E-glass fabric")  # fmt: skip
     out["carbon_fabric"] = Ply.fabric(out["t700s_epoxy"], thickness=0.25 * mm, crimp=0.9,

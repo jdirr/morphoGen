@@ -14,21 +14,22 @@ Sections of fewer than ``min_pixels`` pixels are left out.
 motion (its shift per slice over its last observations, up to five). Sections are linked
 to fibres by the distance between their centroid and that prediction: the pairs closer
 than ``max_shift`` (times the square root of the slices since the fibre was last seen) are
-taken in the order of their cost, one to one. The cost is the distance plus ``max_shift``
-for every slice skipped, so that continuing a fibre beats reviving one that paused. A
-section that holds the predicted centres of two fibres or more, of at least 1.4 times the
-typical section (the median of all the sections of the image), is fibres touching that the
-watershed left as one: its pixels are shared among them, each to the nearest prediction.
-The centroids of the sections of a grey image are those of its grey levels above the
-median of the matrix's (the voxels below the threshold), over each section grown by a
-pixel, so that the partial volumes of its edge count; its area is the sum of their fill,
-from 0 at that median to 1 at the median of the fibres' grey levels. A section linked to a
-fibre that is more than 1.4 times the typical section is one merged with a neighbour's
-that no prediction split: its centroid is not the fibre's, so the centre line bridges it
-as a missed slice. A fibre without a section stays open for ``max_gap`` slices, then ends;
-a section left over starts a fibre. A fibre never branches, and has at most one section
-per slice: the centroids in the order of the slices are its centre line, bridged straight
-across the slices it missed.
+candidates, the cost of a pair the distance plus ``max_shift`` for every slice skipped, so
+that continuing a fibre beats reviving one that paused. Of the one-to-one sets of the most
+links, the one of least total cost is taken (Munkres' algorithm, as Czabaj et al. 2014 do;
+``assignment="greedy"`` takes the pairs in the order of their costs). A section that holds
+the predicted centres of two fibres or more, of at least 1.4 times the typical section
+(the median of all the sections of the image), is fibres touching that the watershed left
+as one: its pixels are shared among them, each to the nearest prediction. The centroids of
+the sections of a grey image are those of its grey levels above the median of the matrix's
+(the voxels below the threshold), over each section grown by a pixel, so that the partial
+volumes of its edge count; its area is the sum of their fill, from 0 at that median to 1
+at the median of the fibres' grey levels. A section linked to a fibre that is more than
+1.4 times the typical section is one merged with a neighbour's that no prediction split:
+its centroid is not the fibre's, so the centre line bridges it as a missed slice. A fibre
+without a section stays open for ``max_gap`` slices, then ends; a section left over starts
+a fibre. A fibre never branches, and has at most one section per slice: the centroids in
+the order of the slices are its centre line, bridged straight across the slices it missed.
 
 **A periodic cell.** :meth:`FibreTracks.periodic` makes the fibres a cell periodic along
 the three axes of the image's box, for the periodic solvers: the sections cut by the frame
@@ -159,7 +160,8 @@ class FibreTracks:
     def centreline(self, i: int, *, smoothing: float = 0.0) -> np.ndarray:
         """The centre line of fibre ``i`` (m x 3, physical, one point per slice from its
         first to its last, those it missed interpolated), smoothed along the axis by a
-        Gaussian of ``smoothing`` (a length; its ends mirrored)."""
+        Gaussian of ``smoothing`` (a length; about its trend from end to end, mirrored at
+        its ends)."""
         every = self._of(i)
         idx = self._of(i, clean=True)
         k = self.slice[idx]
@@ -167,7 +169,11 @@ class FibreTracks:
         c = np.stack([np.interp(ks, k, self.centre[idx, j]) for j in range(2)], axis=1)
         if smoothing > 0.0 and len(ks) > 1:
             s = float(smoothing) / self.spacing[self.axis]
-            c = ndimage.gaussian_filter1d(c, s, axis=0, mode="mirror", truncate=4.0)
+            # about the line's own trend from end to end, so that the mirrored ends of a
+            # tilted line do not fold
+            trend = c[0] + np.outer(np.arange(len(ks)) / (len(ks) - 1), c[-1] - c[0])
+            c = trend + ndimage.gaussian_filter1d(c - trend, s, axis=0, mode="mirror",
+                                                  truncate=4.0)  # fmt: skip
         out = np.empty((len(ks), 3))
         out[:, self.axis] = self._height(ks)
         u, v = self.plane_axes
@@ -255,6 +261,11 @@ class FibreTracks:
           ``misalignment``: the parameter of the model whose realization in a periodic box
           of the image's size, measured the same way on its exact centre lines, gives that
           angle (with ``calibrate``; drawn from ``seed``), or that angle itself;
+        * ``mean_tilt``: the angle (degrees) of the mean direction of the fibres to the axis
+          (the mean of their local slopes: their shifts over the slices they share), taken
+          off before the rest is measured: the angles and the
+          displacements are those about the mean direction, as Emerson et al. (2017) turn
+          their scans onto it;
         * ``fibres``: the fibres used; ``model``: a :class:`~morphogen.models.long_fibers.
           LongFibers` of these values (monodisperse at the mean radius)."""
         from morphogen.models.long_fibers import LongFibers
@@ -278,10 +289,17 @@ class FibreTracks:
         raw = np.asarray([line[first - self._height_index(line[0]) :
                                last - self._height_index(line[0]) + 1][:, [u, v]]
                           for line in lines.values()])  # fmt: skip
+        # the mean direction of the fibres brought onto the axis (a shear of the plane along
+        # it, a rotation to second order in the tilt): the mean of their local slopes, their
+        # shift from the first shared slice to the last over the height between
+        z = (np.arange(raw.shape[1]) - 0.5 * (raw.shape[1] - 1)) * h
+        tilt = np.mean(raw[:, -1] - raw[:, 0], axis=0) / (z[-1] - z[0])
+        raw = raw - z[None, :, None] * tilt[None, None, :]
         stats = _waviness(raw, h)
         angles = []
         for i in keep:
             dd = np.diff(self.centreline(int(i), smoothing=s), axis=0)
+            dd[:, [u, v]] -= tilt * np.abs(dd[:, [self.axis]])
             angles.append(np.arccos(np.abs(dd[:, self.axis]) / np.linalg.norm(dd, axis=1)))
         smoothed = math.degrees(float(np.sqrt(np.mean(np.concatenate(angles) ** 2))))
         out = {
@@ -291,6 +309,7 @@ class FibreTracks:
             "radius_sd": float(radii.std()),
             "misalignment": smoothed,
             "misalignment_smoothed": smoothed,
+            "mean_tilt": math.degrees(math.atan(float(np.hypot(*tilt)))),
             "waviness_length": stats["waviness_length"],
             "transverse_correlation": stats["transverse_correlation"],
             "along": stats["along"],
@@ -589,6 +608,40 @@ def model_centrelines(micro, heights) -> np.ndarray:
     return out
 
 
+ASSIGNMENTS = ("optimal", "greedy")
+
+
+def _assign(pairs: list, assignment: str) -> list[tuple[int, int]]:
+    """The links of one slice from the candidate pairs ``(cost, fibre, section)``: the
+    one-to-one set of least total cost (Munkres' algorithm, as Czabaj et al. 2014 link
+    theirs), or the pairs taken in the order of their costs (``greedy``)."""
+    if not pairs:
+        return []
+    if assignment == "greedy":
+        out, used_f, used_s = [], set(), set()
+        for _, i, j in sorted(pairs):
+            if i not in used_f and j not in used_s:
+                used_f.add(i)
+                used_s.add(j)
+                out.append((i, j))
+        return out
+    from scipy.optimize import linear_sum_assignment
+
+    fibres = sorted({i for _, i, _ in pairs})
+    sections = sorted({j for _, _, j in pairs})
+    rf = {f: r for r, f in enumerate(fibres)}
+    cs = {x: c for c, x in enumerate(sections)}
+    costs = np.array([c for c, _, _ in pairs])
+    # a pair left out costs more than any set of the pairs given, so that as many links as
+    # possible are made, the cheapest such set
+    big = 2.0 * float(costs.sum()) + 1.0
+    matrix = np.full((len(fibres), len(sections)), big)
+    for c, i, j in pairs:
+        matrix[rf[i], cs[j]] = min(matrix[rf[i], cs[j]], c)
+    rows, cols = linear_sum_assignment(matrix)
+    return [(fibres[r], sections[c]) for r, c in zip(rows, cols, strict=True) if matrix[r, c] < big]
+
+
 def _sections(mask: np.ndarray, h, separate: bool, prominence) -> np.ndarray:
     """Labels of the sections of each slice (first axis), split or not."""
     if separate:
@@ -607,15 +660,19 @@ def _sections(mask: np.ndarray, h, separate: bool, prominence) -> np.ndarray:
 def track_fibres(image, *, axis: int = 2, phase: int | None = None,
                  threshold: float | None = None, denoise: float = 0.0, separate: bool = True,
                  prominence: float | None = None, min_pixels: int = 4,
-                 max_shift: float | None = None, max_gap: int = 2) -> FibreTracks:  # fmt: skip
+                 max_shift: float | None = None, max_gap: int = 2,
+                 assignment: str = "optimal") -> FibreTracks:  # fmt: skip
     """The fibres of a volume image tracked through its slices normal to ``axis`` (see the
     module): ``phase`` of a phase image, or a grey image above ``threshold`` (Otsu's by
     default) once smoothed by a Gaussian of ``denoise`` (a length; none by default);
     touching sections split unless ``separate`` is false (``prominence`` of the
     watershed's maxima, default half a pixel); sections of at least ``min_pixels``
     pixels; links within ``max_shift`` (physical, by default half the equivalent radius
-    of the typical section) of the predictions; fibres open for ``max_gap`` slices
-    without a section."""
+    of the typical section) of the predictions, the set of least total cost (or the pairs
+    in the order of their costs, ``assignment="greedy"``); fibres open for ``max_gap``
+    slices without a section."""
+    if assignment not in ASSIGNMENTS:
+        raise ValueError(f"track_fibres: assignment one of {ASSIGNMENTS}, got {assignment!r}")
     if isinstance(image, VoxelImage):
         data = np.asarray(image.data)
         spacing = np.asarray(image.spacing, float)
@@ -762,13 +819,7 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
                     for j in tree.query_ball_point(pred[i], reach):
                         dist = float(np.linalg.norm(cen[cand[j]] - pred[i]))
                         pairs.append((dist + max_shift * skipped, i, int(cand[j])))
-                pairs.sort()
-                used_f, used_s = set(), set()
-                for _, i, j in pairs:
-                    if i in used_f or j in used_s:
-                        continue
-                    used_f.add(i)
-                    used_s.add(j)
+                for i, j in _assign(pairs, assignment):
                     observe(open_f[i], k, cen[j], float(area[j]), bool(cut[j]))
                     free[j] = False
         for j in np.nonzero(free)[0]:

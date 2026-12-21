@@ -4725,22 +4725,27 @@ morphogen.laminates.failure.failure_index(ply, stress, criterion=None, *, f12=No
 morphogen.laminates.failure.strength_ratio(ply, stress, residual=None, criterion=None, **kwargs)
 morphogen.laminates.failure.strength_ratios(ply, stresses, residuals=None, criterion=None, **kwargs)
 morphogen.laminates.kinking.ANGLE_STEP
-morphogen.laminates.kinking.KinkingResult(strength, strain, strains, stress, angles, weights, peaks)
+morphogen.laminates.kinking.KinkingResult(strength, strain, strains, stress, angles, weights, peaks, average_strains=None)
 morphogen.laminates.kinking.KinkingResult.mean_angle_strength
 morphogen.laminates.kinking.KinkingResult.ply(self, ply)
+morphogen.laminates.kinking.KinkingResult.stress_at(self, strain)
+morphogen.laminates.kinking.SHEAR_MODULI
 morphogen.laminates.kinking.ShearLaw(G, tau_y, n, source='')
+morphogen.laminates.kinking.ShearLaw.coefficient
 morphogen.laminates.kinking.ShearLaw.compliance(self, tau)
 morphogen.laminates.kinking.ShearLaw.fit(cls, gamma, tau, *, G=None, source='')
+morphogen.laminates.kinking.ShearLaw.from_coefficient(cls, G, K, tau_ref, n, *, source='')
 morphogen.laminates.kinking.ShearLaw.from_config(cls, config)
+morphogen.laminates.kinking.ShearLaw.from_matrix(self, fibre_fraction)
 morphogen.laminates.kinking.ShearLaw.gamma(self, tau)
 morphogen.laminates.kinking.ShearLaw.gamma_y
 morphogen.laminates.kinking.ShearLaw.tau(self, gamma, *, tol=1e-12)
 morphogen.laminates.kinking.ShearLaw.to_config(self)
 morphogen.laminates.kinking.im7_8552_shear_curves()
-morphogen.laminates.kinking.kink_curve(ply, law, angle, *, softening=0.0, taus=None)
-morphogen.laminates.kinking.kinking_strength(ply, law, misalignment, *, softening=0.0, step=0.1, max_angle=None, max_strain=None, strain_steps=4000, taus=None)
-morphogen.laminates.kinking.misalignment_weights(misalignment, *, step=0.1, max_angle=None)
-morphogen.laminates.kinking.peak(law, angle)
+morphogen.laminates.kinking.kink_curve(ply, law, angle, *, softening=0.0, taus=None, modulus='secant')
+morphogen.laminates.kinking.kinking_strength(ply, law, misalignment, *, softening=None, step=0.01, max_angle=None, max_strain=None, strain_steps=4000, taus=None, modulus='secant', gauge=None)
+morphogen.laminates.kinking.misalignment_weights(misalignment, *, step=0.01, max_angle=None)
+morphogen.laminates.kinking.peak(law, angle, *, band_angle=0.0, transverse_ratio=None)
 morphogen.laminates.optimize.Evaluation(genes, laminate, objective, violation, details=<factory>)
 morphogen.laminates.optimize.Evaluation.feasible
 morphogen.laminates.optimize.LaminateDesign(options, slots, loads=(), *, objective='mass', panel=None, buckling_factor=None, stiffness=None, rules=None, buckling='whitney')
@@ -9669,6 +9674,7 @@ morphogen.morphology.boolean_checks.Check.as_dict(self)
 morphogen.morphology.boolean_checks.HYPOTHESES
 morphogen.morphology.boolean_checks.VERDICTS
 morphogen.morphology.boolean_checks.boolean_checks(image, phase=1, *, false_alarm=0.001, z=None, rtol=0.05, euler_rtol=0.25, blocks=None, floor=0.05, max_size=None)
+morphogen.morphology.fibre_tracking.ASSIGNMENTS
 morphogen.morphology.fibre_tracking.FibreTracks(axis, fibre, slice, centre, area, spacing, origin, shape, gaps, cut=None, merged=None)
 morphogen.morphology.fibre_tracking.FibreTracks.angles(self, *, smoothing=None, min_slices=2)
 morphogen.morphology.fibre_tracking.FibreTracks.centreline(self, i, *, smoothing=0.0)
@@ -9684,7 +9690,7 @@ morphogen.morphology.fibre_tracking.FibreTracks.whole(self)
 morphogen.morphology.fibre_tracking.MEMORY
 morphogen.morphology.fibre_tracking.MERGED_AREA
 morphogen.morphology.fibre_tracking.model_centrelines(micro, heights)
-morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, max_gap=2)
+morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, max_gap=2, assignment='optimal')
 morphogen.morphology.identification.CANDIDATES
 morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
 morphogen.morphology.identification.Candidate.total

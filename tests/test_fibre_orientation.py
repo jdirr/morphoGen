@@ -150,6 +150,11 @@ def test_the_misalignment_of_long_fibres():
     assert abs(o.mean_direction[2]) > 0.999
     s = o.summary()
     assert s["misalignment_rms"] == pytest.approx(o.misalignment)
+    assert s["misalignment_median"] == pytest.approx(np.median(o.angles()))
+    assert s["misalignment_rms"] < s["misalignment_p95"]
+    first, second = o.tilts()
+    assert s["tilt_sd_1"] == pytest.approx(np.std(first))
+    assert s["tilt_sd_2"] == pytest.approx(np.std(second))
     assert s["a2_1"] >= s["a2_2"] >= s["a2_3"] and sum(s[f"a2_{i}"] for i in (1, 2, 3)) == (
         pytest.approx(1.0)
     )
@@ -259,6 +264,10 @@ def test_the_bounds_of_a_ply():
     np.testing.assert_allclose(aligned["reuss"], c, atol=1e-9 * c.max())
     with pytest.raises(ValueError, match="6 x 6"):
         orientation_average(np.eye(3), x, x)
+    skewed = c.copy()
+    skewed[3, 3] *= 1.3  # C44 no longer (C22 - C23) / 2
+    with pytest.raises(ValueError, match="transversely isotropic"):
+        orientation_average(skewed, x, x)
 
 
 def test_the_measure_of_the_registry():
