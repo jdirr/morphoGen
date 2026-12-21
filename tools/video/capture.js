@@ -377,13 +377,29 @@ async function caseAM(page, folder, state) {
   await s.computed(() => drawn(page, '#gen-out'));
   await view3d(page, '#gen-out');
   await s.turn('#gen-out', { rotate: 1.3 });
-  // printability along z
-  await s.tab('create', 'printing', { tool: 'printability_check' });
-  s.caption(kick, 'Printable? Walls and overhangs checked');
+  // printable by laser powder bed fusion along z: the checks of the process, the map of the
+  // voxels at fault through the middle of the part (none: the sections of the part)
+  await s.tab('create', 'printing', { tool: 'printability_process' });
+  s.caption(kick, 'Printable by laser powder bed fusion?');
+  s.hold(0.4);
   await s.camOn('#toolgo-printing', { minW: 820, pad: 200, dur: 0.5 });
   await s.click('#toolgo-printing', { dur: 0.5, after: 0 });
   await s.computed(() => drawn(page, '#toolout-printing'));
+  const verdict = await page.evaluate(() => {
+    // the findings of the checks: every one passed, its struts all buildable
+    const text = document.getElementById('toolout-printing').innerText;
+    return { struts: /all buildable/.test(text), trapped: /no closed cavity/.test(text),
+             failed: /\bfalse\b/.test(text) };
+  });
+  if (!verdict.struts || !verdict.trapped || verdict.failed) {
+    throw new Error(`printability: the checks did not all pass (${JSON.stringify(verdict)})`);
+  }
+  s.caption(kick, 'Yes: every strut self-supporting, no trapped powder');
   await s.camOn('#toolout-printing', { pad: 12, dur: 0.6, minW: 640, maxH: 560 });
+  s.hold(0.8);
+  const faults = page.locator('#toolout-printing figure').first();  // the sections of the part
+  await s.scrollToShow(faults, { margin: 260, dur: 0.6 });
+  await s.camOn(faults, { minW: 640, pad: 120, dur: 0.6 });
   s.hold(0.9);
   // a cycle in Ti-6Al-4V, judged by Crossland's criterion
   await s.tab('simulate', 'mechanics', { tool: 'path' });

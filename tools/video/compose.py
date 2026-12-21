@@ -798,8 +798,9 @@ class Slowed(Segment):
         return self.inner.render(t / self.factor)
 
 
-#: How much slower than the clock of the capture the video plays (the pace asked for)
-SLOW = 1.5
+#: How much slower than the clock of the capture the video plays (the pace asked for: 1.5
+#: at first, then 10 % faster)
+SLOW = 1.35
 
 #: The shots of capture.js, in their order in the video
 CASES = ("am", "cox", "woven", "ebsd")
