@@ -1606,7 +1606,8 @@ class CohesiveProblem:
         ``result.control``: 0 for a step under the control of the
         displacements, 1 for one under that of the dissipation; ``result.dissipated``: the
         energy each step dissipated, ``½ (f₀ · u − u₀ · f)``."""
-        from morphogen.fracture.control import DissipationControl, _leap, dissipated
+        from morphogen.fracture.control import DissipationControl, _leap
+        from morphogen.fracture.control import dissipated as _spent
 
         if control is not None:
             if not isinstance(control, DissipationControl):
@@ -1799,7 +1800,7 @@ class CohesiveProblem:
             applied = np.zeros(n)  # the reactions and the dead loads
             applied[dofs] = f[dofs]
             applied[free] = load_now
-            spent = dissipated(applied_last, u, applied, u_try)
+            spent = _spent(applied_last, u, applied, u_try)
             controls.append(mode)
             dissipations.append(spent)
             if mode == 1:
