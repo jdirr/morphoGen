@@ -6,6 +6,24 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* TFEL 5.2 (18/12/2026) in morphoGen's MFront behaviours ([theory notes](docs/theory.md)
+  §36): `compile_mfront` compiles the sources in MFront's compatibility mode 5.2.0 from
+  TFEL 5.2 on (`COMPATIBILITY_MODE`, `compatibility_mode=`; a source that declares its own
+  mode keeps it), so that later versions of TFEL give them the same results; the library
+  records it (`declared_compatibility_mode`), and so does the law that MGIS loads, with
+  the version of TFEL that generated it (`MFrontLaw.compatibility_mode`, `.tfel`);
+  `morphogen info` shows it. TFEL 5.1 has no modes and is served as before.
+* MFront configuration files (TFEL 5.2's `--configuration-file`: the compiler, its flags,
+  the options of the interfaces), named by `MORPHOGEN_MFRONT_CONFIGURATION` or given to
+  `compile_mfront(configuration=...)`, passed to every compilation. Where `tfel-config`
+  prints its flags with NUL bytes (conda-forge's TFEL 5.1.0, `broken_compiler_flags`),
+  which broke every compilation, `compile_mfront` compiles with `CXXFLAGS="-O2
+  -std=c++20"` unless `CXXFLAGS` or a configuration file gives the flags.
+* The stress-free expansion of an MFront source, as TFEL 5.2's `mfront-query` answers it
+  (`stress_free_expansion`; None before 5.2): the Abaqus inputs of finite strains refuse a
+  user's law that declares one (MFront's abaqus interface drops it in finite strains), and
+  a material that expands while its MFront behaviour computes no expansion warns that its
+  own is not applied along the paths.
 * The criteria in finite life against the multiaxial tests of an additively manufactured
   steel (`morphogen.validation.multiaxial_fatigue`; [theory notes](docs/theory.md) §319):
   the 313 tests of Karolczuk & Kurek (2025, Mendeley Data, CC BY 4.0) on thin-walled tubes

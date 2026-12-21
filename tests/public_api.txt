@@ -3069,20 +3069,26 @@ morphogen.homogenization.materials.voigt_to_tensor4(d)
 morphogen.homogenization.materials.young_poisson(bulk, shear)
 morphogen.homogenization.mesh_flow.DIRECT_LIMIT
 morphogen.homogenization.mesh_flow.mesh_permeability(mesh, materials=None, *, pores=None, viscosity=1.0, solver='auto', tol=1e-08, maxiter=None, fields=False, axes=(0, 1, 2))
+morphogen.homogenization.mfront.COMPATIBILITY_MODE
+morphogen.homogenization.mfront.FALLBACK_CXXFLAGS
 morphogen.homogenization.mfront.INSTALL
 morphogen.homogenization.mfront.MFrontBehaviour(library=None, source=None, behaviour=None, material_properties=(), parameters=(), external_state_variables=(), temperature=293.15, plastic_strain=None)
 morphogen.homogenization.mfront.MFrontBehaviour.from_config(cls, spec)
 morphogen.homogenization.mfront.MFrontBehaviour.to_config(self)
-morphogen.homogenization.mfront.MFrontLaw(spec, behaviour, finite, n_grad, n_force, n_isv, identity=<factory>, p_offset=None, elastic_offset=None, orthotropic=False, symmetric=False)
+morphogen.homogenization.mfront.MFrontLaw(spec, behaviour, finite, n_grad, n_force, n_isv, identity=<factory>, p_offset=None, elastic_offset=None, orthotropic=False, symmetric=False, tfel=None, compatibility_mode=None)
 morphogen.homogenization.mfront.MFrontLaw.width
 morphogen.homogenization.mfront.MFrontPoints(laws, kind, pmat, point_mat, rotations, finite, threads=None, symmetric=True)
 morphogen.homogenization.mfront.MFrontPoints.integrate(self, grads, dtemp, dt, old, new, stress, tangent)
 morphogen.homogenization.mfront.MFrontPoints.integrate_compact(self, grads, dtemp, dt, old, new, stress, tangent)
 morphogen.homogenization.mfront.available()
-morphogen.homogenization.mfront.compile_mfront(source, *, directory=None)
+morphogen.homogenization.mfront.broken_compiler_flags(exe=None)
+morphogen.homogenization.mfront.compile_mfront(source, *, directory=None, compatibility_mode='5.2.0', configuration=None)
+morphogen.homogenization.mfront.declared_compatibility_mode(library, behaviour)
 morphogen.homogenization.mfront.declared_symmetric(library, behaviour)
 morphogen.homogenization.mfront.info()
 morphogen.homogenization.mfront.load_behaviour(spec, *, finite)
+morphogen.homogenization.mfront.stress_free_expansion(source)
+morphogen.homogenization.mfront.tfel_version(exe=None)
 morphogen.homogenization.micromagnetics.ANISOTROPIES
 morphogen.homogenization.micromagnetics.BOLTZMANN
 morphogen.homogenization.micromagnetics.Dynamics(times, means, final, frame_times, states=<factory>)
@@ -4238,7 +4244,7 @@ morphogen.io.meshes.write_vtu_tri(path, mesh, cell_data=None, point_data=None, *
 morphogen.io.metaimage.read_mhd(path)
 morphogen.io.metaimage.write_mhd(path, image, *, compress=False)
 morphogen.io.mfront.ABAQUS_AXES
-morphogen.io.mfront.UserBehaviour(source, name, orthotropic, properties, internal_variables, strain_measure=None, abaqus_axes=False)
+morphogen.io.mfront.UserBehaviour(source, name, orthotropic, properties, internal_variables, strain_measure=None, abaqus_axes=False, expansion=None)
 morphogen.io.mfront.identifier(name)
 morphogen.io.mfront.mfront_brick(material, kinematics='small')
 morphogen.io.mfront.mfront_source(material, name, *, kinematics='small', elastic_properties=False)

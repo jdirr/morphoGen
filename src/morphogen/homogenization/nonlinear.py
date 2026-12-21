@@ -52,6 +52,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+import warnings
 from collections import deque
 from dataclasses import dataclass, field
 from functools import partial
@@ -545,11 +546,20 @@ def behaviour_table(
         if m.void:
             continue
         if m.mfront is not None:
-            from morphogen.homogenization.mfront import load_behaviour
+            from morphogen.homogenization.mfront import load_behaviour, stress_free_expansion
 
             kind[sel] = MFRONT
             pmat[sel] = len(laws)
             laws.append(load_behaviour(m.mfront, finite=finite))
+            # an MFront behaviour computes its own thermal strain from the temperature
+            if m.expands and m.mfront.source and stress_free_expansion(m.mfront.source) is False:
+                warnings.warn(
+                    f"phase {int(p)}: the expansion of the material is not that of its MFront "
+                    f"behaviour {m.mfront.behaviour}, which computes none along the paths "
+                    "(@ComputeThermalExpansion in its source)",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
         elif m.learned is not None:  # integrated outside the kernels too, by its model
             from morphogen.learning.behaviour import learned_law
 

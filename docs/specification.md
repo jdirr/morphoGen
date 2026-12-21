@@ -235,7 +235,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-E4 | Gmsh scripts (.geo) of unions of spheres and cylinders, for conforming meshes | S | Done |
 | FR-E5 | Conforming tetrahedral meshes of implicit geometry (MMG), periodic when needed, mirrored for symmetric cells | M | Done |
 | FR-E6 | XDMF, FEniCSx, Neper and DAMASK files; periodic equations for Abaqus and CalculiX; AMITEX_FFTP inputs and results | S | Done |
-| FR-E7 | MFront sources of morphoGen's nonlinear laws, and the materials of AMITEX_FFTP and Abaqus inputs, user laws included | S | Done |
+| FR-E7 | MFront sources of morphoGen's nonlinear laws, and the materials of AMITEX_FFTP and Abaqus inputs, user laws included; from TFEL 5.2 on, the user's laws of finite strains that declare a stress-free expansion refused for Abaqus, whose interface has none in finite strains | S | Done |
 | FR-E8 | Tables (CSV, TXT, XLSX) and figures (PNG, TIFF, SVG, PDF, TikZ) through one export entry point | S | Done |
 | FR-E9 | Exact conforming meshes without a background grid, by default wherever the model has an exact geometry | S | Done |
 | FR-E10 | Particles of a phase for the discrete element method: surfaces, sphere clumps, files for LMGC90, LAMMPS and YADE | S | Done |
@@ -315,7 +315,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H18 | Crystal plasticity of polycrystals (Méric-Cailletaud), slip systems turned grain by grain | M | Done |
 | FR-H19 | Finite strains for every nonlinear behaviour and loading path | M | Done |
 | FR-H20 | Loading paths on voxel images by the FFT solver, without locking, in small and finite strains | M | Done |
-| FR-H21 | MFront behaviours in every nonlinear solver through MGIS, and behaviours learned from data | S | Done |
+| FR-H21 | MFront behaviours in every nonlinear solver through MGIS, and behaviours learned from data; with TFEL 5.1 and 5.2, the sources compiled again when MFront changes (its path and version in the key of the cache), in MFront's compatibility mode 5.2.0 from TFEL 5.2 on (recorded in the library and the law), with a configuration file of MFront (`MORPHOGEN_MFRONT_CONFIGURATION`), and with flags of their own where `tfel-config` prints NUL bytes (conda-forge's TFEL 5.1.0); a material that expands while its MFront behaviour computes no stress-free expansion warned (TFEL 5.2's `mfront-query`) | S | Done |
 | FR-H22 | Couplings of transport, chemistry and mechanics: diffusion, oxidation, ageing, hydrolysis, hygromorph layers | S | Done |
 | FR-H23 | FEniCSx as an interchangeable solver of the finite element problems | S | Done |
 | FR-H24 | Nonuniform transformation field analysis: reduced models of elastoplastic composites | S | Done |
@@ -722,6 +722,8 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.79 | 2026-12-19 | Critical distances: El Haddad's length, the point, line and volume methods, the inverse searches from one or two notches, the lengths of lives, and the fields of cells read over balls in the fatigue of paths and in configurations (FR-H103) |
 | 2.80 | 2026-12-19 | The critical distances against the notched specimens of COST CA23109: round bars in tension, torsion and bending and plates in their plane, the papers' stress concentration factors and lengths found again, the lengths in finite life and the lives of the other notched tests (FR-H104) |
 | 2.81 | 2026-12-19 | Braun et al.'s stress concentration factors found to be those of their notches on both edges of the plate, 15 and 13 % above those of the plates they tested (a notch across from a cutout); plates notched on both edges (`symmetric_axis`); the readings along the bisector held within the ligament, where the line method raised on the plates of 316L and the bars of Ti-6Al-4V and En3B (FR-H104) |
+| 2.105 | 2026-12-21 | TFEL 5.2: the compiled sources keyed by the path and the version of MFront, and compiled in MFront's compatibility mode 5.2.0 from TFEL 5.2 on, recorded in their libraries and their laws; morphoGen's MFront tests and exported sources checked with TFEL 5.1.0 and 5.2.0 (FR-H21) |
+| 2.106 | 2026-12-21 | MFront configuration files passed to the compilations (`MORPHOGEN_MFRONT_CONFIGURATION`, TFEL 5.2), the flags of the compiler where `tfel-config` prints NUL bytes (conda-forge's TFEL 5.1.0), and the stress-free expansions of the sources queried (`mfront-query`, TFEL 5.2): the user's expanding laws of finite strains refused for Abaqus, the expansions of materials that their MFront behaviour does not apply warned (FR-H21, FR-E7) |
 
 ## 14. References
 

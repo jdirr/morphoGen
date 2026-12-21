@@ -1017,8 +1017,10 @@ class UserBehaviour:
     codes need it: its source, name and symmetry, the names of its material properties
     in the order of their declaration, the number of its internal state variables, its
     strain measure (finite strains: Hencky, GreenLagrange; None: the deformation
-    gradient) and whether Abaqus gives its axes through its first six state variables
-    (``@AbaqusOrthotropyManagementPolicy MFront``)."""
+    gradient), whether Abaqus gives its axes through its first six state variables
+    (``@AbaqusOrthotropyManagementPolicy MFront``) and whether it computes a stress-free
+    expansion (:func:`~morphogen.homogenization.mfront.stress_free_expansion`; None:
+    unknown, before TFEL 5.2)."""
 
     source: Path
     name: str
@@ -1027,6 +1029,7 @@ class UserBehaviour:
     internal_variables: int
     strain_measure: str | None = None
     abaqus_axes: bool = False
+    expansion: bool | None = None
 
 
 def _source_text(path: Path) -> str:
@@ -1042,7 +1045,7 @@ def user_behaviour(material, kinematics: str = "small") -> UserBehaviour:
     the deformation gradient, or with Hencky's or Green-Lagrange's strain measure)
     without external state variables but the temperature, given by its source (the
     exports compile it for their interface)."""
-    from morphogen.homogenization.mfront import load_behaviour
+    from morphogen.homogenization.mfront import load_behaviour, stress_free_expansion
 
     if kinematics not in ("small", "finite"):
         raise ValueError("kinematics: 'small' or 'finite'")
@@ -1073,7 +1076,7 @@ def user_behaviour(material, kinematics: str = "small") -> UserBehaviour:
     names = tuple(v.name for v in law.behaviour.mps)
     axes = law.orthotropic and _ABAQUS_POLICY.search(text) is not None
     return UserBehaviour(Path(spec.source), spec.behaviour, law.orthotropic, names, law.n_isv,
-                         measure, axes)  # fmt: skip
+                         measure, axes, stress_free_expansion(spec.source))  # fmt: skip
 
 
 def write_parameters(directory, behaviour: str, parameters) -> Path | None:

@@ -224,6 +224,19 @@ On Windows, MFront needs the C++ compiler of Visual Studio (its Build Tools); WS
 Ubuntu and Miniforge is simpler, and is where morphoGen's MFront tests run.
 `morphogen info` shows MGIS and the version of MFront found.
 
+morphoGen works with TFEL 5.1 and 5.2 (MGIS 3.1 loads the behaviours that both compile).
+It compiles the `.mfront` sources of the materials on first use and caches the libraries
+in `~/.cache/morphogen/mfront` (or the folder that `MORPHOGEN_MFRONT_CACHE` names), by
+source and by version of MFront: an update of TFEL compiles them again. With TFEL 5.2 or
+later it compiles them in MFront's compatibility mode 5.2.0, so that their results do not
+change with later versions of TFEL. conda-forge's TFEL 5.1.0 prints its compiler flags
+with NUL bytes, which break MFront's makefiles: morphoGen then compiles with
+`CXXFLAGS="-O2 -std=c++20"` unless `CXXFLAGS` is set; to compile the sources that
+morphoGen exports for other codes by hand with that version, set it yourself. With TFEL
+5.2 or later, `MORPHOGEN_MFRONT_CONFIGURATION` can name an MFront configuration file
+(`mfront --configuration-file`: the compiler, its flags, the options of the interfaces),
+which morphoGen passes to every compilation.
+
 ## Check the installation
 
 ```bash

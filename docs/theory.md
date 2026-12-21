@@ -3592,6 +3592,47 @@ behaviour (`material_properties`, all required). The parameters (`parameters`) a
 the behaviour, globally for its library in the process: materials that share a behaviour
 must agree on them.
 
+**Versions of TFEL.** The cache of the compiled sources is keyed by the SHA-256 of the
+source, of the path and the `--version` of `mfront`, of its options and of the flags of
+the compiler: a library links the shared libraries of the TFEL that built it
+(`libTFELMaterial.so.5.1.0` and the others of that version, through its run path), which
+an update of TFEL removes. TFEL 5.2 brings compatibility modes: a version number that
+governs the defaults of MFront and the algorithms of the code that it generates, so that
+a behaviour compiled in a mode gives the same results whatever later TFEL compiles it
+(the first versioned entities are the physical constants and the trust regions of
+Powell's dog leg; a new default of a later version is the default of its own mode only).
+From TFEL 5.2 on, `compile_mfront` compiles in the mode 5.2.0
+(`--default-compatibility-mode=5.2.0`; a source that declares its own mode in the options
+of its DSL keeps it), which the library records (the symbol
+`<behaviour>_compatibility_mode`, read by `declared_compatibility_mode`) and the law
+loaded by MGIS carries with the version of TFEL that generated it; TFEL 5.1 has no modes
+and refuses the option, which is then not given. An MFront configuration file (TFEL 5.2:
+`--configuration-file`, the compiler of each language and its flags, the options of the
+interfaces), named by `MORPHOGEN_MFRONT_CONFIGURATION`, is passed to every compilation.
+conda-forge's TFEL 5.1.0 prints the flags of `tfel-config --compiler-flags` followed by NUL
+bytes (the prefix of its build, replaced at installation by a shorter one, is padded
+with them): `make` cuts the flags of the makefiles that MFront writes at the first, their
+`-std=c++20` is lost and their `-ansi` wins, so that no behaviour compiles. morphoGen
+reads that output before compiling and then compiles with `CXXFLAGS="-O2 -std=c++20"`,
+which MFront puts in place of its optimization flags, unless the user gives `CXXFLAGS` or
+a configuration file. On Linux, the libraries that TFEL 5.2 builds carry the folder of
+TFEL's libraries in their run path, so that the codes that load them need no
+`LD_LIBRARY_PATH` for TFEL (the inputs that morphoGen writes for Abaqus still put the
+folder of the behaviours there, for Abaqus to find `libABAQUSBEHAVIOUR.so`). The
+behaviours of morphoGen's tests and its exported sources were compiled by TFEL 5.1.0 and
+5.2.0 and integrated by MGIS 3.1 along the paths of the tests: their stresses agree within
+$10^{-10}$ of the largest (von Mises and Hill's criterion in small strains and in the
+logarithmic space, a Méric–Cailletaud crystal, the porous plasticity of the brick,
+Rousselier's kernel).
+
+**Thermal expansion of a behaviour.** An MFront behaviour computes its own thermal strain
+from the temperature that MGIS gives it; the expansion of its material (`expansion`)
+serves the linear problems and the reference media only. TFEL 5.2's `mfront-query
+--compute-stress-free-expansion` tells whether a source computes a stress-free expansion
+(`stress_free_expansion`; unknown before 5.2): a material that expands but whose MFront
+behaviour computes none warns, when its paths are prepared, that its expansion is not
+applied to them.
+
 **Integration.** The points of each MFront material are integrated together by MGIS, with
 the consistent tangent, in its pool of threads (as many as Numba's). If an integration
 fails, the points of the material count as failures of the step, which is divided as for
@@ -3906,7 +3947,9 @@ over 600 K. MFront's abaqus interface has no stress-free expansion in finite str
 PNEWDT < 1, even at a constant temperature), so the inputs refuse the brick's expanding
 laws of finite strains (von Mises, Hill, GTN); morphoGen's own sources (the crystals,
 Hencky's elasticity, the porous kernels, the learned laws) subtract their thermal strain
-themselves and are not concerned. The AMITEX_FFTP exports refuse every expanding
+themselves and are not concerned. From TFEL 5.2 on, a user's law of finite strains that
+declares a stress-free expansion (`mfront-query --compute-stress-free-expansion`, §36) is
+refused as well; with TFEL 5.1 it cannot be told. The AMITEX_FFTP exports refuse every expanding
 phase written as an MFront law: their loadings carry no change of temperature.
 
 **State variables.** The elastic strain (6), then the back strains of the kinematic terms

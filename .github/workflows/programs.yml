@@ -33,7 +33,9 @@ jobs:
       # conda-forge's TFEL 5.1.0 prints its compiler flags (tfel-config --compiler-flags)
       # with NUL bytes after its prefix, which make cuts off with the -std=c++20 of the
       # makefiles that MFront writes (whose -ansi then wins); MFront puts CXXFLAGS after
-      # -ansi, in place of its optimization flags
+      # -ansi, in place of its optimization flags. compile_mfront sets them itself when it
+      # finds those bytes; the tests that run mfront for the umat and abaqus interfaces,
+      # and Code_Aster, need them here
       CXXFLAGS: -O2 -std=c++20
     steps:
       - uses: actions/checkout@v5

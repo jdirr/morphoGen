@@ -19,6 +19,7 @@ import json
 import re
 import shutil
 import subprocess
+import warnings
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -1008,3 +1009,48 @@ def test_user_finite_laws(tmp_path):
     plain = {2: dataclasses.replace(CUBIC, mfront=MFrontBehaviour(source=str(bare)))}
     with pytest.raises(ValueError, match="AbaqusOrthotropyManagementPolicy"):
         io.save_mesh(mesh, tmp_path / "bare.inp", materials=plain, kinematics="finite")
+
+
+@needs_mfront
+def test_stress_free_expansion(tmp_path):
+    """Whether a source computes a stress-free expansion, as mfront-query answers it from
+    TFEL 5.2 on (None before): morphoGen's sources with and without an expansion, in small
+    and finite strains, and a twin. From 5.2 on, an Abaqus input of finite strains refuses
+    a user's law that expands (MFront's abaqus interface has no stress-free expansion in
+    finite strains; small strains pass), and a material whose MFront law computes no
+    expansion warns that its own is not applied along the paths."""
+    from helpers import box_mesh
+    from morphogen.io.mfront import user_behaviour
+
+    hot = Material(young=70e3, poisson=0.33, plasticity=VISCOUS, expansion=1.2e-5)
+    cold = Material(young=70e3, poisson=0.33, plasticity=VISCOUS)
+    crystal = dataclasses.replace(CUBIC, crystal_plasticity=FRANCIOSI, expansion=(1e-5, 2e-5, 3e-5))
+    sources = {
+        "Hot": (write_mfront(hot, tmp_path / "Hot.mfront"), True),
+        "HotLog": (write_mfront(hot, tmp_path / "HotLog.mfront", kinematics="finite"), True),
+        "HotCrystal": (write_mfront(crystal, tmp_path / "HotCrystal.mfront"), True),
+        "Cold": (write_mfront(cold, tmp_path / "Cold.mfront"), False),
+        "Twin": (TWINS / "VonMisesTwin.mfront", False),
+    }
+    modern = mf.tfel_version()[:2] >= (5, 2)
+    for name, (source, expands) in sources.items():
+        assert mf.stress_free_expansion(source) == (expands if modern else None), name
+    if not modern:
+        return
+    law = Material(young=70e3, poisson=0.33, mfront={"source": str(sources["HotLog"][0])})
+    assert user_behaviour(law, "finite").expansion is True
+    mesh = box_mesh((1, 1, 1), phase=lambda c: np.zeros(len(c), dtype=int))
+    with pytest.raises(ValueError, match="no stress-free expansion in finite strains"):
+        io.save_mesh(mesh, tmp_path / "hot.inp", materials={0: law}, kinematics="finite")
+    small = Material(young=70e3, poisson=0.33, mfront={"source": str(sources["Hot"][0])})
+    assert user_behaviour(small, "small").expansion is True
+    io.save_mesh(mesh, tmp_path / "small.inp", materials={0: small})
+    twin = Material(young=70e3, poisson=0.33, expansion=1e-5,
+                    mfront={"source": str(sources["Twin"][0])})  # fmt: skip
+    path = {"times": [0, 1], "strain": {"11": 1e-3}, "temperature": [0, 50]}
+    with pytest.warns(RuntimeWarning, match="computes none along the paths"):
+        simulate_point(twin, path)
+    hot_law = dataclasses.replace(twin, mfront={"source": str(sources["Hot"][0])})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        simulate_point(hot_law, path)
