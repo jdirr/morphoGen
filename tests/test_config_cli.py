@@ -5,6 +5,7 @@ import errno
 import itertools
 import json
 import os
+import re
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -145,6 +146,80 @@ def test_a_wrong_value_is_refused_by_name(kind, tmp_path):
             except Exception as exc:
                 pytest.fail(f"{where}: {type(exc).__name__}: {exc}")
     assert refused > len(seen) / 3
+
+
+#: The names of a configuration that are those of its author, or of a library that is not here
+FREE_NAMES = {
+    ("homogenization", "paths"),
+    ("homogenization", "loadings"),
+    ("homogenization", "ntfa", "training"),
+    ("laser_sheet", "compare"),
+    ("model", "arguments"),  # (of the generators of microgen)
+}
+
+
+@pytest.mark.parametrize("kind", LOADERS)
+def test_a_misspelled_key_is_refused(kind, tmp_path):
+    """Every key of every template, misspelled in turn: the file is refused by a message that
+    names it. The keys that the program passed over changed a study without a word (the span
+    of the bending of a sheet, the axis of a hole), or stopped it once the first computations
+    were done (a constraint of an optimization)."""
+    load, seen = LOADERS[kind][0], set()
+    for name, text in read_templates().items():
+        data = yaml.safe_load(text)
+        if file_kind(data) != kind:
+            continue
+        model = data["model"]["type"] if kind == "model" else None
+        for place in _places(data):
+            shape = tuple("*" if isinstance(key, int) else key for key in place)
+            shape = (shape, model if place[0] == "model" else None)
+            if isinstance(place[-1], int) or place[:-1] in FREE_NAMES or shape in seen:
+                continue
+            if place == (kind,):  # (the section that says what the file is)
+                continue
+            seen.add(shape)
+            wrong, key = copy.deepcopy(data), place[-1]
+            parent = wrong
+            for above in place[:-1]:
+                parent = parent[above]
+            renamed = [(f"{k}_x" if k == key else k, value) for k, value in parent.items()]
+            parent.clear()
+            parent.update(renamed)
+            with pytest.raises(ConfigError, match=key):
+                load(wrong, base_dir=tmp_path)
+                pytest.fail(f"{name}: {'.'.join(map(str, place))} misspelled is accepted")
+    assert seen
+
+
+@pytest.mark.parametrize(
+    ("place", "value", "message"),
+    [
+        ("part", {"box": {"size": 4.0, "orgin": [1, 0, 0]}}, "part.box: unknown keys ['orgin']"),
+        ("part", {"tube": {"radius": 2.0, "length": 9.0}}, "missing keys ['inner_radius']"),
+        ("part", {"box": 4.0, "sphere": {"radius": 1.0}}, "one shape of box"),
+        ("part", {"box": 4.0, "holes": [{"center": [2, 2], "radius": 1.0, "axis": "w"}]},
+         "part.holes[0].axis: x, y or z, got 'w'"),
+        ("material.architecture.model", {"type": "tpms", "surface": "gyroide"}, "gyroide"),
+        ("material.architecture.solid", "steeel", "steeel"),
+        ("material.architecture.volume_fraction", 1.3, "volume_fraction: between 0 and 1"),
+        ("material", {"young": 1.0, "poison": 0.3}, "poison"),
+        ("material.rotation", {"axis": [0, 0, 0], "angle": 10}, "rotation.axis"),
+    ],
+)  # fmt: skip
+def test_wrong_parts_and_materials_of_a_structure(place, value, message):
+    """The simple part and the materials of a structure are checked when its file is read: the
+    keys of the shape and of its holes, the model of an architecture with its relative density,
+    its solid, the rotation; and a good one is accepted (a box given by its size alone)."""
+    data = yaml.safe_load(read_templates()["structure_gyroid_beam"])
+    data["structure"]["part"] = {"box": 40.0, "holes": [{"center": [20, 20], "radius": 5}]}
+    assert load_structure_config(copy.deepcopy(data)).part == data["structure"]["part"]
+    *above, key = place.split(".")
+    parent = data["structure"]
+    for name in above:
+        parent = parent[name]
+    parent[key] = value
+    with pytest.raises(ConfigError, match=re.escape(message)):
+        load_structure_config(data)
 
 
 def test_files_that_a_command_cannot_read(tmp_path, monkeypatch, capsys):

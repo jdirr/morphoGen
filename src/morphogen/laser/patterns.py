@@ -48,6 +48,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen._utils import keyword_names
 from morphogen.laser.heat import Beam
 
 
@@ -748,6 +749,28 @@ PATTERNS = {
 }
 
 
+def check_pattern(pattern: dict) -> dict:
+    """The mapping of a pattern (its ``kind`` and the parameters of :func:`make_pattern`), once
+    its kind and the names of its parameters are known to exist (ValueError otherwise). The
+    kind ``none`` has no track, whatever its parameters."""
+    if not isinstance(pattern, dict) or "kind" not in pattern:
+        raise ValueError(f"a pattern is a mapping with its kind, got {pattern!r}")
+    kind = pattern["kind"]
+    if kind == "none":
+        return pattern
+    if kind == "polylines":
+        names = ["tracks"]
+    elif isinstance(kind, str) and kind in PATTERNS:
+        names = [n for n in keyword_names(PATTERNS[kind]) if n not in ("beam", "bottom", "pause")]
+    else:
+        raise ValueError(f"pattern: one of {[*sorted(PATTERNS), 'polylines']}, got {kind!r}")
+    names += ["rotation", "cover"]
+    unknown = sorted(set(pattern) - {"kind", *names})
+    if unknown:
+        raise ValueError(f"pattern {kind}: unknown keys {unknown}; it takes {', '.join(names)}")
+    return pattern
+
+
 def clip_path(path: LaserPath, lo, hi) -> LaserPath:
     """The parts of the tracks inside the box ``[lo, hi]`` (a track that leaves and
     comes back splits into several)."""
@@ -801,8 +824,7 @@ def make_pattern(
         if rotation:
             raise ValueError("rotation: give the polylines turned")
         return path
-    if kind not in PATTERNS:
-        raise ValueError(f"pattern: one of {[*sorted(PATTERNS), 'polylines']}, got {kind!r}")
+    check_pattern({"kind": kind, **params})
     x0, x1, y0, y1 = (float(v) for v in band)
     rotation = float(rotation) % 360.0
     if rotation == 0.0 and not cover:

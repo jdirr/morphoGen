@@ -1236,6 +1236,47 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
 SHAPES = ("box", "cylinder", "tube", "sphere")
 
 
+#: The keys of each of them, those that it needs and the others
+_SHAPE_KEYS = {
+    "box": ({"size"}, {"origin"}),
+    "cylinder": ({"radius", "length"}, {"axis", "origin"}),
+    "tube": ({"radius", "inner_radius", "length"}, {"axis", "origin"}),
+    "sphere": ({"radius"}, {"center"}),
+    "hole": ({"center", "radius"}, {"axis"}),
+}
+
+
+def check_shape(spec: dict) -> tuple[str, dict, list]:
+    """The simple part of a mapping (that of :func:`shape_step`): the name of its shape, the
+    parameters of it and its holes, their keys known to be right (ValueError otherwise)."""
+
+    def checked(where: str, kind: str, keys: dict) -> dict:
+        needed, others = _SHAPE_KEYS[kind]
+        if not isinstance(keys, dict):
+            raise ValueError(f"{where}: a mapping of {', '.join(sorted(needed | others))}, "
+                             f"got {keys!r}")  # fmt: skip
+        unknown, missing = sorted(set(keys) - needed - others), sorted(needed - set(keys))
+        if unknown:
+            raise ValueError(f"{where}: unknown keys {unknown}; allowed: "
+                             f"{sorted(needed | others)}")  # fmt: skip
+        if missing:
+            raise ValueError(f"{where}: missing keys {missing}")
+        if str(keys.get("axis", "z")) not in ("x", "y", "z"):
+            raise ValueError(f"{where}.axis: x, y or z, got {keys['axis']!r}")
+        return keys
+
+    spec = dict(spec)
+    holes = list(spec.pop("holes", None) or [])
+    if len(spec) != 1 or not set(spec) <= set(SHAPES):
+        raise ValueError(f"part: one shape of {', '.join(SHAPES)} (and holes), got "
+                         f"{sorted(spec)}")  # fmt: skip
+    ((kind, keys),) = spec.items()
+    if kind == "box" and not isinstance(keys, dict):  # its size alone
+        keys = {"size": keys}
+    keys = checked(f"part.{kind}", kind, keys)
+    return kind, keys, [checked(f"part.holes[{k}]", "hole", h) for k, h in enumerate(holes)]
+
+
 def shape_step(path, spec: dict, *, unit: str = "millimeter") -> Path:
     """A STEP file of a simple part: a ``box`` (``size``, ``origin``), a ``cylinder``
     (``radius``, ``length``, ``axis``, ``origin``: the centre of its lower face), a
@@ -1249,20 +1290,12 @@ def shape_step(path, spec: dict, *, unit: str = "millimeter") -> Path:
     unit = unit_name(unit)
     written = unit if unit in UNITS_STEP else "millimeter"
     f = UNITS[unit] / UNITS[written]  # the lengths given in the unit written
-    spec = dict(spec)
-    holes = list(spec.pop("holes", None) or [])
-    shapes = [k for k in spec if k in SHAPES]
-    unknown = sorted(set(spec) - set(SHAPES))
-    if unknown or len(shapes) != 1:
-        raise ValueError(f"part: one shape of {', '.join(SHAPES)} (and holes), got "
-                         f"{sorted(spec)}")  # fmt: skip
-    kind = shapes[0]
-    params = spec[kind] if isinstance(spec[kind], dict) else {"size": spec[kind]}
+    kind, params, holes = check_shape(spec)
     path = Path(path)
     with _session("morphogen_shape") as session:
         occ = session.gmsh.model.occ
         if kind == "box":
-            size = np.broadcast_to(np.asarray(params.get("size"), dtype=float), (3,)) * f
+            size = np.broadcast_to(np.asarray(params["size"], dtype=float), (3,)) * f
             origin = np.asarray(params.get("origin", (0.0, 0.0, 0.0)), dtype=float) * f
             if np.any(size <= 0):
                 raise ValueError("part.box.size: three positive lengths")
@@ -1336,6 +1369,7 @@ __all__ = [
     "CadFace",
     "CadMesh",
     "CadSolid",
+    "check_shape",
     "convert_to_step",
     "iges_length_unit",
     "mesh_cad",

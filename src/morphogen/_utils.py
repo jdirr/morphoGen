@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import math
 from collections.abc import Iterable
 
@@ -83,6 +84,12 @@ def exactly_one(name_a: str, a, name_b: str, b) -> None:
         )
     if a is None and b is None:
         raise ValueError(f"give exactly one of '{name_a}' and '{name_b}' (neither is given)")
+
+
+def keyword_names(function) -> list[str]:
+    """The names of the parameters of a function that are given by their name only."""
+    parameters = inspect.signature(function).parameters.values()
+    return [p.name for p in parameters if p.kind is inspect.Parameter.KEYWORD_ONLY]
 
 
 def unit_vector(v: Iterable[float], name: str) -> np.ndarray:

@@ -174,7 +174,7 @@ def structure_material(spec):
     """The :class:`~morphogen.structures.material.EffectiveMaterial` of a ``material``
     mapping (see the module); an architecture is homogenized here."""
     from morphogen import library as lib
-    from morphogen.homogenization.materials import Material, materials_from_config
+    from morphogen.homogenization.materials import Material
     from morphogen.structures.material import EffectiveMaterial, effective_material
 
     if isinstance(spec, EffectiveMaterial):
@@ -185,25 +185,10 @@ def structure_material(spec):
     density = spec.pop("density", None)
     units = spec.pop("units", None)
     if "architecture" in spec:
-        arch = dict(spec.pop("architecture"))
+        arch = spec.pop("architecture")
         if spec:
             raise ValueError(f"material: unknown keys {sorted(spec)} beside architecture")
-        _check_keys("material.architecture", arch, ARCHITECTURE, {"model"})
-        arch_units = arch.pop("units", units)
-        solid, materials = arch.pop("solid", None), arch.pop("materials", None)
-        if (solid is None) == (materials is None):
-            raise ValueError("material.architecture: solid (its phase 1) or materials")
-        given_solid, given_materials = solid, materials
-        chosen = lib.Units.parse(arch_units)
-        if solid is not None:
-            solid = Material.from_config(solid, units=chosen)
-        else:
-            materials = materials_from_config({**dict(materials), "units": chosen})
-        model = dict(arch.pop("model"))
-        if arch.get("thermal") and arch.get("capacity") is None:
-            arch["capacity"] = _named_capacity(given_solid, given_materials, chosen)
-        out = effective_material(model, solid, materials=materials, rotation=rotation,
-                                 name=name, **arch)  # fmt: skip
+        out = effective_material(**_architecture(arch, units), rotation=rotation, name=name)
         if density is not None:
             out.density = float(density)
         return out
@@ -226,6 +211,30 @@ def structure_material(spec):
     material = Material.from_config(named, units=lib.Units.parse(units))
     return EffectiveMaterial.from_material(material, rotation=rotation, capacity=capacity,
                                            name=name or "material")  # fmt: skip
+
+
+def _architecture(spec: dict, units=None) -> dict:
+    """The arguments of :func:`~morphogen.structures.material.effective_material` of an
+    ``architecture`` (see the module), its model and its materials made; ``units``: those of
+    the material that has it."""
+    from morphogen import library as lib
+    from morphogen.homogenization.materials import Material, materials_from_config
+    from morphogen.structures.material import architecture_model
+
+    arch = dict(spec)
+    _check_keys("material.architecture", arch, ARCHITECTURE, {"model"})
+    chosen = lib.Units.parse(arch.pop("units", units))
+    solid, materials = arch.pop("solid", None), arch.pop("materials", None)
+    if (solid is None) == (materials is None):
+        raise ValueError("material.architecture: solid (its phase 1) or materials")
+    if arch.get("thermal") and arch.get("capacity") is None:
+        arch["capacity"] = _named_capacity(solid, materials, chosen)
+    if solid is not None:
+        solid = Material.from_config(solid, units=chosen)
+    else:
+        materials = materials_from_config({**dict(materials), "units": chosen})
+    arch["model"] = architecture_model(arch["model"], arch.pop("volume_fraction", None))
+    return {**arch, "solid": solid, "materials": materials}
 
 
 def _named_capacity(solid, materials, units):
@@ -267,10 +276,12 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     _check_keys("structure", sec, SECTION, {"part"})
     part = sec["part"]
     if isinstance(part, dict):
-        from morphogen.io.cad import SHAPES
+        from morphogen.io.cad import check_shape
 
-        if not any(k in SHAPES for k in part):
-            raise ConfigError(f"structure.part: a file, or a shape of {', '.join(SHAPES)}")
+        try:
+            check_shape(part)
+        except ValueError as exc:
+            raise ConfigError(f"structure.{exc}") from None
     else:
         part = _file("structure.part", part, base)
     try:
@@ -376,16 +387,32 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
 
 
 def _check_material(spec: dict, where: str) -> None:
+    """A material made as :func:`structure_material` does, but for the computation of the
+    cell of an architecture: its model and its materials only."""
+    from morphogen.structures.material import rotation_matrix
+
     if not spec:
         raise ConfigError(f"{where}: its properties, or its architecture")
-    if "architecture" in spec:
-        _check_keys(where, spec, MATERIAL)
-        arch = _mapping(f"{where}.architecture", spec["architecture"])
-        _check_keys(f"{where}.architecture", arch, ARCHITECTURE, {"model"})
-        if ("solid" in arch) == ("materials" in arch):
-            raise ConfigError(f"{where}.architecture: solid (its phase 1) or materials")
-        if arch.get("method", "fft") not in ("fft", "fe"):
-            raise ConfigError(f"{where}.architecture.method: fft or fe")
+    if "architecture" not in spec:
+        try:
+            structure_material(spec)
+        except (TypeError, ValueError, KeyError) as exc:
+            raise ConfigError(f"{where}: {exc}") from None
+        return
+    _check_keys(where, spec, MATERIAL)
+    arch = _mapping(f"{where}.architecture", spec["architecture"])
+    _check_keys(f"{where}.architecture", arch, ARCHITECTURE, {"model"})
+    if ("solid" in arch) == ("materials" in arch):
+        raise ConfigError(f"{where}.architecture: solid (its phase 1) or materials")
+    if arch.get("method", "fft") not in ("fft", "fe"):
+        raise ConfigError(f"{where}.architecture.method: fft or fe")
+    try:
+        _architecture(arch, spec.get("units"))
+        rotation_matrix(spec.get("rotation"))
+    except ConfigError:
+        raise
+    except (TypeError, ValueError, KeyError) as exc:
+        raise ConfigError(f"{where}.architecture: {exc}") from None
 
 
 def fill_part(body, infill: dict, *, shell: float = 0.0, resolution: int = 128,

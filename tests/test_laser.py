@@ -581,6 +581,31 @@ def test_bending_case_and_its_configurations():
     assert m1["bending_load"] > m0["bending_load"]
 
 
+def test_names_that_a_case_does_not_have():
+    """The options of a test, the parameters of a pattern and the dotted names of a case are
+    refused when they do not exist, before any computation: a misspelled ``span`` was the
+    default one, a misspelled constraint stopped an optimization after an evaluation."""
+    with pytest.raises(
+        ValueError, match=r"loading bending: unknown keys \['spam'\]; it takes span"
+    ):
+        SheetCase(loading={"kind": "bending", "spam": 20.0})
+    with pytest.raises(ValueError, match="loading tension: unknown keys"):
+        SheetCase(loading={"keep_fields": True})
+    with pytest.raises(ValueError, match=r"pattern corrugated: unknown keys \['amplitud'\]"):
+        SheetCase(pattern={"kind": "corrugated", "amplitud": 1.0})
+    case = SheetCase(pattern={"kind": "none", "amplitude": 1.0}, loading={"max_strain": 0.1})
+    turned = case.with_values({"pattern": {"kind": "straight", "rotation": 90.0}})
+    assert turned.pattern["rotation"] == 90.0 and case.pattern["kind"] == "none"
+    assert case.with_values({"beam.power": 90.0, "element": 1.0}).beam.power == 90.0
+    for name, message in (("beam.powr", "a beam has power, speed"), ("evaluate", "unknown"),
+                          ("loading.sptep", "loading tension: unknown keys")):  # fmt: skip
+        with pytest.raises(ValueError, match=message):
+            case.with_values({name: 1.0})
+    for constraints in ({"yield": [400, None]}, {"yield_strength": 400}):
+        with pytest.raises(ValueError, match="constraint on 'yield"):
+            optimize(case, {"beam.power": [80.0, 90.0]}, constraints=constraints)
+
+
 def test_aisi430_fully_treated_as_measured():
     # Wang et al. 2022: ten tracks at 1 mm pitch, double laser under argon (the preset's
     # hardening is fitted to these mean hardnesses)

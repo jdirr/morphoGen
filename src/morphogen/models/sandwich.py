@@ -77,6 +77,7 @@ on grids, that layer keeps the sign of its phases (``±`` the band of the grid).
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import dataclass
 from typing import ClassVar
@@ -88,6 +89,7 @@ from morphogen.image import VoxelImage
 from morphogen.models.base import (
     Microstructure,
     Model,
+    get_model,
     model_from_config,
     param,
     register,
@@ -180,6 +182,12 @@ def _spec(i: int, layer) -> dict:
     if extra and kind not in FABRICS:
         raise ValueError(f"{where}: unknown keys {sorted(extra)}; a layer takes "
                          f"{', '.join(KEYS)}")  # fmt: skip
+    if extra:
+        names = [f.name for f in dataclasses.fields(get_model(FABRICS[kind]))]
+        unknown = sorted(set(extra) - set(names))
+        if unknown:
+            raise ValueError(f"{where}: unknown keys {unknown}; a layer of {kind} takes "
+                             f"{', '.join((*KEYS, *names))}")  # fmt: skip
     if "thickness" not in layer:
         raise ValueError(f"{where}: its thickness")
     out = {"kind": kind, "thickness": _number(layer["thickness"], f"{where}.thickness"),

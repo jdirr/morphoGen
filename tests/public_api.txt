@@ -4226,6 +4226,7 @@ morphogen.io.cad.SHAPES
 morphogen.io.cad.STEP_SUFFIXES
 morphogen.io.cad.UNITS
 morphogen.io.cad.UNIT_ALIASES
+morphogen.io.cad.check_shape(spec)
 morphogen.io.cad.convert_to_step(path, target=None, *, program=None, dispatch=None)
 morphogen.io.cad.iges_length_unit(path)
 morphogen.io.cad.mesh_cad(source, *, size=None, order=1, min_size=0.0, curvature=12, unit=None, file_unit=None, angle=40.0, optimize=True, threads=None)
@@ -5147,6 +5148,7 @@ morphogen.laser.design.SheetCase.path(self)
 morphogen.laser.design.SheetCase.with_values(self, values)
 morphogen.laser.design.SheetResult(path, treatment, tensile, measures, time_s=0.0, bending=None, directions=<factory>)
 morphogen.laser.design.case_measures(case, path, treat, tens, bend=None, *, inside=None)
+morphogen.laser.design.check_loading(loading)
 morphogen.laser.design.expected_improvement(mean, std, best)
 morphogen.laser.design.hill48(r_values)
 morphogen.laser.design.optimize(case, parameters, *, objective='strength_ductility', constraints=None, target=None, method='bayesian', evaluations=40, initial=None, levels=5, penalty=100.0, seed=0, callback=None, **options)
@@ -5291,6 +5293,7 @@ morphogen.laser.patterns.Track.reversed(self)
 morphogen.laser.patterns.Track.shifted(self, dx=0.0, dy=0.0)
 morphogen.laser.patterns.Track.time
 morphogen.laser.patterns.chain_edges(vertices, edges)
+morphogen.laser.patterns.check_pattern(pattern)
 morphogen.laser.patterns.clip_path(path, lo, hi)
 morphogen.laser.patterns.corrugated(x0, x1, y0, y1, *, count=1, amplitude=1.0, period=10.0, phase=0.0, shape='sine', spacing=None, offset=0.0, margin=5.0, resolution=24, alternate=True, beam, bottom=None, pause=30.0)
 morphogen.laser.patterns.crossed(x0, x1, y0, y1, *, angle=45.0, spacing=3.0, spacing2=None, offset=0.0, margin=5.0, alternate=True, beam, bottom=None, pause=30.0)
@@ -5325,6 +5328,7 @@ morphogen.laser.process.TreatmentResult.mean_hardness
 morphogen.laser.process.TreatmentResult.volume_fraction(self)
 morphogen.laser.run.CELLULAR
 morphogen.laser.run.CELL_METHODS
+morphogen.laser.run.CELL_START
 morphogen.laser.run.LaserConfig(case, compare, optimization, seed, cellular, directory, figures, fields, gcode, resolution, source=<factory>)
 morphogen.laser.run.OPTIMIZATION
 morphogen.laser.run.OUTPUTS
@@ -10704,6 +10708,7 @@ morphogen.structures.material.EffectiveMaterial.thermal_strain
 morphogen.structures.material.EffectiveMaterial.turned(self, rotation)
 morphogen.structures.material.METHODS
 morphogen.structures.material.VOXELS
+morphogen.structures.material.architecture_model(model, volume_fraction=None)
 morphogen.structures.material.cell_strains(strains, g)
 morphogen.structures.material.effective_material(model, solid=None, *, materials=None, volume_fraction=None, cell_size=None, voxels=48, method='fft', mesh_size=None, rotation=None, seed=0, tolerance=1e-06, fields=True, units=None, name=None, thermal=False, capacity=None)
 morphogen.structures.material.rotation_matrix(spec=None)

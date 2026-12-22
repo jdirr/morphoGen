@@ -401,6 +401,22 @@ def _capacities(capacity, given: dict, mats: dict, units) -> dict | None:
     return dict.fromkeys(solids, float(capacity))
 
 
+def architecture_model(model, volume_fraction=None):
+    """The model of an architecture (a :class:`~morphogen.models.base.Model` or its
+    configuration), of the relative density ``volume_fraction`` if given."""
+    from morphogen.models.base import Model, get_model, model_from_config
+
+    if volume_fraction is None:
+        return model if isinstance(model, Model) else model_from_config(model)
+    config = model.to_config() if isinstance(model, Model) else dict(model)
+    kind = get_model(str(config.get("type")))
+    if not any(f.name == "volume_fraction" for f in dataclasses.fields(kind)):
+        raise ValueError(f"volume_fraction: {kind.name} has no volume fraction to set")
+    if not 0.0 < float(volume_fraction) < 1.0:
+        raise ValueError("volume_fraction: between 0 and 1")
+    return model_from_config({**config, "volume_fraction": float(volume_fraction)})
+
+
 def effective_material(model, solid=None, *, materials=None, volume_fraction=None,
                        cell_size=None, voxels: int = VOXELS, method: str = "fft",
                        mesh_size: float | None = None, rotation=None, seed=0,
@@ -430,21 +446,10 @@ def effective_material(model, solid=None, *, materials=None, volume_fraction=Non
     from morphogen.homogenization.apparent import stiffness_tensor
     from morphogen.library import Units
     from morphogen.mesh.tetra import TetMesh
-    from morphogen.models.base import Model, get_model, model_from_config
 
     if method not in METHODS:
         raise ValueError(f"method: one of {', '.join(METHODS)}, got {method!r}")
-    config = model.to_config() if isinstance(model, Model) else dict(model)
-    if volume_fraction is not None:
-        kind = get_model(str(config.get("type")))
-        if not any(f.name == "volume_fraction" for f in dataclasses.fields(kind)):
-            raise ValueError(f"volume_fraction: {kind.name} has no volume fraction to set")
-        if not 0.0 < float(volume_fraction) < 1.0:
-            raise ValueError("volume_fraction: between 0 and 1")
-        config["volume_fraction"] = float(volume_fraction)
-        model = model_from_config(config)
-    elif not isinstance(model, Model):
-        model = model_from_config(config)
+    model = architecture_model(model, volume_fraction)
     if materials is None:
         if solid is None:
             raise ValueError("solid: the material of the architecture (or materials)")
@@ -557,6 +562,7 @@ __all__ = [
     "VOXELS",
     "CellFields",
     "EffectiveMaterial",
+    "architecture_model",
     "cell_strains",
     "effective_material",
     "rotation_matrix",

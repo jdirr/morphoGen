@@ -68,9 +68,17 @@ from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import _check_keys, _file, _float, _integer, _list_of, _mapping
 from morphogen.config._files import _read_source
-from morphogen.laser.design import METHODS, OBJECTIVES, SheetCase, optimize
+from morphogen.laser.design import (
+    METHODS,
+    OBJECTIVES,
+    Parameter,
+    SheetCase,
+    _Problem,
+    optimize,
+)
 from morphogen.laser.heat import Beam
 from morphogen.laser.materials import SheetMaterial
+from morphogen.laser.patterns import check_pattern
 from morphogen.laser.specimen import Specimen
 
 SECTION = {
@@ -123,6 +131,8 @@ CELLULAR = {
     "fracture_radius",
 }
 CELL_METHODS = ("exchange", "swap", "hca", "topology")
+#: The start of a cellular design: its tracks, or those of a corrugation
+CELL_START = {"tracks", "amplitude", "period", "count"}
 
 
 @dataclass
@@ -161,24 +171,24 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         raise ConfigError(f"laser_sheet: {exc}") from None
     compare = _mapping("laser_sheet.compare", sec.get("compare"))
     for name, pat in compare.items():
-        if not isinstance(pat, dict) or "kind" not in pat:
-            raise ConfigError(f"laser_sheet.compare.{name}: a pattern with a kind")
+        try:
+            check_pattern(pat)
+        except ValueError as exc:
+            raise ConfigError(f"laser_sheet.compare.{name}: {exc}") from None
     opt = data.get("optimization")
     if opt is not None:
         opt = _mapping("optimization", opt)
-        _check_keys("optimization", opt, OPTIMIZATION, {"parameters"})
-        if opt.get("method", "bayesian") not in METHODS:
-            raise ConfigError(f"optimization.method: one of {METHODS}")
-        if opt.get("objective", "strength_ductility") not in OBJECTIVES:
-            raise ConfigError(f"optimization.objective: one of {OBJECTIVES}")
-        if not isinstance(opt["parameters"], dict) or not opt["parameters"]:
-            raise ConfigError("optimization.parameters: a mapping of names to [low, high]")
+        _check_optimization(opt, case)
     cel = data.get("cellular")
     if cel is not None:
         cel = _mapping("cellular", cel)
         _check_keys("cellular", cel, CELLULAR)
         if cel.get("method", "exchange") not in CELL_METHODS:
             raise ConfigError(f"cellular.method: one of {CELL_METHODS}")
+        _check_keys("cellular.start", _mapping("cellular.start", cel.get("start")), CELL_START)
+        for key in ("min_width", "candidates", "iterations", "patience"):
+            if cel.get(key) is not None:
+                _integer(f"cellular.{key}", cel[key])
         try:
             cellular_problem(cel, case)
         except ConfigError:
@@ -204,6 +214,36 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         resolution=_float("outputs.resolution", out.get("resolution", 0.05)),
         source=data,
     )
+
+
+def _check_optimization(opt: dict, case: SheetCase) -> None:
+    """The section ``optimization``: its parameters are those of the case, its bounds those of
+    measures (what the optimization would find after the first evaluations)."""
+    _check_keys("optimization", opt, OPTIMIZATION, {"parameters"})
+    if opt.get("method", "bayesian") not in METHODS:
+        raise ConfigError(f"optimization.method: one of {METHODS}")
+    if opt.get("objective", "strength_ductility") not in OBJECTIVES:
+        raise ConfigError(f"optimization.objective: one of {OBJECTIVES}")
+    if not isinstance(opt["parameters"], dict) or not opt["parameters"]:
+        raise ConfigError("optimization.parameters: a mapping of names to [low, high]")
+    for name, bounds in opt["parameters"].items():
+        try:
+            parameter = Parameter.from_config(name, bounds)
+            case.with_values({name: parameter.value(0.5)})
+        except (TypeError, ValueError, KeyError, IndexError) as exc:
+            raise ConfigError(f"optimization.parameters.{name}: {exc}") from None
+    for key in ("evaluations", "initial"):
+        if opt.get(key) is not None:
+            _integer(f"optimization.{key}", opt[key])
+    if opt.get("check_element"):
+        _float("optimization.check_element", opt["check_element"])
+    penalty = _float("optimization.penalty", opt.get("penalty", 100.0))
+    objective = opt.get("objective", "strength_ductility")
+    limits, target = (_mapping(f"optimization.{k}", opt.get(k)) for k in ("constraints", "target"))
+    try:
+        _Problem(case, [], objective, limits, target, penalty, None)
+    except ValueError as exc:
+        raise ConfigError(f"optimization: {exc}") from None
 
 
 def _part(section: str, kind, spec):

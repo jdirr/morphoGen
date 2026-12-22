@@ -40,17 +40,18 @@ import copy
 import itertools
 import math
 import time
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 
 import numpy as np
 import scipy
 from scipy import optimize as sopt
 
+from morphogen._utils import as_number, keyword_names
 from morphogen.laser.bending import BendingResult, three_point_bending
 from morphogen.laser.heat import Beam
 from morphogen.laser.materials import SheetMaterial
 from morphogen.laser.mechanics import Membrane, TensileResult, tensile_test
-from morphogen.laser.patterns import LaserPath, make_pattern
+from morphogen.laser.patterns import LaserPath, check_pattern, make_pattern
 from morphogen.laser.process import LaserTreatment, TreatmentResult
 from morphogen.laser.specimen import Specimen
 
@@ -119,6 +120,28 @@ CELL_KEYS = ("kind", "vectors", "element", "along")
 CELL_REACH = 5.0
 #: Optimization methods.
 METHODS = ("grid", "nelder_mead", "differential_evolution", "genetic", "bayesian")
+
+
+def check_loading(loading: dict) -> dict:
+    """The mapping of a loading (its ``kind``, by default ``tension``, and the options of its
+    test: see :class:`SheetCase`), once its kind and the names of its options are known to
+    exist (ValueError otherwise)."""
+    kind = loading.get("kind", "tension")
+    if kind not in LOADINGS:
+        raise ValueError(f"loading kind: one of {LOADINGS}")
+    if kind == "bending":
+        names = ["span", "deflection", "sections"]
+    elif kind == "cell":
+        from morphogen.laser.periodic import cell_test
+
+        names = [*CELL_KEYS[1:], *keyword_names(cell_test)]
+    else:
+        names = keyword_names(tensile_test)
+    names = [n for n in names if n != "keep_fields"]  # (that of the study)
+    unknown = sorted(set(loading) - {"kind", *names})
+    if unknown:
+        raise ValueError(f"loading {kind}: unknown keys {unknown}; it takes {', '.join(names)}")
+    return loading
 
 
 def hill48(r_values: dict) -> dict:
@@ -203,12 +226,8 @@ class SheetCase:
         self.specimen = Specimen.from_config(self.specimen)
         if self.configuration == "single":
             self.bottom = None
-        self.pattern = dict(self.pattern)
-        if "kind" not in self.pattern:
-            raise ValueError("pattern: a kind")
-        self.loading = dict(self.loading)
-        if self.loading.get("kind", "tension") not in LOADINGS:
-            raise ValueError(f"loading kind: one of {LOADINGS}")
+        self.pattern = dict(check_pattern(self.pattern))
+        self.loading = dict(check_loading(self.loading))
         if self.directions is not None:
             self.directions = tuple(float(d) for d in np.atleast_1d(self.directions))
         self._treatments: dict = {}
@@ -258,21 +277,26 @@ class SheetCase:
         new.pattern = copy.deepcopy(self.pattern)
         for name, value in values.items():
             head, _, rest = name.partition(".")
-            if head == "pattern":
+            if head == "pattern" and rest:
                 _set_dotted(new.pattern, rest, value)
-            elif head in ("beam", "bottom", "specimen"):
+            elif head in ("beam", "bottom", "specimen") and rest:
                 obj = getattr(new, head)
                 if obj is None:
                     raise ValueError(f"{name}: no {head}")
+                names = [f.name for f in fields(obj)]
+                if rest not in names:
+                    raise ValueError(f"{name}: a {head} has {', '.join(names)}")
                 setattr(new, head, replace(obj, **{rest: value}))
             elif head == "loading" and rest:
                 new.loading = {**new.loading, rest: value}
-            elif hasattr(new, head) and not rest:
+            elif head in (f.name for f in fields(new)) and not rest:
                 setattr(new, head, value)
             else:
                 raise ValueError(f"unknown parameter {name!r}")
         if new.bottom is not None and "beam.speed" in values:
             new.bottom = replace(new.bottom, speed=new.beam.speed)
+        check_pattern(new.pattern)
+        check_loading(new.loading)
         return new
 
     def evaluate(self, *, keep_fields: bool = False) -> SheetResult:
@@ -619,10 +643,15 @@ class _Problem:
         self.case = case
         self.parameters = parameters
         self.objective = objective
-        self.constraints = {k: tuple(v) for k, v in (constraints or {}).items()}
-        for k in self.constraints:
+        self.constraints = {}
+        for k, bounds in (constraints or {}).items():
             if not _is_measure(k):
                 raise ValueError(f"constraint on {k!r}: one of the measures {MEASURES}")
+            if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
+                raise ValueError(f"constraint on {k!r}: [low, high], got {bounds!r}")
+            self.constraints[k] = tuple(
+                None if b is None else as_number(b, f"constraint on {k!r}") for b in bounds
+            )
         self.target = dict(target or {})
         if objective == "target":
             if not self.target:
