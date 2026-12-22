@@ -38,8 +38,9 @@ thread. A colour is relaxed on threads only where it gives each enough stored va
 (:data:`SHARED`), a product only for a large matrix (:data:`THREADED`); the cycles and
 the products of the Krylov iterations time themselves, on threads and now and then on
 one thread, and take the faster way (:class:`Pace`); and the threads are not tried
-while the cores are crowded (:func:`crowded`). Every kernel has the same result to the
-bit either way.
+while the cores are crowded (:func:`crowded`). The parallel kernels that a loop in Python
+calls elsewhere, those of the solvers on voxels, have this rule at their definition
+(:func:`_alone_when_crowded`). Every kernel has the same result to the bit either way.
 """
 
 from __future__ import annotations
@@ -56,6 +57,7 @@ import scipy.sparse.linalg as spla
 from llvmlite import ir
 from numba import types
 from numba.core import cgutils
+from numba.core.registry import CPUDispatcher
 from numba.extending import intrinsic
 from numba.np.ufunc.parallel import _iget_num_threads, _launch_threads
 
@@ -802,8 +804,9 @@ def _empty(out):
         out[t] += 1.0
 
 
-#: The time of the last probe of the cores (:func:`time.perf_counter`) and its finding
-_probe = [-math.inf, False]
+#: The time of the last probe of the cores (:func:`time.perf_counter`), its finding and how
+#: long its region waited (seconds)
+_probe = [-math.inf, False, 0.0]
 
 
 def crowded() -> bool:
@@ -825,8 +828,54 @@ def crowded() -> bool:
     start = time.perf_counter()
     _empty(out)
     end = time.perf_counter()
-    _probe[0], _probe[1] = end, end - start > CROWDED
+    _probe[:] = end, end - start > CROWDED, end - start
     return _probe[1]
+
+
+class _Alone(CPUDispatcher):
+    """A parallel kernel whose short calls run on the calling thread while the cores are
+    crowded (:func:`_alone_when_crowded`)."""
+
+    #: The time of its calls on the calling thread (seconds of the processor) and the values
+    #: of the largest array of each, which give the work of the next call. At first a million
+    #: values at 2 ns, the pace of the fastest kernels of the voxels
+    _seconds, _values = 2e-3, 1e6
+
+    def __call__(self, *args, **kwargs):
+        threads = numba.get_num_threads()
+        if threads < 2 or not crowded():
+            return super().__call__(*args, **kwargs)
+        values = max((a.size for a in args if isinstance(a, np.ndarray)), default=0)
+        if values * self._seconds > self._values * _probe[2]:  # more work than a wait
+            return super().__call__(*args, **kwargs)
+        compiled = len(self.overloads)
+        numba.set_num_threads(1)
+        start = time.process_time()
+        try:
+            return super().__call__(*args, **kwargs)
+        finally:
+            numba.set_num_threads(threads)
+            if len(self.overloads) == compiled:  # (it was neither compiled nor loaded)
+                self._seconds += time.process_time() - start
+                self._values += values
+
+
+def _alone_when_crowded(kernel):
+    """A decorator of a parallel kernel that Python calls in a loop (an iteration of a Krylov
+    solver, a step in time), written above its ``@njit(parallel=True)``: while the cores are
+    crowded (:func:`crowded`), a call from Python runs on the calling thread alone where its
+    work is shorter than the wait of a parallel region for the cores, as the last probe
+    measured it. On 8^3 voxels, a product by the stiffness takes 0.4 ms on one thread and 40
+    on four beside other processes; on a large image the threads gain more than they wait
+    for, and a call keeps them.
+
+    A kernel that has it returns the same result to the bit for any number of threads: no
+    reduction in its parallel loops (``total += ...``, nor the ``sum()`` of an array, which a
+    kernel with ``parallel=True`` shares between its threads). The calls from other compiled
+    kernels, its cache on disk and its Python function are those of the kernel."""
+    if isinstance(kernel, CPUDispatcher):  # (a function where the compilation is disabled)
+        kernel.__class__ = _Alone
+    return kernel
 
 
 class Pace:

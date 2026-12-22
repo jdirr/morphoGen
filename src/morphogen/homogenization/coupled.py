@@ -68,6 +68,7 @@ import numpy as np
 from morphogen._jit import njit, prange
 from morphogen._utils import as_number, as_numbers
 from morphogen.homogenization import kernels
+from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.elements import hex_element
 from morphogen.homogenization.fft import FourierPreconditioner, reference_moduli
 from morphogen.homogenization.materials import Material
@@ -384,6 +385,7 @@ def laminate(laws, fractions, layout, eigen=None):
 # -- kernels -------------------------------------------------------------------------------
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def _apply(nx, ny, nz, nd, group, mats, w, out):
     """``out = K w`` on the periodic grid of ``nd`` unknowns per node (the kernel of
@@ -430,6 +432,7 @@ def _apply(nx, ny, nz, nd, group, mats, w, out):
             out[n * nd + r] = acc[r]
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def _sums(nx, ny, nz, nd, mat, stat, n_stat, laws, eigen, dt, w, aff, b_gauss, wt):
     """Integrals over each phase (``stat``) of the generalized gradients ``Z``, of the
@@ -474,6 +477,7 @@ def _sums(nx, ny, nz, nd, mat, stat, n_stat, laws, eigen, dt, w, aff, b_gauss, w
     return partial.sum(axis=0)
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def _element_fields(nx, ny, nz, nd, mat, laws, eigen, dt, w, aff, b_gauss):
     """The means over each voxel of the generalized gradients and fluxes (zero in the

@@ -22,6 +22,7 @@ import math
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.mesh.voxel import HEX_CORNERS
 
 CORNERS = np.ascontiguousarray(HEX_CORNERS, dtype=np.int64)
@@ -68,6 +69,7 @@ def _elements_around(i, j, k, nx, ny, nz, periodic, active, out_elem, out_local)
     return count
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def element_load(nx, ny, nz, periodic, mat, dof, nd, loads, n_free):
     """Right-hand side -sum_e loads[mat_e] restricted to the free dofs (``loads[m]``: the
@@ -128,6 +130,7 @@ def _stress(d, eps, sig):
         sig[r] = s
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def elastic_sums(nx, ny, nz, periodic, mat, stat, n_stat, dmat, eig, dt, w, u_loc, b_gauss, wt):
     """Integrals over each phase (``stat``) of strains, stresses, energy and squares.
@@ -181,6 +184,7 @@ def elastic_sums(nx, ny, nz, periodic, mat, stat, n_stat, dmat, eig, dt, w, u_lo
     return partial.sum(axis=0)
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def thermal_sums(nx, ny, nz, periodic, mat, stat, n_stat, kmat, t, t_loc, g_gauss, wt):
     """Integrals over each phase of gradients, fluxes, dissipation and squares
@@ -222,6 +226,7 @@ def thermal_sums(nx, ny, nz, periodic, mat, stat, n_stat, kmat, t, t_loc, g_gaus
     return partial.sum(axis=0)
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def elastic_fields(nx, ny, nz, periodic, mat, dmat, eig, dt, w, u_loc, b_mean, b_gauss):
     """Element means of the strain (tensor components), stress and energy density
@@ -267,6 +272,7 @@ def elastic_fields(nx, ny, nz, periodic, mat, dmat, eig, dt, w, u_loc, b_mean, b
     return strain, stress, energy
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def thermal_fields(nx, ny, nz, periodic, mat, kmat, t, t_loc, g_mean, g_gauss):
     """Element means of the temperature gradient, flux and dissipation ``grad T . K grad
@@ -373,6 +379,7 @@ def _engineering(h, out):
     out[5] = h[0, 1] + h[1, 0]
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def voxel_measures(nx, ny, nz, elem, w, macro, g_gauss, finite, bbar, out, base):
     """Measures of strain at the Gauss points of the voxels ``elem`` of the periodic grid
@@ -442,6 +449,7 @@ def voxel_measures(nx, ny, nz, elem, w, macro, g_gauss, finite, bbar, out, base)
                             base[p, 3 * i + j] = f - (1.0 if i == j else 0.0)
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def voxel_effective(n_el, finite, s, base):
     """The stresses of the points of ``n_el`` voxels replaced, in place, by those
@@ -496,6 +504,7 @@ def voxel_effective(n_el, finite, s, base):
                         s[p, k] = alpha[g] * s[p, k] + (mean_tau - tau[g]) * fit[i, j]
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def voxel_tangent_stress(nx, ny, nz, elem, v, direction, tangent, s, base, g_gauss, finite,
                          bbar, out):  # fmt: skip
@@ -630,15 +639,16 @@ def voxel_tangent_stress(nx, ny, nz, elem, v, direction, tangent, s, base, g_gau
                         out[p, r] = da * s[p, r] + a * ds[g, r] + cdt * fit[i, j] + ct * dfit
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def voxel_forces(nx, ny, nz, slot, s, weight, g_gauss, finite, out):
     """Nodal forces of the stresses ``s`` at the Gauss points (``int B^T s``; in finite
     strains ``int P . grad N`` of the first Piola-Kirchhoff stresses), into ``out`` (3 per
     node of the periodic grid; ``weight``: the weight of a Gauss point). Loops over nodes,
     so no atomics are needed. Returns the norm of the contributions of the points before
-    they cancel."""
+    they cancel (summed in the order of the nodes: the same for any number of threads)."""
     n = nx * ny * nz
-    norm2 = 0.0
+    squares = np.empty(n)
     for node in prange(n):
         k = node % nz
         j = (node // nz) % ny
@@ -677,10 +687,14 @@ def voxel_forces(nx, ny, nz, slot, s, weight, g_gauss, finite, out):
         out[3 * node] = fx
         out[3 * node + 1] = fy
         out[3 * node + 2] = fz
-        norm2 += sq
+        squares[node] = sq
+    norm2 = 0.0
+    for node in range(n):
+        norm2 += squares[node]
     return math.sqrt(norm2)
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def voxel_centres(nx, ny, nz, w, out):
     """Mean of the nodal fluctuation ``w`` (3 per node) over the corners of every voxel:
@@ -698,6 +712,7 @@ def voxel_centres(nx, ny, nz, w, out):
 # -- the Fourier preconditioner ------------------------------------------------------------
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def fourier_inverse(nx, ny, nz, blocks, out):
     """Inverse of the symbol of a homogeneous operator at the frequencies of the real FFT

@@ -52,6 +52,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.core import VOIGT_NAMES
 from morphogen.homogenization.elements import VOIGT
 from morphogen.image import VoxelImage
@@ -89,6 +90,7 @@ _W = np.array([1.0 / 3.0] + [1.0 / 18.0] * 6 + [1.0 / 36.0] * 12)
 _OPP = np.array([0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15, 18, 17], dtype=np.int64)
 
 
+@_alone_when_crowded
 @njit(cache=True, parallel=True)
 def _step(old, new, fluid, force, om_plus, om_minus, c, w, opp):  # pragma: no cover
     """One step of the populations (x, y, z, 19): those of ``old`` (after their
@@ -138,6 +140,7 @@ def _step(old, new, fluid, force, om_plus, om_minus, c, w, opp):  # pragma: no c
                     new[x, y, z, o] = p[o] - om_plus * sym + om_minus * anti - push
 
 
+@_alone_when_crowded
 @njit(cache=True, parallel=True)
 def _momentum(pops, fluid, force, c, out):  # pragma: no cover
     """The momentum of each fluid node (``out``: x, y, z, 3; zero in the solid) from its
@@ -164,17 +167,17 @@ def _momentum(pops, fluid, force, c, out):  # pragma: no cover
                 out[x, y, z, 2] = jz
 
 
+@_alone_when_crowded
 @njit(cache=True, parallel=True)
 def _flux(pops, fluid, c, out):  # pragma: no cover
     """The mass flux of the fluid (``out``: its three components summed over the nodes):
     that of the populations which, after their collision, leave a node for a neighbour in
     the pores. Mass is conserved exactly: at the steady state this flux is the same
     through every section of the cell, and zero where the pores are closed (which the
-    momentum of the nodes is not, next to a wall that the force pushes on)."""
+    momentum of the nodes is not, next to a wall that the force pushes on). The planes are
+    summed in their order: the same flux for any number of threads."""
     nx, ny, nz = fluid.shape
-    sx = np.zeros(nx)
-    sy = np.zeros(nx)
-    sz = np.zeros(nx)
+    planes = np.zeros((nx, 3))
     for x in prange(nx):
         ax, ay, az = 0.0, 0.0, 0.0
         for y in range(ny):
@@ -187,8 +190,11 @@ def _flux(pops, fluid, c, out):  # pragma: no cover
                         ax += c[i, 0] * v
                         ay += c[i, 1] * v
                         az += c[i, 2] * v
-        sx[x], sy[x], sz[x] = ax, ay, az
-    out[0], out[1], out[2] = sx.sum(), sy.sum(), sz.sum()
+        planes[x, 0], planes[x, 1], planes[x, 2] = ax, ay, az
+    out[0] = out[1] = out[2] = 0.0
+    for x in range(nx):
+        for k in range(3):
+            out[k] += planes[x, k]
 
 
 def pore_mask(image: VoxelImage, materials=None, pores=None) -> np.ndarray:

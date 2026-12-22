@@ -24,12 +24,14 @@ import numpy as np
 
 from morphogen._jit import njit, prange
 from morphogen.homogenization import kernels
+from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.elements import hex_element
 from morphogen.homogenization.fft import FourierPreconditioner
 from morphogen.homogenization.materials import Material
 from morphogen.homogenization.solvers import NEGLIGIBLE, dot, norm
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def apply_scaled(nx, ny, nz, nd, scale, mat, w, out):
     """out = sum_e scale_e K0 w_e on the periodic node grid (loop over nodes)."""
@@ -74,6 +76,7 @@ def apply_scaled(nx, ny, nz, nd, scale, mat, w, out):
             out[n * nd + r] = acc[r]
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def scaled_load(nx, ny, nz, nd, scale, v, out):
     """out = -sum_e scale_e v (v: element vector K0 u_aff, the same in every voxel)."""
@@ -97,6 +100,7 @@ def scaled_load(nx, ny, nz, nd, scale, v, out):
                         out[n * nd + r] -= s * v[ln * nd + r]
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def element_energies(nx, ny, nz, nd, mat, w, uaff, out):
     """out[p, e] = u^i_e . K0 u^j_e for the pairs p = (i, j) of load cases (upper

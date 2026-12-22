@@ -64,6 +64,7 @@ import numpy as np
 from morphogen._jit import njit, prange
 from morphogen._utils import as_number
 from morphogen.homogenization import kernels
+from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.anderson import Anderson
 from morphogen.homogenization.fft import FFTElasticProblem, FourierPreconditioner
 from morphogen.homogenization.materials import Material
@@ -186,6 +187,7 @@ class PhaseField:
 # -- kernels -----------------------------------------------------------------------------------
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def _apply_scaled(nx, ny, nz, nd, group, scale, mats, w, out):
     """``out = K w`` on the periodic grid, the element matrix of the voxel ``e`` being
@@ -234,6 +236,7 @@ def _apply_scaled(nx, ny, nz, nd, group, scale, mats, w, out):
             out[n * nd + r] = acc[r]
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def _load_scaled(nx, ny, nz, nd, group, scale, loads):
     """``-sum_e scale[e] loads[group[e]]``: the nodal forces of element loads."""

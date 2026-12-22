@@ -37,7 +37,14 @@ import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
 from morphogen._jit import njit, prange
-from morphogen.homogenization.amg import NodeBlocks, Pace, SmoothedAggregation, Smoother, product
+from morphogen.homogenization.amg import (
+    NodeBlocks,
+    Pace,
+    SmoothedAggregation,
+    Smoother,
+    _alone_when_crowded,
+    product,
+)
 from morphogen.settings import without_blas_threads
 from morphogen.stopping import checkpoint
 
@@ -290,6 +297,7 @@ def _block_dots(basis, k, w, lo, hi, out):
         out[i] = (a0 + a1) + (a2 + a3)
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def _parallel_dots(basis, k, w, partial):
     n, n_blocks = w.size, partial.shape[0]
@@ -321,6 +329,7 @@ def _block_subtract(basis, k, coef, w, lo, hi):
             w[t] -= c * basis[i, t]
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def _parallel_subtract(basis, k, coef, w, n_blocks):
     n = w.size
@@ -360,6 +369,7 @@ def _block_combine(basis, rows, p, lo, hi):
                 basis[i, start + t] = acc[i, t]
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def _parallel_combine(basis, rows, p, n_blocks):
     n = basis.shape[1]

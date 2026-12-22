@@ -671,7 +671,10 @@ Measured timings are in [Performance](performance.md).
 * **Threads.** `morphogen.set_num_threads(n)` or `--threads n` sets the threads of the
   kernels and of SciPy. In the Krylov solvers, the loading paths and the many small
   dense problems, BLAS runs on one thread (`settings.blas_on_one_thread`), so that it
-  does not take the cores of the kernels.
+  does not take the cores of the kernels. While other processes keep the cores busy
+  (`amg.crowded`), the short calls run on the calling thread: a parallel kernel that a
+  loop in Python calls has `@_alone_when_crowded` above its `@njit(parallel=True)`, and the
+  same result to the bit for any number of threads.
 * **Processes.** Realizations are independent. `-j` runs them in processes that share
   the threads; `--task-id` and `--n-tasks` split a study over the tasks of a job array.
 * **Memory.** The outputs take most of it: 1 byte per voxel for phases, 4 bytes for

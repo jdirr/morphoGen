@@ -29,6 +29,7 @@ from scipy import fft as sfft
 from morphogen import gpu, settings
 from morphogen._jit import njit, prange
 from morphogen.homogenization import kernels
+from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.core import (
     Loading,
     MacroscopicLoadings,
@@ -44,6 +45,7 @@ from morphogen.image import VoxelImage
 log = logging.getLogger("morphogen")
 
 
+@_alone_when_crowded
 @njit(parallel=True, cache=True)
 def apply_operator(nx, ny, nz, nd, group, mats, w, out):
     """out = K w on the periodic grid; ``mats[g]`` is the element matrix of material
