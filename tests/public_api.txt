@@ -6479,6 +6479,7 @@ morphogen.models: Tesserae
 morphogen.models: TesseraeStructure
 morphogen.models: TextileStructure
 morphogen.models: ThickSlice
+morphogen.models: ThinnedModel
 morphogen.models: ThreePhaseBoolean
 morphogen.models: TileAssembly
 morphogen.models: TilingField
@@ -9424,6 +9425,19 @@ morphogen.models.thick_slice.ThickSlice.theory(self, domain=None)
 morphogen.models.thick_slice.ThickSlice.transitive_covariogram(self, h, *, samples=400, resolution=None, seed=0)
 morphogen.models.thick_slice.box_chords(x, y, centre, frame, half)
 morphogen.models.thick_slice.fisher_frames(rng, n, kappa)
+morphogen.models.thinned.THRESHOLDS
+morphogen.models.thinned.ThinnedModel(model=None, retention=1.0, field_size=1.0, field_origin=0.0)
+morphogen.models.thinned.ThinnedModel.active_phases(self)
+morphogen.models.thinned.ThinnedModel.expected_count(self, domain)
+morphogen.models.thinned.ThinnedModel.generate(self, domain, seed=None)
+morphogen.models.thinned.ThinnedModel.has_level_set
+morphogen.models.thinned.ThinnedModel.meshed_by_grains
+morphogen.models.thinned.ThinnedModel.retention_at(self, points)
+morphogen.models.thinned.ThinnedModel.retention_values(self)
+morphogen.models.thinned.ThinnedModel.supports_periodic
+morphogen.models.thinned.ThinnedModel.thinning(self, domain, seed=None)
+morphogen.models.thinned.retention_matrix(points, shape, origin, size)
+morphogen.models.thinned.thresholds_stream(seed)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean(core_radius=1.0, shell_thickness=0.4, grain_radius=0.8, core_intensity=0.02, coated_intensity=0.04, grain_intensity=0.03)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean.bivariate(self, h)
 morphogen.models.three_phase_boolean.ThreePhaseBoolean.covariance(self, h, phase=1)
@@ -9856,15 +9870,23 @@ morphogen.optimization: MMA
 morphogen.optimization: OBJECTIVES
 morphogen.optimization: CellDesign
 morphogen.optimization: CellOptimization
+morphogen.optimization: Coverage
 morphogen.optimization: DensityFilter
 morphogen.optimization: FractureDesign
+morphogen.optimization: IntensityDesign
+morphogen.optimization: IntensityOptimization
 morphogen.optimization: MorphingDesign
 morphogen.optimization: MorphingOptimization
 morphogen.optimization: MorphingTarget
 morphogen.optimization: PeriodicCell
 morphogen.optimization: Symmetry
+morphogen.optimization: UnitDesign
+morphogen.optimization: UnitOptimization
+morphogen.optimization: UnitSet
+morphogen.optimization: conductivity_bounds
 morphogen.optimization: count_hinges
 morphogen.optimization: cvar
+morphogen.optimization: fibre_chains
 morphogen.optimization: hat_filter
 morphogen.optimization: heaviside
 morphogen.optimization: initial_density
@@ -9872,6 +9894,7 @@ morphogen.optimization: load_optimization_config
 morphogen.optimization: optimize_fracture
 morphogen.optimization: run_optimization
 morphogen.optimization: tensor_properties
+morphogen.optimization: unit_coverage
 morphogen.optimization.cell.ELASTIC_CASES
 morphogen.optimization.cell.PeriodicCell(shape, spacing=(1.0, 1.0, 1.0), *, physics='elastic', material=None, cases=None, tol=1e-07, maxiter=None)
 morphogen.optimization.cell.PeriodicCell.derivative(self, energies, i, j)
@@ -9898,8 +9921,31 @@ morphogen.optimization.fracture.cvar(values, alpha=0.5, *, worst='low')
 morphogen.optimization.fracture.load_fracture_config(source, *, base_dir=None)
 morphogen.optimization.fracture.optimize_fracture(shape=(48, 48), *, width=1.0, solid=None, disorder=None, objective='work', direction=0.0, volume_fraction=0.35, batch=4, alpha=0.5, iterations=200, move=0.012, filter_radius=2.5, gray=0.04, beta_start=1.0, beta_factor=1.5, beta_max=128.0, gate=0.005, beta_patience=8, beta_interval=20, strain=0.02, steps=20, sweeps=2, local_volume=None, initial=None, dip=0.5, smooth_gradient=True, temperature=0.05, seed=None, jobs=1, checkpoint=None, checkpoint_every=10, resume=False, callback=None)
 morphogen.optimization.fracture.run_fracture_design(cfg, callback=None)
+morphogen.optimization.intensity.CHECKING
+morphogen.optimization.intensity.INTENSITY_INITIAL
+morphogen.optimization.intensity.IntensityDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, retention=<factory>, base=None, domain=None, seed=0, training=<factory>, validation=<factory>)
+morphogen.optimization.intensity.IntensityDesign.measure(self, realizations=0, *, seeds=None, shape=None)
+morphogen.optimization.intensity.IntensityDesign.model
+morphogen.optimization.intensity.IntensityDesign.realization(self, seed=None)
+morphogen.optimization.intensity.IntensityDesign.refined_properties(self, factor=2, *, tol=1e-06)
+morphogen.optimization.intensity.IntensityDesign.retention_field(self, shape=None)
+morphogen.optimization.intensity.IntensityDesign.summary(self)
+morphogen.optimization.intensity.IntensityDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
+morphogen.optimization.intensity.IntensityDesign.validate(self, realizations=16, *, shape=None)
+morphogen.optimization.intensity.IntensityOptimization(model, shape, volume_fraction, *, domain=None, realizations=4, seed=0, controls=None, projection=32.0, initial='uniform', supersampling=4, risk='mean', alpha=0.5, refresh=0, **kwargs)
+morphogen.optimization.intensity.IntensityOptimization.draw(self, batch)
+morphogen.optimization.intensity.IntensityOptimization.evaluate(self, theta, beta, cells=None, iteration=1, samples=None)
+morphogen.optimization.intensity.IntensityOptimization.initial_values(self, rng)
+morphogen.optimization.intensity.IntensityOptimization.mean_volume(self, theta, beta)
+morphogen.optimization.intensity.IntensityOptimization.presences(self, theta, beta)
+morphogen.optimization.intensity.IntensityOptimization.risk_weights(self, losses)
+morphogen.optimization.intensity.IntensityOptimization.run(self, rng=None, callback=None)
+morphogen.optimization.intensity.IntensityOptimization.settings(self)
+morphogen.optimization.intensity.RISKS
+morphogen.optimization.intensity.TRAINING
+morphogen.optimization.intensity.statistics(found)
 morphogen.optimization.mma.MMA(n, m, xmin, xmax, *, move=0.5, asyinit=0.5, asyincr=1.2, asydecr=0.7, c=1000.0)
-morphogen.optimization.mma.MMA.reset(self)
+morphogen.optimization.mma.MMA.reset(self, fresh=None)
 morphogen.optimization.mma.MMA.update(self, x, f0, df0, fval, dfdx)
 morphogen.optimization.morphing.MorphingDesign(density, solid, design, objective, displacement, reached, wanted, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0)
 morphogen.optimization.morphing.MorphingDesign.grey
@@ -9915,9 +9961,12 @@ morphogen.optimization.morphing.MorphingOptimization.verify(self, design, thresh
 morphogen.optimization.morphing.MorphingTarget(points, component, values, time=-1, weight=1.0)
 morphogen.optimization.morphing.STIMULI
 morphogen.optimization.morphing.hat_filter(shape, radius)
+morphogen.optimization.run.DESIGNS
 morphogen.optimization.run.IMAGE_FORMATS
-morphogen.optimization.run.OptimizationConfig(optimization, seed, directory, name, image, density, geometry, source, check_refinement=2)
+morphogen.optimization.run.INTENSITY_SETTINGS
+morphogen.optimization.run.OptimizationConfig(optimization, seed, directory, name, image, density, geometry, source, check_refinement=2, validation=0)
 morphogen.optimization.run.SETTINGS
+morphogen.optimization.run.UNIT_SETTINGS
 morphogen.optimization.run.load_optimization_config(source, *, base_dir=None)
 morphogen.optimization.run.run_optimization(cfg, callback=None)
 morphogen.optimization.run.write_results(design, cfg)
@@ -9928,7 +9977,8 @@ morphogen.optimization.topology.CellDesign.planar
 morphogen.optimization.topology.CellDesign.properties(self, tensor=None)
 morphogen.optimization.topology.CellDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.topology.CellDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
-morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=0.01, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001)
+morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=0.01, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None)
+morphogen.optimization.topology.CellOptimization.extra_constraints(self)
 morphogen.optimization.topology.CellOptimization.initial_design(self, rng)
 morphogen.optimization.topology.CellOptimization.objective_value(self, tensor, cell, energies, iteration)
 morphogen.optimization.topology.CellOptimization.run(self, rng=None, callback=None)
@@ -9937,9 +9987,50 @@ morphogen.optimization.topology.INITIAL
 morphogen.optimization.topology.METHODS
 morphogen.optimization.topology.MONOTONE
 morphogen.optimization.topology.OBJECTIVES
+morphogen.optimization.topology.TARGET_ERRORS
+morphogen.optimization.topology.THERMAL
+morphogen.optimization.topology.conductivity_bounds(conductivities, fraction, low, high)
 morphogen.optimization.topology.count_hinges(binary)
 morphogen.optimization.topology.initial_density(micro, shape, *, phase=1, supersampling=4)
 morphogen.optimization.topology.tensor_properties(c, *, planar=False)
+morphogen.optimization.units.Coverage(rows, cols, values, n_voxels, n_units, partition=False, grads=None, prims=None, soft=None)
+morphogen.optimization.units.Coverage.per_unit(self)
+morphogen.optimization.units.Coverage.transpose(self, g, other)
+morphogen.optimization.units.Coverage.transpose_ends(self, g, other, presence, n_primitives)
+morphogen.optimization.units.Coverage.transpose_germs(self, g, other, presence)
+morphogen.optimization.units.Coverage.transpose_shifts(self, g, other, presence)
+morphogen.optimization.units.Coverage.union(self, presence)
+morphogen.optimization.units.Coverage.volume_germs(self)
+morphogen.optimization.units.Coverage.volume_shifts(self)
+morphogen.optimization.units.GERM_SPACING
+morphogen.optimization.units.GRAIN_NEIGHBOURS
+morphogen.optimization.units.GRAIN_SAMPLES
+morphogen.optimization.units.HARD_CORE_SLACK
+morphogen.optimization.units.UNIT_INITIAL
+morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>, shifts=None, turns=None, powers=None)
+morphogen.optimization.units.UnitDesign.refined_properties(self, factor=2, *, tol=1e-06)
+morphogen.optimization.units.UnitDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
+morphogen.optimization.units.UnitOptimization(units, shape, volume_fraction=None, *, domain=None, groups=None, projection=32.0, initial='start', supersampling=4, motion=False, travel=None, step=0.5, hard_core=None, turn=False, turn_limit=90.0, size_limit=None, weights=False, weight_limit=1.0, **kwargs)
+morphogen.optimization.units.UnitOptimization.initial_presence(self, rng)
+morphogen.optimization.units.UnitOptimization.run(self, rng=None, callback=None)
+morphogen.optimization.units.UnitOptimization.settings(self)
+morphogen.optimization.units.UnitSet(micro, *, groups=None)
+morphogen.optimization.units.UnitSet.anchors(self)
+morphogen.optimization.units.UnitSet.arms(self, turns)
+morphogen.optimization.units.UnitSet.coverage(self, shape, *, supersampling=4, shifts=None, turns=None, powers=None)
+morphogen.optimization.units.UnitSet.moved(self, shifts=None, turns=None)
+morphogen.optimization.units.UnitSet.moved_germs(self, shifts=None)
+morphogen.optimization.units.UnitSet.moved_weights(self, powers=None)
+morphogen.optimization.units.UnitSet.noun
+morphogen.optimization.units.UnitSet.partition
+morphogen.optimization.units.UnitSet.realize(self, kept, metadata=None, shifts=None, turns=None, powers=None, *, model=None, seed=None)
+morphogen.optimization.units.UnitSet.size(self, voxel)
+morphogen.optimization.units.UnitSet.smooth_coverage(self, shape, shifts=None, *, supersampling=4, width=None, turns=None, powers=None)
+morphogen.optimization.units.UnitSet.start(self)
+morphogen.optimization.units.fibre_chains(segments, domain)
+morphogen.optimization.units.rotation(theta)
+morphogen.optimization.units.rotation_derivative(theta, v)
+morphogen.optimization.units.unit_coverage(units, shape, *, domain=None, groups=None, supersampling=4)
 morphogen.orientations.ANGLE_GRID
 morphogen.orientations.Aligned(direction=(0.0, 0.0, 1.0))
 morphogen.orientations.Aligned.quadrature(self, n=24)

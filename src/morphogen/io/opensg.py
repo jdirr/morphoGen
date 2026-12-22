@@ -95,8 +95,8 @@ from morphogen.mesh.triangles import TriMesh
 OPENSG = "MORPHOGEN_OPENSG"
 #: The macro models of OpenSG and their ``n_model``
 MODELS = {"beam": 1, "plate": 2, "solid": 3}
-#: The laws of OpenSG (model, refined): their name in the results and their generalized
-#: strains, in order (engineering shears)
+#: The laws of OpenSG, by model and refinement, with their name in the results and their
+#: generalized strains in order (engineering shears)
 LAWS = {
     ("beam", False): ("Euler-Bernoulli Beam", ("eps11", "kappa1", "kappa2", "kappa3")),
     ("beam", True): ("Timoshenko Beam",

@@ -325,9 +325,27 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   directions, from a uniform grey or a canonical motif; the design, its history, its rose
   in twelve directions and its nearest motif);
 * **Optimize**: topology optimization, drawn live, from a void ball, noise, or a
-   morphology or simulation of the workspace (its densities, its solid material); the
+   morphology or simulation of the workspace (its densities, its solid material), for a
+   maximal modulus or conductivity, a negative Poisson's ratio or target conductivities
+   along the axes (anisotropic conductors; - leaves an axis free), with conductivities at
+   most along others (*At most*: a conductor insulated across); the
    design joins the workspace as a morphology (its level set: the densities about 1/2),
-   to simulate on a conforming mesh or to export;
+   to simulate on a conforming mesh or to export. From a morphology of units (the
+   particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the
+   grains of tessellations), the *Design* may be its units, each kept or removed whole on
+   a grid in space: the design is then the units kept, seen in 3D; particles and fibres
+   may move too (*the units move too*), particles with a hard core, and fibres turn (*and
+   turn*); grains move by their germs, their faces following, and their Laguerre weights
+   vary (*the weights of the grains vary*), the volume of each within a *Size limit* if
+   given (a polycrystal of one phase starts at random, told under the progress); from the
+   realization of a model of units, the *Design* may be the intensity of the model (*the
+   intensity of its model*): the probability of keeping a unit, a field of values at
+   *Nodes* along each axis, trained on several *Realizations* of the model and *Checked*
+   on others that it never saw, *Made for* their mean or their worst (the mean of the
+   *Worst fraction* of them: their conditional value at risk), drawn afresh *Fresh every*
+   so many iterations or the same throughout, the design a random model
+   (`thinned`) kept with its first realization, which the tools that draw realizations of
+   a model take (*RVE size*);
 * **Solvers & formats**: the inputs of AMITEX_FFTP (and the reading of its results) and
   of Abaqus (materials, orientations, MFront laws, periodic equations, loading steps) of
   a morphology, the study of Code_Aster of its apparent properties and the case of

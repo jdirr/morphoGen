@@ -38,11 +38,11 @@ print(lattice.summary()["floppy_strains"])
 ## Topology optimization
 
 `morphogen.optimization` designs periodic cells of maximal bulk or shear modulus or
-conductivity, of negative Poisson's ratio, or of a target stiffness tensor, by inverse
-homogenization with the FFT solver and exact sensitivities: SIMP, density filter,
-Heaviside projection, cubic or orthotropic symmetry; optimality criteria, method of
-moving asymptotes, BESO and the hybrid cellular automaton. Designs are microstructures
-like any other (meshing, finite element validation, exports).
+conductivity, of negative Poisson's ratio, or of a target stiffness or conductivity
+tensor, by inverse homogenization with the FFT solver and exact sensitivities: SIMP,
+density filter, Heaviside projection, cubic or orthotropic symmetry; optimality criteria,
+method of moving asymptotes, BESO and the hybrid cellular automaton. Designs are
+microstructures like any other (meshing, finite element validation, exports).
 
 ```python
 from morphogen.optimization import CellOptimization
@@ -66,6 +66,196 @@ micro = cell.to_microstructure()  # smooth level set: mesh it, homogenize it
 The same from a configuration file: `morphogen template optimize_auxetic -o
 auxetic.yaml`, then `morphogen optimize auxetic.yaml`; in three dimensions, the template
 `optimize_auxetic_3d` (a cell auxetic along its three axes, on 24³ voxels).
+
+A target conductivity tensor makes anisotropic conductors: the conductivities asked along
+the axes (in units of the solid's), reached from any start, here the clusters of a Cox
+nanocomposite gathered into paths along x ([theory notes](theory.md) §322). A target out of
+reach of any cell of the two phases at the volume fraction is told
+(`conductivity_bounds`):
+
+```python
+import morphogen as mg
+from morphogen.optimization import CellOptimization, initial_density
+
+cox = mg.model_from_config(
+    {
+        "type": "cox_spheres",  # particles clustered in the grains of a Boolean model
+        "aggregates": {"type": "boolean_spheres", "radius": 0.1, "volume_fraction": 0.5},
+        "radius": 0.025,
+        "local_fraction": 0.55,
+    }
+)
+start = initial_density(cox.generate(mg.Domain(size=1.0, periodic=True), 11), (48, 48, 1))
+opt = CellOptimization(
+    (48, 48, 1),
+    float(start.mean()),  # 26.5 % solid
+    objective="target_conductivity",
+    target=[0.16, 0.06],  # along x and along y
+    initial=start,
+    symmetry="none",  # orthotropic or none: a cubic symmetry makes them equal
+    filter_radius=2.0,
+    projection=32.0,
+    iterations=300,
+)
+cell = opt.run()
+print(cell.properties())  # conductivity_x 0.159, conductivity_y 0.059, anisotropy 2.7
+```
+
+The design of voxels turns the clusters into free shapes. A design of units keeps the
+units of the start as they are: its particles, fibres, struts or grains, each kept or
+removed whole, and the design is a morphology of the same kind ([theory notes](theory.md)
+§323). It needs a grid in space of about 3 voxels or more per radius:
+
+```python
+from morphogen.optimization import UnitOptimization
+
+cox = mg.model_from_config(
+    {
+        "type": "cox_spheres",
+        "aggregates": {"type": "boolean_spheres", "radius": 0.2, "volume_fraction": 0.5},
+        "radius": 0.07,  # 3.4 voxels on 48³
+        "local_fraction": 0.6,
+    }
+)
+micro = cox.generate(mg.Domain(size=1.0, periodic=True), 11)  # 397 particles
+opt = UnitOptimization(
+    micro,
+    (48, 48, 48),
+    objective="target_conductivity",
+    target=[0.06, 0.005, 0.005],  # a conductor along x, insulated across
+)
+design = opt.run()  # 111 iterations, a few minutes
+print(design.kept.sum(), design.properties())  # 268 kept; 0.0605, 0.0050, 0.0050: 12.2
+print(design.refined_properties(2))  # 0.0575, 0.0042, 0.0044 on 96³: 13.6
+spheres = design.to_microstructure()  # the particles kept, a morphology of spheres
+```
+
+The fibres of a network are units the same way, a curved fibre (a chain of segments) at
+once, and so are the grains of a tessellation, each kept in phase 1 or turned to phase 0:
+
+```python
+box = mg.Domain(size=1.0, periodic=True)
+fibres = mg.model_from_config(
+    {
+        "type": "curved_fibers",
+        "radius": 0.045,
+        "length": 0.6,
+        "persistence": 1.0,
+        "segments": 4,
+        "volume_fraction": 0.3,
+    }
+).generate(box, 1)  # 85 fibres of 4 segments
+design = UnitOptimization(
+    fibres, (48, 48, 48), objective="target_conductivity", target=[0.054, 0.006, 0.006]
+).run()
+print(design.kept.sum(), design.properties())  # 56 kept; 0.0493, 0.0068, 0.0085: 7.2
+
+grains = mg.model_from_config({"type": "voronoi", "n_cells": 100}).generate(box, 3)
+design = UnitOptimization(
+    grains,
+    (40, 40, 40),
+    0.35,  # 35 % of the cell at most
+    objective="target_conductivity",
+    target=[0.2, 0.01, 0.01],
+).run()
+print(design.kept.sum(), design.properties())  # 37 kept; 0.199, 0.0041, 0.0026: 77
+polycrystal = design.to_microstructure()  # the tessellation, the grains kept in phase 1
+```
+
+The particles and fibres may move too (`motion=True`): each is translated whole, within a
+quarter of the box, as well as kept or removed, and the design is the units kept where they
+moved; grains move by their germs, their faces following (the design: the tessellation of
+the germs moved), the volume of each within a factor of its start with `size_limit`;
+`hard_core` keeps particles from entering each other (1: they may touch, 0.9: a tenth of
+the sum of their radii). Fibres may turn as well (`turn=True`), each rigidly about its
+centre, curved ones included. The particles of the Cox model above, at 27 %, gather into
+rods along x:
+
+```python
+moving = UnitOptimization(
+    micro,
+    (48, 48, 48),
+    0.27,
+    objective="target_conductivity",
+    target=[1.0, None, None],  # the largest k_x
+    motion=True,
+    iterations=300,  # hard_core=0.9: particles held apart
+)
+design = moving.run()  # about 4 min on four cores
+rods = design.to_microstructure()  # the particles kept, where they moved
+```
+
+`examples/unit_designs.py` sets units in place, moving and moving apart against designs of
+voxels of the same volume and feature size ([theory notes](theory.md) §323): the largest
+$k_x$ reaches 0.24 of the bound of Wiener with the particles in place, 0.94 when they move
+(0.65 with hard cores of 0.9), 0.99 with voxels; 0.31 with the fibres in place, 0.64
+moving, 0.83 moving and turning, 0.97 with voxels; 0.65 with the grains in place, 0.97 when
+their germs move (a slab along x), freely or within a factor of 1.25 to 8 of their volumes,
+0.98 when their Laguerre weights vary too (`weights=True`), 0.99 with voxels. A conductor
+insulated across, a target along x and maxima across, takes 0.071 to 0.206 of the cell with
+voxels, 0.134 to 0.238 with units that move, and the units in place fall short along x to
+stay insulated.
+
+![The ground sets and their designs of the largest conductivity along x, at equal volume:
+the means of the phase of the units along z (top of each pair) and along x (bottom), the
+units in place, moving, moving apart or turning, the grains within bounds of their sizes and
+weighing too, and the voxels](_static/unit_designs.png)
+
+In a configuration file, `design: units` with `start: micro.json` (a realization saved by
+`morphogen generate`), and `motion: true`; in the interface, the choice *Design* of the tab
+Topology optimization, offered for the morphologies of units, and *the units move too*.
+
+### Designs of the intensity of random models
+
+A design of units chooses among the units of one realization. `IntensityOptimization`
+designs a random model instead ([theory notes](theory.md) §324): the units of several
+realizations of a model are kept with the probability of a retention field at their
+centres, and its values at the nodes of a periodic grid are optimized for the mean of the
+objective over the realizations. The design is the model `thinned` (for a Boolean model, an
+inhomogeneous Boolean model of intensity λ p(x)), which draws as many realizations as one
+wants:
+
+```python
+from morphogen.optimization import IntensityOptimization
+
+boolean = {"type": "boolean_spheres", "radius": 0.07, "volume_fraction": 0.6}
+design = IntensityOptimization(
+    boolean,
+    (32, 32, 32),
+    0.27,
+    realizations=8,
+    controls=7,
+    objective="target_conductivity",
+    target=[1.0, None, None],  # the largest k_x
+).run()  # about 5 min on four cores
+fresh = design.validate(16)  # 16 realizations that it never saw
+print(fresh["mean_tensor"][0, 0], fresh["std_tensor"][0, 0])  # 0.092, 0.012
+micro = design.model.generate(mg.Domain.cube(1.0), seed=1)  # one more realization
+```
+
+Its realizations conduct 4.4 times more along x than the Boolean model thinned uniformly to
+the same volume (0.021, below percolation), three quarters of what a laminate of the model
+at its full intensity would; the gap between the realizations that trained the design and
+the others closes as their number grows (`examples/intensity_designs.py`).
+
+![The retention field designed for the largest conductivity along x, a realization of the
+model designed that the design never saw and one of the uniform thinning of the same volume
+(their means along x), and the conductivities along x of the realizations that trained the
+design and of 16 others, by the number of realizations that trained it, against the
+uniform thinning and the laminate of the model at its full
+intensity](_static/intensity_designs.png) A design of units on one of them conducts more
+(0.142, the spheres that touch chosen one by one), but it is that realization alone.
+On the same realizations throughout, a design fits their weak places a little;
+`refresh=1` draws a new batch of them every iteration (two to five times the cost), which
+carries the design to its model: on realizations that it never saw, the model designed for
+the largest $k_x$ then conducts 0.096 (0.089 on the same 8 throughout), and the conductor
+insulated across comes within 16 % of its target along x on average (24 %).
+`risk="cvar"` makes the design for the worst of its realizations (the mean of the worst
+`alpha` of them) rather than for their mean: on the same realizations it fits their weak
+places all the more, drawn afresh it did no better than the mean along x, but insulated more
+of the realizations (61 of 64, against 55). In a configuration file,
+`design: intensity` with `model: {...}` and `realizations`; in the interface, *the
+intensity of its model*, offered for the realizations of a model of units.
 
 ## Cells designed for their fracture
 

@@ -150,7 +150,7 @@ def test_bar_that_snaps_back(law):
 @pytest.mark.slow
 def test_double_cantilever_beam_without_viscosity():
     """The double cantilever beam of test_cohesive, without the viscosity that it needs under
-    displacements alone: the peak of the corrected beam theory within 2 %, the loads of the
+    displacements alone: the peak of the corrected beam theory within 3 %, the loads of the
     propagation within 8 % and its crack lengths within 1.6."""
     mesh, inter, sets = dcb_specimen(60.0, 2.0, 4.0, 20.0, 1.0)
     problem = CohesiveProblem(mesh, inter, {0: STEEL}, Bilinear(1e5, 5.0, 5.0, 0.5, 0.5))
@@ -168,7 +168,12 @@ def test_double_cantilever_beam_without_viscosity():
     d = 2 * res.loads
     load = res.reactions[:, 0, 2]
     beam, crack = dcb_beam_theory(1000.0, 0.3, 2.0, 4.0, 20.0, 0.5, d)
-    assert load.max() == pytest.approx(beam.max(), rel=0.02)
+    # the peak of the theory itself, not its largest value at the displacements of the path:
+    # rounding moves those by a step about the peak (the load 1e-12 larger takes that value
+    # from 4.506 to 4.551, and the test from 1 % to 2.3 % off), while the beam's peak stays
+    # 2.2 to 2.5 % below the theory's 4.559 for steps of 0.5, 0.25 and 0.1
+    peak, _ = dcb_beam_theory(1000.0, 0.3, 2.0, 4.0, 20.0, 0.5, np.linspace(0.5, 6.0, 5501))
+    assert load.max() == pytest.approx(peak.max(), rel=0.03)
     growing = d > 4.4
     np.testing.assert_allclose(load[growing], beam[growing], rtol=0.08)
     np.testing.assert_allclose(20.0 + res.cracked[growing] / 2.0, crack[growing], atol=1.6)
