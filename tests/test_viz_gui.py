@@ -105,6 +105,12 @@ def test_figures_and_view_command(tmp_path, capsys):
     figures.slices_figure(grains, labels=True).savefig(tmp_path / "l.png")
     with pytest.raises(ValueError, match="kinetics"):
         figures.kinetics_figure(micro)
+    # Avrami's law of a plane growth in the box asked for: its thickness counts
+    model = mg.models.NucleationGrowthModel(nucleus_density=0.01, time=3.0, dimension=2)
+    plane = model.generate(mg.Domain((12.0, 12.0, 1.0)), seed=1)
+    for domain in (None, mg.Domain((12.0, 12.0, 3.0))):
+        t, law = figures.kinetics_figure(plane, domain).axes[0].lines[1].get_data()
+        assert np.array_equal(law, model.transformed_fraction(t, domain or plane.domain))
     cfg = yaml.safe_load(read_templates()["cellular_automaton"])
     cfg["domain"]["size"] = 4.0
     cfg["voxels"]["shape"] = 16
