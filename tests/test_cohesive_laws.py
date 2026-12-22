@@ -150,16 +150,10 @@ def test_secants_of_unloading(law):
 def test_bar_that_snaps_back_with_the_laws(law):
     """The bar of test_dissipation_control, its interface of each law: its peak N A and the
     energy it dissipates, the work of separation times the area, under the control of the
-    dissipation. (Camacho & Ortiz's opened points carry no shear in pure tension, whatever
-    the sliding: the upper block is held sideways as the lower one.)"""
+    dissipation."""
     from test_dissipation_control import _bar
 
     mesh, inter, prescribed = _bar()
-    if isinstance(law, CamachoOrtiz):
-        x = mesh.nodes
-        top = np.flatnonzero(x[:, 2] > 4 - 1e-9)
-        prescribed = [*prescribed, (top[np.abs(x[top, 0]) < 1e-9], 0, 0.0),
-                      (top[np.abs(x[top, 1]) < 1e-9], 1, 0.0)]  # fmt: skip
     problem = CohesiveProblem(mesh, inter, {0: STEEL, 1: STEEL}, law)
     res = problem.run(prescribed, load=0.05, steps=50,
                       control=DissipationControl(switch=1e-6, max_step=4e-4))  # fmt: skip
