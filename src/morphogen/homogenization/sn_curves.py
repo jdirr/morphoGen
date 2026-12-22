@@ -61,7 +61,8 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy import optimize, special, stats
+import scipy
+from scipy import optimize, special
 
 #: The life at which the strengths of the curves are given by default (where the classes
 #: of welded details are given)
@@ -252,7 +253,7 @@ class SNFit:
         if not 0.0 < survival < 1.0:
             raise ValueError(f"SNFit: a survival between 0 and 1, got {survival!r}")
         x = np.log10(np.atleast_1d(np.asarray(stress, dtype=float)))
-        z = stats.norm.ppf(survival)
+        z = scipy.stats.norm.ppf(survival)
         a, m, s = self.draws[:, 0], self.draws[:, 1], self.draws[:, 2]
         return a[None, :] - m[None, :] * x[:, None] - z * s[None, :]
 
@@ -468,7 +469,9 @@ class E739:
         """The band of the whole median line at the ``confidence`` (Working and
         Hotelling): the lows and the highs of the median life at ``stress``."""
         x = np.log10(np.asarray(stress, dtype=float))
-        width = math.sqrt(2.0 * stats.f.ppf(self.confidence, 2, self.count - 2)) * self.scatter
+        width = (
+            math.sqrt(2.0 * scipy.stats.f.ppf(self.confidence, 2, self.count - 2)) * self.scatter
+        )
         half = width * np.sqrt(1.0 / self.count + (x - self.mean) ** 2 / self.squares)
         centre = self.intercept + self.slope * x
         return _scalar(10.0 ** (centre - half), stress), _scalar(10.0 ** (centre + half), stress)
@@ -496,7 +499,7 @@ def astm_e739(stress, cycles, runout=None, *, confidence: float = 0.95) -> E739:
     intercept = float(y.mean() - slope * mean)
     fitted = intercept + slope * x
     scatter = math.sqrt(float(np.sum((y - fitted) ** 2)) / (count - 2))
-    t = stats.t.ppf(0.5 * (1.0 + confidence), count - 2)
+    t = scipy.stats.t.ppf(0.5 * (1.0 + confidence), count - 2)
     half_a = t * scatter * math.sqrt(1.0 / count + mean**2 / squares)
     half_b = t * scatter / math.sqrt(squares)
     levels, inverse = np.unique(x, return_inverse=True)
@@ -509,7 +512,7 @@ def astm_e739(stress, cycles, runout=None, *, confidence: float = 0.95) -> E739:
         pure = float(np.sum((y - means[inverse]) ** 2)) / (count - distinct)
         if pure > 0:
             linearity = lack / pure
-            limit = float(stats.f.ppf(confidence, distinct - 2, count - distinct))
+            limit = float(scipy.stats.f.ppf(confidence, distinct - 2, count - distinct))
     return E739(intercept, slope, scatter, count, distinct, 100.0 * (1.0 - distinct / count),
                 float(confidence), (intercept - half_a, intercept + half_a),
                 (slope - half_b, slope + half_b), linearity, limit, mean, squares)  # fmt: skip

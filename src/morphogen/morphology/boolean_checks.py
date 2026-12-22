@@ -70,7 +70,8 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy import ndimage, stats
+import scipy
+from scipy import ndimage
 from scipy.spatial import ConvexHull, QhullError
 
 from morphogen.analysis.basic import indicator
@@ -502,7 +503,7 @@ def boolean_checks(image, phase: int = 1, *, false_alarm: float = 1e-3,
         if z is not None:
             return float(z)
         share = float(false_alarm) / max(points, 1) / (2.0 if two_sided else 1.0)
-        return float(stats.t.isf(share, grid.m - 1))
+        return float(scipy.stats.t.isf(share, grid.m - 1))
 
     def on(window, *fields) -> list[np.ndarray]:
         """The replicates of the probabilities of the fields, all on the anchors whose

@@ -42,7 +42,7 @@ import math
 from dataclasses import asdict, dataclass
 
 import numpy as np
-from scipy import stats as _stats
+import scipy
 
 from morphogen.analysis.basic import as_array, indicator
 
@@ -137,7 +137,7 @@ class ScalingLaw:
 
     def _t(self, level: float, n_params: int) -> float:
         dof = self.n_points - n_params
-        return float(_stats.t.ppf(0.5 + level / 2.0, dof)) if dof > 0 else math.nan
+        return float(scipy.stats.t.ppf(0.5 + level / 2.0, dof)) if dof > 0 else math.nan
 
     def gamma_interval(self, level: float = 0.95) -> tuple[float, float]:
         """Confidence interval of gamma (Student t, from the scatter about the fit)."""

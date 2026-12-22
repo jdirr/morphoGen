@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
+import scipy
 from scipy import fft as sfft
-from scipy import stats
 
 from morphogen import settings, theory
 from morphogen._utils import check_fraction, check_positive
@@ -431,9 +431,9 @@ class GaussianExcursion(Model):
             return float(self.thresholds[0]), float(self.thresholds[1])
         p1, p2 = (float(v) for v in self.phase_fractions)
         if self.fields == 1:  # P(Y > b) = p2, P(a < Y <= b) = p1
-            return float(stats.norm.isf(p1 + p2)), float(stats.norm.isf(p2))
+            return float(scipy.stats.norm.isf(p1 + p2)), float(scipy.stats.norm.isf(p2))
         # P(Y_1 > z_1) = p1, P(Y_2 > z_2) (1 - p1) = p2
-        return float(stats.norm.isf(p1)), float(stats.norm.isf(p2 / (1.0 - p1)))
+        return float(scipy.stats.norm.isf(p1)), float(scipy.stats.norm.isf(p2 / (1.0 - p1)))
 
     @property
     def level(self) -> float:
@@ -441,7 +441,7 @@ class GaussianExcursion(Model):
             return self.threshold
         if self.three_phases:
             return self.levels[1] if self.fields == 1 else self.levels[0]
-        return float(stats.norm.isf(self.volume_fraction))
+        return float(scipy.stats.norm.isf(self.volume_fraction))
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> GaussianField:
         rng, seed_info = make_rng(seed)
@@ -486,13 +486,13 @@ class GaussianExcursion(Model):
         z1, z2 = self.levels
         ell = self.correlation_length
         if self.fields == 1:
-            f = (float(stats.norm.cdf(z1)), float(stats.norm.cdf(z2) - stats.norm.cdf(z1)),
-                 float(stats.norm.sf(z2)))  # fmt: skip
+            cdf = scipy.stats.norm.cdf
+            f = (float(cdf(z1)), float(cdf(z2) - cdf(z1)), float(scipy.stats.norm.sf(z2)))
             s1, s2 = self._surface(z1, ell), self._surface(z2, ell)
             surfaces = (s1, s1 + s2, s2)
         else:
             ell2 = self.correlation_length_2 or ell
-            q1, q2 = float(stats.norm.cdf(z1)), float(stats.norm.cdf(z2))
+            q1, q2 = float(scipy.stats.norm.cdf(z1)), float(scipy.stats.norm.cdf(z2))
             f = (q1 * q2, 1.0 - q1, q1 * (1.0 - q2))
             s1, s2 = self._surface(z1, ell), self._surface(z2, ell2)
             # the boundary of A and B^c: that of A outside B, and that of B inside A
@@ -508,7 +508,7 @@ class GaussianExcursion(Model):
         if self.three_phases:
             return self._three_phase_theory()
         lam = self.level
-        p = float(stats.norm.sf(lam))
+        p = float(scipy.stats.norm.sf(lam))
         # second spectral moment -rho''(0) of the covariance: 1 / l^2
         lam2 = 1.0 / self.correlation_length**2
         g = math.exp(-0.5 * lam**2)
@@ -561,7 +561,7 @@ class GaussianExcursion(Model):
         if self.three_phases:  # of phase 1
             p = self._three_phase_theory()["phase_fraction_1"]
         else:
-            p = float(stats.norm.sf(self.level))
+            p = float(scipy.stats.norm.sf(self.level))
 
         def f(h):
             return float(self.covariance(h)) - p * p

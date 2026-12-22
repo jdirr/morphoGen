@@ -54,7 +54,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-from scipy import optimize, signal, sparse, spatial
+import scipy
+from scipy import optimize, sparse, spatial
 
 #: The reach of each method in units of ``L``: the depth of the point, the length of the
 #: line, the radius of the ball
@@ -276,7 +277,7 @@ def _grid_mean(values: np.ndarray, groups: np.ndarray, radius: float, spacing,
         flipped = kernel[::-1, ::-1, ::-1]
 
         def convolve(field: np.ndarray) -> np.ndarray:
-            return signal.fftconvolve(field, flipped, mode="same")
+            return scipy.signal.fftconvolve(field, flipped, mode="same")
 
     for group in np.unique(groups[groups >= 0]):
         mask = groups == group

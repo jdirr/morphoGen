@@ -36,7 +36,7 @@ from functools import lru_cache
 from typing import ClassVar
 
 import numpy as np
-from scipy import stats
+import scipy
 
 from morphogen._jit import njit, prange
 from morphogen._utils import check_fraction, check_positive
@@ -57,11 +57,11 @@ def level_of_fraction(variant: str, fraction):
     """The level of the normal law whose solid has the volume fraction ``fraction``."""
     f = np.asarray(fraction, dtype=float)
     if variant == "sheet":
-        t = stats.norm.ppf(0.5 * (1.0 + f))
+        t = scipy.stats.norm.ppf(0.5 * (1.0 + f))
     elif variant == "upper_network":
-        t = stats.norm.ppf(1.0 - f)
+        t = scipy.stats.norm.ppf(1.0 - f)
     else:
-        t = stats.norm.ppf(f)
+        t = scipy.stats.norm.ppf(f)
     return float(t) if np.ndim(t) == 0 else t
 
 
@@ -463,10 +463,10 @@ class Spinodoid(Model):
             return float(self.volume_fraction)
         t = float(self.level)
         if self.variant == "sheet":
-            return float(2.0 * stats.norm.cdf(t) - 1.0)
+            return float(2.0 * scipy.stats.norm.cdf(t) - 1.0)
         if self.variant == "upper_network":
-            return float(stats.norm.sf(t))
-        return float(stats.norm.cdf(t))
+            return float(scipy.stats.norm.sf(t))
+        return float(scipy.stats.norm.cdf(t))
 
     @property
     def iso_level(self) -> float:

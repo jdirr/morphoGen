@@ -43,7 +43,7 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy.stats import qmc
+import scipy
 
 from morphogen.models.implicit import functions_at
 
@@ -100,7 +100,9 @@ def sample_points(domain, n: int, *, seed=None, method: str = "sobol", margin=No
             raise ValueError("the probes do not fit in the box")
     rng = _rng(seed)
     if method == "sobol":  # the first n points of a power of two
-        unit = qmc.Sobol(3, scramble=True, seed=rng).random_base2(math.ceil(math.log2(n)))[:n]
+        unit = scipy.stats.qmc.Sobol(3, scramble=True, seed=rng).random_base2(
+            math.ceil(math.log2(n))
+        )[:n]
     elif method == "random":
         unit = rng.random((n, 3))
     else:

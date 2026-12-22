@@ -26,7 +26,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
-from scipy import stats
+import scipy
 
 from morphogen._utils import check_positive
 
@@ -201,7 +201,7 @@ class LogNormal(Distribution):
 
     @property
     def _frozen(self):
-        return stats.lognorm(s=self.sigma, scale=math.exp(self.mu))
+        return scipy.stats.lognorm(s=self.sigma, scale=math.exp(self.mu))
 
     def sample(self, rng, n):
         x = rng.lognormal(self.mu, self.sigma, int(n))
@@ -253,7 +253,7 @@ class Gamma(Distribution):
 
     @property
     def _frozen(self):
-        return stats.gamma(a=self.shape, scale=self.scale)
+        return scipy.stats.gamma(a=self.shape, scale=self.scale)
 
     def sample(self, rng, n):
         x = rng.gamma(self.shape, self.scale, int(n))
@@ -300,7 +300,7 @@ class Weibull(Distribution):
 
     @property
     def _frozen(self):
-        return stats.weibull_min(c=self.shape_value, scale=self.scale_value)
+        return scipy.stats.weibull_min(c=self.shape_value, scale=self.scale_value)
 
     def sample(self, rng, n):
         x = self.scale_value * rng.weibull(self.shape_value, int(n))
@@ -407,7 +407,7 @@ class TruncatedNormal(Distribution):
     def _frozen(self):
         a = (self.low - self.loc) / self.scale
         b = (self.high - self.loc) / self.scale
-        return stats.truncnorm(a, b, loc=self.loc, scale=self.scale)
+        return scipy.stats.truncnorm(a, b, loc=self.loc, scale=self.scale)
 
     def sample(self, rng, n):
         x = self._frozen.rvs(size=int(n), random_state=rng)

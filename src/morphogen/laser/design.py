@@ -43,8 +43,8 @@ import time
 from dataclasses import dataclass, field, replace
 
 import numpy as np
+import scipy
 from scipy import optimize as sopt
-from scipy.stats import norm, qmc
 
 from morphogen.laser.bending import BendingResult, three_point_bending
 from morphogen.laser.heat import Beam
@@ -908,12 +908,12 @@ class GaussianProcess:
 def expected_improvement(mean, std, best: float) -> np.ndarray:
     """Expected improvement of costs below ``best`` (minimization)."""
     z = (best - mean) / std
-    return (best - mean) * norm.cdf(z) + std * norm.pdf(z)
+    return (best - mean) * scipy.stats.norm.cdf(z) + std * scipy.stats.norm.pdf(z)
 
 
 def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
     initial = max(2, min(int(initial), evaluations))
-    sampler = qmc.LatinHypercube(d=d, **_seeded(qmc.LatinHypercube, rng))
+    sampler = scipy.stats.qmc.LatinHypercube(d=d, **_seeded(scipy.stats.qmc.LatinHypercube, rng))
     xs = list(sampler.random(initial))
     ys = [prob(x) for x in xs]
     while len(prob.history) < evaluations:
@@ -921,7 +921,7 @@ def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
         ok = np.isfinite(y_arr)
         gp = GaussianProcess(x_arr[ok], y_arr[ok], seed=int(rng.integers(1 << 31)))
         best = float(y_arr[ok].min())
-        cand = qmc.Sobol(d=d, **_seeded(qmc.Sobol, rng)).random(1024)
+        cand = scipy.stats.qmc.Sobol(d=d, **_seeded(scipy.stats.qmc.Sobol, rng)).random(1024)
         xb = x_arr[ok][np.argmin(y_arr[ok])]
         local = np.clip(xb + rng.normal(0.0, 0.05, (256, d)), 0.0, 1.0)
         cand = np.vstack([cand, local])

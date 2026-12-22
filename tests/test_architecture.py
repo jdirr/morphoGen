@@ -143,6 +143,8 @@ def test_only_what_is_used_is_loaded():
     help_ = "from morphogen.cli import build_parser; build_parser(COMMAND).format_help()"
     assert loaded(help_.replace("COMMAND", "''"), *heavy) == set()
     assert "morphogen.homogenization" not in loaded(help_.replace("COMMAND", "'run'"), *heavy)
+    # what every run and each of its processes load
+    assert loaded("import morphogen.config", "scipy.stats", "scipy.signal") == set()
     # the names of the root and its packages, whichever comes first
     assert "morphogen.domain" in loaded("import morphogen as mg; mg.Domain", "morphogen.domain")
     assert "morphogen.models" in loaded("from morphogen import Domain, models", *heavy)

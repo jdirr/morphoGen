@@ -61,7 +61,7 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy import stats
+import scipy
 
 from morphogen import theory
 from morphogen.analysis.basic import indicator
@@ -305,7 +305,7 @@ def fit(name: str, desc: Descriptors):
             return None
         return HardcoreSpheres(radius=3.0 * p / s, volume_fraction=p, method=method)
     if name == "gaussian_excursion":
-        u = float(stats.norm.isf(p))
+        u = float(scipy.stats.norm.isf(p))
         return GaussianExcursion(
             correlation_length=2.0 / math.pi * math.exp(-0.5 * u * u) / s, volume_fraction=p
         )

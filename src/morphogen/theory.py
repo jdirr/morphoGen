@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from scipy import integrate, special, stats
+import scipy
+from scipy import integrate, special
 
 #: Poisson-Voronoi tessellation in R^3 (intensity theta of germs):
 #: squared coefficient of variation of the cell volume (Gilbert 1962),
@@ -143,7 +144,7 @@ def bivariate_normal_upper(level, rho):
     Uses P = (1 - Phi(l))^2 + 1/(2 pi) int_0^asin(rho) exp(-l^2 / (1 + sin t)) dt.
     """
     rho = np.asarray(rho, dtype=float)
-    q = stats.norm.sf(level)
+    q = scipy.stats.norm.sf(level)
     x, w = np.polynomial.legendre.leggauss(64)
     a = np.arcsin(np.clip(rho, -1.0, 1.0))[..., None]
     t = 0.5 * a * (x + 1.0)
@@ -158,7 +159,7 @@ def bivariate_normal_cdf(x, y, rho):
     integrated by Gauss-Legendre in ``t = sin u``."""
     x, y, rho = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(y, dtype=float),
                                     np.asarray(rho, dtype=float))  # fmt: skip
-    base = stats.norm.cdf(x) * stats.norm.cdf(y)
+    base = scipy.stats.norm.cdf(x) * scipy.stats.norm.cdf(y)
     finite = np.isfinite(x) & np.isfinite(y)
     xf, yf = np.where(finite, x, 0.0), np.where(finite, y, 0.0)
     nodes, w = np.polynomial.legendre.leggauss(64)

@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from scipy.stats import multivariate_normal, norm
+import scipy
 
 from morphogen._utils import check_fraction, check_positive
 from morphogen.domain import Domain, Grid
@@ -238,7 +238,7 @@ class MarkovJump(Model):
     @property
     def level(self) -> float:
         """The level ``z_0`` of the supports: ``P(Y > z_0) = p_0``."""
-        return float(norm.isf(self.support_fraction))
+        return float(scipy.stats.norm.isf(self.support_fraction))
 
     @property
     def n_thresholds(self) -> int:
@@ -258,14 +258,14 @@ class MarkovJump(Model):
     def exceedance(self, z) -> np.ndarray:
         """``P(Z > z) = P(Y > z) / p_0`` above ``z_0`` (11.166), 1 below."""
         z = np.asarray(z, dtype=float)
-        return np.where(z < self.level, 1.0, norm.sf(z) / self.support_fraction)
+        return np.where(z < self.level, 1.0, scipy.stats.norm.sf(z) / self.support_fraction)
 
     def field_thresholds(self) -> np.ndarray:
         if self.thresholds is not None:
             return np.asarray(self.thresholds, dtype=float)
         tails = [self.volume_fraction] if self.volume_fraction is not None else list(
             1.0 - np.cumsum(self.phase_fractions)[:-1])  # fmt: skip
-        return np.array([float(norm.isf(t * self.support_fraction)) for t in tails])
+        return np.array([float(scipy.stats.norm.isf(t * self.support_fraction)) for t in tails])
 
     def _rho(self, h) -> np.ndarray:
         return np.exp(-0.5 * (np.asarray(h, dtype=float) / self.correlation_length) ** 2)
@@ -274,8 +274,10 @@ class MarkovJump(Model):
     def _both_above(a: float, b: float, rho: float) -> float:
         """``P(Y_1 > a, Y_2 > b)`` of a unit bivariate normal law of correlation ``rho``."""
         rho = min(rho, 1.0 - 1e-12)
-        cdf = multivariate_normal(mean=[0.0, 0.0], cov=[[1.0, rho], [rho, 1.0]]).cdf([a, b])
-        return float(1.0 - norm.cdf(a) - norm.cdf(b) + cdf)
+        cdf = scipy.stats.multivariate_normal(mean=[0.0, 0.0], cov=[[1.0, rho], [rho, 1.0]]).cdf(
+            [a, b]
+        )
+        return float(1.0 - scipy.stats.norm.cdf(a) - scipy.stats.norm.cdf(b) + cdf)
 
     def bivariate(self, h: float, z1: float, z2: float) -> float:
         """``P(Z(x) > z_1, Z(x + h) > z_2)`` for ``z_1, z_2 >= z_0``: the first event reaching
@@ -284,9 +286,9 @@ class MarkovJump(Model):
         rho = float(self._rho(h))
         b = self._both_above
         miss = 1.0 - 2.0 * p0 + b(z0, z0, rho)
-        t1, t2 = norm.sf(z1) / p0, norm.sf(z2) / p0
-        num = (b(z1, z2, rho) + (norm.sf(z1) - b(z1, z0, rho)) * t2
-               + (norm.sf(z2) - b(z0, z2, rho)) * t1)  # fmt: skip
+        t1, t2 = scipy.stats.norm.sf(z1) / p0, scipy.stats.norm.sf(z2) / p0
+        num = (b(z1, z2, rho) + (scipy.stats.norm.sf(z1) - b(z1, z0, rho)) * t2
+               + (scipy.stats.norm.sf(z2) - b(z0, z2, rho)) * t1)  # fmt: skip
         return float(num / (1.0 - miss))
 
     def same_event_probability(self, h: float) -> float:

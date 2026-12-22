@@ -79,7 +79,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from scipy import stats
+import scipy
 
 from morphogen.homogenization.sn_curves import CHARACTERISTIC, SNFit, fit_sn
 from morphogen.validation.alsi_foam import USER_AGENT, read_xlsx
@@ -413,7 +413,9 @@ class Strength:
         if self.fit is None:
             return math.nan
         life = self.fit.median.life(float(stress))
-        return float(stats.norm.cdf((math.log10(life) - math.log10(self.cycles)) / self.scatter))
+        return float(
+            scipy.stats.norm.cdf((math.log10(life) - math.log10(self.cycles)) / self.scatter)
+        )
 
 
 def strengths(tests, *, stress: str = "maximum", cycles: float = CYCLES, draws: int = 4000,

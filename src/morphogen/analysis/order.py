@@ -107,7 +107,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 
 import numpy as np
-from scipy.signal import find_peaks
+import scipy
 from scipy.spatial import Voronoi, cKDTree
 
 from morphogen.analysis.correlation import radial_distribution
@@ -599,7 +599,7 @@ def rdf_peaks(
     if nbins < 3:
         raise ValueError("rdf peaks: bins narrower than a third of r_max")
     r, g = radial_distribution(pts, box, r_max=nbins * bin_width, bins=nbins)
-    loc, props = find_peaks(g, height=height)
+    loc, props = scipy.signal.find_peaks(g, height=height)
     out = np.zeros(2 * (peaks - 1))
     if len(loc) > 1:
         pos = r[loc[1:peaks]] / r[loc[0]]
