@@ -1,6 +1,8 @@
-"""The phases of a structure and the phase of a point: the same lists and the same lookup for
-every model, for its variants of three phases and for the structures that its options return
-(an anisotropy, the first cells of a STIT), against the voxels."""
+"""The contract of every kind of structure against its voxels: the lists of its phases, the
+phase of a point, phase 1, the functions of its phases (on grids, at points, across the faces of
+a periodic box), a plane of its voxels and the phases of its labels. For every model, its
+variants of three phases, the structures that its options return (an anisotropy, the first
+cells of a STIT) and those made of another structure, of three phases."""
 
 import copy
 
@@ -8,16 +10,19 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.io.dem import particle_spheres, sphere_surfaces
 from morphogen.models import get_model, list_models, model_from_config
+from morphogen.models.base import _KINDS
+from morphogen.models.mesh_particles import MeshParticles
+from morphogen.models.union import PrimitiveUnion
+from morphogen.primitives import Spheres
+from morphogen.viz.sections import _slab
 from test_models_base import CONFIGS, needs
+from test_nested import CELLS, CLUSTERS, LEAVES
 
 #: Voxels along the edges of the images (a power of two: no centre on the faces of the cells
 #: of a lattice, where the rounding of the coordinates decides)
 N = 16
-#: The structures without point queries, read in an image of their voxels, and why
-IMAGES = {
-    "function_tessellation": "its kernels take the points of grids",
-}
 #: The models that take 15 s or more to generate here
 SLOW = {"concrete", "superalloy"}
 #: The models whose periodic box, once stretched, does not hold their cells or grains
@@ -32,6 +37,34 @@ def _three_phases(name: str) -> dict:
     # (the Gaussian excursions: those of the phases 1 and 2)
     fractions = [0.35, 0.25] if name == "gaussian_excursion" else [0.4, 0.35, 0.25]
     return {**params, "phase_fractions": fractions}
+
+
+def _around(model: dict) -> dict[str, tuple[str, dict, bool]]:
+    """The structures made of a model of three phases: name, parameters and periodicity."""
+    name, params = model["type"], {k: v for k, v in model.items() if k != "type"}
+    vary, values = {
+        "dead_leaves": ("radius", [0.9, 1.1]),
+        "voronoi": ("intensity", [0.1, 0.2]),
+        "cox_spheres": ("local_fraction", [0.2, 0.3]),
+    }[name]
+    layer = {"model": model, "thickness": 0.3}
+    cells = {"type": "stit_tessellation", "surface_density": 0.3}
+    started = {**cells, "initial": "voronoi", "initial_intensity": 0.03}
+    mosaic = {"inner": model, "parameter": vary,
+              "law": {"type": "uniform", "low": values[0], "high": values[1]}}  # fmt: skip
+    out = {
+        "coating": ("coating", {**layer, "phase": 3}, True),
+        "core": ("coating", {**layer, "side": "inside", "core_phase": 3}, True),
+        "hollow": ("coating", {**layer, "side": "inside"}, True),
+        "graded": ("graded", {"model": model, "parameter": vary, "values": values}, False),
+        "turned": (name, {**params, "anisotropy": [1, 1, 2, 30, 20, 0]}, False),
+        "mosaic": ("hierarchical_mosaic", {**mosaic, "tessellation": cells}, False),
+        "mosaic-cells": ("hierarchical_mosaic", {**mosaic, "tessellation": started}, False),
+    }
+    balls = {"type": "boolean_spheres", "radius": 0.6, "volume_fraction": 0.2}
+    for operation in ("union", "intersection", "difference", "inclusions"):
+        out[operation] = ("combination", {"operation": operation, "models": [model, balls]}, True)
+    return {f"{key}-{name}-3": case for key, case in out.items()}
 
 
 def _cases() -> dict[str, tuple[str, dict, bool]]:
@@ -56,37 +89,183 @@ def _cases() -> dict[str, tuple[str, dict, bool]]:
                           ("dead_leaves", {"initial_radius": 2.0})):  # fmt: skip
         params = {"n_cells": 40, "initial": initial, "phase_fractions": [0.4, 0.35, 0.25], **size}
         out[f"stit_tessellation-{initial}"] = ("stit_tessellation", params, False)
+    # the other kinds that an option returns
+    coverage = [[2.0, 1.0], [0.0, 2.0], [1.0, 0.0]]
+    out["conditional_dead_leaves-components"] = (
+        "conditional_dead_leaves", {"coverage": coverage, "radius": 0.8, "output": "components"},
+        True)  # fmt: skip
+    planes = {"variety": "planes", "radius": 0.2, "density": 0.3}
+    out["boolean_varieties-planes"] = ("boolean_varieties", planes, False)
+    blocks = {"tile_size": 2.0, "width": 1.0, "thickness": 1.0, "joint": 0.3}
+    out["interlocking-osteomorphic"] = ("interlocking", {"block": "osteomorphic", **blocks}, True)
+    for element in ("plates", "beams"):
+        network = {"n_ligaments": 40, "decay": 0.5, "volume_fraction": 0.2, "dimension": 3}
+        out[f"scale_rich_network-{element}"] = ("scale_rich_network",
+                                                {**network, "element": element}, False)  # fmt: skip
+    # grains longer than the periodic box
+    bars = {"grain": "box", "edges": [10.0, 0.8, 0.8], "intensity": 0.01}
+    out["boolean_polyhedra-bars"] = ("boolean_polyhedra", bars, True)
+    # structures of three phases, and what is made of them
+    walls = {**CELLS, "phase_fractions": [0.0, 0.5, 0.5], "boundary_thickness": 0.4}
+    out["voronoi-walls-3"] = ("voronoi", {k: v for k, v in walls.items() if k != "type"}, True)
+    out["cox_spheres-3"] = ("cox_spheres", {k: v for k, v in CLUSTERS.items() if k != "type"}, True)
+    for model in (LEAVES, CELLS, CLUSTERS):
+        out |= _around(model)
     return out
 
 
 CASES = _cases()
+#: The case that gives each registered kind: that of its name, or another (the particles of the
+#: files of discrete elements come from no model: see :func:`realization`)
+KINDS = {name: name for name in CASES if name in _KINDS} | {
+    "affine": "tpms-stretched",
+    "aggregate_union": "boolean_aggregates",
+    "cell_boolean": "hierarchical_boolean",
+    "clustered_spheres": "cox_spheres",
+    "coated": "coating",
+    "component_sets": "conditional_dead_leaves-components",
+    "crack_network": "cracks",
+    "distance_field_foam": "level_set_foam",
+    "gaussian_field": "gaussian_excursion",
+    "gaussian_phases": "gaussian_excursion-3",
+    "granular_assembly": "granular",
+    "influence_tessellation": "function_tessellation",
+    "kirigami_sheet": "kirigami",
+    "laminate": "random_laminate",
+    "lattice_field": "aggregation",
+    "mesh_particles": "mesh_particles",
+    "osteomorphic_layer": "interlocking-osteomorphic",
+    "particles": "precipitates",
+    "polyhedron_union": "boolean_polyhedra",
+    "primitive_union": "boolean_spheres",
+    "prismatic_cells": "honeycomb",
+    "random_function": "boolean_function",
+    "scale_rich_beams": "scale_rich_network-beams",
+    "scale_rich_plates": "scale_rich_network-plates",
+    "scale_rich_structure": "scale_rich_network",
+    "seeded_tessellation": "seeded_laguerre",
+    "shape_structure": "rotating_units",
+    "sheet_surface": "sheet_indentation",
+    "slab_union": "boolean_varieties-planes",
+    "stit_of_cells": "stit_tessellation-voronoi",
+    "tessellation": "voronoi",
+    "tiling_field": "cellular_automaton-hexagonal",
+    "transformed": "steel",
+}
+LAYERS = [f"{key}-{model}-3" for key in ("coating", "core", "hollow")
+          for model in ("dead_leaves", "voronoi")]  # fmt: skip
+#: The structures without point queries, read in an image of their voxels, and why
+IMAGES = {
+    "function_tessellation": "its kernels take the points of grids",
+    "mesh_particles": "the parities of the crossings of the rows of a grid",
+    **dict.fromkeys(LAYERS, "the distance to its phase 1 is that of its voxels"),
+}
+#: The structures whose functions are those of the voxels of a grid: none at points
+GRIDS = {*IMAGES, "defective_polycrystal", "fractal_sponge", "hybrid_tokens",
+         "interlocking-osteomorphic", "steel", "superposed_tessellation", "titanium",
+         "transparent_dead_leaves", "wheat_endosperm", "widmanstatten"}  # fmt: skip
+#: Those without functions: the walls of the cells of a STIT started from others have none
+WITHOUT = {"stit_tessellation-voronoi", "stit_tessellation-dead_leaves"} | {
+    f"mosaic-cells-{model}-3" for model in ("dead_leaves", "voronoi", "cox_spheres")
+}
+#: Those whose voxels take the phase of the nearest cell of a lattice, and whose functions are
+#: interpolated between its cells (three phases), as the voxels of two phases, not the labels
+INTERPOLATED = {"geodesic_voronoi-3", "iterated_dead_leaves-3", "nucleation_growth-3-stretched"}
+CELLS_OF_LATTICES = {"aggregation", "geodesic_voronoi", "iterated_dead_leaves", "nucleation_growth"}
+#: The labels that hold voxels of another phase than theirs: walls, organic matter, fat
+WALLS = {"chocolate", "crossed_lamellar", "prismatic_layer", "voronoi-walls-3"}
 
 
-@pytest.mark.parametrize(
-    "case", [pytest.param(c, marks=pytest.mark.slow) if c in SLOW else c for c in sorted(CASES)]
-)
-def test_phases_of_every_structure(case):
+def realization(case: str):
+    """The model (None without one) and the realization of a case, in a cube of edge 8."""
+    if case == "mesh_particles":
+        spheres = Spheres(np.array([[3.0, 3.0, 3.0], [6.0, 4.0, 7.5]]), np.array([1.5, 1.2]))
+        union = PrimitiveUnion(mg.Domain.cube(8.0), spheres)
+        surfaces = sphere_surfaces(particle_spheres(union), level=2)
+        return None, MeshParticles(union.domain, surfaces)
     name, params, periodic = CASES[case]
     needs(name)
     model = model_from_config({"type": name, **params})
-    micro = model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=1)
+    return model, model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=1)
+
+
+def test_every_kind_has_a_case():
+    assert set(KINDS) == set(_KINDS), "a new kind of structure: give its case in KINDS"
+
+
+@pytest.mark.parametrize(
+    "case",
+    [pytest.param(c, marks=pytest.mark.slow) if c in SLOW else c
+     for c in sorted([*CASES, "mesh_particles"])],
+)  # fmt: skip
+def test_the_contract_of_every_structure(case):
+    name = CASES[case][0] if case in CASES else case
+    model, micro = realization(case)
+    assert all(micro.kind == kind for kind, its in KINDS.items() if its == case)
     image = micro.voxelize(shape=N)
-    present = {int(k) for k in np.unique(image.data)}
-    for phases in (model.active_phases(), micro.phase_names, micro.implicit_phases()):
-        assert present <= set(phases)
+    grid, phase = image.grid(), image.data.ravel()
+    points, phases = grid.center_points(), micro.implicit_phases()
+    present = {int(k) for k in np.unique(phase)}
+    for named in (micro.phase_names, phases, model.active_phases() if model else phases):
+        assert present <= set(named)
+    # the phase of a point, and phase 1
     options = {}
-    if name in IMAGES:  # (the image of the test itself)
+    if {case, name} & set(IMAGES):  # (the image of the test itself)
         options = {"spacing": 8.0 / N}
     elif name == "hierarchy":  # its image stops at the levels that its voxels resolve
         options = {"depth": micro.resolved_depth(8.0 / N)}
-    found = micro.phases_at(image.grid().center_points(), **options)
+    found = micro.phases_at(points, **options)
     assert found.dtype == np.uint8
-    np.testing.assert_array_equal(found, image.data.ravel())
-    if periodic:
-        points = np.random.default_rng(0).random((2000, 3)) * micro.domain.lengths
-        away = micro.phases_at(points + micro.domain.lengths * [1, -2, 1], **options)
-        np.testing.assert_array_equal(away, micro.phases_at(points, **options))
-    assert ("_lookup_images" in vars(micro)) == (name in IMAGES)
+    np.testing.assert_array_equal(found, phase)
+    if micro.domain.periodic:
+        some = np.random.default_rng(0).random((2000, 3)) * micro.domain.lengths
+        away = micro.phases_at(some + micro.domain.lengths * [1, -2, 1], **options)
+        np.testing.assert_array_equal(away, micro.phases_at(some, **options))
+    assert ("_lookup_images" in vars(micro)) == bool({case, name} & set(IMAGES))
+    if name != "hierarchy":
+        try:
+            np.testing.assert_array_equal(micro.contains(points), phase == 1)
+        except NotImplementedError:
+            assert {case, name} & set(IMAGES)
+    # a plane of the voxels, alone
+    if micro.pointwise:
+        plane = micro.voxelize(grid=_slab(grid, 0, 5)).data
+        np.testing.assert_array_equal(plane[0], image.data[5])
+    # the phases of the labels
+    if micro.has_labels and micro.label_phases is not None:
+        labels = micro.labels(grid=grid).data.ravel()
+        assert labels.max() < len(micro.label_phases)
+        if case not in WALLS and name not in CELLS_OF_LATTICES:
+            own = labels >= 0
+            np.testing.assert_array_equal(np.asarray(micro.label_phases)[labels[own]], phase[own])
+    # the functions of the phases
+    if case in WITHOUT:
+        with pytest.raises(NotImplementedError):
+            micro.phase_level_set(phases[0], grid=grid)
+        return
+    band, at = 4.0 * 8.0 / N, None  # (that of the grid)
+    reach = band / 8 if name == "hierarchical_lattice" else band  # (half a minute with it)
+    if len(phases) > 1 and name != "hierarchy":  # (whose points see all the levels)
+        try:
+            at = micro.phase_level_sets_at(points, reach)
+        except NotImplementedError:
+            assert {case, name} & GRIDS
+        else:
+            assert set(at) == set(phases) and not {case, name} & GRIDS
+    for k in phases:
+        level = np.asarray(micro.phase_level_set(k, grid=grid).data, dtype=float)
+        sure = np.abs(level) > 1e-6  # (a centre on an interface is of either side)
+        if case not in INTERPOLATED:
+            np.testing.assert_array_equal((level < 0)[sure], (image.data == k)[sure])
+        if at is not None:  # (the bounds of the distances to some corners depend on it)
+            values = np.asarray(at[k], dtype=float).reshape(level.shape)
+            near = np.minimum(np.abs(level), np.abs(values)) < 0.5 * reach
+            np.testing.assert_allclose(level[near], values[near], rtol=0, atol=1e-4)
+        if micro.domain.periodic:
+            level = np.clip(level, -band, band)
+            for axis in range(3):
+                across = np.abs(np.take(level, 0, axis) - np.take(level, -1, axis)).max()
+                assert across <= 1.4 * np.abs(np.diff(level, axis=axis)).max() + 1e-6
 
 
 # -- the functions that read the phases of a structure --------------------------------------------

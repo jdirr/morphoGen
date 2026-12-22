@@ -63,11 +63,14 @@ print(level.data.dtype, bool(((level.data < 0) == (image.data == 2)).all()))
 mg.io.save_image(level, "interphase.vti")  # for ParaView: its zero level is the interface
 ```
 
-Every model has such functions, and so have the shapes of Microgen, the combinations,
-the coatings, the nested and the transformed structures: distances to unions of spheres and segments, differences of
-power distances to the germs of cells, the rings of osteons, the leaves of a dead-leaves
-model outside those that cover them ([theory notes](theory.md), §75). A structure of two
-phases has one function, `micro.level_set(...)`.
+The functions are those of the structures: distances to unions of spheres and segments,
+differences of power distances to the germs of cells, the rings of osteons, the leaves of a
+dead-leaves model outside those that cover them, their minima and maxima in the combinations
+([theory notes](theory.md), §75), and most structures give them at any points too
+(`micro.phase_level_sets_at(points)`). Those without a distance of their own (transformed and
+defective polycrystals, coatings of other structures than unions of spheres and segments) take
+that between the voxels of the grid; a STIT tessellation started from other cells has none. A
+structure of two phases has one function, `micro.level_set(...)`.
 
 ## 2. Sections at any resolution
 

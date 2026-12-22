@@ -163,31 +163,27 @@ class PolyhedronUnion(Microstructure):
         s, e = self.starts[g], self.starts[g + 1]
         return self.normals[s:e], self.offsets[s:e]
 
-    def _images(self, g: int):
-        """The shifts of the images of the grain ``g`` that meet the box."""
+    def _images(self, g: int, margin: float):
+        """The shifts of the images of the grain ``g`` within ``margin`` of the box."""
         if not self.domain.periodic:
             return [np.zeros(3)]
         lo, hi, size = self.domain.lower, self.domain.upper, self.domain.lengths
-        c, r = self.centres[g], self.radii[g]
-        ranges = []
-        for a in range(3):
-            k = [0]
-            if c[a] - r < lo[a]:
-                k.append(1)
-            if c[a] + r > hi[a]:
-                k.append(-1)
-            ranges.append(k)
-        return [np.array([i, j, k]) * size for i in ranges[0] for j in ranges[1]
-                for k in ranges[2]]  # fmt: skip
+        c, r = self.centres[g], self.radii[g] + margin
+        first = -np.maximum(np.ceil((c + r - hi) / size), 0.0).astype(int)
+        last = np.maximum(np.ceil((lo - c + r) / size), 0.0).astype(int)
+        x, y, z = (range(first[a], last[a] + 1) for a in range(3))
+        return [np.array([i, j, k]) * size for i in x for j in y for k in z]
 
     def _field_on(self, grid: Grid, band: float) -> np.ndarray:
-        """``min_g max_f (n_f . x - d_f)`` clipped to ``band`` (the level set)."""
+        """``min_g max_f (n_f . x - d_f)`` clipped to ``band`` (the level set), each grain at
+        least the distance to the ball that holds it: beyond an acute corner, that to the
+        planes of its faces stays small as far as one goes."""
         axes = [grid.centers(a) for a in range(3)]
         h, origin = grid.spacing, grid.origin
         out = np.full(grid.shape, band, dtype=float)
         for g in range(len(self)):
             n, d = self._faces(g)
-            for shift in self._images(g):
+            for shift in self._images(g, band):
                 c = self.centres[g] + shift
                 r = self.radii[g] + band
                 lo = np.maximum(np.floor((c - r - origin) / h).astype(int), 0)
@@ -199,6 +195,9 @@ class PolyhedronUnion(Microstructure):
                          + n[:, 1, None, None, None] * y[None, None, :, None]
                          + n[:, 2, None, None, None] * z[None, None, None, :]
                          - d[:, None, None, None]).max(axis=0)  # fmt: skip
+                r2 = [(v - w) ** 2 for v, w in zip((x, y, z), self.centres[g], strict=True)]
+                ball = np.sqrt(r2[0][:, None, None] + r2[1][:, None] + r2[2]) - self.radii[g]
+                np.maximum(value, ball, out=value)
                 region = out[lo[0] : hi[0], lo[1] : hi[1], lo[2] : hi[2]]
                 np.minimum(region, value, out=region)
         return np.clip(out, -band, band)
@@ -220,7 +219,8 @@ class PolyhedronUnion(Microstructure):
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """``min_g max_f (n_f . x - d_f)``: negative inside the union, the distance to the
-        nearest face plane of a grain (the distance itself outside a grain near a face)."""
+        nearest face plane of a grain (the distance itself outside a grain near a face; near
+        its corners, at least the distance to its circumscribed ball)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = 4.0 * float(grid.spacing.max())
         data = self._field_on(grid, band).astype(np.float32)
@@ -235,22 +235,16 @@ class PolyhedronUnion(Microstructure):
             return out
         if self.domain.periodic:
             pts = self.domain.wrap(pts)
-            tree = cKDTree(pts - self.domain.lower, boxsize=self.domain.lengths)
-            centres = np.mod(self.centres - self.domain.lower, self.domain.lengths)
-        else:
-            tree = cKDTree(pts)
-            centres = self.centres
+        tree = cKDTree(pts)
         for g in range(len(self)):
-            near = tree.query_ball_point(centres[g], self.radii[g] + reach)
-            if not near:
-                continue
-            idx = np.asarray(near)
-            delta = pts[idx] - self.centres[g]
-            if self.domain.periodic:
-                delta -= np.round(delta / self.domain.lengths) * self.domain.lengths
             n, d = self._faces(g)
-            value = (delta + self.centres[g]) @ n.T - d
-            out[idx] = np.minimum(out[idx], value.max(axis=1))
+            for shift in self._images(g, reach):  # (a grain wider than half the box: several)
+                near = tree.query_ball_point(self.centres[g] + shift, self.radii[g] + reach)
+                if near:
+                    x = pts[near] - shift
+                    ball = np.linalg.norm(x - self.centres[g], axis=1) - self.radii[g]
+                    value = np.maximum((x @ n.T - d).max(axis=1), ball)
+                    out[near] = np.minimum(out[near], value)
         return np.clip(out, -reach, reach)
 
     def contains(self, points) -> np.ndarray:

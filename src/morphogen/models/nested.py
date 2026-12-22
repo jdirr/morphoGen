@@ -21,7 +21,6 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from scipy import ndimage
 
 from morphogen import theory
 from morphogen._utils import check_fraction, check_positive
@@ -31,7 +30,7 @@ from morphogen.image import VoxelImage
 from morphogen.kernels.rsa import rsa_insert
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of
+from morphogen.models.implicit import band_of, distance_outside
 from morphogen.models.union import PrimitiveUnion, is_union
 from morphogen.primitives import Segments, Spheres
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
@@ -369,27 +368,10 @@ def _signed_distance(inner: Microstructure, grid: Grid, band: float) -> tuple:
         return phases, inner.level_set(grid=grid, band=band).data.astype(np.float64)
     solid = phases == 1
     h = grid.spacing
-    wrap = "wrap" if inner.domain.periodic else "nearest"
-    outside = _edt(~solid, h, wrap, band)
-    inside = _edt(solid, h, wrap, band)
+    outside = distance_outside(~solid, h, inner.domain.periodic, band)
+    inside = distance_outside(solid, h, inner.domain.periodic, band)
     half = 0.5 * float(np.min(h))  # from voxel centres to the interface between them
     return phases, np.where(solid, -(inside - half), outside - half)
-
-
-def _edt(mask: np.ndarray, spacing, mode: str, band: float = math.inf) -> np.ndarray:
-    """Distance from the voxels of ``mask`` to the nearest voxel outside it, exact up to
-    ``band`` and at least ``band`` beyond (periodic: on a copy wrapped over the band)."""
-    if not mask.any():
-        return np.zeros(mask.shape)
-    if mask.all():
-        return np.full(mask.shape, np.inf)
-    if mode == "wrap":
-        h = np.broadcast_to(np.asarray(spacing, dtype=float), (mask.ndim,))
-        pad = [min(n, math.ceil(band / s) + 1) for n, s in zip(mask.shape, h, strict=True)]
-        tiled = np.pad(mask, [(p, p) for p in pad], mode="wrap")
-        d = ndimage.distance_transform_edt(tiled, sampling=spacing)
-        return d[tuple(slice(p, p + n) for p, n in zip(pad, mask.shape, strict=True))]
-    return ndimage.distance_transform_edt(mask, sampling=spacing)
 
 
 @register_kind

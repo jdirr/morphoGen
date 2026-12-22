@@ -1107,8 +1107,9 @@ class StrandStructure(Microstructure):
         return self._points(points, 0.0)[1]
 
     def contains(self, points) -> np.ndarray:
-        """Whether points lie in a wire."""
-        return self._points(points, 0.0)[0] > 0
+        """Whether points lie in phase 1: the first layer of wires, or all the wires where they
+        are one phase (``merge``). In a wire of any phase: ``phases_at(points) > 0``."""
+        return self._points(points, 0.0)[0] == 1
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
@@ -1151,11 +1152,9 @@ class StrandStructure(Microstructure):
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        """The signed distance to the union of the wires (negative inside them)."""
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = -self._grid_functions(grid)[0]
-        return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
-                                    metadata=self.image_metadata())  # fmt: skip
+        """The function of phase 1 (:meth:`contains`); the signed distance to the union of all
+        the wires is the opposite of the function of the matrix, ``phase_level_set(0)``."""
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         band = float(reach) if np.isfinite(reach) else float(np.max(self.domain.lengths))
@@ -1163,8 +1162,8 @@ class StrandStructure(Microstructure):
         return self._combined(depth, self.implicit_phases())
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """The signed distance to the union of the wires at points."""
-        return -self.phase_level_sets_at(points, reach)[0]
+        """The function of phase 1 at points (:meth:`level_set`)."""
+        return self.phase_level_sets_at(points, reach)[1]
 
     # -- description -----------------------------------------------------------------------
 

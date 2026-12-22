@@ -546,7 +546,8 @@ class Microstructure(ABC):
         """The phase of each label of :meth:`labels`, at its index, as the ``orientations``
         of the structures that have some: that of the grain, cell or object, whose walls,
         boundaries and coatings may have phases of their own within the label. None without
-        labels, or when they are not numbered or have no phase of their own."""
+        labels, and for the structures that do not number the phases of theirs (the mosaics
+        whose cells draw it from a key, the labels that hold several)."""
         return getattr(self, "cell_phases", None) if self.has_labels else None
 
     # -- description ---------------------------------------------------------------

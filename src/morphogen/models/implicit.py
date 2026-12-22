@@ -169,6 +169,35 @@ def band_of(grid: Grid) -> float:
     return BAND * float(spacing[sampled].max() if sampled.any() else spacing.max())
 
 
+def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float = math.inf):
+    """The distance of the centres of the voxels of ``mask`` to the nearest centre outside it,
+    exact up to ``band`` and at least ``band`` beyond (periodic: on a copy wrapped over the
+    band; inf where the mask is the whole image)."""
+    if not mask.any():
+        return np.zeros(mask.shape)
+    if mask.all():
+        return np.full(mask.shape, np.inf)
+    if periodic:
+        h = np.broadcast_to(np.asarray(spacing, dtype=float), (mask.ndim,))
+        pad = [min(n, math.ceil(band / s) + 1) for n, s in zip(mask.shape, h, strict=True)]
+        tiled = np.pad(mask, [(p, p) for p in pad], mode="wrap")
+        d = ndimage.distance_transform_edt(tiled, sampling=spacing)
+        return d[tuple(slice(p, p + n) for p, n in zip(pad, mask.shape, strict=True))]
+    return ndimage.distance_transform_edt(mask, sampling=spacing)
+
+
+def distance_of_voxels(inside: np.ndarray, grid: Grid, periodic: bool) -> np.ndarray:
+    """The function of a set of voxels of a grid, for the structures whose phases have none of
+    their own: the signed distance of the centres to those of the other side (negative in the
+    set), less half a voxel (the interfaces are half-way), across the faces of a periodic
+    box, clipped to the band of the grid (float32)."""
+    band, half = band_of(grid), 0.5 * float(np.min(grid.spacing))
+    within = distance_outside(inside, grid.spacing, periodic, band + half)
+    beyond = distance_outside(~inside, grid.spacing, periodic, band + half)
+    data = np.where(inside, -(within - half), beyond - half)
+    return np.clip(data, -band, band).astype(np.float32)
+
+
 def grid_key(grid: Grid) -> tuple:
     """A key of the points of a grid (for the caches of the functions of all the phases,
     computed together)."""

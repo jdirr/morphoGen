@@ -65,6 +65,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import convex as K
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import distance_of_voxels
 from morphogen.models.particles import Bodies, ParticleStructure, PolyhedronTable
 from morphogen.seeding import SeedLike, make_rng
 
@@ -536,22 +537,12 @@ class OsteomorphicLayer(Microstructure):
         """The function of a phase on a grid: the signed distance of the voxels of the phase
         to those of the other (the interfaces half a voxel from the centres on either side),
         clipped to a band of four voxels."""
-        from morphogen.models.implicit import band_of
-        from morphogen.models.transformed import _distance
-
         phase = int(phase)
         if phase not in (0, 1):
             raise ValueError(f"phase {phase}: the phases of this structure are [0, 1]")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = band_of(grid)
-        image = self.voxelize(grid=grid).data == phase
-        spacing = np.asarray(grid.spacing, dtype=float)
-        mode = "wrap" if self.domain.periodic else "nearest"
-        inside = _distance(image, spacing, mode, band)
-        outside = _distance(~image, spacing, mode, band)
-        h = 0.5 * float(spacing.min())
-        data = np.where(image, -(inside - h), outside - h).astype(np.float32)
-        np.clip(data, -band, band, out=data)
+        inside = self.voxelize(grid=grid).data == phase
+        data = distance_of_voxels(inside, grid, self.domain.periodic)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

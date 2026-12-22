@@ -22,8 +22,10 @@ from morphogen.viz.png import PALETTE, label_colors, slice_of
 from test_models_base import CONFIGS, needs
 from test_phases_at import CASES
 
-#: The structures that an option returns: stretched, a STIT in the cells of another, tilings
-RETURNED = [c for c in CASES if c not in CONFIGS and not c.endswith("-3")]
+#: The structures that an option returns: stretched, a STIT in the cells of another, tilings (not
+#: the osteomorphic blocks, whose function is the distance between the voxels: of the plane here)
+RETURNED = [c for c in CASES if c not in CONFIGS and not c.endswith("-3")
+            and c != "interlocking-osteomorphic"]  # fmt: skip
 
 
 @functools.cache

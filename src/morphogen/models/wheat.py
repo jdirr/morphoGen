@@ -59,6 +59,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import convex as K
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import distance_of_voxels
 from morphogen.models.particles import (
     Bodies,
     ParticleStructure,
@@ -326,24 +327,14 @@ class EndospermStructure(Microstructure):
     ) -> VoxelImage:
         """The signed distances of the voxels of a phase to those of the others (half a voxel
         at the interfaces), clipped to four voxels."""
-        from morphogen.models.implicit import band_of
-        from morphogen.models.transformed import _distance
-
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(
                 f"phase {phase}: the phases of this structure are {self.implicit_phases()}"
             )
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = band_of(grid)
-        image = self.voxelize(grid=grid).data == phase
-        spacing = np.asarray(grid.spacing, dtype=float)
-        mode = "wrap" if self.domain.periodic else "nearest"
-        inside = _distance(image, spacing, mode, band)
-        outside = _distance(~image, spacing, mode, band)
-        h = 0.5 * float(spacing.min())
-        data = np.where(image, -(inside - h), outside - h).astype(np.float32)
-        np.clip(data, -band, band, out=data)
+        inside = self.voxelize(grid=grid).data == phase
+        data = distance_of_voxels(inside, grid, self.domain.periodic)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

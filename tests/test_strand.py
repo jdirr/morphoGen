@@ -113,11 +113,18 @@ def test_distances_and_fractions():
     local = micro.to_local(points)
     keep = np.hypot(local[:, 0], local[:, 1]) < 2.4
     points, local = points[keep], local[keep]
-    f = micro.level_set_at(points, reach=1.0)
+    f = -micro.phase_level_sets_at(points, 1.0)[0]  # all but the matrix
     exact = np.min([_closest(w, local, -0.5 * length, 1.5 * length) - w.radius
                     for w in micro.geometry.wires()], axis=0)  # fmt: skip
     near = np.abs(exact) < 0.8
     assert np.max(np.abs(f[near] - exact[near])) < 1e-3 * 0.5 * 1.01
+    # phase 1, as in every structure: the core
+    axis = np.hypot(local[:, 0], local[:, 1]) - 0.53
+    first, held = micro.level_set_at(points, reach=1.0), micro.phases_at(points)
+    clear = (np.abs(axis) < 0.8) & (held <= 1)  # (out of the other wires)
+    assert np.max(np.abs(first - axis)[clear]) < 1e-3
+    assert np.array_equal(first < 0, held == 1)
+    assert np.array_equal(micro.contains(points), held == 1)
     image = micro.voxelize(shape=(90, 90, 300))
     theory = model.theory(domain)
     assert float(np.mean(image.data > 0)) == pytest.approx(theory["volume_fraction"], rel=5e-3)

@@ -76,6 +76,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.primary import GERMS, PROFILES, combine, combine_points
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import distance_of_voxels
 from morphogen.models.random_functions import (
     _PRIMARY_DOC,
     COMBINATIONS,
@@ -1124,21 +1125,15 @@ class HybridTokensStructure(Microstructure):
 
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
                         grid: Grid | None = None) -> VoxelImage:  # fmt: skip
-        """The signed distance to the phase on the voxels of the grid (negative inside): the
-        phases are levels of counts, not of a continuous function."""
-        from scipy.ndimage import distance_transform_edt
-
+        """The signed distance to the phase on the voxels of the grid (negative inside; clipped
+        to four voxels): the phases are levels of counts, not of a continuous function."""
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases of this structure are [0, 1, 2]")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         inside = self._phase(*self.counts(grid)) == phase
-        h = tuple(float(x) for x in grid.spacing)
-        out = distance_transform_edt(~inside, sampling=h) - distance_transform_edt(
-            inside, sampling=h
-        )
-        return VoxelImage.from_grid(out.astype(np.float32), grid, name="level_set",
-                                    metadata=self.image_metadata())  # fmt: skip
+        data = distance_of_voxels(inside, grid, self.domain.periodic)
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def summary(self) -> dict:
         return {"n_spheres": len(self.sphere_radii), "n_cylinders": len(self.cylinder_radii)}
