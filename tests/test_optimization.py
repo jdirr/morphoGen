@@ -344,8 +344,12 @@ def test_target_conductivity():
         design = opt.run(np.random.default_rng(0))
         props, fine = design.properties(), design.refined_properties(2)
         for p in (props, fine):
-            got = [p["conductivity_x"], p["conductivity_y"]]
-            np.testing.assert_allclose(got, target, rtol=0.06)
+            # a design thresholded on 32 x 32 pixels: rounding (another platform, another
+            # BLAS) moves it by a few pixels, and its conductivities with them, the smaller
+            # the more (the volume fraction changed by 1e-12 moves k_x by up to 2.5 % and k_y
+            # by up to 12 %: the misfit is absolute, the smaller target weighs less in it)
+            assert p["conductivity_x"] == pytest.approx(target[0], rel=0.06)
+            assert p["conductivity_y"] == pytest.approx(target[1], rel=0.15)
         assert design.hinges == 0 and design.converged
         settings = design.settings
         assert settings["objective"] == "target_conductivity"
