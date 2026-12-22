@@ -809,9 +809,12 @@ def homogenize(
         if other:
             raise ValueError(f"{other}: not by the finite elements of the plane, which give "
                              f"{sorted(allowed)}")  # fmt: skip
-        if set(PLANE_FLOW) & set(props) and "periodic" not in bc_names:
-            raise ValueError("hydraulic_permeability: the flow through the pores of a mesh of "
-                             "the plane, under periodic conditions")  # fmt: skip
+    elif plane is not None:
+        raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
+    for prop in (p for p in props if p in TABLE):  # before anything is solved
+        if TABLE[prop].check is not None:
+            TABLE[prop].check(TABLE[prop], sample, bc_names)
+    if isinstance(sample, TriMesh):
         if ntfa or fracture is not None:
             raise ValueError("the reduced models and the phase field: images")
         if paths and plane == "strain":
@@ -824,14 +827,6 @@ def homogenize(
         if "mixed" in bc_names:
             raise ValueError("the problems of the plane take the conditions kubc, periodic "
                              "and subc")  # fmt: skip
-    elif plane is not None:
-        raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
-    for prop in (p for p in props if p in TABLE):
-        TABLE[prop].check(TABLE[prop], sample, bc_names)
-    if (isinstance(sample, TetMesh) and set(PLANE_FLOW) & set(props)
-            and "periodic" not in bc_names):  # fmt: skip
-        raise ValueError("hydraulic_permeability: the flow through the pores of a mesh, under "
-                         "periodic conditions")  # fmt: skip
     if isinstance(sample, (VoxelImage, LevelSetSample)):
         other = [b for b in bc_names if b != "periodic"]
         if other:
@@ -876,9 +871,14 @@ def homogenize(
         elastic_options["integration"] = integration
     if isinstance(sample, TriMesh):
         elastic_options["plane"] = plane
+    asked = in_turn(p for p in props if p in TABLE)
+    for entry in asked:
+        entry.refuse(sample)
     run = Run(sample, materials, tuple(props), solver=solver, tol=tol, maxiter=maxiter,
-              integration=integration, sound=sound, strength=strength, collapse=collapse,
-              buckling=buckling, panel=panel)  # fmt: skip
+              fields=fields, grains=grains, orientations=orientations, integration=integration,
+              applied_fields=applied_fields, specimen=specimen, micromagnetics=micromagnetics,
+              sound=sound, strength=strength, collapse=collapse, buckling=buckling,
+              panel=panel)  # fmt: skip
     for bc in bc_names:
         elastic = [p for p in props if PHYSICS[p] == "elastic"]
         # the properties of each physics, and the problems of those in use
@@ -919,61 +919,7 @@ def homogenize(
                 solver=solver,
                 integration=integration,
             )
-        coupled_fields = [p for p in ("magnetostriction", "field_stiffening") if p in props]
-        if coupled_fields and bc == "periodic":
-            from morphogen.homogenization.magnetoelastic import (
-                field_axis,
-                field_stiffening,
-                magnetostriction,
-            )
-
-            checkpoint()
-            if not isinstance(sample, TetMesh):
-                raise ValueError(f"{coupled_fields[0]}: the tetrahedral mesh of the whole cell "
-                                 "(finite elements)")  # fmt: skip
-            if applied_fields is None:
-                raise ValueError(f"{coupled_fields[0]}: give the applied_fields")
-            axis, values = field_axis(applied_fields)
-            if "magnetostriction" in props:
-                out[f"magnetostriction.{bc}"] = magnetostriction(
-                    sample, materials, values, specimen=specimen, axis=axis, tol=min(tol, 1e-9)
-                ).to_dict()
-            if "field_stiffening" in props:
-                out[f"field_stiffening.{bc}"] = field_stiffening(
-                    sample, materials, values, axis=axis, tol=min(tol, 1e-9)
-                ).to_dict()
-        if "hysteresis" in props and bc == "periodic":
-            from morphogen.homogenization.micromagnetics import run_hysteresis
-
-            checkpoint()
-            out[f"hysteresis.{bc}"] = run_hysteresis(
-                sample, materials, micromagnetics, grains=grains, orientations=orientations
-            ).to_dict()
-        if "reversal_curves" in props and bc == "periodic":
-            from morphogen.homogenization.micromagnetics import run_reversal_curves
-
-            checkpoint()
-            out[f"reversal_curves.{bc}"] = run_reversal_curves(
-                sample, materials, micromagnetics, grains=grains, orientations=orientations
-            ).to_dict()
-        if "magnetization_curve" in props and bc == "periodic":
-            from morphogen.homogenization.magnetics import magnetization_curve
-
-            checkpoint()
-            if not isinstance(sample, TetMesh):
-                raise ValueError("magnetization_curve: the tetrahedral mesh of the whole cell "
-                                 "(finite elements)")  # fmt: skip
-            if applied_fields is None:
-                raise ValueError("magnetization_curve: give the applied_fields")
-            out[f"magnetization_curve.{bc}"] = magnetization_curve(
-                sample, materials, applied_fields, tol=min(tol, 1e-8), solver=solver
-            ).to_dict()
-        flows = [p for p in props if PHYSICS[p] == "flow"]
-        if flows and not (isinstance(sample, TriMesh | TetMesh) and bc != "periodic"):
-            checkpoint()
-            for prop, res in _flow(sample, materials, flows, tol, bool(fields), solver).items():
-                out[f"{prop}.{bc}"] = res
-        out.update(compute(replace(run, bc=bc), in_turn(p for p in props if p in TABLE)))
+        out.update(compute(replace(run, bc=bc), asked))
         for name, loading in named.items():
             checkpoint()
             if bc == "mixed" and not loading.strain_controlled.all():
@@ -1215,52 +1161,6 @@ def _interface_options(interfaces, sample, solver: str) -> tuple[dict, dict] | N
                 f"('0-1'), got {list(laws)}"
             ) from None
     return law, cell
-
-
-def _flow(sample, materials, props, tol, fields: bool = False, method: str = "auto") -> dict:
-    """The permeability tensor and the acoustic parameters (those of ``props``) of the
-    pores of a voxel image (:mod:`morphogen.homogenization.flow`,
-    :mod:`morphogen.homogenization.acoustics`); the flows are solved once for both. The
-    permeability of a mesh of the plane by its finite elements
-    (:mod:`morphogen.homogenization.plane_flow`), and that of a conforming mesh of space
-    (:mod:`morphogen.homogenization.mesh_flow`; ``method``: its solver), with the
-    velocities of their flows (``fields``)."""
-    from morphogen.homogenization.acoustics import acoustic_parameters
-    from morphogen.homogenization.flow import ENTRIES, permeability_tensor
-
-    if isinstance(sample, TriMesh):
-        from morphogen.homogenization.plane_flow import plane_permeability
-
-        return {"hydraulic_permeability": plane_permeability(sample, materials, fields=fields)}
-    if isinstance(sample, TetMesh):
-        from morphogen.homogenization.mesh_flow import mesh_permeability
-
-        if "acoustic" in props:
-            raise ValueError("acoustic: the parameters of the equivalent fluid are those of "
-                             "voxel images (the lattice Boltzmann method)")  # fmt: skip
-        solver = "auto" if method not in ("direct", "minres") else method
-        flow = mesh_permeability(sample, materials, solver=solver, tol=min(tol, 1e-8),
-                                 fields=fields)  # fmt: skip
-        return {"hydraulic_permeability": flow}
-
-    if not isinstance(sample, VoxelImage):
-        raise ValueError(
-            f"{props[0]}: the flow through the pores is solved on voxel images (the lattice "
-            "Boltzmann method, periodic conditions), not on meshes"
-        )
-    lattice = min(max(tol, 1e-6), 1e-3)  # of the mean velocity of the flows
-    out = {}
-    if "acoustic" in props:
-        out["acoustic"] = acoustic_parameters(sample, materials, tol=lattice)
-    if "hydraulic_permeability" in props:
-        if "acoustic" in out:
-            res = out["acoustic"]
-            flow = {"tensor": res["permeability_tensor"], "mean": res["permeability"]}
-            flow.update({k: res[k] for k in (*ENTRIES[1:], "steps", "error")})
-            out["hydraulic_permeability"] = flow
-        else:
-            out["hydraulic_permeability"] = permeability_tensor(sample, materials, tol=lattice)
-    return {p: out[p] for p in props}
 
 
 def _weak_coupling(sample, materials, prop, bc, fluid_bulk, options) -> dict:

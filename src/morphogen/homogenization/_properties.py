@@ -14,9 +14,21 @@ from collections.abc import Callable, Iterable
 from dataclasses import KW_ONLY, dataclass
 from functools import cached_property
 
+from morphogen.homogenization.acoustics import acoustic_parameters
 from morphogen.homogenization.fe import integration_of
+from morphogen.homogenization.flow import ENTRIES as FLOW_ENTRIES
+from morphogen.homogenization.flow import permeability_tensor
+from morphogen.homogenization.magnetics import magnetization_curve
+from morphogen.homogenization.magnetoelastic import (
+    field_axis,
+    field_stiffening,
+    magnetostriction,
+)
 from morphogen.homogenization.materials import Material
+from morphogen.homogenization.mesh_flow import mesh_permeability
+from morphogen.homogenization.micromagnetics import run_hysteresis, run_reversal_curves
 from morphogen.homogenization.panels import panel_collapse, panel_result
+from morphogen.homogenization.plane_flow import plane_permeability
 from morphogen.homogenization.plate_buckling import PLATE_PATH, plate_buckling
 from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS, plate_collapse
 from morphogen.homogenization.plate_strength import plate_strength
@@ -30,7 +42,9 @@ from morphogen.homogenization.plates import (
     plate_permeance,
     plate_stiffness,
 )
+from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
+from morphogen.mesh.triangles import TriMesh
 from morphogen.stopping import checkpoint
 
 log = logging.getLogger("morphogen")
@@ -54,13 +68,35 @@ class Run:
     solver: str
     tol: float
     maxiter: int | None
+    fields: bool
+    grains: object
+    orientations: object
     integration: str | None
     # the options of some properties only (Property.options)
+    applied_fields: object
+    specimen: str
+    micromagnetics: dict | None
     sound: dict | None
     strength: dict | None
     collapse: dict | None
     buckling: dict | None
     panel: dict | None
+
+    @property
+    def flow_solver(self) -> str:
+        """The solver of the finite elements of a flow (a saddle point)."""
+        return self.solver if self.solver in ("direct", "minres") else "auto"
+
+    @property
+    def flow_tol(self) -> float:
+        """The change of the mean velocity at which the lattice Boltzmann method stops."""
+        return min(max(self.tol, 1e-6), 1e-3)
+
+    @cached_property
+    def acoustics(self) -> dict:
+        """The acoustic parameters of the pores of an image, whose flows give their
+        permeability too."""
+        return acoustic_parameters(self.sample, self.materials, tol=self.flow_tol)
 
     @cached_property
     def plate(self) -> PlateProblem:
@@ -116,6 +152,79 @@ def compute(run: Run, asked: Iterable[Property]) -> dict:
         elif entry.conditions != PERIODIC:  # (a periodic cell: once, whatever the others)
             log.info("%s skipped for %s boundary conditions", entry.name, run.bc)
     return out
+
+
+def _given(value, name: str, what: str):
+    """An option that a property cannot do without."""
+    if value is None:
+        raise ValueError(f"{name}: give the {what}")
+    return value
+
+
+# -- the nonlinear magnetostatics and the magnetic domains --------------------------------
+
+
+def _magnetization_curve(run: Run) -> dict:
+    fields = _given(run.applied_fields, "magnetization_curve", "applied_fields")
+    return magnetization_curve(run.sample, run.materials, fields, tol=min(run.tol, 1e-8),
+                               solver=run.solver).to_dict()  # fmt: skip
+
+
+def _magnetostriction(run: Run) -> dict:
+    axis, values = field_axis(_given(run.applied_fields, "magnetostriction", "applied_fields"))
+    return magnetostriction(run.sample, run.materials, values, specimen=run.specimen, axis=axis,
+                            tol=min(run.tol, 1e-9)).to_dict()  # fmt: skip
+
+
+def _field_stiffening(run: Run) -> dict:
+    axis, values = field_axis(_given(run.applied_fields, "field_stiffening", "applied_fields"))
+    return field_stiffening(run.sample, run.materials, values, axis=axis,
+                            tol=min(run.tol, 1e-9)).to_dict()  # fmt: skip
+
+
+def _magnetic(name: str, compute, *options: str) -> Property:
+    return Property(name, "magnetic_curve", (TetMesh,), compute,
+                    options=("applied_fields", *options),
+                    needs="the tetrahedral mesh of the whole cell (finite elements)")  # fmt: skip
+
+
+def _hysteresis(run: Run) -> dict:
+    return run_hysteresis(run.sample, run.materials, run.micromagnetics, grains=run.grains,
+                          orientations=run.orientations).to_dict()  # fmt: skip
+
+
+def _reversal_curves(run: Run) -> dict:
+    return run_reversal_curves(run.sample, run.materials, run.micromagnetics, grains=run.grains,
+                               orientations=run.orientations).to_dict()  # fmt: skip
+
+
+# -- the flow of a fluid through the pores ------------------------------------------------
+
+
+def _check_flow(entry: Property, sample, conditions: list[str]) -> None:
+    if isinstance(sample, TriMesh | TetMesh) and "periodic" not in conditions:
+        mesh = "a mesh of the plane" if isinstance(sample, TriMesh) else "a mesh"
+        raise ValueError(f"{entry.name}: the flow through the pores of {mesh}, under periodic "
+                         "conditions")  # fmt: skip
+
+
+def _hydraulic_permeability(run: Run) -> dict:
+    """By the finite elements of Taylor and Hood in the pores of a mesh, or the lattice
+    Boltzmann method in those of an image."""
+    if isinstance(run.sample, TriMesh):
+        return plane_permeability(run.sample, run.materials, fields=run.fields)
+    if isinstance(run.sample, TetMesh):
+        return mesh_permeability(run.sample, run.materials, solver=run.flow_solver,
+                                 tol=min(run.tol, 1e-8), fields=run.fields)  # fmt: skip
+    if "acoustic" not in run.properties:
+        return permeability_tensor(run.sample, run.materials, tol=run.flow_tol)
+    res = run.acoustics
+    return {"tensor": res["permeability_tensor"], "mean": res["permeability"],
+            **{k: res[k] for k in (*FLOW_ENTRIES[1:], "steps", "error")}}  # fmt: skip
+
+
+def _acoustic(run: Run) -> dict:
+    return run.acoustics
 
 
 # -- the plates ---------------------------------------------------------------------------
@@ -214,8 +323,7 @@ def _plate_bowing(run: Run) -> dict:
 
 
 def _plate_permeance(run: Run) -> dict:
-    solver = run.solver if run.solver in ("direct", "minres") else "auto"
-    return plate_permeance(run.sample, run.materials, solver=solver, tol=run.tol)
+    return plate_permeance(run.sample, run.materials, solver=run.flow_solver, tol=run.tol)
 
 
 def _plate_inertance(run: Run) -> dict:
@@ -232,6 +340,20 @@ def _plate(name: str, compute, *options: str, check=_check_plate) -> Property:
 
 #: The properties by name
 TABLE: dict[str, Property] = {entry.name: entry for entry in (
+    _magnetic("magnetization_curve", _magnetization_curve),
+    _magnetic("magnetostriction", _magnetostriction, "specimen"),
+    _magnetic("field_stiffening", _field_stiffening),
+    Property("hysteresis", "micromagnetic", (VoxelImage,), _hysteresis,
+             options=("micromagnetics",)),
+    Property("reversal_curves", "micromagnetic", (VoxelImage,), _reversal_curves,
+             options=("micromagnetics",)),
+    Property("hydraulic_permeability", "flow", (VoxelImage, TetMesh, TriMesh),
+             _hydraulic_permeability, check=_check_flow,
+             needs="the flow through the pores is solved on voxel images (the lattice Boltzmann "
+                   "method, periodic conditions), not on meshes"),
+    Property("acoustic", "flow", (VoxelImage,), _acoustic,
+             needs="the parameters of the equivalent fluid are those of voxel images (the "
+                   "lattice Boltzmann method)"),
     _plate("plate_stiffness", _plate_stiffness),
     _plate("plate_shear", _plate_shear),
     _plate("plate_sound", _plate_sound, "sound"),
@@ -246,12 +368,20 @@ TABLE: dict[str, Property] = {entry.name: entry for entry in (
 )}  # fmt: skip
 
 #: The properties whose results come in this order, whatever that asked for
-_FIXED = ("plate_panel", "plate_shear", "plate_sound", "plate_stiffness", "plate_strength",
-          "plate_collapse", "plate_buckling", "plate_conductance", "plate_bowing",
-          "plate_permeance", "plate_inertance")  # fmt: skip
+_FIXED = ("magnetostriction", "field_stiffening", "magnetization_curve", "hysteresis",
+          "reversal_curves", "plate_panel", "plate_shear", "plate_sound", "plate_stiffness",
+          "plate_strength", "plate_collapse", "plate_buckling", "plate_conductance",
+          "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
 
 
 def in_turn(names: Iterable[str]) -> list[Property]:
     """The properties ``names`` in the order in which they are computed, that of their
-    results."""
-    return [TABLE[name] for name in sorted(dict.fromkeys(names), key=_FIXED.index)]
+    results: the physics in the order of the table, and those of a physics in the order
+    asked for, or in that of :data:`_FIXED`."""
+    physics = list(dict.fromkeys(entry.physics for entry in TABLE.values()))
+
+    def turn(entry: Property) -> tuple[int, int]:
+        fixed = _FIXED.index(entry.name) if entry.name in _FIXED else len(_FIXED)
+        return physics.index(entry.physics), fixed
+
+    return sorted((TABLE[name] for name in dict.fromkeys(names)), key=turn)
