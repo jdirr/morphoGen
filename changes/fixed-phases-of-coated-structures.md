@@ -7,4 +7,5 @@ coating merged with the phase 2 of the model. A structure saved with such a coat
 read, without its model and with a warning (`Microstructure.from_dict`, the workspaces of the
 interface). The level set of a mosaic is clipped to four voxels, as those of the other
 structures, and that of the cells of a STIT started from others (`initial: voronoi` or
-`dead_leaves`) says that it does not exist.
+`dead_leaves`) says that it does not exist. The cells of a mosaic filled with a structure that
+is known on grids only (a coated TPMS) are read in images of 256 voxels at most along the box.

@@ -180,6 +180,31 @@ def test_the_phases_of_the_structure_inside(layer, inner):
         assert np.array_equal(micro.phases_at(image.grid().center_points()), image.data.ravel())
 
 
+def test_the_cells_of_a_mosaic_read_in_images():
+    """Cells filled with coated gyroids, whose layer is made by distances between voxels: each
+    is read in an image of its box, no finer than a 256th of the mosaic (128 voxels per edge
+    for each of 263 cells took 45 s), and that changes few voxels."""
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3}
+    model = mg.models.model_from_config({
+        "type": "hierarchical_mosaic", "parameter": "thickness",
+        "tessellation": {"type": "stit_tessellation", "surface_density": 0.6},
+        "inner": {"type": "coating", "model": gyroid, "thickness": 0.2},
+        "law": {"type": "uniform", "low": 0.3, "high": 0.5}})  # fmt: skip
+    micro = model.generate(mg.Domain.cube(8.0, periodic=False), seed=1)
+    grid = mg.Grid.for_domain(micro.domain, shape=24)
+    image = micro.voxelize(grid=grid).data
+    cells = micro.labels(grid=grid).data
+    assert micro.pointwise and set(np.unique(image)) == {0, 1, 2}
+    changed = 0
+    for c in np.unique(cells):
+        inner, at = micro.inner[c], cells == c
+        ((spacing, _),) = inner.__dict__["_lookup_images"].items()
+        assert spacing >= 8.0 / 256
+        alone = inner.phases_at(grid.center_points()[at.ravel()])
+        changed += np.count_nonzero(alone != image[at])
+    assert micro.n_cells > 20 and changed < 0.03 * image.size
+
+
 @pytest.mark.parametrize("option, side", [("phase", "outside"), ("core_phase", "inside")])
 def test_a_layer_saved_in_a_phase_of_the_model_is_read_again(option, side):
     """A structure saved before its model was refused is still read, without this model and

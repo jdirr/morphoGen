@@ -34,10 +34,15 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.boolean import BooleanSpheres
-from morphogen.models.implicit import band_of
+from morphogen.models.implicit import band_of, phases_of
 from morphogen.models.nested import _child_seeds
 from morphogen.models.stit import CELL_INITIALS, StitStructure, StitTessellation
 from morphogen.seeding import SeedLike, make_rng
+
+#: The realizations without point queries (a coating made by distances between voxels) are read
+#: in images of the boxes of their cells: at most this number of voxels along the longest edge
+#: of the box of the mosaic, whatever the number of cells, and 128 along that of each cell
+_RESOLUTION = 256
 
 
 @register_kind
@@ -66,9 +71,11 @@ class HierarchicalMosaicStructure(Microstructure):
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         cells = np.asarray(self.outer.cells_at(pts), dtype=np.int64)
         out = np.zeros(len(pts), dtype=np.uint8)
+        finest = float(np.max(self.domain.lengths)) / _RESOLUTION
         for c in np.unique(cells):
-            at = cells == c
-            out[at] = self.inner[int(c)].phases_at(pts[at])
+            at, micro = cells == c, self.inner[int(c)]
+            spacing = max(finest, float(np.max(micro.domain.lengths)) / 128.0)
+            out[at] = phases_of(micro, pts[at], spacing)
         return out
 
     def contains(self, points) -> np.ndarray:
