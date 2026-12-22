@@ -842,6 +842,89 @@ def test_hill_matrix_limits():
     assert anisotropy_factor(HILL) != pytest.approx(2.0)
 
 
+def test_hill_matrix_dense_and_cavitation():
+    """A Hill matrix along the triaxial path of the MFront exports (:data:`TRIAXIAL_PATH`),
+    as the isotropic potentials
+    (:func:`test_dense_points_and_the_cavitation_of_a_nearly_dense_matrix`): dense (f0 = 0),
+    GTN and the elliptic criterion stay dense, Hill's plasticity of the same coefficients
+    (the roundoff of GTN's volume change grew until it cavitated: it failed at t = 4.0, at
+    12.5 with the coefficients all 1); nearly dense (f0 = 1e-8 to 1e-4), GTN cavitates without
+    dividing a step, the porosity jumping in one step from f0 to above 2 σ* / (3 q2 K_b) as
+    the mean stress falls, the end forgetting f0 and converging as the steps are refined;
+    with the coefficients all 1, the isotropic kernel's path. At the step of the jump the
+    porosity grows by (1 - f) Δtr εp and the tangent is that of central differences, with a
+    negative eigenvalue; a dense point under a pressure of 1200 σ* updates."""
+    from morphogen.homogenization.porous import _porous_update, _porous_work
+
+    matrix = {"yield": 200.0, "hardening": 500.0,
+              "isotropic": [{"Q": 80.0, "b": 15.0}, {"Q": 30.0, "b": 200.0}]}  # fmt: skip
+    plastic = Plasticity(200.0, 500.0, isotropic=[(80.0, 15.0), (30.0, 200.0)], hill=HILL)
+    ref = simulate_point(Material(young=E, poisson=NU, plasticity=plastic), TRIAXIAL_PATH)
+    scale = np.abs(ref.stress).max()
+    elliptic = {"criterion": "elliptic", "C": [[0, 1.0], [0.5, 4.0]], "F": [[0, 0.0], [0.5, 1.0]]}
+    for spec in ({"criterion": "gurson"}, elliptic):
+        res = simulate_point(_porous(**spec, **matrix, hill=HILL), TRIAXIAL_PATH)
+        assert len(res.times) == 41 and not res.porosity.any()
+        np.testing.assert_allclose(res.stress, ref.stress, rtol=0, atol=1e-11 * scale)
+    kb = LAM + 2 * MU / 3
+    ends = {}
+    for f0 in (1e-8, 1e-6, 1e-4):
+        for n in (20, 200):
+            path = {**TRIAXIAL_PATH, "increments": [n, n]}
+            res = simulate_point(_porous(criterion="gurson", **matrix, porosity=f0, hill=HILL),
+                                 path)  # fmt: skip
+            assert len(res.times) == 2 * n + 1  # no step divided
+            f, mean = res.porosity, res.stress[:, :3].mean(axis=1)
+            k = np.argmax(np.diff(f)) + 1
+            if f0 < 1e-4:  # the jump
+                assert f[k - 1] < 1e-5 and f[k] > 2 * 200.0 / (3 * kb)
+                assert mean[k] < 0.7 * mean[k - 1]
+            ends[f0, n] = f[-1]
+        unit = simulate_point(_porous(criterion="gurson", **matrix, porosity=f0, hill={}), path)
+        iso = simulate_point(_porous(criterion="gurson", **matrix, porosity=f0), path)
+        np.testing.assert_allclose(unit.porosity, iso.porosity, rtol=0, atol=1e-12)
+        np.testing.assert_allclose(unit.stress, iso.stress, rtol=0,
+                                   atol=1e-10 * np.abs(iso.stress).max())  # fmt: skip
+    for f0 in (1e-8, 1e-6, 1e-4):
+        fine = ends[f0, 200]
+        assert fine > 0.04 and ends[f0, 20] == pytest.approx(fine, rel=1e-3)
+        assert abs(fine - ends[1e-8, 200]) < f0 + 1e-3 * fine  # it forgets f0
+    # the step of the jump, at the point
+    pp = PorousPlasticity.from_config({"criterion": "gurson", **matrix, "porosity": 1e-6,
+                                       "hill": HILL})  # fmt: skip
+    par = pp.params(LAM, MU)
+    direction = np.array([0.012, 0.01, 0.008, 0.0, 0.001, 0.003])
+
+    def step(eps, old):
+        new, sig, tan = np.zeros(POROUS_WIDTH), np.zeros(6), np.zeros((6, 6))
+        assert _porous_update(par, eps, np.zeros(6), 0.5, old, new, sig, tan, _porous_work(),
+                              False) == 0  # fmt: skip
+        return new, sig, tan
+
+    old = np.zeros(POROUS_WIDTH)
+    for k in range(1, 21):
+        eps = k / 20 * direction
+        new, sig, tan = step(eps, old)
+        if new[7] > 1e-3:
+            break
+        old = new
+    f = 1e-6 + new[7]
+    assert new[7] - old[7] == pytest.approx((1 - f) * (new[:3].sum() - old[:3].sum()), rel=1e-12)
+    fd = np.zeros((6, 6))
+    for j in range(6):
+        h = np.eye(6)[j] * 1e-8
+        fd[:, j] = (step(eps + h, old)[1] - step(eps - h, old)[1]) / 2e-8
+    assert np.abs(tan - fd).max() < 1e-6 * np.abs(fd).max()
+    assert np.linalg.eigvalsh(tan + tan.T).min() < -0.1 * E
+    # a dense point under a pressure of 1200 σ*, where cosh(3 q2 Σm / 2σ*) overflows
+    spec = {"criterion": "gurson", "yield": 200.0, "hardening": 500.0, "hill": HILL}
+    dense = PorousPlasticity.from_config(spec).params(LAM, MU)
+    new, sig, tan = np.zeros(POROUS_WIDTH), np.zeros(6), np.zeros((6, 6))
+    eps = np.array([-0.481, -0.483, -0.485, 0.0, 0.0, 0.003])
+    assert porous_update(dense, eps, np.zeros(6), 1.0, np.zeros(POROUS_WIDTH), new, sig, tan) == 0
+    assert sig[:3].mean() < -1000 * new[9] and new[7] == 0.0 and np.isfinite(tan).all()
+
+
 @pytest.mark.parametrize("spec", [
     {**GTN, "nucleation": {"type": "constant", "A": 0.02}, "fc": 0.05, "fF": 0.2},
     {**GTN, "norton": {"K": 50.0, "n": 5.0}},

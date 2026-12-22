@@ -1162,11 +1162,165 @@ def _solve_dense(a, b, m):
 
 
 @njit(cache=True)
-def _hill_norm(res, e_scale, s_scale):
+def _hill_norm(res, e_scale, s_scale, held):
+    """The norm of the residual of a Hill matrix, its equations scaled by the strains and
+    the stresses of the trial state; without that of the porosity where it is ``held``."""
     acc = 0.0
     for r in range(6):
         acc = max(acc, abs(res[r]) / e_scale)
-    return max(acc, abs(res[6]) / s_scale, abs(res[7]))
+    acc = max(acc, abs(res[6]) / s_scale)
+    return acc if held else max(acc, abs(res[7]))
+
+
+@njit(cache=True)
+def _hill_hold(jac):
+    """The Jacobian of a Hill matrix with its porosity held: its equation ``df = 0``, the
+    other equations without their derivatives by it (see :func:`_hold`)."""
+    for i in range(8):
+        jac[7, i] = 0.0
+        jac[i, 7] = 0.0
+    jac[7, 7] = 1.0
+
+
+@njit(cache=True)
+def _hill_solve(par, a, cm, sig_tr, y, dt, p_old, f_old, held, e_scale, s_scale, tiny, sigma,
+                g, n, d, res, rt, jac, work, hcm, dres, rhs, trial):  # fmt: skip
+    """Newton's method with a line search on the equations of a Hill matrix
+    (:func:`_hill_state`) from ``y = (Δεp, z, f)`` (Mandel's notation), the porosity
+    ``held`` or not (:func:`_solve`): ``(σ*, Σeq, Δp, dΔp/dz)`` of the solution, left in
+    ``y`` (its residual in ``res``: that of the porosity too); σ* = -1 if it fails."""
+    viscous = par[4] > 0.0
+    s, seq, dp, dpz = _hill_state(par, a, cm, sig_tr, y[:6], y[6], y[7], dt, p_old, f_old,
+                                  sigma, g, n, d, res, tiny)  # fmt: skip
+    if s < 0.0:  # from the trial state
+        for r in range(7):
+            y[r] = 0.0
+        if not held:
+            y[7] = f_old
+        s, seq, dp, dpz = _hill_state(par, a, cm, sig_tr, y[:6], y[6], y[7], dt, p_old, f_old,
+                                      sigma, g, n, d, res, tiny)  # fmt: skip
+        if s < 0.0:
+            return -1.0, 0.0, 0.0, 0.0
+    norm = _hill_norm(res, e_scale, s_scale, held)
+    for _ in range(_HILL_ITERATIONS):
+        if norm <= 1e-12:
+            return s, seq, dp, dpz
+        _hill_jacobian(par, a, cm, y[:6], y[6], y[7], dt, p_old, seq, dp, dpz, g, n, d, tiny,
+                       jac, hcm, dres)  # fmt: skip
+        if held:
+            _hill_hold(jac)
+        for i in range(8):
+            rhs[i, 0] = -res[i]
+        if held:
+            rhs[7, 0] = 0.0
+        if not _solve_dense(jac, rhs[:, :1], work):
+            return -1.0, 0.0, 0.0, 0.0
+        f = y[7]
+        alpha = 1.0
+        if rhs[7, 0] < 0.0 and f > 0.0:  # the porosity falls at most by 90 % per iteration
+            alpha = min(1.0, 0.9 * f / -rhs[7, 0])
+        accepted = False
+        z_t = f_t = s_t = seq_t = dp_t = dpz_t = n_t = 0.0
+        for _ls in range(30):
+            for r in range(6):
+                trial[r] = y[r] + alpha * rhs[r, 0]
+            z_t = y[6] + alpha * rhs[6, 0]
+            f_t = max(f + alpha * rhs[7, 0], 0.0)
+            if viscous and z_t < 0.0:
+                z_t = 0.0
+            s_t, seq_t, dp_t, dpz_t = _hill_state(
+                par, a, cm, sig_tr, trial, z_t, f_t, dt, p_old, f_old, sigma, g, n, d, rt, tiny
+            )
+            if s_t >= 0.0:
+                n_t = _hill_norm(rt, e_scale, s_scale, held)
+                if n_t < (1.0 - 1e-4 * alpha) * norm or alpha < 1e-6:
+                    accepted = True
+                    break
+            alpha *= 0.5
+        if not accepted:
+            return -1.0, 0.0, 0.0, 0.0
+        for r in range(6):
+            y[r] = trial[r]
+        y[6] = z_t
+        y[7] = f_t
+        s, seq, dp, dpz = s_t, seq_t, dp_t, dpz_t
+        for i in range(8):
+            res[i] = rt[i]
+        norm = n_t
+    return -1.0, 0.0, 0.0, 0.0
+
+
+@njit(cache=True)
+def _hill_bracket(par, a, cm, sig_tr, y, dt, p_old, f_old, e_scale, s_scale, tiny, sigma, g,
+                  n, d, res, rt, jac, work, hcm, dres, rhs, trial, lo, hi):  # fmt: skip
+    """The update of a Hill matrix with the porosity at the end of the step bracketed,
+    where Newton's method on its equations fails (the cavitation of a nearly dense matrix):
+    the algorithm of :func:`_bracket` on the residual of the porosity of
+    :func:`_hill_solve` at a held porosity. ``y``: the initial guess, then the solution;
+    ``lo``, ``hi``: work vectors of 8. Returns as :func:`_hill_solve`."""
+    y[7] = f_old
+    s, seq, dp, dpz = _hill_solve(par, a, cm, sig_tr, y, dt, p_old, f_old, True, e_scale,
+                                  s_scale, tiny, sigma, g, n, d, res, rt, jac, work, hcm, dres,
+                                  rhs, trial)  # fmt: skip
+    if s < 0.0 or not res[7] < 0.0:
+        return -1.0, 0.0, 0.0, 0.0
+    fa, ga = f_old, res[7]
+    for i in range(8):
+        lo[i] = y[i]
+    fb, gb = fa, ga
+    while gb < 0.0:  # the search of the upper end of the bracket
+        if fb >= _BRACKET_MAX:
+            return -1.0, 0.0, 0.0, 0.0
+        fb = min(max(_BRACKET_GROWTH * fb, _BRACKET_FLOOR), _BRACKET_MAX)
+        for i in range(7):
+            y[i] = lo[i]
+        y[7] = fb
+        s, seq, dp, dpz = _hill_solve(par, a, cm, sig_tr, y, dt, p_old, f_old, True, e_scale,
+                                      s_scale, tiny, sigma, g, n, d, res, rt, jac, work, hcm,
+                                      dres, rhs, trial)  # fmt: skip
+        if s < 0.0:
+            return -1.0, 0.0, 0.0, 0.0
+        gb = res[7]
+        if gb < 0.0:
+            fa, ga = fb, gb
+            for i in range(8):
+                lo[i] = y[i]
+    if abs(gb) <= 1e-12:
+        return s, seq, dp, dpz
+    for i in range(8):
+        hi[i] = y[i]
+    side = 0
+    for _ in range(100):  # Illinois' regula falsi
+        f = (fa * gb - fb * ga) / (gb - ga)
+        if not fa < f < fb:
+            f = 0.5 * (fa + fb)
+        nearer = lo if -ga < gb else hi
+        for i in range(7):
+            y[i] = nearer[i]
+        y[7] = f
+        s, seq, dp, dpz = _hill_solve(par, a, cm, sig_tr, y, dt, p_old, f_old, True, e_scale,
+                                      s_scale, tiny, sigma, g, n, d, res, rt, jac, work, hcm,
+                                      dres, rhs, trial)  # fmt: skip
+        if s < 0.0:
+            return -1.0, 0.0, 0.0, 0.0
+        gv = res[7]
+        if abs(gv) <= 1e-12:
+            return s, seq, dp, dpz
+        if gv > 0.0:
+            fb, gb = f, gv
+            for i in range(8):
+                hi[i] = y[i]
+            if side == 1:
+                ga *= 0.5
+            side = 1
+        else:
+            fa, ga = f, gv
+            for i in range(8):
+                lo[i] = y[i]
+            if side == -1:
+                gb *= 0.5
+            side = -1
+    return -1.0, 0.0, 0.0, 0.0
 
 
 @njit(cache=True)
@@ -1175,8 +1329,12 @@ def _porous_hill_update(par, eps, eth, dt, old, new, sig, tan, sym=True):
     :meth:`PorousPlasticity.params` with :data:`HILL_MARKER`): the potential of its
     criterion at the equivalent stress of Hill, the closest point projection of the
     stress (backward Euler) on the plastic strain increment, ``Δp`` (or the viscous stress)
-    and the porosity, Newton's method with the analytical Jacobian and a line search; the
-    consistent tangent from the Jacobian at convergence (see :class:`PorousPlasticity`)."""
+    and the porosity, Newton's method with the analytical Jacobian and a line search
+    (:func:`_hill_solve`); as in :func:`_porous_update`, a dense point stays dense (its
+    porosity held at zero) unless pores nucleate in the step, and where Newton's method
+    fails the porosity at the end of the step is bracketed (:func:`_hill_bracket`: the
+    cavitation of a nearly dense matrix); the consistent tangent from the Jacobian at the
+    solution (see :class:`PorousPlasticity`)."""
     lam = par[0]
     mu = par[1]
     viscous = par[4] > 0.0
@@ -1212,7 +1370,7 @@ def _porous_hill_update(par, eps, eth, dt, old, new, sig, tan, sym=True):
             acc += a[r, c] * sig_tr[c]
         q2 += acc * sig_tr[r]
     seq_tr = math.sqrt(max(q2, 0.0))
-    s0, _, _ = matrix_stress(par, seq_tr, sm_tr, f_old)
+    s0, _, smd0 = matrix_stress(par, seq_tr, sm_tr, f_old)
     r_old = _hardening(par, p_old)
     s_scale = max(seq_tr, abs(sm_tr), r_old, 1e-300)
     tiny = 1e-14 * s_scale
@@ -1256,59 +1414,46 @@ def _porous_hill_update(par, eps, eth, dt, old, new, sig, tan, sym=True):
     else:
         z = dp0
     e_scale = s_scale / (3.0 * mu)
-    s, seq, dp, dpz = _hill_state(par, a, cm, sig_tr, de, z, f, dt, p_old, f_old, sigma, g, n,
-                                  d, res, tiny)  # fmt: skip
-    if s < 0.0:  # from the trial state
-        for r in range(6):
-            de[r] = 0.0
-        z = 0.0
-        s, seq, dp, dpz = _hill_state(par, a, cm, sig_tr, de, z, f, dt, p_old, f_old, sigma, g,
-                                      n, d, res, tiny)  # fmt: skip
+    y = np.empty(8)  # (Δεp, z, f)
+    start = np.empty(8)
+    lo = np.empty(8)
+    hi = np.empty(8)
+    for r in range(6):
+        y[r] = de[r]
+    y[6] = z
+    y[7] = f
+    for i in range(8):
+        start[i] = y[i]
+    # a dense point of a potential without the mean stress at f = 0 stays dense unless
+    # pores nucleate in the step (see _porous_update): its porosity is held at zero
+    nucleating = int(par[P_NUCLEATION]) != 0
+    dense = f_old == 0.0 and smd0 == 0.0 and sm_tr != 0.0
+    if dense and nucleating:
+        dense = _nucleation(par, p_old) == 0.0
+    s, seq, dp, dpz = _hill_solve(par, a, cm, sig_tr, y, dt, p_old, f_old, dense, e_scale,
+                                  s_scale, tiny, sigma, g, n, d, res, rt, jac, work, hcm, dres,
+                                  rhs, trial_de)  # fmt: skip
+    if dense and s >= 0.0 and nucleating and _nucleation(par, p_old + dp) * dp > 0.0:
+        s = -1.0  # pores nucleate in the step
+    if dense and s < 0.0:
+        dense = False
+        for i in range(8):
+            y[i] = start[i]
+        s, seq, dp, dpz = _hill_solve(par, a, cm, sig_tr, y, dt, p_old, f_old, False, e_scale,
+                                      s_scale, tiny, sigma, g, n, d, res, rt, jac, work, hcm,
+                                      dres, rhs, trial_de)  # fmt: skip
+    if s < 0.0:  # the porosity bracketed: the cavitation of a nearly dense matrix
+        for i in range(8):
+            y[i] = start[i]
+        s, seq, dp, dpz = _hill_bracket(par, a, cm, sig_tr, y, dt, p_old, f_old, e_scale,
+                                        s_scale, tiny, sigma, g, n, d, res, rt, jac, work, hcm,
+                                        dres, rhs, trial_de, lo, hi)  # fmt: skip
         if s < 0.0:
             return 1
-    norm = _hill_norm(res, e_scale, s_scale)
-    converged = False
-    for _ in range(_HILL_ITERATIONS):
-        if norm <= 1e-12:
-            converged = True
-            break
-        _hill_jacobian(par, a, cm, de, z, f, dt, p_old, seq, dp, dpz, g, n, d, tiny, jac, hcm,
-                       dres)  # fmt: skip
-        for i in range(8):
-            rhs[i, 0] = -res[i]
-        if not _solve_dense(jac, rhs[:, :1], work):
-            return 1
-        alpha = 1.0
-        if rhs[7, 0] < 0.0 and f > 0.0:  # the porosity falls at most by 90 % per iteration
-            alpha = min(1.0, 0.9 * f / -rhs[7, 0])
-        accepted = False
-        for _ls in range(30):
-            for r in range(6):
-                trial_de[r] = de[r] + alpha * rhs[r, 0]
-            z_t = z + alpha * rhs[6, 0]
-            f_t = max(f + alpha * rhs[7, 0], 0.0)
-            if viscous and z_t < 0.0:
-                z_t = 0.0
-            s_t, seq_t, dp_t, dpz_t = _hill_state(
-                par, a, cm, sig_tr, trial_de, z_t, f_t, dt, p_old, f_old, sigma, g, n, d, rt, tiny
-            )
-            if s_t >= 0.0:
-                n_t = _hill_norm(rt, e_scale, s_scale)
-                if n_t < (1.0 - 1e-4 * alpha) * norm or alpha < 1e-6:
-                    accepted = True
-                    break
-            alpha *= 0.5
-        if not accepted:
-            return 1
-        for r in range(6):
-            de[r] = trial_de[r]
-        z, f = z_t, f_t
-        s, seq, dp, dpz = s_t, seq_t, dp_t, dpz_t
-        for i in range(8):
-            res[i] = rt[i]
-        norm = n_t
-    if not converged:
-        return 1
+    for r in range(6):
+        de[r] = y[r]
+    z = y[6]
+    f = y[7]
     # the state of the solution (its gradient, normal and derivatives for the tangent)
     s, seq, dp, dpz = _hill_state(par, a, cm, sig_tr, de, z, f, dt, p_old, f_old, sigma, g, n,
                                   d, res, tiny)  # fmt: skip
@@ -1317,11 +1462,13 @@ def _porous_hill_update(par, eps, eth, dt, old, new, sig, tan, sym=True):
         sig[r] = sigma[r] / fm[r]
     new[STATE_P] = p_old + dp
     new[STATE_FN] = old[STATE_FN] + _nucleation(par, p_old + dp) * dp
-    dv = de[0] + de[1] + de[2]
+    dv = 0.0 if dense else de[0] + de[1] + de[2]  # a dense point: no growth (no roundoff)
     new[STATE_FG] = max(old[STATE_FG] + (1.0 - f) * dv, -par[P_F0] - new[STATE_FN])
     new[STATE_SSTAR] = s
     # consistent tangent: jac dy = -dres dε, dσ = cm (dε - dΔεp)
     _hill_jacobian(par, a, cm, de, z, f, dt, p_old, seq, dp, dpz, g, n, d, tiny, jac, hcm, dres)
+    if dense:
+        _hill_hold(jac)
     for i in range(8):
         for c in range(6):
             rhs[i, c] = -dres[i, c]
