@@ -39,7 +39,6 @@ for a target (:func:`oracle`) bounds what any inverse design over the record can
 
 from __future__ import annotations
 
-import hashlib
 import io
 import urllib.request
 import zipfile
@@ -48,6 +47,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The commit of the authors' code whose processed data are read.
 COMMIT = "1cba67ca861af382f0491ed9dd831c2161bcb218"
@@ -96,14 +97,6 @@ def _local_name(key: str) -> str:
     return urllib.request.url2pathname(FILES[key][0].rsplit("/", 1)[-1]).replace("%2B", "+")
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 22), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def fetch(names, directory, *, timeout: float = 600.0, largest: float = 1e9) -> dict[str, Path]:
     """Download the files ``names`` (keys of :data:`FILES`: ``simulations``, the archive of
     the snapshots; ``x_train``, ``x_test``, ``y_train``, ``y_test``, the designs and
@@ -111,8 +104,6 @@ def fetch(names, directory, *, timeout: float = 600.0, largest: float = 1e9) -> 
     into ``directory``, each checked against its SHA-256 sum (those already there with the
     right sum are kept); their paths by name. Files larger than ``largest`` bytes (the
     archive: 2.8 GB) are refused unless it is raised."""
-    folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
     names = [names] if isinstance(names, str) else list(names)
     out = {}
     for name in names:
@@ -121,21 +112,9 @@ def fetch(names, directory, *, timeout: float = 600.0, largest: float = 1e9) -> 
         url, size, sha = FILES[name]
         if size > largest:
             raise ValueError(f"{name}: {size / 1e9:.1f} GB; raise 'largest' to fetch it")
-        path = folder / _local_name(name)
-        if not (path.is_file() and _sha256(path) == sha):
-            tmp = path.with_suffix(path.suffix + ".part")
-            with urllib.request.urlopen(url, timeout=timeout) as response:
-                with open(tmp, "wb") as handle:
-                    for block in iter(lambda: response.read(1 << 22), b""):
-                        handle.write(block)
-            tmp.replace(path)
-            if _sha256(path) != sha:
-                path.unlink()
-                raise OSError(
-                    f"{name}: its SHA-256 sum is not that of the record (a page of the "
-                    "server in its place?)"
-                )
-        out[name] = path
+        out[name] = fetched(url, Path(directory) / _local_name(name), sha, timeout=timeout,
+                            wrong=f"{name}: its SHA-256 sum is not that of the record (a page of "
+                            "the server in its place?)")  # fmt: skip
     return out
 
 

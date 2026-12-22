@@ -12,6 +12,7 @@ import zipfile
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.validation import fibre_scans as fs
 
 
@@ -185,13 +186,7 @@ def test_the_scans_fetched_checked_and_kept(tmp_path, monkeypatch):
     payload = b"scan bytes" * 100
     md5 = hashlib.md5(payload).hexdigest()
     sha = hashlib.sha256(payload).hexdigest()
-    calls = []
-
-    def urlopen(url, timeout):
-        calls.append(url)
-        return io.BytesIO(payload)
-
-    monkeypatch.setattr(fs.urllib.request, "urlopen", urlopen)
+    calls = serve(monkeypatch, lambda url: payload)
     monkeypatch.setattr(fs, "JEPPESEN_FILES", {"pultruded": ("a scan.txm", len(payload), md5)})
     monkeypatch.setattr(fs, "EMERSON_FILES", {"scans": ("Scans.zip", len(payload), sha)})
     paths = fs.fetch_jeppesen(tmp_path, ("pultruded",))

@@ -92,12 +92,10 @@ metallurgically produced AlSi10Mg foams. Production Engineering 20, 24 (publishe
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
 import re
 import urllib.error
-import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass
@@ -105,7 +103,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._version import __version__
+from morphogen.validation import _download
 
 #: The Zenodo record, its DOI and its licence
 RECORD = 16980358
@@ -114,7 +112,7 @@ LICENCE = "CC BY 4.0"
 #: A file of the record is ``URL.format(name)``
 URL = "https://zenodo.org/api/records/16980358/files/{}/content"
 #: The User-Agent of the requests, which tells Zenodo what asks
-USER_AGENT = f"morphoGen/{__version__} (scientific data)"
+USER_AGENT = _download.USER_AGENT
 #: The paper and the dataset
 SOURCES = (
     "A. Schlüter, S. Harbusch, J. Mevert, A. Triebe, E. Kerscher, F. P. Schäfke, C. Klose, "
@@ -533,27 +531,21 @@ def source(name: str) -> tuple[str, str | None]:
 # -- fetching --------------------------------------------------------------------------------
 
 
-def _digest(data: bytes | Path, kind: str = "sha256") -> str:
-    digest = hashlib.new(kind, usedforsecurity=False) if kind == "md5" else hashlib.sha256()
-    if isinstance(data, Path):
-        with open(data, "rb") as handle:
-            for block in iter(lambda: handle.read(1 << 22), b""):
-                digest.update(block)
-    else:
-        digest.update(data)
-    return digest.hexdigest()
-
-
-def _request(url: str, *, start: int | None = None, stop: int | None = None):
-    headers = {"User-Agent": USER_AGENT}
-    if start is not None:
-        headers["Range"] = f"bytes={start}-{stop - 1}"
-    return urllib.request.Request(url, headers=headers)
-
-
 class RangesRefused(RuntimeError):
     """The server answered a range request with something else than the range (not an
     ``OSError``, which :mod:`zipfile` would take for a file that is not an archive)."""
+
+
+def _part(url: str, start: int, stop: int, timeout: float) -> bytes:
+    """The bytes ``start:stop`` of a file of the record, by a range request."""
+    with _download.opened(url, timeout=timeout, start=start, stop=stop) as reply:
+        status = getattr(reply, "status", None)
+        span = reply.headers.get("Content-Range", "") if reply.headers else ""
+        data = reply.read()
+    expected = f"bytes {start}-{stop - 1}/"
+    if status != 206 or not span.startswith(expected) or len(data) != stop - start:
+        raise RangesRefused(f"{url}: no range {start}-{stop - 1} in the answer")
+    return data
 
 
 class RemoteFile(io.RawIOBase):
@@ -585,15 +577,11 @@ class RemoteFile(io.RawIOBase):
         return self.position
 
     def _range(self, start: int, stop: int) -> bytes:
-        self.requests += 1
-        request = _request(self.url, start=start, stop=stop)
-        with urllib.request.urlopen(request, timeout=self.timeout) as reply:
-            status = getattr(reply, "status", None)
-            span = reply.headers.get("Content-Range", "") if reply.headers else ""
-            data = reply.read()
-        expected = f"bytes {start}-{stop - 1}/"
-        if status != 206 or not span.startswith(expected) or len(data) != stop - start:
-            raise RangesRefused(f"{self.url}: no range {start}-{stop - 1} in the answer")
+        def ask() -> bytes:
+            self.requests += 1
+            return _part(self.url, start, stop, self.timeout)
+
+        data = _download.again(ask, self.url)
         self.received += len(data)
         return data
 
@@ -623,7 +611,7 @@ class RemoteFile(io.RawIOBase):
 
 
 def _write(path: Path, data: bytes, sha: str, what: str) -> Path:
-    if _digest(data) != sha:
+    if _download.digest(data) != sha:
         raise OSError(f"{what}: its SHA-256 sum is not that of the record (a page of the "
                       "server in its place?)")  # fmt: skip
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -635,16 +623,8 @@ def _write(path: Path, data: bytes, sha: str, what: str) -> Path:
 
 def _whole(url: str, path: Path, size: int, md5: str, timeout: float) -> Path:
     """A file of the record downloaded whole and checked against Zenodo's MD5 sum."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".part")
-    with urllib.request.urlopen(_request(url), timeout=timeout) as reply:
-        with open(tmp, "wb") as handle:
-            for block in iter(lambda: reply.read(1 << 22), b""):
-                handle.write(block)
-    if tmp.stat().st_size != size or _digest(tmp, "md5") != md5:
-        tmp.unlink()
-        raise OSError(f"{path.name}: its MD5 sum is not the one Zenodo publishes")
-    return tmp.replace(path)
+    wrong = f"{path.name}: its MD5 sum is not the one Zenodo publishes"
+    return _download.fetched(url, path, md5, kind="md5", size=size, timeout=timeout, wrong=wrong)
 
 
 def fetch(
@@ -664,7 +644,8 @@ def fetch(
             raise ValueError(f"{name}: not a file that morphoGen reads from the record")
         path = folder / name
         out[name] = path
-        if not (path.is_file() and path.stat().st_size == size and _digest(path) == sha):
+        known = path.is_file() and path.stat().st_size == size
+        if not (known and _download.digest(path) == sha):
             archive, member = source(name)
             missing.setdefault(archive, []).append((name, member))
     for archive, wanted in missing.items():
@@ -877,8 +858,12 @@ def nanoindentation(directory) -> dict[str, dict[str, np.ndarray]]:
 def _record_sizes(timeout: float) -> dict[str, int]:
     """The sizes of the files of the record, from Zenodo's API."""
     url = f"https://zenodo.org/api/records/{RECORD}"
-    with urllib.request.urlopen(_request(url), timeout=timeout) as reply:
-        record = json.loads(reply.read().decode("utf-8"))
+
+    def ask() -> bytes:
+        with _download.opened(url, timeout=timeout) as reply:
+            return reply.read()
+
+    record = json.loads(_download.again(ask, url).decode("utf-8"))
     return {item["key"]: int(item["size"]) for item in record["files"]}
 
 
@@ -1077,12 +1062,11 @@ def _scan_parts(specimen: str) -> list[str]:
     return sorted(names, key=lambda name: int(name.rsplit("_", 1)[1].split(".")[0]))
 
 
-def _download(url: str, path: Path, size: int, md5: str, *, workers: int, chunk: int,
+def _by_parts(url: str, path: Path, size: int, md5: str, *, workers: int, chunk: int,
               timeout: float) -> Path:  # fmt: skip
     """A file downloaded by ``workers`` parallel range requests of ``chunk`` bytes (each
     retried on a failure of the network or the gateway), checked against its MD5 sum."""
     import concurrent.futures
-    import time
 
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".part")
@@ -1091,25 +1075,14 @@ def _download(url: str, path: Path, size: int, md5: str, *, workers: int, chunk:
 
     def piece(start: int) -> None:
         stop = min(start + chunk, size)
-        for attempt in range(6):
-            try:
-                with urllib.request.urlopen(_request(url, start=start, stop=stop),
-                                            timeout=timeout) as reply:  # fmt: skip
-                    status, data = getattr(reply, "status", None), reply.read()
-                break
-            except OSError:  # 5xx of a gateway, a reset, a timeout
-                if attempt == 5:
-                    raise
-                time.sleep(2.0 * (attempt + 1))
-        if status != 206 or len(data) != stop - start:
-            raise RangesRefused(f"{url}: no range {start}-{stop - 1} in the answer")
+        data = _download.again(lambda: _part(url, start, stop, timeout), url, attempts=6)
         with open(tmp, "r+b") as handle:
             handle.seek(start)
             handle.write(data)
 
     with concurrent.futures.ThreadPoolExecutor(max(1, int(workers))) as pool:
         list(pool.map(piece, range(0, size, chunk)))
-    if _digest(tmp, "md5") != md5:
+    if _download.digest(tmp, "md5") != md5:
         tmp.unlink()
         raise OSError(f"{path.name}: its MD5 sum is not the one Zenodo publishes")
     return tmp.replace(path)
@@ -1135,7 +1108,7 @@ def fetch_scans(
         if target.is_file():
             continue
         size, md5 = SCAN_ARCHIVES[name]
-        archive = _download(URL.format(name), folder / name, size, md5, workers=workers,
+        archive = _by_parts(URL.format(name), folder / name, size, md5, workers=workers,
                             chunk=chunk, timeout=timeout)  # fmt: skip
         try:
             index, binned, metal, columns = [], [], [], 0

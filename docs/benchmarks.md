@@ -322,7 +322,9 @@ is examined and published here, with the references revised if they are at fault
 Other groups publish datasets of microstructures and of their responses, and other codes
 their test suites. Ten are wired into morphoGen (`morphogen.validation`). Their data are
 fetched at run time and checked against their MD5 or SHA-256 sums, never shipped: their
-licences do not allow it, the data are large, or they stay where their authors keep them.
+licences do not allow it, the data are large, or they stay where their authors keep them. A
+download is tried again when the network or the server fails, and a file of another sum is
+refused.
 
 | Dataset | What morphoGen computes | Agreement |
 |---|---|---|

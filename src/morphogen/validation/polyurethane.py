@@ -27,13 +27,13 @@ sums, and :func:`prepare_polyurethane_curves` processes them again.
 
 from __future__ import annotations
 
-import hashlib
-import urllib.request
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The tests, the material and the parameters of the virtual fields method (MPa)
 POLYURETHANE = {
@@ -117,27 +117,16 @@ def _parse(text: str) -> list[TensileCurve]:
     return curves
 
 
-def _md5(path: Path) -> str:
-    return hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
-
-
 def fetch_polyurethane_curves(directory, *, timeout: float = 60.0) -> list[Path]:
     """Download the three files of the curves from Zenodo into ``directory`` (those
     already there with the right MD5 sum are kept), each checked against the MD5 sum that
     Zenodo publishes; their paths."""
     folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
-    paths = []
-    for file, md5 in POLYURETHANE_FILES.items():
-        path = folder / file
-        if not (path.is_file() and _md5(path) == md5):
-            with urllib.request.urlopen(POLYURETHANE_URL.format(file), timeout=timeout) as reply:
-                path.write_bytes(reply.read())
-            if _md5(path) != md5:
-                path.unlink()
-                raise OSError(f"{file}: its MD5 sum is not the one Zenodo publishes")
-        paths.append(path)
-    return paths
+    return [
+        fetched(POLYURETHANE_URL.format(file), folder / file, md5, kind="md5", timeout=timeout,
+                wrong=f"{file}: its MD5 sum is not the one Zenodo publishes")
+        for file, md5 in POLYURETHANE_FILES.items()
+    ]  # fmt: skip
 
 
 def _thin(x: np.ndarray, block: int) -> np.ndarray:

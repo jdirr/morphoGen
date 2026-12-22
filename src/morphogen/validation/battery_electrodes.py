@@ -61,11 +61,11 @@ Journal of The Electrochemical Society 165 (14), A3403–A3426, doi:10.1149/2.07
 
 from __future__ import annotations
 
-import hashlib
-import urllib.request
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The page of the library
 LIBRARY = "https://www.nlr.gov/transportation/battery-microstructure-library-data"
@@ -366,14 +366,6 @@ def material(electrode: str) -> str:
     return ELECTRODES[electrode]["material"]
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 22), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _keys(electrodes, omegas) -> list[tuple[str, float]]:
     names = [electrodes] if isinstance(electrodes, str) else list(electrodes)
     omegas = [omegas] if np.isscalar(omegas) else list(omegas)
@@ -387,41 +379,19 @@ def _keys(electrodes, omegas) -> list[tuple[str, float]]:
     return keys
 
 
-def _client() -> str:
-    """The name that :func:`fetch` gives the server: NLR's refuses the default client of
-    Python (``Python-urllib``, HTTP 403) and serves a named one."""
-    from morphogen._version import __version__
-
-    return f"morphoGen/{__version__}"
-
-
 def fetch(electrodes, directory, *, omegas=OMEGAS, timeout: float = 120.0) -> dict:
     """Download the volumes of the ``electrodes`` (names of :data:`ELECTRODES`, or one name)
     with the carbon-binder domains of the ``omegas`` into ``directory``, each checked against
     its SHA-256 sum (those already there with the right sum are kept); their paths by
     ``(electrode, omega)``. The requests name their client ``morphoGen/<version>``: the
     server refuses Python's default one."""
-    folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
     out = {}
     for key in _keys(electrodes, omegas):
         file, _, sha = FILES[key]
-        path = folder / file.split("?")[0]
-        if not (path.is_file() and _sha256(path) == sha):
-            tmp = path.with_suffix(path.suffix + ".part")
-            request = urllib.request.Request(URL + file, headers={"User-Agent": _client()})
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                with open(tmp, "wb") as handle:
-                    for block in iter(lambda: response.read(1 << 22), b""):
-                        handle.write(block)
-            tmp.replace(path)
-            if _sha256(path) != sha:
-                path.unlink()
-                raise OSError(
-                    f"{path.name}: its SHA-256 sum is not that of the record (a page of the "
-                    "server in its place, or a new version of the file?)"
-                )
-        out[key] = path
+        path = Path(directory) / file.split("?")[0]
+        out[key] = fetched(URL + file, path, sha, timeout=timeout, wrong=(
+            f"{path.name}: its SHA-256 sum is not that of the record (a page of the server in "
+            "its place, or a new version of the file?)"))  # fmt: skip
     return out
 
 

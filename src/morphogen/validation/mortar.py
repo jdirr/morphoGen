@@ -28,13 +28,13 @@ Zenodo publishes) and :func:`prepare_mortar_beams` processes them again.
 
 from __future__ import annotations
 
-import hashlib
-import urllib.request
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The notched beams of mortar of the CARPIUC benchmark: their geometry and that of the prisms
 #: of EN 196-1 (mm), the properties of the mortar (mean and standard deviation: MPa, the
@@ -172,27 +172,16 @@ def _parse(text: str) -> list[Beam]:
 # -- the raw files ------------------------------------------------------------------------------
 
 
-def _md5(path: Path) -> str:
-    return hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
-
-
 def fetch_mortar_beams(directory, *, timeout: float = 60.0) -> list[Path]:
     """Download the raw files of the six beams from Zenodo into ``directory`` (those already
     there with the right MD5 sum are kept), each checked against the MD5 sum that Zenodo
     publishes; their paths."""
     folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
-    paths = []
-    for file, md5 in RAW_FILES.values():
-        path = folder / file
-        if not (path.is_file() and _md5(path) == md5):
-            with urllib.request.urlopen(RAW_URL.format(file), timeout=timeout) as response:
-                path.write_bytes(response.read())
-            if _md5(path) != md5:
-                path.unlink()
-                raise OSError(f"{file}: its MD5 sum is not the one Zenodo publishes")
-        paths.append(path)
-    return paths
+    return [
+        fetched(RAW_URL.format(file), folder / file, md5, kind="md5", timeout=timeout,
+                wrong=f"{file}: its MD5 sum is not the one Zenodo publishes")
+        for file, md5 in RAW_FILES.values()
+    ]  # fmt: skip
 
 
 def read_raw_beam(path) -> dict:

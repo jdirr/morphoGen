@@ -71,10 +71,8 @@ holds the differences between them.
 
 from __future__ import annotations
 
-import hashlib
 import math
 import re
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -82,7 +80,8 @@ import numpy as np
 import scipy
 
 from morphogen.homogenization.sn_curves import CHARACTERISTIC, SNFit, fit_sn
-from morphogen.validation.alsi_foam import USER_AGENT, read_xlsx
+from morphogen.validation._download import fetched
+from morphogen.validation.alsi_foam import read_xlsx
 
 #: The figshare article of the record, its DOI and the DOI of the paper that describes it
 ARTICLE = 22337629
@@ -123,32 +122,14 @@ CYCLES = 1.0e6
 # -- fetching ----------------------------------------------------------------------------------
 
 
-def _md5(path: Path) -> str:
-    digest = hashlib.md5(usedforsecurity=False)
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def fetch(directory, *, timeout: float = 120.0) -> Path:
     """The workbook of the record in ``directory``, downloaded from figshare where it is
     missing or where its MD5 sum is not figshare's: its path."""
     name = "FatigueData-AM2022.xlsx"
     identifier, size, md5 = FILES[name]
-    path = Path(directory) / name
-    if path.is_file() and path.stat().st_size == size and _md5(path) == md5:
-        return path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.download")
-    request = urllib.request.Request(URL.format(identifier), headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as reply, open(tmp, "wb") as handle:
-        for block in iter(lambda: reply.read(1 << 20), b""):
-            handle.write(block)
-    if tmp.stat().st_size != size or _md5(tmp) != md5:
-        tmp.unlink()
-        raise OSError(f"{name}: its size or MD5 sum is not the one that figshare publishes")
-    return tmp.replace(path)
+    wrong = f"{name}: its size or MD5 sum is not the one that figshare publishes"
+    return fetched(URL.format(identifier), Path(directory) / name, md5, kind="md5", size=size,
+                   timeout=timeout, wrong=wrong)  # fmt: skip
 
 
 # -- the tests ---------------------------------------------------------------------------------

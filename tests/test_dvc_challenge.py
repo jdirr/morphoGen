@@ -12,6 +12,7 @@ import zipfile
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.validation import dvc_challenge as dc
 
 
@@ -59,13 +60,7 @@ def test_archives_fetched_checked_and_kept(tmp_path, monkeypatch):
         "Toy",
         ("synthetic_data/Toy.zip", len(payload), hashlib.sha256(payload).hexdigest()),
     )
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        return io.BytesIO(payload)
-
-    monkeypatch.setattr(dc.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: payload)
     paths = dc.fetch("Toy", tmp_path)
     assert asked == [dc.RECORD + "synthetic_data/Toy.zip"] and paths["Toy"].read_bytes() == payload
     dc.fetch(["Toy"], tmp_path)

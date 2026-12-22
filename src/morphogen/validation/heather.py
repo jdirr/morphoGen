@@ -22,14 +22,14 @@ from __future__ import annotations
 
 import bz2
 import gzip
-import hashlib
 import lzma
 import struct
 import tarfile
-import urllib.request
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The archive of spatstat.data that holds the data, its URLs (the current one, then that
 #: of CRAN's archive once a newer version replaces it) and its MD5 sum
@@ -44,30 +44,16 @@ MEMBER = "spatstat.data/data/heather.rda"
 RESOLUTIONS = ("coarse", "medium", "fine")
 
 
-def _md5(path: Path) -> str:
-    return hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
-
-
 def fetch_heather(directory, *, timeout: float = 120.0) -> Path:
     """Download the archive of spatstat.data into ``directory`` (kept if already there
     with the right MD5 sum), checked against its MD5 sum; its path."""
-    folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / ARCHIVE
-    if path.is_file() and _md5(path) == MD5:
-        return path
-    errors = []
+    path, errors = Path(directory) / ARCHIVE, []
     for url in URLS:
         try:
-            with urllib.request.urlopen(url, timeout=timeout) as response:
-                path.write_bytes(response.read())
+            return fetched(url, path, MD5, kind="md5", timeout=timeout,
+                           wrong=f"not the MD5 sum of {ARCHIVE}")  # fmt: skip
         except OSError as exc:
             errors.append(f"{url}: {exc}")
-            continue
-        if _md5(path) == MD5:
-            return path
-        path.unlink()
-        errors.append(f"{url}: not the MD5 sum of {ARCHIVE}")
     raise OSError("the heather data could not be fetched: " + "; ".join(errors))
 
 

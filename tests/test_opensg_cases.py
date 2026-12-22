@@ -9,7 +9,6 @@ cases of OpenSG's test suite themselves; with OpenSG installed, the cross-check.
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import os
 import re
@@ -17,6 +16,7 @@ import re
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.homogenization import Material
 from morphogen.homogenization.apparent import make_problem, stiffness_tensor, thermal_expansion
 from morphogen.io.opensg import CYCLIC, opensg_executable, write_opensg
@@ -115,14 +115,7 @@ def suite(tmp_path, monkeypatch):
               for c in manifest["cases"]}  # fmt: skip
     monkeypatch.setattr(oc, "FILES", record)
     monkeypatch.setattr(oc, "BEAMS", ("b",))
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        assert url.startswith(oc._RAW)
-        return io.BytesIO(files[url[len(oc._RAW) :]])
-
-    monkeypatch.setattr(oc.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: files[url.removeprefix(oc._RAW)])
     return tmp_path / "cases", asked, files
 
 

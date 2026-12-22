@@ -6,11 +6,11 @@ fake server) and read with their through-plane axis along z."""
 from __future__ import annotations
 
 import hashlib
-import io
 
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.validation import battery_electrodes as be
 
 
@@ -66,17 +66,10 @@ def test_volumes_fetched_checked_and_kept(tmp_path, monkeypatch):
     monkeypatch.setitem(
         be.FILES, ("1-CAL", 0.99), (file, len(payload), hashlib.sha256(payload).hexdigest())
     )
-    asked = []
-
-    def urlopen(request, timeout):
-        asked.append(request)
-        return io.BytesIO(payload)
-
-    monkeypatch.setattr(be.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: payload)
     paths = be.fetch("1-CAL", tmp_path, omegas=0.99)
     path = paths["1-CAL", 0.99]
-    assert [request.full_url for request in asked] == [be.URL + file]
-    assert asked[0].get_header("User-agent").startswith("morphoGen/")  # not Python's
+    assert asked == [be.URL + file]
     assert path.name == "nmc-1-cal-withcbd-w099-binarized.tif"
     assert path.read_bytes() == payload
     be.fetch(["1-CAL"], tmp_path, omegas=(0.99,))

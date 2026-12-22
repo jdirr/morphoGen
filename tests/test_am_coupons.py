@@ -9,12 +9,12 @@ pooled; the record fetched and checked by its sum."""
 from __future__ import annotations
 
 import hashlib
-import io
 import math
 
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.validation import am_coupons as ac
 from test_alsi_foam import _xlsx
 
@@ -199,12 +199,7 @@ def test_the_strengths_of_synthetic_coupons():
 
 def test_the_record_fetched_and_checked(monkeypatch, tmp_path):
     served = {}
-
-    def urlopen(request, timeout):
-        assert request.get_header("User-agent") == ac.USER_AGENT
-        return io.BytesIO(served[request.full_url])
-
-    monkeypatch.setattr(ac.urllib.request, "urlopen", urlopen)
+    serve(monkeypatch, served.__getitem__)
     book = _workbook()
     digest = hashlib.md5(book, usedforsecurity=False).hexdigest()
     monkeypatch.setitem(ac.FILES, "FatigueData-AM2022.xlsx", (41023484, len(book), digest))

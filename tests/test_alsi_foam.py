@@ -21,6 +21,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 import pytest
 
+from morphogen.validation import _download
 from morphogen.validation import alsi_foam as af
 
 # -- small files of the forms of the record ---------------------------------------------------
@@ -121,7 +122,7 @@ def server(monkeypatch):
             data[start : stop + 1], 206, {"Content-Range": f"bytes {start}-{stop}/{len(data)}"}
         )
 
-    monkeypatch.setattr(af.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(_download, "urlopen", urlopen)
     return state
 
 

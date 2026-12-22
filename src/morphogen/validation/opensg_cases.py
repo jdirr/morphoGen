@@ -63,10 +63,8 @@ compared as such; that of the beam is the same in both (theory notes §305).
 
 from __future__ import annotations
 
-import hashlib
 import json
 import time
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -79,6 +77,7 @@ from morphogen.io.opensg import (
     read_blocks,
     read_opensg,
 )
+from morphogen.validation._download import fetched
 
 #: The commit of OpenSG whose test suite is read.
 COMMIT = "61a9dacdd54354df651b789bb42ce9a0c68ec3ee"
@@ -243,30 +242,11 @@ DIFFERENCES = {
 # -- the record --------------------------------------------------------------------------------
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 22), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _download(url: str, path: Path, sha: str, timeout: float, what: str) -> Path:
     """A file fetched once and checked against its SHA-256 sum."""
-    if path.is_file() and _sha256(path) == sha:
-        return path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".part")
-    with urllib.request.urlopen(url, timeout=timeout) as response:
-        with open(tmp, "wb") as handle:
-            for block in iter(lambda: response.read(1 << 22), b""):
-                handle.write(block)
-    tmp.replace(path)
-    if _sha256(path) != sha:
-        path.unlink()
-        raise OSError(f"{what}: its SHA-256 sum is not that of OpenSG's test suite at "
-                      f"{COMMIT[:7]} (a page of the server in its place?)")  # fmt: skip
-    return path
+    wrong = (f"{what}: its SHA-256 sum is not that of OpenSG's test suite at {COMMIT[:7]} (a page "
+             "of the server in its place?)")  # fmt: skip
+    return fetched(url, path, sha, timeout=timeout, wrong=wrong)
 
 
 @dataclass

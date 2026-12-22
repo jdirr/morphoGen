@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+
 import numpy as np
 
 
@@ -12,6 +14,25 @@ def axis_covariance_periodic(x: np.ndarray, max_lag: int) -> np.ndarray:
     for h in range(max_lag + 1):
         out.append(np.mean([np.mean(x * np.roll(x, -h, axis=a)) for a in range(3)]))
     return np.array(out)
+
+
+def serve(monkeypatch, answer) -> list[str]:
+    """In place of the network, for the downloads of the validations: ``answer(url)`` gives
+    the bytes of a file, or the error to raise. Returns the addresses asked for, in order."""
+    from morphogen.validation import _download
+
+    asked = []
+
+    def urlopen(request, timeout):
+        assert request.get_header("User-agent").startswith("morphoGen/")  # not Python's
+        asked.append(request.full_url)
+        reply = answer(request.full_url)
+        if isinstance(reply, Exception):
+            raise reply
+        return io.BytesIO(reply)
+
+    monkeypatch.setattr(_download, "urlopen", urlopen)
+    return asked
 
 
 def edge_face_counts(faces: np.ndarray, vertices: np.ndarray) -> np.ndarray:

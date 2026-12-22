@@ -20,13 +20,13 @@ the digits and the reaction forces of the uniaxial extension. :func:`read_bitmap
 
 from __future__ import annotations
 
-import hashlib
 import io
-import urllib.request
 import zipfile
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The archives of the benchmark: their names, identifiers at OpenBU and MD5 sums
 RAW_FILES = {
@@ -42,27 +42,16 @@ DISPLACEMENTS = (0.0, 0.001, 0.01, 0.1, 0.5, 1.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0
 SIDE = 28
 
 
-def _md5(path: Path) -> str:
-    return hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
-
-
 def fetch_mechanical_mnist(directory, *, timeout: float = 300.0) -> dict[str, Path]:
     """Download the archives of the bitmaps and of the reaction forces into ``directory``
     (those already there with the right MD5 sum are kept), each checked against its MD5
     sum; their paths by name (21 MB)."""
     folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
-    out = {}
-    for name, (file, uuid, md5) in RAW_FILES.items():
-        path = folder / file
-        if not (path.is_file() and _md5(path) == md5):
-            with urllib.request.urlopen(RAW_URL.format(uuid), timeout=timeout) as response:
-                path.write_bytes(response.read())
-            if _md5(path) != md5:
-                path.unlink()
-                raise OSError(f"{file}: its MD5 sum is not that of the benchmark")
-        out[name] = path
-    return out
+    return {
+        name: fetched(RAW_URL.format(uuid), folder / file, md5, kind="md5", timeout=timeout,
+                      wrong=f"{file}: its MD5 sum is not that of the benchmark")
+        for name, (file, uuid, md5) in RAW_FILES.items()
+    }  # fmt: skip
 
 
 def _member(archive, ending: str) -> bytes:

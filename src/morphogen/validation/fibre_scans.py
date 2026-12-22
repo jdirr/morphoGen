@@ -47,18 +47,18 @@ fibre orientation in unidirectional composite materials. *Compos. Part A* 97, 83
 from __future__ import annotations
 
 import binascii
-import hashlib
 import io
 import math
 import re
 import struct
 import urllib.parse
-import urllib.request
 import zlib
 from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The record of the scans of Jeppesen et al. (2021): a file of it is ``record + name``
 JEPPESEN_RECORD = "https://zenodo.org/records/4446499/files/"
@@ -117,27 +117,10 @@ EMERSON = {"voxel": 0.964, "diameter": 7.0, "slices": (50, 950), "rows": (200, 8
 # -- fetching ---------------------------------------------------------------------------------
 
 
-def _digest(path: Path, algorithm: str) -> str:
-    h = hashlib.new(algorithm, usedforsecurity=False)
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 24), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def _fetch(url: str, path: Path, size: int, digest: str, algorithm: str,
            timeout: float) -> Path:  # fmt: skip
-    if path.is_file() and path.stat().st_size == size and _digest(path, algorithm) == digest:
-        return path
-    part = path.with_name(path.name + ".part")
-    with urllib.request.urlopen(url, timeout=timeout) as response, open(part, "wb") as out:
-        for chunk in iter(lambda: response.read(1 << 22), b""):
-            out.write(chunk)
-    if part.stat().st_size != size or _digest(part, algorithm) != digest:
-        part.unlink()
-        raise OSError(f"{path.name}: its size or sum is not that of the record")
-    part.replace(path)
-    return path
+    return fetched(url, path, digest, kind=algorithm, size=size, timeout=timeout,
+                   wrong=f"{path.name}: its size or sum is not that of the record")  # fmt: skip
 
 
 def fetch_jeppesen(directory, samples=("pultruded", "prepreg"), *,
@@ -146,7 +129,6 @@ def fetch_jeppesen(directory, samples=("pultruded", "prepreg"), *,
     already there with the right MD5 sum are kept), each checked against the record's
     size and MD5 sum; their paths by sample."""
     folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
     out = {}
     for sample in samples:
         name, size, md5 = JEPPESEN_FILES[sample]
@@ -160,7 +142,6 @@ def fetch_emerson(directory, *, timeout: float = 600.0) -> dict[str, Path]:
     there with the right sum are kept), checked against their sizes and SHA-256 sums;
     their paths by name (``scans``, ``centre_lines``)."""
     folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
     return {key: _fetch(EMERSON_URL + name, folder / name, size, sha, "sha256", timeout)
             for key, (name, size, sha) in EMERSON_FILES.items()}  # fmt: skip
 

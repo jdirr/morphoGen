@@ -39,11 +39,11 @@ the paper did (``examples/digital_rocks.py``).
 from __future__ import annotations
 
 import gzip
-import hashlib
-import urllib.request
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The files of the supplement, their paths in the repository and MD5 sums
 RAW_FILES = {
@@ -127,26 +127,15 @@ REFERENCES = {
 }  # fmt: skip
 
 
-def _md5(path: Path) -> str:
-    return hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
-
-
 def fetch_digital_rocks(directory, *, timeout: float = 120.0) -> dict[str, Path]:
     """Download the files of the benchmark into ``directory`` (those already there with the
     right MD5 sum are kept), each checked against its MD5 sum; their paths by name."""
     folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
-    out = {}
-    for name, (file, md5) in RAW_FILES.items():
-        path = folder / Path(file).name
-        if not (path.is_file() and _md5(path) == md5):
-            with urllib.request.urlopen(RAW_URL.format(file), timeout=timeout) as response:
-                path.write_bytes(response.read())
-            if _md5(path) != md5:
-                path.unlink()
-                raise OSError(f"{file}: its MD5 sum is not that of the benchmark")
-        out[name] = path
-    return out
+    return {
+        name: fetched(RAW_URL.format(file), folder / Path(file).name, md5, kind="md5",
+                      timeout=timeout, wrong=f"{file}: its MD5 sum is not that of the benchmark")
+        for name, (file, md5) in RAW_FILES.items()
+    }  # fmt: skip
 
 
 def fontainebleau(path, *, voxel: float | None = None):

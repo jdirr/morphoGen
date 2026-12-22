@@ -60,13 +60,13 @@ Units: inches, pounds, psi.
 
 from __future__ import annotations
 
-import hashlib
 import math
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The record: the report's citation, where it is, and the rights that NASA's server gives it
 WING_BOX = {
@@ -208,31 +208,12 @@ POTTING_MOTION = 1e-5
 # -- the report ------------------------------------------------------------------------------
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 22), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def fetch_wing_box_report(directory, *, timeout: float = 120.0) -> Path:
     """The PDF of the report downloaded into ``directory`` (kept if already there with the
     right sum) and checked against :data:`REPORT_SHA256`; its path."""
     path = Path(directory) / "NASA-CR-2004-212650.pdf"
-    if path.is_file() and _sha256(path) == REPORT_SHA256:
-        return path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_suffix(".part")
-    with urllib.request.urlopen(REPORT_URL, timeout=timeout) as reply:
-        with open(part, "wb") as handle:
-            for block in iter(lambda: reply.read(1 << 22), b""):
-                handle.write(block)
-    part.replace(path)
-    if _sha256(path) != REPORT_SHA256:
-        path.unlink()
-        raise OSError("the report: its SHA-256 sum is not that of NASA/CR-2004-212650")
-    return path
+    wrong = "the report: its SHA-256 sum is not that of NASA/CR-2004-212650"
+    return fetched(REPORT_URL, path, REPORT_SHA256, timeout=timeout, wrong=wrong)
 
 
 # -- the plies, the laminates and the report's closed-form code ------------------------------

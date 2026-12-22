@@ -6,12 +6,12 @@ code."""
 from __future__ import annotations
 
 import hashlib
-import io
 import zipfile
 
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.validation import patchy_assembly as pa
 
 
@@ -147,13 +147,7 @@ def test_files_fetched_checked_and_kept(tmp_path, monkeypatch):
         (pa._CODE + "targets/target_y_RDF%2BBO%2BVC.csv", len(payload),
          hashlib.sha256(payload).hexdigest()),
     )  # fmt: skip
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        return io.BytesIO(payload)
-
-    monkeypatch.setattr(pa.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: payload)
     paths = pa.fetch("targets", tmp_path)
     assert paths["targets"].name == "target_y_RDF+BO+VC.csv"
     assert paths["targets"].read_bytes() == payload and len(asked) == 1

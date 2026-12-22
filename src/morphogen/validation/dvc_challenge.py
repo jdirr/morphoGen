@@ -32,14 +32,14 @@ Repository, doi:10.18434/mds2-4129.
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
-import urllib.request
 import zipfile
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.validation._download import fetched
 
 #: The record of the data: a file of it is ``RECORD + path``
 RECORD = "https://data.nist.gov/od/ds/ark:/88434/mds2-4129/"
@@ -796,20 +796,10 @@ def paper_axes(vector) -> np.ndarray:
     return v[..., [1, 0, 2]]
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 22), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def fetch(names, directory, *, timeout: float = 600.0, largest: float = 2e9) -> dict[str, Path]:
     """Download the archives ``names`` (keys of :data:`FILES`) into ``directory``, each checked
     against its SHA-256 sum (those already there with the right sum are kept); their paths by
     name. Archives larger than ``largest`` bytes are refused unless it is raised."""
-    folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
     names = [names] if isinstance(names, str) else list(names)
     out = {}
     for name in names:
@@ -818,21 +808,9 @@ def fetch(names, directory, *, timeout: float = 600.0, largest: float = 2e9) -> 
         file, size, sha = FILES[name]
         if size > largest:
             raise ValueError(f"{name}: {size / 1e9:.1f} GB; raise 'largest' to fetch it")
-        path = folder / Path(file).name
-        if not (path.is_file() and _sha256(path) == sha):
-            tmp = path.with_suffix(path.suffix + ".part")
-            with urllib.request.urlopen(RECORD + file, timeout=timeout) as response:
-                with open(tmp, "wb") as handle:
-                    for block in iter(lambda: response.read(1 << 22), b""):
-                        handle.write(block)
-            tmp.replace(path)
-            if _sha256(path) != sha:
-                path.unlink()
-                raise OSError(
-                    f"{file}: its SHA-256 sum is not that of the record (a page of "
-                    "the server in its place?)"
-                )
-        out[name] = path
+        out[name] = fetched(RECORD + file, Path(directory) / Path(file).name, sha,
+                            timeout=timeout, wrong=f"{file}: its SHA-256 sum is not that of the "
+                            "record (a page of the server in its place?)")  # fmt: skip
     return out
 
 

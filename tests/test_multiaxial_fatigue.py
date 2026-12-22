@@ -13,7 +13,6 @@ the first refuses the file."""
 from __future__ import annotations
 
 import hashlib
-import io
 import math
 import urllib.error
 import zipfile
@@ -21,6 +20,7 @@ import zipfile
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.homogenization.fatigue import Crossland, FiniteLife
 from morphogen.homogenization.sn_curves import SNCurve
 from morphogen.validation import multiaxial_fatigue as mf
@@ -324,19 +324,12 @@ def test_karolczuk_record_and_lives_found_again(tmp_path):
 
 def test_karolczuk_fetched_from_its_hosts(monkeypatch, tmp_path):
     book, served = b"a workbook", {}
-
-    def urlopen(request, timeout):
-        assert request.get_header("User-agent") == mf.USER_AGENT
-        reply = served[request.full_url]
-        if isinstance(reply, int):
-            raise urllib.error.HTTPError(request.full_url, reply, "Forbidden", None, None)
-        return io.BytesIO(reply)
-
-    monkeypatch.setattr(mf.urllib.request, "urlopen", urlopen)
+    serve(monkeypatch, served.__getitem__)
     monkeypatch.setattr(mf, "KAROLCZUK_URLS", ("https://first/book", "https://copy/book"))
     monkeypatch.setattr(mf, "KAROLCZUK_SIZE", len(book))
     monkeypatch.setattr(mf, "KAROLCZUK_SHA256", hashlib.sha256(book).hexdigest())
-    served.update({"https://first/book": 403, "https://copy/book": book})  # a challenge
+    challenge = urllib.error.HTTPError("https://first/book", 403, "Forbidden", None, None)
+    served.update({"https://first/book": challenge, "https://copy/book": book})
     path = mf.fetch_karolczuk(tmp_path)
     assert path == tmp_path / mf.KAROLCZUK_FILE and path.read_bytes() == book
     served["https://copy/book"] = b"another one"
@@ -353,12 +346,7 @@ def test_karolczuk_fetched_from_its_hosts(monkeypatch, tmp_path):
 
 def test_records_fetched_and_checked(monkeypatch, tmp_path):
     served = {}
-
-    def urlopen(request, timeout):
-        assert request.get_header("User-agent") == mf.USER_AGENT
-        return io.BytesIO(served[request.full_url])
-
-    monkeypatch.setattr(mf.urllib.request, "urlopen", urlopen)
+    serve(monkeypatch, served.__getitem__)
     book = b"a workbook"
     served[mf.COST_URL.format("S65A.xlsx")] = book
     digest = hashlib.md5(book, usedforsecurity=False).hexdigest()

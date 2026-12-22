@@ -98,10 +98,8 @@ cancels, its curve being fitted on its own lives.
 
 from __future__ import annotations
 
-import hashlib
 import math
 import re
-import urllib.request
 import zipfile
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
@@ -111,7 +109,8 @@ import numpy as np
 
 from morphogen.homogenization.fatigue import CRITERIA, FiniteLife, criterion_from_config
 from morphogen.homogenization.sn_curves import fit_sn
-from morphogen.validation.alsi_foam import USER_AGENT, read_xlsx
+from morphogen.validation._download import fetched
+from morphogen.validation.alsi_foam import read_xlsx
 
 #: The Zenodo record of the benchmark of COST CA23109, its DOI and its licence
 COST_RECORD = 23083493
@@ -261,32 +260,13 @@ CHEN_MATERIALS = {
 _SUMS = {"md5": "MD5", "sha256": "SHA-256"}
 
 
-def _digest(path: Path, algorithm: str = "md5") -> str:
-    digest = hashlib.new(algorithm, usedforsecurity=False)
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _download(url: str, path: Path, size: int, digest: str, timeout: float,
               algorithm: str = "md5") -> Path:  # fmt: skip
     """The file of ``url`` at ``path``, kept where it is already there with the ``size`` and
     the sum ``digest`` (by ``algorithm``) that its record publishes, downloaded otherwise and
     checked by them."""
-    if path.is_file() and path.stat().st_size == size and _digest(path, algorithm) == digest:
-        return path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.download")
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as reply, open(tmp, "wb") as handle:
-        for block in iter(lambda: reply.read(1 << 20), b""):
-            handle.write(block)
-    if tmp.stat().st_size != size or _digest(tmp, algorithm) != digest:
-        tmp.unlink()
-        raise OSError(f"{path.name}: its size or {_SUMS[algorithm]} sum is not the one the "
-                      "record publishes")  # fmt: skip
-    return tmp.replace(path)
+    wrong = f"{path.name}: its size or {_SUMS[algorithm]} sum is not the one the record publishes"
+    return fetched(url, path, digest, kind=algorithm, size=size, timeout=timeout, wrong=wrong)
 
 
 def fetch_cost(directory, names=None, *, timeout: float = 120.0) -> dict[str, Path]:

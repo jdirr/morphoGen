@@ -14,11 +14,13 @@ import hashlib
 import io
 import math
 import re
+import urllib.error
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.fracture.bending import BendingSpecimen, beam_stiffness, rilem_fracture_energy
 from morphogen.fracture.pfczm import SOFTENING, _omega
 from morphogen.homogenization import Hyperelasticity
@@ -153,13 +155,7 @@ def test_the_raw_files_fetched_and_checked(tmp_path, monkeypatch):
     sums = {name: (file, hashlib.md5(payload[file]).hexdigest())
             for name, (file, _) in mortar.RAW_FILES.items()}  # fmt: skip
     monkeypatch.setattr(mortar, "RAW_FILES", sums)
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        return io.BytesIO(payload[url.split("/")[-2]])
-
-    monkeypatch.setattr(mortar.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: payload[url.split("/")[-2]])
     paths = fetch_mortar_beams(tmp_path)
     assert len(paths) == 6 and len(asked) == 6 and all(p.is_file() for p in paths)
     assert "zenodo.org/api/records/3233491/files/" in asked[0]
@@ -347,13 +343,7 @@ def test_the_raw_files_of_the_mixed_mode_tests_fetched_and_checked(tmp_path, mon
     sums = {name: (file, hashlib.md5(payload[file]).hexdigest())
             for name, (file, _) in mixed_mode.RAW_FILES.items()}  # fmt: skip
     monkeypatch.setattr(mixed_mode, "RAW_FILES", sums)
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        return io.BytesIO(payload[url.split("/")[-2]])
-
-    monkeypatch.setattr(mixed_mode.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: payload[url.split("/")[-2]])
     paths = fetch_mixed_mode_tests(tmp_path)
     assert len(paths) == 12 and len(asked) == 12 and all(p.is_file() for p in paths)
     assert all("zenodo.org/api/records/3233491/files/" in url for url in asked)
@@ -598,13 +588,7 @@ def test_the_raw_curves_fetched_and_checked(tmp_path, monkeypatch):
     payload = {file: f"curves of {file}".encode() for file in polyurethane.POLYURETHANE_FILES}
     sums = {file: hashlib.md5(data).hexdigest() for file, data in payload.items()}
     monkeypatch.setattr(polyurethane, "POLYURETHANE_FILES", sums)
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        return io.BytesIO(payload[url.split("/")[-2]])
-
-    monkeypatch.setattr(polyurethane.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: payload[url.split("/")[-2]])
     paths = fetch_polyurethane_curves(tmp_path)
     assert [p.name for p in paths] == ["e1.npz", "e2.npz", "e3.npz"] and len(asked) == 3
     assert "zenodo.org/api/records/18617429/files/e1.npz/content" in asked[0]
@@ -721,13 +705,7 @@ def test_digital_rocks_fetched_and_read(tmp_path, monkeypatch):
     sums = {name: (file, hashlib.md5(payload[file.split("/")[-1]]).hexdigest())
             for name, (file, _) in dr.RAW_FILES.items()}  # fmt: skip
     monkeypatch.setattr(dr, "RAW_FILES", sums)
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        return io.BytesIO(payload[url.split("/")[-1]])
-
-    monkeypatch.setattr(dr.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: payload[url.split("/")[-1]])
     paths = dr.fetch_digital_rocks(tmp_path)
     assert len(asked) == 3 and "fkrzikalla/drp-benchmarks/master/images/" in asked[0]
     dr.fetch_digital_rocks(tmp_path)
@@ -847,13 +825,7 @@ def test_mechanical_mnist_fetched_and_read(tmp_path, monkeypatch):
             for key, (file, uuid, _) in mm.RAW_FILES.items()}  # fmt: skip
     monkeypatch.setattr(mm, "RAW_FILES", sums)
     by_uuid = {uuid: blobs[file] for file, uuid, _ in sums.values()}
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        return io.BytesIO(by_uuid[url.split("/")[-2]])
-
-    monkeypatch.setattr(mm.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: by_uuid[url.split("/")[-2]])
     paths = mm.fetch_mechanical_mnist(tmp_path)
     assert len(asked) == 2 and asked[0].startswith(
         "https://open.bu.edu/server/api/core/bitstreams/"
@@ -990,15 +962,8 @@ def test_heather_read_without_r(tmp_path, monkeypatch):
         tar.add(member, arcname=hv.MEMBER)
     payload = archive.read_bytes()
     monkeypatch.setattr(hv, "MD5", hashlib.md5(payload).hexdigest())
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        if url == hv.URLS[0]:
-            raise OSError("moved to the archive")
-        return io.BytesIO(payload)
-
-    monkeypatch.setattr(hv.urllib.request, "urlopen", urlopen)
+    moved = urllib.error.HTTPError(hv.URLS[0], 404, "moved to the archive", None, None)
+    asked = serve(monkeypatch, lambda url: moved if url == hv.URLS[0] else payload)
     path = hv.fetch_heather(tmp_path / "data")
     assert asked == list(hv.URLS) and path.read_bytes() == payload
     hv.fetch_heather(tmp_path / "data")

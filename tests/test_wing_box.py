@@ -8,12 +8,12 @@ prismatic cantilever against the formulas of a homogeneous beam."""
 from __future__ import annotations
 
 import hashlib
-import io
 import math
 
 import numpy as np
 import pytest
 
+from helpers import serve
 from morphogen.homogenization.beam_sections import section_stiffness
 from morphogen.validation import wing_box as wb
 
@@ -59,13 +59,7 @@ def test_the_report_fetched_and_checked(tmp_path, monkeypatch):
     sum kept without a download, one of a wrong sum refused and removed."""
     payload = b"%PDF-1.4 a stand-in of the report"
     monkeypatch.setattr(wb, "REPORT_SHA256", hashlib.sha256(payload).hexdigest())
-    asked = []
-
-    def urlopen(url, timeout):
-        asked.append(url)
-        return io.BytesIO(payload)
-
-    monkeypatch.setattr(wb.urllib.request, "urlopen", urlopen)
+    asked = serve(monkeypatch, lambda url: payload)
     path = wb.fetch_wing_box_report(tmp_path)
     assert path.read_bytes() == payload and asked == [wb.REPORT_URL]
     assert wb.fetch_wing_box_report(tmp_path) == path and len(asked) == 1
