@@ -159,7 +159,7 @@ def fontainebleau(path, *, voxel: float | None = None):
 
 def read_box(path) -> tuple[float, float, float]:
     """The periodic box of the sphere pack (its reference state; 10^-4 m)."""
-    for line in Path(path).read_text().splitlines():
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.startswith("Reference State"):
             parts = dict(item.split(":") for item in line.split(":", 1)[1].split())
             return float(parts["Lx"]), float(parts["Ly"]), float(parts["Lz"])

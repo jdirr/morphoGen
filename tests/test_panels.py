@@ -371,7 +371,7 @@ def test_a_run_of_a_panel(tmp_path):
                                                  "density": 2.7}}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "panel"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     panel = {k.removeprefix("plate_panel.periodic."): v for k, v in row.items()
              if k.startswith("plate_panel.periodic.")}  # fmt: skip

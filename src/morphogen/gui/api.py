@@ -2293,7 +2293,8 @@ def _version() -> str:
 
 def open_workspace(request: dict, session: Session) -> dict:
     """Add the items of a saved workspace (``directory``, see :func:`save_workspace``) to
-    the workspace of the session, under new keys (their links and sources renamed)."""
+    the workspace of the session, under new keys (their links and sources renamed). A
+    morphology that cannot be read is left out, with its ``error`` in ``unread``."""
     import json
     import re
 
@@ -2303,7 +2304,7 @@ def open_workspace(request: dict, session: Session) -> dict:
         raise ValueError(f"no saved workspace in {directory} (no {WORKSPACE_FILE})")
     items = json.loads(manifest.read_text(encoding="utf-8")).get("items", [])
     keys: dict[str, str] = {}
-    opened = []
+    opened, unread = [], []
     for item in items:  # in their order: the sources come first
         old = item["key"]
         new, folder = session.folder()
@@ -2317,11 +2318,17 @@ def open_workspace(request: dict, session: Session) -> dict:
         data = json.loads(text)
         for k in ("key", "kind", "number", "title"):
             data.pop(k, None)
-        if (folder / "micro.json").is_file():
-            data["micro"] = io.load_microstructure(folder / "micro.json")
-        title = re.sub(r"^#\d+ ", "", item.get("title", item["kind"]))
+        title = item.get("title", item["kind"])
+        try:
+            if (folder / "micro.json").is_file():
+                data["micro"] = io.load_microstructure(folder / "micro.json")
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            shutil.rmtree(folder, ignore_errors=True)
+            unread.append({"title": title, "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        title = re.sub(r"^#\d+ ", "", title)
         opened.append(session.public(session.add(new, item["kind"], title, **data)))
-    return {"opened": len(opened), "items": opened}
+    return {"opened": len(opened), "items": opened, "unread": unread}
 
 
 def tool_result(key: str, session: Session) -> dict:

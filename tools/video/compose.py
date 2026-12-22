@@ -807,7 +807,7 @@ CASES = ("am", "cox", "woven", "ebsd")
 
 
 def timeline(frames: Path, terminal: Path, slow: float = SLOW) -> list[Segment]:
-    script = json.loads(terminal.read_text())
+    script = json.loads(terminal.read_text(encoding="utf-8"))
     hook = [
         {
             "t": 0.0,

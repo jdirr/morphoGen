@@ -97,7 +97,7 @@ def test_the_section_of_each_realization_of_a_run(tmp_path):
     written = sorted(outdir.glob("*_section.inp"))
     assert [w.name for w in written] == ["laminate_0000_section.inp"]
     section = read_abaqus_section(written[0])["PLATE"]
-    with open(outdir / "results.csv", newline="") as stream:
+    with open(outdir / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     assert section["shear_stiffness"][0, 0] == pytest.approx(row["plate_shear.periodic.F11"])
     data["homogenization"]["properties"] = ["plate_conductance"]

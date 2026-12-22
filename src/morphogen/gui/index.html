@@ -1270,7 +1270,8 @@ $("ws-open").onclick = () => busy($("ws-open"), async () => {
   try {
     const r = await api("/api/workspace/open", {directory});
     await refreshWorkspace();
-    alert(`${r.opened} items opened`);
+    const left = r.unread.map((u) => `\n\nNot read: ${u.title}\n${u.error}`);
+    alert(`${r.opened} items opened${left.join("")}`);
   } catch (e) { alert(e.message); }
 });
 

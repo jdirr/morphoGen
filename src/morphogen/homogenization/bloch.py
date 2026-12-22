@@ -437,9 +437,9 @@ def _cgroup_room() -> float | None:
     (none: no limit, or no such files)."""
     for limit_file, usage_file in _CGROUP_MEMORY:
         try:
-            with open(limit_file) as stream:
+            with open(limit_file, encoding="utf-8") as stream:
                 limit = stream.read().strip()
-            with open(usage_file) as stream:
+            with open(usage_file, encoding="utf-8") as stream:
                 usage = float(stream.read().strip())
         except (OSError, ValueError):
             continue

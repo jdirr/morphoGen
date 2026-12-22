@@ -190,12 +190,12 @@ def test_the_hysteresis_of_the_runs(tmp_path):
     config = load_config(data, base_dir=tmp_path)
     assert config.homogenization.method == "fft"  # (auto: the domains are those of voxels)
     out = run(config)
-    with open(out / "results.csv", newline="") as stream:
+    with open(out / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     assert 0.0 < row["hysteresis.periodic.remanence"] < 1.0
     assert 0.0 < row["hysteresis.periodic.coercivity"] < 1.0e6
     assert row["hysteresis.periodic.field_3"] == 0.0
-    with open(out / "cobalt_0000_hysteresis_periodic.csv", newline="") as stream:
+    with open(out / "cobalt_0000_hysteresis_periodic.csv", encoding="utf-8", newline="") as stream:
         loop = list(csv.DictReader(stream))
     assert len(loop) == 9 and float(loop[2]["magnetization"]) == pytest.approx(
         row["hysteresis.periodic.remanence"])  # fmt: skip
@@ -412,12 +412,12 @@ def test_the_magnetostriction_in_the_runs(tmp_path):
                                                   "elastic": [211e9, 0.29]}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "iron"}}  # fmt: skip
     out = run(load_config(data, base_dir=tmp_path))
-    with open(out / "results.csv", newline="") as stream:
+    with open(out / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     saturation = row["hysteresis.periodic.magnetostriction"]
     assert abs(saturation) < 21e-6 and saturation == row["hysteresis.periodic.magnetostriction_1"]
     assert "hysteresis.periodic.magnetostriction_remanence" in row
-    with open(out / "iron_0000_hysteresis_periodic.csv", newline="") as stream:
+    with open(out / "iron_0000_hysteresis_periodic.csv", encoding="utf-8", newline="") as stream:
         loop = list(csv.DictReader(stream))
     assert len(loop) == 5 and float(loop[0]["magnetostriction"]) == pytest.approx(saturation)
     strain = [float(loop[0][f"e{k}"]) for k in ("11", "22", "33")]
@@ -574,16 +574,17 @@ def test_the_reversal_curves_in_the_runs(tmp_path):
                                                   "length_unit": 1e-9}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "cobalt"}}  # fmt: skip
     out = run(load_config(data, base_dir=tmp_path))
-    with open(out / "results.csv", newline="") as stream:
+    with open(out / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     hk = COBALT.anisotropy_field
     assert 0.0 < row["reversal_curves.periodic.coercivity_peak"] < hk
     assert 0.0 < row["reversal_curves.periodic.irreversible"] <= 1.0
     assert 0.0 < row["reversal_curves.periodic.coercivity"] < 1.0e6
-    with open(out / "cobalt_0000_reversal_curves_periodic.csv", newline="") as stream:
+    with open(out / "cobalt_0000_reversal_curves_periodic.csv", encoding="utf-8",
+              newline="") as stream:  # fmt: skip
         assert len(list(csv.DictReader(stream))) == 7 * 8 // 2
     with open(out / "cobalt_0000_reversal_curves_periodic_distribution.csv",
-              newline="") as stream:  # fmt: skip
+              encoding="utf-8", newline="") as stream:  # fmt: skip
         cells = list(csv.DictReader(stream))
     assert len(cells) == 6 * 5 // 2 and {"coercive_field", "interaction_field", "rho"} <= set(
         cells[0])  # fmt: skip

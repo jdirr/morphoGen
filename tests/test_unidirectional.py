@@ -463,7 +463,7 @@ def test_runs_record_the_misaligned_ply(tmp_path):
     from morphogen.pipeline import run
 
     run(load_config(_ply_config(tmp_path), base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         values = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     for bc in ("periodic", "kubc"):
         e3 = [values[f"stiffness{k}.{bc}.E3"] for k in ("", "_voigt", "_layers", "_reuss")]

@@ -54,7 +54,8 @@ def _openblas() -> list:
     paths: list[str] = []
     if sys.platform.startswith("linux"):
         try:
-            with open("/proc/self/maps") as maps:  # (the path: what follows five fields)
+            with open("/proc/self/maps", encoding="utf-8") as maps:
+                # (the path: what follows five fields)
                 mapped = [line.split(None, 5) for line in maps if "openblas" in line.lower()]
             paths = sorted({fields[5].strip() for fields in mapped if len(fields) == 6})
         except OSError:

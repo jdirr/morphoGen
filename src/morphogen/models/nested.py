@@ -640,6 +640,9 @@ class Coating(Model):
             raise ValueError(f"{option}: {layer} is a phase of the model already "
                              f"({self.model.name}: {taken[layer]}); give another one, from 2 to "
                              "255")  # fmt: skip
+        if self.side == "outside" and 0 not in taken:
+            raise ValueError(f"coating: {self.model.name} has no phase 0, on which a coating is "
+                             f"laid (its phases: {taken})")  # fmt: skip
 
     @property
     def has_level_set(self) -> bool:  # two phases: hollow members

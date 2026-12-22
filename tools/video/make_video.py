@@ -140,7 +140,7 @@ def terminal(path: Path) -> None:
             "cps": 40,
         },
     ]
-    path.write_text(json.dumps(script, indent=1))
+    path.write_text(json.dumps(script, indent=1), encoding="utf-8")
 
 
 def main(argv=None) -> int:

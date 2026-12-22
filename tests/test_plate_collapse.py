@@ -389,7 +389,7 @@ def test_a_run_of_the_collapse(tmp_path):
                                "collapse": {"resultants": ["M11"]}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     found = {k.removeprefix("plate_collapse.periodic."): v for k, v in row.items()
              if k.startswith("plate_collapse.periodic.")}  # fmt: skip

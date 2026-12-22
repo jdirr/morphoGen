@@ -205,6 +205,9 @@ def test_a_layer_has_a_phase_of_its_own():
             mg.models.Coating(model=LEAVES, thickness=0.1, side=side, **{option: 2})
     with pytest.raises(ValueError, match="phase: 2 is a phase of the model already"):
         mg.models.Coating(model=CLUSTERS, thickness=0.1)  # its default
+    with pytest.raises(ValueError, match="steel has no phase 0, on which a coating is laid"):
+        mg.models.Coating(model=mg.models.model_from_config({"type": "steel"}), thickness=0.1,
+                          phase=3)  # fmt: skip
     # the walls of the cells of a STIT started from others have no distance
     cells = {"type": "stit_tessellation", "surface_density": 0.2, "initial": "voronoi",
              "initial_intensity": 0.02}  # fmt: skip

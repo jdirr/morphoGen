@@ -683,7 +683,7 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
                                                  "density": 3.0}}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     v = {k.removeprefix("plate_stiffness.periodic."): x for k, x in row.items()
          if k.startswith("plate_stiffness.periodic.")}  # fmt: skip
@@ -738,7 +738,7 @@ def test_a_run_of_a_sieve(tmp_path):
                                "tolerance": 1e-6},
             "outputs": {"directory": str(tmp_path / "out"), "name": "sieve"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     v = {k.removeprefix("plate_permeance.periodic."): x for k, x in row.items()
          if k.startswith("plate_permeance.periodic.")}  # fmt: skip
@@ -827,7 +827,7 @@ def test_the_template_of_a_printed_hygromorph(tmp_path):
     data = yaml.safe_load(text)
     data["outputs"] = {"directory": str(tmp_path / "out"), "name": "hygromorph"}
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     v = {k.removeprefix("plate_stiffness.periodic."): x for k, x in row.items()
          if k.startswith("plate_stiffness.periodic.")}  # fmt: skip
@@ -858,7 +858,7 @@ def test_the_template_of_a_micro_perforated_panel(tmp_path):
     data = yaml.safe_load(text)
     data["outputs"] = {"directory": str(tmp_path / "out"), "name": "panel"}
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
 
     def part(prop):
@@ -1462,7 +1462,7 @@ def test_a_sandwich_panel_with_a_honeycomb_core(tmp_path):
     data = _template()
     data["outputs"] = {"directory": str(tmp_path / "out"), "name": "sandwich"}
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     v = {k.removeprefix("plate_stiffness.periodic."): x for k, x in row.items()
          if k.startswith("plate_stiffness.periodic.")}  # fmt: skip

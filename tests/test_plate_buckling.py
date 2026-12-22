@@ -243,7 +243,7 @@ def test_a_run_of_the_local_buckling(tmp_path):
                                              1: {"young": 70.0, "poisson": 0.33}}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "sandwich"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     entries = {k.removeprefix("plate_buckling.periodic."): v for k, v in row.items()
                if k.startswith("plate_buckling.periodic.")}  # fmt: skip
@@ -461,7 +461,7 @@ def test_a_run_of_the_thermal_buckling(tmp_path):
                                "materials": {0: foam, 1: skin}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "heated"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     local = row["plate_buckling.periodic.local"]
     stack = [(0.5, Material(**skin)), (20.0, Material(**foam)), (0.5, Material(**skin))]

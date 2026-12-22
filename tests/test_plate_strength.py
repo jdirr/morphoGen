@@ -182,7 +182,7 @@ def test_a_run_of_the_elastic_limits(tmp_path):
                                "properties": ["plate_strength"], "materials": plastic},
             "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     limits = {k.removeprefix("plate_strength.periodic."): v for k, v in row.items()
               if k.startswith("plate_strength.periodic.")}  # fmt: skip

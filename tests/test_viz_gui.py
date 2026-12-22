@@ -1254,6 +1254,12 @@ def test_workspace_saved_and_opened(tmp_path):
     )
     out = api.export({"source": sim["key"], "outputs": ["tables"]}, second)
     assert "results.csv" in {f["name"] for f in out["files"]}
+    # a morphology that cannot be read is told, and the others are opened
+    (tmp_path / "saved" / key / "micro.json").write_text('{"kind": "?"}', encoding="utf-8")
+    third = api.Session(tmp_path / "third")
+    opened = api.open_workspace({"directory": saved["directory"]}, third)
+    assert [i["kind"] for i in opened["items"]] == ["simulation"] and len(third.items) == 1
+    assert [u["title"] for u in opened["unread"]] == ["#1 hardcore_spheres (seed 3)"]
     with pytest.raises(ValueError, match="no saved workspace"):
         api.open_workspace({"directory": str(tmp_path)}, second)
     with pytest.raises(ValueError, match="empty"):

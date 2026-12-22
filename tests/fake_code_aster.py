@@ -57,7 +57,7 @@ def read_mail(path) -> dict:
     in blocks closed by FINSF, names of groups after NOM=)."""
     names, coords, cells, groups_ma, groups_no = {}, [], {}, {}, {}
     block, key, header = None, None, None
-    for raw in Path(path).read_text().splitlines():
+    for raw in Path(path).read_text(encoding="utf-8").splitlines():
         line = raw.split("%", 1)[0]
         assert len(raw) <= 80, raw
         words = line.split()

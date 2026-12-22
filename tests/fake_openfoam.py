@@ -24,7 +24,7 @@ def _strip(text: str) -> str:
 
 
 def _items(path: Path) -> str:
-    body = _strip(path.read_text())
+    body = _strip(path.read_text(encoding="utf-8"))
     start = re.search(r"\d+\s*\(", body).end()
     return body[start : body.rindex(")")]
 

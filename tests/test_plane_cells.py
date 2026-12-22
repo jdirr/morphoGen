@@ -168,7 +168,7 @@ def test_the_template_of_a_honeycomb_in_its_plane(tmp_path):
     config["outputs"] = {"directory": str(tmp_path / "out"), "name": "honeycomb"}
     config.pop("visualization", None)
     run(load_config(config, base_dir=tmp_path))
-    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8", newline="") as stream:
         values = {k: v for k, v in next(csv.DictReader(stream)).items() if v}
     for bc in ("periodic", "kubc"):
         assert float(values[f"stiffness.{bc}.E3"]) == pytest.approx(0.0975 * 70.0, rel=1e-12)

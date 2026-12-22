@@ -188,6 +188,7 @@ if [ ! -x "$work/lint/$bin/python" ]; then
 fi
 install "$work/lint" -q "$(grep -o 'ruff==[0-9.*]*' pyproject.toml)"  # that of the extra dev
 run lint "$work/lint/$bin/ruff" check src tests tools examples docs benchmarks
+run encodings "$work/lint/$bin/ruff" check --preview --select PLW1514 src tests tools examples docs benchmarks
 run format "$work/lint/$bin/ruff" format --check src tests tools examples docs benchmarks
 
 step "wheel"
