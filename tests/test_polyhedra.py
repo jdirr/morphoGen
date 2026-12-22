@@ -11,7 +11,8 @@ from scipy.spatial import ConvexHull
 import morphogen as mg
 from morphogen.distributions import Gamma, Uniform
 from morphogen.models import BooleanPolyhedra, PolyhedronUnion
-from morphogen.models.polyhedra import _hull_measures, typical_poisson_polyhedron
+from morphogen.models.concrete import inradius
+from morphogen.models.polyhedra import _facets, _hull_measures, typical_poisson_polyhedron
 
 
 def test_typical_poisson_polyhedron():
@@ -28,6 +29,46 @@ def test_typical_poisson_polyhedron():
     assert np.all(np.abs(m.mean(axis=0) - theory) <= 4.0 * err)
     vertices = [len(ConvexHull(c).vertices) for c in cells]
     assert np.mean(vertices) == pytest.approx(8.0, abs=0.15)
+
+
+@pytest.mark.parametrize("unit", [1e-9, 2.0**-20, 1e6])
+def test_polyhedra_in_any_unit(unit):
+    """The same polyhedra, with the same faces and largest balls, whatever the unit of
+    length: the tolerances of linear programs and the digits of a rounding are absolute."""
+    for seed in range(25):
+        one = typical_poisson_polyhedron(np.random.default_rng(seed), 1.0)
+        other = typical_poisson_polyhedron(np.random.default_rng(seed), 1.0 / unit)
+        assert ConvexHull(other / unit).volume == pytest.approx(ConvexHull(one).volume, rel=1e-9)
+        n, d = _facets(one)
+        m, e = _facets(other, 1.0 / unit)
+        assert np.allclose(m, n, atol=1e-9) and np.allclose(e / unit, d, atol=1e-9)
+        (_, radius), (centre, rho) = inradius(one), inradius(other)
+        assert rho / unit == pytest.approx(radius, rel=1e-5)
+        assert np.all(m @ centre <= e - rho * (1.0 - 1e-5))
+
+
+_LENGTHS = {
+    "boolean_polyhedra": lambda u: {"grain": "poisson", "mean_volume": 0.3 * u**3,
+                                    "volume_fraction": 0.25},
+    "concrete": lambda u: {"volume_fraction": 0.03, "chord_intensities": [2.0 / u, 1.5 / u],
+                           "shares": [0.5, 0.5], "sieves": [0.2 * u]},
+    "harmonic": lambda u: {"particle_diameter": 2.5 * u, "shell_fraction": 0.35,
+                           "fine_grain_size": 0.5 * u, "coarse_grain_size": 1.2 * u},
+    "defective_polycrystal": lambda u: {"grain_size": 2.0 * u, "defects": [
+        {"kind": "pores", "site": "edges", "diameter": 0.4 * u, "fraction": 0.01}]},
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("name", _LENGTHS)
+def test_models_of_polyhedra_in_any_unit(name):
+    """A structure of micrometres given in metres is that of the same numbers in
+    micrometres, for the models drawn from polyhedra or exact cells."""
+
+    def phases(unit):
+        model = mg.model_from_config({"type": name, **_LENGTHS[name](unit)})
+        return model.generate(mg.Domain.cube(5.0 * unit), seed=3).voxelize(shape=24).data
+
+    assert np.array_equal(phases(2.0**-20), phases(1.0))
 
 
 def test_parallelepipeds_and_poisson_polyhedra_in_closed_form():

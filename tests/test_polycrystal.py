@@ -12,7 +12,7 @@ from morphogen.homogenization import Material, homogenize
 from morphogen.io import meshes
 from morphogen.mesh.conforming import conforming_mesh, has_mmg
 from morphogen.mesh.polycrystal import _mesh_polygon, _orient, _triangulate_pslg, initial_mesh
-from morphogen.mesh.polyhedra import CellComplex, power_complex, torus_classes
+from morphogen.mesh.polyhedra import CellComplex, periodic_cells, power_complex, torus_classes
 from morphogen.mesh.regularize import regularize
 
 needs_mmg = pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
@@ -92,6 +92,43 @@ def test_exact_cells(periodic, model):
         assert len(np.unique(cx.piece_cell)) == tess.n_cells
 
 
+@pytest.mark.parametrize("unit", [1e-9, 2.0**-20, 1e-3, 1e6])
+def test_exact_cells_in_any_unit(unit):
+    """The same cells whatever the unit of length (grains of micrometres in metres): the
+    tolerances of the linear programs that find a point in each cell are absolute."""
+    rng = np.random.default_rng(4)
+    germs, weights = rng.random((40, 3)), 0.02 * rng.random(40)
+    periods = np.array([[1.0, 0.1, 0.0], [0.45, 0.9, 0.0], [0.2, 0.3, 1.1]])
+    corner = np.full(3, 0.25)
+
+    def complexes(u):
+        box = (corner * u, (corner + 1.0) * u)
+        g, w = (germs + corner) * u, weights * u**2
+        yield power_complex(g, None, *box, True)
+        yield power_complex(g, w, *box, False)
+        yield periodic_cells(g, w, *box)
+        yield periodic_cells(g, w, corner * u, periods=periods * u)
+
+    for one, other in zip(complexes(1.0), complexes(unit), strict=True):
+        assert (other.n_vertices, other.n_facets) == (one.n_vertices, one.n_facets)
+        assert other.metadata["open_pieces"] == 0
+        assert other.piece_volumes() / unit**3 == pytest.approx(one.piece_volumes(), rel=1e-7)
+        assert other.lower / unit == pytest.approx(one.lower)
+        assert other.upper / unit == pytest.approx(one.upper)
+        if one.periods is not None:
+            assert other.periods / unit == pytest.approx(periods)
+
+
+def test_a_point_in_every_cell():
+    """Cells at the limit of the tolerances of the linear programs, where one program in
+    25,000 gives a point outside its cell (which was then lost, and the complex with it)."""
+    side = 1.7e-3 * 60 ** (1.0 / 3.0)
+    germs = np.random.default_rng(14).random((60, 3)) * side
+    cx = power_complex(germs, None, (0.0,) * 3, (side,) * 3, True)
+    assert cx.metadata["open_pieces"] == 0
+    assert cx.piece_volumes().sum() == pytest.approx(side**3, rel=1e-10)
+
+
 @pytest.mark.parametrize("periodic", [False, True])
 def test_regularization_keeps_valid_cells(periodic):
     tess = tessellation(60, periodic, seed=5)
@@ -157,6 +194,19 @@ def test_polycrystal_mesh(periodic, tmp_path):
     solid = conforming_mesh(tess, size=0.1, phases="solid", order=2)
     assert solid.order == 2 and set(np.unique(solid.phase)) == {1}
     assert solid.volumes().sum() == pytest.approx(exact[tess.cell_phases == 1].sum(), rel=0.03)
+
+
+@needs_mmg
+def test_polycrystal_mesh_in_any_unit():
+    """Grains of micrometres in metres have the mesh of the same grains in micrometres."""
+
+    def mesh(unit):
+        box = mg.Domain.cube(unit, periodic=True)
+        return conforming_mesh(mg.models.Voronoi(n_cells=12).generate(box, 1), size=0.25 * unit)
+
+    one, other = mesh(1.0), mesh(2.0**-20)
+    assert (other.n_nodes, other.n_elements) == (one.n_nodes, one.n_elements)
+    assert other.volumes().sum() * 2.0**60 == pytest.approx(1.0, abs=1e-12)
 
 
 @needs_mmg

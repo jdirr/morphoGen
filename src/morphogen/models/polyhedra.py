@@ -44,9 +44,9 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from scipy import optimize
 from scipy.spatial import ConvexHull, HalfspaceIntersection, cKDTree
 
+from morphogen._halfspaces import largest_ball, unit_scale
 from morphogen._utils import check_fraction, check_positive, exactly_one
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
@@ -82,11 +82,13 @@ def _hull_measures(vertices) -> tuple[float, float, float, int]:
     return float(hull.volume), float(hull.area), 0.5 * curvature, faces
 
 
-def _facets(vertices) -> tuple[np.ndarray, np.ndarray]:
-    """The outward unit normals and offsets ``n . x <= d`` of the faces of the hull."""
-    eq = ConvexHull(np.ascontiguousarray(vertices, dtype=float).reshape(-1, 3)).equations
-    eq = np.unique(np.round(eq, 12), axis=0)
-    return np.ascontiguousarray(eq[:, :3]), np.ascontiguousarray(-eq[:, 3])
+def _facets(vertices, unit: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
+    """The outward unit normals and offsets ``n . x <= d`` of the faces of the hull: its
+    triangles in one plane give one, their equations rounded to 12 digits (the offsets
+    times the :func:`~morphogen._halfspaces.unit_scale` ``unit`` of the structure)."""
+    v = np.ascontiguousarray(vertices, dtype=float).reshape(-1, 3)
+    eq = np.unique(np.round(ConvexHull(v * unit).equations, 12), axis=0)
+    return np.ascontiguousarray(eq[:, :3]), np.ascontiguousarray(-eq[:, 3]) / unit
 
 
 def _vertex_normals(rng) -> np.ndarray:
@@ -101,6 +103,8 @@ def typical_poisson_polyhedron(rng, chord_intensity: float) -> np.ndarray:
     """The vertices of a typical cell of isotropic Poisson planes of chord intensity
     ``λ`` (see the module), its lowest vertex at the origin."""
     lam = check_positive(chord_intensity, "chord_intensity")
+    unit = unit_scale(1.0 / lam)
+    lam /= unit
     u = _vertex_normals(rng)
     edges = np.cross(u[[1, 2, 0]], u[[2, 0, 1]])  # the edge j along u_(j+1) x u_(j+2)
     rays = edges * np.sign(edges[:, 2])[:, None]  # upward
@@ -120,29 +124,14 @@ def typical_poisson_polyhedron(rng, chord_intensity: float) -> np.ndarray:
         box = np.vstack([np.eye(3), -np.eye(3)])  # a box of half-side rho keeps it bounded
         a = np.vstack([*normals, box])
         b = np.concatenate([*offsets, np.full(6, -rho)])  # half-spaces a . x >= b
-        centre = _chebyshev(a, b)
-        if centre is None:
+        centre, radius = largest_ball(-a, -b)
+        if radius <= 0.0:
             raise RuntimeError("typical_poisson_polyhedron: an empty cell")
         hs = HalfspaceIntersection(np.column_stack([-a, b]), centre)
         vertices = hs.intersections
         if np.max(np.linalg.norm(vertices, axis=1)) < rho:
-            return vertices
+            return vertices / unit
         inner, rho = rho, 2.0 * rho
-
-
-def _chebyshev(a, b) -> np.ndarray | None:
-    """A point deep inside ``{x : a x >= b}`` (the centre of its largest ball)."""
-    norms = np.linalg.norm(a, axis=1)
-    res = optimize.linprog(
-        np.array([0.0, 0.0, 0.0, -1.0]),
-        A_ub=np.column_stack([-a, norms]),
-        b_ub=-b,
-        bounds=[(None, None)] * 3 + [(0.0, None)],
-        method="highs",
-    )
-    if not res.success or res.x[3] <= 0.0:
-        return None
-    return res.x[:3]
 
 
 def _box_vertices(edges) -> np.ndarray:
@@ -525,7 +514,7 @@ class BooleanPolyhedra(Model):
                 r = float(np.max(np.linalg.norm(v - x, axis=1)))
                 if not domain.periodic and float(domain.distance_to_box(x)[0]) > r:
                     continue
-                nn, dd = _facets(v)
+                nn, dd = _facets(v, unit_scale(1.0 / float(lam)))
                 normals.append(nn)
                 offsets.append(dd)
                 counts.append(len(dd))

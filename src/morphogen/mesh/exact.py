@@ -64,6 +64,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+from morphogen._halfspaces import largest_ball, unit_scale
 from morphogen._jit import njit
 from morphogen.io import medit
 from morphogen.mesh.conforming import (
@@ -373,12 +374,12 @@ def grid_boxes(labels, edges) -> tuple[list, np.ndarray]:
 # -- the meshes ------------------------------------------------------------------------------
 
 
-def _width(poly) -> float:
-    """Twice the radius of the largest ball in a convex polyhedron (its Chebyshev ball)."""
-    from morphogen.mesh.polyhedra import _chebyshev_centre
-
+def _width(poly, unit: float = 1.0) -> float:
+    """Twice the radius of the largest ball in a convex polyhedron (its Chebyshev ball),
+    computed on ``unit`` times its size."""
     _, _, _, normals, planes = poly
-    return 2.0 * _chebyshev_centre(np.asarray(normals, float), np.asarray(planes, float))[1]
+    a, b = np.asarray(normals, float), np.asarray(planes, float) * unit
+    return 2.0 * largest_ball(a, b)[1] / unit
 
 
 def pieces_mesh(
@@ -465,7 +466,8 @@ def pieces_mesh(
         if thin is not None:
             # sizes: at most a multiple of the width of the thinnest piece around each
             # vertex, so that thin pieces get elements of their thickness
-            width = np.array([_width(poly) for poly in pieces])
+            unit = unit_scale(float((upper - lower).max()))
+            width = np.array([_width(poly, unit) for poly in pieces])
             local = np.clip(width[refs - 1] * float(thin), hmin, size)
             h = np.full(len(xyz), size)
             for k in range(4):

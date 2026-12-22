@@ -40,9 +40,9 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from scipy import optimize
 from scipy.spatial import ConvexHull
 
+from morphogen._halfspaces import largest_ball, unit_scale
 from morphogen._utils import check_fraction, check_positive
 from morphogen.domain import Domain
 from morphogen.kernels import convex as K
@@ -61,14 +61,17 @@ from morphogen.seeding import SeedLike, make_rng
 
 def inradius(vertices) -> tuple[np.ndarray, float]:
     """The centre and radius of the largest ball inside the hull of ``vertices``."""
-    n, d = _facets(vertices)
-    a = np.column_stack([n, np.ones(len(n))])
-    bounds = [(None, None)] * 3 + [(0.0, None)]
-    res = optimize.linprog(np.array([0.0, 0.0, 0.0, -1.0]), A_ub=a, b_ub=d, bounds=bounds,
-                           method="highs")  # fmt: skip
-    if not res.success:
-        return np.asarray(vertices, dtype=float).mean(axis=0), 0.0
-    return res.x[:3], float(res.x[3])
+    v = np.asarray(vertices, dtype=float).reshape(-1, 3)
+    return _inradius(v, unit_scale(float(np.ptp(v, axis=0).max())))
+
+
+def _inradius(vertices: np.ndarray, unit: float) -> tuple[np.ndarray, float]:
+    """:func:`inradius`, computed on ``unit`` times the ``vertices``."""
+    n, d = _facets(vertices, unit)
+    centre, radius = largest_ball(n, d * unit, np.ones(len(n)))
+    if radius <= 0.0:
+        return vertices.mean(axis=0), 0.0
+    return centre / unit, radius / unit
 
 
 @register
@@ -127,13 +130,15 @@ class Concrete(Model):
     def _draw(self, rng, i: int, volume: float, largest: float) -> list:
         polys, total, tries = [], 0.0, 0
         lo, hi = self.bounds(i)
+        lam = float(self.chord_intensities[i])
+        unit = unit_scale(1.0 / lam)
         while total < volume:
             tries += 1
             if tries > 200_000:
                 raise ValueError(f"concrete: class {i} yields too few polyhedra between its "
                                  "sieves; widen them or change its chord intensity")  # fmt: skip
-            p = typical_poisson_polyhedron(rng, float(self.chord_intensities[i]))
-            centre, rho = inradius(p)
+            p = typical_poisson_polyhedron(rng, lam)
+            centre, rho = _inradius(p, unit)
             if not lo <= rho < hi:
                 continue
             p = p - centre

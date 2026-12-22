@@ -33,10 +33,11 @@ import math
 from dataclasses import dataclass, field, replace
 
 import numpy as np
-from scipy.optimize import linprog
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import HalfspaceIntersection, QhullError, cKDTree
+
+from morphogen._halfspaces import largest_ball, unit_scale
 
 #: Box faces: x0, x1, y0, y1, z0, z1 (references 1 to 6).
 BOX_FACES = ((0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1))
@@ -216,19 +217,15 @@ class CellComplex:
 # -- geometry of one piece -------------------------------------------------------------------
 
 
-def _chebyshev_centre(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, float]:
-    """Centre and radius of the largest ball inside ``a x <= b``."""
-    norms = np.linalg.norm(a, axis=1)
-    res = linprog(
-        c=[0.0, 0.0, 0.0, -1.0],
-        A_ub=np.column_stack([a, norms]),
-        b_ub=b,
-        bounds=[(None, None)] * 3 + [(0.0, None)],
-        method="highs",
-    )
-    if res.status != 0:
-        return np.zeros(3), 0.0
-    return res.x[:3], float(res.x[3])
+def _unit(volume: float, sides, n: int) -> float:
+    """The power of two that the coordinates of ``n`` cells filling a ``volume`` of ``sides``
+    are multiplied by while they are computed (:func:`~morphogen._halfspaces.unit_scale`).
+    The spacing of the cells decides, not the box: the rows of the linear programs are the
+    bisector planes ``2 (g_j - g_i) . x <= ...``, squares of lengths held to 1e-7, so that
+    the centres that they find drift by 0.5 % of a spacing of 2e-3 and out of the cells of
+    a spacing of 1e-3."""
+    spacing = min((volume / n) ** (1.0 / 3.0), float(np.min(sides)))
+    return unit_scale(spacing, float(np.max(sides)), least=1.7e-3)
 
 
 def _loop_on_plane(points: np.ndarray, normal: np.ndarray) -> np.ndarray:
@@ -330,6 +327,8 @@ def power_complex(
     if n == 0:
         raise ValueError("power_complex: no germs")
     w = np.zeros(n) if weights is None else np.asarray(weights, dtype=float).reshape(n)
+    unit = _unit(float(np.prod(size)), size, n)
+    g, size, w = g * unit, size * unit, w * unit**2
     scale = float(size.max())
     tol = 1e-9 * scale
     if periodic:
@@ -376,7 +375,7 @@ def power_complex(
             if inside:
                 centre, radius = pc, 1.0
             else:
-                centre, radius = _chebyshev_centre(a, b)
+                centre, radius = largest_ball(a, b)
             if radius <= 10.0 * tol:
                 piece = None
                 break
@@ -404,7 +403,7 @@ def power_complex(
             key = ("n", int(nb[plane])) if plane < nb.size else ("b", plane - nb.size + 1)
             keyed[key] = loop
         raw.append((int(c), verts, keyed))
-    return _assemble(raw, ids, size, lower, periodic, tol)
+    return _assemble(raw, ids, size, lower, periodic, tol, unit)
 
 
 def periodic_cells(
@@ -449,6 +448,12 @@ def periodic_cells(
     if n == 0:
         raise ValueError("periodic_cells: no germs")
     w = np.zeros(n) if weights is None else np.asarray(weights, dtype=float).reshape(n)
+    unit = _unit(abs(float(np.linalg.det(basis))), np.linalg.norm(basis, axis=1), n)
+    g, basis, w = g * unit, basis * unit, w * unit**2
+    if lattice is None:
+        size = size * unit
+    else:
+        lattice = lattice * unit
     scale = float(np.linalg.norm(basis, axis=1).max())
     tol = 1e-9 * scale
     inv = np.linalg.inv(basis)
@@ -477,7 +482,7 @@ def periodic_cells(
         reach = np.maximum(reach, need)
     else:
         raise RuntimeError("periodic_cells: the images do not cover the cells")
-    return _assemble_whole(raw, ids, image, size, lower, tol, lattice)
+    return _assemble_whole(raw, ids, image, size, lower, tol, lattice, unit)
 
 
 def _whole_pieces(g, w, shifts, steps, image, half, tol, neighbours):
@@ -513,7 +518,7 @@ def _whole_pieces(g, w, shifts, steps, image, half, tol, neighbours):
             nb = np.asarray(near, dtype=np.int64)
             a = np.vstack([2.0 * (pts[nb] - pc), box_a])
             b = np.concatenate([(pts[nb] ** 2).sum(axis=1) - pc @ pc - wts[nb] + wc, box_b])
-            centre, r = (pc, 1.0) if voronoi else _chebyshev_centre(a, b)
+            centre, r = (pc, 1.0) if voronoi else largest_ball(a, b)
             if r <= 10.0 * tol:
                 piece = None
                 break
@@ -595,10 +600,11 @@ def lattice_classes(points: np.ndarray, periods, tol: float) -> tuple[np.ndarray
     return labels, shift @ unimodular
 
 
-def _assemble_whole(raw, ids, image, size, lower, tol, periods=None) -> CellComplex:
+def _assemble_whole(raw, ids, image, size, lower, tol, periods, unit) -> CellComplex:
     """Vertices and facets of whole cells: the vertices are translates of torus points by
     whole periods (the sides ``size`` of the box, or the rows of ``periods``), so that the
-    facets bounding the union are exact translates."""
+    facets bounding the union are exact translates. All but ``lower`` is given ``unit``
+    times its size (:func:`_unit`)."""
     all_pts = np.concatenate([v for _, v, _ in raw])
     offsets = np.cumsum([0] + [len(v) for _, v, _ in raw])
     if periods is None:
@@ -672,6 +678,7 @@ def _assemble_whole(raw, ids, image, size, lower, tol, periods=None) -> CellComp
         )
     keep = np.array([f not in drop for f in range(len(facets))])
     remap = np.cumsum(keep) - 1
+    verts = verts / unit
     cx = CellComplex(
         vertices=verts + lower,
         facets=[f for f, k in zip(facets, keep, strict=True) if k],
@@ -682,20 +689,21 @@ def _assemble_whole(raw, ids, image, size, lower, tol, periods=None) -> CellComp
             np.array([remap[f] for f in pf if keep[f]], dtype=np.int64) for pf in piece_facets
         ],
         lower=lower if periods is None else lower + verts.min(axis=0),
-        upper=lower + size if periods is None else lower + verts.max(axis=0),
+        upper=lower + size / unit if periods is None else lower + verts.max(axis=0),
         periodic=True,
         whole=True,
         facet_shift=np.array(
             [s for s, k in zip(facet_shift, keep, strict=True) if k], dtype=np.int64
         ).reshape(-1, 3),
-        periods=None if periods is None else np.array(periods, dtype=float),
+        periods=None if periods is None else periods / unit,
     )
     _orient_and_close(cx)
     return cx
 
 
-def _assemble(raw, ids, size, lower, periodic, tol) -> CellComplex:
-    """Global vertices and shared facets of the pieces."""
+def _assemble(raw, ids, size, lower, periodic, tol, unit) -> CellComplex:
+    """Global vertices and shared facets of the pieces, given (all but ``lower``) ``unit``
+    times their size (:func:`_unit`)."""
     scale = float(size.max())
     # global vertices: merge the copies computed by neighbouring pieces
     all_pts = np.concatenate([v for _, v, _ in raw])
@@ -767,14 +775,14 @@ def _assemble(raw, ids, size, lower, periodic, tol) -> CellComplex:
         facet_box = [b for b, k in zip(facet_box, keep, strict=True) if k]
         piece_facets = [[int(remap[f]) for f in pf if keep[f]] for pf in piece_facets]
     complex_ = CellComplex(
-        vertices=verts + lower,
+        vertices=verts / unit + lower,
         facets=facets,
         facet_pieces=facet_pieces,
         facet_box=np.array(facet_box, dtype=np.int64),
         piece_cell=np.array([ids[c] for c, _, _ in raw], dtype=np.int64),
         piece_facets=[np.array(pf, dtype=np.int64) for pf in piece_facets],
         lower=lower,
-        upper=lower + size,
+        upper=lower + size / unit,
         periodic=periodic,
     )
     _orient_and_close(complex_)

@@ -8,7 +8,11 @@ the missing germs are added and the cell computed again. Restricted to the box, 
 cells form a complex of convex pieces sharing their facets exactly (vertices merged
 within $10^{-9}$ of the box size); the cells of a periodic tessellation that cross the
 faces of the box give one piece per periodic image, and the facets of opposite faces
-are translates of each other.
+are translates of each other. Qhull starts from a point inside each cell: its germ, or
+the centre of its largest ball, by a linear programme, whose tolerances are absolute.
+Cells less than 0.0017 apart, or a box above $10^4$, are therefore computed in another
+unit, a power of two (which rounds nothing) that brings their spacing near one: the same
+cells for grains of micrometres given in metres.
 
 **Regularization** (`mesh.regularize`, after the idea of Quey, Dawson & Barbe 2011).
 Exact cells have edges and facets far smaller than the element size, which would force
