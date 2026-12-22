@@ -1157,8 +1157,10 @@ class StrandStructure(Microstructure):
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        """The function of phase 1 (:meth:`contains`); the signed distance to the union of all
-        the wires is the opposite of the function of the matrix, ``phase_level_set(0)``."""
+        """The function of phase 1 (:meth:`contains`), if a layer is of it; the signed distance
+        to the union of all the wires is the opposite of the function of the matrix,
+        ``phase_level_set(0)``."""
+        self._check_phase_1()
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
@@ -1168,7 +1170,13 @@ class StrandStructure(Microstructure):
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
         """The function of phase 1 at points (:meth:`level_set`)."""
+        self._check_phase_1()
         return self.phase_level_sets_at(points, reach)[1]
+
+    def _check_phase_1(self) -> None:
+        if 1 not in self.implicit_phases():
+            raise NotImplementedError("strand without a phase 1: one level set per phase "
+                                      "(phase_level_set, phase_level_sets_at)")  # fmt: skip
 
     # -- description -----------------------------------------------------------------------
 

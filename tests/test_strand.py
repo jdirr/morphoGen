@@ -241,6 +241,24 @@ def test_the_part_of_a_strand_is_all_its_wires(model, tmp_path):
         assert all(map(np.array_equal, one.contours, other.contours))
 
 
+def test_a_strand_without_a_phase_1():
+    """The layers may leave the phase 1 out: its functions are refused as those of the other
+    structures without one (the callers then go on without them), the part is all the wires."""
+    pytest.importorskip("skimage")
+    domain = mg.Domain(size=8.0, periodic=False)
+    layers = [layer | {"phase": k} for k, layer in enumerate(CROSS[:2], start=2)]
+    micro = Strand(layers=layers).generate(domain)
+    points = domain.center + np.zeros((1, 3))
+    assert micro.solid_phases == (2, 3) and micro.phases_at(points) == 2
+    assert not micro.contains(points)
+    with pytest.raises(NotImplementedError, match="without a phase 1"):
+        micro.level_set(8)
+    with pytest.raises(NotImplementedError, match="without a phase 1"):
+        micro.level_set_at(points)
+    same = part_surface(Strand(layers=CROSS[:2]).generate(domain), shape=32)
+    assert np.array_equal(part_surface(micro, shape=32).vertices, same.vertices)
+
+
 def test_the_part_of_a_coated_strand_is_its_wires():
     """A coating is no part of the solid of the structure that it covers, whose phases are
     all kept: the wires of a strand, the phase 1 of the other structures."""
