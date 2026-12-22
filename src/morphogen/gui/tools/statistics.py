@@ -1258,43 +1258,29 @@ def _exponent_outputs(family, sizes, criterion: dict, p: dict, name: str, ctx) -
     and the exponent with its errors."""
     from matplotlib.figure import Figure
 
-    from morphogen.analysis.percolation import (
-        _extrapolated_threshold,
-        percolation_exponent,
-        percolation_scaling,
-    )
+    from morphogen.analysis.percolation import critical_exponent
 
-    threshold, stderr = p["threshold"], p["threshold_stderr"]
-    if threshold is None:  # that of the connectivity for t, of the moduli for f
-        if p["exponent"] == "elastic":
-            scaling = _rigidity_of(family, sizes, criterion, {**p, "fit_nu": False})
-        else:
-            scaling = percolation_scaling(family, sizes, p["lower"], p["upper"], nu=p["nu"],
-                                          **criterion)  # fmt: skip
-        threshold, error = _extrapolated_threshold(scaling, p["lower"], p["upper"])
-        stderr = error if stderr is None else stderr
-    seed = p["seed"]
-    r = percolation_exponent(
+    r = critical_exponent(
         family,
         sizes,
-        threshold,
-        threshold_stderr=stderr or 0.0,
+        p["lower"],
+        p["upper"],
         physics=p["exponent"],
-        phase=p["phase"],
-        axis=p["axis"],
-        contrast=p["contrast"],
+        threshold=p["threshold"],
+        threshold_stderr=p["threshold_stderr"],
         nu=p["nu"],
-        realizations=p["realizations"],
+        cut=p["cut"],
+        contrast=p["contrast"],
         device=p["device"],
         solver=p["solver"],
-        seed=None if seed is None else seed + 1,
+        **criterion,
     )
     symbol = "t" if r.physics == "thermal" else "f"
     prop = "conductivity" if r.physics == "thermal" else "uniaxial-strain modulus"
     fig = Figure(figsize=(5.4, 3.8), layout="constrained")
     ax = fig.subplots()
     ax.errorbar(r.sizes, r.means, yerr=r.mean_stderr, fmt="o", ms=4, capsize=2,
-                label=f"means at {threshold:.4g}")  # fmt: skip
+                label=f"means at {r.threshold:.4g}")  # fmt: skip
     if np.isfinite(r.exponent):
         line = np.geomspace(r.sizes[0], r.sizes[-1], 50)
         ax.plot(line, r.amplitude * line ** (-r.ratio), "-", lw=1.4,
@@ -1313,8 +1299,8 @@ def _exponent_outputs(family, sizes, criterion: dict, p: dict, name: str, ctx) -
     ctx.table(rows, "exponent", "means of the boxes at the threshold")
     values = {"exponent": r.exponent, "standard error": r.stderr,
               "error from the threshold": r.threshold_error, "exponent over nu": r.ratio,
-              "nu": r.nu, "threshold": r.threshold, "threshold standard error": stderr or 0.0,
-              "contrast": r.contrast}  # fmt: skip
+              "nu": r.nu, "threshold": r.threshold,
+              "threshold standard error": r.threshold_stderr, "contrast": r.contrast}  # fmt: skip
     values = {k: float(v) for k, v in values.items() if np.isfinite(v)}
     values["realizations"], values["iterations"] = r.realizations, r.iterations
     return {"values": values}

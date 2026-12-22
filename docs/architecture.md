@@ -505,9 +505,11 @@ themselves are described in [Behaviours along loading paths](behaviours.md).
 
 A solver that goes by steps, along a loading path or in time, calls
 `stopping.step(fraction, message)` at each step that it attempts. A job of the interface
-stops there when asked to, and shows how far the solver is, without any callback in the
-signature of the solver; outside a job the call does nothing. `tests/test_steps.py` runs
-each of these solvers with a stop already asked for, and fails for one without its case.
+stops there when asked to, and shows how far the solver is between the start and the end of
+the stage that its tool gives (`ctx.progress(fraction, message, until=...)`), without any
+callback in the signature of the solver; outside a job the call does nothing.
+`tests/test_steps.py` runs each of these solvers with a stop already asked for, and fails for
+one without its case.
 
 ## 4. Algorithms
 

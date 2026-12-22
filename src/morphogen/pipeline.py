@@ -199,6 +199,27 @@ def _point_orientations(sample, grains) -> np.ndarray | None:
     return None
 
 
+def path_criteria(res: PathResult, spec: HomogenizationSpec, sample, grains=None) -> tuple:
+    """The criteria of a configuration on the points of a loading path that it names: the
+    fatigue of its cycle (:func:`~morphogen.homogenization.fatigue.path_fatigue`) and the
+    probability of its cleavage (:func:`~morphogen.homogenization.beremin.path_beremin`),
+    each None when the configuration does not ask for it on this path. They read the fields
+    of every step, and join the scalars and the curves of the result and the fields of its
+    end. ``grains``: labels and orientations of those of an image."""
+    cycle = found = None
+    if spec.fatigue and res.name == spec.fatigue["path"] and res.fields:
+        cycle = path_fatigue(res, spec.fatigue["criteria"], cycle=spec.fatigue["cycle"],
+                             distance=spec.fatigue.get("distance"))  # fmt: skip
+        res.scalars.update({f"fatigue_{n}": v for n, v in cycle.components().items()})
+        res.fields[max(res.fields)].update(cycle.fields())
+    if spec.beremin and res.name == spec.beremin["path"] and res.fields:
+        found = path_beremin(res, spec.beremin["criterion"],
+                             orientations=_point_orientations(sample, grains))  # fmt: skip
+        res.series.update(found.series(res.times) or {})
+        res.fields[max(res.fields)].update(found.fields())
+    return cycle, found
+
+
 def write_path_fields(target: Path, support, arrays: dict) -> Path:
     """Fields of a loading path at one time (:attr:`PathResult.fields`) on their support:
     ``.vtu`` of a mesh, the displacement of the nodes as point data, the other fields as
@@ -366,12 +387,8 @@ def _homogenize(
         results = homogenize(sample, spec.materials, **spec.options(), fields=fields, **extra)
     for key, res in results.items():
         if isinstance(res, PathResult):
-            if spec.fatigue and res.name == spec.fatigue["path"] and res.fields:
-                cycle = path_fatigue(res, spec.fatigue["criteria"], cycle=spec.fatigue["cycle"],
-                                     distance=spec.fatigue.get("distance"))  # fmt: skip
-                res.scalars.update({f"fatigue_{n}": v for n, v in cycle.components().items()})
-                # with the fields of the end of the path, for its figures
-                res.fields[max(res.fields)].update(cycle.fields())
+            cycle, found = path_criteria(res, spec, sample, grains)
+            if cycle is not None:
                 target = outdir / f"{stem}_{key.replace('.', '_')}_fatigue.vtu"
                 written = write_path_fields(target, res.support, cycle.fields())
                 log.info(
@@ -381,11 +398,7 @@ def _homogenize(
                     "" if cycle.life is None else f", shortest life {cycle.shortest:.4g} cycles",
                     written.name,
                 )  # fmt: skip
-            if spec.beremin and res.name == spec.beremin["path"] and res.fields:
-                found = path_beremin(res, spec.beremin["criterion"],
-                                     orientations=_point_orientations(sample, grains))  # fmt: skip
-                res.series.update(found.series(res.times) or {})
-                res.fields[max(res.fields)].update(found.fields())
+            if found is not None:
                 target = outdir / f"{stem}_{key.replace('.', '_')}_beremin.vtu"
                 written = write_path_fields(target, res.support, found.fields())
                 log.info(

@@ -1973,7 +1973,8 @@ def loading_path(p: dict, ctx) -> dict:
     from morphogen import pipeline
     from morphogen.config import load_config
     from morphogen.gui.api import _video_format, item_seed
-    from morphogen.homogenization import NonlinearFEProblem, NonlinearFFTProblem
+    from morphogen.homogenization import homogenize
+    from morphogen.homogenization.materials import any_oriented
     from morphogen.io.tables import write_table
     from morphogen.viz.figures import path_figure
 
@@ -2060,69 +2061,30 @@ def loading_path(p: dict, ctx) -> dict:
     cfg = load_config(data, base_dir=ctx.folder)  # the errors of the form, before solving
     homog = cfg.homogenization
     path = homog.paths[name]
-    options = homog.options()["nonlinear"]
     ctx.progress(0.02, "conforming mesh" if fe else "voxels")
-    mesh = image = None
+    mesh = image = grains = None
     info: dict = {}
     if fe:
         mesh, info = pipeline._conforming_mesh(micro, cfg)
         from morphogen import io
 
         io.save_mesh(mesh, ctx.folder / f"{STEM}_tet.vtu")
-        interfaces = options.pop("interfaces", None)
-        if interfaces:
-            from morphogen.fracture.periodic import CohesiveCell
-            from morphogen.homogenization.apparent import _interface_options
-
-            law, cell = _interface_options(interfaces, mesh, homog.solver)
-            problem = CohesiveCell(
-                mesh, homog.materials, law, bc, tol=homog.tolerance, **cell, **options
-            )
-        else:
-            problem = NonlinearFEProblem(
-                mesh, homog.materials, bc, solver=homog.solver, tol=homog.tolerance, **options
-            )
     else:
-        from morphogen.homogenization.materials import any_oriented
-
         _check_voxels(micro, cfg.voxels.shape, len(path.schedule()), "loading path on voxels")
         image = micro.voxelize(**cfg.voxels.kwargs())
-        grains = {}
         if any_oriented(homog.materials) and getattr(micro, "orientations", None) is not None:
-            labels = micro.labels(grid=image.grid())
-            grains = {"grains": labels, "orientations": micro.orientations}
+            grains = (micro.labels(grid=image.grid()), micro.orientations)
         info = {"voxels": int(np.prod(image.shape))}
-        problem = NonlinearFFTProblem(image, homog.materials, "periodic", tol=homog.tolerance,
-                                      device=homog.device, **grains, **options)  # fmt: skip
-    t0, t_end = float(path.times[0]), float(path.times[-1])
+    sample = mesh if fe else image
+    crystals = {} if grains is None else {"grains": grains[0], "orientations": grains[1]}
     started = time.perf_counter()
-
-    def monitor(state):
-        fraction = (state.time - t0) / (t_end - t0)
-        ctx.progress(0.1 + 0.75 * fraction, f"t = {state.time:.4g} of {t_end:.4g}")
-
-    ctx.progress(0.1, "first step")
-    res = problem.run(path, name=name, fields="steps", monitor=monitor)
+    ctx.progress(0.1, "loading path", until=0.85)
+    results = homogenize(sample, homog.materials, **homog.options(), fields="steps", **crystals)
+    res = results[key]
     solve_s = time.perf_counter() - started
-    cycle = None
-    if homog.fatigue:
-        from morphogen.homogenization.fatigue import path_fatigue
-
-        ctx.progress(0.85, "fatigue of the cycle")
-        cycle = path_fatigue(res, homog.fatigue["criteria"], cycle=homog.fatigue["cycle"])
-        res.scalars.update({f"fatigue_{n}": v for n, v in cycle.components().items()})
-        res.fields[max(res.fields)].update(cycle.fields())  # with the fields of the end
-    found = None
-    if homog.beremin:
-        from morphogen.homogenization.beremin import path_beremin
-        from morphogen.pipeline import _point_orientations
-
-        ctx.progress(0.85, "probability of cleavage")
-        labelled = (grains["grains"], grains["orientations"]) if not fe and grains else None
-        euler = _point_orientations(mesh, labelled)
-        found = path_beremin(res, homog.beremin["criterion"], orientations=euler)
-        res.series.update(found.series(res.times) or {})
-        res.fields[max(res.fields)].update(found.fields())
+    if homog.fatigue or homog.beremin:
+        ctx.progress(0.85, "criteria of the points of the path")
+    cycle, found = pipeline.path_criteria(res, homog, sample, grains)
     ctx.progress(0.86, "fields and figures")
     _steps_written(res, ctx.folder, name, bc, p["fields"])
     rows = res.rows()
@@ -3078,7 +3040,7 @@ def macroscopic_law(p: dict, ctx) -> dict:
     from morphogen import pipeline
     from morphogen.config import load_config
     from morphogen.gui.api import behaviour_summary, item_seed
-    from morphogen.homogenization import NonlinearFEProblem, NonlinearFFTProblem
+    from morphogen.homogenization import homogenize
     from morphogen.homogenization.identification import loading_path
     from morphogen.homogenization.identification import macroscopic_law as law_of
     from morphogen.homogenization.materials import any_oriented
@@ -3126,29 +3088,20 @@ def macroscopic_law(p: dict, ctx) -> dict:
     else:
         data["voxels"] = {"shape": p["voxels"]}
         data["homogenization"]["nonlinear"]["integration"] = p["integration"]
+        data["homogenization"]["device"] = p["device"]
     cfg = load_config(data, base_dir=ctx.folder)  # the errors of the form, before solving
     homog = cfg.homogenization
-    options = homog.options()["nonlinear"]
+    grains = {}
     if fe:
         ctx.progress(0.01, "conforming mesh")
-        mesh, _ = pipeline._conforming_mesh(micro, cfg)
-
-        def problem():
-            return NonlinearFEProblem(mesh, homog.materials, "periodic", solver=homog.solver,
-                                      tol=homog.tolerance, **options)  # fmt: skip
+        sample, _ = pipeline._conforming_mesh(micro, cfg)
     else:
         steps = p["increments"] * (3 if p["cycle"] else 1) + 1
         _check_voxels(micro, cfg.voxels.shape, steps, "macroscopic law on voxels")
-        image = micro.voxelize(**cfg.voxels.kwargs())
-        grains = {}
+        sample = micro.voxelize(**cfg.voxels.kwargs())
         if any_oriented(homog.materials) and getattr(micro, "orientations", None) is not None:
-            labels = micro.labels(grid=image.grid())
+            labels = micro.labels(grid=sample.grid())
             grains = {"grains": labels, "orientations": micro.orientations}
-
-        def problem():
-            return NonlinearFFTProblem(image, homog.materials, "periodic", tol=homog.tolerance,
-                                       device=p["device"], **grains, **options)  # fmt: skip
-
     done = [0]
 
     def respond(path):
@@ -3156,7 +3109,8 @@ def macroscopic_law(p: dict, ctx) -> dict:
         at, done[0] = done[0], done[0] + 1
         ctx.progress(0.02 + 0.6 * at / len(loadings), f"loading {c} of the morphology",
                      until=0.02 + 0.6 * (at + 1) / len(loadings))  # fmt: skip
-        return problem().run(path)
+        options = {**homog.options(), "paths": {"path": path}}
+        return homogenize(sample, homog.materials, **options, **grains)["path.periodic"]
 
     total = max(int(p["evaluations"]), 1)
 
@@ -3165,8 +3119,8 @@ def macroscopic_law(p: dict, ctx) -> dict:
 
     porous = {}
     if p["law"] == "gurson":  # the matrix of the phase, the voids of the morphology
-        sample = image if not fe else micro.voxelize(shape=32)
-        porosity = float(np.isin(np.asarray(sample.data), voids).mean())
+        image = micro.voxelize(shape=32) if fe else sample
+        porosity = float(np.isin(np.asarray(image.data), voids).mean())
         porous = {"matrix": materials[phase], "porosity": porosity}
     law = law_of(respond, law=p["law"], loadings=loadings, strain=p["strain"],
                  increments=p["increments"], cycle=bool(p["cycle"]),

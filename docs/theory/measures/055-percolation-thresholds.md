@@ -763,7 +763,8 @@ default, for $f$ by the moduli as `--rigidity` does; refused when it leaves the 
 within its error), or takes `--threshold` and `--threshold-stderr`, then fits the
 exponent over the same sizes, with a sweep over `--fractions`, the other phases at
 `--contrast`, by the FFT solver on `--device` or, with `--solver fe`, by the voxels
-factorized. The field "rigidity threshold" of the tool "Percolation threshold" (with its
+factorized: `critical_exponent(generate, sizes, lower, upper)` in Python, which the
+interface calls too. The field "rigidity threshold" of the tool "Percolation threshold" (with its
 cut) draws the shares of the realizations that bear and their moduli against the
 fraction, with the finite-size scaling; the field "critical exponent" draws the means of
 the boxes against their size on logarithmic axes with the fitted power law, at the

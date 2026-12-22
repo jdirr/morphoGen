@@ -1055,6 +1055,41 @@ def test_loading_path_judged_in_fatigue(tmp_path):
     assert "torsion limit between" in _error(session, "path", {**params, "fatigue_torsion": 0.004})
 
 
+@pytest.mark.parametrize(
+    "judged",
+    [
+        {"loading": "cycle", "increments": 2, "amplitude": 0.002, "behaviour": "elastic",
+         "fatigue": "dang_van", "fatigue_bending": 0.011, "fatigue_torsion": 0.008},
+        {"loading": "tension", "increments": 3, "amplitude": 0.012, **PERFECT, "beremin": True,
+         "beremin_modulus": 20.0, "beremin_scale": 0.02, "beremin_volume": 2.0},
+    ],
+    ids=["fatigue", "beremin"],
+)  # fmt: skip
+def test_loading_path_as_the_run_of_its_configuration(tmp_path, monkeypatch, judged):
+    """The tool has no solver of its own: homogenize() follows its path, and the run of the
+    configuration that it writes gives the same curves and the same criterion."""
+    from morphogen import homogenization, pipeline
+    from morphogen.config import load_config
+    from morphogen.io.tables import read_table
+
+    solved, solve = [], homogenization.homogenize
+    monkeypatch.setattr(
+        homogenization, "homogenize", lambda *a, **k: solved.append([*k["paths"]]) or solve(*a, **k)
+    )
+    session, key = _workspace(tmp_path)
+    params = {"source": key, "method": "fft", "voxels": 8, "materials": ELASTIC, "video": False}
+    out = _run(session, "path", {**params, **judged})
+    assert solved == [[judged["loading"]]]
+    folder = session.file(out["items"][0]["key"], "results.csv").parent
+    run = pipeline.run(load_config(folder / "configuration.yaml"))
+    curves = f"sample_0000_{judged['loading']}_periodic.csv"
+    assert read_table(run / curves) == read_table(folder / curves)
+    (mine,), (theirs,) = (pipeline.read_rows(f / "results.csv") for f in (folder, run))
+    common = [k for k in mine if k.startswith(judged["loading"])]
+    assert any("fatigue_" in k or "beremin_" in k for k in common)
+    assert {k: mine[k] for k in common} == {k: theirs[k] for k in common}
+
+
 @pytest.mark.skipif(not has_mmg(), reason="conforming meshes need MMG (pip install pymmg)")
 def test_loading_path_fe_finite(tmp_path):
     session, key = _workspace(tmp_path)

@@ -1234,3 +1234,50 @@ def test_command_line_rigidity(tmp_path, capsys):
     exponent = json.loads(capsys.readouterr().out)
     assert exponent["solver"] == "fe" and exponent["threshold"] == out["threshold"]
     assert exponent["iterations"] <= 10 and exponent["contrast"] == 0
+
+
+@pytest.mark.parametrize("physics", ["thermal", "elastic"])
+def test_exponent_of_the_function_the_command_and_the_interface(tmp_path, capsys, physics):
+    """One sequence for all, the threshold extrapolated over the boxes, then the exponent at it:
+    the same numbers from the same configuration and seed."""
+    from morphogen.analysis import critical_exponent
+    from morphogen.domain import Domain
+    from morphogen.gui import api
+    from morphogen.gui.tools import ToolJob
+    from morphogen.models.base import model_from_config
+
+    options = {"realizations": 3, "tol": 0.05, "device": "cpu"}
+    r = critical_exponent(family_from_config(DISCS, sized=True), [12, 16, 20], 0.2, 0.95,
+                          physics=physics, seed=DISCS["seed"], **options)  # fmt: skip
+    find = {"thermal": percolation_scaling, "elastic": rigidity_threshold}[physics]
+    ways = {"connectivity": 26, "periodic": True} if physics == "thermal" else {"device": "cpu"}
+    alone = find(family_from_config(DISCS, sized=True), [12, 16, 20], 0.2, 0.95, realizations=3,
+                 tol=0.05, seed=DISCS["seed"], **ways)  # fmt: skip
+    assert (r.threshold, r.threshold_stderr) == (alone.threshold, alone.stderr)
+    np.testing.assert_array_equal(r.scaling.thresholds, alone.thresholds)
+    assert np.isfinite(r.exponent) and r.threshold_error > 0
+
+    path = tmp_path / "discs.yaml"
+    path.write_text(yaml.safe_dump(DISCS), encoding="utf-8")
+    assert cli.main(["percolation", str(path), "--lower", "0.2", "--upper", "0.95", "--sizes",
+                     "12,16,20", "--realizations", "3", "--tol", "0.05", "--device", "cpu",
+                     "--exponent", physics, "--json"]) == 0  # fmt: skip
+    out = json.loads(capsys.readouterr().out)
+    assert out["thresholds"] == r.scaling.thresholds.tolist()
+    assert (out["threshold"], out["threshold_stderr"]) == (r.threshold, r.threshold_stderr)
+    assert (out["exponent"], out["threshold_error"]) == (r.exponent, r.threshold_error)
+
+    session, model = api.Session(tmp_path), model_from_config(DISCS["model"])
+    key, _ = session.folder()
+    micro = model.generate(Domain(**DISCS["domain"]), seed=0)
+    session.add(key, "morphology", "discs", micro=micro, seed=0, model=model.to_config(),
+                domain=DISCS["domain"], phases={"0": "matrix", "1": "discs"})  # fmt: skip
+    form = {"source": key, "lower": 0.2, "upper": 0.95, "resolution": 32, "sizes": "12, 16, 20",
+            "seed": DISCS["seed"], "connectivity": "26", "boundaries": "periodic",
+            "exponent": physics, **options}  # fmt: skip
+    job = ToolJob({"tool": "percolation", "params": form}, session)
+    job._run()
+    assert job.status()["state"] == "done", job.status().get("error")
+    values = job.status()["result"]["values"]
+    assert (values["threshold"], values["exponent"]) == (r.threshold, r.exponent)
+    assert values["error from the threshold"] == r.threshold_error

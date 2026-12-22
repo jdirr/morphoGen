@@ -151,7 +151,7 @@ _SOLVED = {"fft": "FFT", "fe": "voxel FE"}
 
 def _rigidity(args, cfg, family):
     """The rigidity threshold of the --sizes: where the elastic moduli of the phase vanish
-    (``--rigidity``, and the threshold of ``--exponent elastic``)."""
+    (``--rigidity``)."""
     from morphogen.analysis.percolation import rigidity_threshold
 
     return rigidity_threshold(
@@ -160,7 +160,7 @@ def _rigidity(args, cfg, family):
         args.lower,
         args.upper,
         nu=args.nu,
-        fit_nu=args.fit_nu and not args.exponent,
+        fit_nu=args.fit_nu,
         phase=args.phase,
         axis=args.axis,
         cut=args.cut,
@@ -222,65 +222,45 @@ def _percolation_exponent(args, cfg) -> int:
     the elastic moduli, by finite-size scaling at the threshold (extrapolated first by the
     same sizes unless given: that of the connectivity for the conductivity, that of the
     moduli, the rigidity, for the elastic moduli)."""
-    from morphogen.analysis.percolation import (
-        _extrapolated_threshold,
-        family_from_config,
-        percolation_exponent,
-        percolation_scaling,
-    )
+    from morphogen.analysis.percolation import critical_exponent, family_from_config
 
     if not args.sizes:
         raise ValueError("--exponent: give the box sizes of the finite-size scaling (--sizes)")
     if args.axis not in ("x", "y", "z"):
         raise ValueError(f"--exponent: along one axis (x, y or z), got {args.axis!r}")
     family = family_from_config(cfg, args.parameter, sized=True)
-    seed = cfg.seed if args.seed is None else args.seed
-    scaling, threshold, stderr = None, args.threshold, args.threshold_stderr
-    criterion = "given" if threshold is not None else "connectivity"
-    if threshold is None and args.exponent == "elastic":
-        criterion, scaling = "rigidity", _rigidity(args, cfg, family)
-        threshold, error = _extrapolated_threshold(scaling, args.lower, args.upper)
-        stderr = error if stderr is None else stderr
-    elif threshold is None:
-        scaling = percolation_scaling(
-            family,
-            args.sizes,
-            args.lower,
-            args.upper,
-            nu=args.nu,
-            phase=args.phase,
-            axis=args.axis,
-            connectivity=args.connectivity,
-            periodic=args.periodic,
-            method=args.method,
-            realizations=args.realizations,
-            tol=args.tol,
-            seed=seed,
-        )
-        threshold, error = _extrapolated_threshold(scaling, args.lower, args.upper)
-        stderr = error if stderr is None else stderr
-    r = percolation_exponent(
+    r = critical_exponent(
         family,
         args.sizes,
-        threshold,
-        threshold_stderr=stderr or 0.0,
-        fractions=args.fractions or (),
+        args.lower,
+        args.upper,
         physics=args.exponent,
+        threshold=args.threshold,
+        threshold_stderr=args.threshold_stderr,
+        fractions=args.fractions or (),
+        nu=args.nu,
         phase=args.phase,
         axis=args.axis,
+        connectivity=args.connectivity,
+        periodic=args.periodic,
+        method=args.method,
+        cut=args.cut,
         contrast=args.contrast,
-        nu=args.nu,
         realizations=args.realizations,
+        tol=args.tol,
         device=args.device,
         solver=args.solver,
-        seed=None if seed is None else seed + 1,
+        seed=cfg.seed if args.seed is None else args.seed,
     )
+    scaling, criterion = r.scaling, "given"
+    if scaling is not None:
+        criterion = "rigidity" if r.physics == "elastic" else "connectivity"
     name = "t" if r.physics == "thermal" else "f"
     total = float(np.hypot(r.stderr, r.threshold_error))
     if args.json:
         out = {"config": str(args.config), "model": cfg.model.name, "parameter": args.parameter,
                "physics": r.physics, "threshold": r.threshold,
-               "threshold_stderr": stderr or 0.0, "exponent": r.exponent, "stderr": r.stderr,
+               "threshold_stderr": r.threshold_stderr, "exponent": r.exponent, "stderr": r.stderr,
                "threshold_error": r.threshold_error, "error": total, "ratio": r.ratio,
                "amplitude": r.amplitude, "nu": r.nu, "contrast": r.contrast,
                "realizations": r.realizations, "sizes": r.sizes, "means": r.means,
@@ -303,7 +283,7 @@ def _percolation_exponent(args, cfg) -> int:
         f"nu = {r.nu:.4g}; statistical {r.stderr:.2g}, from the threshold {r.threshold_error:.2g})"
     )
     print(
-        f"at the threshold {args.parameter} = {r.threshold:.4g} +/- {stderr or 0.0:.2g} "
+        f"at the threshold {args.parameter} = {r.threshold:.4g} +/- {r.threshold_stderr:.2g} "
         f"({origin}), contrast {r.contrast:.2g}, {r.realizations} realizations per size, at "
         f"most {r.iterations} iterations of the {_SOLVED[r.solver]} solver"
     )

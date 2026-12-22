@@ -1255,7 +1255,8 @@ class PercolationExponent:
     fitted to the means of size ``k`` against ``fraction - threshold`` over the ``sweep``,
     with ``sweep_stderr`` and ``sweep_threshold_error`` (empty without a sweep).
     ``iterations`` and ``residual`` are the largest number of iterations and relative
-    residual of the ``solver``.
+    residual of the ``solver``. ``scaling`` is the finite-size scaling that gave the threshold
+    (:func:`critical_exponent`; None for a threshold given).
     """
 
     physics: str
@@ -1283,21 +1284,8 @@ class PercolationExponent:
     residual: float
     samples: np.ndarray = field(repr=False)
     solver: str = "fft"
-
-
-def _extrapolated_threshold(scaling: PercolationScaling, lower: float, upper: float):
-    """The threshold of a finite-size scaling and its standard error, for
-    :func:`percolation_exponent`: refused when the threshold less or plus its error leaves
-    the bounds of the bisection (boxes too small or realizations too few for an
-    exponent)."""
-    threshold, stderr = scaling.threshold, scaling.stderr
-    if not (min(lower, upper) < threshold - stderr and threshold + stderr < max(lower, upper)):
-        raise ValueError(
-            f"the threshold extrapolated, {threshold:.4g} +/- {stderr:.2g}, leaves the bounds "
-            f"{lower:g} and {upper:g}: too uncertain for an exponent (larger boxes or more "
-            "realizations, or give the threshold)"
-        )
-    return threshold, stderr
+    threshold_stderr: float = 0.0
+    scaling: PercolationScaling | None = field(default=None, repr=False)
 
 
 def _power_fit(x, means, errors):
@@ -1545,7 +1533,9 @@ def percolation_exponent(
         pc = percolation_scaling(spheres, sizes, 0.1, 0.4, connectivity=26, periodic=True,
                                  realizations=49, tol=0.002, seed=0)
         result = percolation_exponent(spheres, sizes, pc.threshold,
-                                      threshold_stderr=pc.stderr, seed=1)
+                                      threshold_stderr=pc.stderr, realizations=49, seed=1)
+
+    which :func:`critical_exponent` does in one call.
     """
     if physics not in _PHYSICS:
         raise ValueError(f"physics: one of {', '.join(_PHYSICS)}, got {physics!r}")
@@ -1636,6 +1626,7 @@ def percolation_exponent(
         residual=residual,
         samples=samples,
         solver=solver,
+        threshold_stderr=sigma,
     )
 
 
@@ -2032,3 +2023,71 @@ def rigidity_threshold(
     results, bearing, moduli = zip(*runs, strict=True)
     return _rigidity_fit(values, results, bearing, moduli, nu, fit_nu, contrast, cut, tally,
                          solver)  # fmt: skip
+
+
+# -- the exponent at the threshold of the same boxes -------------------------------------------
+
+
+def critical_exponent(
+    generate: Callable[[float, np.random.Generator, int], object],
+    sizes,
+    lower: float = 0.0,
+    upper: float = 1.0,
+    *,
+    physics: str = "thermal",
+    threshold: float | None = None,
+    threshold_stderr: float | None = None,
+    fractions=(),
+    nu: float | None = None,
+    phase: int = 1,
+    axis: str = "x",
+    connectivity: int = 26,
+    periodic: bool | None = True,
+    method: str = "labels",
+    cut: float | None = None,
+    contrast: float = 1e-8,
+    realizations: int = 16,
+    tol: float = 0.005,
+    device: str = "auto",
+    solver: str = "fft",
+    seed: int | None = None,
+) -> PercolationExponent:
+    """The critical exponent of a phase at the threshold that the same boxes give: the
+    threshold extrapolated over the ``sizes``, between ``lower`` and ``upper`` and to the
+    tolerance ``tol`` of the bisections, then :func:`percolation_exponent` at it with its
+    standard error.
+
+    The threshold of the conductivity (``physics="thermal"``) is that of the connectivity
+    (:func:`percolation_scaling`, by ``connectivity``, ``periodic`` and ``method``: by default
+    as the solver joins the voxels, through 26 neighbours and around the box); that of the
+    elastic moduli (``"elastic"``), that of the rigidity (:func:`rigidity_threshold`, with its
+    ``cut``). It is refused when its standard error takes it out of the bounds: too uncertain
+    for an exponent. A ``threshold`` given is taken as it is. ``threshold_stderr``: by default
+    the error of the extrapolation, or 0 for a threshold given. Both steps draw as many
+    ``realizations``, the second from the ``seed`` plus one."""
+    if physics not in _PHYSICS:
+        raise ValueError(f"physics: one of {', '.join(_PHYSICS)}, got {physics!r}")
+    common = {"nu": nu, "phase": phase, "axis": axis, "realizations": realizations}
+    scaling = None
+    if threshold is None:
+        bisected = {**common, "tol": tol, "seed": seed}
+        if physics == "elastic":
+            scaling = rigidity_threshold(generate, sizes, lower, upper, cut=cut, device=device,
+                                         solver=solver, **bisected)  # fmt: skip
+        else:
+            scaling = percolation_scaling(generate, sizes, lower, upper, connectivity=connectivity,
+                                          periodic=periodic, method=method,
+                                          **bisected)  # fmt: skip
+        threshold, stderr = scaling.threshold, scaling.stderr
+        if not (min(lower, upper) < threshold - stderr and threshold + stderr < max(lower, upper)):
+            raise ValueError(
+                f"the threshold extrapolated, {threshold:.4g} +/- {stderr:.2g}, leaves the bounds "
+                f"{lower:g} and {upper:g}: too uncertain for an exponent (larger boxes or more "
+                "realizations, or give the threshold)"
+            )
+        threshold_stderr = stderr if threshold_stderr is None else threshold_stderr
+    result = percolation_exponent(generate, sizes, threshold, physics=physics,
+                                  threshold_stderr=threshold_stderr or 0.0, fractions=fractions,
+                                  contrast=contrast, device=device, solver=solver,
+                                  seed=None if seed is None else seed + 1, **common)  # fmt: skip
+    return replace(result, scaling=scaling)

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from morphogen import homogenization
 from morphogen.domain import Domain
 from morphogen.gui import api, tools
 from morphogen.gui.tools import ToolJob, fracture, interop
@@ -352,14 +353,19 @@ def _layers(session):
                  "increments": 8}  # fmt: skip
 
 
-def test_the_macroscopic_law_of_a_laminate(tmp_path):
+def test_the_macroscopic_law_of_a_laminate(tmp_path, monkeypatch):
     """The macroscopic law of layers of two von Mises phases (yield stresses 1 and 2)
     normal to 3, in one go: four loadings of its voxels, then Hill's law from an
     estimated one, which halves the gaps and finds the shear across the layers weaker than
     in their plane (h31 > h12); the law joins the workspace, written as a Z-mat file."""
     session = api.Session(tmp_path)
     key, params = _layers(session)
+    solved, solve = [], homogenization.homogenize
+    monkeypatch.setattr(
+        homogenization, "homogenize", lambda *a, **k: solved.append(k["paths"]) or solve(*a, **k)
+    )
     out = _run(session, "macroscopic_law", params)
+    assert len(solved) == 4  # by the solver of the paths of the configurations
     v = out["values"]
     assert v["gap"] < 0.5 * v["starting gap"] and v["hill31"] > 1.5 * v["hill12"]
     assert "hill11" not in v and v["young"] == pytest.approx(1000.0, rel=0.05)
