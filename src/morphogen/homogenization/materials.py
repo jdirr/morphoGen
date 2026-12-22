@@ -69,6 +69,9 @@ TRANSPORT_LAWS = {
 PHYSICS = ("elastic", *TRANSPORT)
 #: The behaviours of :mod:`morphogen.homogenization.laws` of a material
 _ANALYTIC = ("viscoelasticity", "hyperelasticity", "damage", "flow_stress", "bricks")
+#: The laws of a material, which false leaves out of its configuration
+_LAWS = ("plasticity", "crystal_plasticity", "mfront", "learned", "porous_plasticity", "coupling",
+         "magnetization", "ferromagnet", *_ANALYTIC)  # fmt: skip
 
 
 def transport_physics(physics: str) -> bool:
@@ -917,6 +920,8 @@ class Material:
 
         if lib.is_reference(spec):
             return lib.from_reference(spec, units, library)
+        if isinstance(spec, dict):
+            spec = {k: v for k, v in spec.items() if v is not False or k not in _LAWS}
         if isinstance(spec, dict) and "unidirectional" in spec:
             import dataclasses
 
@@ -939,11 +944,11 @@ class Material:
             tow = composite_cylinders(
                 cls.from_config(options["fibre"], units=units, library=library),
                 cls.from_config(options["matrix"], units=units, library=library),
-                float(options["fibre_fraction"]),
+                as_number(options["fibre_fraction"], "unidirectional.fibre_fraction"),
                 transverse_shear=str(options.get("transverse_shear", "gscs")),
             ).material()
             if "density" in spec:
-                tow = dataclasses.replace(tow, density=float(spec["density"]))
+                tow = dataclasses.replace(tow, density=as_number(spec["density"], "density"))
             return tow
         if isinstance(spec, dict) and "zmat" in spec:
             import dataclasses
@@ -963,7 +968,7 @@ class Material:
             if unknown or "file" not in options:
                 raise ValueError("zmat: a path, or {file, behaviour, name, native, porosity}")
             base = zmat_material(options.pop("file"), **options)
-            values = {k: float(spec[k]) for k in ("conductivity", "density") if k in spec}
+            values = {k: as_number(spec[k], k) for k in ("conductivity", "density") if k in spec}
             return dataclasses.replace(base, **values) if values else base
         late = (
             "expansion",

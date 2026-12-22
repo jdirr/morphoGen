@@ -78,6 +78,7 @@ from morphogen.config._checks import (
     _mapping,
     _numbers,
     _optional,
+    _seed,
 )
 from morphogen.config._files import _read_source
 from morphogen.laser.design import (
@@ -183,7 +184,7 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         raise
     except (TypeError, ValueError, OverflowError) as exc:
         raise ConfigError(f"laser_sheet: {exc}") from None
-    compare = _mapping("laser_sheet.compare", sec.get("compare"))
+    compare = {str(k): v for k, v in _mapping("laser_sheet.compare", sec.get("compare")).items()}
     for name, pat in compare.items():
         try:
             compare[name] = check_pattern(pat)
@@ -195,9 +196,7 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
     cel = _optional("cellular", data.get("cellular"))
     if cel is not None:
         cel = _checked_cellular(cel, case)
-    seed = data.get("seed", 0)
-    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
-        raise ConfigError(f"seed: a non-negative integer, got {seed!r}")
+    seed = _seed(data) or 0
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
     directory = _file("outputs.directory", out.get("directory", "morphogen_laser"), base)
@@ -240,7 +239,11 @@ def _checked_optimization(opt: dict, case: SheetCase) -> dict:
         alone = ((f".{name}", _refusal(case, {name: value})) for name, value in inside.items())
         name, error = next((found for found in alone if found[1] is not None), ("", error))
         raise ConfigError(f"optimization.parameters{name}: {error}")
-    several = isinstance(opt.get("levels"), (list, tuple))
+    opt["options"] = options = _mapping("optimization.options", opt.get("options"))
+    for key in ("levels", "initial", "penalty"):  # (of `optimize` itself, also taken there)
+        if key in options and key not in opt:
+            opt[key] = options.pop(key)
+    several = isinstance(opt.get("levels"), (list, tuple, np.ndarray))
     if several:
         opt["levels"] = [_integer("optimization.levels", n) for n in opt["levels"]]
         if len(opt["levels"]) != len(inside):
@@ -251,13 +254,12 @@ def _checked_optimization(opt: dict, case: SheetCase) -> dict:
     opt = _numbers("optimization", opt, optimize, *(["levels"] if several else []), limits=endless)
     if opt.get("check_element"):
         opt["check_element"] = _float("optimization.check_element", opt["check_element"])
-    options, known = _mapping("optimization.options", opt.get("options")), METHOD_OPTIONS[method]
+    known = METHOD_OPTIONS[method]
     _check_keys(f"optimization.options (of {method})", options, set(known))
     kinds = {int: _integer, as_limit: _limit, float: _float, list: _array}
     for name, value in options.items():
         if known[name] in kinds and value is not None:
             options[name] = kinds[known[name]](f"optimization.options.{name}", value)
-    opt["options"] = options
     objective = opt.get("objective", "strength_ductility")
     limits, target = (_mapping(f"optimization.{k}", opt.get(k)) for k in ("constraints", "target"))
     try:
@@ -344,10 +346,11 @@ def case_from_config(sec: dict) -> SheetCase:
     beam_cfg = _beside(beam_cfg, absorptivity=material.absorptivity)
     beam = _part("laser.beam", Beam, beam_cfg)
     bottom = None
-    if configuration != "single" and laser.get("bottom") is not None:
-        bcfg = _mapping("laser_sheet.laser.bottom", laser["bottom"])
-        bcfg = _beside(bcfg, absorptivity=material.absorptivity, speed=beam.speed)
-        bottom = _part("laser.bottom", Beam, bcfg)
+    if configuration != "single":
+        bottom = _optional("laser_sheet.laser.bottom", laser.get("bottom"))
+    if bottom is not None:
+        bottom = _beside(bottom, absorptivity=material.absorptivity, speed=beam.speed)
+        bottom = _part("laser.bottom", Beam, bottom)
     spec = _mapping("laser_sheet.specimen", sec.get("specimen"))
     spec = _beside(spec, thickness=material.thickness)
     pattern = _mapping("laser_sheet.pattern", sec.get("pattern"))
@@ -384,10 +387,11 @@ def cellular_problem(cel: dict, case: SheetCase):
     extra = {}
     if "fracture_radius" in cel:
         extra["fracture_radius"] = cel["fracture_radius"]
-    if cel.get("case") is not None:  # a structure: compact tension, L-shaped plate
-        from morphogen.laser.structures import case_from_config as structure
+    structure = _optional("cellular.case", cel.get("case"))
+    if structure is not None:  # compact tension, L-shaped plate
+        from morphogen.laser.structures import case_from_config as structure_from_config
 
-        extra["case"] = structure(_mapping("cellular.case", cel["case"]))
+        extra["case"] = structure_from_config(structure)
     return CellProblem(
         specimen=case.specimen,
         phases=phases,

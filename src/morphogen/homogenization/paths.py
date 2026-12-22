@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import as_integer, as_number
 from morphogen.homogenization.core import _ALIASES, _ALIASES_VOIGT, VOIGT_NAMES
 
 
@@ -32,12 +33,12 @@ def _alone(value) -> bool:
     return not isinstance(value, (list, tuple)) and np.ndim(value) == 0
 
 
-def _numbers(value, name: str, kind=float) -> list:
+def _numbers(value, name: str, read=as_number, expected: str = "numbers") -> list:
     """The numbers of a list of a configuration (one number: a list of one)."""
     try:
-        return [kind(v) for v in ([value] if _alone(value) else value)]
-    except (TypeError, ValueError, OverflowError):
-        raise ValueError(f"{name}: expected numbers, got {value!r}") from None
+        return [read(v, name) for v in ([value] if _alone(value) else value)]
+    except ValueError:
+        raise ValueError(f"{name}: expected {expected}, got {value!r}") from None
 
 
 def _series(value, n_times: int, name: str) -> list[float]:
@@ -141,7 +142,8 @@ class LoadingPath:
             values[:, i] = v
         temperature = spec.get("temperature")
         temps = () if temperature is None else tuple(_series(temperature, n, "path.temperature"))
-        incs = tuple(_numbers(spec.get("increments", 10), "path.increments", int))
+        increments = spec.get("increments", 10)
+        incs = tuple(_numbers(increments, "path.increments", as_integer, "integers"))
         return cls(times, values, controls, temps, incs)
 
     @classmethod
@@ -161,7 +163,7 @@ class LoadingPath:
             if name == "t":
                 spec["times"] = numbers
             elif name == "n":
-                spec["increments"] = [int(v) for v in numbers] if len(numbers) > 1 else int(one)
+                spec["increments"] = one
             elif name.lower() in ("dt", "temperature"):
                 spec["temperature"] = one
             elif name[:1] in ("E", "S") and name[1:]:

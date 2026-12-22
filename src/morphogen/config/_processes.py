@@ -15,6 +15,7 @@ from morphogen.config._checks import (
     _check_keys,
     _float,
     _floats,
+    _given,
     _integer,
     _items,
     _limit,
@@ -97,7 +98,7 @@ def _printability(data) -> dict | None:
     """The options of the checks of printability: ``true`` (the measures, their defaults),
     the name of a process, or a mapping of their options; with ``process``, the limits of
     the process replaced (``min_strut: 0.3 mm``...) gathered under ``limits``."""
-    if data is None or data is False:
+    if not _given(data):
         return None
     if data is True:
         return {}
@@ -157,7 +158,7 @@ def _strand_mechanics(data, model) -> dict | None:
     tangent, the ``elements_per_lay`` of each wire, the ``contact_stiffness`` (relative to
     that of a line contact) and, optionally, a ``bending`` (``curvature``, ``steps``,
     ``cycle``)."""
-    if data is None or data is False:
+    if not _given(data):
         return None
     if not isinstance(data, dict):
         raise ConfigError("strand_mechanics: a mapping of its options (materials, friction, "
@@ -213,7 +214,7 @@ def _strand_mechanics(data, model) -> dict | None:
     out["contact_stiffness"] = _positive_float("strand_mechanics.contact_stiffness",
                                                data.get("contact_stiffness", 1.0))  # fmt: skip
     bending = data.get("bending")
-    if bending is not None:
+    if _given(bending):
         if not isinstance(bending, dict):
             raise ConfigError("strand_mechanics.bending: a mapping of curvature, steps, cycle")
         _check_keys("strand_mechanics.bending", bending, {"curvature", "steps", "cycle"},
@@ -279,7 +280,7 @@ def _coextrusion(data, model, domain: Domain) -> dict | None:
     the ``transverse_shear`` of the assemblages (``gscs``, ``lower``, ``upper``). Numbers are
     in the units of the materials (``materials.units``: the stresses, the conductivities)
     and the lengths in ``length_unit``; a string gives a value with its unit."""
-    if data is None or data is False:
+    if not _given(data):
         return None
     if not isinstance(data, dict):
         raise ConfigError(f"coextrusion: a mapping of its options ({', '.join(COEXTRUSION_KEYS)})")
@@ -336,10 +337,7 @@ def _coextrusion(data, model, domain: Domain) -> dict | None:
             _check_keys(at, comp, {"direction", "share", "spread"})
             direction = comp.get("direction")
             if direction is not None:
-                try:
-                    d = np.asarray(direction, dtype=float)
-                except (TypeError, ValueError):
-                    d = np.zeros(0)
+                d = np.asarray(_array(f"{at}.direction", direction))
                 if d.shape != (3,) or not np.all(np.isfinite(d)) or not np.linalg.norm(d) > 0:
                     raise ConfigError(
                         f"{at}.direction: the indices of the direction of the crystal along "
@@ -347,17 +345,12 @@ def _coextrusion(data, model, domain: Domain) -> dict | None:
                     )
                 direction = tuple(float(x) for x in d)
             share = _positive_float(f"{at}.share", comp.get("share", 1.0))
-            spread = comp.get("spread", 0.0)
-            if isinstance(spread, bool) or not isinstance(spread, (int, float)) or not (
-                    0.0 <= spread <= 180.0):  # fmt: skip
+            spread = _float(f"{at}.spread", comp.get("spread", 0.0))
+            if not 0.0 <= spread <= 180.0:
                 raise ConfigError(f"{at}.spread: the full width at half maximum, in degrees")
-            out.append((share, direction, float(spread)))
+            out.append((share, direction, spread))
         textures[p] = out
-    aspect = data.get("grain_aspect", 1.0)
-    try:
-        aspect = float(aspect) if not isinstance(aspect, bool) else -1.0
-    except (TypeError, ValueError):
-        aspect = -1.0
+    aspect = _float("coextrusion.grain_aspect", data.get("grain_aspect", 1.0))
     if not aspect > 0.0:
         raise ConfigError("coextrusion.grain_aspect: the length of the grains along the wire "
                           "over their width, a positive number (inf: columns)")  # fmt: skip
@@ -410,7 +403,7 @@ def _coextrusion(data, model, domain: Domain) -> dict | None:
             path = product * bulk * sigma / unit_of_lengths(where)
         conduction[p] = {"bulk": bulk, "free_path": path}
     strength = None
-    if data.get("strength") is not None:
+    if _given(data.get("strength")):
         strength = {}
         rules = by_phase("strength")
         missing = [p for p in phases if p not in rules]

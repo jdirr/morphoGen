@@ -9,10 +9,13 @@ from morphogen.config._checks import (
     LENGTH_UNITS,
     STRESS_UNITS,
     ConfigError,
+    _array,
     _check_keys,
     _float,
+    _given,
     _integer,
     _mapping,
+    _positive_float,
     _unit,
     _unit_given,
 )
@@ -29,7 +32,7 @@ def _buckling(value, properties, materials) -> dict | None:
     from morphogen.homogenization.plate_buckling import HELD
 
     if "plate_buckling" not in properties:
-        if value is not None:
+        if _given(value):
             raise ConfigError("homogenization.buckling: that of the property 'plate_buckling'")
         return None
     data = _mapping("homogenization.buckling", value)
@@ -40,10 +43,7 @@ def _buckling(value, properties, materials) -> dict | None:
                                  ("content", "swells", "swelling")):  # fmt: skip
         if data.get(key) is None:
             continue
-        try:
-            change = float(data[key])
-        except (TypeError, ValueError):
-            change = float("nan")
+        change = _float(f"homogenization.buckling.{key}", data[key])
         if not np.isfinite(change) or change == 0.0:
             raise ConfigError(f"homogenization.buckling.{key}: a change (a number, not zero)")
         solid = [m for m in materials.values() if not m.void]
@@ -79,10 +79,8 @@ def _buckling(value, properties, materials) -> dict | None:
     path = [str(c) for c in (given if isinstance(given, (list, tuple, str)) else [given])]
     if len(path) < 2 or any(c not in ("G", "X", "Y", "M") for c in path):
         raise ConfigError("homogenization.buckling.path: two corners at least among G, X, Y, M")
-    try:
-        points, modes = int(data.get("points", 4)), int(data.get("modes", 2))
-    except (TypeError, ValueError):
-        points = modes = 0
+    points = _integer("homogenization.buckling.points", data.get("points", 4))
+    modes = _integer("homogenization.buckling.modes", data.get("modes", 2))
     if not 1 <= points <= 24 or not 1 <= modes <= 12:
         raise ConfigError("homogenization.buckling: points from 1 to 24, modes from 1 to 12")
     return {"forces": forces.tolist(), "path": path, "points": points, "modes": modes,
@@ -99,7 +97,7 @@ def _panel(value, properties, materials) -> dict | None:
     from morphogen.homogenization.panels import supports
 
     if "plate_panel" not in properties:
-        if value is not None:
+        if _given(value):
             raise ConfigError("homogenization.panel: that of the property 'plate_panel'")
         return None
     data = _mapping("homogenization.panel", value)
@@ -122,10 +120,7 @@ def _panel(value, properties, materials) -> dict | None:
     for key, attribute in (("temperature", "expands"), ("content", "swelling")):
         if data.get(key) is None:
             continue
-        try:
-            change = float(data[key])
-        except (TypeError, ValueError):
-            change = float("nan")
+        change = _float(f"homogenization.panel.{key}", data[key])
         if not np.isfinite(change) or change == 0.0:
             raise ConfigError(f"homogenization.panel.{key}: a change (a number, not zero)")
         solid = [m for m in materials.values() if not m.void]
@@ -142,19 +137,13 @@ def _panel(value, properties, materials) -> dict | None:
                               "content")  # fmt: skip
         out["held"] = held
     if data.get("forces") is not None:
-        try:
-            forces = np.asarray(data["forces"], dtype=float).reshape(-1)
-        except (TypeError, ValueError):
-            forces = np.empty(0)
+        forces = np.asarray(_array("homogenization.panel.forces", data["forces"])).reshape(-1)
         if forces.size != 3 or not np.all(np.isfinite(forces)):
             raise ConfigError("homogenization.panel.forces: N11, N22 and N12")
         if held is not None and np.any(forces):
             raise ConfigError("homogenization.panel.forces: zero for a panel held in its plane")
         out["forces"] = forces.tolist()
-    try:
-        modes = int(data.get("modes", 3))
-    except (TypeError, ValueError):
-        modes = 0
+    modes = _integer("homogenization.panel.modes", data.get("modes", 3))
     if not 1 <= modes <= 12:
         raise ConfigError("homogenization.panel.modes: from 1 to 12")
     out["modes"] = modes
@@ -169,7 +158,7 @@ def _strength(value, properties, materials) -> dict | None:
     from morphogen.homogenization.plate_strength import CRITERIA
 
     if "plate_strength" not in properties:
-        if value is not None:
+        if _given(value):
             raise ConfigError("homogenization.strength: that of the property 'plate_strength'")
         return None
     data = _mapping("homogenization.strength", value)
@@ -183,10 +172,7 @@ def _strength(value, properties, materials) -> dict | None:
     strengths = {}
     for key, entry in given.items():
         phase = _integer("homogenization.strength.strengths", key)
-        try:
-            values = np.atleast_1d(np.asarray(entry, dtype=float))
-        except (TypeError, ValueError):
-            values = np.empty(0)
+        values = np.atleast_1d(_array(f"homogenization.strength.strengths.{phase}", entry))
         if values.size not in (1, 2) or not np.all(values > 0) or not np.all(np.isfinite(values)):
             raise ConfigError(f"homogenization.strength.strengths.{phase}: a positive value "
                               "(or a tension and a compression, Rankine's)")  # fmt: skip
@@ -216,13 +202,13 @@ def _collapse(value, properties, materials) -> dict | None:
     from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS
 
     if "plate_collapse" not in properties:
-        if value is not None:
+        if _given(value):
             raise ConfigError("homogenization.collapse: that of the property 'plate_collapse'")
         return None
     data = _mapping("homogenization.collapse", value)
     _check_keys("homogenization.collapse", data, {"strengths", "resultants", "lines", "panel"})
     panel = None
-    if data.get("panel") is not None:
+    if _given(data.get("panel")):
         given = data["panel"]
         if not isinstance(given, dict):
             raise ConfigError("homogenization.collapse.panel: a mapping {size, edges}")
@@ -241,10 +227,11 @@ def _collapse(value, properties, materials) -> dict | None:
                               "clamped edge, or two simply supported)")  # fmt: skip
         panel = {"size": size.tolist(), "edges": edges}
     lines = data.get("lines", 8 if panel else None)
-    if lines is not None and (isinstance(lines, bool) or not isinstance(lines, int | float)
-                              or int(lines) != lines or lines < 2):  # fmt: skip
-        raise ConfigError("homogenization.collapse.lines: the number of the angles of the yield "
-                          "lines, an integer, 2 or more")  # fmt: skip
+    if lines is not None:
+        lines = _integer("homogenization.collapse.lines", lines)
+        if lines < 2:
+            raise ConfigError("homogenization.collapse.lines: the number of the angles of the "
+                              "yield lines, 2 or more")  # fmt: skip
     if panel and lines is None:
         raise ConfigError("homogenization.collapse.panel: with the yield lines (lines)")
     resultants = data.get("resultants", list(COLLAPSE_RESULTANTS))
@@ -262,13 +249,7 @@ def _collapse(value, properties, materials) -> dict | None:
     strengths = {}
     for key, entry in given.items():
         phase = _integer("homogenization.collapse.strengths", key)
-        try:
-            value = float(entry)
-        except (TypeError, ValueError):
-            value = float("nan")
-        if not (np.isfinite(value) and value > 0):
-            raise ConfigError(f"homogenization.collapse.strengths.{phase}: a positive value")
-        strengths[phase] = value
+        strengths[phase] = _positive_float(f"homogenization.collapse.strengths.{phase}", entry)
     for phase, material in materials.items():
         if material.void or phase in strengths or material.plasticity is not None:
             continue
@@ -290,7 +271,7 @@ def _sound(value, properties, materials, units=None, domain_unit: str = "") -> d
     default 0.01; ``limit``: the largest angle of the diffuse field from the normal, in
     degrees, default 78)."""
     if "plate_sound" not in properties:
-        if value is not None:
+        if _given(value):
             raise ConfigError("homogenization.sound: that of the property 'plate_sound'")
         return None
     solid = [m for m in materials.values() if not m.void]

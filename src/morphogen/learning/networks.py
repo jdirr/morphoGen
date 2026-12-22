@@ -612,9 +612,10 @@ class Recurrent(Model):
 
     def __init__(self, hidden: int = 32, *, rate: bool = False, strain: str = "logarithmic",
                  seed: int = 0) -> None:  # fmt: skip
-        if isinstance(hidden, bool) or not isinstance(hidden, (int, np.integer)) or hidden < 1:
+        hidden = as_integer(hidden, "hidden")
+        if hidden < 1:
             raise ValueError(f"hidden: the size of the state, a positive integer, got {hidden!r}")
-        super().__init__(hidden=int(hidden), rate=bool(rate), strain=_strain(strain),
+        super().__init__(hidden=hidden, rate=bool(rate), strain=_strain(strain),
                          seed=int(seed))  # fmt: skip
 
     @property

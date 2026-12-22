@@ -186,7 +186,7 @@ def test_closure_in_a_configuration():
     for bad, match in [
         ({**spec, "closure": "yes"}, "closure: true"),
         ({**spec, "friction": -0.1}, "friction of 0 or more"),
-        ({**spec, "friction": "rough"}, "friction: a number"),
+        ({**spec, "friction": "rough"}, "cleavage.friction: expected a number"),
         ({**spec, "closure": False, "friction": 0.3}, "planes that close"),
     ]:
         with pytest.raises(ValueError, match=match):
@@ -503,7 +503,7 @@ def test_reorientation_in_a_configuration():
         ({**spec, "twin_reorientation": 1.0}, "in \\]0, twin_saturation = 1\\["),
         ({**spec, "twin_reorientation": 0.0}, "in \\]0, twin_saturation"),
         ({**spec, "twin_saturation": 0.5, "twin_reorientation": 0.6}, "twin_saturation = 0.5"),
-        ({**spec, "twin_reorientation": "soon"}, "are numbers"),
+        ({**spec, "twin_reorientation": "soon"}, "twin_reorientation: expected a number"),
         (
             {
                 "families": ["basal"],
@@ -1087,7 +1087,7 @@ def test_grain_by_grain_in_a_configuration():
         ({"threshold": 0.2, "slope": 0.3}, "a twinned fraction, or"),
         ({"threshold": 0.2, "growth": -0.1}, "a growth of 0 or more"),
         ({"threshold": 1.2, "growth": 0.1}, "in \\]0, twin_saturation"),
-        ({"threshold": 0.2, "growth": "fast"}, "are numbers"),
+        ({"threshold": 0.2, "growth": "fast"}, "growth: expected a number"),
     ]:
         with pytest.raises(ValueError, match=match):
             CrystalPlasticity.from_config({**spec, "twin_reorientation": bad})

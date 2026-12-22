@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -67,6 +68,7 @@ from morphogen.config._checks import (
     _file,
     _float,
     _floats,
+    _given,
     _mapping,
     _numbers,
     _optional,
@@ -161,32 +163,29 @@ def structure_from_config(sec: dict):
         origin=sec.get("origin", (0.0, 0.0, 0.0)),
         gradients=sec.get("gradients"),
     )
-    if sec.get("remove") is not None:
-        which = sec["remove"]
+    which = sec.get("remove")
+    if _given(which):
         if isinstance(which, dict):  # a box, or the ranges of the indices of the cells
             which = {str(key).lower(): value for key, value in which.items()}
             box = which.get("box")
-            _check_keys("lattice.remove", which, {"box"} if box else {"box", "i", "j", "k"})
-            which = np.array(_array("lattice.remove.box", box)) if box else which
+            alone = box is not None
+            _check_keys("lattice.remove", which, {"box"} if alone else {"box", "i", "j", "k"})
+            which = np.array(_array("lattice.remove.box", box)) if alone else which
         s = s.remove_cells(which)
-    if sec.get("random") is not None:
-        r = _mapping("lattice.random", sec["random"])
+    if (r := _optional("lattice.random", sec.get("random"))) is not None:
         _check_keys("lattice.random", r, {"low", "high", "cv", "families", "seed"})
         s = s.random_radii(**_numbers("lattice.random", r, s.random_radii))
-    if sec.get("perturb") is not None:
-        p = _mapping("lattice.perturb", sec["perturb"])
+    if (p := _optional("lattice.perturb", sec.get("perturb"))) is not None:
         _check_keys("lattice.perturb", p, {"sigma", "hold", "seed"}, {"sigma"})
         s = s.perturbed(**_numbers("lattice.perturb", p, s.perturbed))
-    if sec.get("map") is not None:
+    if (m := _optional("lattice.map", sec.get("map"))) is not None:
         maps = {"cylindrical": cylindrical, "surface": surface, "coordinates": coordinates}
-        m = _mapping("lattice.map", sec["map"])
         if len(m) != 1 or not set(m) <= set(maps):
             raise ConfigError(f"lattice.map: one of {', '.join(maps)}, got {sorted(m)}")
         ((kind, spec),) = m.items()
         spec = _mapping(f"lattice.map.{kind}", spec)
         s = s.mapped(maps[kind](**_numbers(f"lattice.map.{kind}", spec, maps[kind])))
-    if sec.get("trim") is not None:
-        t = _mapping("lattice.trim", sec["trim"])
+    if (t := _optional("lattice.trim", sec.get("trim"))) is not None:
         for key in ("radius", "inner_radius", "center", "lower", "upper"):
             if t.get(key) is not None:
                 t[key] = _array(f"lattice.trim.{key}", t[key])
@@ -240,6 +239,12 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
         raise ConfigError(f"analysis.{exc}") from None
     if analysis.get("joints", "penalized") not in JOINTS:
         raise ConfigError(f"analysis.joints: one of {JOINTS}")
+    rule = analysis.pop("rule", None)
+    if rule is not None:
+        where = "analysis.rule (angle, or a number c: ends of c r)"
+        analysis["rule"] = rule = rule if rule == "angle" else _float(where, rule)
+        if rule != "angle" and not 0.0 <= rule < math.inf:
+            raise ConfigError(f"{where}: finite and non-negative, got {rule!r}")
     if analysis.get("solver", "direct") not in SOLVERS:
         raise ConfigError(f"analysis.solver: one of {SOLVERS}")
     where = "analysis.surrogate"

@@ -14,12 +14,10 @@ import numpy as np
 
 def as_triplet(value, name: str, *, positive: bool = False, integer: bool = False) -> tuple:
     """Return ``value`` as a tuple of three numbers (a scalar is repeated)."""
-    try:
-        arr = np.asarray(value, dtype=float)
-    except (TypeError, ValueError):
-        raise ValueError(
-            f"{name}: expected a number or a list of 3 numbers, got {value!r}"
-        ) from None
+    arr = np.empty(0)
+    if not _holds(value, (bool, type(None))):
+        with contextlib.suppress(TypeError, ValueError, OverflowError):
+            arr = np.asarray(value, dtype=float)
     if arr.ndim == 0:
         arr = np.repeat(arr, 3)
     if arr.shape != (3,):
@@ -35,13 +33,11 @@ def as_triplet(value, name: str, *, positive: bool = False, integer: bool = Fals
     return tuple(float(v) for v in arr)
 
 
-def as_number(value, name: str, kind=float):
-    """``value`` as a number (of ``kind``), or a ``ValueError`` that names it (true is none)."""
-    try:
-        if not isinstance(value, bool):
-            return kind(value)
-    except (TypeError, ValueError, OverflowError):
-        pass
+def as_number(value, name: str) -> float:
+    """``value`` as a number, or a ``ValueError`` that names it (true is none)."""
+    if not isinstance(value, bool):
+        with contextlib.suppress(TypeError, ValueError, OverflowError):
+            return float(value)
     raise ValueError(f"{name}: expected a number, got {value!r}")
 
 
@@ -50,7 +46,7 @@ def as_integer(value, name: str) -> int:
     that names it."""
     if isinstance(value, (int, np.integer)) and not isinstance(value, bool):
         return int(value)
-    number = math.nan if isinstance(value, bool) else _number(value)
+    number = _number(value)
     if not math.isfinite(number) or number != round(number):
         raise ValueError(f"{name}: expected an integer, got {value!r}")
     return int(number)
@@ -89,9 +85,9 @@ def as_bounds(value, name: str) -> tuple[float | None, float | None]:
 
 
 def _number(value) -> float:
-    """A number; nan for what is none (nothing, a text, a list), which no check accepts."""
+    """A number; nan for what is none (nothing, true, a text, a list), which no check accepts."""
     try:
-        return float(value)
+        return math.nan if isinstance(value, bool) else float(value)
     except (TypeError, ValueError):
         return math.nan
 
@@ -126,26 +122,54 @@ def exactly_one(name_a: str, a, name_b: str, b) -> None:
         raise ValueError(f"give exactly one of '{name_a}' and '{name_b}' (neither is given)")
 
 
+class WrittenNumber(float):
+    """A number of a file that keeps its text, which ``str`` gives: it may be that of a name (a
+    path ``1e-2``, a folder ``7162e57``)."""
+
+    def __new__(cls, text: str):
+        number = super().__new__(cls, text.replace("_", ""))
+        number.text = text
+        return number
+
+    def __str__(self) -> str:
+        return self.text
+
+    def __reduce__(self):
+        return type(self), (self.text,)
+
+
 @functools.lru_cache(maxsize=1)
 def _yaml_classes() -> tuple[type, type]:
     """The loader and the dumper of PyYAML, which knows the numbers of YAML 1.1, with those of
-    YAML 1.2: an exponent needs neither a point nor a sign (``2e-2``, ``70e9``, ``1.5e6``)."""
+    YAML 1.2: an exponent needs neither a point nor a sign (``2e-2``, ``70e9``, ``1.5e6``). Such
+    a number keeps its text, and is that text as the key of a mapping: a name."""
     import yaml
 
+    number = "!number"
+    written = re.compile(r"[-+]?(?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)[eE][-+]?[0-9]+$")
+
     class Loader(yaml.SafeLoader):
-        pass
+        def flatten_mapping(self, node):
+            super().flatten_mapping(node)
+            for key, _ in node.value:
+                if key.tag == number:
+                    key.tag = "tag:yaml.org,2002:str"
 
     class Dumper(yaml.SafeDumper):
         pass
 
-    number = re.compile(r"[-+]?(?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)[eE][-+]?[0-9]+$")
     for kind in (Loader, Dumper):
-        kind.add_implicit_resolver("tag:yaml.org,2002:float", number, list("-+.0123456789"))
+        kind.add_implicit_resolver(number, written, list("-+.0123456789"))
+    Loader.add_constructor(number, lambda loader, node: WrittenNumber(node.value))
+    Dumper.add_representer(WrittenNumber, lambda to, value: to.represent_scalar(number, str(value)))
+    # (for a program that writes with PyYAML what a configuration holds)
+    yaml.SafeDumper.add_representer(WrittenNumber, yaml.SafeDumper.represent_float)
     return Loader, Dumper
 
 
 def read_yaml(text: str):
-    """What a text of YAML holds; ``2e-2`` and ``70e9`` are numbers, as in JSON and TOML."""
+    """What a text of YAML holds; ``2e-2`` and ``70e9`` are numbers, as in JSON and TOML, which
+    keep their text (:class:`WrittenNumber`)."""
     import yaml
 
     return yaml.load(text, Loader=_yaml_classes()[0])
@@ -170,9 +194,10 @@ def read_numbers(where: str, values: dict, function, *others: str, limits=()) ->
     numbers read as such: a text (``"0.02"``), an integer written ``2.0``. A ``ValueError``
     names the first that is none (``where.name``), before the computations that come ahead of
     the call. The numbers are the arguments of which the default is one, or that are annotated
-    so; one given as None has its default, unless the annotation allows None, which then has a
-    meaning of its own (``fine: float | None = 0.25``). ``others``: the arguments that may be
-    something else; ``limits``: the integers that may be infinite, for no limit."""
+    so; one given as None has its default, if there is one, unless the annotation allows None,
+    which then has a meaning of its own (``fine: float | None = 0.25``). ``others``: the
+    arguments that may be something else; ``limits``: the integers that may be infinite, for no
+    limit."""
     out = dict(values)
     kinds = {"int": int, "float": float}
     for name, parameter in inspect.signature(function).parameters.items():
@@ -182,15 +207,16 @@ def read_numbers(where: str, values: dict, function, *others: str, limits=()) ->
         if name not in out or name in others or kind is None:
             continue
         value, at = out[name], f"{where}.{name}"
-        if value is None:
-            if parameter.default is not None and not annotation.endswith("| None"):
+        free = annotation.endswith("| None") or parameter.default is None
+        if value is None and (free or parameter.default is not parameter.empty):
+            if not free:
                 del out[name]
             continue
         if kind is int:
             out[name] = (as_limit if name in limits else as_integer)(value, at)
             continue
         number = as_number(value, at)
-        if isinstance(value, str):  # (a number stays as it is given)
+        if isinstance(value, (str, WrittenNumber)):  # (a number stays as it is given)
             out[name] = number
     return out
 
@@ -214,7 +240,7 @@ def read_options(where: str, options, function, *left_out: str) -> dict:
 
 
 def unit_vector(v: Iterable[float], name: str) -> np.ndarray:
-    arr = np.asarray(v, dtype=float)
+    arr = as_numbers(v, name)
     if arr.shape != (3,):
         raise ValueError(f"{name}: expected 3 components, got {v!r}")
     norm = np.linalg.norm(arr)
@@ -233,8 +259,8 @@ def as_tensor(
     alone: the tensor stays as given). ``sign``: ``"non-negative"`` or ``"positive
     definite"``. Anything else is a ``ValueError`` that says what is allowed."""
     try:
-        t = np.asarray(value, dtype=float)
-    except (TypeError, ValueError):
+        t = as_numbers(value, name)
+    except ValueError:
         t = np.array(math.nan)
     valid = t.shape in ((), (d,), (d, d)) and bool(np.all(np.isfinite(t)))
     if valid:

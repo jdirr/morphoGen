@@ -14,6 +14,7 @@ from morphogen.config._checks import (
     _floats,
     _integer,
     _items,
+    _natural,
     _positive_float,
     _positive_int,
 )
@@ -243,10 +244,7 @@ def _rve(data, homog: HomogenizationSpec | None = None) -> RVESpec:
     high = None if high == math.inf else high
     spec.min_volume = _positive_float("rve.min_volume", low, optional=True)
     spec.max_volume = _positive_float("rve.max_volume", high, optional=True)
-    boot = data.get("bootstrap", 1000)
-    if isinstance(boot, bool) or not isinstance(boot, int) or boot < 0:
-        raise ConfigError("rve.bootstrap: a non-negative integer (number of replicates)")
-    spec.bootstrap = boot
+    spec.bootstrap = _natural("rve.bootstrap", data.get("bootstrap", 1000))
     spec.weights = str(data.get("weights", "none"))
     if spec.weights not in ("none", "n"):
         raise ConfigError("rve.weights: 'none' or 'n'")
@@ -256,8 +254,7 @@ def _rve(data, homog: HomogenizationSpec | None = None) -> RVESpec:
         sizes = _items("rve.sizes", data["sizes"], "a list of numbers")
         spec.sizes = [_positive_float("rve.sizes", s) for s in sizes]
         reals = data["realizations"]
-        reals = ([reals] * len(spec.sizes) if isinstance(reals, int)
-                 else _items("rve.realizations", reals, "one number, or one per size"))  # fmt: skip
+        reals = reals if isinstance(reals, (list, tuple)) else [reals] * len(spec.sizes)
         if len(reals) != len(spec.sizes):
             raise ConfigError("rve.realizations: one number, or one per size")
         spec.realizations = [_positive_int("rve.realizations", r) for r in reals]

@@ -38,7 +38,7 @@ import numpy as np
 from scipy.sparse import linalg as splinalg
 
 from morphogen import stopping
-from morphogen._utils import check_positive, read_numbers
+from morphogen._utils import check_positive, read_options
 from morphogen.laser.mechanics import Membrane, TensileResult, curve_measures, tensile_test
 from morphogen.laser.specimen import QuadMesh, Specimen
 
@@ -709,4 +709,4 @@ def case_from_config(data):
     kind = d.pop("kind", "tension")
     if kind not in CASES:
         raise ValueError(f"case: one of {sorted(CASES)}")
-    return CASES[kind](**read_numbers(f"case {kind}", d, CASES[kind]))
+    return CASES[kind](**read_options(f"case {kind}", d, CASES[kind]))

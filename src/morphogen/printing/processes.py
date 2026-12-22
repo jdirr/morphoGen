@@ -41,7 +41,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from morphogen._utils import read_yaml
+from morphogen._utils import as_number, as_numbers, read_yaml
 from morphogen.library.units import quantity
 from morphogen.units import UNITS, length_unit  # noqa: F401 (UNITS: its name here)
 
@@ -117,34 +117,43 @@ class Process:
         return out
 
 
+def _lengths(name: str, value, scale: float) -> list[float]:
+    """Lengths in metres: a quantity with its unit, or numbers in units of ``scale``."""
+    if not isinstance(value, str):
+        return (as_numbers(value, name).reshape(-1) * scale).tolist()
+    try:
+        out = quantity(value, "length")
+    except ValueError as exc:
+        raise ValueError(f"{name}: {exc}") from None
+    return list(out) if isinstance(out, tuple) else [out]
+
+
 def _value(key: str, value, scale: float = 1.0):
     """A value of a process from a file or from ``replace``: numbers are in units of
     ``scale`` metres for the lengths."""
     if value is None:
         return None
+    name = f"process: {key}"
     if key in LENGTHS:
-        if isinstance(value, str):
-            out = float(quantity(value, "length"))
-        else:
-            out = float(value) * scale
-        if not (math.isfinite(out) and out > 0):
-            raise ValueError(f"process: {key} must be a positive length, got {value!r}")
-        return out
+        out = _lengths(name, value, scale)
+        if len(out) != 1 or not (math.isfinite(out[0]) and out[0] > 0):
+            raise ValueError(f"{name} must be a positive length, got {value!r}")
+        return out[0]
     if key == "build_volume":
-        if isinstance(value, str):
-            out = quantity(value, "length")
-        else:
-            out = tuple(float(v) * scale for v in value)
-        if len(out) != 3 or min(out) <= 0:
-            raise ValueError("process: build_volume must be three positive lengths")
-        return tuple(float(v) for v in out)
+        out = _lengths(name, value, scale)
+        if len(out) != 3 or not min(out) > 0:
+            raise ValueError(f"{name} must be three positive lengths")
+        return tuple(out)
     if key in ("overhang", "strut_overhang"):
-        out = float(str(value).replace("°", "").replace("deg", "").strip())
+        degrees = value
+        if isinstance(value, str):
+            degrees = value.replace("°", "").replace("deg", "").strip()
+        out = as_number(degrees, name)
         if not 0 < out < 90:
-            raise ValueError(f"process: {key} between 0 and 90 degrees, got {value!r}")
+            raise ValueError(f"{name} between 0 and 90 degrees, got {value!r}")
         return out
     if key == "slenderness":
-        return float(value)
+        return as_number(value, name)
     if key == "supports":
         if not isinstance(value, bool):
             raise ValueError("process: supports is true or false")

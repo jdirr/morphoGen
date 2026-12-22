@@ -50,7 +50,7 @@ import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-from morphogen._utils import as_numbers, as_triplet, check_positive, read_numbers
+from morphogen._utils import as_integer, as_numbers, as_triplet, check_positive, read_numbers
 from morphogen.lattices.grading import Expression, Gradient, axis_index, gradients_of
 from morphogen.models.lattice import CELLS, CellSpec, unit_cell_struts
 from morphogen.seeding import SeedLike, make_rng
@@ -686,7 +686,7 @@ class LatticeStructure:
                 surface = fitted(surface, domain.lower, domain.upper)
             params["surface"] = surface
         lengths = np.asarray(domain.size, dtype=float)
-        a = int(params.get("axis", 2))
+        a = as_integer(params.get("axis", 2), "axis")
         span = np.delete(lengths, a)
         params.setdefault(
             "radius", 0.5 * float(span.min()) if shape != "sphere" else 0.5 * float(lengths.min())

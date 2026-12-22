@@ -7,7 +7,9 @@ from morphogen.config._checks import (
     _check_keys,
     _float,
     _floats,
+    _integer,
     _list_of,
+    _natural,
     _number,
     _positive_int,
 )
@@ -146,13 +148,11 @@ def _view(section: str, data, homog: HomogenizationSpec | None, *, video: bool) 
     axis = data.get("axis", 2)
     if isinstance(axis, bool) or axis not in (0, 1, 2):
         raise ConfigError(f"{section}.axis: 0, 1 or 2")
-    phase = data.get("phase", 1)
-    if isinstance(phase, bool) or not isinstance(phase, int) or phase < 0:
-        raise ConfigError(f"{section}.phase: a phase number")
+    phase = _natural(f"{section}.phase", data.get("phase", 1))
     magnification = data.get("magnification")
     if magnification is not None:
         magnification = _number(f"{section}.magnification", magnification, 0.0, 1e12)
-    cut = data.get("section")
+    cut = data.get("section") or None  # (false: none)
     if cut is not None:
         if not fe:
             raise ConfigError(
@@ -162,7 +162,8 @@ def _view(section: str, data, homog: HomogenizationSpec | None, *, video: bool) 
         if isinstance(cut, dict):
             _check_keys(f"{section}.section", cut, {"axis", "fraction"}, {"axis"})
             cut = (cut["axis"], cut.get("fraction", 0.5))
-        if not isinstance(cut, (list, tuple)) or len(cut) != 2 or cut[0] not in (0, 1, 2):
+        if (not isinstance(cut, (list, tuple)) or len(cut) != 2 or isinstance(cut[0], bool)
+                or cut[0] not in (0, 1, 2)):  # fmt: skip
             raise ConfigError(f"{section}.section: {{axis: 0, 1 or 2, fraction: 0 to 1}}")
         fraction = _float(f"{section}.section.fraction", cut[1])
         if not 0.0 <= fraction <= 1.0:
@@ -254,12 +255,9 @@ def _visualization(data, homog: HomogenizationSpec | None) -> VisualizationSpec:
     if twice:
         raise ConfigError(f"visualization: views write the same files {twice}; name them ('name')")
     size = data.get("size", [640, 480])
-    size = [size, size] if isinstance(size, int) and not isinstance(size, bool) else size
-    if (
-        not isinstance(size, (list, tuple))
-        or len(size) != 2
-        or not all(isinstance(n, int) and not isinstance(n, bool) and 16 <= n <= 8192 for n in size)
-    ):
+    size = size if isinstance(size, (list, tuple)) else [size, size]
+    size = [_integer("visualization.size", n) for n in size]
+    if len(size) != 2 or not all(16 <= n <= 8192 for n in size):
         raise ConfigError("visualization.size: [width, height] in pixels (16 to 8192)")
     return VisualizationSpec(
         figures=figures,

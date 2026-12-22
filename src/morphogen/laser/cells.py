@@ -81,7 +81,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy import sparse
 
-from morphogen._utils import as_bounds, read_numbers
+from morphogen._utils import as_bounds, read_numbers, read_options
 from morphogen.laser.materials import FlowLaw
 from morphogen.laser.mechanics import Membrane, TensileResult, replay
 from morphogen.laser.patterns import distance_to_polyline
@@ -126,7 +126,7 @@ class Phase:
             if "k" in law or law.get("kind") == "hollomon":
                 make = FlowLaw.hollomon
                 law = {k: v for k, v in law.items() if (k, v) != ("kind", "hollomon")}
-            d["law"] = make(**read_numbers("phase law", law, make))
+            d["law"] = make(**read_options("phase law", law, make))
         elif not isinstance(law, FlowLaw):
             raise ValueError(f"phase law: yield_strength, k and n, or the values of a "
                              f"law (kind, sigma0, a, b), got {law!r}")  # fmt: skip
@@ -281,7 +281,7 @@ class CellGrid:
         if "point" in sym:
             images.append(idx[::-1, ::-1])
         if period:
-            m = round(period / self.dx)
+            m = round(period / self.dx) if math.isfinite(period) else 0
             if m < 1 or self.nx % m:
                 raise ValueError("period: a divisor of the length, in cells")
             images.append(np.roll(idx, -m, axis=1))

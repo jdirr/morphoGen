@@ -60,6 +60,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen._utils import as_integer, as_number
 from morphogen.homogenization.sn_curves import SNCurve, curve_from_config
 
 #: The criteria by their names in configurations
@@ -378,7 +379,7 @@ def stress_amplitude(history, tol: float = 1e-10) -> tuple[np.ndarray, np.ndarra
 
 def _positive(name: str, **values) -> None:
     for key, value in values.items():
-        if not (math.isfinite(value) and value > 0):
+        if isinstance(value, bool) or not (math.isfinite(value) and value > 0):
             raise ValueError(f"{name}: a positive {key}, got {value!r}")
 
 
@@ -876,15 +877,13 @@ def criterion_from_config(spec):
                 + (" and planes" if plane else "")
                 + (f"; unknown {unknown}" if unknown else "")
             )
-        try:
-            extra = {
-                key: float(spec[key]) for key in ("cycles", "lowest", "highest") if key in spec
-            }
-            if "planes" in spec:
-                extra["planes"] = int(spec["planes"])
-        except (TypeError, ValueError):
-            raise ValueError(f"fatigue: the cycles, lowest, highest and planes of the "
-                             f"criterion {name!r} are numbers") from None  # fmt: skip
+        extra = {
+            key: as_number(spec[key], f"fatigue.{key}")
+            for key in ("cycles", "lowest", "highest")
+            if key in spec
+        }
+        if "planes" in spec:
+            extra["planes"] = as_integer(spec["planes"], "fatigue.planes")
         return FiniteLife(name, **{key: spec[key] for key in limits}, **extra)
     allowed = set(coefficients) | set(limits) | ({"planes"} if plane else set())
     unknown = sorted(set(spec) - allowed)
@@ -893,11 +892,8 @@ def criterion_from_config(spec):
             f"fatigue: unknown parameters {unknown} of the criterion {name!r}; use "
             f"{list(limits)} or {list(coefficients)}" + (" and 'planes'" if plane else "")
         )
-    try:
-        values = {key: float(value) for key, value in spec.items() if key != "planes"}
-        extra = {"planes": int(spec["planes"])} if "planes" in spec else {}
-    except (TypeError, ValueError):
-        raise ValueError(f"fatigue: the parameters of the criterion {name!r} are numbers") from None
+    values = {key: as_number(v, f"fatigue.{key}") for key, v in spec.items() if key != "planes"}
+    extra = {"planes": as_integer(spec["planes"], "fatigue.planes")} if "planes" in spec else {}
     if all(key in values for key in coefficients) and not any(key in values for key in limits):
         return cls(*(values[key] for key in coefficients), **extra)
     if all(key in values for key in limits) and not any(key in values for key in coefficients):

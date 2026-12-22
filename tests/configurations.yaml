@@ -103,7 +103,7 @@ lattice:
   trim: {shape: cylinder, radius: 30, axis: x}
 material: {young: 1000, poisson: 0.3, density: 1.0}
 analysis:
-  rule: penalty
+  rule: 1.0
   factor: 1.5
   fraction: 0.1
   shear: 0.9

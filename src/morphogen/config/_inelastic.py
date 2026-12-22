@@ -7,7 +7,17 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.config._checks import ConfigError, _check_keys, _integer, _positive_int
+from morphogen._utils import as_integer
+from morphogen.config._checks import (
+    ConfigError,
+    _check_keys,
+    _float,
+    _floats,
+    _given,
+    _integer,
+    _natural,
+    _positive_int,
+)
 from morphogen.homogenization.apparent import (
     CONTACT_OPTIONS,
     INTERFACE_OPTIONS,
@@ -23,7 +33,7 @@ def _beremin(value, paths: dict) -> dict | None:
     ``path`` (the only one, when left out)."""
     from morphogen.homogenization.beremin import Beremin
 
-    if value is None:
+    if not _given(value):
         return None
     name = "homogenization.beremin"
     if not isinstance(value, dict):
@@ -66,7 +76,7 @@ def _fatigue(value, paths: dict, materials: dict) -> dict | None:
     the stresses are averaged before they are judged."""
     from morphogen.homogenization.fatigue import FiniteLife, criterion_from_config
 
-    if value is None:
+    if not _given(value):
         return None
     name = "homogenization.fatigue"
     if not isinstance(value, dict):
@@ -96,10 +106,10 @@ def _fatigue(value, paths: dict, materials: dict) -> dict | None:
     cycle = value.pop("cycle", None)
     steps = np.concatenate([[paths[path].times[0]], paths[path].schedule()])
     if cycle is not None:
-        try:
-            start, end = (float(v) for v in cycle)
-        except (TypeError, ValueError):
-            raise ConfigError(f"{name}.cycle: the times of its start and of its end") from None
+        times = _floats(f"{name}.cycle", cycle)
+        if len(times) != 2:
+            raise ConfigError(f"{name}.cycle: the times of its start and of its end")
+        start, end = times
         if not steps[0] <= start < end <= steps[-1]:
             raise ConfigError(
                 f"{name}.cycle: two times of the path {path!r}, from {steps[0]:g} to "
@@ -143,7 +153,7 @@ def _fatigue(value, paths: dict, materials: dict) -> dict | None:
 
 def _ntfa(raw, paths, base: Path | None) -> dict:
     """Options of the reduced model (NTFA) that follows the loading paths."""
-    if raw is None:
+    if not _given(raw):
         return {}
     if not isinstance(raw, dict):
         raise ConfigError("homogenization.ntfa: a mapping (training, modes, save, full_field)")
@@ -202,12 +212,9 @@ def _microdamage(name: str, value) -> dict:
     _check_keys(name, value, {"tolerance", "passes", "acceleration"}, set())
     out = {}
     if "tolerance" in value:
-        tolerance = value["tolerance"]
-        if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)):
+        out["tolerance"] = _float(f"{name}.tolerance", value["tolerance"])
+        if not 0.0 < out["tolerance"] < 1.0:
             raise ConfigError(f"{name}.tolerance: a number in (0, 1)")
-        if not 0.0 < tolerance < 1.0:
-            raise ConfigError(f"{name}.tolerance: a number in (0, 1)")
-        out["tolerance"] = float(tolerance)
     if "passes" in value:
         out["passes"] = _positive_int(f"{name}.passes", value["passes"])
     if "acceleration" in value:
@@ -229,19 +236,13 @@ def _contact(name: str, value) -> dict:
     for key in ("friction", "stiffness", "tangential", "depth", "tolerance"):
         if key not in value:
             continue
-        number = value[key]
-        if isinstance(number, bool) or not isinstance(number, (int, float)):
-            raise ConfigError(f"{name}.{key}: a number, got {number!r}")
-        out[key] = float(number)
+        out[key] = _float(f"{name}.{key}", value[key])
         if key == "friction" and not (np.isfinite(out[key]) and out[key] >= 0):
             raise ConfigError(f"{name}.friction: Coulomb's coefficient, 0 or more")
         if key != "friction" and not (np.isfinite(out[key]) and out[key] > 0):
             raise ConfigError(f"{name}.{key}: a positive number")
     if "augmentations" in value:
-        count = value["augmentations"]
-        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
-            raise ConfigError(f"{name}.augmentations: a number of updates of the multipliers")
-        out["augmentations"] = count
+        out["augmentations"] = _natural(f"{name}.augmentations", value["augmentations"])
     if "points" in value:
         if value["points"] not in ("gauss", "nodes"):
             raise ConfigError(
@@ -263,10 +264,7 @@ def _interface_numbers(name: str, value: dict, keys) -> dict:
     for key in keys:
         if key not in value or value[key] is None:
             continue
-        number = value[key]
-        if isinstance(number, bool) or not isinstance(number, (int, float)):
-            raise ConfigError(f"{name}.{key}: a number, got {number!r}")
-        out[key] = float(number)
+        out[key] = _float(f"{name}.{key}", value[key])
         if key in ("friction", "viscosity", "r"):
             if not (np.isfinite(out[key]) and out[key] >= 0):
                 raise ConfigError(f"{name}.{key}: a number of 0 or more")
@@ -338,7 +336,7 @@ def _interfaces(name: str, value) -> dict:
             raise ConfigError(f"{name}.faces: 'phases', 'grains' or pairs of phases")
     else:
         try:
-            faces = [[int(p) for p in pair] for pair in faces]
+            faces = [[as_integer(p, "faces") for p in pair] for pair in faces]
         except (TypeError, ValueError):
             faces = []
         if not faces or any(len(pair) != 2 or pair[0] == pair[1] for pair in faces):

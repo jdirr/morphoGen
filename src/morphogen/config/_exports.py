@@ -5,14 +5,13 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-import numpy as np
-
 from morphogen._utils import keyword_names
 from morphogen.config._checks import (
     ConfigError,
     _check_keys,
     _file,
     _float,
+    _given,
     _integer,
     _items,
     _list_of,
@@ -42,7 +41,7 @@ def _toolpath(value) -> dict | None:
     """``outputs.toolpath``: true (the process of the section printability), the name of a
     process, or a mapping of the options of the toolpath (those of
     :func:`~morphogen.printing.toolpaths.toolpath` but its unit, that of the domain)."""
-    if value is None or value is False:
+    if not _given(value):
         return None
     if value is True:
         return {}
@@ -79,7 +78,7 @@ def _toolpath(value) -> dict | None:
 
 def _amitex(value) -> dict | None:
     """``outputs.amitex``: true (the default options), false, or a mapping of options."""
-    if value is None or value is False:
+    if not _given(value):
         return None
     if value is True:
         return {}
@@ -109,7 +108,7 @@ def _code_aster(value) -> dict | None:
     """``outputs.code_aster``: true (the default options), false, or a mapping of options."""
     from morphogen.io.code_aster import CONDITIONS, MESH_FORMATS, PHYSICS
 
-    if value is None or value is False:
+    if not _given(value):
         return None
     if value is True:
         return {}
@@ -141,7 +140,7 @@ def _openfoam(value) -> dict | None:
     """``outputs.openfoam``: true (the default options), false, or a mapping of options."""
     from morphogen.io.openfoam import CONVECTION, KINDS, LATERAL
 
-    if value is None or value is False:
+    if not _given(value):
         return None
     if value is True:
         return {}
@@ -160,7 +159,7 @@ def _openfoam(value) -> dict | None:
     if "axis" in out and out["axis"] not in (0, 1, 2):
         raise ConfigError("outputs.openfoam.axis: 0, 1 or 2")
     if "phases" in out:
-        phases = [out["phases"]] if isinstance(out["phases"], int) else out["phases"]
+        phases = out["phases"] if isinstance(out["phases"], (list, tuple)) else [out["phases"]]
         if not phases:
             raise ConfigError("outputs.openfoam.phases: the phases of the cells")
         name = "outputs.openfoam.phases"
@@ -217,11 +216,10 @@ def _outputs(data, base: Path, domain_unit: str = "") -> OutputSpec:
         surface = _list_of("outputs.surface.formats", surface.get("formats", ["stl"]),
                            SURFACE_FORMATS)  # fmt: skip
         if surface_phases is not None and surface_phases != "all":
-            if np.isscalar(surface_phases) or not all(
-                isinstance(k, int) and 0 <= k <= 255 for k in surface_phases
-            ):
-                raise ConfigError("outputs.surface.phases: 'all' or a list of phases")
-            surface_phases = [int(k) for k in surface_phases]
+            where, expected = "outputs.surface.phases", "'all' or a list of phases"
+            surface_phases = [_integer(where, k) for k in _items(where, surface_phases, expected)]
+            if not all(0 <= k <= 255 for k in surface_phases):
+                raise ConfigError(f"{where}: phases from 0 to 255")
     surface = _list_of("outputs.surface", surface, SURFACE_FORMATS)
     if "unit" in surface_options or set(surface) - {"stl"}:  # the files that name their unit
         from morphogen.io.printing import UNITS_3MF, UNITS_STEP

@@ -31,6 +31,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen._utils import as_numbers, read_options
 from morphogen.models.graded import PROFILES as _GRADED_PROFILES
 from morphogen.models.graded import profile_values
 
@@ -89,7 +90,7 @@ class Gradient:
             object.__setattr__(self, "profile", "steps")
         if self.profile not in PROFILES:
             raise ValueError(f"gradient.profile: one of {', '.join(PROFILES)}")
-        values = tuple(float(v) for v in np.atleast_1d(np.asarray(self.values, dtype=float)))
+        values = tuple(np.atleast_1d(as_numbers(self.values, "gradient.values")).tolist())
         if not values or not all(math.isfinite(v) for v in values):
             raise ValueError("gradient.values: finite numbers")
         if self.profile != "steps" and len(values) != 2:
@@ -102,7 +103,7 @@ class Gradient:
         object.__setattr__(self, "values", values)
         axis_index(self.axis)
         if self.center is not None:
-            c = tuple(float(v) for v in self.center)
+            c = tuple(as_numbers(self.center, "gradient.center").tolist())
             if len(c) != 3:
                 raise ValueError("gradient.center: three coordinates")
             object.__setattr__(self, "center", c)
@@ -118,11 +119,7 @@ class Gradient:
             return spec
         if not isinstance(spec, dict):
             raise ValueError("a gradient is a mapping {property, along, profile, values, ...}")
-        allowed = {f for f in cls.__dataclass_fields__}
-        unknown = sorted(set(spec) - allowed)
-        if unknown:
-            raise ValueError(f"gradient: unknown keys {unknown}; allowed: {sorted(allowed)}")
-        return cls(**spec)
+        return cls(**read_options("gradient", spec, cls))
 
     def factor(self, t) -> np.ndarray:
         """The factor (the material index) at the reduced coordinates ``t``."""
@@ -164,6 +161,8 @@ def gradients_of(specs) -> tuple[Gradient, ...]:
         return ()
     if isinstance(specs, (Gradient, dict)):
         specs = [specs]
+    if not isinstance(specs, (list, tuple)):
+        raise ValueError(f"gradients: a gradient, or a list of them, got {specs!r}")
     return tuple(Gradient.from_config(s) for s in specs)
 
 

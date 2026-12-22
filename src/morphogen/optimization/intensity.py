@@ -52,7 +52,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_number
+from morphogen._utils import as_number, as_triplet
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA
@@ -179,10 +179,7 @@ class IntensityOptimization(CellOptimization):
         if controls is None:  # a node every median diameter (every mean edge of the grains)
             step = 2.0 * float(np.median(sizes))
             controls = np.clip(np.rint(lengths / step), 2, 32).astype(int)
-        controls = np.broadcast_to(np.asarray(controls), (3,))
-        if controls.dtype.kind not in "iu" or controls.min() < 1:
-            raise ValueError("controls: positive numbers of nodes along each axis")
-        self.controls = tuple(int(c) for c in controls)
+        self.controls = as_triplet(controls, "controls", positive=True, integer=True)
         lower = np.asarray(domain.lower, dtype=float)
         for sample in self.samples:
             sample.weights = retention_matrix(sample.units.anchors(), self.controls, lower, lengths)

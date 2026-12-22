@@ -42,6 +42,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 
 from morphogen import theory
+from morphogen._utils import as_numbers
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
@@ -389,10 +390,7 @@ class ConditionalDeadLeaves(Model):
     )  # fmt: skip
 
     def _validate(self) -> None:
-        try:
-            c = np.asarray(self.coverage, dtype=float)
-        except (TypeError, ValueError):
-            raise ValueError("coverage: a matrix of numbers (n + 1 rows of n)") from None
+        c = as_numbers(self.coverage, "coverage")  # (n + 1 rows of n)
         if c.ndim != 2 or c.shape[0] != c.shape[1] + 1 or not 1 <= c.shape[1] <= 255:
             raise ValueError("coverage: n + 1 rows (uncovered, colours 1 to n) of n colours")
         if np.any(c < 0) or not np.all(np.isfinite(c)):

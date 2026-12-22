@@ -49,6 +49,7 @@ import re
 import numpy as np
 from scipy import ndimage
 
+from morphogen._utils import as_number, as_numbers
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
@@ -70,8 +71,8 @@ class Anisotropy:
     elongation: float | None = None
 
     def __post_init__(self) -> None:
-        s = tuple(float(v) for v in np.ravel(self.stretch))
-        e = tuple(float(v) for v in np.ravel(self.euler))
+        s = tuple(np.ravel(as_numbers(self.stretch, "anisotropy: stretch")).tolist())
+        e = tuple(np.ravel(as_numbers(self.euler, "anisotropy: euler")).tolist())
         if len(s) != 3 or not all(math.isfinite(v) and v > 0.0 for v in s):
             raise ValueError(f"anisotropy: stretch: three positive numbers, got {self.stretch}")
         if len(e) != 3 or not all(math.isfinite(v) for v in e):
@@ -138,7 +139,7 @@ def anisotropy_from_config(value, name: str = "anisotropy") -> Anisotropy | None
                 stretch=value.get("stretch", (1.0, 1.0, 1.0)),
                 euler=value.get("euler", (0.0, 0.0, 0.0)),
             )
-        numbers = [float(v) for v in value]
+        numbers = [as_number(v, name) for v in value]
         if len(numbers) not in (3, 6):
             raise ValueError("3 stretches, or 3 stretches and 3 Euler angles")
         return Anisotropy(stretch=numbers[:3], euler=numbers[3:] or (0.0, 0.0, 0.0))

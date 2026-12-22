@@ -51,7 +51,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers, read_numbers
+from morphogen._utils import as_number, as_numbers, check_positive, read_options
 
 #: Elements of the compositions (wt%).
 ELEMENTS = ("C", "N", "Si", "Mn", "Ni", "Cr", "Mo", "V")
@@ -59,13 +59,21 @@ ELEMENTS = ("C", "N", "Si", "Mn", "Ni", "Cr", "Mo", "V")
 C_FERRITE, C_EUTECTOID = 0.02, 0.77
 
 
-def _composition(data) -> dict[str, float]:
-    comp = dict.fromkeys(ELEMENTS, 0.0)
-    for k, v in dict(data or {}).items():
+def _contents(data, name: str) -> dict[str, float]:
+    """The contents of a mapping of elements, positive or zero, or a ``ValueError`` that names
+    the element."""
+    if not isinstance(data, dict):
+        raise ValueError(f"{name}: a mapping of the elements to their contents, got {data!r}")
+    contents = {}
+    for k, v in data.items():
         if k not in ELEMENTS:
-            raise ValueError(f"composition: unknown element {k!r} (one of {ELEMENTS})")
-        comp[k] = as_number(v, f"composition.{k}")
-    return comp
+            raise ValueError(f"{name}: unknown element {k!r} (one of {ELEMENTS})")
+        contents[k] = check_positive(as_number(v, f"{name}.{k}"), f"{name}.{k}", allow_zero=True)
+    return contents
+
+
+def _composition(data) -> dict[str, float]:
+    return dict.fromkeys(ELEMENTS, 0.0) | _contents(data or {}, "composition")
 
 
 def andrews_ac(comp) -> tuple[float, float]:
@@ -166,7 +174,7 @@ class Tempering:
     def from_config(cls, data) -> Tempering:
         if isinstance(data, Tempering):
             return data
-        return cls(**read_numbers("tempering", dict(data or {}), cls))
+        return cls(**read_options("tempering", dict(data or {}), cls))
 
 
 class _Model:
@@ -540,7 +548,7 @@ def model_from_config(data):
         data["tempering"] = Tempering.from_config(data["tempering"])
     if "table" in data:
         data["table"] = tuple(map(tuple, as_numbers(data["table"], "metallurgy.table").tolist()))
-    return MODELS[kind](**read_numbers("metallurgy", data, MODELS[kind]))
+    return MODELS[kind](**read_options("metallurgy", data, MODELS[kind]))
 
 
 # -- composition changes in the melt pool --------------------------------------------------
@@ -572,15 +580,13 @@ class Alloying:
             raise ValueError("faces: top, bottom or both")
         if not 0 <= self.efficiency <= 1:
             raise ValueError("efficiency in [0, 1]")
-        for k in self.elements:
-            if k not in ELEMENTS:
-                raise ValueError(f"elements: one of {ELEMENTS}")
+        self.elements = _contents(self.elements, "alloying.elements")
 
     @classmethod
     def from_config(cls, data):
         if data is None or isinstance(data, Alloying):
             return data
-        return cls(**read_numbers("alloying", dict(data), cls))
+        return cls(**read_options("alloying", dict(data), cls))
 
     def mix(
         self,

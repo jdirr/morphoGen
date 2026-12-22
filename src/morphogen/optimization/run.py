@@ -66,7 +66,16 @@ import numpy as np
 from morphogen import io
 from morphogen._utils import as_triplet, to_jsonable
 from morphogen.config import ConfigError
-from morphogen.config._checks import _check_keys, _file, _float, _list_of, _mapping
+from morphogen.config._checks import (
+    _check_keys,
+    _file,
+    _float,
+    _list_of,
+    _mapping,
+    _natural,
+    _numbers,
+    _seed,
+)
 from morphogen.config._files import _read_source
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
@@ -122,9 +131,11 @@ UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core", "turn
 #: The settings of the designs of intensity alone
 INTENSITY_SETTINGS = ("model", "realizations", "controls", "validation", "risk", "alpha",
                       "refresh")  # fmt: skip
+_MADE = {"voxels": CellOptimization, "units": UnitOptimization,
+         "intensity": IntensityOptimization}  # fmt: skip
 #: The designs: the densities of the voxels, the units of the start, or the intensity of a
 #: random model of units
-DESIGNS = ("voxels", "units", "intensity")
+DESIGNS = tuple(_MADE)
 
 
 @dataclass
@@ -151,9 +162,7 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         {"optimization", "seed", "outputs", "threads", "version"},
         {"optimization"},
     )
-    seed = data.get("seed")
-    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
-        raise ConfigError(f"seed: expected a non-negative integer, got {seed!r}")
+    seed = _seed(data)
     opt = _mapping("optimization", data["optimization"])
     _check_keys("optimization", opt, SETTINGS, {"grid"})
     grid = opt.pop("grid")
@@ -163,7 +172,9 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         raise ConfigError(f"{exc} (three positive integers, nz = 1 for planar cells)") from None
     design = opt.pop("design", "voxels")
     if design not in DESIGNS:
-        raise ConfigError(f"optimization.design: one of {DESIGNS}, got {design!r}")
+        raise ConfigError(f"optimization.design: one of {', '.join(DESIGNS)}, got {design!r}")
+    for made in (CellOptimization, _MADE[design]):
+        opt = _numbers("optimization", opt, made)
     start = opt.pop("start", None)
     micro = None
     if start is not None:
@@ -223,9 +234,7 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
     _check_keys(
         "outputs", out, {"directory", "name", "image", "density", "geometry", "check_refinement"}
     )
-    check = out.get("check_refinement", 2)
-    if isinstance(check, bool) or not isinstance(check, int) or check < 0:
-        raise ConfigError(f"outputs.check_refinement: a non-negative integer, got {check!r}")
+    check = _natural("outputs.check_refinement", out.get("check_refinement", 2))
     directory = _file("outputs.directory", out.get("directory", "morphogen_optimization"), base)
     return OptimizationConfig(
         optimization=optimization,
@@ -261,9 +270,7 @@ def _intensity(opt: dict, grid, seed, material, start):
     for key in UNIT_SETTINGS:
         if key in opt and key != "supersampling":
             raise ConfigError(f"optimization.{key}: for a design of units")
-    validation = opt.pop("validation", 8)
-    if isinstance(validation, bool) or not isinstance(validation, int) or validation < 0:
-        raise ConfigError(f"optimization.validation: a non-negative integer, got {validation!r}")
+    validation = _natural("optimization.validation", opt.pop("validation", 8))
     cell_size = _float("optimization.cell_size", opt.pop("cell_size", 1.0))
     if not cell_size > 0:
         raise ConfigError("optimization.cell_size: must be positive")

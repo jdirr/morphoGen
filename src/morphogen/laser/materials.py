@@ -51,7 +51,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from morphogen._utils import as_numbers, read_numbers
+from morphogen._utils import as_number, as_numbers, check_positive, read_numbers
 from morphogen.laser.heat import ThermalProperties
 from morphogen.laser.metallurgy import (
     PeakHardening,
@@ -300,7 +300,51 @@ class StrengthTable:
     def from_config(cls, data) -> StrengthTable:
         if isinstance(data, StrengthTable):
             return data
-        return cls(tuple(map(tuple, as_numbers(data, "strength").tolist())))
+        rows = as_numbers(data, "strength")
+        if rows.ndim != 2 or rows.shape[1] != 4:
+            raise ValueError(f"strength: rows (HV, R_p, R_m, A_g), got {data!r}")
+        return cls(tuple(map(tuple, rows.tolist())))
+
+
+#: The numbers that each criterion of the texture of a sheet needs, and those it may have
+TEXTURES = {"hill48": ("r0", "r45", "r90"),
+            "yld2000": ("s0", "s45", "s90", "sb", "r0", "r45", "r90")}  # fmt: skip
+TEXTURE_OPTIONS = ("memory", "rb", "a")
+
+
+def _texture(data) -> dict | None:
+    """The ``anisotropy`` of a configuration, its numbers read; None: an isotropic sheet."""
+    if not data:
+        return None
+    known = ("criterion", *TEXTURES["yld2000"], *TEXTURE_OPTIONS)
+    if not isinstance(data, dict) or set(data) - set(known):
+        raise ValueError(f"anisotropy: a mapping of {', '.join(known)}, got {data!r}")
+    out = {k: v if k == "criterion" else as_number(v, f"anisotropy.{k}")
+           for k, v in data.items() if v is not None}  # fmt: skip
+    criterion = out.get("criterion", "hill48")
+    if criterion not in TEXTURES:
+        raise ValueError(f"anisotropy.criterion: one of {', '.join(TEXTURES)}, got {criterion!r}")
+    missing = [k for k in TEXTURES[criterion] if k not in out]
+    if missing:
+        raise ValueError(f"anisotropy ({criterion}): missing {missing}")
+    return out
+
+
+def _brittleness(data) -> dict | None:
+    """The ``fracture`` of a configuration, its numbers read; None: a ductile sheet."""
+    if not data:
+        return None
+    if not isinstance(data, dict) or set(data) - {"hardness", "critical", "radius"}:
+        raise ValueError(f"fracture: a mapping of hardness, critical and radius, got {data!r}")
+    out = {k: as_numbers(v, f"fracture.{k}").tolist() for k, v in data.items() if v is not None}
+    missing = [k for k in ("hardness", "critical") if k not in out]
+    if missing:
+        raise ValueError(f"fracture: missing {missing}")
+    if np.ndim(out["hardness"]) > 1 or np.shape(out["hardness"]) != np.shape(out["critical"]):
+        raise ValueError("fracture.critical: the strain of each hardness")
+    if "radius" in out:
+        out["radius"] = check_positive(out["radius"], "fracture.radius", allow_zero=True)
+    return out
 
 
 _YLD_FITS: dict = {}
@@ -316,7 +360,7 @@ def _yld2000_coefficients(material) -> tuple:
         for k in ("s0", "s45", "s90", "sb", "r0", "r45", "r90", "rb", "a")
     )
     if key not in _YLD_FITS:
-        missing = [k for k in ("s0", "s45", "s90", "sb", "r0", "r45", "r90") if k not in a]
+        missing = [k for k in TEXTURES["yld2000"] if k not in a]
         if missing:
             raise ValueError(f"anisotropy yld2000: give {missing}")
         _YLD_FITS[key] = yld2000_from_data(
@@ -448,7 +492,9 @@ class SheetMaterial:
             return data
         if isinstance(data, str):
             return sheet_material(data)
-        data = read_numbers("material", dict(data), cls)
+        if not isinstance(data, dict):
+            raise ValueError(f"the name of a preset or a mapping, got {data!r}")
+        data = read_numbers("material", data, cls)
         base = sheet_material(data.pop("preset")) if "preset" in data else None
         if "thermal" in data:
             th = data["thermal"]
@@ -469,11 +515,13 @@ class SheetMaterial:
                     k: getattr(base.metallurgy, k)
                     for k in type(base.metallurgy).__dataclass_fields__
                 }
-                params.update(met)
+                params.update(read_numbers("metallurgy", met, type(base.metallurgy)))
                 met = {"kind": kind, **params}
             data["metallurgy"] = model_from_config(met)
-        if "strength" in data:
-            data["strength"] = StrengthTable.from_config(data["strength"])
+        for key, read in (("strength", StrengthTable.from_config), ("anisotropy", _texture),
+                          ("fracture", _brittleness)):  # fmt: skip
+            if key in data:
+                data[key] = read(data[key])
         if base is not None:
             return replace(base, **data)
         missing = {"name", "thermal", "metallurgy", "strength"} - set(data)

@@ -32,9 +32,10 @@ from typing import ClassVar
 
 import numpy as np
 
+from morphogen._utils import as_numbers
 from morphogen.domain import Domain
 from morphogen.models.base import Microstructure, Model, param, register
-from morphogen.seeding import SeedLike, describe_seed
+from morphogen.seeding import SeedLike, describe_seed, seed_sequence
 
 #: The spawn key of the stream of the thresholds of the units, after that of the seed (the
 #: realization of the model thinned draws from the seed itself)
@@ -69,21 +70,10 @@ def retention_matrix(points, shape, origin, size):
     )  # duplicates (one node along an axis) add up
 
 
-def _sequence(seed: SeedLike) -> np.random.SeedSequence:
-    """The seed sequence of a seed (an integer, a sequence, or None for fresh entropy)."""
-    if isinstance(seed, np.random.SeedSequence):
-        return seed
-    if seed is None:
-        return np.random.SeedSequence()
-    if isinstance(seed, bool) or int(seed) != seed or int(seed) < 0:
-        raise ValueError(f"seed: expected a non-negative integer, got {seed!r}")
-    return np.random.SeedSequence(int(seed))
-
-
 def thresholds_stream(seed: SeedLike) -> np.random.Generator:
     """The generator of the thresholds of the units of the realization of ``seed`` (a
     stream of its own: the realization of the model draws from the seed itself)."""
-    ss = _sequence(seed)
+    ss = seed_sequence(seed)
     return np.random.default_rng(
         np.random.SeedSequence(entropy=ss.entropy, spawn_key=(*ss.spawn_key, THRESHOLDS))
     )
@@ -137,10 +127,7 @@ class ThinnedModel(Model):
     def retention_values(self) -> np.ndarray:
         """The values of the field at the nodes of its grid (``nx`` x ``ny`` x ``nz``; one
         node for a uniform thinning)."""
-        try:
-            values = np.asarray(self.retention, dtype=float)
-        except (TypeError, ValueError):
-            raise ValueError("retention: a number or nested lists of numbers") from None
+        values = as_numbers(self.retention, "retention")
         if values.ndim == 0:
             return values.reshape(1, 1, 1)
         if values.ndim != 3 or min(values.shape) < 1:
@@ -206,7 +193,7 @@ class ThinnedModel(Model):
             base = self.model.generate(domain, seed)
             rng, info = seed, None
         else:
-            ss = _sequence(seed)
+            ss = seed_sequence(seed)
             base = self.model.generate(domain, ss)
             rng, info = thresholds_stream(ss), describe_seed(ss)
         units = UnitSet(base)

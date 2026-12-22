@@ -8,7 +8,9 @@ from morphogen._utils import as_triplet
 from morphogen.config._checks import (
     ConfigError,
     _check_keys,
-    _phase_number,
+    _float,
+    _integer,
+    _natural,
     _positive_float,
     _positive_int,
 )
@@ -29,15 +31,16 @@ def _voxels(data) -> VoxelSpec:
     shape, size = data.get("shape"), data.get("voxel_size")
     try:
         if "voxel_size" in data:
-            as_triplet(size, "voxels.voxel_size", positive=True)
+            sizes = as_triplet(size, "voxels.voxel_size", positive=True)
+            size = list(sizes) if np.ndim(size) else sizes[0]
         elif isinstance(shape, (list, tuple, np.ndarray)):
             shape = as_triplet(shape, "voxels.shape", positive=True, integer=True)
         else:
             shape = _positive_int("voxels.shape", shape)
     except ValueError as exc:
         raise ConfigError(str(exc)) from None
-    ss = data.get("supersampling", 1)
-    if isinstance(ss, bool) or not isinstance(ss, int) or not 1 <= ss <= 6:
+    ss = _integer("voxels.supersampling", data.get("supersampling", 1))
+    if not 1 <= ss <= 6:
         raise ConfigError("voxels.supersampling: an integer between 1 and 6")
     section = data.get("section")
     if section is not None:
@@ -81,10 +84,7 @@ def _mesh(data) -> MeshSpec:
         raise ConfigError("mesh.grains: true (one subdomain per grain of a tessellation) or false")
     min_feature = data.get("min_feature")
     if min_feature is not None:
-        try:
-            min_feature = float(min_feature)
-        except (TypeError, ValueError):
-            min_feature = -1.0
+        min_feature = _float("mesh.min_feature", min_feature)
         if not 0.0 <= min_feature < float("inf"):
             raise ConfigError("mesh.min_feature: a non-negative length (0 keeps the exact cells)")
     order = data.get("order")
@@ -135,10 +135,7 @@ def _mesh(data) -> MeshSpec:
     if z is not None:
         if plane is False:
             raise ConfigError("mesh.z: the height of the sections of the plane (mesh.plane)")
-        try:
-            z = float(z)
-        except (TypeError, ValueError):
-            raise ConfigError("mesh.z: the height of the plane of the sections") from None
+        z = _float("mesh.z", z)
     plate = data.get("plate")
     if plate is not None:
         if plane is False:
@@ -180,20 +177,18 @@ def _plate_layers(value) -> tuple:
         thickness = _positive_float(f"{where}.thickness", layer["thickness"])
         divisions = _positive_int(f"{where}.divisions", layer.get("divisions", 1))
         phase = layer.get("phase")
-        if phase is not None and not _phase_number(phase):
-            raise ConfigError(f"{where}.phase: a phase (a non-negative integer), or none for "
-                              "those of the plane")  # fmt: skip
+        if phase is not None:  # (none: those of the plane)
+            phase = _natural(f"{where}.phase", phase)
         mapping = layer.get("map")
         if mapping is not None:
             if phase is not None:
                 raise ConfigError(f"{where}: a phase or a map of the phases of the plane, not "
                                   "both")  # fmt: skip
-            if not isinstance(mapping, dict) or not mapping or not all(
-                    _phase_number(a) and _phase_number(b) for a, b in mapping.items()):  # fmt: skip
+            if not isinstance(mapping, dict) or not mapping:
                 raise ConfigError(f"{where}.map: the phases of the plane mapped to others in "
-                                  "this layer ({plane phase: phase}, non-negative "
-                                  "integers)")  # fmt: skip
-            phase = {int(a): int(b) for a, b in mapping.items()}
+                                  "this layer ({plane phase: phase})")  # fmt: skip
+            phase = {_natural(f"{where}.map", a): _natural(f"{where}.map", b)
+                     for a, b in mapping.items()}  # fmt: skip
         layers.append((thickness, divisions, phase))
     return tuple(layers)
 

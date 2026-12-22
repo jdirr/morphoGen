@@ -254,6 +254,7 @@ def test_fracture_of_the_hard_points_of_a_sheet():
 def test_cellular_section_of_a_configuration(tmp_path):
     from morphogen.config import ConfigError
     from morphogen.laser import load_laser_config, run_laser
+    from morphogen.laser.run import cellular_problem
 
     data = {
         "laser_sheet": {
@@ -278,6 +279,9 @@ def test_cellular_section_of_a_configuration(tmp_path):
     assert summary["cellular"]["evaluations"] >= 1
     assert (out / "cells.csv").is_file() and (out / "cells_design.csv").is_file()
     assert "cellular" in summary["designs"]
+    alone = load_laser_config({**data, "cellular": {**data["cellular"], "case": False}})
+    problems = [repr(cellular_problem(c.cellular, c.case)) for c in (cfg, alone)]
+    assert problems[0] == problems[1]  # (the case of a structure put off)
     with pytest.raises(ConfigError):
         load_laser_config({**data, "cellular": {"method": "simulated_annealing"}})
     with pytest.raises(ConfigError):

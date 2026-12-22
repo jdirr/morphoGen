@@ -1,5 +1,7 @@
 """Domains, grids, seeds, distributions, orientations and images."""
 
+import math
+
 import numpy as np
 import pytest
 from scipy import stats
@@ -7,7 +9,7 @@ from scipy import stats
 import morphogen as mg
 from morphogen import distributions as dist
 from morphogen import orientations as ori
-from morphogen.seeding import derive_seed, make_rng, seed_from_description
+from morphogen.seeding import derive_seed, make_rng, seed_from_description, seed_sequence
 
 # -- domains and grids -------------------------------------------------------------------
 
@@ -84,6 +86,17 @@ def test_the_parts_of_a_grid():
 
 
 # -- seeds ---------------------------------------------------------------------------------
+
+
+def test_what_a_seed_is():
+    """A whole number (``2.0`` is one), a sequence, or none; the rest is refused by name."""
+    given = np.random.SeedSequence(5, spawn_key=(1,))
+    assert seed_sequence(given) is given
+    assert seed_sequence(7.0).entropy == seed_sequence(np.int64(7)).entropy == 7
+    assert seed_sequence(None).entropy != seed_sequence(None).entropy
+    for wrong in (True, -1, 1.5, "7", [7], math.inf):
+        with pytest.raises(ValueError, match="seed: expected a non-negative integer"):
+            seed_sequence(wrong)
 
 
 def test_seeds_are_reproducible_and_independent():

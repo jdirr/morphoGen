@@ -32,7 +32,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers
+from morphogen._utils import as_integer, as_number, as_numbers
 
 #: The degrees of freedom of a node
 COMPONENTS = ("x", "y", "z", "rx", "ry", "rz")
@@ -109,7 +109,8 @@ class NodeSelection:
             ((axis, value),) = plane.items()
             if isinstance(value, str) and value.lower() not in ("min", "max"):
                 raise ValueError("selection.plane: a coordinate, min or max")
-            out["plane"] = (_axis(axis), value.lower() if isinstance(value, str) else float(value))
+            value = value.lower() if isinstance(value, str) else as_number(value, "selection.plane")
+            out["plane"] = (_axis(axis), value)
         if "box" in spec:
             box = as_numbers(spec["box"], "selection.box")
             if box.shape != (2, 3):
@@ -131,7 +132,8 @@ class NodeSelection:
             out["point"] = tuple(p)
         for key in ("nodes", "cells"):
             if key in spec:
-                out[key] = tuple(int(v) for v in np.ravel(spec[key]))
+                numbers = as_numbers(spec[key], f"selection.{key}")
+                out[key] = tuple(as_integer(v, f"selection.{key}") for v in np.ravel(numbers))
         return cls(**out)
 
     def to_dict(self) -> dict:

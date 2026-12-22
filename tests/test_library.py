@@ -23,7 +23,7 @@ from morphogen import library as lib
 from morphogen.cli.catalog import read_templates
 from morphogen.cli.samples import parse_material
 from morphogen.config import ConfigError, load_config
-from morphogen.homogenization import homogenize, materials_from_config
+from morphogen.homogenization import Material, homogenize, materials_from_config
 from morphogen.homogenization.materials import young_poisson
 from morphogen.library import Library, Units, quantity
 from morphogen.library.units import IACS, VACUUM_PERMITTIVITY
@@ -337,6 +337,21 @@ def test_materials_of_the_configurations():
     assert rubber.shear == pytest.approx(0.4143195, rel=1e-9)
     with pytest.raises(ValueError, match="no behaviour 'plasticity'"):
         materials_from_config({0: {"library": "natural_rubber", "behaviour": "plasticity"}})
+
+
+def test_a_law_put_off_by_false():
+    """``false`` in place of a law of a material leaves it out: its own, or that which an entry
+    of the library brings (a rubber then homogenized as a linear solid, its units unasked)."""
+    steel = {"young": 210e9, "poisson": 0.3}
+    laws = ("plasticity", "crystal_plasticity", "porous_plasticity", "viscoelasticity",
+            "hyperelasticity", "damage", "ferromagnet", "coupling")  # fmt: skip
+    assert Material.from_config({**steel, **dict.fromkeys(laws, False)}) == Material(**steel)
+    rubber = {"library": "natural_rubber", "behaviour": "hyperelasticity"}
+    assert materials_from_config({0: rubber})[0].hyperelasticity is not None
+    linear = {"library": "natural_rubber", "hyperelasticity": False}
+    assert materials_from_config({0: linear, 1: "epoxy"})[0].hyperelasticity is None
+    with pytest.raises(ValueError, match="young"):  # (a number is no law)
+        Material.from_config({**steel, "young": False})
 
 
 def test_the_tows_of_fibres_of_the_library():

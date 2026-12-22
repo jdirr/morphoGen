@@ -55,7 +55,7 @@ from scipy.special import erf, k0
 
 from morphogen import stopping
 from morphogen._jit import njit, prange
-from morphogen._utils import read_numbers
+from morphogen._utils import read_options
 
 #: Stefan–Boltzmann constant (W m⁻² K⁻⁴).
 STEFAN_BOLTZMANN = 5.670374419e-8
@@ -116,7 +116,7 @@ class ThermalProperties:
     def from_config(cls, data) -> ThermalProperties:
         if isinstance(data, ThermalProperties):
             return data
-        return cls(**read_numbers("thermal", dict(data or {}), cls))
+        return cls(**read_options("thermal", dict(data or {}), cls))
 
 
 @dataclass(frozen=True)
@@ -165,7 +165,7 @@ class Beam:
     def from_config(cls, data) -> Beam:
         if isinstance(data, Beam):
             return data
-        return cls(**read_numbers("beam", dict(data), cls))
+        return cls(**read_options("beam", dict(data), cls))
 
 
 # -- closed forms --------------------------------------------------------------------------

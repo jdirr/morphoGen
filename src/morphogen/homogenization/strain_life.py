@@ -65,6 +65,7 @@ import numpy as np
 from scipy import optimize
 
 from morphogen._jit import njit, prange
+from morphogen._utils import as_integer, as_number
 from morphogen.homogenization.fatigue import PLANES, _ball, _spiral
 
 #: The criteria of strain by their names in configurations
@@ -87,7 +88,8 @@ def _positive(name: str, **values) -> None:
 
 def _negative(name: str, **values) -> None:
     for key, value in values.items():
-        if not (math.isfinite(float(value)) and float(value) < 0):
+        number = as_number(value, f"{name}: {key}")
+        if not (math.isfinite(number) and number < 0):
             raise ValueError(f"{name}: a negative {key}, got {value!r}")
 
 
@@ -136,12 +138,12 @@ class StrainLife:
                   ductility=self.ductility)  # fmt: skip
         _negative("StrainLife", exponent=self.exponent,
                   ductility_exponent=self.ductility_exponent)  # fmt: skip
-        if not -1.0 < float(self.poisson) < 0.5:
+        if not -1.0 < as_number(self.poisson, "StrainLife: poisson") < 0.5:
             raise ValueError(
                 f"StrainLife: a Poisson's ratio between -1 and 1/2, got {self.poisson}"
             )
         if self.shear is not None:
-            shear = tuple(float(v) for v in self.shear)
+            shear = tuple(as_number(v, "StrainLife: shear") for v in self.shear)
             if len(shear) != 5:
                 raise ValueError("StrainLife: shear is (G, tau_f, b0, gamma_f, c0)")
             _positive("StrainLife", **{"shear modulus": shear[0], "shear strength": shear[1],
@@ -149,7 +151,7 @@ class StrainLife:
             _negative("StrainLife", **{"shear exponents": max(shear[2], shear[4])})
             object.__setattr__(self, "shear", shear)
         if self.cyclic is not None:
-            cyclic = tuple(float(v) for v in self.cyclic)
+            cyclic = tuple(as_number(v, "StrainLife: cyclic") for v in self.cyclic)
             if len(cyclic) != 2:
                 raise ValueError("StrainLife: cyclic is (K', n')")
             _positive("StrainLife", **{"cyclic strength": cyclic[0], "cyclic exponent": cyclic[1]})
@@ -768,11 +770,9 @@ def strain_criterion_from_config(spec):
                          f"{sorted(allowed - {'curve'})}" + (f"; unknown {unknown}" if unknown
                                                             else ""))  # fmt: skip
     curve = curve_from_config(spec.pop("curve"))
-    try:
-        values = {key: (str(value) if key == "counting" else int(value) if key == "planes"
-                        else float(value)) for key, value in spec.items()}  # fmt: skip
-    except (TypeError, ValueError):
-        raise ValueError(f"fatigue: the parameters of the criterion {name!r} are numbers") from None
+    values = {key: str(value) if key == "counting" else
+              (as_integer if key == "planes" else as_number)(value, f"fatigue.{key}")
+              for key, value in spec.items()}  # fmt: skip
     if name == "fatemi_socie" and "yield_stress" not in values:
         raise ValueError("fatigue: Fatemi and Socie's criterion takes the yield_stress")
     return classes[name](curve, **values)

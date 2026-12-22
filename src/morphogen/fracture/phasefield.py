@@ -63,7 +63,7 @@ import numpy as np
 
 from morphogen import stopping
 from morphogen._jit import njit, prange
-from morphogen._utils import as_number
+from morphogen._utils import as_integer, as_number
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.anderson import Anderson
@@ -133,7 +133,7 @@ class PhaseField:
     def __post_init__(self) -> None:
         if isinstance(self.toughness, dict):
             values = {
-                as_number(p, "toughness: a phase", int): as_number(g, f"toughness.{p}")
+                as_integer(p, "toughness: a phase"): as_number(g, f"toughness.{p}")
                 for p, g in self.toughness.items()
             }
             if not values or any(not (math.isfinite(g) and g > 0) for g in values.values()):

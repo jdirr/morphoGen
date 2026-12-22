@@ -65,6 +65,7 @@ import math
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen._utils import as_integer
 from morphogen.learning.data import Dataset
 from morphogen.learning.logarithmic import (
     _conjugate,
@@ -632,8 +633,8 @@ class Standard(Model):
     def __init__(self, hidden: int = 32, *, internal: int = 8, rate: bool = False,
                  plastic: bool = True, smoothing: float = 0.01, strain: str = "logarithmic",
                  seed: int = 0) -> None:  # fmt: skip
-        if any(isinstance(v, bool) or not isinstance(v, (int, np.integer)) or v < 1
-               for v in (hidden, internal)):  # fmt: skip
+        hidden, internal = as_integer(hidden, "hidden"), as_integer(internal, "internal")
+        if min(hidden, internal) < 1:
             raise ValueError(
                 "hidden, internal: the ridges of the energy and the internal variables, "
                 f"positive integers, got {hidden!r}, {internal!r}"

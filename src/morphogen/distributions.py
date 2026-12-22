@@ -28,7 +28,7 @@ from dataclasses import dataclass
 import numpy as np
 import scipy
 
-from morphogen._utils import check_positive
+from morphogen._utils import as_number, as_numbers, check_positive
 
 #: Quantile at which unbounded distributions are truncated.
 TAIL_QUANTILE = 1.0 - 1e-9
@@ -394,10 +394,10 @@ class TruncatedNormal(Distribution):
     kind = "normal"
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "loc", float(self.loc))
+        object.__setattr__(self, "loc", as_number(self.loc, "normal.mean"))
         object.__setattr__(self, "scale", check_positive(self.scale, "normal.std"))
         object.__setattr__(self, "low", check_positive(self.low, "normal.low", allow_zero=True))
-        object.__setattr__(self, "high", float(self.high))
+        object.__setattr__(self, "high", as_number(self.high, "normal.high"))
         if not self.high > self.low:
             raise ValueError("normal: high must exceed low")
         if not (self.low < self.loc + 8 * self.scale and self.high > self.loc - 8 * self.scale):
@@ -450,7 +450,7 @@ class Discrete(Distribution):
 
     def __post_init__(self) -> None:
         v = tuple(check_positive(x, "discrete.values") for x in self.values)
-        w = np.asarray(self.weights, dtype=float)
+        w = as_numbers(self.weights, "discrete.weights")
         if len(v) == 0 or w.shape != (len(v),):
             raise ValueError("discrete: 'values' and 'weights' must have the same non-zero length")
         if np.any(w < 0) or not w.sum() > 0:
@@ -562,7 +562,7 @@ class PowerLaw(Distribution):
     kind = "power_law"
 
     def __post_init__(self) -> None:
-        a = float(self.exponent)
+        a = as_number(self.exponent, "power_law.exponent")
         if not math.isfinite(a):
             raise ValueError(f"power_law.exponent: a finite number, got {self.exponent!r}")
         lo = check_positive(self.low, "power_law.low")

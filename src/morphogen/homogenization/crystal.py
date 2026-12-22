@@ -416,10 +416,7 @@ def _cleavage_params(name: str, spec: dict, defaults: dict) -> tuple[float, ...]
         key = _ALIASES.get(key, key)
         if key not in allowed:
             raise ValueError(f"{where}: unknown parameter {key!r} {allowed}")
-        try:
-            values[key] = float(value)
-        except (TypeError, ValueError):
-            raise ValueError(f"{where}.{key}: a number, got {value!r}") from None
+        values[key] = as_number(value, f"{where}.{key}")
     if values.get("strength") is None:
         raise ValueError(f"{where}: give the strength (the normal stress that opens the planes)")
     banded = "energy" in values or "length" in values
@@ -520,7 +517,7 @@ def _regularization(name: str, spec: dict, band) -> tuple[dict, tuple[float, flo
             "fracture energy)"
         )
     try:
-        values = {key: float(value) for key, value in band.items()}
+        values = {key: as_number(value, key) for key, value in band.items()}
         if "width" not in values:
             return spec, (values["modulus"], values["length"])
         if "softening" in spec or "length" in spec or "energy" not in spec:
@@ -529,8 +526,8 @@ def _regularization(name: str, spec: dict, band) -> tuple[dict, tuple[float, flo
                 "planes (no softening, no length of elements)"
             )
         found = microdamage_parameters(
-            float(spec.get("strength", math.nan)),
-            float(spec["energy"]),
+            as_number(spec.get("strength", math.nan), "strength"),
+            as_number(spec["energy"], "energy"),
             values["width"],
             values.get("ratio", 1 / 3),
         )
@@ -1206,14 +1203,10 @@ class CrystalPlasticity:
                 )
             common = dict(cleavage)
             closure = _share(common.pop("closure", True), "cleavage.closure")
-            try:
-                friction = float(common.pop("friction", 0.0))
-            except (TypeError, ValueError):
-                raise ValueError("crystal_plasticity.cleavage.friction: a number") from None
-            try:
-                coupling = float(common.pop("coupling", 0.0))
-            except (TypeError, ValueError):
-                raise ValueError("crystal_plasticity.cleavage.coupling: a number") from None
+            friction, coupling = (
+                as_number(common.pop(key, 0.0), f"crystal_plasticity.cleavage.{key}")
+                for key in ("friction", "coupling")
+            )
             band = common.pop("regularization", None)
             for name, own in _named(common.pop("planes"), "cleavage.planes"):
                 if name not in CLEAVAGE:
@@ -1231,15 +1224,12 @@ class CrystalPlasticity:
                         )
                     regular = found
                 planes.append((name, _cleavage_params(name, merged, defaults)))
-        try:
-            saturation = float(saturation)
-            ratio = None if ratio is None else float(ratio)
-            turn = None if turn is None else float(turn)
-            growth = None if growth is None else float(growth)
-        except (TypeError, ValueError):
-            raise ValueError(
-                "crystal_plasticity: c_over_a, twin_saturation and twin_reorientation are numbers"
-            ) from None
+        saturation = as_number(saturation, "crystal_plasticity.twin_saturation")
+        ratio, turn, growth = (
+            None if value is None else as_number(value, f"crystal_plasticity.{key}")
+            for key, value in (("c_over_a", ratio), ("twin_reorientation", turn),
+                               ("twin_reorientation.growth", growth))
+        )  # fmt: skip
         return cls(
             tuple(fams),
             interaction if interaction is not None else (),

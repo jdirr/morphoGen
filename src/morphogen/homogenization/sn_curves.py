@@ -64,6 +64,8 @@ import numpy as np
 import scipy
 from scipy import optimize, special
 
+from morphogen._utils import as_number
+
 #: The life at which the strengths of the curves are given by default (where the classes
 #: of welded details are given)
 REFERENCE = 2.0e6
@@ -172,13 +174,8 @@ def curve_from_config(spec) -> SNCurve:
             "an S–N curve: its strength and slope, and its cycles, knee and after if any"
             + (f"; unknown {unknown}" if unknown else "")
         )
-    try:
-        values = {key: None if value is None else float(value) for key, value in spec.items()}
-    except (TypeError, ValueError):
-        raise ValueError(
-            "an S–N curve: numbers for its strength, slope, cycles, knee and after"
-        ) from None
-    return SNCurve(**values)
+    return SNCurve(**{key: None if value is None else as_number(value, key)
+                      for key, value in spec.items()})  # fmt: skip
 
 
 # -- the fit that keeps the run-outs -----------------------------------------------------------

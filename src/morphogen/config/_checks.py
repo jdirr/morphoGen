@@ -8,6 +8,8 @@ import math
 import os
 from pathlib import Path
 
+import numpy as np
+
 from morphogen._utils import as_integer, as_limit, as_number, as_numbers, read_numbers
 from morphogen.units import SYMBOLS, UNITS, known_unit
 
@@ -46,6 +48,11 @@ def _optional(section: str, value) -> dict | None:
     return _mapping(section, value) if value or isinstance(value, dict) else None
 
 
+def _given(value) -> bool:
+    """Whether a section is there: neither left out, nor empty, nor put off (``false``)."""
+    return value is not None and value is not False
+
+
 def _items(section: str, value, expected: str = "a list") -> list:
     """The items of a list; a name alone is a list of one."""
     try:
@@ -73,7 +80,7 @@ def _unit_given(options: dict, option: str, domain_unit: str, default, names=SYM
 
 
 def _list_of(section: str, value, allowed) -> list[str]:
-    if value is None:
+    if not _given(value):
         return []
     items = _items(section, value, f"a list among {list(allowed)}")
     for item in items:
@@ -132,8 +139,24 @@ def _positive_int(section: str, value) -> int:
     raise ConfigError(f"{section}: expected a positive integer, got {value!r}")
 
 
+def _natural(section: str, value) -> int:
+    """A whole number, 0 or more (a phase, a number of times)."""
+    with contextlib.suppress(ValueError):
+        if (number := as_integer(value, section)) >= 0:
+            return number
+    raise ConfigError(f"{section}: expected a non-negative integer, got {value!r}")
+
+
+def _seed(data: dict) -> int | None:
+    """The ``seed`` of a configuration, None without one."""
+    return None if data.get("seed") is None else _natural("seed", data["seed"])
+
+
 def _file(section: str, value, base: Path) -> Path:
-    """A file or a folder, given from the folder ``base`` of the configuration."""
+    """A file or a folder, given from the folder ``base`` of the configuration (its name may be
+    a number: ``2026``)."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = str(value)
     if not isinstance(value, (str, os.PathLike)):
         raise ConfigError(f"{section}: expected a path, got {value!r}")
     return base / value
@@ -157,11 +180,8 @@ def _solid(section: str, value) -> list[int] | None:
     """The phase, or the phases, of the solid of a part (None: those of its structure)."""
     if value is None:
         return None
-    return [_integer(section, k) for k in (value if isinstance(value, (list, tuple)) else [value])]
-
-
-def _phase_number(value) -> bool:
-    return not isinstance(value, bool) and isinstance(value, int) and value >= 0
+    several = isinstance(value, (list, tuple, np.ndarray))
+    return [_integer(section, k) for k in (value if several else [value])]
 
 
 #: the metres of the units of length and the pascals of the units of the moduli of the

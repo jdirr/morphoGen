@@ -18,6 +18,7 @@ from functools import cached_property, partial
 import numpy as np
 
 # (the module that walks the table, whose functions are looked up when they are called)
+from morphogen._utils import as_integer
 from morphogen.homogenization import apparent
 from morphogen.homogenization.acoustics import PARAMETERS, acoustic_parameters
 from morphogen.homogenization.attenuation import wave_attenuation
@@ -615,8 +616,9 @@ def _plate_buckling(run: Run) -> dict:
     bands = plate_buckling(run.sample, run.materials,
                            options.get("forces", unloaded or [-1.0, 0.0, 0.0]),
                            tuple(options.get("path", PLATE_PATH)),
-                           modes=int(options.get("modes", 2)),
-                           points=int(options.get("points", 4)), **changes)  # fmt: skip
+                           modes=as_integer(options.get("modes", 2), "buckling.modes"),
+                           points=as_integer(options.get("points", 4), "buckling.points"),
+                           **changes)  # fmt: skip
     minima = bands.minima()
     return {"corners": bands.corners(), "local": minima[0][0] if minima else float("nan"),
             "factors": bands.factors, "wavevectors": bands.wavevectors}  # fmt: skip

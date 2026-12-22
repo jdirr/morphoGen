@@ -31,7 +31,7 @@ from functools import cache
 
 import numpy as np
 
-from morphogen._utils import unit_vector
+from morphogen._utils import as_number, as_numbers, unit_vector
 
 #: Angles of the uniform grid of [0, pi/2] on which functions of the angle between an axis
 #: and a direction are tabulated when a law has more axes than that (:func:`angle_weights`)
@@ -612,13 +612,15 @@ def orientation_from_config(value, name: str = "orientation") -> OrientationDist
         if kind == "planar" and set(cfg) <= {"normal"}:
             return Planar(tuple(cfg.get("normal", (0.0, 0.0, 1.0))))
         if kind == "beta" and set(cfg) <= {"beta", "axis"}:
-            return Beta(float(cfg.get("beta", 1.0)), tuple(cfg.get("axis", (0.0, 0.0, 1.0))))
+            beta = as_number(cfg.get("beta", 1.0), "beta.beta")
+            return Beta(beta, tuple(cfg.get("axis", (0.0, 0.0, 1.0))))
         if kind == "girdle" and set(cfg) <= {"sigma", "axis"}:
             axis = tuple(cfg.get("axis", (0.0, 0.0, 1.0)))
-            return Girdle(float(cfg.get("sigma", 0.4)), axis)
+            return Girdle(as_number(cfg.get("sigma", 0.4), "girdle.sigma"), axis)
         if kind in ("von_mises_fisher", "vmf") and set(cfg) <= {"kappa", "axis"}:
             axis = tuple(cfg.get("axis", (0.0, 0.0, 1.0)))
-            return VonMisesFisher(float(cfg.get("kappa", 10.0)), axis)
+            kappa = as_number(cfg.get("kappa", 10.0), "von_mises_fisher.kappa")
+            return VonMisesFisher(kappa, axis)
         if kind == "measured" and set(cfg) <= {"file", "spread", "threshold", "min_size",
                                                "phase", "axes", "setting"}:  # fmt: skip
             return Measured(**cfg)
@@ -626,7 +628,9 @@ def orientation_from_config(value, name: str = "orientation") -> OrientationDist
             if not isinstance(cfg["laws"], tuple):
                 raise ValueError("mixture.laws: a list of orientation laws")
             weights = cfg.get("weights")
-            return Mixture(cfg["laws"], None if weights is None else tuple(map(float, weights)))
+            if weights is not None:
+                weights = tuple(as_numbers(weights, "mixture.weights").tolist())
+            return Mixture(cfg["laws"], weights)
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name}: {exc}") from None
     raise ValueError(f"{name}: invalid orientation {value!r}")

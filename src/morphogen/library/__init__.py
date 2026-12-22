@@ -184,7 +184,7 @@ def _own_values(spec) -> bool:
         u = spec["unidirectional"] if isinstance(spec["unidirectional"], dict) else {}
         own = _own_values(u.get("fibre")) or _own_values(u.get("matrix"))
         return own or "density" in spec
-    return bool(set(spec) - _DIMENSIONLESS)
+    return any(v is not False for k, v in spec.items() if k not in _DIMENSIONLESS)
 
 
 def split_options(spec) -> tuple[dict, dict]:

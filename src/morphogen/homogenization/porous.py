@@ -148,6 +148,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen._utils import as_number, as_numbers
 from morphogen.homogenization.tensors import symmetrize
 
 #: Criteria of the porous potentials
@@ -206,9 +207,9 @@ def _table(value, name: str) -> tuple[tuple[float, float], ...]:
     piecewise linear function, extrapolated linearly), at most :data:`MAX_TABLE`."""
     if value is None:
         return ()
-    if np.ndim(value) == 0:
-        return ((0.0, float(value)),)
-    pairs = [tuple(map(float, item)) for item in value]
+    if not isinstance(value, (list, tuple, np.ndarray)):
+        return ((0.0, as_number(value, name)),)
+    pairs = [tuple(np.ravel(as_numbers(item, name)).tolist()) for item in value]
     if not 1 <= len(pairs) <= MAX_TABLE or any(len(p) != 2 for p in pairs):
         raise ValueError(f"{name}: a number or 1 to {MAX_TABLE} pairs (porosity, value)")
     pairs.sort()
@@ -270,7 +271,7 @@ class PorousPlasticity:
             raise ValueError(f"porous plasticity: criterion {self.criterion!r}: {list(CRITERIA)}")
         object.__setattr__(self, "criterion", crit)
         for name in ("yield_stress", "porosity", "hardening"):
-            v = float(getattr(self, name))
+            v = as_number(getattr(self, name), f"porous plasticity: {name}")
             if not (math.isfinite(v) and v >= 0.0):
                 raise ValueError(f"porous plasticity: {name} must be non-negative")
             object.__setattr__(self, name, v)
@@ -308,14 +309,14 @@ class PorousPlasticity:
         if (self.viscosity is None) != (self.exponent is None):
             raise ValueError("norton: give both K and n (or neither: rate-independent)")
         if self.viscosity is not None:
-            k, n = float(self.viscosity), float(self.exponent)
+            k, n = as_number(self.viscosity, "norton.K"), as_number(self.exponent, "norton.n")
             if not (k > 0 and n >= 1.0 and math.isfinite(k) and math.isfinite(n)):
                 raise ValueError("norton: K > 0 and n >= 1")
             object.__setattr__(self, "viscosity", k)
             object.__setattr__(self, "exponent", n)
         if crit == "gurson":
-            q1, q2 = float(self.q1), float(self.q2)
-            q3 = q1 * q1 if self.q3 is None else float(self.q3)
+            q1, q2 = as_number(self.q1, "gurson.q1"), as_number(self.q2, "gurson.q2")
+            q3 = q1 * q1 if self.q3 is None else as_number(self.q3, "gurson.q3")
             if not (q1 > 0 and q2 > 0 and q3 > 0):
                 raise ValueError("gurson: q1, q2, q3 > 0")
             object.__setattr__(self, "q1", q1)
@@ -325,7 +326,7 @@ class PorousPlasticity:
             if self.fc is not None or self.fF is not None:
                 if effective:
                     raise ValueError("gurson: give the effective porosity or fc and fF, not both")
-                fc, ff = float(self.fc), float(self.fF)
+                fc, ff = as_number(self.fc, "gurson.fc"), as_number(self.fF, "gurson.fF")
                 if not 0.0 < fc < ff:
                     raise ValueError("gurson: 0 < fc < fF")
                 effective = ((0.0, 0.0), (fc, fc), (ff, 1.0 / q1))
@@ -333,12 +334,12 @@ class PorousPlasticity:
         elif crit == "rousselier":
             if self.sigma1 is None or self.D is None:
                 raise ValueError("rousselier: sigma1 and D")
-            s1, d = float(self.sigma1), float(self.D)
+            s1, d = as_number(self.sigma1, "rousselier.sigma1"), as_number(self.D, "rousselier.D")
             if not (s1 > 0 and d >= 0):
                 raise ValueError("rousselier: sigma1 > 0 and D >= 0")
             object.__setattr__(self, "sigma1", s1)
             object.__setattr__(self, "D", d)
-            object.__setattr__(self, "q2", float(self.q2))
+            object.__setattr__(self, "q2", as_number(self.q2, "rousselier.q2"))
         else:
             object.__setattr__(self, "C", _table(self.C, "elliptic.C"))
             object.__setattr__(self, "F", _table(self.F, "elliptic.F"))
@@ -351,11 +352,11 @@ class PorousPlasticity:
                       "exponential": ("B", "e0")}  # fmt: skip
             if kind not in needed:
                 raise ValueError(f"nucleation: type {list(needed)}")
-            threshold = float(spec.pop("yield", 0.0))
+            threshold = as_number(spec.pop("yield", 0.0), "nucleation.yield")
             unknown = sorted(set(spec) - set(needed[kind]))
             if unknown or any(k not in spec for k in needed[kind]):
                 raise ValueError(f"nucleation {kind}: the coefficients {list(needed[kind])}")
-            values = {k: float(spec[k]) for k in needed[kind]}
+            values = {k: as_number(spec[k], f"nucleation.{k}") for k in needed[kind]}
             if kind == "gaussian" and not values["sN"] > 0:
                 raise ValueError("nucleation gaussian: sN > 0")
             if kind == "exponential" and not values["e0"] > 0:
@@ -463,15 +464,21 @@ class PorousPlasticity:
         if norton is not None:
             if not isinstance(norton, dict) or set(norton) != {"K", "n"}:
                 raise ValueError("porous_plasticity.norton: {K: viscosity, n: exponent}")
-            k, n = float(norton["K"]), float(norton["n"])
+            k, n = (as_number(norton[key], f"porous_plasticity.norton.{key}") for key in "Kn")
         names = ("q1", "q2", "q3", "effective", "fc", "fF", "sigma1", "D", "C", "F", "nucleation",
                  "hill")  # fmt: skip
         kwargs = {key: spec[key] for key in names if key in spec}
+        yield_stress, porosity, hardening = (
+            as_number(value, f"porous_plasticity.{key}")
+            for key, value in (("yield", spec.get("yield", spec.get("R0"))),
+                               ("porosity", spec.get("porosity", 0.0)),
+                               ("hardening", spec.get("hardening", spec.get("H", 0.0))))
+        )  # fmt: skip
         return cls(
             criterion=spec["criterion"],
-            yield_stress=float(spec.get("yield", spec.get("R0"))),
-            porosity=float(spec.get("porosity", 0.0)),
-            hardening=float(spec.get("hardening", spec.get("H", 0.0))),
+            yield_stress=yield_stress,
+            porosity=porosity,
+            hardening=hardening,
             isotropic=spec.get("isotropic") or (),
             viscosity=k,
             exponent=n,

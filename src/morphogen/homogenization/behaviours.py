@@ -177,11 +177,11 @@ class Plasticity:
     hill: tuple[float, ...] | None = None
 
     def __post_init__(self) -> None:
-        r0 = float(self.yield_stress)
+        r0 = as_number(self.yield_stress, "yield")
         if not (math.isfinite(r0) and r0 >= 0.0):
             raise ValueError(f"yield: a non-negative yield stress, got {self.yield_stress!r}")
         object.__setattr__(self, "yield_stress", r0)
-        h = float(self.hardening)
+        h = as_number(self.hardening, "hardening")
         if not (math.isfinite(h) and h >= 0.0):
             raise ValueError("hardening: a non-negative linear isotropic hardening modulus")
         object.__setattr__(self, "hardening", h)
@@ -204,7 +204,7 @@ class Plasticity:
         if (self.viscosity is None) != (self.exponent is None):
             raise ValueError("norton: give both K and n (or neither: rate-independent)")
         if self.viscosity is not None:
-            k, n = float(self.viscosity), float(self.exponent)
+            k, n = as_number(self.viscosity, "norton.K"), as_number(self.exponent, "norton.n")
             if not (math.isfinite(k) and k > 0):
                 raise ValueError("norton: K > 0")
             if not (math.isfinite(n) and n >= 1.0):
@@ -316,7 +316,7 @@ def _hill_coefficients(spec) -> tuple[float, ...]:
             raise ValueError(
                 f"hill: six coefficients ({', '.join(HILL_COMPONENTS)}), or a mapping of them"
             )
-    out = tuple(float(v) for v in values)
+    out = tuple(as_number(v, f"hill.{c}") for v, c in zip(values, HILL_COMPONENTS, strict=True))
     if not all(math.isfinite(v) and v > 0.0 for v in out):
         raise ValueError("hill: positive coefficients (1 everywhere: von Mises)")
     return out

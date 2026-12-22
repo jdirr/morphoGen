@@ -46,6 +46,7 @@ import numpy as np
 
 from morphogen import io
 from morphogen.automata.lattice import kernel_sum, offsets
+from morphogen.config._checks import _positive_int, _seed
 from morphogen.fracture.disorder import Disorder
 from morphogen.fracture.pfczm import OBJECTIVES, CohesiveSolid, FractureCell, path_gradient
 from morphogen.optimization.filters import DensityFilter, heaviside, heaviside_derivative
@@ -694,12 +695,8 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
 
         if settings["initial"] not in MOTIFS:
             raise ConfigError(f"fracture_design.initial: a canonical motif, one of {MOTIFS}")
-    seed = data.get("seed")
-    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
-        raise ConfigError(f"seed: expected a non-negative integer, got {seed!r}")
-    jobs = data.get("jobs", 1)
-    if isinstance(jobs, bool) or not isinstance(jobs, int) or jobs < 1:
-        raise ConfigError(f"jobs: a positive integer, got {jobs!r}")
+    seed = _seed(data)
+    jobs = _positive_int("jobs", data.get("jobs", 1))
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, {"directory", "name", "image", "density"})
     directory = _file("outputs.directory", out.get("directory", "morphogen_fracture_design"), base)

@@ -84,6 +84,7 @@ from typing import ClassVar
 
 import numpy as np
 
+from morphogen._utils import as_integer
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import (
@@ -161,12 +162,10 @@ def _finite(value, where: str) -> float:
 
 
 def _phase(value, where: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, (int, np.integer, str)):
-        raise ValueError(f"{where}: a phase from 0 to 255, got {value!r}")
     try:
-        out = int(value)
+        out = as_integer(value, where)
     except ValueError:
-        raise ValueError(f"{where}: a phase from 0 to 255, got {value!r}") from None
+        out = -1
     if not 0 <= out <= 255:
         raise ValueError(f"{where}: a phase from 0 to 255, got {value!r}")
     return out

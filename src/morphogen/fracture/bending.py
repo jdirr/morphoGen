@@ -65,6 +65,7 @@ from scipy.optimize import brentq
 
 from morphogen import stopping
 from morphogen._sparse import spd_lu
+from morphogen._utils import as_number
 from morphogen.fracture.pfczm import SOFTENING, _bilinear, _omega, _pattern, _principal
 from morphogen.fracture.phasefield import damage_accelerator
 
@@ -133,7 +134,7 @@ class SectionSolid:
         unknown = set(spec) - known
         if unknown:
             raise ValueError(f"material: unknown keys {sorted(unknown)} (known: {sorted(known)})")
-        return cls(**{k: (v if k == "softening" or v is None else float(v))
+        return cls(**{k: v if k == "softening" or v is None else as_number(v, f"material.{k}")
                       for k, v in spec.items()})  # fmt: skip
 
 

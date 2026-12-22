@@ -12,8 +12,11 @@ from morphogen.config._checks import (
     _check_keys,
     _float,
     _floats,
+    _given,
+    _integer,
     _items,
     _list_of,
+    _natural,
     _positive_int,
     _unit_given,
 )
@@ -206,14 +209,10 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
                 "of a reference medium, accelerated)"
             )
     if "acceleration" in nonlinear:
-        value = nonlinear["acceleration"]
-        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-            raise ConfigError(
-                "homogenization.nonlinear.acceleration: the depth of Anderson's acceleration of "
-                "the fixed point, an integer >= 0"
-            )
-        nl["acceleration"] = value
-    if nonlinear.get("microdamage") is not None:
+        # (the depth of Anderson's acceleration of the fixed point)
+        nl["acceleration"] = _natural("homogenization.nonlinear.acceleration",
+                                      nonlinear["acceleration"])  # fmt: skip
+    if _given(nonlinear.get("microdamage")):
         nl["microdamage"] = _microdamage(
             "homogenization.nonlinear.microdamage", nonlinear["microdamage"]
         )
@@ -265,7 +264,7 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
         spectra[key] = values
     spectra["applied_fields"] = _applied_fields(data.get("applied_fields"), props)
     spectra["specimen"] = _specimen(data.get("specimen"), props)
-    fracture = data.get("fracture")
+    fracture = data.get("fracture") if _given(data.get("fracture")) else None
     if fracture is not None:
         from morphogen.fracture.phasefield import PhaseField
 
@@ -284,10 +283,7 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
         fracture = dict(fracture)
     fluid = data.get("fluid_bulk_modulus")
     if fluid is not None:
-        try:
-            fluid = float(fluid)
-        except (TypeError, ValueError):
-            fluid = -1.0
+        fluid = _float("homogenization.fluid_bulk_modulus", fluid)
         if not fluid > 0.0:
             raise ConfigError("homogenization.fluid_bulk_modulus: a positive bulk modulus")
         if "poroelastic" not in props:
@@ -357,7 +353,7 @@ def _micromagnetics(value, properties, materials, domain_unit: str = "") -> dict
 
     wanted = [p for p in ("hysteresis", "reversal_curves") if p in properties]
     if not wanted:
-        if value is not None:
+        if _given(value):
             raise ConfigError("homogenization.micromagnetics: the options of the properties "
                               "'hysteresis' and 'reversal_curves'")  # fmt: skip
         return None
@@ -393,7 +389,7 @@ def _levels(value, method: str) -> dict:
     (:func:`~morphogen.homogenization.hierarchy_buckling.level_buckling`, the struts of
     the last level of the material of phase 1), with the ``yield_stress`` of that
     material."""
-    if value is None:
+    if not _given(value):
         return {}
     if method not in ("levels", "auto"):
         raise ConfigError("homogenization.levels: the options of the method 'levels'")
@@ -404,27 +400,21 @@ def _levels(value, method: str) -> dict:
                 {"shape", "depth", "buckling", "yield_stress"}, set())  # fmt: skip
     out: dict = {}
     if "shape" in value:
-        shape = value["shape"]
-        shapes = list(shape) if isinstance(shape, (list, tuple)) else [shape]
-        if not shapes or any(isinstance(n, bool) or not isinstance(n, int) or n < 4
-                             for n in shapes):  # fmt: skip
+        several = isinstance(value["shape"], (list, tuple))
+        shapes = [_integer("homogenization.levels.shape", n)
+                  for n in (value["shape"] if several else [value["shape"]])]  # fmt: skip
+        if not shapes or min(shapes) < 4:
             raise ConfigError("homogenization.levels.shape: 4 voxels or more along a cell "
                               "(one value, or one per level)")  # fmt: skip
-        out["shape"] = shapes if isinstance(shape, (list, tuple)) else shape
+        out["shape"] = shapes if several else shapes[0]
     if "depth" in value:
-        depth = value["depth"]
-        if isinstance(depth, bool) or not isinstance(depth, int) or depth < 0:
-            raise ConfigError("homogenization.levels.depth: a level, 0 or more")
-        out["depth"] = depth
+        out["depth"] = _natural("homogenization.levels.depth", value["depth"])
     if "buckling" in value:
         if not isinstance(value["buckling"], bool):
             raise ConfigError("homogenization.levels.buckling: true or false")
         out["buckling"] = value["buckling"]
     if "yield_stress" in value:
-        try:
-            stress = float(value["yield_stress"])
-        except (TypeError, ValueError):
-            stress = -1.0
+        stress = _float("homogenization.levels.yield_stress", value["yield_stress"])
         if not (np.isfinite(stress) and stress > 0.0) or not out.get("buckling"):
             raise ConfigError("homogenization.levels.yield_stress: a positive stress, with "
                               "buckling: true")  # fmt: skip

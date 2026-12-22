@@ -118,10 +118,9 @@ class Selection:
         list of numbers is a list of faces)."""
         if isinstance(spec, Selection):
             return spec
-        if isinstance(spec, (int, np.integer)) or (
-            isinstance(spec, (list, tuple)) and all(isinstance(v, (int, np.integer)) for v in spec)
-        ):
-            return cls(faces=tuple(int(v) for v in np.atleast_1d(spec)))
+        faces = spec if isinstance(spec, (list, tuple)) else [spec]
+        if all(isinstance(v, (int, np.integer)) for v in faces):
+            return cls(faces=tuple(as_integer(v, "selection") for v in faces))
         if not isinstance(spec, dict):
             raise ValueError(f"a selection is a mapping of {', '.join(SELECTION_KEYS)}")
         unknown = sorted(set(spec) - set(SELECTION_KEYS))
@@ -129,7 +128,7 @@ class Selection:
             raise ValueError(f"selection: unknown keys {unknown}; allowed: {list(SELECTION_KEYS)}")
         out = {}
         if spec.get("faces") is not None:
-            faces = np.atleast_1d(spec["faces"]).tolist()
+            faces = spec["faces"] if np.ndim(spec["faces"]) else [spec["faces"]]
             out["faces"] = tuple(as_integer(v, "selection.faces") for v in faces)
         if spec.get("names") is not None:
             names = spec["names"]

@@ -76,7 +76,7 @@ import numpy as np
 import scipy.fft as sfft
 
 from morphogen import settings
-from morphogen._utils import as_number
+from morphogen._utils import as_integer, as_number, as_numbers
 from morphogen.homogenization.magnetics import MU0
 from morphogen.stopping import checkpoint
 from morphogen.units import SYMBOLS, known_unit, length_unit, unit_of
@@ -151,17 +151,10 @@ class Ferromagnet:
         missing = [k for k in ("saturation", "exchange") if k not in spec]
         if missing:
             raise ValueError(f"ferromagnet: give its {' and '.join(missing)} (SI units)")
-        try:
-            values = {k: float(spec[k]) for k in ("saturation", "exchange", "anisotropy")
-                      if k in spec}  # fmt: skip
-        except (TypeError, ValueError):
-            raise ValueError("ferromagnet: saturation, exchange and anisotropy are numbers "
-                             "(A/m, J/m, J/m^3)") from None  # fmt: skip
-        lam = spec.get("magnetostriction", 0.0)
-        try:
-            lam = tuple(float(v) for v in np.atleast_1d(np.asarray(lam, dtype=float)))
-        except (TypeError, ValueError):
-            raise ValueError("ferromagnet.magnetostriction: λs, or [λ100, λ111]") from None
+        values = {k: as_number(spec[k], f"ferromagnet.{k}")
+                  for k in ("saturation", "exchange", "anisotropy") if k in spec}  # fmt: skip
+        lam = as_numbers(spec.get("magnetostriction", 0.0), "ferromagnet.magnetostriction")
+        lam = tuple(np.ravel(lam).tolist())
         if len(lam) not in (1, 2):
             raise ValueError("ferromagnet.magnetostriction: λs, or [λ100, λ111]")
         return cls(**values, law=str(spec.get("law", "uniaxial")), magnetostriction=lam)
@@ -1143,28 +1136,21 @@ def micromagnetic_options(spec, unit: str = "") -> dict:
     if "fields" in spec:
         if "steps" in spec:
             raise ValueError("micromagnetics.steps: those of a loop of an 'amplitude'")
-        try:
-            fields = np.asarray(spec["fields"], dtype=float)
-        except (TypeError, ValueError):
-            fields = np.full(1, np.nan)
+        fields = as_numbers(spec["fields"], "micromagnetics.fields")
         if fields.ndim <= 1:
             fields = np.outer(np.atleast_1d(fields), direction)
         if fields.ndim != 2 or fields.shape[1] != 3 or not len(fields):
             raise ValueError("micromagnetics.fields: magnitudes along the direction, or "
                              "vectors of three components (A/m)")  # fmt: skip
     else:
-        try:
-            amplitude = float(spec["amplitude"])
-        except (TypeError, ValueError):
-            amplitude = math.nan
-        steps = spec.get("steps", 20)
+        amplitude = as_number(spec["amplitude"], "micromagnetics.amplitude")
+        steps = as_integer(spec.get("steps", 20), "micromagnetics.steps")
         if not (math.isfinite(amplitude) and amplitude > 0):
             raise ValueError("micromagnetics.amplitude: a positive field (A/m)")
-        if not (isinstance(steps, int | np.integer) and not isinstance(steps, bool)
-                and 1 <= steps <= 1000):  # fmt: skip
+        if not 1 <= steps <= 1000:
             raise ValueError("micromagnetics.steps: the intervals of each half of the loop, "
                              "1 to 1000")  # fmt: skip
-        fields = loop_fields(amplitude, int(steps), direction)
+        fields = loop_fields(amplitude, steps, direction)
     if not np.all(np.isfinite(fields)):
         raise ValueError("micromagnetics.fields: finite values")
     coupling = as_number(spec.get("coupling", 1.0), "micromagnetics.coupling")
@@ -1178,7 +1164,7 @@ def micromagnetic_options(spec, unit: str = "") -> dict:
                              "factors or a 3 x 3 tensor")  # fmt: skip
         tensor = SPECIMENS[demag]
     else:
-        tensor = np.asarray(demag, dtype=float)
+        tensor = as_numbers(demag, "micromagnetics.demagnetizing")
         tensor = np.diag(tensor) if tensor.shape == (3,) else tensor
         if tensor.shape != (3, 3) or not np.all(np.isfinite(tensor)):
             raise ValueError("micromagnetics.demagnetizing: three factors or a 3 x 3 tensor")
@@ -1189,17 +1175,17 @@ def micromagnetic_options(spec, unit: str = "") -> dict:
     if metres is None:
         metres = length_unit(unit, 1.0)
     try:
-        metres = length_unit(metres) if known_unit(metres) else float(metres)
+        metres = length_unit(metres) if known_unit(metres) else as_number(metres, "length_unit")
     except (TypeError, ValueError):
         metres = math.nan
     if not (math.isfinite(metres) and metres > 0):
         raise ValueError(f"micromagnetics.length_unit: one of {', '.join(SYMBOLS)}, or the "
                          "metres of a unit of length, a positive number")  # fmt: skip
     tol = as_number(spec.get("tolerance", 1e-5), "micromagnetics.tolerance")
-    maxiter = spec.get("max_iterations", 20000)
+    maxiter = as_integer(spec.get("max_iterations", 20000), "micromagnetics.max_iterations")
     if not (math.isfinite(tol) and tol > 0):
         raise ValueError("micromagnetics.tolerance: a positive torque")
-    if isinstance(maxiter, bool) or not isinstance(maxiter, int | np.integer) or maxiter < 1:
+    if maxiter < 1:
         raise ValueError("micromagnetics.max_iterations: a positive integer")
     initial = spec.get("initial")
     if initial is not None and not (isinstance(initial, str) and initial == "random"):

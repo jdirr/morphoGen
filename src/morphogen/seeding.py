@@ -27,19 +27,23 @@ def make_rng(seed: SeedLike = None) -> tuple[np.random.Generator, dict | None]:
     """
     if isinstance(seed, np.random.Generator):
         return seed, None
-    if isinstance(seed, np.random.SeedSequence):
-        ss = seed
-    elif seed is None:
-        ss = np.random.SeedSequence()
-    else:
-        try:
-            wrong = isinstance(seed, bool) or int(seed) != seed or int(seed) < 0
-        except (TypeError, ValueError, OverflowError):  # (a text, a list, an infinite number)
-            wrong = True
-        if wrong:
-            raise ValueError(f"seed: expected a non-negative integer, got {seed!r}")
-        ss = np.random.SeedSequence(int(seed))
+    ss = seed_sequence(seed)
     return np.random.default_rng(ss), describe_seed(ss)
+
+
+def seed_sequence(seed: SeedLike) -> np.random.SeedSequence:
+    """The seed sequence of a seed: an integer, a sequence (itself), or None (fresh entropy)."""
+    if isinstance(seed, np.random.SeedSequence):
+        return seed
+    if seed is None:
+        return np.random.SeedSequence()
+    try:
+        wrong = isinstance(seed, bool) or int(seed) != seed or int(seed) < 0
+    except (TypeError, ValueError, OverflowError):  # (a text, a list, an infinite number)
+        wrong = True
+    if wrong:
+        raise ValueError(f"seed: expected a non-negative integer, got {seed!r}")
+    return np.random.SeedSequence(int(seed))
 
 
 def describe_seed(ss: np.random.SeedSequence) -> dict:

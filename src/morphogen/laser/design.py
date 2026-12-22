@@ -59,6 +59,7 @@ from morphogen.laser.bending import BendingResult, three_point_bending
 from morphogen.laser.heat import Beam
 from morphogen.laser.materials import SheetMaterial
 from morphogen.laser.mechanics import Membrane, TensileResult, tensile_test
+from morphogen.laser.metallurgy import TREATMENTS
 from morphogen.laser.patterns import LaserPath, check_pattern, make_pattern
 from morphogen.laser.process import LaserTreatment, TreatmentResult
 from morphogen.laser.specimen import Specimen
@@ -129,8 +130,10 @@ CELL_REACH = 5.0
 #: Optimization methods.
 METHODS = ("grid", "nelder_mead", "differential_evolution", "genetic", "bayesian")
 #: The options of each method (``options`` of a configuration): the size of the population, and
-#: those of SciPy's functions that :func:`optimize` does not set; the numbers by their type, or
-#: by ``as_limit`` for those that may be infinite
+#: those of SciPy's functions that :func:`optimize` does not set, or sets to values of its own
+#: that they replace; the numbers by their type, or by ``as_limit`` for those that may be infinite.
+#: Not the ``integrality`` of differential_evolution: it would round the coordinates of the unit
+#: box, to the two ends of each range (``[low, high, true]`` says that a parameter is an integer)
 METHOD_OPTIONS = {
     "grid": {},
     "nelder_mead": {
@@ -151,8 +154,8 @@ METHOD_OPTIONS = {
         "atol": float,
         "updating": str,
         "x0": list,
-        "integrality": list,
         "workers": int,
+        "vectorized": bool,
         "disp": bool,
     },
     "genetic": {"population": int},
@@ -278,6 +281,8 @@ class SheetCase:
         self.specimen = Specimen.from_config(self.specimen)
         if self.configuration == "single":
             self.bottom = None
+        if self.treatment not in TREATMENTS:
+            raise ValueError(f"treatment: one of {TREATMENTS}, got {self.treatment!r}")
         self.pattern = check_pattern(self.pattern)
         self.loading = check_loading(self.loading)
         if self.directions is not None:
@@ -842,7 +847,7 @@ def optimize(
             },
         )
     elif method == "differential_evolution":
-        popsize = int(options.pop("popsize", 6))
+        popsize = as_integer(options.pop("popsize", 6), "popsize")
         maxiter = max(1, evaluations // (popsize * d) - 1)
         sopt.differential_evolution(
             prob,
@@ -858,7 +863,7 @@ def optimize(
     elif method == "genetic":
         from morphogen.design.search import genetic_algorithm
 
-        size = int(options.pop("population", max(6, 2 * d + 2)))
+        size = as_integer(options.pop("population", max(6, 2 * d + 2)), "population")
         gens = max(1, evaluations // size - 1)
         pop = [rng.random(d) for _ in range(size)]
 

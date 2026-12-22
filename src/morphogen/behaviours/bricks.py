@@ -813,7 +813,8 @@ def _brick_from_config(spec, catalogue: dict, what: str):
         points = values.get("points") if isinstance(values, dict) else values
         return Table(as_numbers(points, f"{what}.table"))
     values = read_options(f"{what}.{key}", values, catalogue[key])
-    return catalogue[key](**{k: v if v is None else float(v) for k, v in values.items()})
+    return catalogue[key](**{k: v if v is None else as_number(v, f"{what}.{key}.{k}")
+                             for k, v in values.items()})  # fmt: skip
 
 
 def mechanism_from_config(spec) -> Mechanism:

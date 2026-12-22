@@ -44,6 +44,7 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import scipy
 
+from morphogen._utils import as_integer
 from morphogen.analysis.basic import as_array, indicator
 
 
@@ -249,11 +250,12 @@ def _shift_count(shifts, periodic: bool) -> int:
     one only on a periodic image (the shifted tilings wrap around it). The refusals of
     :func:`window_statistics`, :func:`~morphogen.rve.windows.window_tensors` and the RVE
     tool of the interface."""
-    if isinstance(shifts, bool) or not isinstance(shifts, (int, np.integer)) or shifts < 1:
+    shifts = as_integer(shifts, "shifts")
+    if shifts < 1:
         raise ValueError(f"shifts: a positive integer (tilings per axis), got {shifts!r}")
     if shifts > 1 and not periodic:
         raise ValueError("shifts: the shifted tilings wrap around the image, a periodic one")
-    return int(shifts)
+    return shifts
 
 
 def _offsets(edge: int, shifts: int, planar: bool) -> np.ndarray:

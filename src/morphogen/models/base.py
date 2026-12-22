@@ -16,7 +16,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
-from morphogen._utils import to_jsonable
+from morphogen._utils import as_number, to_jsonable
 from morphogen._version import __version__
 from morphogen.distributions import Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
@@ -120,16 +120,13 @@ def _convert(kind: str, value: Any, name: str):
             return value
         if kind == "str":
             return str(value)
-        if kind == "vector":
-            if np.ndim(value) == 0:
-                return float(value)
-            return tuple(float(v) for v in value)
-        if kind == "floats":  # one number: the list of that number
-            if np.ndim(value) == 0:
-                if isinstance(value, (bool, str)):
+        if kind in ("vector", "floats"):
+            if np.ndim(value) == 0:  # (one number: itself, or the list of that number)
+                if kind == "floats" and isinstance(value, str):
                     raise TypeError
-                return (float(value),)
-            return tuple(float(v) for v in value)
+                number = as_number(value, name)
+                return number if kind == "vector" else (number,)
+            return tuple(as_number(v, name) for v in value)
     except (TypeError, ValueError, OverflowError) as exc:
         if kind in _EXPECTED:
             raise ValueError(f"{name}: expected {_EXPECTED[kind]}, got {value!r}") from None

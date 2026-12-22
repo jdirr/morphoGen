@@ -74,7 +74,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import as_number, as_numbers
+from morphogen._utils import as_integer, as_number, as_numbers
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import raster
@@ -793,10 +793,7 @@ def _mapping(value, name: str) -> dict[int, int] | None:
         return None
     if not isinstance(value, dict):
         raise ValueError(f"{name}: a mapping {{phase of the model: phase of the hierarchy}}")
-    try:
-        out = {int(k): int(v) for k, v in value.items()}
-    except (TypeError, ValueError):
-        raise ValueError(f"{name}: phases are integers") from None
+    out = {as_integer(k, name): as_integer(v, name) for k, v in value.items()}
     if any(not (0 <= k <= 255 and 0 <= v <= 255) for k, v in out.items()):
         raise ValueError(f"{name}: phases from 0 to 255")
     return out or None
@@ -957,8 +954,8 @@ class Hierarchy(Model):
                                           "pores", "phases"})  # fmt: skip
             if unknown:
                 raise ValueError(f"branches[{i}]: unknown keys {unknown}")
-            at = as_number(spec.get("level", 0), f"branches[{i}].level", int)
-            fill = as_number(spec["fill"], f"branches[{i}].fill", int)
+            at = as_integer(spec.get("level", 0), f"branches[{i}].level")
+            fill = as_integer(spec["fill"], f"branches[{i}].fill")
             if not 0 <= at <= len(chain):
                 raise ValueError(f"branches[{i}].level: a level of the chain, 0 to {len(chain)}")
             if (at, fill) in fills:
@@ -974,7 +971,7 @@ class Hierarchy(Model):
             if frame not in FRAMES:
                 raise ValueError(f"branches[{i}].frame: one of {FRAMES}, got {frame!r}")
             scale = as_number(spec.get("scale", 1.0), f"branches[{i}].scale")
-            pores = as_number(spec.get("pores", 0), f"branches[{i}].pores", int)
+            pores = as_integer(spec.get("pores", 0), f"branches[{i}].pores")
             if not (math.isfinite(scale) and scale > 0):
                 raise ValueError(f"branches[{i}].scale: a positive value")
             if not (0 <= fill <= 255 and 0 <= pores <= 255):

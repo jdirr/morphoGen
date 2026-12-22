@@ -103,6 +103,7 @@ from morphogen.config._checks import (
     _file,
     _float,
     _floats,
+    _given,
     _integer,
     _items,
     _list_of,
@@ -187,6 +188,7 @@ def structure_material(spec):
         return spec
     spec = dict(spec)
     rotation = spec.pop("rotation", None)
+    rotation = rotation if _given(rotation) else None
     name = spec.pop("name", None)
     density = spec.pop("density", None)
     units = spec.pop("units", None)
@@ -271,7 +273,7 @@ def _material_strength(spec) -> float | None:
 
 def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     """Validate a configuration (file path or mapping; see the module)."""
-    from morphogen.homogenization.fe import INTEGRATIONS
+    from morphogen.homogenization.fe import integration_of
     from morphogen.homogenization.solvers import METHODS
     from morphogen.io.cad import check_shape, mesh_cad, unit_name
     from morphogen.structures.conditions import Condition
@@ -291,11 +293,12 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
             raise ConfigError(f"structure.{exc}") from None
     else:
         part = _file("structure.part", part, base)
-    try:
-        unit = None if sec.get("unit") is None else unit_name(sec["unit"])
-        file_unit = None if sec.get("file_unit") is None else unit_name(sec["file_unit"])
-    except ValueError as exc:
-        raise ConfigError(f"structure.{exc}") from None
+    units = {}
+    for key in ("unit", "file_unit"):
+        try:
+            units[key] = None if sec.get(key) is None else unit_name(sec[key])
+        except ValueError as exc:
+            raise ConfigError(f"structure.{key}: {str(exc).removeprefix('unit: ')}") from None
     mesh = _mapping("structure.mesh", sec.get("mesh"))
     _check_keys("structure.mesh", mesh, MESH)
     mesh = _numbers("structure.mesh", mesh, mesh_cad)
@@ -338,16 +341,17 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         fill = _numbers("structure.fill", fill, fill_part)
         formats = fill.get("formats", "stl")
         fill["formats"] = _list_of("structure.fill.formats", formats, FILL_FORMATS)
-    integration = str(sec.get("integration", "full"))
-    if integration not in INTEGRATIONS:
-        raise ConfigError(f"structure.integration: one of {', '.join(INTEGRATIONS)}")
+    try:
+        integration = integration_of(sec.get("integration"))
+    except ValueError as exc:
+        raise ConfigError(f"structure.{exc}") from None
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
     directory = _file("outputs.directory", out.get("directory", "morphogen_structure"), base)
     fields = _list_of("outputs.fields", out.get("fields", "vtu") or [], FIELD_FORMATS)
     solvers = _list_of("outputs.solvers", out.get("solvers") or [], SOLVERS)
     runs = _list_of("outputs.run", out.get("run") or [], RUNS)
-    return StructureConfig(part=part, unit=unit, file_unit=file_unit,
+    return StructureConfig(part=part, **units,
                            angle=_float("structure.angle", sec.get("angle", 40.0)),
                            mesh=mesh, material=material,
                            materials=materials, conditions=conditions, solver=solver,
@@ -446,7 +450,8 @@ def _checked_material(spec, where: str) -> dict:
     except (TypeError, ValueError, KeyError) as exc:
         raise ConfigError(f"{at}: {exc}") from None
     try:
-        rotation_matrix(spec.get("rotation"))
+        if _given(spec.get("rotation")):
+            rotation_matrix(spec["rotation"])
     except ValueError as exc:
         raise ConfigError(f"{where}.{exc}") from None
     return {**spec, "architecture": arch}

@@ -889,8 +889,10 @@ def test_learned_errors(plastic_data):
         train(model, plastic_data, epochs=1, rotate="hexagonal")
     with pytest.raises(ValueError, match="hidden"):
         Recurrent(hidden=[8, 8])
-    with pytest.raises(ValueError, match="hidden, internal"):  # from a list of the command
+    with pytest.raises(ValueError, match="hidden: expected an integer"):  # a list of the command
         Standard(hidden=[4, 4])
+    with pytest.raises(ValueError, match="hidden, internal"):
+        Standard(internal=0)
     with pytest.raises(ValueError, match="smoothing"):
         Standard(smoothing=float("inf"))
     for cls in (FeedForward, Potential, Recurrent):

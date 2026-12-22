@@ -92,6 +92,7 @@ import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
 
 from morphogen._jit import njit
+from morphogen._utils import as_number
 from morphogen.homogenization.coupled import COUPLINGS, coupled_entries, coupled_law, split_law
 from morphogen.homogenization.materials import Material, material_table, transport_physics
 from morphogen.homogenization.solvers import LinearSolver, choose_method
@@ -1015,13 +1016,14 @@ class PeriodicElement:
         spec.update({_canonical(k) if k not in ("dT", "temperature") else "dT": v
                      for k, v in values.items()})  # fmt: skip
         lay = self.layout
-        dt = float(spec.pop("dT", spec.pop("temperature", 0.0)) or 0.0)
+        dt = spec.pop("dT", spec.pop("temperature", 0.0))
+        dt = 0.0 if dt is None else as_number(dt, "dT")
         controls = np.zeros(lay.n_active, dtype=bool)
         gradient = np.zeros(lay.n_active)
         flux = np.zeros(lay.n_active)
         given = set()
         for name, value in spec.items():
-            value = float(value)
+            value = as_number(value, name)
             if not math.isfinite(value):
                 raise ValueError(f"{name}: a finite value")
             if name in lay.names:

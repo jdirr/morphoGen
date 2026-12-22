@@ -50,7 +50,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers
+from morphogen._utils import as_integer, as_number, as_numbers
 from morphogen.automata.lattice import kernel_sum, offsets
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.cell import PeriodicCell
@@ -342,7 +342,7 @@ class CellOptimization:
                             ("iterations", iterations), ("tolerance", tolerance), ("move", move),
                             ("min_stiffness", min_stiffness), ("solver_tol", solver_tol),
                             ("evolution_rate", evolution_rate)):  # fmt: skip
-            as_number(value, name, int if name == "iterations" else float)
+            (as_integer if name == "iterations" else as_number)(value, name)
         if not 0.0 < volume_fraction < 1.0:
             raise ValueError("volume_fraction: in (0, 1)")
         if objective not in OBJECTIVES:

@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import itertools
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from scipy import integrate
 
+from morphogen.config import ConfigError
 from morphogen.laser import (
     Alloying,
     Beam,
@@ -34,6 +36,7 @@ from morphogen.laser import (
     andrews_ms,
     distance_to_polyline,
     flow_parameters,
+    load_laser_config,
     make_pattern,
     maynier_hardness,
     moving_source,
@@ -628,6 +631,45 @@ def test_names_that_a_case_does_not_have():
     for constraints in ({"yield": [400, None]}, {"yield_strength": 400}):
         with pytest.raises(ValueError, match="constraint on 'yield"):
             optimize(case, {"beam.power": [80.0, 90.0]}, constraints=constraints)
+
+
+@pytest.mark.parametrize(
+    ("method", "options"),
+    [
+        ("grid", {"levels": 4}),
+        ("grid", {"levels": [4, 2]}),
+        ("bayesian", {"initial": 5, "penalty": 10}),
+        ("genetic", {"population": 4.0}),
+        ("differential_evolution", {"popsize": 3, "mutation": [0.5, 1.0], "strategy": "rand1bin"}),
+        ("differential_evolution", {"popsize": 3, "vectorized": False, "x0": [0.5, 0.5]}),
+        ("nelder_mead", {"maxfev": math.inf, "adaptive": True}),
+        ("nelder_mead", {"maxiter": 3, "initial_simplex": [[0, 0], [1, 0], [0, 1]]}),
+    ],
+)
+def test_the_options_of_each_method(method, options, monkeypatch, tmp_path):
+    """The options that each method of the design of a sheet had, those of SciPy's functions
+    included, are read in a file and reach it; another one is refused by name, and that which
+    would leave the two ends of each range (the integers are said by the parameters)."""
+
+    def measured(case):
+        value = -abs(case.beam.power - 215.0) - abs(case.beam.speed - 12.0)
+        return SimpleNamespace(measures={"yield_strength": value})
+
+    monkeypatch.setattr(SheetCase, "evaluate", measured)
+    data = {
+        "laser_sheet": {"material": "dp1180", "pattern": {"kind": "straight", "count": 1}},
+        "optimization": {
+            "method": method, "evaluations": 12, "objective": "yield_strength",
+            "parameters": {"beam.power": [100, 300], "beam.speed": [8.0, 14.0]},
+            "options": options}}  # fmt: skip
+    config = load_laser_config(data, base_dir=tmp_path)
+    given = {k: v for k, v in config.optimization.items() if k != "check_element"}
+    found = optimize(config.case, given.pop("parameters"), **given.pop("options"), **given, seed=1)
+    assert found.evaluations >= 4 and found.objective > -60.0
+    for wrong in ("poopsize", "integrality"):
+        data["optimization"]["options"] = {**options, wrong: 3}
+        with pytest.raises(ConfigError, match=wrong):
+            load_laser_config(data, base_dir=tmp_path)
 
 
 def test_aisi430_fully_treated_as_measured():

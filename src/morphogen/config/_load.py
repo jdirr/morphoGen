@@ -8,9 +8,11 @@ from morphogen.analysis.measures import MEASURES
 from morphogen.config._checks import (
     ConfigError,
     _check_keys,
+    _given,
     _list_of,
     _mapping,
     _positive_int,
+    _seed,
     _unit_given,
 )
 from morphogen.config._exports import _outputs
@@ -110,9 +112,9 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         text = str(exc)
         raise ConfigError(text if text.startswith("model") else f"model: {text}") from None
     homog = None
-    if data.get("homogenization") is not None:
+    if _given(data.get("homogenization")):
         homog = _homogenization(data["homogenization"], base, domain_unit)
-    rve = _rve(data["rve"], homog) if data.get("rve") is not None else None
+    rve = _rve(data["rve"], homog) if _given(data.get("rve")) else None
     for count in ("n_cells", "number"):
         if rve is not None and getattr(model, count, None) is not None:
             raise ConfigError(
@@ -137,18 +139,16 @@ def load_config(source, *, base_dir=None) -> RunConfig:
             "rve.shifts: the shifted tilings wrap around the realization, a periodic one "
             "(domain.periodic: true)"
         )
-    seed = data.get("seed")
-    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
-        raise ConfigError(f"seed: expected a non-negative integer, got {seed!r}")
-    voxels = _voxels(data["voxels"]) if data.get("voxels") is not None else None
-    diffusion = _diffusion(data["diffusion"]) if data.get("diffusion") is not None else None
+    seed = _seed(data)
+    voxels = _voxels(data["voxels"]) if _given(data.get("voxels")) else None
+    diffusion = _diffusion(data["diffusion"]) if _given(data.get("diffusion")) else None
     if diffusion is not None:
         if voxels is None:
             raise ConfigError("diffusion: give the voxel grid (voxels section)")
         missing = sorted(set(_model_phases(model)) - set(diffusion.diffusivity))
         if missing:
             raise ConfigError(f"diffusion.phases: no properties for phase(s) {missing}")
-    mesh = _mesh(data["mesh"]) if data.get("mesh") is not None else None
+    mesh = _mesh(data["mesh"]) if _given(data.get("mesh")) else None
     printability = _printability(data.get("printability"))
     if printability is not None and printability.get("process") is None and voxels is None:
         raise ConfigError("printability: give the voxel grid (voxels section), or a process")
@@ -194,7 +194,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                 f"{model.name} ({', '.join(f'{p}: {phases[p]}' for p in missing)})"
             )
     viz = None
-    if data.get("visualization") is not None:
+    if _given(data.get("visualization")):
         viz = _visualization(data["visualization"], homog)
         if viz.shows("mesh") and mesh is None:
             raise ConfigError("visualization: the views of the mesh need the 'mesh' section")

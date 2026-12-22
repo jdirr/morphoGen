@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import as_number
 from morphogen.homogenization.elements import tensor_to_voigt
 from morphogen.homogenization.materials import TRANSPORT
 from morphogen.homogenization.solvers import SolveInfo
@@ -272,10 +273,7 @@ class Loading:
 
 def _component(value, what: str) -> float | None:
     """The value of a component of a configuration, None where not given."""
-    try:
-        return None if value is None else float(value)
-    except (TypeError, ValueError):
-        raise ValueError(f"loading.{what}: expected a number, got {value!r}") from None
+    return None if value is None else as_number(value, f"loading.{what}")
 
 
 def _components(spec, names, what: str) -> list:

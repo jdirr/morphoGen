@@ -258,7 +258,7 @@ def test_criteria_from_mappings_and_their_errors():
         ({"criterion": "crossland", "repeated": 1.0, "torsion": 1.0}, "unknown parameters"),
         ({"criterion": "sines", "bending": 1.0, "torsion": 1.0}, "unknown parameters"),
         ({"criterion": "crossland", "planes": 10, "alpha": 1, "beta": 1}, "unknown parameters"),
-        ({"criterion": "crossland", "bending": "high", "torsion": 1.0}, "are numbers"),
+        ({"criterion": "crossland", "bending": "high", "torsion": 1.0}, "bending: expected"),
         ("crossland", "a mapping"),
     ]:
         with pytest.raises(ValueError, match=match):
