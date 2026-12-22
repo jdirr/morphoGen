@@ -551,26 +551,45 @@ class Microstructure(ABC):
         points[out] = self.domain.wrap(points[out])
         return points
 
-    def _lookup_image(self, spacing: float) -> VoxelImage:
-        """What the structure is read in at points, on voxels of ``spacing``: its phases."""
-        return self.voxelize(voxel_size=spacing)
+    def _lookup_reach(self, grid: Grid) -> np.ndarray | None:
+        """How far from a block of ``grid``, in voxels along the axes, :meth:`_lookup` looks to
+        make it alone (None: it makes the whole grid, whatever the block)."""
+        return None
+
+    def _lookup(self, grid: Grid, block: tuple[slice, slice, slice]) -> np.ndarray:
+        """What the structure is read in at points, on a block of the voxels of a grid: its
+        phases."""
+        return self.voxelize(grid=grid).data[block]
 
     def _voxels_at(self, points: np.ndarray, spacing: float | None = None) -> np.ndarray:
-        """The values, in the image of the structure (:meth:`_lookup_image`), of the voxels
-        that hold points of its box (the nearest ones of points outside it), the image kept
-        for the next points."""
+        """The values, in the image of the structure (:meth:`_lookup`), of the voxels that hold
+        points of its box (the nearest ones of points outside it). The image is kept for the
+        next points; where a block of it can be made alone, that around the points is made
+        instead, as long as these blocks are together less than half of the image: a section
+        and a zoom need no more."""
         if spacing is None:
             spacing = float(np.max(self.domain.lengths)) / 128.0
         spacing = float(np.min(spacing))
-        images = self.__dict__.setdefault("_lookup_images", {})
-        if spacing not in images:
-            images[spacing] = image = self._lookup_image(spacing)
-            log.info("%s: no lookup of its phases at points, read in an image of %s voxels",
-                     self.kind, " x ".join(str(n) for n in image.shape))  # fmt: skip
-        image = images[spacing]
-        index = np.floor((points - np.asarray(image.origin)) / np.asarray(image.spacing))
-        index = np.clip(index.astype(np.int64), 0, np.asarray(image.shape) - 1)
-        return image.data[index[:, 0], index[:, 1], index[:, 2]]
+        grid = self.grid(voxel_size=spacing)
+        index = np.floor((points - grid.origin) / grid.spacing)
+        index = np.clip(index.astype(np.int64), 0, np.asarray(grid.shape) - 1)
+        image = self.__dict__.get("_lookup_images", {}).get(spacing)
+        if image is None:
+            first, end = index.min(axis=0), index.max(axis=0) + 1
+            made, reach = self.__dict__.setdefault("_lookup_voxels", {}), self._lookup_reach(grid)
+            if spacing not in made:
+                log.info("%s: no lookup of its phases at points, read in an image of %s voxels",
+                         self.kind, " x ".join(str(n) for n in grid.shape))  # fmt: skip
+            around = grid.shape if reach is None else end - first + 2 * reach
+            size = int(np.prod(np.minimum(around, grid.shape)))
+            made[spacing] = made.get(spacing, 0) + size
+            if 2 * made[spacing] < grid.n_voxels:
+                image = self._lookup(grid, tuple(map(slice, first.tolist(), end.tolist())))
+                index -= first
+            else:
+                image = self._lookup(grid, tuple(slice(0, n) for n in grid.shape))
+                self.__dict__.setdefault("_lookup_images", {})[spacing] = image
+        return image[index[:, 0], index[:, 1], index[:, 2]]
 
     #: A bound of the slope of the functions of :meth:`phase_level_sets_at` (1 for signed
     #: distances, and for their minima and maxima): the adaptive meshes leave unrefined

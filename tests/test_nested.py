@@ -182,8 +182,8 @@ def test_the_phases_of_the_structure_inside(layer, inner):
 
 def test_the_cells_of_a_mosaic_read_in_images():
     """Cells filled with coated gyroids: the gyroids are known at points; the layers, made by
-    distances between voxels, are read in images of the boxes of the cells, of one spacing
-    whatever their number (128 voxels per edge for each of 263 cells took 45 s)."""
+    distances between voxels, are read in images of the blocks that hold the cells, of one
+    spacing whatever their number (128 voxels per edge for each of 263 cells took 45 s)."""
     gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3}
     model = mg.models.model_from_config({
         "type": "hierarchical_mosaic", "parameter": "thickness",
@@ -199,9 +199,9 @@ def test_the_cells_of_a_mosaic_read_in_images():
     for c in np.unique(cells):
         inner, at = micro.inner[c], cells == c
         np.testing.assert_array_equal(image[at] == 1, inner.contains(points[at]))
-        ((spacing, voxels),) = inner.__dict__["_lookup_images"].items()
+        ((spacing, voxels),) = inner.__dict__["_lookup_voxels"].items()
         assert spacing == 8.0 / 128
-        read += voxels.data.size
+        read += voxels
         changed += np.count_nonzero(inner.phases_at(points[at]) != image[at])
     assert micro.n_cells > 20 and read < 4 * 128**3 and changed < 0.02 * image.size
     # the function of the gyroids is known alone, without those of the other phases
@@ -212,6 +212,41 @@ def test_the_cells_of_a_mosaic_read_in_images():
     # the thickness of a section is not the size of its voxels
     flat = mg.Grid(mg.Domain((8.0, 8.0, 1e-4), periodic=False), (24, 24, 1))
     assert set(np.unique(micro.voxelize(grid=flat).data)) == {0, 1, 2}
+
+
+@pytest.mark.parametrize("periodic", [True, False])
+@pytest.mark.parametrize("side", ["outside", "inside"])
+def test_the_layer_around_points_is_made_alone(side, periodic, monkeypatch):
+    """The layer of a gyroid, made by distances between voxels: that of a section or of a
+    corner is computed on the voxels around them, and is that of the whole image (which a
+    fine section of a mosaic made for each of its cells: 3 GB each at 512 pixels)."""
+    from morphogen.models import nested
+
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.4}
+    model = mg.models.Coating(model=gyroid, thickness=0.3, side=side, core_phase=3)
+    micro = model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=1)
+    image, computed = micro.voxelize(shape=64), []
+    assert set(np.unique(image.data)) == {0, 1, 2 if side == "outside" else 3}
+    monkeypatch.setattr(nested, "_SLAB", 1)  # by slabs as thin as can be
+    assert np.array_equal(micro.voxelize(shape=64).data, image.data)
+
+    def distance(mask, *args):
+        computed.append(mask.size)
+        return distance_outside(mask, *args)
+
+    distance_outside = nested.distance_outside
+    monkeypatch.setattr(nested, "distance_outside", distance)
+    x, y, z = (image.grid().centers(a) for a in range(3))
+    for part in (np.s_[:, :, 5:6], np.s_[:5, -4:, 30:33]):
+        points = np.stack(np.meshgrid(x[part[0]], y[part[1]], z[part[2]], indexing="ij"), axis=-1)
+        found = micro.phases_at(points.reshape(-1, 3), spacing=8.0 / 64)
+        assert np.array_equal(found, image.data[part].ravel())
+    assert 0 < sum(computed) < 0.4 * 64**3 and "_lookup_images" not in vars(micro)
+    for k in range(64):  # the whole image, kept, as soon as it costs less than its parts
+        points = np.stack(np.meshgrid(x, y, z[k], indexing="ij"), axis=-1).reshape(-1, 3)
+        found = micro.phases_at(points, spacing=8.0 / 64)
+        assert np.array_equal(found, image.data[:, :, k].ravel())
+    assert sum(computed) < 4 * 64**3 and list(vars(micro)["_lookup_images"]) == [8.0 / 64]
 
 
 @pytest.mark.parametrize("model", [

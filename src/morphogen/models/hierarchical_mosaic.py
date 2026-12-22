@@ -28,6 +28,7 @@ from dataclasses import dataclass, replace
 from typing import ClassVar
 
 import numpy as np
+from scipy import ndimage
 
 from morphogen.distributions import Distribution, Uniform
 from morphogen.domain import Domain, Grid
@@ -66,15 +67,18 @@ class HierarchicalMosaicStructure(Microstructure):
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         cells = np.asarray(self.outer.cells_at(pts), dtype=np.int64)
         out = np.zeros(len(pts), dtype=np.uint8)
-        # what is not known at points (a coating made by distances between voxels) is read in
-        # images of the boxes of the cells: all of one spacing, whatever the size of the cells,
-        # so that their cost is about that of one image of the mosaic
-        near = float(np.max(self.domain.lengths)) / 128.0
-        spacing = near if spacing is None else min(near, float(np.min(spacing)))
+        spacing = self._lookup_spacing(spacing)
         for c in np.unique(cells):
             at = cells == c
             out[at] = phases_of(self.inner[int(c)], pts[at], spacing)
         return out
+
+    def _lookup_spacing(self, spacing=None) -> float:
+        """That of the images in which the cells are read where they are not known at points (a
+        coating made by distances between voxels): one for all, whatever their size, so that
+        their cost is about that of one image of the mosaic."""
+        near = float(np.max(self.domain.lengths)) / 128.0
+        return near if spacing is None else min(near, float(np.min(spacing)))
 
     def contains(self, points) -> np.ndarray:
         return self.phases_at(points) == 1
@@ -142,8 +146,23 @@ class HierarchicalMosaicStructure(Microstructure):
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        fine = sampled_spacing(grid)
-        return self._at_centres(grid, lambda p: self.phases_at(p, fine))
+        """Cell after cell, in the block of voxels that holds it (:meth:`phases_at`: what is read
+        in an image is then read in that of the cell alone)."""
+        spacing = self._lookup_spacing(sampled_spacing(grid))
+        cells = self._at_centres(grid, self.outer.cells_at, np.int32) + 1
+        out, centres = np.zeros(grid.shape, dtype=np.uint8), [grid.centers(a) for a in range(3)]
+        for c, block in enumerate(ndimage.find_objects(cells)):
+            if block is None:  # (a cell between the centres)
+                continue
+            rows = [b.stop - b.start for b in block]
+            step = max(1, (1 << 22) // (rows[1] * rows[2]))
+            for start in range(block[0].start, block[0].stop, step):
+                part = (slice(start, min(start + step, block[0].stop)), *block[1:])
+                at = np.nonzero(cells[part] == c + 1)
+                points = np.stack([x[b][i] for x, b, i in zip(centres, part, at, strict=True)], 1)
+                if len(points):
+                    out[part][at] = phases_of(self.inner[c], points, spacing)
+        return out
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The cell of each voxel."""
