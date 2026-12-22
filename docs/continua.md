@@ -175,8 +175,8 @@ solution = problem.solve(held, eigen=eigen)  # stresses D (M - M*)
 ### Flexoelectricity
 
 The theories `piezoelectric` and `flexoelectric` add the electric potential to the Cauchy
-and second gradient media. `FlexoelectricElasticity` is the electric enthalpy `H = W(ε, K)
-- ½ ∇V · κ · ∇V + ∇V · (e : ε) + ∇V · (f ⋮ K)`: the polarization of a strain gradient (the
+and second gradient media. `FlexoelectricElasticity` is the electric enthalpy `H = W(ε, K) -
+½ ∇V · κ · ∇V + ∇V · (e : ε) + ∇V · (f ⋮ K)`: the polarization of a strain gradient (the
 direct effect) and the stress of a non-uniform field (the converse effect) come from the
 same term. The elements solve its saddle point, the relaxed strain tied to the strain by
 multipliers.

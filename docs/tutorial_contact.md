@@ -178,8 +178,8 @@ print(bar.stress[-1, 0], (1 - exact[-1]) * 400.0)  # the stress: (1 - D) R0
 ```
 
 *The creep damage of Kachanov and Rabotnov* grows with the time under stress, `dD/dt =
-(σ / A)^r (1 - D)^-k`; a viscoplastic bar held at a stress breaks at the time `1 / ((k +
-1) (σ / A)^r)`, its creep speeding up as the section is lost:
+(σ / A)^r (1 - D)^-k`; a viscoplastic bar held at a stress breaks at the time `1 / ((k + 1)
+(σ / A)^r)`, its creep speeding up as the section is lost:
 
 ```python
 alloy = Material(

@@ -1025,8 +1025,8 @@ zonogon of the $e_j^\perp$, shifted by $\sum_j \gamma_j e_j^\perp$: any regular 
 the same local isomorphism class, without the index of the Penrose tilings). The lattice
 has the covolume 4 in $\mathbb R^2 \times \mathbb R^2$, so that vertices and tiles have
 the density $|W|/4 = (1 + \sqrt2)/2$ per squared edge, the tiles of edges $e_r, e_s$ the
-density of the area of the complementary pair $e_t^\perp, e_u^\perp$ over 4: squares (area
-1) and rhombi ($1/\sqrt2$) in the ratio $1 : \sqrt2$, covering equal areas. An edge joins two
+density of the area of the complementary pair $e_t^\perp, e_u^\perp$ over 4: squares (area 1)
+and rhombi ($1/\sqrt2$) in the ratio $1 : \sqrt2$, covering equal areas. An edge joins two
 vertices whose internal coordinates differ by an $e_j^\perp$ ($W \cap (W - e_j^\perp)$ is the
 zonogon of the other three vectors), so the vertex star of a vertex is set by its
 internal position: the 64 lines bounding the 8 translates $W \pm e_j^\perp$ cut $W$ into 81
@@ -4148,8 +4148,8 @@ between the bounds (0.506 for $\eta = 0.6$, between 0.451 and 0.6), cores packed
 lattice of cells of edge `cell_size`, of the volume fraction of the target (the cells of
 phase 1 drawn at random), is annealed: swaps of a cell of phase 1 and a cell of phase 0,
 accepted by Metropolis' rule for
-$$E = \sum_a\sum_{r=1}^{R}\big(S_a(r) - S^*_a(r)\big)^2
-+ w\sum_a\sum_{r=1}^{R}\big(L_a(r) - L^*_a(r)\big)^2,$$
+$$E = \sum_a\sum_{r=1}^{R}\big(S_a(r) - S^*_a(r)\big)^2 +
+w\sum_a\sum_{r=1}^{R}\big(L_a(r) - L^*_a(r)\big)^2,$$
 the two-point probability $S$ and the lineal-path function $L$ of phase 1 along the axes
 $a$ of the lattice. Removing phase 1 at the position $i$ of a line removes the pairs
 $I(i+r) + I(i-r)$ at the lag $r$, and a run of $l$ cells of phase 1 holds $(l - r)_+$
@@ -4802,8 +4802,8 @@ method leaves the size of the cell to the user (see below), lists the branches o
 lemma only (a sufficient condition) and does not assess their stability; the frames are
 plane, continua are treated below.
 
-*Size of the cell.* `Frame.bloch_buckling` gives the load factors of the Bloch modes `u(x
-+ A s) = u(x) exp(i k · A s)` of a primitive cell at any wave vector, each beam crossing
+*Size of the cell.* `Frame.bloch_buckling` gives the load factors of the Bloch modes `u(x +
+A s) = u(x) exp(i k · A s)` of a primitive cell at any wave vector, each beam crossing
 the cell getting the phase of its period (Geymonat, Müller & Triantafyllidis 1993): their
 smallest over the Brillouin zone gives the critical wavelength, hence the cell of the
 patterns that the group-theoretic method takes as an input (the cell of `n × n` primitive
@@ -5129,8 +5129,8 @@ positive), the solution tending to the rate-independent one with `ζ`.
 Hillerborg, 9π/32 after Rice; Turon et al. 2007), and three elements in it need `T =
 sqrt(9π E G / (32 N_e l_e))`. The double cantilever beam is compared with the corrected
 beam theory (Williams 1989; Linke & Lammering 2023): `P = 3 E I d / (2 (a + χ h)³)` with `a =
-a0` until the crack grows, then `a = (9 d² E I / (4 w G))^(1/4) - χ h`, `χ = sqrt(E / (11 S) (3
-- 2 (Γ / (1 + Γ))²))`, `Γ = 1.18 E / S`. Checked: a bar debonds at `N A` with the work `G_Ic
+a0` until the crack grows, then `a = (9 d² E I / (4 w G))^(1/4) - χ h`, `χ = sqrt(E / (11 S) (3 -
+2 (Γ / (1 + Γ))²))`, `Γ = 1.18 E / S`. Checked: a bar debonds at `N A` with the work `G_Ic
 A` in small and finite strains; a beam of 60 × 2 with arms of 4 (six tetrahedra per voxel
 of 1, `E = 1000`, `G_Ic = 0.5`, `T = 5`: a cohesive zone of 20 elements) reaches the peak
 load of the beam theory within 1 %, and its loads and crack lengths during the propagation
@@ -5250,8 +5250,8 @@ the antiplane field satisfies exactly): `G` within 5 % of the solution of the st
 cross term of the energy-momentum tensors of the body and of an auxiliary field, `M = ∫
 (σ_ij u'_i,k + σ'_ij u_i,k - σ'_ij ε_ij δ_kj) θ_k,j dV`, the asymptotic field of a unit
 factor of mode I or II (plane strain, Williams) or III (antiplane) in the axes `(d, n, t)`
-of the front, gives `K_I = E' M_I / 2`, `K_II = E' M_II / 2`, `K_III = μ M_III` (`E' = E / (1
-- ν²)`, the isotropic elasticity of the material at the front); the auxiliary gradients by
+of the front, gives `K_I = E' M_I / 2`, `K_II = E' M_II / 2`, `K_III = μ M_III` (`E' = E / (1 -
+ν²)`, the isotropic elasticity of the material at the front); the auxiliary gradients by
 central differences of the analytic displacements at the centroids (on their side of the
 crack), their stresses by Hooke's law. Two corrections of the discrete integral: the mean
 rotation of the domain is removed from the displacement gradient (it adds nothing to the
@@ -5331,8 +5331,8 @@ Hill matrix: §334):
   effective porosity `f*` a piecewise linear function of `f` (Tvergaard and Needleman's
   coalescence: `f*` grows with the slope `(1/q1 - fc) / (fF - fc)` beyond `fc`), kept below
   `0.995 / q1`, where the surface has nearly vanished (a broken point keeps a residual
-  strength of the order of a percent); its hydrostatic yield is `Σm = 2 σ* / (3 q2) acosh((1
-  + q3 f²) / (2 q1 f))`;
+  strength of the order of a percent); its hydrostatic yield is `Σm = 2 σ* / (3 q2) acosh((1 +
+  q3 f²) / (2 q1 f))`;
 * Rousselier (Rousselier 1987; the modified criterion of Z-mat, `q2`): `σ* = Σeq / (1 - f)
   + D σ1 f exp(q2 Σm / ((1 - f) σ1))`, explicit, which grows the voids in pure shear, with
   a vertex on the hydrostatic axis;
@@ -5388,8 +5388,8 @@ Jacobian took then.
 The porosity stays non negative and falls by at most 90 % per iteration: as `F(f)`
 vanishes the elliptic surface grows without bound, and full density is approached, not
 passed. At Rousselier's vertex the normality gives way to `Σeq = 0`. The consistent
-tangent comes from the sensitivities of the solution to the trial invariants (`dσ = dΣm I
-+ 2/3 dΣeq n + 2 μ Σeq / Σeq_tr (dε_dev - 2/3 (n : dε_dev) n)`), symmetrized as that of the
+tangent comes from the sensitivities of the solution to the trial invariants (`dσ = dΣm I +
+2/3 dΣeq n + 2 μ Σeq / Σeq_tr (dε_dev - 2/3 (n : dε_dev) n)`), symmetrized as that of the
 von Mises points where the laws of a volume element are all symmetric: the porosity makes
 it slightly unsymmetric (10⁻⁵ to 4·10⁻³ of its norm), so that porous points keep their
 full tangents by default (§31).
@@ -6243,8 +6243,8 @@ with ``M = diag(h11, h22, h33, h12, h23, h31)`` acting on the components of the 
 (``3/2 s : M : s = 3/2 (h11 s11² + h22 s22² + h33 s33²) + 3 (h12 s12² + h23 s23² + h31
 s31²)``): von Mises when the six coefficients are 1. The coefficients are given by their
 components (``hill: {11: …, 22: …, 12: …}``, 1 where not given; Z-set's ``hill1`` …
-``hill6`` in that order, 11, 22, 33, 12, 23, 31). The yield stress is ``R0 sqrt(6 / (4 h11
-+ h22 + h33))`` in tension along 1 (and its permutations along 2 and 3) and ``R0 / sqrt(3
+``hill6`` in that order, 11, 22, 33, 12, 23, 31). The yield stress is ``R0 sqrt(6 / (4 h11 +
+h22 + h33))`` in tension along 1 (and its permutations along 2 and 3) and ``R0 / sqrt(3
 h12)`` in shear in the plane 12; the coefficients ``F``, ``G``, ``H``, ``L``, ``M``,
 ``N`` of Hill's paper and of TFEL follow from them (§36). The flow is normal, ``ε̇p = ṗ n``
 with ``n = ∂J_H/∂σ = 3/2 dev(M s) / J_H`` (a deviator: the flow keeps the volume), so that
@@ -6394,8 +6394,8 @@ lattices and by continuum percolation) or with ν fitted too. The variance of p_
 of the fit, from its residuals, to that of the bisection (width²/12 per threshold). The
 extrapolation trades the shift of the largest box for an amplified scatter, and pays where
 the shift exceeds the scatter. For the sites of the cubic lattice from 16 to 48 voxels
-(forest fire, tolerance 0.002), the three pairs of faces of an open cube are joined at p_c
-+ 0.008 on 48³ voxels, and 9, 25 or 99 realizations extrapolate within 0.0034, 0.0022 or
+(forest fire, tolerance 0.002), the three pairs of faces of an open cube are joined at p_c +
+0.008 on 48³ voxels, and 9, 25 or 99 realizations extrapolate within 0.0034, 0.0022 or
 0.0015 of p_c = 0.3116 (the scatter over 16 seeds, which the standard error matches). One
 pair of faces, joined at p_c + 0.0036, needs a hundred realizations or more for as clear a
 gain, and four sizes leave ν undetermined (1.0 ± 1). For the model of a configuration
@@ -7366,8 +7366,8 @@ solver sees a monotone stress. A step depends on the strain at its end and on `�
 start only (the internal variables of a point). *Training*: the stresses along whole
 paths, as the recurrent network, the gradients through the minimizations by implicit
 differentiation. With `r_n` the gaps of the stress of step `n`, the adjoint of its state
-`λ_n = W_αx r_n + λ'_{n+1}` solves `K μ_n = λ_n`; the parameters receive `∂_θ(v_n·∇W(z_{n+1}))
-- ∂_θ(μ_n·∇Φ(Δα_n))` with `v_n = (r_n, -μ_n)` (and `-Σ_n v_n` at `z = 0`, for `∇W(0)`), and
+`λ_n = W_αx r_n + λ'_{n+1}` solves `K μ_n = λ_n`; the parameters receive `∂_θ(v_n·∇W(z_{n+1})) -
+∂_θ(μ_n·∇Φ(Δα_n))` with `v_n = (r_n, -μ_n)` (and `-Σ_n v_n` at `z = 0`, for `∇W(0)`), and
 the previous state `λ'_n = ∇²Φ(Δα_n) μ_n`, the next state depending on it through the
 dissipation only: derivatives of `W` and `Φ` along the adjoint directions, written out and
 compiled by Numba with the Newton steps (Cholesky's factorization of the small matrices
@@ -7838,8 +7838,8 @@ value (a Kawasaki dynamics: the budget is conserved). `hca` (Tovar et al. 2006):
 densities `x` mix the phases by `w = x^q`, the critical strain of the brittle one
 `p_c/x²`; the stimulus `S = H ∂v/∂x` (replays at `x ± 0.05`), `x ← clip(x + kp (S −
 S*)/max|S|, ±move)`, `S*` by bisection on the budget. `topology`: the densities filtered
-`x̃ = H x` (Bruns & Tortorelli 2001), projected `x̄ = (tanh βη + tanh β(x̃ − η))/(tanh βη
-+ tanh β(1 − η))` (`η` = 0.5, `β` doubled every ten iterations to 16), MMA (Svanberg
+`x̃ = H x` (Bruns & Tortorelli 2001), projected `x̄ = (tanh βη + tanh β(x̃ − η))/(tanh βη +
+tanh β(1 − η))` (`η` = 0.5, `β` doubled every ten iterations to 16), MMA (Svanberg
 1987) on `−v/|v_0|` with the budget as two inequalities. Both rounded at the end to the
 budget (the largest densities treated).
 
@@ -7901,8 +7901,8 @@ gradient. The eight `α` fitted exactly (Levenberg–Marquardt) to `σ45/σ0`, `
 g22/g11` from the gradient `g` at the unit stresses. The return mapping in plane stress:
 the closest point, Newton's method on the four unknowns `σ`, `Δγ` of `C⁻¹(σ − σ*) + Δγ
 n(σ) = 0` and `σ_eq(σ) = σ_y(p + Δγ)` (`n = ∂σ_eq/∂σ`; `Δp = Δγ`, the plastic work
-`σ·Δε_p = Δγ σ_eq` by homogeneity), from the radial estimate `Δγ0 = (σ_eq* − σ_y)/(nᵀ C n
-+ h)`, with a backtracking line search on the residual (the large curvature of the
+`σ·Δε_p = Δγ σ_eq` by homogeneity), from the radial estimate `Δγ0 = (σ_eq* − σ_y)/(nᵀ C n +
+h)`, with a backtracking line search on the residual (the large curvature of the
 biaxial region; Zhang et al. 2018), the increment split in substeps when it fails; the
 consistent tangent `Ξ − (Ξ n)(Ξ n)ᵀ/(nᵀ Ξ n + h)`, `Ξ = (C⁻¹ + Δγ ∂n/∂σ)⁻¹`; the thickness
 strain `−ν/E Δ(σ11 + σ22) − Δγ (n1 + n2)`, the axes turning with the material as for
@@ -8327,8 +8327,8 @@ replaces the bound by the largest `ψ⁺` reached at each voxel (Miehe, Hofacker
 Welschinger 2010): simpler, but it widens the cracks and over-estimates their energy.
 The stress is degraded as a whole, `σ = g(d) C : ε` (the hybrid formulation of Ambati,
 Gerasimov & De Lorenzis 2015, linear at fixed damage), while the energy that drives the
-damage is its tensile part: all of it (`split="none"`), the spectral part `λ <tr ε>₊² / 2
-+ μ Σ <ε_i>₊²` (Miehe et al.) or the volumetric–deviatoric one `K <tr ε>₊² / 2 + μ dev ε
+damage is its tensile part: all of it (`split="none"`), the spectral part `λ <tr ε>₊² / 2 +
+μ Σ <ε_i>₊²` (Miehe et al.) or the volumetric–deviatoric one `K <tr ε>₊² / 2 + μ dev ε
 : dev ε` (Amor et al. 2009), so that compression does not break. Each phase has its
 toughness; a phase without one does not break; voids carry neither stress nor cracks;
 initial cracks are voxels whose nodes are held at `d = 1`.
@@ -8354,8 +8354,8 @@ before they break (rubbers, foams, soft tissues), the energy of the cell is that
 deformation gradient over the reference configuration, `E(u, d) = ∫ g(d) ψ(F) dV₀ + ∫ G_c
 γ(d, ∇₀d) dV₀`: the damage and its gradient are Lagrangian fields and the toughness an
 energy per unit reference area (Miehe & Schänzel 2014). The phases that break are
-hyperelastic (the strain energies of §61) or elastic (the energy of Hencky, `λ (tr e)² / 2
-+ μ e : e` of the logarithmic strain `e`). A step is solved by the same alternate
+hyperelastic (the strain energies of §61) or elastic (the energy of Hencky, `λ (tr e)² / 2 +
+μ e : e` of the logarithmic strain `e`). A step is solved by the same alternate
 minimization: the displacement at fixed damage by the nonlinear FFT solver of the loading
 paths (§34: total Lagrangian, F-bar voxels, the nominal stress `P = g(d) ∂ψ/∂F` and its
 tangent degraded as a whole, the Fourier preconditioner scaled by the degradation of the
@@ -9099,8 +9099,8 @@ the volume: the bulk modulus 1.6 % low for $h = R$ and still 0.17 % low for $h =
 where the 4-node elements, too stiff, compensate a part of the missing volume by
 accident.
 
-**Isoparametric elements.** The ten shape functions of the tetrahedron, $N_i = L_i(2L_i
-- 1)$ at the corners and $N_k = 4 L_i L_j$ at the mid-edge node of the edge $(i, j)$,
+**Isoparametric elements.** The ten shape functions of the tetrahedron, $N_i = L_i(2L_i -
+1)$ at the corners and $N_k = 4 L_i L_j$ at the mid-edge node of the edge $(i, j)$,
 interpolate the coordinates as they do the unknowns: $x(L) = \sum_a N_a(L)\, x_a$. With
 $d_k$ the departure of a mid-edge node from the middle of its straight edge, the element
 is its straight tetrahedron moved by $\sum_k N_k d_k$: at a point, with the gradients
@@ -9994,9 +9994,9 @@ $$
 with, for a layer bonded to its base, `α0 = -(1.2876 - 1.4678 ν + 1.3442 ν²) / (1 - ν)`
 and `β0 = (0.6387 - 1.0277 ν + 1.5164 ν²) / (1 - ν)`, and for one that slides on it, `α0 =
 -0.347 (3 - 2ν) / (1 - ν)` and `β0 = 0.056 (5 - 2ν) / (1 - ν)` (`hertz.layer_correction`,
-`IndentationResult.layer_modulus`); the series reproduces the published coefficients (1
-+ 1.133 χ + 1.283 χ² + 0.769 χ³ - 0.0975 χ⁴ bonded and 1 + 0.884 χ + 0.781 χ² + 0.386 χ³
-+ 0.0048 χ⁴ sliding for ν = 0.5; 1 + 1.112 χ + 1.237 χ² + 0.712 χ³ - 0.133 χ⁴ bonded for
+`IndentationResult.layer_modulus`); the series reproduces the published coefficients (1 +
+1.133 χ + 1.283 χ² + 0.769 χ³ - 0.0975 χ⁴ bonded and 1 + 0.884 χ + 0.781 χ² + 0.386 χ³ +
+0.0048 χ⁴ sliding for ν = 0.5; 1 + 1.112 χ + 1.237 χ² + 0.712 χ³ - 0.133 χ⁴ bonded for
 0.49). Checked: a block of 3 x 3 x 4 between lubricated platens, in small strains: the
 modulus `1 / (1/E + 2/(κ H))` of the uniaxial stress with the penalties `κ` of the two
 platens in series to 2e-4 (946.2 for 1000), with 4- and 10-node elements, the sides
@@ -10110,8 +10110,8 @@ themselves (0.2 for metals). Over a step, `ΔD = (Y / S)^s Δp` with `Y` at its 
 sqrt(2/3 Δε^p : Δε^p)` (the direction of the flow is that of the end of the step), so that
 `∂Δp/∂ε = (2/3) (Δε^p / Δp) : (I − C⁻¹ C̃)` and `∂D/∂ε = s (Y/S)^(s−1) (Δp / S) (∂Y/∂σ̃ :
 C̃) + (Y/S)^s ∂Δp/∂ε`, `∂Y/∂σ̃` by the principal stresses. A perfectly plastic bar: `D =
-(R0² / (2 E S))^s (p − p_D)`; with a linear hardening `H`: `D = [(R0 + H p)^(2s+1) − (R0
-+ H p_D)^(2s+1)] / (H (2s + 1) (2 E S)^s)`; cycles of a plastic strain range `Δε_p`: a
+(R0² / (2 E S))^s (p − p_D)`; with a linear hardening `H`: `D = [(R0 + H p)^(2s+1) − (R0 +
+H p_D)^(2s+1)] / (H (2s + 1) (2 E S)^s)`; cycles of a plastic strain range `Δε_p`: a
 damage `2 Δε_p (Y/S)^s` per cycle, the law of Manson and Coffin with the exponent −1.
 
 *Kachanov (1958), Rabotnov (1969): creep damage.* `dD/dt = (χ(σ) / A)^r (1 − D)^(−k)`,
@@ -10277,8 +10277,8 @@ Gao & Bower (2004), with the time of the path, `d = (d_n + r d_∞) / (1 + r)`, 
 4- and 10-node elements). The bilinear law in tension and in shear to `2e-5` of the
 stress above; the work of the stress, `G_c / L`, to `1e-3`; the lateral stress `ν / (1 −
 ν) σ`; the lips pushed back, `σ = ε L / (L / M + 1 / K)`; Coulomb's bound `μ p` after a
-stick of compliance `L / G + γ / (μ p)`, the energy dissipated `A μ p (γ̄ L − μ p (L / G
-+ γ / (μ p)))` to `1e-6`, and the stick of the reversal; lips without adhesion; the
+stick of compliance `L / G + γ / (μ p)`, the energy dissipated `A μ p (γ̄ L − μ p (L / G +
+γ / (μ p)))` to `1e-6`, and the stick of the reversal; lips without adhesion; the
 exponential law; uniaxial stress (Young's modulus, Poisson's contraction of the bar
 alone); finite strains, `P = M ln λ / λ` for Hencky's bar, to `5e-5`; the recurrence of
 the viscous damage to `1e-6`, the inviscid law at a vanishing viscosity, a brittle
@@ -11712,8 +11712,8 @@ and 0.3: the round ends at the junctions of equal beams), 0.2 % at 0.3, 8 % more
 (the parts of the fat first beams beyond the box). 20,000 beams grow in 8 s (every pair of
 beams tested).
 
-**Beams: mean field.** A beam `t` is stopped by a beam `j` when its axis passes within `r_j
-+ r_t` of the axis of `j`: the capsule of that radius about `j` has the mean cross-section
+**Beams: mean field.** A beam `t` is stopped by a beam `j` when its axis passes within `r_j +
+r_t` of the axis of `j`: the capsule of that radius about `j` has the mean cross-section
 `σ_j = (π/2)(r_j + r_t) l_j + π (r_j + r_t)²` (Cauchy: a quarter of its surface), and each
 half of the axis runs `min(X, D)`, `X` exponential of rate `h_t = Σ_j σ_j / V`, `D` the
 distance to the box along it. Then `l_t = 2 E[(1 − e^{−h_t D}) / h_t]` and `ρ = Σ π r_t²
@@ -12032,8 +12032,8 @@ any, are then removed as above.
 
 **The waviness** (`misalignment` $\theta > 0$). Each fibre waves about the centre $x_i$ of
 its section along the value there of a random field of the box,
-$$x_{i,k} = x_i + W(x_i, z_k), \qquad W(x, z) = \sum_{q} a_q\cos(k_q\cdot x + \kappa_q z)
-+ b_q\sin(k_q\cdot x + \kappa_q z),$$
+$$x_{i,k} = x_i + W(x_i, z_k), \qquad W(x, z) = \sum_{q} a_q\cos(k_q\cdot x + \kappa_q z) +
+b_q\sin(k_q\cdot x + \kappa_q z),$$
 over the wave vectors $k_q = 2\pi(j_u/L_u, j_v/L_v)$ of the section and $\kappa_q =
 2\pi j/P$, $j \ge 1$ (no static distortion of the sections), with Gaussian coefficients
 $a_q, b_q$ (each transverse component independent) of variance
@@ -12055,8 +12055,8 @@ of the angles follow a Rayleigh law.
 **The corrections.** The overlaps of the wavy fibres are removed in space, the nodes moved
 in their planes. Two segments of different fibres whose axes are closer than $r_i + r_j +
 g$ by $\delta$ (Ericson's closest points of segments, nearest periodic images across and
-along the axis), the segment of the fibre $j$ at most $s = \lfloor(2r_{max} + g)/h\rfloor
-+ 1$ planes from that of $i$ (farther ones are farther apart along the axis), are pushed
+along the axis), the segment of the fibre $j$ at most $s = \lfloor(2r_{max} + g)/h\rfloor +
+1$ planes from that of $i$ (farther ones are farther apart along the axis), are pushed
 apart along the transverse part $w_t$ of the line $w$ of their closest points, by
 $\frac\delta2 w_t/|w|$ each, shared by the two nodes of a segment with the barycentric
 weights of its closest point; the pushes are smoothed along each fibre by two passes of
@@ -15347,8 +15347,8 @@ $$\tau(\theta, \varphi) = \Big|1 + \frac{Z\cos\theta}{2\rho_0 c_0}\Big|^{-2}, \q
 (D k^2 - \omega^2 I)/(D k^2 + F - \omega^2 I) - \omega^2 m$: its bending and its shear in
 series; rigid in shear (`shear=None`), Kirchhoff's $D k^4 - \omega^2 I k^2 - \omega^2 m$. The
 thick faces of a sandwich bend about their own middles in parallel with the rest, which the
-shear of the core softens (Allen 1969): with $D_f$ their part of $D$ (`faces`), $S = D_f k^4
-+ F k^2 (D_0 k^2 - \omega^2 I)/(D_0 k^2 + F - \omega^2 I) - \omega^2 m$, $D_0 = D - D_f$ — the
+shear of the core softens (Allen 1969): with $D_f$ their part of $D$ (`faces`), $S = D_f k^4 +
+F k^2 (D_0 k^2 - \omega^2 I)/(D_0 k^2 + F - \omega^2 I) - \omega^2 m$, $D_0 = D - D_f$ — the
 panes of a laminated glass, decoupled by their interlayer, bend alone once it shears
 freely; and `loss` may damp the bending and the shear apart (a stiff sheet, a damping core). At
 normal incidence the mass law, $\tau = 1/(1 + a^2)$, $a = \omega m/(2\rho_0 c_0)$. The waves of
@@ -15678,8 +15678,8 @@ form, as the cells of §44): tens of thousands of nodes take minutes along a pat
 \omega t)}$: `laminate_waves` solves them by semi-analytical finite elements across its
 thickness (Bartoli et al. 2006), Lagrange elements of degree 4, eight per layer by default,
 each layer of its stiffness turned by its orientation (that of a ply of `plate_cell`); the
-stiffness $K(k) = k_1^2 K_{11} + k_1k_2 (K_{12} + K_{12}^T) + k_2^2 K_{22} + i(C_k - C_k^T)
-+ K_{33}$, $C_k = k_1 K_{31} + k_2 K_{32}$ the terms of $\partial_z$ and $\partial_\alpha$,
+stiffness $K(k) = k_1^2 K_{11} + k_1k_2 (K_{12} + K_{12}^T) + k_2^2 K_{22} + i(C_k - C_k^T) +
+K_{33}$, $C_k = k_1 K_{31} + k_2 K_{32}$ the terms of $\partial_z$ and $\partial_\alpha$,
 is Hermitian and the mass real. With the periods of a cell (`periods`), the waves at $k + G$
 for its reciprocal vectors $G$, ring by ring until two rings bring nothing below the highest
 of those kept, are folded into its zone: the exact bands of the cell of a laminate.
@@ -16236,8 +16236,8 @@ edges hinged with the moment $i\,m$, the rectangle of Johansen's reduced edges $
 i_1} + \sqrt{1 + i_3})$ and $2b/(\sqrt{1 + i_2} + \sqrt{1 + i_4})$ (48 $m/a^2$ for a square
 clamped all round); a square free on one edge at $4(7 + \sqrt{13})m/(3a^2)$, the half of the
 rectangle $1 \times 2$ cut along its plane of symmetry; on two adjacent edges at $4(1 +
-\sqrt{10})m/(3a^2)$, its line from their corner below the diagonal (at the slope $(\sqrt{10}
-- 1)/3$ of the edge, the diagonal giving $6m/a^2$); a cantilever at $2m'/a^2$; strips at
+\sqrt{10})m/(3a^2)$, its line from their corner below the diagonal (at the slope $(\sqrt{10} -
+1)/3$ of the edge, the diagonal giving $6m/a^2$); a cantilever at $2m'/a^2$; strips at
 $8m/a^2$ and $8(m + m')/a^2$. An orthotropic plate, Johansen's $m_x\cos^2\theta + m_y
 \sin^2\theta$: the isotropic plate $m_x$ on its affine panel, its edges along $y$ times
 $\sqrt{m_x/m_y}$ (the theorem of affinity), whatever its supports; stronger along $y$, its
@@ -16793,8 +16793,8 @@ remanence).
 ## 139. Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM (`io.openfoam.forchheimer`)
 
 **The law.** In the pores of a periodic cell the steady flow of a Newtonian fluid obeys
-the Navier–Stokes equations, $(\mathbf u \cdot \nabla)\,\mathbf u = -\nabla p
-+ \nu\,\Delta\mathbf u + G\,\mathbf e$, $\nabla \cdot \mathbf u = 0$ (kinematic: $p$ the
+the Navier–Stokes equations, $(\mathbf u \cdot \nabla)\,\mathbf u = -\nabla p +
+\nu\,\Delta\mathbf u + G\,\mathbf e$, $\nabla \cdot \mathbf u = 0$ (kinematic: $p$ the
 pressure over the density, $\nu$ the kinematic viscosity), no slip on the walls,
 $\mathbf u$ and $p$ periodic, $G$ the mean pressure gradient along the axis $\mathbf e$,
 which drives the flow as a uniform force per unit mass. Its filtration velocity $U$ is the
@@ -17257,8 +17257,8 @@ the boundary conditions. Linear elements only (the 10-node tetrahedra are refuse
 
 **ANSYS Mechanical APDL** (`.ans`, commands of `/PREP7` read by `/INPUT`): the element type
 (`SOLID185`, the 8-node brick; `SOLID285`, the 4-node tetrahedron; `SOLID187`, the 10-node
-tetrahedron), the isotropic elastic materials (`MP,EX`, `MP,PRXY`, `MP,DENS`; `MAT = phase
-+ 1`), a command `N` per node and `EN` per element (`EMORE` for its nodes beyond eight),
+tetrahedron), the isotropic elastic materials (`MP,EX`, `MP,PRXY`, `MP,DENS`; `MAT = phase +
+1`), a command `N` per node and `EN` per element (`EMORE` for its nodes beyond eight),
 `TYPE` and `MAT` before the elements of each phase, and the components of the nodes of the
 faces selected by their location (`NSEL,S,LOC`, `CM,X0,NODE`...).
 
@@ -17566,8 +17566,8 @@ r$ the contraction of the layers below and of the wire itself by Poisson's effec
 helix changes its curvature $\sin^2\beta/r$ and its torsion $\sin\beta\cos\beta/r$, so that
 its tension $T = EA\xi$, its bending and twisting moments $G' = EI\Delta\kappa$ and $H =
 GJ\Delta\tau$ and Love's shear force $N' = H\kappa - G'\tau$ give the force and the torque on
-the strand, $F = \sum (T\cos\beta + N'\sin\beta)$ and $M = \sum (Tr\sin\beta - N'r\cos\beta
-+ H\cos\beta + G'\sin\beta)$. Papailiou's bounds of the bending stiffness: the wires sliding
+the strand, $F = \sum (T\cos\beta + N'\sin\beta)$ and $M = \sum (Tr\sin\beta - N'r\cos\beta +
+H\cos\beta + G'\sin\beta)$. Papailiou's bounds of the bending stiffness: the wires sliding
 freely, $EI_{min} = EI_{core} + \sum EI_{wire}\cos\beta$; stuck together, $EI_{max} =
 EI_{min} + \sum E A_{wire} y^2\cos^3\beta$ ($y$ the distance of a wire from the neutral
 axis).
@@ -18837,8 +18837,8 @@ $r_k$ and $r_{k+1}$ takes $A(r_k) - A(r_{k+1})$. For a rectangle and for a regul
 ($d$ between flat walls, Steiner's formula $A(r) = A - pr + r^2\sum_i\cot(\theta_i/2)$):
 $$A(r) = (a_R - 2r)(a_T - 2r), \qquad A(r) = \frac{\sqrt3}{2}(d - 2r)^2;$$
 the other cells (stretched or graded hexagons, cells cut by rays, cells cut by the box of a
-domain that is not periodic) are clipped exactly. The ray cells are rectangles of $(w - 2r)(h
-- 2r)$, the vessels polygons of 4096 sides of their area. `phase_fractions` sums them: the
+domain that is not periodic) are clipped exactly. The ray cells are rectangles of $(w - 2r)(h -
+2r)$, the vessels polygons of 4096 sides of their area. `phase_fractions` sums them: the
 volume of the fibres is their area times the length of the box along L, that of the rays
 their area in the plane (L, T) times its length along R. The relative density is $1 -
 \varphi_0 - \varphi_v$.
@@ -19194,8 +19194,8 @@ $$l_{\sim} = \int_0^\lambda\sqrt{1 + a^2\sin^2\frac{2\pi x}{\lambda}}\,dx
 \qquad a = \frac{2\pi A}{\lambda}$$
 
 ($\int_0^{2\pi}\sqrt{1 + a^2\cos^2u}\,du = 4\sqrt{1 + a^2}\int_0^{\pi/2}\sqrt{1 -
-m\sin^2u}\,du$, $E(m)$ the complete elliptic integral of the second kind), and $\lambda - 4a
-+ 4y_a + 2R\,(2\pi - 2\arcsin(a/R))$ for the jigsaw. Its ratio $l/\lambda$ is the area of
+m\sin^2u}\,du$, $E(m)$ the complete elliptic integral of the second kind), and $\lambda - 4a +
+4y_a + 2R\,(2\pi - 2\arcsin(a/R))$ for the jigsaw. Its ratio $l/\lambda$ is the area of
 the interface per unit area of its mean plane. The seam of a wavelength takes the area
 
 $$S = w\,l + \frac{w^2}{4}\sum_c\left(\frac{\phi_c}{2} - \tan\frac{\phi_c}{2}\right)$$
@@ -19326,8 +19326,8 @@ shear along its line, tension along it):
 * square teeth ($p = 1$, $A = \lambda/4$, $w = \lambda/16$; 128 × 128 voxels, every face of
   the seam on those of the voxels): $\Delta S_{\rm FFT}$ lies between the two forms within
   3 %, the corners of the seam (a fraction $w/\lambda$ of it) fitting neither field. Its
-  position between them, $(\Delta S_{\rm FFT} - \Delta S_{\rm jump})/(\Delta S_{\rm stress}
-  - \Delta S_{\rm jump})$, rises as the seam stiffens: 0.23, 0.15, 0.15 for $E_s = 0.2$
+  position between them, $(\Delta S_{\rm FFT} - \Delta S_{\rm jump})/(\Delta S_{\rm stress} -
+  \Delta S_{\rm jump})$, rises as the seam stiffens: 0.23, 0.15, 0.15 for $E_s = 0.2$
   (rigid teeth), 0.40, 0.39, 0.46 for $E_s = 1$, 1.02, 0.79, 0.95 for $E_s = 10$ (1.02:
   0.2 % above the uniform-stress form; over other depths, contrasts and offsets of the teeth
   on the voxels the excursions reached 2.4 % at $w = \lambda/16$ and 1.6 % at
@@ -19746,8 +19746,8 @@ first). With end gaps a tablet overlaps the row above by $\ell_1 = \kappa P - g$
   mean over uniform offsets is $E = G(P - 2g)^2/(6t_i(t + t_i))$: $E/E_0 = \langle 4\delta(1 -
   \delta)\rangle = 2/3$ without gaps.
 
-In 3D the side faces ($t$ high) of the lines shear the matrix between them too: $E$ times $(w
-+ t)/(w + t_i)$ for interfaces of one thickness.
+In 3D the side faces ($t$ high) of the lines shear the matrix between them too: $E$ times $(w +
+t)/(w + t_i)$ for interfaces of one thickness.
 
 **Platelets of finite stiffness (Jäger and Fratzl, Fratzl & Weinkamer 2007, Eqs. 4 and 5).**
 Platelets of length $L$, thickness $D$ and spacing $d$ ($\Phi = D/(D + d)$, $\rho = L/D$),
@@ -19763,8 +19763,8 @@ $k = 1.44$ and $E_C = 35.1$ GPa; $k = 5.4$ needs $E_P/G_M \approx 1000$ ($G_M = 
 5.44$, $E_C = 9.7$ GPa). Their remark that $\rho = 30$ makes up for a ratio of 900 between
 $E_P$ and $G_M$ ($k = 5$) follows Eq. 5. With overlaps $\kappa L$ and $(1 - \kappa)L$ the same
 steps give $\kappa\tau_1 = (1-\kappa)\tau_2$, the mean stress of a platelet still $F/(2D)$ (a
-triangle peaking at the joint of the neighbouring rows), and the opening of the gap $d(\gamma_1
-+ \gamma_2)$:
+triangle peaking at the joint of the neighbouring rows), and the opening of the gap $d(\gamma_1 +
+\gamma_2)$:
 
 $$k = 1 + \frac1{\kappa(1 - \kappa)\rho^2}\,\frac{1 - \Phi}\Phi\,\frac{E_P}{G_M},$$
 
@@ -19780,8 +19780,8 @@ $\lambda$, where the shear is uniform along the overlaps.
 is a node of one degree of freedom, its axial displacement $u = \varepsilon X + w$ ($X$ its
 middle); each overlap of two tablets of neighbouring rows (with the images across the period)
 is a spring of stiffness $G\ell w/t_i$ ($\ell$ the overlap, $w$ the width it shears: 1 per unit
-width in 2D, $w$ or $t$ for the faces of the lines in 3D) whose extension is $\varepsilon\Delta X
-+ w_2 - w_1$. Under a unit macroscopic strain along x the fluctuations $w$ minimize the energy:
+width in 2D, $w$ or $t$ for the faces of the lines in 3D) whose extension is $\varepsilon\Delta X +
+w_2 - w_1$. Under a unit macroscopic strain along x the fluctuations $w$ minimize the energy:
 a sparse symmetric system (one tablet held in each connected cluster), and $E$ is twice the
 energy per unit volume (`StaggeredStructure.shear_lag`). Beyond the elastic limit each spring
 follows the shear law of Abid et al. (Fig. 2b; `InterfaceLaw`): elastic of modulus $G$ up to
@@ -21955,8 +21955,8 @@ total stress $\sigma_{22} - S_{222}' = 0$ gives $w - \ell_e^2w'' = -\nu'\varepsi
 $\tau = 2t/(M\ell_e)$, $\Lambda = 1 - \tau f_L^2/(\kappa h)$, $\delta = g_{12} - \nu'g_{22}$:
 short-circuited, $D_2 = -\mu_{\mathrm{app}}\kappa$ with $\mu_{\mathrm{app}} = \mu_{\mathrm{eff}} -
 \tau\delta f_L/(h\Lambda)$; open, $\Delta V = -\Lambda\mu_{\mathrm{app}}\kappa h/\kappa$; the bending
-stiffness of the short-circuited plate $B = E'h^3/12 + g_bh - \tau\delta^2/\Lambda$ ($g_b = g_{11}
-- 2\nu'g_{12} + \nu'^2g_{22}$), and a free plate under $\Delta V$ bends by $\kappa =
+stiffness of the short-circuited plate $B = E'h^3/12 + g_bh - \tau\delta^2/\Lambda$ ($g_b = g_{11} -
+2\nu'g_{12} + \nu'^2g_{22}$), and a free plate under $\Delta V$ bends by $\kappa =
 \mu_{\mathrm{app}}\Delta V/B$, the reciprocal of the direct effect. For the strain gradient of one
 length $\delta = 0$: the charge is $-\mu_{\mathrm{eff}}\kappa$ without boundary layer, the
 coefficient of beams in plane strain. The apparent piezoelectric coefficient, the charge over
@@ -23565,8 +23565,8 @@ consistency condition), the viscous flows give $\dot p_I = \phi(\langle f_I\rang
 Norton's $(f/K)^n$, Garofalo's (1963) $\dot\varepsilon_0 \sinh((f/K)^q)^n$, two Norton
 flows side by side, Lemaitre and Chaboche's $(f/K)^n \exp(\alpha (f/K)^{n+1})$, the same
 with a drag stress that hardens, $K(p) = K_0 + Q(1 - e^{-bp})$ (Lemaitre & Chaboche
-1990; solved for $f$ by Newton's method), and a creep that hardens with the strain, $(f/K)^n (p
-+ v_0)^m$. A backstress evolves by
+1990; solved for $f$ by Newton's method), and a creep that hardens with the strain, $(f/K)^n (p +
+v_0)^m$. A backstress evolves by
 
 $$\dot X = \tfrac23 C\, \dot\varepsilon_p - D\, \Gamma(X)\, \dot p - C\,\Big(\frac{J(X)}{M}
 \Big)^m \frac{X}{J(X)},$$
@@ -28356,8 +28356,8 @@ maximum to the patterns of diffraction: across the optical axis the Airy pattern
 along it the paraxial intensity of a widefield microscope `[sin(u/4) / (u/4)]²`, `u = 2π
 NA² z / (n λ)`, at `u/4 = 1.39156`, so `FWHM = 1.77179 n λ / NA²` (both roots computed
 again in the tests); `σ = FWHM / (2 √(2 ln 2))`. A confocal microscope of ideal pinhole
-multiplies the patterns of excitation and emission: the Gaussians multiply, `σ⁻² = σ_ex⁻²
-+ σ_em⁻²` per axis.
+multiplies the patterns of excitation and emission: the Gaussians multiply, `σ⁻² = σ_ex⁻² +
+σ_em⁻²` per axis.
 
 **The deformed geometry.** A deformation maps `X` to `x = X + u(X)` (Lagrangian, as DVC
 measures). A point `x` of the deformed image takes the phase of the structure at `X =
@@ -28685,8 +28685,8 @@ default `β = 3α` is the book's constant rate of implantation: the spheres fall
 time cover a constant fraction of space.
 
 **The theory, exact.** The sphere fallen at `u` with the factor `S` is intact when no germ of
-`[0, u)` lies within the sum of the radii: the probability `exp(-∫_0^u θ(v) E_{S'}[V(S λ(u)
-+ S' λ(v))] dv)`, the inner expectation a polynomial in the moments of `S`. Hence
+`[0, u)` lies within the sum of the radii: the probability `exp(-∫_0^u θ(v) E_{S'}[V(S λ(u) +
+S' λ(v))] dv)`, the inner expectation a polynomial in the moments of `S`. Hence
 (11.26)–(11.29), p. 344–345:
 - the volume fraction `p(t) = ∫_0^t θ(u) E_S[V(S λ(u)) P(intact)] du`; for one radius at a
   constant intensity `p(t) = (1 - e^{-8 θ t}) / 8` (Matérn's hard-core process of type II),
@@ -29922,8 +29922,8 @@ the hard core at moderate densities, more at high ones (0.375 for 0.5 asked at a
 hard balls of 0.26).
 
 **Determinantal processes, Gaussian kernel** (Macchi 1975; Lavancier, Møller & Rubak 2015).
-The kernel `C(h) = ρ exp(-|h|²/α²)` gives the intensity `ρ` and the pair correlation `g(r) = 1
-- exp(-2 r²/α²)` exactly, for `α <= α_max = 1/(√π ρ^{1/d})`. On a periodic box of sides `L`
+The kernel `C(h) = ρ exp(-|h|²/α²)` gives the intensity `ρ` and the pair correlation `g(r) = 1 -
+exp(-2 r²/α²)` exactly, for `α <= α_max = 1/(√π ρ^{1/d})`. On a periodic box of sides `L`
 the kernel's eigenfunctions are the waves `e^{2πi k·x/L}`, its eigenvalues `φ(k/L)`, `φ(ω) =
 ρ (√π α)^d e^{-π² α² |ω|²}` its Fourier transform. Each wave is kept with the probability of
 its eigenvalue; the points are drawn one by one from the projection kernel of the kept waves
@@ -34145,9 +34145,9 @@ share. The voxels of an image are not independent draws: these numbers measure t
 they test nothing. At most 200 000 voxels drawn without replacement are fitted.
 
 **The bounds of a ply.** A transversely isotropic tensor of axis `p`,
-$$C_{ijkl} = B_1 p_ip_jp_kp_l + B_2(p_ip_j\delta_{kl} + \delta_{ij}p_kp_l)
-+ B_3(p_ip_k\delta_{jl} + p_ip_l\delta_{jk} + p_jp_k\delta_{il} + p_jp_l\delta_{ik})
-+ B_4\delta_{ij}\delta_{kl} + B_5(\delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk}),$$
+$$C_{ijkl} = B_1 p_ip_jp_kp_l + B_2(p_ip_j\delta_{kl} + \delta_{ij}p_kp_l) +
+B_3(p_ip_k\delta_{jl} + p_ip_l\delta_{jk} + p_jp_k\delta_{il} + p_jp_l\delta_{ik}) +
+B_4\delta_{ij}\delta_{kl} + B_5(\delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk}),$$
 has, with `p` along `x`, `B_4 = C_2233`, `B_5 = C_2323`, `B_2 = C_1122 − C_2233`, `B_3 =
 C_1212 − C_2323` and `B_1 = C_1111 − 2B_2 − 4B_3 − B_4 − 2B_5`: Advani & Tucker's eq. 28
 and their A11–A15 in the contracted constants, the same since `C_2323 = (C_2222 −
@@ -34264,8 +34264,8 @@ band_angle, transverse_ratio)`).
 strain is that of the off-axis compliance for small angles, the shear at its secant
 compliance `γ/τ` (Ichihara et al. 2026, eq. 4: total strains, which they show consistent
 with incremental ones in proportional loading):
-$$e = \sigma\Big(s_f(\sigma) + \frac{\psi^4}{E_2} + \Big(\frac{\gamma}{\tau}
-- \frac{2\nu_{12}}{E_1}\Big)\psi^2\Big).$$
+$$e = \sigma\Big(s_f(\sigma) + \frac{\psi^4}{E_2} + \Big(\frac{\gamma}{\tau} -
+\frac{2\nu_{12}}{E_1}\Big)\psi^2\Big).$$
 Here `s_f = 2/(E_1 + √(E_1² − 4aE_1σ))` is the secant compliance of fibres softening in
 compression, `σ_f = E_1e(1 − ae)` (Keryvin & Marchandise 2024: `a` from 6 to 23 for carbon
 fibres, their α′_f), held at its largest stress `E_1/4a`; it is `1/E_1` for `a = 0`. At
@@ -35037,8 +35037,8 @@ is the generalised criterion that TFEL 5.2 added to MFront's brick
 (`GeneralisedGursonTvergaardNeedleman`, its `equivalent_stress` any criterion of the brick
 with a deviatoric normal), and with GTN and $q_2 = 2/h$ the criterion of Benzerga & Besson
 (2001) for spherical voids in a Hill matrix, $h$ the factor of the anisotropy of the matrix
-(`anisotropy_factor`: $h = 2\sqrt{(F+G+H) / (5 (FG + GH + HF)) + \tfrac{3}{10} (1/L + 1/M
-+ 1/N)}$ of TFEL's coefficients, 2 for von Mises), established for loadings along the axes
+(`anisotropy_factor`: $h = 2\sqrt{(F+G+H) / (5 (FG + GH + HF)) + \tfrac{3}{10} (1/L + 1/M +
+1/N)}$ of TFEL's coefficients, 2 for von Mises), established for loadings along the axes
 of orthotropy. The coefficients all 1 give von Mises's matrix; at $f = 0$ the matrix is
 Hill's plasticity of §54.
 
