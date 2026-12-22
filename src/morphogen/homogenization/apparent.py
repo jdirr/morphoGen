@@ -829,7 +829,7 @@ def homogenize(
     asked = in_turn(props)
     for prop in asked:
         prop.refuse(sample)
-        prop.require(given)
+        prop.require(given, bc_names)
     # the physics of the problems that the properties and the loadings share
     shared = {p.physics for p in asked if p.shared} | {lo.physics for lo in named.values()}
     out: dict = {}

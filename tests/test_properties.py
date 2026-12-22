@@ -11,9 +11,9 @@ import pytest
 import morphogen as mg
 from helpers import box_mesh
 from morphogen.cli import homogenize as command
-from morphogen.config import HomogenizationSpec
+from morphogen.config import ConfigError, HomogenizationSpec, load_config
 from morphogen.homogenization import Apparent, Material, Plasticity, homogenize
-from morphogen.homogenization._properties import _FIXED, TABLE, Run, in_turn
+from morphogen.homogenization._properties import _FIXED, PERIODIC, TABLE, Run, in_turn
 from morphogen.homogenization.apparent import PLATES, TENSORS
 from morphogen.homogenization.core import BOUNDARY_CONDITIONS
 from morphogen.homogenization.magnetics import MU0
@@ -62,8 +62,8 @@ MAGNETS = {0: Material(young=1e6, poisson=0.45, hyperelasticity={"model": "neo_h
                        permeability=MU0),
            1: Material(young=2e8, poisson=0.3,
                        magnetization={"susceptibility": 20.0, "saturation": 1.6e6})}  # fmt: skip
-COBALT = {1: Material(ferromagnet={"saturation": 1.4e6, "exchange": 3.0e-11,
-                                   "anisotropy": 4.5e5})}  # fmt: skip
+COBALT = {0: material(), 1: Material(ferromagnet={"saturation": 1.4e6, "exchange": 3.0e-11,
+                                                  "anisotropy": 4.5e5})}  # fmt: skip
 LOOP = {"amplitude": 6e5, "steps": 4, "direction": [0.5, 0.0, 0.8], "length_unit": 1e-9,
         "tolerance": 1e-6}  # fmt: skip
 
@@ -223,6 +223,49 @@ def test_the_other_samples_are_refused(name, kind):
     with pytest.raises(ValueError, match=name):
         homogenize(sample_of(name, kind), materials_of(name), properties=[name],
                    **OPTIONS.get(name, {}))  # fmt: skip
+
+
+CELLS = [name for name, kind in TAKEN if kind is TetMesh and TABLE[name].conditions == PERIODIC]
+
+
+@pytest.mark.parametrize("name", CELLS)
+def test_a_property_of_a_periodic_cell_needs_periodic_conditions(name):
+    """It is refused under the others alone (the harmonic properties and the magnetization
+    curves gave an empty result without a word), and computed once beside them."""
+    with pytest.raises(ValueError, match=f"{name}: .*periodic"):
+        homogenize(tetrahedra(name), materials_of(name), properties=[name],
+                   bcs=["kubc"], **OPTIONS.get(name, {}))  # fmt: skip
+    with pytest.raises(ConfigError, match="under periodic conditions"):
+        load_config(configuration(name, TetMesh, ["kubc"]))
+    assert load_config(configuration(name, TetMesh, ["kubc", "periodic"]))
+
+
+def configuration(name: str, kind: type, conditions=("periodic",)) -> dict:
+    """A configuration that asks for a property of samples of this kind."""
+    plate = {"order": 2, "plate": [{"thickness": 0.1}]} if name in PLATES else {}
+    return {
+        "model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
+        "domain": {"size": [1.0, 1.0, 1.0], "periodic": True}, "seed": 3, "voxels": {"shape": 8},
+        "mesh": {"size": 0.4, "plane": True} if kind is TriMesh else {"size": 0.4, **plate},
+        "homogenization": {
+            "method": {mg.VoxelImage: "fft", LevelSetSample: "xfem"}.get(kind, "fe"),
+            "properties": [name], "boundary_conditions": list(conditions),
+            "materials": {k: m.to_config() for k, m in materials_of(name).items()},
+            **OPTIONS.get(name, {})},
+        "outputs": {"directory": "out"},
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize("kind", KINDS, ids=label)
+def test_a_configuration_asks_what_its_samples_give(kind):
+    """What homogenize() refuses of a sample is refused before the sample is made."""
+    for name, entry in TABLE.items():
+        data = configuration(name, kind)
+        if kind in entry.samples:
+            assert load_config(data).homogenization.properties == [name]
+        else:
+            with pytest.raises(ConfigError, match=name):
+                load_config(data)
 
 
 def test_the_conditions_are_those_of_the_table(caplog):

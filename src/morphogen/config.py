@@ -37,8 +37,12 @@ from morphogen.homogenization.core import VOIGT_NAMES, Loading, boundary_conditi
 from morphogen.homogenization.materials import Material, materials_from_config
 from morphogen.homogenization.paths import LoadingPath, PathQuantity
 from morphogen.homogenization.solvers import SOLVERS
+from morphogen.homogenization.xfem import LevelSetSample
+from morphogen.image import VoxelImage
 from morphogen.io import GEOMETRY_FORMATS, IMAGE_FORMATS
 from morphogen.library import materials_record
+from morphogen.mesh.tetra import TetMesh
+from morphogen.mesh.triangles import TriMesh
 from morphogen.models.base import Model, get_model, model_from_config
 from morphogen.rve.study import TENSOR_PROPERTIES
 
@@ -2968,15 +2972,15 @@ def voxels_only(
     auto`` takes the FFT solver on voxels, the last resort, rather than finite elements
     on conforming meshes (``plane``: those of the plane, which give the permeability of
     their pores too)."""
-    from morphogen.homogenization.apparent import PLANE_FLOW
-
     reasons = []
     if homog.device == "gpu":
         reasons.append("the GPU (device: gpu) runs the FFT solver")
-    voxel = [p for p in homog.properties if PHYSICS[p] in ("coupled", "flow", "micromagnetic")
-             and not (plane and p in PLANE_FLOW)]  # fmt: skip
-    if plane:  # (the harmonic problems: voxels, or the tetrahedra of cells in space)
-        voxel += [p for p in homog.properties if PHYSICS[p] == "harmonic"]
+    if plane:  # (the harmonic problems, the swelling...: voxels, or cells in space)
+        voxel = [p for p in homog.properties if VoxelImage in TABLE[p].samples
+                 and TriMesh not in TABLE[p].samples]  # fmt: skip
+    else:
+        families = ("coupled", "flow", "micromagnetic")
+        voxel = [p for p in homog.properties if PHYSICS[p] in families]
     if voxel:
         reasons.append(f"the properties {voxel} are solved on voxel images")
     if homog.fracture is not None:
@@ -3018,6 +3022,26 @@ def _check_levels(homog: HomogenizationSpec, model, domain: Domain) -> None:
     if not domain.periodic:
         raise ConfigError("homogenization.method 'levels': a periodic domain (its first "
                           "level a periodic cell)")  # fmt: skip
+
+
+def _check_samples(homog: HomogenizationSpec, plane: bool) -> None:
+    """Refuse the properties that the samples of the method, or the boundary conditions, do
+    not give (``plane``: the meshes are those of the plane)."""
+    kind, named = {
+        "fft": (VoxelImage, "voxel images (method: fft)"),
+        "xfem": (LevelSetSample, "level sets (method: xfem)"),
+    }.get(homog.method, (TetMesh, "the meshes of cells in space (method: fe)"))
+    if plane and kind is TetMesh:
+        kind, named = TriMesh, "the meshes of the plane (mesh.plane: true)"
+    other = [p for p in homog.properties if kind not in TABLE[p].samples]
+    if other:
+        raise ConfigError(f"homogenization.properties: {other}: not computed on {named}")
+    cells = [p for p in homog.properties if TABLE[p].conditions == PERIODIC]
+    if cells and "periodic" not in homog.boundary_conditions:
+        raise ConfigError(
+            f"homogenization.properties: {cells}: computed under periodic conditions "
+            "(boundary_conditions: [periodic, ...])"
+        )
 
 
 def _check_method(
@@ -3109,11 +3133,6 @@ def _check_method(
                 "plate through its thickness: its layers over the mesh of the plane "
                 "(mesh.plate) or a mesh of the box in space (mesh.plane: false)"
             )
-        if "periodic" not in homog.boundary_conditions:
-            raise ConfigError(
-                f"homogenization.properties: '{prop}' is computed under periodic conditions "
-                "(the cell periodic in its plane)"
-            )
         if prop == "plate_bowing":
             solid = [m for m in homog.materials.values() if not m.void]
             conduct = all(m.conductivity is not None or m.conductivities is not None
@@ -3145,6 +3164,7 @@ def _check_method(
                         f"mesh.plate: the layer {k} of the solid phase {phase} stops the flow "
                         f"of '{prop}' (its layers: of the plane, or of a void phase)"
                     )
+    _check_samples(homog, plane)
     if homog.fracture is not None and homog.method != "fft":
         raise ConfigError(
             "homogenization.fracture: the phase-field method runs on voxel images (method: "
@@ -3751,12 +3771,6 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         )
     if mesh is not None and mesh.plane and mesh.plate is None:
         _check_plane(mesh, homog, outputs, viz)
-    if (homog is not None and homog.method == "fe" and "hydraulic_permeability" in homog.properties
-            and "periodic" not in homog.boundary_conditions):  # fmt: skip
-        raise ConfigError(
-            "homogenization.properties: the flow through the pores of a mesh, under periodic "
-            "conditions (boundary_conditions: [periodic, ...])"
-        )
     if mesh is not None and viz is not None and _meshes_of_the_plane(mesh, model):
         for view in viz.figures:  # the triangles drawn by matplotlib, not VTK
             if view.group in ("mesh", "result", "path"):

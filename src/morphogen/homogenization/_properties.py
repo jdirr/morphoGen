@@ -268,10 +268,13 @@ class Property:
         if self.refusal is not None and not isinstance(sample, self.samples):
             raise ValueError(f"{self.name}: {self.refusal}")
 
-    def require(self, run: Run) -> None:
-        """Raise without the option that the property cannot do without."""
+    def require(self, run: Run, conditions: Iterable[str]) -> None:
+        """Raise without the option that the property cannot do without, or without periodic
+        conditions for a property of a periodic cell."""
         if self.required is not None and getattr(run, self.options[0]) is None:
             raise ValueError(f"{self.name}: give the {self.required}")
+        if self.conditions == PERIODIC and "periodic" not in conditions:
+            raise ValueError(f"{self.name}: under periodic conditions (a periodic cell)")
 
 
 def compute(run: Run, asked: Iterable[Property]) -> dict:
