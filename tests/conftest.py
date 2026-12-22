@@ -19,14 +19,20 @@ import pytest
 
 from morphogen import settings
 from morphogen._platform import full_speed
+from morphogen.parallel import THREAD_VARIABLES
 
-# Tests run in parallel (pytest-xdist, `-n`): each worker takes its share of the cores for
-# the compiled kernels and SciPy rather than all of them, or MORPHOGEN_TEST_THREADS
-# threads (the local CI runs two Pythons at once).
+
+def threads(workers: int) -> int:
+    """The threads of each of the ``workers`` of a run in parallel (pytest-xdist, `-n`), for the
+    compiled kernels, SciPy and BLAS: its share of the cores rather than all of them, or
+    MORPHOGEN_TEST_THREADS threads (the local CI runs two Pythons at once)."""
+    asked = os.environ.get("MORPHOGEN_TEST_THREADS")
+    return int(asked or max(1, (os.cpu_count() or 1) // workers))
+
+
 _workers = int(os.environ.get("PYTEST_XDIST_WORKER_COUNT", "1"))
-_threads = os.environ.get("MORPHOGEN_TEST_THREADS")
-if _threads or _workers > 1:
-    settings.set_num_threads(int(_threads or max(1, (os.cpu_count() or 1) // _workers)))
+if _workers > 1 or "MORPHOGEN_TEST_THREADS" in os.environ:
+    settings.set_num_threads(threads(_workers))
 
 #: What the files of tests take, in seconds: ``fast`` for the tests that are not marked slow,
 #: ``slow`` for the others, as measured by a run with ``--write-durations`` (docs/release.md).
@@ -65,6 +71,13 @@ def pytest_configure(config):
     if getattr(config.option, "dist", "no") == "load":
         config.option.dist = "loadfile"
     config.option.loadscopereorder = False
+    # BLAS reads its number of threads when it is loaded: the workers find it in their
+    # environment (four processes of four threads each on four cores, which wait for one
+    # another, take twenty times as long)
+    workers = getattr(config.option, "numprocesses", None) or 1
+    if workers > 1:
+        for name in THREAD_VARIABLES:
+            os.environ.setdefault(name, str(threads(workers)))
 
 
 def deal(times: dict[str, float], n: int) -> list[set[str]]:

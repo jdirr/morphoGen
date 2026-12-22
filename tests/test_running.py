@@ -3,13 +3,15 @@
 to check the code."""
 
 import json
+import os
 import re
 from pathlib import Path
 
 import pytest
 import yaml
 
-from conftest import DURATIONS, deal
+from conftest import DURATIONS, deal, threads
+from morphogen import settings
 
 TESTS = Path(__file__).parent
 ROOT = TESTS.parent
@@ -31,6 +33,13 @@ def test_the_parts_hold_every_file_once_and_take_the_same_time():
     measured = {name: sum(t.values()) for name, t in DURATIONS.items()}
     assert set(measured) <= {p.name for p in TESTS.glob("test_*.py")}
     assert set(json.loads((TESTS / "durations.json").read_text(encoding="utf-8"))) == set(measured)
+
+
+@pytest.mark.skipif("PYTEST_XDIST_WORKER_COUNT" not in os.environ, reason="in parallel only: -n")
+def test_the_processes_of_the_tests_share_the_cores():
+    """Each process takes its share of the cores for BLAS too."""
+    share = threads(int(os.environ["PYTEST_XDIST_WORKER_COUNT"]))
+    assert all(get() <= share for get, _ in settings._openblas())
 
 
 @in_repository
