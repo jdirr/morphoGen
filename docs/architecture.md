@@ -407,9 +407,12 @@ frame is the realization of `generate`.
 decorate it with `@register_kind`. Implement `voxelize`, `_geometry` and
 `_from_geometry` (the JSON round trip), and the implicit functions above. Set
 `pointwise = True` if its phases are known at any point (`phases_at`) at the same cost as
-on a grid: the views then draw its sections point by point (`viz/sections.py`).
-`tests/test_implicit.py` checks the implicit functions of every model against its voxel
-images, `tests/test_phases_at.py` its lists of phases and its phases at points.
+on a grid: the views then draw its sections point by point (`viz/sections.py`). A kind
+without a distance of its own takes that between its voxels
+(`models.implicit.distance_of_voxels`). `tests/test_phases_at.py` holds every registered kind
+to this contract on a coarse grid: name the case that makes the new one in its table `KINDS`,
+unless it has the name of its model. `tests/test_implicit.py` checks the implicit functions of
+every model on finer grids.
 
 ### 3.4 Images
 
