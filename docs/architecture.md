@@ -100,6 +100,8 @@ Model --generate(domain, seed)--> Microstructure: exact geometry, nothing discre
 2. `pipeline.run` lists the realizations as items. Each item has a seed derived from the
    seed of the run (`seeding`), so the results do not depend on how the items are spread.
    `parallel` runs the items in processes, in the tasks of a job array or on MPI ranks.
+   `parallel.realization(cfg, k)` gives the domain and the seed of the item `k`, to the
+   runs and to the commands and the interface that show a realization.
 3. For each item, `model.generate(domain, seed)` returns a microstructure: the exact
    description of one realization (centres and radii, fibre axes, germs, Fourier modes).
 4. The pipeline turns it into what the study needs: a voxel image (`voxelize`), a
