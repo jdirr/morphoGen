@@ -28,6 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import read_yaml
 from morphogen.library.units import Units, quantity
 
 log = logging.getLogger("morphogen")
@@ -818,9 +819,7 @@ class Library:
             if path.suffix.lower() == ".json":
                 data = json.loads(text)
             else:
-                import yaml
-
-                data = yaml.safe_load(text)
+                data = read_yaml(text)
         except Exception as exc:
             raise ValueError(f"library: {path} is not a file of YAML or JSON ({exc})") from None
         if not isinstance(data, dict) or not set(data) <= {"materials", "sources"} or not data:

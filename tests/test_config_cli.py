@@ -1,13 +1,17 @@
 """Configuration files, pipeline runs and the command-line interface."""
 
 import copy
+import dataclasses
 import errno
 import itertools
 import json
+import math
 import os
 import re
 import subprocess
 import sys
+from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -104,6 +108,26 @@ WRONG = ("text", -1, 0.5, True, None, [], [1, 2], ["a", "b"], {}, {"a": 1}, [[1]
          float("nan"))  # fmt: skip
 
 
+def _configurations(kind):
+    """The configurations of a kind of file, with their names: the templates, and those of
+    ``configurations.yaml``, with the keys that no template has."""
+    with open(Path(__file__).with_name("configurations.yaml"), encoding="utf-8") as file:
+        others = list(yaml.safe_load_all(file))
+    templates = ((name, yaml.safe_load(text)) for name, text in read_templates().items())
+    for name, data in (*templates, *((f"configuration {k}", c) for k, c in enumerate(others))):
+        if file_kind(data) == kind:
+            yield name, data
+
+
+def _with(data, place, value):
+    """A copy of a configuration with another value at a place."""
+    out = parent = copy.deepcopy(data)
+    for key in place[:-1]:
+        parent = parent[key]
+    parent[place[-1]] = copy.deepcopy(value)
+    return out
+
+
 def _places(data, at=()):
     """The keys of a configuration and the items of its lists: their paths."""
     items = ()
@@ -120,24 +144,17 @@ def test_a_wrong_value_is_refused_by_name(kind, tmp_path):
     configuration, or a :class:`ConfigError` that names the key or its section.
     ``domain: 5`` or ``analysis: true`` ended in a TypeError of ``dict``."""
     load, turn, seen, refused = LOADERS[kind][0], itertools.cycle(WRONG), set(), 0
-    for name, text in read_templates().items():
-        data = yaml.safe_load(text)
-        if file_kind(data) != kind:
-            continue
+    for name, data in _configurations(kind):
         model = data["model"]["type"] if kind == "model" else None
         for place in _places(data):
             shape = tuple("*" if isinstance(key, int) else key for key in place)
             if (shape, model if place[0] == "model" else None) in seen:
                 continue  # the same key of another template
             seen.add((shape, model if place[0] == "model" else None))
-            wrong, value = copy.deepcopy(data), next(turn)
-            parent = wrong
-            for key in place[:-1]:
-                parent = parent[key]
-            parent[place[-1]] = copy.deepcopy(value)
+            value = next(turn)
             where = f"{name}: {'.'.join(map(str, place))} = {value!r}"
             try:
-                load(wrong, base_dir=tmp_path)
+                load(_with(data, place, value), base_dir=tmp_path)
             except ConfigError as exc:
                 refused += 1
                 names = [str(key) for key in place if not isinstance(key, int)]
@@ -165,10 +182,7 @@ def test_a_misspelled_key_is_refused(kind, tmp_path):
     of the bending of a sheet, the axis of a hole), or stopped it once the first computations
     were done (a constraint of an optimization)."""
     load, seen = LOADERS[kind][0], set()
-    for name, text in read_templates().items():
-        data = yaml.safe_load(text)
-        if file_kind(data) != kind:
-            continue
+    for name, data in _configurations(kind):
         model = data["model"]["type"] if kind == "model" else None
         for place in _places(data):
             shape = tuple("*" if isinstance(key, int) else key for key in place)
@@ -197,30 +211,153 @@ def test_a_number_is_one_when_the_file_is_read(kind, tmp_path):
     the file is read. Some stopped the run once its longest computation was done: the steps
     of the certification of a design against fracture, the resolution of a filling."""
     load, seen = LOADERS[kind][0], set()
-    for name, text in read_templates().items():
-        data = yaml.safe_load(text)
-        if file_kind(data) != kind:
-            continue
+    for name, data in _configurations(kind):
         model = data["model"]["type"] if kind == "model" else None
-        for place in _places(data):
+        for place, _ in _numbers_of(data):
             shape = tuple("*" if isinstance(key, int) else key for key in place)
             shape = (shape, model if place[0] == "model" else None)
             if shape in seen or place[:-1] == ("model", "arguments"):  # (those of microgen)
                 continue
+            seen.add(shape)
             for value in ("many", [["many"]]):
-                wrong = copy.deepcopy(data)
-                parent = wrong
-                for above in place[:-1]:
-                    parent = parent[above]
-                number = parent[place[-1]]
-                if isinstance(number, bool) or not isinstance(number, (int, float)):
-                    break
-                seen.add(shape)
-                parent[place[-1]] = value
                 with pytest.raises(ConfigError):
-                    load(wrong, base_dir=tmp_path)
+                    load(_with(data, place, value), base_dir=tmp_path)
                     pytest.fail(f"{name}: {'.'.join(map(str, place))} = {value} is accepted")
     assert seen
+
+
+def _numbers_of(data):
+    """The numbers of a configuration: their paths and their values."""
+    for place in _places(data):
+        value = data
+        for key in place:
+            value = value[key]
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            yield place, value
+
+
+def _with_exponent(value):
+    """The text of a number, whole and with an exponent: ``2e-2`` for 0.02."""
+    _, digits, exponent = Decimal(repr(value)).as_tuple()
+    return f"{'-' if value < 0 else ''}{''.join(map(str, digits))}e{exponent}"
+
+
+def test_numbers_with_an_exponent(tmp_path):
+    """``2e-2`` and ``70e9`` are numbers in the files of YAML, as in those of JSON and TOML
+    (texts for PyYAML, which took a point and a sign: ``70.0e+9``): the templates, with all
+    their numbers written so, read the same. What only looks like one stays a text."""
+    path, count = tmp_path / "file.yaml", 0
+    for name, text in read_templates().items():
+        path.write_text(text, encoding="utf-8")
+        other = data = read_config_file(path)
+        for place, value in _numbers_of(data):
+            other, count = _with(other, place, _with_exponent(value)), count + 1
+        path.write_text(yaml.safe_dump(other), encoding="utf-8")  # (without quotes)
+        assert read_config_file(path) == data, name
+    assert count > 1000
+    path.write_text("numbers: [1.5e6, 3.e2, .5E+1, -1_0e1]\ntexts: ['2e-2', e5, 1e, 1e5mm, 1e5.2]")
+    read = read_config_file(path)
+    assert read["numbers"] == [1.5e6, 300.0, 5.0, -100.0]
+    assert read["texts"] == ["2e-2", "e5", "1e", "1e5mm", "1e5.2"]
+
+
+@pytest.mark.parametrize("kind", ["laser_sheet", "lattice", "structure", "fracture_design"])
+def test_a_number_written_otherwise(kind, tmp_path):
+    """Numbers given as texts (``"2e-2"``) or as floats (``2.0`` for an integer): the
+    configuration read is the same, with the same types. It was read as given, and the run
+    stopped where the number is used, or went on with a text."""
+    load, count = LOADERS[kind][0], 0
+    for name, data in _configurations(kind):
+        right = _read(load(data, base_dir=tmp_path))
+        for place, value in _numbers_of(data):
+            if place[0] in ("seed", "jobs") or place[:2] == ("optimization", "parameters"):
+                continue  # (integers as given; a range between two integers holds integers)
+            other = float(value) if isinstance(value, int) else _with_exponent(value)
+            where = f"{name}: {'.'.join(map(str, place))} = {other!r}"
+            try:
+                read = _read(load(_with(data, place, other), base_dir=tmp_path))
+            except ConfigError as exc:
+                pytest.fail(f"{where}: {exc}")
+            if not any(place[: len(p)] == p for p in MADE_AGAIN):
+                assert read == right, where
+                count += 1
+    assert count > 20
+
+
+def test_sections_left_out_and_limits_without_end(tmp_path):
+    """``false`` and an empty value leave out a section that does something when it is there;
+    ``.inf`` is no limit, and 0 no least volume."""
+    left_out = {
+        ("lattice", "lattice_beam"): {"optimization": False},
+        ("fracture_design", "optimize_fracture"): {"fracture_design.certify": False},
+        ("structure", "structure_gyroid_beam"): {"structure.fill": False},
+        ("laser_sheet", "laser_bending"): {"optimization": False},
+        ("model", "rve_multiphysics"): {"rve.min_volume": 0, "rve.max_volume": math.inf},
+    }
+    for (kind, name), options in left_out.items():
+        data, load = dict(_configurations(kind))[name], LOADERS[kind][0]
+        for option, value in options.items():
+            *section, key = option.split(".")
+            without = _with(data, (*section, key), None)
+            del (without[section[0]] if section else without)[key]
+            given = (without, *(_with(data, (*section, key), v) for v in (value, None)))
+            first, *others = (_read(load(d, base_dir=tmp_path)) for d in given)
+            assert others == [first, first], option
+    beam = dict(_configurations("lattice"))["lattice_beam"]
+    unlimited = load_lattice_config(_with(beam, ("optimization", "density"), math.inf))
+    assert unlimited.optimization["density"] == math.inf
+    part = dict(_configurations("structure"))["structure_gyroid_beam"]
+    for value in (False, None):  # (the fields of the cells are computed without the key)
+        off = load_structure_config(_with(part, ("structure", "local"), value), base_dir=tmp_path)
+        assert off.local is None
+
+
+def test_parameters_of_a_sheet_that_hold_together(tmp_path):
+    """The ranges of the width of a specimen and of that of its grips, each beyond the other
+    width of the case, make specimens together; one alone is refused by its name."""
+    data = dict(_configurations("laser_sheet"))["configuration 0"]
+    ranges = {"specimen.width": [14, 20], "specimen.grip_width": [24, 30]}
+    both = _with(data, ("optimization", "parameters"), ranges)
+    both["optimization"].pop("options")
+    read = load_laser_config({**both, "optimization": {**both["optimization"], "method": "grid"}})
+    sheet = read.case.with_values({"specimen.width": 16.0, "specimen.grip_width": 26.0})
+    assert (sheet.specimen.width, sheet.specimen.grip_width) == (16.0, 26.0)
+    alone = _with(both, ("optimization", "parameters"), {"specimen.width": [14, 20]})
+    with pytest.raises(ConfigError, match=r"parameters\.specimen\.width: .*grip_width > width"):
+        load_laser_config(alone)
+
+
+#: The parts of a configuration that are kept as they are given: the run makes the objects that
+#: they describe by the functions that made them when the file was read
+MADE_AGAIN = {
+    ("analysis", "conditions"),
+    ("cellular", "case"),
+    ("cellular", "phases"),
+    ("optimization", "constraints"),
+    ("optimization", "target"),
+    ("material",),
+    ("structure", "part"),
+    ("structure", "material", "architecture", "model"),
+    ("structure", "material", "architecture", "solid"),
+    ("structure", "material", "rotation"),
+    ("structure", "materials"),
+    ("structure", "conditions"),
+    ("structure", "thermal", "conditions"),
+}
+
+
+def _read(value):
+    """What a configuration reads, but for the file as it is given: comparable."""
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {f.name: _read(getattr(value, f.name)) for f in dataclasses.fields(value)
+                if f.name != "source"}  # fmt: skip
+    if isinstance(value, dict):
+        return {key: _read(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_read(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    return value
 
 
 @pytest.mark.parametrize(

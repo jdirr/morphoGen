@@ -97,14 +97,17 @@ import numpy as np
 from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import (
+    _array,
     _check_keys,
     _file,
     _float,
+    _floats,
     _integer,
     _items,
     _list_of,
     _mapping,
     _numbers,
+    _optional,
     _positive_float,
 )
 from morphogen.config._files import _read_source
@@ -113,8 +116,8 @@ from morphogen.config._files import _read_source
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",
            "solver", "local", "fill", "integration", "thermal"}  # fmt: skip
 MESH = {"size", "order", "min_size", "curvature", "optimize"}
-MATERIAL = {"architecture", "stiffness", "density", "rotation", "units", "name", "expansion",
-            "conductivity", "capacity"}  # fmt: skip
+#: The keys of a material beside its ``architecture``
+MATERIAL = {"architecture", "density", "rotation", "units", "name"}
 ARCHITECTURE = {"model", "volume_fraction", "solid", "materials", "units", "cell_size",
                 "voxels", "method", "mesh_size", "seed", "tolerance", "thermal",
                 "capacity"}  # fmt: skip
@@ -200,7 +203,7 @@ def structure_material(spec):
         thermal = {k: spec.pop(k) for k in ("expansion", "conductivity") if k in spec}
         if spec:
             raise ValueError(f"material: unknown keys {sorted(spec)} beside stiffness")
-        return EffectiveMaterial(np.asarray(stiffness, dtype=float), rotation=rotation,
+        return EffectiveMaterial(stiffness, rotation=rotation,
                                  density=density, name=name or "stiffness", capacity=capacity,
                                  **thermal)  # fmt: skip
     if density is not None:
@@ -267,9 +270,12 @@ def _material_strength(spec) -> float | None:
 
 def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     """Validate a configuration (file path or mapping; see the module)."""
+    from morphogen.homogenization.fe import INTEGRATIONS
+    from morphogen.homogenization.solvers import METHODS
     from morphogen.io.cad import check_shape, mesh_cad, unit_name
     from morphogen.structures.conditions import Condition
     from morphogen.structures.exports import FIELD_FORMATS, SOLVERS
+    from morphogen.structures.problem import StructuralProblem
 
     data, base = _read_source(source, base_dir, "structure")
     _check_keys("configuration", data, {"structure", "outputs", "version", "threads"},
@@ -291,23 +297,21 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         raise ConfigError(f"structure.{exc}") from None
     mesh = _mapping("structure.mesh", sec.get("mesh"))
     _check_keys("structure.mesh", mesh, MESH)
+    mesh = _numbers("structure.mesh", mesh, mesh_cad)
     if mesh.get("order", 1) not in (1, 2):
         raise ConfigError("structure.mesh.order: 1 or 2")
-    _positive_float("structure.mesh.size", mesh.get("size"), optional=True)
-    _numbers("structure.mesh", mesh, mesh_cad)
+    if mesh.get("size"):  # (0: its default)
+        _positive_float("structure.mesh.size", mesh["size"])
     if ("material" in sec) == ("materials" in sec):
         raise ConfigError("structure: material (all the solids) or materials (one per solid)")
     material = materials = None
     if "material" in sec:
-        material = _mapping("structure.material", sec["material"])
-        _check_material(material, "structure.material")
+        material = _checked_material(sec["material"], "structure.material")
     else:
         materials = {
-            str(k): _mapping(f"structure.materials.{k}", v)
+            str(k): _checked_material(v, f"structure.materials.{k}")
             for k, v in _mapping("structure.materials", sec["materials"]).items()
         }
-        for k, v in materials.items():
-            _check_material(v, f"structure.materials.{k}")
     conditions = _items("structure.conditions", sec.get("conditions") or [])
     thermal = _thermal_config(sec.get("thermal"), bool(conditions))
     if not conditions and thermal is None:
@@ -320,23 +324,22 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         raise ConfigError(f"structure.{exc}") from None
     solver = _mapping("structure.solver", sec.get("solver"))
     _check_keys("structure.solver", solver, SOLVER)
-    local = sec.get("local", {})
-    if local is not False and local is not None:
-        local = _mapping("structure.local", local)
+    solver = _numbers("structure.solver", solver, StructuralProblem.solve)
+    if solver.get("method", "auto") not in METHODS:
+        raise ConfigError(f"structure.solver.method: one of {', '.join(METHODS)}")
+    local = _optional("structure.local", sec.get("local", {}))
+    if local is not None:
         _check_keys("structure.local", local, LOCAL)
-        for key in LOCAL:  # (read once the part is solved, as those of the filling)
-            if local.get(key) is not None:
-                (_float if key == "strength" else _integer)(f"structure.local.{key}", local[key])
-    else:
-        local = None
-    fill = sec.get("fill")
+        local = _numbers("structure.local", local, StructuralProblem.solve)
+    fill = _optional("structure.fill", sec.get("fill"))
     if fill is not None:
-        fill = _mapping("structure.fill", fill)
         _check_keys("structure.fill", fill, FILL)
-        _numbers("structure.fill", fill, fill_part)
+        fill = _numbers("structure.fill", fill, fill_part)
         formats = fill.get("formats", "stl")
         fill["formats"] = _list_of("structure.fill.formats", formats, FILL_FORMATS)
     integration = str(sec.get("integration", "full"))
+    if integration not in INTEGRATIONS:
+        raise ConfigError(f"structure.integration: one of {', '.join(INTEGRATIONS)}")
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
     directory = _file("outputs.directory", out.get("directory", "morphogen_structure"), base)
@@ -355,11 +358,11 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
 
 def _thermal_config(spec, stressed: bool) -> dict | None:
     """The validated section ``thermal`` (see the module), or None."""
-    from morphogen.structures.thermal import ThermalCondition
+    from morphogen.structures.thermal import ThermalCondition, ThermalProblem
 
+    spec = _optional("structure.thermal", spec)
     if spec is None:
         return None
-    spec = _mapping("structure.thermal", spec)
     _check_keys("structure.thermal", spec, THERMAL, {"conditions"})
     conditions = _items("structure.thermal.conditions", spec["conditions"] or [])
     if not conditions:
@@ -370,20 +373,24 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
             ThermalCondition.from_config(c, k)
     except ValueError as exc:
         raise ConfigError(f"structure.thermal.{exc}") from None
-    transient = spec.get("transient")
+    where = "structure.thermal.transient"
+    transient = _optional(where, spec.get("transient"))
     if transient is not None:
-        where = "structure.thermal.transient"
-        transient = _mapping(where, transient)
         _check_keys(where, transient, TRANSIENT, {"duration", "steps"})
-        if (not _float(f"{where}.duration", transient["duration"]) > 0
-                or _integer(f"{where}.steps", transient["steps"]) < 1):  # fmt: skip
-            raise ConfigError("structure.thermal.transient: a positive duration, one step or more")
+        nodal = not np.isscalar(transient.get("initial", 0.0))
+        if nodal:  # (one per node)
+            transient["initial"] = _floats(f"{where}.initial", transient["initial"])
+        others = ["initial"] if nodal else []
+        transient = _numbers(where, transient, ThermalProblem.transient, *others)
+        if not (transient["duration"] > 0 and transient["steps"] >= 1):
+            raise ConfigError(f"{where}: a positive duration, one step or more")
+        if not 0.5 <= transient.get("theta", 1.0) <= 1.0:
+            raise ConfigError(f"{where}.theta: between 0.5 (Crank-Nicolson) and 1 (backward Euler)")
     stresses = bool(spec.get("stresses", True))
     reference = spec.get("reference")
     if reference is None and transient is not None:
         initial = transient.get("initial", 0.0)
-        reference = (_float("structure.thermal.transient.initial", initial)
-                     if np.isscalar(initial) else None)  # fmt: skip
+        reference = float(initial) if np.isscalar(initial) else None
     if stressed and stresses and reference is None:
         raise ConfigError("structure.thermal.reference: the temperature at which the part is "
                           "free of stress")  # fmt: skip
@@ -392,11 +399,13 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
                           else _float("structure.thermal.reference", reference))}  # fmt: skip
 
 
-def _check_material(spec: dict, where: str) -> None:
-    """A material made as :func:`structure_material` does, but for the computation of the
-    cell of an architecture: its model and its materials only."""
-    from morphogen.structures.material import effective_material, rotation_matrix
+def _checked_material(spec, where: str) -> dict:
+    """A material, its numbers read; it is made as :func:`structure_material` does, but for
+    the computation of the cell of an architecture: its model, its materials and its edges
+    only."""
+    from morphogen.structures.material import _cell_size, effective_material, rotation_matrix
 
+    spec = _mapping(where, spec)
     if not spec:
         raise ConfigError(f"{where}: its properties, or its architecture")
     if "architecture" not in spec:
@@ -404,23 +413,41 @@ def _check_material(spec: dict, where: str) -> None:
             structure_material(spec)
         except (TypeError, ValueError, KeyError) as exc:
             raise ConfigError(f"{where}: {exc}") from None
-        return
+        return spec
     _check_keys(where, spec, MATERIAL)
-    arch = _mapping(f"{where}.architecture", spec["architecture"])
-    _check_keys(f"{where}.architecture", arch, ARCHITECTURE, {"model"})
+    if spec.get("density") is not None:
+        spec["density"] = _float(f"{where}.density", spec["density"])
+    at = f"{where}.architecture"
+    arch = _mapping(at, spec["architecture"])
+    _check_keys(at, arch, ARCHITECTURE, {"model"})
     if ("solid" in arch) == ("materials" in arch):
-        raise ConfigError(f"{where}.architecture: solid (its phase 1) or materials")
+        raise ConfigError(f"{at}: solid (its phase 1) or materials")
     if arch.get("method", "fft") not in ("fft", "fe"):
-        raise ConfigError(f"{where}.architecture.method: fft or fe")
-    _numbers(f"{where}.architecture", arch, effective_material, "seed")
-    _positive_float(f"{where}.architecture.mesh_size", arch.get("mesh_size"), optional=True)
+        raise ConfigError(f"{at}.method: fft or fe")
+    arch = _numbers(at, arch, effective_material, "seed")
+    if arch.get("seed") is not None:  # (null: another at each run)
+        arch["seed"] = _integer(f"{at}.seed", arch["seed"])
+    if arch.get("mesh_size"):
+        _positive_float(f"{at}.mesh_size", arch["mesh_size"])
+    if arch.get("cell_size") is not None:
+        arch["cell_size"] = _array(f"{at}.cell_size", arch["cell_size"])
+    capacity = arch.get("capacity")
+    if isinstance(capacity, dict):
+        arch["capacity"] = {p: _float(f"{at}.capacity.{p}", c) for p, c in capacity.items()}
+    elif capacity is not None:
+        arch["capacity"] = _float(f"{at}.capacity", capacity)
     try:
-        _architecture(arch, spec.get("units"))
-        rotation_matrix(spec.get("rotation"))
+        cell = _architecture(arch, spec.get("units"))
+        _cell_size(cell["model"], cell.get("cell_size"))
     except ConfigError:
         raise
     except (TypeError, ValueError, KeyError) as exc:
-        raise ConfigError(f"{where}.architecture: {exc}") from None
+        raise ConfigError(f"{at}: {exc}") from None
+    try:
+        rotation_matrix(spec.get("rotation"))
+    except ValueError as exc:
+        raise ConfigError(f"{where}.{exc}") from None
+    return {**spec, "architecture": arch}
 
 
 def fill_part(body, infill: dict, *, shell: float = 0.0, resolution: int = 128,
@@ -537,15 +564,13 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
         temperature=heat if stressed else None,
         reference=cfg.thermal["reference"] if stressed else 0.0,
     )
-    local = cfg.local or {}
-    if local.get("strength") is not None:
-        strength = float(local["strength"])
+    options = dict(cfg.local or {})  # (points, candidates, strength)
+    if options.get("strength") is None:
+        options["strength"] = strength
     say("solving")
     result = problem.solve(solver=cfg.solver.get("method", "auto"),
-                           tolerance=float(cfg.solver.get("tolerance", 1e-10)),
-                           local=cfg.local is not None, points=int(local.get("points", 3)),
-                           candidates=int(local.get("candidates", 64)),
-                           strength=strength)  # fmt: skip
+                           tolerance=cfg.solver.get("tolerance", 1e-10),
+                           local=cfg.local is not None, **options)  # fmt: skip
     for fmt in cfg.fields:
         files[fmt] = str(write_fields(outdir / f"{cfg.name}.{fmt}", result))
     for solver in cfg.solvers:
@@ -582,9 +607,8 @@ def _fill(cfg: StructureConfig, materials: list, body, outdir: Path, files: dict
                              "material is not an architecture)")  # fmt: skip
         infill = dict(model)
     say("filling the part")
-    filled = fill_part(body, infill, shell=float(cfg.fill.get("shell", 0.0)),
-                       resolution=int(cfg.fill.get("resolution", 128)),
-                       formats=cfg.fill.get("formats", ["stl"]), directory=outdir)  # fmt: skip
+    options = {k: v for k, v in cfg.fill.items() if k != "model"}
+    filled = fill_part(body, infill, **options, directory=outdir)
     filled["relative_density"] = materials[0].relative_density
     files["filled"] = filled["files"]
     summary["fill"] = filled
@@ -597,7 +621,7 @@ def _conduct(cfg: StructureConfig, mesh, materials, outdir: Path, files: dict, s
     spec = cfg.thermal
     problem = ThermalProblem(mesh, materials, spec["conditions"])
     method = cfg.solver.get("method", "auto")
-    tolerance = float(cfg.solver.get("tolerance", 1e-10))
+    tolerance = cfg.solver.get("tolerance", 1e-10)
     transient = spec["transient"]
     if transient is None:
         say("conducting heat (steady)")
@@ -605,12 +629,8 @@ def _conduct(cfg: StructureConfig, mesh, materials, outdir: Path, files: dict, s
         if "vtu" in cfg.fields:
             files["thermal"] = str(heat.write_vtu(outdir / f"{cfg.name}_thermal.vtu"))
         return heat
-    say(f"conducting heat ({int(transient['steps'])} steps)")
-    heat = problem.transient(float(transient["duration"]), int(transient["steps"]),
-                             theta=float(transient.get("theta", 1.0)),
-                             initial=transient.get("initial", 0.0),
-                             save=int(transient.get("save", 1)),
-                             solver="direct" if method == "auto" else method,
+    say(f"conducting heat ({transient['steps']} steps)")
+    heat = problem.transient(**transient, solver="direct" if method == "auto" else method,
                              tolerance=tolerance)  # fmt: skip
     if "vtu" in cfg.fields:
         files["thermal"] = str(heat.write_series(outdir / f"{cfg.name}_thermal",

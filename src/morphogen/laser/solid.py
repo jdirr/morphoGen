@@ -150,7 +150,7 @@ def case_volume(case, resolution: float | None = None, **options):
     rectangular (honeycombs, tracks shifted from one to the next) has a rectangular cell
     of several of its cells: give its two vectors to the loading."""
     from morphogen.laser.design import CELL_REACH
-    from morphogen.laser.patterns import LaserPath, make_pattern
+    from morphogen.laser.patterns import make_pattern
 
     cell = case.cell()
     a1, a2 = np.asarray(cell.a1, dtype=float), np.asarray(cell.a2, dtype=float)
@@ -164,14 +164,8 @@ def case_volume(case, resolution: float | None = None, **options):
     n1, n2 = max(2, round(l1 / step)), max(2, round(l2 / step))
     u, v = (np.arange(n1) + 0.5) / n1, (np.arange(n2) + 0.5) / n2
     points = cell.origin + u[:, None, None] * a1 + v[None, :, None] * a2
-    params = dict(case.pattern)
-    kind = params.pop("kind")
-    path = (
-        LaserPath([])
-        if kind == "none"
-        else make_pattern(kind, cell.box(CELL_REACH), beam=case.beam, bottom=case.bottom,
-                          pause=case.pause, cover=True, **params)
-    )  # fmt: skip
+    path = make_pattern(band=cell.box(CELL_REACH), beam=case.beam, bottom=case.bottom,
+                        pause=case.pause, **{**case.pattern, "cover": True})  # fmt: skip
     treated = case.laser_treatment().apply(path, points.reshape(-1, 2))
     hardness = treated.hardness.reshape(n1, n2, -1)
     return sheet_volume(hardness, case.material, (l1 / n1, l2 / n2), case.specimen.thickness,

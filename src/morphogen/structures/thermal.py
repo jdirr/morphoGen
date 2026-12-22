@@ -66,6 +66,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from morphogen import stopping
+from morphogen._utils import as_numbers
 from morphogen.structures.conditions import SELECTION_KEYS, Selection
 
 #: The kinds of thermal conditions
@@ -81,7 +82,7 @@ def schedule(value, name: str = "value"):
         return value
     if value is None:
         raise ValueError(f"{name}: a value")
-    table = np.asarray(value, dtype=float)
+    table = as_numbers(value, name)
     if table.ndim == 0:
         if not np.isfinite(table):
             raise ValueError(f"{name}: a finite value")
@@ -181,23 +182,23 @@ class ThermalCondition:
         spec = dict(spec)
         kind = spec.pop("type", None)
         if kind is None:
-            raise ValueError(f"thermal conditions[{index}]: its type ({', '.join(KINDS)})")
+            raise ValueError(f"conditions[{index}]: its type ({', '.join(KINDS)})")
         name = str(spec.pop("name", "") or f"{kind}_{index + 1}")
         value = spec.pop("value", None)
         ambient = spec.pop("ambient", 0.0)
         where = spec.pop("where", None)
         selection_keys = {k: spec.pop(k) for k in list(spec) if k in SELECTION_KEYS}
         if spec:
-            raise ValueError(f"thermal conditions[{index}]: unknown keys {sorted(spec)}")
+            raise ValueError(f"conditions[{index}]: unknown keys {sorted(spec)}")
         if where is not None and selection_keys:
-            raise ValueError(f"thermal conditions[{index}]: the selection in where, or beside it")
+            raise ValueError(f"conditions[{index}]: the selection in where, or beside it")
         if where is None and selection_keys:
             where = selection_keys
         try:
             selection = None if where is None else Selection.from_config(where)
             return cls(str(kind), value, selection, ambient, name)
         except (TypeError, ValueError) as exc:
-            raise ValueError(f"thermal conditions[{index}] ({name}): {exc}") from None
+            raise ValueError(f"conditions[{index}] ({name}): {exc}") from None
 
     def to_dict(self) -> dict:
         out = {"type": self.kind, "name": self.label, "value": _plain(self.value)}

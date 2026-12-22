@@ -39,7 +39,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers, as_tensor
+from morphogen._utils import as_number, as_numbers, as_tensor, check_positive
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.porous import PorousPlasticity
@@ -324,9 +324,8 @@ class Material:
                   self.ferromagnet,
                   *(getattr(self, name) for name in others))  # fmt: skip
         if self.density is not None:
-            if not (math.isfinite(self.density) and self.density >= 0):
-                raise ValueError(f"density: must be non-negative, got {self.density!r}")
-            object.__setattr__(self, "density", float(self.density))
+            density = check_positive(self.density, "density", allow_zero=True)
+            object.__setattr__(self, "density", density)
         if self.void:
             if any(v is not None for v in params) or self.expansion is not None:
                 raise ValueError("a void has no elastic or thermal parameters")

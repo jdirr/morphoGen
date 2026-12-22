@@ -50,7 +50,7 @@ import scipy.sparse.linalg as spla
 from scipy.sparse.csgraph import connected_components
 
 from morphogen._sparse import spd_lu
-from morphogen._utils import check_positive
+from morphogen._utils import as_number, check_positive
 from morphogen.lattices.conditions import loads_of
 from morphogen.lattices.joints import (
     END_FRACTION,
@@ -100,8 +100,8 @@ def material_values(spec=None, units=None) -> tuple[float, float, float]:
         density = getattr(spec, "density", None)
     if young is None or poisson is None:
         raise ValueError("material: an isotropic material (young and poisson)")
-    young, poisson = float(young), float(poisson)
-    density = 1.0 if density is None else float(density)
+    young, poisson = as_number(young, "material.young"), as_number(poisson, "material.poisson")
+    density = 1.0 if density is None else as_number(density, "material.density")
     if not young > 0 or not -1.0 < poisson < 0.5 or not density >= 0:
         raise ValueError("material: young > 0, poisson in (-1, 0.5), density >= 0")
     return young, poisson, density
@@ -131,8 +131,8 @@ def strut_materials(indices, materials=(), material=None, units=None):
 
 def shear_coefficients(shear, poisson) -> np.ndarray | None:
     """The shear coefficient ``κ`` of each strut: Cowper's (``"cowper"``), a value, or
-    None (``"none"``: Euler–Bernoulli beams)."""
-    if shear is None or (isinstance(shear, str) and shear == "none"):
+    None (``"none"`` or an infinite one, rigid in shear: Euler–Bernoulli beams)."""
+    if shear is None or (np.isscalar(shear) and shear in ("none", np.inf)):
         return None
     nu = np.asarray(poisson, dtype=float)
     if isinstance(shear, str):

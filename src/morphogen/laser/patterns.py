@@ -48,7 +48,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import check_numbers, keyword_names
+from morphogen._utils import as_numbers, keyword_names, read_numbers
 from morphogen.laser.heat import Beam
 
 
@@ -417,7 +417,7 @@ def straight(
     *,
     count=1,
     angle=0.0,
-    spacing=None,
+    spacing: float | None = None,
     offset=0.0,
     margin=5.0,
     alternate=True,
@@ -475,7 +475,7 @@ def corrugated(
     period=10.0,
     phase=0.0,
     shape="sine",
-    spacing=None,
+    spacing: float | None = None,
     offset=0.0,
     margin=5.0,
     resolution=24,
@@ -516,7 +516,7 @@ def fourier(
     period=10.0,
     coefficients=((1.0, 0.0),),
     phase=0.0,
-    spacing=None,
+    spacing: float | None = None,
     offset=0.0,
     margin=5.0,
     resolution=32,
@@ -554,7 +554,7 @@ def crossed(
     *,
     angle=45.0,
     spacing=3.0,
-    spacing2=None,
+    spacing2: float | None = None,
     offset=0.0,
     margin=5.0,
     alternate=True,
@@ -749,15 +749,23 @@ PATTERNS = {
 }
 
 
+def _pairs(value, name: str) -> list:
+    """Pairs of numbers: the points of a track, the coefficients of a waveform."""
+    pairs = as_numbers(value, name)
+    if pairs.ndim == 0 or pairs.size % 2:
+        raise ValueError(f"{name}: expected pairs of numbers, got {value!r}")
+    return pairs.reshape(-1, 2).tolist()
+
+
 def check_pattern(pattern: dict) -> dict:
-    """The mapping of a pattern (its ``kind`` and the parameters of :func:`make_pattern`), once
-    its kind and the names of its parameters are known to exist and its numbers to be some
+    """The mapping of a pattern (its ``kind`` and the parameters of :func:`make_pattern`), its
+    numbers read, once its kind and the names of its parameters are known to exist
     (ValueError otherwise). The kind ``none`` has no track, whatever its parameters."""
     if not isinstance(pattern, dict) or "kind" not in pattern:
         raise ValueError(f"a pattern is a mapping with its kind, got {pattern!r}")
     kind = pattern["kind"]
     if kind == "none":
-        return pattern
+        return dict(pattern)
     if kind == "polylines":
         names = ["tracks"]
     elif isinstance(kind, str) and kind in PATTERNS:
@@ -768,10 +776,27 @@ def check_pattern(pattern: dict) -> dict:
     unknown = sorted(set(pattern) - {"kind", *names})
     if unknown:
         raise ValueError(f"pattern {kind}: unknown keys {unknown}; it takes {', '.join(names)}")
-    if kind in PATTERNS:  # (a count of None: as many tracks as their spacing makes)
-        given = {k: v for k, v in pattern.items() if v is not None}
-        check_numbers(f"pattern {kind}", given, PATTERNS[kind])
-    return pattern
+    where = f"pattern {kind}"
+    out = read_numbers(where, pattern, make_pattern)  # (its rotation)
+    if kind == "polylines":
+        tracks = out.get("tracks")
+        if not isinstance(tracks, (list, tuple, np.ndarray)):
+            raise ValueError(f"{where}.tracks: a list of tracks, each the list of its points")
+        out["tracks"] = [_pairs(track, f"{where}.tracks") for track in tracks]
+        if any(len(track) < 2 for track in out["tracks"]):
+            raise ValueError(f"{where}.tracks: at least two points in each")
+        return out
+    # a count of None: as many tracks as their spacing makes
+    others = () if out.get("count", 1) is not None else ("count",)
+    out = read_numbers(where, out, PATTERNS[kind], *others)
+    if out.get("coefficients") is not None:
+        out["coefficients"] = _pairs(out["coefficients"], f"{where}.coefficients")
+    if out.get("center") is not None:
+        center = as_numbers(out["center"], f"{where}.center")
+        if center.shape != (2,):
+            raise ValueError(f"{where}.center: expected [x, y], got {out['center']!r}")
+        out["center"] = center.tolist()
+    return out
 
 
 def clip_path(path: LaserPath, lo, hi) -> LaserPath:
@@ -822,12 +847,15 @@ def make_pattern(
     families of tracks repeated at their spacing over it (the treated sheet), then
     clipped to the band and its margin — so is it unturned with ``cover`` (the periodic
     sheet around a cell, :mod:`~morphogen.laser.periodic`)."""
+    params = check_pattern({"kind": kind, **params})
+    del params["kind"]
+    if kind == "none":
+        return LaserPath([])
     if kind == "polylines":
         path = polylines(params.pop("tracks"), beam=beam, bottom=bottom, pause=pause)
         if rotation:
             raise ValueError("rotation: give the polylines turned")
         return path
-    check_pattern({"kind": kind, **params})
     x0, x1, y0, y1 = (float(v) for v in band)
     rotation = float(rotation) % 360.0
     if rotation == 0.0 and not cover:

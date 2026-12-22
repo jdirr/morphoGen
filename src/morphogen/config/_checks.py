@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import os
 from pathlib import Path
 
-from morphogen._utils import check_numbers
+from morphogen._utils import as_integer, as_number, as_numbers, read_numbers
 from morphogen.units import SYMBOLS, UNITS, known_unit
 
 log = logging.getLogger("morphogen")
@@ -37,6 +38,12 @@ def _mapping(section: str, value) -> dict:
     if value and not isinstance(value, dict):
         raise ConfigError(f"{section}: expected a mapping, got {value!r}")
     return dict(value or {})
+
+
+def _optional(section: str, value) -> dict | None:
+    """The mapping of a section that does something when it is there (without a key: all its
+    defaults); None without it, or when it is put off (``false``, 0)."""
+    return _mapping(section, value) if value or isinstance(value, dict) else None
 
 
 def _items(section: str, value, expected: str = "a list") -> list:
@@ -77,35 +84,44 @@ def _list_of(section: str, value, allowed) -> list[str]:
 
 def _float(section: str, value) -> float:
     try:
-        return float(value)
-    except (TypeError, ValueError):
-        raise ConfigError(f"{section}: expected a number, got {value!r}") from None
+        return as_number(value, section)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
 
 
 def _floats(section: str, value) -> list[float]:
     return [_float(section, v) for v in _items(section, value, "a list of numbers")]
 
 
-def _numbers(section: str, values: dict, function, *others: str) -> None:
-    """The arguments of ``function`` that a section gives are numbers where it takes numbers
-    (:func:`~morphogen._utils.check_numbers`)."""
+def _array(section: str, value) -> float | list:
+    """Numbers: one, or lists of them."""
     try:
-        check_numbers(section, values, function, *others)
+        return as_numbers(value, section).tolist()
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
+
+
+def _numbers(section: str, values: dict, function, *others: str, limits=()) -> dict:
+    """The arguments of ``function`` that a section gives, with numbers where it takes numbers
+    (:func:`~morphogen._utils.read_numbers`)."""
+    try:
+        return read_numbers(section, values, function, *others, limits=limits)
     except ValueError as exc:
         raise ConfigError(str(exc)) from None
 
 
 def _integer(section: str, value) -> int:
     try:
-        return int(value)
-    except (TypeError, ValueError, OverflowError):
-        raise ConfigError(f"{section}: expected an integer, got {value!r}") from None
+        return as_integer(value, section)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
 
 
 def _positive_int(section: str, value) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ConfigError(f"{section}: expected a positive integer, got {value!r}")
-    return value
+    with contextlib.suppress(ValueError):
+        if (number := as_integer(value, section)) >= 1:
+            return number
+    raise ConfigError(f"{section}: expected a positive integer, got {value!r}")
 
 
 def _file(section: str, value, base: Path) -> Path:
@@ -141,8 +157,7 @@ STRESS_UNITS = {"Pa": 1.0, "kPa": 1e3, "MPa": 1e6, "GPa": 1e9}
 
 
 def _unit(name: str, value, units: dict, si: str = "metres") -> float:
-    """A unit by its name among ``units``, or as the positive number of ``si`` that it is (a
-    text in YAML when it is written ``1e-6``)."""
+    """A unit by its name among ``units``, or as the positive number of ``si`` that it is."""
     if isinstance(value, str) and value in units:
         return units[value]
     try:

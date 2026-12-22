@@ -55,7 +55,7 @@ from scipy.special import erf, k0
 
 from morphogen import stopping
 from morphogen._jit import njit, prange
-from morphogen._utils import as_number
+from morphogen._utils import read_numbers
 
 #: Stefan–Boltzmann constant (W m⁻² K⁻⁴).
 STEFAN_BOLTZMANN = 5.670374419e-8
@@ -116,7 +116,7 @@ class ThermalProperties:
     def from_config(cls, data) -> ThermalProperties:
         if isinstance(data, ThermalProperties):
             return data
-        return cls(**dict(data or {}))
+        return cls(**read_numbers("thermal", dict(data or {}), cls))
 
 
 @dataclass(frozen=True)
@@ -136,8 +136,6 @@ class Beam:
     def __post_init__(self):
         if self.profile not in PROFILES:
             raise ValueError(f"beam profile: one of {PROFILES}")
-        for name in ("power", "speed", "radius", "absorptivity"):
-            as_number(getattr(self, name), f"beam: {name}")
         if not (self.power >= 0 and self.speed > 0 and self.radius > 0):
             raise ValueError("beam: power >= 0, speed > 0 and radius > 0")
         if not 0 < self.absorptivity <= 1:
@@ -167,7 +165,7 @@ class Beam:
     def from_config(cls, data) -> Beam:
         if isinstance(data, Beam):
             return data
-        return cls(**dict(data))
+        return cls(**read_numbers("beam", dict(data), cls))
 
 
 # -- closed forms --------------------------------------------------------------------------

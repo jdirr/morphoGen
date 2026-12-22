@@ -5134,6 +5134,7 @@ morphogen.laser.design.GaussianProcess.predict(self, xs)
 morphogen.laser.design.LOADINGS
 morphogen.laser.design.MEASURES
 morphogen.laser.design.METHODS
+morphogen.laser.design.METHOD_OPTIONS
 morphogen.laser.design.OBJECTIVES
 morphogen.laser.design.OptimizationResult(values, result, objective, feasible, history, method, evaluations, time_s, settings=<factory>)
 morphogen.laser.design.Parameter(name, low, high, integer=False)

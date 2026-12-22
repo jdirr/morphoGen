@@ -50,7 +50,7 @@ import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-from morphogen._utils import as_numbers, as_triplet, check_positive
+from morphogen._utils import as_numbers, as_triplet, check_positive, read_numbers
 from morphogen.lattices.grading import Expression, Gradient, axis_index, gradients_of
 from morphogen.models.lattice import CELLS, CellSpec, unit_cell_struts
 from morphogen.seeding import SeedLike, make_rng
@@ -88,7 +88,7 @@ def family_spec(spec) -> CellSpec:
             out["struts"] = tuple(tuple(float(v) for v in np.ravel(s)) for s in out["struts"])
         if "axis" in out:
             out["axis"] = axis_index(out["axis"])
-        cell = CellSpec(**out)
+        cell = CellSpec(**read_numbers("family", out, CellSpec))
         if cell.cell != "custom" and cell.cell not in CELLS:
             raise ValueError(f"family.cell: custom or one of {', '.join(CELLS)}")
         if cell.cell == "custom" and not cell.struts:

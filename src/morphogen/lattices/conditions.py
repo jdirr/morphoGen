@@ -32,7 +32,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_numbers
+from morphogen._utils import as_number, as_numbers
 
 #: The degrees of freedom of a node
 COMPONENTS = ("x", "y", "z", "rx", "ry", "rz")
@@ -117,11 +117,15 @@ class NodeSelection:
             out["box"] = tuple(map(tuple, box))
         if "sphere" in spec:
             s = spec["sphere"]
-            if not isinstance(s, dict) or "radius" not in s or "center" not in s:
-                raise ValueError("selection.sphere: {center: [x, y, z], radius: r}")
-            out["sphere"] = (tuple(float(v) for v in s["center"]), float(s["radius"]))
+            if not isinstance(s, dict) or set(s) != {"center", "radius"}:
+                raise ValueError(f"selection.sphere: {{center: [x, y, z], radius: r}}, got {s!r}")
+            center = as_numbers(s["center"], "selection.sphere.center").reshape(-1)
+            if center.shape != (3,):
+                raise ValueError("selection.sphere.center: [x, y, z]")
+            radius = as_number(s["radius"], "selection.sphere.radius")
+            out["sphere"] = (tuple(center.tolist()), radius)
         if "point" in spec:
-            p = np.asarray(spec["point"], dtype=float).reshape(-1)
+            p = as_numbers(spec["point"], "selection.point").reshape(-1)
             if p.shape != (3,):
                 raise ValueError("selection.point: [x, y, z]")
             out["point"] = tuple(p)

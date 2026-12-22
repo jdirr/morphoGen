@@ -1,0 +1,196 @@
+# Configurations with the keys that no template has, for the tests that replace each of their
+# values or misspell each of their keys (test_config_cli.py): one that is good, for each kind of
+# file, and a key more than once when it depends on another (the kind of a pattern).
+---
+laser_sheet:
+  layers: 1
+  element: 1.25
+  ambient: 20
+  directions: [0, 90]
+  material: annealed_ms1500
+  laser:
+    beam: {power: 150, speed: 10, radius: 0.5, absorptivity: 0.55, profile: gaussian}
+    bottom: {power: 100, speed: 10, radius: 0.6, absorptivity: 0.55, profile: tophat}
+    pause: 30
+  specimen: {kind: dogbone, length: 30, width: 5, thickness: 1.0, radius: 10, grip_width: 12,
+             grip_length: 5, extensometer: 20, element: 1.0}
+  pattern: {kind: polylines, tracks: [[[0, 1], [30, 1]]]}
+  loading: {kind: cell, vectors: [[15, 0], [0, 5]], element: 1.0, along: 3.0, max_strain: 0.05,
+            step: 0.004, failure_margin: 0.1, ratio: 0.5, max_steps: 20}
+optimization:
+  method: genetic
+  parameters: {beam.power: {low: 140, high: 150, integer: true}}
+  evaluations: 3
+  penalty: 100
+  check_element: 1.0
+  constraints: {yield_strength: [1, 2]}
+  objective: target
+  target: {tensile_strength: 700}
+  options: {population: 4}
+cellular:
+  phases: wang
+  critical: 0.1
+  size: 0.5
+  element: 0.5
+  constraints: {tensile_strength: [700, 800]}
+  start: {amplitude: 1.5, period: 10, count: 1}
+  budget: 0.2
+  period: 10
+  min_width: 2
+  candidates: 2
+  iterations: 2
+  patience: 2
+  fracture_radius: 0.5
+seed: 1
+outputs: {directory: out, resolution: 0.1}
+---
+laser_sheet:
+  material: annealed_ms1500
+  specimen: {length: 30, width: 5}
+  pattern: {kind: fourier, count: 1, period: 15, coefficients: [[1.0, 0.0]], rotation: 10,
+            spacing: 2.0}
+  loading: {kind: bending, span: 20, deflection: 1.0, sections: 21}
+optimization:
+  method: differential_evolution
+  parameters: {pattern.count: [1, 3], pattern.period: [10, 20]}
+  options: {popsize: 3, mutation: [0.5, 1.0], recombination: 0.7}
+cellular:
+  start: {tracks: [[[0, 1], [30, 1]]]}
+  case: {kind: ct, max_disp: 5.0, width: 50.0}
+  phases:
+    - {name: ferrite, law: {kind: hollomon, yield_strength: 280, k: 986, n: 0.24}, critical: 0.5,
+       cost: 0}
+    - {name: martensite, law: {kind: voce, sigma0: 1300, a: 300, b: 50}, critical: 0.075}
+---
+laser_sheet:
+  material: annealed_ms1500
+  specimen: {length: 30, width: 5}
+  pattern: {kind: spiral, center: [15, 2], radius: 0.5, pitch: 1.0, turns: 2, rotation: 10}
+  compare: {crossed: {kind: crossed, spacing: 3.0, spacing2: 4.0}}
+optimization:
+  method: grid
+  parameters: {beam.power: [140, 150], beam.speed: [10, 12]}
+  levels: [2, 3]
+---
+laser_sheet:
+  material: annealed_ms1500
+  specimen: {length: 30, width: 5}
+optimization:
+  method: bayesian
+  parameters: {beam.power: [140, 150]}
+  evaluations: 3
+  initial: 2
+---
+laser_sheet:
+  material: annealed_ms1500
+  specimen: {length: 30, width: 5}
+optimization:
+  method: nelder_mead
+  parameters: {beam.power: [140, 150]}
+  options: {xatol: 0.001, fatol: 0.001, maxfev: 9}
+---
+lattice:
+  cells: [4, 1, 1]
+  cell_size: 5.0
+  families: [{cell: cubic, curvature: 0.1, segments: 4}]
+  radius: 0.4
+  origin: [0, 0, 0]
+  gradients: [{property: radius, along: x, values: [1.0, 1.4]}]
+  remove: {box: [[0, 0, 0], [1, 1, 1]]}
+  random: {cv: 0.05, seed: 1}
+  perturb: {sigma: 0.02, seed: 2}
+  map: {cylindrical: {radius: 20, angle: 90}}
+  trim: {shape: cylinder, radius: 30, axis: x}
+material: {young: 1000, poisson: 0.3, density: 1.0}
+analysis:
+  rule: penalty
+  factor: 1.5
+  fraction: 0.1
+  shear: 0.9
+  conditions:
+    - {type: pinned, where: {box: [[0, 0, 0], [0, 5, 5]]}}
+    - {type: force, where: {point: [20, 0, 0]}, value: [0, 0, -1]}
+    - {type: fixed, where: {sphere: {center: [0, 0, 0], radius: 1.0}}}
+optimization: {density: 0.2, bounds: [0.1, 1.0], maxiter: 2, tol: 0.001, move: 0.2, degree: 2}
+outputs: {directory: out}
+---
+lattice: {cells: [4, 1, 1], cell_size: 1.0, families: [cubic], radius: 0.05,
+          random: {low: 0.04, high: 0.06, seed: 1}, map: {surface: {height: "sin(x)", scale: 0.1}}}
+analysis:
+  solver: decomposition
+  surrogate: {lower: 0.02, upper: 0.12, samples: 3, tolerance: 0.1}
+  conditions:
+    - {type: pinned, where: {plane: {x: min}}}
+    - {type: force, where: {plane: {x: max}}, value: [0, 0, -1]}
+---
+structure:
+  part: {box: {size: [12, 3, 2], origin: [0, 0, 0]}, holes: [{center: [6, 1], radius: 0.5}]}
+  unit: millimeter
+  angle: 40
+  mesh: {size: 1.0, min_size: 0.1, curvature: 12, order: 1}
+  material:
+    architecture:
+      model: {type: tpms, surface: gyroid, cell_size: 5.0}
+      volume_fraction: 0.3
+      solid: {young: 1000, poisson: 0.3, conductivity: 2.0}
+      voxels: 8
+      cell_size: 5.0
+      tolerance: 1.0e-6
+      mesh_size: 1.0
+      seed: 1
+      thermal: true
+      capacity: 2.0
+    density: 1.0
+    rotation: {axis: [0, 0, 1], angle: 30}
+  conditions:
+    - {type: fixed, plane: {x: min}}
+    - {type: force, plane: {x: 12.0}, value: [0, 0, -1]}
+    - {type: pressure, faces: [1, 2], value: 3.0}
+    - {type: displacement, sphere: {center: [0, 0, 0], radius: 1}, value: {x: 0.1}}
+    - {type: traction, normal: [0, 0, 1], angle: 10, value: [0, 0, 1]}
+    - {type: gravity, value: [0, 0, -1]}
+  solver: {method: amg, tolerance: 1.0e-8}
+  local: {points: 3, candidates: 64, strength: 200}
+  fill: {shell: 0.1, resolution: 16}
+  thermal:
+    conditions:
+      - {type: temperature, plane: {x: min}, value: [[0, 20], [60, 100]]}
+      - {type: convection, plane: {x: max}, value: 0.025, ambient: 20}
+    reference: 20
+    transient: {duration: 60, steps: 10, initial: 20, save: 2, theta: 1.0}
+outputs: {directory: out}
+---
+structure:
+  part: {box: {size: [12, 3, 2]}}
+  materials:
+    1: {young: 1000, poisson: 0.3, density: 1.0, conductivity: 2.0, expansion: 1.0e-5,
+        capacity: 2.0, rotation: {euler: [1, 2, 3]}}
+  conditions: [{type: fixed, plane: {x: min}}]
+---
+fracture_design:
+  grid: [8, 8]
+  volume_fraction: 0.5
+  direction: 30
+  width: 1.0
+  local_volume: [3, 0.4]
+  solid: {young: 210, poisson: 0.3, toughness: 8.0e-4, strength: 0.32, length: 0.078}
+  disorder: {correlation_length: 0.15, strength_cov: 0.25, toughness_cov: 0.25,
+             cross_correlation: 0.75}
+  batch: 1
+  alpha: 0.5
+  move: 0.012
+  gray: 0.04
+  gate: 0.005
+  beta_start: 1.0
+  beta_factor: 1.5
+  beta_max: 128
+  beta_patience: 8
+  beta_interval: 20
+  dip: 0.5
+  temperature: 0.05
+  filter_radius: 2.5
+  iterations: 1
+  path: {strain: 0.02, steps: 2, sweeps: 1}
+  certify: {realizations: 1, steps: 2, sweeps: 1, directions: [0, 90], seed: 3, strain: 0.02}
+seed: 1
+jobs: 1

@@ -44,7 +44,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_tensor
+from morphogen._utils import as_number, as_numbers, as_tensor, as_triplet
 
 #: The methods of homogenization of the cell
 METHODS = ("fft", "fe")
@@ -75,18 +75,18 @@ def rotation_matrix(spec=None) -> np.ndarray:
     if isinstance(spec, dict):
         keys = set(spec)
         if keys == {"euler"}:
-            return euler_to_matrix(np.asarray(spec["euler"], dtype=float))[0]
+            return euler_to_matrix(as_numbers(spec["euler"], "rotation.euler"))[0]
         if keys == {"axis", "angle"}:
-            axis = np.asarray(spec["axis"], dtype=float)
+            axis = as_numbers(spec["axis"], "rotation.axis")
             if axis.shape != (3,) or not np.linalg.norm(axis) > 0:
                 raise ValueError("rotation.axis: a nonzero vector of three components")
             k = axis / np.linalg.norm(axis)
-            t = np.radians(float(spec["angle"]))
+            t = np.radians(as_number(spec["angle"], "rotation.angle"))
             cross = np.array([[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]])
             turn = np.eye(3) + np.sin(t) * cross + (1.0 - np.cos(t)) * cross @ cross
             return turn.T  # the axes of the cell (the columns of turn) as rows
         if keys == {"axes"}:
-            rows = np.asarray(spec["axes"], dtype=float)
+            rows = as_numbers(spec["axes"], "rotation.axes")
             if rows.shape not in ((2, 3), (3, 3)):
                 raise ValueError("rotation.axes: two or three vectors of three components")
             a = rows[0] / np.linalg.norm(rows[0])
@@ -99,9 +99,10 @@ def rotation_matrix(spec=None) -> np.ndarray:
                 raise ValueError("rotation.axes: a left-handed triad")
             return np.stack([a, b, c])
         raise ValueError(
-            "rotation: a 3 x 3 matrix, or a mapping of euler, of axis and angle, or of axes"
+            "rotation: a 3 x 3 matrix, or a mapping of euler, of axis and angle, or of axes, "
+            f"got {spec!r}"
         )
-    g = np.asarray(spec, dtype=float)
+    g = as_numbers(spec, "rotation")
     if g.shape != (3, 3) or not np.allclose(g @ g.T, np.eye(3), atol=1e-8):
         raise ValueError("rotation: an orthogonal 3 x 3 matrix (the axes of the cell as rows)")
     if np.linalg.det(g) < 0:
@@ -216,7 +217,7 @@ class EffectiveMaterial:
     capacity: float | None = None
 
     def __post_init__(self):
-        c = np.asarray(self.stiffness, dtype=float)
+        c = as_numbers(self.stiffness, "stiffness")
         if c.shape != (6, 6) or not np.all(np.isfinite(c)):
             raise ValueError("stiffness: a finite 6 x 6 matrix (Voigt order)")
         scale = float(np.abs(c).max())
@@ -227,14 +228,16 @@ class EffectiveMaterial:
             raise ValueError("stiffness: a positive definite matrix (a stable material)")
         self.stiffness = c
         self.rotation = rotation_matrix(self.rotation)
-        if self.density is not None and not float(self.density) >= 0.0:
-            raise ValueError("density: non-negative")
+        if self.density is not None:
+            self.density = as_number(self.density, "density")
+            if not self.density >= 0.0:
+                raise ValueError("density: non-negative")
         self.expansion = _second_order(self.expansion, "expansion", positive=False)
         self.conductivity = _second_order(self.conductivity, "conductivity", positive=True)
         if self.capacity is not None:
-            if not (math.isfinite(float(self.capacity)) and float(self.capacity) > 0.0):
+            self.capacity = as_number(self.capacity, "capacity")
+            if not (math.isfinite(self.capacity) and self.capacity > 0.0):
                 raise ValueError("capacity: the heat capacity per unit volume, positive")
-            self.capacity = float(self.capacity)
 
     @classmethod
     def isotropic(cls, young: float, poisson: float, *, density: float | None = None,
@@ -362,10 +365,7 @@ def _cell_size(model, cell_size) -> tuple[float, float, float]:
             f"cell_size: the size of the periodic cell ({model.name} has no cell_size); "
             "give the size of a cell that represents the architecture"
         )
-    edges = np.broadcast_to(np.asarray(size, dtype=float), (3,))
-    if np.any(edges <= 0):
-        raise ValueError("cell_size: positive")
-    return tuple(float(e) for e in edges)
+    return as_triplet(size, "cell_size", positive=True)
 
 
 def _library_capacity(spec, units) -> float | None:
@@ -393,12 +393,12 @@ def _capacities(capacity, given: dict, mats: dict, units) -> dict | None:
         out = {p: _library_capacity(given.get(p), units) for p in solids}
         return None if any(v is None for v in out.values()) else out
     if isinstance(capacity, dict):
-        out = {int(p): float(v) for p, v in capacity.items()}
+        out = {int(p): as_number(v, f"capacity.{p}") for p, v in capacity.items()}
         missing = sorted(set(solids) - set(out))
         if missing:
             raise ValueError(f"capacity: the heat capacity of the phases {missing}")
         return out
-    return dict.fromkeys(solids, float(capacity))
+    return dict.fromkeys(solids, as_number(capacity, "capacity"))
 
 
 def architecture_model(model, volume_fraction=None):
@@ -412,13 +412,15 @@ def architecture_model(model, volume_fraction=None):
     kind = get_model(str(config.get("type")))
     if not any(f.name == "volume_fraction" for f in dataclasses.fields(kind)):
         raise ValueError(f"volume_fraction: {kind.name} has no volume fraction to set")
-    if not 0.0 < float(volume_fraction) < 1.0:
+    fraction = as_number(volume_fraction, "volume_fraction")
+    if not 0.0 < fraction < 1.0:
         raise ValueError("volume_fraction: between 0 and 1")
-    return model_from_config({**config, "volume_fraction": float(volume_fraction)})
+    return model_from_config({**config, "volume_fraction": fraction})
 
 
-def effective_material(model, solid=None, *, materials=None, volume_fraction=None,
-                       cell_size=None, voxels: int = VOXELS, method: str = "fft",
+def effective_material(model, solid=None, *, materials=None,
+                       volume_fraction: float | None = None, cell_size=None,
+                       voxels: int = VOXELS, method: str = "fft",
                        mesh_size: float | None = None, rotation=None, seed=0,
                        tolerance: float = 1e-6, fields: bool = True, units=None,
                        name: str | None = None, thermal: bool = False,

@@ -58,6 +58,18 @@ def _int(value) -> int:
     return int(value)
 
 
+#: What the simple kinds of parameters are, in the messages of the values that are not
+_EXPECTED = {
+    "float": "a number",
+    "fraction": "a number",
+    "int": "an integer",
+    "ints": "a list of integers",
+    "bool": "true or false",
+    "vector": "a number or a list of numbers",
+    "floats": "a list of numbers",
+}
+
+
 def _convert(kind: str, value: Any, name: str):
     if value is None:
         return None
@@ -119,10 +131,10 @@ def _convert(kind: str, value: Any, name: str):
                 return (float(value),)
             return tuple(float(v) for v in value)
     except (TypeError, ValueError, OverflowError) as exc:
+        if kind in _EXPECTED:
+            raise ValueError(f"{name}: expected {_EXPECTED[kind]}, got {value!r}") from None
         detail = f" ({exc})" if str(exc) else ""
-        raise ValueError(
-            f"{name}: invalid value {value!r} for a {kind} parameter{detail}"
-        ) from None
+        raise ValueError(f"{name}: invalid value {value!r}{detail}") from None
     raise ValueError(f"{name}: unsupported parameter kind {kind!r}")
 
 

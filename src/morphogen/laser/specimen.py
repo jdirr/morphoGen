@@ -28,7 +28,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_number
+from morphogen._utils import read_numbers
 
 KINDS = ("dogbone", "strip", "cell")
 #: Gauss points of the 2 x 2 rule on [-1, 1]².
@@ -108,7 +108,7 @@ class Specimen:
         if self.kind not in KINDS:
             raise ValueError(f"specimen kind: one of {KINDS}")
         for name in ("length", "width", "thickness", "element"):
-            if not as_number(getattr(self, name), f"specimen: {name}") > 0:
+            if not getattr(self, name) > 0:
                 raise ValueError(f"specimen: {name} must be positive")
         if self.kind == "dogbone":
             if not self.grip_width > self.width:
@@ -129,7 +129,7 @@ class Specimen:
     def from_config(cls, data) -> Specimen:
         if isinstance(data, Specimen):
             return data
-        return cls(**dict(data or {}))
+        return cls(**read_numbers("specimen", dict(data or {}), cls))
 
     def band(self) -> tuple[float, float, float, float]:
         """The parallel part ``(x0, x1, y0, y1)`` where patterns are drawn."""

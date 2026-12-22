@@ -32,6 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import read_yaml
 from morphogen.mesh.surface import SurfaceMesh
 
 #: The address of the components on the server
@@ -113,9 +114,7 @@ def _config(text: str) -> dict:
     try:
         data = json.loads(text)
     except json.JSONDecodeError:
-        import yaml
-
-        data = yaml.safe_load(text)
+        data = read_yaml(text)
     if not isinstance(data, dict) or "type" not in data:
         raise ValueError("config: a mapping with a 'type' key (JSON or YAML)")
     return data

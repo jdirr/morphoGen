@@ -62,12 +62,14 @@ import numpy as np
 from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import (
+    _array,
     _check_keys,
     _file,
+    _float,
     _floats,
     _mapping,
     _numbers,
-    _positive_float,
+    _optional,
 )
 from morphogen.config._files import _read_source
 from morphogen.units import known_unit
@@ -161,43 +163,45 @@ def structure_from_config(sec: dict):
     )
     if sec.get("remove") is not None:
         which = sec["remove"]
-        if isinstance(which, dict) and "box" in which:
-            which = np.asarray(which["box"], dtype=float)
+        if isinstance(which, dict):  # a box, or the ranges of the indices of the cells
+            which = {str(key).lower(): value for key, value in which.items()}
+            box = which.get("box")
+            _check_keys("lattice.remove", which, {"box"} if box else {"box", "i", "j", "k"})
+            which = np.array(_array("lattice.remove.box", box)) if box else which
         s = s.remove_cells(which)
     if sec.get("random") is not None:
-        r = dict(sec["random"])
+        r = _mapping("lattice.random", sec["random"])
         _check_keys("lattice.random", r, {"low", "high", "cv", "families", "seed"})
-        s = s.random_radii(
-            r.get("low"), r.get("high"), cv=r.get("cv"), families=r.get("families"),
-            seed=r.get("seed"),
-        )  # fmt: skip
+        s = s.random_radii(**_numbers("lattice.random", r, s.random_radii))
     if sec.get("perturb") is not None:
-        p = dict(sec["perturb"])
+        p = _mapping("lattice.perturb", sec["perturb"])
         _check_keys("lattice.perturb", p, {"sigma", "hold", "seed"}, {"sigma"})
-        s = s.perturbed(float(p["sigma"]), hold=p.get("hold", "boundary"), seed=p.get("seed"))
+        s = s.perturbed(**_numbers("lattice.perturb", p, s.perturbed))
     if sec.get("map") is not None:
-        m = dict(sec["map"])
-        if len(m) != 1:
-            raise ValueError("lattice.map: one of cylindrical, surface, coordinates")
+        maps = {"cylindrical": cylindrical, "surface": surface, "coordinates": coordinates}
+        m = _mapping("lattice.map", sec["map"])
+        if len(m) != 1 or not set(m) <= set(maps):
+            raise ConfigError(f"lattice.map: one of {', '.join(maps)}, got {sorted(m)}")
         ((kind, spec),) = m.items()
-        spec = dict(spec or {})
-        if kind == "cylindrical":
-            s = s.mapped(cylindrical(**spec))
-        elif kind == "surface":
-            s = s.mapped(surface(**spec))
-        elif kind == "coordinates":
-            s = s.mapped(coordinates(**spec))
-        else:
-            raise ValueError("lattice.map: one of cylindrical, surface, coordinates")
+        spec = _mapping(f"lattice.map.{kind}", spec)
+        s = s.mapped(maps[kind](**_numbers(f"lattice.map.{kind}", spec, maps[kind])))
     if sec.get("trim") is not None:
-        t = dict(sec["trim"])
+        t = _mapping("lattice.trim", sec["trim"])
+        for key in ("radius", "inner_radius", "center", "lower", "upper"):
+            if t.get(key) is not None:
+                t[key] = _array(f"lattice.trim.{key}", t[key])
         s = s.trimmed(t.pop("shape", "box"), **t)
     return s
 
 
 def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
     """Validate a configuration (file path or mapping)."""
-    from morphogen.lattices.analysis import BeamModel, shear_coefficients, strut_materials
+    from morphogen.lattices.analysis import (
+        SHEARS,
+        BeamModel,
+        shear_coefficients,
+        strut_materials,
+    )
     from morphogen.lattices.conditions import loads_of
     from morphogen.lattices.joints import JOINTS
     from morphogen.lattices.optimization import (
@@ -206,12 +210,15 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
         PARAMETERIZATIONS,
         RadiusOptimization,
     )
+    from morphogen.lattices.reduced import train_surrogate
     from morphogen.library.units import Units
 
     data, base = _read_source(source, base_dir, "lattice")
     _check_keys("configuration", data, TOP, {"lattice"})
     try:
-        structure = structure_from_config(dict(data["lattice"] or {}))
+        structure = structure_from_config(_mapping("lattice", data["lattice"]))
+    except ConfigError:
+        raise
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"lattice: {exc}") from None
     material, units = data.get("material"), data.get("units")
@@ -222,27 +229,39 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
         raise ConfigError(f"material, units: {exc}") from None
     analysis = _mapping("analysis", data.get("analysis"))
     _check_keys("analysis", analysis, ANALYSIS)
-    _numbers("analysis", analysis, BeamModel.from_structure)
+    analysis = _numbers("analysis", analysis, BeamModel.from_structure)
+    shear = analysis.get("shear", "cowper")
+    if shear is not None and shear not in SHEARS:
+        where = f"analysis.shear ({', '.join(SHEARS)} or a coefficient)"
+        analysis["shear"] = shear = _float(where, shear)
     try:
-        shear_coefficients(analysis.get("shear", "cowper"), 0.3)
+        shear_coefficients(shear, 0.3)
     except ValueError as exc:
         raise ConfigError(f"analysis.{exc}") from None
     if analysis.get("joints", "penalized") not in JOINTS:
         raise ConfigError(f"analysis.joints: one of {JOINTS}")
     if analysis.get("solver", "direct") not in SOLVERS:
         raise ConfigError(f"analysis.solver: one of {SOLVERS}")
-    if analysis.get("surrogate") is not None:
-        _check_keys("analysis.surrogate", analysis["surrogate"], SURROGATE,
-                    {"lower", "upper"})  # fmt: skip
+    where = "analysis.surrogate"
+    analysis["surrogate"] = surrogate = _optional(where, analysis.get("surrogate"))
+    if surrogate is not None:
+        _check_keys(where, surrogate, SURROGATE, {"lower", "upper"})
+        for key in ("lower", "upper"):
+            bound = surrogate[key]
+            surrogate[key] = _floats(f"{where}.{key}", bound if np.ndim(bound) else [bound])
+        points = not np.isscalar(surrogate.get("samples", 9))
+        if points:  # (radii of the user)
+            surrogate["samples"] = _array(f"{where}.samples", surrogate["samples"])
+        others = ["samples"] if points else []
+        analysis["surrogate"] = _numbers(where, surrogate, train_surrogate, *others)
         if analysis.get("solver") != "decomposition":
             raise ConfigError("analysis.surrogate: with the solver decomposition")
     try:
         conditions = loads_of(analysis.get("conditions") or [])
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"analysis.conditions: {exc}") from None
-    opt = data.get("optimization")
+    opt = _optional("optimization", data.get("optimization"))
     if opt is not None:
-        opt = _mapping("optimization", opt)
         _check_keys("optimization", opt, OPTIMIZATION)
         if opt.get("parameterization", "cell") not in PARAMETERIZATIONS:
             raise ConfigError(f"optimization.parameterization: one of {PARAMETERIZATIONS}")
@@ -252,12 +271,13 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
             raise ConfigError(f"optimization.method: one of {METHODS}")
         if not conditions:
             raise ConfigError("optimization: the analysis needs its conditions")
-        _numbers("optimization", opt, RadiusOptimization)
-        _numbers("optimization", opt, RadiusOptimization.run)
-        _positive_float("optimization.density", opt.get("density"), optional=True)
+        for function in (RadiusOptimization, RadiusOptimization.run):
+            opt = _numbers("optimization", opt, function)
+        if opt.get("density") is not None and not opt["density"] > 0:  # (infinite: no limit)
+            raise ConfigError("optimization.density: a positive relative density")
         if opt.get("bounds") is not None:
-            bounds = _floats("optimization.bounds", opt["bounds"])
-            if len(bounds) != 2 or not 0 < bounds[0] < bounds[1]:
+            opt["bounds"] = _floats("optimization.bounds", opt["bounds"])
+            if len(opt["bounds"]) != 2 or not 0 < opt["bounds"][0] < opt["bounds"][1]:
                 raise ConfigError("optimization.bounds: 0 < lower < upper radii")
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
@@ -308,8 +328,8 @@ def _beam_options(analysis: dict) -> dict:
         "shear": analysis.get("shear", "cowper"),
         "joints": analysis.get("joints", "penalized"),
         "rule": analysis.get("rule", "angle"),
-        "factor": float(analysis.get("factor", PENALTY_FACTOR)),
-        "fraction": float(analysis.get("fraction", END_FRACTION)),
+        "factor": analysis.get("factor", PENALTY_FACTOR),
+        "fraction": analysis.get("fraction", END_FRACTION),
     }
 
 
@@ -378,8 +398,6 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
     if cfg.optimization is not None:
         opt = dict(cfg.optimization)
         run = {k: opt.pop(k) for k in ("method", "maxiter", "tol", "move") if k in opt}
-        if opt.get("bounds") is not None:
-            opt["bounds"] = tuple(float(v) for v in opt["bounds"])
         say("optimization of the radii (%s)", opt.get("parameterization", "cell"))
         problem = RadiusOptimization(
             s,

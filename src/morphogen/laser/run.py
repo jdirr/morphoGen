@@ -67,6 +67,7 @@ import numpy as np
 from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import (
+    _array,
     _check_keys,
     _file,
     _float,
@@ -74,9 +75,12 @@ from morphogen.config._checks import (
     _items,
     _list_of,
     _mapping,
+    _numbers,
+    _optional,
 )
 from morphogen.config._files import _read_source
 from morphogen.laser.design import (
+    METHOD_OPTIONS,
     METHODS,
     OBJECTIVES,
     Parameter,
@@ -181,37 +185,15 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
     compare = _mapping("laser_sheet.compare", sec.get("compare"))
     for name, pat in compare.items():
         try:
-            check_pattern(pat)
+            compare[name] = check_pattern(pat)
         except ValueError as exc:
             raise ConfigError(f"laser_sheet.compare.{name}: {exc}") from None
-    opt = data.get("optimization")
+    opt = _optional("optimization", data.get("optimization"))
     if opt is not None:
-        opt = _mapping("optimization", opt)
-        _check_optimization(opt, case)
-    cel = data.get("cellular")
+        opt = _checked_optimization(opt, case)
+    cel = _optional("cellular", data.get("cellular"))
     if cel is not None:
-        cel = _mapping("cellular", cel)
-        _check_keys("cellular", cel, CELLULAR)
-        if cel.get("method", "exchange") not in CELL_METHODS:
-            raise ConfigError(f"cellular.method: one of {CELL_METHODS}")
-        start = _mapping("cellular.start", cel.get("start"))
-        _check_keys("cellular.start", start, CELL_START)
-        for key in ("amplitude", "period"):
-            if start.get(key) is not None:
-                _float(f"cellular.start.{key}", start[key])
-        for key in ("min_width", "candidates", "iterations", "patience"):
-            if cel.get(key) is not None:
-                _integer(f"cellular.{key}", cel[key])
-        for key in ("period", "budget"):
-            if cel.get(key) is not None:
-                _float(f"cellular.{key}", cel[key])
-        try:
-            symmetry = _items("cellular.symmetry", cel.get("symmetry") or [])
-            cellular_problem(cel, case).grid.orbits(symmetry, cel.get("period"))
-        except ConfigError:
-            raise
-        except (TypeError, ValueError) as exc:
-            raise ConfigError(f"cellular: {exc}") from None
+        cel = _checked_cellular(cel, case)
     seed = data.get("seed", 0)
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ConfigError(f"seed: a non-negative integer, got {seed!r}")
@@ -233,34 +215,106 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
     )
 
 
-def _check_optimization(opt: dict, case: SheetCase) -> None:
-    """The section ``optimization``: its parameters are those of the case, its bounds those of
-    measures (what the optimization would find after the first evaluations)."""
+def _checked_optimization(opt: dict, case: SheetCase) -> dict:
+    """The section ``optimization``, its numbers read: its parameters are those of the case, its
+    bounds those of measures (what the optimization would find after the first evaluations)."""
     _check_keys("optimization", opt, OPTIMIZATION, {"parameters"})
-    if opt.get("method", "bayesian") not in METHODS:
+    method = opt.get("method", "bayesian")
+    if method not in METHODS:
         raise ConfigError(f"optimization.method: one of {METHODS}")
     if opt.get("objective", "strength_ductility") not in OBJECTIVES:
         raise ConfigError(f"optimization.objective: one of {OBJECTIVES}")
     if not isinstance(opt["parameters"], dict) or not opt["parameters"]:
         raise ConfigError("optimization.parameters: a mapping of names to [low, high]")
+    # a design inside all the ranges, where no value is whole by chance; one alone may not hold
+    # beside the values of the case: it is looked for once they do not hold together
+    inside = {}
     for name, bounds in opt["parameters"].items():
         try:
-            parameter = Parameter.from_config(name, bounds)
-            case.with_values({name: parameter.value(0.5)})
-        except (TypeError, ValueError, KeyError, IndexError) as exc:
+            inside[name] = Parameter.from_config(name, bounds).value(0.382)
+        except ValueError as exc:
             raise ConfigError(f"optimization.parameters.{name}: {exc}") from None
-    for key in ("evaluations", "initial"):
-        if opt.get(key) is not None:
-            _integer(f"optimization.{key}", opt[key])
+    error = _refusal(case, inside)
+    if error is not None:
+        alone = ((f".{name}", _refusal(case, {name: value})) for name, value in inside.items())
+        name, error = next((found for found in alone if found[1] is not None), ("", error))
+        raise ConfigError(f"optimization.parameters{name}: {error}")
+    several = isinstance(opt.get("levels"), (list, tuple))
+    if several:
+        opt["levels"] = [_integer("optimization.levels", n) for n in opt["levels"]]
+        if len(opt["levels"]) != len(inside):
+            raise ConfigError(f"optimization.levels: a number, or one for each of the "
+                              f"{len(inside)} parameters")  # fmt: skip
+    opt = _numbers("optimization", opt, optimize, *(["levels"] if several else []))
     if opt.get("check_element"):
-        _float("optimization.check_element", opt["check_element"])
-    penalty = _float("optimization.penalty", opt.get("penalty", 100.0))
+        opt["check_element"] = _float("optimization.check_element", opt["check_element"])
+    options, known = _mapping("optimization.options", opt.get("options")), METHOD_OPTIONS[method]
+    _check_keys(f"optimization.options (of {method})", options, set(known))
+    kinds = {int: _integer, float: _float, list: _array}
+    for name, value in options.items():
+        if known[name] in kinds and value is not None:
+            options[name] = kinds[known[name]](f"optimization.options.{name}", value)
+    opt["options"] = options
     objective = opt.get("objective", "strength_ductility")
     limits, target = (_mapping(f"optimization.{k}", opt.get(k)) for k in ("constraints", "target"))
     try:
-        _Problem(case, [], objective, limits, target, penalty, None)
+        _Problem(case, [], objective, limits, target, opt.get("penalty", 100.0), None)
     except ValueError as exc:
         raise ConfigError(f"optimization: {exc}") from None
+    return opt
+
+
+def _refusal(case: SheetCase, values: dict) -> str | None:
+    """Why the case does not take values of its parameters, None when it does."""
+    try:
+        case.with_values(values)
+    except (TypeError, ValueError, KeyError, IndexError) as exc:
+        return str(exc)
+    return None
+
+
+def _checked_cellular(cel: dict, case: SheetCase) -> dict:
+    """The section ``cellular``, its numbers read: the cells, their phases and their symmetry
+    are made once, as the design makes them."""
+    _check_keys("cellular", cel, CELLULAR)
+    method = cel.get("method", "exchange")
+    if method not in CELL_METHODS:
+        raise ConfigError(f"cellular.method: one of {CELL_METHODS}")
+    start = _mapping("cellular.start", cel.get("start"))
+    _check_keys("cellular.start", start, CELL_START)
+    for section, values, keys, read in (
+        ("cellular.start", start, ("tracks",), _tracks),
+        ("cellular.start", start, ("amplitude", "period"), _float),
+        ("cellular.start", start, ("count",), _integer),
+        ("cellular", cel, ("size", "element", "critical", "period", "budget"), _float),
+        ("cellular", cel, ("min_width", "candidates", "iterations", "patience"), _integer),
+    ):
+        for key in keys:
+            if values.get(key) is not None:
+                values[key] = read(f"{section}.{key}", values[key])
+            else:  # (its default)
+                values.pop(key, None)
+    if cel.get("fracture_radius"):  # (null, 0: that of each point)
+        cel["fracture_radius"] = _float("cellular.fracture_radius", cel["fracture_radius"])
+    cel["start"] = start
+    cel["symmetry"] = _items("cellular.symmetry", cel.get("symmetry") or [])
+    try:
+        grid = cellular_problem(cel, case).grid
+        if method in ("exchange", "swap"):  # (the others change each cell by itself)
+            grid.orbits(cel["symmetry"], cel.get("period"))
+    except ConfigError:
+        raise
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"cellular: {exc}") from None
+    return cel
+
+
+def _tracks(section: str, value) -> list:
+    """Tracks given by their points."""
+    try:
+        return check_pattern({"kind": "polylines", "tracks": value})["tracks"]
+    except ValueError as exc:
+        raise ConfigError(f"{section}: {exc}") from None
 
 
 def _part(section: str, kind, spec):
@@ -271,6 +325,11 @@ def _part(section: str, kind, spec):
         raise ConfigError(f"laser_sheet.{section}: {exc}") from None
 
 
+def _beside(values: dict, **defaults) -> dict:
+    """The values given, and the ``defaults`` of the others."""
+    return {**defaults, **{k: v for k, v in values.items() if v is not None}}
+
+
 def case_from_config(sec: dict) -> SheetCase:
     """A :class:`SheetCase` of a ``laser_sheet`` section."""
     laser = _mapping("laser_sheet.laser", sec.get("laser"))
@@ -279,16 +338,15 @@ def case_from_config(sec: dict) -> SheetCase:
     configuration = sec.get("configuration", "symmetric")
     beam_cfg = _mapping("laser_sheet.laser.beam", laser.get("beam")) or {
         "power": 150.0, "speed": 10.0, "radius": 0.5}  # fmt: skip
-    beam_cfg.setdefault("absorptivity", material.absorptivity)
+    beam_cfg = _beside(beam_cfg, absorptivity=material.absorptivity)
     beam = _part("laser.beam", Beam, beam_cfg)
     bottom = None
     if configuration != "single" and laser.get("bottom") is not None:
         bcfg = _mapping("laser_sheet.laser.bottom", laser["bottom"])
-        bcfg.setdefault("absorptivity", material.absorptivity)
-        bcfg.setdefault("speed", beam.speed)
+        bcfg = _beside(bcfg, absorptivity=material.absorptivity, speed=beam.speed)
         bottom = _part("laser.bottom", Beam, bcfg)
     spec = _mapping("laser_sheet.specimen", sec.get("specimen"))
-    spec.setdefault("thickness", material.thickness)
+    spec = _beside(spec, thickness=material.thickness)
     pattern = _mapping("laser_sheet.pattern", sec.get("pattern"))
     return SheetCase(
         material=material,
@@ -315,9 +373,7 @@ def cellular_problem(cel: dict, case: SheetCase):
 
     phases = cel.get("phases", "wang")
     if phases == "wang":
-        phases = wang_phases(
-            **{k: _float(f"cellular.{k}", cel[k]) for k in ("critical",) if k in cel}
-        )
+        phases = wang_phases(**{k: cel[k] for k in ("critical",) if k in cel})
     elif isinstance(phases, (list, tuple)):
         phases = tuple(Phase.from_config(p) for p in phases)
     else:
@@ -332,8 +388,8 @@ def cellular_problem(cel: dict, case: SheetCase):
     return CellProblem(
         specimen=case.specimen,
         phases=phases,
-        size=_float("cellular.size", cel.get("size", 0.5)),
-        element=_float("cellular.element", cel.get("element", case.element)),
+        size=cel.get("size", 0.5),
+        element=cel.get("element", case.element),
         objective=cel.get("objective", "ductility"),
         constraints=_mapping("cellular.constraints", cel.get("constraints")),
         **extra,

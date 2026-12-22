@@ -81,7 +81,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy import sparse
 
-from morphogen._utils import as_bounds
+from morphogen._utils import as_bounds, read_numbers
 from morphogen.laser.materials import FlowLaw
 from morphogen.laser.mechanics import Membrane, TensileResult, replay
 from morphogen.laser.patterns import distance_to_polyline
@@ -119,16 +119,18 @@ class Phase:
     def from_config(cls, data) -> Phase:
         if isinstance(data, Phase):
             return data
-        d = dict(data)
-        law = d.pop("law")
-        if not isinstance(law, FlowLaw):
-            law = dict(law)
-            if "k" in law:  # Hollomon from the yield stress
-                law = FlowLaw.hollomon(law["yield_strength"], law["k"], law["n"])
-            else:
-                law = FlowLaw(**law)
-        critical = d.pop("critical", math.inf)
-        return cls(law=law, critical=math.inf if critical is None else float(critical), **d)
+        d = read_numbers("phase", dict(data), cls)  # (critical: None, ductile)
+        law = d.get("law")
+        if isinstance(law, dict):  # Hollomon's from the yield stress, or the values of a law
+            make = FlowLaw
+            if "k" in law or law.get("kind") == "hollomon":
+                make = FlowLaw.hollomon
+                law = {k: v for k, v in law.items() if (k, v) != ("kind", "hollomon")}
+            d["law"] = make(**read_numbers("phase law", law, make))
+        elif not isinstance(law, FlowLaw):
+            raise ValueError(f"phase law: yield_strength, k and n, or the values of a "
+                             f"law (kind, sigma0, a, b), got {law!r}")  # fmt: skip
+        return cls(**d)
 
 
 def wang_phases(critical: float = MARTENSITE_CRITICAL) -> tuple[Phase, Phase]:

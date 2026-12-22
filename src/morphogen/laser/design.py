@@ -46,7 +46,14 @@ import numpy as np
 import scipy
 from scipy import optimize as sopt
 
-from morphogen._utils import as_bounds, as_number, check_numbers, keyword_names
+from morphogen._utils import (
+    as_bounds,
+    as_integer,
+    as_number,
+    as_numbers,
+    keyword_names,
+    read_numbers,
+)
 from morphogen.laser.bending import BendingResult, three_point_bending
 from morphogen.laser.heat import Beam
 from morphogen.laser.materials import SheetMaterial
@@ -120,12 +127,41 @@ CELL_KEYS = ("kind", "vectors", "element", "along")
 CELL_REACH = 5.0
 #: Optimization methods.
 METHODS = ("grid", "nelder_mead", "differential_evolution", "genetic", "bayesian")
+#: The options of each method (``options`` of a configuration): the size of the population, and
+#: those of SciPy's functions that :func:`optimize` does not set; the numbers by their type
+METHOD_OPTIONS = {
+    "grid": {},
+    "nelder_mead": {
+        "maxiter": int,
+        "maxfev": int,
+        "xatol": float,
+        "fatol": float,
+        "adaptive": bool,
+        "initial_simplex": list,
+        "return_all": bool,
+        "disp": bool,
+    },
+    "differential_evolution": {
+        "popsize": int,
+        "strategy": str,
+        "mutation": list,
+        "recombination": float,
+        "atol": float,
+        "updating": str,
+        "x0": list,
+        "integrality": list,
+        "workers": int,
+        "disp": bool,
+    },
+    "genetic": {"population": int},
+    "bayesian": {},
+}
 
 
 def check_loading(loading: dict) -> dict:
     """The mapping of a loading (its ``kind``, by default ``tension``, and the options of its
-    test: see :class:`SheetCase`), once its kind and the names of its options are known to
-    exist and its numbers to be some (ValueError otherwise)."""
+    test: see :class:`SheetCase`), its numbers read, once its kind and the names of its
+    options are known to exist (ValueError otherwise)."""
     from morphogen.laser.periodic import cell_test
 
     kind = loading.get("kind", "tension")
@@ -141,13 +177,21 @@ def check_loading(loading: dict) -> dict:
     unknown = sorted(set(loading) - {"kind", *names})
     if unknown:
         raise ValueError(f"loading {kind}: unknown keys {unknown}; it takes {', '.join(names)}")
+    where = f"loading {kind}"
+    out = {k: v for k, v in loading.items() if v is not None}  # (None: the default)
     if test is not None:
-        check_numbers(f"loading {kind}", loading, test)
-    else:
-        for name in names:
-            if loading.get(name) is not None:
-                as_number(loading[name], f"loading bending.{name}")
-    return loading
+        out = read_numbers(where, out, test, limits=("max_steps",))
+    for name in ("span", "deflection", "element", "along"):  # (not those of the test)
+        if name in out:
+            out[name] = as_number(out[name], f"{where}.{name}")
+    if "sections" in out:
+        out["sections"] = as_integer(out["sections"], f"{where}.sections")
+    if "vectors" in out:
+        vectors = as_numbers(out["vectors"], f"{where}.vectors")
+        if vectors.shape != (2, 2):
+            raise ValueError(f"{where}.vectors: two vectors, got {out['vectors']!r}")
+        out["vectors"] = vectors.tolist()
+    return out
 
 
 def hill48(r_values: dict) -> dict:
@@ -232,10 +276,11 @@ class SheetCase:
         self.specimen = Specimen.from_config(self.specimen)
         if self.configuration == "single":
             self.bottom = None
-        self.pattern = dict(check_pattern(self.pattern))
-        self.loading = dict(check_loading(self.loading))
+        self.pattern = check_pattern(self.pattern)
+        self.loading = check_loading(self.loading)
         if self.directions is not None:
-            self.directions = tuple(float(d) for d in np.atleast_1d(self.directions))
+            angles = as_numbers(self.directions, "directions")
+            self.directions = tuple(np.atleast_1d(angles).tolist())
         self._treatments: dict = {}
 
     def laser_treatment(self) -> LaserTreatment:
@@ -263,17 +308,12 @@ class SheetCase:
 
     def path(self) -> LaserPath:
         """The laser path drawn on the parallel part of the specimen."""
-        params = dict(self.pattern)
-        kind = params.pop("kind")
-        if kind == "none":
-            return LaserPath([])
         return make_pattern(
-            kind,
-            self.specimen.band(),
+            band=self.specimen.band(),
             beam=self.beam,
             bottom=self.bottom,
             pause=self.pause,
-            **params,
+            **self.pattern,
         )
 
     def with_values(self, values: dict) -> SheetCase:
@@ -281,6 +321,7 @@ class SheetCase:
         ``beam.power``, ``bottom.radius``, ``specimen.width``, ``layers``...)."""
         new = copy.copy(self)
         new.pattern = copy.deepcopy(self.pattern)
+        together: dict[str, dict] = {}  # (two values of a specimen may hold only together)
         for name, value in values.items():
             head, _, rest = name.partition(".")
             if head == "pattern" and rest:
@@ -292,17 +333,19 @@ class SheetCase:
                 names = [f.name for f in fields(obj)]
                 if rest not in names:
                     raise ValueError(f"{name}: a {head} has {', '.join(names)}")
-                setattr(new, head, replace(obj, **{rest: value}))
+                together.setdefault(head, {})[rest] = value
             elif head == "loading" and rest:
                 new.loading = {**new.loading, rest: value}
             elif head in (f.name for f in fields(new)) and not rest:
                 setattr(new, head, value)
             else:
                 raise ValueError(f"unknown parameter {name!r}")
+        for head, changes in together.items():
+            setattr(new, head, replace(getattr(new, head), **changes))
         if new.bottom is not None and "beam.speed" in values:
             new.bottom = replace(new.bottom, speed=new.beam.speed)
-        check_pattern(new.pattern)
-        check_loading(new.loading)
+        new.pattern = check_pattern(new.pattern)
+        new.loading = check_loading(new.loading)
         return new
 
     def evaluate(self, *, keep_fields: bool = False) -> SheetResult:
@@ -388,20 +431,12 @@ class SheetCase:
         t0 = time.perf_counter()
         cell = self.cell()
         load = {k: v for k, v in self.loading.items() if k not in CELL_KEYS}
-        params = dict(self.pattern)
-        kind = params.pop("kind")
-        sheet = (  # the pattern over the sheet around the cell, as far as it heats it
-            LaserPath([])
-            if kind == "none"
-            else make_pattern(
-                kind,
-                cell.box(CELL_REACH),
-                beam=self.beam,
-                bottom=self.bottom,
-                pause=self.pause,
-                cover=True,
-                **params,
-            )
+        sheet = make_pattern(  # over the sheet around the cell, as far as it heats it
+            band=cell.box(CELL_REACH),
+            beam=self.beam,
+            bottom=self.bottom,
+            pause=self.pause,
+            **{**self.pattern, "cover": True},
         )
         pts, _, wts = cell.mesh.gauss()
         treat = self.laser_treatment().apply(sheet, pts.reshape(-1, 2), wts.reshape(-1))
@@ -523,14 +558,6 @@ def _set_dotted(mapping, dotted: str, value) -> None:
     return None
 
 
-def _coerce_coefficients(pattern: dict) -> None:
-    if "coefficients" in pattern:
-        pattern["coefficients"] = [
-            list(map(float, row)) if isinstance(row, (list, tuple)) else row
-            for row in pattern["coefficients"]
-        ]
-
-
 def case_measures(
     case: SheetCase,
     path: LaserPath,
@@ -603,15 +630,19 @@ class Parameter:
     def from_config(cls, name: str, spec) -> Parameter:
         if isinstance(spec, Parameter):
             return spec
+        where = f"parameter {name}"
         if isinstance(spec, dict):
-            return cls(
-                name, float(spec["low"]), float(spec["high"]), bool(spec.get("integer", False))
-            )
-        low, high = spec[:2]
-        integer = (
-            bool(spec[2]) if len(spec) > 2 else (isinstance(low, int) and isinstance(high, int))
-        )
-        return cls(name, float(low), float(high), integer)
+            unknown = sorted(set(spec) - {"low", "high", "integer"})
+            if unknown:
+                raise ValueError(f"{where}: unknown keys {unknown}; it takes low, high, integer")
+            low, high, integer = spec.get("low"), spec.get("high"), spec.get("integer", False)
+        else:
+            try:
+                low, high, *integer = spec
+            except (TypeError, ValueError):
+                raise ValueError(f"{where}: expected [low, high], got {spec!r}") from None
+            integer = integer[0] if integer else isinstance(low, int) and isinstance(high, int)
+        return cls(name, as_number(low, where), as_number(high, where), bool(integer))
 
 
 @dataclass
@@ -654,7 +685,7 @@ class _Problem:
             if not _is_measure(k):
                 raise ValueError(f"constraint on {k!r}: one of the measures {MEASURES}")
             self.constraints[k] = as_bounds(bounds, f"constraint on {k!r}")
-        self.target = dict(target or {})
+        self.target = {k: as_number(v, f"target {k!r}") for k, v in (target or {}).items()}
         if objective == "target":
             if not self.target:
                 raise ValueError("objective target: give the target measures")
@@ -700,7 +731,6 @@ class _Problem:
         if key in self.cache:
             return self.cache[key]
         case = self.case.with_values(vals)
-        _coerce_coefficients(case.pattern)
         try:
             res = case.evaluate()
             m = res.measures
@@ -755,7 +785,8 @@ def optimize(
     (None for no bound); ``target``: the target measures of the objective ``target``;
     ``evaluations``: the budget of evaluations (``grid``: ``levels`` per parameter
     instead); ``initial``: the first designs of the Bayesian optimization (Latin
-    hypercube; default 2 d + 2); ``options``: those of the SciPy methods."""
+    hypercube; default 2 d + 2); ``options``: those of the method
+    (:data:`METHOD_OPTIONS`)."""
     if method not in METHODS:
         raise ValueError(f"method: one of {METHODS}")
     params = [Parameter.from_config(k, v) for k, v in dict(parameters).items()]

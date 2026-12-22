@@ -51,6 +51,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from morphogen._utils import as_numbers, read_numbers
 from morphogen.laser.heat import ThermalProperties
 from morphogen.laser.metallurgy import (
     PeakHardening,
@@ -299,7 +300,7 @@ class StrengthTable:
     def from_config(cls, data) -> StrengthTable:
         if isinstance(data, StrengthTable):
             return data
-        return cls(tuple(tuple(row) for row in data))
+        return cls(tuple(map(tuple, as_numbers(data, "strength").tolist())))
 
 
 _YLD_FITS: dict = {}
@@ -447,12 +448,12 @@ class SheetMaterial:
             return data
         if isinstance(data, str):
             return sheet_material(data)
-        data = dict(data)
+        data = read_numbers("material", dict(data), cls)
         base = sheet_material(data.pop("preset")) if "preset" in data else None
         if "thermal" in data:
             th = data["thermal"]
             if base is not None and isinstance(th, dict):
-                th = replace(base.thermal, **th)
+                th = replace(base.thermal, **read_numbers("thermal", th, ThermalProperties))
             data["thermal"] = ThermalProperties.from_config(th)
         if "metallurgy" in data:
             met = data["metallurgy"]

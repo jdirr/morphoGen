@@ -51,6 +51,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import as_number, as_numbers, read_numbers
+
 #: Elements of the compositions (wt%).
 ELEMENTS = ("C", "N", "Si", "Mn", "Ni", "Cr", "Mo", "V")
 #: Carbon of ferrite and of the eutectoid (wt%).
@@ -62,7 +64,7 @@ def _composition(data) -> dict[str, float]:
     for k, v in dict(data or {}).items():
         if k not in ELEMENTS:
             raise ValueError(f"composition: unknown element {k!r} (one of {ELEMENTS})")
-        comp[k] = float(v)
+        comp[k] = as_number(v, f"composition.{k}")
     return comp
 
 
@@ -162,7 +164,9 @@ class Tempering:
 
     @classmethod
     def from_config(cls, data) -> Tempering:
-        return data if isinstance(data, Tempering) else cls(**dict(data or {}))
+        if isinstance(data, Tempering):
+            return data
+        return cls(**read_numbers("tempering", dict(data or {}), cls))
 
 
 class _Model:
@@ -535,8 +539,8 @@ def model_from_config(data):
     if "tempering" in data:
         data["tempering"] = Tempering.from_config(data["tempering"])
     if "table" in data:
-        data["table"] = tuple(tuple(row) for row in data["table"])
-    return MODELS[kind](**data)
+        data["table"] = tuple(map(tuple, as_numbers(data["table"], "metallurgy.table").tolist()))
+    return MODELS[kind](**read_numbers("metallurgy", data, MODELS[kind]))
 
 
 # -- composition changes in the melt pool --------------------------------------------------
@@ -576,7 +580,7 @@ class Alloying:
     def from_config(cls, data):
         if data is None or isinstance(data, Alloying):
             return data
-        return cls(**dict(data))
+        return cls(**read_numbers("alloying", dict(data), cls))
 
     def mix(
         self,

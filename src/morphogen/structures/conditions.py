@@ -44,7 +44,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers
+from morphogen._utils import as_integer, as_number, as_numbers
 
 #: The kinds of conditions
 KINDS = ("fixed", "displacement", "pressure", "traction", "force", "gravity")
@@ -69,7 +69,7 @@ def _axis(name) -> int:
 def _plane(spec, where: str) -> dict:
     """A plane ``{x: value}`` (a coordinate, ``min`` or ``max``)."""
     if not isinstance(spec, dict) or len(spec) != 1:
-        raise ValueError(f"{where}: one coordinate, {{x: value}}")
+        raise ValueError(f"{where}: one coordinate, {{x: value}}, got {spec!r}")
     ((key, value),) = spec.items()
     _axis(key)
     if not (value in ("min", "max") or np.isfinite(as_number(value, where))):
@@ -78,7 +78,7 @@ def _plane(spec, where: str) -> dict:
 
 
 def _box(spec, where: str) -> tuple:
-    box = np.asarray(spec, dtype=float)
+    box = as_numbers(spec, where)
     if box.shape != (2, 3):
         raise ValueError(f"{where}: [[x0, y0, z0], [x1, y1, z1]]")
     return tuple(map(tuple, box.tolist()))
@@ -129,7 +129,8 @@ class Selection:
             raise ValueError(f"selection: unknown keys {unknown}; allowed: {list(SELECTION_KEYS)}")
         out = {}
         if spec.get("faces") is not None:
-            out["faces"] = tuple(int(v) for v in np.atleast_1d(spec["faces"]))
+            faces = np.atleast_1d(spec["faces"]).tolist()
+            out["faces"] = tuple(as_integer(v, "selection.faces") for v in faces)
         if spec.get("names") is not None:
             names = spec["names"]
             out["names"] = (names,) if isinstance(names, str) else tuple(str(n) for n in names)
@@ -138,20 +139,26 @@ class Selection:
         if spec.get("box") is not None:
             out["box"] = _box(spec["box"], "selection.box")
         if spec.get("sphere") is not None:
-            sphere = dict(spec["sphere"])
-            if set(sphere) != {"center", "radius"}:
-                raise ValueError("selection.sphere: {center: [x, y, z], radius: r}")
-            out["sphere"] = {"center": tuple(float(v) for v in sphere["center"]),
-                             "radius": float(sphere["radius"])}  # fmt: skip
+            sphere = spec["sphere"]
+            if not isinstance(sphere, dict) or set(sphere) != {"center", "radius"}:
+                raise ValueError(
+                    f"selection.sphere: {{center: [x, y, z], radius: r}}, got {sphere!r}"
+                )
+            center = as_numbers(sphere["center"], "selection.sphere.center")
+            if center.shape != (3,):
+                raise ValueError("selection.sphere.center: three coordinates")
+            out["sphere"] = {"center": tuple(center.tolist()),
+                             "radius": as_number(sphere["radius"],
+                                                 "selection.sphere.radius")}  # fmt: skip
         if spec.get("normal") is not None:
-            normal = np.asarray(spec["normal"], dtype=float)
+            normal = as_numbers(spec["normal"], "selection.normal")
             if normal.shape != (3,) or not np.linalg.norm(normal) > 0:
                 raise ValueError("selection.normal: a nonzero vector")
             out["normal"] = tuple(normal.tolist())
         if spec.get("angle") is not None:
-            out["angle"] = float(spec["angle"])
+            out["angle"] = as_number(spec["angle"], "selection.angle")
         if spec.get("point") is not None:
-            point = np.asarray(spec["point"], dtype=float)
+            point = as_numbers(spec["point"], "selection.point")
             if point.shape != (3,):
                 raise ValueError("selection.point: three coordinates")
             if len(out) - ("angle" in out) or spec.get("line") is not None:
@@ -297,11 +304,11 @@ class Condition:
             object.__setattr__(self, "value", None)
         elif self.kind == "displacement":
             if isinstance(value, dict):
-                values = {_axis(k): float(v) for k, v in value.items()}
+                values = {_axis(k): as_number(v, f"displacement.{k}") for k, v in value.items()}
                 object.__setattr__(self, "components", tuple(sorted(values)))
                 object.__setattr__(self, "value", tuple(values[c] for c in sorted(values)))
             else:
-                vector = np.asarray(value, dtype=float).ravel()
+                vector = as_numbers(value, "displacement").ravel()
                 if vector.shape == (len(self.components),):  # the values of its components
                     object.__setattr__(self, "value", tuple(vector.tolist()))
                 elif vector.shape == (3,):

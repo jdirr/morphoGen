@@ -619,10 +619,13 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     from morphogen.config._checks import (
         _check_keys,
         _file,
+        _float,
         _floats,
+        _integer,
         _list_of,
         _mapping,
         _numbers,
+        _optional,
     )
     from morphogen.config._files import _read_source
     from morphogen.fracture.directions import fracture_rose
@@ -646,17 +649,19 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     path = _mapping("fracture_design.path", spec.pop("path", None))
     _check_keys("fracture_design.path", path, {"strain", "steps", "sweeps"})
     certify = spec.pop("certify", None)
-    if certify is True:
-        certify = {}
-    if certify is not None and certify is not False:
-        certify = _mapping("fracture_design.certify", certify)
+    certify = _optional("fracture_design.certify", {} if certify is True else certify)
+    if certify is not None:
         _check_keys(
             "fracture_design.certify",
             certify,
             {"directions", "realizations", "strain", "steps", "sweeps", "seed"},
         )
-    else:
-        certify = None
+        certify = _numbers("fracture_design.certify", certify, fracture_rose)
+        if certify.get("seed") is not None:
+            certify["seed"] = _integer("fracture_design.certify.seed", certify["seed"])
+        if "directions" in certify:
+            angles = _floats("fracture_design.certify.directions", certify["directions"])
+            certify["directions"] = angles
     motifs = bool(spec.pop("motifs", False))
     checkpoint = spec.pop("checkpoint", False)
     if not isinstance(checkpoint, bool):
@@ -665,11 +670,13 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
         spec["local_volume"] = tuple(_floats("fracture_design.local_volume", spec["local_volume"]))
         if len(spec["local_volume"]) != 2:
             raise ConfigError("fracture_design.local_volume: [radius in pixels, minimum fraction]")
-    _numbers("fracture_design", spec, optimize_fracture, "direction")
-    _numbers("fracture_design.path", path, optimize_fracture)
-    _numbers("fracture_design.certify", certify or {}, fracture_rose)  # (used once it is found)
-    if certify and "directions" in certify:
-        _floats("fracture_design.certify.directions", certify["directions"])
+    if spec.get("direction", "random") != "random":
+        where = "fracture_design.direction (an angle in degrees, or random)"
+        spec["direction"] = _float(where, spec["direction"])
+    # (an infinite interval or patience: the sharpness does not grow for them)
+    never = ("beta_interval", "beta_patience")
+    spec = _numbers("fracture_design", spec, optimize_fracture, "direction", limits=never)
+    path = _numbers("fracture_design.path", path, optimize_fracture)
     settings = dict(shape=tuple(int(n) for n in grid), **spec, **path)
     for key, kind in (("solid", CohesiveSolid), ("disorder", Disorder)):
         value = settings.get(key)
@@ -682,13 +689,6 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     objective = settings.get("objective", "work")
     if objective not in OBJECTIVES:
         raise ConfigError(f"fracture_design.objective: one of {OBJECTIVES}, got {objective!r}")
-    if settings.get("direction", 0.0) != "random":
-        try:
-            float(settings.get("direction", 0.0))
-        except (TypeError, ValueError):
-            raise ConfigError(
-                "fracture_design.direction: an angle in degrees or 'random'"
-            ) from None
     if "initial" in settings:
         from morphogen.analysis.motifs import MOTIFS
 

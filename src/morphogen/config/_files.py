@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaml
 
+from morphogen._utils import read_yaml
 from morphogen.config._checks import ConfigError, _items, _mapping
 from morphogen.models.base import get_model
 
@@ -53,14 +54,14 @@ def _check_kind(data: dict, kind: str) -> None:
 def _file_content(path: Path):
     """What a file holds: JSON or TOML by its suffix, YAML for any other and for the JSON that
     only YAML reads (a comment, a comma after the last item, whole numbers as keys)."""
-    read = {".json": json.loads, ".toml": tomllib.loads}.get(path.suffix.lower(), yaml.safe_load)
+    read = {".json": json.loads, ".toml": tomllib.loads}.get(path.suffix.lower(), read_yaml)
     try:
         text = path.read_text(encoding="utf-8-sig")  # (the mark that some editors put first)
         try:
             return read(text)
         except json.JSONDecodeError:
             with contextlib.suppress(yaml.YAMLError):
-                if isinstance(data := yaml.safe_load(text), (dict, list)):
+                if isinstance(data := read_yaml(text), (dict, list)):
                     return data
             raise
     except UnicodeDecodeError:

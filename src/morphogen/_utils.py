@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import functools
 import inspect
 import math
+import re
 from collections.abc import Iterable
 
 import numpy as np
@@ -33,11 +35,24 @@ def as_triplet(value, name: str, *, positive: bool = False, integer: bool = Fals
 
 
 def as_number(value, name: str, kind=float):
-    """``value`` as a number (of ``kind``), or a ``ValueError`` that names it."""
+    """``value`` as a number (of ``kind``), or a ``ValueError`` that names it (true is none)."""
     try:
-        return kind(value)
+        if not isinstance(value, bool):
+            return kind(value)
     except (TypeError, ValueError, OverflowError):
-        raise ValueError(f"{name}: expected a number, got {value!r}") from None
+        pass
+    raise ValueError(f"{name}: expected a number, got {value!r}")
+
+
+def as_integer(value, name: str) -> int:
+    """``value`` as an integer (``2.0`` is one; ``2.5`` and true are none), or a ``ValueError``
+    that names it."""
+    if isinstance(value, (int, np.integer)) and not isinstance(value, bool):
+        return int(value)
+    number = math.nan if isinstance(value, bool) else _number(value)
+    if not math.isfinite(number) or number != round(number):
+        raise ValueError(f"{name}: expected an integer, got {value!r}")
+    return int(number)
 
 
 def as_numbers(value, name: str) -> np.ndarray:
@@ -96,21 +111,60 @@ def exactly_one(name_a: str, a, name_b: str, b) -> None:
         raise ValueError(f"give exactly one of '{name_a}' and '{name_b}' (neither is given)")
 
 
+@functools.lru_cache(maxsize=1)
+def _yaml_loader() -> type:
+    import yaml
+
+    class Loader(yaml.SafeLoader):
+        pass
+
+    number = re.compile(r"[-+]?(?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)[eE][-+]?[0-9]+$")
+    Loader.add_implicit_resolver("tag:yaml.org,2002:float", number, list("-+.0123456789"))
+    return Loader
+
+
+def read_yaml(text: str):
+    """What a text of YAML holds. A number may have an exponent without a point or a sign
+    (``2e-2``, ``70e9``, ``1.5e6``), as in JSON, TOML and YAML 1.2: they are texts for PyYAML,
+    which reads the numbers of YAML 1.1."""
+    import yaml
+
+    return yaml.load(text, Loader=_yaml_loader())
+
+
 def keyword_names(function) -> list[str]:
     """The names of the parameters of a function that are given by their name only."""
     parameters = inspect.signature(function).parameters.values()
     return [p.name for p in parameters if p.kind is inspect.Parameter.KEYWORD_ONLY]
 
 
-def check_numbers(where: str, values: dict, function, *others: str) -> None:
-    """The ``values`` of a mapping that are arguments of ``function`` whose default is a number
-    are numbers too (integers where it is one), or a ``ValueError`` that names the first that
-    is not (``where.name``), before the computations that come ahead of the call; ``others``:
-    the arguments that may be something else."""
+def read_numbers(where: str, values: dict, function, *others: str, limits=()) -> dict:
+    """``values``, the arguments of ``function`` that a mapping gives, with those that are
+    numbers read as such: a text (``"0.02"``), an integer written ``2.0``. A ``ValueError``
+    names the first that is none (``where.name``), before the computations that come ahead of
+    the call. The numbers are the arguments of which the default is one, or that are annotated
+    so (``float | None``); one given as None has its default. ``others``: the arguments that
+    may be something else; ``limits``: the integers that may be infinite, for no limit."""
+    out = dict(values)
+    kinds = {"int": int, "float": float}
     for name, parameter in inspect.signature(function).parameters.items():
         kind = type(parameter.default)
-        if name in values and kind in (int, float) and name not in others:
-            as_number(values[name], f"{where}.{name}", kind)
+        if kind not in (int, float):
+            kind = kinds.get(str(parameter.annotation).removesuffix(" | None"))
+        if name not in out or name in others or kind is None:
+            continue
+        value, at = out[name], f"{where}.{name}"
+        if value is None:
+            if parameter.default is not None:
+                del out[name]
+            continue
+        if kind is int and not (name in limits and _number(value) == math.inf):
+            out[name] = as_integer(value, at)
+            continue
+        number = as_number(value, at)
+        if isinstance(value, str):  # (a number stays as it is given)
+            out[name] = number
+    return out
 
 
 def unit_vector(v: Iterable[float], name: str) -> np.ndarray:

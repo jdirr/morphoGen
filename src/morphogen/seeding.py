@@ -32,7 +32,11 @@ def make_rng(seed: SeedLike = None) -> tuple[np.random.Generator, dict | None]:
     elif seed is None:
         ss = np.random.SeedSequence()
     else:
-        if isinstance(seed, bool) or int(seed) != seed or int(seed) < 0:
+        try:
+            wrong = isinstance(seed, bool) or int(seed) != seed or int(seed) < 0
+        except (TypeError, ValueError, OverflowError):  # (a text, a list, an infinite number)
+            wrong = True
+        if wrong:
             raise ValueError(f"seed: expected a non-negative integer, got {seed!r}")
         ss = np.random.SeedSequence(int(seed))
     return np.random.default_rng(ss), describe_seed(ss)

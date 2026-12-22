@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 
+from morphogen._utils import read_yaml
 from morphogen.gui.tools import Field, tab, tool
 
 tab(
@@ -183,7 +184,7 @@ def _parse_mapping(text: str):
     import yaml
 
     try:
-        return yaml.safe_load(str(text or ""))
+        return read_yaml(str(text or ""))
     except yaml.YAMLError as exc:
         raise ValueError(f"bricks: not YAML nor JSON ({exc})") from exc
 
