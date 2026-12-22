@@ -63,7 +63,8 @@ import scipy.sparse as sp
 from scipy import ndimage
 from scipy.optimize import brentq
 
-from morphogen.fracture.pfczm import SOFTENING, _bilinear, _omega, _pattern, _principal, _splu
+from morphogen._sparse import spd_lu
+from morphogen.fracture.pfczm import SOFTENING, _bilinear, _omega, _pattern, _principal
 from morphogen.fracture.phasefield import damage_accelerator
 
 log = logging.getLogger("morphogen")
@@ -522,7 +523,7 @@ class _PixelSection:
                                                    local[self._d_rows[keep]])),
                                 shape=(idx.size, idx.size))  # fmt: skip
             try:
-                step = _splu(sub).solve(-g[idx])
+                step = spd_lu(sub).solve(-g[idx])
                 slope = float(g[idx] @ step)
             except RuntimeError:
                 slope = math.inf
@@ -795,7 +796,7 @@ class BendingSpecimen(_PixelSection):
         if np.any(rhs):
             idx, ind, ptr, shape = self._ff
             kff = sp.csc_matrix((data[idx], ind, ptr), shape=shape)  # symmetric: CSR = CSC
-            u[self.free] = _splu(kff).solve(rhs)
+            u[self.free] = spd_lu(kff).solve(rhs)
         idx, ind, ptr, shape = self._lo
         reaction = sp.csr_matrix((data[idx], ind, ptr), shape=shape) @ u
         force = -float(reaction.sum())

@@ -60,7 +60,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import scipy.sparse as sp
-import scipy.sparse.linalg as spla
+
+from morphogen._sparse import spd_lu
 
 log = logging.getLogger("morphogen")
 
@@ -148,14 +149,6 @@ def _principal(eps: np.ndarray, elasticity: np.ndarray):
     radius = np.sqrt(half * half + shear * shear + 1e-300)
     grad = np.stack([0.5 + 0.5 * half / radius, 0.5 - 0.5 * half / radius, shear / radius], -1)
     return mean + radius, grad @ elasticity
-
-
-def _splu(matrix):
-    """The sparse LU factors of a symmetric matrix (minimum degree on its pattern, the
-    pivots on the diagonal)."""
-    return spla.splu(
-        matrix, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0, options={"SymmetricMode": True}
-    )
 
 
 def _pattern(dofs: np.ndarray, size: int):
@@ -402,7 +395,7 @@ class FractureCell:
         k = self._matrix(self._k_pattern, np.einsum("eq,qij->eij", ge, self.Kq), size)
         diag = self._k_pattern[3]
         k.data[diag[:2]] += float(np.mean(k.data[diag]))
-        return _splu(k.tocsc()), ge
+        return spd_lu(k.tocsc()), ge
 
     def _elastic(self, d, e_mod, a1, eps_hat) -> tuple[_Elastic, object]:
         lu, ge = self._factor(d, e_mod, a1)
@@ -460,7 +453,7 @@ class FractureCell:
             idx = np.flatnonzero(free)
             hff = hess[idx][:, idx].tocsc()
             try:
-                step = _splu(hff).solve(-g[idx])
+                step = spd_lu(hff).solve(-g[idx])
                 slope = float(g[idx] @ step)
             except RuntimeError:
                 slope = math.inf
@@ -703,7 +696,7 @@ class FractureCell:
                 if idx.size and np.any(dbar[idx]):
                     _, hess = self._damage_terms(new_d, new_hist, gc, a1)
                     hff = hess[idx][:, idx].tocsc()
-                    mu_f = _splu(hff).solve(dbar[idx])
+                    mu_f = spd_lu(hff).solve(dbar[idx])
                     mu = np.zeros(nn)
                     mu[idx] = mu_f
                     mu_e = mu[self.conn]

@@ -59,8 +59,8 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 import scipy.sparse as sp
-import scipy.sparse.linalg as spla
 
+from morphogen._sparse import spd_lu
 from morphogen.mesh.tetra import TET_EDGES, TET_FACES, TetMesh
 from morphogen.mesh.tetra import tet_volumes as _tet_volumes
 
@@ -745,7 +745,7 @@ def _solve(k: sp.spmatrix, f: np.ndarray, fixed: np.ndarray) -> np.ndarray:
     n = k.shape[0]
     free = np.setdiff1d(np.arange(n), fixed)
     u = np.zeros(n)
-    u[free] = spla.spsolve(k[free][:, free].tocsc(), f[free])
+    u[free] = spd_lu(k[free][:, free]).solve(f[free])
     return u
 
 

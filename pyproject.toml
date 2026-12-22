@@ -141,7 +141,10 @@ target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF"]
+select = [
+    "E", "F", "W", "I", "B", "UP", "NPY", "RUF",
+    "PLR1704", # a loop that takes the name of an argument, read again after it
+]
 ignore = [
     "E741",   # short names such as l, I are standard notation in the formulas
     "RUF001", # Greek letters in strings and docstrings are intentional

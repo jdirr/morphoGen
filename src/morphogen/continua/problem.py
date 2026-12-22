@@ -31,6 +31,7 @@ and the stresses ``D (M - M*)`` of the solution.
 
 from __future__ import annotations
 
+import contextlib
 import time
 from dataclasses import dataclass, field
 
@@ -38,6 +39,7 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from morphogen._sparse import spd_lu
 from morphogen.continua.elasticity import Elasticity, SecondGradientElasticity
 from morphogen.continua.space import GeneralizedSpace
 from morphogen.continua.theories import Theory
@@ -548,14 +550,26 @@ class GeneralizedProblem:
 def _checked_solve(a: sp.spmatrix, b: np.ndarray) -> np.ndarray:
     """``a⁻¹ b`` by a sparse LU factorization, refused when the system is singular (the
     residual of the solution not small: a rigid motion left free, or multipliers that
-    constrain nothing)."""
+    constrain nothing). The matrix of a formulation without multipliers, symmetric with a
+    positive diagonal, is factorized as a positive definite one, several times faster."""
+    a, b = a.tocsc(), np.asarray(b, dtype=float)
+    largest = float(abs(a).max())
+
+    def residual(x):
+        scale = max(float(np.linalg.norm(b)), largest * float(np.linalg.norm(x)), 1e-300)
+        return np.linalg.norm(a @ x - b) / scale if np.all(np.isfinite(x)) else np.inf
+
+    if a.diagonal().min() > 0.0 and abs(a - a.T).max() <= 1e-12 * largest:
+        with contextlib.suppress(RuntimeError):  # (exactly singular: said below)
+            x = spd_lu(a).solve(b)
+            if residual(x) <= 1e-12:
+                return x
     try:
-        x = spla.splu(a.tocsc()).solve(np.asarray(b, dtype=float))
+        x = spla.splu(a).solve(b)
     except RuntimeError as exc:  # exactly singular
         raise RuntimeError("generalized continuum: singular system (a rigid motion or a "
                            "generalized degree of freedom left free)") from exc  # fmt: skip
-    scale = max(float(np.linalg.norm(b)), float(abs(a).max()) * float(np.linalg.norm(x)), 1e-300)
-    if not np.all(np.isfinite(x)) or np.linalg.norm(a @ x - b) > 1e-8 * scale:
+    if residual(x) > 1e-8:
         raise RuntimeError(
             "generalized continuum: singular system (a rigid motion or a generalized "
             "degree of freedom left free, or redundant multipliers)"

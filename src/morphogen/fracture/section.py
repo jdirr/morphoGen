@@ -44,8 +44,8 @@ import numpy as np
 import scipy.sparse as sp
 from scipy.spatial import cKDTree
 
+from morphogen._sparse import spd_lu
 from morphogen.fracture.bending import _PixelSection
-from morphogen.fracture.pfczm import _splu
 
 #: The selections of a driven set of nodes by name (besides a mask of the nodes)
 FACES = ("top", "bottom", "left", "right")
@@ -288,7 +288,7 @@ class SectionSpecimen(_PixelSection):
         if np.any(rhs):
             idx, ind, ptr, shape = self._ff
             kff = sp.csc_matrix((data[idx], ind, ptr), shape=shape)  # symmetric: CSR = CSC
-            u[self.free] = _splu(kff).solve(rhs)
+            u[self.free] = spd_lu(kff).solve(rhs)
         idx, ind, ptr, shape = self._pp
         reactions = np.zeros(2 * self.n_nodes)
         reactions[self.prescribed] = sp.csr_matrix((data[idx], ind, ptr), shape=shape) @ u

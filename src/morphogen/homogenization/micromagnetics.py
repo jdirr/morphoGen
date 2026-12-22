@@ -653,10 +653,10 @@ class Micromagnet:
             marks.pop(0)
         k1 = rate(t, m)
         dt = tol / max(float(np.max(np.abs(k1))), 1e-30)  # a change of m of tol
-        for step in range(int(max_steps)):
+        for taken in range(int(max_steps)):
             if t >= duration * (1.0 - 1e-12):
                 break
-            if step % 100 == 0:
+            if taken % 100 == 0:
                 checkpoint()
             dt = min(dt, duration - t)
             k2 = rate(t + 0.5 * dt, m + 0.5 * dt * k1)

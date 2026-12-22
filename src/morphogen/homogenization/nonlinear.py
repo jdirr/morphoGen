@@ -1550,8 +1550,8 @@ def simulate_point(
             rec["f"].append(float(porosity(old, beh.data[2], beh.pmat)[0]))
         if crystal is not None:
             turned = crystal.state_fields(old, finite, table.rotations[table.mat])
-            for name, values in turned.items():
-                rec["crystal"][name].append(float(values[0]))
+            for variable, values in turned.items():
+                rec["crystal"][variable].append(float(values[0]))
         if lattice is not None:
             grads = fin.gradient_of(strain)[None] if finite else strain[None]
             turn = _lattice_turns(lattice, finite, grads, old)[0]
@@ -2888,8 +2888,7 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         found = self._smoothing.get(length)
         if found is not None:
             return found
-        from scipy.sparse.linalg import splu
-
+        from morphogen._sparse import spd_lu
         from morphogen.homogenization.bloch import MASS, mass_matrix
         from morphogen.homogenization.fe import antipodal_map, assemble, periodic_map
 
@@ -2911,7 +2910,7 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         if self.bc in ("periodic", "antipodal"):
             reduce = (periodic_map if self.bc == "periodic" else antipodal_map)(mesh)[0]
             operator = reduce.T @ operator @ reduce
-        factor = splu(sp.csc_matrix(operator))
+        factor = spd_lu(operator)
 
         def solve(rhs):
             if reduce is None:

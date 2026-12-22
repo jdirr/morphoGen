@@ -32,8 +32,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import scipy.sparse as sp
-import scipy.sparse.linalg as spla
 
+from morphogen._sparse import spd_lu
 from morphogen.iga import basis as bs
 from morphogen.iga.geometry import Multipatch, Patch
 
@@ -330,7 +330,7 @@ class Analysis:
         u[fixed] = values
         free = np.setdiff1d(np.arange(self.n_dofs), fixed)
         rhs = np.asarray(forces, dtype=float)[free] - (k[free][:, fixed] @ u[fixed])
-        u[free] = spla.spsolve(k[free][:, free].tocsc(), rhs)
+        u[free] = spd_lu(k[free][:, free]).solve(rhs)
         return u
 
     # -- fields -----------------------------------------------------------------------------

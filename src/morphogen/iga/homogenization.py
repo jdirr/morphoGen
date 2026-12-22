@@ -37,10 +37,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import scipy.sparse as sp
-import scipy.sparse.linalg as spla
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+from morphogen._sparse import spd_lu
 from morphogen.iga.analysis import Analysis
 from morphogen.iga.geometry import Multipatch, Patch
 
@@ -199,8 +199,7 @@ class Cell:
         k = analysis.matrix()
         loads, total = analysis.uniform_loads()
         t = self.reduction
-        kqq = (t.T @ k @ t).tocsc()
-        solve = spla.factorized(kqq)
+        solve = spd_lu(t.T @ k @ t).solve
         chi = np.zeros_like(loads)
         for j in range(loads.shape[1]):
             chi[:, j] = t @ solve(-(t.T @ loads[:, j]))
