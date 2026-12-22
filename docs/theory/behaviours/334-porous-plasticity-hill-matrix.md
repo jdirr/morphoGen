@@ -64,6 +64,13 @@ porosity, $\sigma^*$), so that the solvers, the outputs and finite strains (the 
 the logarithmic space, §33) take them unchanged: the six coefficients sit in the slots of
 the kinematic terms of the row of parameters, which a Hill matrix excludes, behind a
 negative count of those terms.
+Dense points and the cavitation of a nearly dense matrix are those of §49: a dense point
+whose potential has no mean stress at $f = 0$ stays dense unless pores nucleate in the
+step, its porosity held at zero (the six flows and the flow of the matrix solved, its
+growth not counted: the trace of $\Delta\varepsilon^p$ of the deviatoric normal is only
+roundoff); where Newton's method fails, the porosity at the end of the step is bracketed,
+the seven other equations solved at a held porosity and the root of the residual of the
+porosity sought by Illinois' regula falsi (`_hill_solve`, `_hill_bracket`).
 
 **Limits.** Rousselier's potential, linear in $\Sigma_{eq}$, has a vertex at a hydrostatic
 stress that this projection does not follow, and refuses a Hill matrix, as kinematic
@@ -88,4 +95,17 @@ differ by 11 %. Against TFEL 5.2's brick, compiled from morphoGen's source and i
 by MGIS along the triaxial paths of §37, the stresses agree within $6.3 \times 10^{-11}$
 of the largest (coalescence and nucleation), $7.5 \times 10^{-11}$ (viscous) and $7.8
 \times 10^{-12}$ in the logarithmic space of finite strains; at $f = 0$ the brick's
-generalised criterion is its Hill criterion within $4 \times 10^{-16}$.
+generalised criterion is its Hill criterion within $4 \times 10^{-16}$. Along the
+triaxial path of §49 (a mean stress of 8.3 GPa in a dense matrix), dense GTN and elliptic
+matrices keep no porosity at all and the stresses of Hill's plasticity within $10^{-11}$
+of the largest ($6.2 \times 10^{-13}$ measured; before, the roundoff of GTN's volume change
+grew into a cavitation and failed at $t = 4.0$, at 12.5 with the coefficients all 1); with
+$f_0$ from $10^{-8}$ to $10^{-4}$, GTN cavitates without dividing a step, its porosity
+jumping in one step from below $10^{-5}$ to $3.3$ to $3.9 \times 10^{-3}$ (from $f_0 \le
+10^{-6}$) as the mean stress falls by 32 to 42 %; the porosity at the end, 0.0452, moves
+by less than $4 \times 10^{-4}$ of itself from 20 to 200 steps a segment, and the
+coefficients all 1 give the path of the isotropic kernel within $10^{-12}$ (porosity) and
+$10^{-10}$ (stresses); at the step of the jump the porosity grows by $(1 - f)\, \Delta
+\mathrm{tr}\, \varepsilon^p$ within $10^{-12}$ and the tangent is that of central
+differences within $10^{-6}$ ($1.2 \times 10^{-9}$ measured), its symmetric part with a
+negative eigenvalue.
