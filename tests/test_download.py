@@ -43,9 +43,7 @@ def server(monkeypatch):
     (a status, a body and the length it announces; the last one again and again) and the
     clients that asked. No pause between two attempts."""
     monkeypatch.setattr(_download, "PAUSE", 0.0)
-    for name in ("http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY"):
-        monkeypatch.delenv(name, raising=False)
-
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
     state = SimpleNamespace(answers=[], clients=[])
 
     class Handler(BaseHTTPRequestHandler):
@@ -63,7 +61,7 @@ def server(monkeypatch):
             """Nothing written."""
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as running:
-        thread = threading.Thread(target=running.serve_forever, daemon=True)
+        thread = threading.Thread(target=running.serve_forever, args=(0.01,), daemon=True)
         thread.start()
         state.url = f"http://127.0.0.1:{running.server_address[1]}/file.bin"
         yield state
