@@ -44,6 +44,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen._utils import as_tensor
+
 #: The methods of homogenization of the cell
 METHODS = ("fft", "fe")
 #: The voxels of the cell along its longest edge, by default
@@ -137,20 +139,8 @@ def _second_order(value, name: str, *, positive: bool) -> np.ndarray | None:
     principal values along the axes) or nine; None stays None."""
     if value is None:
         return None
-    t = np.asarray(value, dtype=float)
-    if t.ndim == 0:
-        t = float(t) * np.eye(3)
-    elif t.shape == (3,):
-        t = np.diag(t)
-    if t.shape != (3, 3) or not np.all(np.isfinite(t)):
-        raise ValueError(f"{name}: one value, three (principal) or a 3 x 3 tensor")
-    scale = max(float(np.abs(t).max()), 1e-300)
-    if not np.allclose(t, t.T, rtol=1e-8, atol=1e-10 * scale):
-        raise ValueError(f"{name}: a symmetric tensor")
-    t = 0.5 * (t + t.T)
-    if positive and np.linalg.eigvalsh(t).min() <= 1e-12 * scale:
-        raise ValueError(f"{name}: a positive definite tensor")
-    return t
+    t = as_tensor(value, name, sign="positive definite" if positive else None)
+    return 0.5 * (t + t.T)
 
 
 @dataclass

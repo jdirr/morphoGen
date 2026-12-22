@@ -39,7 +39,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers
+from morphogen._utils import as_number, as_numbers, as_tensor
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.porous import PorousPlasticity
@@ -158,15 +158,7 @@ def reuss_average(d) -> tuple[float, float]:
 def _expansion(value, name: str = "expansion"):
     """Thermal expansion (or the swelling ``name``) as one coefficient (isotropic) or a
     3 x 3 tensor (tuple)."""
-    a = as_numbers(value, name)
-    if not np.all(np.isfinite(a)):
-        raise ValueError(f"{name}: finite coefficients")
-    if a.ndim == 0:
-        return float(a)
-    if a.shape == (3,):
-        a = np.diag(a)
-    if a.shape != (3, 3) or not np.allclose(a, a.T, atol=1e-12 * max(np.abs(a).max(), 1e-300)):
-        raise ValueError(f"{name}: one coefficient, three principal values or a 3 x 3 tensor")
+    a = as_tensor(value, name)
     if np.allclose(a, a[0, 0] * np.eye(3), rtol=0, atol=1e-15 * abs(a[0, 0])):
         return float(a[0, 0])
     return tuple(tuple(float(v) for v in row) for row in 0.5 * (a + a.T))
@@ -187,14 +179,12 @@ def _transport(value, name: str):
     """A transport coefficient: one value (isotropic; zero: a phase inert for that
     physics, an insulator), or a symmetric positive definite 3 x 3 tensor in the axes of
     the crystal (three principal values, or the tensor), kept as a tuple."""
-    k = as_numbers(value, name)
-    if k.shape == (3,):
-        k = k[0] if np.allclose(k, k[0], rtol=1e-12, atol=0.0) else np.diag(k)
-    if np.ndim(k) == 0:
-        if not (math.isfinite(k) and k >= 0):
-            raise ValueError(f"{name}: must be non-negative, got {value!r}")
-        return float(k)
-    return _matrix(k, (3, 3), name)
+    k = as_tensor(value, name)
+    one = np.ndim(value) < 2 and np.allclose(np.diag(k), k[0, 0], rtol=1e-12, atol=0.0)
+    k = as_tensor(value, name, sign="non-negative" if one else "positive definite")
+    if one:
+        return float(k[0, 0])
+    return tuple(tuple(float(v) for v in row) for row in 0.5 * (k + k.T))
 
 
 def _index(value):
@@ -1076,18 +1066,13 @@ def _thermal(conductivity, *, uniaxial: bool):
     (two for a uniaxial crystal: basal plane and axis), or a 3 x 3 tensor."""
     if conductivity is None:
         return None, None
-    c = as_numbers(conductivity, "conductivity")
-    if c.ndim == 0:
-        return float(c), None
-    if uniaxial and c.shape == (2,):
-        c = np.array([c[0], c[0], c[1]])
-    if c.shape == (3,):
-        if np.allclose(c, c[0]):
-            return float(c[0]), None
-        return None, np.diag(c)
-    if c.shape == (3, 3):
-        return None, c
-    raise ValueError("conductivity: one value, principal values or a 3 x 3 tensor")
+    c = conductivity
+    if uniaxial and np.shape(c) == (2,):
+        c = (c[0], c[0], c[1])
+    k = as_tensor(c, "conductivity", sign="positive definite")
+    if np.ndim(c) < 2 and np.allclose(np.diag(k), k[0, 0], atol=0.0):
+        return float(k[0, 0]), None
+    return None, k
 
 
 VOID = Material(void=True)

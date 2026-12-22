@@ -718,6 +718,8 @@ def _lattice_rotations(lattice: str) -> tuple:
                 if np.linalg.det(m) > 0:
                     out.append(m)
         return tuple(out)
+    if lattice != "hexagonal":
+        raise ValueError(f"lattice: cubic or hexagonal, got {lattice!r}")
     for k in range(6):
         a = k * math.pi / 3.0
         c, s = math.cos(a), math.sin(a)

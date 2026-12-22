@@ -66,7 +66,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import as_number, as_numbers
+from morphogen._utils import as_number, as_numbers, as_tensor
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.elements import hex_element
@@ -171,15 +171,7 @@ def _second_order(value, name: str, *, symmetric: bool):
     """One value, three principal values or a 3 x 3 tensor, as a tuple (None: none)."""
     if value is None:
         return None
-    a = np.asarray(value, dtype=float)
-    if a.ndim == 0:
-        a = float(a) * np.eye(3)
-    elif a.shape == (3,):
-        a = np.diag(a)
-    if a.shape != (3, 3) or not np.all(np.isfinite(a)):
-        raise ValueError(f"{name}: one value, three principal values or a 3 x 3 tensor")
-    if symmetric and not np.allclose(a, a.T, rtol=1e-10, atol=1e-14 * np.abs(a).max()):
-        raise ValueError(f"{name}: a symmetric tensor")
+    a = as_tensor(value, name, symmetric=symmetric)
     return tuple(tuple(float(v) for v in row) for row in a)
 
 

@@ -77,6 +77,7 @@ from scipy.integrate import trapezoid
 from scipy.spatial import cKDTree
 
 from morphogen import stopping
+from morphogen._utils import as_tensor
 from morphogen.homogenization.elements import hex_element
 from morphogen.homogenization.materials import Material, isotropic_matrix, lame
 from morphogen.homogenization.solvers import DIRECT_LIMIT, LinearSolver
@@ -103,32 +104,15 @@ def strain_voigt(value, name: str = "strain") -> np.ndarray:
     """A strain per unit of its cause (one coefficient, three principal values along the
     axes, or a symmetric 3 x 3 tensor) as a Voigt vector ``11, 22, 33, 23, 31, 12`` with
     engineering shears."""
-    a = np.asarray(value, dtype=float)
-    if a.ndim == 0:
-        a = float(a) * np.eye(3)
-    elif a.shape == (3,):
-        a = np.diag(a)
-    if a.shape != (3, 3) or not np.all(np.isfinite(a)):
-        raise ValueError(f"{name}: one coefficient, three principal values or a 3 x 3 tensor")
-    if not np.allclose(a, a.T, rtol=1e-12, atol=1e-15 * max(float(np.abs(a).max()), 1e-300)):
-        raise ValueError(f"{name}: a symmetric tensor")
+    a = as_tensor(value, name)
     return np.array([a[0, 0], a[1, 1], a[2, 2], 2.0 * a[1, 2], 2.0 * a[2, 0], 2.0 * a[0, 1]])
 
 
 def _tensor(value, name: str) -> np.ndarray:
     """A transport coefficient (one value, three principal values along the axes or a
     symmetric 3 x 3 tensor) as a 3 x 3 tensor."""
-    a = np.asarray(value, dtype=float)
-    if a.ndim == 0:
-        a = float(a) * np.eye(3)
-    elif a.shape == (3,):
-        a = np.diag(a)
-    if a.shape != (3, 3) or not np.all(np.isfinite(a)):
-        raise ValueError(f"{name}: one value, three principal values or a 3 x 3 tensor")
-    a = 0.5 * (a + a.T)
-    if np.linalg.eigvalsh(a).min() < -1e-12 * max(float(np.abs(a).max()), 1e-300):
-        raise ValueError(f"{name}: a non-negative tensor")
-    return a
+    t = as_tensor(value, name, sign="non-negative")
+    return 0.5 * (t + t.T)
 
 
 @dataclass(frozen=True)

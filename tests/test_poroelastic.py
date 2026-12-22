@@ -111,8 +111,8 @@ def test_swelling_of_phases_that_swell_alike_and_of_a_dry_phase():
     assert np.allclose(tensor, np.diag([0.03, 0.03, 0.001]), atol=1e-10)
     for bad, match in (
         ({"swelling": 0.1}, "elastic parameters"),
-        ({**soft, "swelling": [1.0, 2.0]}, "swelling: one coefficient"),
-        ({**soft, "swelling": float("nan")}, "swelling: finite"),
+        ({**soft, "swelling": [1.0, 2.0]}, "swelling: one value, 3 principal"),
+        ({**soft, "swelling": float("nan")}, "swelling: .* finite, got nan"),
     ):
         with pytest.raises(ValueError, match=match):
             Material.from_config(bad)

@@ -109,7 +109,7 @@ and its properties:
 | diffusion | concentration, flux of matter | `diffusivity` | `diffusivity`, `diffusivity_tensor` |
 
 A coefficient is one value or, in the axes of a crystal, three principal values or a
-3 x 3 tensor.
+symmetric 3 x 3 tensor.
 
 ```python
 phases = {

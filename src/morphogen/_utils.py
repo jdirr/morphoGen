@@ -95,6 +95,38 @@ def unit_vector(v: Iterable[float], name: str) -> np.ndarray:
     return arr / norm
 
 
+def as_tensor(
+    value, name: str, *, sign: str | None = None, symmetric: bool = True, d: int = 3
+) -> np.ndarray:
+    """The ``d`` x ``d`` tensor of a property (a conductivity, a permittivity, an expansion)
+    given as one value, that of an isotropic medium, as its ``d`` principal values along the
+    axes, or whole: symmetric, unless ``symmetric`` is false, to 1e-5 of its largest
+    component (the mean of the two halves replaces them; not if they differ by round-off
+    alone: the tensor stays as given). ``sign``: ``"non-negative"`` or ``"positive
+    definite"``. Anything else is a ``ValueError`` that says what is allowed."""
+    try:
+        t = np.asarray(value, dtype=float)
+    except (TypeError, ValueError):
+        t = np.array(math.nan)
+    valid = t.shape in ((), (d,), (d, d)) and bool(np.all(np.isfinite(t)))
+    if valid:
+        t = float(t) * np.eye(d) if t.ndim == 0 else np.diag(t) if t.ndim == 1 else t.copy()
+        size, gap = float(np.abs(t).max()), float(np.abs(t - t.T).max())
+        if symmetric and gap > 1e-10 * size:
+            valid = gap <= 1e-5 * size
+            t = 0.5 * (t + t.T)
+        if valid and sign is not None:
+            least = float(np.linalg.eigvalsh(t)[0])  # exact when the tensor is diagonal
+            floor = 1e-15 * size if np.any(t - np.diag(np.diag(t))) else 0.0
+            valid = least >= -1e-12 * size if sign == "non-negative" else least > floor
+    if not valid:
+        raise ValueError(
+            f"{name}: one value, {d} principal values or a {'symmetric ' if symmetric else ''}"
+            f"{d} x {d} tensor, finite{' and ' + sign if sign else ''}, got {value!r}"
+        )
+    return t
+
+
 def to_jsonable(value):
     """Convert numpy scalars/arrays (recursively) to plain Python types."""
     if isinstance(value, dict):

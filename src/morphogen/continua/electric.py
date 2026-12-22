@@ -67,6 +67,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import as_tensor
 from morphogen.continua.elasticity import (
     Elasticity,
     SecondGradientElasticity,
@@ -103,8 +104,7 @@ def _voigt_piezo(e) -> np.ndarray:
 
 
 def _permittivity(kappa) -> np.ndarray:
-    k = np.asarray(kappa, dtype=float)
-    return k * np.eye(3) if k.ndim == 0 else k.reshape(3, 3)
+    return as_tensor(kappa, "permittivity", sign="non-negative")
 
 
 @dataclass(frozen=True, eq=False)
@@ -112,9 +112,9 @@ class FlexoelectricElasticity(Elasticity):
     """A flexoelectric solid (theory ``flexoelectric``; see the module): Mindlin's isotropic
     strain gradient elasticity (``lam``, ``mu``, ``a1`` to ``a5``, ``penalty`` as in
     :class:`~morphogen.continua.elasticity.SecondGradientElasticity`), the permittivity
-    ``permittivity`` (a number or 3 x 3), the flexoelectric tensor ``flexo`` (``f_lijk``,
-    3 x 3 x 3 x 3; :func:`flexoelectric_tensor`) and the piezoelectric matrix ``piezo``
-    (3 x 6, stress-charge form; none by default)."""
+    ``permittivity`` (a number, three principal values or a symmetric 3 x 3 tensor), the
+    flexoelectric tensor ``flexo`` (``f_lijk``, 3 x 3 x 3 x 3; :func:`flexoelectric_tensor`)
+    and the piezoelectric matrix ``piezo`` (3 x 6, stress-charge form; none by default)."""
 
     lam: float
     mu: float
@@ -174,7 +174,7 @@ class PiezoelectricElasticity(Elasticity):
     """A piezoelectric solid (theory ``piezoelectric``): the enthalpy ``½ ε : C : ε - ½ g ·
     κ · g + g · (e : ε)`` of the stiffness ``stiffness`` (6 x 6 Voigt, engineering
     shears), the piezoelectric matrix ``piezo`` (3 x 6, stress-charge form) and the
-    permittivity (a number or 3 x 3)."""
+    permittivity (a number, three principal values or a symmetric 3 x 3 tensor)."""
 
     stiffness: np.ndarray
     piezo: np.ndarray

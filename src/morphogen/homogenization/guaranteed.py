@@ -88,7 +88,7 @@ from scipy import fft as sfft
 
 from morphogen import settings
 from morphogen._jit import njit, prange
-from morphogen._utils import as_triplet
+from morphogen._utils import as_tensor, as_triplet
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import Pace, crowded
 from morphogen.homogenization.elements import hex_element
@@ -961,23 +961,8 @@ class ConductivityBounds:
 def _as_tensor(value, name: str) -> np.ndarray:
     """A conductivity: a scalar, three principal values in the axes of the sample, or a
     symmetric positive semidefinite 3 x 3 tensor."""
-    v = np.asarray(value, dtype=float)
-    if v.ndim == 0:
-        t = float(v) * np.eye(3)
-    elif v.shape == (3,):
-        t = np.diag(v)
-    elif v.shape == (3, 3):
-        t = v.copy()
-    else:
-        raise ValueError(f"{name}: a scalar, three values or a 3 x 3 tensor, got shape {v.shape}")
-    if not np.all(np.isfinite(t)):
-        raise ValueError(f"{name}: not finite")
-    if not np.allclose(t, t.T, rtol=1e-12, atol=1e-14 * max(1.0, float(np.abs(t).max()))):
-        raise ValueError(f"{name}: a conductivity tensor is symmetric")
-    t = 0.5 * (t + t.T)
-    if np.linalg.eigvalsh(t)[0] < -1e-12 * max(1.0, float(np.abs(t).max())):
-        raise ValueError(f"{name}: a conductivity is positive (semidefinite)")
-    return t
+    t = as_tensor(value, name, sign="non-negative")
+    return 0.5 * (t + t.T)
 
 
 def _compress(field: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

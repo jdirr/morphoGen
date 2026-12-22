@@ -47,12 +47,15 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from morphogen._utils import as_tensor
 from morphogen.continua.space import GeneralizedSpace
 
 
 def _tensor(value, d: int) -> np.ndarray:
-    k = np.asarray(value, dtype=float)
-    return k * np.eye(d) if k.ndim == 0 else k[:d, :d]
+    """The conductivity of a phase in the ``d`` axes of its mesh (of a tensor in space, that
+    in the plane of a mesh of triangles)."""
+    given = d if np.shape(value) in ((d,), (d, d)) else 3
+    return as_tensor(value, "conductivity", sign="non-negative", d=given)[:d, :d]
 
 
 def _reference_mass(corners: int, edges) -> np.ndarray:
@@ -88,7 +91,8 @@ def _reference_mass(corners: int, edges) -> np.ndarray:
 
 class ScalarProblem:
     """A scalar field on the quadratic triangles or tetrahedra of a mesh (made quadratic if
-    linear): its conductivity (a number or a tensor per phase) and capacity (a number per
+    linear): its conductivity (one for all the phases or ``{phase: conductivity}``, each a
+    number, its principal values or a symmetric tensor) and capacity (a number, or one per
     phase), their matrices, loads and periodic reduction."""
 
     def __init__(self, mesh, conductivities, capacities=1.0):
@@ -104,6 +108,8 @@ class ScalarProblem:
                 if missing:
                     raise ValueError(f"no {kind} for phase(s) {missing}")
                 return {p: values[p] for p in phases}
+            if np.ndim(values) == 1:  # (the principal values of all the phases, or one each?)
+                raise ValueError(f"{kind}: one value for all the phases or {{phase: value}}")
             return {p: values for p in phases}
 
         self.conductivities = {p: _tensor(v, d) for p, v in
