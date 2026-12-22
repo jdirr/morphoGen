@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import errno
+import io
 import logging
 import os
 import sys
@@ -345,6 +346,7 @@ def _commands_by_stage(parser: argparse.ArgumentParser, sub) -> None:
 
 def main(argv=None) -> int:
     """Run a command; its exit code, 2 for a wrong input."""
+    _print_what_the_output_can()
     argv = sys.argv[1:] if argv is None else [str(a) for a in argv]
     command = next((a for a in argv if not a.startswith("-")), "")  # the first argument
     args = build_parser(command).parse_args(argv)
@@ -376,6 +378,14 @@ def main(argv=None) -> int:
             raise
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def _print_what_the_output_can() -> None:
+    """A sign that the output has no code for is printed ``?``. Windows gives to a file or to a
+    pipe a code page of 256 signs, without σ nor ∨: ``morphogen models > models.txt`` stopped
+    at the first one."""
+    if isinstance(sys.stdout, io.TextIOWrapper) and sys.stdout.errors == "strict":
+        sys.stdout.reconfigure(errors="replace")
 
 
 def _reader_gone() -> bool:

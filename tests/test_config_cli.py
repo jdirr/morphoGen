@@ -465,6 +465,16 @@ def test_python_dash_m_entry_point():
     assert result.stdout.strip() == f"morphogen {mg.__version__}"
 
 
+def test_an_output_without_all_the_signs():
+    """``morphogen models > models.txt`` on Windows, whose code page lacks signs of the
+    summaries (∨...)."""
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    result = subprocess.run([sys.executable, "-m", "morphogen", "models"], env=env,
+                            capture_output=True, text=True, encoding="cp1252")  # fmt: skip
+    assert (result.returncode, result.stderr) == (0, "")
+    assert all(name in result.stdout for name in mg.models.list_models())
+
+
 def test_a_reader_that_leaves_is_no_error():
     """``morphogen models | head -1``: neither a message nor a traceback."""
     read, write = os.pipe()
