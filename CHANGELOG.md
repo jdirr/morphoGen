@@ -6,6 +6,57 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* The control, the laws and the shell checked against their papers ([theory
+  notes](docs/theory.md) §333, §336): the dissipation of Verhoosel, Remmers & Gutiérrez
+  (2009) for paths of large rotations, `DissipationControl(measure="nonlinear")`, by the
+  dissipative forces `f − f*` of the system (`LaminatePlate.dissipative_forces`: the
+  damaging points of the interfaces alone); the tests of delamination run under it, the
+  mixed-mode bending at 20 % refusing no step (58 under the secant measure), and their
+  largest loads are now within −3.8, −0.9, −15.4, −6.3 and −9.6 % of those measured (the
+  double cantilever beam, the end-notched flexure, the mixed-mode bending at 20, 50, 80 %),
+  beside those of the journal version of Camanho et al. (2003). `follow_path(strict=False)`
+  ends a path where no step converges. The laws of Yang & Thouless (`YangThouless`:
+  unrelated trapezoids of the two modes, failed by the sum of their works over their
+  toughnesses) and of Camacho & Ortiz (`CamachoOrtiz`: initially rigid, the tractions of
+  its onset encoded as Papoulia et al. 2003 and falling linearly), by name in the cells
+  (`"yang_thouless"`, `"camacho_ortiz"`); the state of an interface point holds 8 values.
+
+* Delamination of laminates (`morphogen.laminates.delamination`; [theory notes](docs/theory.md)
+  §331, §332; [the guide](docs/laminates.md#8-delamination)): plies as solid-like shells
+  (Parisch 1995; Remmers, Wells & de Borst 2003: eight nodes on the faces of a sublaminate,
+  four stretches through its thickness, transverse shears assumed natural, plies
+  integrated layer by layer, exact tangent), split where they may delaminate into
+  sublaminates joined by cohesive interfaces, precracks whose lips meet in smoothed contact
+  (`LaminatePlate`); the double cantilever beam, the end-notched flexure and the mixed-mode
+  bending test (`double_cantilever_beam`, `end_notched_flexure`, `mixed_mode_bending`)
+  followed past their snap-backs under the control of the dissipation, with their closed
+  forms. A thin strip bends as Euler and Bernoulli's within 1.3 % on ten elements; the
+  double cantilever beam of AS4/PEEK follows the corrected beam theory. Against the tests
+  of Camanho & Dávila (2002, NASA/TM-2002-211737; `morphogen.validation.delamination`):
+  the largest loads of the double cantilever beam, the end-notched flexure and the
+  mixed-mode bending at 20, 50 and 80 % within −4.8, −0.8, −14.8, −6.3 and −9.6 % of those
+  measured (their model: +4.2, −5.2, −19.6, −14.1, −7.5 %; under the nonlinear measure of
+  the dissipation, above). `fracture.control.follow_path`: the dissipation control for any
+  system that gives its forces and tangent, with a tangent predictor.
+* The cohesive laws of Xu & Needleman (`XuNeedleman`, its mixity parameters `q` and `r`),
+  of van den Bosch, Schreurs & Geers (`variant="modified"`) and the trapezoid of Tvergaard
+  & Hutchinson (`Trapezoidal`; in mixed modes by the effective separation, as van den Bosch
+  et al. describe it), irreversible by secants ([theory notes](docs/theory.md)
+  §330); named in the mappings of periodic cells (`"xu_needleman"`, `"trapezoidal"`).
+* Paths controlled by the energy they dissipate (`morphogen.fracture.control`;
+  [theory notes](docs/theory.md) §329): `CohesiveProblem.run(control=DissipationControl(...))`
+  switches, once a step under the displacements dissipates more than a threshold, to steps
+  that each dissipate a prescribed `½ (f₀ · u − u₀ · f)` (Gutiérrez 2004; Remmers 2006), the
+  load factor an unknown solved with the equilibrium by the bordering algorithm, the steps
+  scaled by the Newton iterations and bounded, and back under the displacements once
+  nothing dissipates (`result.control`, `result.dissipated`). A bar whose interface snaps
+  back follows the closed form of its path (bilinear and exponential laws) and dissipates
+  `G_c A`; the double cantilever beam runs without viscosity, within 7.5 % of the
+  corrected beam theory along its propagation (12 % with the viscosity it needed).
+  `BendingSpecimen.run(control=...)` controls the sections broken by the phase-field
+  cohesive zone model by the energy of their cracks (after Singh et al. 2016): the
+  deflection becomes an unknown of the alternate minimization, and a brittle notched beam
+  whose force fell at once is followed down its snap-back, its peak found again.
 * The fibres of two public sets of scans measured against their papers
   (`morphogen.validation.fibre_scans`, `examples/fibre_scans.py`; [theory
   notes](docs/theory.md) §337): the pultruded and pre-preg carbon fibre scans of Jeppesen et
@@ -465,6 +516,24 @@ What changed from one version of morphoGen to the next, newest first.
   and checks its SHA-256 sum (`fetch_wing_box_report`), meshes the section with its brackets
   (`box_section`), runs the report's closed-form code (`closed_form`) and the prismatic
   cantilever of a 6 x 6 stiffness (`cantilever`).
+* **Toolpaths as G-code** (`morphogen.io.gcode`; [theory notes](docs/theory.md) §203):
+  `write_gcode` writes a toolpath in plain G-code, in millimetres and absolute coordinates
+  whatever its unit, after a header of comments: each layer reached at its top, each path
+  by a travel (`G0`) and traced by printing moves (`G1`) at the feed rate of its speed (the
+  `laserspeed` or `depositionspeed` of its profile, or `speed`, a number or one per profile),
+  a dwell between layers (`G4 P`). A beam is switched on and off around each path by
+  commands of one's own (`on="M3 S{power}"` and `off="M5"` by default; `M106 S{power}` and
+  `M107` for a machine that reads those), the power written as given, with no conversion;
+  beads push filament along the axis `E`, relative (`M83`, the default) or absolute (`M82`),
+  the volume of their bead over the cross-section of the filament (1.75 mm by default), and
+  draw it back on the travels with `retract`. The numbers have a fixed number of decimals:
+  the same toolpath gives the same file. `read_gcode` reads G-code back, the files of other
+  programs too (moves, arcs `G2` and `G3` cut into chords within a tolerance, `G4`,
+  `G20`/`G21`, `G90`/`G91`, `G92`, `M82`/`M83`, the commands of the source), as the printed
+  paths of each layer with their filament, speed and power, the travels and the dwells.
+  `Toolpath.write` writes `.gcode`, `.gco` and `.nc` files with the options of
+  `write_gcode`. New public names: `io.write_gcode`, `io.read_gcode` and the module
+  `io.gcode` with its constants; new keyword arguments `**options` of `Toolpath.write`.
 
 ### Changed
 

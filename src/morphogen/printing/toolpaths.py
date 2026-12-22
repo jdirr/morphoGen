@@ -48,7 +48,8 @@ converted. The profiles carry the parameters of the Toolpath extension of 3MF in
 (W, mm/s, mm): by default only the geometric ones known from the process (spot radius;
 bead width and height), the powers and speeds given by ``profiles``.
 :meth:`Toolpath.write` writes a toolpath to a 3MF package
-(:func:`morphogen.io.printing.write_3mf`).
+(:func:`morphogen.io.printing.write_3mf`) or as G-code
+(:func:`morphogen.io.gcode.write_gcode`).
 """
 
 from __future__ import annotations
@@ -184,13 +185,31 @@ class Toolpath:
             out.append((float(lay.ztop), outer))
         return out
 
-    def write(self, path, *, mesh=None, title=None, metadata=None, seed=None) -> Path:
+    def write(self, path, *, mesh=None, title=None, metadata=None, seed=None, **options) -> Path:
         """The toolpath as a 3MF package (``.3mf``, :func:`~morphogen.io.printing.write_3mf`):
         with the surface ``mesh`` of the part when given, otherwise the box of the
-        toolpath as a coarse mesh and its outer contours as slices."""
+        toolpath as a coarse mesh and its outer contours as slices (``seed``: the UUIDs of
+        the package); or as G-code (``.gcode``, ``.gco`` or ``.nc``,
+        :func:`~morphogen.io.gcode.write_gcode`), the title and the metadata as comments,
+        with the ``options`` of G-code (speeds, power, commands of the source, filament,
+        retraction, dwell...)."""
+        from morphogen.io.gcode import SUFFIXES, write_gcode
+
         path = Path(path)
-        if path.suffix.lower() != ".3mf":
-            raise ValueError(f"toolpath: written to .3mf files, got {path.name!r}")
+        suffix = path.suffix.lower()
+        if suffix in SUFFIXES:
+            if mesh is not None:
+                raise ValueError("toolpath: a mesh is written to 3MF packages, not to G-code")
+            return write_gcode(path, self, title=title, metadata=metadata, **options)
+        if suffix != ".3mf":
+            raise ValueError(
+                f"toolpath: written to .3mf or G-code ({', '.join(SUFFIXES)}) files, got "
+                f"{path.name!r}"
+            )
+        if options:
+            raise ValueError(
+                f"toolpath: {', '.join(sorted(options))}: options of G-code, not of 3MF packages"
+            )
         from morphogen.io.printing import write_3mf
 
         bodies = None if mesh is None else [("part", mesh)]

@@ -1,5 +1,7 @@
 """Fracture: cohesive zone elements along interfaces and crack paths, in small and finite
-strains (:mod:`morphogen.fracture.cohesive`), the interfaces of the phases of periodic
+strains (:mod:`morphogen.fracture.cohesive`), whose paths may follow their snap-backs under the
+control of the energy they dissipate (:mod:`morphogen.fracture.control`), the interfaces of
+the phases of periodic
 cells that debond along the loading paths of the homogenization
 (:mod:`morphogen.fracture.periodic`), the linear elastic fracture mechanics of 3D
 cracks, their energy release rate and propagation on conforming (remeshed) meshes or by
@@ -42,11 +44,15 @@ from morphogen.fracture.bending import (
 from morphogen.fracture.bulk import PointBulk
 from morphogen.fracture.cohesive import (
     Bilinear,
+    CamachoOrtiz,
     CohesiveProblem,
     CohesiveResult,
     Contact,
     Exponential,
     Interfaces,
+    Trapezoidal,
+    XuNeedleman,
+    YangThouless,
     cohesive_zone_length,
     dcb_beam_theory,
     dcb_specimen,
@@ -54,6 +60,7 @@ from morphogen.fracture.cohesive import (
     traction,
     turon_strength,
 )
+from morphogen.fracture.control import DissipationControl, dissipated
 from morphogen.fracture.directions import (
     ROSE,
     FractureRose,
@@ -141,6 +148,7 @@ __all__ = [
     "BendingFracture",
     "BendingSpecimen",
     "Bilinear",
+    "CamachoOrtiz",
     "CellFracture",
     "CohesiveCell",
     "CohesiveProblem",
@@ -150,6 +158,7 @@ __all__ = [
     "Crack",
     "CrackSolution",
     "Disorder",
+    "DissipationControl",
     "DuctileGrowth",
     "Exponential",
     "FinitePhaseFieldProblem",
@@ -169,6 +178,9 @@ __all__ = [
     "SectionSpecimen",
     "SurfaceCrack",
     "Toughness",
+    "Trapezoidal",
+    "XuNeedleman",
+    "YangThouless",
     "advance_candidates",
     "affine_motion",
     "beam_stiffness",
@@ -183,6 +195,7 @@ __all__ = [
     "dcb_specimen",
     "direction_dependence",
     "direction_strain",
+    "dissipated",
     "dissipation",
     "edge_crack_factor",
     "energy_release_rate",

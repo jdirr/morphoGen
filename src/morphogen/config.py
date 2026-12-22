@@ -2411,7 +2411,7 @@ def _interface_numbers(name: str, value: dict, keys) -> dict:
         if isinstance(number, bool) or not isinstance(number, (int, float)):
             raise ConfigError(f"{name}.{key}: a number, got {number!r}")
         out[key] = float(number)
-        if key in ("friction", "viscosity"):
+        if key in ("friction", "viscosity", "r"):
             if not (np.isfinite(out[key]) and out[key] >= 0):
                 raise ConfigError(f"{name}.{key}: a number of 0 or more")
         elif not (np.isfinite(out[key]) and out[key] > 0):
@@ -2435,11 +2435,20 @@ def _interface_law(name: str, value, extra=()) -> dict:
         raise ConfigError(
             f"{name}: {foreign} are not parameters of the law {law!r}; use {sorted(allowed)}"
         )
-    required = {"bilinear": ("normal_strength", "mode_I"), "exponential": ("strength", "energy")}
+    pair = ("strength", "energy")
+    required = {"bilinear": ("normal_strength", "mode_I"), "exponential": pair,
+                "xu_needleman": pair, "trapezoidal": pair, "yang_thouless": pair,
+                "camacho_ortiz": pair}  # fmt: skip
     missing = [key for key in required.get(law, ()) if key not in value]
     if missing:
         raise ConfigError(f"{name}: the law {law!r} needs {missing}")
-    return {"law": law, **_interface_numbers(name, value, LAW_OPTIONS[law])}
+    out = {"law": law}
+    if "variant" in LAW_OPTIONS[law] and "variant" in value:
+        if value["variant"] not in ("original", "modified"):
+            raise ConfigError(f"{name}.variant: 'original' or 'modified'")
+        out["variant"] = value["variant"]
+    numbers = [key for key in LAW_OPTIONS[law] if key != "variant"]
+    return {**out, **_interface_numbers(name, value, numbers)}
 
 
 def _interfaces(name: str, value) -> dict:
