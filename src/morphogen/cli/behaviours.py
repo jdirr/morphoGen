@@ -88,7 +88,7 @@ def cmd_learn(args) -> int:
                  ("model", "seed", args.seed), ("training", "seed", args.seed))  # fmt: skip
     for section, key, value in overrides:
         if value is not None:
-            cfg[section] = {**(cfg.get(section) or {}), key: value}
+            cfg[section] = {**_mapping(f"learning.{section}", cfg.get(section) or {}), key: value}
 
     def progress(epoch, train_loss, validation_loss):
         if epoch % 10 == 0:

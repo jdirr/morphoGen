@@ -2,7 +2,7 @@
 
 The parameters follow Adam (Kingma & Ba 2015) on the gradients of mini-batches of the
 training set (points, or whole paths for a recurrent model), shuffled at each epoch;
-the global norm of a gradient is clipped to ``clip``, the learning rate falls
+the global norm of a gradient is clipped to ``clip`` (None: never), the learning rate falls
 geometrically from ``learning_rate`` to ``final`` times it over the epochs. The
 parameters kept are those of the least loss of the validation set (of the training set
 without one); the training stops after ``patience`` epochs without a better one. The
@@ -92,6 +92,16 @@ def _symmetry(rotate):
     raise ValueError(f"rotate: false, true or one of {', '.join(SYMMETRIES)}, got {rotate!r}")
 
 
+def _check_options(epochs, batch, learning_rate, final, clip, rotate, **others):
+    """The options of :func:`train` checked, before what comes ahead of it (the data): the
+    rotations of ``rotate`` (:func:`_symmetry`)."""
+    if int(epochs) < 1 or int(batch) < 1 or not learning_rate > 0 or not 0 < final <= 1:
+        raise ValueError("epochs, batch: at least one; learning_rate positive; final in (0, 1]")
+    if clip is not None and not clip >= 0:
+        raise ValueError(f"clip: a norm, or null for none, got {clip}")
+    return _symmetry(rotate)
+
+
 def voigt_rotations(rot) -> tuple[np.ndarray, np.ndarray]:
     """The 6 x 6 matrices (n, 6, 6) that turn the Voigt components of strains (engineering
     shears) and of stresses by rotations ``rot`` (n, 3, 3): ``R t R^T``."""
@@ -147,7 +157,7 @@ def train(
     learning_rate: float = 0.01,
     final: float = 0.1,
     patience: int | None = None,
-    clip: float = 1.0,
+    clip: float | None = 1.0,
     rotate: bool | str = False,
     seed: int = 0,
     callback: Callable[[int, float, float], None] | None = None,
@@ -160,9 +170,7 @@ def train(
     rotations of the cube (:func:`cubic_rotations`). ``callback(epoch, train_loss,
     validation_loss)`` after each epoch (it may raise :class:`~morphogen.stopping.
     Stopped`)."""
-    if int(epochs) < 1 or int(batch) < 1 or not learning_rate > 0 or not 0 < final <= 1:
-        raise ValueError("epochs, batch: at least one; learning_rate positive; final in (0, 1]")
-    group = _symmetry(rotate)
+    group = _check_options(epochs, batch, learning_rate, final, clip, rotate)
     if data.measure != model.measure and model.ready:
         raise ValueError(f"data in {data.measure} strains, the model in {model.measure}")
     t0 = time.perf_counter()

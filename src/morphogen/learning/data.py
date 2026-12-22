@@ -74,14 +74,14 @@ def random_paths(
         raise ValueError("amplitude: positive; volumetric: non-negative")
     if rate is not None and not rate > 0:
         raise ValueError("rate: positive")
-    driven = list(range(6)) if components is None else sorted({_component(c) for c in components})
+    driven = list(range(6)) if components is None else _components(components, "components")
     mask = np.zeros(6, dtype=bool)
     mask[driven] = True
     released = np.zeros(6, dtype=bool)
     if free is True:
         released = ~mask
     elif free:
-        released[[_component(c) for c in free]] = True
+        released[_components(free, "free")] = True
         if np.any(released & mask):
             raise ValueError("free: components not driven")
     rng = np.random.default_rng(seed)
@@ -112,11 +112,17 @@ def random_paths(
 
 
 def _component(c) -> int:
-    if isinstance(c, (int, np.integer)):
-        if not 0 <= int(c) < 6:
-            raise ValueError(f"component index {c}: from 0 to 5")
-        return int(c)
-    return _index(str(c))
+    """The Voigt index of a component given by it or by its name (``"11"``, or 11)."""
+    index = isinstance(c, (int, np.integer)) and not isinstance(c, bool) and 0 <= c < 6
+    return int(c) if index else _index(c)
+
+
+def _components(value, name: str) -> list[int]:
+    """The Voigt indices of a list of components."""
+    if isinstance(value, (str, dict)) or not np.iterable(value):
+        raise ValueError(f"{name}: a list of components ([11, 12], or their Voigt indices), "
+                         f"got {value!r}")  # fmt: skip
+    return sorted({_component(c) for c in value})
 
 
 def _tensor(v, engineering: bool) -> np.ndarray:

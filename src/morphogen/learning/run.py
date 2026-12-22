@@ -50,11 +50,12 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import as_integer, read_numbers
 from morphogen.homogenization.paths import LoadingPath
 from morphogen.learning.behaviour import learned_material
-from morphogen.learning.data import _partition_sizes, generate, random_paths, responder
-from morphogen.learning.networks import Model, make_model
-from morphogen.learning.training import _predicted, errors, train
+from morphogen.learning.data import Dataset, _partition_sizes, generate, random_paths, responder
+from morphogen.learning.networks import KINDS, Model, _classes, make_model
+from morphogen.learning.training import _check_options, _predicted, errors, train
 from morphogen.learning.trust import (
     TOLERANCE,
     Domain,
@@ -76,14 +77,51 @@ TRAINING = {"epochs": 300, "batch": 16, "learning_rate": 0.01, "final": 0.1, "pa
 TRUST = {"level": 0.9}
 
 
-def _section(cfg: dict, name: str, defaults: dict) -> dict:
+def _read(name: str, options: dict, function) -> dict:
+    """The options of a section, the numbers that are arguments of ``function`` read as such
+    (:func:`~morphogen._utils.read_numbers`)."""
+    out = read_numbers(f"learning.{name}", options, function)
+    if (out.get("seed") or 0) < 0:
+        raise ValueError(f"learning.{name}.seed: a non-negative integer, got {out['seed']}")
+    return out
+
+
+def _section(cfg: dict, name: str, defaults: dict, *functions) -> dict:
+    """The options of a section: those given, the numbers of them read as those of the
+    ``functions`` that take them, and the ``defaults``."""
     given = cfg.get(name) or {}
     if not isinstance(given, dict):
         raise ValueError(f"learning.{name}: a mapping")
     unknown = sorted(set(given) - set(defaults))
     if unknown:
         raise ValueError(f"learning.{name}: unknown keys {unknown}; allowed {sorted(defaults)}")
+    for function in functions:
+        given = _read(name, given, function)
     return {**defaults, **given}
+
+
+def _model(cfg: dict) -> Model:
+    """The model of a configuration, before its set-up on the data."""
+    options = _section(cfg, "model", MODEL)
+    kind = options.pop("kind")
+    if kind not in KINDS:
+        raise ValueError(f"learning.model.kind: one of {KINDS}, got {kind!r}")
+    if not isinstance(options["rate"], (bool, type(None))):
+        raise ValueError(f"learning.model.rate: true or false, got {options['rate']!r}")
+    if kind not in ("recurrent", "standard"):
+        options.pop("rate")
+    if kind != "standard" and options["internal"] is not None:
+        raise ValueError("learning.model.internal: the internal variables of a standard model only")
+    given = {k: v for k, v in options.items() if v is not None}
+    return make_model(kind, **_read("model", given, _classes()[kind]))
+
+
+def _named_paths(paths) -> dict[str, LoadingPath]:
+    """Named paths (name -> path, its specification or its text), read."""
+    if not isinstance(paths, dict):
+        raise ValueError(f"learning.paths: a mapping of names to paths, got {paths!r}")
+    return {str(name): LoadingPath.parse(spec) if isinstance(spec, str)
+            else LoadingPath.from_spec(spec) for name, spec in paths.items()}  # fmt: skip
 
 
 def source_of(cfg: dict, base=None, kinematics: str = "small") -> Callable:
@@ -166,11 +204,8 @@ def path_errors(model, source, paths, kinematics: str = "small", orientation=Non
     angles) turns both, a crystal and its law learned in its axes."""
     respond = responder(source, kinematics, orientation)
     material = learned_material(model, **reference_elasticity(source))
-    out = {}
-    for name, spec in dict(paths).items():
-        path = LoadingPath.parse(spec) if isinstance(spec, str) else LoadingPath.from_spec(spec)
-        out[str(name)] = compare_path(material, respond, path, kinematics, orientation)[2]
-    return out
+    return {name: compare_path(material, respond, path, kinematics, orientation)[2]
+            for name, path in _named_paths(dict(paths)).items()}  # fmt: skip
 
 
 def learn(
@@ -194,41 +229,37 @@ def learn(
     unknown = sorted(set(cfg) - set(KEYS))
     if unknown:
         raise ValueError(f"learning: unknown keys {unknown}; allowed {sorted(KEYS)}")
-    kinematics = cfg.get("kinematics", "small")
+    cfg = {k: v for k, v in cfg.items() if v is not None}  # (a key left empty: not given)
     base = None if base is None else Path(base)
-    data_opts = _section(cfg, "data", DATA)
-    model_opts = _section(cfg, "model", MODEL)
-    training = _section(cfg, "training", TRAINING)
-    level = float(_section(cfg, "trust", TRUST)["level"])
+    # everything is checked before the data are made: they may take hours
+    kinematics = cfg.get("kinematics", "small")
+    if kinematics not in ("small", "finite"):
+        raise ValueError(f"learning.kinematics: small or finite, got {kinematics!r}")
+    for key in ("sample", "output", "save_data"):
+        if cfg.get(key) and not isinstance(cfg[key], (str, Path)):
+            raise ValueError(f"learning.{key}: the name of a file, got {cfg[key]!r}")
+    named = _named_paths(cfg.get("paths") or {})
+    if model is None:
+        model = _model(cfg)
+    training = _section(cfg, "training", TRAINING, train)
+    _check_options(**training)
+    level = _section(cfg, "trust", TRUST, conformal_band)["level"]
     if not 0.0 < level < 1.0:
         raise ValueError(f"learning.trust.level: between 0 and 1, got {level}")
-    source = source_of(cfg, base, kinematics)
-    fractions = {k: float(data_opts.pop(k)) for k in ("validation", "test", "calibration")}
-    count = int(data_opts.pop("paths"))
-    _partition_sizes(count, **fractions)  # checked before the data are made
+    data_opts = _section(cfg, "data", DATA, random_paths, Dataset.partition)
+    fractions = {k: data_opts.pop(k) for k in ("validation", "test", "calibration")}
+    count = data_opts.pop("paths")
+    count = DATA["paths"] if count is None else as_integer(count, "learning.data.paths")
+    _partition_sizes(count, **fractions)
     paths = random_paths(count, **data_opts)
+    source = source_of(cfg, base, kinematics)
     info = {"source": cfg.get("material") or {"sample": str(cfg["sample"])},
             "kinematics": kinematics, "paths": {"count": count, **data_opts}}  # fmt: skip
     started = time.perf_counter()
     data = generate(source, paths, kinematics=kinematics, info=info)
     solve = (time.perf_counter() - started) / data.n_paths
-    parts = data.partition(**fractions, seed=int(data_opts["seed"]))
+    parts = data.partition(**fractions, seed=data_opts["seed"])
     train_set, valid = parts["training"], parts["validation"]
-    if model is None:
-        kind = model_opts.pop("kind")
-        hidden = model_opts.pop("hidden")
-        if kind not in ("recurrent", "standard"):
-            model_opts.pop("rate")
-        if hidden is not None:
-            model_opts["hidden"] = hidden
-        for key in ("internal", "strain"):
-            value = model_opts.pop(key)
-            if value is not None:
-                if key == "internal" and kind != "standard":
-                    raise ValueError("learning.model.internal: the internal variables of a "
-                                     "standard model only")  # fmt: skip
-                model_opts[key] = value
-        model = make_model(kind, **model_opts)
     model.metadata["data"] = info
     fit = train(model, train_set, valid, callback=callback, **training)
     out = {"model": model.kind, "options": model.options, "paths": data.n_paths,
@@ -257,8 +288,8 @@ def learn(
     out["cost"] = {"solve": solve, "train": fit.time_s, "infer": infer,
                    "break_even": break_even(samples=data.n_paths, solve=solve,
                                             train=fit.time_s, infer=infer)}  # fmt: skip
-    if cfg.get("paths"):
-        out["tests"] = path_errors(model, source, cfg["paths"], kinematics)
+    if named:
+        out["tests"] = path_errors(model, source, named, kinematics)
     for key, write in (("output", model.save), ("save_data", data.save)):
         if cfg.get(key):
             target = Path(cfg[key])

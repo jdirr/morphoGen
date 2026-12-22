@@ -42,6 +42,7 @@ from morphogen.learning.behaviour import LearnedPoints, finite_stress, learned_l
 from morphogen.learning.data import _tensor, _voigt, gradient_tensor, green_lagrange
 from morphogen.learning.logarithmic import _measures, _pullback
 from morphogen.learning.networks import STRAINS, Model
+from morphogen.learning.run import TRAINING, _model, _section
 from morphogen.learning.training import rotations, voigt_rotations
 from morphogen.orientations import euler_to_matrix
 
@@ -1281,6 +1282,49 @@ def test_learned_laws_elsewhere(plastic_data):
     assert paths[0]["learned"] == str(Path("conf") / "law.npz")
     assert paths[1]["learned"] == {"model": str(Path("conf") / "law.npz")}
     assert "@Behaviour Learned;" in mfront_source(material, "Learned")
+
+
+def test_a_configuration_is_checked_before_its_data(monkeypatch):
+    """Data may take hours: a wrong option of any section is told first, with its name."""
+
+    def generate(*args, **kwargs):
+        raise RuntimeError("the data")
+
+    monkeypatch.setattr("morphogen.learning.run.generate", generate)
+    for section, wrong, message in (
+        ("data", {"paths": 2.5}, "learning.data.paths: expected an integer, got 2.5"),
+        ("data", {"amplitude": True}, "learning.data.amplitude: expected a number, got True"),
+        ("data", {"rate": "slow"}, "learning.data.rate: expected a number"),
+        ("data", {"components": 11}, "components: a list of components"),
+        ("data", {"components": [11, 14]}, "unknown component 14"),
+        ("data", {"free": 2.7}, "free: a list of components"),
+        ("data", {"seed": -1}, "learning.data.seed: a non-negative integer"),
+        ("model", {"kind": ["standard"]}, "learning.model.kind: one of"),
+        ("model", {"hidden": 8.5}, "learning.model.hidden: expected an integer"),
+        ("model", {"kind": "potential", "hidden": [8, None]}, "hidden: expected an integer"),
+        ("model", {"rate": 0.01}, "learning.model.rate: true or false"),
+        ("model", {"internal": 4}, "learning.model.internal: the internal variables of a"),
+        ("training", {"epochs": True}, "learning.training.epochs: expected an integer, got True"),
+        ("training", {"clip": -1.0}, "clip: a norm, or null for none"),
+        ("training", {"rotate": "square"}, "rotate: false, true or one of"),
+        ("trust", {"level": [0.9]}, "learning.trust.level: expected a number"),
+        ("paths", {"cycle": "t=0,1 n=3 E14=0.01"}, "unknown component"),
+        ("paths", ["t=0,1 n=3 E11=0.01"], "learning.paths: a mapping of names to paths"),
+        ("kinematics", "large", "learning.kinematics: small or finite"),
+        ("output", True, "learning.output: the name of a file"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            learn({"material": ELASTIC, section: wrong})
+    # the numbers as in the other files, an empty value the default, but for the clip
+    empty = dict.fromkeys(("paths", "segments", "amplitude", "seed", "validation"))
+    training = {"epochs": "20", "batch": 8.0, "clip": None, "learning_rate": None}
+    model = {"kind": "standard", "hidden": 8.0, "internal": "3", "seed": None}
+    right = {"data": {**empty, "components": [11, 12], "free": ["22"]}, "training": training}
+    with pytest.raises(RuntimeError, match="the data"):
+        learn({"material": ELASTIC, "sample": None, "model": model, **right})
+    options = _model({"model": model}).options
+    assert (options["hidden"], options["internal"], options["seed"]) == (8, 3, 0)
+    assert _section(right, "training", TRAINING, train)["clip"] is None
 
 
 def test_cli_learn(tmp_path, capsys):

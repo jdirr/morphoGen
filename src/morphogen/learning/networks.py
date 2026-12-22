@@ -51,6 +51,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen._utils import as_integer
 from morphogen.learning.data import Dataset, Scales
 from morphogen.learning.logarithmic import _measures, _pullback
 
@@ -263,14 +264,13 @@ def make_model(kind: str, **options) -> Model:
     """A model of ``kind`` (:data:`KINDS`) with its options (``hidden``, ``seed``,
     ``strain`` in finite strains; ``rate`` for a recurrent or standard model;
     ``internal``, ``plastic`` and ``smoothing`` for a standard model)."""
-    classes = _classes()
-    if kind not in classes:
+    if kind not in KINDS:
         raise ValueError(f"model: one of {KINDS}, got {kind!r}")
-    return classes[kind](**options)
+    return _classes()[kind](**options)
 
 
 def _sizes(hidden) -> list[int]:
-    sizes = [int(hidden)] if np.ndim(hidden) == 0 else [int(h) for h in hidden]
+    sizes = [as_integer(h, "hidden") for h in ([hidden] if np.ndim(hidden) == 0 else hidden)]
     if not sizes or min(sizes) < 1:
         raise ValueError("hidden: the sizes of the hidden layers, positive")
     return sizes
