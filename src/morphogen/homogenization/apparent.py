@@ -50,16 +50,15 @@ import numpy as np
 
 from morphogen.homogenization._properties import TABLE, Run, compute, in_turn
 from morphogen.homogenization.core import VOIGT_NAMES, Loading, Solution, boundary_condition
-from morphogen.homogenization.coupled import COUPLINGS
 from morphogen.homogenization.elements import VOIGT, tensor_to_voigt
 from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem, integration_of
 from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
+from morphogen.homogenization.materials import PHYSICS as LINEAR
 from morphogen.homogenization.materials import TRANSPORT, Material, transport_physics
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.plane import PLANES, PlaneElasticProblem, PlaneThermalProblem
-from morphogen.homogenization.postprocess import anisotropy, compliance, engineering_constants
 from morphogen.homogenization.xfem import (
     LevelSetSample,
     NonlinearXFEMProblem,
@@ -73,12 +72,24 @@ from morphogen.stopping import checkpoint
 
 log = logging.getLogger("morphogen")
 
+#: The physics of the problem that gives each property (``"coupled"``: the fields of a
+#: strong coupling solved together; ``"harmonic"``: a complex law at each frequency). What is
+#: known of a property, its function among it, is its entry in
+#: ``morphogen.homogenization._properties.TABLE``
+PHYSICS = {name: entry.physics for name, entry in TABLE.items()}
+
+
+def _solved_by(physics: str, *samples: type) -> tuple[str, ...]:
+    """The properties of ``physics`` (for one of these ``samples``)."""
+    return tuple(name for name, entry in TABLE.items()
+                 if entry.physics == physics and set(samples) <= set(entry.samples))  # fmt: skip
+
+
 #: The apparent scalar property and tensor of each transport phenomenon (the coefficient
 #: of the materials for it: :data:`~morphogen.homogenization.materials.TRANSPORT`)
-TRANSPORT_PROPERTIES = {physics: (name, f"{name}_tensor") for physics, name in TRANSPORT.items()}
-_OTHERS = [names for physics, names in TRANSPORT_PROPERTIES.items() if physics != "thermal"]
+TRANSPORT_PROPERTIES = {physics: _solved_by(physics) for physics in TRANSPORT}
 #: The scalar properties: one value per realization and boundary condition
-PROPERTIES = ("bulk_modulus", "shear_modulus", "conductivity", *(s for s, _ in _OTHERS))
+PROPERTIES = tuple(name for name, entry in TABLE.items() if entry.scalar)
 #: The tensors (``swelling``: that of the strains of an absorbed species; ``poroelastic``:
 #: the drained stiffness, the tensor and the modulus of Biot of a porous sample:
 #: :mod:`morphogen.homogenization.poroelastic`)
@@ -86,66 +97,47 @@ TENSORS = (
     "stiffness",
     "conductivity_tensor",
     "thermal_expansion",
-    *(t for _, t in _OTHERS),
+    *(tensor for physics, (_, tensor) in TRANSPORT_PROPERTIES.items() if physics != "thermal"),
     "swelling",
     "poroelastic",
 )
 #: The strong couplings (:mod:`morphogen.homogenization.coupled`): each gives the tensors of
 #: its coupled law (``piezoelectric``: the stiffness, the piezoelectric matrix and the
 #: permittivity, with the constants derived from them)
-COUPLED = tuple(COUPLINGS)
+COUPLED = _solved_by("coupled")
 #: The properties of a harmonic regime (:mod:`morphogen.homogenization.harmonic`): the
 #: complex stiffness of viscoelastic phases and the complex conductivity of leaky
 #: dielectrics at the ``frequencies`` of :func:`homogenize`, the effective refractive
 #: index at its ``wavelengths``; the speed and the attenuation of the plane waves of the
 #: homogenized viscoelastic medium (:mod:`morphogen.homogenization.attenuation`)
-HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index", "wave_attenuation")
+HARMONIC = _solved_by("harmonic")
 #: The nonlinear magnetostatics of the mesh of a periodic cell
 #: (:mod:`morphogen.homogenization.magnetics`): the magnetization curve of its saturating
 #: phases at the ``applied_fields`` of :func:`homogenize`; and its magnetoelastic coupling
 #: at finite strains (:mod:`morphogen.homogenization.magnetoelastic`): the magnetostriction
 #: of a free specimen and the stiffening in the field of a rheometer
-MAGNETIC = ("magnetization_curve", "magnetostriction", "field_stiffening")
+MAGNETIC = _solved_by("magnetic_curve")
 #: The micromagnetics of a voxel image (:mod:`morphogen.homogenization.micromagnetics`):
 #: the hysteresis loop of the domains of its ferromagnetic phases
-MICROMAGNETIC = ("hysteresis", "reversal_curves")
+MICROMAGNETIC = _solved_by("micromagnetic")
 #: The properties of the flow of a fluid through the pores (the void phases) of a voxel
 #: image: ``hydraulic_permeability``, the tensor of Darcy's law
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
 #: equivalent fluid of a rigid porous frame (:mod:`morphogen.homogenization.acoustics`)
-FLOW = ("hydraulic_permeability", "acoustic")
+FLOW = _solved_by("flow")
 #: The properties of a plate periodic in its plane, from the tetrahedral mesh of its cell
 #: through its thickness (:mod:`morphogen.homogenization.plates`), under periodic
 #: conditions: its stiffness (the matrices A, B and D of Kirchhoff and Love, its faces free),
 #: its transverse shear (the bending gradient of Lebee and Sab), its conductance (in its
 #: plane, its faces insulated, and across it), its bowing under a difference of temperature
 #: between its faces, and the permeance and the inertance of its holes
-PLATES = ("plate_stiffness", "plate_shear", "plate_sound", "plate_strength",
-          "plate_collapse", "plate_buckling", "plate_panel", "plate_conductance",
-          "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
+PLATES = _solved_by("plate")
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
-PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
+PLANE_PROPERTIES = _solved_by("elastic", TriMesh)
 #: The flows of the meshes of the plane (:mod:`morphogen.homogenization.plane_flow`): the
 #: permeability of their pores, under periodic conditions
-PLANE_FLOW = ("hydraulic_permeability",)
-#: The physics of the problem that gives each property (``"coupled"``: the fields of a
-#: strong coupling solved together; ``"harmonic"``: a complex law at each frequency)
-PHYSICS = {
-    "bulk_modulus": "elastic",
-    "shear_modulus": "elastic",
-    "stiffness": "elastic",
-    "thermal_expansion": "elastic",
-    "swelling": "elastic",
-    "poroelastic": "elastic",
-    **{name: physics for physics, names in TRANSPORT_PROPERTIES.items() for name in names},
-    **dict.fromkeys(COUPLED, "coupled"),
-    **dict.fromkeys(HARMONIC, "harmonic"),
-    **dict.fromkeys(MAGNETIC, "magnetic_curve"),
-    **dict.fromkeys(MICROMAGNETIC, "micromagnetic"),
-    **dict.fromkeys(FLOW, "flow"),
-    **dict.fromkeys(PLATES, "plate"),
-}
+PLANE_FLOW = _solved_by("flow", TriMesh)
 
 
 def bulk_isotropy(tensor) -> float:
@@ -796,55 +788,17 @@ def homogenize(
     path_fields, fields = fields, bool(fields)
     named = {str(k): Loading.from_spec(v) for k, v in (loadings or {}).items()}
     named_paths = {str(k): LoadingPath.from_spec(v) for k, v in (paths or {}).items()}
-    unknown = [p for p in props if p not in PHYSICS]
+    unknown = [p for p in props if p not in TABLE]
     if unknown:
-        raise ValueError(f"unknown properties {unknown}; available: {list(PHYSICS)}")
+        raise ValueError(f"unknown properties {unknown}; available: {list(TABLE)}")
     bc_names = [boundary_condition(b) for b in bcs]
     if plane is not None and plane not in PLANES:
         raise ValueError(f"plane: one of {PLANES}")
-    if isinstance(sample, TriMesh):
-        allowed = set(PLANE_PROPERTIES) | set(PLANE_FLOW) | {
-            n for names in TRANSPORT_PROPERTIES.values() for n in names}  # fmt: skip
-        other = [p for p in props if p not in allowed]
-        if other:
-            raise ValueError(f"{other}: not by the finite elements of the plane, which give "
-                             f"{sorted(allowed)}")  # fmt: skip
-    elif plane is not None:
-        raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
-    for prop in (p for p in props if p in TABLE):  # before anything is solved
-        if TABLE[prop].check is not None:
-            TABLE[prop].check(TABLE[prop], sample, bc_names)
-    if isinstance(sample, TriMesh):
-        if ntfa or fracture is not None:
-            raise ValueError("the reduced models and the phase field: images")
-        if paths and plane == "strain":
-            raise ValueError(
-                "the loading paths of a mesh of the plane are solved on its layer "
-                "in space, in generalized plane strain (plane: generalized)"
-            )
-        if {"contact", "interfaces"} & set(nonlinear or {}):
-            raise ValueError("nonlinear: the contacts and the interfaces of the meshes in space")
-        if "mixed" in bc_names:
-            raise ValueError("the problems of the plane take the conditions kubc, periodic "
-                             "and subc")  # fmt: skip
-    if isinstance(sample, (VoxelImage, LevelSetSample)):
-        other = [b for b in bc_names if b != "periodic"]
-        if other:
-            raise ValueError(
-                f"boundary conditions {other} need a conforming mesh (finite elements): the "
-                "FFT solver of voxel images and the extended finite elements of level sets "
-                "are periodic"
-            )
-    out: dict = {}
-    options = {"solver": solver, "tol": tol, "maxiter": maxiter}
-    if grains is not None or orientations is not None:
-        options.update(grains=grains, orientations=orientations)
-    if isinstance(sample, VoxelImage):
-        options["device"] = device
-        if device == "gpu":  # ("auto": the GPU for what it solves)
-            _warn_of_the_cpu(props, named_paths, fracture, ntfa)
-    else:
+    _check_sample(sample, props, bc_names, plane, paths, nonlinear, fracture, ntfa)
+    if not isinstance(sample, VoxelImage):
         _cpu_only(device)
+    elif device == "gpu":  # ("auto": the GPU for what it solves)
+        _warn_of_the_cpu(props, named_paths, fracture, ntfa)
     nonlinear = dict(nonlinear or {})
     # the options of the microdamage of regularized cleavage planes (the loading paths)
     microdamage = nonlinear.pop("microdamage", None)
@@ -865,160 +819,137 @@ def homogenize(
             nonlinear.setdefault("integration", integration_of(integration))
     elif "integration" in nonlinear and isinstance(sample, TetMesh):
         integration = nonlinear["integration"] = integration_of(nonlinear["integration"])
-    # those of the elastic problems, the weak couplings among them
-    elastic_options = dict(options)
-    if isinstance(sample, TetMesh):
-        elastic_options["integration"] = integration
-    if isinstance(sample, TriMesh):
-        elastic_options["plane"] = plane
-    asked = in_turn(p for p in props if p in TABLE)
-    run = Run(sample, materials, tuple(props), solver=solver, tol=tol, maxiter=maxiter,
-              fields=fields, grains=grains, orientations=orientations, integration=integration,
-              mean_temperature=mean_temperature, frequencies=frequencies,
-              wavelengths=wavelengths, applied_fields=applied_fields, specimen=specimen,
-              micromagnetics=micromagnetics, sound=sound, strength=strength,
-              collapse=collapse, buckling=buckling, panel=panel)  # fmt: skip
-    for entry in asked:  # before anything is assembled
-        entry.refuse(sample)
-        entry.require(run)
+    given = Run(sample, materials, tuple(props), solver=solver, tol=tol, maxiter=maxiter,
+                fields=fields, grains=grains, orientations=orientations, device=device,
+                integration=integration, plane=plane, fluid_bulk_modulus=fluid_bulk_modulus,
+                mean_temperature=mean_temperature, frequencies=frequencies,
+                wavelengths=wavelengths, applied_fields=applied_fields, specimen=specimen,
+                micromagnetics=micromagnetics, sound=sound, strength=strength,
+                collapse=collapse, buckling=buckling, panel=panel)  # fmt: skip
+    asked = in_turn(props)
+    for prop in asked:
+        prop.refuse(sample)
+        prop.require(given)
+    # the physics of the problems that the properties and the loadings share
+    shared = {p.physics for p in asked if p.shared} | {lo.physics for lo in named.values()}
+    out: dict = {}
     for bc in bc_names:
-        elastic = [p for p in props if PHYSICS[p] == "elastic"]
-        # the properties of each physics, and the problems of those in use
-        wanted = {"elastic": elastic}
-        wanted.update({ph: [p for p in props if PHYSICS[p] == ph] for ph in TRANSPORT_PROPERTIES})
-        problems = {}
-        for physics, mine in wanted.items():
-            if physics == "elastic":  # the weak couplings solve problems of their own
-                mine = [p for p in mine if p not in ("swelling", "poroelastic")]
-            if mine or any(lo.physics == physics for lo in named.values()):
-                given = elastic_options if physics == "elastic" else options
-                problems[physics] = make_problem(sample, materials, physics, bc, **given)
-        out.update(compute(replace(run, bc=bc), asked))
+        run = replace(given, bc=bc)
+        for physics in LINEAR:  # before anything is solved: a missing coefficient says so
+            if physics in shared:
+                run.problem(physics)
+        out.update(compute(run, [p for p in asked if p.physics not in LINEAR]))
         for name, loading in named.items():
             checkpoint()
             if bc == "mixed" and not loading.strain_controlled.all():
                 log.info("loading %s skipped for mixed boundary conditions", name)
                 continue
-            sol = problems[loading.physics].solve(loading, fields=fields)
-            out[f"{name}.{bc}"] = Response(name, bc, sol)
-        if elastic:
-            problem = problems.get("elastic")
-            for prop in elastic:
-                checkpoint()  # each property a stop of morphogen.stopping
-                if prop in ("swelling", "poroelastic"):
-                    if bc == "mixed" or (prop == "poroelastic" and bc == "subc"):
-                        log.info("%s skipped for %s boundary conditions", prop, bc)
-                        continue
-                    out[f"{prop}.{bc}"] = _weak_coupling(
-                        sample, materials, prop, bc, fluid_bulk_modulus, elastic_options
-                    )
-                elif prop == "bulk_modulus":
-                    out[f"{prop}.{bc}"] = apparent_bulk_modulus(problem, fields=fields)
-                elif prop == "shear_modulus":
-                    out[f"{prop}.{bc}"] = apparent_shear_modulus(problem, fields=fields)
-                elif bc == "mixed":
-                    log.info("%s skipped for mixed boundary conditions", prop)
-                elif prop == "stiffness":
-                    tensor, _ = stiffness_tensor(problem)
-                    k, mu = isotropic_projection(tensor)
-                    out[f"{prop}.{bc}"] = {
-                        "tensor": tensor,
-                        "compliance": compliance(tensor),
-                        "bulk_modulus": k,
-                        "shear_modulus": mu,
-                        "isotropy_errors": isotropy_errors(tensor),
-                        **engineering_constants(tensor),
-                        **anisotropy(tensor),
-                    }
-                else:
-                    tensor, _ = thermal_expansion(problem)
-                    out[f"{prop}.{bc}"] = {
-                        "tensor": tensor,
-                        **{
-                            f"A{name}": float(tensor[a, b])
-                            for (a, b), name in zip(VOIGT, VOIGT_NAMES, strict=True)
-                        },
-                        "mean": float(np.trace(tensor) / 3.0),
-                    }
-        for physics, (scalar, _) in TRANSPORT_PROPERTIES.items():
-            for prop in wanted[physics]:
-                problem = problems[physics]
-                checkpoint()
-                if prop == scalar:
-                    out[f"{prop}.{bc}"] = apparent_conductivity(problem, fields=fields)
-                else:
-                    if bc == "mixed":
-                        log.info("%s skipped for mixed boundary conditions", prop)
-                        continue
-                    tensor, _ = conductivity_tensor(problem)
-                    out[f"{prop}.{bc}"] = {"tensor": tensor, "mean": float(np.trace(tensor) / 3)}
+            solution = run.problem(loading.physics).solve(loading, fields=fields)
+            out[f"{name}.{bc}"] = Response(name, bc, solution)
+        out.update(compute(run, [p for p in asked if p.physics in LINEAR]))
         if named_paths and (not ntfa or ntfa.get("full_field")):
-            if bc not in ("periodic", "kubc", "antipodal"):
-                log.info("loading paths skipped for %s conditions", bc)
-                continue
-            if isinstance(sample, TriMesh) and bc != "periodic":
-                log.info("loading paths of a mesh of the plane: on its layer in space, periodic "
-                         "across it; skipped for %s conditions", bc)  # fmt: skip
-                continue
-            special = fracture is not None or contact is not None or interfaces is not None
-            if "scheme" in (nonlinear or {}) and (special or isinstance(sample, LevelSetSample)):
-                raise ValueError(
-                    "nonlinear: 'scheme' is that of the paths of the voxels and of the meshes "
-                    "(not with a phase field, contacts, interfaces or extended elements)"
-                )
-            if fracture is not None:
-                problem = _fracture_problem(
-                    sample, materials, fracture, grains, orientations, nonlinear, tol, maxiter
-                )
-            elif isinstance(sample, VoxelImage):
-                problem = NonlinearFFTProblem(
-                    sample, materials, bc, tol=tol, maxiter=maxiter, grains=grains,
-                    orientations=orientations, device=device, **(nonlinear or {}),
-                )  # fmt: skip
-            elif isinstance(sample, LevelSetSample):
-                if "integration" in (nonlinear or {}):
-                    raise ValueError(
-                        "nonlinear: 'integration' is an option of the voxels of the FFT solver"
-                    )
-                problem = NonlinearXFEMProblem(
-                    sample, materials, bc, solver=solver, tol=tol, maxiter=maxiter,
-                    **(nonlinear or {}),
-                )  # fmt: skip
-            elif contact is not None:
-                from morphogen.contact.periodic import ContactCell
-
-                problem = ContactCell(
-                    sample, materials, bc, tol=tol, maxiter=maxiter, **contact, **nonlinear
-                )
-            elif interfaces is not None:
-                from morphogen.fracture.periodic import CohesiveCell
-
-                law, cell = interfaces
-                problem = CohesiveCell(
-                    sample, materials, law, bc, tol=tol, maxiter=maxiter, **cell, **nonlinear
-                )
-            else:
-                # a mesh of the plane: its layer of tetrahedra in space, periodic across it,
-                # its tangents factorized (the multigrid converges poorly on a layer tied
-                # across its thickness)
-                solid, linear = sample, solver
-                if isinstance(sample, TriMesh):
-                    solid = sample.layer()
-                    linear = "direct" if solver == "auto" else solver
-                problem = NonlinearFEProblem(
-                    solid, materials, bc, solver=linear, tol=tol, maxiter=maxiter,
-                    **(nonlinear or {}),
-                )  # fmt: skip
-            if microdamage and hasattr(problem, "microdamage_options"):
-                problem.microdamage_options(**microdamage)
-            elif microdamage:
-                log.warning("nonlinear: no 'microdamage' in the paths of the phase field")
-            for name, path in named_paths.items():
-                out[f"{name}.{bc}"] = problem.run(path, name=name, fields=path_fields)
+            out.update(_loading_paths(run, named_paths, path_fields, nonlinear, microdamage,
+                                      contact, interfaces, fracture))  # fmt: skip
     if ntfa:
         out.update(_ntfa_paths(sample, materials, named_paths, ntfa, tol, nonlinear, grains,
                                orientations))  # fmt: skip
     return out
+
+
+def _check_sample(sample, props, bc_names, plane, paths, nonlinear, fracture, ntfa) -> None:
+    """Raise for what :func:`homogenize` cannot ask of this kind of sample."""
+    in_plane = isinstance(sample, TriMesh)
+    if in_plane:
+        allowed = sorted(name for name, prop in TABLE.items() if TriMesh in prop.samples)
+        other = [p for p in props if p not in allowed]
+        if other:
+            raise ValueError(f"{other}: not by the finite elements of the plane, which give "
+                             f"{allowed}")  # fmt: skip
+    elif plane is not None:
+        raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
+    for prop in (TABLE[p] for p in props):
+        if prop.check is not None:
+            prop.check(prop, sample, bc_names)
+    if in_plane:
+        if ntfa or fracture is not None:
+            raise ValueError("the reduced models and the phase field: images")
+        if paths and plane == "strain":
+            raise ValueError(
+                "the loading paths of a mesh of the plane are solved on its layer "
+                "in space, in generalized plane strain (plane: generalized)"
+            )
+        if {"contact", "interfaces"} & set(nonlinear or {}):
+            raise ValueError("nonlinear: the contacts and the interfaces of the meshes in space")
+        if "mixed" in bc_names:
+            raise ValueError("the problems of the plane take the conditions kubc, periodic "
+                             "and subc")  # fmt: skip
+    if isinstance(sample, (VoxelImage, LevelSetSample)):
+        other = [b for b in bc_names if b != "periodic"]
+        if other:
+            raise ValueError(
+                f"boundary conditions {other} need a conforming mesh (finite elements): the "
+                "FFT solver of voxel images and the extended finite elements of level sets "
+                "are periodic"
+            )
+
+
+def _loading_paths(run: Run, paths: dict[str, LoadingPath], fields, nonlinear: dict,
+                   microdamage, contact, interfaces, fracture) -> dict:  # fmt: skip
+    """The responses ``<name>.<bc>`` of the sample along its loading ``paths``: by its
+    nonlinear problem, by the contacts of its pores or the cohesive laws of its interfaces,
+    or by its phase field."""
+    sample, materials, bc = run.sample, run.materials, run.bc
+    if bc not in ("periodic", "kubc", "antipodal"):
+        log.info("loading paths skipped for %s conditions", bc)
+        return {}
+    if isinstance(sample, TriMesh) and bc != "periodic":
+        log.info("loading paths of a mesh of the plane: on its layer in space, periodic "
+                 "across it; skipped for %s conditions", bc)  # fmt: skip
+        return {}
+    special = fracture is not None or contact is not None or interfaces is not None
+    if "scheme" in nonlinear and (special or isinstance(sample, LevelSetSample)):
+        raise ValueError(
+            "nonlinear: 'scheme' is that of the paths of the voxels and of the meshes "
+            "(not with a phase field, contacts, interfaces or extended elements)"
+        )
+    options = {"tol": run.tol, "maxiter": run.maxiter}
+    if fracture is not None:
+        problem = _fracture_problem(sample, materials, fracture, run.grains, run.orientations,
+                                    nonlinear, **options)  # fmt: skip
+    elif isinstance(sample, VoxelImage):
+        problem = NonlinearFFTProblem(sample, materials, bc, device=run.device, **run.crystals,
+                                      **options, **nonlinear)  # fmt: skip
+    elif isinstance(sample, LevelSetSample):
+        if "integration" in nonlinear:
+            raise ValueError(
+                "nonlinear: 'integration' is an option of the voxels of the FFT solver"
+            )
+        problem = NonlinearXFEMProblem(sample, materials, bc, solver=run.solver, **options,
+                                       **nonlinear)  # fmt: skip
+    elif contact is not None:
+        from morphogen.contact.periodic import ContactCell
+
+        problem = ContactCell(sample, materials, bc, **options, **contact, **nonlinear)
+    elif interfaces is not None:
+        from morphogen.fracture.periodic import CohesiveCell
+
+        law, cell = interfaces
+        problem = CohesiveCell(sample, materials, law, bc, **options, **cell, **nonlinear)
+    else:
+        # a mesh of the plane: its layer of tetrahedra in space, periodic across it, its
+        # tangents factorized (the multigrid converges poorly on a layer tied across its
+        # thickness)
+        solid, linear = sample, run.solver
+        if isinstance(sample, TriMesh):
+            solid = sample.layer()
+            linear = "direct" if run.solver == "auto" else run.solver
+        problem = NonlinearFEProblem(solid, materials, bc, solver=linear, **options, **nonlinear)
+    if microdamage and hasattr(problem, "microdamage_options"):
+        problem.microdamage_options(**microdamage)
+    elif microdamage:
+        log.warning("nonlinear: no 'microdamage' in the paths of the phase field")
+    return {f"{name}.{bc}": problem.run(path, name=name, fields=fields)
+            for name, path in paths.items()}  # fmt: skip
 
 
 def _warn_of_the_cpu(props, paths, fracture, ntfa) -> None:
@@ -1135,22 +1066,6 @@ def _interface_options(interfaces, sample, solver: str) -> tuple[dict, dict] | N
                 f"('0-1'), got {list(laws)}"
             ) from None
     return law, cell
-
-
-def _weak_coupling(sample, materials, prop, bc, fluid_bulk, options) -> dict:
-    """The swelling tensor or the poroelastic law of a sample
-    (:mod:`morphogen.homogenization.poroelastic`)."""
-    from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
-
-    if prop == "poroelastic":
-        return poroelastic_tensors(sample, materials, bc, fluid_bulk=fluid_bulk, **options)
-    tensor, _ = swelling_tensor(sample, materials, bc, **options)
-    names = zip(VOIGT, VOIGT_NAMES, strict=True)
-    return {
-        "tensor": tensor,
-        **{f"B{name}": float(tensor[a, b]) for (a, b), name in names},
-        "mean": float(np.trace(tensor) / 3.0),
-    }
 
 
 def _fracture_problem(sample, materials, fracture, grains, orientations, nonlinear=None,

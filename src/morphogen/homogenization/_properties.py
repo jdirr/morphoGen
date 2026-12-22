@@ -11,12 +11,18 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property, partial
 
+import numpy as np
+
+# (the module that walks the table, whose functions are looked up when they are called)
+from morphogen.homogenization import apparent
 from morphogen.homogenization.acoustics import acoustic_parameters
 from morphogen.homogenization.attenuation import wave_attenuation
+from morphogen.homogenization.core import BOUNDARY_CONDITIONS, VOIGT_NAMES
 from morphogen.homogenization.coupled import COUPLINGS, coupled_tensors
+from morphogen.homogenization.elements import VOIGT
 from morphogen.homogenization.fe import integration_of
 from morphogen.homogenization.flow import ENTRIES as FLOW_ENTRIES
 from morphogen.homogenization.flow import permeability_tensor
@@ -31,7 +37,7 @@ from morphogen.homogenization.magnetoelastic import (
     field_stiffening,
     magnetostriction,
 )
-from morphogen.homogenization.materials import Material
+from morphogen.homogenization.materials import TRANSPORT, Material
 from morphogen.homogenization.mesh_flow import mesh_permeability
 from morphogen.homogenization.micromagnetics import run_hysteresis, run_reversal_curves
 from morphogen.homogenization.panels import panel_collapse, panel_result
@@ -49,6 +55,9 @@ from morphogen.homogenization.plates import (
     plate_permeance,
     plate_stiffness,
 )
+from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
+from morphogen.homogenization.postprocess import anisotropy, compliance, engineering_constants
+from morphogen.homogenization.xfem import LevelSetSample
 from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh
@@ -58,6 +67,8 @@ log = logging.getLogger("morphogen")
 
 #: The conditions of a periodic cell
 PERIODIC = ("periodic",)
+#: Those of a tensor: every macroscopic loading is given by the condition
+UNIFORM = tuple(bc for bc in BOUNDARY_CONDITIONS if bc != "mixed")
 
 
 @dataclass(frozen=True, eq=False)
@@ -78,8 +89,11 @@ class Run:
     fields: bool
     grains: object
     orientations: object
+    device: str
     integration: str | None
+    plane: str | None
     # the options of some properties only (Property.options)
+    fluid_bulk_modulus: float | None
     mean_temperature: float
     frequencies: object
     wavelengths: object
@@ -91,6 +105,30 @@ class Run:
     collapse: dict | None
     buckling: dict | None
     panel: dict | None
+    _problems: dict = field(default_factory=dict, init=False, repr=False)
+
+    def linear_options(self, physics: str) -> dict:
+        """The options of :func:`~morphogen.homogenization.apparent.make_problem` for the
+        problems of ``physics``."""
+        out = {"solver": self.solver, "tol": self.tol, "maxiter": self.maxiter}
+        if self.grains is not None or self.orientations is not None:
+            out.update(self.crystals)
+        if isinstance(self.sample, VoxelImage):
+            out["device"] = self.device
+        elif physics == "elastic" and isinstance(self.sample, TetMesh):
+            out["integration"] = self.integration
+        elif physics == "elastic" and isinstance(self.sample, TriMesh):
+            out["plane"] = self.plane
+        return out
+
+    def problem(self, physics: str):
+        """The problem of ``physics``, elastic or of a transport phenomenon
+        (:func:`~morphogen.homogenization.apparent.make_problem`)."""
+        if physics not in self._problems:
+            options = self.linear_options(physics)
+            self._problems[physics] = apparent.make_problem(self.sample, self.materials, physics,
+                                                            self.bc, **options)  # fmt: skip
+        return self._problems[physics]
 
     @property
     def crystals(self) -> dict:
@@ -143,6 +181,10 @@ class Property:
     _: KW_ONLY
     #: the boundary conditions that it takes
     conditions: tuple[str, ...] = PERIODIC
+    #: one value (an Apparent), rather than tensors and scalar entries (a mapping)
+    scalar: bool = False
+    #: solved with the problem of its physics (Run.problem), built before anything is solved
+    shared: bool = False
     #: the options of homogenize that are its own, each a field of Run
     options: tuple[str, ...] = ()
     #: the first of these options, in words, for a property that cannot do without it
@@ -174,6 +216,62 @@ def compute(run: Run, asked: Iterable[Property]) -> dict:
         elif entry.conditions != PERIODIC:  # (a periodic cell: once, whatever the others)
             log.info("%s skipped for %s boundary conditions", entry.name, run.bc)
     return out
+
+
+# -- the elastic problems and the transports of a scalar potential ------------------------
+
+
+def _bulk_modulus(run: Run):
+    return apparent.apparent_bulk_modulus(run.problem("elastic"), fields=run.fields)
+
+
+def _shear_modulus(run: Run):
+    return apparent.apparent_shear_modulus(run.problem("elastic"), fields=run.fields)
+
+
+def _stiffness(run: Run) -> dict:
+    tensor, _ = apparent.stiffness_tensor(run.problem("elastic"))
+    k, mu = apparent.isotropic_projection(tensor)
+    return {"tensor": tensor, "compliance": compliance(tensor), "bulk_modulus": k,
+            "shear_modulus": mu, "isotropy_errors": apparent.isotropy_errors(tensor),
+            **engineering_constants(tensor), **anisotropy(tensor)}  # fmt: skip
+
+
+def _unit_strains(tensor, prefix: str) -> dict:
+    """The strains of a free sample for a unit change of temperature or of content."""
+    entries = {f"{prefix}{name}": float(tensor[a, b])
+               for (a, b), name in zip(VOIGT, VOIGT_NAMES, strict=True)}  # fmt: skip
+    return {"tensor": tensor, **entries, "mean": float(np.trace(tensor) / 3.0)}
+
+
+def _thermal_expansion(run: Run) -> dict:
+    return _unit_strains(apparent.thermal_expansion(run.problem("elastic"))[0], "A")
+
+
+def _swelling(run: Run) -> dict:
+    options = run.linear_options("elastic")
+    return _unit_strains(swelling_tensor(run.sample, run.materials, run.bc, **options)[0], "B")
+
+
+def _poroelastic(run: Run) -> dict:
+    return poroelastic_tensors(run.sample, run.materials, run.bc,
+                               fluid_bulk=run.fluid_bulk_modulus,
+                               **run.linear_options("elastic"))  # fmt: skip
+
+
+def _conductivity(physics: str, run: Run):
+    return apparent.apparent_conductivity(run.problem(physics), fields=run.fields)
+
+
+def _conductivity_tensor(physics: str, run: Run) -> dict:
+    tensor, _ = apparent.conductivity_tensor(run.problem(physics))
+    return {"tensor": tensor, "mean": float(np.trace(tensor) / 3.0)}
+
+
+def _linear(name: str, physics: str, compute, scalar: bool = False) -> Property:
+    return Property(name, physics, (VoxelImage, TetMesh, TriMesh, LevelSetSample), compute,
+                    conditions=BOUNDARY_CONDITIONS if scalar else UNIFORM, scalar=scalar,
+                    shared=True)  # fmt: skip
 
 
 # -- the strong couplings -----------------------------------------------------------------
@@ -401,6 +499,18 @@ def _plate(name: str, compute, *options: str, check=_check_plate) -> Property:
 
 #: The properties by name
 TABLE: dict[str, Property] = {entry.name: entry for entry in (
+    _linear("bulk_modulus", "elastic", _bulk_modulus, scalar=True),
+    _linear("shear_modulus", "elastic", _shear_modulus, scalar=True),
+    _linear("stiffness", "elastic", _stiffness),
+    _linear("thermal_expansion", "elastic", _thermal_expansion),
+    Property("swelling", "elastic", (VoxelImage, TetMesh, LevelSetSample), _swelling,
+             conditions=UNIFORM),
+    Property("poroelastic", "elastic", (VoxelImage, TetMesh, LevelSetSample), _poroelastic,
+             conditions=tuple(bc for bc in UNIFORM if bc != "subc"),
+             options=("fluid_bulk_modulus",)),
+    *(entry for physics, name in TRANSPORT.items() for entry in (
+        _linear(name, physics, partial(_conductivity, physics), scalar=True),
+        _linear(f"{name}_tensor", physics, partial(_conductivity_tensor, physics)))),
     *(Property(name, "coupled", (VoxelImage,), partial(_coupled, name),
                options=("mean_temperature",) if name == "thermoelectric" else (),
                refusal="the coupled problems are solved on voxel images (the FFT solver, "
