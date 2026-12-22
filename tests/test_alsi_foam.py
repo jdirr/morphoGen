@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+import urllib.error
 import zipfile
 from xml.sax.saxutils import escape
 
@@ -104,8 +105,9 @@ class _Reply(io.BytesIO):
 
 @pytest.fixture
 def server(monkeypatch):
-    """A stand-in of Zenodo: the files it serves by name, whether it answers ranges, and
-    the requests made (name, range)."""
+    """A stand-in of Zenodo: the files it serves by name, whether it answers ranges (or the
+    error that it answers them with), and the requests made (name, range). No pause between
+    two attempts."""
     state = {"files": {}, "ranges": True, "asked": []}
 
     def urlopen(request, timeout):
@@ -114,6 +116,8 @@ def server(monkeypatch):
         data = state["files"][match.group(1)]
         span = request.get_header("Range")
         state["asked"].append((match.group(1), span))
+        if span is not None and isinstance(state["ranges"], Exception):
+            raise state["ranges"]
         if span is None or not state["ranges"]:
             return _Reply(data, 200, {})
         start, stop = (int(v) for v in span.removeprefix("bytes=").split("-"))
@@ -123,6 +127,7 @@ def server(monkeypatch):
         )
 
     monkeypatch.setattr(_download, "urlopen", urlopen)
+    monkeypatch.setattr(_download, "PAUSE", 0.0)
     return state
 
 
@@ -227,17 +232,27 @@ def test_members_read_by_ranges(monkeypatch, server, tmp_path):
         af.fetch(tmp_path, "A/scan.dcm")
 
 
-def test_whole_archive_where_ranges_are_ignored(monkeypatch, server, tmp_path):
-    """A server that answers a range request with the whole file: the archive downloaded
-    whole, checked against its MD5 sum, its members taken out and the archive removed;
-    refused when the archive is larger than ``largest``."""
+@pytest.mark.parametrize(
+    "ranges",
+    [
+        False,
+        urllib.error.HTTPError(af.URL, 403, "Forbidden", None, None),
+        urllib.error.HTTPError(af.URL, 503, "Service Unavailable", None, None),
+        ConnectionResetError("reset by the server"),
+    ],
+    ids=["whole", "403", "503", "reset"],
+)
+def test_whole_archive_where_ranges_are_ignored(monkeypatch, server, tmp_path, ranges):
+    """A server that answers a range request with the whole file, or with an error: the
+    archive downloaded whole, checked against its MD5 sum, its members taken out and the
+    archive removed; refused when the archive is larger than ``largest``."""
     members = {
         "B/compression_x.txt": b"0 0 0 0\n0.02 0.1 -309.4 -2.3\n",
         "B/compression_y.txt": b"0 0 0 0\n0.02 0.1 -0.04 -292.4\n",
     }
     _record(monkeypatch, server, members, padding=1 << 16)
-    server["ranges"] = False
-    with pytest.raises(OSError, match="largest"):
+    server["ranges"] = ranges
+    with pytest.raises(OSError, match=r"refuses ranges.*largest"):
         af.fetch(tmp_path, largest=1e3)
     paths = af.fetch(tmp_path)
     assert paths["B/compression_y.txt"].read_bytes() == members["B/compression_y.txt"]

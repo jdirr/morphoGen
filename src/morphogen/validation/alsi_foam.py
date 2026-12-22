@@ -95,7 +95,6 @@ from __future__ import annotations
 import io
 import json
 import re
-import urllib.error
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass
@@ -532,8 +531,9 @@ def source(name: str) -> tuple[str, str | None]:
 
 
 class RangesRefused(RuntimeError):
-    """The server answered a range request with something else than the range (not an
-    ``OSError``, which :mod:`zipfile` would take for a file that is not an archive)."""
+    """The server answered a range request with an error or something else than the range
+    (not an ``OSError``, which :mod:`zipfile` would take for a file that is not an
+    archive)."""
 
 
 def _part(url: str, start: int, stop: int, timeout: float) -> bytes:
@@ -581,7 +581,10 @@ class RemoteFile(io.RawIOBase):
             self.requests += 1
             return _part(self.url, start, stop, self.timeout)
 
-        data = _download.again(ask, self.url)
+        try:
+            data = _download.again(ask, self.url)
+        except OSError as error:
+            raise RangesRefused(f"{self.url}: {error}") from error
         self.received += len(data)
         return data
 
@@ -662,7 +665,7 @@ def fetch(
             with zipfile.ZipFile(RemoteFile(url, size, timeout=timeout)) as zipped:
                 for name, member in wanted:
                     _write(folder / name, zipped.read(member), FILES[name][1], name)
-        except (RangesRefused, urllib.error.HTTPError) as error:
+        except RangesRefused as error:
             if size > largest:
                 raise OSError(f"{archive}: the server refuses ranges ({error}), and the whole "
                               f"archive is {size / 1e9:.2f} GB; raise 'largest' to download "
