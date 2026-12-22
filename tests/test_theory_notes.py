@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 #: The last number given to a note: the notes written since have a name only
-LAST = 336
+LAST = 337
 #: The numbers that follow a mention of the notes: "theory.md §46 and §47", "[theory
 #: notes](theory.md) §9, §13"
 CITED = re.compile(
