@@ -187,7 +187,7 @@
 "test_phasefield_finite.py":{"fast":12,"slow":62},
 "test_phases_at.py":{"fast":317,"slow":79},
 "test_photonic.py":{"fast":149},
-"test_physics_guide.py":{"slow":3072},
+"test_physics_guide.py":{"slow":500},
 "test_plane_cells.py":{"fast":72},
 "test_plane_contours.py":{"fast":126,"slow":121},
 "test_plane_flow.py":{"fast":12,"slow":24},

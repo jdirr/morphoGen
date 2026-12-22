@@ -64,6 +64,9 @@ STEMS = (
 #: Multipliers this close to the unit circle (``|ln |lambda||``) are those of waves that
 #: propagate without decaying: the forward one is that of positive phase velocity
 _CIRCLE = 1e-7
+#: Where the eigenproblem of the multipliers is inverted: away from the unit circle, on which
+#: lie those of the waves that an undamped cell lets through
+_SHIFT = 1.5 * np.exp(1j)
 
 
 def _unit(direction) -> np.ndarray:
@@ -415,9 +418,12 @@ def _forward(values: np.ndarray) -> np.ndarray:
 
 
 def _sorted_waves(values: np.ndarray, count: int) -> np.ndarray:
-    """The indices of the ``count`` forward waves (:func:`_forward`) least attenuated."""
+    """The indices of the ``count`` forward waves (:func:`_forward`) least attenuated, those
+    that do not decay in the order of their phases (the longest wave first)."""
     chosen = np.flatnonzero(_forward(values))
-    order = np.argsort(-np.log(np.abs(values[chosen])), kind="stable")
+    decay = -np.log(np.abs(values[chosen]))
+    decay[decay <= _CIRCLE] = 0.0
+    order = np.lexsort((np.abs(np.angle(values[chosen])), decay))
     return chosen[order][:count]
 
 
@@ -545,7 +551,8 @@ def bloch_attenuation(
         if inner.size:
             d_ii = dynamic[inner][:, inner].tocsc().astype(complex)
             try:
-                solve = spla.splu(d_ii)
+                solve = spla.splu(d_ii, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=1e-3,
+                                  options={"SymmetricMode": True})  # fmt: skip
             except RuntimeError:
                 raise ValueError(
                     f"bloch_attenuation: at {omega:g} rad per unit time the interior of the "
@@ -562,7 +569,11 @@ def bloch_attenuation(
         unit = scale * np.eye(n_face)
         pencil_a = np.block([[zero, unit], [-d_rl, -(d_ll + d_rr)]])
         pencil_b = np.block([[unit, zero], [zero, d_lr]])
-        values, vectors = sla.eig(pencil_a, pencil_b)
+        # (the standard eigenproblem of the pencil shifted and inverted: the same waves as
+        # by the QZ algorithm, which takes ten times as long)
+        inverse, vectors = sla.eig(sla.solve(pencil_a - _SHIFT * pencil_b, pencil_b))
+        with np.errstate(divide="ignore", invalid="ignore"):  # (an infinite multiplier)
+            values = _SHIFT + 1.0 / inverse
         chosen = _sorted_waves(values, count)
         multipliers[i, : chosen.size] = values[chosen]
         for j, c in enumerate(chosen):

@@ -66,6 +66,9 @@ def test_guide_snippets(tmp_path, monkeypatch):
     # dynamics: a loss peak between the two relaxation times, an absorbing index
     assert ns["dma"]["shear_tan_delta_2"] > ns["dma"]["shear_tan_delta_3"] > 0.0
     assert 1.5 < ns["index"]["index_1"] < 2.4 and ns["index"]["extinction_1"] > 0.0
+    # the damped waves of a cell: those of the homogenized medium, then scattered as well
+    damped, plain = ns["bloch"].of("P")["attenuation"], ns["waves"].attenuation[1:5, 0, 0]
+    assert damped[:2] == pytest.approx(plain[:2], rel=0.03) and damped[3] > 1.5 * plain[3]
     (low, high), *_ = ns["gaps"]
     assert low == pytest.approx(0.32, abs=0.02) and high == pytest.approx(0.44, abs=0.02)
     # a mat of fibres: a permeability of the order of the squared gap between the fibres,

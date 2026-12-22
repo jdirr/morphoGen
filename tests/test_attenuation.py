@@ -181,6 +181,21 @@ def test_damped_bloch_waves_tend_to_the_homogenized_medium():
         laminate_bloch([(1.0, ELASTIC)], omega, wave="q")
 
 
+def test_the_waves_of_an_undamped_cell_come_in_the_order_of_their_phases():
+    """No wave of an elastic cell decays: the longest, P, comes first at every frequency, and
+    the S wave is the faster of the two (a fibre across the waves makes them different)."""
+
+    def fibre(c):
+        return (np.abs(c[:, [0, 2]] - 0.5).max(axis=1) < 0.3).astype(int)
+
+    cell = box_mesh((5, 5, 5), upper=(1.0, 1.0, 1.0), phase=fibre)
+    soft = Material(young=3.0, poisson=0.3, density=1.2)
+    bloch = bloch_attenuation(cell, {0: soft, 1: ELASTIC}, np.linspace(0.02, 0.2, 7), count=3)
+    assert np.all(np.abs(bloch.attenuation) < 1e-7)
+    assert np.all(bloch.wavenumbers.real[:, 1:] > 1.02 * bloch.wavenumbers.real[:, :-1])
+    assert np.all(bloch.wave("P") == 0) and np.all(bloch.wave("S") == 1)
+
+
 def test_rve_statistics_of_wave_attenuation(tmp_path):
     """The attenuation of the P and S waves of random layers is a property of RVE studies
     (its entries numbered by the frequencies)."""

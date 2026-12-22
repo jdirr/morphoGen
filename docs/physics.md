@@ -475,10 +475,14 @@ waves = wave_attenuation(image, {0: resin, 1: glass}, omega)  # along x, y, z
 print(waves.phase_velocity[:, 0], waves.attenuation[:, 0])  # P, S1, S2 along x
 print(waves.inverse_quality[:, 0], waves.loss_per_wavelength[:, 0])
 
-cell = voxel_tet_mesh(image)  # a mesh whose opposite faces match
-bloch = bloch_attenuation(cell, {0: resin, 1: glass}, omega[:3], axis=0)
+coarse = mg.VoxelImage(micro.voxelize(shape=10).data, 0.6e-3, periodic=True)  # 6 mm wide
+cell = voxel_tet_mesh(coarse)  # a mesh whose opposite faces match
+bloch = bloch_attenuation(cell, {0: resin, 1: glass}, omega[1:5], axis=0)
 print(bloch.of("P")["attenuation"], bloch.of("S")["velocity"])  # scattering included
 ```
+
+The attenuation of the P wave is that of the homogenized medium within 3 % up to 10⁵ rad/s; at
+10⁶ rad/s, where the wave is two cells long, it is 1.7 times as large.
 
 ### Waves in periodic media
 
