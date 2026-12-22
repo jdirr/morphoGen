@@ -3,7 +3,8 @@ materials, the source of a law...) in the folder of the configuration, which `ru
 (`base`): they looked for them in the folder of the run, so that the tasks of such a study were
 all computed and could not be merged. `status` works from the start of a run and after a stop
 (`run.json` is written first, with the names of the realizations expected), without loading the
-configuration. `merge` writes what the run at once writes: also the tables in the formats of
-`outputs.tables`, and `run.json`. In a folder where runs followed one another, both read the
-last one, and `merge` leaves out the records of the others, which it mixed with those of the
-run. The folders of earlier versions are read as before.
+configuration; `morphogen db add` refuses a run that has not ended. `merge` writes what the run
+at once writes: also the tables in the formats of `outputs.tables`, and `run.json`. In a folder
+where runs followed one another, both read the last one, and `merge` leaves out the records of
+the others, which it mixed with those of the run. The folders of earlier versions are read as
+before.

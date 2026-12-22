@@ -810,8 +810,9 @@ A run directory contains:
 * `run.json` (`run_task<i>of<n>.json` for the tasks of split runs), written when the run
   starts and again when it ends: configuration and its folder (`base`, that of its relative
   paths), model, theory, seed, names of the realizations (`realizations`), versions and
-  timing, and `stiffness_notation` when the stiffness is computed (Voigt order 11 22 33 23
-  31 12, engineering shears; TFEL and Abaqus order their shears 12 13 23);
+  timing (`elapsed_s`, only once the run has ended), and `stiffness_notation` when the
+  stiffness is computed (Voigt order 11 22 33 23 31 12, engineering shears; TFEL and Abaqus
+  order their shears 12 13 23);
 * `<scheduler>_array.sh`, `<scheduler>_merge.sh`: job scripts written by `submit`;
 * a laser run (`morphogen laser`) writes `laser.json` (the configuration, versions and the
   measures of each design: the pattern, the references, the optimum and its check on

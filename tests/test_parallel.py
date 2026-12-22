@@ -193,6 +193,30 @@ def test_the_state_of_a_run_that_is_stopped(tmp_path, monkeypatch):
         parallel.merge(tmp_path / "out")
 
 
+def test_a_run_that_has_not_ended_is_not_added_to_a_database(tmp_path, monkeypatch):
+    """The results of its folder are those of an earlier run, of another configuration. Of a
+    split run, the tasks that ended are added."""
+    realize = parallel.realize
+
+    def stopped(cfg, item, outdir):
+        if item.index == 0:
+            raise KeyboardInterrupt
+        return realize(cfg, item, outdir)
+
+    out, split = tmp_path / "out", tmp_path / "split"
+    run_in(beside_its_library(tmp_path / "first"), out)
+    config = beside_its_library(tmp_path / "second")
+    monkeypatch.setattr(parallel, "realize", stopped)
+    with ResultsDatabase(tmp_path / "runs.db") as database:
+        for folder, n_tasks in ((out, 1), (split, 2)):
+            with pytest.raises(KeyboardInterrupt):
+                run_in(config, folder, n_tasks, tasks=[0])
+            with pytest.raises(ValueError, match="the run has not ended"):
+                database.add_run(folder)
+        run_in(config, split, 2, tasks=[1])
+        assert database.add_run(split) == len(database.records()) == 1
+
+
 def test_a_folder_moved_or_written_by_an_earlier_version(tmp_path):
     """Without the folder of the configuration, its files are those beside the results."""
     config = beside_its_library(tmp_path / "study")

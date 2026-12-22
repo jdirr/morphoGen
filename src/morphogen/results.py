@@ -154,15 +154,19 @@ class ResultsDatabase:
     def add_run(self, directory, *, name: str | None = None) -> int:
         """Add (or replace) the realizations of a run directory: its configuration
         (``run.json``) and results (``results.csv``, or the files of split runs). Returns
-        the number of records."""
+        the number of records. A run that has not ended is refused: the results beside its
+        configuration would be those of an earlier run of the directory."""
         from morphogen import pipeline
 
         directory = Path(directory).resolve()
-        manifests = [directory / "run.json", *sorted(directory.glob("run_task*of*.json"))]
-        manifest = next((m for m in manifests if m.exists()), None)
-        if manifest is None:
+        whole = directory / "run.json"
+        files = [whole] if whole.exists() else sorted(directory.glob("run_task*of*.json"))
+        if not files:
             raise ValueError(f"{directory}: not the output directory of a run (no run.json)")
-        info = json.loads(manifest.read_text(encoding="utf-8"))
+        manifests = [json.loads(path.read_text(encoding="utf-8")) for path in files]
+        info = next((m for m in manifests if "elapsed_s" in m), None)  # written at the end
+        if info is None:
+            raise ValueError(f"{directory}: the run has not ended (see 'morphogen status')")
         config = info.get("config", {})
         rows = pipeline.collect_results(directory)
         name = name or config.get("outputs", {}).get("name") or directory.name
