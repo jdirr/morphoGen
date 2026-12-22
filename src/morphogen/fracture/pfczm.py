@@ -61,6 +61,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import scipy.sparse as sp
 
+from morphogen import stopping
 from morphogen._sparse import spd_lu
 from morphogen._utils import as_number
 
@@ -538,6 +539,7 @@ class FractureCell:
         weights = rho / max(float(rho.sum()), 1e-12)
         strains, stresses, damages = [0.0], [0.0], [0.0]
         for n in range(1, int(steps) + 1):
+            stopping.step((n - 1) / steps, f"step {n} of {int(steps)}")
             e = float(strain) * n / steps
             for _ in range(int(sweeps)):
                 if state.d is not d:

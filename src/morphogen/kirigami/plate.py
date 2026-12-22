@@ -45,6 +45,8 @@ import numpy as np
 from scipy.sparse import csr_matrix, diags
 from scipy.sparse.linalg import eigsh, splu
 
+from morphogen import stopping
+
 log = logging.getLogger(__name__)
 
 MODES = ("clamped", "roller", "biaxial")
@@ -802,6 +804,7 @@ class Plate:
         queue = list(targets)
         halvings = 0
         while queue:
+            stopping.step(done / (delta or 1.0), f"displacement {done:.3g} of {delta:.3g} mm")
             target = queue[0]
             guess = x.copy()
             if prev_x is not None and done > prev:  # a secant predictor
@@ -988,6 +991,7 @@ class Membrane:
         queue = list(np.linspace(delta / steps, delta, steps))
         done, prev, prev_x, halvings = 0.0, 0.0, None, 0
         while queue:
+            stopping.step(done / (delta or 1.0), f"displacement {done:.3g} of {delta:.3g} mm")
             target = queue[0]
             guess = x.copy()
             if prev_x is not None and done > prev:

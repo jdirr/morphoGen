@@ -60,6 +60,7 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from morphogen import stopping
 from morphogen._jit import njit
 from morphogen.homogenization.fe import _geometry, _point_gradients
 from morphogen.homogenization.magnetics import MU0, Magnetization
@@ -834,7 +835,8 @@ def _run(cell: _Cell, make, loads, tol: float, maxiter: int):
     m0 = np.zeros(9)
     state = _State(zero, m0, np.zeros(loads.shape[1]), cell.evaluate(zero, m0, True))
     states = []
-    for load in loads:
+    for k, load in enumerate(loads):
+        stopping.step(k / len(loads), f"step {k + 1} of {len(loads)}")
         state = _advance(cell, make, state, load, tol, maxiter)
         _hessian(cell, state)  # (and the factorization of its tangent for the next step)
         states.append(state)

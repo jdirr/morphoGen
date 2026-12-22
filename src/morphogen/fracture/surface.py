@@ -43,6 +43,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen.stopping import checkpoint
 
 #: How far the surface of an open crack is continued beyond the ends of its front and
 #: behind its mouth, in units of its size
@@ -526,6 +527,7 @@ def propagate_front(
     cracks, rates, factors, angles, advances, cycles, solutions = [], [], [], [], [], [], []
     n, s = 0.0, None
     for step in range(int(steps) + 1):
+        checkpoint()
         solution = solve_crack(mesh_of(crack), crack, materials, prescribed, load,
                                kinematics=kinematics, contact=contact, **options)  # fmt: skip
         modes = solution.modes(stations=stations, **(domain or {}))

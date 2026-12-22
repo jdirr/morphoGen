@@ -34,6 +34,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.linalg import LinAlgError, lu_factor, lu_solve
 
+from morphogen import stopping
+
 __all__ = ["ContinuationPath", "arc_length", "newton"]
 
 
@@ -129,7 +131,8 @@ def arc_length(system: Callable, x0, factor0: float = 0.0, *, increment: float,
     path = ContinuationPath(np.array([lam]), [x.copy()], [0], [0.0])
     factors = [lam]
     reason = "steps"
-    for _ in range(int(steps)):
+    for n in range(int(steps)):
+        stopping.step(n / steps, f"point {n + 1} of {int(steps)} at most, load factor {lam:.3g}")
         accepted = None
         for _cut in range(int(cuts) + 1):
             accepted = _step(system, x, lam, t, length, sign, previous, psi, tol, iterations,

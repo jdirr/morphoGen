@@ -60,6 +60,7 @@ from functools import partial
 import numpy as np
 import scipy.sparse as sp
 
+from morphogen import stopping
 from morphogen._jit import njit, prange
 from morphogen.homogenization import dilatation
 from morphogen.homogenization import finite as fin
@@ -1230,9 +1231,10 @@ class _Steps:
 
     def next(self) -> float:
         """End of the next attempted step (the end of the planned step, rather than a
-        sliver before it)."""
-        end = float(self.ends[self.k])
-        dt = self._planned() / 2.0**self.level
+        sliver before it); a step of :mod:`morphogen.stopping`."""
+        end, planned, n = float(self.ends[self.k]), self._planned(), len(self.ends)
+        stopping.step((self.k + 1 - (end - self.t) / planned) / n, f"step {self.k + 1} of {n}")
+        dt = planned / 2.0**self.level
         t_try = self.t + dt
         return end if t_try >= end - 1e-9 * dt else t_try
 

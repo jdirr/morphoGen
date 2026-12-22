@@ -24,6 +24,7 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse import linalg as splinalg
 
+from morphogen import stopping
 from morphogen.analysis.basic import as_array
 from morphogen.image import VoxelImage
 
@@ -171,7 +172,7 @@ def transient_diffusion(
     t = 0.0
     fields, uptake = [], []
     cache: dict[float, object] = {}
-    for t_out in times:
+    for row, t_out in enumerate(times):
         span = t_out - t
         if span > 0:
             if t == 0.0:  # geometric steps from about span / 10^4
@@ -180,7 +181,10 @@ def transient_diffusion(
                 dts = first * r ** np.arange(steps)
             else:
                 dts = np.full(steps, span / steps)
-            for dt in dts:
+            for n, dt in enumerate(dts):
+                stopping.step(
+                    (row + n / steps) / times.size, f"step {n + 1} of {steps} to t = {t_out:.3g}"
+                )
                 key = float(dt)
                 if key not in cache:
                     a = (sparse.diags(cap / dt) + big_k).tocsc()

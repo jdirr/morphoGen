@@ -108,6 +108,7 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from morphogen import stopping
 from morphogen._jit import njit, prange
 from morphogen.homogenization.fe import GAUSS, _geometry, _point_gradients
 from morphogen.mesh.tetra import TET_EDGES, TET_FACES, TetMesh
@@ -1966,6 +1967,9 @@ class CohesiveProblem:
         controls, dissipations = [0], [0.0]
         mode, tau, previous, under_control, spurious = 0, 0.0, None, 0, 0  # 1: dissipation
         while lam < load * (1 - 1e-12):
+            stopping.step(
+                (lam - loads[0]) / (load - loads[0]), f"load factor {lam:.3g} of {load:.3g}"
+            )
             if mode == 1:  # a step of the energy dissipated
                 if under_control >= control.max_steps:
                     break

@@ -43,6 +43,7 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse import linalg as splinalg
 
+from morphogen import stopping
 from morphogen._jit import njit, prange
 from morphogen.laser.materials import LUDWIK_OFFSET
 from morphogen.laser.specimen import QuadMesh, Specimen
@@ -1559,6 +1560,8 @@ def tensile_test(
         return ew, et
 
     while True:
+        strain = record["strain"][-1]
+        stopping.step(strain / max_strain, f"strain {strain:.3g} of {max_strain:.3g}")
         target = disp + inc
         # tangent predictor: the grip moves, the free dofs follow the tangent
         trial = u.copy()

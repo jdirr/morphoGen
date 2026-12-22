@@ -92,6 +92,43 @@ def test_a_tool_stopped_keeps_nothing(tmp_path):
     assert session.workspace() == []  # neither the run nor what it made
 
 
+def test_the_steps_of_a_solver_carry_the_bar_of_its_tool(tmp_path):
+    """Along the stage that the tool opens to them (``until``), from its start to its end, never
+    back, their message after that of the stage; elsewhere the bar is that of the tool."""
+    told = []
+
+    def solver(*fractions):
+        for fraction in fractions:
+            stopping.step(fraction, f"step {fraction:g}")
+            told.append((round(job.fraction, 12), job.message))
+
+    def run(p, ctx):
+        ctx.progress(0.1, "meshing")
+        solver(0.5)
+        ctx.progress(0.2, "solving", until=0.6)
+        solver(0.0, 0.5, 0.25, 2.0)
+        ctx.progress(0.7, "figures")
+        solver(0.5)
+        return {}
+
+    tools._load()
+    tools.tool("demo_steps", "statistics", "Steps", "")(run)
+    try:
+        job = ToolJob({"tool": "demo_steps", "params": {}}, api.Session(tmp_path))
+        job._run()  # synchronously
+    finally:
+        tools.TOOLS.pop("demo_steps")
+    assert job.status()["state"] == "done", job.status().get("error")
+    assert told == [
+        (0.1, "meshing"),
+        (0.2, "solving, step 0"),
+        (0.4, "solving, step 0.5"),
+        (0.4, "solving, step 0.25"),
+        (0.6, "solving, step 2"),
+        (0.7, "figures"),
+    ]
+
+
 def test_a_simulation_stopped_keeps_nothing(tmp_path):
     """Stopped at the first iteration of its solver, a simulation leaves the workspace as
     it was."""

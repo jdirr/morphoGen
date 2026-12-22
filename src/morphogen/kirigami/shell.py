@@ -43,6 +43,7 @@ import math
 import numpy as np
 from scipy.sparse import csr_matrix
 
+from morphogen import stopping
 from morphogen.kirigami.plate import (
     PET,
     Material,
@@ -649,6 +650,7 @@ class Shell(Plate):
         queue = list(targets)
         halvings, jump = 0, False
         while queue:
+            stopping.step(done / (delta or 1.0), f"displacement {done:.3g} of {delta:.3g} mm")
             target = queue[0]
             guess = x.copy()
             if prev_x is not None and prev < dc <= done:  # the weakly nonlinear scaling

@@ -162,7 +162,7 @@ src/morphogen/
   architecture.py     the map of the program: layers, packages, themes, stages (morphogen map)
   doctor.py           the optional packages and the programs found (morphogen doctor)
   settings.py         number of threads; BLAS on one thread beside the compiled kernels
-  stopping.py         cooperative stops of long computations
+  stopping.py         the steps of long computations: where they stop, how far they are
   gpu.py              the device of the FFT solvers: CPU or NVIDIA GPU (CuPy)
   _public.py          the public names, for the API reference and its test
   _jit.py             njit and prange: Numba, its caches follow what a kernel compiles in
@@ -502,6 +502,12 @@ The nonlinear solvers share the time steps and the Newton iterations of `_PathSo
 integration points (`_point_behaviours`) and its discretization (`_discretization`: the
 measures of strain, the nodal forces, the solver of the tangent). The behaviours
 themselves are described in [Behaviours along loading paths](behaviours.md).
+
+A solver that goes by steps, along a loading path or in time, calls
+`stopping.step(fraction, message)` at each step that it attempts. A job of the interface
+stops there when asked to, and shows how far the solver is, without any callback in the
+signature of the solver; outside a job the call does nothing. `tests/test_steps.py` runs
+each of these solvers with a stop already asked for, and fails for one without its case.
 
 ## 4. Algorithms
 

@@ -163,12 +163,8 @@ def phase_field(p: dict, ctx) -> dict:
     problem = (FinitePhaseFieldProblem if finite else PhaseFieldProblem)(image, materials, fracture)
     path = {"times": [0.0, 1.0], "increments": increments,
             "strain": {p["component"]: [0.0, p["amplitude"]]}}  # fmt: skip
-
-    def monitor(time, records) -> bool:
-        ctx.progress(0.05 + 0.85 * float(time), f"step {len(records['t']) - 1} of {increments}")
-        return False
-
-    res = problem.run(path, fields=True, monitor=monitor)
+    ctx.progress(0.05, "loading path", until=0.9)
+    res = problem.run(path, fields=True)
     c = res.driven()
     strain, stress = res.strain[:, c], res.stress[:, c]
     rows = [

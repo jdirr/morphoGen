@@ -38,6 +38,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import scipy.sparse as sp
 
+from morphogen import stopping
 from morphogen.continua.elasticity import CosseratElasticity
 from morphogen.continua.problem import _checked_solve
 from morphogen.continua.space import GeneralizedSpace
@@ -434,6 +435,7 @@ class PlasticProblem:
         targets = list(np.asarray(loads, dtype=float))
         cuts = 0
         while targets:
+            stopping.step(lam / (targets[-1] or 1.0), f"load factor {lam:.3g} of {targets[-1]:.3g}")
             target = targets[0]
             self._dt = (target - lam) * duration
             trial = w.copy()

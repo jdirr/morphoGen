@@ -3153,8 +3153,9 @@ def macroscopic_law(p: dict, ctx) -> dict:
 
     def respond(path):
         c = next(iter(path["strain"]))
-        ctx.progress(0.02 + 0.6 * done[0] / len(loadings), f"loading {c} of the morphology")
-        done[0] += 1
+        at, done[0] = done[0], done[0] + 1
+        ctx.progress(0.02 + 0.6 * at / len(loadings), f"loading {c} of the morphology",
+                     until=0.02 + 0.6 * (at + 1) / len(loadings))  # fmt: skip
         return problem().run(path)
 
     total = max(int(p["evaluations"]), 1)

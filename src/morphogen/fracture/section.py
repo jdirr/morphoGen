@@ -44,6 +44,7 @@ import numpy as np
 import scipy.sparse as sp
 from scipy.spatial import cKDTree
 
+from morphogen import stopping
 from morphogen._sparse import spd_lu
 from morphogen.fracture.bending import _PixelSection
 
@@ -344,6 +345,7 @@ class SectionSpecimen(_PixelSection):
         moments = {name: [0.0] for name in self.sets}
         damage, energy, its, fields = [0.0], [0.0], [], {}
         for n in range(1, int(steps) + 1):
+            stopping.step((n - 1) / steps, f"step {n} of {int(steps)}")
             values = self._values(motions, n)
             d, hist, (_, reactions, _), it = self._alternate(
                 d, hist, lambda dn, values=values: self._solve(dn, values), n, staggered_tol,

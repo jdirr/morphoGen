@@ -76,6 +76,7 @@ import scipy.sparse as sp
 from scipy.integrate import trapezoid
 from scipy.spatial import cKDTree
 
+from morphogen import stopping
 from morphogen.homogenization.elements import hex_element
 from morphogen.homogenization.materials import Material, isotropic_matrix, lame
 from morphogen.homogenization.solvers import DIRECT_LIMIT, LinearSolver
@@ -1334,7 +1335,9 @@ class ThermoChemoElastic:
                             "stress", "mean_strain")
         }  # fmt: skip
         t = 0.0
-        for dt, output in time_steps(times, steps):
+        planned = time_steps(times, steps)
+        for n, (dt, output) in enumerate(planned):
+            stopping.step(n / len(planned), f"step {n + 1} of {len(planned)}")
             if dt > 0:
                 if scheme == "euler":
                     temp, act = stage(dt, temp, act, t + dt, temp, act)

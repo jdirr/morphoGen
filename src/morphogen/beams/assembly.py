@@ -20,6 +20,7 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
 from morphogen.beams.elements import Fibre, fibre_forces
+from morphogen.stopping import checkpoint
 
 
 class Assembly:
@@ -205,6 +206,7 @@ def solve(assembly: Assembly, constraints: Constraints, u0: np.ndarray | None = 
     it = 0
     nv = len(v)
     while not converged and it < max_iterations:
+        checkpoint()
         it += 1
         kr = t.T @ k @ t
         if cv is not None:

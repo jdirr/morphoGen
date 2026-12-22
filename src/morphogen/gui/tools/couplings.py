@@ -234,7 +234,7 @@ def diffusion(p: dict, ctx) -> dict:
         times = np.geomspace(first, 1.0, TIMES) * scale
     if np.any(times <= 0) or np.any(np.diff(times) <= 0):
         raise ValueError("times: positive and increasing")
-    ctx.progress(0.1, f"diffusion in {labels.size} voxels")
+    ctx.progress(0.1, f"diffusion in {labels.size} voxels", until=0.6)
     res = transient_diffusion(
         image,
         d,
@@ -669,14 +669,13 @@ def oxidation_morphology(p: dict, ctx) -> dict:
         raise ValueError("length of the morphology along x: positive")
     unit = edge / float(image.size[0])
     exposed = list(p["exposed"] or ["x-"])
-    ctx.progress(0.05, f"oxidation in {labels.size} voxels")
+    ctx.progress(0.05, f"oxidation in {labels.size} voxels", until=0.85)
     found = oxidation_field(
         image,
         schemes,
         hours * 3600.0,
         exposed=exposed,
         unit=unit,
-        progress=lambda f: ctx.progress(0.05 + 0.8 * f, f"oxidation in {labels.size} voxels"),
     )
     amide = found.fields["PO"]
     reactive = np.isin(labels, oxidizing)

@@ -65,6 +65,7 @@ from time import perf_counter
 import numpy as np
 import scipy.sparse as sp
 
+from morphogen import stopping
 from morphogen.structures.conditions import SELECTION_KEYS, Selection
 
 #: The kinds of thermal conditions
@@ -617,6 +618,7 @@ class ThermalProblem:
         times, kept, flows, stored = [0.0], [temps.copy()], [None], [np.nan]
         iterations = 0
         for n in range(steps):
+            stopping.step(n / steps, f"step {n + 1} of {steps}")
             t = (n + 1) * dt
             h_new, by_new = (h_old, by_old) if constant else self.exchange(t)
             f_new, parts_new = self.loads(t)

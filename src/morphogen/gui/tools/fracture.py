@@ -1304,7 +1304,10 @@ def _counting_distinct(mesh_of, ctx, steps: int, start: float = 0.05, span: floa
         if state["crack"] is not None and state["crack"] == crack:
             return state["mesh"]
         k = min(state["count"], steps)
-        ctx.progress(start + span * k / (steps + 1), f"crack {k} of {steps}: meshing and solving")
+        ctx.progress(
+            start + span * k / (steps + 1), f"crack {k} of {steps}: meshing and solving",
+            until=start + span * (k + 1) / (steps + 1),
+        )  # fmt: skip
         mesh = mesh_of(crack)
         state.update(count=state["count"] + 1, crack=crack, mesh=mesh)
         return mesh
@@ -1873,21 +1876,6 @@ def _cohesive_figure(mesh, faces, u, damage, scale, title, window=None, *, color
     return fig
 
 
-def _report_newton(problem, ctx, load: float, start: float = 0.1, span: float = 0.8) -> None:
-    """Report the load factor of each step of a cohesive problem as its progress (the load
-    factor is an argument of its Newton solver; nothing is reported if it changes)."""
-    newton = problem._newton
-
-    def reported(*args, **kwargs):
-        target = args[5] if len(args) > 5 else kwargs.get("target")
-        if isinstance(target, float):
-            ctx.progress(start + span * min(target / load, 1.0),
-                         f"load factor {target:.4g} of {load:.4g}")  # fmt: skip
-        return newton(*args, **kwargs)
-
-    problem._newton = reported
-
-
 def _box_mesh(lower, upper, size: float, plane_y=None):
     """Six tetrahedra per voxel of the box (about ``size``; ``plane_y`` on the faces of the
     voxels)."""
@@ -2210,9 +2198,8 @@ def cohesive_zones(p: dict, ctx) -> dict:
     viscosity = p.get("regularization")
     viscosity = 1e-3 * load if viscosity is None else float(viscosity)
     problem = CohesiveProblem(opened, cohesive, materials, law, kinematics=p["kinematics"])
-    _report_newton(problem, ctx, float(load))
     ctx.progress(0.1, f"solving: {opened.n_elements} tetrahedra, {cohesive.n_elements} "
-                      "interface elements")  # fmt: skip
+                      "interface elements", until=0.9)  # fmt: skip
     result = problem.run(prescribed, float(load), steps=steps, viscosity=viscosity, fields=True)
     ctx.progress(0.9, "figures")
     opening = factor * result.loads

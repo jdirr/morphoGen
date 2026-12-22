@@ -22,6 +22,7 @@ from collections.abc import Callable
 import numpy as np
 from scipy.spatial import cKDTree
 
+from morphogen import stopping
 from morphogen.homogenization.fenicsx import _modules
 from morphogen.mesh.tetra import TetMesh
 
@@ -273,7 +274,7 @@ def swelling(
     node_sol[mesh.elements.ravel()] = np.repeat(element_sol, mesh.elements.shape[1])
     t = 0.0
     u_h.x.array[:] = initial
-    for t_out in times:
+    for row, t_out in enumerate(times):
         span = t_out - t
         if t == 0.0:
             r = 1.25
@@ -281,7 +282,10 @@ def swelling(
             dts = first * r ** np.arange(steps)
         else:
             dts = np.full(steps, span / steps)
-        for dt in dts:
+        for n, dt in enumerate(dts):
+            stopping.step(
+                (row + n / steps) / times.size, f"step {n + 1} of {steps} to t = {t_out:.3g}"
+            )
             t += dt
             diffusion_step(dt, t)
         t = float(t_out)
@@ -442,6 +446,7 @@ def oxidation_stresses(
     depths = np.concatenate([[0.0], profile["depth"]])
     tracers, stresses, displacements = [], [], []
     for k in range(len(times)):
+        stopping.step(k / len(times), f"time {k + 1} of {len(times)}")
         amide = np.concatenate([[surface[k]], profile["PO"][k]])
         tracer = np.interp(depth, depths, amide)
         props = law(tracer)

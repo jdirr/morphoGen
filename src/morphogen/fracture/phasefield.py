@@ -61,6 +61,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen import stopping
 from morphogen._jit import njit, prange
 from morphogen._utils import as_number
 from morphogen.homogenization import kernels
@@ -71,7 +72,6 @@ from morphogen.homogenization.materials import Material
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.solvers import conjugate_gradient
 from morphogen.image import VoxelImage
-from morphogen.stopping import checkpoint
 
 log = logging.getLogger("morphogen")
 
@@ -633,8 +633,8 @@ class PhaseFieldProblem:
         rec["phases"].append(self._phase_means(None, None))
         kept, solves = {}, 0
         counts = dict.fromkeys(("extrapolations", "rejections", "resets"), 0)
-        for t in ends:
-            checkpoint()
+        for k, t in enumerate(ends):
+            stopping.step(k / len(ends), f"step {k + 1} of {len(ends)}")
             values, dt = path.at(float(t))
             history, d = self.history, self.d
             committed = self.d

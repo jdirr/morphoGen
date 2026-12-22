@@ -107,6 +107,7 @@ from morphogen.fracture.cohesive import (
 )
 from morphogen.fracture.lefm import crack_faces, line_in_box
 from morphogen.mesh.tetra import TetMesh
+from morphogen.stopping import checkpoint
 
 _COUNT = 400  # points of the front
 #: The three points of a face of the lips (those of its interface element)
@@ -1108,6 +1109,7 @@ def propagate_kinked(
     loads, advances = [], []
     n = 0.0
     for step in range(int(steps) + 1):
+        checkpoint()
         solution = solve_crack(mesh_of(crack), crack, materials, prescribed, load,
                                kinematics=kinematics, contact=contact, **options)  # fmt: skip
         modes = solution.modes()

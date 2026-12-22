@@ -51,6 +51,17 @@ def _table(result, title):
     return [dict(zip(table["columns"], row, strict=True)) for row in table["rows"]]
 
 
+def _reports(session, name, params):
+    """The result of a tool and what it reported: the fractions and the messages."""
+    job, told = ToolJob({"tool": name, "params": params}, session), []
+    report = job.report
+    job.report = lambda fraction, message="": (told.append((fraction, message)),
+                                               report(fraction, message))  # fmt: skip
+    job._run()  # synchronously
+    assert job.status()["state"] == "done", job.status().get("error")
+    return job.status()["result"], told
+
+
 def _polycrystal(session):
     """Twelve columnar grains of random orientations in a plate of 8 x 8 x 0.5 (the germs in
     its mid-plane), as a morphology of the workspace."""
@@ -574,3 +585,19 @@ def test_growth_of_a_crack_front_in_3d(tmp_path):
         session, "front_growth", {**params, "increment": 0.1}
     )
     assert "at least 2.5 times" in _error(session, "front_growth", {**params, "block": 2.0})
+
+
+@pytest.mark.parametrize("regularization", [None, 0.0])
+def test_cohesive_zones_tell_their_load_factor(tmp_path, regularization):
+    """The bar follows the load of the solver, from the start of its stage to its end, with or
+    without the viscosity of the interfaces."""
+    params = {"specimen": "ligament", "width": 2.0, "height": 1.0, "thickness": 0.5,
+              "element_size": 0.5, "notch": 0.5, "steps": 10, "kinematics": "small",
+              "displacement": 0.05, "regularization": regularization}  # fmt: skip
+    out, told = _reports(api.Session(tmp_path), "cohesive_zones", params)
+    solving = [(f, m) for f, m in told if ", load factor " in m]
+    fractions = [f for f, _ in solving]
+    assert len(solving) == out["tables"][0]["count"] - 1  # one for each step
+    assert fractions == pytest.approx(np.linspace(0.1, 0.82, 10))
+    assert solving[0][1].endswith("interface elements, load factor 0 of 0.05")
+    assert solving[-1][1].endswith("load factor 0.045 of 0.05")

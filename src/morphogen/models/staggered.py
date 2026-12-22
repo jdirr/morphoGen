@@ -68,6 +68,7 @@ from typing import ClassVar
 
 import numpy as np
 
+from morphogen import stopping
 from morphogen._utils import check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
@@ -1033,6 +1034,7 @@ class StaggeredStructure(Microstructure):
         peak, peak_step, peak_plastic = stresses[1], 1, np.zeros(len(i))
         d_eps, completed = nominal, True
         while eps < top * (1 - 1e-12):
+            stopping.step(eps / top, f"strain {eps:.3g} of {top:.3g}")
             trial = min(d_eps, top - eps)
             found = balance(eps + trial, w, largest)
             if found is None or np.max(np.abs(found[1] - gamma)) > stride:

@@ -182,7 +182,7 @@ def platen_compression(p: dict, ctx) -> dict:
     if p["friction"] < 0 or (p.get("self_friction") or 0.0) < 0:
         raise ValueError("friction: 0 or more")
     mesh, materials = _sample(p, ctx)
-    ctx.progress(0.1, f"compression ({mesh.n_nodes} nodes)")
+    ctx.progress(0.1, f"compression ({mesh.n_nodes} nodes)", until=0.9)
     res = compression(
         mesh,
         materials,
@@ -331,7 +331,7 @@ def indentation_test(p: dict, ctx) -> dict:
     poisson = p.get("poisson")
     if poisson is not None and not -1.0 < poisson <= 0.5:
         raise ValueError("Poisson's ratio of the sample: in (-1, 0.5]")
-    ctx.progress(0.1, f"indentation ({mesh.n_nodes} nodes)")
+    ctx.progress(0.1, f"indentation ({mesh.n_nodes} nodes)", until=0.9)
     res = indentation(
         mesh,
         materials,

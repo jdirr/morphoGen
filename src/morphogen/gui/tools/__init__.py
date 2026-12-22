@@ -342,11 +342,14 @@ class Context:
         self.tables: list[dict] = []
         self.items: list[dict] = []
 
-    def progress(self, fraction: float, message: str = "") -> None:
+    def progress(self, fraction: float, message: str = "", until: float | None = None) -> None:
         """Report the progress; a checkpoint of :mod:`morphogen.stopping` (in the thread
-        of the job: the tool stops there when asked to)."""
+        of the job: the tool stops there when asked to). ``until``: the fraction at the end
+        of the stage that starts here, for a solver that goes by steps: they carry the bar
+        there and are added to the message (:func:`morphogen.stopping.step`)."""
         if self.job is not None:
             self.job.report(fraction, message)
+            self.job.stage = (fraction, until, message)
         checkpoint()
 
     def path(self, name: str) -> Path:
@@ -516,6 +519,9 @@ class ToolJob:
         self.state = "running"
         self.fraction = 0.0
         self.message = ""
+        #: The stage reported last (:meth:`Context.progress`): its start, its end if the
+        #: steps of its solver are to be told, its message
+        self.stage: tuple[float, float | None, str] = (0.0, None, "")
         self.result: dict | None = None
         self.error: str | None = None
         self._lock = threading.Lock()
@@ -535,12 +541,23 @@ class ToolJob:
             self.fraction = float(min(max(fraction, 0.0), 1.0))
             self.message = str(message)
 
+    def _step(self, fraction: float, message: str = "") -> None:
+        """A step of a solver (:func:`morphogen.stopping.step`), told along its stage; the bar
+        does not go back when the solver does (a snap-back, a second run in the stage)."""
+        start, until, title = self.stage
+        if until is not None:
+            at = start + (until - start) * min(max(fraction, 0.0), 1.0)
+            self.report(max(at, self.fraction), ", ".join(filter(None, (title, message))))
+
     def _run(self):
         from morphogen.gui.api import _files, shown_warnings
 
         ctx = Context(self.session, self.key, self.folder, self)
         try:
-            with warnings.catch_warnings(record=True) as caught, stoppable(self._stop):
+            with (
+                warnings.catch_warnings(record=True) as caught,
+                stoppable(self._stop, self._step),
+            ):
                 warnings.simplefilter("always")
                 out = self.tool.run(self.params, ctx) or {}
             if "archive" not in out:

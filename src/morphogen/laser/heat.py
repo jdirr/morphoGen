@@ -53,6 +53,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy.special import erf, k0
 
+from morphogen import stopping
 from morphogen._jit import njit, prange
 from morphogen._utils import as_number
 
@@ -740,9 +741,13 @@ class TransientHeat:
             state = model.initial_state(t.size)
         time, steps = 0.0, 0
         cell = min(self.dx, self.dy)
+        segments = list(segments)
+        moves = len(segments) + (cooling is not None)
+        done, move = 0.0, ""  # the part of the moves behind, and the present one
 
         def advance(dt, flux_top, flux_bottom):
             nonlocal time, steps
+            stopping.step(done, move)
             old = t.copy()
             depth_top = self.thickness if self.nz == 1 else self.dz
             if flux_top is not None:
@@ -763,7 +768,8 @@ class TransientHeat:
             if callback is not None:
                 callback(time, t)
 
-        for points, beam, bottom, pause in segments:
+        for m, (points, beam, bottom, pause) in enumerate(segments):
+            done, move = m / moves, f"laser move {m + 1} of {len(segments)}"
             top, low = _beams(beam, bottom, configuration)
             pts = np.asarray(points, dtype=float).reshape(-1, 2)
             seg = np.diff(pts, axis=0)
@@ -788,6 +794,7 @@ class TransientHeat:
                     advance(dt, q_top, q_bot)
             self._cool(advance, float(pause or 0.0), dt_max)
         if cooling is not None:
+            done, move = len(segments) / moves, "cooling"
             span = 0.0
             while t.max() > cooling and span < 600.0:
                 dt = min(dt_max, max(1e-3, 0.05 * max(span, 0.02)))

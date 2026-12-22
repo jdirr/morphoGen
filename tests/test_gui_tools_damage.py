@@ -15,7 +15,7 @@ from morphogen.domain import Domain
 from morphogen.gui import api, tools
 from morphogen.gui.tools import ToolJob
 from morphogen.gui.tools import nonlocal_damage as nd
-from morphogen.micromorphic import Microfoam, characteristic_length
+from morphogen.micromorphic import DamageProblem, Microfoam, characteristic_length
 from morphogen.models.base import model_from_config
 from morphogen.seeding import derive_seed
 
@@ -208,6 +208,34 @@ def test_micromorphic_damage_band_widens_with_the_length(tmp_path):
     key = "band width (κ at half maximum, along y)"
     assert wide[key] > 1.4 * narrow[key]
     assert narrow["largest damage"] > 0.95 and narrow["final force / peak"] < 0.3
+
+
+def test_a_path_that_stops_converging_shows_its_steps(tmp_path, monkeypatch):
+    """No equilibrium beyond a displacement: the steps before it are shown with a warning and
+    the iterations that they took; without any step, an error."""
+    assemble, limit = DamageProblem._assemble, [0.003]
+
+    def limited(self, values, state, tangent):
+        residual, data, new = assemble(self, values, state, tangent)
+        beyond = np.abs(values).max() > limit[0]
+        return (residual * np.nan if beyond else residual), data, new
+
+    monkeypatch.setattr(DamageProblem, "_assemble", limited)
+    params = {"condition": "plane_stress", "width": 0.1, "height": 1.0, "elements": 1,
+              "grips": "clamped", "poisson": 0.0, "strain": 0.006, "steps": 10, "length": 0.2,
+              "video": "none"}  # fmt: skip
+    session, _ = _session(tmp_path)
+    out = _run(session, "brittle", params)
+    warned = [w for w in out["warnings"] if "the converged steps are shown" in w]
+    assert len(warned) == 1 and "micromorphic damage: stopped at " in warned[0]
+    steps, table = out["values"]["steps"], out["tables"][0]
+    assert steps >= 3 and table["count"] == steps + 1
+    assert 0.0 < table["rows"][-1][0] < 0.003
+    assert out["values"]["Newton iterations"] >= steps
+    limit[0] = 0.0
+    job = ToolJob({"tool": "brittle", "params": params}, session)
+    job._run()
+    assert "more steps or a smaller strain may help" in job.status()["error"]
 
 
 def test_specimens_of_morphologies_and_in_3d(tmp_path):

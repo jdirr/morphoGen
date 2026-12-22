@@ -53,6 +53,8 @@ from dataclasses import dataclass
 import numpy as np
 import scipy.sparse.linalg as spla
 
+from morphogen import stopping
+
 __all__ = ["DissipationControl", "Path", "dissipated", "follow_path", "next_step"]
 
 
@@ -210,6 +212,7 @@ def follow_path(system, prescribed, *, load: float = 1.0, steps: int = 20, force
     secant_now = False
     info = {"refused": 0, "failed": 0, "handovers": 0, "returns": 0}
     while lam < load * (1 - 1e-12):
+        stopping.step(lam / load, f"load factor {lam:.3g} of {load:.3g}")
         if mode == 1:
             if under >= control.max_steps:
                 break

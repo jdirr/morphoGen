@@ -48,6 +48,8 @@ from scipy import sparse
 from scipy.integrate import solve_ivp
 from scipy.sparse import linalg as splinalg
 
+from morphogen import stopping
+
 log = logging.getLogger(__name__)
 
 SPECIES = ("P", "POO", "POOH", "PH", "PO", "O2")
@@ -411,6 +413,7 @@ def oxidation_field(
     slope = rhs(y)
     for k, t_out in enumerate(times):
         while t < t_out:
+            stopping.step(t / float(times[-1]), f"time {t:.3g} of {times[-1]:.3g} s")
             h = min(h, t_out - t)
             if steps >= max_steps:
                 raise RuntimeError(f"oxidation_field: {max_steps} steps before t = {t_out:g} s")

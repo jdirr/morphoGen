@@ -32,6 +32,7 @@ import time
 
 import numpy as np
 
+from morphogen import stopping
 from morphogen.homogenization import kernels
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.fft import FFTElasticProblem
@@ -117,7 +118,9 @@ class NTFAModel:
         phase_p = {r: [0.0] for r in self.plasticity}
         phase_states = [(e.copy(), xi.copy())]
         t_old = path.times[0]
-        for t in path.schedule():
+        ends = path.schedule()
+        for k, t in enumerate(ends):
+            stopping.step(k / len(ends), f"step {k + 1} of {len(ends)}")
             values, _ = path.at(t)
             e, xi, p, x, its = self._step(values, controls, free, e, xi, p, x, t - t_old, groups)
             t_old = t

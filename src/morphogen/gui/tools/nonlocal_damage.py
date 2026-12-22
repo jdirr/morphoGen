@@ -328,71 +328,27 @@ def _supports(problem, specimen: Specimen, displacement: float, grips: str, extr
 
 def _run(problem, entries, ctx, *, steps: int, start: float, span: float, label: str, **options):
     """The loading path of a problem (:meth:`~morphogen.micromorphic.space.MixedProblem.run`
-    with its fields), its progress reported from ``start`` to ``start + span`` as the load
-    of the last entry grows.
-
-    When the steps stop converging (a crack running unstably snaps back, which the growing
-    displacement cannot follow), the converged steps are kept, with a warning: the
-    assemblies are watched, and the internal variables passed to one that are those the
-    last tangent returned mark the convergence of its step (the solver then takes its
-    degrees of freedom, forces and internal variables)."""
-    from morphogen.micromorphic.space import PathResult
-
-    value = entries[-1][2]
-    sets = [problem.space.dofs(np.atleast_1d(n), np.atleast_1d(c)) for n, c, _ in entries]
-    dof = int(sets[-1][0, 0])
-    full = float(value) or 1.0
-    inner = problem._assemble
-    path: dict = {"loads": [], "reactions": [], "fields": [], "states": [], "last": None}
-
-    def assemble(values, state, tangent):
-        if not path["states"]:  # the initial state
-            path["loads"].append(0.0)
-            path["reactions"].append([np.zeros(s.shape[1]) for s in sets])
-            path["fields"].append(np.zeros_like(values))
-            path["states"].append(state.copy())
-        elif path["last"] is not None and state is path["last"][2]:  # a step converged
-            u, r, kept = path["last"]
-            path["loads"].append(float(u[dof]) / full)
-            path["reactions"].append([r[s].sum(axis=0) for s in sets])
-            path["fields"].append(u)
-            path["states"].append(kept)
-            path["last"] = None
-        load = min(max(float(values[dof]) / full, 0.0), 1.0)
-        ctx.progress(start + span * load, f"{label}: load {100 * load:.0f} %")
-        out = inner(values, state, tangent)
-        if tangent:
-            path["last"] = (np.array(values), out[0], out[2])
-        return out
-
-    problem._assemble = assemble
+    with its fields), its progress reported from ``start`` to ``start + span`` as its load
+    grows. When the steps stop converging (a crack running unstably snaps back, which the
+    growing displacement cannot follow), the converged steps are kept, with a warning."""
+    ctx.progress(start, label, until=start + span)
+    options.setdefault("max_cuts", 10)  # steps of a thousandth of the load at least
     try:
-        options.setdefault("max_cuts", 10)  # steps of a thousandth of the load at least
         return problem.run(entries, steps=int(steps), fields=True, **options)
     except RuntimeError as exc:
-        if len(path["loads"]) < 2:
+        partial = getattr(exc, "partial", None)
+        if partial is None or len(partial.loads) < 2:
             raise RuntimeError(
                 f"{label}: {exc} (more steps or a smaller strain may help)"
             ) from None
         import warnings
 
         warnings.warn(
-            f"{label}: stopped at {100 * path['loads'][-1]:.0f} % of the load ({exc}: a crack "
+            f"{label}: stopped at {100 * partial.loads[-1]:.0f} % of the load ({exc}: a crack "
             "running unstably, or steps too large); the converged steps are shown",
             stacklevel=2,
         )
-        n = len(path["loads"])
-        return PathResult(
-            np.array(path["loads"]),
-            path["reactions"],
-            np.zeros(n, int),
-            path["fields"][-1],
-            path["states"][-1],
-            path["fields"],
-            path["states"],
-        )
-    finally:
-        del problem._assemble
+        return partial
 
 
 def _curve(result, specimen: Specimen, displacement: float) -> dict:

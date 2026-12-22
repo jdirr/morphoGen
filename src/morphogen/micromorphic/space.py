@@ -27,6 +27,7 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from morphogen import stopping
 from morphogen._jit import njit
 from morphogen.homogenization.fe import GAUSS, node_pattern
 from morphogen.mesh.tetra import TET_EDGES, TetMesh
@@ -238,7 +239,10 @@ class MixedProblem:
         Δu_d``), instead of the converged ones, which strain the elements along the
         loaded boundary alone: there they may yield, and the iterations of a plastic body
         stall on that first guess; when they fail, the same step from the converged ones
-        (near a bifurcation, the tangent may predict another branch)."""
+        (near a bifurcation, the tangent may predict another branch).
+
+        A step that fails after ``max_cuts`` divisions raises a :class:`RuntimeError` whose
+        attribute ``partial`` is the :class:`PathResult` of the steps before it."""
         t0 = time.perf_counter()
         space = self.space
         dofs, values, sets = [], [], []
@@ -262,7 +266,13 @@ class MixedProblem:
         lam, step, cuts = 0.0, load / steps, 0
         last = None  # with the predictor: the factors of K_ff and K_fd of the last tangent
         plain = False  # the predictor failed: plain guesses until the next convergence
+
+        def result() -> PathResult:
+            return PathResult(np.array(loads), reactions, np.array(its), u, state, snaps, kept,
+                              time.perf_counter() - t0)  # fmt: skip
+
         while lam < load * (1 - 1e-12):
+            stopping.step(lam / load, f"load factor {lam:.3g} of {load:.3g}")
             step = min(step, load - lam)
             target = lam + step
             trial = u.copy()
@@ -323,7 +333,11 @@ class MixedProblem:
                     continue
                 cuts += 1
                 if cuts > max_cuts:
-                    raise RuntimeError(f"micromorphic problem: no convergence at load {target:g}")
+                    failed = RuntimeError(
+                        f"micromorphic problem: no convergence at load {target:g}"
+                    )
+                    failed.partial = result()
+                    raise failed
                 step *= 0.5
                 continue
             u, state, lam, cuts = trial, new_state, target, 0
@@ -337,5 +351,4 @@ class MixedProblem:
                 kept.append(state.copy())
             if iterations <= 4:
                 step = min(step * 1.5, load / steps)
-        return PathResult(np.array(loads), reactions, np.array(its), u, state, snaps, kept,
-                          time.perf_counter() - t0)  # fmt: skip
+        return result()

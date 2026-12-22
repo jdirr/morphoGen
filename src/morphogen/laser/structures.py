@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.sparse import linalg as splinalg
 
+from morphogen import stopping
 from morphogen.laser.mechanics import Membrane, TensileResult, curve_measures, tensile_test
 from morphogen.laser.specimen import QuadMesh, Specimen
 
@@ -367,6 +368,7 @@ def load_test(
         return False, trial, fi, Ki, state, max_iterations
 
     while True:
+        stopping.step(disp / max_disp, f"displacement {disp:.3g} of {max_disp:.3g}")
         target = disp + inc
         trial = u.copy()
         dpres = np.zeros(membrane.ndof)

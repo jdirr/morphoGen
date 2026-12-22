@@ -736,14 +736,15 @@ def magnetorheological(p: dict, ctx) -> dict:
     names = ["chains", "cubic"] if p["arrangement"] == "both" else [p["arrangement"]]
     rows, curves, values = [], {}, {}
     for k, name in enumerate(names):
-        base = k / len(names)
+        base, end = k / len(names), (k + 1) / len(names)
         ctx.progress(base + 0.02, f"meshing the cell ({name})")
         mesh = _mre_cell(name, fraction, gap, p["fineness"])
         ctx.progress(base + 0.08 / len(names), f"magnetization curve ({name})")
         curve = magnetization_curve(mesh, materials, np.outer(fields, [0.0, 0.0, 1.0]))
-        ctx.progress(base + 0.2 / len(names), f"magnetostriction ({name})")
+        after = base + 0.6 / len(names)
+        ctx.progress(base + 0.2 / len(names), f"magnetostriction ({name})", until=after)
         rod = magnetostriction(mesh, materials, fields, specimen="rod")
-        ctx.progress(base + 0.6 / len(names), f"stiffening in the rheometer ({name})")
+        ctx.progress(after, f"stiffening in the rheometer ({name})", until=end)
         stiff = field_stiffening(mesh, materials, fields, test="shear")
         curves[name] = (curve, rod, stiff)
         for i, h in enumerate(fields):

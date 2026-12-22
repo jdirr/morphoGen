@@ -64,6 +64,7 @@ from morphogen._sparse import spd_lu
 from morphogen.mesh.tetra import TET_EDGES, TET_FACES, TetMesh
 from morphogen.mesh.tetra import tet_volumes as _tet_volumes
 from morphogen.models.implicit import phases_of
+from morphogen.stopping import checkpoint
 
 _Q4 = np.array(
     [
@@ -1136,6 +1137,7 @@ def propagate(
     sizes, rates, factors, cycles, loads = [], [], [], [], []
     n = 0.0
     for _ in range(int(steps) + 1):
+        checkpoint()
         g = release_rate(work_area, crack, delta)
         k = math.sqrt(max(e_prime * g, 0.0))
         sizes.append(crack.size)

@@ -63,6 +63,7 @@ import scipy.sparse as sp
 from scipy import ndimage
 from scipy.optimize import brentq
 
+from morphogen import stopping
 from morphogen._sparse import spd_lu
 from morphogen.fracture.pfczm import SOFTENING, _bilinear, _omega, _pattern, _principal
 from morphogen.fracture.phasefield import damage_accelerator
@@ -854,6 +855,7 @@ class BendingSpecimen(_PixelSection):
         span = float(deflection) / steps
         delta, mode, tau, n = 0.0, 0, 0.0, 0
         while delta < float(deflection) * (1 - 1e-12):
+            stopping.step(delta / deflection, f"deflection {delta:.3g} of {deflection:.3g}")
             n += 1
             if mode == 1:  # the energy of the cracks grows by tau
                 if n > int(steps) + control.max_steps:
