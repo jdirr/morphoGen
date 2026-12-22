@@ -811,7 +811,7 @@ def _voxel_outputs(
             outdir / f"{stem}_damask",
             labels,
             micro.orientations,
-            micro.cell_phases,
+            micro.label_phases,
             materials=homog.materials if homog is not None else None,
         )
     if out.amitex is not None:

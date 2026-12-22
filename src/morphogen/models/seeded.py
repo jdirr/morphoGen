@@ -249,6 +249,12 @@ class SeededTessellation(Tessellation):
         """The number of grains (of seeds placed)."""
         return len(self.grain_phases)
 
+    @property
+    def label_phases(self) -> np.ndarray:
+        """The phases of the grains, which the labels number (``cell_phases``: those of
+        the spheres)."""
+        return self.grain_phases
+
     def cell_grains(self) -> np.ndarray:
         """The grain of each cell: that of the seed of its sphere."""
         return self.grains

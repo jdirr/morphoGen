@@ -541,6 +541,14 @@ class Microstructure(ABC):
         """Whether ``labels(...)`` gives an image of cell indices (cells, grains)."""
         return False
 
+    @property
+    def label_phases(self) -> np.ndarray | None:
+        """The phase of each label of :meth:`labels`, at its index, as the ``orientations``
+        of the structures that have some: that of the grain, cell or object, whose walls,
+        boundaries and coatings may have phases of their own within the label. None without
+        labels, or when they are not numbered or have no phase of their own."""
+        return getattr(self, "cell_phases", None) if self.has_labels else None
+
     # -- description ---------------------------------------------------------------
 
     @property

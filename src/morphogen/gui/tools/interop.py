@@ -1057,8 +1057,9 @@ def mesh_formats(p: dict, ctx) -> dict:
     orientations = getattr(micro, "orientations", None)
     if "neper" in chosen and not isinstance(micro, Tessellation):
         raise ValueError("Neper: the seeds of tessellations (Voronoi, Laguerre)")
-    if "damask" in chosen and (not micro.has_labels or orientations is None):
-        raise ValueError("DAMASK: polycrystals (tessellations with crystal orientations)")
+    if "damask" in chosen and (orientations is None or micro.label_phases is None):
+        raise ValueError("DAMASK: polycrystals (tessellations with crystal orientations), "
+                         "whose grains have one phase each")  # fmt: skip
     images = {"tif", "mhd"} & chosen
     if images and p["image"] == "labels" and not micro.has_labels:
         raise ValueError("image of the cells: tessellations and grain structures only")
@@ -1110,7 +1111,7 @@ def mesh_formats(p: dict, ctx) -> dict:
                 ctx.path(f"{name}_damask"),
                 labels,
                 orientations,
-                getattr(micro, "cell_phases", None),
+                micro.label_phases,
                 phase_names=phases,
             )
             notes.append((f"{name}_damask.vti, {name}_damask_material.yaml", _NOTES["damask"]))

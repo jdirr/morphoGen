@@ -171,6 +171,19 @@ class LatticeField(Microstructure):
     def has_labels(self) -> bool:
         return self.cell_labels is not None
 
+    @property
+    def label_phases(self) -> np.ndarray | None:
+        """The phase of the cells of each label (0 for the labels of none; None when the
+        cells of a label have several phases)."""
+        if self.cell_labels is None:
+            return None
+        labels = np.maximum(self.cell_labels, 0)  # (-1: no grain)
+        phases = np.zeros(int(labels.max()) + 1, dtype=np.uint8)
+        phases[labels] = self.phases
+        grains = self.cell_labels >= 0
+        phases[labels[grains]] = self.phases[grains]
+        return phases if np.array_equal(phases[labels][grains], self.phases[grains]) else None
+
     def implicit_phases(self) -> list[int]:
         """0 and 1, or the phases of the cells when there are others."""
         return [0, 1] if self.binary else np.unique(self.phases).tolist()

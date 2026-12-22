@@ -310,6 +310,14 @@ class TubuleStructure(Microstructure):
         self.orientations = matrix_to_euler(frames)
         self.filament_directions = frames[:, 2, :]
 
+    @property
+    def label_phases(self) -> np.ndarray:
+        """The phase of each label: the matrix, the lumen and the sectors of each tubule."""
+        phases = np.full(self.n_labels, WALL, dtype=np.uint8)
+        phases[1 :: self._stride] = LUMEN
+        phases[0] = MATRIX
+        return phases
+
     # -- point queries ---------------------------------------------------------------------
 
     def _locate2(self, q: np.ndarray) -> dict:

@@ -251,10 +251,9 @@ def _label_count(micro: Microstructure) -> int | None:
         part = getattr(micro, name, None)
         if isinstance(part, Microstructure):
             return _label_count(part)
+    if micro.label_phases is not None:
+        return len(micro.label_phases)
     counts = [int(getattr(micro, k)) for k in ("n_cells", "n_grains") if hasattr(micro, k)]
-    phases = getattr(micro, "cell_phases", None)
-    if phases is not None:
-        counts.append(len(phases))
     cells = getattr(micro, "cell_labels", None)
     if cells is not None and np.size(cells):
         counts.append(int(np.max(cells)) + 1)
@@ -685,9 +684,14 @@ class GradedStructure(Microstructure):
         return self._concatenated("orientations")
 
     @property
-    def cell_phases(self) -> np.ndarray | None:
+    def label_phases(self) -> np.ndarray | None:
         """The phase of each label, those of the bands."""
-        return self._concatenated("cell_phases")
+        return self._concatenated("label_phases")
+
+    @property
+    def cell_phases(self) -> np.ndarray | None:
+        """The phase of each label (:attr:`label_phases`)."""
+        return self.label_phases
 
     # -- measures --------------------------------------------------------------------------
 

@@ -283,11 +283,13 @@ def write_damask(
 ) -> list[Path]:
     """DAMASK grid solver inputs: ``<stem>.vti`` (``material`` of each voxel: its grain,
     numbered from 0 over the grains present) and ``<stem>_material.yaml`` (homogenization
-    ``SX``, one material per grain with its orientation and phase). ``grain_phases``
-    gives the phase of each grain label (default 1); ``phase_names`` the names of the
-    phases; ``materials`` (phase -> :class:`~morphogen.homogenization.Material`) fills
-    the elastic constants of the crystals (``Hooke``, in the units of the materials:
-    DAMASK expects pascals); the plastic behaviour is left to the user."""
+    ``SX``, one material per grain with its orientation and phase). ``orientations``
+    (Bunge angles, degrees) and ``grain_phases`` (default 1) have one row and one phase per
+    grain label, those of the ``orientations`` and of the ``label_phases`` of a structure;
+    ``phase_names``: the names of the phases; ``materials`` (phase ->
+    :class:`~morphogen.homogenization.Material`) fills the elastic constants of the crystals
+    (``Hooke``, in the units of the materials: DAMASK expects pascals); the plastic behaviour
+    is left to the user."""
     from morphogen.io.vtk import write_vti
 
     stem = Path(stem)
@@ -295,12 +297,17 @@ def write_damask(
     if labels.dtype.kind not in "iu":
         raise ValueError("DAMASK grids need an image of grain labels")
     used, inverse = np.unique(labels, return_inverse=True)
+    if used.min() < 0:
+        raise ValueError("DAMASK: every voxel needs a grain (a label below 0: none)")
     orientations = np.asarray(orientations, dtype=float)
     if orientations.ndim != 2 or orientations.shape[1] != 3 or len(orientations) <= used.max():
         raise ValueError("orientations: Bunge angles (degrees) of every grain label")
-    phases = np.ones(int(used.max()) + 1, dtype=np.int64)
+    phases = np.ones(len(orientations), dtype=np.int64)
     if grain_phases is not None:
         phases = np.asarray(grain_phases, dtype=np.int64)
+        if phases.shape != (len(orientations),):
+            raise ValueError(f"grain_phases: one phase per grain label, as the orientations "
+                             f"({len(orientations)}), got {phases.size}")  # fmt: skip
     names = {int(p): f"phase_{int(p)}" for p in np.unique(phases[used])}
     names.update({int(k): str(v) for k, v in (phase_names or {}).items()})
     grid = grains.with_data(inverse.reshape(labels.shape).astype(np.int32), name="material")

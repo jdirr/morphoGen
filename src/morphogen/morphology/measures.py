@@ -625,7 +625,7 @@ def _exact_grains(micro, seed) -> dict[str, float]:
         out["grain_aspect_ratio_median"] = float(np.median(semi[:, 0] / semi[:, 1]))
         if semi.shape[1] == 3:  # but in the plane
             out["grain_flatness_median"] = float(np.median(semi[:, 1] / semi[:, 2]))
-    phases = np.asarray(getattr(micro, "grain_phases", micro.cell_phases), dtype=np.int64)
+    phases = np.asarray(micro.label_phases, dtype=np.int64)
     volume = np.bincount(phases, shapes["volume"])
     for k in np.flatnonzero(volume):
         out[f"grain_fraction_{k}"] = float(volume[k] / volume.sum())

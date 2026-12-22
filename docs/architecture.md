@@ -393,7 +393,9 @@ Nothing is discretized. Every kind implements:
 
 Tessellations also give `labels(...)` (an image of germ indices), `cell_of(points)`,
 `cell_complex()` (the exact cells) and `cell_table()` (germs, weights, phases, Euler
-angles). `has_labels` tells which kinds have labels; the pipeline then measures their
+angles). `has_labels` tells which kinds have labels, and `label_phases` gives the phase of
+each value of `labels()`, None when they have no phase of their own (`cell_phases` is that of
+the cells, which are parts of grains in `seeded_laguerre`); the pipeline then measures their
 cells. `LatticeField` and `TilingField` hold the realizations of the lattice models: a
 phase per cell of a regular lattice or of a tiling, with optional labels, orientations
 and a continuous field. They are exact on their lattice and interpolated elsewhere.

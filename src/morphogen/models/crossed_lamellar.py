@@ -538,6 +538,11 @@ class CrossedLamellarStructure(Microstructure):
         """The phases of points (uint8)."""
         return self._phase_of(self._locate(points))
 
+    @property
+    def label_phases(self) -> np.ndarray:
+        """The phase of each label: that of its sign (the organic matter around it aside)."""
+        return np.where(self.label_signs > 0, PLUS, MINUS).astype(np.uint8)
+
     def labels_at(self, points) -> np.ndarray:
         """The labels of points (their laths, or their lamellae)."""
         return self._locate(points)["label"]

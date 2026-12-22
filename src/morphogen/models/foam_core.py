@@ -792,6 +792,16 @@ class FoamCoreStructure(Microstructure):
         """The phases of points (uint8)."""
         return self._evaluate(self._section_points(points), "phase")
 
+    @property
+    def label_phases(self) -> np.ndarray | None:
+        """The phase of each label: the outside, the sectors of the cortex and the core (None
+        for a core of cells, foam walls around voids)."""
+        if self.has_cells:
+            return None
+        phases = np.full(self.n_labels, CORTEX, dtype=np.uint8)
+        phases[0], phases[self._first_cell :] = VOID, FOAM
+        return phases
+
     def labels_at(self, points) -> np.ndarray:
         """The labels of points."""
         return self._evaluate(self._section_points(points), "label")

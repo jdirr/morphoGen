@@ -133,6 +133,37 @@ def test_damask_and_neper(tmp_path):
     assert "-n 7" in script and "-periodicity all" in script and "euler-bunge" in script
 
 
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"type": "seeded_laguerre", "aspect_ratio": 2.0,
+         "diameter": {"type": "uniform", "low": 1.5, "high": 2.5}},
+        {"type": "voronoi", "n_cells": 30, "anisotropy": 2.0},
+        {"type": "nucleation_growth", "nucleus_density": 0.1},
+    ],
+    ids=lambda config: config["type"],
+)  # fmt: skip
+def test_damask_gives_each_grain_its_phase(tmp_path, config):
+    """The grains of seeds, whose cells are those of the spheres that fill them, the grains
+    of a stretched structure and those of a growth on a lattice."""
+    config = {**config, "phase_fractions": [0.3, 0.3, 0.4], "crystal_orientations": True}
+    micro = mg.models.model_from_config(config).generate(mg.Domain.cube(8.0), seed=1)
+    grid = micro.domain.grid(16)
+    phases, grains = micro.voxelize(grid=grid).data, micro.labels(grid=grid)
+    assert len(micro.label_phases) == len(micro.orientations)
+    files = io.write_damask(tmp_path / "g", grains, micro.orientations, micro.label_phases)
+    grid = io.load_image(files[0], "material").data
+    materials = yaml.safe_load(files[1].read_text(encoding="utf-8"))["material"]
+    names = np.array([m["constituents"][0]["phase"] for m in materials])
+    assert set(names) == {"phase_0", "phase_1", "phase_2"}
+    assert np.array_equal(names[grid], np.char.add("phase_", phases.astype(str)))
+    with pytest.raises(ValueError, match="one phase per grain label, as the orientations"):
+        io.write_damask(tmp_path / "g", grains, micro.orientations, micro.label_phases[:-1])
+    with pytest.raises(ValueError, match="every voxel needs a grain"):
+        none = grains.with_data(grains.data - 1)
+        io.write_damask(tmp_path / "g", none, micro.orientations, micro.label_phases)
+
+
 def test_xdmf_images_and_chunked_volumes(tmp_path):
     rng = np.random.default_rng(1)
     phase = mg.VoxelImage(rng.integers(0, 3, (5, 6, 7)).astype(np.uint8), spacing=(0.5, 1, 2),

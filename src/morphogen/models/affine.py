@@ -271,6 +271,10 @@ class AffineStructure(Microstructure):
         return self.inner.has_labels
 
     @property
+    def label_phases(self) -> np.ndarray | None:
+        return self.inner.label_phases
+
+    @property
     def pointwise(self) -> bool:
         """If the inner realization is and, with turned axes, gives its labels and functions at
         any point (those of grids only are read in an image of the whole inner box)."""

@@ -445,6 +445,21 @@ def test_formats_of_voxels(tmp_path):
     assert {"boolean_spheres.raw", "image.png"} <= set(_files(result))
     for formats, match in [(["neper"], "Neper"), (["damask"], "DAMASK"), ([], "at least one")]:
         assert match in _error(session, "mesh_formats", {**params, "formats": formats})
+    # DAMASK: the phase of each grain of a growth, on its lattice
+    growth = {"type": "nucleation_growth", "nucleus_density": 1.0, "crystal_orientations": True,
+              "phase_fractions": [0.3, 0.3, 0.4]}  # fmt: skip
+    domain = Domain(size=4.0, periodic=True)
+    grains = model_from_config(growth).generate(domain, 1)
+    key, _ = session.folder()
+    session.add(key, "morphology", "growth", micro=grains, seed=1, model=growth,
+                domain=domain.to_dict(), phases={})  # fmt: skip
+    export = {"source": key, "formats": ["damask"], "resolution": 12}
+    _, folder = _run(session, "mesh_formats", export)
+    text = next(folder.glob("*_material.yaml")).read_text(encoding="utf-8")
+    found = [m["constituents"][0]["phase"] for m in yaml.safe_load(text)["material"]]
+    present = np.unique(grains.labels(12).data)
+    assert found == [f"phase_{k}" for k in grains.label_phases[present]]
+    assert set(found) == {"phase_0", "phase_1", "phase_2"}
     assert "cells" in _error(session, "mesh_formats", {**params, "image": "labels"})
     # a morphology of several phases: the implicit function of each phase, one file each
     model = model_from_config(
