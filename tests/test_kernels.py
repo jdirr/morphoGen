@@ -60,6 +60,19 @@ def test_rasterization_matches_brute_force(rng, round_caps):
     np.testing.assert_allclose(acc.signed_distance(pts), np.clip(ref_pts, -0.6, 0.6), atol=1e-9)
 
 
+def test_distance_far_from_fine_primitives(rng):
+    """The cells of the accelerator are no finer than a quarter of the band: cells of the size
+    of thin struts, each with all that is within many of their diameters, took a minute."""
+    start = rng.uniform(0, 10, (400, 3))
+    struts = Segments(start, start + rng.normal(0, 0.3, (400, 3)), np.full(400, 0.02))
+    dot = Spheres(np.full((1, 3), 5.0), np.array([0.02]))
+    acc = UnionAccelerator(dot, struts, np.zeros(3), np.full(3, 10.0), band=2.0)
+    assert acc.cell_h.min() >= 0.5
+    pts = rng.uniform(0, 10, (2000, 3))
+    ref = np.minimum(_brute_force_distance(pts, dot, struts), 2.0)
+    np.testing.assert_allclose(acc.signed_distance(pts), ref, atol=1e-9)
+
+
 def test_supersampling_counts_sub_voxels(rng):
     spheres = Spheres(rng.uniform(0, 4, (5, 3)), rng.uniform(0.5, 1.0, 5))
     lo, hi = np.zeros(3), np.full(3, 4.0)
