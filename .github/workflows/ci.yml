@@ -79,8 +79,8 @@ jobs:
           - { os: ubuntu-latest, python: "3.12", part: 2/2, tests: "not slow", gmsh: "gmsh>=4.13,<5" }
           - { os: windows-latest, python: "3.14", part: 1/2, tests: "not slow" }
           - { os: windows-latest, python: "3.14", part: 2/2, tests: "not slow" }
-          - { os: macos-latest, python: "3.14", part: 1/2, tests: "not slow" } # Apple Silicon
-          - { os: macos-latest, python: "3.14", part: 2/2, tests: "not slow" }
+          # Apple Silicon, in one piece: its runners are few, and a run without one fails
+          - { os: macos-latest, python: "3.14", part: 1/1, tests: "not slow" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
