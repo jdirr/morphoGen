@@ -87,7 +87,8 @@ class FibreTracks:
     fibre skipped (``gaps``); whether each section touches the frame of its slice
     (``cut``; merged sections included), and whether it was merged with a neighbour's and
     left whole (``merged``: more than 1.4 times the typical section of the image; its
-    centroid is not the fibre's, and the centre line passes it by)."""
+    centroid is not the fibre's, and the centre line passes it by); the broken tracks
+    joined (``stitches``)."""
 
     axis: int
     fibre: np.ndarray
@@ -100,6 +101,7 @@ class FibreTracks:
     gaps: np.ndarray = field(repr=False)
     cut: np.ndarray = field(repr=False, default=None)
     merged: np.ndarray = field(repr=False, default=None)
+    stitches: int = 0
 
     def __post_init__(self) -> None:
         if self.cut is None:
@@ -614,7 +616,8 @@ ASSIGNMENTS = ("optimal", "greedy")
 def _assign(pairs: list, assignment: str) -> list[tuple[int, int]]:
     """The links of one slice from the candidate pairs ``(cost, fibre, section)``: the
     one-to-one set of least total cost (Munkres' algorithm, as Czabaj et al. 2014 link
-    theirs), or the pairs taken in the order of their costs (``greedy``)."""
+    theirs; each cluster of competing pairs alone), or the pairs taken in the order of their
+    costs (``greedy``)."""
     if not pairs:
         return []
     if assignment == "greedy":
@@ -626,20 +629,293 @@ def _assign(pairs: list, assignment: str) -> list[tuple[int, int]]:
                 out.append((i, j))
         return out
     from scipy.optimize import linear_sum_assignment
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
 
     fibres = sorted({i for _, i, _ in pairs})
     sections = sorted({j for _, _, j in pairs})
     rf = {f: r for r, f in enumerate(fibres)}
     cs = {x: c for c, x in enumerate(sections)}
-    costs = np.array([c for c, _, _ in pairs])
-    # a pair left out costs more than any set of the pairs given, so that as many links as
-    # possible are made, the cheapest such set
-    big = 2.0 * float(costs.sum()) + 1.0
-    matrix = np.full((len(fibres), len(sections)), big)
-    for c, i, j in pairs:
-        matrix[rf[i], cs[j]] = min(matrix[rf[i], cs[j]], c)
-    rows, cols = linear_sum_assignment(matrix)
-    return [(fibres[r], sections[c]) for r, c in zip(rows, cols, strict=True) if matrix[r, c] < big]
+    nf = len(fibres)
+    a = np.array([rf[i] for _, i, _ in pairs])
+    b = np.array([cs[j] for _, _, j in pairs]) + nf
+    # the pairs that compete, cluster by cluster (Creveling et al. 2019): each solved alone
+    graph = coo_matrix((np.ones(len(pairs)), (a, b)), shape=(nf + len(sections),) * 2)
+    _, comp = connected_components(graph, directed=False)
+    out = []
+    by = {}
+    for q, (c, i, j) in enumerate(pairs):
+        by.setdefault(int(comp[a[q]]), []).append((c, i, j))
+    for group in by.values():
+        if len(group) == 1:
+            out.append((group[0][1], group[0][2]))
+            continue
+        gf = sorted({i for _, i, _ in group})
+        gs = sorted({j for _, _, j in group})
+        rf2 = {f: r for r, f in enumerate(gf)}
+        cs2 = {x: c for c, x in enumerate(gs)}
+        # a pair left out costs more than any set of the pairs given, so that as many links
+        # as possible are made, the cheapest such set
+        big = 2.0 * sum(c for c, _, _ in group) + 1.0
+        matrix = np.full((len(gf), len(gs)), big)
+        for c, i, j in group:
+            matrix[rf2[i], cs2[j]] = min(matrix[rf2[i], cs2[j]], c)
+        rows, cols = linear_sum_assignment(matrix)
+        out += [(gf[r], gs[c]) for r, c in zip(rows, cols, strict=True) if matrix[r, c] < big]
+    return out
+
+
+def _stitch(fibre: np.ndarray, slices: np.ndarray, centre: np.ndarray, merged: np.ndarray,
+            gaps: np.ndarray, n_slices: int, max_shift: float, max_slices: int,
+            assignment: str, min_length: int) -> tuple[np.ndarray, np.ndarray, int]:  # fmt: skip
+    """Broken tracks joined (Creveling, Whitacre & Czabaj 2019, sec. 2.2.4): a fibre that
+    ends before the last slice to one that starts after it, at most ``max_slices`` later,
+    both seen in at least ``min_length`` slices (shorter tracks are mostly false
+    detections, which Emerson et al. 2017 drop), where the motion of each, carried across
+    the gap, meets the other within ``max_shift``. Of the one-to-one sets of the most
+    stitches, the one of least total distance. The fibres renumbered in the order of their
+    first observations; their gaps; the stitches made."""
+    count = int(fibre.max()) + 1 if len(fibre) else 0
+    if count < 2 or max_slices < 0:
+        return fibre, gaps, 0
+    order = np.lexsort((slices, fibre))
+    bounds = np.searchsorted(fibre[order], np.arange(count + 1))
+    first = np.zeros(count, dtype=np.int64)
+    last = np.zeros(count, dtype=np.int64)
+    head_k = np.zeros(count)
+    tail_k = np.zeros(count)
+    head = np.zeros((count, 2))
+    tail = np.zeros((count, 2))
+    v_head = np.zeros((count, 2))
+    v_tail = np.zeros((count, 2))
+    for f in range(count):
+        idx = order[bounds[f] : bounds[f + 1]]
+        first[f], last[f] = slices[idx[0]], slices[idx[-1]]
+        clean = idx[~merged[idx]]
+        clean = clean if len(clean) else idx
+        a, b = clean[:MEMORY], clean[-MEMORY:]
+        head_k[f], tail_k[f] = slices[a[0]], slices[b[-1]]
+        head[f], tail[f] = centre[a[0]], centre[b[-1]]
+        if len(a) >= 2:
+            v_head[f] = (centre[a[-1]] - centre[a[0]]) / (slices[a[-1]] - slices[a[0]])
+        if len(b) >= 2:
+            v_tail[f] = (centre[b[-1]] - centre[b[0]]) / (slices[b[-1]] - slices[b[0]])
+    seen = np.bincount(fibre, minlength=count)
+    ends = np.nonzero((last < n_slices - 1) & (seen >= min_length))[0]
+    starts = np.nonzero((first > 0) & (seen >= min_length))[0]
+    if not len(ends) or not len(starts):
+        return fibre, gaps, 0
+    tree = spatial.cKDTree(head[starts])
+    pairs = []
+    for i, a in enumerate(ends):
+        reach = max_shift + float(np.linalg.norm(v_tail[a])) * (max_slices + 1)
+        for j in tree.query_ball_point(tail[a], reach):
+            b = int(starts[j])
+            gap = int(first[b] - last[a] - 1)
+            if b == a or gap < 0 or gap > max_slices:
+                continue
+            dz = head_k[b] - tail_k[a]
+            miss = 0.5 * (float(np.linalg.norm(tail[a] + v_tail[a] * dz - head[b]))
+                          + float(np.linalg.norm(head[b] - v_head[b] * dz - tail[a])))  # fmt: skip
+            if miss <= max_shift:
+                pairs.append((miss, i, j))
+    links = _assign(pairs, assignment)
+    if not links:
+        return fibre, gaps, 0
+    nxt = np.full(count, -1, dtype=np.int64)
+    has_prev = np.zeros(count, dtype=bool)
+    for i, j in links:
+        nxt[ends[i]] = starts[j]
+        has_prev[starts[j]] = True
+    new = np.full(count, -1, dtype=np.int64)
+    new_gaps = []
+    label = 0
+    for f in np.argsort(first, kind="stable"):
+        if has_prev[f]:
+            continue
+        g, total = int(f), 0
+        while g >= 0:
+            new[g] = label
+            total += int(gaps[g])
+            if nxt[g] >= 0:
+                total += int(first[nxt[g]] - last[g] - 1)
+            g = int(nxt[g])
+        new_gaps.append(total)
+        label += 1
+    return new[fibre], np.asarray(new_gaps, dtype=np.int64), len(links)
+
+
+DETECTIONS = ("sections", "templates")
+#: The reach (in radii) of the pixels whose fill makes the area of a template's fibre
+AREA_REACH = 1.5
+SCORES = ("contrast", "likelihood")
+
+
+def _disc(r: float, sub: int = 8) -> np.ndarray:
+    """The share of each pixel covered by a disc of radius ``r`` (pixels) at the centre of
+    a square of odd side."""
+    n = math.ceil(r + 0.5)
+    g = (np.arange(-n, n + 1)[:, None] + (np.arange(sub) + 0.5)[None] / sub - 0.5).ravel()
+    inside = (g[:, None] ** 2 + g[None, :] ** 2) <= r * r
+    return inside.reshape(2 * n + 1, sub, 2 * n + 1, sub).mean(axis=(1, 3))
+
+
+def _two_gaussians(x: np.ndarray, iters: int = 200) -> tuple[np.ndarray, ...]:
+    """The weights, means and variances of two Gaussians fitted to the grey levels ``x``
+    by expectation maximization, from Otsu's split (the second is the brighter)."""
+    from morphogen.morphology.segmentation import otsu
+
+    x = np.asarray(x, float).ravel()
+    t = otsu(x)
+    lo, hi = x[x <= t], x[x > t]
+    if not lo.size or not hi.size:
+        raise ValueError("track_fibres: the grey levels hold one phase")
+    w = np.array([lo.size, hi.size], float) / x.size
+    mu = np.array([lo.mean(), hi.mean()])
+    eps = 1e-12 * float(x.var()) + 1e-300
+    var = np.array([lo.var(), hi.var()]) + eps
+    old = -np.inf
+    for _ in range(iters):
+        lp = (np.log(w)[None] - 0.5 * np.log(2.0 * np.pi * var)[None]
+              - 0.5 * (x[:, None] - mu[None]) ** 2 / var[None])  # fmt: skip
+        top = lp.max(axis=1, keepdims=True)
+        lse = top[:, 0] + np.log(np.exp(lp - top).sum(axis=1))
+        g = np.exp(lp - lse[:, None])
+        n = g.sum(axis=0)
+        w = n / x.size
+        mu = (g * x[:, None]).sum(axis=0) / n
+        var = (g * (x[:, None] - mu[None]) ** 2).sum(axis=0) / n + eps
+        if lse.mean() - old < 1e-9:
+            break
+        old = lse.mean()
+    return w, mu, var
+
+
+def _scores(block: np.ndarray, r: float, score: str, model) -> np.ndarray:
+    """The match of a fibre's template of radius ``r`` (pixels) at each pixel of the slices
+    of ``block`` (slices first): ``contrast``, the fill against a disc of the fibre minus
+    its surround (the scale-normalized Laplacian of a Gaussian of width ``r / sqrt 2``,
+    ``0.74`` at the centre of a lone disc); ``likelihood``, the sum over the disc of
+    ``log P(F | c) / P(F)`` (Whitacre et al. 2016; Creveling et al. 2019, eq. 1)."""
+    if score == "contrast":
+        s = r / math.sqrt(2.0)
+        lap = ndimage.gaussian_filter(block, (0, s, s), order=(0, 2, 0), mode="nearest")
+        lap += ndimage.gaussian_filter(block, (0, s, s), order=(0, 0, 2), mode="nearest")
+        return -s * s * lap
+    from scipy import signal
+
+    w, mu, var = model
+    lf = -0.5 * np.log(2.0 * np.pi * var[1]) - 0.5 * (block - mu[1]) ** 2 / var[1]
+    lm = -0.5 * np.log(2.0 * np.pi * var[0]) - 0.5 * (block - mu[0]) ** 2 / var[0]
+    a, b = np.log(w[1]) + lf, np.log(w[0]) + lm
+    top = np.maximum(a, b)
+    post = np.exp(a - top - np.log(np.exp(a - top) + np.exp(b - top)))
+    llr = np.log(np.maximum(post, 1e-4) / w[1])
+    return signal.fftconvolve(llr, _disc(r)[None], mode="same", axes=(1, 2))
+
+
+def _template_radius(fill: np.ndarray) -> float:
+    """The radius (pixels, at most 40) of the fibres of a stack of fills (slices first), on
+    up to eight slices: first that of the template of the strongest mean contrast at its
+    peaks (small where the fibres touch, their surround bright), then twice the radius of
+    the fibres that number and fill the inner part of the slices, ``sqrt(phi A / (pi N))``."""
+    take = fill[np.linspace(0, len(fill) - 1, min(8, len(fill))).astype(int)]
+    side = min(take.shape[1:])
+    best, r = -np.inf, 1.0
+    for x in np.geomspace(1.0, max(1.5, min(side / 6.0, 40.0)), 40):
+        sc = _scores(take, float(x), "contrast", None)
+        size = 2 * math.ceil(x) + 1  # the peaks of a square (separable, fast) about them
+        mx = ndimage.maximum_filter(sc, size=(1, size, size), mode="nearest")
+        peaks = sc[(sc == mx) & (sc > 0.0)]
+        value = float(peaks.mean()) if peaks.size else -np.inf
+        if value > best:
+            best, r = value, float(x)
+    for _ in range(2):
+        m = math.ceil(2.0 * r)
+        inner = take[:, m:-m, m:-m] if min(take.shape[1:]) > 4 * m else take
+        found = _detect(take, r, "contrast", None, 0.1, np.ones(2), np.zeros(2))
+        n = sum(int(np.sum(np.all((c - 0.5 >= m) & (c - 0.5 < np.asarray(take.shape[1:]) - m),
+                                  axis=1))) for c, *_ in found)  # fmt: skip
+        if not n:
+            break
+        phi = float(np.clip(inner, 0.0, 1.0).mean())
+        r = math.sqrt(phi * inner[0].size / (math.pi * n / len(take)))
+    return r
+
+
+def _refine(f: np.ndarray, c: np.ndarray, r: float, reach: float, wide: float, n: int,
+            passes: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:  # fmt: skip
+    """The peaks ``c`` of a slice's fill ``f`` moved ``passes`` times to the centroid of
+    the fill (positive) over the pixels within ``reach`` nearer to them than to any other
+    peak; the sum of the fill over those within ``wide`` (their areas, pixels) and the
+    pixels of the frame within ``r`` (the part of the template's disc inside)."""
+    ny, nx = f.shape
+    c = np.asarray(c, float).reshape(-1, 2)
+    m = len(c)
+    area = np.zeros(m)
+    if not m:
+        return c, area, np.zeros(0)
+    grid = np.stack(np.mgrid[0:ny, 0:nx], axis=-1).reshape(-1, 2).astype(float)
+    values = f.ravel()
+    for _ in range(passes):
+        dist, owner = spatial.cKDTree(c).query(grid, distance_upper_bound=wide)
+        own = owner < m  # within reach of a peak, its nearest
+        o, d, v = owner[own], dist[own], values[own]
+        area = np.bincount(o, weights=v, minlength=m)
+        near = d <= reach
+        pos = np.clip(v[near], 0.0, None)
+        total = np.bincount(o[near], weights=pos, minlength=m)
+        ys = np.bincount(o[near], weights=pos * grid[own][near, 0], minlength=m)
+        xs = np.bincount(o[near], weights=pos * grid[own][near, 1], minlength=m)
+        moved = total > 0.0
+        c = c.copy()
+        c[moved] = np.stack([ys[moved], xs[moved]], axis=1) / total[moved, None]
+    # the pixels of the frame within r of each peak
+    k = math.ceil(r) + 1
+    off = np.stack(np.mgrid[-k : k + 1, -k : k + 1], axis=-1).reshape(-1, 2)
+    base = np.floor(c).astype(int)
+    pix = base[:, None, :] + off[None]
+    within = np.sum((pix - c[:, None, :]) ** 2, axis=2) <= r * r
+    framed = (pix[..., 0] >= 0) & (pix[..., 0] < ny) & (pix[..., 1] >= 0) & (pix[..., 1] < nx)
+    inside = np.sum(within & framed, axis=1).astype(float)
+    return c, area, inside
+
+
+def _detect(fill: np.ndarray, r: float, score: str, model, min_score: float,
+            h: np.ndarray, o: np.ndarray, chunk: int = 32, grey=None) -> list:  # fmt: skip
+    """The fibres found in each slice of a stack of fills (slices first) by templates of
+    radius ``r`` (pixels): the peaks of their score above ``min_score``, at least ``r``
+    apart, each moved to the centroid of the fill (positive) over the pixels within ``1.2
+    r`` that are nearer to it than to any other peak, twice; its area the sum of the fill
+    over those within ``1.5 r``, kept if at least half the template's disc within the
+    frame; cut if the reach of ``1.2 r`` crosses the frame."""
+    foot = _disc(r, sub=1) > 0
+    reach = 1.2 * r
+    wide = AREA_REACH * r
+    n = math.ceil(wide) + 1
+    ny, nx = fill.shape[1:]
+    out = []
+    for k0 in range(0, len(fill), chunk):
+        block = np.asarray(fill[k0 : k0 + chunk], dtype=float)
+        scored = block if grey is None else np.asarray(grey[k0 : k0 + chunk], dtype=float)
+        sc = _scores(scored, r, score, model)
+        mx = ndimage.maximum_filter(sc, footprint=foot[None], mode="constant", cval=-np.inf)
+        for q in range(len(block)):
+            cand = (sc[q] == mx[q]) & (sc[q] > min_score)
+            lab, m = ndimage.label(cand, structure=_PLANE)
+            c = np.array(ndimage.center_of_mass(cand, lab, np.arange(1, m + 1))).reshape(-1, 2)
+            f = block[q]
+            c, area, inside = _refine(f, c, r, reach, wide, n, passes=2)
+            keep = area >= 0.5 * np.minimum(inside, math.pi * r * r)
+            if not keep.all():  # the cells of the peaks dropped given back
+                c, area, inside = _refine(f, c[keep], r, reach, wide, n, passes=1)
+                keep = area >= 0.5 * np.minimum(inside, math.pi * r * r)
+            c, area = c[keep], area[keep]
+            cut = ((c[:, 0] < reach - 0.5) | (c[:, 1] < reach - 0.5)
+                   | (c[:, 0] > ny - 0.5 - reach) | (c[:, 1] > nx - 0.5 - reach))  # fmt: skip
+            out.append(((c + 0.5) * h + o, area * h[0] * h[1], np.arange(1, len(c) + 1),
+                        None, cut))  # fmt: skip
+    return out
 
 
 def _sections(mask: np.ndarray, h, separate: bool, prominence) -> np.ndarray:
@@ -661,7 +937,10 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
                  threshold: float | None = None, denoise: float = 0.0, separate: bool = True,
                  prominence: float | None = None, min_pixels: int = 4,
                  max_shift: float | None = None, max_gap: int = 2,
-                 assignment: str = "optimal") -> FibreTracks:  # fmt: skip
+                 assignment: str = "optimal", stitch: float | None = None,
+                 detect: str = "sections", radius: float | None = None,
+                 score: str = "contrast",
+                 min_score: float | None = None) -> FibreTracks:  # fmt: skip
     """The fibres of a volume image tracked through its slices normal to ``axis`` (see the
     module): ``phase`` of a phase image, or a grey image above ``threshold`` (Otsu's by
     default) once smoothed by a Gaussian of ``denoise`` (a length; none by default);
@@ -670,9 +949,21 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
     pixels; links within ``max_shift`` (physical, by default half the equivalent radius
     of the typical section) of the predictions, the set of least total cost (or the pairs
     in the order of their costs, ``assignment="greedy"``); fibres open for ``max_gap``
-    slices without a section."""
+    slices without a section; broken tracks, each a diameter long at least, stitched across
+    at most ``stitch`` along the axis (physical, by default two diameters of the typical
+    section; 0 for none) where their motions meet within ``max_shift``.
+
+    ``detect="templates"`` finds the fibres of each slice by templates of a section of
+    ``radius`` (physical; by default the radius whose template matches best) instead of
+    the threshold's sections: ``score="contrast"`` (a disc of the fibre's fill minus its
+    surround), or ``"likelihood"`` (Creveling et al.'s); peaks above ``min_score``
+    (0.1 of the fill, or 0 for the likelihood)."""
     if assignment not in ASSIGNMENTS:
         raise ValueError(f"track_fibres: assignment one of {ASSIGNMENTS}, got {assignment!r}")
+    if detect not in DETECTIONS:
+        raise ValueError(f"track_fibres: detect one of {DETECTIONS}, got {detect!r}")
+    if score not in SCORES:
+        raise ValueError(f"track_fibres: score one of {SCORES}, got {score!r}")
     if isinstance(image, VoxelImage):
         data = np.asarray(image.data)
         spacing = np.asarray(image.spacing, float)
@@ -683,54 +974,73 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
     if data.ndim != 3:
         raise ValueError(f"track_fibres: a 3D image, got shape {data.shape}")
     axis = int(axis)
-    if phase is not None:
-        mask = data == phase
-    else:
-        if denoise > 0.0:
-            data = ndimage.gaussian_filter(data.astype(np.float32), float(denoise) / spacing,
-                                           mode="nearest", truncate=4.0)  # fmt: skip
-        if threshold is None:
-            from morphogen.morphology.segmentation import otsu
-
-            threshold = otsu(data.ravel())
-        mask = data > threshold
-    mask = np.ascontiguousarray(np.moveaxis(mask, axis, 0))
-    if phase is None:  # the grey levels above the matrix's weigh the centroids
-        below, above = data[data <= threshold], data[data > threshold]
-        floor = float(np.median(below)) if below.size else float(np.min(data))
-        level = float(np.median(above)) if above.size else float(np.max(data))
-        fill = np.clip((data - floor) / max(level - floor, 1e-300), 0.0, 1.0)
-        weight = np.ascontiguousarray(np.moveaxis(fill, axis, 0))
-    else:
-        weight = mask.astype(np.float32)
     plane = [a for a in range(3) if a != axis]
     h = spacing[plane]
     o = origin[plane]
-    labels = _sections(mask, h, separate, prominence)
-    n_slices = mask.shape[0]
+    if phase is None:
+        if denoise > 0.0:
+            data = ndimage.gaussian_filter(data.astype(np.float32), float(denoise) / spacing,
+                                           mode="nearest", truncate=4.0)  # fmt: skip
+        # a large image: its levels from every few voxels
+        step = max(1, math.ceil((data.size / 2e7) ** (1.0 / 3.0)))
+        sample = data[::step, ::step, ::step].ravel() if step > 1 else data.ravel()
+        if threshold is None:
+            from morphogen.morphology.segmentation import otsu
 
-    # the sections of each slice: centroids and areas
-    per_slice = []
-    for k in range(n_slices):
-        lab = labels[k]
-        ids = np.unique(lab[lab > 0])
-        if not len(ids):
-            per_slice.append((np.zeros((0, 2)), np.zeros(0), ids, lab, np.zeros(0, bool)))
-            continue
-        counts = ndimage.sum_labels(np.ones_like(lab), lab, ids)
-        if phase is None:  # each section grown by a pixel: its edge's partial volumes
-            grown = np.where(lab > 0, lab, ndimage.maximum_filter(lab, size=3))
-            cen = np.array(ndimage.center_of_mass(weight[k], grown, ids)).reshape(-1, 2)
-            filled = ndimage.sum_labels(weight[k], grown, ids)
+            threshold = otsu(sample)
+        below, above = sample[sample <= threshold], sample[sample > threshold]
+        floor = float(np.median(below)) if below.size else float(np.min(sample))
+        level = float(np.median(above)) if above.size else float(np.max(sample))
+        # the grey levels above the matrix's weigh the centroids: the fill
+        unclipped = np.moveaxis(data, axis, 0).astype(np.float32)
+        unclipped -= np.float32(floor)
+        unclipped *= np.float32(1.0 / (level - floor) if level > floor else 1.0)
+    else:
+        unclipped = np.ascontiguousarray(np.moveaxis(data == phase, axis, 0), dtype=np.float32)
+    n_slices = unclipped.shape[0]
+    if detect == "sections":
+        if phase is None:
+            mask = np.ascontiguousarray(np.moveaxis(data > threshold, axis, 0))
+            weight = np.clip(unclipped, 0.0, 1.0)
         else:
-            cen = np.array(ndimage.center_of_mass(weight[k], lab, ids)).reshape(-1, 2)
-            filled = counts
-        frame = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
-        cut = np.isin(ids, frame)
-        big = counts >= int(min_pixels)
-        per_slice.append(
-            ((cen[big] + 0.5) * h + o, filled[big] * h[0] * h[1], ids[big], lab, cut[big])
-        )
+            mask, weight = unclipped > 0.5, unclipped
+    if detect == "templates":
+        if radius is None:
+            r_px = _template_radius(unclipped)
+        else:
+            r_px = float(radius) / float(np.sqrt(h[0] * h[1]))
+        if score == "likelihood":
+            grey = np.moveaxis(np.asarray(data, float), axis, 0)
+            step = max(1, round((grey.size / 2e6) ** (1.0 / 3.0)))
+            model = _two_gaussians(grey[::step, ::step, ::step])
+            lowest = 0.0 if min_score is None else float(min_score)
+        else:
+            model, grey = None, None
+            lowest = 0.1 if min_score is None else float(min_score)
+        per_slice = _detect(unclipped, r_px, score, model, lowest, h, o, grey=grey)
+    else:
+        labels = _sections(mask, h, separate, prominence)
+        per_slice = []
+        for k in range(n_slices):
+            lab = labels[k]
+            ids = np.unique(lab[lab > 0])
+            if not len(ids):
+                per_slice.append((np.zeros((0, 2)), np.zeros(0), ids, lab, np.zeros(0, bool)))
+                continue
+            counts = ndimage.sum_labels(np.ones_like(lab), lab, ids)
+            if phase is None:  # each section grown by a pixel: its edge's partial volumes
+                grown = np.where(lab > 0, lab, ndimage.maximum_filter(lab, size=3))
+                cen = np.array(ndimage.center_of_mass(weight[k], grown, ids)).reshape(-1, 2)
+                filled = ndimage.sum_labels(weight[k], grown, ids)
+            else:
+                cen = np.array(ndimage.center_of_mass(weight[k], lab, ids)).reshape(-1, 2)
+                filled = counts
+            frame = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+            cut = np.isin(ids, frame)
+            big = counts >= int(min_pixels)
+            per_slice.append(
+                ((cen[big] + 0.5) * h + o, filled[big] * h[0] * h[1], ids[big], lab, cut[big])
+            )
     areas = np.concatenate([p[1] for p in per_slice]) if per_slice else np.zeros(0)
     if not len(areas):
         raise ValueError("track_fibres: no section in the image")
@@ -754,7 +1064,8 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
     def observe(f: int, k: int, c: np.ndarray, a: float, edge: bool) -> None:
         if last_seen[f] >= 0 and k - last_seen[f] > 1:
             gaps[f] += k - last_seen[f] - 1
-        merged = a > MERGED_AREA * typical  # with a neighbour, and left whole
+        # with a neighbour, and left whole (a template's peak is one fibre)
+        merged = detect == "sections" and a > MERGED_AREA * typical
         if not merged or not history[f]:
             history[f].append((k, c))
         last_seen[f] = k
@@ -780,9 +1091,11 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
             pred = np.array([predict(f, k) for f in open_f])
             # sections holding the predictions of several fibres: split among them
             px = np.floor((pred - o) / h).astype(int)
-            inside = np.all((px >= 0) & (px < np.asarray(lab.shape)), axis=1)
+            shape = lab.shape if lab is not None else (0, 0)  # templates: none to share
+            inside = np.all((px >= 0) & (px < np.asarray(shape)), axis=1)
             hit = np.zeros(len(open_f), dtype=np.int64)
-            hit[inside] = lab[px[inside, 0], px[inside, 1]]
+            if lab is not None:
+                hit[inside] = lab[px[inside, 0], px[inside, 1]]
             index = {int(s): j for j, s in enumerate(ids)}
             for s in np.unique(hit[hit > 0]):
                 j = index.get(int(s))
@@ -825,18 +1138,33 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
         for j in np.nonzero(free)[0]:
             start(k, cen[j], float(area[j]), bool(cut[j]))
 
+    fibre = np.asarray(obs_fibre, dtype=np.int64)
+    sl = np.asarray(obs_slice, dtype=np.int64)
+    centres = np.asarray(obs_centre, dtype=float).reshape(-1, 2)
+    merged_obs = np.asarray(obs_merged, dtype=bool)
+    gaps_arr = np.asarray(gaps, dtype=np.int64)
+    if stitch is None:
+        stitch = 4.0 * math.sqrt(typical / math.pi)
+    stitched = 0
+    if stitch > 0.0:
+        most = int(float(stitch) / spacing[axis])
+        shortest = max(3, round(2.0 * math.sqrt(typical / math.pi) / spacing[axis]))
+        fibre, gaps_arr, stitched = _stitch(fibre, sl, centres, merged_obs, gaps_arr,
+                                            n_slices, max_shift, most, assignment,
+                                            shortest)  # fmt: skip
     return FibreTracks(
         axis=axis,
-        fibre=np.asarray(obs_fibre, dtype=np.int64),
-        slice=np.asarray(obs_slice, dtype=np.int64),
-        centre=np.asarray(obs_centre, dtype=float).reshape(-1, 2),
+        fibre=fibre,
+        slice=sl,
+        centre=centres,
         area=np.asarray(obs_area, dtype=float),
         spacing=tuple(float(x) for x in spacing),
         origin=tuple(float(x) for x in origin),
         shape=tuple(int(n) for n in data.shape),
-        gaps=np.asarray(gaps, dtype=np.int64),
+        gaps=gaps_arr,
         cut=np.asarray(obs_cut, dtype=bool),
-        merged=np.asarray(obs_merged, dtype=bool),
+        merged=merged_obs,
+        stitches=stitched,
     )
 
 

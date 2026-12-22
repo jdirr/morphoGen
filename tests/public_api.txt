@@ -9674,8 +9674,10 @@ morphogen.morphology.boolean_checks.Check.as_dict(self)
 morphogen.morphology.boolean_checks.HYPOTHESES
 morphogen.morphology.boolean_checks.VERDICTS
 morphogen.morphology.boolean_checks.boolean_checks(image, phase=1, *, false_alarm=0.001, z=None, rtol=0.05, euler_rtol=0.25, blocks=None, floor=0.05, max_size=None)
+morphogen.morphology.fibre_tracking.AREA_REACH
 morphogen.morphology.fibre_tracking.ASSIGNMENTS
-morphogen.morphology.fibre_tracking.FibreTracks(axis, fibre, slice, centre, area, spacing, origin, shape, gaps, cut=None, merged=None)
+morphogen.morphology.fibre_tracking.DETECTIONS
+morphogen.morphology.fibre_tracking.FibreTracks(axis, fibre, slice, centre, area, spacing, origin, shape, gaps, cut=None, merged=None, stitches=0)
 morphogen.morphology.fibre_tracking.FibreTracks.angles(self, *, smoothing=None, min_slices=2)
 morphogen.morphology.fibre_tracking.FibreTracks.centreline(self, i, *, smoothing=0.0)
 morphogen.morphology.fibre_tracking.FibreTracks.count
@@ -9689,8 +9691,9 @@ morphogen.morphology.fibre_tracking.FibreTracks.structure(self, *, radius=None, 
 morphogen.morphology.fibre_tracking.FibreTracks.whole(self)
 morphogen.morphology.fibre_tracking.MEMORY
 morphogen.morphology.fibre_tracking.MERGED_AREA
+morphogen.morphology.fibre_tracking.SCORES
 morphogen.morphology.fibre_tracking.model_centrelines(micro, heights)
-morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, max_gap=2, assignment='optimal')
+morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, max_gap=2, assignment='optimal', stitch=None, detect='sections', radius=None, score='contrast', min_score=None)
 morphogen.morphology.identification.CANDIDATES
 morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
 morphogen.morphology.identification.Candidate.total
@@ -10726,6 +10729,26 @@ morphogen.validation.dvc_challenge.fetch(names, directory, *, timeout=600.0, lar
 morphogen.validation.dvc_challenge.noise_results(path)
 morphogen.validation.dvc_challenge.paper_axes(vector)
 morphogen.validation.dvc_challenge.volumes(path, *, names=None)
+morphogen.validation.fibre_scans.EMERSON
+morphogen.validation.fibre_scans.EMERSON_FILES
+morphogen.validation.fibre_scans.EMERSON_URL
+morphogen.validation.fibre_scans.JEPPESEN
+morphogen.validation.fibre_scans.JEPPESEN_FILES
+morphogen.validation.fibre_scans.JEPPESEN_MARGIN
+morphogen.validation.fibre_scans.JEPPESEN_REACH
+morphogen.validation.fibre_scans.JEPPESEN_RECORD
+morphogen.validation.fibre_scans.detection_rate(found, reference, *, tolerance, margin=0.0, shape=None)
+morphogen.validation.fibre_scans.emerson_centre_lines(path)
+morphogen.validation.fibre_scans.emerson_orientation(lines, *, processed=False, depth=None, difference=None)
+morphogen.validation.fibre_scans.emerson_scan(path, *, region=True)
+morphogen.validation.fibre_scans.emerson_test_slice(path)
+morphogen.validation.fibre_scans.fetch_emerson(directory, *, timeout=600.0)
+morphogen.validation.fibre_scans.fetch_jeppesen(directory, samples=('pultruded', 'prepreg'), *, timeout=600.0)
+morphogen.validation.fibre_scans.jeppesen_mask(volume, *, threshold=None, bins=1024)
+morphogen.validation.fibre_scans.jeppesen_orientation(volume, mask, sample, *, block=64, step=1)
+morphogen.validation.fibre_scans.jeppesen_volume(path, sample)
+morphogen.validation.fibre_scans.read_txm(path, *, images=None, rows=None, columns=None)
+morphogen.validation.fibre_scans.streamed_members(path, prefixes=('',))
 morphogen.validation.heather.ARCHIVE
 morphogen.validation.heather.MD5
 morphogen.validation.heather.MEMBER

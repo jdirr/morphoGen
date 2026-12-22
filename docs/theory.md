@@ -33717,10 +33717,12 @@ gradient of strain (bending) is not taken. The shear law is that of the ply in i
 
 The orientation of §325 is that of the voxels. Tracking follows each fibre through the
 slices of a scan, as Czabaj, Riccio & Whitacre (2014) and Emerson et al. (2017) do for
-unidirectional composites; they find the centres otherwise, by matching templates of a fibre
-(Czabaj et al.) or by a classifier trained to mark a small region about each centre, so that
-the marks of touching fibres do not merge (Emerson et al.). It gives the arrangement of a
-real specimen to the solvers, and the parameters of `long_fibers` (§95) to the models.
+unidirectional composites. They find the centres by matching templates of a fibre (Czabaj
+et al.; Whitacre, Wood & Czabaj 2016; Creveling, Whitacre & Czabaj 2019), or by a classifier
+trained to mark a small region about each centre, so that the marks of touching fibres do
+not merge (Emerson et al.). morphoGen finds them as the sections of a threshold or by
+templates (`detect`). Tracking gives the arrangement of a real specimen to the solvers, and
+the parameters of `long_fibers` (§95) to the models.
 
 **The sections.** The image is cut by the planes of its voxels normal to `axis`. The fibres
 are a phase of a phase image, or the voxels of a grey image above a threshold (Otsu's by
@@ -33734,15 +33736,42 @@ by a pixel, so that the partial volumes of its edge count, and its area is the s
 fill. For a phase image the centroid is that of its pixels, and its area their count. The
 typical section is the median of all the sections of the image.
 
+**The templates** (`detect="templates"`). Czabaj et al. (2014) match templates of a section
+cut from the scan. Whitacre et al. (2016) and Creveling et al. (2019) use synthetic ones, a
+disc of the fibre's radius: they fit two Gaussians to the grey levels by expectation
+maximization and score each position by the sum over the disc of `log P(F|c)/P(F)`, the
+posterior of a fibre over its prior (their eq. 1), positive where the disc is more likely
+fibre than not (`score="likelihood"`). That score sees only the disc. Where fibres touch, as
+at the fractions of composites, the disc placed between two of them still covers fibre, and
+their peaks merge: on the test slice of Emerson et al. it finds 0.74 of the fibres (§337).
+Centres found as the ultimate points of eroded sections break where fibres are packed
+tight, as Sencu et al. (2016) report, and so does the watershed of sections here (below).
+The template of `score="contrast"`, the default, is the fibre against its surround: the fill
+correlated with a disc of the fibre's radius less a ring about it, the scale-normalized
+Laplacian of a Gaussian of width `σ = r/√2`, `−σ²∇²G_σ`. Its response at the centre of a lone
+disc of radius `r` is largest at that width, `2/e = 0.74`; between two touching fibres it is a
+saddle. Its peaks above 0.1 (`min_score`), at least a radius apart, are the fibres. Each is
+moved twice to the centroid of the positive fill over the pixels within `1.2r` that are
+nearer to it than to any other peak (its Voronoi cell). Its area is the sum of the fill over
+its cell within `1.5r`. A peak is kept if that area is at least half of the part of the
+template's disc inside the frame: a peak in the matrix has none. The cells of the peaks left
+out are given back before the areas are read. A section within `1.2r` of the frame is cut.
+The radius is `radius`, or it is found: first that of the template of the strongest mean
+contrast at its peaks on eight slices, which is small where fibres touch (their neighbours
+brighten its surround), then twice `√(φA/πN)`, from the `N` fibres found in the inner part
+of the slices and their fill `φ`. Each peak is one fibre: no section is merged or shared.
+
 **The links.** Slice after slice, each fibre still open predicts its centre from its own
 motion (its shift per slice over its last five observations). Sections are linked to
 fibres within `max_shift` of the predictions (by default half the equivalent radius of the
 typical section; times the square root of the slices since the fibre was last seen). The
 cost of a pair is the distance plus `max_shift` for every slice skipped, so that continuing
 a fibre beats reviving one that paused. Of the one-to-one sets of the most links, the one
-of least total cost is taken (Munkres' algorithm, as Czabaj et al. 2014 link theirs;
-`assignment="greedy"` takes the pairs in the order of their costs, which gave the same
-tracks in every case below: with a gate of half a radius, links rarely compete). A section
+of least total cost is taken (Munkres' algorithm, as Czabaj et al. 2014 link theirs; each
+cluster of competing pairs alone, as Creveling et al. 2019 split their selections, so that a
+slice of thousands of fibres costs little; `assignment="greedy"` takes the pairs in the order
+of their costs, which gave the same tracks in every case below: with a gate of half a
+radius, links rarely compete). A section
 that holds the predictions of two fibres or more and is at least 1.4 times the typical section
 is fibres touching that the watershed left as one: its pixels are shared among them, each
 to the nearest prediction. A section linked to a fibre that is more than 1.4 times the
@@ -33750,6 +33779,17 @@ typical section is merged with a neighbour's that no prediction split. Its centr
 between the two fibres, so the centre line bridges it as a slice missed. A fibre without
 a section stays open for `max_gap` slices, then ends; a section left over starts a fibre.
 A fibre never branches.
+
+**Stitching** (`stitch`; Creveling et al. 2019, sec. 2.2.4). After the slices, a fibre that
+ends before the last slice is joined to one that starts after it, at most `stitch` later (by
+default two diameters of the typical section). Both must be seen in at least a diameter of
+slices: shorter tracks are mostly false detections, which Emerson et al. (2017) drop. The
+motion of each, carried across the gap, must meet the other within `max_shift`. Of the
+one-to-one sets of the most stitches, the one of least total distance is taken, and chains of
+stitches join several tracks. The gate does not grow with the gap: a fibre's motion carries
+it across a few diameters within much less than half a radius. A gate growing with the gap
+stitched the fragments of noisy scans to the ends of fibres: 770 stitches and a
+misalignment four times too large at 500 photons, before the lengths were required.
 
 **The fibres.** The centre line of a fibre is its centroids in the order of the slices, the
 slices it missed interpolated. Its equivalent radius is `√(A cos t/π)`, with `A` the median
@@ -33795,7 +33835,17 @@ fraction, radius, smoothed misalignment and correlation lengths measured.
 **Checked** (`tests/test_fibre_tracking.py`):
 - four straight fibres of partial volumes: found whole, their centres within 0.03 of a
   pixel, their radii within 1 %, their angles nil;
-- a fibre missing from two slices: bridged with `max_gap = 2`, broken in two with 1;
+- a fibre missing from two slices: bridged with `max_gap = 2`; with 1, broken in two
+  without stitching and stitched back with it;
+- three wavy fibres missing from six slices: stitched, each spans the image again, joined
+  to its own continuation;
+- the assignment by clusters: the most links, of least cost, as a search of every set finds
+  them (150 random problems);
+- the templates on fibres four pixels across, blurred and noisy: 0.98 of the sections found
+  within half a radius against 0.94 for the threshold's, nearer to their centres, of the
+  right radius; the radius found within 6 % at four and ten pixels across; Creveling et
+  al.'s likelihood: the two Gaussians of a mixture found, four separated fibres in noise
+  found; a fibre cut by the frame found, flagged cut, of its visible area;
 - two fibres drifting into each other, the watershed off: their merged sections shared,
   both kept to the end;
 - the frame: a fibre across it not whole, the other whole;
@@ -33840,10 +33890,50 @@ known: `structure(radius=...)` and `periodic(radius=...)` take it).
 Smoothing the scan by two voxels merges neighbours (recall 0.40 to 0.85); without smoothing,
 the watershed splits the noisy sections of 500 photons into a thousand fragments of tracks.
 
+**Sections against templates** (the same two models and scans, the voxels 0.5, 0.7, 1.0
+and 1.25: 10 to 4 pixels across a fibre; the sections the better of no smoothing and a
+voxel's, the templates of the radius found, or given (*) where it was not found; recall,
+misalignment, `l`, `l_t` and the fibres that `identify` used):
+
+| | pixels across | photons | sections | templates |
+|---|---|---|---|---|
+| 0.55, `l` 10, `l_t` 6 | 10 | 2000 | 1.000; 2.80°, 10.2, 4.0 (26) | 0.999; 2.51°, 10.4, 4.0 (31) |
+| | 10 | 500 | 0.982; 3.33°, 9.6, 4.3 (24) | 0.968; 2.79°, 9.8, 3.8 (29) |
+| | 7.1 | 2000 | 0.990; 3.31°, 8.5, 4.0 (28) | 0.989; 2.81°, 10.6, 4.1 (27) |
+| | 7.1 | 500 | 0.946; 4.77°, 11.4, 11.0 (2) | 0.900; 3.54°, 7.8, 3.6 (20) |
+| | 5 | 2000 | 0.970; 3.80°, 7.2, 3.5 (23) | 0.984; 2.75°, 10.0, 3.9 (27) |
+| | 5 | 500 | 0.757; 15.5°, 9.5, 0.2 (5) | 0.857*; 4.90°, 4.4, 3.0 (13) |
+| | 4 | 2000 | 0.846; 6.22°, 5.5, 3.7 (13) | 0.958; 3.27°, 7.8, 3.5 (25) |
+| | 4 | 500 | 0.334; 15.4°, 10.6, 0.2 (4) | 0.561*; 6.23°, 10.3, 3.8 (2) |
+| 0.45, `l` = `l_t` = 12 | 10 | 2000 | 0.986; 4.21°, 9.5, 12.6 (21) | 0.993; 2.83°, 13.1, 16.2 (23) |
+| | 10 | 500 | 0.956; 4.17°, 13.1, 8.6 (21) | 0.968; 3.00°, 11.8, 12.1 (21) |
+| | 7.1 | 2000 | 0.988; 3.32°, 10.7, 9.5 (21) | 0.991; 2.99°, 11.8, 13.5 (22) |
+| | 7.1 | 500 | 0.917; 4.55°, 7.7, 7.8 (20) | 0.905; 3.64°, 8.7, 6.4 (15) |
+| | 5 | 2000 | 0.947; 3.88°, 9.9, 10.8 (18) | 0.985; 3.30°, 11.8, 12.6 (20) |
+| | 5 | 500 | 0.807; 16.3°, 7.9, 5.9 (7) | 0.880*; 4.50°, 5.0, 5.8 (13) |
+| | 4 | 2000 | 0.841; 8.15°, 4.4, 9.1 (11) | 0.955; 3.34°, 10.5, 8.8 (19) |
+| | 4 | 500 | 0.438; 9.54°, 47.5, 0.1 (3) | 0.665*; 5.14°, 4.8, 6.5 (3) |
+
+The templates link no fibre to the wrong one in any of these scans (the sections up to 25
+times along the whole tracks). Below seven pixels across a fibre the sections lose touching
+fibres and their tracks kink; the templates keep the misalignment within 0.7° of the
+noiseless images' (2.57° and 2.77°) down to four pixels at 2000 photons. At 500 photons and a blur of a voxel
+both fail below seven pixels: the radius found by the templates is then wrong (recall 0.20),
+and given, the templates still find only 0.56 to 0.88. Creveling et al.'s likelihood finds
+0.89 to 0.99 at ten pixels, 0.41 to 0.82 at four and five pixels and 2000 photons. The templates' fraction comes out
+8 to 16 % low on the scans, their partial-volume images within 2 %: the noise spreads the
+fill beyond the cells. Their radii, from the median sections, are right within 9 %. The
+templates take about twice the time of the sections (2.6 s against 1.4 s for the million
+voxels of ten pixels across, the radius found), the likelihood five times more; a slice of
+Emerson et al.'s scan, 600 × 600 pixels and 4900 fibres, about a second.
+
 *Limits.* The fibres run along an axis, cross the slices once, and never branch; a fibre
-that ends (a broken fibre), or a track broken by a section missed longer than `max_gap`, is
-two: no fragments are stitched afterwards, as Czabaj et al. (2014) do. The watershed and the merges of touching sections depend
-on their shapes: fibres pressed together over long lengths, or flattened, are not split. The
+that ends (a broken fibre) is two, and so is a track broken for longer than `stitch`, or
+whose pieces are shorter than a diameter. The watershed and the merges of touching sections
+depend on their shapes: fibres pressed together over long lengths, or flattened, are not
+split. The templates are discs: a fibre tilted far from the axis (an ellipse) or of another
+size than the others is matched worse. Their areas come out low in noisy scans (below)
+while their radii, from the median section, do not. The
 identified model is that of `long_fibers`: a Gaussian waviness, one radius. Without
 `calibrate` the misalignment is the measured angle at the scale of the smoothing.
 
@@ -33906,6 +33996,93 @@ to 1.1° RMS, 7 to 16 steps, 0.1 s.
 leaves the fraction of a small region to chance (±0.025 for 35 fibres). The drift taken off
 turns the fibres slightly. The fibres near the seams are moved apart where the region was
 not periodic: the cell is a periodic image of the region, not the region.
+
+## 337. Fibres of public scans measured against their papers (`validation.fibre_scans`)
+
+§325 and §327 are checked on images whose truth is known. Two groups published scans of
+carbon fibre composites with what they measured on them, and the settings that measured it.
+`validation.fibre_scans` fetches them, reads them, and measures the same things with
+morphoGen's functions; `examples/fibre_scans.py` runs it all (about 35 minutes, 5.3 GB of data).
+
+**Jeppesen et al. (2021).** Their pultruded and pre-preg scans (Zeiss Xradia 520, 2.87 µm,
+1003 images of 1013 × 992, TXM files of 2 GB; Zenodo 4446499, CC BY 4.0) are read from their
+OLE streams (`read_txm`). Their notebooks give the rest: the crop (853 × 658 × 637 and
+853 × 582 × 603 voxels, the pre-preg's turned by `np.rot90(k=1, axes=(1, 2))`), the scales
+`σ` = 1.275 and `ρ` = 2.55 voxels (half the fibre diameter of 7.3 µm, and the diameter), and
+the voxels measured. Those are the reconstructed voxels eroded by the filters' reach (10
+voxels, scipy's cross), 25 voxels off every face, above Otsu's threshold on 1024 bins. The
+angles are `θ` to the axis of the images `X` and the projections `Θ_XY = arctan(v_Y/v_X)` and
+`Θ_XZ = arctan(v_Z/v_X)` (their eq. 6), and `η_o` is the mean of `cos⁴θ` (their eq. 5).
+`jeppesen_orientation` measures them with `fibre_orientation` by blocks of 64 images, each
+with the filters' reach about it, on all the voxels (188 and 138 million):
+
+| | median `θ` | mean `Θ_XY` | SD `Θ_XY` | mean `Θ_XZ` | SD `Θ_XZ` | `η_o` |
+|---|---|---|---|---|---|---|
+| pultruded, morphoGen | 1.315° (1.3° in bins of 0.1°) | 0.186° | 1.751° | 0.457° | 1.179° | 0.9973 |
+| pultruded, Jeppesen et al. | 1.3° | 0.19° | 1.75° | −0.46° | 1.18° | 0.9973 |
+| pre-preg, morphoGen | 1.975° (1.9° in bins) | 0.301° | 3.439° | −0.500° | 2.766° | 0.9924 |
+| pre-preg, Jeppesen et al. | 1.9° | | 3.42° | | 2.75° | 0.9924 (notebook) |
+
+Their medians are read from a histogram of 0.1° (the left edge of the bin where the
+cumulative share passes one half), which gives theirs exactly. The spreads agree within
+0.1 % and 0.6 %. Our Otsu thresholds are 25 161 and 14 416, against 25 181 and 14 463 in
+their notebooks (skimage's histogram). The mean of `Θ_XZ` of the pultruded scan has the
+paper's magnitude and the opposite sign. Their code (`structure_tensor_workers.py` on the
+record) computes it as `arctan(v_Z/v_X)` as here, and the sign of an eigenvector cancels
+in the ratio. The difference is therefore one of the direction of the columns, as their TXM
+reader returns them, which we cannot check without it; the spreads, `θ` and `η_o` do not
+depend on it. 12 and 8.5 minutes on one core.
+
+**Emerson et al. (2017).** Their carbon fibre scan (Zeiss Xradia 410, 0.964 µm, 995 slices
+of 1017 × 992, fibres of 7 µm: 7.3 pixels across) is in an archive whose directory is
+missing: the file on the server ends at 1 079 099 392 bytes, after 708 whole glass fibre
+slices, inside the next.
+`streamed_members` reads its entries from their local headers, each checked against its CRC:
+the 995 carbon slices, their notes and the labelled images are whole. Their test slice
+(300 × 300 pixels, not used to train their classifier) holds 1184 hand-marked centres. On
+the 1068 of them more than a diameter from its sides, within half a radius:
+
+| | found | false (no mark within half a radius) | mean distance |
+|---|---|---|---|
+| sections (Otsu, the watershed) | 0.973 | 92 | 0.55 pixels |
+| templates (radius found) | 0.997 | 25 | 0.55 pixels |
+| templates (radius 3.5 µm given) | 0.987 | 23 | 0.55 pixels |
+| likelihood (Creveling et al.) | 0.744 | 2 | 0.55 pixels |
+| Emerson et al.'s classifier (their Fig. 10) | 1.0 | | |
+
+Their Table 2 holds the means of the angles of the local orientation of their fibres: the
+differences of their centre lines over `D` = 30 slices (`R` = 4 diameters), after their
+processing and in their reference frame. Their centre lines (5635 fibres, 4.34 million points)
+are already processed and turned: on them `emerson_orientation` gives 1.609°, 1.235° and
+0.790° for `⟨θ⟩`, `⟨|θ_x|⟩` and `⟨|θ_y|⟩`, against their 1.61°, 1.23° and 0.79°, from the
+5370 fibres longer than `D`. Their processing is applied to morphoGen's tracks. Fibres are
+split where more than 5 slices are missed, those shorter than 10 slices dropped, the slices
+missed interpolated, and the trajectories smoothed by a moving mean of 30 slices (the kind of
+kernel is not given). Then the frame is turned: the mean of the end-to-end slopes of the
+fibres through the whole depth onto `z` (`θ_MF`, `φ_MF`), and about it by `φ_PC`, so that the
+principal axis of the slopes lies along `x`.
+
+morphoGen tracked their analysed region (600 × 600 pixels, 900 slices, read from the
+archive) by templates of the radius found (3.25 pixels, 3.1 µm, for fibres of 7 µm nominal):
+31 807 tracks, 1285 stitches, 13 minutes. After their processing, 6058 fibres, 4166 of them
+through the whole depth, against their 5635:
+
+| | `⟨θ⟩` | `⟨\|θ_x\|⟩` | `⟨\|θ_y\|⟩` | `θ_MF` |
+|---|---|---|---|---|
+| morphoGen's tracks | 1.590° | 1.230° | 0.773° | 2.127° |
+| their centre lines, here | 1.609° | 1.235° | 0.790° | |
+| Emerson et al., Table 2 and section 5.2 | 1.61° | 1.23° | 0.79° | 2.14° |
+
+The angles agree within 1.3 %, 0 % and 2.2 %, the tilt of the mean direction within 0.6 %.
+Its azimuth `φ_MF` and the turn `φ_PC` (108.9° and 74.5° here, 18.85° and 16.60° theirs)
+depend on the directions they give to `x` and `y` in their images, which their files do not
+state; no one relabelling of the axes maps both, so they are not compared.
+
+*Limits.* Both comparisons are of methods, not against a truth: of the structure tensor
+against their structure tensor, of morphoGen's tracks against theirs. Jeppesen et al.'s
+results are reproduced on their crop and mask only, with their scales; the glass fibre
+fabric of their paper (6.3 GB, its bundles of several directions) is not used. Emerson et
+al.'s glass fibre scan is incomplete on their server.
 
 ## References
 
@@ -36538,3 +36715,13 @@ See [specification.md](specification.md#14-references). In addition:
 * Emerson, M. J., Dahl, V. A., Conradsen, K., Mikkelsen, L. P., Dahl, A. B. (2018).
   Statistical validation of individual fibre segmentation from tomograms and microscopy.
   *Compos. Sci. Technol.* 160, 208–215.
+* Creveling, P. J., Whitacre, W. W., Czabaj, M. W. (2019). A fiber-segmentation algorithm
+  for composites imaged using X-ray microtomography: development and validation. *Compos.
+  Part A* 126, 105606.
+* Sencu, R. M., Yang, Z., Wang, Y. C., Withers, P. J., Rau, C., Parson, A., Soutis, C.
+  (2016). Generation of micro-scale finite element models from synchrotron X-ray CT images
+  for multidirectional carbon fibre reinforced composites. *Compos. Part A* 91, 85–95.
+* Whitacre, W. W., Wood, R. J., Czabaj, M. W. (2016). Extension of automated 3D digital
+  reconstruction to multi-directional fiber reinforced composite microstructures. *57th
+  AIAA/ASCE/AHS/ASC Structures, Structural Dynamics, and Materials Conference*, AIAA
+  2016-1233.

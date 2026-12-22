@@ -286,7 +286,15 @@ percentile, and the eigenvalues of `a2`.
 of an image normal to its `axis` (z by default). It takes a phase of a phase image, or a
 grey image above a threshold (Otsu's by default). Touching sections are split by the
 watershed. The centroids of each slice are linked to the predictions of the fibres, slices
-missed are bridged, and sections merged with a neighbour's are shared or passed by.
+missed are bridged, and sections merged with a neighbour's are shared or passed by. Tracks
+broken for up to two diameters are stitched back (`stitch`).
+
+`detect="templates"` finds the fibres of each slice by a template instead: a disc of the
+fibre's `radius` (found if not given) against a darker surround, matched to the grey levels.
+It finds touching fibres that the watershed merges, and it holds at four pixels across a
+fibre, where the sections fail. On the hand-marked slice of Emerson et al. (2017) it finds
+99.7 % of the fibres against 97.3 % for the sections (§337). `score="likelihood"` is the
+score of Creveling et al. (2019), which merges touching fibres.
 
 ```python
 import morphogen as mg
@@ -306,7 +314,8 @@ more = found["model"].generate(domain, seed=1)  # more of the same, periodic
 ```
 
 For a scan, `denoise` smooths it first: about a voxel removes the noise that would make the
-watershed split its sections, and more merges neighbours (§327 measures both). `identify`
+watershed split its sections, and more merges neighbours (§327 measures both). The templates
+need no smoothing: they average the noise over the disc. `identify`
 uses the fibres that span most of the slices and stay clear of the frame. The waviness
 length is fitted to the correlation of their displacements along the axis, once their means
 are taken off. The transverse correlation is fitted across pairs of fibres. The

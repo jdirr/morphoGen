@@ -53,8 +53,11 @@ def test_a_missed_section_is_bridged():
     tracks = track_fibres(data, threshold=0.5, max_gap=2)
     assert tracks.count == 1 and tracks.gaps.tolist() == [2]
     assert len(tracks.slices_of(0)) == 18 and len(tracks.centreline(0)) == 20
-    broken = track_fibres(data, threshold=0.5, max_gap=1)
-    assert broken.count == 2
+    broken = track_fibres(data, threshold=0.5, max_gap=1, stitch=0.0)
+    assert broken.count == 2 and broken.stitches == 0
+    stitched = track_fibres(data, threshold=0.5, max_gap=1)  # within two diameters
+    assert stitched.count == 1 and stitched.stitches == 1 and stitched.gaps.tolist() == [2]
+    assert len(stitched.centreline(0)) == 20
 
 
 def test_touching_fibres_left_as_one_section_are_shared():
@@ -232,3 +235,161 @@ def test_a_tilted_specimen_is_measured_about_its_mean_direction(wavy):
     assert tilted["mean_tilt"] == pytest.approx(2.0 + upright["mean_tilt"], abs=0.05)
     for key in ("misalignment", "waviness_length", "transverse_correlation"):
         assert tilted[key] == pytest.approx(upright[key], rel=0.01)
+
+
+def test_broken_tracks_are_stitched(wavy):
+    """Wavy fibres of which three lose their sections over six slices (0.6 of a diameter,
+    more than ``max_gap``): without stitching each is two tracks; stitched, each spans the
+    image again, joined to its own continuation."""
+    _, micro, image = wavy
+    data = np.array(image.data, dtype=float)
+    h = image.spacing[0]
+    heights = (np.arange(data.shape[2]) + 0.5) * h
+    exact = model_centrelines(micro, heights)
+    x = (np.arange(data.shape[0]) + 0.5) * h
+    gx, gy = np.meshgrid(x, x, indexing="ij")
+    lo = data.shape[1] * h
+    r = 2.5  # the model's radius
+    wrapped = exact % lo
+    clear = np.all((wrapped > 2 * r) & (wrapped < lo - 2 * r), axis=(1, 2))
+    inner = np.nonzero(clear)[0].tolist()
+    chosen = inner[:3]
+    for f in chosen:
+        for k in range(50, 56):
+            cx, cy = exact[f, k] % lo
+            data[:, :, k][np.hypot(gx - cx, gy - cy) < r + 0.6 * h] = 0.0
+    img = VoxelImage(data, spacing=image.spacing)
+    broken = track_fibres(img, threshold=0.5, stitch=0.0)
+    joined = track_fibres(img, threshold=0.5)
+    assert joined.stitches >= 3 and joined.count == broken.count - joined.stitches
+    n = data.shape[2]
+    for f in chosen:
+        start = exact[f, 0] % lo
+        i = int(np.argmin(np.linalg.norm(joined.centre[joined.slice == 0] - start, axis=1)))
+        fid = joined.fibre[joined.slice == 0][i]
+        assert joined.span()[fid] == n and joined.gaps[fid] >= 6
+        line = joined.centreline(int(fid))[:, :2]
+        np.testing.assert_allclose(line[-1], exact[f, -1] % lo, atol=0.5 * r)
+
+
+def _recall(tracks, exact, box, r):
+    """The share of the exact centres (fibres clear of the frame) with a centre found
+    within half a radius in their slice, and the mean distance of those found."""
+    found = total = 0
+    dist = []
+    for k in range(exact.shape[1]):
+        t = np.mod(exact[:, k], box)
+        inner = np.all((t > r) & (t < box - r), axis=1)
+        c = tracks.centre[tracks.slice == k]
+        total += int(inner.sum())
+        if not len(c) or not inner.any():
+            continue
+        d = np.linalg.norm(t[inner][:, None] - c[None], axis=2).min(axis=1)
+        found += int(np.sum(d < 0.5 * r))
+        dist.append(d[d < 0.5 * r])
+    return found / total, float(np.concatenate(dist).mean())
+
+
+def test_templates_find_fibres_too_coarse_for_the_sections(wavy):
+    """Four pixels across a fibre (voxels of 1.25 for radii of 2.5), blurred and noisy: the
+    watershed of the threshold's sections loses touching fibres, the templates of a disc
+    minus its surround find them, closer to their centres, of the right size."""
+    from scipy import ndimage
+
+    _, micro, _ = wavy
+    clean = np.asarray(micro.voxelize((32, 32, 64), supersampling=4).data, float)
+    noisy = ndimage.gaussian_filter(clean, (0.5, 0.5, 0.0))
+    noisy += np.random.default_rng(1).normal(0.0, 0.1, clean.shape)
+    image = VoxelImage(noisy, spacing=(1.25, 1.25, 1.25))
+    exact = model_centrelines(micro, (np.arange(64) + 0.5) * 1.25)
+    box = np.asarray(micro.domain.lengths[:2])
+    sections = track_fibres(image)
+    templates = track_fibres(image, detect="templates")
+    given = track_fibres(image, detect="templates", radius=2.5)
+    rs, es = _recall(sections, exact, box, 2.5)
+    rt, et = _recall(templates, exact, box, 2.5)
+    assert rt > 0.97 and rt > rs + 0.03 and et < 0.7 * es and et < 0.25  # 0.98 against 0.94
+    assert _recall(given, exact, box, 2.5)[0] > 0.985
+    whole = templates.radii()[templates.whole() & (templates.span() >= 60)]
+    np.testing.assert_allclose(np.median(whole), 2.5, rtol=0.08)
+    assert not templates.merged.any()
+
+
+def test_the_radius_of_the_templates_is_found(wavy):
+    from morphogen.morphology.fibre_tracking import _template_radius
+
+    _, micro, image = wavy
+    fill = np.moveaxis(np.asarray(image.data, float), 2, 0)
+    assert _template_radius(fill) * 0.5 == pytest.approx(2.5, rel=0.06)
+    coarse = np.moveaxis(np.asarray(micro.voxelize((40, 40, 80), supersampling=4).data, float),
+                         2, 0)  # fmt: skip
+    assert _template_radius(coarse) * 1.0 == pytest.approx(2.5, rel=0.06)
+
+
+def test_the_likelihood_of_the_templates():
+    """Creveling et al.'s score: two Gaussians fitted to the grey levels, the log ratio of
+    the posterior of a fibre to its prior summed over the disc; its natural threshold 0.
+    Separated fibres in noise are all found."""
+    from morphogen.morphology.fibre_tracking import _two_gaussians
+
+    rng = np.random.default_rng(0)
+    labels = rng.random(200_000) < 0.35
+    x = np.where(labels, rng.normal(30.0, 3.0, labels.size), rng.normal(10.0, 2.0, labels.size))
+    w, mu, var = _two_gaussians(x)
+    np.testing.assert_allclose(mu, [10.0, 30.0], atol=0.05)
+    np.testing.assert_allclose(np.sqrt(var), [2.0, 3.0], rtol=0.02)
+    assert w[1] == pytest.approx(0.35, abs=0.005)
+    centres = [(12.3, 12.7), (24.1, 30.4), (35.6, 14.2), (30.0, 40.0)]
+    clean = _discs(centres, 4.0)
+    noisy = 10.0 + 20.0 * clean + rng.normal(0.0, 2.0, clean.shape)
+    tracks = track_fibres(noisy, detect="templates", score="likelihood", radius=4.0)
+    assert tracks.count == 4 and np.all(tracks.span() == 20)
+    for i in range(4):
+        c = tracks.centreline(i)[:, :2].mean(axis=0)
+        assert min(np.hypot(*(c - p)) for p in centres) < 0.1
+    with pytest.raises(ValueError, match="detect"):
+        track_fibres(noisy, detect="peaks")
+    with pytest.raises(ValueError, match="score"):
+        track_fibres(noisy, detect="templates", score="correlation")
+
+
+def test_templates_on_a_phase_image_and_at_the_frame():
+    """A phase image; a fibre cut in half by the frame is found, flagged cut, and put back
+    whole by the periodic cell's rule (its visible area)."""
+    data = _discs([(20.0, 20.0), (0.3, 30.0)], 4.0).astype(np.int8)
+    tracks = track_fibres(data, phase=1, detect="templates", radius=4.0)
+    assert tracks.count == 2
+    lines = [tracks.centreline(i)[0, :2] for i in range(2)]
+    edge = int(np.argmin([c[0] for c in lines]))
+    assert np.all(tracks.cut[tracks.fibre == edge]) and not np.any(tracks.cut[tracks.fibre != edge])
+    visible = data[:, :, 0][:8].sum()  # the pixels of the cut fibre
+    assert np.all(tracks.area[tracks.fibre == edge] == visible)
+    assert np.all(tracks.area[tracks.fibre != edge] == data[:, :, 0][8:].sum())
+
+
+def test_the_assignment_of_clusters_is_the_best():
+    """Each cluster of competing links solved alone: the most links, of least cost, as a
+    search of every set finds them."""
+    import itertools
+
+    from morphogen.morphology.fibre_tracking import _assign
+
+    rng = np.random.default_rng(3)
+    for _ in range(150):
+        nf, ns = int(rng.integers(1, 6)), int(rng.integers(1, 6))
+        pairs = [(float(rng.random()), i, j) for i in range(nf) for j in range(ns)
+                 if rng.random() < 0.4]  # fmt: skip
+        if not pairs:
+            continue
+        got = _assign(pairs, "optimal")
+        cost = {(i, j): c for c, i, j in pairs}
+        best = None
+        for k in range(min(nf, ns), 0, -1):
+            for sub in itertools.combinations(pairs, k):
+                if len({i for _, i, _ in sub}) == k and len({j for _, _, j in sub}) == k:
+                    c = sum(x[0] for x in sub)
+                    best = c if best is None or c < best else best
+            if best is not None:
+                assert len(got) == k
+                break
+        assert sum(cost[p] for p in got) == pytest.approx(best)

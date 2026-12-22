@@ -6,6 +6,22 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* The fibres of two public sets of scans measured against their papers
+  (`morphogen.validation.fibre_scans`, `examples/fibre_scans.py`; [theory
+  notes](docs/theory.md) §337): the pultruded and pre-preg carbon fibre scans of Jeppesen et
+  al. (2021) on Zenodo (their crops, scales and masks; the median angle, the spreads of the
+  projected angles and the orientation efficiency of the structure tensor), and the carbon
+  fibre scan of Emerson et al. (2017) (their hand-marked test slice; their Table 2 from their
+  own centre lines and from morphoGen's tracks, processed and turned as theirs). Readers for
+  Zeiss TXM files and for zip archives cut before their directory.
+* Fibres found by templates in `track_fibres` (`detect="templates"`): a disc of the fibre's
+  radius (given or found) against its surround, matched to the grey levels, its peaks moved
+  to the centroids of their cells; or the likelihood score of Creveling, Whitacre & Czabaj
+  (2019) (`score="likelihood"`). It holds where the watershed of the sections fails: at four
+  pixels across a fibre and in noise, and on the hand-marked slice of Emerson et al. (2017),
+  99.7 % of the fibres found against 97.3 %. Broken tracks are stitched (`stitch`, two
+  diameters by default), and the assignment of the links is solved cluster by cluster, so
+  that slices of thousands of fibres cost little.
 * A periodic cell of the fibres measured in a scan (`FibreTracks.periodic`; [theory
   notes](docs/theory.md) §328): the sections cut by the frame put back whole (the centre of
   the disc whose part inside has their area), the fibres whose centre lies in the box kept
