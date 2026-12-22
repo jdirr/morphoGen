@@ -1,5 +1,5 @@
 """The units of length (morphogen.units): the same names for every format, program and
-option."""
+option, and the unit of the domain where an option gives none."""
 
 import ast
 import re
@@ -10,8 +10,10 @@ import pytest
 
 import morphogen as mg
 from morphogen import units
+from morphogen.config import load_config
 from morphogen.io import cad, printing, rhino
 from morphogen.mesh.surface import SurfaceMesh
+from morphogen.pipeline import run
 
 SOURCES = Path(mg.__file__).parent
 #: The units of 3MF, of Rhino and of the CAD programs, and those of the Starter of Radioss
@@ -128,3 +130,199 @@ def test_one_table_of_the_units():
             found += [f"{path.relative_to(SOURCES)}:{line} {names}"
                       for line, names in by_hand(ast.parse(text))]  # fmt: skip
     assert found == []
+
+
+# -- the unit of the domain, the default of the options that name one ------------------------
+
+
+def configuration(unit="", **sections) -> dict:
+    """The configuration of a run on a box of ``unit``."""
+    domain = {"size": 4.0, "periodic": True, **({"unit": unit} if unit else {})}
+    return {"model": {"type": "voronoi", "n_cells": 2}, "domain": domain, **sections}
+
+
+def surfaces(unit, /, **given):
+    return configuration(unit, voxels={"shape": 8},
+                         outputs={"surface": {"formats": ["3mf"], **given}})  # fmt: skip
+
+
+def sound(unit, /, **given):
+    solid = {"young": 1.0, "poisson": 0.3, "density": 1.0}
+    return configuration(unit, mesh={"size": 2.0}, homogenization={
+        "method": "fe", "properties": ["plate_sound"], "materials": {1: solid},
+        "sound": given})  # fmt: skip
+
+
+def magnet(unit, /, **given):
+    solid = {"ferromagnet": {"saturation": 1.28e6, "exchange": 7.7e-12, "anisotropy": 4.3e6}}
+    return configuration(unit, voxels={"shape": 8}, homogenization={
+        "method": "fft", "properties": ["hysteresis"], "materials": {1: solid},
+        "micromagnetics": {"amplitude": 6e6, "steps": 4, **given}})  # fmt: skip
+
+
+def laminate(unit, /, **given):
+    plies = {"type": "composite_laminate", "plies": ["t700s_epoxy"], **given}
+    return {**configuration(unit), "model": {"type": "coating", "model": plies, "thickness": 0.1}}
+
+
+def of_the_magnet(cfg):
+    from morphogen.homogenization.micromagnetics import micromagnetic_options
+
+    return micromagnetic_options(cfg.homogenization.micromagnetics)["length_unit"]
+
+
+#: The options that name the unit of the lengths: the configuration of a run on a box of a
+#: unit, with the option or without it; its metres in the options of the run, and those on a
+#: box without a unit; the units that it has; centimetres given in it
+OPTIONS = {
+    "outputs.surface.unit": (
+        surfaces, lambda cfg: units.UNITS[cfg.outputs.surface_unit], 1e-3, PARTS, "cm"),
+    "homogenization.sound.length_unit": (
+        sound, lambda cfg: cfg.homogenization.sound["unit"], 1e-3, units.SYMBOLS, "cm"),
+    "homogenization.micromagnetics.length_unit": (
+        magnet, of_the_magnet, 1.0, units.SYMBOLS, "cm"),
+    "model.length_unit": (
+        laminate, lambda cfg: cfg.model.model.length_unit, 1e-3, units.SYMBOLS, 1e-2),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("option", OPTIONS)
+def test_an_option_takes_the_unit_of_the_domain(option, caplog):
+    """The option left out is the unit of the domain when it names a known one, as a line of
+    the log says, and its own default otherwise; a unit given in the option is taken."""
+    write, metres, default, known, centimetres = OPTIONS[option]
+    caplog.set_level("INFO", logger="morphogen")
+    for unit in (*units.SYMBOLS, "micron", "", "px"):
+        symbol = units.known_unit(unit)
+        caplog.clear()
+        expected = units.UNITS[symbol] if symbol in known else default
+        assert metres(load_config(write(unit))) == expected, unit
+        said = [r.levelname for r in caplog.records if r.getMessage().startswith(option + ":")]
+        assert said == (["INFO"] if symbol in known else ["WARNING"] if symbol else []), unit
+    caplog.clear()
+    for unit in ("um", ""):
+        given = {option.rpartition(".")[2]: centimetres}
+        assert metres(load_config(write(unit, **given))) == 1e-2
+    assert not caplog.records
+
+
+def fixed_defaults(tree):
+    """The lines of ``tree`` that give a ``length_unit`` a fixed default: in the parameters of
+    a function, in the fields of a class or for a key left out of a mapping."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.arguments):
+            names = [*node.posonlyargs, *node.args][-len(node.defaults) or None :]
+            pairs = [*zip(names, node.defaults, strict=False),
+                     *zip(node.kwonlyargs, node.kw_defaults, strict=True)]  # fmt: skip
+            defaults = [value for name, value in pairs if name.arg == "length_unit"]
+        elif isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "length_unit":
+            defaults = node.value.args[:1] if isinstance(node.value, ast.Call) else [node.value]
+        elif isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "get":
+            defaults = node.args[1:] if getattr(node.args[0], "value", "") == "length_unit" else []
+        else:
+            continue
+        yield from (value.lineno for value in defaults if getattr(value, "value", None) is not None)
+
+
+def test_no_option_has_a_unit_of_its_own():
+    """No ``length_unit`` of the library has a fixed default: it is left out as None, and the
+    unit is then that of the domain."""
+    example = ("def f(a, length_unit=1.0): pass\n" "def g(*, a, length_unit=1.0): pass\n"
+               "class C:\n    length_unit: float = param(1e-3, doc='')\n"
+               "x = options.get('length_unit', 'mm')\n"
+               "def f(length_unit, a=1.0): options.get('length_unit')\n"
+               "def g(length_unit=None): pass\n")  # fmt: skip
+    assert sorted(fixed_defaults(ast.parse(example))) == [1, 2, 4, 5]
+    found = []
+    for path in SOURCES.rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        if "length_unit" in text:
+            found += [f"{path.relative_to(SOURCES)}:{line}"
+                      for line in fixed_defaults(ast.parse(text))]  # fmt: skip
+    assert found == []
+
+
+@pytest.mark.parametrize("unit", ["um", "cm", ""])
+def test_the_files_of_a_run_in_one_unit(unit, tmp_path, monkeypatch):
+    """The surfaces (3MF, STEP and 3DM), the struts, the toolpath and the part made printable
+    of a run are in the unit of its domain, millimetres when it names none."""
+    in_3dm = []
+    monkeypatch.setattr(rhino, "write_3dm", lambda *args, unit, **options: in_3dm.append(unit))
+    size = 2e-3 / units.length_unit(unit, 1e-3)  # a part of 2 mm
+    lattice = {"type": "strut_lattice", "cell": "cubic", "cell_size": size / 2,
+               "strut_radius": size / 10}  # fmt: skip
+    outputs = {"directory": str(tmp_path), "name": "part", "surface": ["3mf", "step", "3dm"],
+               "beams": True, "toolpath": {"layer": size / 10}}  # fmt: skip
+    checks = {"process": "pbf_lb_m", "fixes": ["islands"], "voxel_size": size / 16}
+    run(load_config({"model": lattice, "domain": {"size": size, "periodic": False, "unit": unit},
+                     "seed": 1, "voxels": {"shape": 16}, "printability": checks,
+                     "outputs": outputs}))  # fmt: skip
+    name = units.known_unit(unit or "mm", printing.UNITS_3MF)
+    found = {path.name.removeprefix("part_0000"): printing.read_3mf(path)["unit"]
+             for path in tmp_path.glob("*.3mf")}  # fmt: skip
+    assert found == dict.fromkeys([".3mf", "_beams.3mf", "_printable.3mf", "_toolpath.3mf"], name)
+    assert cad.step_length_unit(tmp_path / "part_0000.step") == name and in_3dm == [name]
+
+
+def test_files_in_several_units(caplog):
+    """A run whose options put its files in several units says so."""
+    outputs = {"surface": {"formats": ["3mf"], "unit": "micron"}, "beams": True}
+    for unit in ("um", "mm", ""):
+        caplog.clear()
+        load_config(configuration(unit, voxels={"shape": 8}, outputs=outputs))
+        said = [r.getMessage() for r in caplog.records]
+        assert len(said) == (unit != "um") and all("outputs.beams in mm" in text for text in said)
+
+
+# -- the same results in every unit ----------------------------------------------------------
+
+
+def test_a_magnet_in_any_unit():
+    """The loop of two grains that exchange is that of their image in metres, whatever the
+    unit of their domain."""
+    from morphogen.homogenization.materials import Material
+    from morphogen.homogenization.micromagnetics import run_hysteresis
+
+    solid = Material(ferromagnet={"saturation": 1.28e6, "exchange": 7.7e-12, "anisotropy": 4.3e6})
+    data = np.zeros((4, 1, 1), dtype=np.uint8)
+    grains = np.arange(4).reshape(4, 1, 1) // 2
+    axes = np.array([[0.0, 0.0, 0.0], [0.0, 1.0, 0.0]])  # the second grain turned about x
+    loops = []
+    for unit, size in (("nm", 8.0), ("um", 8e-3), ("", 8e-9), ("", 8.0)):
+        image = mg.VoxelImage(data + 1, (size / 4,) * 3, periodic=True,
+                              metadata={"domain": {"unit": unit}})  # fmt: skip
+        loops.append(run_hysteresis(image, {1: solid}, {"amplitude": 8e6, "steps": 4},
+                                    grains=grains, orientations=axes).magnetizations)  # fmt: skip
+    for loop in loops[:2]:
+        assert np.allclose(loop, loops[2], rtol=1e-9, atol=0.1)
+    assert np.abs(loops[3] - loops[2]).max() > 1e4  # (two grains of 4 m do not exchange)
+
+
+def test_a_laminate_in_any_unit():
+    """The plies of a laminate, in metres, have their place in the box in any unit, and its
+    realization keeps the model that made it."""
+    model = mg.models.CompositeLaminate(plies=("t700s_epoxy", {"ply": "epoxy_foam"}))  # 10.1 mm
+    shares = []
+    for unit, mm in (("", 1.0), ("mm", 1.0), ("um", 1e3), ("m", 1e-3)):
+        domain = mg.Domain((mm, mm, 12.0 * mm), periodic=False, unit=unit)
+        micro = model.generate(domain, seed=1)
+        assert micro.model == model
+        image = micro.voxelize(shape=(2, 2, 240))
+        shares.append(np.bincount(image.data.ravel(), minlength=3) / image.data.size)
+        assert model.theory(domain)["thickness"] == pytest.approx(model.thickness * mm)
+    assert (shares[0] > 0.0).all() and np.allclose(shares, shares[0])
+
+
+def test_the_flow_through_a_bed_in_any_unit():
+    """The permeability of a bed in m^2 is that of its image in micrometres when the domain
+    names no unit, and in the unit of the domain otherwise."""
+    from morphogen.homogenization.packed_beds import bed_flow
+
+    model = mg.models.StrutLattice(cell="cubic", cell_size=4.0, strut_radius=1.0)
+    image = model.generate(mg.Domain.cube(4.0), seed=1).voxelize(shape=8)
+    metres = {}
+    for unit in ("", "um", "mm"):
+        image.metadata["domain"]["unit"] = unit
+        flow = bed_flow(image, tol=1e-2)
+        metres[unit] = flow["permeability_m2"] / flow["permeability"]
+    assert metres == pytest.approx({"": 1e-12, "um": 1e-12, "mm": 1e-6})

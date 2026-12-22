@@ -42,9 +42,11 @@ browser instead. `MORPHOGEN_FFMPEG` names an ffmpeg to use when none is on the p
 
 ## Models and geometry
 
-**Which units?** None are imposed: lengths are in the unit of the domain (`unit` is a
-label for the files), stresses in the unit of the moduli you give, and so on. A
-toughness is then in units of stress times length: with micrometres and MPa, J/m².
+**Which units?** None are imposed: lengths are in the unit of the domain, stresses in the
+unit of the moduli you give, and so on. A toughness is then in units of stress times
+length: with micrometres and MPa, J/m². Name the unit of the lengths (`unit: um` in the
+section `domain`): the files of parts and the laws in SI units
+[take it from there](configuration.md#configuration-files).
 
 **Which phase is which?** Phase 0 is what surrounds (the matrix, the pores of a lattice),
 phase 1 what the model places (grains, fibres, the solid of a lattice or a foam); models

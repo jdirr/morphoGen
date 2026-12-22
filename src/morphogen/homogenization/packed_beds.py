@@ -52,6 +52,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen import units
 from morphogen.analysis.connectivity import connected_components
 from morphogen.analysis.morphology import geometric_tortuosity
 from morphogen.analysis.surface import specific_surface
@@ -166,7 +167,7 @@ def bed_flow(
     *,
     pores=0,
     axis: int = 2,
-    length_unit: float = 1e-6,
+    length_unit: float | None = None,
     height: float = ESPRESSO["height"],
     pressure: float = ESPRESSO["pressure"],
     diameter: float = ESPRESSO["diameter"],
@@ -183,13 +184,16 @@ def bed_flow(
     ``permeability`` (along ``axis``, lattice Boltzmann, in the squared unit of the image),
     ``kozeny_carman`` (of the measured porosity and surface) and their ratio, the localization
     of the flow (:func:`flow_localization`) and Darcy's flow (:func:`darcy_flow`) through a bed
-    of ``height`` (m), the unit of the image being ``length_unit`` metres (micrometres by
-    default), and the time to pass a ``volume`` (40 mL by default)."""
+    of ``height`` (m), the unit of the image being ``length_unit`` metres (by default that
+    of its domain, else a micrometre), and the time to pass a ``volume`` (40 mL by
+    default)."""
     from morphogen.homogenization.flow import pore_mask, stokes_flow
 
     axis = int(axis)
     if axis not in (0, 1, 2):
         raise ValueError("axis: 0, 1 or 2")
+    if length_unit is None:
+        length_unit = units.length_unit(units.unit_of(image), 1e-6)
     data = np.asarray(image.data)
     phases = np.atleast_1d(np.asarray(pores)).astype(np.int64)
     fluid = pore_mask(image, pores=phases)

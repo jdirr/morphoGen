@@ -21,7 +21,7 @@ model:                 # required: type + parameters (morphogen models <type>)
 domain:                # size required except for RVE studies
   size: 20.0           # or [Lx, Ly, Lz]
   periodic: true
-  unit: um
+  unit: um             # of the lengths (m, dm, cm, mm, um, nm, in, ft...): see below
 seed: 1                # base seed (realization r uses SeedSequence(seed, spawn_key=(r,)))
 realizations: 2
 voxels:                # images, voxel meshes, surfaces, measurements, FFT solver
@@ -96,11 +96,12 @@ outputs:
                        # velocity: the flow periodic along the axis at this filtration
                        # velocity, convection: linear | linearUpwind}
   surface: [stl]       # or {formats: [stl, 3mf, step, 3dm], phases: all | [0, 1], unit:
-                       # millimeter}: the closed bodies of the phases asked for, which
+                       # mm}: the closed bodies of the phases asked for, which
                        # share their interfaces and tile the box; 3MF (one file, a
                        # material per body), STEP (a solid per connected piece) and 3DM
                        # (Rhino: a layer per body, the axes of the struts, fibres and
-                       # wires as curves with their radii; needs morphogen[rhino])
+                       # wires as curves with their radii; needs morphogen[rhino]);
+                       # unit: of the lengths of these files but STL (domain.unit, else mm)
   database: null       # SQLite file recording the run and its results (results.py)
   tables: [txt, xlsx]  # the tables of the run in these formats too (besides .csv)
   shell_section: true  # the homogenized plate of each realization as a section of Abaqus'
@@ -307,7 +308,7 @@ homogenization:        # apparent properties of every realization
   specimen: rod        # of magnetostriction: rod (a long rod along the field) or film (a
                        # thin film across it)
   micromagnetics:      # hysteresis (fft, periodic): the hysteresis loop of the magnetic
-    {amplitude: 6.0e+6, steps: 20, length_unit: 1.0e-9}   # domains of the phases whose
+    {amplitude: 6.0e+6, steps: 20, length_unit: nm}   # domains of the phases whose
                        # material has a ferromagnet (the others not magnetic), along the
                        # crystal axes of the grains: the loop from amplitude to -amplitude
                        # and back (A/m) in steps along direction ([0, 0, 1]), or fields:
@@ -315,8 +316,9 @@ homogenization:        # apparent properties of every realization
                        # exchange between two grains, 0 to 1; 1), demagnetizing (medium |
                        # sphere | film, three factors or 3 x 3: the shape of the specimen;
                        # medium), dipolar (true: the field of the magnetization between the
-                       # voxels; false: independent particles), length_unit (the metres of a unit of length of the domain;
-                       # 1), tolerance (1e-5) and max_iterations (20000) of each
+                       # voxels; false: independent particles), length_unit (of the domain:
+                       # its name or its metres; domain.unit, else 1: a domain in
+                       # metres), tolerance (1e-5) and max_iterations (20000) of each
                        # relaxation, initial (random | a direction; along the first field),
                        # seed, keep (the steps whose domains are written; all up to 41),
                        # stress (a uniform applied stress on magnetostrictive phases, Pa:
@@ -338,7 +340,8 @@ homogenization:        # apparent properties of every realization
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)
   fluid_bulk_modulus: null   # poroelastic: the fluid of the pores (undrained response)
-  sound:                     # plate_sound: the units of the lengths (m, mm, um or metres),
+  sound:                     # plate_sound: the units of the lengths (m, mm, um... or metres;
+                       # domain.unit, else mm),
     {length_unit: mm, modulus_unit: GPa, density_unit: 1.0, loss: 0.01, limit: 78}
                        # of the moduli (Pa ... GPa or pascals) and of the densities (kg/m^3),
                        # the loss factor (or [bending, shear]), the largest angle of the
@@ -518,6 +521,19 @@ Without a `voxels` section, the volume fraction is measured on the conforming me
 Crystals are turned by the orientations of the grains of tessellations
 (`crystal_orientations: true`), on conforming meshes (grain by grain) and on voxels.
 `morphogen template` lists the example configurations shipped with the package.
+
+**The unit of the lengths.** morphoGen imposes none: the lengths of a configuration are all
+in the unit of its domain, which `domain.unit` names: `m`, `dm`, `cm`, `mm`, `um`, `nm`,
+`in`, `ft`, or a longer name (`micron`, `millimeter`). What needs its metres takes them from
+there: the unit written in the 3MF, STEP and 3DM files, the limits of a process
+(`printability`, `outputs.toolpath`), and the options `homogenization.sound.length_unit`,
+`homogenization.micromagnetics.length_unit`, `coextrusion.length_unit` and the `length_unit`
+of the model `composite_laminate`. The log says which option took it
+(`outputs.surface.unit: micron, the unit of the domain`), and the unit given in an option is
+always the one used. Without `domain.unit`, the files are in millimetres and each option has
+the default written beside it above. A unit that a format does not have (`nm` in 3MF files,
+`in` in STEP files) gives its surfaces in millimetres too, with a warning; the struts and the
+toolpaths of a 3MF file refuse it.
 
 Topology optimizations have their own configuration files (`morphogen optimize`):
 

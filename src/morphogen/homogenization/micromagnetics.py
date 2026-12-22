@@ -79,6 +79,7 @@ from morphogen import settings
 from morphogen._utils import as_number
 from morphogen.homogenization.magnetics import MU0
 from morphogen.stopping import checkpoint
+from morphogen.units import SYMBOLS, known_unit, length_unit, unit_of
 
 #: The gyromagnetic ratio of the electron times μ0 (m/(A s))
 GAMMA0 = 2.211e5
@@ -1109,7 +1110,7 @@ OPTIONS = ("fields", "amplitude", "steps", "direction", "coupling", "demagnetizi
            "keep", "stress", "elastic")  # fmt: skip
 
 
-def micromagnetic_options(spec) -> dict:
+def micromagnetic_options(spec, unit: str = "") -> dict:
     """The options of the hysteresis loop of a run (``homogenization.micromagnetics``),
     checked and completed: its applied ``fields`` (A/m: vectors, or magnitudes along
     ``direction``), or the loop of :func:`loop_fields` from ``amplitude`` to
@@ -1117,7 +1118,8 @@ def micromagnetic_options(spec) -> dict:
     of the exchange between two grains (1); the ``demagnetizing`` tensor of the specimen
     (``medium``, ``sphere``, ``film`` — :data:`SPECIMENS` —, three factors or a 3 x 3
     tensor) and ``dipolar`` (true: the voxels act on each other by their magnetostatic
-    field); ``length_unit``, the metres of a unit of length of the image (1: an image in
+    field); ``length_unit``, the unit of length of the image, by its name or by its metres
+    (by default ``unit``, that of its domain, and 1 when it names none: an image in
     metres); the ``tolerance`` on the torque (1e-5) and the ``max_iterations`` (20000)
     of each relaxation; the ``initial`` state (along the first field by default,
     ``random`` or a direction) and its ``seed``; ``keep``, the steps (from 1) whose
@@ -1126,7 +1128,7 @@ def micromagnetic_options(spec) -> dict:
     33, 23, 31, 12, or 3 x 3); ``elastic``, the young and the poisson of the homogeneous
     elasticity by which the free strains of the domains interact (``[young, poisson]``).
     Returns the keyword arguments of :func:`hysteresis` (``fields`` n x 3) and
-    ``length_unit``."""
+    ``length_unit`` in metres."""
     spec = dict(spec or {})
     unknown = sorted(set(spec) - set(OPTIONS))
     if unknown:
@@ -1183,9 +1185,16 @@ def micromagnetic_options(spec) -> dict:
     dipolar = spec.get("dipolar", True)
     if not isinstance(dipolar, bool):
         raise ValueError("micromagnetics.dipolar: true or false")
-    length_unit = as_number(spec.get("length_unit", 1.0), "micromagnetics.length_unit")
-    if not (math.isfinite(length_unit) and length_unit > 0):
-        raise ValueError("micromagnetics.length_unit: the metres of a unit of length, positive")
+    metres = spec.get("length_unit")
+    if metres is None:
+        metres = length_unit(unit, 1.0)
+    try:
+        metres = length_unit(metres) if known_unit(metres) else float(metres)
+    except (TypeError, ValueError):
+        metres = math.nan
+    if not (math.isfinite(metres) and metres > 0):
+        raise ValueError(f"micromagnetics.length_unit: one of {', '.join(SYMBOLS)}, or the "
+                         "metres of a unit of length, a positive number")  # fmt: skip
     tol = as_number(spec.get("tolerance", 1e-5), "micromagnetics.tolerance")
     maxiter = spec.get("max_iterations", 20000)
     if not (math.isfinite(tol) and tol > 0):
@@ -1227,7 +1236,7 @@ def micromagnetic_options(spec) -> dict:
                              "elasticity of the cell (Pa; poisson in (-1, 0.5))")  # fmt: skip
         elastic = (young, poisson)
     return {"fields": fields, "coupling": coupling, "demagnetizing": tensor,
-            "dipolar": dipolar, "length_unit": length_unit, "tol": tol, "maxiter": int(maxiter),
+            "dipolar": dipolar, "length_unit": metres, "tol": tol, "maxiter": int(maxiter),
             "initial": initial, "seed": None if seed is None else int(seed),
             "keep": keep, "stress": stress, "elasticity": elastic}  # fmt: skip
 
@@ -1237,10 +1246,11 @@ def run_hysteresis(image, materials: dict, options=None, *, grains=None,
     """The hysteresis loop of the ferromagnetic phases of a voxel image of a run: the
     phases whose material has a ``ferromagnet`` (:class:`~morphogen.homogenization.
     materials.Material`), the others not magnetic, the image scaled by the
-    ``length_unit`` of the ``options`` (:func:`micromagnetic_options`)."""
+    ``length_unit`` of the ``options`` (:func:`micromagnetic_options`; by default that of
+    its domain)."""
     from morphogen.image import VoxelImage
 
-    opts = micromagnetic_options(options)
+    opts = micromagnetic_options(options, unit_of(image))
     magnets = {int(p): m.ferromagnet for p, m in materials.items()
                if not m.void and getattr(m, "ferromagnet", None) is not None}  # fmt: skip
     if not magnets:
@@ -1277,7 +1287,7 @@ def run_reversal_curves(image, materials: dict, options=None, *, grains=None,
     if "fields" in spec:
         raise ValueError("reversal_curves: the 'amplitude' and the 'steps' of the regular "
                          "grid of the curves, not 'fields'")  # fmt: skip
-    opts = micromagnetic_options(spec)
+    opts = micromagnetic_options(spec, unit_of(image))
     magnets = {int(p): m.ferromagnet for p, m in materials.items()
                if not m.void and getattr(m, "ferromagnet", None) is not None}  # fmt: skip
     if not magnets:

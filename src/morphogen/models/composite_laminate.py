@@ -7,7 +7,8 @@ name, or a ply given by its values, at an ``angle`` (degrees, from the first axi
 plane of the laminate), repeated ``count`` times; ``symmetric`` mirrors the plies given
 above them. The plies of one kind share a phase, numbered from 1 in the order in which they
 first appear (``outside`` beyond the stack, 0 by default). Their thicknesses are in metres,
-those of the box in ``length_unit`` metres (1e-3 by default: a box in millimetres).
+those of the box in ``length_unit`` metres: by default those of the unit of the domain
+(1e-6 for ``um``), and 1e-3 when it names none (a box in millimetres).
 
 A realization is the stack of slabs (as the plates of the model ``sandwich``): exact
 implicit functions, voxels, sections and meshes, the orientation of each ply in its
@@ -22,10 +23,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from morphogen._utils import as_number
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
 from morphogen.seeding import SeedLike, make_rng
+from morphogen.units import length_unit
 
 
 @register
@@ -34,7 +35,8 @@ class CompositeLaminate(Model):
     """A multilayer composite laminate (see the module): its ``plies`` from the lower face
     up, mappings of a ``ply`` (a name of the catalog of :mod:`morphogen.laminates`, or the
     values of a ply), an ``angle`` and a ``count``; ``symmetric``, ``axis``, ``offset``,
-    ``outside`` and ``length_unit`` (metres per unit of the box)."""
+    ``outside`` and ``length_unit`` (metres per unit of the box; by default those of the
+    unit of the domain)."""
 
     name = "composite_laminate"
     family = "Fibres and layers"
@@ -50,15 +52,16 @@ class CompositeLaminate(Model):
     offset: float = param(0.0, doc="The lower face of the stack above the lower face of the "
                           "box", unit="length")  # fmt: skip
     outside: int = param(0, doc="The phase of the box beyond the stack", kind="int")
-    length_unit: float = param(1e-3, doc="The length of a unit of the box in metres (1e-3: "
-                               "millimetres)")  # fmt: skip
+    length_unit: float | None = param(None, doc="The length of a unit of the box in metres "
+                                      "(by default that of the unit of the domain, else "
+                                      "1e-3: millimetres)")  # fmt: skip
 
     def _validate(self) -> None:
         if self.axis not in (0, 1, 2):
             raise ValueError("axis: 0, 1 or 2")
         if not self.plies:
             raise ValueError("plies: at least one")
-        if not self.length_unit > 0.0:
+        if self.length_unit is not None and not self.length_unit > 0.0:
             raise ValueError("length_unit: positive")
         if not self.offset >= 0.0:
             raise ValueError("offset: a length >= 0")
@@ -71,15 +74,14 @@ class CompositeLaminate(Model):
             unknown = set(item) - {"ply", "angle", "count"}
             if unknown:
                 raise ValueError(f"plies[{i}]: unknown keys {sorted(unknown)}")
-            count = as_number(item.get("count", 1), f"plies[{i}].count", int)
+            count = int(item.get("count", 1))
             if count < 1:
                 raise ValueError(f"plies[{i}].count: at least 1")
             try:
                 self._ply(item["ply"])
             except ValueError as exc:
                 raise ValueError(f"plies[{i}]: {exc}") from None
-            angle = as_number(item.get("angle", 0.0), f"plies[{i}].angle")
-            entry = {"ply": item["ply"], "angle": angle}
+            entry = {"ply": item["ply"], "angle": float(item.get("angle", 0.0))}
             if count != 1:
                 entry["count"] = count
             normal.append(entry)
@@ -121,11 +123,18 @@ class CompositeLaminate(Model):
         out.update({k + 1: name for k, name in enumerate(names)})
         return dict(sorted(out.items()))
 
-    def _sandwich(self):
+    def _metres(self, domain: Domain | None = None) -> float:
+        """The metres of a unit of the box: ``length_unit``, else those of the unit of the
+        domain, a millimetre when it names none."""
+        if self.length_unit is not None:
+            return self.length_unit
+        return length_unit("" if domain is None else domain.unit, 1e-3)
+
+    def _sandwich(self, metres: float):
         from morphogen.models.sandwich import Sandwich
 
         names = self._kinds()
-        layers = [{"thickness": ply.thickness / self.length_unit,
+        layers = [{"thickness": ply.thickness / metres,
                    "phase": names.index(ply.name) + 1,
                    "name": f"{ply.name} {angle:g}°"} for ply, angle in self.stack()]  # fmt: skip
         return Sandwich(layers=tuple(layers), axis=self.axis, offset=self.offset,
@@ -133,14 +142,15 @@ class CompositeLaminate(Model):
 
     @property
     def thickness(self) -> float:
-        """The thickness of the stack, in units of the box."""
-        return self.laminate.thickness / self.length_unit
+        """The thickness of the stack, in units of the box (millimetres without a
+        ``length_unit``)."""
+        return self.laminate.thickness / self._metres()
 
     def generate(self, domain: Domain, seed: SeedLike = None):
         from morphogen.models.sandwich import SandwichStructure
 
         _, seed_info = make_rng(seed)
-        sandwich = self._sandwich()
+        sandwich = self._sandwich(self._metres(domain))
         sandwich._check_domain(domain)
         lower = float(domain.lower[self.axis]) + float(self.offset)
         layers = []
@@ -163,7 +173,8 @@ class CompositeLaminate(Model):
         0), the share of each phase in the stack (``fraction_k``) and the volume fraction of
         the phase 1 in the box (``domain``) or in the stack."""
         lam = self.laminate
-        out: dict[str, float] = {"thickness": lam.thickness / self.length_unit,
+        metres = self._metres(domain)
+        out: dict[str, float] = {"thickness": lam.thickness / metres,
                                  "areal_mass": lam.mass}  # fmt: skip
         out.update({k: v for k, v in lam.membrane().items() if k != "nuyx"})
         for name, (i, j) in (("11", (0, 0)), ("12", (0, 1)), ("22", (1, 1)), ("66", (2, 2)),
@@ -176,7 +187,7 @@ class CompositeLaminate(Model):
         names = self._kinds()
         shares = {k + 1: 0.0 for k in range(len(names))}
         for ply, _ in self.stack():
-            shares[names.index(ply.name) + 1] += ply.thickness / self.length_unit
+            shares[names.index(ply.name) + 1] += ply.thickness / metres
         total = out["thickness"]
         for phase, value in shares.items():
             out[f"fraction_{phase}"] = value / total

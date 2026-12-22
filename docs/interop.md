@@ -163,11 +163,12 @@ of Grasshopper, and a command of Rhino and of Fusion that fills a body of the pr
   (named and coloured as the phase), and the axes of its members on a sub-layer: the
   struts of strut lattices and the axes of fibres as lines, the wires of strands and ropes
   as polylines, the radius of each in its user text, spheres as exact spheres; the model,
-  the domain and morphoGen's version in the document's user text; in millimetres or
-  another unit (`micro_3dm`, `write_3dm`). From the axes, Rhino and Grasshopper rebuild
-  exact pipes and spheres (`Pipe`). `read_3dm` reads the meshes of a file back (the render
-  meshes that Rhino saves with polysurfaces too), in a unit of length: a body drawn in
-  Rhino is filled by the model `part` (`shape: mesh`, `mesh: body.3dm`).
+  the domain and morphoGen's version in the document's user text; in the unit of the
+  domain (millimetres when it names none) or another (`micro_3dm`, `write_3dm`). From the
+  axes, Rhino and Grasshopper rebuild exact pipes and spheres (`Pipe`). `read_3dm` reads
+  the meshes of a file back (the render meshes that Rhino saves with polysurfaces too), in
+  a unit of length: a body drawn in Rhino is filled by the model `part` (`shape: mesh`,
+  `mesh: body.3dm`).
 * **Grasshopper** (`morphogen hops`, `morphogen.interop.grasshopper`). Hops, McNeel's
   component that calls a server over HTTP (Rhino 7 and 8), becomes a component of
   morphoGen when given its address, `http://localhost:5000/morphogen/<name>`: `model` (any

@@ -306,7 +306,8 @@ Conventions shared by all modules:
 * Coordinates are in the unit of the domain (`Domain.unit`), kept in the metadata. What
   needs its metres (the files of parts, the limits of a process, laws in SI units) takes
   them from `morphogen.units`, the one table of the units of length: `unit_of(sample)`
-  names the unit, `length_unit(name)` gives its metres.
+  names the unit, `length_unit(name)` gives its metres. An option that names a unit is by
+  default that of the domain.
 * Arrays are indexed `[i, j, k]` along (x, y, z). Voxel (i, j, k) is centred at
   `origin + (i + 1/2, j + 1/2, k + 1/2) * spacing`.
 * Files store x varying fastest.

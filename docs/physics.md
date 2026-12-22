@@ -346,7 +346,7 @@ its voxels (`method: fft`): the phases whose material has a `ferromagnet` (`{sat
 exchange, anisotropy, law}`, SI units) along the crystal axes of the grains, the options
 of the loop in `homogenization.micromagnetics` (its `amplitude` and `steps`, or its
 `fields`; the `coupling` of the grains, the `demagnetizing` shape of the specimen, and
-`length_unit`, the metres of a unit of length of the domain). The run records the
+`length_unit`, that of the domain by default, by its name or its metres). The run records the
 coercive field and the remanence, writes the loop (`.csv`) and, with `fields: true`, the
 domains at each step (`.vti`); an RVE study takes `hysteresis.coercivity` and
 `hysteresis.remanence` as any other result. The coercive field, set by the weakest place

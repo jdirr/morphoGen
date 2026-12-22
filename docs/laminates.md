@@ -201,7 +201,7 @@ model:
     - {ply: t700s_epoxy, angle: -45}
     - {ply: {catalog: epoxy_foam, thickness: 0.005}}
   symmetric: true
-  length_unit: 0.001        # the box in millimetres
+  length_unit: 0.001        # the box in millimetres: by default the unit of the domain
 ```
 
 The model stacks the plies as slabs of their phases, one phase per kind of ply, each ply's

@@ -33,7 +33,10 @@ class Domain:
         that the sample tiles space (periodic boundary conditions, FFT solvers).
         If false the sample is an unbiased window cut from the infinite random medium.
     unit
-        Name of the length unit (metadata only, e.g. ``"um"``).
+        Name of the unit of the lengths (``"mm"``, ``"um"``...: :mod:`morphogen.units`). The
+        geometry does not depend on it; what needs the metres of a length takes them from
+        it by default: the files of parts (3MF, STEP and 3DM, in millimetres without it),
+        the limits of a process, the laws in SI units.
     """
 
     size: tuple[float, float, float]

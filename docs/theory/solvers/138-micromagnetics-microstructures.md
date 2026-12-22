@@ -156,9 +156,9 @@ on `H_u = 0`, in the ratio of their volumes (1 %).
 loop of the voxel image of each realization, the phases whose material has a
 `ferromagnet` magnetic and the others not, the crystal axes those of the grains of the
 microstructure (`homogenization.micromagnetics`: the fields of the loop, the coupling of
-the grains, the demagnetizing tensor of the specimen, `length_unit` the metres of a unit
-of length of the image, `stress` a uniform applied stress). Its scalar results (the
-coercive field, the remanence, the field and the magnetization of each step; with
+the grains, the demagnetizing tensor of the specimen, `length_unit` the unit of length of
+the image, that of its domain by default, `stress` a uniform applied stress). Its scalar
+results (the coercive field, the remanence, the field and the magnetization of each step; with
 magnetostriction, its strain along the field at saturation, at remanence and at each
 step) are those of the statistics of RVE studies; the loop is written as a table (with
 the six components of the strain of each step) and the domains of its steps as images.

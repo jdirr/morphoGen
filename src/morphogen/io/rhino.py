@@ -7,7 +7,7 @@ mesh), the axes of members (:class:`Axis`: lines and polylines with the radius o
 tube in their user text, spheres as exact surfaces) on a sub-layer of the layer of their
 phase, the document's user text (``morphogen.*``: the model, the domain, morphoGen's
 version) and the unit of the model (millimetres by default). :func:`micro_3dm` writes a
-realization: the bodies of its phases, which tile its box
+realization in the unit of its domain: the bodies of its phases, which tile its box
 (:func:`morphogen.mesh.surface.phase_surfaces`), and the axes of its members
 (:func:`member_axes`: the struts of lattices, fibres and spheres of unions of primitives,
 the wires of strands and ropes, the beams of scale-rich networks), from which Rhino and
@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen.mesh.surface import SurfaceMesh
-from morphogen.units import known_unit, length_unit
+from morphogen.units import known_unit, length_unit, unit_of
 
 #: The units of length of 3DM files (their names in Rhino) and their millimetres
 UNITS_3DM = {
@@ -294,13 +294,14 @@ def _phase_of(name: str) -> int | None:
 
 
 def micro_3dm(path, micro, *, grid=None, shape=None, voxel_size=None, phases=None,
-              bodies: bool = True, axes: bool = True, unit: str = "millimeter",
+              bodies: bool = True, axes: bool = True, unit: str | None = None,
               version: int = 7) -> Path:  # fmt: skip
     """A realization written as a 3DM file (:func:`write_3dm`): the bodies of ``phases``
     (by default every phase but 0, the matrix or the pores) on ``grid`` (or a grid of the
     domain of ``shape`` or ``voxel_size``; 96 voxels along its longest edge by default),
     named ``phase k (name)``, and the axes of its members (:func:`member_axes`); the model,
-    the domain, the phases and morphoGen's version in the document's user text."""
+    the domain, the phases and morphoGen's version in the document's user text. ``unit``: by
+    default that of the domain when Rhino has it, else millimetres."""
     from morphogen import __version__
     from morphogen.mesh.surface import phase_surfaces
 
@@ -332,6 +333,7 @@ def micro_3dm(path, micro, *, grid=None, shape=None, voxel_size=None, phases=Non
     }
     if micro.model is not None:
         metadata["model"] = micro.model.to_config()
+    unit = unit or known_unit(unit_of(micro), UNITS_3DM) or "millimeter"
     return write_3dm(path, items, axes=members, unit=unit, metadata=metadata, version=version)
 
 
