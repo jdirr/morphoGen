@@ -12,10 +12,12 @@ from morphogen._version import __version__
 
 
 def read_templates() -> dict[str, str]:
+    """The text of each template by its name, in the order of the names on every machine (a folder
+    is listed in the order of its disk)."""
     folder = resources.files("morphogen") / "templates"
     return {
         p.name[: -len(".yaml")]: p.read_text(encoding="utf-8")
-        for p in folder.iterdir()
+        for p in sorted(folder.iterdir(), key=lambda p: p.name)
         if p.name.endswith(".yaml")
     }
 

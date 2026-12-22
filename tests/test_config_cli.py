@@ -366,7 +366,8 @@ def test_false_leaves_out_an_optional_section(kind, tmp_path):
             continue
         assert _without_false(read) == _without_false(absent), f"{name}: {place}"
         same.append(".".join(map(str, place)))
-    assert len(same) > {"model": 40, "optimization": 0}.get(kind, 2), same
+    # (fewer where an optional package is missing, that a template without the section needs)
+    assert len(same) > {"model": 30, "optimization": 0}.get(kind, 2), same
 
 
 #: A value that a file cannot have at a place of a template, and what its message holds
