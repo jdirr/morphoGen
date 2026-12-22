@@ -321,7 +321,8 @@ def _sound(value, properties, materials, units=None, domain_unit: str = "") -> d
     length = _unit_given(data, f"{where}.length_unit", domain_unit, "mm")
     return {"unit": _unit(f"{where}.length_unit", length, LENGTH_UNITS),
             "stress_unit": _unit(f"{where}.modulus_unit", data.get("modulus_unit", stress),
-                                 STRESS_UNITS),
-            "density_unit": _unit(f"{where}.density_unit", data.get("density_unit", density), {}),
+                                 STRESS_UNITS, "pascals"),
+            "density_unit": _unit(f"{where}.density_unit", data.get("density_unit", density), {},
+                                  "kg/m³"),
             "loss": float(loss[0]) if loss.size == 1 else (float(loss[0]), float(loss[1])),
             "limit": float(np.radians(limit))}  # fmt: skip

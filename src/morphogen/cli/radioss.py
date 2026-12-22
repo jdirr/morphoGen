@@ -24,9 +24,11 @@ def _radioss_print(out: dict, as_json: bool) -> None:
 
 def _radioss_mesh(args, materials):
     """The mesh of the source of ``morphogen radioss export``: a geometry (.json) meshed by
-    its voxels or conformingly, or the voxels of an image."""
+    its voxels or conformingly, or the voxels of an image; with the names of its phases, its
+    name and the unit of its lengths."""
     from morphogen import io
     from morphogen.dynamics import explicit_mesh
+    from morphogen.units import unit_of
 
     path = Path(args.source)
     if path.suffix.lower() == ".json":
@@ -40,7 +42,7 @@ def _radioss_mesh(args, materials):
             order=args.order,
         )
         names = {int(k): str(v) for k, v in (getattr(micro, "phase_names", None) or {}).items()}
-        return mesh, names, getattr(micro, "kind", None) or path.stem
+        return mesh, names, getattr(micro, "kind", None) or path.stem, unit_of(micro)
     if args.mesh != "voxels":
         raise ValueError("--mesh conforming: a geometry (.json), not an image")
     from morphogen.mesh.voxel import voxel_mesh
@@ -53,7 +55,8 @@ def _radioss_mesh(args, materials):
     solid = sorted(q for q in present if materials[q] is not None)
     if not solid:
         raise ValueError("every phase of the image is void")
-    return voxel_mesh(image, solid if len(solid) < len(present) else None), {}, path.stem
+    mesh = voxel_mesh(image, solid if len(solid) < len(present) else None)
+    return mesh, {}, path.stem, unit_of(image)
 
 
 def _radioss_loading(args):
@@ -121,8 +124,8 @@ def radioss_options(p) -> None:
     p.add_argument(
         "--length-scale",
         type=float,
-        default=1.0,
-        help="export: the length unit of the units per unit of the geometry",
+        help="export: the length unit of the units per unit of the geometry (default: from "
+        "the unit of its domain, 1 when it names none)",
     )
     p.add_argument("--mesh", choices=("voxels", "conforming"), default="voxels")
     p.add_argument("--voxels", type=int, help="export: voxels per edge of a geometry (24)")
@@ -199,7 +202,10 @@ def cmd_radioss(args) -> int:
             raise ValueError("--materials: a YAML/JSON file of the materials of the phases")
         spec = read_section(args.materials, "materials")
         materials = dynamics.explicit_materials(spec, density=args.density, units=args.units)
-        mesh, names, stem = _radioss_mesh(args, materials)
+        mesh, names, stem, unit = _radioss_mesh(args, materials)
+        scale = args.length_scale
+        if scale is None:
+            scale = dynamics.UnitSystem.parse(args.units).length_scale(unit)
         loading = _radioss_loading(args)
         target = Path(args.output or f"{Path(args.source).stem}_openradioss")
         inputs = io.write_radioss(
@@ -211,7 +217,7 @@ def cmd_radioss(args) -> int:
             units=args.units,
             frames=args.frames,
             time_step=args.time_step,
-            length_scale=args.length_scale,
+            length_scale=scale,
             phase_names=names,
             title=f"{loading.kind} of {stem}",
         )

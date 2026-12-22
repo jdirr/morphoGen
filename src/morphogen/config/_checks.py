@@ -130,18 +130,18 @@ LENGTH_UNITS = {symbol: UNITS[symbol] for symbol in SYMBOLS}
 STRESS_UNITS = {"Pa": 1.0, "kPa": 1e3, "MPa": 1e6, "GPa": 1e9}
 
 
-def _unit(name: str, value, units: dict) -> float:
-    """A unit by its name among ``units`` or as the positive number of its SI unit."""
-    if isinstance(value, str):
-        if value not in units:
-            raise ConfigError(f"{name}: one of {list(units)}, or a number")
+def _unit(name: str, value, units: dict, si: str = "metres") -> float:
+    """A unit by its name among ``units``, or as the positive number of ``si`` that it is (a
+    text in YAML when it is written ``1e-6``)."""
+    if isinstance(value, str) and value in units:
         return units[value]
     try:
         out = float(value)
     except (TypeError, ValueError):
         out = -1.0
     if isinstance(value, bool) or not 0.0 < out < math.inf:
-        raise ConfigError(f"{name}: one of {list(units)}, or a number")
+        names = f"one of {', '.join(units)}, or " if units else ""
+        raise ConfigError(f"{name}: {names}the positive number of {si} of the unit, got {value!r}")
     return out
 
 

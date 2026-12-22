@@ -2,6 +2,7 @@
 option, and the unit of the domain where an option gives none."""
 
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -334,7 +335,9 @@ def test_the_struts_of_a_lattice_in_its_units(tmp_path):
 
     said = []
     for given, name in (("MPa mm", "millimeter"), ("Pa m", "meter"), ("um", "micron"),
-                        (None, "millimeter"), ("nm", "millimeter")):  # fmt: skip
+                        (None, "millimeter"), ("nm", "millimeter"), ("SI", "meter"),
+                        ("MPa", "millimeter"), ({"stress": "MPa"}, "millimeter"),
+                        ({"stress": "MPa", "length": "cm"}, "centimeter")):  # fmt: skip
         lattice = {"cells": [1, 1, 1], "cell_size": 2.0, "families": "bcc", "radius": 0.1}
         outputs = {"directory": str(tmp_path / str(given)), "beams_3mf": True, "figures": False}
         config = {"lattice": lattice, "units": given, "outputs": outputs}
@@ -357,3 +360,50 @@ def test_a_deck_of_explicit_dynamics_in_any_unit(tmp_path):
                                       resolution=2, units=system, run=False)  # fmt: skip
         assert test.inputs.manifest["lengths"] == pytest.approx([edge] * 3)
     assert dynamics.UnitSystem().length_scale("pixel") == 1.0
+
+
+def test_the_command_of_a_deck_takes_the_unit_of_the_domain(tmp_path):
+    """``morphogen radioss export`` of a geometry, by its voxels or by a conforming mesh, and of
+    an image, as in Python; a ``--length-scale`` given is taken."""
+    from morphogen.cli import main
+    from morphogen.io import save_image, save_microstructure
+    from morphogen.io.radioss import MANIFEST
+
+    box = mg.Domain.cube(8.0, unit="um", periodic=False)
+    micro = mg.models.Voronoi(n_cells=2).generate(box, seed=1)
+    save_microstructure(micro, tmp_path / "cell.json")
+    save_image(micro.voxelize(shape=2), tmp_path / "cell.npz")
+    (tmp_path / "metal.yaml").write_text("1: {young: 70e3, poisson: 0.3, density: 2.7e-9}\n")
+    metal = ["--materials", str(tmp_path / "metal.yaml"), "-o", str(tmp_path / "deck")]
+    for source, options, edge in (
+        ("cell.json", ["--voxels", "2"], 8e-3),
+        ("cell.json", ["--mesh", "conforming", "--element-size", "4"], 8e-3),
+        ("cell.npz", ["--units", "kg m s"], 8e-6),
+        ("cell.npz", ["--length-scale", "1"], 8.0),
+    ):
+        assert main(["radioss", "export", str(tmp_path / source), *metal, *options]) == 0
+        manifest = json.loads((tmp_path / "deck" / MANIFEST).read_text(encoding="utf-8"))
+        assert manifest["lengths"] == pytest.approx([edge] * 3)
+
+
+def test_an_image_has_the_unit_of_its_domain(tmp_path):
+    """The checks of a process and the files of a part take an image in the unit of the domain
+    that it was made from, as the realization: it was in millimetres whatever the unit."""
+    from morphogen.analysis.printability import make_printable, printability
+
+    x = np.arange(8) - 3.5
+    ball = (x**2 + x[:, None] ** 2 + x[:, None, None] ** 2 < 9.0).astype(np.uint8)
+    for unit, metres in (("um", 1e-6), ("cm", 1e-2), ("", 1e-3)):
+        domain = mg.Domain.cube(4.0, unit=unit, periodic=False)
+        image = mg.VoxelImage(ball, (0.5,) * 3, metadata={"domain": domain.to_dict()})
+        path = printing.write_part(image, tmp_path / "ball.3mf")
+        assert units.length_unit(printing.read_3mf(path)["unit"]) == metres
+        # a wall of a third of the ball, for a process whose limits are in millimetres
+        limit = {"min_wall": f"{1e3 * metres} mm", "min_hole": None, "gap": None}
+        report = printability(image, "pbf_lb_m", checks=("walls",), **limit)
+        assert report.unit == (unit or "mm") and report.printable
+        assert make_printable(image, "pbf_lb_m", fixes=(), **limit).data.shape == (8, 8, 8)
+    image.metadata["domain"]["unit"] = "px"
+    with pytest.raises(ValueError, match="px"):
+        printing.write_part(image, tmp_path / "ball.3mf")
+    assert printing.write_part(image, tmp_path / "ball.3mf", unit="mm")

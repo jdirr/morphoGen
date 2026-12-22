@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.analysis import printability as module
 from morphogen.analysis.printability import _ball_opening, thickened
 from morphogen.image import VoxelImage
 from morphogen.printing import (
@@ -295,6 +296,33 @@ def test_corners_of_a_block_are_not_thin(ratio):
     n = int(2 * ratio + 12)
     block = np.ones((n, n, n), bool)
     assert _ball_opening(block, ratio, np.ones(3)).all()
+
+
+def test_a_limit_larger_than_the_part(monkeypatch):
+    """The balls of a limit larger than the part lie outside it: its voids are found without a
+    margin of their radius, the same as with it, and a part of 13 um is checked at once for a
+    process of walls of 0.4 mm (the margin of 4000 voxels on each side was too large for the
+    memory)."""
+    rng = np.random.default_rng(5)
+    parts = [rng.random(rng.integers(1, 12, 3)) < 0.7 for _ in range(60)]
+    radii = [rng.uniform(0.3, 1.4) * min(part.shape) for part in parts]
+    spacings = [rng.choice([1.0, 1.0, 1.7], 3) for _ in parts]
+
+    def voids():
+        found = []
+        for part, radius, h in zip(parts, radii, spacings, strict=True):
+            found.append(_ball_opening(part, radius, h, outside=True))
+            found.append(module._undrained(part, np.zeros_like(part), 2 * radius, h))
+        return found
+
+    without = voids()
+    with monkeypatch.context() as patch:
+        patch.setattr(module, "_near_the_outside", lambda *a: False)
+        assert all(np.array_equal(a, b) for a, b in zip(without, voids(), strict=True))
+    ball = np.linalg.norm(np.indices((128,) * 3) - 63.5, axis=0) < 40
+    report = printability(image(ball), LPBF, unit="um", measures=False)
+    assert report.finding("pores").passed and report.finding("drainage").passed
+    assert not report.finding("walls").passed
 
 
 def test_narrow_pores_closed():

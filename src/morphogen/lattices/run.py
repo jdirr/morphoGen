@@ -250,12 +250,17 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
 
 
 def _unit_3mf(units, say) -> str:
-    """The unit of the struts in a 3MF file: that of the lengths of ``units``, millimetres
-    without it (and for one that the format does not have, ``say`` told)."""
+    """The unit of the struts in a 3MF file: that of the lengths in ``units``, millimetres
+    when they name none (``MPa`` alone, whose forces are in newtons) and for one that the
+    format does not have, ``say`` told."""
     from morphogen.io.printing import UNITS_3MF
-    from morphogen.library.units import Units
+    from morphogen.library.units import SYSTEMS, Units
 
-    if units is None:
+    if isinstance(units, str):
+        named = units.strip() in SYSTEMS or any(known_unit(word) for word in units.split())
+    else:
+        named = units is not None and (isinstance(units, Units) or "length" in units)
+    if not named:
         return "millimeter"
     length = Units.parse(units).name("length")
     unit = known_unit(length, UNITS_3MF)

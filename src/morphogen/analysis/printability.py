@@ -633,6 +633,13 @@ def _within(mask: np.ndarray, distance: float, spacing) -> np.ndarray:
     return ndimage.distance_transform_edt(~mask, sampling=spacing) <= distance * (1 + 1e-9)
 
 
+def _near_the_outside(shape, spacing, distance: float) -> bool:
+    """Whether every voxel of the box is at most ``distance`` from balls outside it: one of any
+    radius touches each face, and covers the first or the second voxel beyond it."""
+    layers = (np.asarray(shape) + 1) // 2 + 1
+    return bool(np.min(layers * np.asarray(spacing, dtype=float)) <= distance)
+
+
 def _ball_opening(mask: np.ndarray, radius: float, spacing, outside: bool = False,
                   tolerance: float | None = None) -> np.ndarray:  # fmt: skip
     """The union of the balls of ``radius`` inside ``mask`` (``outside``: whether the
@@ -648,11 +655,13 @@ def _ball_opening(mask: np.ndarray, radius: float, spacing, outside: bool = Fals
     spacing = np.asarray(spacing, dtype=float)
     if radius <= 0:
         return mask.copy()
+    if tolerance is None:
+        tolerance = (math.sqrt(3.0) - 1.0) * radius + float(np.linalg.norm(spacing))
+    if outside and _near_the_outside(mask.shape, spacing, tolerance):
+        return mask.copy()  # (without a margin of the radius, larger than the box)
     pad = math.ceil(radius / float(spacing.min())) + 1 if outside else 1
     centres = _depth(mask, spacing, outside, pad) >= radius
     covered = _within(centres, radius, spacing)
-    if tolerance is None:
-        tolerance = (math.sqrt(3.0) - 1.0) * radius + float(np.linalg.norm(spacing))
     covered = _within(covered, tolerance, spacing)
     crop = tuple(slice(pad, -pad) for _ in range(3))
     return mask & covered[crop]
@@ -663,6 +672,10 @@ def _undrained(void: np.ndarray, closed: np.ndarray, size: float, spacing) -> np
     the voids (pore morphology, Hilpert and Miller 2001), but for the closed cavities and
     the channels narrower than the ball themselves: the pockets behind those channels."""
     radius = 0.5 * size
+    # the balls, and the corners of the cavities they reach (as in _ball_opening)
+    corners = max(radius, (math.sqrt(3.0) - 1.0) * radius + float(np.linalg.norm(spacing)))
+    if _near_the_outside(void.shape, spacing, corners):
+        return np.zeros_like(void)
     six = ndimage.generate_binary_structure(3, 1)
     pad = math.ceil(radius / float(np.min(spacing))) + 1  # the outside: void
     centres = _depth(void, spacing, True, pad) >= radius
@@ -672,8 +685,6 @@ def _undrained(void: np.ndarray, closed: np.ndarray, size: float, spacing) -> np
     ]))  # fmt: skip
     reached = np.isin(clabels, outside[outside > 0])
     crop = tuple(slice(pad, -pad) for _ in range(3))
-    # the balls, and the corners of the cavities they reach (as in _ball_opening)
-    corners = max(radius, (math.sqrt(3.0) - 1.0) * radius + float(np.linalg.norm(spacing)))
     drained = _within(_within(reached, radius, spacing), corners, spacing)[crop] & void
     narrow = void & ~_ball_opening(void, radius, spacing, outside=True)
     return void & ~drained & ~closed & ~narrow

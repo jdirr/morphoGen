@@ -570,6 +570,12 @@ def test_configuration_needs_its_model_and_units(tmp_path):
         load_config(spec)
     spec["coextrusion"]["length_unit"] = "um"
     assert load_config(spec).coextrusion["length_unit"] == 1e-6
+    spec["coextrusion"]["length_unit"] = "1e-6"  # as YAML reads 1e-6
+    assert load_config(spec).coextrusion["length_unit"] == 1e-6
+    for wrong in (-1, "furlong", True):
+        spec["coextrusion"]["length_unit"] = wrong
+        with pytest.raises(ConfigError, match="the positive number of metres of the unit, got"):
+            load_config(spec)
     other = {"model": {"type": "boolean_spheres", "radius": 1.0, "volume_fraction": 0.2},
              "domain": {"size": 5.0}, "coextrusion": {"materials": {1: "copper"}}}  # fmt: skip
     with pytest.raises(ConfigError, match="model 'coextrusion'"):
