@@ -59,6 +59,7 @@ the steps of a study:
 | | [`morphogen.dynamics`](api/morphogen.dynamics.rst) | explicit dynamics with OpenRadioss |
 | Foundations | [`morphogen.domain`](api/morphogen.domain.rst), [`morphogen.image`](api/morphogen.image.rst), [`morphogen.primitives`](api/morphogen.primitives.rst) | boxes and grids, voxel images, spheres and segments |
 | | [`morphogen.distributions`](api/morphogen.distributions.rst), [`morphogen.orientations`](api/morphogen.orientations.rst), [`morphogen.seeding`](api/morphogen.seeding.rst) | laws of sizes and of orientations, reproducible random numbers |
+| | [`morphogen.units`](api/morphogen.units.rst) | the units of length by name, their metres, and the unit of a sample |
 | | [`morphogen.settings`](api/morphogen.settings.rst), [`morphogen.stopping`](api/morphogen.stopping.rst) | threads; the steps of long computations, their stop and their progress |
 | | [`morphogen.architecture`](api/morphogen.architecture.rst) | the map of the program: its layers of packages, the themes of their modules, the stages of a study and their commands |
 | | [`morphogen.doctor`](api/morphogen.doctor.rst) | the programs and Python packages that morphoGen uses when they are installed: those found, where and their versions, how to install the others |

@@ -23,7 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.gui.tools import Field, tab, tool
+from morphogen.gui.tools import LENGTH_UNITS, Field, tab, tool
+from morphogen.units import length_unit
 
 tab(
     "dynamics",
@@ -39,9 +40,6 @@ tab(
     order=67,
 )
 
-#: The units of the lengths of the morphologies, by their size in mm
-LENGTH_UNITS = (("mm", "mm"), ("um", "µm"), ("cm", "cm"), ("m", "m"))
-TO_MM = {"mm": 1.0, "um": 1e-3, "cm": 10.0, "m": 1e3}
 LOADINGS = (
     ("compression", "compression: the upper face driven toward the lower one"),
     ("tension", "tension: the upper face pulled away"),
@@ -685,7 +683,7 @@ def radioss_test(p: dict, ctx) -> dict:
         element_size=p.get("element_size"),
         order=int(p.get("order") or 1),
         units=dynamics.UnitSystem("Mg", "mm", "s"),
-        length_scale=TO_MM[p["length_unit"]],
+        length_scale=length_unit(p["length_unit"]) / 1e-3,  # in mm
         name=p.get("name") or model,
         frames=int(p.get("frames") or 40),
         time_step=step,

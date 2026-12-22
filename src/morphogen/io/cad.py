@@ -60,25 +60,16 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen import units
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.mesh.tetra import TET_FACES, TetMesh
 
 #: The units of length of the parts, and the millimetres of each
-UNITS = {
-    "micron": 1e-3,
-    "millimeter": 1.0,
-    "centimeter": 10.0,
-    "meter": 1000.0,
-    "inch": 25.4,
-    "foot": 304.8,
-}
+UNITS = {name: units.length_unit(name) / 1e-3
+         for name in ("micron", "millimeter", "centimeter", "meter", "inch", "foot")}  # fmt: skip
 #: Other names of the units
-UNIT_ALIASES = {
-    "um": "micron", "µm": "micron", "micrometer": "micron", "micrometre": "micron",
-    "mm": "millimeter", "millimetre": "millimeter", "cm": "centimeter",
-    "centimetre": "centimeter", "m": "meter", "metre": "meter", "in": "inch",
-    "inches": "inch", "ft": "foot", "feet": "foot",
-}  # fmt: skip
+UNIT_ALIASES = {name: unit for name in units.UNITS
+                if (unit := units.known_unit(name, UNITS)) and unit != name}  # fmt: skip
 #: The codes of the units for the target unit of the OpenCascade reader
 _OCC = {"micron": "UM", "millimeter": "MM", "centimeter": "CM", "meter": "M", "inch": "INCH",
         "foot": "FT"}  # fmt: skip
@@ -134,11 +125,10 @@ _LOCK = threading.RLock()
 
 def unit_name(unit) -> str:
     """The name of a unit of length of :data:`UNITS` (or one of its aliases)."""
-    key = str(unit).strip().lower()
-    key = UNIT_ALIASES.get(key, key)
-    if key not in UNITS:
+    name = units.known_unit(unit, UNITS)
+    if name is None:
         raise ValueError(f"unit: one of {', '.join(UNITS)}, got {unit!r}")
-    return key
+    return name
 
 
 def _suffix(path: Path) -> str:

@@ -48,7 +48,8 @@ import numpy as np
 import yaml
 
 from morphogen.library.units import quantity
-from morphogen.printing.processes import _default, get_process, length_unit
+from morphogen.printing.processes import _default, get_process
+from morphogen.units import length_unit
 
 #: The file of the results of the literature.
 DATA = Path(__file__).with_name("data") / "literature.yaml"

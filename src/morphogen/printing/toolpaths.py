@@ -64,7 +64,8 @@ import numpy as np
 from scipy import ndimage
 
 from morphogen.image import VoxelImage
-from morphogen.printing.processes import Process, get_process, length_unit
+from morphogen.printing.processes import Process, get_process
+from morphogen.units import length_unit, unit_of
 
 #: The most samples of the grid of a layer (the resolution is coarsened beyond).
 MAX_SAMPLES = 4_000_000
@@ -226,16 +227,6 @@ class Toolpath:
 
 
 # -- the section of the part in a layer ----------------------------------------------------
-
-
-def _part_unit(obj, unit: str | None) -> str:
-    """The unit of a part: ``unit``, else that of its domain, else millimetres."""
-    if unit:
-        return str(unit)
-    if isinstance(obj, VoxelImage):
-        dom = obj.metadata.get("domain") if isinstance(obj.metadata, dict) else None
-        return (dom.get("unit") if isinstance(dom, dict) else "") or "mm"
-    return getattr(getattr(obj, "domain", None), "unit", "") or "mm"
 
 
 class _Section:
@@ -751,7 +742,7 @@ def toolpath(
     rotation = default_rotation if angle is None else float(angle)
     if not math.isfinite(rotation):
         raise ValueError("toolpath: angle must be finite")
-    unit = _part_unit(obj, unit)
+    unit = str(unit or unit_of(obj) or "mm")
     thickness = layer if layer is not None else proc.lengths(unit)["layer"]
     if thickness is None:
         raise ValueError(f"toolpath: the process {proc.name} gives no layer thickness: give layer")

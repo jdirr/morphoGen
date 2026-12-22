@@ -43,6 +43,7 @@ from morphogen.kirigami.notation import (
     freeform,
     parse,
 )
+from morphogen.units import length_unit
 
 MESH_FORMATS = {
     ".msh": "msh",
@@ -528,8 +529,9 @@ def _bezier_points(ctrl: np.ndarray, tol: float) -> np.ndarray:
 # SVG
 
 
-_UNITS = {"mm": 1.0, "cm": 10.0, "in": 25.4, "pt": 25.4 / 72.0, "pc": 25.4 / 6.0,
-          "px": 25.4 / 96.0, "": 25.4 / 96.0, "m": 1000.0, "q": 0.25}  # fmt: skip
+# mm per unit of a length of SVG (those of CSS; a number alone: pixels)
+_UNITS = {"pt": 25.4 / 72.0, "pc": 25.4 / 6.0, "px": 25.4 / 96.0, "": 25.4 / 96.0, "q": 0.25}
+_UNITS.update({name: length_unit(name) / 1e-3 for name in ("mm", "cm", "in", "m")})
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 
 

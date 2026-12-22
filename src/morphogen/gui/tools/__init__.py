@@ -47,6 +47,10 @@ KINDS = (
     "items",
     "materials",
 )
+#: The units of the lengths of a morphology, for the choices of the forms
+LENGTH_UNITS = (("mm", "millimetre"), ("um", "micrometre"), ("nm", "nanometre"),
+                ("cm", "centimetre"), ("dm", "decimetre"), ("m", "metre"), ("in", "inch"),
+                ("ft", "foot"))  # fmt: skip
 
 
 #: The sections of the menus of the page: create a morphology, characterize it, give its

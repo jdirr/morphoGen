@@ -27,6 +27,8 @@ from decimal import Decimal
 
 import numpy as np
 
+from morphogen.units import SYMBOLS, UNITS, known_unit
+
 #: The permittivity and the permeability of the vacuum (F/m, H/m; CODATA 2018)
 VACUUM_PERMITTIVITY = 8.8541878128e-12
 VACUUM_PERMEABILITY = 1.25663706212e-6
@@ -51,7 +53,7 @@ KINDS: dict[str, tuple[str, dict[str, float]]] = {
             "ksi": 6894757.293168,
         },
     ),
-    "length": ("m", {"m": 1.0, "cm": 1e-2, "mm": 1e-3, "um": 1e-6, "nm": 1e-9}),
+    "length": ("m", {symbol: UNITS[symbol] for symbol in SYMBOLS}),
     "time": ("s", {"s": 1.0, "ms": 1e-3, "us": 1e-6, "ns": 1e-9, "min": 60.0, "h": 3600.0}),
     "density": (
         "kg/m^3",
@@ -143,6 +145,8 @@ _LOOKUP = {kind: {_canonical(name): (name, value) for name, value in units.items
            for kind, (_, units) in KINDS.items()}  # fmt: skip
 _LOOKUP["density"].update({_canonical("kg/m3"): ("kg/m^3", 1.0),
                            _canonical("g/cm3"): ("g/cm^3", 1e3)})  # fmt: skip
+_LOOKUP["length"].update({_canonical(name): (known_unit(name), metres)
+                          for name, metres in UNITS.items()})  # fmt: skip
 
 
 def unit_value(unit: str, kind: str) -> float:

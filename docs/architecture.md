@@ -20,7 +20,7 @@ by theme). A test keeps this table in step with that map.
 
 | Layer | Packages and modules | Role |
 |---|---|---|
-| Foundations | `domain`, `image`, `primitives`, `seeding`, `distributions`, `orientations`, `texture`, `variants`, `theory`, `symmetry`, `settings`, `stopping`, `gpu` | boxes, grids and voxel images; random numbers, laws of sizes and directions; symmetries, crystals and their textures; threads, devices and stops |
+| Foundations | `domain`, `image`, `units`, `primitives`, `seeding`, `distributions`, `orientations`, `texture`, `variants`, `theory`, `symmetry`, `settings`, `stopping`, `gpu` | boxes, grids and voxel images; the units of length; random numbers, laws of sizes and directions; symmetries, crystals and their textures; threads, devices and stops |
 | Generation | `models`, `automata`, `design`, `iga`, `kernels` | the models of microstructures and their realizations, the processes that grow them, their design, and the compiled kernels behind them |
 | Geometry and files | `mesh`, `io`, `viz` | meshes of the realizations, files of images, meshes and geometries, figures |
 | Measures | `analysis`, `morphology`, `imaging` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, synthetic images for digital volume correlation |
@@ -147,6 +147,7 @@ src/morphogen/
   __init__.py         the names of "import morphogen as mg": Domain, VoxelImage, export...
   domain.py           Domain (box, periodicity, unit) and Grid (its voxels)
   image.py            VoxelImage: a 3D array with spacing, origin, periodicity, metadata
+  units.py            the names of the units of length and their metres, the unit of a sample
   primitives.py       spheres and segments, with their periodic images
   seeding.py          reproducible random numbers: seeds derived from the seed of a run
   distributions.py    laws of positive scalars: radii, lengths, weights
@@ -302,7 +303,10 @@ src/morphogen/
 
 Conventions shared by all modules:
 
-* Coordinates are in the unit of the domain, kept in the metadata.
+* Coordinates are in the unit of the domain (`Domain.unit`), kept in the metadata. What
+  needs its metres (the files of parts, the limits of a process, laws in SI units) takes
+  them from `morphogen.units`, the one table of the units of length: `unit_of(sample)`
+  names the unit, `length_unit(name)` gives its metres.
 * Arrays are indexed `[i, j, k]` along (x, y, z). Voxel (i, j, k) is centred at
   `origin + (i + 1/2, j + 1/2, k + 1/2) * spacing`.
 * Files store x varying fastest.

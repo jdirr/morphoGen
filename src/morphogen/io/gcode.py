@@ -54,6 +54,8 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen.units import length_unit
+
 #: The suffixes of G-code files.
 SUFFIXES = (".gcode", ".gco", ".nc")
 #: The commands that switch a beam on and off by default; ``{power}`` stands for the power
@@ -260,7 +262,6 @@ def write_gcode(
         A title and values written as comments in the header.
     """
     from morphogen._version import __version__
-    from morphogen.printing.processes import length_unit
 
     path = Path(path)
     if path.suffix.lower() not in SUFFIXES:

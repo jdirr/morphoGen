@@ -45,6 +45,7 @@ from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh
 from morphogen.models.base import Model, get_model, model_from_config
 from morphogen.rve.study import TENSOR_PROPERTIES
+from morphogen.units import SYMBOLS, UNITS
 
 SURFACE_FORMATS = ("stl", "3mf", "step", "3dm")
 MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh", "mail", "k", "ans")
@@ -1621,7 +1622,7 @@ def _levels(value, method: str) -> dict:
 
 #: the metres of the units of length and the pascals of the units of the moduli of the
 #: sound of panels (homogenization.sound)
-LENGTH_UNITS = {"m": 1.0, "mm": 1e-3, "um": 1e-6}
+LENGTH_UNITS = {symbol: UNITS[symbol] for symbol in SYMBOLS}
 STRESS_UNITS = {"Pa": 1.0, "kPa": 1e3, "MPa": 1e6, "GPa": 1e9}
 
 

@@ -17,10 +17,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen.units import known_unit, length_unit
+
 #: The units of mass, length and time that the Starter of Radioss names (``/BEGIN``),
 #: by their value in kg, m and s
 MASS_UNITS = {"Mg": 1e3, "kg": 1.0, "g": 1e-3, "mg": 1e-6, "ug": 1e-9}
-LENGTH_UNITS = {"m": 1.0, "dm": 1e-1, "cm": 1e-2, "mm": 1e-3, "um": 1e-6, "nm": 1e-9}
+LENGTH_UNITS = {name: length_unit(name) for name in ("m", "dm", "cm", "mm", "um", "nm")}
 TIME_UNITS = {"s": 1.0, "ms": 1e-3, "us": 1e-6, "ns": 1e-9}
 #: The names of the derived units of the usual systems, by their value in SI units
 _NAMES = {
@@ -46,6 +48,9 @@ class UnitSystem:
     time: str = "s"
 
     def __post_init__(self) -> None:
+        length = known_unit(self.length, LENGTH_UNITS)
+        if length is not None:  # the name that the Starter reads
+            object.__setattr__(self, "length", length)
         for name, value, known in (
             ("mass", self.mass, MASS_UNITS),
             ("length", self.length, LENGTH_UNITS),

@@ -85,6 +85,7 @@ import numpy as np
 
 from morphogen.image import VoxelImage
 from morphogen.mesh.surface import SurfaceMesh
+from morphogen.units import known_unit, length_unit, unit_of
 
 # -- namespaces, content types, relationships ------------------------------------------
 
@@ -107,11 +108,10 @@ MODEL_REL = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"
 LAYER_REL = TOOLPATH + "/layer"
 #: The root model part.
 MODEL_PART = "/3D/3dmodel.model"
+#: The units of 3MF files (their other names are read too: ``mm``...).
+UNITS_3MF = ("micron", "millimeter", "centimeter", "inch", "foot", "meter")
 #: The units of 3MF and their lengths in metres.
-UNITS = {"micron": 1e-6, "millimeter": 1e-3, "centimeter": 1e-2, "inch": 0.0254,
-         "foot": 0.3048, "meter": 1.0}  # fmt: skip
-#: The units of 3MF files (their symbols are read too: ``mm``...).
-UNITS_3MF = tuple(UNITS)
+UNITS = {name: length_unit(name) for name in UNITS_3MF}
 #: The units of length of STEP files and their prefixes (SI_UNIT).
 UNITS_STEP = {"millimeter": ".MILLI.", "meter": "$", "centimeter": ".CENTI.",
               "micron": ".MICRO."}  # fmt: skip
@@ -181,13 +181,10 @@ def _num(x) -> str:
 
 def _unit(unit: str) -> tuple[str, float]:
     """The name of a unit in 3MF and its length in metres."""
-    from morphogen.printing.processes import length_unit
-
-    metres = length_unit(unit)
-    for name, value in UNITS.items():
-        if math.isclose(metres, value, rel_tol=1e-12):
-            return name, value
-    raise ValueError(f"unit: 3MF knows {', '.join(UNITS)} (or their symbols), got {unit!r}")
+    name = known_unit(unit, UNITS)
+    if name is None:
+        raise ValueError(f"unit: 3MF knows {', '.join(UNITS)} (or their symbols), got {unit!r}")
+    return name, UNITS[name]
 
 
 class _Uuids:
@@ -504,8 +501,6 @@ def _integers(points, factor: float, what: str) -> np.ndarray:
 def _toolpath(tp, metres: float) -> dict:
     """The toolpath in integer toolpath units: its unit factor, profiles, bottom and layers
     (the segments of each), and the factor from its unit to the unit written."""
-    from morphogen.printing.processes import length_unit
-
     factor = length_unit(tp.unit) / metres
     layer = float(tp.layer) * factor
     if not (math.isfinite(layer) and layer > 0):
@@ -2090,9 +2085,11 @@ def write_step(
     connected piece of a body a solid (``MANIFOLD_SOLID_BREP`` of planar ``ADVANCED_FACE``
     bounded by loops of shared edges and vertices: a closed shell that CAD programs read
     as a solid); ``"faceted"``: a lighter shell of planar faces bounded by poly-loops of
-    shared points (``FACETED_BREP``), read as a shell."""
-    if unit not in UNITS_STEP:
-        raise ValueError(f"unit: one of {', '.join(UNITS_STEP)}")
+    shared points (``FACETED_BREP``), read as a shell. ``unit``: that of the coordinates, one
+    of :data:`UNITS_STEP` or its symbol (``"mm"``...)."""
+    known = known_unit(unit, UNITS_STEP)
+    if known is None:
+        raise ValueError(f"unit: one of {', '.join(UNITS_STEP)}, got {unit!r}")
     if kind not in ("solid", "faceted"):
         raise ValueError("kind: 'solid' or 'faceted'")
     step = _Step()
@@ -2102,7 +2099,7 @@ def write_step(
         f"#{context})")  # fmt: skip
     product_context = add(f"PRODUCT_CONTEXT('',#{context},'mechanical')")
     definition_context = add(f"PRODUCT_DEFINITION_CONTEXT('part definition',#{context},'design')")
-    length = add(f"(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT({UNITS_STEP[unit]},.METRE.))")
+    length = add(f"(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT({UNITS_STEP[known]},.METRE.))")
     angle = add("(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.))")
     solid_angle = add("(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT())")
     uncertainty = add(f"UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),#{length},"
@@ -2265,8 +2262,7 @@ def write_part(
         raise ValueError(f"write_part: a part is written as {' or '.join(SUFFIXES)}")
     if not isinstance(obj, (Microstructure, VoxelImage)):
         raise TypeError("write_part: a realization or a voxel image")
-    domain = getattr(obj, "domain", None)
-    unit = unit or (getattr(domain, "unit", "") if domain is not None else "") or "mm"
+    unit = unit or unit_of(obj) or "mm"
     written = []
     part = obj
     if printability is not None:

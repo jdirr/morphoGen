@@ -30,8 +30,9 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.gui.tools import Field, elastic_tables, tab, tool
+from morphogen.gui.tools import LENGTH_UNITS, Field, elastic_tables, tab, tool
 from morphogen.homogenization.behaviours import HILL_COMPONENTS
+from morphogen.units import length_unit
 
 tab(
     "mechanics",
@@ -3659,7 +3660,7 @@ _PLATE_UNITS = [
         "choice",
         "mm",
         label="unit of length of the morphology",
-        choices=(("mm", "millimetre"), ("um", "micrometre"), ("m", "metre")),
+        choices=LENGTH_UNITS,
         doc="for the acoustics of the panel (air at 20 °C, in SI units)",
     ),
 ]
@@ -4316,8 +4317,6 @@ def plate_stability(p: dict, ctx) -> dict:
     return {"values": values}
 
 
-#: The metres of the units of length of the acoustics of panels
-METRES = {"mm": 1e-3, "um": 1e-6, "m": 1.0}
 #: The pascals of the units of the moduli
 PASCALS = {"GPa": 1e9, "MPa": 1e6, "kPa": 1e3, "Pa": 1.0}
 
@@ -4343,7 +4342,7 @@ def _sound(ctx, result: dict, unit, moduli, loss: float, faces=None) -> dict:
 
     if not loss >= 0.0:
         raise ValueError("loss factor of the panel: zero or positive")
-    metres, pascals = METRES[unit or "mm"], PASCALS[moduli or "GPa"]
+    metres, pascals = length_unit(unit or "mm"), PASCALS[moduli or "GPa"]
     si = transmission_parameters(result, unit=metres, stress_unit=pascals)
     if faces is not None and "shear" in si:
         si["faces"] = float(faces) * pascals * metres**3
@@ -4620,7 +4619,7 @@ def _plate_panel(ctx, result: dict, size, edges: str, loading: dict, unit, modul
             {"": "largest deflection per unit pressure", "mode 1": deflection.max}]  # fmt: skip
     shapes = [(buckling, "the first mode of its buckling")]
     if "mass" in result:
-        hertz = float(np.sqrt(PASCALS[moduli or "GPa"]) / METRES[unit or "mm"]) / (2.0 * np.pi)
+        hertz = float(np.sqrt(PASCALS[moduli or "GPa"]) / length_unit(unit or "mm")) / (2.0 * np.pi)
         vibrations = panel_frequencies(result, size, edges, modes=4)
         out.update({f"panel.f{i + 1}": float(v) * hertz
                     for i, v in enumerate(vibrations.values)})  # fmt: skip
@@ -4697,7 +4696,7 @@ def _waves(ctx, cell, materials, result: dict, unit, moduli, bands: int, points:
     waves = BandStructure(ks, distance, np.vstack(frequencies), labels)
     plate = plate_waves(result, waves.wavevectors, periods=size[:2], bands=bands,
                         **(prestress or {}))  # fmt: skip
-    hertz = float(np.sqrt(PASCALS[moduli or "GPa"]) / METRES[unit or "mm"]) / (2.0 * np.pi)
+    hertz = float(np.sqrt(PASCALS[moduli or "GPa"]) / length_unit(unit or "mm")) / (2.0 * np.pi)
     top = float(waves.frequencies.max()) * hertz
     factor, name = next(((f, n) for f, n in FREQUENCY_UNITS if top >= 2.0 * f), (1.0, "Hz"))
     scale = hertz / factor
@@ -4738,7 +4737,7 @@ def _panel(ctx, flow: dict, ideal: dict, cavity: float, unit) -> dict:
 
     if not cavity > 0.0:
         raise ValueError("depth of the cavity: positive")
-    metres = METRES[unit or "mm"]
+    metres = length_unit(unit or "mm")
     params = panel_parameters(flow, ideal, unit=metres)
     band = np.geomspace(50.0, 10000.0, 160)
     panel = perforated_panel(band, cavity=cavity * metres, **params)

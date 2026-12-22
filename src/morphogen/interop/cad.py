@@ -40,6 +40,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen.mesh.surface import SurfaceMesh
+from morphogen.units import known_unit, length_unit
 
 #: The surfaces of the TPMS offered by name
 SURFACES = ("gyroid", "schwarz_p", "schwarz_d", "neovius", "schoen_iwp", "schoen_frd",
@@ -57,7 +58,8 @@ PROGRAMS = ("fusion", "rhino")
 REQUEST_KEYS = {"body", "unit", "box", "architecture", "variant", "cell_size", "volume_fraction",
                 "infill", "shell", "resolution", "formats", "printability"}  # fmt: skip
 #: The millimetres of the units of a request
-UNITS = {"millimeter": 1.0, "centimeter": 10.0, "meter": 1000.0, "inch": 25.4, "micron": 1e-3}
+UNITS = {name: length_unit(name) / 1e-3
+         for name in ("millimeter", "centimeter", "meter", "inch", "foot", "micron")}  # fmt: skip
 
 
 def infill_config(architecture: str, cell_size: float, volume_fraction: float,
@@ -223,9 +225,9 @@ def run_request(path, progress=_progress) -> dict:
         unknown = set(request) - REQUEST_KEYS
         if unknown:
             raise ValueError(f"request: unknown keys {sorted(unknown)}")
-        unit = str(request.get("unit", "millimeter"))
-        if unit not in UNITS:
-            raise ValueError(f"unit: one of {', '.join(UNITS)}")
+        unit = known_unit(request.get("unit", "millimeter"), UNITS)
+        if unit is None:
+            raise ValueError(f"unit: one of {', '.join(UNITS)}, got {request['unit']!r}")
         formats = [str(f).lower() for f in request.get("formats", ["stl"])]
         bad = [f for f in formats if f not in FORMATS]
         if bad:

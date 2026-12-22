@@ -29,15 +29,19 @@ from pathlib import Path
 import numpy as np
 
 from morphogen.mesh.surface import SurfaceMesh
+from morphogen.units import known_unit, length_unit
 
 #: The units of length of 3DM files (their names in Rhino) and their millimetres
 UNITS_3DM = {
-    "millimeter": ("Millimeters", 1.0),
-    "centimeter": ("Centimeters", 10.0),
-    "meter": ("Meters", 1000.0),
-    "micron": ("Microns", 1e-3),
-    "inch": ("Inches", 25.4),
-    "foot": ("Feet", 304.8),
+    name: (system, length_unit(name) / 1e-3)
+    for name, system in (
+        ("millimeter", "Millimeters"),
+        ("centimeter", "Centimeters"),
+        ("meter", "Meters"),
+        ("micron", "Microns"),
+        ("inch", "Inches"),
+        ("foot", "Feet"),
+    )
 }
 #: The kinds of the axes of members
 AXIS_KINDS = ("line", "polyline", "sphere")
@@ -51,6 +55,14 @@ def _rhino():
             "Rhino files (3DM) need the optional package rhino3dm: pip install 'morphogen[rhino]'"
         ) from None
     return rhino3dm
+
+
+def _known(unit: str) -> str:
+    """The name of ``unit`` in :data:`UNITS_3DM` (``millimeter`` for ``mm``...)."""
+    name = known_unit(unit, UNITS_3DM)
+    if name is None:
+        raise ValueError(f"unit: one of {', '.join(UNITS_3DM)}, got {unit!r}")
+    return name
 
 
 @dataclass
@@ -216,14 +228,13 @@ def write_3dm(path, bodies=(), *, axes=(), unit: str = "millimeter", colors=None
     ``metadata`` in the document's user text (``morphogen.<key>``, JSON)."""
     from morphogen.io.printing import COLORS, _bodies
 
-    if unit not in UNITS_3DM:
-        raise ValueError(f"unit: one of {', '.join(UNITS_3DM)}")
+    known = _known(unit)
     r = _rhino()
     items = _bodies(bodies) if not (isinstance(bodies, (list, tuple)) and not bodies) else []
     colors = list(colors) if colors is not None else [COLORS[k % len(COLORS)]
                                                       for k in range(len(items))]  # fmt: skip
     model = r.File3dm()
-    model.Settings.ModelUnitSystem = getattr(r.UnitSystem, UNITS_3DM[unit][0])
+    model.Settings.ModelUnitSystem = getattr(r.UnitSystem, UNITS_3DM[known][0])
     model.ApplicationName = "morphoGen"
     phase_layers: dict[int, int] = {}
     for (name, surface), color in zip(items, colors, strict=True):
@@ -359,14 +370,13 @@ def read_3dm(path, *, layer: str | None = None, unit: str = "millimeter") -> Sur
     extrusions (see the module)."""
     from morphogen.mesh.distance import merged
 
-    if unit not in UNITS_3DM:
-        raise ValueError(f"unit: one of {', '.join(UNITS_3DM)}")
+    known = _known(unit)
     r = _rhino()
     model = r.File3dm.Read(str(path))
     if model is None:
         raise ValueError(f"{path}: not a 3DM file")
     names = {k: model.Layers[k].Name for k in range(len(model.Layers))}
-    scale = _scale(r, model.Settings.ModelUnitSystem) / UNITS_3DM[unit][1]
+    scale = _scale(r, model.Settings.ModelUnitSystem) / UNITS_3DM[known][1]
     vertices, faces, skipped = [], [], 0
     offset = 0
     for obj in model.Objects:

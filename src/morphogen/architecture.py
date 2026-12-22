@@ -60,10 +60,12 @@ class Layer:
 #: The layers of the library, from the foundations to the applications
 LAYERS: tuple[Layer, ...] = (
     Layer("foundations", "Foundations",
-          "boxes, grids and voxel images; random numbers, laws of sizes and directions; "
-          "symmetries, crystals and their textures; threads, devices and stops",
-          ("domain", "image", "primitives", "seeding", "distributions", "orientations",
-           "texture", "variants", "theory", "symmetry", "settings", "stopping", "gpu")),
+          "boxes, grids and voxel images; the units of length; random numbers, laws of "
+          "sizes and directions; symmetries, crystals and their textures; threads, devices "
+          "and stops",
+          ("domain", "image", "units", "primitives", "seeding", "distributions",
+           "orientations", "texture", "variants", "theory", "symmetry", "settings", "stopping",
+           "gpu")),
     Layer("generation", "Generation",
           "the models of microstructures and their realizations, the processes that grow "
           "them, their design, and the compiled kernels behind them",
@@ -252,7 +254,6 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("io", "homogenization"): "the materials, loadings and results in the files of other solvers",
     ("io", "laminates"): "the laminate of a structure genome of OpenSG",
     ("io", "learning"): "the learned behaviours written for MFront",
-    ("io", "printing"): "the units of the printers' files",
     ("viz", "homogenization"): "the figures of loading paths, directional properties and softening",
     ("analysis", "config"): "a family of samples given by a configuration (percolation)",
     ("analysis", "homogenization"): "the effective properties across a percolation threshold",

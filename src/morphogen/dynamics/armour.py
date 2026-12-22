@@ -48,6 +48,7 @@ from scipy.optimize import brentq
 
 from morphogen.image import VoxelImage
 from morphogen.library.units import unit_value
+from morphogen.units import unit_of
 
 
 def _positive(value, name: str) -> np.ndarray:
@@ -81,8 +82,7 @@ def areal_density(layers, densities=None, *, axis: int = 2, unit: str | None = N
         mass = sum(float(densities[k]) * float(counts[int(k)]) for k in densities
                    if 0 <= int(k) < len(counts))  # fmt: skip
         if unit is None:  # that of the domain of the realization
-            domain = (layers.metadata or {}).get("domain") or {}
-            unit = str(domain.get("unit") or "")
+            unit = unit_of(layers)
         scale = unit_value(unit, "length") if unit else 1.0
         columns = data.size / data.shape[axis]
         return mass * float(layers.spacing[axis]) * scale / columns

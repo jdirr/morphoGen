@@ -136,6 +136,7 @@ from scipy import ndimage
 from morphogen.analysis.morphology import local_thickness
 from morphogen.image import VoxelImage
 from morphogen.mesh.surface import SurfaceMesh, surface_mesh
+from morphogen.units import length_unit, unit_of
 
 #: The six build directions: the axis and its sense (``x``, ``y`` and ``z`` are read as
 #: ``+x``, ``+y`` and ``+z``).
@@ -345,8 +346,6 @@ def _voxels(source, solid, shape, voxel_size, process, unit, max_voxels):
             if process is None:
                 shape = 128
             else:
-                from morphogen.printing.processes import length_unit
-
                 limits = [v for v in (process.min_wall, process.min_hole, process.min_strut,
                                       process.gap) if v]  # fmt: skip
                 lengths = np.asarray(source.domain.lengths, dtype=float)
@@ -511,8 +510,7 @@ def printability(
     unknown = sorted(set(checks) - set(CHECKS))
     if unknown:
         raise ValueError(f"checks: unknown {unknown}; the checks are {list(CHECKS)}")
-    domain = getattr(source, "domain", None)
-    unit = unit or (getattr(domain, "unit", "") if domain is not None else "") or None
+    unit = unit or unit_of(source) or None
     proc = None
     if process is not None:
         from morphogen.printing.processes import resolve_process
@@ -768,8 +766,6 @@ def _bridges(unsupported: np.ndarray, supported: np.ndarray, spacing, axis, sign
 def _process_checks(source, image, mask, proc, unit: str, build: str, checks):
     """The findings of the ``checks`` of a process on the solid ``mask`` of the image of a
     part, and the labels of the map of its faults."""
-    from morphogen.printing.processes import length_unit
-
     scale = length_unit(unit)  # metres per unit of the part
     spacing = np.asarray(image.spacing, dtype=float)
     h = float(spacing.max())
@@ -1046,8 +1042,7 @@ def make_printable(
     if unknown:
         raise ValueError(f"fixes: unknown {unknown}; the fixes are {list(FIXES)}")
     build = build_direction(build)
-    domain = getattr(source, "domain", None)
-    unit = unit or (getattr(domain, "unit", "") if domain is not None else "") or "mm"
+    unit = unit or unit_of(source) or "mm"
     proc = resolve_process(process, unit, **limits)
     image, mask = _voxels(source, solid, None, voxel_size, proc, unit, max_voxels)
     spacing = np.asarray(image.spacing, dtype=float)

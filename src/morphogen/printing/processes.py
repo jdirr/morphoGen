@@ -44,30 +44,13 @@ from pathlib import Path
 import yaml
 
 from morphogen.library.units import quantity
+from morphogen.units import UNITS, length_unit  # noqa: F401 (UNITS: its name here)
 
 #: The file of the processes of morphoGen.
 DATA = Path(__file__).with_name("data") / "processes.yaml"
 #: The limits that are lengths (metres in a process, the unit of a part in reports).
 LENGTHS = ("layer", "min_wall", "min_strut", "min_hole", "drain", "bridge", "gap", "spot",
            "hatch")  # fmt: skip
-#: Metres per unit of length, the names of 3MF among them.
-UNITS = {
-    "m": 1.0, "meter": 1.0, "metre": 1.0,
-    "cm": 1e-2, "centimeter": 1e-2, "centimetre": 1e-2,
-    "mm": 1e-3, "millimeter": 1e-3, "millimetre": 1e-3,
-    "um": 1e-6, "µm": 1e-6, "μm": 1e-6, "micron": 1e-6, "micrometer": 1e-6,
-    "micrometre": 1e-6,
-    "nm": 1e-9, "in": 0.0254, "inch": 0.0254, "ft": 0.3048, "foot": 0.3048,
-}  # fmt: skip
-
-
-def length_unit(unit: str) -> float:
-    """Metres per ``unit`` (m, cm, mm, um or µm, nm, in, ft and the names of 3MF)."""
-    key = str(unit).strip()
-    value = UNITS.get(key, UNITS.get(key.lower()))
-    if value is None:
-        raise ValueError(f"unit: one of {', '.join(UNITS)}, got {unit!r}")
-    return value
 
 
 @dataclass(frozen=True)
