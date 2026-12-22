@@ -65,6 +65,7 @@ tests:
         - morphogen.beams
         - morphogen.behaviours
         - morphogen.benchmarks
+        - morphogen.config
         - morphogen.contact
         - morphogen.continua
         - morphogen.coupling

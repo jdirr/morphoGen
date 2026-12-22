@@ -47,212 +47,237 @@ svg { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 <rect class="band" x="12" y="112.0" width="1176.0" height="66.0" rx="8"/>
 <text class="layer" x="24" y="149.5">Front ends</text>
 <g>
-<path class="edge" data-from="analysis" data-to="distributions" d="M423.1,538.0 C423.1,639.0 534.5,639.0 534.5,740.0"/>
-<path class="edge" data-from="analysis" data-to="domain" d="M423.1,538.0 C423.1,639.0 231.2,639.0 231.2,740.0"/>
-<path class="edge" data-from="analysis" data-to="image" d="M423.1,538.0 C423.1,639.0 289.7,639.0 289.7,740.0"/>
+<path class="edge" data-from="analysis" data-to="distributions" d="M423.1,538.0 C423.1,639.0 567.4,639.0 567.4,740.0"/>
+<path class="edge" data-from="analysis" data-to="domain" d="M423.1,538.0 C423.1,639.0 227.6,639.0 227.6,740.0"/>
+<path class="edge" data-from="analysis" data-to="image" d="M423.1,538.0 C423.1,639.0 282.4,639.0 282.4,740.0"/>
 <path class="edge" data-from="analysis" data-to="mesh" d="M423.1,538.0 C423.1,563.0 437.7,563.0 437.7,588.0"/>
-<path class="edge" data-from="analysis" data-to="orientations" d="M423.1,538.0 C423.1,639.0 644.1,639.0 644.1,740.0"/>
-<path class="edge" data-from="analysis" data-to="seeding" d="M423.1,538.0 C423.1,639.0 443.2,639.0 443.2,740.0"/>
-<path class="edge" data-from="analysis" data-to="settings" d="M423.1,538.0 C423.1,639.0 1020.5,639.0 1020.5,740.0"/>
-<path class="edge" data-from="automata" data-to="settings" d="M522.3,690.0 C522.3,715.0 1020.5,715.0 1020.5,740.0"/>
+<path class="edge" data-from="analysis" data-to="orientations" d="M423.1,538.0 C423.1,639.0 673.4,639.0 673.4,740.0"/>
+<path class="edge" data-from="analysis" data-to="seeding" d="M423.1,538.0 C423.1,639.0 479.8,639.0 479.8,740.0"/>
+<path class="edge" data-from="analysis" data-to="settings" d="M423.1,538.0 C423.1,639.0 1031.5,639.0 1031.5,740.0"/>
+<path class="edge" data-from="analysis" data-to="units" d="M423.1,538.0 C423.1,639.0 333.6,639.0 333.6,740.0"/>
+<path class="edge" data-from="automata" data-to="settings" d="M522.3,690.0 C522.3,715.0 1031.5,715.0 1031.5,740.0"/>
+<path class="edge" data-from="beams" data-to="stopping" d="M635.6,462.0 C635.6,601.0 1104.5,601.0 1104.5,740.0"/>
 <path class="edge" data-from="behaviours" data-to="homogenization" d="M858.5,386.0 C858.5,411.0 295.8,411.0 295.8,436.0"/>
 <path class="edge" data-from="config" data-to="analysis" d="M263.4,310.0 C263.4,411.0 423.1,411.0 423.1,512.0"/>
-<path class="edge" data-from="config" data-to="domain" d="M263.4,310.0 C263.4,525.0 231.2,525.0 231.2,740.0"/>
-<path class="edge" data-from="config" data-to="gpu" d="M263.4,310.0 C263.4,525.0 1155.7,525.0 1155.7,740.0"/>
+<path class="edge" data-from="config" data-to="domain" d="M263.4,310.0 C263.4,525.0 227.6,525.0 227.6,740.0"/>
+<path class="edge" data-from="config" data-to="gpu" d="M263.4,310.0 C263.4,525.0 1159.4,525.0 1159.4,740.0"/>
 <path class="edge" data-from="config" data-to="homogenization" d="M263.4,310.0 C263.4,373.0 295.8,373.0 295.8,436.0"/>
+<path class="edge" data-from="config" data-to="image" d="M263.4,310.0 C263.4,525.0 282.4,525.0 282.4,740.0"/>
 <path class="edge" data-from="config" data-to="io" d="M263.4,310.0 C263.4,449.0 691.6,449.0 691.6,588.0"/>
 <path class="edge" data-from="config" data-to="library" d="M263.4,310.0 C263.4,335.0 506.5,335.0 506.5,360.0"/>
+<path class="edge" data-from="config" data-to="mesh" d="M263.4,310.0 C263.4,449.0 437.7,449.0 437.7,588.0"/>
 <path class="edge" data-from="config" data-to="models" d="M263.4,310.0 C263.4,487.0 342.1,487.0 342.1,664.0"/>
 <path class="edge" data-from="config" data-to="rve" d="M263.4,284.0 C263.4,267.0 564.5,267.0 564.5,284.0"/>
+<path class="edge" data-from="config" data-to="units" d="M263.4,310.0 C263.4,525.0 333.6,525.0 333.6,740.0"/>
 <path class="edge" data-from="contact" data-to="fracture" d="M538.1,436.0 C538.1,419.0 429.7,419.0 429.7,436.0"/>
 <path class="edge" data-from="contact" data-to="homogenization" d="M538.1,436.0 C538.1,419.0 295.8,419.0 295.8,436.0"/>
 <path class="edge" data-from="contact" data-to="mesh" d="M538.1,462.0 C538.1,525.0 437.7,525.0 437.7,588.0"/>
 <path class="edge" data-from="continua" data-to="homogenization" d="M736.7,436.0 C736.7,419.0 295.8,419.0 295.8,436.0"/>
 <path class="edge" data-from="continua" data-to="mesh" d="M736.7,462.0 C736.7,525.0 437.7,525.0 437.7,588.0"/>
 <path class="edge" data-from="continua" data-to="micromorphic" d="M736.7,436.0 C736.7,419.0 863.4,419.0 863.4,436.0"/>
+<path class="edge" data-from="continua" data-to="stopping" d="M736.7,462.0 C736.7,601.0 1104.5,601.0 1104.5,740.0"/>
 <path class="edge" data-from="coupling" data-to="analysis" d="M990.1,462.0 C990.1,487.0 423.1,487.0 423.1,512.0"/>
 <path class="edge" data-from="coupling" data-to="homogenization" d="M990.1,436.0 C990.1,419.0 295.8,419.0 295.8,436.0"/>
-<path class="edge" data-from="coupling" data-to="image" d="M990.1,462.0 C990.1,601.0 289.7,601.0 289.7,740.0"/>
+<path class="edge" data-from="coupling" data-to="image" d="M990.1,462.0 C990.1,601.0 282.4,601.0 282.4,740.0"/>
 <path class="edge" data-from="coupling" data-to="mesh" d="M990.1,462.0 C990.1,525.0 437.7,525.0 437.7,588.0"/>
+<path class="edge" data-from="coupling" data-to="stopping" d="M990.1,462.0 C990.1,601.0 1104.5,601.0 1104.5,740.0"/>
 <path class="edge" data-from="design" data-to="automata" d="M702.6,664.0 C702.6,647.0 522.3,647.0 522.3,664.0"/>
-<path class="edge" data-from="design" data-to="primitives" d="M702.6,690.0 C702.6,715.0 362.8,715.0 362.8,740.0"/>
-<path class="edge" data-from="dynamics" data-to="image" d="M1013.6,234.0 C1013.6,487.0 289.7,487.0 289.7,740.0"/>
+<path class="edge" data-from="design" data-to="primitives" d="M702.6,690.0 C702.6,715.0 403.0,715.0 403.0,740.0"/>
+<path class="edge" data-from="dynamics" data-to="image" d="M1013.6,234.0 C1013.6,487.0 282.4,487.0 282.4,740.0"/>
 <path class="edge" data-from="dynamics" data-to="library" d="M1013.6,234.0 C1013.6,297.0 506.5,297.0 506.5,360.0"/>
-<path class="edge" data-from="dynamics" data-to="stopping" d="M1013.6,234.0 C1013.6,487.0 1097.2,487.0 1097.2,740.0"/>
+<path class="edge" data-from="dynamics" data-to="stopping" d="M1013.6,234.0 C1013.6,487.0 1104.5,487.0 1104.5,740.0"/>
+<path class="edge" data-from="dynamics" data-to="units" d="M1013.6,234.0 C1013.6,487.0 333.6,487.0 333.6,740.0"/>
 <path class="edge" data-from="fracture" data-to="homogenization" d="M429.7,436.0 C429.7,419.0 295.8,419.0 295.8,436.0"/>
-<path class="edge" data-from="fracture" data-to="image" d="M429.7,462.0 C429.7,601.0 289.7,601.0 289.7,740.0"/>
+<path class="edge" data-from="fracture" data-to="image" d="M429.7,462.0 C429.7,601.0 282.4,601.0 282.4,740.0"/>
 <path class="edge" data-from="fracture" data-to="mesh" d="M429.7,462.0 C429.7,525.0 437.7,525.0 437.7,588.0"/>
-<path class="edge" data-from="fracture" data-to="seeding" d="M429.7,462.0 C429.7,601.0 443.2,601.0 443.2,740.0"/>
-<path class="edge" data-from="fracture" data-to="stopping" d="M429.7,462.0 C429.7,601.0 1097.2,601.0 1097.2,740.0"/>
+<path class="edge" data-from="fracture" data-to="models" d="M429.7,462.0 C429.7,563.0 342.1,563.0 342.1,664.0"/>
+<path class="edge" data-from="fracture" data-to="seeding" d="M429.7,462.0 C429.7,601.0 479.8,601.0 479.8,740.0"/>
+<path class="edge" data-from="fracture" data-to="stopping" d="M429.7,462.0 C429.7,601.0 1104.5,601.0 1104.5,740.0"/>
 <path class="edge" data-from="gui" data-to="analysis" d="M857.3,158.0 C857.3,335.0 423.1,335.0 423.1,512.0"/>
 <path class="edge" data-from="gui" data-to="automata" d="M857.3,158.0 C857.3,411.0 522.3,411.0 522.3,664.0"/>
-<path class="edge" data-from="gui" data-to="domain" d="M857.3,158.0 C857.3,449.0 231.2,449.0 231.2,740.0"/>
+<path class="edge" data-from="gui" data-to="domain" d="M857.3,158.0 C857.3,449.0 227.6,449.0 227.6,740.0"/>
 <path class="edge" data-from="gui" data-to="homogenization" d="M857.3,158.0 C857.3,297.0 295.8,297.0 295.8,436.0"/>
 <path class="edge" data-from="gui" data-to="io" d="M857.3,158.0 C857.3,373.0 691.6,373.0 691.6,588.0"/>
 <path class="edge" data-from="gui" data-to="learning" d="M857.3,158.0 C857.3,297.0 1102.1,297.0 1102.1,436.0"/>
 <path class="edge" data-from="gui" data-to="models" d="M857.3,158.0 C857.3,411.0 342.1,411.0 342.1,664.0"/>
-<path class="edge" data-from="gui" data-to="seeding" d="M857.3,158.0 C857.3,449.0 443.2,449.0 443.2,740.0"/>
-<path class="edge" data-from="gui" data-to="stopping" d="M857.3,158.0 C857.3,449.0 1097.2,449.0 1097.2,740.0"/>
+<path class="edge" data-from="gui" data-to="stopping" d="M857.3,158.0 C857.3,449.0 1104.5,449.0 1104.5,740.0"/>
+<path class="edge" data-from="gui" data-to="units" d="M857.3,158.0 C857.3,449.0 333.6,449.0 333.6,740.0"/>
 <path class="edge" data-from="gui" data-to="viz" d="M857.3,158.0 C857.3,373.0 942.0,373.0 942.0,588.0"/>
 <path class="edge" data-from="homogenization" data-to="analysis" d="M295.8,462.0 C295.8,487.0 423.1,487.0 423.1,512.0"/>
 <path class="edge" data-from="homogenization" data-to="beams" d="M295.8,436.0 C295.8,419.0 635.6,419.0 635.6,436.0"/>
-<path class="edge" data-from="homogenization" data-to="gpu" d="M295.8,462.0 C295.8,601.0 1155.7,601.0 1155.7,740.0"/>
-<path class="edge" data-from="homogenization" data-to="image" d="M295.8,462.0 C295.8,601.0 289.7,601.0 289.7,740.0"/>
+<path class="edge" data-from="homogenization" data-to="gpu" d="M295.8,462.0 C295.8,601.0 1159.4,601.0 1159.4,740.0"/>
+<path class="edge" data-from="homogenization" data-to="image" d="M295.8,462.0 C295.8,601.0 282.4,601.0 282.4,740.0"/>
 <path class="edge" data-from="homogenization" data-to="mesh" d="M295.8,462.0 C295.8,525.0 437.7,525.0 437.7,588.0"/>
 <path class="edge" data-from="homogenization" data-to="models" d="M295.8,462.0 C295.8,563.0 342.1,563.0 342.1,664.0"/>
-<path class="edge" data-from="homogenization" data-to="orientations" d="M295.8,462.0 C295.8,601.0 644.1,601.0 644.1,740.0"/>
-<path class="edge" data-from="homogenization" data-to="seeding" d="M295.8,462.0 C295.8,601.0 443.2,601.0 443.2,740.0"/>
-<path class="edge" data-from="homogenization" data-to="settings" d="M295.8,462.0 C295.8,601.0 1020.5,601.0 1020.5,740.0"/>
-<path class="edge" data-from="homogenization" data-to="stopping" d="M295.8,462.0 C295.8,601.0 1097.2,601.0 1097.2,740.0"/>
-<path class="edge" data-from="homogenization" data-to="symmetry" d="M295.8,462.0 C295.8,601.0 943.8,601.0 943.8,740.0"/>
-<path class="edge" data-from="image" data-to="domain" d="M289.7,740.0 C289.7,723.0 231.2,723.0 231.2,740.0"/>
-<path class="edge" data-from="imaging" data-to="domain" d="M956.6,538.0 C956.6,639.0 231.2,639.0 231.2,740.0"/>
-<path class="edge" data-from="imaging" data-to="image" d="M956.6,538.0 C956.6,639.0 289.7,639.0 289.7,740.0"/>
-<path class="edge" data-from="imaging" data-to="settings" d="M956.6,538.0 C956.6,639.0 1020.5,639.0 1020.5,740.0"/>
-<path class="edge" data-from="interop" data-to="domain" d="M876.6,310.0 C876.6,525.0 231.2,525.0 231.2,740.0"/>
-<path class="edge" data-from="interop" data-to="image" d="M876.6,310.0 C876.6,525.0 289.7,525.0 289.7,740.0"/>
+<path class="edge" data-from="homogenization" data-to="orientations" d="M295.8,462.0 C295.8,601.0 673.4,601.0 673.4,740.0"/>
+<path class="edge" data-from="homogenization" data-to="seeding" d="M295.8,462.0 C295.8,601.0 479.8,601.0 479.8,740.0"/>
+<path class="edge" data-from="homogenization" data-to="settings" d="M295.8,462.0 C295.8,601.0 1031.5,601.0 1031.5,740.0"/>
+<path class="edge" data-from="homogenization" data-to="stopping" d="M295.8,462.0 C295.8,601.0 1104.5,601.0 1104.5,740.0"/>
+<path class="edge" data-from="homogenization" data-to="symmetry" d="M295.8,462.0 C295.8,601.0 958.4,601.0 958.4,740.0"/>
+<path class="edge" data-from="homogenization" data-to="units" d="M295.8,462.0 C295.8,601.0 333.6,601.0 333.6,740.0"/>
+<path class="edge" data-from="image" data-to="domain" d="M282.4,740.0 C282.4,723.0 227.6,723.0 227.6,740.0"/>
+<path class="edge" data-from="imaging" data-to="domain" d="M956.6,538.0 C956.6,639.0 227.6,639.0 227.6,740.0"/>
+<path class="edge" data-from="imaging" data-to="image" d="M956.6,538.0 C956.6,639.0 282.4,639.0 282.4,740.0"/>
+<path class="edge" data-from="imaging" data-to="settings" d="M956.6,538.0 C956.6,639.0 1031.5,639.0 1031.5,740.0"/>
+<path class="edge" data-from="interop" data-to="domain" d="M876.6,310.0 C876.6,525.0 227.6,525.0 227.6,740.0"/>
+<path class="edge" data-from="interop" data-to="image" d="M876.6,310.0 C876.6,525.0 282.4,525.0 282.4,740.0"/>
 <path class="edge" data-from="interop" data-to="mesh" d="M876.6,310.0 C876.6,449.0 437.7,449.0 437.7,588.0"/>
 <path class="edge" data-from="interop" data-to="models" d="M876.6,310.0 C876.6,487.0 342.1,487.0 342.1,664.0"/>
-<path class="edge" data-from="io" data-to="domain" d="M691.6,614.0 C691.6,677.0 231.2,677.0 231.2,740.0"/>
-<path class="edge" data-from="io" data-to="image" d="M691.6,614.0 C691.6,677.0 289.7,677.0 289.7,740.0"/>
+<path class="edge" data-from="interop" data-to="units" d="M876.6,310.0 C876.6,525.0 333.6,525.0 333.6,740.0"/>
+<path class="edge" data-from="io" data-to="domain" d="M691.6,614.0 C691.6,677.0 227.6,677.0 227.6,740.0"/>
+<path class="edge" data-from="io" data-to="image" d="M691.6,614.0 C691.6,677.0 282.4,677.0 282.4,740.0"/>
 <path class="edge" data-from="io" data-to="mesh" d="M691.6,588.0 C691.6,571.0 437.7,571.0 437.7,588.0"/>
 <path class="edge" data-from="io" data-to="models" d="M691.6,614.0 C691.6,639.0 342.1,639.0 342.1,664.0"/>
-<path class="edge" data-from="io" data-to="orientations" d="M691.6,614.0 C691.6,677.0 644.1,677.0 644.1,740.0"/>
-<path class="edge" data-from="io" data-to="seeding" d="M691.6,614.0 C691.6,677.0 443.2,677.0 443.2,740.0"/>
-<path class="edge" data-from="io" data-to="texture" d="M691.6,614.0 C691.6,677.0 731.8,677.0 731.8,740.0"/>
+<path class="edge" data-from="io" data-to="orientations" d="M691.6,614.0 C691.6,677.0 673.4,677.0 673.4,740.0"/>
+<path class="edge" data-from="io" data-to="seeding" d="M691.6,614.0 C691.6,677.0 479.8,677.0 479.8,740.0"/>
+<path class="edge" data-from="io" data-to="texture" d="M691.6,614.0 C691.6,677.0 757.4,677.0 757.4,740.0"/>
+<path class="edge" data-from="io" data-to="units" d="M691.6,614.0 C691.6,677.0 333.6,677.0 333.6,740.0"/>
 <path class="edge" data-from="io" data-to="viz" d="M691.6,588.0 C691.6,571.0 942.0,571.0 942.0,588.0"/>
-<path class="edge" data-from="kernels" data-to="primitives" d="M1030.3,690.0 C1030.3,715.0 362.8,715.0 362.8,740.0"/>
+<path class="edge" data-from="kernels" data-to="primitives" d="M1030.3,690.0 C1030.3,715.0 403.0,715.0 403.0,740.0"/>
+<path class="edge" data-from="kirigami" data-to="stopping" d="M741.8,234.0 C741.8,487.0 1104.5,487.0 1104.5,740.0"/>
+<path class="edge" data-from="kirigami" data-to="units" d="M741.8,234.0 C741.8,487.0 333.6,487.0 333.6,740.0"/>
 <path class="edge" data-from="laminates" data-to="fracture" d="M838.5,234.0 C838.5,335.0 429.7,335.0 429.7,436.0"/>
 <path class="edge" data-from="laser" data-to="config" d="M659.7,234.0 C659.7,259.0 263.4,259.0 263.4,284.0"/>
 <path class="edge" data-from="laser" data-to="homogenization" d="M659.7,234.0 C659.7,335.0 295.8,335.0 295.8,436.0"/>
-<path class="edge" data-from="laser" data-to="image" d="M659.7,234.0 C659.7,487.0 289.7,487.0 289.7,740.0"/>
+<path class="edge" data-from="laser" data-to="image" d="M659.7,234.0 C659.7,487.0 282.4,487.0 282.4,740.0"/>
 <path class="edge" data-from="laser" data-to="optimization" d="M659.7,208.0 C659.7,191.0 269.4,191.0 269.4,208.0"/>
+<path class="edge" data-from="laser" data-to="stopping" d="M659.7,234.0 C659.7,487.0 1104.5,487.0 1104.5,740.0"/>
 <path class="edge" data-from="lattices" data-to="config" d="M484.7,234.0 C484.7,259.0 263.4,259.0 263.4,284.0"/>
 <path class="edge" data-from="lattices" data-to="models" d="M484.7,234.0 C484.7,449.0 342.1,449.0 342.1,664.0"/>
-<path class="edge" data-from="lattices" data-to="seeding" d="M484.7,234.0 C484.7,487.0 443.2,487.0 443.2,740.0"/>
+<path class="edge" data-from="lattices" data-to="seeding" d="M484.7,234.0 C484.7,487.0 479.8,487.0 479.8,740.0"/>
+<path class="edge" data-from="lattices" data-to="units" d="M484.7,234.0 C484.7,487.0 333.6,487.0 333.6,740.0"/>
 <path class="edge" data-from="learning" data-to="homogenization" d="M1102.1,436.0 C1102.1,419.0 295.8,419.0 295.8,436.0"/>
-<path class="edge" data-from="mesh" data-to="domain" d="M437.7,614.0 C437.7,677.0 231.2,677.0 231.2,740.0"/>
-<path class="edge" data-from="mesh" data-to="image" d="M437.7,614.0 C437.7,677.0 289.7,677.0 289.7,740.0"/>
+<path class="edge" data-from="library" data-to="units" d="M506.5,386.0 C506.5,563.0 333.6,563.0 333.6,740.0"/>
+<path class="edge" data-from="mesh" data-to="domain" d="M437.7,614.0 C437.7,677.0 227.6,677.0 227.6,740.0"/>
+<path class="edge" data-from="mesh" data-to="image" d="M437.7,614.0 C437.7,677.0 282.4,677.0 282.4,740.0"/>
 <path class="edge" data-from="mesh" data-to="io" d="M437.7,588.0 C437.7,571.0 691.6,571.0 691.6,588.0"/>
 <path class="edge" data-from="mesh" data-to="kernels" d="M437.7,614.0 C437.7,639.0 1030.3,639.0 1030.3,664.0"/>
 <path class="edge" data-from="micromorphic" data-to="homogenization" d="M863.4,436.0 C863.4,419.0 295.8,419.0 295.8,436.0"/>
 <path class="edge" data-from="micromorphic" data-to="mesh" d="M863.4,462.0 C863.4,525.0 437.7,525.0 437.7,588.0"/>
+<path class="edge" data-from="micromorphic" data-to="stopping" d="M863.4,462.0 C863.4,601.0 1104.5,601.0 1104.5,740.0"/>
 <path class="edge" data-from="models" data-to="automata" d="M342.1,664.0 C342.1,647.0 522.3,647.0 522.3,664.0"/>
 <path class="edge" data-from="models" data-to="design" d="M342.1,664.0 C342.1,647.0 702.6,647.0 702.6,664.0"/>
-<path class="edge" data-from="models" data-to="distributions" d="M342.1,690.0 C342.1,715.0 534.5,715.0 534.5,740.0"/>
-<path class="edge" data-from="models" data-to="domain" d="M342.1,690.0 C342.1,715.0 231.2,715.0 231.2,740.0"/>
-<path class="edge" data-from="models" data-to="image" d="M342.1,690.0 C342.1,715.0 289.7,715.0 289.7,740.0"/>
+<path class="edge" data-from="models" data-to="distributions" d="M342.1,690.0 C342.1,715.0 567.4,715.0 567.4,740.0"/>
+<path class="edge" data-from="models" data-to="domain" d="M342.1,690.0 C342.1,715.0 227.6,715.0 227.6,740.0"/>
+<path class="edge" data-from="models" data-to="image" d="M342.1,690.0 C342.1,715.0 282.4,715.0 282.4,740.0"/>
 <path class="edge" data-from="models" data-to="kernels" d="M342.1,664.0 C342.1,647.0 1030.3,647.0 1030.3,664.0"/>
 <path class="edge exception" data-from="models" data-to="kirigami" d="M342.1,664.0 C342.1,449.0 741.8,449.0 741.8,234.0"/>
-<path class="edge" data-from="models" data-to="orientations" d="M342.1,690.0 C342.1,715.0 644.1,715.0 644.1,740.0"/>
-<path class="edge" data-from="models" data-to="primitives" d="M342.1,690.0 C342.1,715.0 362.8,715.0 362.8,740.0"/>
-<path class="edge" data-from="models" data-to="seeding" d="M342.1,690.0 C342.1,715.0 443.2,715.0 443.2,740.0"/>
-<path class="edge" data-from="models" data-to="settings" d="M342.1,690.0 C342.1,715.0 1020.5,715.0 1020.5,740.0"/>
-<path class="edge" data-from="models" data-to="theory" d="M342.1,690.0 C342.1,715.0 874.3,715.0 874.3,740.0"/>
-<path class="edge" data-from="models" data-to="variants" d="M342.1,690.0 C342.1,715.0 804.9,715.0 804.9,740.0"/>
+<path class="edge" data-from="models" data-to="orientations" d="M342.1,690.0 C342.1,715.0 673.4,715.0 673.4,740.0"/>
+<path class="edge" data-from="models" data-to="primitives" d="M342.1,690.0 C342.1,715.0 403.0,715.0 403.0,740.0"/>
+<path class="edge" data-from="models" data-to="seeding" d="M342.1,690.0 C342.1,715.0 479.8,715.0 479.8,740.0"/>
+<path class="edge" data-from="models" data-to="settings" d="M342.1,690.0 C342.1,715.0 1031.5,715.0 1031.5,740.0"/>
+<path class="edge" data-from="models" data-to="stopping" d="M342.1,690.0 C342.1,715.0 1104.5,715.0 1104.5,740.0"/>
+<path class="edge" data-from="models" data-to="theory" d="M342.1,690.0 C342.1,715.0 892.6,715.0 892.6,740.0"/>
+<path class="edge" data-from="models" data-to="units" d="M342.1,690.0 C342.1,715.0 333.6,715.0 333.6,740.0"/>
+<path class="edge" data-from="models" data-to="variants" d="M342.1,690.0 C342.1,715.0 826.8,715.0 826.8,740.0"/>
 <path class="edge" data-from="morphology" data-to="analysis" d="M691.6,512.0 C691.6,495.0 423.1,495.0 423.1,512.0"/>
-<path class="edge" data-from="morphology" data-to="domain" d="M691.6,538.0 C691.6,639.0 231.2,639.0 231.2,740.0"/>
-<path class="edge" data-from="morphology" data-to="image" d="M691.6,538.0 C691.6,639.0 289.7,639.0 289.7,740.0"/>
+<path class="edge" data-from="morphology" data-to="domain" d="M691.6,538.0 C691.6,639.0 227.6,639.0 227.6,740.0"/>
+<path class="edge" data-from="morphology" data-to="image" d="M691.6,538.0 C691.6,639.0 282.4,639.0 282.4,740.0"/>
 <path class="edge" data-from="morphology" data-to="models" d="M691.6,538.0 C691.6,601.0 342.1,601.0 342.1,664.0"/>
-<path class="edge" data-from="morphology" data-to="settings" d="M691.6,538.0 C691.6,639.0 1020.5,639.0 1020.5,740.0"/>
-<path class="edge" data-from="morphology" data-to="theory" d="M691.6,538.0 C691.6,639.0 874.3,639.0 874.3,740.0"/>
+<path class="edge" data-from="morphology" data-to="settings" d="M691.6,538.0 C691.6,639.0 1031.5,639.0 1031.5,740.0"/>
+<path class="edge" data-from="morphology" data-to="theory" d="M691.6,538.0 C691.6,639.0 892.6,639.0 892.6,740.0"/>
 <path class="edge" data-from="optimization" data-to="automata" d="M269.4,234.0 C269.4,449.0 522.3,449.0 522.3,664.0"/>
 <path class="edge" data-from="optimization" data-to="config" d="M269.4,234.0 C269.4,259.0 263.4,259.0 263.4,284.0"/>
 <path class="edge" data-from="optimization" data-to="coupling" d="M269.4,234.0 C269.4,335.0 990.1,335.0 990.1,436.0"/>
 <path class="edge" data-from="optimization" data-to="fracture" d="M269.4,234.0 C269.4,335.0 429.7,335.0 429.7,436.0"/>
 <path class="edge" data-from="optimization" data-to="homogenization" d="M269.4,234.0 C269.4,335.0 295.8,335.0 295.8,436.0"/>
-<path class="edge" data-from="optimization" data-to="image" d="M269.4,234.0 C269.4,487.0 289.7,487.0 289.7,740.0"/>
+<path class="edge" data-from="optimization" data-to="image" d="M269.4,234.0 C269.4,487.0 282.4,487.0 282.4,740.0"/>
 <path class="edge" data-from="optimization" data-to="io" d="M269.4,234.0 C269.4,411.0 691.6,411.0 691.6,588.0"/>
 <path class="edge" data-from="optimization" data-to="mesh" d="M269.4,234.0 C269.4,411.0 437.7,411.0 437.7,588.0"/>
-<path class="edge" data-from="optimization" data-to="seeding" d="M269.4,234.0 C269.4,487.0 443.2,487.0 443.2,740.0"/>
-<path class="edge" data-from="parallel" data-to="stopping" d="M473.9,310.0 C473.9,525.0 1097.2,525.0 1097.2,740.0"/>
+<path class="edge" data-from="optimization" data-to="seeding" d="M269.4,234.0 C269.4,487.0 479.8,487.0 479.8,740.0"/>
+<path class="edge" data-from="parallel" data-to="domain" d="M473.9,310.0 C473.9,525.0 227.6,525.0 227.6,740.0"/>
+<path class="edge" data-from="parallel" data-to="stopping" d="M473.9,310.0 C473.9,525.0 1104.5,525.0 1104.5,740.0"/>
 <path class="edge" data-from="pipeline" data-to="analysis" d="M365.0,310.0 C365.0,411.0 423.1,411.0 423.1,512.0"/>
 <path class="edge" data-from="pipeline" data-to="config" d="M365.0,284.0 C365.0,267.0 263.4,267.0 263.4,284.0"/>
-<path class="edge" data-from="pipeline" data-to="domain" d="M365.0,310.0 C365.0,525.0 231.2,525.0 231.2,740.0"/>
+<path class="edge" data-from="pipeline" data-to="domain" d="M365.0,310.0 C365.0,525.0 227.6,525.0 227.6,740.0"/>
 <path class="edge" data-from="pipeline" data-to="homogenization" d="M365.0,310.0 C365.0,373.0 295.8,373.0 295.8,436.0"/>
-<path class="edge" data-from="pipeline" data-to="image" d="M365.0,310.0 C365.0,525.0 289.7,525.0 289.7,740.0"/>
+<path class="edge" data-from="pipeline" data-to="image" d="M365.0,310.0 C365.0,525.0 282.4,525.0 282.4,740.0"/>
 <path class="edge" data-from="pipeline" data-to="io" d="M365.0,310.0 C365.0,449.0 691.6,449.0 691.6,588.0"/>
 <path class="edge" data-from="pipeline" data-to="mesh" d="M365.0,310.0 C365.0,449.0 437.7,449.0 437.7,588.0"/>
 <path class="edge" data-from="pipeline" data-to="models" d="M365.0,310.0 C365.0,487.0 342.1,487.0 342.1,664.0"/>
 <path class="edge" data-from="pipeline" data-to="parallel" d="M365.0,284.0 C365.0,267.0 473.9,267.0 473.9,284.0"/>
 <path class="edge" data-from="pipeline" data-to="rve" d="M365.0,284.0 C365.0,267.0 564.5,267.0 564.5,284.0"/>
-<path class="edge" data-from="pipeline" data-to="seeding" d="M365.0,310.0 C365.0,525.0 443.2,525.0 443.2,740.0"/>
-<path class="edge" data-from="pipeline" data-to="settings" d="M365.0,310.0 C365.0,525.0 1020.5,525.0 1020.5,740.0"/>
-<path class="edge" data-from="pipeline" data-to="stopping" d="M365.0,310.0 C365.0,525.0 1097.2,525.0 1097.2,740.0"/>
+<path class="edge" data-from="pipeline" data-to="settings" d="M365.0,310.0 C365.0,525.0 1031.5,525.0 1031.5,740.0"/>
+<path class="edge" data-from="pipeline" data-to="stopping" d="M365.0,310.0 C365.0,525.0 1104.5,525.0 1104.5,740.0"/>
 <path class="edge" data-from="pipeline" data-to="viz" d="M365.0,310.0 C365.0,449.0 942.0,449.0 942.0,588.0"/>
-<path class="edge" data-from="primitives" data-to="domain" d="M362.8,740.0 C362.8,723.0 231.2,723.0 231.2,740.0"/>
+<path class="edge" data-from="primitives" data-to="domain" d="M403.0,740.0 C403.0,723.0 227.6,723.0 227.6,740.0"/>
 <path class="edge" data-from="printing" data-to="analysis" d="M577.7,234.0 C577.7,373.0 423.1,373.0 423.1,512.0"/>
-<path class="edge" data-from="printing" data-to="image" d="M577.7,234.0 C577.7,487.0 289.7,487.0 289.7,740.0"/>
+<path class="edge" data-from="printing" data-to="image" d="M577.7,234.0 C577.7,487.0 282.4,487.0 282.4,740.0"/>
 <path class="edge" data-from="printing" data-to="io" d="M577.7,234.0 C577.7,411.0 691.6,411.0 691.6,588.0"/>
 <path class="edge" data-from="printing" data-to="library" d="M577.7,234.0 C577.7,297.0 506.5,297.0 506.5,360.0"/>
+<path class="edge" data-from="printing" data-to="units" d="M577.7,234.0 C577.7,487.0 333.6,487.0 333.6,740.0"/>
 <path class="edge" data-from="rve" data-to="analysis" d="M564.5,310.0 C564.5,411.0 423.1,411.0 423.1,512.0"/>
 <path class="edge" data-from="rve" data-to="homogenization" d="M564.5,310.0 C564.5,373.0 295.8,373.0 295.8,436.0"/>
 <path class="edge" data-from="rve" data-to="mesh" d="M564.5,310.0 C564.5,449.0 437.7,449.0 437.7,588.0"/>
-<path class="edge" data-from="rve" data-to="seeding" d="M564.5,310.0 C564.5,525.0 443.2,525.0 443.2,740.0"/>
+<path class="edge" data-from="rve" data-to="models" d="M564.5,310.0 C564.5,487.0 342.1,487.0 342.1,664.0"/>
+<path class="edge" data-from="rve" data-to="seeding" d="M564.5,310.0 C564.5,525.0 479.8,525.0 479.8,740.0"/>
 <path class="edge" data-from="shells" data-to="homogenization" d="M927.8,234.0 C927.8,335.0 295.8,335.0 295.8,436.0"/>
+<path class="edge" data-from="shells" data-to="stopping" d="M927.8,234.0 C927.8,487.0 1104.5,487.0 1104.5,740.0"/>
 <path class="edge" data-from="structures" data-to="config" d="M384.3,234.0 C384.3,259.0 263.4,259.0 263.4,284.0"/>
 <path class="edge" data-from="structures" data-to="homogenization" d="M384.3,234.0 C384.3,335.0 295.8,335.0 295.8,436.0"/>
-<path class="edge" data-from="texture" data-to="orientations" d="M731.8,740.0 C731.8,723.0 644.1,723.0 644.1,740.0"/>
+<path class="edge" data-from="structures" data-to="stopping" d="M384.3,234.0 C384.3,487.0 1104.5,487.0 1104.5,740.0"/>
+<path class="edge" data-from="texture" data-to="orientations" d="M757.4,740.0 C757.4,723.0 673.4,723.0 673.4,740.0"/>
 <path class="edge" data-from="validation" data-to="homogenization" d="M1113.9,234.0 C1113.9,335.0 295.8,335.0 295.8,436.0"/>
 <path class="edge" data-from="validation" data-to="io" d="M1113.9,234.0 C1113.9,411.0 691.6,411.0 691.6,588.0"/>
 <path class="edge" data-from="validation" data-to="mesh" d="M1113.9,234.0 C1113.9,411.0 437.7,411.0 437.7,588.0"/>
-<path class="edge" data-from="variants" data-to="orientations" d="M804.9,740.0 C804.9,723.0 644.1,723.0 644.1,740.0"/>
-<path class="edge" data-from="viz" data-to="domain" d="M942.0,614.0 C942.0,677.0 231.2,677.0 231.2,740.0"/>
-<path class="edge" data-from="viz" data-to="image" d="M942.0,614.0 C942.0,677.0 289.7,677.0 289.7,740.0"/>
+<path class="edge" data-from="variants" data-to="orientations" d="M826.8,740.0 C826.8,723.0 673.4,723.0 673.4,740.0"/>
+<path class="edge" data-from="viz" data-to="domain" d="M942.0,614.0 C942.0,677.0 227.6,677.0 227.6,740.0"/>
+<path class="edge" data-from="viz" data-to="image" d="M942.0,614.0 C942.0,677.0 282.4,677.0 282.4,740.0"/>
 <path class="edge" data-from="viz" data-to="models" d="M942.0,614.0 C942.0,639.0 342.1,639.0 342.1,664.0"/>
 </g>
-<g class="pkg" data-name="domain" tabindex="0"><title>domain (Foundations): Simulation domains (boxes) and the voxel grids that discretize them. It imports 0 packages of morphoGen, and 13 import it.</title><rect x="200.3" y="740.0" width="61.8" height="26.0" rx="5"/><text x="231.2" y="757.2" text-anchor="middle">domain</text></g>
-<g class="pkg" data-name="image" tabindex="0"><title>image (Foundations): Voxel images: a 3D array on a regular grid with its geometry and metadata. It imports 1 packages of morphoGen, and 16 import it.</title><rect x="262.5" y="740.0" width="54.5" height="26.0" rx="5"/><text x="289.7" y="757.2" text-anchor="middle">image</text></g>
-<g class="pkg" data-name="primitives" tabindex="0"><title>primitives (Foundations): Explicit geometric primitives: spheres and segments (cylinders or spherocylinders). It imports 1 packages of morphoGen, and 3 import it.</title><rect x="317.3" y="740.0" width="91.0" height="26.0" rx="5"/><text x="362.8" y="757.2" text-anchor="middle">primitives</text></g>
-<g class="pkg" data-name="seeding" tabindex="0"><title>seeding (Foundations): Reproducible random number generation. It imports 0 packages of morphoGen, and 10 import it.</title><rect x="408.6" y="740.0" width="69.1" height="26.0" rx="5"/><text x="443.2" y="757.2" text-anchor="middle">seeding</text></g>
-<g class="pkg" data-name="distributions" tabindex="0"><title>distributions (Foundations): Probability distributions of positive scalars (radii, lengths, weights...). It imports 0 packages of morphoGen, and 2 import it.</title><rect x="478.1" y="740.0" width="112.9" height="26.0" rx="5"/><text x="534.5" y="757.2" text-anchor="middle">distributions</text></g>
-<g class="pkg" data-name="orientations" tabindex="0"><title>orientations (Foundations): Orientation distributions of fibre axes, and random crystallographic orientations. It imports 0 packages of morphoGen, and 6 import it.</title><rect x="591.3" y="740.0" width="105.6" height="26.0" rx="5"/><text x="644.1" y="757.2" text-anchor="middle">orientations</text></g>
-<g class="pkg" data-name="texture" tabindex="0"><title>texture (Foundations): Crystallographic textures: the orientations of the crystals of a polycrystal — measured (the maps of electron backscatter diffraction… It imports 1 packages of morphoGen, and 1 import it.</title><rect x="697.2" y="740.0" width="69.1" height="26.0" rx="5"/><text x="731.8" y="757.2" text-anchor="middle">texture</text></g>
-<g class="pkg" data-name="variants" tabindex="0"><title>variants (Foundations): Orientation relationships between a parent crystal and the crystals that a phase transformation makes in it, and their variants. It imports 1 packages of morphoGen, and 1 import it.</title><rect x="766.7" y="740.0" width="76.4" height="26.0" rx="5"/><text x="804.9" y="757.2" text-anchor="middle">variants</text></g>
-<g class="pkg" data-name="theory" tabindex="0"><title>theory (Foundations): Closed-form results of stochastic geometry used by the models (see docs/theory.md). It imports 0 packages of morphoGen, and 2 import it.</title><rect x="843.4" y="740.0" width="61.8" height="26.0" rx="5"/><text x="874.3" y="757.2" text-anchor="middle">theory</text></g>
-<g class="pkg" data-name="symmetry" tabindex="0"><title>symmetry (Foundations): Finite symmetry groups of periodic cells and their real irreducible representations, for the equivariant bifurcation analysis of architectured… It imports 0 packages of morphoGen, and 1 import it.</title><rect x="905.6" y="740.0" width="76.4" height="26.0" rx="5"/><text x="943.8" y="757.2" text-anchor="middle">symmetry</text></g>
-<g class="pkg" data-name="settings" tabindex="0"><title>settings (Foundations): Global run-time settings (number of threads). It imports 0 packages of morphoGen, and 7 import it.</title><rect x="982.3" y="740.0" width="76.4" height="26.0" rx="5"/><text x="1020.5" y="757.2" text-anchor="middle">settings</text></g>
-<g class="pkg" data-name="stopping" tabindex="0"><title>stopping (Foundations): Cooperative stops of long computations. It imports 0 packages of morphoGen, and 6 import it.</title><rect x="1059.0" y="740.0" width="76.4" height="26.0" rx="5"/><text x="1097.2" y="757.2" text-anchor="middle">stopping</text></g>
-<g class="pkg" data-name="gpu" tabindex="0"><title>gpu (Foundations): Optional GPU backend (NVIDIA GPUs, through CuPy): the choice of the device. It imports 0 packages of morphoGen, and 2 import it.</title><rect x="1135.8" y="740.0" width="39.9" height="26.0" rx="5"/><text x="1155.7" y="757.2" text-anchor="middle">gpu</text></g>
-<g class="pkg" data-name="models" tabindex="0"><title>models (Generation): Morphological models: the random sets, fields and architectures that morphoGen generates. It imports 13 packages of morphoGen, and 9 import it.</title><rect x="311.2" y="664.0" width="61.8" height="26.0" rx="5"/><text x="342.1" y="681.2" text-anchor="middle">models</text></g>
+<g class="pkg" data-name="domain" tabindex="0"><title>domain (Foundations): Simulation domains (boxes) and the voxel grids that discretize them. It imports 0 packages of morphoGen, and 14 import it.</title><rect x="196.7" y="740.0" width="61.8" height="26.0" rx="5"/><text x="227.6" y="757.2" text-anchor="middle">domain</text></g>
+<g class="pkg" data-name="image" tabindex="0"><title>image (Foundations): Voxel images: a 3D array on a regular grid with its geometry and metadata. It imports 1 packages of morphoGen, and 17 import it.</title><rect x="255.2" y="740.0" width="54.5" height="26.0" rx="5"/><text x="282.4" y="757.2" text-anchor="middle">image</text></g>
+<g class="pkg" data-name="units" tabindex="0"><title>units (Foundations): The units of length: their names, their metres, and the unit of a realization. It imports 0 packages of morphoGen, and 12 import it.</title><rect x="306.3" y="740.0" width="54.5" height="26.0" rx="5"/><text x="333.6" y="757.2" text-anchor="middle">units</text></g>
+<g class="pkg" data-name="primitives" tabindex="0"><title>primitives (Foundations): Explicit geometric primitives: spheres and segments (cylinders or spherocylinders). It imports 1 packages of morphoGen, and 3 import it.</title><rect x="357.5" y="740.0" width="91.0" height="26.0" rx="5"/><text x="403.0" y="757.2" text-anchor="middle">primitives</text></g>
+<g class="pkg" data-name="seeding" tabindex="0"><title>seeding (Foundations): Reproducible random number generation. It imports 0 packages of morphoGen, and 8 import it.</title><rect x="445.2" y="740.0" width="69.1" height="26.0" rx="5"/><text x="479.8" y="757.2" text-anchor="middle">seeding</text></g>
+<g class="pkg" data-name="distributions" tabindex="0"><title>distributions (Foundations): Probability distributions of positive scalars (radii, lengths, weights...). It imports 0 packages of morphoGen, and 2 import it.</title><rect x="511.0" y="740.0" width="112.9" height="26.0" rx="5"/><text x="567.4" y="757.2" text-anchor="middle">distributions</text></g>
+<g class="pkg" data-name="orientations" tabindex="0"><title>orientations (Foundations): Orientation distributions of fibre axes, and random crystallographic orientations. It imports 0 packages of morphoGen, and 6 import it.</title><rect x="620.6" y="740.0" width="105.6" height="26.0" rx="5"/><text x="673.4" y="757.2" text-anchor="middle">orientations</text></g>
+<g class="pkg" data-name="texture" tabindex="0"><title>texture (Foundations): Crystallographic textures: the orientations of the crystals of a polycrystal — measured (the maps of electron backscatter diffraction… It imports 1 packages of morphoGen, and 1 import it.</title><rect x="722.8" y="740.0" width="69.1" height="26.0" rx="5"/><text x="757.4" y="757.2" text-anchor="middle">texture</text></g>
+<g class="pkg" data-name="variants" tabindex="0"><title>variants (Foundations): Orientation relationships between a parent crystal and the crystals that a phase transformation makes in it, and their variants. It imports 1 packages of morphoGen, and 1 import it.</title><rect x="788.6" y="740.0" width="76.4" height="26.0" rx="5"/><text x="826.8" y="757.2" text-anchor="middle">variants</text></g>
+<g class="pkg" data-name="theory" tabindex="0"><title>theory (Foundations): Closed-form results of stochastic geometry used by the models (see docs/theory.md). It imports 0 packages of morphoGen, and 2 import it.</title><rect x="861.7" y="740.0" width="61.8" height="26.0" rx="5"/><text x="892.6" y="757.2" text-anchor="middle">theory</text></g>
+<g class="pkg" data-name="symmetry" tabindex="0"><title>symmetry (Foundations): Finite symmetry groups of periodic cells and their real irreducible representations, for the equivariant bifurcation analysis of architectured… It imports 0 packages of morphoGen, and 1 import it.</title><rect x="920.2" y="740.0" width="76.4" height="26.0" rx="5"/><text x="958.4" y="757.2" text-anchor="middle">symmetry</text></g>
+<g class="pkg" data-name="settings" tabindex="0"><title>settings (Foundations): Global run-time settings (number of threads). It imports 0 packages of morphoGen, and 7 import it.</title><rect x="993.3" y="740.0" width="76.4" height="26.0" rx="5"/><text x="1031.5" y="757.2" text-anchor="middle">settings</text></g>
+<g class="pkg" data-name="stopping" tabindex="0"><title>stopping (Foundations): Cooperative stops of long computations, and the progress of their steps. It imports 0 packages of morphoGen, and 15 import it.</title><rect x="1066.3" y="740.0" width="76.4" height="26.0" rx="5"/><text x="1104.5" y="757.2" text-anchor="middle">stopping</text></g>
+<g class="pkg" data-name="gpu" tabindex="0"><title>gpu (Foundations): Optional GPU backend (NVIDIA GPUs, through CuPy): the choice of the device. It imports 0 packages of morphoGen, and 2 import it.</title><rect x="1139.4" y="740.0" width="39.9" height="26.0" rx="5"/><text x="1159.4" y="757.2" text-anchor="middle">gpu</text></g>
+<g class="pkg" data-name="models" tabindex="0"><title>models (Generation): Morphological models: the random sets, fields and architectures that morphoGen generates. It imports 15 packages of morphoGen, and 11 import it.</title><rect x="311.2" y="664.0" width="61.8" height="26.0" rx="5"/><text x="342.1" y="681.2" text-anchor="middle">models</text></g>
 <g class="pkg" data-name="automata" tabindex="0"><title>automata (Generation): Cellular automata and lattice growth processes. It imports 1 packages of morphoGen, and 4 import it.</title><rect x="484.1" y="664.0" width="76.4" height="26.0" rx="5"/><text x="522.3" y="681.2" text-anchor="middle">automata</text></g>
 <g class="pkg" data-name="design" tabindex="0"><title>design (Generation): Combinatorial design: tile assemblies, strut frameworks and search algorithms. It imports 2 packages of morphoGen, and 1 import it.</title><rect x="671.7" y="664.0" width="61.8" height="26.0" rx="5"/><text x="702.6" y="681.2" text-anchor="middle">design</text></g>
 <g class="pkg" data-name="iga" tabindex="0"><title>iga (Generation): Isogeometric analysis: NURBS geometries, their analysis and their shape optimization. It imports 0 packages of morphoGen, and 0 import it.</title><rect x="844.7" y="664.0" width="39.9" height="26.0" rx="5"/><text x="864.6" y="681.2" text-anchor="middle">iga</text></g>
 <g class="pkg" data-name="kernels" tabindex="0"><title>kernels (Generation): Compiled (Numba) kernels. It imports 1 packages of morphoGen, and 2 import it.</title><rect x="995.7" y="664.0" width="69.1" height="26.0" rx="5"/><text x="1030.3" y="681.2" text-anchor="middle">kernels</text></g>
-<g class="pkg" data-name="mesh" tabindex="0"><title>mesh (Geometry and files): Meshes: conforming tetrahedral meshes of implicit morphologies (MMG), with 4-node or 10-node elements whose curved edges follow the interfaces… It imports 4 packages of morphoGen, and 13 import it.</title><rect x="414.1" y="588.0" width="47.2" height="26.0" rx="5"/><text x="437.7" y="605.2" text-anchor="middle">mesh</text></g>
-<g class="pkg" data-name="io" tabindex="0"><title>io (Geometry and files): Reading and writing images, meshes and geometries (format chosen by file extension). It imports 8 packages of morphoGen, and 7 import it.</title><rect x="675.3" y="588.0" width="32.6" height="26.0" rx="5"/><text x="691.6" y="605.2" text-anchor="middle">io</text></g>
+<g class="pkg" data-name="mesh" tabindex="0"><title>mesh (Geometry and files): Meshes: conforming tetrahedral meshes of implicit morphologies (MMG), with 4-node or 10-node elements whose curved edges follow the interfaces… It imports 4 packages of morphoGen, and 14 import it.</title><rect x="414.1" y="588.0" width="47.2" height="26.0" rx="5"/><text x="437.7" y="605.2" text-anchor="middle">mesh</text></g>
+<g class="pkg" data-name="io" tabindex="0"><title>io (Geometry and files): Reading and writing images, meshes and geometries (format chosen by file extension). It imports 9 packages of morphoGen, and 7 import it.</title><rect x="675.3" y="588.0" width="32.6" height="26.0" rx="5"/><text x="691.6" y="605.2" text-anchor="middle">io</text></g>
 <g class="pkg" data-name="viz" tabindex="0"><title>viz (Geometry and files): Visualization: images without dependencies, figures with matplotlib ([plot]). It imports 3 packages of morphoGen, and 3 import it.</title><rect x="922.0" y="588.0" width="39.9" height="26.0" rx="5"/><text x="942.0" y="605.2" text-anchor="middle">viz</text></g>
-<g class="pkg" data-name="analysis" tabindex="0"><title>analysis (Measures): Morphological measurements on voxel images. It imports 7 packages of morphoGen, and 8 import it.</title><rect x="384.9" y="512.0" width="76.4" height="26.0" rx="5"/><text x="423.1" y="529.2" text-anchor="middle">analysis</text></g>
+<g class="pkg" data-name="analysis" tabindex="0"><title>analysis (Measures): Morphological measurements on voxel images. It imports 8 packages of morphoGen, and 8 import it.</title><rect x="384.9" y="512.0" width="76.4" height="26.0" rx="5"/><text x="423.1" y="529.2" text-anchor="middle">analysis</text></g>
 <g class="pkg" data-name="morphology" tabindex="0"><title>morphology (Measures): Mathematical morphology of the realizations on their implicit geometry. It imports 6 packages of morphoGen, and 0 import it.</title><rect x="646.1" y="512.0" width="91.0" height="26.0" rx="5"/><text x="691.6" y="529.2" text-anchor="middle">morphology</text></g>
 <g class="pkg" data-name="imaging" tabindex="0"><title>imaging (Measures): Synthetic images of the structures of morphoGen for digital volume correlation (DVC): grey-level volumes rendered from the exact geometry, in their… It imports 3 packages of morphoGen, and 0 import it.</title><rect x="922.0" y="512.0" width="69.1" height="26.0" rx="5"/><text x="956.6" y="529.2" text-anchor="middle">imaging</text></g>
-<g class="pkg" data-name="homogenization" tabindex="0"><title>homogenization (Computation): Computational homogenization: apparent properties of volume elements. It imports 11 packages of morphoGen, and 16 import it.</title><rect x="235.7" y="436.0" width="120.2" height="26.0" rx="5"/><text x="295.8" y="453.2" text-anchor="middle">homogenization</text></g>
-<g class="pkg" data-name="fracture" tabindex="0"><title>fracture (Computation): Fracture: cohesive zone elements along interfaces and crack paths, in small and finite strains (morphogen.fracture.cohesive), whose paths may follow… It imports 5 packages of morphoGen, and 3 import it.</title><rect x="391.5" y="436.0" width="76.4" height="26.0" rx="5"/><text x="429.7" y="453.2" text-anchor="middle">fracture</text></g>
+<g class="pkg" data-name="homogenization" tabindex="0"><title>homogenization (Computation): Computational homogenization: apparent properties of volume elements. It imports 12 packages of morphoGen, and 16 import it.</title><rect x="235.7" y="436.0" width="120.2" height="26.0" rx="5"/><text x="295.8" y="453.2" text-anchor="middle">homogenization</text></g>
+<g class="pkg" data-name="fracture" tabindex="0"><title>fracture (Computation): Fracture: cohesive zone elements along interfaces and crack paths, in small and finite strains (morphogen.fracture.cohesive), whose paths may follow… It imports 6 packages of morphoGen, and 3 import it.</title><rect x="391.5" y="436.0" width="76.4" height="26.0" rx="5"/><text x="429.7" y="453.2" text-anchor="middle">fracture</text></g>
 <g class="pkg" data-name="contact" tabindex="0"><title>contact (Computation): Contact, self-contact and friction of the surfaces of a mesh, between themselves and with rigid obstacles, in small and finite strains. It imports 3 packages of morphoGen, and 0 import it.</title><rect x="503.6" y="436.0" width="69.1" height="26.0" rx="5"/><text x="538.1" y="453.2" text-anchor="middle">contact</text></g>
-<g class="pkg" data-name="beams" tabindex="0"><title>beams (Computation): Assemblies of beams with deformable sections in contact and friction (Durville). It imports 0 packages of morphoGen, and 1 import it.</title><rect x="608.4" y="436.0" width="54.5" height="26.0" rx="5"/><text x="635.6" y="453.2" text-anchor="middle">beams</text></g>
-<g class="pkg" data-name="continua" tabindex="0"><title>continua (Computation): Generalized continua: Cosserat, microstretch, microstrain, micromorphic and second gradient media, their finite elements, their crystal plasticity… It imports 3 packages of morphoGen, and 0 import it.</title><rect x="698.5" y="436.0" width="76.4" height="26.0" rx="5"/><text x="736.7" y="453.2" text-anchor="middle">continua</text></g>
-<g class="pkg" data-name="micromorphic" tabindex="0"><title>micromorphic (Computation): Micromorphic continua (Eringen, Mindlin; Forest&#x27;s micromorphic approach) on tetrahedral meshes, in small and finite strains… It imports 2 packages of morphoGen, and 1 import it.</title><rect x="810.6" y="436.0" width="105.6" height="26.0" rx="5"/><text x="863.4" y="453.2" text-anchor="middle">micromorphic</text></g>
-<g class="pkg" data-name="coupling" tabindex="0"><title>coupling (Computation): Couplings of transport, chemistry and mechanics: transient diffusion in voxel images, the thermal oxidation of polymers, properties that evolve with… It imports 4 packages of morphoGen, and 1 import it.</title><rect x="951.9" y="436.0" width="76.4" height="26.0" rx="5"/><text x="990.1" y="453.2" text-anchor="middle">coupling</text></g>
+<g class="pkg" data-name="beams" tabindex="0"><title>beams (Computation): Assemblies of beams with deformable sections in contact and friction (Durville). It imports 1 packages of morphoGen, and 1 import it.</title><rect x="608.4" y="436.0" width="54.5" height="26.0" rx="5"/><text x="635.6" y="453.2" text-anchor="middle">beams</text></g>
+<g class="pkg" data-name="continua" tabindex="0"><title>continua (Computation): Generalized continua: Cosserat, microstretch, microstrain, micromorphic and second gradient media, their finite elements, their crystal plasticity… It imports 4 packages of morphoGen, and 0 import it.</title><rect x="698.5" y="436.0" width="76.4" height="26.0" rx="5"/><text x="736.7" y="453.2" text-anchor="middle">continua</text></g>
+<g class="pkg" data-name="micromorphic" tabindex="0"><title>micromorphic (Computation): Micromorphic continua (Eringen, Mindlin; Forest&#x27;s micromorphic approach) on tetrahedral meshes, in small and finite strains… It imports 3 packages of morphoGen, and 1 import it.</title><rect x="810.6" y="436.0" width="105.6" height="26.0" rx="5"/><text x="863.4" y="453.2" text-anchor="middle">micromorphic</text></g>
+<g class="pkg" data-name="coupling" tabindex="0"><title>coupling (Computation): Couplings of transport, chemistry and mechanics: transient diffusion in voxel images, the thermal oxidation of polymers, properties that evolve with… It imports 5 packages of morphoGen, and 1 import it.</title><rect x="951.9" y="436.0" width="76.4" height="26.0" rx="5"/><text x="990.1" y="453.2" text-anchor="middle">coupling</text></g>
 <g class="pkg" data-name="learning" tabindex="0"><title>learning (Computation): Behaviours learned from data: networks trained on the responses of morphoGen&#x27;s behaviours (or of a microstructure) along random loading paths, then… It imports 1 packages of morphoGen, and 1 import it.</title><rect x="1063.9" y="436.0" width="76.4" height="26.0" rx="5"/><text x="1102.1" y="453.2" text-anchor="middle">learning</text></g>
-<g class="pkg" data-name="library" tabindex="0"><title>library (Materials and behaviours): The library of materials: the constituents of microstructures by name — metals and alloys, single crystals and minerals, rocks, ceramics and… It imports 0 packages of morphoGen, and 3 import it.</title><rect x="472.0" y="360.0" width="69.1" height="26.0" rx="5"/><text x="506.5" y="377.2" text-anchor="middle">library</text></g>
+<g class="pkg" data-name="library" tabindex="0"><title>library (Materials and behaviours): The library of materials: the constituents of microstructures by name — metals and alloys, single crystals and minerals, rocks, ceramics and… It imports 1 packages of morphoGen, and 3 import it.</title><rect x="472.0" y="360.0" width="69.1" height="26.0" rx="5"/><text x="506.5" y="377.2" text-anchor="middle">library</text></g>
 <g class="pkg" data-name="behaviours" tabindex="0"><title>behaviours (Materials and behaviours): Constitutive behaviours assembled from elementary bricks, and their identification. It imports 1 packages of morphoGen, and 0 import it.</title><rect x="813.0" y="360.0" width="91.0" height="26.0" rx="5"/><text x="858.5" y="377.2" text-anchor="middle">behaviours</text></g>
-<g class="pkg" data-name="config" tabindex="0"><title>config (Studies): Configuration files (YAML, JSON or TOML) describing generation runs and RVE studies. It imports 8 packages of morphoGen, and 5 import it.</title><rect x="232.5" y="284.0" width="61.8" height="26.0" rx="5"/><text x="263.4" y="301.2" text-anchor="middle">config</text></g>
-<g class="pkg" data-name="pipeline" tabindex="0"><title>pipeline (Studies): Execution of configurations: batches of realizations and RVE studies. It imports 14 packages of morphoGen, and 0 import it.</title><rect x="326.8" y="284.0" width="76.4" height="26.0" rx="5"/><text x="365.0" y="301.2" text-anchor="middle">pipeline</text></g>
-<g class="pkg" data-name="parallel" tabindex="0"><title>parallel (Studies): Parallel runs: processes on one machine, job arrays on clusters, MPI. It imports 1 packages of morphoGen, and 1 import it.</title><rect x="435.7" y="284.0" width="76.4" height="26.0" rx="5"/><text x="473.9" y="301.2" text-anchor="middle">parallel</text></g>
-<g class="pkg" data-name="rve" tabindex="0"><title>rve (Studies): Statistical size of the representative volume element (RVE). It imports 4 packages of morphoGen, and 2 import it.</title><rect x="544.6" y="284.0" width="39.9" height="26.0" rx="5"/><text x="564.5" y="301.2" text-anchor="middle">rve</text></g>
+<g class="pkg" data-name="config" tabindex="0"><title>config (Studies): Configuration files (YAML, JSON or TOML) describing generation runs and RVE studies. It imports 11 packages of morphoGen, and 5 import it.</title><rect x="232.5" y="284.0" width="61.8" height="26.0" rx="5"/><text x="263.4" y="301.2" text-anchor="middle">config</text></g>
+<g class="pkg" data-name="pipeline" tabindex="0"><title>pipeline (Studies): Execution of configurations: batches of realizations and RVE studies. It imports 13 packages of morphoGen, and 0 import it.</title><rect x="326.8" y="284.0" width="76.4" height="26.0" rx="5"/><text x="365.0" y="301.2" text-anchor="middle">pipeline</text></g>
+<g class="pkg" data-name="parallel" tabindex="0"><title>parallel (Studies): Parallel runs: processes on one machine, job arrays on clusters, MPI. It imports 2 packages of morphoGen, and 1 import it.</title><rect x="435.7" y="284.0" width="76.4" height="26.0" rx="5"/><text x="473.9" y="301.2" text-anchor="middle">parallel</text></g>
+<g class="pkg" data-name="rve" tabindex="0"><title>rve (Studies): Statistical size of the representative volume element (RVE). It imports 5 packages of morphoGen, and 2 import it.</title><rect x="544.6" y="284.0" width="39.9" height="26.0" rx="5"/><text x="564.5" y="301.2" text-anchor="middle">rve</text></g>
 <g class="pkg" data-name="results" tabindex="0"><title>results (Studies): Database of the configurations tested and of their results, and Ashby charts. It imports 0 packages of morphoGen, and 0 import it.</title><rect x="616.9" y="284.0" width="69.1" height="26.0" rx="5"/><text x="651.5" y="301.2" text-anchor="middle">results</text></g>
 <g class="pkg" data-name="benchmarks" tabindex="0"><title>benchmarks (Studies): Benchmarks of the apparent properties of periodic cells, open to every code. It imports 0 packages of morphoGen, and 0 import it.</title><rect x="718.5" y="284.0" width="91.0" height="26.0" rx="5"/><text x="764.0" y="301.2" text-anchor="middle">benchmarks</text></g>
-<g class="pkg" data-name="interop" tabindex="0"><title>interop (Studies): morphoGen with other programs and libraries. It imports 4 packages of morphoGen, and 0 import it.</title><rect x="842.0" y="284.0" width="69.1" height="26.0" rx="5"/><text x="876.6" y="301.2" text-anchor="middle">interop</text></g>
+<g class="pkg" data-name="interop" tabindex="0"><title>interop (Studies): morphoGen with other programs and libraries. It imports 5 packages of morphoGen, and 0 import it.</title><rect x="842.0" y="284.0" width="69.1" height="26.0" rx="5"/><text x="876.6" y="301.2" text-anchor="middle">interop</text></g>
 <g class="pkg" data-name="architecture" tabindex="0"><title>architecture (Studies): The map of morphoGen: its layers and packages, the themes of its largest packages and the stages of a study, with the commands of the command line… It imports 0 packages of morphoGen, and 0 import it.</title><rect x="943.6" y="284.0" width="105.6" height="26.0" rx="5"/><text x="996.4" y="301.2" text-anchor="middle">architecture</text></g>
 <g class="pkg" data-name="doctor" tabindex="0"><title>doctor (Studies): What morphoGen finds on this machine: the programs and the Python packages that it uses when they are installed, where they are, their versions, and… It imports 0 packages of morphoGen, and 0 import it.</title><rect x="1081.7" y="284.0" width="61.8" height="26.0" rx="5"/><text x="1112.6" y="301.2" text-anchor="middle">doctor</text></g>
 <g class="pkg" data-name="optimization" tabindex="0"><title>optimization (Applications): Topology optimization of periodic cells by inverse homogenization. It imports 9 packages of morphoGen, and 1 import it.</title><rect x="216.6" y="208.0" width="105.6" height="26.0" rx="5"/><text x="269.4" y="225.2" text-anchor="middle">optimization</text></g>
-<g class="pkg" data-name="structures" tabindex="0"><title>structures (Applications): Structures from CAD files: the envelope of a part read from its CAD file (morphogen.io.cad), computed with the homogenized behaviour of an… It imports 2 packages of morphoGen, and 0 import it.</title><rect x="338.8" y="208.0" width="91.0" height="26.0" rx="5"/><text x="384.3" y="225.2" text-anchor="middle">structures</text></g>
-<g class="pkg" data-name="lattices" tabindex="0"><title>lattices (Applications): Finite lattice structures of struts: built cell by cell, analysed as frames of beams with stiffened joints, decomposed into their cells, reduced and… It imports 3 packages of morphoGen, and 0 import it.</title><rect x="446.5" y="208.0" width="76.4" height="26.0" rx="5"/><text x="484.7" y="225.2" text-anchor="middle">lattices</text></g>
-<g class="pkg" data-name="printing" tabindex="0"><title>printing (Applications): Additive manufacturing of the microstructures: the processes and their limits, and the toolpaths of parts; with them, the checks of printability and… It imports 4 packages of morphoGen, and 0 import it.</title><rect x="539.5" y="208.0" width="76.4" height="26.0" rx="5"/><text x="577.7" y="225.2" text-anchor="middle">printing</text></g>
-<g class="pkg" data-name="laser" tabindex="0"><title>laser (Applications): Architectured sheets by localized laser treatment: the simulation and the optimization of the laser path that hardens (or softens, carburizes… It imports 4 packages of morphoGen, and 0 import it.</title><rect x="632.5" y="208.0" width="54.5" height="26.0" rx="5"/><text x="659.7" y="225.2" text-anchor="middle">laser</text></g>
-<g class="pkg" data-name="kirigami" tabindex="0"><title>kirigami (Applications): Kirigami: sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026, arXiv:2612.00034), from the string… It imports 0 packages of morphoGen, and 1 import it.</title><rect x="703.6" y="208.0" width="76.4" height="26.0" rx="5"/><text x="741.8" y="225.2" text-anchor="middle">kirigami</text></g>
+<g class="pkg" data-name="structures" tabindex="0"><title>structures (Applications): Structures from CAD files: the envelope of a part read from its CAD file (morphogen.io.cad), computed with the homogenized behaviour of an… It imports 3 packages of morphoGen, and 0 import it.</title><rect x="338.8" y="208.0" width="91.0" height="26.0" rx="5"/><text x="384.3" y="225.2" text-anchor="middle">structures</text></g>
+<g class="pkg" data-name="lattices" tabindex="0"><title>lattices (Applications): Finite lattice structures of struts: built cell by cell, analysed as frames of beams with stiffened joints, decomposed into their cells, reduced and… It imports 4 packages of morphoGen, and 0 import it.</title><rect x="446.5" y="208.0" width="76.4" height="26.0" rx="5"/><text x="484.7" y="225.2" text-anchor="middle">lattices</text></g>
+<g class="pkg" data-name="printing" tabindex="0"><title>printing (Applications): Additive manufacturing of the microstructures: the processes and their limits, and the toolpaths of parts; with them, the checks of printability and… It imports 5 packages of morphoGen, and 0 import it.</title><rect x="539.5" y="208.0" width="76.4" height="26.0" rx="5"/><text x="577.7" y="225.2" text-anchor="middle">printing</text></g>
+<g class="pkg" data-name="laser" tabindex="0"><title>laser (Applications): Architectured sheets by localized laser treatment: the simulation and the optimization of the laser path that hardens (or softens, carburizes… It imports 5 packages of morphoGen, and 0 import it.</title><rect x="632.5" y="208.0" width="54.5" height="26.0" rx="5"/><text x="659.7" y="225.2" text-anchor="middle">laser</text></g>
+<g class="pkg" data-name="kirigami" tabindex="0"><title>kirigami (Applications): Kirigami: sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026, arXiv:2612.00034), from the string… It imports 2 packages of morphoGen, and 1 import it.</title><rect x="703.6" y="208.0" width="76.4" height="26.0" rx="5"/><text x="741.8" y="225.2" text-anchor="middle">kirigami</text></g>
 <g class="pkg" data-name="laminates" tabindex="0"><title>laminates (Applications): Laminates: plies of composites, fabrics, mats, 3D weaves, metals, ceramics and foams stacked through the thickness, their stiffness, strength and… It imports 1 packages of morphoGen, and 0 import it.</title><rect x="796.6" y="208.0" width="83.7" height="26.0" rx="5"/><text x="838.5" y="225.2" text-anchor="middle">laminates</text></g>
-<g class="pkg" data-name="shells" tabindex="0"><title>shells (Applications): Panels and shells of variable stiffness and thickness, by the method of Ritz: the plates of graded architectures and of tow-steered laminates over… It imports 1 packages of morphoGen, and 0 import it.</title><rect x="896.9" y="208.0" width="61.8" height="26.0" rx="5"/><text x="927.8" y="225.2" text-anchor="middle">shells</text></g>
-<g class="pkg" data-name="dynamics" tabindex="0"><title>dynamics (Applications): Explicit dynamics with OpenRadioss: crushing, tension, shear and impacts of a morphology at the rates of crashes, shocks and drops. It imports 3 packages of morphoGen, and 0 import it.</title><rect x="975.4" y="208.0" width="76.4" height="26.0" rx="5"/><text x="1013.6" y="225.2" text-anchor="middle">dynamics</text></g>
+<g class="pkg" data-name="shells" tabindex="0"><title>shells (Applications): Panels and shells of variable stiffness and thickness, by the method of Ritz: the plates of graded architectures and of tow-steered laminates over… It imports 2 packages of morphoGen, and 0 import it.</title><rect x="896.9" y="208.0" width="61.8" height="26.0" rx="5"/><text x="927.8" y="225.2" text-anchor="middle">shells</text></g>
+<g class="pkg" data-name="dynamics" tabindex="0"><title>dynamics (Applications): Explicit dynamics with OpenRadioss: crushing, tension, shear and impacts of a morphology at the rates of crashes, shocks and drops. It imports 4 packages of morphoGen, and 0 import it.</title><rect x="975.4" y="208.0" width="76.4" height="26.0" rx="5"/><text x="1013.6" y="225.2" text-anchor="middle">dynamics</text></g>
 <g class="pkg" data-name="validation" tabindex="0"><title>validation (Applications): Validation: experiments to set the models against, and the comparison of a simulation with them. It imports 3 packages of morphoGen, and 0 import it.</title><rect x="1068.4" y="208.0" width="91.0" height="26.0" rx="5"/><text x="1113.9" y="225.2" text-anchor="middle">validation</text></g>
 <g class="pkg" data-name="cli" tabindex="0"><title>cli (Front ends): The command line: morphogen &lt;command&gt; (see morphogen --help). It imports 0 packages of morphoGen, and 0 import it.</title><rect x="498.7" y="132.0" width="39.9" height="26.0" rx="5"/><text x="518.7" y="149.2" text-anchor="middle">cli</text></g>
 <g class="pkg" data-name="gui" tabindex="0"><title>gui (Front ends): Graphical interface in the web browser (morphogen gui), served locally with the standard library: generate realizations of any model from forms… It imports 10 packages of morphoGen, and 0 import it.</title><rect x="837.4" y="132.0" width="39.9" height="26.0" rx="5"/><text x="857.3" y="149.2" text-anchor="middle">gui</text></g>
