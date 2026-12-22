@@ -38,12 +38,10 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 * A change of the public interface ([docs/stability.md](docs/stability.md)) also changes
   `tests/public_api.txt` (`python tests/test_public_api.py` writes it again), and the
   change log says so.
-* Some modules compile a Numba kernel of another module into their own: `cp_small` and
-  `cp_finite` of `homogenization/crystal.py` go into `update_points` of `behaviours.py`
-  and `update_points_finite` of `finite.py`. A change of such a kernel also changes the
-  revision `_KERNELS` of the module that compiles it. Numba dates the cache of a compiled
-  function by the file that defines it alone, so a stale cache would silently run the
-  old kernel.
+* A compiled kernel takes `njit` and `prange` from `morphogen._jit`, not from `numba`: its
+  cache on disk then follows the kernels and the constants of the other modules that it
+  compiles in. With the cache of Numba alone, which follows the file of the kernel only, a
+  correction in another module would silently leave the old code running.
 
 ### Branches side by side
 

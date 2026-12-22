@@ -621,9 +621,9 @@ Measured timings are in [Performance](performance.md).
 
 * **Compiled kernels.** The hot loops are Numba kernels that take and return arrays.
   They compile on first use (a few seconds) and stay cached on disk (`cache=True`).
-  Numba dates a cache by the file that defines the function alone. A kernel that another
-  module compiles into its own therefore needs a new revision `_KERNELS` in that module
-  when it changes (`homogenization/behaviours.py`, `homogenization/finite.py`).
+  Numba ties a cache to the file of its kernel alone; the `njit` of `morphogen._jit`,
+  which every module takes, ties it also to the kernels and the constants of the other
+  modules that are compiled in, so that a change of theirs compiles it again.
 * **Threads.** `morphogen.set_num_threads(n)` or `--threads n` sets the threads of the
   kernels and of SciPy. In the Krylov solvers, the loading paths and the many small
   dense problems, BLAS runs on one thread (`settings.blas_on_one_thread`), so that it

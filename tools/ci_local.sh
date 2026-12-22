@@ -27,8 +27,7 @@
 # times larger with the slow tests: $CI_LOCAL_WORKERS test processes per version (0: one
 # process, without pytest-xdist) override it. An environment is kept from one run to the
 # next while pyproject.toml and $CI_LOCAL_PACKAGES do not change, for a week at most (only
-# the wheel is reinstalled, the disk caches of Numba of the package cleared);
-# CI_LOCAL_FRESH=1 makes new ones.
+# the wheel is reinstalled); CI_LOCAL_FRESH=1 makes new ones.
 # Exits with status 1 if a job fails; the log of each job is in .ci_local/<job>.log.
 set -euo pipefail
 
@@ -126,10 +125,6 @@ environment() {  # environment JOB PYTHON DIR EXTRAS: an environment with the wh
     if [ -z "${CI_LOCAL_FRESH:-}" ] && [ "$(cat "$env/ci-stamp" 2>/dev/null)" = "$stamp" ] \
         && [ -n "$(find "$env/ci-stamp" -mtime -7 2>/dev/null)" ]; then
         run "update-$job" install "$env" --force-reinstall --no-deps "$wheel"
-        # Numba keys its disk cache on the contents of a source file, not on its date: a
-        # kernel whose file did not change would keep the compiled code of the kernels it
-        # calls in files that did (porous.py from behaviours.py and finite.py)
-        find "$env" -path "*morphogen*" \( -name "*.nbi" -o -name "*.nbc" \) -delete
     else
         rm -rf "$env"
         new_env "$version" "$env"

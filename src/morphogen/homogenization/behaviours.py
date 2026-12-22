@@ -52,13 +52,6 @@ from morphogen.homogenization.porous import (
 )
 from morphogen.homogenization.tensors import symmetrize
 
-#: Revision of the kernels of the other modules compiled into :func:`update_points`
-#: (crystal, porous). Numba dates the cache of a compiled function by the file that
-#: defines it alone: a change of those kernels comes with a change of this number, and
-#: so of this file, which makes the caches of the earlier versions stale (2: twins and
-#: cleavage planes among the systems of the crystals).
-_KERNELS = 24
-
 #: Most nonlinear isotropic terms ``Q (1 - exp(-b p))`` and kinematic terms ``(C, D)``.
 MAX_ISOTROPIC = 3
 MAX_KINEMATIC = 4
