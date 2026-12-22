@@ -44,10 +44,11 @@ kinematic or static conditions on its sides.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
+from morphogen.homogenization._properties import TABLE, Run, compute, in_turn
 from morphogen.homogenization.core import VOIGT_NAMES, Loading, Solution, boundary_condition
 from morphogen.homogenization.coupled import COUPLINGS, coupled_tensors
 from morphogen.homogenization.elements import VOIGT, tensor_to_voigt
@@ -825,16 +826,8 @@ def homogenize(
                              "and subc")  # fmt: skip
     elif plane is not None:
         raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
-    for prop in (p for p in props if p in PLATES):
-        if not isinstance(sample, TetMesh):
-            raise ValueError(f"{prop}: the cell of a plate is a tetrahedral mesh of its box "
-                             "(TetMesh), its faces along z free")  # fmt: skip
-        if "periodic" not in bc_names:
-            raise ValueError(f"{prop}: the cell of a plate is periodic in its plane "
-                             "(periodic conditions)")  # fmt: skip
-        if prop in ("plate_permeance", "plate_inertance") and "plate_cell" not in sample.metadata:
-            raise ValueError(f"{prop}: the cell of a plate stacked over a mesh of its plane "
-                             "(plate_cell), whose holes go through it")  # fmt: skip
+    for prop in (p for p in props if p in TABLE):
+        TABLE[prop].check(TABLE[prop], sample, bc_names)
     if (isinstance(sample, TetMesh) and set(PLANE_FLOW) & set(props)
             and "periodic" not in bc_names):  # fmt: skip
         raise ValueError("hydraulic_permeability: the flow through the pores of a mesh, under "
@@ -883,6 +876,9 @@ def homogenize(
         elastic_options["integration"] = integration
     if isinstance(sample, TriMesh):
         elastic_options["plane"] = plane
+    run = Run(sample, materials, tuple(props), solver=solver, tol=tol, maxiter=maxiter,
+              integration=integration, sound=sound, strength=strength, collapse=collapse,
+              buckling=buckling, panel=panel)  # fmt: skip
     for bc in bc_names:
         elastic = [p for p in props if PHYSICS[p] == "elastic"]
         # the properties of each physics, and the problems of those in use
@@ -977,123 +973,7 @@ def homogenize(
             checkpoint()
             for prop, res in _flow(sample, materials, flows, tol, bool(fields), solver).items():
                 out[f"{prop}.{bc}"] = res
-        plates = [p for p in ("plate_stiffness", "plate_shear", "plate_sound", "plate_panel")
-                  if p in props]  # fmt: skip
-        plate_problem = None  # (the solutions of the plate, shared with its bowing)
-        if bc == "periodic" and (plates or {"plate_bowing", "plate_strength",
-                                            "plate_collapse"} & set(props)):  # fmt: skip
-            from morphogen.homogenization.plates import PlateProblem
-
-            plate_problem = PlateProblem(sample, materials, solver=solver, tol=tol,
-                                         maxiter=maxiter,
-                                         integration=integration or "full")  # fmt: skip
-        if bc == "periodic" and plates:
-            from morphogen.homogenization.plates import SHEAR_KEYS, plate_stiffness
-
-            checkpoint()
-            shear = bool({"plate_shear", "plate_sound", "plate_panel"} & set(plates))
-            res = plate_stiffness(sample, materials, shear=shear, problem=plate_problem)
-            if "plate_panel" in plates:
-                from morphogen.homogenization.panels import panel_result
-
-                if "size" not in (panel or {}):
-                    raise ValueError("plate_panel: the size of the panel (panel={'size': [a, b]})")
-                out[f"plate_panel.{bc}"] = panel_result(res, **panel)
-            if "plate_shear" in plates:
-                out[f"plate_shear.{bc}"] = res
-            if "plate_sound" in plates:
-                from morphogen.homogenization.plates import panel_sound
-
-                out[f"plate_sound.{bc}"] = panel_sound(res, **(sound or {}))
-            if "plate_stiffness" in plates:  # the same solutions, without the shear
-                out[f"plate_stiffness.{bc}"] = {k: v for k, v in res.items()
-                                                if k not in SHEAR_KEYS}  # fmt: skip
-        if bc == "periodic" and "plate_strength" in props:
-            from morphogen.homogenization.plate_strength import plate_strength
-
-            checkpoint()
-            yields = dict(strength or {})
-            limits = plate_strength(sample, materials, problem=plate_problem,
-                                    criterion=yields.get("criterion", "von_mises"),
-                                    strengths=yields.get("strengths"))  # fmt: skip
-            values = limits.limits()
-            first = {name: limits.critical({name.lstrip("-"): -1.0 if name[0] == "-" else 1.0})
-                     ["phase"] for name in values}  # fmt: skip
-            out[f"plate_strength.{bc}"] = {"limits": values, "first": first,
-                                           "criterion": limits.criterion}  # fmt: skip
-        if bc == "periodic" and "plate_collapse" in props:
-            from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS, plate_collapse
-
-            checkpoint()
-            shared = plate_problem if sample.order == 2 else None  # (the same elements)
-            limit = dict(collapse or {})
-            names = tuple(limit.get("resultants") or COLLAPSE_RESULTANTS)
-            res = plate_collapse(sample, materials, strengths=limit.get("strengths"),
-                                 resultants=names, problem=shared,
-                                 lines=limit.get("lines") or (8 if limit.get("panel")
-                                                              else None))  # fmt: skip
-            found = {"limits": res.limits, "reserve": res.reserve, "elastic": res.elastic,
-                     "settled": res.settled}  # fmt: skip
-            if res.yield_lines is not None:
-                lines = res.yield_lines
-                keys = ("angles", "moments", "elastic", "hinges", "settled")
-                found["yield_lines"] = {key: getattr(lines, key).tolist() for key in keys}
-            if limit.get("panel"):
-                from morphogen.homogenization.panels import panel_collapse
-
-                rectangle = limit["panel"]
-                edges = rectangle.get("edges", "SSSS")
-                mechanism = panel_collapse(res.yield_lines, rectangle["size"], edges)
-                found["panel"] = {"size": [float(v) for v in rectangle["size"]], "edges": edges,
-                                  "pressure": mechanism.pressure,
-                                  "rotations": mechanism.rotations.tolist()}  # fmt: skip
-            out[f"plate_collapse.{bc}"] = found
-        if bc == "periodic" and "plate_buckling" in props:
-            from morphogen.homogenization.plate_buckling import plate_buckling
-
-            checkpoint()
-            if integration_of(integration) != "full":
-                log.warning("plate_buckling: no integration %r of its elements, integrated in "
-                            "full", integration)  # fmt: skip
-            load = dict(buckling or {})
-            changes = {key: load.get(key) for key in ("temperature", "content", "held")}
-            unloaded = [0.0, 0.0, 0.0] if changes["temperature"] or changes["content"] else None
-            bands = plate_buckling(sample, materials,
-                                   load.get("forces", unloaded or [-1.0, 0.0, 0.0]),
-                                   tuple(load.get("path", ("G", "X", "M", "G"))),
-                                   modes=int(load.get("modes", 2)),
-                                   points=int(load.get("points", 4)), **changes)  # fmt: skip
-            minima = bands.minima()
-            out[f"plate_buckling.{bc}"] = {"corners": bands.corners(),
-                                           "local": minima[0][0] if minima else float("nan"),
-                                           "factors": bands.factors,
-                                           "wavevectors": bands.wavevectors}  # fmt: skip
-        if bc == "periodic" and "plate_conductance" in props:
-            from morphogen.homogenization.plates import plate_conductance
-
-            checkpoint()
-            out[f"plate_conductance.{bc}"] = plate_conductance(
-                sample, materials, solver=solver, tol=tol, maxiter=maxiter)  # fmt: skip
-        if bc == "periodic" and "plate_bowing" in props:
-            from morphogen.homogenization.plates import plate_bowing
-
-            checkpoint()
-            out[f"plate_bowing.{bc}"] = plate_bowing(sample, materials, solver=solver, tol=tol,
-                                                     maxiter=maxiter,
-                                                     problem=plate_problem)  # fmt: skip
-        if bc == "periodic" and "plate_permeance" in props:
-            from morphogen.homogenization.plates import plate_permeance
-
-            checkpoint()
-            method = solver if solver in ("direct", "minres") else "auto"
-            out[f"plate_permeance.{bc}"] = plate_permeance(sample, materials, solver=method,
-                                                           tol=tol)  # fmt: skip
-        if bc == "periodic" and "plate_inertance" in props:
-            from morphogen.homogenization.plates import plate_inertance
-
-            checkpoint()
-            out[f"plate_inertance.{bc}"] = plate_inertance(sample, materials, solver=solver,
-                                                           tol=tol)  # fmt: skip
+        out.update(compute(replace(run, bc=bc), in_turn(p for p in props if p in TABLE)))
         for name, loading in named.items():
             checkpoint()
             if bc == "mixed" and not loading.strain_controlled.all():
