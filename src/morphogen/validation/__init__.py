@@ -83,6 +83,13 @@ with them.
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
   volumes, the nanoindentation of their walls, their compression tests with the strains of
   image correlation, and the authors' homogenization and simulated tests;
+* :mod:`morphogen.validation.fibre_scans`: the scans of carbon fibre composites of Jeppesen
+  et al. (2021) on Zenodo and of Emerson et al. (2017) at DTU, fetched at run time
+  (:func:`~morphogen.validation.fibre_scans.fetch_jeppesen`,
+  :func:`~morphogen.validation.fibre_scans.fetch_emerson`) and read (Zeiss TXM files, an
+  archive cut before its directory), the settings of their notebooks and the values of their
+  papers, against which :mod:`morphogen.analysis.fibre_orientation` and
+  :mod:`morphogen.morphology.fibre_tracking` are checked;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

@@ -46,6 +46,7 @@ requirements:
     - scikit-image >=0.22  # surface
     - tifffile >=2024.1  # io
     - meshio >=5.3  # io
+    - olefile >=0.46  # io (Zeiss TXM scans)
     - matplotlib-base >=3.8  # plot
     - vtk >=9.3  # video
     - imageio-ffmpeg >=0.4  # video
