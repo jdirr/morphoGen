@@ -157,6 +157,9 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         {"optimization", "seed", "outputs", "threads", "version"},
         {"optimization"},
     )
+    seed = data.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
+        raise ConfigError(f"seed: expected a non-negative integer, got {seed!r}")
     opt = _mapping("optimization", data["optimization"])
     _check_keys("optimization", opt, SETTINGS, {"grid"})
     grid = opt.pop("grid")
@@ -184,7 +187,7 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
     try:
         mat = Material.from_config(material) if material is not None else None
         if design == "intensity":
-            validation, optimization = _intensity(opt, grid, data.get("seed"), mat, micro)
+            validation, optimization = _intensity(opt, grid, seed, mat, micro)
         elif design == "units":
             if micro is None:
                 raise ConfigError(
@@ -222,9 +225,6 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         raise
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"optimization: {exc}") from None
-    seed = data.get("seed")
-    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
-        raise ConfigError(f"seed: expected a non-negative integer, got {seed!r}")
     out = _mapping("outputs", data.get("outputs"))
     _check_keys(
         "outputs", out, {"directory", "name", "image", "density", "geometry", "check_refinement"}

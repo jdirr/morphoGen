@@ -261,6 +261,10 @@ def test_intensity_configuration(tmp_path):
         source.update(extra)
         with pytest.raises(ConfigError, match=match):
             load_optimization_config({"optimization": source}, base_dir=tmp_path)
+    with pytest.raises(ConfigError, match=r"^seed"):  # before the realizations are drawn
+        load_optimization_config(
+            {"optimization": {**source, "validation": 0}, "seed": float("inf")}
+        )
     with pytest.raises(ConfigError, match="for a design of intensity"):
         load_optimization_config({"optimization": {"grid": 8, "volume_fraction": 0.3,
                                                    "realizations": 4}})  # fmt: skip
