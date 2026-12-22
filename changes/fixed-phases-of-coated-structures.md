@@ -7,4 +7,7 @@ coating merged with the phase 2 of the model. A structure saved with such a coat
 read, without its model and with a warning (`Microstructure.from_dict`, the workspaces of the
 interface). The level set of a mosaic is clipped to four voxels, as those of the other
 structures, and that of the cells of a STIT started from others (`initial: voronoi` or
-`dead_leaves`) says that it does not exist.
+`dead_leaves`) says that it does not exist. A mosaic of coated cells that are no unions of
+spheres and segments (a coated gyroid) has the images of all its phases, but neither level sets
+nor surfaces of them all, from which the coat was missing: `outputs.surface: {formats: [stl],
+phases: [1]}` writes that of the phase 1.
