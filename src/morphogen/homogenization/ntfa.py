@@ -457,6 +457,8 @@ def train_ntfa(
     keep_fields: bool = False,
     snapshots: list | None = None,
     normalization: str = "mean",
+    grains=None,
+    orientations=None,
 ) -> NTFAModel:
     """Reduced model of a periodic voxel image: snapshots of the plastic strain fields
     along the training ``paths`` (full-field simulations, :class:`NonlinearFFTProblem`
@@ -464,7 +466,8 @@ def train_ntfa(
     (``modes``: the number of modes, or a mapping phase -> number), and the elastic
     influence fields of the unit strains and of the modes (FFT solves). ``snapshots``:
     plastic strain fields already computed (voxels x 6, tensor components), used
-    instead of the paths."""
+    instead of the paths. ``grains`` (the grain of each voxel) and ``orientations`` (Bunge
+    angles of each grain): those of its elastic crystals."""
     from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
 
     if not image.periodic:
@@ -490,12 +493,14 @@ def train_ntfa(
             raise ValueError(f"NTFA: phase {r}: the damage of a plastic phase is not reduced")
         if materials[r].plasticity.hill is not None:
             raise ValueError(f"NTFA: phase {r}: von Mises phases only (not Hill's criterion)")
+    crystals = {"grains": grains, "orientations": orientations}
     if snapshots is None:
         snapshots = []
         for path in paths:
             problem = NonlinearFFTProblem(
-                image, materials, "periodic", tol=tol, newton_tol=newton_tol, integration="full"
-            )
+                image, materials, "periodic", tol=tol, newton_tol=newton_tol, integration="full",
+                **crystals,
+            )  # fmt: skip
             path = LoadingPath.from_spec(path)
             result = problem.run(path, fields=[float(t) for t in path.schedule()])
             for t in sorted(result.fields):
@@ -525,7 +530,7 @@ def train_ntfa(
     if not field_modes:
         raise ValueError("NTFA: the training paths stay elastic (no plastic strain to reduce)")
     mode_phase = np.asarray(mode_phase)
-    linear = FFTElasticProblem(image, materials, "periodic", tol=min(tol, 1e-10))
+    linear = FFTElasticProblem(image, materials, "periodic", tol=min(tol, 1e-10), **crystals)
     mat = linear.mat
     c = linear.table.matrices[np.maximum(mat, 0)]
     c[mat < 0] = 0.0

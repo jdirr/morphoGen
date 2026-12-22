@@ -429,6 +429,10 @@ def isotropy_errors(stiffness) -> dict[str, float]:
     }
 
 
+#: The relative residual of the linear solves of :func:`homogenize`, unless given
+_TOLERANCE = 1e-8
+
+
 def _cpu_only(device: str) -> None:
     """Finite elements run on the CPU: ``device`` may be ``"cpu"`` or ``"auto"``."""
     if device not in ("cpu", "auto"):
@@ -559,7 +563,7 @@ def homogenize(
     bcs=("periodic",),
     properties=("bulk_modulus", "shear_modulus"),
     solver: str = "auto",
-    tol: float = 1e-8,
+    tol: float = _TOLERANCE,
     maxiter: int | None = None,
     fields: bool = False,
     grains=None,
@@ -606,7 +610,9 @@ def homogenize(
     solutions. With ``fields``, the solutions keep the element fields (strain/stress or
     gradient/flux). ``grains`` and ``orientations``: crystal orientations of a voxel
     image (see :func:`make_problem`); ``device``: that of the FFT solver of an image
-    (``"cpu"``, ``"gpu"`` or ``"auto"``, see :mod:`morphogen.gpu`).
+    (``"cpu"``, ``"gpu"`` or ``"auto"``, see :mod:`morphogen.gpu`), for the elastic and the
+    transport properties and the loading paths; the others run on the CPU (with a warning
+    if the GPU was asked for).
 
     ``paths`` (name -> :class:`LoadingPath`, or a mapping for
     :meth:`LoadingPath.from_spec`) are followed in time with the nonlinear behaviours of
@@ -695,7 +701,8 @@ def homogenize(
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
     a mapping of its parameters with the options ``staggered_tol``, ``max_staggered`` and
     ``acceleration`` of its solver): the ``paths`` are followed by the phase-field method of brittle
-    fracture (:mod:`morphogen.fracture.phasefield`), the phases elastic, and
+    fracture (:mod:`morphogen.fracture.phasefield`), the phases elastic, to the residual
+    ``tol`` if it is given (by default, the phase field's own, 1e-7), and
     ``"<name>.periodic"`` maps to a :class:`~morphogen.fracture.phasefield.
     PhaseFieldResult`, whose quantities ``strength`` and ``work`` are those of the
     statistics of representative volumes.
@@ -846,6 +853,8 @@ def homogenize(
         options.update(grains=grains, orientations=orientations)
     if isinstance(sample, VoxelImage):
         options["device"] = device
+        if device == "gpu":  # ("auto": the GPU for what it solves)
+            _warn_of_the_cpu(props, named_paths, fracture, ntfa)
     else:
         _cpu_only(device)
     nonlinear = dict(nonlinear or {})
@@ -868,6 +877,12 @@ def homogenize(
             nonlinear.setdefault("integration", integration_of(integration))
     elif "integration" in nonlinear and isinstance(sample, TetMesh):
         integration = nonlinear["integration"] = integration_of(nonlinear["integration"])
+    # those of the elastic problems, the weak couplings among them
+    elastic_options = dict(options)
+    if isinstance(sample, TetMesh):
+        elastic_options["integration"] = integration
+    if isinstance(sample, TriMesh):
+        elastic_options["plane"] = plane
     for bc in bc_names:
         elastic = [p for p in props if PHYSICS[p] == "elastic"]
         # the properties of each physics, and the problems of those in use
@@ -878,12 +893,8 @@ def homogenize(
             if physics == "elastic":  # the weak couplings solve problems of their own
                 mine = [p for p in mine if p not in ("swelling", "poroelastic")]
             if mine or any(lo.physics == physics for lo in named.values()):
-                extra = {}
-                if physics == "elastic" and isinstance(sample, TetMesh):
-                    extra["integration"] = integration
-                if physics == "elastic" and isinstance(sample, TriMesh):
-                    extra["plane"] = plane
-                problems[physics] = make_problem(sample, materials, physics, bc, **options, **extra)
+                given = elastic_options if physics == "elastic" else options
+                problems[physics] = make_problem(sample, materials, physics, bc, **given)
         for prop in (p for p in props if PHYSICS[p] == "coupled"):
             checkpoint()
             if not isinstance(sample, VoxelImage):
@@ -985,10 +996,9 @@ def homogenize(
             if "plate_panel" in plates:
                 from morphogen.homogenization.panels import panel_result
 
-                options = dict(panel or {})
-                if "size" not in options:
+                if "size" not in (panel or {}):
                     raise ValueError("plate_panel: the size of the panel (panel={'size': [a, b]})")
-                out[f"plate_panel.{bc}"] = panel_result(res, **options)
+                out[f"plate_panel.{bc}"] = panel_result(res, **panel)
             if "plate_shear" in plates:
                 out[f"plate_shear.{bc}"] = res
             if "plate_sound" in plates:
@@ -1002,10 +1012,10 @@ def homogenize(
             from morphogen.homogenization.plate_strength import plate_strength
 
             checkpoint()
-            options = dict(strength or {})
+            yields = dict(strength or {})
             limits = plate_strength(sample, materials, problem=plate_problem,
-                                    criterion=options.get("criterion", "von_mises"),
-                                    strengths=options.get("strengths"))  # fmt: skip
+                                    criterion=yields.get("criterion", "von_mises"),
+                                    strengths=yields.get("strengths"))  # fmt: skip
             values = limits.limits()
             first = {name: limits.critical({name.lstrip("-"): -1.0 if name[0] == "-" else 1.0})
                      ["phase"] for name in values}  # fmt: skip
@@ -1016,25 +1026,25 @@ def homogenize(
 
             checkpoint()
             shared = plate_problem if sample.order == 2 else None  # (the same elements)
-            options = dict(collapse or {})
-            names = tuple(options.get("resultants") or COLLAPSE_RESULTANTS)
-            res = plate_collapse(sample, materials, strengths=options.get("strengths"),
+            limit = dict(collapse or {})
+            names = tuple(limit.get("resultants") or COLLAPSE_RESULTANTS)
+            res = plate_collapse(sample, materials, strengths=limit.get("strengths"),
                                  resultants=names, problem=shared,
-                                 lines=options.get("lines") or (8 if options.get("panel")
-                                                                else None))  # fmt: skip
+                                 lines=limit.get("lines") or (8 if limit.get("panel")
+                                                              else None))  # fmt: skip
             found = {"limits": res.limits, "reserve": res.reserve, "elastic": res.elastic,
                      "settled": res.settled}  # fmt: skip
             if res.yield_lines is not None:
                 lines = res.yield_lines
                 keys = ("angles", "moments", "elastic", "hinges", "settled")
                 found["yield_lines"] = {key: getattr(lines, key).tolist() for key in keys}
-            if options.get("panel"):
+            if limit.get("panel"):
                 from morphogen.homogenization.panels import panel_collapse
 
-                panel = options["panel"]
-                edges = panel.get("edges", "SSSS")
-                mechanism = panel_collapse(res.yield_lines, panel["size"], edges)
-                found["panel"] = {"size": [float(v) for v in panel["size"]], "edges": edges,
+                rectangle = limit["panel"]
+                edges = rectangle.get("edges", "SSSS")
+                mechanism = panel_collapse(res.yield_lines, rectangle["size"], edges)
+                found["panel"] = {"size": [float(v) for v in rectangle["size"]], "edges": edges,
                                   "pressure": mechanism.pressure,
                                   "rotations": mechanism.rotations.tolist()}  # fmt: skip
             out[f"plate_collapse.{bc}"] = found
@@ -1042,14 +1052,17 @@ def homogenize(
             from morphogen.homogenization.plate_buckling import plate_buckling
 
             checkpoint()
-            options = dict(buckling or {})
-            changes = {key: options.get(key) for key in ("temperature", "content", "held")}
+            if integration_of(integration) != "full":
+                log.warning("plate_buckling: no integration %r of its elements, integrated in "
+                            "full", integration)  # fmt: skip
+            load = dict(buckling or {})
+            changes = {key: load.get(key) for key in ("temperature", "content", "held")}
             unloaded = [0.0, 0.0, 0.0] if changes["temperature"] or changes["content"] else None
             bands = plate_buckling(sample, materials,
-                                   options.get("forces", unloaded or [-1.0, 0.0, 0.0]),
-                                   tuple(options.get("path", ("G", "X", "M", "G"))),
-                                   modes=int(options.get("modes", 2)),
-                                   points=int(options.get("points", 4)), **changes)  # fmt: skip
+                                   load.get("forces", unloaded or [-1.0, 0.0, 0.0]),
+                                   tuple(load.get("path", ("G", "X", "M", "G"))),
+                                   modes=int(load.get("modes", 2)),
+                                   points=int(load.get("points", 4)), **changes)  # fmt: skip
             minima = bands.minima()
             out[f"plate_buckling.{bc}"] = {"corners": bands.corners(),
                                            "local": minima[0][0] if minima else float("nan"),
@@ -1097,7 +1110,7 @@ def homogenize(
                         log.info("%s skipped for %s boundary conditions", prop, bc)
                         continue
                     out[f"{prop}.{bc}"] = _weak_coupling(
-                        sample, materials, prop, bc, fluid_bulk_modulus, options
+                        sample, materials, prop, bc, fluid_bulk_modulus, elastic_options
                     )
                 elif prop == "bulk_modulus":
                     out[f"{prop}.{bc}"] = apparent_bulk_modulus(problem, fields=fields)
@@ -1155,7 +1168,7 @@ def homogenize(
                 )
             if fracture is not None:
                 problem = _fracture_problem(
-                    sample, materials, fracture, grains, orientations, nonlinear
+                    sample, materials, fracture, grains, orientations, nonlinear, tol, maxiter
                 )
             elif isinstance(sample, VoxelImage):
                 problem = NonlinearFFTProblem(
@@ -1198,11 +1211,28 @@ def homogenize(
                 )  # fmt: skip
             if microdamage and hasattr(problem, "microdamage_options"):
                 problem.microdamage_options(**microdamage)
+            elif microdamage:
+                log.warning("nonlinear: no 'microdamage' in the paths of the phase field")
             for name, path in named_paths.items():
                 out[f"{name}.{bc}"] = problem.run(path, name=name, fields=path_fields)
     if ntfa:
-        out.update(_ntfa_paths(sample, materials, named_paths, ntfa, tol, nonlinear))
+        out.update(_ntfa_paths(sample, materials, named_paths, ntfa, tol, nonlinear, grains,
+                               orientations))  # fmt: skip
     return out
+
+
+def _warn_of_the_cpu(props, paths, fracture, ntfa) -> None:
+    """Say what runs on the CPU though the GPU was asked for: the properties whose problems
+    are not those of :func:`make_problem`, and the paths of the phase field and of the
+    reduced models."""
+    alone = [p for p in props if PHYSICS[p] not in ("elastic", *TRANSPORT_PROPERTIES)]
+    if paths and fracture is not None:
+        alone.append("the paths of the phase field")
+    if paths and ntfa:
+        alone.append("the paths of the reduced model")
+    if alone:
+        log.warning("device 'gpu': no solver on the GPU for %s, solved on the CPU",
+                    ", ".join(alone))  # fmt: skip
 
 
 #: The options of the contact of the walls of the pores along the loading paths
@@ -1369,10 +1399,14 @@ def _weak_coupling(sample, materials, prop, bc, fluid_bulk, options) -> dict:
     }
 
 
-def _fracture_problem(sample, materials, fracture, grains, orientations, nonlinear=None):
+def _fracture_problem(sample, materials, fracture, grains, orientations, nonlinear=None,
+                      tol: float = _TOLERANCE, maxiter: int | None = None):  # fmt: skip
     """The phase-field problem of the loading paths of a voxel image that breaks: in small
     strains, or in finite strains with ``nonlinear: {kinematics: finite}`` (and the other
-    options of the nonlinear FFT solver)."""
+    options of the nonlinear FFT solver). ``tol`` other than that of :func:`homogenize`: that
+    of the phase field, unless ``fracture`` has its own."""
+    from inspect import signature
+
     from morphogen.fracture.phasefield import PhaseField, PhaseFieldProblem
 
     if not isinstance(sample, VoxelImage):
@@ -1385,7 +1419,14 @@ def _fracture_problem(sample, materials, fracture, grains, orientations, nonline
         fracture = dict(fracture)
         options = {k: fracture.pop(k) for k in ("staggered_tol", "max_staggered", "tol",
                                                 "acceleration") if k in fracture}  # fmt: skip
+    if tol != _TOLERANCE:
+        options.setdefault("tol", tol)
     nonlinear = dict(nonlinear or {})
+    unknown = sorted(set(nonlinear) - set(signature(NonlinearFFTProblem).parameters))
+    if unknown:
+        raise ValueError(f"nonlinear: unknown options {unknown}")
+    if maxiter is not None:
+        nonlinear["maxiter"] = maxiter
     if nonlinear.pop("kinematics", "small") == "finite":
         from morphogen.fracture.phasefield_finite import FinitePhaseFieldProblem
 
@@ -1394,6 +1435,9 @@ def _fracture_problem(sample, materials, fracture, grains, orientations, nonline
         return FinitePhaseFieldProblem(
             sample, materials, PhaseField.from_config(fracture), **options, **nonlinear
         )
+    if nonlinear:  # (the elastic problem of each step is linear)
+        log.warning("fracture in small strains: the phase field has no option %s",
+                    ", ".join(sorted(nonlinear)))  # fmt: skip
     return PhaseFieldProblem(sample, materials, PhaseField.from_config(fracture), grains=grains,
                              orientations=orientations, **options)  # fmt: skip
 
@@ -1436,7 +1480,8 @@ def _harmonic(sample, materials, prop, frequencies, wavelengths, grains, orienta
                                          **mesh).to_dict()  # fmt: skip
 
 
-def _ntfa_paths(sample, materials, named_paths, spec: dict, tol: float, nonlinear) -> dict:
+def _ntfa_paths(sample, materials, named_paths, spec: dict, tol: float, nonlinear, grains=None,
+                orientations=None) -> dict:  # fmt: skip
     """The loading paths followed by an NTFA model trained on the sample."""
     from morphogen.homogenization.ntfa import train_ntfa
 
@@ -1450,8 +1495,9 @@ def _ntfa_paths(sample, materials, named_paths, spec: dict, tol: float, nonlinea
         raise ValueError("ntfa: give the training paths ('training')")
     newton = (nonlinear or {}).get("newton_tol", 1e-6)
     model = train_ntfa(
-        sample, materials, training, modes=spec.get("modes", 6), tol=tol, newton_tol=newton
-    )
+        sample, materials, training, modes=spec.get("modes", 6), tol=tol, newton_tol=newton,
+        grains=grains, orientations=orientations,
+    )  # fmt: skip
     if spec.get("save"):
         model.save(spec["save"])
     return {f"{name}.ntfa": model.run(path, name=name) for name, path in named_paths.items()}
