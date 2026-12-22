@@ -263,16 +263,32 @@ def test_the_page_follows_the_map():
 
 
 @pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
-def test_the_conflicts_of_a_merge_are_not_written_over():
-    """A conflict cuts the tables that ``tools/refresh.py`` writes in the pages: it says so,
-    where it would write a part of each and leave the rest."""
-    map_page = runpy.run_path(str(DOCS.parent / "tools" / "refresh.py"))["map_page"]
-    page = (DOCS / "architecture.md").read_text(encoding="utf-8")
-    assert map_page(page) == page
-    row = next(line for line in page.split("\n") if line.startswith("| ") and "`models`" in line)
-    cut = f"<<<<<<< HEAD\n{row}\n=======\n{row}\n>>>>>>> other"
-    with pytest.raises(ValueError, match="conflict"):
-        map_page(page.replace(row, cut, 1))
+def test_the_conflicts_of_a_merge_go_with_what_is_written_again(tmp_path, capsys):
+    """``tools/refresh.py`` after a merge: the conflicts in the lines that it writes go with
+    them; a file with one in the text around is left as it is, and named."""
+    refresh = runpy.run_path(str(DOCS.parent / "tools" / "refresh.py"))
+    main, files = refresh["main"], refresh["FILES"]
+
+    def conflict(line: str) -> str:
+        return f"<<<<<<< HEAD\n{line}||||||| base\n=======\n{line}{line}>>>>>>> other\n"
+
+    for name, start in (
+        ("docs/architecture.md", "| Generation |"),
+        ("docs/architecture.md", "* **Simulate**"),
+        ("packaging/conda-forge/recipe.yaml", "        - morphogen.shells"),
+    ):
+        text = (DOCS.parent / name).read_text(encoding="utf-8")
+        line = next(line for line in text.splitlines(True) if line.startswith(start))
+        assert files[name](text.replace(line, conflict(line), 1)) == text
+
+    path = tmp_path / "page.md"
+    main.__globals__.update(ROOT=tmp_path, FILES={"page.md": lambda text: text + "written\n"})
+    path.write_text(conflict("by hand\n"), encoding="utf-8")
+    assert main([]) == main(["--check"]) == 1 and "by hand first" in capsys.readouterr().out
+    assert path.read_text(encoding="utf-8") == conflict("by hand\n")
+    path.write_text("by hand\n", encoding="utf-8")
+    assert main(["--check"]) == 1 and main([]) == 0
+    assert path.read_text(encoding="utf-8") == "by hand\nwritten\n"
 
 
 def test_the_imports_follow_the_layers():

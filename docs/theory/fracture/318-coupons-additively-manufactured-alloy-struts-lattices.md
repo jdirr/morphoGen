@@ -60,7 +60,7 @@ with the ratio 0.6 of the limits in torsion and in tension) grows in proportion 
 stresses of a cycle scaled together; that of a coupon's cycle, uniaxial from `0.1 σmax`
 to `σmax`, is `r₁ σmax`, with `r₁` = 1, 0.282 and 0.325 for the three. A cell of severity
 `s` (the 99th percentile of the reading over its struts at its yield stress, in units of
-the alloy's yield stress `σY`, §3 of the case) whose endurance at 10⁶ cycles is a fraction
+the alloy's yield stress `σY`, section 3 of the case) whose endurance at 10⁶ cycles is a fraction
 `E` of its yield stress puts its hot spots at the reading `E s σY`, that of a coupon at
 `σmax = E s σY / r₁`; and a coupon of strength `σc` predicts the cell's endurance
 

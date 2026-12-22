@@ -82,3 +82,13 @@ def test_the_notes_cited_exist(notes):
             if not (DOCS / name).is_file()
         ]
     assert not missing, f"cited, but no such note: {missing}"
+
+
+def test_the_links_of_the_notes_have_a_target():
+    lost = [
+        f"{path.relative_to(DOCS)}: {target}"
+        for path in sorted(DOCS.glob("theory/**/*.md"))
+        for target in re.findall(r"\]\((\.\.?/[^)#\s]+)", path.read_text(encoding="utf-8"))
+        if not (path.parent / target).exists()
+    ]
+    assert not lost, lost

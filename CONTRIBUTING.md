@@ -63,7 +63,8 @@ series nor a line at the end of a list that all share:
 * The number of models is given rounded ("more than 130 models"), and a model names its
   `family` in its class.
 * What a command writes, `tests/public_api.txt` or the drawing of the map, is written again
-  after a merge (`python tools/refresh.py`) rather than merged by hand.
+  after a merge (`python tools/refresh.py`) rather than merged by hand: the conflicts in it
+  go with it.
 
 The tests check these rules (`tests/test_theory_notes.py`, `test_changelog.py`,
 `test_doc_pages.py`).

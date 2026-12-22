@@ -22,7 +22,7 @@ paper gives no densities, so the catalog takes those of the fibres and the epoxi
 library at the fibre fractions of the table. The plies are as thick as those of the
 laminates of the exercise.
 
-**The laminates** (§3 of the paper; `LAMINATES`), each balanced and symmetric:
+**The laminates** (section 3 of the paper; `LAMINATES`), each balanced and symmetric:
 
 | Name | Lamina | Stacking | Thickness |
 |---|---|---|---|
