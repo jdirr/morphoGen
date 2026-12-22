@@ -40,6 +40,7 @@ from morphogen.mesh.triangles import (
     tessellation_mesh,
 )
 from morphogen.models import model_from_config
+from morphogen.models.combination import Combined
 from morphogen.models.implicit import functions_at
 from morphogen.models.long_fibers import LongFibers
 from morphogen.models.nested import ClusteredSpheres, CoatedStructure, Coating
@@ -189,9 +190,9 @@ def test_sections_of_implicit_structures():
     assert solid.phase_fractions()[1] == pytest.approx(mesh.phase_fractions()[1], rel=1e-9)
 
 
-def test_cuts_of_several_phases():
+def test_cuts_of_several_phases(caplog):
     """What cuts each phase out of those left: against the phases not cut yet, so that a
-    phase cut before keeps its boundaries; the phases of no node are left out."""
+    phase cut before keeps its boundaries; the phases of no node are left out, and named."""
     a, b = np.array([-2.0, -1.0, 1.0, 2.0, 2.0]), np.array([2.0, 1.0, -1.0, -2.0, 1.0])
     c = np.array([2.0, 2.0, 2.0, 2.0, -1.0])
     cuts, last = phase_cuts({1: a, 2: b, 5: c}, 9.0)
@@ -200,8 +201,10 @@ def test_cuts_of_several_phases():
     # the second against the last only: no zero where the first meets it, and the value
     # given where the two functions are clipped alike, far inside the first
     np.testing.assert_array_equal(cuts[1][1], [9.0, -1.0, -3.0, -4.0, 2.0])
+    assert not caplog.records
     cuts, last = phase_cuts({0: a, 1: np.full(5, 3.0), 2: -a}, 9.0)
     assert [k for k, _ in cuts] == [0] and last == 2  # (the phase 1 is nowhere)
+    assert "(spacing 9) is in phase 1, which the mesh does not hold" in caplog.text
     assert phase_cuts({0: c + 5.0, 3: c}, 9.0) == ([], 3)
 
 
@@ -293,6 +296,15 @@ def test_spheres_in_aggregates_of_another_phase(tmp_path):
     with pytest.raises(ValueError, match="phase 0"):
         mg.io.write_geo(tmp_path / "union.geo", micro)
     assert not disc_sections(micro) and disc_sections(aggregates) is not None
+    # a union or a difference takes phase 1 alone of its members: the exact contours of the
+    # spheres, whatever the aggregates
+    other = PrimitiveUnion(domain, Spheres([[1.8, 1.5, 1.5]], [0.5]))
+    for operation, parts in (("union", [micro, other]), ("difference", [other, micro])):
+        spheres = [PrimitiveUnion(domain, part.spheres) for part in parts]
+        a, b = (plane_mesh(Combined(domain, operation, members), size=0.1, z=1.5)
+                for members in (parts, spheres))  # fmt: skip
+        assert a.metadata["mesher"] == "exact contours (mmg2d)"
+        assert a.phase_fractions() == b.phase_fractions()
 
 
 @needs_mmg2d

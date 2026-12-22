@@ -166,9 +166,9 @@ def _inside(micro, phase, points) -> np.ndarray:
 def _exact_distance(micro) -> bool:
     """Whether the function of phase 1 is the distance to it outside: the unions of spheres
     and segments."""
-    from morphogen.models.union import is_union
+    from morphogen.models.union import phase_1_is_union
 
-    return is_union(micro)
+    return phase_1_is_union(micro)
 
 
 def _lipschitz(micro) -> float:

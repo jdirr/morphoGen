@@ -31,7 +31,7 @@ from morphogen.kernels.rsa import rsa_insert
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.implicit import band_of, distance_outside
-from morphogen.models.union import PrimitiveUnion, is_union
+from morphogen.models.union import PrimitiveUnion, is_union, phase_1_is_union
 from morphogen.primitives import Segments, Spheres
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -64,9 +64,9 @@ class ClusteredSpheres(PrimitiveUnion):
         return self.aggregate_phase is None or self.aggregates.pointwise
 
     @property
-    def alone(self) -> bool:
-        """Its spheres are, unless its aggregates are a phase."""
-        return self.aggregate_phase in (None, 0)
+    def added_phase(self) -> int | None:
+        """That of its aggregates, if they are one."""
+        return self.aggregate_phase or None
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         image = super().voxelize(
@@ -359,7 +359,7 @@ def _signed_distance(inner: Microstructure, grid: Grid, band: float) -> tuple:
     inside): exact for unions of spheres and segments, from the Euclidean distance
     transform of the voxels otherwise."""
     phases = inner.voxelize(grid=grid).data
-    if isinstance(inner, PrimitiveUnion):
+    if phase_1_is_union(inner):
         return phases, inner.level_set(grid=grid, band=band).data.astype(np.float64)
     solid = phases == 1
     h = grid.spacing
@@ -388,7 +388,7 @@ class CoatedStructure(Microstructure):
     def pointwise(self) -> bool:
         """The exact distances to unions of spheres and segments are; those to any other
         structure come from the distance transform of its voxels."""
-        spheres = isinstance(self.inner, PrimitiveUnion) and self.inner.pointwise
+        spheres = phase_1_is_union(self.inner) and self.inner.pointwise
         return spheres and (self.bores is None or self.bores.pointwise)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
@@ -487,7 +487,7 @@ class CoatedStructure(Microstructure):
         there): the same functions of that distance, or of those of the union and of its
         bores. The coatings of the other structures, whose distance is that of their
         voxels, have none."""
-        if not isinstance(self.inner, PrimitiveUnion):
+        if not phase_1_is_union(self.inner):
             raise NotImplementedError(
                 "the coatings and shells of a structure that is not a union of spheres and "
                 "segments: the distance to its phase 1 is that of its voxels"
@@ -667,7 +667,7 @@ class Coating(Model):
         rng, seed_info = make_rng(seed)
         inner = self.model.generate(domain, _child_seeds(rng, seed_info, 1)[0])
         bores = None
-        if self.side == "inside" and isinstance(inner, PrimitiveUnion):
+        if self.side == "inside" and phase_1_is_union(inner):
             bores = bores_of(inner, self.thickness)
         return CoatedStructure(
             domain,

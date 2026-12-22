@@ -110,16 +110,17 @@ def _section_axes(micro, z: float | None = None, beyond: float = 0.0):
     are flat caps that reach the plane (n x 2), kept where they are: ``(start, end, radii,
     flat)``; the ends clipped to the slab are round, which keeps the sections. ``beyond``:
     the slab wider by it (the union grown or shrunk by it: its caps moved). The union of
-    unions (a combination): the axes of all. None for another structure."""
+    unions (a combination, which takes the phase 1 of each): the axes of all. None for
+    another structure."""
     from morphogen.models.combination import Combined
-    from morphogen.models.union import is_union
+    from morphogen.models.union import phase_1_is_union
 
     if isinstance(micro, Combined) and micro.operation == "union":
         parts = [_section_axes(part, z, beyond) for part in micro.parts]
         if any(part is None for part in parts):
             return None
         return tuple(np.concatenate([part[k] for part in parts]) for k in range(4))
-    if not is_union(micro):
+    if not phase_1_is_union(micro):
         return None
     domain = micro.domain
     z = float(domain.lower[2] + 0.5 * domain.lengths[2]) if z is None else float(z)

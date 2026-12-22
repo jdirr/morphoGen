@@ -241,10 +241,11 @@ def phase_cuts(sampled: dict[int, np.ndarray], far: float) -> tuple[list, int]:
     each with a function negative in it, and the last one, left by them all. A phase is cut
     from those not cut yet only: its boundaries with the phases cut before are theirs, and a
     second cut along them would leave slivers of the last phase there. The phases that no
-    node is in are left out; a node where two of them meet is in the one whose function is the
-    least around it: on a face of the box, a layer along it rather than what is outside.
-    ``far``: the value given where two functions clipped to the same band do not say which is
-    less, inside a phase cut before."""
+    node is in (a layer thinner than the grid) are left out, with a warning; a node where two
+    of them meet is in the one whose function is the least around it: on a face of the box, a
+    layer along it rather than what is outside. ``far``: the spacing of the grid, the value
+    given where two functions clipped to the same band do not say which is less, inside a
+    phase cut before."""
     from scipy.ndimage import uniform_filter
 
     phases = sorted(sampled)
@@ -252,7 +253,15 @@ def phase_cuts(sampled: dict[int, np.ndarray], far: float) -> tuple[list, int]:
     around = uniform_filter(values, size=(1,) + (3,) * (values.ndim - 1), mode="nearest")
     met = values <= values.min(axis=0) + 1e-9 * abs(far)
     owner = np.argmin(np.where(met, around, np.inf), axis=0)
-    phases = [k for i, k in enumerate(phases) if np.any(owner == i)]
+    found = {phases[i] for i in np.unique(owner)}
+    if len(found) < len(phases):
+        log.warning(
+            "mesh: no node of the background grid (spacing %.3g) is in phase %s, which the mesh "
+            "does not hold: for a layer thinner than the grid, decrease 'size' or 'background'",
+            far,
+            ", ".join(str(k) for k in phases if k not in found),
+        )
+    phases = [k for k in phases if k in found]
     cuts = []
     for i, k in enumerate(phases[:-1]):
         later = np.minimum.reduce([sampled[q] for q in phases[i + 1 :]])

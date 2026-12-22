@@ -39,10 +39,10 @@ class PrimitiveUnion(Microstructure):
         self._cache: dict = {}
 
     @property
-    def alone(self) -> bool:
-        """Whether phase 1 is the union of the primitives and phase 0 all the rest (the
-        classes that add another phase to them say when it is not: :func:`is_union`)."""
-        return True
+    def added_phase(self) -> int | None:
+        """The phase that a class adds to the union of the primitives (phase 1) in the rest
+        (phase 0): none here (:func:`is_union`, :func:`phase_1_is_union`)."""
+        return None
 
     # -- acceleration structures -----------------------------------------------------
 
@@ -118,7 +118,7 @@ class PrimitiveUnion(Microstructure):
         unions of more phases."""
         from morphogen.models.pieces import Piece, union_pieces
 
-        if not self.alone:
+        if self.added_phase is not None:
             return None
         return [Piece(1, part) for part in union_pieces(self, 0.0, depth)], 0
 
@@ -150,7 +150,14 @@ class PrimitiveUnion(Microstructure):
 
 def is_union(micro) -> bool:
     """Whether a structure is a union of spheres and segments and nothing else: what the exact
-    routes of the unions ask (their distance, their discs, their pieces), which would lose the
-    phases that a class of theirs adds (the aggregates of
+    routes ask that take all the phases (the discs and the contours of a section, the pieces
+    of a volume), which would lose the phase that a class adds (the aggregates of
     :class:`~morphogen.models.nested.ClusteredSpheres`)."""
-    return isinstance(micro, PrimitiveUnion) and micro.alone
+    return isinstance(micro, PrimitiveUnion) and micro.added_phase is None
+
+
+def phase_1_is_union(micro) -> bool:
+    """Whether the phase 1 of a structure is its union of spheres and segments, whatever the
+    other phases: what the routes ask that take phase 1 alone (the distance to it, a member of
+    a union or of a difference)."""
+    return isinstance(micro, PrimitiveUnion) and micro.added_phase != 1

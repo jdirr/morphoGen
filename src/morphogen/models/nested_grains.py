@@ -579,6 +579,10 @@ class NestedGrainStructure(Microstructure):
     def _inner_contains(self, q, spacing=None) -> np.ndarray:
         """Whether the points of the inner realization are in its phase 1 (without point
         queries, in an image of it as fine as ``spacing``)."""
+        try:  # (a structure whose other phases are known in an image alone may know this one)
+            return np.asarray(self.inner.contains(self.inner._in_box(q)), dtype=bool).reshape(-1)
+        except NotImplementedError:
+            pass
         if spacing is None:
             spacing = np.max(self.inner.domain.lengths) / _INNER_RESOLUTION
         return phases_of(self.inner, q, float(np.min(spacing))) == 1
@@ -607,7 +611,10 @@ class NestedGrainStructure(Microstructure):
     # -- discretization ---------------------------------------------------------------------
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        return self._at_centres(grid, lambda p: self.phases_at(p, grid.spacing), np.uint8)
+        fine = np.asarray(grid.spacing)
+        if max(grid.shape) > 1:  # (the thickness of a single layer is no resolution)
+            fine = fine[np.asarray(grid.shape) > 1]
+        return self._at_centres(grid, lambda p: self.phases_at(p, fine), np.uint8)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the labels (int32): of the subgrains, grain after grain, or of the

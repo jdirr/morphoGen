@@ -15,7 +15,7 @@ import morphogen as mg
 from morphogen import texture
 from morphogen.domain import Grid
 from morphogen.homogenization import Material, homogenize
-from morphogen.mesh import conforming_mesh, exact_route
+from morphogen.mesh import conforming_mesh, exact_route, plane_mesh
 from morphogen.models import NestedGrains, NestedGrainStructure, model_from_config
 from morphogen.models.base import Microstructure
 from morphogen.models.nested_grains import _turns
@@ -222,6 +222,25 @@ def test_unturned_grains_cut_one_realization():
     for k in (0, 1, 3):
         field = micro.phase_level_set(k, grid=grid).data
         assert np.array_equal(field < 0, phases == k)
+
+
+def test_the_phase_1_of_a_coated_structure_fills_the_grains():
+    """The coating of a structure leaves its phase 1 as it is: the grains filled by the one or
+    the other are the same at any point, in an image and in a layer as thin as those of the
+    plane meshes (whose thickness was taken for a resolution)."""
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3}
+    coated = {"type": "coating", "model": gyroid, "thickness": 0.2}
+    plain, layered = (
+        model_from_config({"type": "nested_grains", "grains": {"type": "voronoi", "n_cells": 12},
+                           "inner": inner}).generate(mg.Domain.cube(8.0), seed=1)
+        for inner in (gyroid, coated)
+    )  # fmt: skip
+    layer = Grid(mg.Domain(size=(8.0, 8.0, 1e-5), origin=(0.0, 0.0, 4.0), periodic=False),
+                 (64, 64, 1))  # fmt: skip
+    for grid in (plain.grid(24), layer):
+        assert np.array_equal(plain.voxelize(grid=grid).data, layered.voxelize(grid=grid).data)
+    a, b = (plane_mesh(micro, size=1.0, phases="all") for micro in (plain, layered))
+    assert b.phase_fractions() == pytest.approx(a.phase_fractions(), abs=0.01)  # (its voxels)
 
 
 def test_periodic_and_serialized():
