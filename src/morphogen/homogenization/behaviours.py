@@ -57,7 +57,7 @@ from morphogen.homogenization.tensors import symmetrize
 #: defines it alone: a change of those kernels comes with a change of this number, and
 #: so of this file, which makes the caches of the earlier versions stale (2: twins and
 #: cleavage planes among the systems of the crystals).
-_KERNELS = 23
+_KERNELS = 24
 
 #: Most nonlinear isotropic terms ``Q (1 - exp(-b p))`` and kinematic terms ``(C, D)``.
 MAX_ISOTROPIC = 3
@@ -122,6 +122,12 @@ def kernel_constants(ns: int, width: int) -> dict:
         "POROUS_ISOTROPIC": pp.MAX_ISOTROPIC,
         "POROUS_KINEMATIC": pp.MAX_KINEMATIC,
         **porous,
+        "POROUS_FULL": pp._FULL,
+        "POROUS_HELD": pp._HELD,
+        "POROUS_DENSE": pp._DENSE,
+        "BRACKET_GROWTH": pp._BRACKET_GROWTH,
+        "BRACKET_FLOOR": pp._BRACKET_FLOOR,
+        "BRACKET_MAX": pp._BRACKET_MAX,
         "HILL_IT": _HILL_IT,
         "SLIP_FLOOR": float(cp._SLIP_FLOOR),
         "LOCAL_TOL": float(cp._LOCAL_TOL),

@@ -5410,6 +5410,37 @@ finite strains), where the plastic volume change is `ln J_p`. The FFT solvers on
 (§35) integrate the porous points with a CUDA port of the same update, its inner
 iteration of `σ*` and its analytical Jacobian included.
 
+*Dense points and the cavitation of a nearly dense matrix.* A dense point (`f = 0`) whose
+potential has no mean stress at `f = 0` (GTN, Rousselier's, the elliptic one with `F(0) =
+0`: von Mises's) stays dense unless pores nucleate in the step: its volume change and its
+porosity are held at zero, and the flow and the work equivalence solve `Δεq` and `Δp`. The
+four equations at `f = 0` have that solution too, but the derivatives of `σ*` by `f` there
+are huge (`q1 σ* cosh(3 q2 Σm / 2σ*)`), and the roundoff of the volume change left a
+porosity of 10⁻²⁶ that grew as voids do, at GTN's relative rate `ḟ / f = 3/2 q1 q2
+sinh(3 q2 Σm / 2σ*) σ* / Σeq ε̇q` (10⁴ to 2·10⁵ times `ε̇q` at a mean stress of 6 to 8
+`σ*`), until it cavitated and no step converged. A nearly dense matrix does cavitate. GTN's
+surface caps the mean stress at `2 σ* / (3 q2) acosh((1 + q3 f*²) / (2 q1 f*))`, which falls
+with the porosity by about `2 σ* / (3 q2 f)`; below `f ≈ 2 σ* / (3 q2 K)` (8·10⁻⁴ for `σ* =
+200` MPa and `K = 167` GPa) it falls faster than the elastic relief `K Δεv` of the volume
+change of the voids can follow, and under a held strain no rate of flow keeps the point on
+its surface: a snap-back, GTN's form of the cavitation instability of voids in
+elastic–plastic solids (Huang, Hutchinson & Tvergaard 1991). The backward Euler step still
+has a solution, the porosity jumping within the step to above that value at a lower mean
+stress, but Newton's method from the porosity at the start of the step goes away from it:
+the residual of the porosity first moves away from zero as the porosity grows. Where
+Newton's method on the four equations fails, the porosity at the end of the step is
+bracketed: `g(f)`, the residual of the porosity once the three other equations are solved
+at a held porosity `f`, is negative at the porosity of the start of the step where the
+voids grow and positive beyond the jump; `f` is multiplied by 8 (from 10⁻⁶ at least, up to
+0.99) until `g` turns positive, then the root of `g` is sought by Illinois' regula falsi,
+each solve started from the solution at the end of the bracket nearer the root (along
+the path of the checks, the step of the jump alone, with 10 to 14 such solves). The
+consistent tangent is that
+of the four equations at the solution, with a negative eigenvalue: the point softens.
+Rousselier's exponential term cavitates likewise. A step whose porosity falls (compaction)
+is not bracketed. MFront's brick (§37; TFEL 5.1.0 and 5.2.0) integrates the dense point of
+GTN along the path of the checks below, but not that of `f0 = 10⁻⁶`.
+
 *Checks.* GTN yields under a hydrostatic stress at the closed form within 10⁻¹² and
 softens as its voids grow; dense (`f = 0`), the three criteria give the von Mises
 response of the same hardening and Norton flow (within 10⁻⁷ of the yield stress); the
@@ -5423,7 +5454,23 @@ tangents are those of central differences within 10⁻⁸ (small strains) and 10
 are those of central differences within 10⁻⁵ (each criterion, the nucleations,
 Norton's flow, Rousselier's vertex); a superposed rotation of `F` turns `P` within
 10⁻¹⁵ and leaves the internal variables within 10⁻¹³; a material point of GTN with the coalescence of a table goes down
-to a vanishing stress without dividing a step. In the volume elements (finite elements,
+to a vanishing stress without dividing a step. Along a triaxial strain path whose mean
+stress reaches 8.3 GPa in the dense matrix (that of the MFront exports, all six components
+held), the dense points of GTN, Rousselier's criterion and the elliptic one, and of GTN
+with a nucleation whose threshold `p` does not reach, keep no porosity at all and the
+stresses of the von Mises points within 10⁻¹² of the largest (before, GTN's failed at `t =
+3.6`). With `f0` from 10⁻⁸ to 10⁻⁴, GTN and Rousselier's criterion cavitate without
+dividing a step; from `f0 ≤ 10⁻⁶` the porosity jumps in one step from below 10⁻⁵ to 3 to
+10·10⁻³ as the mean stress falls by 30 to 60 % (GTN at `f0 = 10⁻⁶`, steps of 0.5: from
+1250 to 852 MPa); the porosity at the end, 0.0452 (GTN) and 0.0444 (Rousselier), moves by
+less than 5·10⁻⁴ of itself from 20 to 200 steps a segment, and by less than `f0` + 10⁻³ of
+itself from `f0 = 10⁻⁸`. At the step of the jump the porosity grows by `(1 - f) Δtr εp`
+within 10⁻¹², and the tangent is that of central differences within 10⁻⁶ (6.5·10⁻¹⁰
+measured), its symmetric part with a negative eigenvalue (-8.2·10⁴ MPa: the point
+softens). The C port (§35, and the MFront sources of the
+porous plasticities outside MFront's brick, §37), built for the host, gives the points of
+the Numba kernel along that path at each step within 10⁻¹² (the same bits on x86-64 with
+GCC), cavitation and dense points included. In the volume elements (finite elements,
 FFT) each porous phase reports its mean porosity, and the element fields their porosity.
 With kinematic terms: dense, GTN and the elliptic criterion are the von Mises kernel of the
 same Armstrong-Frederick terms along a turning cycle (stresses within 8·10⁻¹³ of `R0`,
@@ -35302,6 +35349,8 @@ See [specification.md](specification.md#14-references). In addition:
   fiber orientations: variable stiffness concept. *AIAA J.* 31, 751–758.
 * Gurson, A. L. (1977). Continuum theory of ductile rupture by void nucleation and growth:
   Part I. *J. Eng. Mater. Technol.* 99, 2–15.
+* Huang, Y., Hutchinson, J. W., Tvergaard, V. (1991). Cavitation instabilities in
+  elastic-plastic solids. *J. Mech. Phys. Solids* 39, 223–241.
 * Kim, B. C., Potter, K., Weaver, P. M. (2012). Continuous tow shearing for manufacturing
   variable angle tow composites. *Compos. Part A* 43, 1347–1356.
 * Maa, D.-Y. (1998). Potential of microperforated panel absorber. *J. Acoust. Soc. Am.*
