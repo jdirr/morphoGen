@@ -7,7 +7,11 @@ deviations of the estimator (computed from the theory where possible).
 
 from __future__ import annotations
 
+import collections
+import heapq
+import json
 import os
+from pathlib import Path
 
 import numba
 import numpy as np
@@ -24,25 +28,29 @@ _threads = os.environ.get("MORPHOGEN_TEST_THREADS")
 if _threads or _workers > 1:
     settings.set_num_threads(int(_threads or max(1, (os.cpu_count() or 1) // _workers)))
 
-#: The longest files of tests (several minutes each), run first so that the workers of a
-#: parallel run (`-n`, one file each: `--dist loadfile`) finish together
-LONGEST = [
-    "test_gui_tools_fracture.py",
-    "test_toughness.py",
-    "test_bifurcation.py",
-    "test_ntfa.py",
-    "test_micromorphic.py",
-    "test_mixed.py",
-    "test_ductile.py",
-    "test_levelset_foam.py",
-    "test_fracture_morphology.py",
-    "test_fft_nonlinear.py",
-    "test_conforming.py",
-    "test_homogenization_pipeline.py",
-    "test_fracture_inelastic.py",
-    "test_polycrystal.py",
-    "test_gui_behaviours.py",
-]
+#: What the files of tests take, in seconds: ``fast`` for the tests that are not marked slow,
+#: ``slow`` for the others, as measured by a run with ``--write-durations`` (docs/release.md).
+#: A file that is not there takes a few seconds, or is new: it needs no entry
+DURATIONS = json.loads(Path(__file__).with_name("durations.json").read_text(encoding="utf-8"))
+UNKNOWN = 3.0
+
+#: What the files of this run took so far, by ``fast`` and ``slow``
+took: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+
+
+def part(text: str) -> tuple[int, int]:
+    """The numbers K and N of the option ``--shard K/N``."""
+    k, n = (int(x) for x in text.split("/"))
+    if not 1 <= k <= n:
+        raise ValueError(text)
+    return k, n
+
+
+def pytest_addoption(parser):
+    text = "run the part K of N of the tests: whole files, dealt by what they take (durations.json)"
+    parser.addoption("--shard", type=part, metavar="K/N", help=text)
+    text = "write there what each file of tests took"
+    parser.addoption("--write-durations", metavar="FILE", help=text)
 
 
 def pytest_configure(config):
@@ -51,11 +59,58 @@ def pytest_configure(config):
     # the performance cores is not inherited: this process and each pytest-xdist worker
     # make it (nothing elsewhere)
     full_speed()
+    # in parallel (`-n`), one file at a time for each worker, which compiles its kernels once,
+    # and in the order of the collection, below: pytest-xdist sorts them by their numbers of
+    # tests otherwise
+    if getattr(config.option, "dist", "no") == "load":
+        config.option.dist = "loadfile"
+    config.option.loadscopereorder = False
 
 
+def deal(times: dict[str, float], n: int) -> list[set[str]]:
+    """The files of ``times`` (what each takes) in ``n`` parts of about the same time: the
+    longest first, each to the part that has the least."""
+    parts = [(0.0, i, set()) for i in range(n)]
+    for name in sorted(times, key=lambda name: (-times[name], name)):
+        total, i, files = heapq.heappop(parts)
+        heapq.heappush(parts, (total + times[name], i, files | {name}))
+    return [files for _, _, files in sorted(parts, key=lambda p: p[1])]
+
+
+def tier(keywords) -> str:
+    return "slow" if "slow" in keywords else "fast"
+
+
+@pytest.hookimpl(trylast=True)  # after -m and -k
 def pytest_collection_modifyitems(config, items):
-    rank = {name: i for i, name in enumerate(LONGEST)}
-    items.sort(key=lambda item: rank.get(item.path.name, len(LONGEST)))
+    """The longest files first, so that the workers of a parallel run finish together; those
+    of the part asked for alone."""
+    tiers = {(item.path.name, tier(item.keywords)) for item in items}
+    times = dict.fromkeys((name for name, _ in tiers), 0.0)
+    for name, key in tiers:
+        times[name] += DURATIONS.get(name, {}).get(key, UNKNOWN)
+    items.sort(key=lambda item: (-times[item.path.name], item.path.name))
+    if config.option.shard:
+        k, n = config.option.shard
+        mine = deal(times, n)[k - 1]
+        config.hook.pytest_deselected(items=[i for i in items if i.path.name not in mine])
+        items[:] = [item for item in items if item.path.name in mine]
+
+
+def pytest_runtest_logreport(report):
+    name = report.nodeid.split("::")[0].rsplit("/", 1)[-1]
+    took[name][tier(report.keywords)] += report.duration
+
+
+def pytest_sessionfinish(session):
+    path = session.config.option.write_durations
+    if path and not hasattr(session.config, "workerinput"):  # (not in a worker of `-n`)
+        kept = {name: {key: round(t) for key, t in sorted(took[name].items()) if t >= 5}
+                for name in sorted(took)}  # fmt: skip
+        lines = [
+            f"  {json.dumps(name)}: {json.dumps(times)}" for name, times in kept.items() if times
+        ]
+        Path(path).write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
 
 
 @pytest.fixture

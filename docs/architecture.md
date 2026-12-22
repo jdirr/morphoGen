@@ -120,7 +120,10 @@ src/morphogen/       the package
 tests/               the test suite (§5)
 docs/                this documentation; the scripts of its figures in gallery/, tutorials/
 examples/            scripts of complete studies and benchmarks
-tools/ci_local.sh    the jobs of the continuous integration, on a development machine
+benchmarks/          the results that the codes sent for the benchmarks, their references
+changes/             the entries of the change log since the last release, a file each
+tools/               refresh.py: the files written from the code, written again; changelog.py;
+                     ci_local.sh: the jobs of the continuous integration on one machine
 packaging/           conda-forge recipe, desktop application, JupyterLab installers
 paper/               the paper that presents morphoGen
 .github/workflows/   continuous integration, documentation site, builds and releases
@@ -148,10 +151,12 @@ src/morphogen/
   parallel.py         processes, job arrays, MPI; records, merge, job scripts
   results.py          database of the runs (SQLite) and Ashby charts
   architecture.py     the map of the program: layers, packages, themes, stages (morphogen map)
+  doctor.py           the optional packages and the programs found (morphogen doctor)
   settings.py         number of threads; BLAS on one thread beside the compiled kernels
   stopping.py         cooperative stops of long computations
   gpu.py              the device of the FFT solvers: CPU or NVIDIA GPU (CuPy)
   _public.py          the public names, for the API reference and its test
+  _jit.py             njit and prange: Numba, its caches follow what a kernel compiles in
   _platform.py        settings of the process that depend on the operating system
   templates/          example configurations (morphogen template <name>)
   kernels/            compiled Numba kernels: arrays in, arrays out
@@ -238,6 +243,7 @@ src/morphogen/
   interop/            arrays of other libraries; Microgen, Blender, CAD programs, VIMSEO...
     hosts/            files run inside Fusion and Rhino, not imported by morphoGen
   structures/         parts from CAD files computed with the homogenized architecture
+  lattices/           lattice structures of struts: cells, joints, moduli and strength (lattices.md)
   printing/           additive manufacturing: processes, printability, toolpaths, 3MF (printing.md)
   library/            materials by name: values, units and sources (data/*.yaml)
   behaviours/         behaviours assembled from bricks, and their identification
@@ -586,15 +592,18 @@ short:
 ```bash
 python -m pytest -n auto -m "not slow"   # the fast tier
 python -m pytest -n auto                 # both tiers
-ruff check src tests examples docs && ruff format --check src tests examples docs
+ruff check src tests examples docs benchmarks
+ruff format --check src tests examples docs benchmarks
+python tools/refresh.py                  # the files written from the code, written again
 ```
 
 * **Tiers.** The marker `slow` (declared in `pyproject.toml`, `--strict-markers`) marks
   the tests of about 15 s or more. Mark a new test `slow` when it takes that long.
   Deprecation warnings raised by morphoGen fail the tests.
-* **Parallel runs.** pytest-xdist runs one file per process (`--dist loadfile`).
-  `conftest.py` starts the longest files first and gives each process its share of the
-  threads; `MORPHOGEN_TEST_THREADS` sets them.
+* **Parallel runs.** pytest-xdist gives each process one file at a time, the longest
+  files first (`conftest.py`, from the times of `durations.json`), and its share of the
+  threads, which `MORPHOGEN_TEST_THREADS` sets. `--shard K/N` runs the part K of N of the
+  files, for jobs side by side: the continuous integration shares the tests that way.
 * **What the tests check.** Results against exact solutions, closed forms and brute
   force, not against earlier outputs of the code. The statistical tests compare each
   model with its theory, with fixed seeds and tolerances of a few standard deviations
@@ -613,6 +622,11 @@ ruff check src tests examples docs && ruff format --check src tests examples doc
   at smaller sizes. `test_benchmarks.py` checks the definitions, references and results
   files of the benchmarks. `test_gallery.py` checks that every template has its card.
   `test_public_api.py` keeps the list of public names (`tests/public_api.txt`).
+* **The structure.** `test_architecture.py` keeps the layers, the map and what a command
+  loads; `test_jit.py` the caches of the compiled kernels; `test_theory_notes.py`,
+  `test_changelog.py` and `test_doc_pages.py` the rules that keep branches written side by
+  side apart. The job `structure` of the continuous integration runs them first, in a few
+  minutes.
 * **Continuous integration** (`.github/workflows/ci.yml`) runs ruff, builds the
   documentation with its warnings as errors, and runs the tests against the built wheel
   on Linux, Windows and macOS. The slow tier runs in one job. `tools/ci_local.sh` runs

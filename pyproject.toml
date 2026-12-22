@@ -37,8 +37,6 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Physics",
-    # Not published before the public release (roadmap phase 4): this classifier
-    # makes PyPI refuse any accidental upload.
 ]
 dependencies = [
     "numpy>=1.26",
@@ -85,11 +83,12 @@ vimseo = ["vimseo>=0.1.7; python_version < '3.13'"]
 rhino = ["rhino3dm>=8.4", "ghhops-server>=1.5", "werkzeug>=2.0"]
 # scikit-fem: independent finite element reference in the tests; pytest-xdist runs them
 # in parallel (`-n auto`).
-test = ["pytest>=8.0", "pytest-xdist>=3.6", "scikit-fem>=10"]
+test = ["pytest>=8.0", "pytest-xdist>=3.8", "scikit-fem>=10"]
 # The documentation site (docs/, `python -m sphinx docs site`): Markdown pages (MyST),
 # the API reference from the docstrings.
 docs = ["morphogen[all]", "sphinx>=8.1", "myst-parser>=4.0", "furo>=2024.8"]
-dev = ["morphogen[all,test,docs]", "pytest-cov>=5.0", "ruff>=0.6"]
+# ruff: the version of the continuous integration (a new one may format the code otherwise)
+dev = ["morphogen[all,test,docs]", "pytest-cov>=5.0", "ruff==0.17.*"]
 
 [project.scripts]
 morphogen = "morphogen.cli:main"

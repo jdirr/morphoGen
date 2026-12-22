@@ -35,9 +35,11 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 * Figures are written by scripts, never by hand (`docs/tutorials/make_figures.py` and
   `make_screenshots.py`, `docs/gallery/make_gallery.py`). A new template gets its card in
   the gallery (`FAMILIES` in that last script).
-* A change of the public interface ([docs/stability.md](docs/stability.md)) also changes
-  `tests/public_api.txt` (`python tests/test_public_api.py` writes it again), and the
-  change log says so.
+* `python tools/refresh.py` writes again the files that follow the code: the list of the
+  public interface, the map of the packages, the page of the gallery, the imports of the
+  recipe of conda-forge. A change of the public interface
+  ([docs/stability.md](docs/stability.md)) changes `tests/public_api.txt`, and the change log
+  says so.
 * A compiled kernel takes `njit` and `prange` from `morphogen._jit`, not from `numba`: its
   cache on disk then follows the kernels and the constants of the other modules that it
   compiles in. With the cache of Numba alone, which follows the file of the kernel only, a
@@ -60,8 +62,8 @@ series nor a line at the end of a list that all share:
   version of its own.
 * The number of models is given rounded ("more than 130 models"), and a model names its
   `family` in its class.
-* What a command writes, `tests/public_api.txt` and the drawing of the map, is written
-  again after a merge rather than merged by hand.
+* What a command writes, `tests/public_api.txt` or the drawing of the map, is written again
+  after a merge (`python tools/refresh.py`) rather than merged by hand.
 
 The tests check these rules (`tests/test_theory_notes.py`, `test_changelog.py`,
 `test_doc_pages.py`).

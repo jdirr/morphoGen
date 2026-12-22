@@ -374,6 +374,7 @@ morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
 morphogen.analysis.topology.mean_curvature_density(image, phase=1, *, periodic=None)
 morphogen.analysis.topology.section_euler_density(image, phase=1, *, periodic=None)
+morphogen.architecture.DEFERRED
 morphogen.architecture.EXCEPTIONS
 morphogen.architecture.INTERFACE
 morphogen.architecture.LAYERS
@@ -3259,7 +3260,7 @@ morphogen.homogenization.ntfa.NTFAModel.n_modes
 morphogen.homogenization.ntfa.NTFAModel.plastic_strain(self, xi)
 morphogen.homogenization.ntfa.NTFAModel.run(self, path, *, name='ntfa')
 morphogen.homogenization.ntfa.NTFAModel.save(self, path)
-morphogen.homogenization.ntfa.train_ntfa(image, materials, paths, *, modes=4, tol=1e-08, newton_tol=1e-06, keep_modes=True, keep_fields=False, snapshots=None, normalization='mean')
+morphogen.homogenization.ntfa.train_ntfa(image, materials, paths, *, modes=4, tol=1e-08, newton_tol=1e-06, keep_modes=True, keep_fields=False, snapshots=None, normalization='mean', grains=None, orientations=None)
 morphogen.homogenization.packed_beds.ESPRESSO
 morphogen.homogenization.packed_beds.Extraction(times, outlet, extracted, yield_, left, balance)
 morphogen.homogenization.packed_beds.bed_flow(image, *, pores=0, axis=2, length_unit=1e-06, height=0.0084, pressure=900000.0, diameter=0.058, viscosity=0.000315, volume=4e-05, tol=0.0001, max_steps=None)
@@ -6641,6 +6642,7 @@ morphogen.models.auxetics.reentrant_honeycomb(angle, length_ratio=2.0, thickness
 morphogen.models.auxetics.reentrant_lattice_3d(angle, length_ratio=2.0, radius_ratio=None)
 morphogen.models.auxetics.rotating_cell(unit, size, opening, aspect=1.0, rhombus_angle=60.0)
 morphogen.models.auxetics.rotating_units(unit, opening, aspect=1.0, rhombus_angle=60.0, hinge_stiffness=None, size=1.0)
+morphogen.models.base.FAMILIES
 morphogen.models.base.Microstructure(domain, *, model=None, seed=None, metadata=None)
 morphogen.models.base.Microstructure.contains(self, points)
 morphogen.models.base.Microstructure.from_dict(data)
@@ -6904,6 +6906,7 @@ morphogen.models.combination.Combined.matrix
 morphogen.models.combination.Combined.orientations
 morphogen.models.combination.Combined.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.combination.Combined.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.combination.Combined.pointwise
 morphogen.models.combination.Combined.summary(self)
 morphogen.models.combination.Combined.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.combination.OPERATIONS
@@ -7064,6 +7067,7 @@ morphogen.models.deadleaves.DeadLeaves.level_set_at(self, points, reach=inf)
 morphogen.models.deadleaves.DeadLeaves.n_leaves
 morphogen.models.deadleaves.DeadLeaves.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.deadleaves.DeadLeaves.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.deadleaves.DeadLeaves.pointwise
 morphogen.models.deadleaves.DeadLeaves.summary(self)
 morphogen.models.deadleaves.DeadLeaves.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.deadleaves.DeadLeavesModel(radius=None, phase_fractions=(0.5, 0.5), phase_radius=None, shape='sphere', aspect_ratio=1.0, orientation=Isotropic(), coverage=None, background=0, crystal_orientations=False, rank=1, *, anisotropy=None, cox=None, cox_phase=1, contrast=0.1)
@@ -7411,6 +7415,7 @@ morphogen.models.graded.GradedStructure.phase_level_set(self, phase, shape=None,
 morphogen.models.graded.GradedStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.graded.GradedStructure.phase_names
 morphogen.models.graded.GradedStructure.phases_at(self, points)
+morphogen.models.graded.GradedStructure.pointwise
 morphogen.models.graded.GradedStructure.statistics(self)
 morphogen.models.graded.GradedStructure.summary(self)
 morphogen.models.graded.GradedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
@@ -8053,6 +8058,7 @@ morphogen.models.nested.ClusteredSpheres.level_set_at(self, points, reach=inf)
 morphogen.models.nested.ClusteredSpheres.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.nested.ClusteredSpheres.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.nested.ClusteredSpheres.phase_names
+morphogen.models.nested.ClusteredSpheres.pointwise
 morphogen.models.nested.ClusteredSpheres.summary(self)
 morphogen.models.nested.ClusteredSpheres.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.nested.CoatedStructure(domain, inner, thickness, side, phase, core_phase, bores=None, **kw)
@@ -8065,6 +8071,7 @@ morphogen.models.nested.CoatedStructure.lipschitz
 morphogen.models.nested.CoatedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.nested.CoatedStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.nested.CoatedStructure.phase_names
+morphogen.models.nested.CoatedStructure.pointwise
 morphogen.models.nested.CoatedStructure.summary(self)
 morphogen.models.nested.CoatedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.nested.Coating(model, thickness, side='outside', phase=2, core_phase=0)
@@ -9568,6 +9575,7 @@ morphogen.models.transparent.TransparentDeadLeaves.contains(self, points)
 morphogen.models.transparent.TransparentDeadLeaves.field(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.transparent.TransparentDeadLeaves.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.transparent.TransparentDeadLeaves.n_leaves
+morphogen.models.transparent.TransparentDeadLeaves.pointwise
 morphogen.models.transparent.TransparentDeadLeaves.summary(self)
 morphogen.models.transparent.TransparentDeadLeaves.values_at(self, points)
 morphogen.models.transparent.TransparentDeadLeaves.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)

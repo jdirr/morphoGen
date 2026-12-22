@@ -6,11 +6,11 @@ change:
 ```bash
 python -m pip install -e ".[dev,cad]"   # cad: Gmsh (on Linux, the library libGLU)
 python -m pip install vtk        # optional: an independent reader of the exported files
-python -m pytest -n auto         # 1900+ tests in parallel (pytest-xdist): about 25 minutes
-                                 # on 4 cores
-python -m pytest -n auto -m "not slow"   # the fast tier: about 10 minutes on 4 cores
-python tests/test_public_api.py  # the list of the public interface written again,
-                                 # after a change of it made on purpose
+python -m pytest -n auto         # the tests in parallel (pytest-xdist): 1 h 30 on 4 cores
+python -m pytest -n auto -m "not slow"   # the fast tier: 40 minutes on 4 cores
+python tools/refresh.py          # the files written from the code, written again: the list of
+                                 # the public interface, the map of the packages, the page of
+                                 # the gallery (after a change of them, and after a merge)
 ruff check src tests examples docs benchmarks && ruff format --check src tests examples docs benchmarks
 python -m sphinx -b html -W docs site   # the documentation site, without warnings
 tools/ci_local.sh                # the CI jobs of this machine's system, locally
@@ -30,16 +30,19 @@ workflow installs Gmsh, with the extra `cad` (and, on Ubuntu, the system librari
 needs: `libglu1-mesa`, `libxcursor1`, `libxft2`, `libxinerama1`), so that the tests of
 the CAD files and of the structural chain run there too; it does not install VTK. The GPU tests compare the solutions of both devices
 where CuPy finds a GPU, and the MFront tests morphoGen's behaviours with their MFront
-twins where MGIS and MFront are installed (in WSL on the development machine).
+twins where MGIS and MFront are installed. A weekly workflow installs these programs and
+others (`.github/workflows/programs.yml`): MFront, Code_Aster, CalculiX, OpenSG.
 Continuous integration runs the tests on Linux, Windows and macOS
-(`.github/workflows/ci.yml`); `tools/ci_local.sh` runs the jobs of the development
+(`.github/workflows/ci.yml`), in parts side by side (`--shard`, `tests/conftest.py`), and
+first, in a few minutes, those of the structure (layers, public interface, pages);
+`tools/ci_local.sh` runs the jobs of the development
 machine's system (an environment per Python version, the tests against the built wheel,
 the command-line smoke test, the documentation site), for when GitHub Actions is not
 available. The Python versions run at once, each on its share of the cores
-(`CI_LOCAL_WORKERS` test processes per version); the slowest tests (marker `slow`,
-two thirds of the time) run under the last version only (`CI_LOCAL_SLOW`), which gets
+(`CI_LOCAL_WORKERS` test processes per version); the slowest tests (marker `slow`, more
+than half of the time) run under the last version only (`CI_LOCAL_SLOW`), which gets
 three times the cores of each other version, and the GitHub workflow runs them in its
-job Ubuntu with Python 3.14. An environment is kept from one run to the next while
+jobs of Ubuntu with Python 3.14. An environment is kept from one run to the next while
 `pyproject.toml` does not change (`CI_LOCAL_FRESH=1` makes new ones). It runs in Git
 Bash on Windows. With uv it finds or installs
 Python 3.12 and 3.14; without uv it uses venv and pip, and takes the versions

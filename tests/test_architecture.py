@@ -153,8 +153,12 @@ def test_only_what_is_used_is_loaded():
 @pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
 def test_the_page_follows_the_map():
     page = (DOCS / "architecture.md").read_text(encoding="utf-8")
-    assert architecture.layers_table() in page
-    assert architecture.stages_overview(markdown=True) in page
+    behind = "docs/architecture.md is behind the map: run python tools/refresh.py"
+    assert architecture.layers_table() in page, behind
+    assert architecture.stages_overview(markdown=True) in page, behind
+    tree = page.split("```text\nsrc/morphogen/\n", 1)[1].split("```", 1)[0]
+    listed = {line.split()[0].rstrip("/").removesuffix(".py") for line in tree.splitlines()}
+    assert set(architecture.packages()) <= listed, "packages without a line in the tree of §2"
 
 
 def test_the_imports_follow_the_layers():
@@ -195,13 +199,11 @@ def test_the_imports_follow_the_layers():
 @pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
 def test_the_drawing_of_the_map_follows_it():
     """The drawing of the page of the architecture is that of the map as it is: a package
-    or an import added, moved or removed draws it again (``python -c "from morphogen
-    import architecture; open('docs/_static/architecture_map.svg', 'w',
-    newline='\\n').write(architecture.map_svg())"``)."""
+    or an import added, moved or removed draws it again."""
     svg = architecture.map_svg()
     assert svg == architecture.map_svg()  # the same sources, the same drawing
     kept = (DOCS / "_static" / "architecture_map.svg").read_text(encoding="utf-8")
-    assert kept == svg, "draw docs/_static/architecture_map.svg again (see this test)"
+    assert kept == svg, "the drawing is behind the map: run python tools/refresh.py"
     graph = architecture.imports()
     assert svg.count('<path class="edge') == sum(len(t) for t in graph.values())
     assert svg.count('class="edge exception"') == len(architecture.EXCEPTIONS)

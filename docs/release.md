@@ -34,7 +34,10 @@ These steps were done once, before version 1.0.0.
    was set in `pyproject.toml`, and the classifier `Private :: Do Not Upload` removed
    (PyPI refuses any upload while it is there).
 2. **Checks.** `tools/ci_local.sh` and the GitHub workflow pass; `python -m build` writes
-   the source archive and the wheel, and `python -m twine check dist/*` accepts them.
+   the source archive and the wheel, and `python -m twine check dist/*` accepts them. When
+   the parts of the tests no longer take the same time, deal them again: the artifacts
+   `durations-*` of a run of the workflow, put together in one file
+   (`jq -s add durations-*/durations.json > tests/durations.json`).
 3. **Tag.** `git tag -a vX.Y.Z -m "morphoGen X.Y.Z"`, `git push origin vX.Y.Z`, and a
    GitHub release of the tag with the section of the change log.
 4. **DOI.** Zenodo's GitHub integration, switched on for the repository before the
