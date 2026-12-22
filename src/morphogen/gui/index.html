@@ -460,30 +460,60 @@
       <div class="row" id="opt-phase-row" hidden>
         <div><label>Solid phase <small>(density 1)</small></label><select id="opt-phase"></select></div>
       </div>
+      <div class="row" id="opt-design-row" hidden>
+        <div><label>Design <small>(what the optimization changes)</small></label><select id="opt-design">
+          <option value="voxels">the density of every voxel</option>
+          <option value="units">the units of the start (particles, fibres or grains), each kept or removed whole</option>
+          <option value="intensity" id="opt-design-intensity" hidden>the intensity of its model: a random model, its units kept with the probability of a field</option></select></div>
+      </div>
+      <div class="row" id="opt-intensity-row" hidden>
+        <div><label>Realizations <small>(of the model, that train the design)</small></label><input id="opt-realizations" type="number" value="4" min="1"></div>
+        <div><label>Nodes <small>(of the field along each axis; blank: one every diameter of the units)</small></label><input id="opt-controls" value="" placeholder="7"></div>
+        <div><label>Checked <small>(realizations it never saw, after it)</small></label><input id="opt-validation" type="number" value="4" min="0"></div>
+      </div>
+      <div class="row" id="opt-risk-row" hidden>
+        <div><label>Made for <small>(the realizations that train it; their worst: the conditional value at risk)</small></label><select id="opt-risk">
+          <option value="mean">their mean</option>
+          <option value="cvar">their worst</option></select></div>
+        <div id="opt-alpha-box" hidden><label>Worst fraction <small>(of them, averaged; 0.5: the worse half)</small></label><input id="opt-alpha" value="0.5"></div>
+        <div><label>Fresh every <small>(iterations, a new batch of realizations; blank: the same throughout)</small></label><input id="opt-refresh" value="" placeholder="1"></div>
+      </div>
+      <div class="row" id="opt-motion-row" hidden>
+        <div><label title="particles and fibres whole, grains by their germs (their faces follow): each moves as well, within a quarter of the box"><input type="checkbox" id="opt-motion"> the units move too</label>
+          <label id="opt-turn-label" title="fibres, struts (not lone particles): each turns about its centre, within 90 degrees about every axis"><input type="checkbox" id="opt-turn"> and turn (fibres)</label>
+          <label id="opt-weights-label" title="grains: the Laguerre weight of each varies, growing or shrinking its cell, its germ where it is" hidden><input type="checkbox" id="opt-weights"> the weights of the grains vary</label></div>
+        <div id="opt-hardcore-box"><label>Hard core <small>(particles: the closest centres, a fraction of the sum of radii; blank: they may overlap)</small></label><input id="opt-hardcore" value="" placeholder="0.9"></div>
+        <div id="opt-size-box" hidden><label>Size limit <small>(grains: the factor by which the volume of each may grow or shrink, 4 letting them turn bimodal; blank: free)</small></label><input id="opt-size" value="" placeholder="4"></div>
+      </div>
       <div class="row">
         <div><label>Objective</label><select id="opt-objective">
           <option value="bulk_modulus">bulk modulus (max)</option>
           <option value="shear_modulus">shear modulus (max)</option>
           <option value="poisson_ratio">Poisson's ratio (min: auxetic)</option>
-          <option value="conductivity">conductivity (max)</option></select></div>
-        <div><label>Method</label><select id="opt-method">
+          <option value="conductivity">conductivity (max)</option>
+          <option value="target_conductivity">conductivity tensor (target)</option></select></div>
+        <div id="opt-method-box"><label>Method</label><select id="opt-method">
           <option value="mma">MMA</option><option value="oc">optimality criteria</option>
           <option value="beso">BESO</option><option value="hca">hybrid cellular automaton</option></select></div>
+      </div>
+      <div class="row" id="opt-target-row" hidden>
+        <div><label>Target conductivities <small>(along x, y; and z for a cell in space: in units of the solid's; - for a free one)</small></label><input id="opt-target" value="0.3, 0.1"></div>
+        <div><label>At most <small>(the largest conductivities along the axes, - for none: a conductor insulated across, - , 0.01, 0.01)</small></label><input id="opt-maxima" value="" placeholder="-, 0.01, 0.01"></div>
       </div>
       <div class="row">
         <div><label>Volume fraction</label><input id="opt-volume" value="0.4"></div>
         <div><label>Grid <small>(nx, ny, nz)</small></label><input id="opt-grid" value="48, 48, 1"></div>
       </div>
       <div class="row">
-        <div><label>Filter radius <small>(voxels)</small></label><input id="opt-filter" value="2"></div>
+        <div id="opt-filter-box"><label>Filter radius <small>(voxels)</small></label><input id="opt-filter" value="2"></div>
         <div><label>Projection <small>(final sharpness)</small></label><input id="opt-projection" value="32"></div>
       </div>
       <div class="row">
-        <div><label>Symmetry</label><select id="opt-symmetry"><option>cubic</option>
+        <div id="opt-symmetry-box"><label>Symmetry</label><select id="opt-symmetry"><option>cubic</option>
           <option>orthotropic</option><option>none</option></select></div>
         <div><label>Iterations</label><input id="opt-iterations" type="number" value="300"></div>
       </div>
-      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels.</p>
+      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels. A target conductivity tensor makes anisotropic conductors (the symmetry orthotropic or none, the method MMA); the targets out of reach of any cell at the volume fraction are told. From a morphology of units (the particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the grains of tessellations), the design may be its units: each is kept or removed whole (a curved fibre at once, a grain turned to phase 0), on a grid in space of 3 voxels or more per radius, and the design is the units kept (the volume fraction bounds theirs; MMA, no filter nor symmetry). Particles and fibres may move too, each whole within a quarter of the box, and grains by their germs (their faces follow, the volume of each within a size limit if given), with hard cores for particles that may touch but not enter each other (1) or a little (0.9), and fibres may turn about their centres. From the realization of a model of units, the design may be the intensity of the model: the probability of keeping a unit, a field of values at nodes along each axis, trained on several realizations of the model at once and checked on others it never saw; the design is a random model (thinned: for Boolean models, an inhomogeneous Boolean model), kept with its first realization.</p>
       <div class="runbar"><button class="go" id="opt-go">Optimize</button></div>
     </div>
     <div class="panel results" id="opt-out"><p class="muted">Inverse homogenization with the FFT solver: the cell evolves live. The design is kept in the workspace as a morphology (its level set: the densities about 1/2), to simulate on a conforming mesh or to export.</p></div>
@@ -551,6 +581,19 @@ async function api(path, body) {
 }
 function numbers(text) {
   return String(text).split(/[\s,;]+/).filter((s) => s.length).map(Number);
+}
+function optionalNumbers(text) {  // "0.2, -, -": null for the entries left free
+  return String(text).split(/[,;]/).map((s) => s.trim()).map((s) => (s === "" || s === "-" ? null : Number(s)));
+}
+function intensityTable(r) {  // the realizations that trained a design of intensity, and fresh ones
+  const first = r.training || r.validation;
+  if (!first) return "";
+  const n = first.diagonal.length;
+  const names = n === 3 ? ["k_x", "k_y", "k_z"] : [...Array(n).keys()].map((i) => `C${i + 1}${i + 1}`);
+  const fmt = (v) => +(+v).toPrecision(3);
+  const rows = [["trained on", r.training], ["never seen", r.validation]].filter(([, f]) => f).map(([t, f]) =>
+    `<tr><th>${t} ${f.realizations}</th><td>${fmt(f.volume)}</td>${f.diagonal.map((v, i) => `<td>${fmt(v)} ± ${fmt(f.spread[i])}</td>`).join("")}</tr>`);
+  return `<table><tr><th>realizations</th><th>volume</th>${names.map((x) => `<th>${x}</th>`).join("")}</tr>${rows.join("")}</table>`;
 }
 function table(obj) {
   const rows = Object.entries(obj || {}).map(([k, v]) =>
@@ -1493,6 +1536,11 @@ function optStart() {
   const it = item($("opt-start").value);
   $("opt-card").innerHTML = it ? card(it) : "";
   $("opt-phase-row").hidden = !it;
+  $("opt-design-row").hidden = !(it && (it.traits || []).includes("units"));
+  if ($("opt-design-row").hidden) $("opt-design").value = "voxels";
+  $("opt-design-intensity").hidden = !(it && (it.traits || []).includes("model"));  // a model's realization
+  if ($("opt-design-intensity").hidden && $("opt-design").value === "intensity") $("opt-design").value = "units";
+  optDesign();
   if (!it || $("opt-card").dataset.key === it.key) return;
   $("opt-card").dataset.key = it.key;
   const phases = it.phases || {"0": "0", "1": "1"};
@@ -1501,8 +1549,42 @@ function optStart() {
   if (typeof it.fraction === "number" && isFinite(it.fraction)) $("opt-volume").value = it.fraction.toFixed(3);
   if (it.property) $("opt-objective").value = it.property;
   $("opt-grid").value = it.planar ? "48, 48, 1" : "32, 32, 32";
+  optObjective();
 }
 $("opt-start").onchange = optStart;
+function optDesign() {  // the units of the start: a grid in space, MMA, no filter nor symmetry
+  const design = $("opt-design-row").hidden ? "voxels" : $("opt-design").value;
+  const units = design === "units", intensity = design === "intensity";  // its model's intensity
+  for (const id of ["opt-method-box", "opt-filter-box", "opt-symmetry-box"]) $(id).hidden = units || intensity;
+  $("opt-intensity-row").hidden = $("opt-risk-row").hidden = !intensity;
+  if (intensity) {  // several realizations, each solved: a grid of 32 voxels at first
+    $("opt-method").value = "mma";
+    const grid = numbers($("opt-grid").value);
+    if (grid.length !== 3 || Math.min(...grid) < 16) $("opt-grid").value = "32, 32, 32";
+  }
+  const it = item($("opt-start").value);
+  const grains = !!it && (it.traits || []).includes("grains");  // they move by their germs, points
+  $("opt-motion-row").hidden = !units;
+  $("opt-turn-label").hidden = $("opt-hardcore-box").hidden = grains;  // that neither turn nor touch
+  $("opt-size-box").hidden = !grains;  // their cells grow or shrink as the germs move
+  $("opt-weights-label").hidden = !grains;  // or as their weights vary
+  if (!grains) $("opt-weights").checked = false;
+  if ($("opt-motion-row").hidden) $("opt-motion").checked = false;
+  if ($("opt-motion-row").hidden || grains) $("opt-turn").checked = false;
+  if (!units) return;
+  $("opt-method").value = "mma";
+  const grid = numbers($("opt-grid").value);  // units of 3 voxels or more per radius
+  if (grid.length !== 3 || Math.min(...grid) < 48) $("opt-grid").value = "48, 48, 48";
+}
+$("opt-design").onchange = optDesign;
+$("opt-risk").onchange = () => { $("opt-alpha-box").hidden = $("opt-risk").value !== "cvar"; };
+function optObjective() {  // a target conductivity: its values, a symmetry and a method that allow it
+  const target = $("opt-objective").value === "target_conductivity";
+  $("opt-target-row").hidden = !target;
+  if (target && $("opt-symmetry").value === "cubic") $("opt-symmetry").value = "orthotropic";
+  if (target && $("opt-method").value !== "mma") $("opt-method").value = "mma";
+}
+$("opt-objective").onchange = optObjective;
 function chart(values) {
   if (values.length < 2) return "";
   const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
@@ -1518,21 +1600,48 @@ $("opt-go").onclick = () => busy($("opt-go"), async () => {
     const start = $("opt-start").value;
     const {job} = await api("/api/optimize", {
       start, solid_phase: item(start) ? Number($("opt-phase").value) : undefined,
+      design: $("opt-design-row").hidden ? "voxels" : $("opt-design").value,
+      motion: !$("opt-motion-row").hidden && $("opt-motion").checked,
+      turn: !$("opt-motion-row").hidden && !$("opt-turn-label").hidden && $("opt-turn").checked,
+      hard_core: !$("opt-motion-row").hidden && !$("opt-hardcore-box").hidden && ($("opt-motion").checked || $("opt-turn").checked) ? $("opt-hardcore").value.trim() : "",
+      weights: !$("opt-motion-row").hidden && !$("opt-weights-label").hidden && $("opt-weights").checked,
+      size_limit: !$("opt-motion-row").hidden && !$("opt-size-box").hidden && ($("opt-motion").checked || $("opt-weights").checked) ? $("opt-size").value.trim() : "",
+      realizations: $("opt-intensity-row").hidden ? undefined : Number($("opt-realizations").value),
+      controls: $("opt-intensity-row").hidden ? undefined : $("opt-controls").value.trim(),
+      validation: $("opt-intensity-row").hidden ? undefined : Number($("opt-validation").value),
+      risk: $("opt-intensity-row").hidden ? undefined : $("opt-risk").value,
+      alpha: $("opt-intensity-row").hidden || $("opt-alpha-box").hidden ? undefined : $("opt-alpha").value.trim(),
+      refresh: $("opt-intensity-row").hidden ? undefined : $("opt-refresh").value.trim(),
       grid: numbers($("opt-grid").value), volume_fraction: Number($("opt-volume").value),
       settings: {objective: $("opt-objective").value, method: $("opt-method").value,
         filter_radius: Number($("opt-filter").value), projection,
-        symmetry: $("opt-symmetry").value, iterations: Number($("opt-iterations").value)},
+        symmetry: $("opt-symmetry").value, iterations: Number($("opt-iterations").value),
+        target: $("opt-objective").value === "target_conductivity" ? optionalNumbers($("opt-target").value) : undefined,
+        max_conductivity: $("opt-objective").value === "target_conductivity" && $("opt-maxima").value.trim() ? optionalNumbers($("opt-maxima").value) : undefined},
     });
     for (;;) {
       const s = await api(`/api/job/${job}`);
       let html = s.png ? `<div class="player"><img src="${s.png}"></div>` : "";
       html += `<p class="muted">iteration ${s.iteration}${s.volume.length ? ", volume " + s.volume[s.volume.length - 1].toFixed(3) : ""}${s.state === "running" ? stopButton(job).replace("its next step", "the end of this iteration") : ""}</p>${chart(s.objective)}`;
+      html += (s.notes || []).map((n) => `<p class="error">${esc(n)}</p>`).join("");  // targets out of reach
       if (s.result) {
         if (s.result.item) html += `<h3>${esc(s.result.item.title)}</h3>` + sendButtons(s.result.item);
-        html += `<h3>Thresholded design</h3>${table(s.result.properties)}${(s.result.tables || []).map(dataTable).join("")}
+        const kept = s.result.units;
+        const motions = kept ? [kept.moved !== undefined ? `moved up to ${kept.moved} voxels` : "",
+          kept.turned !== undefined ? `turned up to ${kept.turned} degrees` : "",
+          kept.resized !== undefined ? `the grains resized by a factor of ${kept.resized} at most` : "",
+          kept.reweighted !== undefined ? `faces moved by the weights up to ${kept.reweighted} voxels` : ""].filter(Boolean).join(", ") : "";
+        const moved = motions ? ` (${motions})` : "";
+        const random = s.result.intensity;  // a random model designed: its realizations
+        const made = (random && random.risk === "cvar" ? `, made for the worst ${random.alpha} of its realizations` : "")
+          + (random && random.refresh ? `, drawn afresh every ${random.refresh} iteration${random.refresh > 1 ? "s" : ""}` : "");
+        if (random) html += `<h3>The random model designed: the ${esc(random.noun)} kept with the probability of a field of ${random.controls.join(" × ")} nodes${made}</h3>${intensityTable(random)}<p class="muted">The design: its first realization, whose model is the one designed: the tools that draw realizations of a model take it (Statistics › RVE size).</p>`;
+        html += `<h3>${kept ? `The ${esc(kept.noun)} kept: ${kept.kept} of ${kept.of}${moved}` : random ? "The realizations that trained it, their mean" : "Thresholded design"}</h3>${table(s.result.properties)}${(s.result.tables || []).map(dataTable).join("")}
           <h3>On a grid twice as fine</h3>${table(s.result.refined_properties)}
-          <p class="muted">${s.result.iterations} iterations (${s.result.converged ? "converged" : s.result.stopped ? "stopped: the design so far" : "not converged"}), ${s.result.time_s} s; volume fraction ${s.result.binary_fraction.toFixed(3)}</p>`;
-        if (s.result.hinges) html += `<p class="error">${s.result.hinges} blocks of voxels touch only at an edge or a corner (hinges, stiff for voxel elements): trust the finer grid, or simulate the design on a conforming mesh.</p>`;
+          <p class="muted">${s.result.iterations} iterations (${s.result.converged ? "converged" : s.result.stopped ? "stopped: the design so far" : "not converged"}), ${s.result.time_s} s; volume fraction ${(kept || random ? s.result.volume_fraction : s.result.binary_fraction).toFixed(3)}</p>`;
+        if (s.result.hinges && !kept && !random) html += `<p class="error">${s.result.hinges} blocks of voxels touch only at an edge or a corner (hinges, stiff for voxel elements): trust the finer grid, or simulate the design on a conforming mesh.</p>`;
+        if (s.result.item && !s.result.item.planar && window.MorphoViewer)  // a cell in space: seen at once
+          html += MorphoViewer.slot(s.result.item.key, {auto: true, title: kept ? `The ${kept.noun} kept, in 3D` : random ? "Its first realization, in 3D" : "The design in 3D"});
       }
       if (s.error) html += `<p class="error">${esc(s.error)}</p>`;
       out.innerHTML = html;

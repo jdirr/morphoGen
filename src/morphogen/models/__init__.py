@@ -25,6 +25,9 @@
 ``germ_grain``               Spheres on the germs of a Strauss or hard-core Gibbs process,
                              a Gaussian determinantal process, Poisson points of an
                              intensity varying along z, or a Cox process (Jeulin)
+``thinned``                  The units of a model (spheres, fibres, struts, grains) kept
+                             with the probability of a retention field at their centres:
+                             an inhomogeneous Boolean model, the design of an intensity
 ``hierarchical_boolean``     Boolean models of spheres implanted in the cells of a random
                              tessellation at intensities drawn per cell (Jeulin)
 ``boolean_aggregates``       Boolean model of random aggregates: balls cut out of a random
@@ -436,6 +439,7 @@ from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.tesserae import Tesserae, TesseraeStructure
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.thick_slice import SliceMixture, ThickSlice
+from morphogen.models.thinned import ThinnedModel
 from morphogen.models.three_phase_boolean import ThreePhaseBoolean
 from morphogen.models.tiling_field import TilingField
 from morphogen.models.tissue import TissueGrowth, TissueStructure
@@ -666,6 +670,7 @@ __all__ = [
     "TesseraeStructure",
     "TextileStructure",
     "ThickSlice",
+    "ThinnedModel",
     "ThreePhaseBoolean",
     "TileAssembly",
     "TilingField",

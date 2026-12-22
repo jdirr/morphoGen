@@ -584,6 +584,174 @@ def test_interface_actions(tmp_path):
     assert status["result"]["item"]["kind"] == "morphology"  # the design, in the workspace
     with pytest.raises(ValueError, match="grid"):
         api.OptimizationJob({"grid": [128, 128, 32], "volume_fraction": 0.4})
+    # an anisotropic conductor from the clusters of a Cox model of the workspace
+    cox = api.generate(
+        {"model": "cox_spheres", "domain": {"size": 1.0}, "seed": 11, "resolution": 64,
+         "params": {"aggregates": {"type": "boolean_spheres", "radius": 0.1,
+                                   "volume_fraction": 0.5},
+                    "radius": 0.025, "local_fraction": 0.55}},
+        session,
+    )  # fmt: skip
+    conductor = api.OptimizationJob(
+        {"start": cox["item"]["key"], "grid": [32, 32, 1],
+         "settings": {"objective": "target_conductivity", "target": [0.15, 0.06],
+                      "symmetry": "none", "filter_radius": 2.0, "projection": 32.0,
+                      "iterations": 150}},
+        session,
+    )  # fmt: skip
+    conductor._run()
+    found = conductor.status()["result"]
+    assert found["properties"]["conductivity_x"] > 2 * found["properties"]["conductivity_y"] > 0
+    number = found["item"]["number"]
+    assert found["item"]["title"].startswith(f"#{number} design (target conductivity)")
+    with pytest.raises(ValueError, match="orthotropic"):
+        api.OptimizationJob(
+            {"grid": [16, 16, 1], "volume_fraction": 0.4,
+             "settings": {"objective": "target_conductivity", "target": [0.3, 0.1]}}
+        )  # fmt: skip
+    insulated = api.OptimizationJob(  # a target along x, a maximum across (as the page sends)
+        {"grid": [16, 16, 1], "volume_fraction": 0.4,
+         "settings": {"objective": "target_conductivity", "target": [0.3, None],
+                      "max_conductivity": [None, 0.05], "symmetry": "none"}}
+    )  # fmt: skip
+    assert insulated.optimization.settings()["max_conductivity"] == [None, 0.05]
+    assert insulated.optimization.extra_constraints() == 1
+    # its particles, each kept or removed whole: the design is a morphology of spheres
+    coarse = api.generate(
+        {"model": "cox_spheres", "domain": {"size": 1.0}, "seed": 2, "resolution": 32,
+         "params": {"aggregates": {"type": "boolean_spheres", "radius": 0.3,
+                                   "volume_fraction": 0.5},
+                    "radius": 0.13, "local_fraction": 0.6}},
+        session,
+    )  # fmt: skip
+    assert "units" in coarse["item"]["traits"]
+    spheres = session.item(coarse["item"]["key"])["micro"].spheres
+    chosen = api.OptimizationJob(
+        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",
+         "settings": {"objective": "target_conductivity", "target": [0.0488, 0.0037, 0.0037],
+                      "symmetry": "orthotropic", "method": "mma", "filter_radius": 2.0,
+                      "iterations": 30}},
+        session,
+    )  # fmt: skip
+    chosen._run()
+    found = chosen.status()["result"]
+    assert 0 < found["units"]["kept"] < found["units"]["of"] == len(spheres)
+    assert found["units"]["noun"] == "particles"
+    assert "(target conductivity, particles)" in found["item"]["title"]
+    assert found["item"]["phases"] == {"0": "matrix", "1": "particles"}
+    kept = session.item(found["item"]["key"])["micro"]
+    assert len(kept.spheres) == found["units"]["kept"]
+    assert set(map(tuple, kept.spheres.centers)) <= set(map(tuple, spheres.centers))
+    moving = api.OptimizationJob(  # the particles move too, apart
+        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",
+         "motion": True, "hard_core": "0.9",
+         "settings": {"objective": "conductivity", "iterations": 4}},
+        session,
+    )  # fmt: skip
+    assert moving.optimization.motion and moving.optimization.hard_core == 0.9
+    moving._run()
+    assert moving.status()["result"]["units"]["moved"] > 0
+    with pytest.raises(ValueError, match="lone spheres"):  # particles alone do not turn
+        api.OptimizationJob(
+            {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",
+             "turn": True}, session,
+        )  # fmt: skip
+    far = api.OptimizationJob(
+        {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",
+         "settings": {"objective": "target_conductivity", "target": [0.5, 0.0037, 0.0037]}},
+        session,
+    )  # fmt: skip
+    assert any("only lowers them" in note for note in far.status()["notes"])  # told on the page
+    # the grains of a polycrystal, each turned to phase 0 or kept in phase 1
+    poly = api.generate(
+        {"model": "voronoi", "domain": {"size": 1.0}, "seed": 5, "resolution": 32,
+         "params": {"n_cells": 30}},
+        session,
+    )  # fmt: skip
+    assert {"units", "grains"} <= set(poly["item"]["traits"])
+    grains = api.OptimizationJob(
+        {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
+         "volume_fraction": 0.4, "settings": {"objective": "conductivity", "iterations": 12}},
+        session,
+    )  # fmt: skip
+    grains._run()
+    found = grains.status()["result"]
+    assert found["units"]["noun"] == "grains" and found["units"]["of"] == 30
+    assert found["item"]["phases"] == {"0": "other grains", "1": "grains kept"}
+    tess = session.item(found["item"]["key"])["micro"]
+    assert int(tess.cell_phases.sum()) == found["units"]["kept"]
+    assert any("all of one phase" in note for note in grains.status()["notes"])
+    shifting = api.OptimizationJob(  # the grains move by their germs, the faces follow
+        {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
+         "volume_fraction": 0.4, "motion": True, "size_limit": "1.3",
+         "settings": {"objective": "conductivity", "iterations": 6}},
+        session,
+    )  # fmt: skip
+    assert shifting.optimization.size_limit == 1.3
+    shifting._run()
+    found = shifting.status()["result"]
+    assert found["units"]["moved"] > 0 and found["units"]["noun"] == "grains"
+    assert found["units"]["resized"] >= 1.0  # told; the bound holds as the design settles
+    moved = session.item(found["item"]["key"])["micro"]
+    assert not np.allclose(moved.germs, tess.germs)
+    weighing = api.OptimizationJob(  # their Laguerre weights vary, their germs in place
+        {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
+         "volume_fraction": 0.4, "weights": True, "size_limit": "4",
+         "settings": {"objective": "conductivity", "iterations": 6}},
+        session,
+    )  # fmt: skip
+    assert weighing.optimization.reweight and weighing.optimization.size_limit == 4.0
+    weighing._run()
+    found = weighing.status()["result"]
+    assert found["units"]["reweighted"] > 0 and "moved" not in found["units"]
+    weighed = session.item(found["item"]["key"])["micro"]
+    assert np.allclose(weighed.germs, tess.germs) and weighed.weights.min() == 0.0
+    # the intensity of the model of the particles: a random model, its realizations checked
+    random = api.OptimizationJob(
+        {"start": coarse["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
+         "volume_fraction": 0.2, "realizations": 2, "controls": "2", "validation": 2,
+         "settings": {"objective": "conductivity", "iterations": 4}},
+        session,
+    )  # fmt: skip
+    assert random.optimization.controls == (2, 2, 2) and len(random.optimization.samples) == 2
+    random._run()
+    found = random.status()["result"]
+    assert found["intensity"]["noun"] == "particles" and found["intensity"]["realizations"] == 2
+    assert found["intensity"]["validation"]["realizations"] == 2
+    assert len(found["intensity"]["training"]["diagonal"]) == 3
+    assert "model" in found["item"]["traits"]
+    assert "the intensity of the particles" in found["item"]["title"]
+    designed = session.item(found["item"]["key"])["model"]
+    assert designed["type"] == "thinned" and designed["model"]["type"] == "cox_spheres"
+    assert found["intensity"]["risk"] == "mean" and "alpha" not in found["intensity"]
+    risky = api.OptimizationJob(  # made for the worse half of its realizations, drawn afresh
+        {"start": coarse["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
+         "volume_fraction": 0.2, "realizations": 2, "risk": "cvar", "alpha": "0.5",
+         "refresh": "1"}, session,
+    )  # fmt: skip
+    assert risky.optimization.risk == "cvar" and risky.optimization.alpha == 0.5
+    assert risky.optimization.refresh == 1
+    again = api.OptimizationJob(  # a model designed already: its field afresh
+        {"start": found["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
+         "volume_fraction": 0.2, "realizations": 1}, session,
+    )  # fmt: skip
+    assert again.optimization.model.name == "cox_spheres"
+    with pytest.raises(ValueError, match="the mean volume"):
+        api.OptimizationJob(
+            {"start": coarse["item"]["key"], "grid": [16, 16, 16], "design": "intensity",
+             "volume_fraction": ""}, session,
+        )  # fmt: skip
+    with pytest.raises(ValueError, match="grains move by their germs"):
+        api.OptimizationJob(
+            {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
+             "motion": True, "turn": True}, session,
+        )  # fmt: skip
+    with pytest.raises(ValueError, match="start from a morphology"):
+        api.OptimizationJob({"grid": [16, 16, 16], "design": "units"}, session)
+    lattice = status["result"]["item"]["key"]  # the design of voxels above: no units
+    assert "units" not in status["result"]["item"]["traits"]
+    with pytest.raises(ValueError, match="units: a morphology"):
+        api.OptimizationJob({"start": lattice, "grid": [16, 16, 16], "design": "units"}, session)
     with pytest.raises(ValueError, match="free memory"):
         api.check_memory(1e18, "a voxel image")
 

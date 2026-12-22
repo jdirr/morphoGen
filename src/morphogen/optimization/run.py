@@ -3,7 +3,8 @@
 Example::
 
     optimization:
-      objective: poisson_ratio      # bulk_modulus, shear_modulus, conductivity, target
+      objective: poisson_ratio      # bulk_modulus, shear_modulus, conductivity, target,
+                                    # target_conductivity (with target: [k_x, k_y])
       volume_fraction: 0.35
       grid: [64, 64, 1]             # voxels of the cell (nz = 1: planar, prismatic cell)
       cell_size: 1.0                # edge of the cell along x
@@ -21,6 +22,30 @@ Example::
       density: [vti]                # density field
       geometry: [json]              # lattice microstructure: re-voxelize, mesh, homogenize
       check_refinement: 2           # re-evaluate the design on a grid twice as fine (0: no)
+
+A morphology of units (``start``, the .json of a realization: Boolean or Cox spheres, a
+packing, fibres, a lattice of struts, a tessellation) gives a design of units (``design:
+units``, see :mod:`morphogen.optimization.units`): each of its particles, fibres, struts or
+grains is kept or removed whole, on a grid of the box of the morphology in space;
+``volume_fraction`` is then optional (a bound on the units kept, that of the start by
+default); with ``motion: true`` the units move too (grains by their germs, within
+``size_limit`` of their volumes; ``travel``, ``step``, and ``hard_core`` for particles),
+with ``weights: true`` the Laguerre weights of grains vary too (``weight_limit``),
+with ``turn: true`` they turn about their centres
+(``turn_limit`` degrees about each axis). Without ``design``, a ``start`` gives the
+initial densities of the voxels (and the volume fraction, when it is not given).
+
+A random ``model`` of units (a mapping with a ``type``: Boolean or Cox spheres, fibres, a
+tessellation...) gives a design of its intensity (``design: intensity``, see
+:mod:`morphogen.optimization.intensity`): the retention field of an independent thinning of
+its units, trained on ``realizations`` realizations of it in the periodic cell of edge
+``cell_size`` (seeds derived from ``seed``), its values at ``controls`` nodes along each
+axis; ``risk: cvar`` makes it for the mean of the worst ``alpha`` of the realizations (their
+conditional value at risk) rather than for their mean; ``refresh: 1`` draws a new batch of
+realizations every iteration (every ``refresh`` iterations); ``validation`` realizations it
+never saw are checked at the end (8 by default). The
+random model designed is written as a configuration of ``morphogen generate``
+(``<name>_model.json``: the model ``thinned``), the retention field with the densities.
 
 Results: ``optimization.json`` (settings, homogenized tensors of the density and of the
 thresholded designs, ``tensor`` and ``binary_tensor``, with their compliances
@@ -42,7 +67,9 @@ from morphogen import io
 from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError, _check_keys, _list_of, read_config_file
 from morphogen.homogenization.materials import Material
-from morphogen.optimization.topology import CellDesign, CellOptimization
+from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
+from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density
+from morphogen.optimization.units import UnitDesign, UnitOptimization
 
 IMAGE_FORMATS = ("vti", "vtk", "mhd", "npz", "npy", "tif", "tiff", "raw")
 SETTINGS = {
@@ -61,10 +88,40 @@ SETTINGS = {
     "tolerance",
     "move",
     "target",
+    "target_error",
+    "max_conductivity",
     "min_stiffness",
     "evolution_rate",
     "initial",
+    "design",
+    "start",
+    "supersampling",
+    "motion",
+    "travel",
+    "step",
+    "hard_core",
+    "turn",
+    "turn_limit",
+    "size_limit",
+    "weights",
+    "weight_limit",
+    "model",
+    "realizations",
+    "controls",
+    "validation",
+    "risk",
+    "alpha",
+    "refresh",
 }
+#: The settings of the designs of units alone
+UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core", "turn", "turn_limit",
+                 "size_limit", "weights", "weight_limit")  # fmt: skip
+#: The settings of the designs of intensity alone
+INTENSITY_SETTINGS = ("model", "realizations", "controls", "validation", "risk", "alpha",
+                      "refresh")  # fmt: skip
+#: The designs: the densities of the voxels, the units of the start, or the intensity of a
+#: random model of units
+DESIGNS = ("voxels", "units", "intensity")
 
 
 @dataclass
@@ -78,6 +135,8 @@ class OptimizationConfig:
     geometry: list[str]
     source: dict
     check_refinement: int = 2
+    #: The realizations that a design of intensity never saw, checked at the end
+    validation: int = 0
 
 
 def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
@@ -96,20 +155,69 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         {"optimization"},
     )
     opt = dict(data["optimization"] or {})
-    _check_keys("optimization", opt, SETTINGS, {"volume_fraction", "grid"})
+    _check_keys("optimization", opt, SETTINGS, {"grid"})
     grid = opt.pop("grid")
     grid = [grid] * 3 if np.ndim(grid) == 0 else list(grid)
     if len(grid) != 3 or any(int(n) != n or n < 1 for n in grid):
         raise ConfigError("optimization.grid: three positive integers (nz = 1 for planar cells)")
-    cell_size = float(opt.pop("cell_size", 1.0))
-    if not cell_size > 0:
-        raise ConfigError("optimization.cell_size: must be positive")
+    grid = tuple(int(n) for n in grid)
+    design = opt.pop("design", "voxels")
+    if design not in DESIGNS:
+        raise ConfigError(f"optimization.design: one of {DESIGNS}, got {design!r}")
+    start = opt.pop("start", None)
+    micro = None
+    if start is not None:
+        path = Path(start)
+        path = path if path.is_absolute() else base / path
+        try:
+            micro = io.load_microstructure(path)
+        except (OSError, ValueError, KeyError) as exc:
+            raise ConfigError(f"optimization.start: {exc}") from None
     material = opt.pop("material", None)
+    validation = 0
+    if design != "intensity":
+        for key in INTENSITY_SETTINGS:
+            if key in opt:
+                raise ConfigError(f"optimization.{key}: for a design of intensity")
     try:
         mat = Material.from_config(material) if material is not None else None
-        optimization = CellOptimization(
-            tuple(int(n) for n in grid), material=mat, voxel_size=cell_size / grid[0], **opt
-        )
+        if design == "intensity":
+            validation, optimization = _intensity(opt, grid, data.get("seed"), mat, micro)
+        elif design == "units":
+            if micro is None:
+                raise ConfigError(
+                    "optimization.start: a design of units starts from a morphology of "
+                    "particles, fibres, struts or grains (the .json of a realization)"
+                )
+            if "cell_size" in opt:
+                raise ConfigError(
+                    "optimization.cell_size: the cell of a design of units is the box of its start"
+                )
+            optimization = UnitOptimization(
+                micro, grid, opt.pop("volume_fraction", None), material=mat, **opt
+            )
+        else:
+            for key in UNIT_SETTINGS:
+                if key in opt:
+                    raise ConfigError(f"optimization.{key}: for a design of units")
+            default = 1.0 if micro is None else float(micro.domain.lengths[0])
+            cell_size = float(opt.pop("cell_size", default))
+            if not cell_size > 0:
+                raise ConfigError("optimization.cell_size: must be positive")
+            if micro is not None:
+                opt.setdefault("initial", initial_density(micro, grid))
+                opt.setdefault("volume_fraction", float(np.mean(opt["initial"])))
+            if "volume_fraction" not in opt:
+                raise ConfigError(
+                    "optimization.volume_fraction: required (but for a design of units, or a "
+                    "start that gives it)"
+                )
+            volume = opt.pop("volume_fraction")
+            optimization = CellOptimization(
+                grid, volume, material=mat, voxel_size=cell_size / grid[0], **opt
+            )
+    except ConfigError:
+        raise
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"optimization: {exc}") from None
     seed = data.get("seed")
@@ -135,7 +243,45 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         geometry=_list_of("outputs.geometry", out.get("geometry"), ("json",)),
         source=data,
         check_refinement=check,
+        validation=validation,
     )
+
+
+def _intensity(opt: dict, grid, seed, material, start):
+    """The design of intensity of a configuration and the number of realizations checked
+    at the end."""
+    from morphogen.domain import Domain
+
+    if start is not None:
+        raise ConfigError(
+            "optimization.start: a design of intensity draws realizations of its model "
+            "(optimization.model), not a morphology"
+        )
+    if not isinstance(opt.get("model"), dict):
+        raise ConfigError(
+            "optimization.model: a design of intensity needs a random model of units (a "
+            "mapping with a 'type': Boolean or Cox spheres, fibres, a tessellation...)"
+        )
+    if "volume_fraction" not in opt:
+        raise ConfigError("optimization.volume_fraction: the mean volume of the units kept")
+    for key in UNIT_SETTINGS:
+        if key in opt and key != "supersampling":
+            raise ConfigError(f"optimization.{key}: for a design of units")
+    validation = opt.pop("validation", 8)
+    if isinstance(validation, bool) or not isinstance(validation, int) or validation < 0:
+        raise ConfigError(f"optimization.validation: a non-negative integer, got {validation!r}")
+    cell_size = float(opt.pop("cell_size", 1.0))
+    if not cell_size > 0:
+        raise ConfigError("optimization.cell_size: must be positive")
+    size = tuple(cell_size * n / grid[0] for n in grid)
+    model = opt.pop("model")
+    volume = opt.pop("volume_fraction")
+    domain = Domain(size=size, periodic=True)
+    optimization = IntensityOptimization(
+        model, grid, volume, domain=domain, seed=0 if seed is None else seed,
+        material=material, **opt,
+    )  # fmt: skip
+    return validation, optimization
 
 
 def _compliances(design: CellDesign) -> dict:
@@ -165,7 +311,10 @@ def write_results(design: CellDesign, cfg: OptimizationConfig) -> Path:
     outdir = cfg.directory
     outdir.mkdir(parents=True, exist_ok=True)
     micro = design.to_microstructure()
-    image = micro.voxelize()
+    if isinstance(design, (UnitDesign, IntensityDesign)):  # units, on the grid of the design
+        image = micro.voxelize(shape=design.density.shape)
+    else:
+        image = micro.voxelize()
     for fmt in cfg.image:
         io.save_image(image, outdir / f"{cfg.name}.{fmt}")
     if cfg.density:
@@ -174,6 +323,16 @@ def write_results(design: CellDesign, cfg: OptimizationConfig) -> Path:
             io.save_image(dens, outdir / f"{cfg.name}_density.{fmt}")
     for fmt in cfg.geometry:
         io.save_microstructure(micro, outdir / f"{cfg.name}.{fmt}")
+    extra = {}
+    if isinstance(design, IntensityDesign):  # the model designed, its field and checks
+        field = image.with_data(design.retention_field().astype(np.float32), name="retention")
+        for fmt in cfg.density:
+            io.save_image(field, outdir / f"{cfg.name}_retention.{fmt}")
+        generate = {"model": design.model.to_config(), "domain": design.domain.to_dict()}
+        (outdir / f"{cfg.name}_model.json").write_text(
+            json.dumps(to_jsonable(generate), indent=2) + "\n", encoding="utf-8"
+        )
+        extra = {"model": generate["model"], **design.summary()}
     rows = [
         dict(zip(design.history, values, strict=True))
         for values in zip(*design.history.values(), strict=True)
@@ -197,6 +356,7 @@ def write_results(design: CellDesign, cfg: OptimizationConfig) -> Path:
         "hinges": design.hinges,
         "check": design.check,
         "time_s": design.time_s,
+        **extra,
     }
     (outdir / "optimization.json").write_text(
         json.dumps(to_jsonable(data), indent=2) + "\n", encoding="utf-8"
@@ -210,6 +370,8 @@ def run_optimization(cfg: OptimizationConfig, callback=None) -> tuple[CellDesign
     iterations."""
     t0 = time.time()
     design = cfg.optimization.run(np.random.default_rng(cfg.seed), callback=callback)
+    if isinstance(design, IntensityDesign) and cfg.validation > 0:
+        design.validation = design.validate(cfg.validation)
     design.time_s = time.time() - t0
     if cfg.check_refinement > 1:
         design.check = {

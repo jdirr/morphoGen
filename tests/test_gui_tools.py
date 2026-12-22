@@ -95,9 +95,9 @@ def test_items_with_the_traits_the_tools_need(tmp_path):
     session.add(design, "morphology", "design", micro=session.item(key)["micro"], model=None)
     traits = {i["title"]: i["traits"] for i in session.workspace()}
     assert traits == {
-        "#1 boolean_spheres (seed 7)": ["model"],
-        "#2 voronoi (seed 1)": ["model", "grains"],
-        "#3 design": [],
+        "#1 boolean_spheres (seed 7)": ["model", "units"],
+        "#2 voronoi (seed 1)": ["model", "units", "grains"],
+        "#3 design": ["units"],
     }
     catalog = {t["name"]: t for t in tools.catalog()["tools"]}
     assert catalog["rve"]["fields"][0]["needs"] == ["model"]
@@ -322,7 +322,7 @@ def test_seeds_tool(tmp_path):
     micro = model.generate(Domain(size=2.0, periodic=True), derive_seed(1, 0))
     key, _ = session.folder()
     session.add(key, "morphology", "seeds", micro=micro, model=model.to_config(), seed=1)
-    assert session.workspace()[0]["traits"] == ["model", "grains", "seeds"]
+    assert session.workspace()[0]["traits"] == ["model", "units", "grains", "seeds"]
     out = _run(session, "seeds", {"source": key})
     assert out["values"]["crystals"] == micro.n_grains
     assert out["values"]["mean angle of the axes (degrees)"] < 10.0

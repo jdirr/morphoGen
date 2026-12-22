@@ -213,6 +213,9 @@ FAMILIES = [
              "phases, homogenized by FFT."),
             ("germ_grain", "Spheres on the germs of a hard-core Gibbs process, by "
              "birth and death of points (Jeulin 2021, §5.7)."),
+            ("thinned", "A Boolean model of spheres thinned by a retention field: a slab "
+             "of its full intensity, none in the other half, an inhomogeneous Boolean model "
+             "(the model that a design of intensity writes)."),
             ("multi_boolean", "A Boolean model of two components: each germ carries a "
              "ball of both, the second seen out of the first, with single balls of the "
              "second (Jeulin 2021)."),
@@ -972,6 +975,9 @@ FAMILIES = [
              "axes, near -0.14 on 24^3 voxels (method of moving asymptotes)."),
             ("optimize_conductivity", "A 3D cell of maximal conductivity at 30 % of solid "
              "(hybrid cellular automaton)."),
+            ("optimize_intensity", "The intensity of a Boolean model of spheres designed "
+             "for its conductivity along x: a random model trained on four realizations at "
+             "once and checked on four others; the image shows its first realization."),
             ("optimize_fracture", "A planar cell designed for its fracture in random "
              "directions, its solid of random strength and toughness (stochastic fracture "
              "topology optimization, Berkovich & Buehler 2026), then certified in twelve "

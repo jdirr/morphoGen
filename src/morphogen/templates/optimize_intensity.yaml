@@ -1,0 +1,26 @@
+# The intensity of a Boolean model of spheres designed for its conductivity along x: the
+# probability of keeping a sphere, a field of 4 nodes along each axis, trained on four
+# realizations of the model at once for the largest mean k_x at a mean volume of 30 %, then
+# checked on four realizations that it never saw. The design is a random model (thinned:
+# an inhomogeneous Boolean model), written as a configuration of morphogen generate
+# (<name>_model.json), whose realizations conduct along x about 1.7 times as much as the
+# Boolean model thinned uniformly to the same volume; about a minute.
+optimization:
+  design: intensity
+  model: {type: boolean_spheres, radius: 0.12, volume_fraction: 0.6}
+  realizations: 4
+  controls: 4
+  validation: 4
+  objective: target_conductivity
+  target: [1.0, null, null]      # the largest k_x
+  volume_fraction: 0.3           # the mean volume of the realizations
+  grid: 20
+  iterations: 60
+seed: 4
+outputs:
+  directory: out/optimize_intensity
+  name: random_model
+  image: [vti]
+  density: [vti]                 # the mean of the realizations that trained it, and the field
+  geometry: [json]               # the first of them
+  check_refinement: 0

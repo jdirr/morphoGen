@@ -13,7 +13,7 @@ them by these numbers (§75); by theme:
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
-| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas |
+| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
@@ -33553,6 +33553,542 @@ of a plate notched on both edges). Along the bisector a length whose reach (`L /
 the ligament does not hold reads as the longest that it holds. The volume method reads
 round bars only.
 
+## 322. Cells of a target conductivity: anisotropic conductors (`optimization.topology`)
+
+**The objective.** `objective="target_conductivity"` reaches conductivities $T_{ij}$
+given along the axes of the cell (`target=[k_x, k_y]` in the plane, `[k_x, k_y, k_z]` in
+space) or as the whole tensor (2 × 2 or 3 × 3), the entries left free (NaN, None)
+ignored:
+
+$$f = \sum_{(i,j) \in T} \left(K^H_{ij} - T_{ij}\right)^2 \Big/ \sum_{(i,j) \in T} T_{ij}^2,
+\qquad \frac{\partial K^H_{ij}}{\partial s_e} = \frac{1}{|Y|}\, \theta^{i\,T}_e K^0
+\theta^j_e$$
+
+with $\theta^i$ the temperatures of the cell under the unit gradient along $i$ (§18). This
+misfit weighs small targets little: 0.01 across a conductor of 0.2 along x counts 400
+times less, a design 40 % above it, or 80 % below, costing next to nothing. With
+`target_error="relative"` every entry counts relative to its target,
+$f = \frac{1}{|T|} \sum_{(i,j) \in T} \big((K^H_{ij} - T_{ij}) / \sqrt{T_{ii} T_{jj}}\big)^2$
+(the mean of the diagonal targets standing for a free one). A conductor insulated across is
+better posed with maxima than with targets across: `max_conductivity` bounds the
+conductivities along some axes from above, constraints $K^H_{ii} \le M_i$ of MMA (their
+derivatives those of the entries, $\theta^{i\,T}_e K^0 \theta^i_e / |Y| M_i$), so that a
+design 80 % below a maximum meets it where a target would count it a miss as large as 80 %
+above. The
+objective is not monotone in the densities: the method of moving asymptotes. A cubic
+(square) symmetry makes the conductivities along the axes equal and the mirror planes of
+the orthotropic symmetry make the off-diagonal entries zero: targets that need otherwise
+are refused. The conductivities of the thresholded design are given along each axis with
+their ratio, the largest to the least (`anisotropy`).
+
+**What a cell can reach.** The principal conductivities $k_i$ of a composite of two
+isotropic phases $k_0 < k_1$, $k_1$ at volume fraction $f$, in dimension $d$, form its
+G-closure (Lurie & Cherkaev 1984; Murat & Tartar 1985):
+
+$$\sum_i \frac{1}{k_i - k_0} \le \frac{1}{\lambda_- - k_0} + \frac{d-1}{\lambda_+ - k_0},
+\qquad \sum_i \frac{1}{k_1 - k_i} \le \frac{d-1}{k_1 - \lambda_+} + \frac{1}{k_1 -
+\lambda_-}$$
+
+with $\lambda_+$ and $\lambda_-$ the arithmetic and harmonic means of the phases, which
+bound every $k_i$ (Wiener). The simple laminate ($d - 1$ conductivities $\lambda_+$ along
+its layers, $\lambda_-$ across) lies on both; the isotropic composites at the bounds of
+Hashin and Shtrikman (1962) lie on one each, the lower on the first, the upper on the
+second (`conductivity_bounds`, checked in the plane and in space). The void of the
+optimization is the floor of SIMP, $\varepsilon k_1$ ($\varepsilon = 10^{-3}$): the
+harmonic mean is nearly zero and the second inequality decides. A target outside is told
+(a warning) and the design comes as close as it can. When the off-diagonal entries are
+free, the diagonal of the target is checked: the bounds are convex and the diagonal of a
+symmetric tensor is majorized by its eigenvalues (Horn 1954), so the diagonals of the
+reachable tensors obey them as well.
+
+**Checks.** Planar cells of 32² voxels at 40 % solid, orthotropic, filter radius 2 voxels,
+projection up to 32: the targets (0.30, 0.08) and (0.25, 0.12), in units of $k_1$, are
+reached by the thresholded designs at (0.299, 0.084) and (0.248, 0.121), and on the grid
+twice as fine at (0.299, 0.084) and (0.253, 0.126), in 169 and 174 iterations (about 5 s).
+With a filter radius of 1.5 voxels the first design meets its target through grey bridges
+across $y$, which thresholding breaks ($k_y = 0$): a radius of 2 voxels keeps them. From
+the section of a Cox nanocomposite on 48² voxels (clusters of particles in the grains of a
+Boolean model of aggregates; 26.5 % solid), without symmetry, the target (0.16, 0.06)
+gathers the clusters into paths along $x$: (0.159, 0.059) thresholded and (0.158, 0.057)
+on the finer grid, in 145 iterations (6 s), at 22 % solid, since the volume fraction is a
+bound that the target does not need to reach.
+
+## 323. Designs of units: particles, fibres and grains kept or removed whole (`optimization.units`)
+
+**The units.** A design of voxels (§18) turns the clusters of a Cox model, a network of
+fibres or the grains of a polycrystal into free shapes; a design of units keeps them made of
+their units, as the ground structures of trusses keep their bars (Dorn, Gomory & Greenberg
+1964). The units are those of the morphology it starts from, its ground set: its spheres
+(the particles of Boolean or Cox models and of packings); its segments, a chain of
+segments being one fibre (consecutive segments joined end to start, within the periods of
+the box, of the same radius, at a joint that no third segment shares: a curved fibre;
+the joints of lattices, of three struts or more, end the chains, so that each strut is a
+unit); or the grains of a tessellation (its cells; a grain of seeds gathers several).
+`groups` gathers spheres and segments otherwise, into the particles of an aggregate, say.
+
+**The density.** Every unit $i$ has a presence $x_i \in [0, 1]$, projected by
+$y_i = H_\beta(x_i)$ (the Heaviside function of §18 at 1/2, its sharpness doubled from 1
+up to `projection`, 32 by default). With $a_{ie}$ the fraction of voxel $e$ inside unit
+$i$ (4³ samples per voxel, the periodic images of the unit included, a sample inside two
+of its primitives counted once), units that may overlap give
+
+$$\rho_e = 1 - \prod_i \left(1 - a_{ie}\, y_i\right), \qquad \frac{\partial \rho_e}{\partial
+y_i} = a_{ie} \prod_{j \ne i} \left(1 - a_{je}\, y_j\right)$$
+
+the probability that the voxel is covered when every unit is kept independently with
+probability $y_i$: the relaxation is the coverage of an independent thinning of the units,
+a random set, and at presences of 0 or 1 the coverage of the units kept (exact in the
+voxels that one unit covers; where several share a voxel, the product takes them as
+independent). The products are sums of logarithms, the factors that vanish (a voxel inside
+a unit present) counted apart. Grains tile the cell, and their sum is exact:
+
+$$\rho_e = \sum_i a_{ie}\, y_i, \qquad \frac{\partial \rho_e}{\partial y_i} = a_{ie}.$$
+
+The voxels conduct or stiffen as $\varepsilon + (1 - \varepsilon) \rho_e^p$ times the
+units, the matrix (or the grains removed) at $\varepsilon$; the derivatives of the
+objectives (§18, §322) and of the volume reach the presences through these maps, checked
+against finite differences to $10^{-5}$ for particles, fibres and grains, presences of 1
+included. The method of moving asymptotes updates the presences; the volume fraction
+bounds that of the units kept (that of the start by default: no bound when all its units
+are there); a random set has no symmetry, and the units, their own scale, need no filter.
+The design is the units of presence above 1/2, every one whole, a morphology of the kind
+of the start (`UnitDesign.to_microstructure`: the spheres and segments kept, or the
+tessellation with the grains kept in phase 1 and the others in phase 0). The grid is in
+space, its voxels cubic. Removing units only lowers the conductivities, since the
+homogenized tensor grows with the conductivity of every voxel (its variational
+principle): a target above the conductivities of all the units along an axis is told,
+and the design comes as close as it can.
+
+**Partly covered voxels.** The contacts of the units carry the flux, and near their rims
+they are thinner than a voxel. The $p$-th power of the coverage ($p = 3$) is the rule of
+the optimization and of the tensor of the design: on a Cox model of 397 particles (radius
+0.07 of the cell, in aggregates of radius 0.2 at 50 %, 60 % of particles within them; 3.4
+voxels per radius on 48³), it overestimates the conductivities of the particles voxelized
+three times finer (144³, thresholded) by 3 to 12 % (−1 to 6 % on 64³), where the threshold
+of the coverage at 1/2 overestimates them by 23 to 39 % (16 to 27 %). The check on a grid
+twice as fine (`refined_properties`) keeps the rule and the matrix, with as many samples
+per unit of length. Below 2 voxels per radius (for grains, half the edge of the cube of
+their mean volume) a warning asks for a finer grid.
+
+**Checks.** The target conductivities are a conductor along x insulated across, in units
+of those of the units, the cells periodic boxes of side 1 cut into 48³ voxels (40³ for the
+grains).
+
+| Units | Ground set | Target | Kept | Design | Twice as fine |
+|---|---|---|---|---|---|
+| particles | Cox model above, seed 11 | (0.06, 0.005, 0.005) | 268 of 397 | (0.0605, 0.0050, 0.0050): 12.2 | (0.0575, 0.0042, 0.0044): 13.6 |
+| fibres | curved fibres: radius 0.045, length 0.6, persistence 1, 4 segments, 30 %, seed 1 | (0.054, 0.006, 0.006) | 56 of 85 | (0.0493, 0.0068, 0.0085): 7.2 | (0.0523, 0.0062, 0.0069): 8.4 |
+| grains | Voronoi, 100 cells, seed 3, at most 35 % | (0.2, 0.01, 0.01) | 37 of 100 | (0.199, 0.0041, 0.0026): 77 | (0.206, 0.0037, 0.0025): 84 |
+
+The conductivities of the design are given with their anisotropy, the largest over the
+least; 111, 189 and 71 iterations (about 4, 8 and 1 min on 4 cores). The fibres kept lean
+toward x: the mean of $(e \cdot x)^2$ over their directions $e$ from end to end rises from
+0.31 to 0.37 (1/3 for isotropic fibres), while those along y and z fall. The grains kept,
+28 % of the cell (the bound of 35 % is not needed), form paths along x. The target (0.06, 0.02, 0.02) of the
+particles is reached too, (0.060, 0.019, 0.020) with 235 of them, but gives (0.055, 0.014,
+0.014) on 96³: a weak conduction across runs through few contacts thinner than a voxel,
+which the finer grid narrows. Targets that keep the contacts whole or cut them, as the
+conductors insulated across, are robust; the others call for a finer grid.
+
+**Moving units.** With `motion`, every unit that is not a grain also moves, whole (a
+fibre with all its segments): its translation $t_i$, within `travel` of its start along
+each axis (a quarter of the box by default) and by `step` voxels at most an iteration
+(half a voxel; MMA with a move limit of its own for each variable), joins its presence.
+The coverage is then smoothed across the surfaces of the units over a voxel $w$,
+
+$$a_{ie} = \frac{1}{S} \sum_{s \in e} H_w\!\left(r_i - d_{is}\right), \qquad
+\frac{\partial a_{ie}}{\partial t_i} = \frac{1}{S} \sum_{s \in e} H_w'\!\left(r_i -
+d_{is}\right) \frac{p_s - q_{is}}{d_{is}}$$
+
+over the $S$ samples $p_s$ of the voxel, $d_{is}$ their distance to the centre or the axis
+of the unit and $q_{is}$ its point nearest to them ($H_w$ a smooth step of width $w$; for
+flat caps, a radial step times an axial one), so that the derivatives
+$\partial \rho_e / \partial t_i = y_i \prod_{j \ne i}(1 - a_{je} y_j)\, \partial
+a_{ie} / \partial t_i$ exist (checked against finite differences to $10^{-5}$ for
+spheres and for segments of round and flat caps); the smoothing adds about 3 % to the
+volume of a particle of 2.4 voxels of radius. Units that move may conduct more than at the
+start: no target is told out of reach. A `hard_core` $\lambda$ (particles) keeps the
+centres of two particles present $\lambda (r_i + r_j)$ apart, by the constraint
+$\sum_{i<j} y_i y_j (1 - d_{ij} / \lambda (r_i + r_j))_+^2 \le 0.02^2$ (a pair 2 % short
+at most): $\lambda = 1$ for particles that touch without entering each other. The design
+is the units kept where they moved, their tensor that of their exact coverage, the move
+of each unit the history's `moved` (in voxels).
+
+With `turn`, the units turn too, rigidly about their pivots (the mean of their centres and
+ends): a rotation vector $\theta_i$ per unit that can turn (fibres, struts, groups of
+particles; a lone sphere turns into itself), within `turn_limit` degrees about each axis
+(90 by default: a fibre reaches any direction), its ends moving by `step` voxels at most an
+iteration. An end $p$ of a primitive goes to $c_i + R(\theta_i)(p - c_i) + t_i$
+(Rodrigues' formula), and the smoothed coverage has its derivatives with respect to the two
+ends of each primitive (a sample's nearest point on the axis, a fraction $1 - \tau$ of the
+way from the end $b$, gives $(1 - \tau)$ of the derivative to $a$ and $\tau$ to $b$; for
+flat caps, the radial and the axial steps each their own), carried to the rotation vector
+by
+
+$$\frac{\partial\, R(\theta) v}{\partial \theta} = -R(\theta)\, [v]_\times\,
+\frac{\theta \theta^T + (R(\theta)^T - I) [\theta]_\times}{|\theta|^2}$$
+
+($-[v]_\times$ at $\theta = 0$; Gallego & Yezzi 2015), all checked against finite
+differences to $10^{-6}$ for straight fibres of round and flat caps, curved fibres and
+groups of spheres. The segments of a curved fibre are first brought into one periodic image,
+joined end to start, so that it turns rigidly: its joints stay joined and its segments keep
+their lengths. On 18 curved fibres (radius 0.07 of the box, length 0.6, three segments,
+17 %), for the largest $k_x$ on 24³: 0.014 in place, 0.101 moving, 0.136 moving and turning
+(on 48³), the mean of $(e \cdot x)^2$ over their segments rising from 0.31 to 0.66. This is the place of the feature mapping
+methods, which move and size a few components of a design (moving morphable components,
+Guo, Zhang & Zhong 2014; geometry projection, Norato, Bell & Tortorelli 2015), here every
+unit of a random microstructure.
+
+**Moving grains.** Grains move by their germs (all the germs of a grain of seeds by its
+translation), and their faces follow. The cells are then soft, every face blurred over a
+voxel. With
+
+$$d_{ck}(x) = \frac{\pi_k(x) - \pi_c(x)}{2\, |g_c - g_k|}, \qquad \pi_c(x) = |x - g_c|^2 - w_c$$
+
+the distance of a sample $x$ to the face of cells $c$ and $k$ (the plane of equal power
+distances, positive on the side of $c$; $w_c$ the weight of a Laguerre cell, 0 for Voronoi
+cells), cell $c$ weighs
+
+$$p_c(x) = \frac{q_c}{\sum_k q_k}, \qquad q_c = \prod_{k \ne c} S\!\left(\frac{d_{ck}(x)}
+{\varepsilon}\right)$$
+
+with $S$ rising from 0 at −1 to 1 at 1 by a smooth step ($S(-t) = 1 - S(t)$) and
+$\varepsilon$ half a voxel, and $\rho(x) = \sum_c p_c(x)\, y_c$, a voxel the mean over its
+2³ samples. Deep in a cell a sample weighs 1 there and 0 elsewhere. Across a face of two
+cells alone, $p_c = S(d_{ck}/\varepsilon)$, symmetric about 1/2, so the soft cells tile
+the box and keep the volume of each cell, but near its edges (within 2.3 % of the exact
+cells of 40 Voronoi grains on 20³, 5.5 % once moved). No minimum enters the weights, which
+are smooth, and a
+sample sees only the germs within $4\varepsilon$ of its nearest one (in the distances of a
+k-d tree, lifted to four dimensions for Laguerre cells, §4): one inside a cell, a few near
+its faces and edges. Then, for each ordered pair of cells near a sample,
+
+$$\frac{\partial \rho}{\partial d_{ab}} = \frac{y_a - \rho}{\sum_k q_k}\,
+\frac{S'(d_{ab}/\varepsilon)}{\varepsilon} \prod_{k \ne a, b} S\!\left(\frac{d_{ak}}
+{\varepsilon}\right), \qquad \frac{\partial d_{ab}}{\partial g_a} = \frac{v_a - d_{ab}\,
+e_{ab}}{|g_a - g_b|}, \qquad \frac{\partial d_{ab}}{\partial g_b} = \frac{d_{ab}\, e_{ab} -
+v_b}{|g_a - g_b|}$$
+
+($v = x - g$, to the nearest image, and $e_{ab} = (g_a - g_b)/|g_a - g_b|$): nothing but at
+the faces between grains of different presences, checked against finite differences to
+$10^{-8}$ for Voronoi and Laguerre cells and for grains of seeds. Two other weights failed.
+A softmax of the power distances never vanishes, and needs 15 to 48 germs a sample to be
+exact: keeping the nearest made jumps. Weights by the power distance beyond the least had
+kinks where the nearest germ changes, and turned over a band of width inversely
+proportional to the distance of the germs: two germs brought close together blurred their
+face over many voxels, and the volume of a soft cell strayed from that of its exact cell
+(by 80 % for one grain). The design is the tessellation of the germs moved, brought back
+into the box (with the centres of the seeds of grains of seeds), its tensor that of its
+exact cells. A start of grains all of one phase, a polycrystal, is a uniform density that
+no derivative makes uneven: the presences then start at random about the volume fraction.
+
+Moving a germ reshapes its grain and those around it, a grain growing where the germs
+around it move away: the design is a tessellation of the same kind and of as many cells,
+its grains of other sizes. `size_limit` $f$ keeps the volume $V_u$ of every grain $u$,
+kept or not, within a factor $f$ of its volume at the start $V_u^0$, one constraint a grain,
+
+$$\left(\frac{\ln(V_u / V_u^0)}{\ln f}\right)^2 \le 1, \qquad \frac{\partial V_u}{\partial
+d_{cb}} = \frac{1}{S} \sum_s \sum_{a \in u} \left([a = c] - p_a\right) \frac{\partial
+q_c / \partial d_{cb}}{\sum_k q_k}$$
+
+(the volumes those of the soft cells, in voxels, over the samples $s$, $S$ per voxel), the
+derivatives of the volumes with respect to all the germs summing to 0 over the grains, as
+they fill the box whatever the germs. Constraints that aggregate the grains failed: the sum
+of the squares of the excesses over the bounds has no derivative until a grain meets its
+bound, and their soft maximum mixes the grains; MMA let the grains overshoot by 20 to 50 %.
+Germs that move come together: of 100 Voronoi grains on 40³, 9 to 12 pairs of germs ended
+closer than a voxel (0.01 at least; one pair at the start, 0.55 voxel apart), the optimizer
+splitting a region by the face of two nearly coincident germs, of an orientation free to
+choose. The volumes of their cells then jump at the slightest move (a grain at 5.3 times its
+volume, the derivatives of its constraint at 2·10⁴), and no bound holds them. Under a size
+limit the germs of two grains therefore come no closer than a quarter of the mean spacing of
+the germs, or than they were at the start: $\big(\sum (1 - d_{ij}/d^{min}_{ij})_+^2
+\big)^{1/2} \le 0.02$ over the pairs of germs of different grains. Its square, as for the
+hard cores of particles, gave constraints of 600 and more for pairs half their distance
+short (pairs of fine grains both removed, which nothing in the objective holds apart),
+whose subproblem MMA's interior points no longer solved in reasonable time; the norm has
+bounded slopes. The continuation steps of the projection restart the asymptotes of the presences alone:
+restarting those of the translations let every germ take a full step at once, the volumes
+past their bounds. The first iterations still overshoot the bound (to 1.42 for 1.25), before
+the constraints hold it, and the design is the last point evaluated, as the step after it,
+never evaluated, may throw sizes past their bounds. On 40 Voronoi grains, 35 % of them in
+phase 1 at random, for the largest $k_x$ at a volume of 0.35 on 20³: 0.21 in place (0.58 of
+the bound of Wiener), 0.33 moving (0.94), the conductivities across falling from 0.08 and
+0.10 to 0.003, but a grain 3 times its volume; within 1.25 or 1.5 of their volumes, 0.33
+still (0.94), the exact cells within 1.30 and 1.57. The weights of Laguerre cells, which
+size the grains, are variables of the same kind (below).
+
+**How large a bound.** Grain sizes spread widely in polycrystals: the Poisson–Voronoi cells
+of the start already span a factor of 8 in volume (a coefficient of variation of 0.42),
+lognormal laws of grain sizes more, and bimodal polycrystals and the harmonic structures of
+metals sintered from milled powders (§179) hold coarse and fine grains 5 to 10 times apart
+in diameter, 100 to 1000 times in volume. A bound relative to each grain's start keeps such
+a start in kind, its modes apart while $f^2$ stays below the ratio of their volumes, and
+lets grains of one size turn bimodal up to $f^2$ in volume. On the 100 grains of the
+comparison below, for the largest $k_x$, every bound from 1.25 to 8 gives 0.97 of the bound
+of Wiener, as free grains do, the grains using what the bound allows (1.25, 2.00, 3.99 and
+4.31 at most for 8). On a bimodal start, 100 Laguerre cells of packed spheres of radii 1 and
+3 (15 coarse grains of 5.2 times the volume of the 85 fine ones, half of the volume each),
+35 % of them in phase 1 at random, on 24³: 0.53 in place, 0.96 free but the modes mixed
+(the smallest coarse grain 0.43 of the largest fine one) and a grain emptied (193 times
+smaller: a Laguerre cell may vanish), 0.95 within 4 or 2, the modes kept apart (1.14 and
+1.00). Bounds of 2 to 10 suit polycrystals; 1.25 keeps the sizes nearly as they are.
+
+**Weighing grains.** With `weights`, the weight of each grain varies too (that of its
+Laguerre cells, 0 at first for Voronoi cells, all the cells of a grain of seeds by the
+same), within `weight_limit` times $D^2$ (1 by default). A face of cells $a$ and $b$ lies
+where $\pi_a = \pi_b$, so that a cell weighing more pushes its faces away,
+
+$$\frac{\partial d_{ab}}{\partial w_a} = \frac{1}{2\, |g_a - g_b|} = -\frac{\partial d_{ab}}
+{\partial w_b},$$
+
+carried by the kernels of the germs (checked against finite differences to $10^{-8}$; all
+the weights raised alike move no face, and the derivatives of the volumes sum to 0 along
+that direction). A face moves by the changes of weight of its two cells over twice the
+distance of their germs, so that the weight of each grain changes an iteration by the
+distance to the nearest germ of another grain times `step` at most: a step fixed by the
+mean spacing emptied, at the first iteration, a grain whose germ had a neighbour a voxel
+away, and a cell once empty has no derivative left to bring it back. The design is the
+Laguerre tessellation of the weights found, all raised alike to be none negative (which
+changes no cell). On the 40 Voronoi grains above, for the largest $k_x$ on 20³: the weights
+alone, the germs where they are, 0.90 of the bound of Wiener (0.58 in place), but four
+grains emptied (a Laguerre cell vanishes once its weight falls far enough below those
+around it); the weights and the germs, 0.94, as the germs alone, two grains emptied; within
+4 of their volumes, 0.95, the exact cells within 4.38, the weights moving faces by 0.76
+voxels.
+
+**Units against voxels.** `examples/unit_designs.py` sets each ground set of the checks
+against designs of voxels of the same volume (that of its units kept in place for a first
+form of the conductor insulated across, below: 0.270, 0.202 and 0.287) and of features of
+the size of the units (a filter of their radius), started from the densities of the
+ground set (the grains from a mosaic of 35 % of them in phase 1 at random, as a solid of
+grains alone gives the voxels a uniform start, which no gradient breaks), all evaluated
+alike from their geometry on a grid twice as fine. Two problems: the conductor insulated
+across, a target along x and maxima across (`max_conductivity`, §322: 0.06, 0.054 and 0.2
+along x, at most 0.005, 0.006 and 0.01 across; the volume each design needs and the
+conductivity it reaches along x), and the largest $k_x$ at the volume of the comparison,
+over the bound of Wiener (the volume fraction: rods along x). The units in place take the
+better of two starts for the largest $k_x$, the ground set and their design insulated
+across, as a choice among whole units has local optima. The particles also move freely,
+and apart (hard cores of 0.9); the fibres move whole, and move and turn; the grains move by
+their germs, freely, and within a factor of 4 of their volumes (`size_limit` 4), their
+Laguerre weights varying too or not (`weighted`).
+
+| Ground set (volume) | Insulated: in place | moving | apart / turning / bounded | weighted | voxels | Largest $k_x$: in place | moving | apart / turning / bounded | weighted | voxels |
+|---|---|---|---|---|---|---|---|---|---|---|
+| particles (0.270) | 0.237 (0.96) | 0.138 | 0.207 (0.83) | | 0.071 | 0.24 | 0.94 | 0.65 | | 0.99 |
+| fibres (0.202) | 0.178 (0.79) | 0.143 | 0.134 | | 0.063 | 0.31 | 0.64 | 0.83 | | 0.97 |
+| grains (0.287) | 0.288 (0.88) | 0.214 | 0.238 | 0.221 (0.96) | 0.206 | 0.65 | 0.97 | 0.97 | 0.98 | 0.99 |
+
+The volume each insulated conductor uses, every one below its maxima across (at 0.17 to
+0.91 of them), and, where it falls short of its target along x by more than 3 %, the
+fraction of it reached; the others reach 0.97 to 1.09 of it. A first form of the problem,
+targets of three conductivities, $(0.06, 0.005, 0.005)$ and the like, missed: the least
+squares of §322 weigh the targets across 400 times less than the one along x, so that
+designs ended 20 to 70 % above them (the grains within bounds), or 80 % below (the free
+grains), at little cost to the objective, which a target counts alike.
+
+The voxel designs reach the bound of Wiener with rods along x and meet the insulated
+conductors with 30 to 72 % of the material of the units in place, which fall short along x
+(by 4 to 21 %) to stay below the maxima across. The units in place, a choice among what one
+realization holds, reach a quarter (particles) to two thirds (grains) of the bound: what
+keeping the units where they are costs. Moving them takes most of it back: the particles
+gather into rods along x, of spheres entering each other (0.94 of the bound) or held apart
+by their hard cores (0.65); the fibres reach 0.64 when they translate and keep their
+directions, 0.83 when they also turn, the mean of $(e \cdot x)^2$ over their segments
+rising from 0.32 (the network) and 0.39 (moving) to 0.63; the grains, moving their germs,
+form a slab along x (0.97), freely (24 of the 100 grains, one 4 times its volume, 12 pairs
+of germs less than a voxel apart) or within a factor of 4 of their volumes (0.97 still, the
+exact cells within 4.06), and 0.98 weighing too (within 4.38). The units that move also
+meet the insulated conductors with less material than in place: the particles 0.138 (0.207
+apart, 17 % short along x), the fibres 0.143 and 0.134 turning, the grains 0.214 free,
+0.238 within a factor of 4 of their sizes and 0.221 weighing too (4 % short along x, 16
+grains kept of 1.5 times the volume of the others), the voxels 0.206. The designs that move
+stop at 300 iterations, not converged, but the grains within bounds for the largest $k_x$
+at 208 to 300 (4 to 25 min each at 48³, the grains 3 to 30 min at 40³). The largest $k_x$
+of the grains in place was 0.73 from the first insulated design as a start, 0.65 from the
+ground set, the better of the two starts now: one more sign of the local optima of the
+choice among whole units.
+
+**Toward the design of random models.** The presences of the relaxation are the
+probabilities of an independent thinning of the units of one realization. Thinning the
+germs of a model with a probability that varies in space is a model of its own (an
+inhomogeneous Boolean or Cox model): designing that probability, the intensity of the
+model, for the properties of its realizations, rather than one realization, is the step
+that this design of units prepares; §324 takes it.
+
+## 324. Designs of the intensity of random models: thinnings designed for their realizations (`optimization.intensity`, `models.thinned`)
+
+**The random model.** A design of units (§323) chooses among the units of one realization,
+its presences the probabilities of an independent thinning of them. Here the
+probabilities come from a field, the retention $p(x)$, and the units from $N$ independent
+realizations of a random model: the design is the field, and with it a random model, the
+model thinned by it (`thinned`), whose realizations are drawn afresh at will. Thinning
+Poisson germs of intensity $\lambda$ by $p$ keeps Poisson germs of intensity
+$\lambda p(x)$ (independent thinning, Chiu et al. 2013, §5.1): a Boolean model
+thinned is an inhomogeneous Boolean model, a point covered by its spheres of radius $r$
+with the probability
+
+$$P(x \in X) = 1 - \exp\left(-\lambda \int_{B(x, r)} p(y)\, dy\right),$$
+
+and a mosaic keeps a grain in phase 1 with the probability $p(g)$ at its germ. A unit is
+kept with the probability of the field at its centre: that of a sphere, the mean of the
+centres and ends of a fibre or a strut (the pivot of §323), the mean of the germs of a
+grain. The field is the trilinear interpolation of values $\theta_k \in [0, 1]$ at the
+nodes of a periodic grid over the cell (`controls` along each axis; by default a node every
+median diameter of the units, or every mean edge of the grains), $p(c) = \sum_k w_k(c)\,
+\theta_k$, which repeats beyond the cell; designing it designs the intensity
+$\lambda p(x)$, within that of the model thinned.
+
+**The thresholds.** Every unit $i$ of realization $r$ draws a threshold $u_{ri}$, uniform
+in $[0, 1)$, once (common random numbers, from a stream of the seed of the realization of
+its own, which `thinned` draws alike), and its presence is the projection of §18 at that
+threshold instead of 1/2,
+
+$$y_{ri} = H_\beta(p(c_{ri}); u_{ri}) = \frac{\tanh(\beta u_{ri}) + \tanh(\beta (p(c_{ri}) -
+u_{ri}))}{\tanh(\beta u_{ri}) + \tanh(\beta (1 - u_{ri}))}.$$
+
+For a small $\beta$ it is close to the identity, $y = p$: the density of §323 is then the
+probability that a voxel is covered by the thinned units of the realization, its mean
+coverage. For a large $\beta$, $y = 1[u < p]$: unit $i$ is kept with the probability
+$p(c_i)$, independently of the others, and the realization is that of the model thinned
+which `thinned` draws from the same seed. The continuation of $\beta$ (doubled every 40
+iterations, or when the design settles, from 1 to `projection`, 32) goes from the mean
+coverage to the realizations of the model; the objective, the mean of those of the $N$
+realizations, ends as a sample mean of that of the model, the sample average
+approximation of stochastic programs (Shapiro, Dentcheva & Ruszczyński 2009), whose
+optima tend to those of the model as $N$ grows. The derivatives follow those of §323,
+
+$$\frac{\partial f}{\partial \theta_k} = \frac{1}{N} \sum_r \sum_i \frac{\partial f_r}{\partial
+y_{ri}}\, H'_\beta(p(c_{ri}); u_{ri})\, w_k(c_{ri}),$$
+
+checked against finite differences to $10^{-8}$ (the solver at $10^{-10}$) for $\beta$ of 1
+and 6, for the objective, the mean volume and the maxima. The volume fraction bounds the
+mean volume of the realizations, the maxima of conductivities (§322) every realization (a
+constraint each). The realizations that train a design take the seeds of the spawn keys
+$(0, r)$ of its seed, those that check it $(1, k)$: realizations that it never saw
+(`IntensityDesign.validate`). All are measured as the designs of units, the units kept
+whole, the voxels conducting as the cube of their coverage.
+
+**A conductor along x.** Boolean spheres of radius 0.07 (2.2 voxels on 32³) of intensity
+$\lambda = 638$ (a coverage of 0.59), thinned to a mean volume of 0.27, the field of 7
+nodes along each axis (a node every two radii), for the largest $k_x$; the realizations
+that trained the design and 16 that it never saw:
+
+| Realizations $N$ | $k_x$ of those that trained it | $k_x$ of 16 others | of the bound of Wiener |
+|---|---|---|---|
+| 1 | 0.125 | 0.078 ± 0.010 | 0.29 |
+| 2 | 0.114 | 0.079 ± 0.014 | 0.29 |
+| 4 | 0.106 | 0.090 ± 0.011 | 0.33 |
+| 8 | 0.102 | 0.092 ± 0.012 | 0.34 |
+| 16 | 0.100 | 0.092 ± 0.015 | 0.34 |
+
+The gap between the realizations that trained the design and the others closes as $N$ grows
+(from 0.047 to 0.008), the design choosing less and less the units of its realizations and
+more and more the intensity of the model, whose realizations level off at 0.092 from 8 on
+(the designs converged in 63 to 158 iterations, from 38 s for one realization to 7 min for
+16 on two cores). The uniform thinning of the same volume, the Boolean model of 0.27 below
+its threshold of percolation (0.2895 for spheres, Rintoul & Torquato 1997), conducts 0.021
+along every axis (0.077 of the bound): the model designed conducts 4.4 times more. Its
+field is nearly binary (38 % of the nodes above 0.9, 57 % below 0.1), a slab of the full
+intensity normal to y ($k_z$ 0.081, $k_y$ 0.0025). Why binary: a Boolean model of intensity
+$\lambda'$ conducts $k(\lambda')$ at a coverage $\phi(\lambda')$, and $k/\phi$ grows with
+$\lambda'$ above percolation (0.45 at the full intensity here, 0.72 at a coverage of 0.79).
+A field slow against the units mixes Boolean models of intensities $\lambda p$, and their
+mixture conducts at most the mean of their conductivities (the bound of Wiener, which
+laminates along x attain), $k_x \le \sum_j f_j k(\lambda_j)$ with $\sum_j f_j
+\phi(\lambda_j) = V$, whose largest value, $V \max k/\phi = V k_0 / \phi_0$, takes the full
+intensity alone: 0.122 here (0.45 of the bound of Wiener). The design reaches three
+quarters of it; the rest goes at the faces of the slab, where the field passes from 0 to 1
+over a node, and to the spheres that cross them. Designing the intensity of a model does
+not make its densest realizations conduct better: to go further, the model itself must
+change (denser, or of other units). Denser, of a coverage of 0.8 at its full intensity (the
+same spheres, a laminate bound of 0.72 of the bound of Wiener), the design on 8
+realizations makes rods along x whose realizations conduct $0.149 \pm 0.013$ along x (0.55
+of the bound; 0.151 for those that trained it, 99 iterations): 5.5 times the uniform
+thinning (0.027), 77 % of the laminate.
+
+**Against one realization.** The design of units of §323 on the first realization that
+trained the design keeps 264 of its 653 spheres for $k_x$ = 0.142 (0.53 of the bound of
+Wiener), above the laminates of the model: it keeps the spheres that touch, a choice that
+depends on the others, which no independent thinning makes; moving them too, 0.237 (0.88,
+587 spheres). Those are designs of one realization, which no seed draws again; the design
+of intensity is a model, whose every realization conducts $0.092 \pm 0.015$. The value of
+the dependence of the units kept is the step from 0.45 to 0.53; that of their places, to
+0.88.
+
+**Insulated across.** The same model for a conductor of 0.06 along x and at most 0.005
+across (the maxima of §322, every one of the 8 realizations bounded), within a mean volume
+of 0.27: the realizations that trained the design conduct 0.0575 to 0.0607 along x and
+0.0031 to 0.0044 across, with 0.221 of the cell (the bound left unused; 190 iterations, 32
+min on two cores). Of 16 others, 14 stay insulated (the other two conduct up to 0.0095
+across), and they conduct 0.050 ± 0.012 along x (0.033 to 0.080): 16 % short on average,
+the design for the mean of 8 realizations leaving the spread of the others as it comes,
+where those that trained it agree within 4 %. No uniform thinning insulates (0.021 across
+at 0.27). A design for the worst of its realizations follows.
+
+**Made for the worst realizations.** With `risk="cvar"` a design minimizes the conditional
+value at risk of the objectives of its realizations instead of their mean: the mean of the
+$\lceil \alpha N \rceil$ worst (the definition of §153; $\alpha$ = 1/2 by default, $1/N$
+the worst alone), whose derivatives are the mean of theirs (exact where none tie, checked
+against finite differences to $10^{-8}$). It equalizes the realizations that train the
+design: for the largest $k_x$ on 8 of them, they conduct 0.094 to 0.097 (0.071 to 0.116 for
+the design of the mean). It does not carry to the others. On the same 64 realizations that
+no design saw, compared pairwise, the designs made for the worse half of 8 or of 16
+realizations conduct $0.083 \pm 0.014$ along x, against 0.089 and 0.091 for those of the
+mean, and their worse half 0.072 to 0.073 against 0.080 (the difference within $[-0.010,
+-0.004]$ at 95 % for either): made for the weak realizations of a sample, the field fits
+their weak places, which the others do not share, the optimizer's curse of a sample whose
+tail holds 4 or 8 realizations. For the conductor insulated across, the design for the
+worse half meets the target along x better on the 64 others (a mean misfit of 21 % against
+24 %, 20 within 10 % against 12; $-0.030 \pm 0.014$ paired), but insulates fewer of them
+(49 against 54). A tail of the model rather than of a sample wants realizations drawn
+afresh as the design goes, as the designs of §153 draw a new batch every iteration.
+
+**Drawn afresh.** With `refresh` a design draws a new batch of $N$ realizations every
+`refresh` iterations (the batch $b$ of the seeds of the spawn keys $(0, bN + r)$, the first
+one that of the same realizations throughout), the stochastic approximation of the designs
+of §153: it then meets the model through as many realizations as it has iterations times
+$N$, and the field cannot fit the weak places of a few. A batch of 8 realizations on 32³
+takes 2.7 s to draw (their units, coverages and weights) and 3 s to solve from the last
+state of each cell, against 0.2 to 1 s for the same realizations again, so that a design
+costs two to five times as much. For the largest $k_x$, on the same 64 realizations that no
+design saw:
+
+| Design (realizations) | $k_x$ | worse half | lowest |
+|---|---|---|---|
+| mean, the same 8 | 0.089 ± 0.012 | 0.080 | 0.066 |
+| mean, the same 16 | 0.091 ± 0.013 | 0.080 | 0.064 |
+| mean, 8 drawn afresh every iteration | 0.096 ± 0.012 | 0.087 | 0.070 |
+| worse half, the same 8 | 0.083 ± 0.014 | 0.072 | 0.055 |
+| worse half, the same 16 | 0.083 ± 0.013 | 0.073 | 0.056 |
+| worse half, 8 drawn afresh every iteration | 0.088 ± 0.013 | 0.078 | 0.061 |
+
+Drawing afresh lifts both: the design of the mean by $0.0069 \pm 0.0010$ along x over the
+same 8 realizations and $0.0052 \pm 0.0012$ over the same 16 (paired), its worse half from
+0.080 to 0.087 (190 iterations, 20 min on two cores), and the design of the worse half by
+0.005. The design of the mean stays the better one for the worse half too ($0.009$ above,
+within $[0.006, 0.012]$ at 95 %): for the largest $k_x$, whose weak realizations are those
+of the model at the full intensity in the slab, which no field mends, the mean of many
+realizations is the measure to design for. For the conductor insulated across (8
+realizations a batch, 300 iterations, 70 min on two cores, not settled), on the same 64:
+
+| Design (realizations) | $k_x$ | misfit along x | worse half of it | within 10 % | insulated |
+|---|---|---|---|---|---|
+| mean, the same 8 | 0.047 ± 0.011 | 24 % | 36 % | 12 | 54 |
+| worse half, the same 8 | 0.049 ± 0.010 | 21 % | 33 % | 20 | 49 |
+| mean, drawn afresh | 0.055 ± 0.011 | 16 % | 25 % | 23 | 55 |
+| worse half, drawn afresh | 0.054 ± 0.012 | 18 % | 29 % | 25 | 61 |
+
+Drawing afresh brings the realizations of the design of the mean to the target along x
+(their misfit $0.085 \pm 0.014$ lower, paired), insulated as often; those of the design of
+the worse half come closer too ($0.035 \pm 0.019$) and are insulated more often (61 against
+49, $p$ = 0.008 by McNemar's test on the pairs). Drawn afresh, the two measures meet the
+target alike ($0.020 \pm 0.020$ apart), and the worse half insulates 61 realizations
+against 55 for the mean, a lead that 64 realizations do not settle ($p$ = 0.15). The
+realizations drawn afresh are what carries a design of intensity to its model; the
+measure, the mean or the worse half, then weighs the objective against the constraints.
+
 ## 325. The orientation of fibres in an image by the structure tensor (`analysis.fibre_orientation`)
 
 A scan of a composite shows how its fibres are misaligned; the models of §2, §95 and §241
@@ -34997,6 +35533,8 @@ See [specification.md](specification.md#14-references). In addition:
 * Seibert, P., Raßloff, A., Kalina, K. A., Ambati, M., Kästner, M. (2022). Microstructure
   characterization and reconstruction in Python: MCRpy. *Integr. Mater. Manuf. Innov.* 11,
   450–466.
+* Shapiro, A., Dentcheva, D., Ruszczyński, A. (2009). *Lectures on Stochastic
+  Programming: Modeling and Theory*. SIAM, Philadelphia.
 * Byrd, R. H., Lu, P., Nocedal, J., Zhu, C. (1995). A limited memory algorithm for bound
   constrained optimization. *SIAM J. Sci. Comput.* 16, 1190–1208.
 * Lubachevsky, B. D., Stillinger, F. H. (1990). Geometric properties of random disk
@@ -37382,6 +37920,24 @@ See [specification.md](specification.md#14-references). In addition:
   91–106.
 * Zomorodian, A., Carlsson, G. (2005). Computing persistent homology. *Discrete Comput.
   Geom.* 33, 249–274.
+* Lurie, K. A., Cherkaev, A. V. (1984). Exact estimates of conductivity of composites
+  formed by two isotropically conducting media taken in prescribed proportion. *Proc. R.
+  Soc. Edinb. A* 99, 71–87.
+* Murat, F., Tartar, L. (1985). Calcul des variations et homogénéisation. In *Les
+  méthodes de l'homogénéisation : théorie et applications en physique*, Eyrolles, Paris,
+  319–369.
+* Horn, A. (1954). Doubly stochastic matrices and the diagonal of a rotation matrix.
+  *Am. J. Math.* 76, 620–630.
+* Dorn, W. S., Gomory, R. E., Greenberg, H. J. (1964). Automatic design of optimal
+  structures. *J. Méc.* 3, 25–52.
+* Guo, X., Zhang, W., Zhong, W. (2014). Doing topology optimization explicitly and
+  geometrically: a new moving morphable components based framework. *J. Appl. Mech.* 81,
+  081009.
+* Norato, J. A., Bell, B. K., Tortorelli, D. A. (2015). A geometry projection method for
+  continuum-based topology optimization with discrete elements. *Comput. Methods Appl.
+  Mech. Eng.* 293, 306–327.
+* Gallego, G., Yezzi, A. (2015). A compact formula for the derivative of a 3-D rotation
+  in exponential coordinates. *J. Math. Imaging Vis.* 51, 378–384.
 * de Borst, R. (1987). Computation of post-bifurcation and post-failure behavior of
   strain-softening solids. *Comput. Struct.* 25, 211–224.
 * Gutiérrez, M. A. (2004). Energy release control for numerical simulations of failure in
