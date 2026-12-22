@@ -1561,7 +1561,7 @@ def tensile_test(
 
     while True:
         strain = record["strain"][-1]
-        stopping.step(strain / max_strain, f"strain {strain:.3g} of {max_strain:.3g}")
+        stopping.step(strain / (max_strain or 1.0), f"strain {strain:.3g} of {max_strain:.3g}")
         target = disp + inc
         # tangent predictor: the grip moves, the free dofs follow the tangent
         trial = u.copy()

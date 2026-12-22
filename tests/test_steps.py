@@ -229,14 +229,14 @@ def _strip():
     return strip, Membrane(mesh, flow, thickness=0.5)
 
 
-def _tensile_test():
+def _tensile_test(end=0.1):
     from morphogen.laser.mechanics import tensile_test
 
     strip, membrane = _strip()
-    return lambda: tensile_test(strip, membrane, max_strain=0.1)
+    return lambda: tensile_test(strip, membrane, max_strain=end)
 
 
-def _structure_of_membranes():
+def _structure_of_membranes(end=0.2):
     from morphogen.laser.structures import load_test
 
     _, membrane = _strip()
@@ -244,7 +244,7 @@ def _structure_of_membranes():
     left, right = np.flatnonzero(x < x.min() + 1e-9), np.flatnonzero(x > x.max() - 1e-9)
     fixed = np.concatenate([2 * left, [2 * left[0] + 1]])
     return lambda: load_test(membrane, fixed, 2 * right, np.ones(len(right)), length=4.0,
-                             section=1.0, max_disp=0.2)  # fmt: skip
+                             section=1.0, max_disp=end)  # fmt: skip
 
 
 def _laser_heat():
@@ -428,6 +428,15 @@ def test_other_long_loops_stop():
     for loop in loops:
         with stoppable(event), pytest.raises(Stopped):
             loop()
+
+
+def test_a_test_that_ends_at_zero_has_its_first_step():
+    """Whose part of the path, 0 of 0, is told as nothing done."""
+    told = []
+    with stoppable(threading.Event(), lambda *step: told.append(step)):
+        for run in (_tensile_test(0.0), _structure_of_membranes(0.0)):
+            assert len(run().strain) == 2
+    assert [fraction for fraction, _ in told] == [0.0, 0.0]
 
 
 def test_what_a_step_tells_a_job():

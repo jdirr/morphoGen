@@ -368,7 +368,7 @@ def load_test(
         return False, trial, fi, Ki, state, max_iterations
 
     while True:
-        stopping.step(disp / max_disp, f"displacement {disp:.3g} of {max_disp:.3g}")
+        stopping.step(disp / (max_disp or 1.0), f"displacement {disp:.3g} of {max_disp:.3g}")
         target = disp + inc
         trial = u.copy()
         dpres = np.zeros(membrane.ndof)
