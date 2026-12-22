@@ -48,6 +48,12 @@ voxels:
   \big(n_f \cdot (x - c_i) - h_f\big)$, $\varphi_k = \tfrac12 \big(\min_{i \in k} g_i -
   \min_{j \notin k} g_j\big)$ over the cell of $x$ and those that share a vertex with it:
   the distance to the face between a cell of the phase and another, near it;
+* *cells of a square lattice* (automata, grown grains, geodesic cells, orientation maps):
+  with the indicators $\chi_k$ of the phases of the cells interpolated between their
+  centres, after a smoothing of $s$ cells if any, $\varphi_k = \tfrac{h}{2} \big(\max_{l
+  \ne k} \chi_l - \chi_k\big)$, $h$ the edge of the cells (times $\sqrt{2\pi}\, s$ if
+  larger): $h\,(\tfrac12 - \chi_1)$ for two phases, and the function of an image (§107)
+  for more;
 * *fractal sponges*: the solid is a union of cubes of edge $h = a / k^n$; the function is
   the signed distance in the maximum norm to the nearest cube of the other state among
   the 26 around that of the point (the largest of its distances to the faces towards

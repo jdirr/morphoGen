@@ -303,6 +303,9 @@ class GeodesicVoronoi(Model):
         if self.medium is not None and self.metric != "speed":
             raise ValueError("medium: for the metric speed")
 
+    def active_phases(self) -> dict[int, str]:
+        return {k: f"phase {k}" for k, p in enumerate(self.phase_fractions) if p > 0}
+
     @property
     def has_level_set(self) -> bool:
         return sorted(k for k, p in enumerate(self.phase_fractions) if p > 0) == [0, 1]

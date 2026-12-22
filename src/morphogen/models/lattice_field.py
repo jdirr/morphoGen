@@ -7,10 +7,12 @@ is resolution-independent like the other microstructures:
 * on its own lattice, it voxelizes to its cells exactly;
 * elsewhere, the indicator of phase 1 (or a continuous field, such as a concentration,
   when the process has one) is interpolated trilinearly, after an optional Gaussian
-  smoothing of ``smoothing`` cells, and thresholded; labels are taken from the nearest
-  cell;
+  smoothing of ``smoothing`` cells, and thresholded; labels, and the phases when there are
+  others than 0 and 1, are taken from the nearest cell;
 * its level set is smooth across the interface, so that conforming meshes (MMG)
-  follow the cells' boundaries, rounded at the corners.
+  follow the cells' boundaries, rounded at the corners; with other phases than 0 and 1,
+  each has its own function, from the indicators of all of them interpolated the same way
+  (that of an image, :mod:`morphogen.models.image`).
 """
 
 from __future__ import annotations
@@ -20,12 +22,12 @@ import math
 import zlib
 
 import numpy as np
-from scipy import ndimage
 
 from morphogen._jit import njit, prange
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
+from morphogen.models.implicit import band_of, functions_of_shares, smoothed, steepest
 
 
 @njit(parallel=True, cache=True)
@@ -100,7 +102,7 @@ class LatticeField(Microstructure):
     orientations
         Optional crystal orientations of the labels (Bunge Euler angles, degrees).
     smoothing
-        Gaussian smoothing, in cells, of the indicator of phase 1 before interpolation
+        Gaussian smoothing, in cells, of the indicators of the phases before interpolation
         (0: plain trilinear interpolation, which keeps one-cell features).
     field, threshold
         Optional continuous field per cell (e.g. a concentration) whose excursion
@@ -145,6 +147,7 @@ class LatticeField(Microstructure):
         self.threshold = float(threshold)
         self.attributes = dict(attributes or {})
         self._smoothed = None
+        self._shares: dict[int, np.ndarray] = {}
 
     # -- lattice -----------------------------------------------------------------------
 
@@ -168,6 +171,23 @@ class LatticeField(Microstructure):
     def has_labels(self) -> bool:
         return self.cell_labels is not None
 
+    def implicit_phases(self) -> list[int]:
+        """0 and 1, or the phases of the cells when there are others."""
+        return [0, 1] if self.binary else np.unique(self.phases).tolist()
+
+    @property
+    def phase_names(self) -> dict[int, str]:
+        """Those of its model; the phases by their numbers when the file in which its model
+        reads them is gone (an orientation map)."""
+        try:
+            return super().phase_names
+        except ValueError:
+            return {k: f"phase {k}" for k in self.implicit_phases()}
+
+    def _scale(self) -> float:
+        """The length that makes of a difference of indicators about a distance."""
+        return float(np.mean(self.cell_size)) * max(1.0, math.sqrt(2 * math.pi) * self.smoothing)
+
     def _level_cells(self) -> np.ndarray:
         """Cell values of the level set: negative in phase 1."""
         if self._smoothed is None:
@@ -175,40 +195,75 @@ class LatticeField(Microstructure):
                 lev = self.threshold - self.field.astype(np.float64)
             else:
                 lev = (self.phases == 1).astype(np.float64)
-            if self.smoothing > 0:
-                sigma = [self.smoothing if n > 1 else 0.0 for n in self.shape]
-                mode = "wrap" if self.domain.periodic else "nearest"
-                lev = ndimage.gaussian_filter(lev, sigma, mode=mode)
+            lev = smoothed(lev, self.smoothing, self.domain.periodic)
             if self.field is None:
-                scale = float(np.mean(self.cell_size)) * max(
-                    1.0, math.sqrt(2 * math.pi) * self.smoothing
-                )
-                lev = (0.5 - lev) * scale  # about the signed distance near the interface
+                lev = (0.5 - lev) * self._scale()  # about the signed distance near the interface
             self._smoothed = np.ascontiguousarray(lev)
         return self._smoothed
+
+    def _share_cells(self) -> dict[int, np.ndarray]:
+        """The indicator of each phase of the cells, smoothed (other phases than 0 and 1)."""
+        if not self._shares:
+            for k in self.implicit_phases():
+                chi = (self.phases == k).astype(np.float64)
+                self._shares[k] = np.ascontiguousarray(
+                    smoothed(chi, self.smoothing, self.domain.periodic)
+                )
+        return self._shares
 
     @property
     def lipschitz(self) -> float:
         """The largest slope of the trilinear interpolant of the lattice values."""
-        lev = self._level_cells()
-        slopes = []
-        for a in range(3):
-            if lev.shape[a] > 1:
-                d = np.abs(np.diff(lev, axis=a))
-                slopes.append(float(d.max()) / float(self.cell_size[a]))
-        return float(np.sqrt(np.sum(np.square(slopes)))) if slopes else 1.0
+        if max(self.shape) == 1:
+            return 1.0
+        if self.binary:
+            return steepest(self._level_cells(), self.cell_size)
+        slope = max(steepest(chi, self.cell_size) for chi in self._share_cells().values())
+        return slope * self._scale()
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """:meth:`level_at`: the level set of the lattice interpolated at the points."""
+        """:meth:`level_at`: the level set of the lattice interpolated at the points (two
+        phases; the functions of others: :meth:`phase_level_sets_at`)."""
+        if not self.binary:
+            raise NotImplementedError("level sets are defined for two-phase structures")
         return self.level_at(points)
+
+    def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
+        """The functions of the phases (see :meth:`Microstructure.phase_level_sets_at`): the
+        level set of two phases, or ``(max_{l != k} χ_l - χ_k) scale / 2``, ``χ_k`` the
+        indicators of the phases interpolated as that of phase 1 is for two."""
+        if self.binary:
+            return super().phase_level_sets_at(points, reach)
+        cells = self._share_cells()
+        shares = [self._values_at(chi, points) for chi in cells.values()]
+        return functions_of_shares(shares, cells, 2.0 / self._scale(), reach)
+
+    def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
+                        grid: Grid | None = None) -> VoxelImage:  # fmt: skip
+        if self.binary:
+            return super().phase_level_set(phase, shape, voxel_size=voxel_size, grid=grid)
+        phase = int(phase)
+        if phase not in self.implicit_phases():
+            raise ValueError(f"phase {phase}: the phases of this structure are "
+                             f"{self.implicit_phases()}")  # fmt: skip
+        if shape is None and voxel_size is None and grid is None:
+            grid = self.lattice
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        band = band_of(grid)
+        data = self._sample(
+            grid, lambda p: self.phase_level_sets_at(p, band)[phase].astype(np.float32)
+        )
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_at(self, points) -> np.ndarray:
         """Interpolated level set at points (negative in phase 1)."""
+        return self._values_at(self._level_cells(), points)
+
+    def _values_at(self, cells: np.ndarray, points) -> np.ndarray:
+        """The trilinear interpolation of the values of the cells at points."""
         pts = np.ascontiguousarray(np.asarray(points, dtype=float).reshape(-1, 3))
         out = np.empty(len(pts))
-        _trilinear(
-            self._level_cells(), self.domain.lower, self.cell_size, pts, self.domain.periodic, out
-        )
+        _trilinear(cells, self.domain.lower, self.cell_size, pts, self.domain.periodic, out)
         return out
 
     def _nearest(self, points) -> tuple[np.ndarray, ...]:
@@ -250,14 +305,11 @@ class LatticeField(Microstructure):
         meta = self.image_metadata()
         if ss == 1 and self._on_lattice(grid):
             return VoxelImage.from_grid(self.phases.copy(), grid, name="phase", metadata=meta)
-        if not self.binary:
-            if ss > 1:
-                raise ValueError("partial volumes are defined for two-phase structures")
-            data = self._sample(grid, lambda p: self.phases[self._nearest(p)])
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
         if ss == 1:
-            data = self._sample(grid, lambda p: (self.level_at(p) < 0).astype(np.uint8))
+            data = self._sample(grid, self.phases_at)
             return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
+        if not self.binary:
+            raise ValueError("partial volumes are defined for two-phase structures")
         fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
         inside = self._sample(fine, lambda p: (self.level_at(p) < 0).astype(np.float32))
         nx, ny, nz = grid.shape
@@ -277,10 +329,15 @@ class LatticeField(Microstructure):
         data = self._sample(grid, lambda p: self.level_at(p).astype(np.float32))
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
-    def contains(self, points) -> np.ndarray:
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): the sign of the level set (two phases), or the
+        phase of its cell."""
         if self.binary:
-            return self.level_at(points) < 0
-        return self.phases[self._nearest(points)] == 1
+            return (self.level_at(points) < 0).astype(np.uint8)
+        return self.phases[self._nearest(points)]
+
+    def contains(self, points) -> np.ndarray:
+        return self.phases_at(points) == 1
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the cell labels (int32 grain indices; -1: no grain), sampled from

@@ -145,6 +145,18 @@ class NucleationGrowthModel(_LatticeModel):
             )
         check_positive(self.coarsening_temperature, "coarsening_temperature", allow_zero=True)
 
+    def active_phases(self) -> dict[int, str]:
+        if self.phase_fractions is None:
+            return dict(self.phases)
+        out = {k: f"phase {k}" for k, p in enumerate(self.phase_fractions) if p > 0}
+        if self.time is not None:  # what is not transformed yet
+            out.setdefault(0, self.phases[0])
+        return dict(sorted(out.items()))
+
+    @property
+    def has_level_set(self) -> bool:  # type: ignore[override]
+        return sorted(self.active_phases()) == [0, 1]
+
     # -- kinetics ------------------------------------------------------------------------
 
     def _densities(self, domain: Domain | None) -> tuple[float, int]:

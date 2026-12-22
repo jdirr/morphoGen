@@ -32,7 +32,6 @@ takes the whole image, its faces wrapped.
 from __future__ import annotations
 
 import functools
-import math
 import os
 from dataclasses import dataclass
 from typing import ClassVar
@@ -43,6 +42,7 @@ from scipy import ndimage
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import functions_of_shares, smoothed, steepest
 from morphogen.seeding import SeedLike, make_rng
 
 WINDOWS = ("origin", "random")
@@ -290,7 +290,7 @@ class ImageStructure(Microstructure):
             self.n_phases = len(self.thresholds) + 1
             self._arrays = [np.ascontiguousarray(grey, dtype=np.float64)]
             self._scale = self._grey_scale(grey)
-            slope = self._slope(grey) / self._scale
+            slope = steepest(grey, self.spacing) / self._scale
         else:
             phases = fields[1]
             self.thresholds = ()
@@ -299,30 +299,12 @@ class ImageStructure(Microstructure):
             self._arrays = []
             for k in range(self.n_phases):
                 chi = (phases == k).astype(np.float64)
-                if sigma > 0.0:
-                    sig = [sigma if n > 1 else 0.0 for n in chi.shape]
-                    chi = ndimage.gaussian_filter(chi, sig, mode=self._edge_mode())
-                self._arrays.append(chi)
+                self._arrays.append(smoothed(chi, sigma, domain.periodic))
             self._scale = 2.0 / float(self.spacing[~planar].min() if (~planar).any() else 1.0)
-            slope = 2.0 * max(self._slope(a) for a in self._arrays) / self._scale
+            slope = 2.0 * max(steepest(a, self.spacing) for a in self._arrays) / self._scale
         self.lipschitz = max(float(slope), 1e-12)
 
     # -- the functions -------------------------------------------------------------------
-
-    def _edge_mode(self) -> str:
-        return "wrap" if self.domain.periodic else "nearest"
-
-    def _slope(self, array: np.ndarray) -> float:
-        """A bound of the slope of the trilinear interpolation of an array: the largest
-        differences between neighbours along each axis over the spacing, combined."""
-        parts = []
-        for axis in range(3):
-            if array.shape[axis] < 2:
-                parts.append(0.0)
-                continue
-            d = np.abs(np.diff(array, axis=axis)).max() / self.spacing[axis]
-            parts.append(float(d))
-        return math.sqrt(sum(p * p for p in parts))
 
     def _grey_scale(self, grey: np.ndarray) -> float:
         """The median of the gradient of the levels at the voxels next to a threshold."""
@@ -364,11 +346,8 @@ class ImageStructure(Microstructure):
                 f = np.maximum(edges[k] - g, g - edges[k + 1]) / self._scale
                 out[k] = np.clip(f, -reach, reach)
             return out
-        chis = np.stack([self._interpolate(a, coords) for a in self._arrays])
-        for k in range(self.n_phases):
-            others = np.delete(chis, k, axis=0).max(axis=0)
-            out[k] = np.clip((others - chis[k]) / self._scale, -reach, reach)
-        return out
+        shares = [self._interpolate(a, coords) for a in self._arrays]
+        return functions_of_shares(shares, range(self.n_phases), self._scale, reach)
 
     def implicit_phases(self) -> list[int]:
         return list(range(self.n_phases))

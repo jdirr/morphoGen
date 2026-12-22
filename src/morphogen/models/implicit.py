@@ -39,6 +39,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from scipy import ndimage
 
 from morphogen.domain import Grid
 
@@ -74,6 +75,47 @@ def point_functions(micro) -> bool:
     except NotImplementedError:
         return False
     return True
+
+
+# -- phases given cell by cell on a lattice (an image, a lattice field) ------------------------
+
+
+def smoothed(cells: np.ndarray, sigma: float, periodic: bool) -> np.ndarray:
+    """The values of the cells of a lattice smoothed by a Gaussian of ``sigma`` cells along
+    its axes of more than one cell (the faces of a periodic lattice wrapped)."""
+    if not sigma > 0.0:
+        return cells
+    sigmas = [sigma if n > 1 else 0.0 for n in cells.shape]
+    return ndimage.gaussian_filter(cells, sigmas, mode="wrap" if periodic else "nearest")
+
+
+def steepest(cells: np.ndarray, spacing) -> float:
+    """A bound of the slope of the trilinear interpolation of the values of the cells of a
+    lattice: their largest differences between neighbours along each axis, over the
+    spacing, combined."""
+    slopes = [
+        float(np.abs(np.diff(cells, axis=a)).max()) / float(spacing[a])
+        for a in range(3)
+        if cells.shape[a] > 1
+    ]
+    return math.sqrt(sum(s * s for s in slopes))
+
+
+def functions_of_shares(shares, phases, slope: float, reach: float = np.inf) -> dict:
+    """The functions of ``phases`` from their shares at points (``shares``, a row per phase:
+    the indicators of the phases, smoothed or not, interpolated between the cells):
+    ``(max_{l != k} χ_l - χ_k) / slope``, negative where the phase ``k`` has the largest
+    share, clipped to ``reach``. ``slope``: that of the difference of two shares across an
+    interface, which makes the functions about distances near it."""
+    n = len(shares)
+    before, after = [-np.inf] * n, [-np.inf] * n  # the largest of the shares of the others
+    for i in range(1, n):
+        before[i] = np.maximum(before[i - 1], shares[i - 1])
+        after[-1 - i] = np.maximum(after[-i], shares[-i])
+    return {
+        int(k): np.clip((np.maximum(before[i], after[i]) - shares[i]) / slope, -reach, reach)
+        for i, k in enumerate(phases)
+    }
 
 
 #: Voxels of the band around the interfaces to which the functions are clipped

@@ -14,7 +14,14 @@ from morphogen.automata.growth import (
     potts_coarsening,
     shape_volume_coefficient,
 )
-from morphogen.models import AggregationModel, LatticeField, NucleationGrowthModel
+from morphogen.mesh.conforming import conforming_mesh, has_mmg
+from morphogen.models import (
+    AggregationModel,
+    GeodesicVoronoi,
+    LatticeField,
+    NucleationGrowthModel,
+)
+from morphogen.morphology import volume_fraction
 
 # -- nucleation and growth -----------------------------------------------------------------
 
@@ -159,6 +166,46 @@ def test_nucleation_growth_structures(tmp_path):
         assert np.unique(poly.phases[grains == g]).size == 1
     window = model.generate(mg.Domain.cube(24.0, periodic=False), seed=4)
     assert window.shape == (48, 48, 48) and 0.1 < window.phases.mean() < 0.9
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        NucleationGrowthModel(
+            nucleation="continuous",
+            nucleation_rate=0.2,
+            time=2.0,
+            cell_size=0.4,
+            smoothing=0.7,
+            phase_fractions=(0.4, 0.3, 0.3),
+        ),
+        GeodesicVoronoi(n_cells=10, cell_size=0.4, phase_fractions=(0.4, 0.3, 0.3)),
+    ],
+    ids=["nucleation_growth", "geodesic_voronoi"],
+)
+def test_cells_of_three_phases(model):
+    """A lattice of three phases has a function of each, those of the voxels to the rounding
+    of its corners, and its meshes hold the three."""
+    micro = model.generate(mg.Domain.cube(4.0), seed=3)
+    assert micro.implicit_phases() == sorted(model.active_phases()) == [0, 1, 2]
+    image = micro.voxelize(shape=40)
+    share = np.bincount(image.data.ravel(), minlength=3) / image.data.size
+    assert share.min() > 0.03
+    values = micro.phase_level_sets_at(image.grid().center_points(), 0.2)
+    negative = np.stack([values[k] < 0 for k in range(3)])
+    assert np.all(negative.sum(axis=0) <= 1) and np.mean(negative.any(axis=0)) > 0.99
+    for k in range(3):
+        assert np.array_equal(
+            micro.phase_level_set(k, shape=40).data < 0, negative[k].reshape(image.shape)
+        )
+        assert volume_fraction(micro, k).value == pytest.approx(share[k], abs=0.04)
+    for function in (micro.level_set, lambda: micro.level_set_at(np.zeros((1, 3)))):
+        with pytest.raises(NotImplementedError, match="two-phase"):
+            function()
+    if has_mmg() and micro.smoothing:  # (the steps of the cells: many small elements)
+        mesh = conforming_mesh(micro, size=1.0, hausdorff=0.1)
+        volumes = np.bincount(mesh.phase, weights=mesh.volumes(), minlength=3) / 64.0
+        np.testing.assert_allclose(volumes, share, atol=0.04)
 
 
 def test_grain_growth_after_transformation():
