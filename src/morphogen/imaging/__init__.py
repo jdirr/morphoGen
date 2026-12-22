@@ -38,3 +38,7 @@ The names of the modules are imported when first used:
 Tong, Z. et al. (2026). Digital volume correlation challenge 2.0: an open, multimodal
 benchmark dataset. *Exp. Mech.* doi:10.1007/s11340-026-01385-0.
 """
+
+from morphogen import _lazy
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

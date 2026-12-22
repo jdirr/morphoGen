@@ -71,6 +71,7 @@ forms of :mod:`morphogen.contact.hertz` (Hertz, Sneddon, Cattaneo-Mindlin) are t
 the checks.
 """
 
+from morphogen import _lazy
 from morphogen.contact.experiments import (
     CompressionResult,
     IndentationResult,
@@ -111,3 +112,5 @@ __all__ = [
     "sneddon_cone",
     "walls",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

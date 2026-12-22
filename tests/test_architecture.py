@@ -2,6 +2,7 @@
 of a themed package in one theme, every command in one stage, and the pages, the command
 line and ``import morphogen`` that follow it."""
 
+import ast
 import json
 import subprocess
 import sys
@@ -10,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import morphogen as mg
-from morphogen import architecture
+from morphogen import _public, architecture
 from morphogen.cli import build_parser, main
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
@@ -149,6 +150,69 @@ def test_only_what_is_used_is_loaded():
     # the names of the root and its packages, whichever comes first
     assert "morphogen.domain" in loaded("import morphogen as mg; mg.Domain", "morphogen.domain")
     assert "morphogen.models" in loaded("from morphogen import Domain, models", *heavy)
+    # a module that its package does not import
+    code = "import morphogen as mg; mg.analysis.printability.printability; mg.automata.reaction"
+    assert loaded(code, "morphogen.automata.reaction") == {"morphogen.automata.reaction"}
+
+
+def test_every_module_is_reached_from_its_package():
+    """``mg.homogenization.fenicsx`` after ``import morphogen as mg``: a package imports all its
+    public modules itself, or gives the others by ``morphogen._lazy.attributes``."""
+    public = _public.public_modules()
+    for package in (name for name, is_package in public if is_package):
+        module = sys.modules[package]
+        if hasattr(module, "__getattr__"):
+            continue
+        imports = [n for n in ast.parse(Path(module.__file__).read_text(encoding="utf-8")).body
+                   if isinstance(n, ast.ImportFrom)]  # fmt: skip
+        imported = {n.module for n in imports}
+        imported |= {f"{n.module}.{a.name}" for n in imports for a in n.names}
+        left = {name for name, _ in public if name.rpartition(".")[0] == package} - imported
+        assert not left, f"end {package} with: __getattr__, __dir__ = _lazy.attributes(__name__)"
+
+
+THREADS = """
+import threading
+import morphogen as mg
+
+uses = [lambda: mg.mesh.VoxelMesh, lambda: mg.homogenization.Material,
+        lambda: mg.models.list_models(), lambda: mg.analysis.printability.printability]
+start, failed = threading.Barrier(len(uses)), []
+
+def use(call):
+    start.wait()
+    try:
+        call()
+    except BaseException as exc:
+        failed.append(repr(exc))
+
+threads = [threading.Thread(target=use, args=(call,)) for call in uses]
+[t.start() for t in threads], [t.join() for t in threads]
+assert not failed, failed
+"""
+
+
+def test_threads_that_load_the_library():
+    """Threads that each use a package for the first time do not stop each other, and the
+    interface answers its first request, each in a thread, once every package is loaded."""
+    assert "morphogen.fracture" in loaded(THREADS, "morphogen.fracture")  # (all of them)
+    code = """
+import threading
+threading.Thread(target=threading.Event().wait, daemon=True).start()
+from morphogen.homogenization import Material
+"""
+    assert loaded(code, "morphogen.fracture") == set()  # (an import loads what it names)
+    packages = {f"morphogen.{name}" for name in architecture.packages()} - {"morphogen.templates"}
+    packages = {name for name in packages if (Path(mg.__file__).parent / name[10:]).is_dir()}
+    code = """
+import tempfile, urllib.request
+from morphogen.gui.desktop import start_server
+with tempfile.TemporaryDirectory() as folder:
+    server, url = start_server(folder)
+    urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url + "favicon.ico").read()
+    server.shutdown(), server.server_close()
+"""
+    assert loaded(code, *packages) == packages
 
 
 @pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")

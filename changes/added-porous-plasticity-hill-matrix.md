@@ -11,5 +11,4 @@ TFEL 5.2's `GeneralisedGursonTvergaardNeedleman` of the brick (an orthotropic be
 Hill's criterion its equivalent stress), which MGIS integrates within 1e-10 of morphoGen
 along triaxial paths with coalescence and nucleation, viscous, and in finite strains.
 Rousselier's criterion (its vertex), kinematic hardening, the GPU and Z-mat's files refuse
-a Hill matrix. The revision of the kernels compiled into `update_points` and
-`update_points_finite` changes (`_KERNELS`), so that Numba's caches are compiled again.
+a Hill matrix.

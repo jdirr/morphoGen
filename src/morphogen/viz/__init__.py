@@ -7,6 +7,9 @@
   non-identical beams.
 """
 
+from morphogen import _lazy
 from morphogen.viz.png import colormap, decode_png, encode_png, slice_of, to_rgb, upscale
 
 __all__ = ["colormap", "decode_png", "encode_png", "slice_of", "to_rgb", "upscale"]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

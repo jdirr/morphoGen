@@ -7,6 +7,7 @@ coplanar germs, the sections of any structure), voxel hexahedra and surface mesh
 links of their nodes by the periods of an oblique lattice (multi-point constraints), and
 the whole cells of power diagrams of lattices of the plane."""
 
+from morphogen import _lazy
 from morphogen.mesh.ball import ball_mesh
 from morphogen.mesh.conforming import ImplicitBody, conforming_mesh, mirrored_mesh, mmg_executable
 from morphogen.mesh.curved import curved_mesh, curved_triangles
@@ -50,3 +51,5 @@ __all__ = [
     "voxel_mesh",
     "whole_cell_mesh",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

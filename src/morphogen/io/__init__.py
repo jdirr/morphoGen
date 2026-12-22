@@ -51,6 +51,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from morphogen import _lazy
 from morphogen.image import VoxelImage
 from morphogen.io.amitex import (
     amitex_stiffness,
@@ -389,3 +390,5 @@ __all__ = [
     "write_vtu_tri",
     "write_xdmf",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

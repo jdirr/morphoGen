@@ -6,6 +6,7 @@ the mixed finite elements of a displacement and generalized degrees of freedom
 (:mod:`morphogen.micromorphic.damage`) and a micromorphic ductile damage of
 elasto-viscoplastic solids (:mod:`morphogen.micromorphic.ductile`)."""
 
+from morphogen import _lazy
 from morphogen.micromorphic.damage import DamageProblem, MicromorphicDamage
 from morphogen.micromorphic.ductile import DuctileProblem, MicromorphicDuctile
 from morphogen.micromorphic.microfoam import (
@@ -29,3 +30,5 @@ __all__ = [
     "PathResult",
     "characteristic_length",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

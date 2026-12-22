@@ -42,6 +42,7 @@ The chain of a study (after Wang's thesis, PIMM 2022, and the ANR project SCOLAS
 * :mod:`morphogen.laser.run`: configuration files and outputs (``morphogen laser``).
 """
 
+from morphogen import _lazy
 from morphogen.laser.architectures import (
     design_membrane,
     periodic_lines,
@@ -232,3 +233,5 @@ __all__ = [
     "yld2000_from_data",
     "yld2000_profile",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

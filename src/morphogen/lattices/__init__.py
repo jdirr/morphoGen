@@ -46,6 +46,7 @@ Typical use::
     result.write_vtu("lattice.vtu")
 """
 
+from morphogen import _lazy
 from morphogen.lattices.analysis import (
     BeamModel,
     BeamResult,
@@ -172,3 +173,5 @@ __all__ = [
     "train_surrogate",
     "with_plates",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

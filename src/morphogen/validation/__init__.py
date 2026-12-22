@@ -109,6 +109,7 @@ The verification of the code against reference solutions is elsewhere
 *Verification and validation* sets them in one vocabulary.
 """
 
+from morphogen import _lazy
 from morphogen.validation.comparison import (
     ValidationComparison,
     compare,
@@ -177,3 +178,5 @@ __all__ = [
     "trajectory_errors",
     "uniaxial_reaction",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

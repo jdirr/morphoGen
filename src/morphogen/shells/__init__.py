@@ -28,3 +28,7 @@ shells in three dimensions, curved, of variable kinematics, through finite rotat
 The names of the modules are imported when first used:
 ``from morphogen.shells.panel import Panel``.
 """
+
+from morphogen import _lazy
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

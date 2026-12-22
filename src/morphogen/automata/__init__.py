@@ -15,6 +15,7 @@
   neighbourhoods.
 """
 
+from morphogen import _lazy
 from morphogen.automata.engine import (
     UPDATES,
     CellularAutomaton,
@@ -72,3 +73,5 @@ __all__ = [
     "random_state",
     "sublattices",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

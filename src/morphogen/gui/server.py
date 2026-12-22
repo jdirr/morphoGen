@@ -21,6 +21,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from morphogen import __version__
+from morphogen._lazy import load_packages
 from morphogen._utils import to_jsonable
 from morphogen.gui import api, tools
 
@@ -54,6 +55,13 @@ class GuiServer(ThreadingHTTPServer):
         self.session = api.Session(session_dir)
         self.jobs: dict[str, api.OptimizationJob | api.SimulationJob | tools.ToolJob] = {}
         self.jobs_lock = threading.Lock()
+
+    def serve_forever(self, poll_interval: float = 0.5) -> None:
+        """Answer the requests, each in a thread of its own, once the library is loaded: two
+        threads that load it at the same time can stop each other (:mod:`morphogen._lazy`)."""
+        load_packages()
+        tools.catalog()
+        super().serve_forever(poll_interval)
 
 
 class Handler(BaseHTTPRequestHandler):

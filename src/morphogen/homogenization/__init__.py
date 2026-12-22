@@ -64,6 +64,7 @@ Typical use::
     results["bulk_modulus.kubc"].value
 """
 
+from morphogen import _lazy
 from morphogen.homogenization.acoustics import (
     absorption,
     acoustic_parameters,
@@ -323,3 +324,5 @@ __all__ = [
     "train_ntfa",
     "wave_attenuation",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

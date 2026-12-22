@@ -166,6 +166,7 @@ src/morphogen/
   stopping.py         the steps of long computations: where they stop, how far they are
   gpu.py              the device of the FFT solvers: CPU or NVIDIA GPU (CuPy)
   _public.py          the public names, for the API reference and its test
+  _lazy.py            packages and modules loaded on first use, by one thread at a time
   _jit.py             njit and prange: Numba, its caches follow what a kernel compiles in
   _platform.py        settings of the process that depend on the operating system
   templates/          example configurations (morphogen template <name>)

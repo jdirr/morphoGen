@@ -433,9 +433,10 @@ class PlasticProblem:
             snaps.append(u.copy())
             kept.append(state.copy())
         targets = list(np.asarray(loads, dtype=float))
+        path, gone = float(np.abs(np.diff(targets, prepend=0.0)).sum()) or 1.0, 0.0
         cuts = 0
         while targets:
-            stopping.step(lam / (targets[-1] or 1.0), f"load factor {lam:.3g} of {targets[-1]:.3g}")
+            stopping.step(gone / path, f"load factor {lam:.3g}, towards {targets[-1]:.3g}")
             target = targets[0]
             self._dt = (target - lam) * duration
             trial = w.copy()
@@ -474,6 +475,7 @@ class PlasticProblem:
                     raise RuntimeError(f"plastic problem: no convergence at load {target:g}")
                 targets.insert(0, 0.5 * (lam + target))
                 continue
+            gone += abs(target - lam)
             w, state, lam, cuts = trial, new_state, target, 0
             targets.pop(0)
             u = t @ w + lam * g

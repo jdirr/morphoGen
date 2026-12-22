@@ -48,6 +48,7 @@ The names of the notation are imported with the package; those of the other modu
 when first used.
 """
 
+from morphogen import _lazy
 from morphogen.kirigami.notation import (
     Cut,
     Design,
@@ -64,43 +65,27 @@ from morphogen.kirigami.notation import (
 
 #: The names of the package from its other modules, imported on first use
 _LAZY = {
-    "ArchimedeanSheet": "archimedean",
-    "archimedean_tiling": "archimedean",
-    "check": "checks",
-    "CheckReport": "checks",
-    "Issue": "checks",
-    "mesh_sheet": "mesh",
-    "material_area": "mesh",
-    "SheetMesh": "mesh",
-    "MeshError": "mesh",
-    "Material": "plate",
-    "PET": "plate",
-    "Plate": "plate",
-    "Membrane": "plate",
-    "Shell": "shell",
-    "simulate": "plate",
-    "read_cut_file": "files",
-    "write_svg": "files",
-    "write_dxf": "files",
-    "write_stl": "files",
-    "write_mesh": "files",
+    "ArchimedeanSheet": "morphogen.kirigami.archimedean",
+    "archimedean_tiling": "morphogen.kirigami.archimedean",
+    "check": "morphogen.kirigami.checks",
+    "CheckReport": "morphogen.kirigami.checks",
+    "Issue": "morphogen.kirigami.checks",
+    "mesh_sheet": "morphogen.kirigami.mesh",
+    "material_area": "morphogen.kirigami.mesh",
+    "SheetMesh": "morphogen.kirigami.mesh",
+    "MeshError": "morphogen.kirigami.mesh",
+    "Material": "morphogen.kirigami.plate",
+    "PET": "morphogen.kirigami.plate",
+    "Plate": "morphogen.kirigami.plate",
+    "Membrane": "morphogen.kirigami.plate",
+    "Shell": "morphogen.kirigami.shell",
+    "simulate": "morphogen.kirigami.plate",
+    "read_cut_file": "morphogen.kirigami.files",
+    "write_svg": "morphogen.kirigami.files",
+    "write_dxf": "morphogen.kirigami.files",
+    "write_stl": "morphogen.kirigami.files",
+    "write_mesh": "morphogen.kirigami.files",
 }
-
-
-def __getattr__(name: str):
-    module = _LAZY.get(name)
-    if module is None:
-        raise AttributeError(f"module 'morphogen.kirigami' has no attribute {name!r}")
-    import importlib
-
-    value = getattr(importlib.import_module(f"morphogen.kirigami.{module}"), name)
-    globals()[name] = value
-    return value
-
-
-def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(_LAZY))
-
 
 __all__ = [
     "PET",
@@ -135,3 +120,5 @@ __all__ = [
     "write_stl",
     "write_svg",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__, _LAZY)

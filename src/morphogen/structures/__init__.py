@@ -40,6 +40,7 @@ Typical use::
     result.write_vtu("bracket.vtu")
 """
 
+from morphogen import _lazy
 from morphogen.structures.conditions import (
     Condition,
     Selection,
@@ -98,3 +99,5 @@ __all__ = [
     "traction",
     "von_mises",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

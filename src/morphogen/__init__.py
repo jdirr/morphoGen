@@ -22,8 +22,9 @@ Typical use::
     # behaviours assembled from bricks, identified on tests (morphogen.behaviours)
     law = mg.behaviours.Behaviour.from_formula("spring(200e3) - (slider(250) | spring(2e3))")
 
-Every package of the library is reached from ``mg`` (``mg.models``, ``mg.fracture``, ...)
-and loaded on first use: ``import morphogen`` alone loads none of them.
+Every package of the library and its modules are reached from ``mg`` (``mg.models``,
+``mg.fracture``, ``mg.analysis.printability``...) and loaded on first use: ``import
+morphogen`` alone loads none of them.
 :mod:`morphogen.architecture` maps them: their layers, what each does, the stages of a
 study (``morphogen map`` prints it).
 """
@@ -32,6 +33,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from morphogen import _lazy
 from morphogen._version import __version__
 
 if TYPE_CHECKING:  # what editors and type checkers read; Python loads them on first use
@@ -70,28 +72,7 @@ _NAMES = {
 }
 
 
-def __getattr__(name: str):
-    """``mg.models``, ``mg.fracture``... (every package and module of the library) and the
-    names of :data:`_NAMES` (``mg.Domain``), loaded on first use."""
-    from importlib import import_module
-    from importlib.util import find_spec
-
-    if name in _NAMES:
-        found = getattr(import_module(_NAMES[name]), name)
-    elif not name.startswith("_") and find_spec(f"morphogen.{name}") is not None:
-        found = import_module(f"morphogen.{name}")
-    else:
-        raise AttributeError(f"module 'morphogen' has no attribute {name!r}")
-    globals()[name] = found
-    return found
-
-
-def __dir__() -> list[str]:
-    from pkgutil import iter_modules
-
-    modules = {m.name for m in iter_modules(__path__) if not m.name.startswith("_")}
-    return sorted(set(globals()) | set(_NAMES) | modules)
-
+__getattr__, __dir__ = _lazy.attributes(__name__, _NAMES)
 
 __all__ = [
     "Domain",

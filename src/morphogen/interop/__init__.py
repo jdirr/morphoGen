@@ -20,3 +20,7 @@
                          against their discretization, validation, uncertainties, calibration
 =======================  ===========================================================================
 """
+
+from morphogen import _lazy
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

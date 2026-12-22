@@ -19,6 +19,7 @@
   anisotropy of their mean stiffness).
 """
 
+from morphogen import _lazy
 from morphogen.rve.scaling import (
     ScalingLaw,
     SizeStatistics,
@@ -80,3 +81,5 @@ __all__ = [
     "window_statistics",
     "window_tensors",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

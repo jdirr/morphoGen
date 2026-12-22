@@ -1,5 +1,6 @@
 """Morphological measurements on voxel images."""
 
+from morphogen import _lazy
 from morphogen.analysis.anisotropy import (
     Fabric,
     HoleEffect,
@@ -245,3 +246,5 @@ __all__ = [
     "wasserstein",
     "wrapping",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

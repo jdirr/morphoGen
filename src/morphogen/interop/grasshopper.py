@@ -336,7 +336,10 @@ def hops_app(app=None):
 
 def serve(host: str = "127.0.0.1", port: int = 5000) -> None:
     """The components served at ``http://host:port/morphogen/<name>`` until stopped."""
+    from morphogen._lazy import load_packages
+
     hops = hops_app()
+    load_packages()  # (before the requests, which may come in several threads)
     print(f"morphoGen's components of Grasshopper (Hops) at http://{host}:{port}{ROOT}/: "
           + ", ".join(c.uri.rsplit("/", 1)[-1] for c in dict.fromkeys(
               hops._components.values())), flush=True)  # fmt: skip

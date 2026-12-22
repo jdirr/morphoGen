@@ -42,6 +42,7 @@ Typical use::
     law = Behaviour.from_formula("spring(200e3) - (slider(250) | spring(2e3))")
 """
 
+from morphogen import _lazy
 from morphogen.behaviours.bricks import (
     CRITERIA,
     FLOWS,
@@ -140,3 +141,5 @@ __all__ = [
     "shear",
     "tension",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

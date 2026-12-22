@@ -38,6 +38,7 @@ of a behaviour.
   ``morphogen mfront``, the AMITEX and Abaqus exports).
 """
 
+from morphogen import _lazy
 from morphogen.learning.behaviour import (
     LearnedBehaviour,
     LearnedLaw,
@@ -102,3 +103,5 @@ __all__ = [
     "stress_scales",
     "train",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

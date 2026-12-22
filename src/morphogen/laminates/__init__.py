@@ -23,6 +23,7 @@ The model ``composite_laminate`` (:class:`morphogen.models.CompositeLaminate`) m
 laminate a microstructure of morphoGen.
 """
 
+from morphogen import _lazy
 from morphogen.laminates.clt import Failure, Laminate, Layer, Progressive, Response
 from morphogen.laminates.failure import CRITERIA, failure_index, strength_ratio
 from morphogen.laminates.plies import CATALOG_NAMES, KINDS, Ply, catalog
@@ -41,3 +42,5 @@ __all__ = [
     "failure_index",
     "strength_ratio",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

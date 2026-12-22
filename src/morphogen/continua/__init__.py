@@ -27,6 +27,7 @@ gradient media, their finite elements, their crystal plasticity and their homoge
 * :mod:`morphogen.continua.meshes`: the meshes of the benchmarks.
 """
 
+from morphogen import _lazy
 from morphogen.continua.analytical import (
     cosserat_hole_concentration,
     cosserat_shear_layer,
@@ -164,3 +165,5 @@ __all__ = [
     "transport_gradient",
     "voigt_reuss",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

@@ -62,4 +62,4 @@ def step(fraction: float, message: str = "") -> None:
     checkpoint()
     report = getattr(_local, "report", None)
     if report is not None:
-        report(fraction, message)
+        report(min(max(fraction, 0.0), 1.0), message)

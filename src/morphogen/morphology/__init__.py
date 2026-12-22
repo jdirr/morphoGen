@@ -33,6 +33,7 @@ random closed sets without the bias of a discretization:
   parameters of the model ``long_fibers`` identified from them.
 """
 
+from morphogen import _lazy
 from morphogen.morphology.balls import (
     BallUnion,
     DiscUnion,
@@ -90,3 +91,5 @@ __all__ = [
     "union_of_discs",
     "volume_fraction",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

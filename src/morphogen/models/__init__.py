@@ -11,6 +11,7 @@ The point processes, tessellations, fields, leaves, growths and lattices take an
 along principal axes preserving volumes (:mod:`morphogen.models.affine`).
 """
 
+from morphogen import _lazy
 from morphogen.models.affine import AffineStructure, Anisotropy
 from morphogen.models.aggregates import AggregateUnion, BooleanAggregates
 from morphogen.models.aperiodic import AperiodicTiling
@@ -423,3 +424,5 @@ __all__ = [
     "model_from_config",
     "register",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)

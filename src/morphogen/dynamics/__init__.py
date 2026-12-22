@@ -24,6 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from morphogen import _lazy
 from morphogen.dynamics.model import (
     LOADINGS,
     ExplicitLoading,
@@ -184,3 +185,5 @@ __all__ = [
     "write_frames",
     "write_tables",
 ]
+
+__getattr__, __dir__ = _lazy.attributes(__name__)
