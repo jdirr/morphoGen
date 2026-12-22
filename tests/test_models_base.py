@@ -1,5 +1,6 @@
 """Model registry, configuration round trips and serialization of realizations."""
 
+import dataclasses
 import json
 
 import numpy as np
@@ -946,6 +947,34 @@ def test_config_and_json_round_trips(name):
     # same seed, same realization; another seed, another one
     again = model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=3).voxelize(shape=24)
     assert np.array_equal(again.data, a.data)
+
+
+#: What a parameter that is None needs beside it, given in its place
+BESIDE_NONE = {
+    ("box_aggregates", "volume_fraction"): {"intensity": 0.002},
+    ("reaction_diffusion", "pattern"): {"feed": 0.04, "kill": 0.06},
+}
+
+
+@pytest.mark.parametrize("name", sorted(CONFIGS))
+def test_a_parameter_that_is_none_is_read_again_as_none(name):
+    """No core, no laths: None is written where it is not the default, that the model read
+    again would have in its place; and nowhere else."""
+    needs(name)
+    model = model_from_config({"type": name, **CONFIGS[name][0]})
+    assert None not in model.to_config().values()
+    for f in dataclasses.fields(model):
+        if "None" not in f.type:
+            continue
+        try:
+            beside = BESIDE_NONE.get((name, f.name), {})
+            other = dataclasses.replace(model, **{f.name: None}, **beside)
+        except ValueError:  # one of two parameters, the other not given
+            assert f.default is None, f.name
+            continue
+        config = other.to_config()
+        assert model_from_config(json.loads(json.dumps(config))) == other, f.name
+        assert (f.name in config) == (f.default is not None), f.name
 
 
 def test_a_list_of_numbers_takes_one_number():

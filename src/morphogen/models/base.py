@@ -242,10 +242,15 @@ class Model(ABC):
     # -- configuration -------------------------------------------------------------
 
     def to_config(self) -> dict:
+        """The model as the ``model`` section of a configuration, that
+        :func:`model_from_config` reads again as an equal model. A parameter that is None is
+        written where its default is something else (``core`` of a rope without a core)."""
         cfg: dict[str, Any] = {"type": self.name}
         for f in dataclasses.fields(self):
             value = getattr(self, f.name)
             if value is None:
+                if f.default is not None:
+                    cfg[f.name] = None
                 continue
             if isinstance(value, (Distribution, OrientationDistribution)):
                 value = value.to_config()

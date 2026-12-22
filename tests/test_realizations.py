@@ -1,6 +1,7 @@
 """The realization ``k`` of a configuration is the same one for the run, for the commands that
 draw it (``view``, ``printability``, ``frame-stiffness``) and for the page of the interface; the
-configurations that the interface writes keep the seed of the morphology, 0 included."""
+configurations that the interface writes keep the seed of the morphology, 0 included, and the
+parameters of its model that are None."""
 
 import json
 import re
@@ -8,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 import morphogen
 from morphogen import cli, parallel, pipeline
@@ -159,6 +161,30 @@ def test_the_tools_that_write_a_configuration_keep_the_seed(tool, tmp_path, monk
         job._run()
         assert job.status()["error"] == "ValueError: read"
     assert seeds == [0, 7, 1]
+
+
+# -- the parameters that are None -----------------------------------------------------------
+
+
+def test_the_page_keeps_the_none_of_a_morphology(tmp_path):
+    """A structure drawn with a parameter set to None, where the default is something else, is
+    simulated as it is; the blank fields of the form have their defaults."""
+    session = api.Session(tmp_path)
+    params = {"intensity": 0.2, "volume_fraction": None, "edges": "", "grain_intensity": None}
+    out = api.generate({"model": "box_aggregates", "params": params, "domain": {"size": 6.0},
+                        "seed": 1, "resolution": 8}, session)  # fmt: skip
+    item = session.item(out["item"]["key"], ("morphology",))
+    assert item["model"]["volume_fraction"] is None and item["model"]["grain_intensity"] == 10.0
+    job = api.SimulationJob({"source": item["key"], "method": "fft", "shape": 8,
+                             "materials": ELASTIC}, session)  # fmt: skip
+    text = yaml.safe_dump(api.simulation_config(job.request, tmp_path))
+    assert model_from_config(yaml.safe_load(text)["model"]) == item["micro"].model
+    assert api._model_config(
+        {"model": "wire_rope", "params": {"core": "", "lay_length": None}}
+    ) == {"type": "wire_rope"}
+
+
+# -- the seed 0, in the sources -------------------------------------------------------------
 
 
 def test_no_seed_is_tested_for_its_truth():

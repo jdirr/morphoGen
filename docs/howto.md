@@ -49,6 +49,11 @@ print([p["name"] for p in get_model("hardcore_spheres").parameters()])
 packing = model_from_config({"type": "hardcore_spheres", "radius": 1.0, "volume_fraction": 0.2})
 ```
 
+A parameter left out takes its default; `null` (`None`) says that there is none, where the
+model allows it: `lath_width: null`, a steel without laths, `core: null`, a rope without a
+core. `model.to_config()` writes the model back, these `null` included, and
+`model_from_config` reads it as an equal model.
+
 ### ... put inclusions in a matrix that has its own structure?
 
 Models combine (union, intersection, difference, inclusions in a matrix) and nest

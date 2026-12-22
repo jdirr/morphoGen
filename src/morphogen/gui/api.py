@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import csv
+import dataclasses
 import itertools
 import os
 import re
@@ -228,6 +229,19 @@ def models() -> list[dict]:
 def _clean(params: dict) -> dict:
     """Parameters from the form: empty values are left to their defaults."""
     return {k: v for k, v in params.items() if v not in (None, "")}
+
+
+def _model_config(request: dict) -> dict:
+    """The configuration of the model of a request, its empty parameters left to their defaults
+    but for the None of a morphology (``core`` of a rope without a core): that of a parameter
+    that may be None and is something else by default."""
+    params = request.get("params", {})
+    kept = {
+        f.name: None
+        for f in dataclasses.fields(get_model(request["model"]))
+        if f.default is not None and "None" in str(f.type) and params.get(f.name, "") is None
+    }
+    return {"type": request["model"], **_clean(params), **kept}
 
 
 def _domain(spec: dict) -> Domain:
@@ -690,7 +704,7 @@ def generate(request: dict, session: Session | None = None) -> dict:
     """One realization (the realization 0 of a run with its seed): sections of its level
     set at ``resolution`` pixels per edge, summary, theory and measures; kept as a
     morphology in the workspace of the ``session``."""
-    model = model_from_config({"type": request["model"], **_clean(request.get("params", {}))})
+    model = model_from_config(_model_config(request))
     spec = request.get("domain", {})
     domain = _domain(spec)
     seed = _seed(request.get("seed"))
@@ -774,7 +788,7 @@ def _planar(micro) -> bool:
 def formation(request: dict) -> dict:
     """Middle sections of a structure along its formation (automata, reaction-diffusion,
     nucleation and growth, aggregation), from the initial state to the realization."""
-    model = model_from_config({"type": request["model"], **_clean(request.get("params", {}))})
+    model = model_from_config(_model_config(request))
     if not hasattr(model, "evolution"):
         raise ValueError(f"model {model.name} has no formation history (automata and growth do)")
     frames = int(request.get("frames", 20))
@@ -1225,7 +1239,7 @@ def simulation_config(request: dict, folder: Path) -> dict:
     conforming mesh from its level set (``method: fe``) or its voxels (``fft``), the
     apparent ``property`` with its fields; the figures and the video chosen (``video``,
     "none" by default: the export draws them)."""
-    model = {"type": request["model"], **_clean(request.get("params", {}))}
+    model = _model_config(request)
     dom = request.get("domain", {})
     size = dom.get("size", 10.0)
     periodic = bool(dom.get("periodic", True))
