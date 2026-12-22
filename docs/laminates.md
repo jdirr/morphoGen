@@ -12,7 +12,7 @@ package computes:
 It also designs filament-wound pressure vessels: the netting of their cylinder, their
 geodesic isotensoid domes and the burst of their wall. The model `composite_laminate` makes
 a laminate a microstructure of morphoGen. The formulas are in the
-[theory notes](theory.md) (§229 to §231), the classes and functions in the
+[theory notes](theory.md) (§229 to §231, §326), the classes and functions in the
 [API reference](api.md).
 
 Units are those of the [library of materials](library.md): Pa, m, kg/m³, 1/K; resultants in
@@ -61,6 +61,8 @@ The catalog (`catalog()`) gathers these plies:
 - the four laminae of the World-Wide Failure Exercise (AS4/3501-6, T300/BSL914C,
   E-glass/LY556, E-glass/MY750), from the table of its paper (§6);
 - T700S/epoxy, from Toray's data sheet;
+- IM7/8552, from the characterization of NASA (Maurya et al. 2023), with its shear law
+  (§7);
 - their fabrics, a glass mat and a carbon 3D weave;
 - Al 7075-T6, Ti-6Al-4V and S355 steel plates;
 - alumina and silicon carbide tiles;
@@ -256,7 +258,67 @@ exercise, final failures filled, initial failures and leakages hollow: a lamina 
 E-glass/MY750, (90/±30)s, the quasi-isotropic laminate and the ±55°
 tubes](_static/wwfe_envelopes.png)
 
-## 7. Delamination
+## 7. Compressive strength by kinking
+
+The compressive strength of a unidirectional ply is set by its fibres kinking, from the
+misalignment of their bands under the shear of the matrix. `morphogen.laminates.kinking`
+gives it from the law of that misalignment:
+- measured: a fibre orientation of an image, its angles;
+- a model's: a law of `orientations`;
+- a normal law;
+- one angle.
+
+```python
+from morphogen.laminates import catalog
+from morphogen.laminates.kinking import ShearLaw, im7_8552_shear_curves, kinking_strength, peak
+
+ply = catalog("im7_8552")
+law = ply.extra["shear_law"]  # Ramberg & Osgood's law of its shear tests
+r = kinking_strength(ply, None, {"type": "normal", "mean": 0.0, "sd": 1.0})
+r.strength / 1e6, r.strain  # 1716 MPa at 1.57 % strain, its fibres softening
+peak(law, 1.0)[0] / 1e6  # all the fibres at 1 degree: 1951 MPa
+designed = r.ply(ply)  # the ply with this strength as its Xc
+
+gamma, tau = im7_8552_shear_curves()["IM7S12-1"]  # one test of the report
+one = ShearLaw.fit(gamma, tau)  # its own law
+kinking_strength(ply, one, 1.0).strength / 1e6
+# a law as the papers write it, gamma = tau / G + K (tau / tau_ref)^n (MPa)
+t700 = ShearLaw.from_coefficient(4000.0, 0.0008, 34.0, 7.0)  # Ueda et al. 2021, Fig. 7
+peak(t700, 1.0)[0]  # 1337 MPa, their Table 1: 1340
+```
+
+A `FibreOrientation` measured in a scan ([measures](measures.md#the-orientation-of-fibres))
+is a law too: `kinking_strength(ply, None, orientation)` takes the angles of its voxels.
+
+**Each angle.** The fibres of one angle `φ` kink at the peak of `τ / (φ + γ(τ))`, the shear
+`τ` of the band against its rotation `γ`. This is Budiansky & Fleck's closed form for
+Ramberg & Osgood's law (`peak`). Along the path, the ply turned by `φ + γ` gives the strain,
+its shear at its secant modulus (Ichihara et al. 2026; `modulus="tangent"` for Ueda et
+al. 2023's), its fibres softening in compression by the ply's `softening` (Keryvin &
+Marchandise 2024; Murphey et al. 2015 for IM7). Where the strain turns back, the ply jumps
+to the branch where it rises again. `peak` also takes a band inclined to the fibres
+(Budiansky & Fleck's `β`).
+
+**The law.** The curves of the angles, in bins of 0.01°, are summed at equal strains,
+weighted by their probabilities (Ueda et al. 2023; Ichihara et al. 2026). The strength is
+the peak of that sum. A spread law is weaker than its RMS angle predicts when the spread is
+narrow, and stronger when it is wide. For IM7/8552 and a normal law of standard deviation
+0.5°, 1°, 2° and 3°, the strengths are 2124, 1716, 1408 and 1237 MPa. All the fibres at
+those angles would give 2600, 1951, 1348 and 1050 MPa. `gauge` gives the strains that a
+strain gauge longer than the kink band records.
+
+The functions reproduce the published values: Ueda et al. (2021, Table 1) within 0.7 %,
+Ichihara et al. (2026, Table 2) to the digit, Ueda et al. (2023) within 0.2 % with their
+tangent modulus. The theory notes (§326) list the two slips of Ueda et al. (2021) that this
+reproduction found.
+
+The catalog's IM7/8552 holds the moduli and strengths of NASA's report, but no `Xc`: its
+axial compression specimens crushed at their ends. Its shear law is fitted to the report's
+three V-notched beam curves, which morphoGen ships (`im7_8552_shear_curves`): `G` 4.49 GPa
+(the report's), `τ_y` 82.2 MPa, `n` 6.28 (theory notes, §326). Its fibres soften by 11.5,
+from Murphey et al.'s measurement on IM7/8552.
+
+## 8. Delamination
 
 `morphogen.laminates.delamination` models the plies as solid-like shells (their nodes on
 their faces, a stretch through their thickness) and opens cohesive interfaces between the
@@ -305,7 +367,7 @@ the number of plies under them) and where they are bonded; `fracture.control.fol
 loads it by prescribed displacements and forces. `morphogen.validation.delamination`
 predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
 
-## 8. What is checked
+## 9. What is checked
 
 `tests/test_laminates.py` checks (and `tests/test_delamination.py`, the last item):
 - **Plies:** the stiffness of a ply and its turns, and the invariants of Tsai & Pagano as the
@@ -331,6 +393,10 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
     area against the integrals of its meridian;
   - the tank: its burst at the netting pressure, its matrix cracking first, glass heavier.
 - **The model:** its theory and voxels, and its round trip.
+- **Kinking** (`tests/test_kinking.py`): Budiansky & Fleck's peak against the largest
+  stress found by brute force, its limits (Budiansky's elastic-plastic matrix and Argon's
+  rigid one), the strength of one angle equal to its peak, the laws of angles, the shear
+  law and its fit, IM7/8552's curves against the report's peaks and its law refitted.
 - **Delamination** (`tests/test_delamination.py`): the 3D stiffness of a ply; the
   solid-like shell (its forces the derivatives of its energy, its tangent exact, no energy
   under a finite rigid motion); a thin strip free of locking; the levers and the exponent
@@ -346,8 +412,13 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
 
 ## References
 
+* Argon, A. S. (1972). Fracture of composites. In *Treatise on Materials Science and
+  Technology*, vol. 1, Academic Press, New York, 79–114.
 * Azzi, V. D., Tsai, S. W. (1965). Anisotropic strength of composites. *Exp. Mech.* 5,
   283–288.
+* Budiansky, B. (1983). Micromechanics. *Comput. Struct.* 16, 3–12.
+* Budiansky, B., Fleck, N. A. (1993). Compressive failure of fibre composites. *J. Mech.
+  Phys. Solids* 41, 183–211.
 * Cox, B. N., Flanagan, G. (1997). Handbook of analytical methods for textile composites.
   NASA CR-4750.
 * Dávila, C. G., Camanho, P. P. (2003). Failure criteria for FRP laminates in plane stress.
@@ -361,10 +432,22 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
   Fiber reinforced composites. *Polym. Eng. Sci.* 18, 496–504.
 * Hashin, Z. (1980). Failure criteria for unidirectional fiber composites. *J. Appl. Mech.*
   47, 329–334.
+* Ichihara, N., Ueda, M., Ogihara, S., Pinho, S. T., Pimenta, S. (2026). Estimation of
+  axial compressive strength of unidirectional carbon fiber-reinforced plastics using
+  deviation angles. *Compos. Part A* 210, 110136.
 * Ishikawa, T., Chou, T.-W. (1982). Stiffness and strength behaviour of woven fabric
   composites. *J. Mater. Sci.* 17, 3211–3220.
+* Keryvin, V., Marchandise, A., Mechin, P.-Y., Grandidier, J.-C. (2020). Determination of
+  the longitudinal non linear elastic behaviour and compressive strength of a CFRP ply by
+  bending tests on laminates. *Compos. Part B* 187, 107863.
+* Keryvin, V., Marchandise, A. (2024). The non-linear elasticity of unidirectional
+  continuous carbon fibre-reinforced composites and of carbon fibres. *Materials* 17, 34.
 * Le Riche, R., Haftka, R. T. (1993). Optimization of laminate stacking sequence for
   buckling load maximization by genetic algorithm. *AIAA J.* 31, 951–956.
+* Maurya, A., Tanneru, S. P., Rajan, S., Pereira, J. M. (2023). Experimental tests to
+  characterize the behavior and properties of IM7-8552 composite. NASA/TM-20230001560.
+* Murphey, T. W., Peterson, M. E., Grigoriev, M. M. (2015). Large strain four-point bending
+  of thin unidirectional composites. *J. Spacecr. Rockets* 52, 882–895.
 * Pinho, S. T., Dávila, C. G., Camanho, P. P., Iannucci, L., Robinson, P. (2005). Failure
   models and criteria for FRP under in-plane or three-dimensional stress states including
   shear non-linearity. NASA/TM-2005-213530.
@@ -377,6 +460,15 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
 * Soden, P. D., Hinton, M. J., Kaddour, A. S. (2002). Biaxial test results for strength
   and deformation of a range of E-glass and carbon fibre reinforced composite laminates:
   failure exercise benchmark data. *Compos. Sci. Technol.* 62, 1489–1514.
+* Ramberg, W., Osgood, W. R. (1943). Description of stress-strain curves by three
+  parameters. NACA Technical Note 902.
+* Ueda, M., Tasaki, Y., Kawamura, C., Nishida, K., Honda, M., Hattori, K., Miyanaga,
+  T., Sugiyama, T. (2021). Estimation of axial compressive strength of unidirectional
+  carbon fiber reinforced plastic considering local fiber kinking. *Compos. Part C* 6,
+  100180.
+* Ueda, M., Suzuki, Y., Pinho, S. T. (2023). Estimation of axial compressive strength of
+  unidirectional carbon fiber-reinforced plastic considering the variability of fiber
+  misalignment. *Compos. Part A* 175, 107821.
 * Tsai, S. W., Pagano, N. J. (1968). Invariant properties of composite materials. In
   *Composite Materials Workshop*, Technomic, 233–253.
 * Tsai, S. W., Wu, E. M. (1971). A general theory of strength for anisotropic materials.

@@ -568,6 +568,33 @@ def _catalog() -> dict[str, Ply]:
         source="Toray T700S data sheet (CFA-005; 60 % of fibres, 350 °F epoxy): E1, Xt, "
         "Xc, Yt, S; E2, G12, nu12, G23 and the expansions by the composite cylinders with "
         "the epoxy 3501-6; Yc that epoxy's compressive strength (an estimate)")  # fmt: skip
+    # IM7/8552 of the characterization of NASA (Maurya et al. 2023, NASA/TM-20230001560):
+    # its moduli and strengths from its tables, its shear law fitted to its curves
+    psi = 6894.757293168
+    from morphogen.laminates.kinking import ShearLaw
+
+    im7_law = ShearLaw(
+        G=650712 * psi, tau_y=82.2469e6, n=6.27721,
+        source="Ramberg & Osgood's law: G of Table 18 (engineering strain), tau_y and n "
+        "fitted to the mean of the three curves of Fig. 34 up to an engineering shear strain "
+        "of 0.05 (laminates/data/im7_8552_shear.csv)")  # fmt: skip
+    out["im7_8552"] = Ply.orthotropic(
+        "IM7/8552", E1=23105148 * psi, E2=1299337 * psi, G12=650712 * psi, nu12=0.3235,
+        G13=763931 * psi, G23=414695 * psi, thickness=0.18 * mm,
+        density=190.0 / (1.0 - 0.35) / 0.18e-3 / 1000.0,
+        Xt=392337 * psi, Yt=11742 * psi, Yc=34741 * psi, S=14492 * psi,
+        source="Maurya, Tanneru, Rajan & Pereira (2023), NASA/TM-20230001560: E1, nu12, Xt "
+        "Table 6; E2, Yt Table 8; Yc Table 14; G12, S Table 18 (S the stress at the "
+        "engineering shear strain of 0.05 where the report ends its curves, the tests "
+        "having gone on unbroken); G23 Table 20; G13 Table 22; the cured ply thickness and "
+        "the density (190 g/m2 of fibres at 35 % resin by weight in 0.18 mm) Table 1. Xc "
+        "left unknown: the "
+        "specimens of Table 12 crushed at their ends; kinking.kinking_strength gives it from "
+        "a misalignment")  # fmt: skip
+    # its fibres soften in compression: Murphey, Peterson & Grigoriev (2015) measured the
+    # fibre's tangent modulus E0 (1 + gamma_1C eps) on IM7/8552, gamma_1C 23.0 on average,
+    # that is sigma = E0 e (1 - a e) with a = gamma_1C / 2 at the compressive strain e
+    out["im7_8552"] = replace(out["im7_8552"], extra={"shear_law": im7_law, "softening": 11.5})
     out["e_glass_fabric"] = Ply.fabric(out["e_glass_my750"], thickness=0.25 * mm,
                                        crimp=0.9, name="E-glass fabric")  # fmt: skip
     out["carbon_fabric"] = Ply.fabric(out["t700s_epoxy"], thickness=0.25 * mm, crimp=0.9,
@@ -618,7 +645,7 @@ def catalog(name: str | None = None):
 
 #: The names of the plies of the catalog
 CATALOG_NAMES = (
-    "e_glass_my750", "as4_3501_6", "t300_914c", "e_glass_ly556", "t700s_epoxy",
+    "e_glass_my750", "as4_3501_6", "t300_914c", "e_glass_ly556", "t700s_epoxy", "im7_8552",
     "e_glass_fabric", "carbon_fabric", "e_glass_mat",
     "carbon_3d_weave", "aluminium_7075", "titanium_ti6al4v", "steel_s355", "alumina",
     "silicon_carbide", "epoxy_foam", "epoxy_foam_closed",
