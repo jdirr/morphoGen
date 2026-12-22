@@ -215,6 +215,13 @@ def test_a_run_that_has_not_ended_is_not_added_to_a_database(tmp_path, monkeypat
                 database.add_run(folder)
         run_in(config, split, 2, tasks=[1])
         assert database.add_run(split) == len(database.records()) == 1
+        # stopped at once, then finished in tasks: the manifest of the first says nothing more
+        with pytest.raises(KeyboardInterrupt):
+            run_in(config, tmp_path / "third", tasks=[0])
+        monkeypatch.setattr(parallel, "realize", realize)
+        run_in(config, tmp_path / "third", 2, resume=True)
+        assert parallel.status(tmp_path / "third")["done"] == 3
+        assert database.add_run(tmp_path / "third") == 3
 
 
 def test_a_folder_moved_or_written_by_an_earlier_version(tmp_path):
@@ -235,6 +242,10 @@ def test_a_folder_moved_or_written_by_an_earlier_version(tmp_path):
         manifest = json.loads(path.read_text(encoding="utf-8"))
         del manifest["base"], manifest["realizations"]
         path.write_text(json.dumps(manifest), encoding="utf-8")
+    for path in (out / "records").iterdir():
+        record = json.loads(path.read_text(encoding="utf-8"))
+        del record["run"]
+        path.write_text(json.dumps(record), encoding="utf-8")
     assert parallel.status(out)["done"] == 3
     same_rows(rows, pipeline.read_rows(parallel.merge(out) / "results.csv"))
 
@@ -261,6 +272,73 @@ def test_the_last_run_of_a_folder(tmp_path, caplog):
     assert manifest["config"]["model"]["volume_fraction"] == 0.5
     with pytest.raises(ValueError, match=r"no run\.json"):
         parallel.status(tmp_path)
+
+
+def test_a_run_again_in_the_same_folder(tmp_path, caplog):
+    """Under the same names with another fraction, and one of its two tasks alone: `status`
+    counted the realizations of the first run, and `merge` mixed the two. `--resume` takes them,
+    as it is asked to, and says so; more realizations or other outputs make no other run."""
+    config, out = beside_its_library(tmp_path / "a"), tmp_path / "out"
+    run_in(config, out, 2)
+    text = config.read_text(encoding="utf-8")
+    config.write_text(text.replace('"volume_fraction": 0.3', '"volume_fraction": 0.5'),
+                      encoding="utf-8")  # fmt: skip
+    run_in(config, out, 2, tasks=[0])
+    info = parallel.status(out)
+    assert info["done"] == 2 and info["missing"] == ["s_0001"]
+    with pytest.raises(ValueError, match="1 of 3 realizations have no record yet"):
+        parallel.merge(out)
+    assert "1 records of another run left out (e.g. s_0001)" in caplog.text
+    run_in(config, out, 2, tasks=[1], resume=True)
+    assert "1 realizations computed with another configuration" in caplog.text
+    assert parallel.status(out)["done"] == 3
+    caplog.clear()
+    more = config.read_text(encoding="utf-8").replace('"realizations": 3', '"realizations": 4')
+    config.write_text(more.replace('"txt"', '"xlsx"'), encoding="utf-8")
+    run_in(config, out, 2, resume=True)
+    assert parallel.status(out)["done"] == 4 and "another" not in caplog.text
+
+
+def test_a_file_written_at_once(tmp_path, monkeypatch):
+    """`status` may read the manifest of a task at the moment when the task writes it."""
+    path, replace, seen = tmp_path / "run.json", os.replace, []
+    parallel.write_whole(path, "before")
+
+    def watched(source, target):
+        seen.append(path.read_text(encoding="utf-8"))
+        replace(source, target)
+
+    monkeypatch.setattr(os, "replace", watched)
+    assert parallel.write_whole(path, "after").read_text(encoding="utf-8") == "after"
+    assert seen == ["before"]
+
+    def refused(source, target):
+        raise PermissionError("the file is read by another program")
+
+    monkeypatch.setattr(os, "replace", refused)  # as on Windows
+    assert parallel.write_whole(path, "again").read_text(encoding="utf-8") == "again"
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_a_configuration_in_a_folder_that_cannot_be_entered(tmp_path):
+    """Of another user, who shares the folder of the results only."""
+    home, out = tmp_path / "home", tmp_path / "out"
+    home.mkdir()
+    config = beside_its_library(home / "study")
+    data = json.loads(config.read_text(encoding="utf-8"))
+    del data["homogenization"], data["outputs"]["database"]
+    config.write_text(json.dumps(data), encoding="utf-8")
+    run_in(config, out, 2)
+    home.chmod(0o000)
+    try:
+        if (home / "study").exists():
+            pytest.skip("this user enters every folder")
+    except PermissionError:
+        pass
+    try:
+        assert len(pipeline.read_rows(parallel.merge(out) / "results.csv")) == 3
+    finally:
+        home.chmod(0o700)
 
 
 # -- the jobs of a cluster ------------------------------------------------------------------

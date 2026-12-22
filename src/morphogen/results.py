@@ -156,14 +156,10 @@ class ResultsDatabase:
         (``run.json``) and results (``results.csv``, or the files of split runs). Returns
         the number of records. A run that has not ended is refused: the results beside its
         configuration would be those of an earlier run of the directory."""
-        from morphogen import pipeline
+        from morphogen import parallel, pipeline
 
         directory = Path(directory).resolve()
-        whole = directory / "run.json"
-        files = [whole] if whole.exists() else sorted(directory.glob("run_task*of*.json"))
-        if not files:
-            raise ValueError(f"{directory}: not the output directory of a run (no run.json)")
-        manifests = [json.loads(path.read_text(encoding="utf-8")) for path in files]
+        manifests = parallel.read_manifests(directory)
         info = next((m for m in manifests if "elapsed_s" in m), None)  # written at the end
         if info is None:
             raise ValueError(f"{directory}: the run has not ended (see 'morphogen status')")

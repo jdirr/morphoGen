@@ -831,7 +831,8 @@ A run directory contains:
   `<stem>_<result>_<bc>_<field>.mp4`, `<stem>_<path>_<bc>_curves.pdf`...; the images of
   TikZ figures beside them);
 * `records/<stem>.json`: the record of each realization (its rows and timing), from
-  which `merge` rebuilds the tables of split or interrupted runs;
+  which `merge` rebuilds the tables of split or interrupted runs; the mark of the run (`run`,
+  a digest of its configuration and seed) tells it from those of an earlier run of the folder;
 * `run.json` (`run_task<i>of<n>.json` for the tasks of split runs), written when the run
   starts and again when it ends: configuration and its folder (`base`, that of its relative
   paths), model, theory, seed, names of the realizations (`realizations`), versions and

@@ -1184,8 +1184,7 @@ def _write_manifest(outdir: Path, manifest: dict) -> Path:
     name = _task_name("run", task["id"], task["n"])
     path = (outdir / name).with_suffix(".json")
     outdir.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(to_jsonable(manifest), indent=2) + "\n", encoding="utf-8")
-    return path
+    return parallel.write_whole(path, json.dumps(to_jsonable(manifest), indent=2) + "\n")
 
 
 def _check_task(task_id: int, n_tasks: int) -> None:
@@ -1269,10 +1268,9 @@ def run_items(
 ) -> None:
     """Realizations of a batch or of an ensemble RVE study (the share of one task)."""
     t0 = time.time()
-    items = parallel.items(cfg)
-    todo = parallel.task_items(items, task_id, n_tasks)
+    todo = parallel.task_items(parallel.items(cfg), task_id, n_tasks)
     task = {"id": task_id, "n": n_tasks, "jobs": jobs}
-    manifest = _manifest(cfg, {"task": task, "realizations": [item.stem for item in items]})
+    manifest = _manifest(cfg, {"task": task, "realizations": parallel.names(cfg)})
     _write_manifest(outdir, manifest)  # from the start: the state of a run that goes on or stops
     records = parallel.execute(cfg, todo, outdir, jobs=jobs, resume=resume)
     _write_run(cfg, outdir, records, {**manifest, "elapsed_s": time.time() - t0})

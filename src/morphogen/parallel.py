@@ -22,6 +22,7 @@ the items are spread over processes, tasks or nodes.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -66,25 +67,39 @@ class Item:
     ident: dict = field(default_factory=dict, hash=False, compare=False)
 
 
+def names(cfg) -> list[dict]:
+    """The names of the realizations of a run, in its order, as its manifest keeps them (each
+    task of an array has one: written in full, those of 10,000 realizations would fill it): for
+    a batch, and for each size of an ensemble RVE study, what they begin with, their number and
+    the digits of the number of each."""
+    if cfg.rve is None:
+        digits = max(4, len(str(cfg.realizations - 1)))
+        return [{"begin": f"{cfg.outputs.name}_", "n": cfg.realizations, "digits": digits}]
+    if cfg.rve.method != "ensemble":
+        raise ValueError("the window method of RVE studies runs one realization")
+    return [
+        {"begin": f"{cfg.outputs.name}_L{float(size):g}_", "n": int(n), "digits": 4}
+        for size, n in zip(cfg.rve.sizes, cfg.rve.realizations, strict=True)
+    ]
+
+
+def _stems(names: list[dict]) -> list[str]:
+    return [f"{of['begin']}{r:0{of['digits']}d}" for of in names for r in range(of["n"])]
+
+
 def items(cfg) -> list[Item]:
     """Realizations of a run (a batch, or the sizes and realizations of an ensemble
     RVE study)."""
+    stems = _stems(names(cfg))
     if cfg.rve is None:
-        width = max(4, len(str(cfg.realizations - 1)))
-        return [
-            Item(r, (r,), f"{cfg.outputs.name}_{r:0{width}d}", None, {"realization": r})
-            for r in range(cfg.realizations)
-        ]
-    if cfg.rve.method != "ensemble":
-        raise ValueError("the window method of RVE studies runs one realization")
+        return [Item(r, (r,), stem, None, {"realization": r}) for r, stem in enumerate(stems)]
     out: list[Item] = []
     plate = cfg.mesh is not None and cfg.mesh.plate is not None  # (their windows: areas)
     for s, n in enumerate(cfg.rve.realizations):
         size = float(cfg.rve.sizes[s])
         ident = {"size_index": s, "size": size, "volume": size**2 if plate else size**3}
         for r in range(n):
-            stem = f"{cfg.outputs.name}_L{size:g}_{r:04d}"
-            out.append(Item(len(out), (s, r), stem, size, {**ident, "realization": r}))
+            out.append(Item(len(out), (s, r), stems[len(out)], size, {**ident, "realization": r}))
     return out
 
 
@@ -134,14 +149,24 @@ def record_path(outdir, item: Item) -> Path:
     return records_dir(outdir) / f"{item.stem}.json"
 
 
+def write_whole(path: Path, text: str) -> Path:
+    """Write a text file at once: who reads it meanwhile (the state of a run at work) finds the
+    file of before or this one, never a part of it."""
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    try:
+        os.replace(tmp, path)
+    except PermissionError:  # (on Windows, a file that another program is reading)
+        path.write_text(text, encoding="utf-8")
+        tmp.unlink()
+    return path
+
+
 def write_record(outdir, item: Item, record: dict) -> Path:
     """Write a record atomically (a partial file never looks complete)."""
     path = record_path(outdir, item)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(to_jsonable(record)), encoding="utf-8")
-    os.replace(tmp, path)
-    return path
+    return write_whole(path, json.dumps(to_jsonable(record)))
 
 
 def read_records(outdir) -> list[dict]:
@@ -154,6 +179,19 @@ def read_records(outdir) -> list[dict]:
         except (OSError, ValueError):
             log.warning("unreadable record %s (skipped)", path)
     return sorted(out, key=lambda r: r["index"])
+
+
+#: The keys of a configuration that change nothing of what a realization computes
+_BESIDE = ("outputs", "realizations", "seed", "threads", "version", "visualization")
+
+
+def run_mark(manifest: dict) -> str:
+    """What the records of a run have in common (``run``), which tells them from those of an
+    earlier run of the folder: a digest of the configuration and of the seed of its
+    ``manifest``, but for what does not change its realizations (more of them, other outputs)."""
+    config = {k: v for k, v in manifest.get("config", {}).items() if k not in _BESIDE}
+    of = json.dumps(to_jsonable([config, manifest.get("seed")]), sort_keys=True)
+    return hashlib.sha256(of.encode()).hexdigest()[:12]
 
 
 # -- execution -----------------------------------------------------------------------------
@@ -192,8 +230,8 @@ def _worker_init(threads: int, level: int) -> None:
     full_speed()  # Windows: not inherited from the parent process
 
 
-def _worker(cfg, item: Item, outdir) -> dict:
-    record = realize(cfg, item, outdir)
+def _worker(cfg, item: Item, outdir, mark: str) -> dict:
+    record = {**realize(cfg, item, outdir), "run": mark}
     write_record(outdir, item, record)
     return record
 
@@ -230,34 +268,44 @@ def process_pool(jobs: int, threads: int) -> Iterator[ProcessPoolExecutor]:
 
 def execute(cfg, todo: list[Item], outdir, *, jobs: int = 1, resume: bool = False) -> list[dict]:
     """Records of the items ``todo`` (in their order), computed by ``jobs`` processes;
-    with ``resume``, the items that have a record are not computed again. Each
-    realization is a checkpoint of :mod:`morphogen.stopping` (a stop cancels those the
-    processes have not started)."""
+    with ``resume``, the items that have a record are not computed again: those of another
+    configuration become records of this run, with a warning. Each realization is a checkpoint
+    of :mod:`morphogen.stopping` (a stop cancels those the processes have not started)."""
     outdir = Path(outdir)
     records: dict[int, dict] = {}
-    pending = []
+    pending, others = [], []
+    mark = run_mark({"config": cfg.source, "seed": cfg.seed})
     for item in todo:
         path = record_path(outdir, item)
         if resume and path.exists():
             try:
-                records[item.index] = json.loads(path.read_text(encoding="utf-8"))
-                continue
+                record = json.loads(path.read_text(encoding="utf-8"))
             except ValueError:
                 pass
+            else:
+                if record.get("run", mark) != mark:
+                    others.append(item.stem)
+                    record["run"] = mark
+                    write_record(outdir, item, record)
+                records[item.index] = record
+                continue
         pending.append(item)
-    if resume and records:
+    if records:
         log.info("resuming: %d of %d realizations already done", len(records), len(todo))
+    if others:
+        log.warning("resuming: %d realizations computed with another configuration or seed are "
+                    "kept (e.g. %s)", len(others), others[0])  # fmt: skip
     if jobs <= 1 or len(pending) <= 1:
         for item in pending:
             checkpoint()
             t0 = time.time()
-            records[item.index] = _worker(cfg, item, outdir)
+            records[item.index] = _worker(cfg, item, outdir, mark)
             log.info("%s done in %.2f s", item.stem, time.time() - t0)
     else:
         threads = threads_per_job(jobs, cfg.threads)
         log.info("%d processes of %d threads", jobs, threads)
         with process_pool(jobs, threads) as pool:
-            futures = {pool.submit(_worker, cfg, item, outdir): item for item in pending}
+            futures = {pool.submit(_worker, cfg, item, outdir, mark): item for item in pending}
             try:
                 for future in as_completed(futures):
                     item = futures[future]
@@ -304,15 +352,18 @@ def run_mpi(cfg, *, jobs: int = 1, resume: bool = False) -> Path:
 # -- merging and status ------------------------------------------------------------------
 
 
-def _read_manifest(outdir: Path) -> dict:
-    """The manifest of the run of a folder: ``run.json``, or that of one of its tasks; the last
-    written, for a folder where runs followed one another."""
+def read_manifests(outdir) -> list[dict]:
+    """The manifests of the run of a folder, the last written first: ``run.json`` and those of
+    its tasks (a run stopped by a time limit may go on in tasks). Of runs that followed one
+    another in the folder, those of the last one."""
+    outdir = Path(outdir)
     files = [outdir / "run.json", *sorted(outdir.glob("run_task*of*.json"))]
     files = [path for path in files if path.exists()]
     if not files:
         raise ValueError(f"{outdir}: no run.json (not a morphoGen run directory)")
-    last = max(files, key=lambda path: path.stat().st_mtime_ns)
-    return json.loads(last.read_text(encoding="utf-8"))
+    files.sort(key=lambda path: path.stat().st_mtime_ns, reverse=True)
+    found = [json.loads(path.read_text(encoding="utf-8")) for path in files]
+    return [manifest for manifest in found if run_mark(manifest) == run_mark(found[0])]
 
 
 def _run_config(outdir: Path, manifest: dict):
@@ -324,8 +375,8 @@ def _run_config(outdir: Path, manifest: dict):
     source = dict(manifest["config"])
     if manifest.get("seed") is not None:
         source["seed"] = manifest["seed"]
-    base = manifest.get("base")
-    cfg = load_config(source, base_dir=base if base and Path(base).is_dir() else outdir)
+    base = manifest.get("base")  # (of a folder that cannot be entered, Path.is_dir raises)
+    cfg = load_config(source, base_dir=base if base and os.path.isdir(base) else outdir)
     cfg.outputs.directory = outdir
     return cfg
 
@@ -333,15 +384,17 @@ def _run_config(outdir: Path, manifest: dict):
 def _state(outdir: Path) -> tuple[dict, list[str], dict[str, dict]]:
     """The manifest of the run of a folder, the stems of its realizations and the records of
     those that are done, in the order of the run."""
-    manifest = _read_manifest(outdir)
-    expected = manifest.get("realizations")
-    if expected is None:  # a manifest of an earlier version
-        expected = [item.stem for item in items(_run_config(outdir, manifest))]
-    records = {record["stem"]: record for record in read_records(outdir)}
-    others = sorted(set(records).difference(expected))
+    manifest = read_manifests(outdir)[0]
+    of = manifest.get("realizations")
+    expected = _stems(names(_run_config(outdir, manifest)) if of is None else of)
+    mark = run_mark(manifest)
+    found = {record["stem"]: record for record in read_records(outdir)}
+    # (neither the names of the manifests nor the marks of the records in an earlier version)
+    records = {s: found[s] for s in expected if s in found and found[s].get("run", mark) == mark}
+    others = sorted(set(found).difference(records))
     if others:
         log.warning("%d records of another run left out (e.g. %s)", len(others), others[0])
-    return manifest, expected, {stem: records[stem] for stem in expected if stem in records}
+    return manifest, expected, records
 
 
 def merge(outdir, *, report: bool = True) -> Path:
