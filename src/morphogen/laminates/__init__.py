@@ -14,6 +14,10 @@ plies and stacking sequences by a genetic algorithm, and filament-wound pressure
 * :mod:`morphogen.laminates.wwfe`: the World-Wide Failure Exercise, its laminae, laminates
   and cases, the envelopes of failure of its laminates, and the scores of its ranking cases
   and of every test of its envelopes.
+* :mod:`morphogen.laminates.delamination`: plies as solid-like shells and the cohesive
+  interfaces that open between them (:class:`~morphogen.laminates.delamination.
+  LaminatePlate`), the tests of delamination (double cantilever beam, end-notched flexure,
+  mixed-mode bending) and their closed forms.
 
 The model ``composite_laminate`` (:class:`morphogen.models.CompositeLaminate`) makes a
 laminate a microstructure of morphoGen.

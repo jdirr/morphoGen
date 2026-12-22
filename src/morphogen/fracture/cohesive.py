@@ -19,6 +19,25 @@ separation, ``n`` the normal from side ``-`` to side ``+``, ``δ_n = δ · n`` a
   β² |δ_s|²)`` and the effective traction ``e σc (δ/δc) exp(-δ/δc)`` along its envelope
   (``G_c = e σc δc``), unloading linearly to the origin; ``t = (t_eff / δ) (<δ_n> n + β²
   δ_s)``, and a penalty ``K_c`` in compression.
+* :class:`XuNeedleman` (Xu & Needleman 1993; Remmers 2006, equations 5.23 to 5.25): the
+  tractions derive from the potential ``φ = φn + φn exp(−Δn/δn) [(1 − r + Δn/δn) (1 −
+  q)/(r − 1) − (q + (r − q)/(r − 1) Δn/δn) exp(−Δt²/δt²)]`` (``φn = e σmax δn``, ``φt =
+  sqrt(e/2) τmax δt``, ``q = φt/φn``, ``r`` the normal opening after a complete shear
+  separation over ``δn``): ``Tn = φn/δn exp(−Δn/δn) [Δn/δn exp(−Δt²/δt²) + (1 − q)/(r −
+  1) (1 − exp(−Δt²/δt²)) (r − Δn/δn)]``, ``Tt = 2 φn/δt² Δt [q + (r − q)/(r − 1) Δn/δn]
+  exp(−Δn/δn) exp(−Δt²/δt²)``; or, ``variant="modified"`` (van den Bosch, Schreurs &
+  Geers 2006), ``Tn = φn/δn (Δn/δn) exp(−Δn/δn) exp(−Δt²/δt²)``, ``Tt = 2 φt/δt² Δt (1 +
+  Δn/δn) exp(−Δn/δn) exp(−Δt²/δt²)``, the shear vanishing under a large opening and the
+  opening under a large shear. Made irreversible by secants: with the normalized
+  effective opening ``λ = sqrt(<Δn>²/δn² + |Δt|²/δt²)`` and its largest value ``κ``, a
+  separation below ``κ`` carries ``(λ/κ)`` the traction of the envelope at ``Δ κ/λ``
+  (the secant to the origin along its direction); compression meets a penalty.
+* :class:`Trapezoidal` (Tvergaard & Hutchinson 1992): the potential ``φ = δnc ∫₀^λ σ(λ')
+  dλ'`` of the effective separation ``λ = sqrt((Δn/δnc)² + (Δt/δtc)²)``, ``σ`` rising to
+  ``σ̂`` at ``λ1``, held to ``λ2`` and falling to 0 at 1: ``Tn = σ(λ)/λ Δn/δnc``, ``Tt =
+  σ(λ)/λ δnc/δtc² Δt``, the work of separation ``½ σ̂ δnc (1 − λ1 + λ2)`` in every mode
+  (the plateau of the plastic yield of an adhesive layer); irreversible by the secant at
+  the largest ``λ``, a penalty in compression.
 * :class:`Contact`: the contact of the lips of a crack, a penalty against their
   interpenetration and no normal traction otherwise (:mod:`morphogen.fracture.mixed`),
   frictionless or with Coulomb's friction.
@@ -96,11 +115,17 @@ from morphogen.mesh.tetra import TET_EDGES, TET_FACES, TetMesh
 BILINEAR = 0
 EXPONENTIAL = 1
 CONTACT = 2
+XU_NEEDLEMAN = 3
+TRAPEZOIDAL = 4
+YANG_THOULESS = 5
+CAMACHO_ORTIZ = 6
 #: The values kept at an interface point: the history of its law (the damage, or the
 #: largest effective opening), the two components of the frictional slip of its broken
-#: share, the energy dissipated there by friction per unit area, and its normal separation
-#: (negative or zero: lips that touch)
-STATE = 5
+#: share, the energy dissipated there by friction per unit area, its normal separation
+#: (negative or zero: lips that touch), and three more of the laws whose history is more
+#: than one number (Yang & Thouless: the largest opening and sliding; Camacho & Ortiz: the
+#: case of the onset and the tractions it encoded)
+STATE = 8
 #: Damage above which an integration point is broken (its area counts as cracked)
 BROKEN = 0.999
 _GAUSS = np.array([[1 / 6, 1 / 6], [2 / 3, 1 / 6], [1 / 6, 2 / 3]])
@@ -242,6 +267,217 @@ class Contact:
     kind = CONTACT
 
 
+@dataclass(frozen=True)
+class XuNeedleman:
+    """The exponential law of Xu & Needleman (see the module): the normal ``strength``
+    σmax and work of separation ``energy`` φn, the ``shear_strength`` τmax and work
+    ``shear_energy`` φt (by default those of the normal direction), the normal opening
+    ``r`` (over δn) after a complete shear separation, the ``variant``, ``"original"``
+    (Xu & Needleman 1993) or ``"modified"`` (van den Bosch, Schreurs & Geers 2006), the
+    ``penalty`` stiffness in compression (by default ten times the initial normal one, ``e
+    σmax/δn``) and the coefficient of ``friction`` of the broken share."""
+
+    strength: float
+    energy: float
+    shear_strength: float | None = None
+    shear_energy: float | None = None
+    r: float = 0.0
+    variant: str = "original"
+    penalty: float | None = None
+    friction: float = 0.0
+
+    def __post_init__(self) -> None:
+        values = [self.strength, self.energy]
+        values += [
+            v for v in (self.shear_strength, self.shear_energy, self.penalty) if v is not None
+        ]
+        if not all(math.isfinite(v) and v > 0 for v in values):
+            raise ValueError("XuNeedleman: positive strengths, energies and penalty")
+        if self.variant not in ("original", "modified"):
+            raise ValueError("XuNeedleman: the variant 'original' or 'modified'")
+        if not (math.isfinite(self.r) and self.r >= 0 and self.r != 1.0):
+            raise ValueError("XuNeedleman: r of 0 or more, other than 1")
+        _check_friction("XuNeedleman", self.friction)
+
+    @property
+    def openings(self) -> tuple[float, float]:
+        """The characteristic openings ``δn = φn/(e σmax)`` and ``δt = φt/(sqrt(e/2)
+        τmax)``."""
+        tau = self.strength if self.shear_strength is None else self.shear_strength
+        phit = self.energy if self.shear_energy is None else self.shear_energy
+        return self.energy / (math.e * self.strength), phit / (math.sqrt(math.e / 2) * tau)
+
+    def params(self) -> np.ndarray:
+        dn, dt = self.openings
+        phit = self.energy if self.shear_energy is None else self.shear_energy
+        penalty = self.penalty if self.penalty is not None else 10 * math.e * self.strength / dn
+        return np.array(
+            [dn, dt, self.energy, phit / self.energy, self.r, penalty, 0.0, 1e-6 * min(dn, dt),
+             self.friction, penalty, 0.0, 1.0 if self.variant == "modified" else 0.0]
+        )  # fmt: skip
+
+    kind = XU_NEEDLEMAN
+
+
+@dataclass(frozen=True)
+class Trapezoidal:
+    """The trapezoidal law of Tvergaard & Hutchinson (see the module): the peak traction
+    ``strength`` σ̂, the work of separation ``energy`` Γ0, the ends ``lambda1`` and
+    ``lambda2`` of its plateau (fractions of the separation at failure), the
+    ``shear_strength`` (by default ``strength``: ``δtc = δnc σ̂ / τ̂``), the ``penalty``
+    stiffness in compression (by default ten times the initial one, ``σ̂/(λ1 δnc)``) and
+    the coefficient of ``friction`` of the broken share."""
+
+    strength: float
+    energy: float
+    lambda1: float = 0.15
+    lambda2: float = 0.5
+    shear_strength: float | None = None
+    penalty: float | None = None
+    friction: float = 0.0
+
+    def __post_init__(self) -> None:
+        values = [self.strength, self.energy]
+        values += [v for v in (self.shear_strength, self.penalty) if v is not None]
+        if not all(math.isfinite(v) and v > 0 for v in values):
+            raise ValueError("Trapezoidal: positive strengths, energy and penalty")
+        if not 0 < self.lambda1 <= self.lambda2 < 1:
+            raise ValueError("Trapezoidal: 0 < lambda1 <= lambda2 < 1")
+        _check_friction("Trapezoidal", self.friction)
+
+    @property
+    def openings(self) -> tuple[float, float]:
+        """The separations at failure ``δnc = 2 Γ0 / (σ̂ (1 − λ1 + λ2))`` and ``δtc = δnc σ̂
+        / τ̂``."""
+        dnc = 2 * self.energy / (self.strength * (1 - self.lambda1 + self.lambda2))
+        tau = self.strength if self.shear_strength is None else self.shear_strength
+        return dnc, dnc * self.strength / tau
+
+    def params(self) -> np.ndarray:
+        dnc, dtc = self.openings
+        k0 = self.strength / (self.lambda1 * dnc)
+        penalty = self.penalty if self.penalty is not None else 10 * k0
+        return np.array(
+            [dnc, dtc, self.strength, self.lambda1, self.lambda2, penalty, 0.0,
+             1e-6 * self.lambda1 * min(dnc, dtc), self.friction, penalty, 0.0]
+        )  # fmt: skip
+
+    kind = TRAPEZOIDAL
+
+
+@dataclass(frozen=True)
+class YangThouless:
+    """The mode-dependent law of Yang & Thouless (2001): a trapezoid of the opening (its
+    peak ``strength`` σ̂, its work ``energy`` Γ_I0, its plateau from ``lambda1`` to
+    ``lambda2`` of the opening at failure) and an unrelated one of the sliding
+    (``shear_strength`` τ̂, ``shear_energy`` Γ_II0, ``shear_lambda1``, ``shear_lambda2``;
+    by default those of the opening), each unloading along its secant; the point fails
+    when the works of separation absorbed in the two modes reach ``G_I/Γ_I0 + G_II/Γ_II0
+    = 1`` (their equation 3). The ``penalty`` stiffness in compression (by default ten
+    times the initial normal one) and the coefficient of ``friction`` of the broken
+    share."""
+
+    strength: float
+    energy: float
+    shear_strength: float | None = None
+    shear_energy: float | None = None
+    lambda1: float = 0.15
+    lambda2: float = 0.5
+    shear_lambda1: float | None = None
+    shear_lambda2: float | None = None
+    penalty: float | None = None
+    friction: float = 0.0
+
+    def __post_init__(self) -> None:
+        values = [self.strength, self.energy]
+        values += [
+            v for v in (self.shear_strength, self.shear_energy, self.penalty) if v is not None
+        ]
+        if not all(math.isfinite(v) and v > 0 for v in values):
+            raise ValueError("YangThouless: positive strengths, energies and penalty")
+        for a, b in ((self.lambda1, self.lambda2), self._shear_plateau):
+            if not 0 < a <= b < 1:
+                raise ValueError("YangThouless: 0 < lambda1 <= lambda2 < 1")
+        _check_friction("YangThouless", self.friction)
+
+    @property
+    def _shear_plateau(self) -> tuple[float, float]:
+        a = self.lambda1 if self.shear_lambda1 is None else self.shear_lambda1
+        b = self.lambda2 if self.shear_lambda2 is None else self.shear_lambda2
+        return a, b
+
+    @property
+    def openings(self) -> tuple[float, float]:
+        """The opening and the sliding at failure in pure modes, ``δnc = 2 Γ_I0 / (σ̂ (1
+        − λ1 + λ2))`` and ``δtc`` (the same of the sliding)."""
+        tau = self.strength if self.shear_strength is None else self.shear_strength
+        gii = self.energy if self.shear_energy is None else self.shear_energy
+        m1, m2 = self._shear_plateau
+        dnc = 2 * self.energy / (self.strength * (1 - self.lambda1 + self.lambda2))
+        return dnc, 2 * gii / (tau * (1 - m1 + m2))
+
+    def params(self) -> np.ndarray:
+        dnc, dtc = self.openings
+        tau = self.strength if self.shear_strength is None else self.shear_strength
+        gii = self.energy if self.shear_energy is None else self.shear_energy
+        m1, m2 = self._shear_plateau
+        k0 = self.strength / (self.lambda1 * dnc)
+        penalty = self.penalty if self.penalty is not None else 10 * k0
+        return np.array(
+            [dnc, dtc, self.strength, self.lambda1, self.lambda2, penalty, 0.0,
+             1e-6 * min(self.lambda1 * dnc, m1 * dtc), self.friction, penalty, 0.0, tau,
+             self.energy, gii, m1, m2]
+        )  # fmt: skip
+
+    kind = YANG_THOULESS
+
+
+@dataclass(frozen=True)
+class CamachoOrtiz:
+    """The law of Camacho & Ortiz (1996): a point stays bonded (by the large ``stiffness``,
+    by default ``100 σ_fr/δσcr``: the initially rigid interface) until the effective
+    traction reaches the ``strength`` σ_fr, ``√(σ² + β τ²)`` in tension, ``√β ⟨|τ| − μ
+    |σ|⟩`` in compression (their 29, 30; ``beta`` β_τ, ``friction`` μ); the tractions of
+    that onset are kept (encoded: those of the step interpolated onto the criterion, as
+    Papoulia, Sam & Vavasis 2003) and fall linearly: in the tensile case both with the
+    opening, to nothing at ``δσcr = 2 energy / σ_fr`` (their 32, 33), in the compressive
+    one the shear with the sliding, to nothing at ``shear_opening`` δτcr (by default δσcr;
+    their 36), unloading along secants (34, 35, 37). The lips of the broken share rub
+    with the coefficient μ, pressed by the ``penalty`` (by default the stiffness)."""
+
+    strength: float
+    energy: float
+    beta: float = 1.0
+    friction: float = 0.0
+    shear_opening: float | None = None
+    stiffness: float | None = None
+    penalty: float | None = None
+
+    def __post_init__(self) -> None:
+        values = [self.strength, self.energy, self.beta]
+        values += [v for v in (self.shear_opening, self.stiffness, self.penalty) if v is not None]
+        if not all(math.isfinite(v) and v > 0 for v in values):
+            raise ValueError("CamachoOrtiz: positive strength, energy, beta, openings, stiffness")
+        _check_friction("CamachoOrtiz", self.friction)
+
+    @property
+    def openings(self) -> tuple[float, float]:
+        """The critical opening ``δσcr = 2 G_c / σ_fr`` and sliding ``δτcr``."""
+        dsc = 2 * self.energy / self.strength
+        return dsc, dsc if self.shear_opening is None else self.shear_opening
+
+    def params(self) -> np.ndarray:
+        dsc, dtc = self.openings
+        k0 = self.stiffness if self.stiffness is not None else 100 * self.strength / dsc
+        kc = self.penalty if self.penalty is not None else k0
+        return np.array(
+            [dsc, dtc, self.strength, self.beta, k0, kc, 0.0, 1e-4 * self.strength / k0,
+             self.friction, k0, 0.0]
+        )  # fmt: skip
+
+    kind = CAMACHO_ORTIZ
+
+
 def _check_friction(name: str, friction: float) -> None:
     if not (math.isfinite(friction) and friction >= 0):
         raise ValueError(f"{name}: a coefficient of friction of 0 or more")
@@ -284,11 +520,46 @@ def _friction(mu, stick, pressure, s1, s2, old, new, predict):
 
 
 @njit(cache=True)
+def _plateau(x, l1, l2):
+    """The trapezoid over its peak at the opening ``x`` (over that at failure)."""
+    if x <= l1:
+        return x / l1
+    if x <= l2:
+        return 1.0
+    if x < 1.0:
+        return (1.0 - x) / (1.0 - l2)
+    return 0.0
+
+
+@njit(cache=True)
+def _plateau_work(x, l1, l2):
+    """Its integral from 0 to ``x``."""
+    if x <= l1:
+        return 0.5 * x * x / l1
+    if x <= l2:
+        return x - 0.5 * l1
+    if x < 1.0:
+        return l2 - 0.5 * l1 + 0.5 * ((1.0 - l2) ** 2 - (1.0 - x) ** 2) / (1.0 - l2)
+    return 0.5 * (1.0 - l1 + l2)
+
+
+@njit(cache=True)
+def _onset_measure(sig, tau, beta, mu):
+    """The effective traction of Camacho & Ortiz's onset: ``√(σ² + β τ²)`` in tension
+    (their 29), ``√β ⟨|τ| − μ |σ|⟩`` in compression (30)."""
+    if sig > 0.0:
+        return math.sqrt(sig * sig + beta * tau * tau)
+    return math.sqrt(beta) * max(0.0, tau + mu * sig)
+
+
+@njit(cache=True)
 def _law(kind, par, d, old, new):
     """Traction (local components: normal, shears) of the separation ``d`` from the state
-    ``old`` of the point (:data:`STATE` values: the history of the law, bilinear: the
-    damage, exponential: the largest effective opening; the frictional slip; the energy
-    dissipated by friction; the normal separation), and its state ``new``. With the
+    ``old`` of the point (:data:`STATE` values: the history of the law, bilinear, Yang &
+    Thouless, Camacho & Ortiz: the damage, exponential: the largest effective opening; the
+    frictional slip; the energy dissipated by friction; the normal separation; the rest of
+    the history of the last two laws: of Camacho & Ortiz's, the case of the onset and its
+    tractions, or the sliding of the bonded point), and its state ``new``. With the
     switch ``par[10]``, the law of the predictor of a step: the lips that touched at its
     start (a normal separation of 0 or less) stay closed (the penalty, whatever the sign
     of their separation) and stick."""
@@ -298,6 +569,7 @@ def _law(kind, par, d, old, new):
     dnp = dn if dn > 0.0 else 0.0
     hist = old[0]
     new[4] = dn
+    new[5], new[6], new[7] = old[5], old[6], old[7]
     predict = par[10] > 0.0 and old[4] <= 0.0
     if kind == 0:
         k, nn, ss, gi, gii, eta = par[0], par[1], par[2], par[3], par[4], par[5]
@@ -340,6 +612,134 @@ def _law(kind, par, d, old, new):
         t[2] = tau2
         new[3] = old[3] + tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2])
         return t
+    if kind == 3 or kind == 4:  # Xu & Needleman, or the trapezoid: secants of a potential
+        a, b, kc = par[0], par[1], par[5]
+        lam = math.sqrt(dnp * dnp / (a * a) + dt2 / (b * b))
+        kap = max(hist, lam)
+        if par[6] > 0.0:
+            kap = (hist + par[6] * kap) / (1.0 + par[6])
+        new[0] = kap
+        if kind == 3:
+            sc = kap / lam if lam > 0.0 else 1.0  # the point of the envelope, and back
+            en, e1, e2 = dnp * sc, s1 * sc, s2 * sc
+            x = en / a
+            ex = math.exp(-x)
+            g = math.exp(-(e1 * e1 + e2 * e2) / (b * b))
+            phin, q, r = par[2], par[3], par[4]
+            if par[11] > 0.0:  # van den Bosch, Schreurs & Geers (2006)
+                tn = phin / a * x * ex * g
+                ts = 2.0 * q * phin / (b * b) * (1.0 + x) * ex * g
+            else:  # Xu & Needleman (1993)
+                tn = phin / a * ex * (x * g + (1.0 - q) / (r - 1.0) * (1.0 - g) * (r - x))
+                ts = 2.0 * phin / (b * b) * (q + (r - q) / (r - 1.0) * x) * ex * g
+            tn /= sc  # (the shear per unit separation is that of the envelope point)
+            decay = 1.0 - math.exp(-kap)
+        else:
+            smax, l1, l2 = par[2], par[3], par[4]
+            if kap <= l1:
+                sec = smax / l1
+            elif kap <= l2:
+                sec = smax / kap
+            elif kap < 1.0:
+                sec = smax * (1.0 - kap) / ((1.0 - l2) * kap)
+            else:
+                sec = 0.0
+            tn = sec * dnp / a
+            ts = sec * a / (b * b)
+            decay = 1.0 - sec * l1 / smax
+        tau1, tau2 = _friction(par[8], par[9], -kc * dn if dn < 0.0 else 0.0, s1, s2, old, new,
+                               predict)  # fmt: skip
+        t[0] = tn + (kc * dn if dn < 0.0 or predict else 0.0)
+        t[1] = ts * s1 + decay * tau1
+        t[2] = ts * s2 + decay * tau2
+        new[3] = old[3] + decay * (tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2]))
+        return t
+    if kind == 5:  # Yang & Thouless: a trapezoid of each mode, and their criterion
+        a, b, smax, l1, l2, kc = par[0], par[1], par[2], par[3], par[4], par[5]
+        tmax, m1, m2 = par[11], par[14], par[15]
+        xs = math.sqrt(dt2)
+        if hist >= 1.0:  # failed
+            kn, kt, sn, st, dmg = old[5], old[6], 0.0, 0.0, 1.0
+        else:
+            kn = max(old[5], dnp / a)
+            kt = max(old[6], xs / b)
+            if par[6] > 0.0:
+                kn = (old[5] + par[6] * kn) / (1.0 + par[6])
+                kt = (old[6] + par[6] * kt) / (1.0 + par[6])
+            sn = smax * _plateau(kn, l1, l2) / kn if kn > 0.0 else smax / l1
+            st = tmax * _plateau(kt, m1, m2) / kt if kt > 0.0 else tmax / m1
+            xn, xt = min(dnp / a, kn), min(xs / b, kt)
+            gi = a * (smax * _plateau_work(kn, l1, l2) - 0.5 * sn * (kn * kn - xn * xn))
+            gii = b * (tmax * _plateau_work(kt, m1, m2) - 0.5 * st * (kt * kt - xt * xt))
+            dmg = 1.0 - (sn * l1 / smax) * (st * m1 / tmax)
+            if gi / par[12] + gii / par[13] >= 1.0 - 1e-12:  # their criterion (3)
+                sn, st, dmg = 0.0, 0.0, 1.0
+            dmg = max(min(max(dmg, 0.0), 1.0), hist)
+        new[0], new[5], new[6], new[7] = dmg, kn, kt, 0.0
+        tau1, tau2 = _friction(par[8], par[9], -kc * dn if dn < 0.0 else 0.0, s1, s2, old, new,
+                               predict)  # fmt: skip
+        t[0] = sn * dnp / a + (kc * dn if dn < 0.0 or predict else 0.0)
+        t[1] = st * s1 / b + dmg * tau1
+        t[2] = st * s2 / b + dmg * tau2
+        new[3] = old[3] + dmg * (tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2]))
+        return t
+    if kind == 6:  # Camacho & Ortiz: initially rigid, the tractions of its onset encoded
+        dsc, dtc, sfr, beta, k0, kc, mu = par[0], par[1], par[2], par[3], par[4], par[5], par[8]
+        xs = math.sqrt(dt2)
+        case, s0, t0 = old[5], old[6], old[7]
+        if case == 0.0 and hist < 1.0:
+            if _onset_measure(k0 * dn, k0 * xs, beta, mu) < sfr:  # bonded: the rigid branch
+                new[0], new[5], new[6], new[7] = hist, 0.0, s1, s2  # (its sliding kept)
+                new[1], new[2], new[3] = old[1], old[2], old[3]
+                t[0] = k0 * dn
+                t[1] = k0 * s1
+                t[2] = k0 * s2
+                return t
+            # the tractions of the onset, encoded: on the criterion, between those of the
+            # start of the step and these (Papoulia, Sam & Vavasis 2003)
+            na, ua, va = k0 * old[4], k0 * old[6], k0 * old[7]
+            nb, ub, vb = k0 * dn, k0 * s1, k0 * s2
+            lo, hi = 0.0, 1.0
+            if _onset_measure(na, math.sqrt(ua * ua + va * va), beta, mu) >= sfr:
+                na, ua, va = 0.0, 0.0, 0.0  # (not from below: along the ray)
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                u_, v_ = ua + mid * (ub - ua), va + mid * (vb - va)
+                if _onset_measure(na + mid * (nb - na), math.sqrt(u_ * u_ + v_ * v_), beta,
+                                  mu) < sfr:  # fmt: skip
+                    lo = mid
+                else:
+                    hi = mid
+            sig = na + hi * (nb - na)
+            u_, v_ = ua + hi * (ub - ua), va + hi * (vb - va)
+            case = 1.0 if sig > 0.0 else 2.0
+            s0 = sig if sig > 0.0 else 0.0
+            t0 = math.sqrt(u_ * u_ + v_ * v_)
+        dmg, tn, ts = 1.0, 0.0, 0.0
+        if hist < 1.0 and case == 1.0:  # the tensile case: both fall with the opening
+            dn0 = s0 / k0
+            dmg = max(hist, min(1.0, (dnp - dn0) / dsc))
+            if par[6] > 0.0:
+                dmg = (hist + par[6] * dmg) / (1.0 + par[6])
+            kap = dn0 + dmg * dsc
+            f = (1.0 - dmg) * min(1.0, dnp / kap)  # their (32)-(35)
+            tn = s0 * f
+            dt0 = t0 / k0
+            ts = t0 * f / max(xs, dt0) if dt0 > 0.0 else 0.0  # sgn of the sliding
+        elif hist < 1.0:  # the compressive case: the shear falls with the sliding
+            dt0 = t0 / k0
+            dmg = max(hist, min(1.0, (xs - dt0) / dtc))
+            if par[6] > 0.0:
+                dmg = (hist + par[6] * dmg) / (1.0 + par[6])
+            ts = t0 * (1.0 - dmg) / (dt0 + dmg * dtc)  # their (36), (37)
+        new[0], new[5], new[6], new[7] = dmg, case, s0, t0
+        tau1, tau2 = _friction(mu, par[9], -kc * dn if dn < 0.0 else 0.0, s1, s2, old, new,
+                               predict)  # fmt: skip
+        t[0] = tn + (kc * dn if dn < 0.0 or predict else 0.0)
+        t[1] = ts * s1 + dmg * tau1
+        t[2] = ts * s2 + dmg * tau2
+        new[3] = old[3] + dmg * (tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2]))
+        return t
     sc, gc, beta, kc = par[0], par[1], par[2], par[3]
     dc = gc / (math.e * sc)
     de = math.sqrt(dnp * dnp + beta * beta * dt2)
@@ -380,8 +780,18 @@ def _law_tangent(kind, par, d, old):
 def _damage(kind, par, hist):
     if kind == 2:
         return 1.0 if hist >= 0.0 else 0.0  # the lips of a crack: broken; bonded points: sound
-    if kind == 0:
+    if kind == 0 or kind == 5 or kind == 6:
         return hist
+    if kind == 3:
+        return 1.0 - math.exp(-hist)
+    if kind == 4:
+        smax, l1, l2 = par[2], par[3], par[4]
+        if hist <= l1:
+            return 0.0
+        if hist >= 1.0:
+            return 1.0
+        sec = smax / hist if hist <= l2 else smax * (1.0 - hist) / ((1.0 - l2) * hist)
+        return 1.0 - sec * l1 / smax
     dc = par[1] / (math.e * par[0])
     return 1.0 - math.exp(-hist / dc)
 
@@ -1306,6 +1716,82 @@ class CohesiveProblem:
             scale = max(scale, float(np.linalg.norm(f_t[dofs])))
         return ok, iterations, u_try, f, hist_try, load_now
 
+    def _dissipation_newton(self, u_try, lam_try, state, tau, tol, max_newton):
+        """A step under the control of the dissipation (:mod:`morphogen.fracture.control`):
+        Newton's method on the equilibrium of the free dofs and ``½ (f₀ · u − u₀ · f) =
+        tau``, the load factor an unknown, by the bordering algorithm, with a line search
+        on both residuals. ``state``: the converged ``(u₀, f₀)`` (``f₀`` the reactions and
+        the loads), the prescribed dofs and the free ones, the prescribed values and the
+        loads as functions of the load factor. Whether it converged, its iterations, the
+        displacement, the load factor, the forces, the new history and the loads."""
+        u0, f0, hist, dofs, free, values_at, external_at = state
+        ok, iterations, scale = False, 0, None
+        f = hist_try = load_now = None
+        ordering = "MMD_AT_PLUS_A" if self.mesh.order == 2 else "COLAMD"
+
+        def residuals(u_t, lam_t, tangent):
+            u_t[dofs] = values_at(lam_t)
+            f_t, k_t, h_t = self._forces(u_t, hist, tangent, 0.0)
+            loads = external_at(lam_t)
+            r_t = f_t[free] - loads[free]
+            fe = f_t.copy()
+            fe[free] = loads[free]
+            phi_t = 0.5 * (float(f0 @ u_t) - float(u0 @ fe)) - tau
+            return f_t, k_t, h_t, loads, r_t, phi_t
+
+        energy = max(abs(float(f0 @ u0)), 1e-300)
+        for iterations in range(1, max_newton + 1):
+            self._attempt(lam_try)
+            f, k, hist_try, loads, r, phi = residuals(u_try, lam_try, True)
+            if not (np.all(np.isfinite(r)) and math.isfinite(phi)):
+                break
+            load_now = loads[free]
+            norm = float(np.linalg.norm(r))
+            if scale is None:
+                scale = max(float(np.linalg.norm(f[dofs])), float(np.linalg.norm(f)),
+                            float(np.linalg.norm(loads)), 1e-30)  # fmt: skip
+            if (
+                norm <= tol * scale
+                and abs(phi) <= max(tol * tau, 1e-13 * energy)
+                and iterations > 1
+            ):
+                ok = True
+                break
+            h = 1e-7 * max(1.0, abs(lam_try))
+            dv = (values_at(lam_try + h) - values_at(lam_try - h)) / (2 * h)
+            dl = (external_at(lam_try + h)[free] - external_at(lam_try - h)[free]) / (2 * h)
+            kf = k[free]
+            kd = k[dofs]
+            g = kf[:, dofs] @ dv - dl
+            c_free = 0.5 * f0[free] - 0.5 * (kd[:, free].T @ u0[dofs])
+            c_lam = 0.5 * float(f0[dofs] @ dv) - 0.5 * float(u0[free] @ dl)
+            c_lam -= 0.5 * float(u0[dofs] @ (kd[:, dofs] @ dv))
+            try:
+                lu = spla.splu(kf[:, free].tocsc(), permc_spec=ordering)
+                a = lu.solve(-r)
+                b = lu.solve(-g)
+            except RuntimeError:
+                break
+            denominator = c_lam + float(c_free @ b)
+            if not (np.all(np.isfinite(a)) and np.all(np.isfinite(b))) or denominator == 0.0:
+                break
+            dlam = -(phi + float(c_free @ a)) / denominator
+            du = a + dlam * b
+            merit = (norm / scale) ** 2 + (phi / tau) ** 2
+            alpha = 1.0
+            for _ in range(4):  # a backtracking line search on both residuals
+                trial = u_try.copy()
+                trial[free] += alpha * du
+                _, _, _, _, r_t, phi_t = residuals(trial, lam_try + alpha * dlam, False)
+                merit_t = (float(np.linalg.norm(r_t)) / scale) ** 2 + (phi_t / tau) ** 2
+                if merit_t < merit or alpha < 0.2:
+                    break
+                alpha *= 0.5
+            u_try[free] += alpha * du
+            lam_try += alpha * dlam
+            u_try[dofs] = values_at(lam_try)
+        return ok, iterations, u_try, lam_try, f, hist_try, load_now
+
     def run(
         self,
         prescribed,
@@ -1323,6 +1809,7 @@ class CohesiveProblem:
         initial=None,
         equilibrate: bool = True,
         history=None,
+        control=None,
     ) -> CohesiveResult:
         """Grow the prescribed displacements to ``load`` times their values in ``steps``
         steps (divided when Newton's method fails, ``max_cuts`` times in a row at most).
@@ -1347,7 +1834,30 @@ class CohesiveProblem:
 
         ``history``: that of the interface points at the start (one value per element, or
         elements x points): a damage of 1 for the part of a bilinear interface that is
-        already broken, a negative value for the bonded points of a :class:`Contact`."""
+        already broken, a negative value for the bonded points of a :class:`Contact`.
+
+        ``control``: a :class:`~morphogen.fracture.control.DissipationControl`, to follow
+        the path through its snap-backs by the energy that each step dissipates once a
+        step under the control of the displacements dissipates more than its ``switch``
+        (the load factor then goes down as well as up, and the path ends once it reaches
+        ``load``, which the last step may pass, or after ``control.max_steps`` such
+        steps); an elastic bulk, laws without friction and no viscosity.
+        ``result.control``: 0 for a step under the control of the
+        displacements, 1 for one under that of the dissipation; ``result.dissipated``: the
+        energy each step dissipated, ``½ (f₀ · u − u₀ · f)``."""
+        from morphogen.fracture.control import DissipationControl, _leap
+        from morphogen.fracture.control import dissipated as _spent
+
+        if control is not None:
+            if not isinstance(control, DissipationControl):
+                raise ValueError("control: a DissipationControl")
+            if self.bulk is not None:
+                raise ValueError(
+                    "control: an elastic bulk (the dissipation of inelastic points is not "
+                    "measured by the secant energy)"
+                )
+            if self.par[8] > 0.0 or viscosity > 0.0:
+                raise ValueError("control: laws without friction and no viscosity")
         t0 = time.perf_counter()
         n = self.n_dofs
         dofs, values, sets = [], [], []
@@ -1453,32 +1963,93 @@ class CohesiveProblem:
         span = (load - lam) / steps
         step = span
         cuts = 0
+        controls, dissipations = [0], [0.0]
+        mode, tau, previous, under_control, spurious = 0, 0.0, None, 0, 0  # 1: dissipation
         while lam < load * (1 - 1e-12):
-            step = min(step, load - lam)
-            target = lam + step
-            u_try = u.copy()
-            u_try[dofs] = values_at(target)
-            self._dt = step * clock
-            rate = step / viscosity if viscosity > 0 else 0.0
-            self._attempt(target)
-            ok, iterations, u_try, f, hist_try, load_now = self._newton(
-                u_try, hist, dofs, free, external_at(target)[free], rate, tol, max_newton
-            )
-            while ok and self._augment():  # solved again (the multipliers of a contact)
-                ok, more, u_try, f, hist_try, load_now = self._newton(
+            if mode == 1:  # a step of the energy dissipated
+                if under_control >= control.max_steps:
+                    break
+                if previous is not None:  # the predictor: the last step, scaled
+                    scale_step = tau / previous[2] if previous[2] > 0 else 1.0
+                    u_try = u + scale_step * previous[0]
+                    target = lam + scale_step * previous[1]
+                else:
+                    u_try, target = u.copy(), lam
+                state = (u, applied_last, hist, dofs, free, values_at, external_at)
+                ok, iterations, u_try, target, f, hist_try, load_now = self._dissipation_newton(
+                    u_try, target, state, tau, tol, max_newton
+                )
+                while ok and self._augment():
+                    ok, more, u_try, target, f, hist_try, load_now = self._dissipation_newton(
+                        u_try, target, state, tau, tol, max_newton
+                    )
+                    iterations += more
+                if ok:  # a step that damages nothing, or that leaps, met the constraint
+                    # elsewhere than on the path (once the interfaces are broken)
+                    grown = hist_try[..., 0] - hist[..., 0]
+                    reach = 1e-12 * max(1.0, float(np.abs(hist[..., 0]).max(initial=0.0)))
+                    if not np.any(grown > reach) or abs(target - lam) > _leap(span, lam):
+                        spurious += 1
+                        tau *= 0.25
+                        previous = None
+                        if spurious > 2:
+                            if not control.back:
+                                break
+                            mode, cuts, step, spurious = 0, 0, span, 0  # nothing dissipates
+                        continue
+                if not ok:
+                    cuts += 1
+                    tau *= 0.5
+                    previous = None if cuts > 1 else previous
+                    if cuts > max_cuts or tau < control.min_step:
+                        if not control.back:
+                            break
+                        mode, cuts, step, previous = 0, 0, span, None  # nothing dissipates
+                    continue
+                spurious = 0
+                step = target - lam
+            else:
+                step = min(step, load - lam)
+                target = lam + step
+                u_try = u.copy()
+                u_try[dofs] = values_at(target)
+                self._dt = step * clock
+                rate = step / viscosity if viscosity > 0 else 0.0
+                self._attempt(target)
+                ok, iterations, u_try, f, hist_try, load_now = self._newton(
                     u_try, hist, dofs, free, external_at(target)[free], rate, tol, max_newton
                 )
-                iterations += more
-            if not ok:
-                cuts += 1
-                if cuts > max_cuts:
-                    raise RuntimeError(f"cohesive problem: no convergence at load {target:g}")
-                step *= 0.5
-                continue
+                while ok and self._augment():  # solved again (the multipliers of a contact)
+                    ok, more, u_try, f, hist_try, load_now = self._newton(
+                        u_try, hist, dofs, free, external_at(target)[free], rate, tol, max_newton
+                    )
+                    iterations += more
+                if not ok:
+                    cuts += 1
+                    if control is not None and previous is not None and cuts > 2:
+                        # a snap-back under the displacements: the dissipation takes over
+                        mode, cuts = 1, 0
+                        tau = control.first(max(previous[2], control.switch))
+                        continue
+                    if cuts > max_cuts:
+                        raise RuntimeError(f"cohesive problem: no convergence at load {target:g}")
+                    step *= 0.5
+                    continue
             du_step = u_try - u
             applied = np.zeros(n)  # the reactions and the dead loads
             applied[dofs] = f[dofs]
             applied[free] = load_now
+            spent = _spent(applied_last, u, applied, u_try)
+            controls.append(mode)
+            dissipations.append(spent)
+            if mode == 1:
+                under_control += 1
+                previous = (du_step, step, tau)
+                tau = control.next(tau, iterations)
+            elif control is not None:
+                previous = (du_step, step, spent)
+                if spent > control.switch:
+                    mode, tau = 1, control.first(spent)
             work["external"].append(work["external"][-1] + 0.5 * (applied_last + applied) @ du_step)
             for name, now, before in zip(names, self._parts, parts, strict=True):
                 work[name].append(work[name][-1] + 0.5 * (before + now) @ du_step)
@@ -1499,7 +2070,7 @@ class CohesiveProblem:
             its.append(iterations)
             if fields:
                 snaps.append(u.reshape(-1, 3).copy())
-            if iterations <= 4:
+            if mode == 0 and iterations <= 4:
                 step = min(step * 1.5, span)
         result = CohesiveResult(
             np.array(loads),
@@ -1517,6 +2088,8 @@ class CohesiveProblem:
             hist[..., 3].copy(),
         )
         result.equilibration = equilibration
+        result.control = np.array(controls, dtype=np.int8)
+        result.dissipated = np.array(dissipations)
         return result
 
     def write(self, path, result: CohesiveResult, step: int = -1):
