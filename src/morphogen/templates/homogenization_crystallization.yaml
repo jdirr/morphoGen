@@ -18,6 +18,8 @@ seed: 1940
 realizations: 2
 mesh:
   size: 1.0
+  min_size: 0.5                # by default a twentieth of the size, along all the edges where the
+  hausdorff: 0.1               # grains meet: 10 GB (0.4 and 0.05: the same properties to 0.1 %)
 homogenization:
   materials:
     0: {young: 2.5, poisson: 0.38, conductivity: 0.2}    # amorphous polymer, GPa
