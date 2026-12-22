@@ -147,16 +147,16 @@ def ct_mesh(
     crack: float = 0.5,
     *,
     element: float = 1.0,
-    fine: float = 0.125,
+    fine: float | None = 0.125,
     growth: float = 1.2,
     refine: tuple | None = None,
 ) -> Domain:
     """The compact tension specimen (ASTM E399 proportions; the module): ``x`` from the
     load line, the crack along ``y = 0`` from the front face ``x = −0.25 W`` to ``x =
-    a = crack W``; elements of ``fine`` at the tip, or over the box ``refine = (x0, x1,
-    y1)`` (``x0 ≤ x ≤ x1``, ``|y| ≤ y1``: the paths of a growing crack). Sets:
-    ``upper_pin`` and ``lower_pin`` (the halves of the pin holes the pins bear on),
-    ``mouth_upper`` and ``mouth_lower`` (the crack mouth); points: ``tip``."""
+    a = crack W``; elements of ``fine`` at the tip (None: of ``element`` everywhere), or
+    over the box ``refine = (x0, x1, y1)`` (``x0 ≤ x ≤ x1``, ``|y| ≤ y1``: the paths of a
+    growing crack). Sets: ``upper_pin`` and ``lower_pin`` (the halves of the pin holes the
+    pins bear on), ``mouth_upper`` and ``mouth_lower`` (the crack mouth); points: ``tip``."""
     W = check_positive(width, "ct: width")
     a = float(crack) * W
     if not 0.2 * W <= a <= 0.8 * W:
@@ -239,12 +239,13 @@ def l_mesh(
     arm: float = 16.0,
     *,
     element: float = 1.0,
-    fine: float = 0.25,
+    fine: float | None = 0.25,
     growth: float = 1.2,
 ) -> Domain:
     """The L-shaped plate: the square ``[0, size]²`` without ``[arm, size]²``, the
-    re-entrant corner at ``(arm, arm)``. Sets: ``top`` (``y = size``, held), ``tip``
-    (``x = size``, loaded)."""
+    re-entrant corner at ``(arm, arm)``, with elements of ``fine`` there (None: of
+    ``element`` everywhere). Sets: ``top`` (``y = size``, held), ``tip`` (``x = size``,
+    loaded)."""
     L, b = float(size), float(arm)
     if not 0 < b < L < math.inf:
         raise ValueError("l-plate: 0 < arm < size")
@@ -554,7 +555,7 @@ class CompactTension:
     crack: float = 0.5
     thickness: float = 1.0
     element: float = 1.0
-    fine: float = 0.125
+    fine: float | None = 0.125
     growth: float = 1.2
     region: tuple | None = None
     max_disp: float | None = None
@@ -643,7 +644,7 @@ class LPlate:
     arm: float = 16.0
     thickness: float = 1.0
     element: float = 1.0
-    fine: float = 0.25
+    fine: float | None = 0.25
     growth: float = 1.2
     region: tuple | None = None
     max_disp: float | None = None

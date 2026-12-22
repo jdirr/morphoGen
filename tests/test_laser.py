@@ -565,6 +565,30 @@ def test_rotated_patterns_and_directions():
     assert m["strength_anisotropy"] == pytest.approx(
         abs(m["tensile_strength_0"] - m["tensile_strength_90"]) / m["tensile_strength"]
     )
+    for directions in ([[0, 90]], [0, None], [0, math.nan], ["east"]):
+        with pytest.raises(ValueError, match="directions: "):
+            SheetCase(directions=directions)
+
+
+def test_numbers_of_a_pattern_keep_their_places():
+    """An optimization names the coefficients of a waveform and the points of a track by their
+    places in the file, which gives them in pairs or one after the other."""
+    waveform = {"kind": "fourier", "count": 1, "period": 10.0}
+    flat = SheetCase(pattern={**waveform, "coefficients": [0.5, 0.1, 0.9, 0.0]})
+    pairs = SheetCase(pattern={**waveform, "coefficients": [[0.5, 0.1], [0.9, 0.0]]})
+    drawn = [flat.path().tracks[0].points]
+    for place in range(4):
+        row, column = divmod(place, 2)
+        a = flat.with_values({f"pattern.coefficients.{place}": 0.3}).path().tracks[0].points
+        b = pairs.with_values({f"pattern.coefficients.{row}.{column}": 0.3}).path().tracks[0]
+        assert np.array_equal(a, b.points) and not any(np.array_equal(a, d) for d in drawn)
+        drawn.append(a)
+    track = SheetCase(pattern={"kind": "polylines", "tracks": [[0, 0, 10, 3]]})
+    moved = track.with_values({"pattern.tracks.0.3": 5.0}).path().tracks[0]
+    assert moved.points.tolist() == [[0.0, 0.0], [10.0, 5.0]]
+    for points in ([0, 0], [0, 0, 10], [0, 0, 10, None]):
+        with pytest.raises(ValueError, match=r"pattern polylines\.tracks: "):
+            SheetCase(pattern={"kind": "polylines", "tracks": [points]})
 
 
 def test_bending_case_and_its_configurations():

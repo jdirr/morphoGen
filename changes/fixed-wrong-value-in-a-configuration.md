@@ -12,5 +12,6 @@ the design was found, the `resolution` of a filled part once the part was solved
 `64.0` voxels are 64, which stopped the run, but `2.7` is no longer cut to 2 where a whole number
 is expected, nor `true` read as 1. `false` puts off an optional section, and `.inf` still means no
 limit where a limit is expected. A key that is needed is missing when its value is empty (`radius:`
-without a number was accepted, and the generation failed), and an empty `unit:` of the domain is no
-unit (it was one named None).
+without a number was accepted, and the generation failed), a number may be left empty in a list only
+where it is a bound or a free component (`[400, null]`; the `size: [null, 4, 4]` of a part was
+accepted), and an empty `unit:` of the domain is no unit (it was one named None).

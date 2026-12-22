@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import inspect
 import math
@@ -61,12 +62,20 @@ def as_limit(value, name: str) -> float:
     return math.inf if _number(value) == math.inf else as_integer(value, name)
 
 
-def as_numbers(value, name: str) -> np.ndarray:
-    """``value`` as an array of numbers, or a ``ValueError`` that names it."""
-    try:
-        return np.asarray(value, dtype=float)
-    except (TypeError, ValueError):
-        raise ValueError(f"{name}: expected numbers, got {value!r}") from None
+def as_numbers(value, name: str, *, free: bool = False) -> np.ndarray:
+    """``value`` as an array of numbers, or a ``ValueError`` that names it (true is none, nor
+    None in a list; ``free``: None is a value that is not set, nan in the array)."""
+    if not _holds(value, bool if free else (bool, type(None))):
+        with contextlib.suppress(TypeError, ValueError, OverflowError):
+            return np.asarray(value, dtype=float)
+    raise ValueError(f"{name}: expected numbers, got {value!r}")
+
+
+def _holds(value, kinds) -> bool:
+    """Whether a value, or one of those of its lists, is of some kinds."""
+    if isinstance(value, (list, tuple)):
+        return any(_holds(v, kinds) for v in value)
+    return isinstance(value, kinds)
 
 
 def as_bounds(value, name: str) -> tuple[float | None, float | None]:
@@ -161,19 +170,20 @@ def read_numbers(where: str, values: dict, function, *others: str, limits=()) ->
     numbers read as such: a text (``"0.02"``), an integer written ``2.0``. A ``ValueError``
     names the first that is none (``where.name``), before the computations that come ahead of
     the call. The numbers are the arguments of which the default is one, or that are annotated
-    so (``float | None``); one given as None has its default. ``others``: the arguments that
-    may be something else; ``limits``: the integers that may be infinite, for no limit."""
+    so; one given as None has its default, unless the annotation allows None, which then has a
+    meaning of its own (``fine: float | None = 0.25``). ``others``: the arguments that may be
+    something else; ``limits``: the integers that may be infinite, for no limit."""
     out = dict(values)
     kinds = {"int": int, "float": float}
     for name, parameter in inspect.signature(function).parameters.items():
-        kind = type(parameter.default)
+        kind, annotation = type(parameter.default), str(parameter.annotation)
         if kind not in (int, float):
-            kind = kinds.get(str(parameter.annotation).removesuffix(" | None"))
+            kind = kinds.get(annotation.removesuffix(" | None"))
         if name not in out or name in others or kind is None:
             continue
         value, at = out[name], f"{where}.{name}"
         if value is None:
-            if parameter.default is not None:
+            if parameter.default is not None and not annotation.endswith("| None"):
                 del out[name]
             continue
         if kind is int:

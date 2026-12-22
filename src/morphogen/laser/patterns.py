@@ -415,7 +415,7 @@ def straight(
     y0,
     y1,
     *,
-    count=1,
+    count: int | None = 1,
     angle=0.0,
     spacing: float | None = None,
     offset=0.0,
@@ -425,7 +425,8 @@ def straight(
     bottom=None,
     pause=30.0,
 ) -> LaserPath:
-    """Parallel straight tracks (see the module)."""
+    """Parallel straight tracks (see the module); ``count`` None: as many as their ``spacing``
+    makes over the band."""
     if abs(math.sin(math.radians(angle))) < 1e-12:
         if count is None:  # a family at its spacing over the band
             if not spacing:
@@ -750,11 +751,12 @@ PATTERNS = {
 
 
 def _pairs(value, name: str) -> list:
-    """Pairs of numbers: the points of a track, the coefficients of a waveform."""
+    """Pairs of numbers, or their numbers one after the other, as they are given (an
+    optimization names their places): the points of a track, the coefficients of a waveform."""
     pairs = as_numbers(value, name)
     if pairs.ndim == 0 or pairs.size % 2:
         raise ValueError(f"{name}: expected pairs of numbers, got {value!r}")
-    return pairs.reshape(-1, 2).tolist()
+    return pairs.tolist()
 
 
 def check_pattern(pattern: dict) -> dict:
@@ -783,12 +785,10 @@ def check_pattern(pattern: dict) -> dict:
         if not isinstance(tracks, (list, tuple, np.ndarray)):
             raise ValueError(f"{where}.tracks: a list of tracks, each the list of its points")
         out["tracks"] = [_pairs(track, f"{where}.tracks") for track in tracks]
-        if any(len(track) < 2 for track in out["tracks"]):
+        if any(np.size(track) < 4 for track in out["tracks"]):
             raise ValueError(f"{where}.tracks: at least two points in each")
         return out
-    # a count of None: as many tracks as their spacing makes
-    others = () if out.get("count", 1) is not None else ("count",)
-    out = read_numbers(where, out, PATTERNS[kind], *others)
+    out = read_numbers(where, out, PATTERNS[kind])
     if out.get("coefficients") is not None:
         out["coefficients"] = _pairs(out["coefficients"], f"{where}.coefficients")
     if out.get("center") is not None:

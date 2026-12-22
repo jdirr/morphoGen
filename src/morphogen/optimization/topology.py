@@ -428,7 +428,7 @@ class CellOptimization:
         if self.objective != "target_conductivity":
             raise ValueError("max_conductivity: for the target_conductivity objective")
         d = 2 if self.planar else 3
-        values = np.asarray(maxima, dtype=float)  # None: NaN, no bound
+        values = as_numbers(maxima, "max_conductivity", free=True)
         if values.shape != (d,):
             raise ValueError(f"max_conductivity: {d} conductivities along the axes (None: free)")
         given = values[np.isfinite(values)]
@@ -452,7 +452,7 @@ class CellOptimization:
         if target is None:
             raise ValueError("the target_conductivity objective needs target conductivities")
         d = 2 if self.planar else 3
-        values = as_numbers(target, "target")  # None: NaN, a free entry
+        values = as_numbers(target, "target", free=True)
         tensor = np.full((3, 3), np.nan)
         if values.shape == (d,):
             tensor[range(d), range(d)] = values

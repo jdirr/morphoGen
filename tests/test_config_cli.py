@@ -24,7 +24,8 @@ from morphogen._utils import read_yaml, write_yaml
 from morphogen.cli.catalog import read_templates
 from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config, read_config_file
 from morphogen.laser import load_laser_config
-from morphogen.laser.design import Parameter
+from morphogen.laser.design import Parameter, SheetCase
+from morphogen.laser.structures import case_from_config
 from morphogen.lattices.run import load_lattice_config
 from morphogen.optimization import OBJECTIVES, load_optimization_config
 from morphogen.optimization.fracture import load_fracture_config
@@ -212,7 +213,8 @@ def test_a_misspelled_key_is_refused(kind, tmp_path):
 def test_a_number_is_one_when_the_file_is_read(kind, tmp_path):
     """Every number of every template replaced by a text, then by a list of them: refused when
     the file is read. Some stopped the run once its longest computation was done: the steps
-    of the certification of a design against fracture, the resolution of a filling."""
+    of the certification of a design against fracture, the resolution of a filling. In a list,
+    a number may be left empty only where it is a bound or a component that is free."""
     load, seen = LOADERS[kind][0], set()
     for name, data in _configurations(kind):
         model = data["model"]["type"] if kind == "model" else None
@@ -222,7 +224,8 @@ def test_a_number_is_one_when_the_file_is_read(kind, tmp_path):
             if shape in seen or place[:-1] == ("model", "arguments"):  # (those of microgen)
                 continue
             seen.add(shape)
-            for value in ("many", [["many"]]):
+            free = not isinstance(place[-1], int) or {"constraints", "target"} & set(place)
+            for value in ("many", [["many"]], *(() if free else (None,))):
                 with pytest.raises(ConfigError):
                     load(_with(data, place, value), base_dir=tmp_path)
                     pytest.fail(f"{name}: {'.'.join(map(str, place))} = {value} is accepted")
@@ -336,6 +339,14 @@ def test_sections_left_out_and_limits_without_end(tmp_path):
     for value in (None, 0):  # (any width; by default, that of a spot of two cells)
         any_width = load_laser_config(_with(cells, ("cellular", "min_width"), value))
         assert not any_width.cellular.get("min_width", 2)
+    # fine elements at the corner of an L, unless their size is left empty
+    plates = [case_from_config({"kind": "l_plate", **d}) for d in ({}, {"fine": None}, {"fine": 1})]
+    refined, *uniform = (len(plate.mesh.quads) for plate in plates)
+    assert refined > uniform[0] == uniform[1]
+    # straight tracks at their spacing over the band; one track of another shape, the default
+    for kind, tracks in (("straight", 2), ("corrugated", 1)):
+        pattern = {"kind": kind, "count": None, "spacing": 2.0}
+        assert len(SheetCase(specimen={"width": 5.0}, pattern=pattern).path().tracks) == tracks
 
 
 def test_parameters_of_a_sheet_that_hold_together(tmp_path):

@@ -281,8 +281,10 @@ class SheetCase:
         self.pattern = check_pattern(self.pattern)
         self.loading = check_loading(self.loading)
         if self.directions is not None:
-            angles = as_numbers(self.directions, "directions")
-            self.directions = tuple(np.atleast_1d(angles).tolist())
+            angles = np.atleast_1d(as_numbers(self.directions, "directions"))
+            if angles.ndim > 1 or not np.all(np.isfinite(angles)):
+                raise ValueError(f"directions: a list of angles, got {self.directions!r}")
+            self.directions = tuple(angles.tolist())
         self._treatments: dict = {}
 
     def laser_treatment(self) -> LaserTreatment:
