@@ -32,6 +32,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen._utils import as_numbers
+
 #: The degrees of freedom of a node
 COMPONENTS = ("x", "y", "z", "rx", "ry", "rz")
 #: The kinds of conditions
@@ -109,7 +111,7 @@ class NodeSelection:
                 raise ValueError("selection.plane: a coordinate, min or max")
             out["plane"] = (_axis(axis), value.lower() if isinstance(value, str) else float(value))
         if "box" in spec:
-            box = np.asarray(spec["box"], dtype=float)
+            box = as_numbers(spec["box"], "selection.box")
             if box.shape != (2, 3):
                 raise ValueError("selection.box: [[x0, y0, z0], [x1, y1, z1]]")
             out["box"] = tuple(map(tuple, box))
@@ -211,7 +213,7 @@ class Load:
         elif self.where is None:
             raise ValueError(f"{self.kind}: the nodes it acts on ('where')")
         if self.kind in ("force", "moment", "gravity"):
-            v = np.asarray(self.value, dtype=float).reshape(-1)
+            v = as_numbers(self.value, self.kind).reshape(-1)
             if v.shape != (3,) or not np.all(np.isfinite(v)):
                 raise ValueError(f"{self.kind}: a vector of three finite values")
         if self.kind == "displacement":

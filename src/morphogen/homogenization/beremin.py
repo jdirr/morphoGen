@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import as_number
 from morphogen.homogenization.crystal import CLEAVAGE, OPENING, cleavage_systems
 from morphogen.orientations import euler_to_matrix
 
@@ -132,9 +133,9 @@ class Beremin:
             object.__setattr__(self, name, float(value))
         if self.modulus < 1.0:
             raise ValueError("beremin: a modulus of Weibull of 1 or more")
-        if self.planes is not None and self.planes not in CLEAVAGE:
+        if self.planes is not None and str(self.planes) not in CLEAVAGE:
             raise ValueError(f"beremin: planes, one of {sorted(CLEAVAGE)}, got {self.planes!r}")
-        if self.plastic is not None and not self.plastic >= 0:
+        if self.plastic is not None and not as_number(self.plastic, "beremin: plastic") >= 0:
             raise ValueError("beremin: plastic, a cumulated plastic strain of 0 or more")
 
     @classmethod

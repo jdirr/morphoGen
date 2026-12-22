@@ -12,9 +12,11 @@ from morphogen._utils import to_jsonable
 
 def _tensor_file(path: Path):
     """The tensor of a file: .json (a matrix, or a mapping of them), .npy, .txt or .csv."""
+    from morphogen.config import _file_content
+
     ext = path.suffix.lower()
     if ext == ".json":
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = _file_content(path)
         return {k: v for k, v in data.items()} if isinstance(data, dict) else np.asarray(data)
     if ext == ".npy":
         return np.load(path)

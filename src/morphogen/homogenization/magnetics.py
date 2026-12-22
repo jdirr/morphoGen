@@ -38,6 +38,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from morphogen._jit import njit
+from morphogen._utils import as_number
 from morphogen.homogenization.fe import _geometry, _point_gradients
 from morphogen.mesh.tetra import TetMesh
 from morphogen.stopping import checkpoint
@@ -106,7 +107,7 @@ class Magnetization:
         if self.law not in LAWS:
             raise ValueError(f"magnetization.law: one of {LAWS}, got {self.law!r}")
         for name in ("susceptibility", "saturation", "vacuum"):
-            value = float(getattr(self, name))
+            value = as_number(getattr(self, name), f"magnetization.{name}")
             if not (math.isfinite(value) and value > 0):
                 raise ValueError(f"magnetization.{name}: a positive value, got {value!r}")
             object.__setattr__(self, name, value)

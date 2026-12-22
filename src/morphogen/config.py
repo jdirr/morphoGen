@@ -9,9 +9,11 @@ realizations) and, for RVE studies, ``rve`` (see docs/configuration.md and the t
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import json
 import math
+import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,6 +21,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from morphogen._utils import as_triplet
 from morphogen.analysis.measures import MEASURES
 from morphogen.domain import Domain
 from morphogen.gpu import DEVICES
@@ -64,20 +67,64 @@ def _check_keys(section: str, data: dict, allowed: set, required: set = frozense
         raise ConfigError(f"{section}: missing keys {missing}")
 
 
+# A value of the user is converted by one of these functions: a value of another type (a
+# number for a mapping, a text for a number) is then refused with the name of its key.
+
+
+def _mapping(section: str, value) -> dict:
+    """The mapping of a section, copied; empty for a section without a value."""
+    if value and not isinstance(value, dict):
+        raise ConfigError(f"{section}: expected a mapping, got {value!r}")
+    return dict(value or {})
+
+
+def _items(section: str, value, expected: str = "a list") -> list:
+    """The items of a list; a name alone is a list of one."""
+    try:
+        return [value] if isinstance(value, str) else list(value)
+    except TypeError:
+        raise ConfigError(f"{section}: expected {expected}, got {value!r}") from None
+
+
 def _list_of(section: str, value, allowed) -> list[str]:
     if value is None:
         return []
-    items = [value] if isinstance(value, str) else list(value)
+    items = _items(section, value, f"a list among {list(allowed)}")
     for item in items:
-        if item not in allowed:
+        if isinstance(item, (dict, list)) or item not in allowed:
             raise ConfigError(f"{section}: unknown value {item!r}; allowed: {list(allowed)}")
     return [str(v) for v in items]
+
+
+def _float(section: str, value) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise ConfigError(f"{section}: expected a number, got {value!r}") from None
+
+
+def _floats(section: str, value) -> list[float]:
+    return [_float(section, v) for v in _items(section, value, "a list of numbers")]
+
+
+def _integer(section: str, value) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ConfigError(f"{section}: expected an integer, got {value!r}") from None
 
 
 def _positive_int(section: str, value) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ConfigError(f"{section}: expected a positive integer, got {value!r}")
     return value
+
+
+def _file(section: str, value, base: Path) -> Path:
+    """A file or a folder, given from the folder ``base`` of the configuration."""
+    if not isinstance(value, (str, os.PathLike)):
+        raise ConfigError(f"{section}: expected a path, got {value!r}")
+    return base / value
 
 
 @dataclass
@@ -283,12 +330,12 @@ def _amitex(value) -> dict | None:
         if key in value:
             out[key] = bool(value[key])
     if value.get("tolerance") is not None:
-        tol = float(value["tolerance"])
+        tol = _float("outputs.amitex.tolerance", value["tolerance"])
         if not 0.0 < tol < 1e-3:
             raise ConfigError("outputs.amitex.tolerance: a positive number below 1e-3 (AMITEX)")
         out["tolerance"] = tol
     if "processes" in value:
-        n = int(value["processes"])
+        n = _integer("outputs.amitex.processes", value["processes"])
         if n < 1:
             raise ConfigError("outputs.amitex.processes: a positive number of MPI processes")
         out["processes"] = n
@@ -342,10 +389,9 @@ def _code_aster(value) -> dict | None:
     _check_keys("outputs.code_aster", value, set(CODE_ASTER_OPTIONS))
     out = dict(value)
     if "physics" in out:
-        physics = [out["physics"]] if isinstance(out["physics"], str) else list(out["physics"])
-        if not physics or any(k not in PHYSICS for k in physics):
+        out["physics"] = _list_of("outputs.code_aster.physics", out["physics"], PHYSICS)
+        if not out["physics"]:
             raise ConfigError(f"outputs.code_aster.physics: some of {list(PHYSICS)}")
-        out["physics"] = physics
     if out.get("conditions") is not None and out["conditions"] not in CONDITIONS:
         raise ConfigError(f"outputs.code_aster.conditions: one of {list(CONDITIONS)}")
     if out.get("mesh_format", "aster") not in MESH_FORMATS:
@@ -386,7 +432,8 @@ def _openfoam(value) -> dict | None:
         phases = [out["phases"]] if isinstance(out["phases"], int) else out["phases"]
         if not phases:
             raise ConfigError("outputs.openfoam.phases: the phases of the cells")
-        out["phases"] = [int(p) for p in phases]
+        name = "outputs.openfoam.phases"
+        out["phases"] = [_integer(name, p) for p in _items(name, phases)]
     for key in ("viscosity", "pressure_drop", "diffusivity", "difference", "tolerance"):
         if key in out:
             out[key] = _positive_float(f"outputs.openfoam.{key}", out[key])
@@ -731,6 +778,10 @@ FILE_KINDS = {
 }
 
 
+#: The suffixes of the configuration files
+SUFFIXES = (".yaml", ".yml", ".json", ".toml")
+
+
 def file_kind(data: dict) -> str | None:
     """The kind of a configuration (its section in :data:`FILE_KINDS`), None if it is none
     of them."""
@@ -738,32 +789,44 @@ def file_kind(data: dict) -> str | None:
 
 
 def _check_kind(data: dict, kind: str) -> None:
-    """The configuration of another command refused, with the name of that command."""
+    """The configuration of another command refused, with the name of that command, and what a
+    run leaves: the geometry of a realization, its manifest."""
+    if "kind" in data and "geometry" in data:
+        raise ConfigError("this is the geometry of a realization, not a configuration: "
+                          "'morphogen view', 'analyze' and 'homogenize' read it")  # fmt: skip
+    if "versions" in data and "config" in data:
+        raise ConfigError("this is what a run says of itself: its configuration is under 'config'")
     found = file_kind(data)
     if found not in (None, kind):
         what, command = FILE_KINDS[found]
         raise ConfigError(f"this is {what}: run it with 'morphogen {command}'")
 
 
-def read_config_file(path) -> dict:
-    """The mapping of a configuration file (.yaml, .yml, .json or .toml); :class:`ConfigError` if it
-    cannot be read."""
-    path = Path(path)
-    ext = path.suffix.lower()
-    text = path.read_text(encoding="utf-8")
+def _file_content(path: Path):
+    """What a file holds: JSON or TOML by its suffix, YAML for any other and for the JSON that
+    only YAML reads (a comment, a comma after the last item, whole numbers as keys)."""
+    read = {".json": json.loads, ".toml": tomllib.loads}.get(path.suffix.lower(), yaml.safe_load)
     try:
-        if ext in (".yaml", ".yml"):
-            data = yaml.safe_load(text)
-        elif ext == ".json":
-            data = json.loads(text)
-        elif ext == ".toml":
-            data = tomllib.loads(text)
-        else:
-            raise ConfigError(f"{path}: configuration files must be .yaml, .yml, .json or .toml")
+        text = path.read_text(encoding="utf-8-sig")  # (the mark that some editors put first)
+        try:
+            return read(text)
+        except json.JSONDecodeError:
+            with contextlib.suppress(yaml.YAMLError):
+                if isinstance(data := yaml.safe_load(text), (dict, list)):
+                    return data
+            raise
+    except UnicodeDecodeError:
+        raise ConfigError(f"{path}: not a text file (.yaml, .yml, .json or .toml)") from None
     except (yaml.YAMLError, json.JSONDecodeError, tomllib.TOMLDecodeError) as exc:
         raise ConfigError(f"{path}: cannot parse the file ({exc})") from None
+
+
+def read_config_file(path) -> dict:
+    """The mapping of a configuration file (.yaml, .yml, .json or .toml), or of a file of
+    materials, of loading paths...; :class:`ConfigError` if it cannot be read."""
+    data = _file_content(Path(path))
     if not isinstance(data, dict):
-        raise ConfigError(f"{path}: the configuration must be a mapping")
+        raise ConfigError(f"{path}: expected a mapping (key: value), got {str(data)[:40]!r}")
     return data
 
 
@@ -772,6 +835,8 @@ def _read_source(source, base_dir, kind: str) -> tuple[dict, Path]:
     a mapping, and the folder of its relative paths: ``base_dir``, or by default that of the
     file (the current one for a mapping)."""
     if isinstance(source, (str, Path)):
+        if Path(source).suffix.lower() not in SUFFIXES:
+            raise ConfigError(f"{source}: configuration files must be .yaml, .yml, .json or .toml")
         data, base = read_config_file(source), Path(source).parent
     else:
         data, base = dict(source), Path.cwd()
@@ -783,9 +848,16 @@ def _voxels(data) -> VoxelSpec:
     _check_keys("voxels", data, {"shape", "voxel_size", "supersampling", "section"})
     if ("shape" in data) == ("voxel_size" in data):
         raise ConfigError("voxels: give exactly one of 'shape' and 'voxel_size'")
-    shape = data.get("shape")
-    if shape is not None and not isinstance(shape, int):
-        shape = tuple(shape)
+    shape, size = data.get("shape"), data.get("voxel_size")
+    try:
+        if "voxel_size" in data:
+            as_triplet(size, "voxels.voxel_size", positive=True)
+        elif isinstance(shape, (list, tuple, np.ndarray)):
+            shape = as_triplet(shape, "voxels.shape", positive=True, integer=True)
+        else:
+            shape = _positive_int("voxels.shape", shape)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
     ss = data.get("supersampling", 1)
     if isinstance(ss, bool) or not isinstance(ss, int) or not 1 <= ss <= 6:
         raise ConfigError("voxels.supersampling: an integer between 1 and 6")
@@ -797,8 +869,7 @@ def _voxels(data) -> VoxelSpec:
                 "the middle of the realization that the run studies (a planar section)"
             )
         section = "xyz".index(section)
-    return VoxelSpec(shape=shape, voxel_size=data.get("voxel_size"), supersampling=ss,
-                     section=section)  # fmt: skip
+    return VoxelSpec(shape=shape, voxel_size=size, supersampling=ss, section=section)
 
 
 def _positive_float(section: str, value, *, optional: bool = False) -> float | None:
@@ -998,9 +1069,10 @@ def _outputs(data, base: Path) -> OutputSpec:
         _check_keys("outputs.surface", surface, {"formats", "phases", "unit"})
         surface_phases = surface.get("phases")
         surface_unit = str(surface.get("unit", "millimeter"))
-        surface = surface.get("formats", ["stl"])
+        surface = _list_of("outputs.surface.formats", surface.get("formats", ["stl"]),
+                           SURFACE_FORMATS)  # fmt: skip
         if surface_phases is not None and surface_phases != "all":
-            if isinstance(surface_phases, (str, int)) or not all(
+            if np.isscalar(surface_phases) or not all(
                 isinstance(k, int) and 0 <= k <= 255 for k in surface_phases
             ):
                 raise ConfigError("outputs.surface.phases: 'all' or a list of phases")
@@ -1016,14 +1088,14 @@ def _outputs(data, base: Path) -> OutputSpec:
     if isinstance(mesh, dict):
         _check_keys("outputs.mesh", mesh, {"formats", "phases"})
         phases = mesh.get("phases")
-        mesh = mesh.get("formats", [])
-    directory = Path(data.get("directory", "morphogen_output"))
-    if not directory.is_absolute():
-        directory = base / directory
+        mesh = _list_of("outputs.mesh.formats", mesh.get("formats", []), MESH_FORMATS)
+    if phases is not None:
+        phases = [_integer("outputs.mesh.phases", p)
+                  for p in _items("outputs.mesh.phases", phases)]  # fmt: skip
+    directory = _file("outputs.directory", data.get("directory", "morphogen_output"), base)
     database = data.get("database")
     if database is not None:
-        database = Path(database)
-        database = database if database.is_absolute() else base / database
+        database = _file("outputs.database", database, base)
     return OutputSpec(
         amitex=_amitex(data.get("amitex")),
         code_aster=_code_aster(data.get("code_aster")),
@@ -1035,7 +1107,7 @@ def _outputs(data, base: Path) -> OutputSpec:
         labels=_list_of("outputs.labels", data.get("labels"), IMAGE_FORMATS),
         level_set=_list_of("outputs.level_set", data.get("level_set"), IMAGE_FORMATS),
         mesh=_list_of("outputs.mesh", mesh, MESH_FORMATS),
-        mesh_phases=None if phases is None else [int(p) for p in phases],
+        mesh_phases=phases,
         conforming_mesh=_list_of(
             "outputs.conforming_mesh", data.get("conforming_mesh"), MESH_FORMATS
         ),
@@ -1079,7 +1151,7 @@ def _mfront_paths(materials, base: Path):
     out = {}
     for key, spec in materials.items():
         if key == "libraries":  # files of materials of one's own (morphogen.library)
-            files = [spec] if isinstance(spec, str) else list(spec or [])
+            files = _items("materials.libraries", spec or [], "a list of files")
             out[key] = [f if Path(str(f)).is_absolute() else str(base / str(f)) for f in files]
             continue
         if key == "units":
@@ -1087,7 +1159,7 @@ def _mfront_paths(materials, base: Path):
             continue
         zm = spec.get("zmat") if isinstance(spec, dict) else None
         if zm is not None:  # Z-mat files relative to the configuration
-            zm = {"file": zm} if isinstance(zm, str) else dict(zm)
+            zm = {"file": zm} if isinstance(zm, str) else _mapping(f"materials.{key}.zmat", zm)
             if "file" in zm and not Path(str(zm["file"])).is_absolute():
                 zm["file"] = str(base / str(zm["file"]))
             spec = {**spec, "zmat": zm}
@@ -1132,31 +1204,30 @@ def _diffusion(data) -> DiffusionSpec:
         if not isinstance(props, dict):
             raise ConfigError(f"{name}: a mapping (diffusivity, solubility, consumption)")
         _check_keys(name, props, {"diffusivity", "solubility", "consumption"}, {"diffusivity"})
-        p = int(key)
-        diff[p] = float(props["diffusivity"])
-        sol[p] = float(props.get("solubility", 1.0))
-        cons[p] = float(props.get("consumption", 0.0))
+        p = _integer("diffusion.phases", key)
+        diff[p] = _float(f"{name}.diffusivity", props["diffusivity"])
+        sol[p] = _float(f"{name}.solubility", props.get("solubility", 1.0))
+        cons[p] = _float(f"{name}.consumption", props.get("consumption", 0.0))
         if diff[p] < 0 or cons[p] < 0:
             raise ConfigError(f"{name}: non-negative diffusivity and consumption")
         if sol[p] <= 0:
             raise ConfigError(f"{name}.solubility: positive (an impermeable phase: diffusivity 0)")
-    exposed = tuple(str(f) for f in (data.get("exposed") or ("x-", "x+")))
+    exposed = tuple(str(f) for f in _items("diffusion.exposed", data.get("exposed") or FACES[:2]))
     wrong = [f for f in exposed if f not in FACES]
     if wrong:
         raise ConfigError(f"diffusion.exposed: faces among {', '.join(FACES)}, got {wrong}")
     activity = data.get("activity", 1.0)
     if isinstance(activity, dict):
         _check_keys("diffusion.activity", activity, {"times", "values"}, {"times", "values"})
-        t = tuple(float(v) for v in activity["times"])
-        v = tuple(float(x) for x in activity["values"])
+        t = tuple(_floats("diffusion.activity.times", activity["times"]))
+        v = tuple(_floats("diffusion.activity.values", activity["values"]))
         if len(t) != len(v) or len(t) < 2 or any(b <= a for a, b in itertools.pairwise(t)):
             raise ConfigError("diffusion.activity: increasing times and one value per time")
         activity = (t, v)
     else:
-        activity = float(activity)
-    times = tuple(
-        float(t) for t in (data["times"] if isinstance(data["times"], list) else [data["times"]])
-    )
+        activity = _float("diffusion.activity", activity)
+    times = data["times"] if isinstance(data["times"], list) else [data["times"]]
+    times = tuple(_floats("diffusion.times", times))
     if not times or times[0] <= 0 or any(b <= a for a, b in itertools.pairwise(times)):
         raise ConfigError("diffusion.times: positive, increasing output times")
     steps = _positive_int("diffusion.steps", data.get("steps", 40))
@@ -1166,7 +1237,7 @@ def _diffusion(data) -> DiffusionSpec:
         cons,
         exposed,
         activity,
-        float(data.get("initial", 0.0)),
+        _float("diffusion.initial", data.get("initial", 0.0)),
         times,
         steps,
         bool(data.get("fields", False)),
@@ -1238,10 +1309,9 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
     except ValueError as exc:
         raise ConfigError(f"homogenization.{exc}") from None
     units = raw.get("units") if isinstance(raw, dict) else None
-    bcs_raw = data.get("boundary_conditions", ["periodic"])
-    bcs_raw = [bcs_raw] if isinstance(bcs_raw, str) else list(bcs_raw)
     bcs = []
-    for b in bcs_raw:
+    for b in _items("homogenization.boundary_conditions",
+                    data.get("boundary_conditions", "periodic")):  # fmt: skip
         try:
             name = boundary_condition(b)
         except ValueError as exc:
@@ -1261,7 +1331,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
     solver = data.get("solver", "auto")
     if solver not in SOLVERS:
         raise ConfigError(f"homogenization.solver: one of {list(SOLVERS)}")
-    tol = float(data.get("tolerance", 1e-8))
+    tol = _float("homogenization.tolerance", data.get("tolerance", 1e-8))
     if not 0.0 < tol < 1.0:
         raise ConfigError("homogenization.tolerance: a number in (0, 1)")
     maxiter = data.get("max_iterations")
@@ -1299,7 +1369,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
     _check_keys("homogenization.nonlinear", nonlinear, set(NONLINEAR_OPTIONS), set())
     nl = {}
     if "tolerance" in nonlinear:
-        nl["tolerance"] = float(nonlinear["tolerance"])
+        nl["tolerance"] = _float("homogenization.nonlinear.tolerance", nonlinear["tolerance"])
         if not 0.0 < nl["tolerance"] < 1.0:
             raise ConfigError("homogenization.nonlinear.tolerance: a number in (0, 1)")
     for key in ("max_iterations", "max_cuts"):
@@ -1367,7 +1437,8 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
     if device not in DEVICES:
         raise ConfigError(f"homogenization.device: one of {list(DEVICES)} (the FFT solver)")
     ntfa = _ntfa(data.get("ntfa"), paths, base)
-    mean_temperature = float(data.get("mean_temperature", 300.0))
+    mean_temperature = _float("homogenization.mean_temperature",
+                              data.get("mean_temperature", 300.0))  # fmt: skip
     if not mean_temperature > 0.0:
         raise ConfigError("homogenization.mean_temperature: an absolute temperature (K)")
     spectra = {}
@@ -1376,11 +1447,8 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
                         ("wavelengths", ("refractive_index",))):  # fmt: skip
         values = data.get(key)
         if values is not None:
-            values = [values] if np.ndim(values) == 0 else list(values)
-            try:
-                values = [float(v) for v in values]
-            except (TypeError, ValueError):
-                values = [-1.0]
+            values = [values] if np.isscalar(values) else values
+            values = _floats(f"homogenization.{key}", values)
             if not values or min(values) <= 0.0:
                 raise ConfigError(f"homogenization.{key}: positive values")
         elif any(p in props for p in needed):
@@ -1529,12 +1597,12 @@ def _levels(value, method: str) -> dict:
     out: dict = {}
     if "shape" in value:
         shape = value["shape"]
-        shapes = [shape] if np.ndim(shape) == 0 else list(shape)
+        shapes = list(shape) if isinstance(shape, (list, tuple)) else [shape]
         if not shapes or any(isinstance(n, bool) or not isinstance(n, int) or n < 4
                              for n in shapes):  # fmt: skip
             raise ConfigError("homogenization.levels.shape: 4 voxels or more along a cell "
                               "(one value, or one per level)")  # fmt: skip
-        out["shape"] = shape if np.ndim(shape) == 0 else shapes
+        out["shape"] = shapes if isinstance(shape, (list, tuple)) else shape
     if "depth" in value:
         depth = value["depth"]
         if isinstance(depth, bool) or not isinstance(depth, int) or depth < 0:
@@ -1591,7 +1659,7 @@ def _buckling(value, properties, materials) -> dict | None:
         if value is not None:
             raise ConfigError("homogenization.buckling: that of the property 'plate_buckling'")
         return None
-    data = dict(value or {})
+    data = _mapping("homogenization.buckling", value)
     _check_keys("homogenization.buckling", data, {"forces", "path", "points", "modes",
                                                   "temperature", "content", "held"})  # fmt: skip
     changes = {}
@@ -1661,7 +1729,7 @@ def _panel(value, properties, materials) -> dict | None:
         if value is not None:
             raise ConfigError("homogenization.panel: that of the property 'plate_panel'")
         return None
-    data = dict(value or {})
+    data = _mapping("homogenization.panel", value)
     _check_keys("homogenization.panel", data, {"size", "edges", "forces", "temperature",
                                                "content", "held", "modes"})  # fmt: skip
     try:
@@ -1731,7 +1799,7 @@ def _strength(value, properties, materials) -> dict | None:
         if value is not None:
             raise ConfigError("homogenization.strength: that of the property 'plate_strength'")
         return None
-    data = dict(value or {})
+    data = _mapping("homogenization.strength", value)
     _check_keys("homogenization.strength", data, {"criterion", "strengths"})
     criterion = data.get("criterion", "von_mises")
     if criterion not in CRITERIA:
@@ -1741,8 +1809,11 @@ def _strength(value, properties, materials) -> dict | None:
         raise ConfigError("homogenization.strength.strengths: a mapping {phase: value}")
     strengths = {}
     for key, entry in given.items():
-        phase = int(key)
-        values = np.atleast_1d(np.asarray(entry, dtype=float))
+        phase = _integer("homogenization.strength.strengths", key)
+        try:
+            values = np.atleast_1d(np.asarray(entry, dtype=float))
+        except (TypeError, ValueError):
+            values = np.empty(0)
         if values.size not in (1, 2) or not np.all(values > 0) or not np.all(np.isfinite(values)):
             raise ConfigError(f"homogenization.strength.strengths.{phase}: a positive value "
                               "(or a tension and a compression, Rankine's)")  # fmt: skip
@@ -1825,7 +1896,7 @@ def _collapse(value, properties, materials) -> dict | None:
         if value is not None:
             raise ConfigError("homogenization.collapse: that of the property 'plate_collapse'")
         return None
-    data = dict(value or {})
+    data = _mapping("homogenization.collapse", value)
     _check_keys("homogenization.collapse", data, {"strengths", "resultants", "lines", "panel"})
     panel = None
     if data.get("panel") is not None:
@@ -1867,7 +1938,7 @@ def _collapse(value, properties, materials) -> dict | None:
         raise ConfigError("homogenization.collapse.strengths: a mapping {phase: value}")
     strengths = {}
     for key, entry in given.items():
-        phase = int(key)
+        phase = _integer("homogenization.collapse.strengths", key)
         try:
             value = float(entry)
         except (TypeError, ValueError):
@@ -1904,13 +1975,16 @@ def _sound(value, properties, materials, units=None) -> dict | None:
             "homogenization.properties: 'plate_sound' needs the mass of the plate (the "
             "density of each solid phase)"
         )
-    data = dict(value or {})
+    data = _mapping("homogenization.sound", value)
     _check_keys("homogenization.sound", data,
                 {"length_unit", "modulus_unit", "density_unit", "loss", "limit"})  # fmt: skip
-    loss = np.atleast_1d(np.asarray(data.get("loss", 0.01), dtype=float))
+    try:
+        loss = np.atleast_1d(np.asarray(data.get("loss", 0.01), dtype=float))
+    except (TypeError, ValueError):
+        loss = np.empty(0)
     if loss.size not in (1, 2) or not np.all(loss >= 0.0):
         raise ConfigError("homogenization.sound.loss: a factor, or two (bending, shear)")
-    limit = float(data.get("limit", 78.0))
+    limit = _float("homogenization.sound.limit", data.get("limit", 78.0))
     if not 0.0 < limit <= 90.0:
         raise ConfigError("homogenization.sound.limit: an angle in (0, 90] degrees")
     stress, density = "GPa", 1.0
@@ -2128,7 +2202,7 @@ def _fatigue(value, paths: dict, materials: dict) -> dict | None:
         try:
             law = criterion_from_config(spec)
             life |= isinstance(law, FiniteLife) or getattr(law, "needs_strain", False)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             raise ConfigError(f"{name} (phase {phase}): {exc}") from None
     return {"path": path, "cycle": cycle, "criteria": specs, "life": life, "distance": distance}
 
@@ -2155,8 +2229,10 @@ def _ntfa(raw, paths, base: Path | None) -> dict:
     modes = raw.get("modes", 6)
     if isinstance(modes, dict):
         modes = {
-            int(k): _positive_int(f"homogenization.ntfa.modes.{k}", v) for k, v in modes.items()
-        }
+            _integer("homogenization.ntfa.modes", k): _positive_int(
+                f"homogenization.ntfa.modes.{k}", v)
+            for k, v in modes.items()
+        }  # fmt: skip
     else:
         modes = _positive_int("homogenization.ntfa.modes", modes)
     out = {"training": training, "modes": modes, "full_field": bool(raw.get("full_field", False))}
@@ -2195,9 +2271,8 @@ def _rve_properties(value, homog: HomogenizationSpec | None) -> list[str]:
     tensors = homog.tensors() if homog is not None else []
     if value is None:
         return ["volume_fraction", *series, *tensors]
-    items = [value] if isinstance(value, str) else list(value)
     out = []
-    for item in items:
+    for item in _items("rve.properties", value, "a list of properties"):
         item = str(item)
         if item in MEASURES or item in series or item in tensors:
             names = [item]
@@ -2649,11 +2724,12 @@ def _rve(data, homog: HomogenizationSpec | None = None) -> RVESpec:
             raise ConfigError("rve.shifts: the shifted tilings of the window method")
         spec.shifts = _positive_int("rve.shifts", data["shifts"])
     spec.properties = _rve_properties(data.get("properties"), homog)
-    spec.relative_errors = [float(e) for e in data.get("relative_errors", [0.01, 0.05])]
-    spec.n_realizations = [int(n) for n in data.get("n_realizations", [1, 10])]
+    spec.relative_errors = _floats("rve.relative_errors", data.get("relative_errors", [0.01, 0.05]))
+    counts = _items("rve.n_realizations", data.get("n_realizations", [1, 10]), "a list of numbers")
+    spec.n_realizations = [_integer("rve.n_realizations", n) for n in counts]
     if any(e <= 0 for e in spec.relative_errors) or any(n < 1 for n in spec.n_realizations):
         raise ConfigError("rve: relative_errors must be positive and n_realizations >= 1")
-    spec.gamma = None if data.get("gamma") is None else float(data["gamma"])
+    spec.gamma = None if data.get("gamma") is None else _float("rve.gamma", data["gamma"])
     spec.min_volume = data.get("min_volume")
     spec.max_volume = data.get("max_volume")
     boot = data.get("bootstrap", 1000)
@@ -2666,17 +2742,20 @@ def _rve(data, homog: HomogenizationSpec | None = None) -> RVESpec:
     if method == "ensemble":
         if "sizes" not in data or "realizations" not in data:
             raise ConfigError("rve: the ensemble method needs 'sizes' and 'realizations'")
-        spec.sizes = [float(s) for s in data["sizes"]]
+        sizes = _items("rve.sizes", data["sizes"], "a list of numbers")
+        spec.sizes = [_positive_float("rve.sizes", s) for s in sizes]
         reals = data["realizations"]
-        reals = [reals] * len(spec.sizes) if isinstance(reals, int) else list(reals)
+        reals = ([reals] * len(spec.sizes) if isinstance(reals, int)
+                 else _items("rve.realizations", reals, "one number, or one per size"))  # fmt: skip
         if len(reals) != len(spec.sizes):
             raise ConfigError("rve.realizations: one number, or one per size")
         spec.realizations = [_positive_int("rve.realizations", r) for r in reals]
     else:
         if "size" not in data or "window_sizes" not in data:
             raise ConfigError("rve: the window method needs 'size' and 'window_sizes'")
-        spec.size = float(data["size"])
-        spec.window_sizes = [float(w) for w in data["window_sizes"]]
+        spec.size = _positive_float("rve.size", data["size"])
+        sizes = _items("rve.window_sizes", data["window_sizes"], "a list of numbers")
+        spec.window_sizes = [_positive_float("rve.window_sizes", s) for s in sizes]
         if homog is not None:
             _window_homogenization(homog)
         tensors = homog.tensors() if homog is not None else []
@@ -2856,7 +2935,7 @@ def _view(section: str, data, homog: HomogenizationSpec | None, *, video: bool) 
             cut = (cut["axis"], cut.get("fraction", 0.5))
         if not isinstance(cut, (list, tuple)) or len(cut) != 2 or cut[0] not in (0, 1, 2):
             raise ConfigError(f"{section}.section: {{axis: 0, 1 or 2, fraction: 0 to 1}}")
-        fraction = float(cut[1])
+        fraction = _float(f"{section}.section.fraction", cut[1])
         if not 0.0 <= fraction <= 1.0:
             raise ConfigError(f"{section}.section.fraction: between 0 and 1")
         cut = (int(cut[0]), fraction)
@@ -2884,7 +2963,7 @@ def _view(section: str, data, homog: HomogenizationSpec | None, *, video: bool) 
     if clim is not None:
         if not isinstance(clim, (list, tuple)) or len(clim) != 2:
             raise ConfigError(f"{section}.clim: [low, high]")
-        clim = (float(clim[0]), float(clim[1]))
+        clim = tuple(_floats(f"{section}.clim", clim))
         if not clim[0] < clim[1]:
             raise ConfigError(f"{section}.clim: low < high")
     name = data.get("name")
@@ -3298,19 +3377,13 @@ def _printability(data) -> dict | None:
                 limits[name] = out.pop(key)
         try:
             get_process(str(out["process"]), "mm", **limits)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             raise ConfigError(f"printability: {exc}") from None
         out["process"] = str(out["process"])
         out["limits"] = limits
         for key, known in (("fixes", FIXES), ("checks", CHECKS)):
             if out.get(key) is not None:
-                chosen = [out[key]] if isinstance(out[key], str) else list(out[key])
-                unknown = sorted(set(chosen) - set(known))
-                if unknown:
-                    raise ConfigError(
-                        f"printability.{key}: unknown {unknown}; one of {list(known)}"
-                    )
-                out[key] = chosen
+                out[key] = _list_of(f"printability.{key}", out[key], known)
     try:
         out["build"] = build_direction(out.get("build", "+z"))
     except ValueError as exc:
@@ -3318,10 +3391,10 @@ def _printability(data) -> dict | None:
     for key in ("min_wall", "min_hole"):
         if out.get(key) is not None:
             out[key] = _positive_float(f"printability.{key}", out[key])
-    angle = float(out.get("overhang_angle", 45.0))
+    angle = _float("printability.overhang_angle", out.get("overhang_angle", 45.0))
     if not 0.0 < angle < 90.0:
         raise ConfigError("printability.overhang_angle: between 0 and 90 degrees")
-    tolerance = float(out.get("tolerance", 0.01))
+    tolerance = _float("printability.tolerance", out.get("tolerance", 0.01))
     if not 0.0 <= tolerance < 1.0:
         raise ConfigError("printability.tolerance: between 0 and 1")
     return out
@@ -3358,7 +3431,7 @@ def _strand_mechanics(data, model) -> dict | None:
             raise ConfigError(f"{where}: young and poisson")
         _check_keys(where, spec, {"young", "poisson"}, {"young"})
         young = _positive_float(f"{where}.young", spec["young"])
-        poisson = float(spec.get("poisson", 0.3))
+        poisson = _float(f"{where}.poisson", spec.get("poisson", 0.3))
         if not -1.0 < poisson < 0.5:
             raise ConfigError(f"{where}.poisson: between -1 and 0.5")
         try:
@@ -3375,11 +3448,11 @@ def _strand_mechanics(data, model) -> dict | None:
             raise ConfigError(f"strand_mechanics.materials: none for the wires of phase(s) "
                               f"{missing}")  # fmt: skip
     out: dict = {"materials": materials}
-    friction = float(data.get("friction", 0.0))
+    friction = _float("strand_mechanics.friction", data.get("friction", 0.0))
     if not 0.0 <= friction <= 2.0:
         raise ConfigError("strand_mechanics.friction: a coefficient from 0 to 2")
     out["friction"] = friction
-    tension = float(data.get("tension", 1e-4))
+    tension = _float("strand_mechanics.tension", data.get("tension", 1e-4))
     if not 0.0 < tension < 0.1:
         raise ConfigError("strand_mechanics.tension: an axial strain between 0 and 0.1")
     out["tension"] = tension
@@ -3632,6 +3705,14 @@ def _coextrusion(data, model, domain: Domain) -> dict | None:
             "length_unit": length_unit, "transverse_shear": shear, "units": names}  # fmt: skip
 
 
+def _model_phases(model) -> dict[int, str]:
+    """The phases of the realizations of a model (those of an orientation map: its file)."""
+    try:
+        return model.active_phases()
+    except (ValueError, OSError) as exc:
+        raise ConfigError(f"model {model.name}: {exc}") from None
+
+
 def load_config(source, *, base_dir=None) -> RunConfig:
     """Validate a configuration given as a file path or a mapping."""
     data, base = _read_source(source, base_dir, "model")
@@ -3658,7 +3739,8 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     try:
         model = model_from_config(_model_paths(data["model"], base))
     except ValueError as exc:
-        raise ConfigError(str(exc)) from None
+        text = str(exc)
+        raise ConfigError(text if text.startswith("model") else f"model: {text}") from None
     homog = None
     if data.get("homogenization") is not None:
         homog = _homogenization(data["homogenization"], base)
@@ -3670,7 +3752,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                 "a density (intensity or volume_fraction); a fixed count would change "
                 "the microstructure with the sample size"
             )
-    dom = dict(data.get("domain") or {})
+    dom = _mapping("domain", data.get("domain"))
     _check_keys("domain", dom, {"size", "origin", "periodic", "unit"})
     if rve is not None:
         if "size" in dom:
@@ -3695,7 +3777,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     if diffusion is not None:
         if voxels is None:
             raise ConfigError("diffusion: give the voxel grid (voxels section)")
-        missing = sorted(set(model.active_phases()) - set(diffusion.diffusivity))
+        missing = sorted(set(_model_phases(model)) - set(diffusion.diffusivity))
         if missing:
             raise ConfigError(f"diffusion.phases: no properties for phase(s) {missing}")
     mesh = _mesh(data["mesh"]) if data.get("mesh") is not None else None
@@ -3735,7 +3817,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                 "rve: the window method solves its realization by the FFT solver "
                 "(homogenization.method: fft, periodic conditions)"
             )
-        phases = model.active_phases()
+        phases = _model_phases(model)
         missing = sorted(set(phases) - set(homog.materials))
         if missing:
             raise ConfigError(

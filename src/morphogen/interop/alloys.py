@@ -149,24 +149,25 @@ class Alloy:
 
 
 def read_alloy(source) -> Alloy:
-    """An alloy from a mapping, or from a JSON or YAML file of it (see the module)."""
+    """An alloy from a mapping, or from a YAML, JSON or TOML file of it (see the module)."""
     if isinstance(source, Alloy):
         return source
     if isinstance(source, dict):
         data = dict(source)
     else:
-        path = Path(source)
-        text = path.read_text(encoding="utf-8")
-        if path.suffix.lower() == ".json":
-            data = json.loads(text)
-        else:
-            import yaml
+        from morphogen.config import read_config_file
 
-            data = yaml.safe_load(text)
+        data = read_config_file(source)
     unknown = set(data) - {f for f in Alloy.__dataclass_fields__}
     if unknown:
         raise ValueError(f"alloy: unknown keys {sorted(unknown)}")
-    return Alloy(**data)
+    missing = [key for key in ("alloy", "phases", "grain_size") if data.get(key) is None]
+    if missing:
+        raise ValueError(f"alloy: missing {missing}")
+    try:
+        return Alloy(**data)
+    except (TypeError, AttributeError) as exc:  # a text for a number, a phase without a name
+        raise ValueError(f"alloy: a wrong value ({exc})") from exc
 
 
 def write_alloy(path, alloy: Alloy) -> Path:

@@ -172,6 +172,12 @@ def test_times_shift_with_the_temperature():
 
 
 def test_viscoelasticity_is_checked():
+    # mappings and pairs, together or one alone
+    terms = ((0.3, 1.0), (0.2, 10.0))
+    assert Viscoelasticity(shear=[{"g": 0.3, "tau": 1}, [0.2, 10]]).shear == terms
+    assert Viscoelasticity(shear=[0.3, 1]).shear == terms[:1]
+    with pytest.raises(ValueError, match="shear: each term is a pair"):
+        Viscoelasticity(shear=0.3)
     assert Viscoelasticity.from_config(VISCO.viscoelasticity.to_config()) == VISCO.viscoelasticity
     assert Material.from_config(VISCO.to_config()) == VISCO
     assert VISCO.nonlinear and VISCO.analytic

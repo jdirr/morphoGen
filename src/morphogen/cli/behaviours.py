@@ -68,18 +68,15 @@ def learn_options(p) -> None:
 def cmd_learn(args) -> int:
     """A behaviour learned from data (:mod:`morphogen.learning`) of a configuration file:
     the data, the training, the errors, the file of the model."""
-    from morphogen.config import _check_kind
+    from morphogen.config import _check_kind, _mapping, read_config_file
     from morphogen.learning import learn
 
     path = Path(args.config)
-    loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    cfg = loaded.get("learning", loaded) if isinstance(loaded, dict) else None
-    if not isinstance(cfg, dict):
-        raise ValueError(f"{path}: a mapping of the learning (or a 'learning' mapping)")
+    loaded = read_config_file(path)
+    cfg = _mapping("learning", loaded.get("learning", loaded))
     model = cfg.get("model")
     if not isinstance(model, dict) or "type" in model:  # the model learned has a kind, no type
         _check_kind(loaded, "learning")
-    cfg = dict(cfg)
     # the files of the command line from the current directory, those of the file from it
     for key, value in (("output", args.output), ("save_data", args.data)):
         if value is not None:
@@ -147,11 +144,11 @@ def _behaviour_law(text: str):
     """A behaviour of bricks from the command line: a configuration file (the bricks, or a
     material with ``bricks``) or a rheological formula."""
     from morphogen.behaviours import Behaviour
-    from morphogen.config import read_config_file
+    from morphogen.config import SUFFIXES, read_config_file
 
     path = Path(text)
     if path.is_file():
-        if path.suffix.lower() not in (".yaml", ".yml", ".json", ".toml"):
+        if path.suffix.lower() not in SUFFIXES:
             raise ValueError(f"{path.name}: a configuration file (.yaml, .json, .toml) of bricks")
         spec = read_config_file(path)
         for key in ("bricks", "behaviour", "law"):
@@ -165,16 +162,13 @@ def _behaviour_tests(items, args) -> list:
     """The tests of ``morphogen behaviour fit|discover``: data files (the options of the
     command read them) or configuration files listing tests."""
     from morphogen.behaviours import Experiment
-    from morphogen.config import read_config_file
+    from morphogen.config import SUFFIXES, _file_content
 
     out = []
     for item in items:
         path = Path(item)
-        if path.suffix.lower() in (".yaml", ".yml", ".json", ".toml"):
-            if path.suffix.lower() == ".toml":
-                spec = read_config_file(path)
-            else:  # a mapping, or the list of the tests
-                spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if path.suffix.lower() in SUFFIXES:
+            spec = _file_content(path)  # a mapping, or the list of the tests
             specs = spec.get("experiments", spec.get("tests")) if isinstance(spec, dict) else spec
             for one in specs if isinstance(specs, list) else [specs]:
                 if isinstance(one, dict) and "file" in one:

@@ -42,6 +42,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen._utils import as_number
 from morphogen.homogenization.amg import _on_threads, _set_threads, _threads_of, crowded
 from morphogen.homogenization.crystal import cp_small, work_block, work_blocks
 from morphogen.homogenization.porous import (
@@ -136,7 +137,9 @@ def _pairs(value, name: str, first: str, second: str) -> tuple[tuple[float, floa
     mappings, or a list of pairs."""
     if value is None:
         return ()
-    items = [value] if isinstance(value, dict) else list(value)
+    if isinstance(value, dict) or np.isscalar(value):
+        value = [value]
+    items = list(value)
     if items and not isinstance(items[0], (dict, list, tuple)):
         items = [items]  # a single pair
     out = []
@@ -150,7 +153,7 @@ def _pairs(value, name: str, first: str, second: str) -> tuple[tuple[float, floa
             if len(item) != 2:
                 raise ValueError(f"{name}: each term is a pair ({first}, {second})")
             pair = tuple(item)
-        out.append((float(pair[0]), float(pair[1])))
+        out.append((as_number(pair[0], f"{name}.{first}"), as_number(pair[1], f"{name}.{second}")))
     return tuple(out)
 
 
@@ -283,10 +286,10 @@ class Plasticity:
         if norton is not None:
             if not isinstance(norton, dict) or set(norton) != {"K", "n"}:
                 raise ValueError("plasticity.norton: {K: viscosity, n: exponent}")
-            k, n = float(norton["K"]), float(norton["n"])
+            k, n = (as_number(norton[key], f"plasticity.norton.{key}") for key in ("K", "n"))
         return cls(
-            yield_stress=float(spec.get("yield", spec.get("R0"))),
-            hardening=float(spec.get("hardening", spec.get("H", 0.0))),
+            yield_stress=as_number(spec.get("yield", spec.get("R0")), "plasticity.yield"),
+            hardening=as_number(spec.get("hardening", spec.get("H", 0.0)), "plasticity.hardening"),
             isotropic=spec.get("isotropic") or (),
             kinematic=spec.get("kinematic") or (),
             viscosity=k,

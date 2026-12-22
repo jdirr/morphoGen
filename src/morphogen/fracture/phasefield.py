@@ -62,6 +62,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen._utils import as_number
 from morphogen.homogenization import kernels
 from morphogen.homogenization.anderson import Anderson
 from morphogen.homogenization.fft import FFTElasticProblem, FourierPreconditioner
@@ -130,21 +131,24 @@ class PhaseField:
 
     def __post_init__(self) -> None:
         if isinstance(self.toughness, dict):
-            values = {int(p): float(g) for p, g in self.toughness.items()}
+            values = {
+                as_number(p, "toughness: a phase", int): as_number(g, f"toughness.{p}")
+                for p, g in self.toughness.items()
+            }
             if not values or any(not (math.isfinite(g) and g > 0) for g in values.values()):
                 raise ValueError("toughness: positive values (phase -> G_c)")
             object.__setattr__(self, "toughness", tuple(sorted(values.items())))
-        elif not (math.isfinite(self.toughness) and self.toughness > 0):
+        elif not (math.isfinite(as_number(self.toughness, "toughness")) and self.toughness > 0):
             raise ValueError("toughness: a positive critical energy release rate")
         else:
             object.__setattr__(self, "toughness", float(self.toughness))
-        if not (math.isfinite(self.length) and self.length > 0):
+        if not (math.isfinite(as_number(self.length, "length")) and self.length > 0):
             raise ValueError("length: a positive regularization length")
         if self.model not in MODELS:
             raise ValueError(f"model: one of {MODELS}, got {self.model!r}")
         if self.split not in SPLITS:
             raise ValueError(f"split: one of {SPLITS}, got {self.split!r}")
-        if not 0.0 < self.residual < 1e-2:
+        if not 0.0 < as_number(self.residual, "residual") < 1e-2:
             raise ValueError("residual: a small positive fraction of the stiffness")
         if self.irreversibility not in ("bound", "history"):
             raise ValueError("irreversibility: 'bound' (the damage never decreases) or 'history'")

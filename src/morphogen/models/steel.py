@@ -32,7 +32,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from morphogen._utils import check_fraction, check_positive
+from morphogen._utils import as_number, check_fraction, check_positive
 from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
@@ -159,7 +159,7 @@ class Steel(Model):
                 raise ValueError(
                     f"fractions: constituents of {', '.join(CONSTITUENTS)}, got {name!r}"
                 )
-            out[str(name)] = float(value)
+            out[str(name)] = as_number(value, f"fractions.{name}")
         if not out or any(v < 0 for v in out.values()) or abs(sum(out.values()) - 1.0) > 1e-6:
             raise ValueError("fractions: non-negative volume fractions summing to 1")
         return out

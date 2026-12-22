@@ -3,10 +3,15 @@ several commands share, declared once, and what reads them."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-import yaml
+
+def read_section(path, name: str) -> dict:
+    """The mapping of a file of the command line: its section ``name``, or the file itself."""
+    from morphogen.config import _mapping, read_config_file
+
+    loaded = read_config_file(path)
+    return _mapping(f"{path}: {name}", loaded.get(name, loaded))
 
 
 def material_spec(args) -> dict:
@@ -18,8 +23,7 @@ def material_spec(args) -> dict:
 
     spec = {}
     if args.materials:
-        loaded = yaml.safe_load(Path(args.materials).read_text(encoding="utf-8"))
-        loaded = loaded.get("materials", loaded) if isinstance(loaded, dict) else {}
+        loaded = read_section(args.materials, "materials")
         spec.update(_mfront_paths(loaded, Path(args.materials).parent))
     for text in args.material or []:
         phase, value = parse_material(text)
@@ -126,10 +130,7 @@ def loading_paths(args) -> dict:
 
     paths = {}
     if args.paths:
-        loaded = yaml.safe_load(Path(args.paths).read_text(encoding="utf-8"))
-        loaded = loaded.get("paths", loaded) if isinstance(loaded, dict) else None
-        if not isinstance(loaded, dict):
-            raise ValueError("--paths: a YAML/JSON file mapping names to loading paths")
+        loaded = read_section(args.paths, "paths")
         paths.update({str(k): LoadingPath.from_spec(v) for k, v in loaded.items()})
     paths.update({k: LoadingPath.parse(v) for k, v in named("path", args.path).items()})
     return paths
@@ -285,12 +286,12 @@ def realization(path: Path, seed: int | None, realization: int):
     run`` writes them; None) or a configuration, that of the number ``realization`` in its
     run (``seed``: the configuration's when None)."""
     from morphogen import parallel
-    from morphogen.config import load_config
+    from morphogen.config import load_config, read_config_file
     from morphogen.models.base import Microstructure
 
     if path.suffix.lower() == ".json":
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(data, dict) and "kind" in data:
+        data = read_config_file(path)
+        if "kind" in data:
             if seed is not None or realization:
                 raise ValueError("--seed, --realization: the realizations of a configuration")
             return Microstructure.from_dict(data), None

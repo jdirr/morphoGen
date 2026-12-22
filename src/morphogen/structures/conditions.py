@@ -44,6 +44,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen._utils import as_number, as_numbers
+
 #: The kinds of conditions
 KINDS = ("fixed", "displacement", "pressure", "traction", "force", "gravity")
 #: The keys of a selection
@@ -66,12 +68,11 @@ def _axis(name) -> int:
 
 def _plane(spec, where: str) -> dict:
     """A plane ``{x: value}`` (a coordinate, ``min`` or ``max``)."""
-    plane = dict(spec)
-    if len(plane) != 1:
+    if not isinstance(spec, dict) or len(spec) != 1:
         raise ValueError(f"{where}: one coordinate, {{x: value}}")
-    ((key, value),) = plane.items()
+    ((key, value),) = spec.items()
     _axis(key)
-    if not (value in ("min", "max") or np.isfinite(float(value))):
+    if not (value in ("min", "max") or np.isfinite(as_number(value, where))):
         raise ValueError(f"{where}: a coordinate, min or max")
     return {str(key).lower(): value if value in ("min", "max") else float(value)}
 
@@ -310,9 +311,9 @@ class Condition:
                     raise ValueError("displacement: a vector, the values of its components, "
                                      "or a mapping {x: ...}")  # fmt: skip
         elif self.kind == "pressure":
-            object.__setattr__(self, "value", float(value))
+            object.__setattr__(self, "value", as_number(value, "pressure"))
         else:
-            vector = np.asarray(value, dtype=float).ravel()
+            vector = as_numbers(value, self.kind).ravel()
             if vector.shape != (3,) or not np.all(np.isfinite(vector)):
                 raise ValueError(f"{self.kind}: a vector of three components")
             object.__setattr__(self, "value", tuple(vector.tolist()))
@@ -338,7 +339,7 @@ class Condition:
         if isinstance(spec, Condition):
             return spec
         if not isinstance(spec, dict):
-            raise ValueError("a condition is a mapping with its type")
+            raise ValueError(f"conditions[{index}]: a mapping with its type")
         spec = dict(spec)
         kind = spec.pop("type", None)
         if kind is None:
@@ -360,7 +361,7 @@ class Condition:
             if components is not None:
                 comps = tuple(_axis(c) for c in np.atleast_1d(components))
             return cls(str(kind), value, selection, comps, name)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             raise ValueError(f"conditions[{index}] ({name}): {exc}") from None
 
     def to_dict(self) -> dict:

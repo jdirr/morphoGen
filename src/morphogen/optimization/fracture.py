@@ -613,9 +613,15 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     when the run is started again), with
     ``seed``, ``jobs`` and ``outputs`` (``directory``, ``name``, ``image``, ``density``):
     the page *Configuration* of the documentation shows one."""
-    from pathlib import Path
-
-    from morphogen.config import ConfigError, _check_keys, _list_of, _read_source
+    from morphogen.config import (
+        ConfigError,
+        _check_keys,
+        _file,
+        _floats,
+        _list_of,
+        _mapping,
+        _read_source,
+    )
 
     data, base = _read_source(source, base_dir, "fracture_design")
     _check_keys(
@@ -624,19 +630,22 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
         {"fracture_design", "seed", "jobs", "outputs", "threads", "version"},
         {"fracture_design"},
     )
-    spec = dict(data["fracture_design"] or {})
+    spec = _mapping("fracture_design", data["fracture_design"])
     _check_keys("fracture_design", spec, FRACTURE_SETTINGS, {"grid"})
-    grid = spec.pop("grid")
-    grid = [grid, grid] if np.ndim(grid) == 0 else list(grid)
-    if len(grid) != 2 or any(isinstance(n, bool) or int(n) != n or n < 4 for n in grid):
+    try:
+        grid = np.asarray(spec.pop("grid"), dtype=float)
+    except (TypeError, ValueError):
+        grid = np.empty(0)
+    grid = np.repeat(grid, 2) if grid.ndim == 0 else grid
+    if grid.shape != (2,) or not np.all(np.isfinite(grid) & (grid == np.round(grid)) & (grid >= 4)):
         raise ConfigError("fracture_design.grid: two integers, 4 pixels at least")
-    path = dict(spec.pop("path", None) or {})
+    path = _mapping("fracture_design.path", spec.pop("path", None))
     _check_keys("fracture_design.path", path, {"strain", "steps", "sweeps"})
     certify = spec.pop("certify", None)
     if certify is True:
         certify = {}
     if certify is not None and certify is not False:
-        certify = dict(certify)
+        certify = _mapping("fracture_design.certify", certify)
         _check_keys(
             "fracture_design.certify",
             certify,
@@ -649,22 +658,18 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     if not isinstance(checkpoint, bool):
         raise ConfigError("fracture_design.checkpoint: true or false")
     if "local_volume" in spec and spec["local_volume"] is not None:
-        lv = spec["local_volume"]
-        if np.ndim(lv) != 1 or len(lv) != 2:
+        spec["local_volume"] = tuple(_floats("fracture_design.local_volume", spec["local_volume"]))
+        if len(spec["local_volume"]) != 2:
             raise ConfigError("fracture_design.local_volume: [radius in pixels, minimum fraction]")
-        spec["local_volume"] = (float(lv[0]), float(lv[1]))
     settings = dict(shape=tuple(int(n) for n in grid), **spec, **path)
-    try:
-        if "solid" in settings:
-            settings["solid"] = CohesiveSolid.from_config(settings["solid"])
-        if "disorder" in settings and settings["disorder"] is not None:
-            settings["disorder"] = (
-                False
-                if settings["disorder"] is False
-                else Disorder.from_config(settings["disorder"])
-            )
-    except (TypeError, ValueError) as exc:
-        raise ConfigError(f"fracture_design: {exc}") from None
+    for key, kind in (("solid", CohesiveSolid), ("disorder", Disorder)):
+        value = settings.get(key)
+        if key not in settings or (key == "disorder" and (value is None or value is False)):
+            continue
+        try:
+            settings[key] = kind.from_config(value)
+        except (TypeError, ValueError) as exc:
+            raise ConfigError(f"fracture_design.{key}: {exc}") from None
     objective = settings.get("objective", "work")
     if objective not in OBJECTIVES:
         raise ConfigError(f"fracture_design.objective: one of {OBJECTIVES}, got {objective!r}")
@@ -682,11 +687,9 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     jobs = data.get("jobs", 1)
     if isinstance(jobs, bool) or not isinstance(jobs, int) or jobs < 1:
         raise ConfigError(f"jobs: a positive integer, got {jobs!r}")
-    out = dict(data.get("outputs") or {})
+    out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, {"directory", "name", "image", "density"})
-    directory = Path(out.get("directory", "morphogen_fracture_design"))
-    if not directory.is_absolute():
-        directory = base / directory
+    directory = _file("outputs.directory", out.get("directory", "morphogen_fracture_design"), base)
     name = str(out.get("name", "cell"))
     if checkpoint:  # a run stopped goes on from its state when started again
         settings.update(checkpoint=directory / f"{name}_checkpoint.npz", resume=True)

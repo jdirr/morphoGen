@@ -855,12 +855,12 @@ def criterion_from_config(spec):
         strain_criterion_from_config,
     )
 
-    if spec.get("criterion") in STRAIN_CRITERIA:
+    if str(spec.get("criterion")) in STRAIN_CRITERIA:
         return strain_criterion_from_config(spec)
     name = spec.pop("criterion", None)
     classes = {"crossland": Crossland, "sines": Sines, "dang_van": DangVan,
                "findley": Findley, "matake": Matake}  # fmt: skip
-    if name not in classes:
+    if str(name) not in classes:
         raise ValueError(f"fatigue: the criterion is one of {list(CRITERIA)}, got {name!r}")
     cls = classes[name]
     plane = name in ("findley", "matake")

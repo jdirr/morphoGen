@@ -54,6 +54,7 @@ from typing import ClassVar
 
 import numpy as np
 
+from morphogen._utils import as_number
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import strand as kernel
@@ -130,11 +131,14 @@ def layers_from_config(spec) -> list[Layer]:
             raise ValueError(f"layers[{k}]: unknown keys {unknown}; valid keys: "
                              f"{', '.join(sorted(_LAYER_KEYS))}")  # fmt: skip
         wires = item.get("wires", 1)
-        if isinstance(wires, bool) or int(wires) != wires or int(wires) < 1:
+        number = as_number(wires, f"layers[{k}].wires")
+        if isinstance(wires, bool) or not number.is_integer() or number < 1:
             raise ValueError(f"layers[{k}].wires: a whole number of wires, at least 1")
         if ("radius" in item) == ("diameter" in item):
             raise ValueError(f"layers[{k}]: give the radius or the diameter of its wires")
-        radius = float(item["radius"]) if "radius" in item else 0.5 * float(item["diameter"])
+        size = "radius" if "radius" in item else "diameter"
+        radius = as_number(item[size], f"layers[{k}].{size}")
+        radius = radius if size == "radius" else 0.5 * radius
         if not radius > 0.0:
             raise ValueError(f"layers[{k}]: the radius of its wires must be positive")
         direction = item.get("direction", "Z")
@@ -148,11 +152,11 @@ def layers_from_config(spec) -> list[Layer]:
             raise ValueError(f"layers[{k}]: give the lay length or the lay angle, not both")
         lay, angle = math.inf, None
         if item.get("lay_length") is not None:
-            lay = float(item["lay_length"])
+            lay = as_number(item["lay_length"], f"layers[{k}].lay_length")
             if not lay > 0.0:
                 raise ValueError(f"layers[{k}].lay_length: positive (or none: straight)")
         elif item.get("lay_angle") is not None:
-            deg = float(item["lay_angle"])
+            deg = as_number(item["lay_angle"], f"layers[{k}].lay_angle")
             if not 0.0 <= deg < 90.0:
                 raise ValueError(f"layers[{k}].lay_angle: from 0 to 90 degrees")
             angle = math.radians(deg)

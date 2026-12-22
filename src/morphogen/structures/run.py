@@ -95,7 +95,17 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, _read_source
+from morphogen.config import (
+    ConfigError,
+    _check_keys,
+    _file,
+    _float,
+    _integer,
+    _items,
+    _list_of,
+    _mapping,
+    _read_source,
+)
 
 #: The keys of the section ``structure`` and of its parts
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",
@@ -253,7 +263,7 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     data, base = _read_source(source, base_dir, "structure")
     _check_keys("configuration", data, {"structure", "outputs", "version", "threads"},
                 {"structure"})  # fmt: skip
-    sec = dict(data["structure"] or {})
+    sec = _mapping("structure", data["structure"])
     _check_keys("structure", sec, SECTION, {"part"})
     part = sec["part"]
     if isinstance(part, dict):
@@ -262,15 +272,13 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         if not any(k in SHAPES for k in part):
             raise ConfigError(f"structure.part: a file, or a shape of {', '.join(SHAPES)}")
     else:
-        part = Path(str(part))
-        if not part.is_absolute():
-            part = base / part
+        part = _file("structure.part", part, base)
     try:
         unit = None if sec.get("unit") is None else unit_name(sec["unit"])
         file_unit = None if sec.get("file_unit") is None else unit_name(sec["file_unit"])
     except ValueError as exc:
         raise ConfigError(f"structure.{exc}") from None
-    mesh = dict(sec.get("mesh") or {})
+    mesh = _mapping("structure.mesh", sec.get("mesh"))
     _check_keys("structure.mesh", mesh, MESH)
     if mesh.get("order", 1) not in (1, 2):
         raise ConfigError("structure.mesh.order: 1 or 2")
@@ -278,13 +286,16 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         raise ConfigError("structure: material (all the solids) or materials (one per solid)")
     material = materials = None
     if "material" in sec:
-        material = dict(sec["material"])
+        material = _mapping("structure.material", sec["material"])
         _check_material(material, "structure.material")
     else:
-        materials = {str(k): dict(v) for k, v in dict(sec["materials"]).items()}
+        materials = {
+            str(k): _mapping(f"structure.materials.{k}", v)
+            for k, v in _mapping("structure.materials", sec["materials"]).items()
+        }
         for k, v in materials.items():
             _check_material(v, f"structure.materials.{k}")
-    conditions = list(sec.get("conditions") or [])
+    conditions = _items("structure.conditions", sec.get("conditions") or [])
     thermal = _thermal_config(sec.get("thermal"), bool(conditions))
     if not conditions and thermal is None:
         raise ConfigError("structure.conditions: the supports and loads of the part (or "
@@ -294,47 +305,30 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
             Condition.from_config(c, k)
     except ValueError as exc:
         raise ConfigError(f"structure.{exc}") from None
-    solver = dict(sec.get("solver") or {})
+    solver = _mapping("structure.solver", sec.get("solver"))
     _check_keys("structure.solver", solver, SOLVER)
     local = sec.get("local", {})
     if local is not False and local is not None:
-        local = dict(local)
+        local = _mapping("structure.local", local)
         _check_keys("structure.local", local, LOCAL)
     else:
         local = None
     fill = sec.get("fill")
     if fill is not None:
-        fill = dict(fill)
+        fill = _mapping("structure.fill", fill)
         _check_keys("structure.fill", fill, FILL)
-        formats = fill.get("formats", ["stl"])
-        formats = [formats] if isinstance(formats, str) else list(formats)
-        bad = [f for f in formats if f not in FILL_FORMATS]
-        if bad:
-            raise ConfigError(f"structure.fill.formats: among {', '.join(FILL_FORMATS)}, not {bad}")
-        fill["formats"] = formats
+        formats = fill.get("formats", "stl")
+        fill["formats"] = _list_of("structure.fill.formats", formats, FILL_FORMATS)
     integration = str(sec.get("integration", "full"))
-    out = dict(data.get("outputs") or {})
+    out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
-    directory = Path(out.get("directory", "morphogen_structure"))
-    if not directory.is_absolute():
-        directory = base / directory
-    fields = out.get("fields", ["vtu"]) or []
-    fields = [fields] if isinstance(fields, str) else list(fields)
-    for f in fields:
-        if f not in FIELD_FORMATS:
-            raise ConfigError(f"outputs.fields: among {', '.join(FIELD_FORMATS)}, got {f!r}")
-    solvers = out.get("solvers", []) or []
-    solvers = [solvers] if isinstance(solvers, str) else list(solvers)
-    for s in solvers:
-        if s not in SOLVERS:
-            raise ConfigError(f"outputs.solvers: among {', '.join(SOLVERS)}, got {s!r}")
-    runs = out.get("run", []) or []
-    runs = [runs] if isinstance(runs, str) else list(runs)
-    for r in runs:
-        if r not in RUNS:
-            raise ConfigError(f"outputs.run: among {', '.join(RUNS)}, got {r!r}")
+    directory = _file("outputs.directory", out.get("directory", "morphogen_structure"), base)
+    fields = _list_of("outputs.fields", out.get("fields", "vtu") or [], FIELD_FORMATS)
+    solvers = _list_of("outputs.solvers", out.get("solvers") or [], SOLVERS)
+    runs = _list_of("outputs.run", out.get("run") or [], RUNS)
     return StructureConfig(part=part, unit=unit, file_unit=file_unit,
-                           angle=float(sec.get("angle", 40.0)), mesh=mesh, material=material,
+                           angle=_float("structure.angle", sec.get("angle", 40.0)),
+                           mesh=mesh, material=material,
                            materials=materials, conditions=conditions, solver=solver,
                            local=local, fill=fill, integration=integration,
                            directory=directory, fields=fields, solvers=solvers,
@@ -348,9 +342,9 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
 
     if spec is None:
         return None
-    spec = dict(spec)
+    spec = _mapping("structure.thermal", spec)
     _check_keys("structure.thermal", spec, THERMAL, {"conditions"})
-    conditions = list(spec["conditions"] or [])
+    conditions = _items("structure.thermal.conditions", spec["conditions"] or [])
     if not conditions:
         raise ConfigError("structure.thermal.conditions: the temperatures, fluxes, exchanges "
                           "and sources of the part")  # fmt: skip
@@ -361,26 +355,32 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
         raise ConfigError(f"structure.thermal.{exc}") from None
     transient = spec.get("transient")
     if transient is not None:
-        transient = dict(transient)
-        _check_keys("structure.thermal.transient", transient, TRANSIENT, {"duration", "steps"})
-        if not float(transient["duration"]) > 0 or int(transient["steps"]) < 1:
+        where = "structure.thermal.transient"
+        transient = _mapping(where, transient)
+        _check_keys(where, transient, TRANSIENT, {"duration", "steps"})
+        if (not _float(f"{where}.duration", transient["duration"]) > 0
+                or _integer(f"{where}.steps", transient["steps"]) < 1):  # fmt: skip
             raise ConfigError("structure.thermal.transient: a positive duration, one step or more")
     stresses = bool(spec.get("stresses", True))
     reference = spec.get("reference")
     if reference is None and transient is not None:
         initial = transient.get("initial", 0.0)
-        reference = float(initial) if np.ndim(initial) == 0 else None
+        reference = (_float("structure.thermal.transient.initial", initial)
+                     if np.isscalar(initial) else None)  # fmt: skip
     if stressed and stresses and reference is None:
         raise ConfigError("structure.thermal.reference: the temperature at which the part is "
                           "free of stress")  # fmt: skip
     return {"conditions": conditions, "transient": transient, "stresses": stresses,
-            "reference": None if reference is None else float(reference)}  # fmt: skip
+            "reference": (None if reference is None
+                          else _float("structure.thermal.reference", reference))}  # fmt: skip
 
 
 def _check_material(spec: dict, where: str) -> None:
+    if not spec:
+        raise ConfigError(f"{where}: its properties, or its architecture")
     if "architecture" in spec:
         _check_keys(where, spec, MATERIAL)
-        arch = dict(spec["architecture"] or {})
+        arch = _mapping(f"{where}.architecture", spec["architecture"])
         _check_keys(f"{where}.architecture", arch, ARCHITECTURE, {"model"})
         if ("solid" in arch) == ("materials" in arch):
             raise ConfigError(f"{where}.architecture: solid (its phase 1) or materials")

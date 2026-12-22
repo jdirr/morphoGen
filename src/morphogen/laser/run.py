@@ -65,7 +65,16 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, _read_source
+from morphogen.config import (
+    ConfigError,
+    _check_keys,
+    _file,
+    _float,
+    _integer,
+    _list_of,
+    _mapping,
+    _read_source,
+)
 from morphogen.laser.design import METHODS, OBJECTIVES, SheetCase, optimize
 from morphogen.laser.heat import Beam
 from morphogen.laser.materials import SheetMaterial
@@ -149,19 +158,21 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         {"laser_sheet", "optimization", "cellular", "seed", "outputs", "version", "threads"},
         {"laser_sheet"},
     )
-    sec = dict(data["laser_sheet"] or {})
+    sec = _mapping("laser_sheet", data["laser_sheet"])
     _check_keys("laser_sheet", sec, SECTION)
     try:
         case = case_from_config(sec)
+    except ConfigError:
+        raise
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"laser_sheet: {exc}") from None
-    compare = dict(sec.get("compare") or {})
+    compare = _mapping("laser_sheet.compare", sec.get("compare"))
     for name, pat in compare.items():
         if not isinstance(pat, dict) or "kind" not in pat:
             raise ConfigError(f"laser_sheet.compare.{name}: a pattern with a kind")
     opt = data.get("optimization")
     if opt is not None:
-        opt = dict(opt)
+        opt = _mapping("optimization", opt)
         _check_keys("optimization", opt, OPTIMIZATION, {"parameters"})
         if opt.get("method", "bayesian") not in METHODS:
             raise ConfigError(f"optimization.method: one of {METHODS}")
@@ -171,27 +182,22 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
             raise ConfigError("optimization.parameters: a mapping of names to [low, high]")
     cel = data.get("cellular")
     if cel is not None:
-        cel = dict(cel or {})
+        cel = _mapping("cellular", cel)
         _check_keys("cellular", cel, CELLULAR)
         if cel.get("method", "exchange") not in CELL_METHODS:
             raise ConfigError(f"cellular.method: one of {CELL_METHODS}")
         try:
             cellular_problem(cel, case)
+        except ConfigError:
+            raise
         except (TypeError, ValueError) as exc:
             raise ConfigError(f"cellular: {exc}") from None
     seed = data.get("seed", 0)
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ConfigError(f"seed: a non-negative integer, got {seed!r}")
-    out = dict(data.get("outputs") or {})
+    out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
-    directory = Path(out.get("directory", "morphogen_laser"))
-    if not directory.is_absolute():
-        directory = base / directory
-    fields_ = out.get("fields", ["vti"]) or []
-    fields_ = [fields_] if isinstance(fields_, str) else list(fields_)
-    for f in fields_:
-        if f not in ("vti", "vtk", "npz"):
-            raise ConfigError(f"outputs.fields: vti, vtk or npz, got {f!r}")
+    directory = _file("outputs.directory", out.get("directory", "morphogen_laser"), base)
     return LaserConfig(
         case=case,
         compare=compare,
@@ -200,44 +206,54 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         cellular=cel,
         directory=directory,
         figures=bool(out.get("figures", True)),
-        fields=fields_,
+        fields=_list_of("outputs.fields", out.get("fields", "vti") or [], ("vti", "vtk", "npz")),
         gcode=bool(out.get("gcode", True)),
-        resolution=float(out.get("resolution", 0.05)),
+        resolution=_float("outputs.resolution", out.get("resolution", 0.05)),
         source=data,
     )
 
 
+def _part(section: str, kind, spec):
+    """An object of a part of the section ``laser_sheet`` (``kind.from_config``)."""
+    try:
+        return kind.from_config(spec)
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"laser_sheet.{section}: {exc}") from None
+
+
 def case_from_config(sec: dict) -> SheetCase:
     """A :class:`SheetCase` of a ``laser_sheet`` section."""
-    laser = dict(sec.get("laser") or {})
+    laser = _mapping("laser_sheet.laser", sec.get("laser"))
     _check_keys("laser_sheet.laser", laser, {"beam", "bottom", "pause"})
-    material = SheetMaterial.from_config(sec.get("material", "annealed_ms1500"))
+    material = _part("material", SheetMaterial, sec.get("material", "annealed_ms1500"))
     configuration = sec.get("configuration", "symmetric")
-    beam_cfg = dict(laser.get("beam") or {"power": 150.0, "speed": 10.0, "radius": 0.5})
+    beam_cfg = _mapping("laser_sheet.laser.beam", laser.get("beam")) or {
+        "power": 150.0, "speed": 10.0, "radius": 0.5}  # fmt: skip
     beam_cfg.setdefault("absorptivity", material.absorptivity)
-    beam = Beam.from_config(beam_cfg)
+    beam = _part("laser.beam", Beam, beam_cfg)
     bottom = None
     if configuration != "single" and laser.get("bottom") is not None:
-        bcfg = dict(laser["bottom"])
+        bcfg = _mapping("laser_sheet.laser.bottom", laser["bottom"])
         bcfg.setdefault("absorptivity", material.absorptivity)
         bcfg.setdefault("speed", beam.speed)
-        bottom = Beam.from_config(bcfg)
-    spec = dict(sec.get("specimen") or {})
+        bottom = _part("laser.bottom", Beam, bcfg)
+    spec = _mapping("laser_sheet.specimen", sec.get("specimen"))
     spec.setdefault("thickness", material.thickness)
+    pattern = _mapping("laser_sheet.pattern", sec.get("pattern"))
     return SheetCase(
         material=material,
-        specimen=Specimen.from_config(spec),
+        specimen=_part("specimen", Specimen, spec),
         beam=beam,
         bottom=bottom,
         configuration=configuration,
         treatment=sec.get("treatment", "hardening"),
         alloying=sec.get("alloying"),
-        layers=int(sec.get("layers", 4)),
-        pattern=dict(sec.get("pattern") or {"kind": "straight", "count": 1}),
-        pause=float(laser.get("pause", 30.0)),
-        element=float(sec.get("element", 0.5)),
-        loading=dict(sec.get("loading") or {}),
-        ambient=float(sec.get("ambient", 20.0)),
+        layers=_integer("laser_sheet.layers", sec.get("layers", 4)),
+        pattern=pattern or {"kind": "straight", "count": 1},
+        pause=_float("laser_sheet.laser.pause", laser.get("pause", 30.0)),
+        element=_float("laser_sheet.element", sec.get("element", 0.5)),
+        loading=_mapping("laser_sheet.loading", sec.get("loading")),
+        ambient=_float("laser_sheet.ambient", sec.get("ambient", 20.0)),
         directions=sec.get("directions"),
     )
 
@@ -249,7 +265,9 @@ def cellular_problem(cel: dict, case: SheetCase):
 
     phases = cel.get("phases", "wang")
     if phases == "wang":
-        phases = wang_phases(**({"critical": float(cel["critical"])} if "critical" in cel else {}))
+        phases = wang_phases(
+            **{k: _float(f"cellular.{k}", cel[k]) for k in ("critical",) if k in cel}
+        )
     elif isinstance(phases, (list, tuple)):
         phases = tuple(Phase.from_config(p) for p in phases)
     else:
@@ -260,14 +278,14 @@ def cellular_problem(cel: dict, case: SheetCase):
     if cel.get("case") is not None:  # a structure: compact tension, L-shaped plate
         from morphogen.laser.structures import case_from_config as structure
 
-        extra["case"] = structure(dict(cel["case"]))
+        extra["case"] = structure(_mapping("cellular.case", cel["case"]))
     return CellProblem(
         specimen=case.specimen,
         phases=phases,
-        size=float(cel.get("size", 0.5)),
-        element=float(cel.get("element", case.element)),
+        size=_float("cellular.size", cel.get("size", 0.5)),
+        element=_float("cellular.element", cel.get("element", case.element)),
         objective=cel.get("objective", "ductility"),
-        constraints=dict(cel.get("constraints") or {}),
+        constraints=_mapping("cellular.constraints", cel.get("constraints")),
         **extra,
     )
 

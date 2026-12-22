@@ -76,6 +76,7 @@ import numpy as np
 import scipy.fft as sfft
 
 from morphogen import settings
+from morphogen._utils import as_number
 from morphogen.homogenization.magnetics import MU0
 from morphogen.stopping import checkpoint
 
@@ -1164,7 +1165,7 @@ def micromagnetic_options(spec) -> dict:
         fields = loop_fields(amplitude, int(steps), direction)
     if not np.all(np.isfinite(fields)):
         raise ValueError("micromagnetics.fields: finite values")
-    coupling = float(spec.get("coupling", 1.0))
+    coupling = as_number(spec.get("coupling", 1.0), "micromagnetics.coupling")
     if not 0.0 <= coupling <= 1.0:
         raise ValueError("micromagnetics.coupling: the share of the exchange between grains, "
                          "0 to 1")  # fmt: skip
@@ -1182,10 +1183,10 @@ def micromagnetic_options(spec) -> dict:
     dipolar = spec.get("dipolar", True)
     if not isinstance(dipolar, bool):
         raise ValueError("micromagnetics.dipolar: true or false")
-    length_unit = float(spec.get("length_unit", 1.0))
+    length_unit = as_number(spec.get("length_unit", 1.0), "micromagnetics.length_unit")
     if not (math.isfinite(length_unit) and length_unit > 0):
         raise ValueError("micromagnetics.length_unit: the metres of a unit of length, positive")
-    tol = float(spec.get("tolerance", 1e-5))
+    tol = as_number(spec.get("tolerance", 1e-5), "micromagnetics.tolerance")
     maxiter = spec.get("max_iterations", 20000)
     if not (math.isfinite(tol) and tol > 0):
         raise ValueError("micromagnetics.tolerance: a positive torque")

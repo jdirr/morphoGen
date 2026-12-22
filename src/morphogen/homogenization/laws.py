@@ -108,6 +108,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.special import erf
 
+from morphogen._utils import as_number
 from morphogen.homogenization.materials import isotropic_matrix
 
 #: Hyperelastic models and their parameters (those in brackets have a default: the
@@ -201,7 +202,9 @@ def _pairs(value, name: str, first: str, second: str) -> tuple[tuple[float, floa
     """Terms given as pairs, mappings ``{first: .., second: ..}`` or a list of them."""
     if value is None:
         return ()
-    items = [value] if isinstance(value, dict) else list(value)
+    if isinstance(value, dict) or np.isscalar(value):
+        value = [value]
+    items = list(value)
     if items and not isinstance(items[0], (dict, list, tuple)):
         items = [items]
     out = []
@@ -212,7 +215,7 @@ def _pairs(value, name: str, first: str, second: str) -> tuple[tuple[float, floa
             item = (item[first], item[second])
         if len(item) != 2:
             raise ValueError(f"{name}: each term is a pair ({first}, {second})")
-        a, b = float(item[0]), float(item[1])
+        a, b = as_number(item[0], f"{name}.{first}"), as_number(item[1], f"{name}.{second}")
         if not (math.isfinite(a) and math.isfinite(b)):
             raise ValueError(f"{name}: finite terms")
         out.append((a, b))
@@ -414,7 +417,7 @@ class Hyperelasticity:
     mullins: tuple | None = None
 
     def __post_init__(self) -> None:
-        if self.model not in HYPERELASTIC_MODELS:
+        if not isinstance(self.model, str) or self.model not in HYPERELASTIC_MODELS:
             raise ValueError(
                 f"hyperelasticity.model: one of {tuple(HYPERELASTIC_MODELS)}, got {self.model!r}"
             )
@@ -447,7 +450,7 @@ class Hyperelasticity:
             params["fibres"] = _directions(params["fibres"])
         for name, value in params.items():
             if name not in ("terms", "fibres"):
-                params[name] = float(value)
+                params[name] = as_number(value, f"hyperelasticity.{name}")
                 if not math.isfinite(params[name]):
                     raise ValueError(f"hyperelasticity.{name}: a finite value")
         if params.get("lock", 1.0) <= 0:
@@ -1659,6 +1662,10 @@ class DuctileDamage:
     def __post_init__(self) -> None:
         if self.law not in DUCTILE_LAWS:
             raise ValueError(f"damage.law: one of {DUCTILE_LAWS}")
+        for name in ("S", "s", "threshold", "closure", "A", "r", "k", "alpha", "beta",
+                     "critical", "residual", "viscosity"):  # fmt: skip
+            if getattr(self, name) is not None:
+                as_number(getattr(self, name), f"damage.{name}")
 
         def positive(name, value):
             if value is None or not (math.isfinite(value) and value > 0):

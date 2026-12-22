@@ -40,7 +40,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import check_fraction, check_positive
+from morphogen._utils import as_number, check_fraction, check_positive
 from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain
 from morphogen.kernels import convex as K
@@ -231,7 +231,10 @@ def grain_shapes(model) -> list[tuple[GrainShape, float]]:
         ]
     out = []
     for k, cfg in enumerate(model.mixture):
-        cfg = dict(cfg) if not isinstance(cfg, dict) else cfg
+        try:
+            cfg = dict(cfg)
+        except (TypeError, ValueError):
+            raise ValueError(f"mixture[{k}]: a mapping with its shape, got {cfg!r}") from None
         unknown = set(cfg) - {"shape", "share", "aspect_ratio", "axes", "exponent", "arm_ratio"}
         if unknown:
             raise ValueError(f"mixture[{k}]: unknown keys {sorted(unknown)}")
@@ -247,7 +250,7 @@ def grain_shapes(model) -> list[tuple[GrainShape, float]]:
                     cfg.get("exponent"),
                     float(cfg.get("arm_ratio", model.arm_ratio)),
                 ),
-                float(cfg.get("share", 1.0)),
+                as_number(cfg.get("share", 1.0), f"mixture[{k}].share"),
             )
         )
     return out

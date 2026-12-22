@@ -112,6 +112,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen._utils import as_number, as_numbers
 from morphogen.homogenization.tensors import (
     elastic_stress,
     gauss_solve,
@@ -374,11 +375,11 @@ def interaction_types(normals, directions) -> np.ndarray:
 
 def _family_params(name: str, spec: dict, defaults: dict) -> tuple[float, ...]:
     values = dict(defaults)
-    for key, value in spec.items():
-        key = _ALIASES.get(key, key)
+    for given, value in spec.items():
+        key = _ALIASES.get(given, given)
         if key not in PARAMS:
             raise ValueError(f"crystal_plasticity.{name}: unknown parameter {key!r} ({PARAMS})")
-        values[key] = float(value)
+        values[key] = as_number(value, f"crystal_plasticity.{name}.{given}")
     missing = [k for k in PARAMS if values.get(k) is None]
     if missing:
         raise ValueError(f"crystal_plasticity.{name}: give {missing}")
@@ -565,6 +566,11 @@ def _named(value, what: str) -> list[tuple[str, dict]]:
     if isinstance(value, str):
         return [(value, {})]
     if isinstance(value, dict):
+        for name, own in value.items():
+            if own and not isinstance(own, dict):
+                raise ValueError(
+                    f"crystal_plasticity.{what}.{name}: a mapping of its parameters, got {own!r}"
+                )
         return [(str(name), dict(own or {})) for name, own in value.items()]
     try:
         return [(str(name), {}) for name in value]
@@ -752,7 +758,7 @@ class CrystalPlasticity:
         object.__setattr__(self, "families", tuple(fams))
         object.__setattr__(self, "twins", tuple(twins))
         object.__setattr__(self, "cleavage", tuple(planes))
-        h = np.asarray(self.interaction, dtype=float)
+        h = as_numbers(self.interaction, "crystal_plasticity.interaction")
         count = self.n_slip + self.n_twins
         if h.ndim == 2:
             if h.shape != (count, count):
@@ -1168,15 +1174,15 @@ class CrystalPlasticity:
             turn = turn["threshold"]
         untwins = _share(spec.pop("twin_detwinning", True), "twin_detwinning")
         defaults = dict(_DEFAULTS)
-        for key, value in spec.items():
-            key = _ALIASES.get(key, key)
+        for given, value in spec.items():
+            key = _ALIASES.get(given, given)
             if key not in PARAMS:
                 raise ValueError(
                     f"crystal_plasticity: unknown key {key!r}; parameters {PARAMS}, families, "
                     "interaction, twins, twin_saturation, twin_reorientation, "
                     "twin_detwinning, cleavage, c_over_a"
                 )
-            defaults[key] = float(value)
+            defaults[key] = as_number(value, f"crystal_plasticity.{given}")
         fams = []
         for name, own in _named(families if families is not None else [], "families"):
             if name not in FAMILIES and name not in HEXAGONAL:

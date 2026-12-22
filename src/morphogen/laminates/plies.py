@@ -39,6 +39,8 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from morphogen._utils import as_number
+
 #: The kinds of plies
 KINDS = ("ud", "fabric", "nonwoven", "woven_3d", "metal", "ceramic", "polymer", "foam")
 #: The failure criterion of each kind (:mod:`morphogen.laminates.failure`)
@@ -103,7 +105,7 @@ class Ply:
         if self.kind not in KINDS:
             raise ValueError(f"kind: one of {', '.join(KINDS)}, got {self.kind!r}")
         for key in ("thickness", "E1", "E2", "G12", "G13", "G23"):
-            value = float(getattr(self, key))
+            value = as_number(getattr(self, key), f"{self.name}: {key}")
             if not (math.isfinite(value) and value > 0.0):
                 raise ValueError(f"{self.name}: {key} must be positive")
             object.__setattr__(self, key, value)
@@ -472,6 +474,8 @@ class Ply:
             return config
         if isinstance(config, str):
             return catalog(config)
+        if not isinstance(config, dict):
+            raise ValueError(f"ply: a mapping, or the name of a ply of the catalog, got {config!r}")
         config = dict(config)
         if "catalog" in config:
             base = catalog(config.pop("catalog"))

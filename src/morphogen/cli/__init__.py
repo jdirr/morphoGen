@@ -348,6 +348,7 @@ def main(argv=None) -> int:
     args = build_parser(command).parse_args(argv)
 
     import numpy as np
+    import yaml
 
     from morphogen import settings
     from morphogen._platform import full_speed
@@ -361,6 +362,6 @@ def main(argv=None) -> int:
     np.seterr(all="ignore")
     try:
         return int(args.func(args) or 0)
-    except (ValueError, FileNotFoundError, RuntimeError, ImportError, KeyError) as exc:
+    except (ValueError, OSError, RuntimeError, ImportError, KeyError, yaml.YAMLError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

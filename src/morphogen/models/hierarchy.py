@@ -74,6 +74,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen._utils import as_number, as_numbers
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import raster
@@ -870,10 +871,10 @@ def _cell_of(model: Model, value) -> np.ndarray:
         if value is None:
             raise ValueError(f"cells: the cell of the level of {model.name!r} (its model has "
                              "no cell_size)")  # fmt: skip
-    cell = np.broadcast_to(np.asarray(value, dtype=float), (3,)).astype(float)
-    if not np.all(np.isfinite(cell) & (cell > 0)):
+    cell = as_numbers(value, "cells")
+    if cell.shape not in ((), (1,), (3,)) or not np.all(np.isfinite(cell) & (cell > 0)):
         raise ValueError(f"cells: positive edges, got {value!r}")
-    return cell
+    return np.broadcast_to(cell, (3,)).astype(float)
 
 
 @register
@@ -1015,7 +1016,8 @@ class Hierarchy(Model):
                                           "pores", "phases"})  # fmt: skip
             if unknown:
                 raise ValueError(f"branches[{i}]: unknown keys {unknown}")
-            at, fill = int(spec.get("level", 0)), int(spec["fill"])
+            at = as_number(spec.get("level", 0), f"branches[{i}].level", int)
+            fill = as_number(spec["fill"], f"branches[{i}].fill", int)
             if not 0 <= at <= len(chain):
                 raise ValueError(f"branches[{i}].level: a level of the chain, 0 to {len(chain)}")
             if (at, fill) in fills:
@@ -1030,8 +1032,8 @@ class Hierarchy(Model):
             frame = str(spec.get("frame", "global"))
             if frame not in FRAMES:
                 raise ValueError(f"branches[{i}].frame: one of {FRAMES}, got {frame!r}")
-            scale = float(spec.get("scale", 1.0))
-            pores = int(spec.get("pores", 0))
+            scale = as_number(spec.get("scale", 1.0), f"branches[{i}].scale")
+            pores = as_number(spec.get("pores", 0), f"branches[{i}].pores", int)
             if not (math.isfinite(scale) and scale > 0):
                 raise ValueError(f"branches[{i}].scale: a positive value")
             if not (0 <= fill <= 255 and 0 <= pores <= 255):

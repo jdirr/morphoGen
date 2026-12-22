@@ -27,13 +27,25 @@ def _index(key) -> int:
     return VOIGT_NAMES.index(name)
 
 
+def _alone(value) -> bool:
+    """Whether a value of a configuration is one number, not a list."""
+    return not isinstance(value, (list, tuple)) and np.ndim(value) == 0
+
+
+def _numbers(value, name: str, kind=float) -> list:
+    """The numbers of a list of a configuration (one number: a list of one)."""
+    try:
+        return [kind(v) for v in ([value] if _alone(value) else value)]
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{name}: expected numbers, got {value!r}") from None
+
+
 def _series(value, n_times: int, name: str) -> list[float]:
     """Values of a component at the times: a list (the first one may be omitted, it is
     zero), or one value reached at the end of the first segment and held."""
-    if np.ndim(value) == 0:
-        v = float(value)
-        return [0.0] + [v] * (n_times - 1)
-    values = [float(v) for v in value]
+    values = _numbers(value, name)
+    if _alone(value):
+        return [0.0] + values * (n_times - 1)
     if len(values) == n_times - 1:
         values = [0.0, *values]
     if len(values) != n_times:
@@ -107,7 +119,7 @@ class LoadingPath:
             raise ValueError(f"path: unknown keys {sorted(unknown)}")
         if "times" not in spec:
             raise ValueError("path: give the times")
-        times = [float(t) for t in spec["times"]]
+        times = _numbers(spec["times"], "path.times")
         n = len(times)
 
         def series(key):
@@ -129,8 +141,7 @@ class LoadingPath:
             values[:, i] = v
         temperature = spec.get("temperature")
         temps = () if temperature is None else tuple(_series(temperature, n, "path.temperature"))
-        incs = spec.get("increments", 10)
-        incs = (int(incs),) if np.ndim(incs) == 0 else tuple(int(i) for i in incs)
+        incs = tuple(_numbers(spec.get("increments", 10), "path.increments", int))
         return cls(times, values, controls, temps, incs)
 
     @classmethod

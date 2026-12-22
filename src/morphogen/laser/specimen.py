@@ -28,6 +28,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen._utils import as_number
+
 KINDS = ("dogbone", "strip", "cell")
 #: Gauss points of the 2 x 2 rule on [-1, 1]².
 _GP = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], dtype=float) / math.sqrt(3.0)
@@ -106,7 +108,7 @@ class Specimen:
         if self.kind not in KINDS:
             raise ValueError(f"specimen kind: one of {KINDS}")
         for name in ("length", "width", "thickness", "element"):
-            if not getattr(self, name) > 0:
+            if not as_number(getattr(self, name), f"specimen: {name}") > 0:
                 raise ValueError(f"specimen: {name} must be positive")
         if self.kind == "dogbone":
             if not self.grip_width > self.width:

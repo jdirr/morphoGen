@@ -153,8 +153,10 @@ class Loading:
         if not elastic and (strain is not None or stress is not None):
             raise ValueError("a mixed loading: strain and stress, or gradient and flux")
         names = VOIGT_NAMES if elastic else VECTOR_NAMES
-        first, second = (strain, stress) if elastic else (gradient, flux)
-        a, b = _components(first, names), _components(second, names)
+        if elastic:
+            a, b = _components(strain, names, "strain"), _components(stress, names, "stress")
+        else:
+            a, b = _components(gradient, names, "gradient"), _components(flux, names, "flux")
         both = [n for n, x, y in zip(names, a, b, strict=True) if x is not None and y is not None]
         neither = [n for n, x, y in zip(names, a, b, strict=True) if x is None and y is None]
         if both or neither:
@@ -201,19 +203,20 @@ class Loading:
         if not elastic and ({"strain", "stress"} & set(spec)):
             raise ValueError("a loading: strain and stress, or gradient and flux")
         names = VOIGT_NAMES if elastic else VECTOR_NAMES
-        first = _components(spec.get("strain" if elastic else "gradient"), names)
-        second = _components(spec.get("stress" if elastic else "flux"), names)
+        prescribed, dual = ("strain", "stress") if elastic else ("gradient", "flux")
+        first = _components(spec.get(prescribed), names, prescribed)
+        second = _components(spec.get(dual), names, dual)
         values, controls = [], []
         for name, a, b in zip(names, first, second, strict=True):
             if a is not None and b is not None:
                 raise ValueError(f"loading: component {name} prescribed twice")
             values.append(a if a is not None else (b or 0.0))
             controls.append(a is not None)
-        temperature = float(spec.get("temperature", 0.0))
+        temperature = _component(spec.get("temperature"), "temperature") or 0.0
         if all(controls):
-            kind = "strain" if elastic else "gradient"
+            kind = prescribed
         elif not any(controls):
-            kind = "stress" if elastic else "flux"
+            kind = dual
         else:
             kind = "mixed"
         return cls(
@@ -267,8 +270,17 @@ class Loading:
         return out
 
 
-def _components(spec, names) -> list:
-    """Values of the named components (None where not given)."""
+def _component(value, what: str) -> float | None:
+    """The value of a component of a configuration, None where not given."""
+    try:
+        return None if value is None else float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"loading.{what}: expected a number, got {value!r}") from None
+
+
+def _components(spec, names, what: str) -> list:
+    """Values of the named components of a configuration (None where not given); ``what``
+    names them (strain, stress...)."""
     out = [None] * len(names)
     if spec is None:
         return out
@@ -277,12 +289,16 @@ def _components(spec, names) -> list:
             name = _ALIASES_VOIGT.get(str(key), str(key))
             if name not in names:
                 raise ValueError(f"unknown component {key!r}; use {list(names)}")
-            out[names.index(name)] = None if value is None else float(value)
+            out[names.index(name)] = _component(value, f"{what}.{key}")
         return out
-    values = list(spec)
+    try:
+        values = list(spec)
+    except TypeError:  # one number
+        values = []
     if len(values) != len(names):
-        raise ValueError(f"expected {len(names)} components (None where not prescribed)")
-    return [None if v is None else float(v) for v in values]
+        raise ValueError(f"loading.{what}: expected {len(names)} components (None where not "
+                         f"prescribed), got {spec!r}")  # fmt: skip
+    return [_component(v, what) for v in values]
 
 
 def superpose(problem, loading: Loading) -> tuple[np.ndarray, np.ndarray, SolveInfo]:

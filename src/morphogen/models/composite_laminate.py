@@ -22,6 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
+from morphogen._utils import as_number
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
 from morphogen.seeding import SeedLike, make_rng
@@ -70,14 +71,15 @@ class CompositeLaminate(Model):
             unknown = set(item) - {"ply", "angle", "count"}
             if unknown:
                 raise ValueError(f"plies[{i}]: unknown keys {sorted(unknown)}")
-            count = int(item.get("count", 1))
+            count = as_number(item.get("count", 1), f"plies[{i}].count", int)
             if count < 1:
                 raise ValueError(f"plies[{i}].count: at least 1")
             try:
                 self._ply(item["ply"])
             except ValueError as exc:
                 raise ValueError(f"plies[{i}]: {exc}") from None
-            entry = {"ply": item["ply"], "angle": float(item.get("angle", 0.0))}
+            angle = as_number(item.get("angle", 0.0), f"plies[{i}].angle")
+            entry = {"ply": item["ply"], "angle": angle}
             if count != 1:
                 entry["count"] = count
             normal.append(entry)

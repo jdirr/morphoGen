@@ -121,14 +121,9 @@ def read_results(source) -> dict:
     """A results document read from a YAML file (or given as a mapping) and checked: a
     known benchmark, known cases and quantities, numbers or ``None`` for the values.
     Raises :class:`ValueError` with the list of what is wrong."""
-    import yaml
+    from morphogen.config import read_config_file
 
-    if isinstance(source, dict):
-        doc = source
-    else:
-        doc = yaml.safe_load(Path(source).read_text(encoding="utf-8"))
-    if not isinstance(doc, dict):
-        raise ValueError("a results file is a mapping (see morphogen benchmark template)")
+    doc = source if isinstance(source, dict) else read_config_file(source)
     errors = []
     name = doc.get("benchmark")
     if name not in NAMES:

@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.spatial import ConvexHull, cKDTree
 
+from morphogen._utils import as_number
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import convex as K
@@ -858,7 +859,7 @@ def shape_spec(
     name = str(name)
     if name not in PARTICLE_SHAPES:
         raise ValueError(f"shape: one of {', '.join(PARTICLE_SHAPES)}, got {name!r}")
-    ar = None if aspect_ratio is None else float(aspect_ratio)
+    ar = None if aspect_ratio is None else as_number(aspect_ratio, "aspect_ratio")
     if ar is not None and not ar > 0:
         raise ValueError(f"aspect_ratio: a positive number, got {aspect_ratio!r}")
     ax = None

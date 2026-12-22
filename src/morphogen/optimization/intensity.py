@@ -52,6 +52,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import as_number
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA
@@ -151,9 +152,9 @@ class IntensityOptimization(CellOptimization):
         kwargs.update(method="mma", symmetry="none")
         kwargs.pop("filter_radius", None)  # the field is its own scale
         kwargs.pop("voxel_size", None)  # that of the domain and the grid
-        if isinstance(realizations, bool) or int(realizations) != realizations:
+        if isinstance(realizations, bool) or not as_number(realizations, "realizations") >= 1:
             raise ValueError("realizations: a positive integer")
-        if int(realizations) < 1:
+        if not float(realizations).is_integer():
             raise ValueError("realizations: a positive integer")
         if isinstance(seed, bool) or int(seed) != seed or int(seed) < 0:
             raise ValueError("seed: a non-negative integer")

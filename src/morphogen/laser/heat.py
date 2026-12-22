@@ -54,6 +54,7 @@ import numpy as np
 from scipy.special import erf, k0
 
 from morphogen._jit import njit, prange
+from morphogen._utils import as_number
 
 #: Stefan–Boltzmann constant (W m⁻² K⁻⁴).
 STEFAN_BOLTZMANN = 5.670374419e-8
@@ -134,6 +135,8 @@ class Beam:
     def __post_init__(self):
         if self.profile not in PROFILES:
             raise ValueError(f"beam profile: one of {PROFILES}")
+        for name in ("power", "speed", "radius", "absorptivity"):
+            as_number(getattr(self, name), f"beam: {name}")
         if not (self.power >= 0 and self.speed > 0 and self.radius > 0):
             raise ValueError("beam: power >= 0, speed > 0 and radius > 0")
         if not 0 < self.absorptivity <= 1:

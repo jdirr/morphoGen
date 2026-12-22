@@ -60,7 +60,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, _read_source
+from morphogen.config import ConfigError, _check_keys, _file, _mapping, _read_source
 
 TOP = {
     "lattice",
@@ -197,14 +197,14 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
         structure = structure_from_config(dict(data["lattice"] or {}))
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"lattice: {exc}") from None
-    analysis = dict(data.get("analysis") or {})
+    analysis = _mapping("analysis", data.get("analysis"))
     _check_keys("analysis", analysis, ANALYSIS)
     if analysis.get("joints", "penalized") not in JOINTS:
         raise ConfigError(f"analysis.joints: one of {JOINTS}")
     if analysis.get("solver", "direct") not in SOLVERS:
         raise ConfigError(f"analysis.solver: one of {SOLVERS}")
     if analysis.get("surrogate") is not None:
-        _check_keys("analysis.surrogate", dict(analysis["surrogate"]), SURROGATE,
+        _check_keys("analysis.surrogate", analysis["surrogate"], SURROGATE,
                     {"lower", "upper"})  # fmt: skip
         if analysis.get("solver") != "decomposition":
             raise ConfigError("analysis.surrogate: with the solver decomposition")
@@ -214,7 +214,7 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
         raise ConfigError(f"analysis.conditions: {exc}") from None
     opt = data.get("optimization")
     if opt is not None:
-        opt = dict(opt)
+        opt = _mapping("optimization", opt)
         _check_keys("optimization", opt, OPTIMIZATION)
         if opt.get("parameterization", "cell") not in PARAMETERIZATIONS:
             raise ConfigError(f"optimization.parameterization: one of {PARAMETERIZATIONS}")
@@ -224,11 +224,9 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
             raise ConfigError(f"optimization.method: one of {METHODS}")
         if not conditions:
             raise ConfigError("optimization: the analysis needs its conditions")
-    out = dict(data.get("outputs") or {})
+    out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
-    directory = Path(out.get("directory", "morphogen_lattice"))
-    if not directory.is_absolute():
-        directory = base / directory
+    directory = _file("outputs.directory", out.get("directory", "morphogen_lattice"), base)
     return LatticeConfig(
         structure=structure,
         material=data.get("material"),

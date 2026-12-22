@@ -98,7 +98,11 @@ Model --generate(domain, seed)--> Microstructure: exact geometry, nothing discre
    It returns a `RunConfig`: the model, the domain, the voxels or the mesh, the measures,
    the homogenization and the outputs. The files of the other commands (`laser`, `lattice`,
    `optimize`, `structure`, `learn`) have their own loaders; `config.FILE_KINDS` lists the
-   kinds of files, the section that tells each and its command.
+   kinds of files, the section that tells each and its command. A wrong value is a
+   `ConfigError` that names its key and what is expected: a loader never converts a value
+   with a bare `dict`, `list` or `float`, but with the converters of `config` (`_mapping`,
+   `_items`, `_float`, `_integer`, `_file`...), and the objects that it builds with
+   `as_number` and `as_numbers` of `_utils`.
 2. `pipeline.run` lists the realizations as items. Each item has a seed derived from the
    seed of the run (`seeding`), so the results do not depend on how the items are spread.
    `parallel` runs the items in processes, in the tasks of a job array or on MPI ranks.

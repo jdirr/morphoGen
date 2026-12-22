@@ -66,6 +66,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen._utils import as_number, as_numbers
 from morphogen.homogenization import kernels
 from morphogen.homogenization.elements import hex_element
 from morphogen.homogenization.fft import FourierPreconditioner, reference_moduli
@@ -159,7 +160,7 @@ def poled_ceramic(e31: float, e33: float, e15: float) -> np.ndarray:
 def _piezo(value, name: str):
     if value is None:
         return None
-    e = np.asarray(value, dtype=float)
+    e = as_numbers(value, name)
     if e.shape != (3, 6) or not np.all(np.isfinite(e)):
         raise ValueError(f"{name}: a finite 3 x 6 matrix (Voigt order 11 22 33 23 31 12)")
     return tuple(tuple(float(v) for v in row) for row in e)
@@ -232,7 +233,10 @@ class Coupling:
                 keys = {f"{prefix}31", f"{prefix}33", f"{prefix}15"}
                 if set(value) != keys:
                     raise ValueError(f"coupling.{name}: a 3 x 6 matrix, or {sorted(keys)}")
-                values[name] = poled_ceramic(*(float(value[f"{prefix}{k}"]) for k in (31, 33, 15)))
+                keys = [f"{prefix}{k}" for k in (31, 33, 15)]
+                values[name] = poled_ceramic(
+                    *(as_number(value[key], f"coupling.{name}.{key}") for key in keys)
+                )
         return cls(**values)
 
     def to_config(self) -> dict:

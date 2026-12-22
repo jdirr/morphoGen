@@ -7,9 +7,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import yaml
 
 from morphogen._utils import to_jsonable
+from morphogen.cli.samples import read_section
 
 
 def _radioss_print(out: dict, as_json: bool) -> None:
@@ -197,8 +197,7 @@ def cmd_radioss(args) -> int:
     if args.action == "export":
         if not args.materials:
             raise ValueError("--materials: a YAML/JSON file of the materials of the phases")
-        spec = yaml.safe_load(Path(args.materials).read_text(encoding="utf-8"))
-        spec = spec.get("materials", spec) if isinstance(spec, dict) else spec
+        spec = read_section(args.materials, "materials")
         materials = dynamics.explicit_materials(spec, density=args.density, units=args.units)
         mesh, names, stem = _radioss_mesh(args, materials)
         loading = _radioss_loading(args)

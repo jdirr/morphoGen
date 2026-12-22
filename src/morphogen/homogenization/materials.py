@@ -39,6 +39,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen._utils import as_number, as_numbers
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.porous import PorousPlasticity
@@ -157,7 +158,7 @@ def reuss_average(d) -> tuple[float, float]:
 def _expansion(value, name: str = "expansion"):
     """Thermal expansion (or the swelling ``name``) as one coefficient (isotropic) or a
     3 x 3 tensor (tuple)."""
-    a = np.asarray(value, dtype=float)
+    a = as_numbers(value, name)
     if not np.all(np.isfinite(a)):
         raise ValueError(f"{name}: finite coefficients")
     if a.ndim == 0:
@@ -172,7 +173,7 @@ def _expansion(value, name: str = "expansion"):
 
 
 def _matrix(value, shape, name) -> tuple:
-    m = np.asarray(value, dtype=float)
+    m = as_numbers(value, name)
     if m.shape != shape or not np.all(np.isfinite(m)):
         raise ValueError(f"{name}: expected a finite {shape[0]} x {shape[1]} matrix")
     if not np.allclose(m, m.T, rtol=1e-10, atol=1e-12 * float(np.abs(m).max())):
@@ -186,7 +187,7 @@ def _transport(value, name: str):
     """A transport coefficient: one value (isotropic; zero: a phase inert for that
     physics, an insulator), or a symmetric positive definite 3 x 3 tensor in the axes of
     the crystal (three principal values, or the tensor), kept as a tuple."""
-    k = np.asarray(value, dtype=float)
+    k = as_numbers(value, name)
     if k.shape == (3,):
         k = k[0] if np.allclose(k, k[0], rtol=1e-12, atol=0.0) else np.diag(k)
     if np.ndim(k) == 0:
@@ -1040,23 +1041,23 @@ class Material:
                 raise ValueError(
                     "material: give one of cubic, hexagonal, stiffness, young/poisson, bulk/shear"
                 )
-            values = spec[kinds[0]]
+            values = as_numbers(spec[kinds[0]], kinds[0])
             if kinds[0] == "cubic":
-                if len(values) != 3:
+                if values.shape != (3,):
                     raise ValueError("cubic: [c11, c12, c44]")
                 return cls.cubic(*map(float, values), conductivity=conductivity)
             if kinds[0] == "hexagonal":
-                if len(values) != 5:
+                if values.shape != (5,):
                     raise ValueError("hexagonal: [c11, c12, c13, c33, c44]")
                 return cls.hexagonal(*map(float, values), conductivity=conductivity)
             return cls.anisotropic(values, conductivity=conductivity)
-        if conductivity is not None and np.ndim(conductivity) > 0:
+        if conductivity is not None and as_numbers(conductivity, "conductivity").ndim > 0:
             k, kt = _thermal(conductivity, uniaxial=False)
             iso = {k2: float(v) for k2, v in spec.items() if k2 != "conductivity"}
             if iso:
                 raise ValueError("material: an anisotropic conductivity needs a crystal stiffness")
             return cls(conductivity=k, conductivities=kt)
-        values = {k: float(v) for k, v in spec.items()}
+        values = {k: as_number(v, k) for k, v in spec.items()}
         if "bulk" in values or "shear" in values:
             if "young" in values or "poisson" in values:
                 raise ValueError("material: give young/poisson or bulk/shear, not both")
@@ -1075,7 +1076,7 @@ def _thermal(conductivity, *, uniaxial: bool):
     (two for a uniaxial crystal: basal plane and axis), or a 3 x 3 tensor."""
     if conductivity is None:
         return None, None
-    c = np.asarray(conductivity, dtype=float)
+    c = as_numbers(conductivity, "conductivity")
     if c.ndim == 0:
         return float(c), None
     if uniaxial and c.shape == (2,):
@@ -1113,6 +1114,15 @@ def _cubic_magnetostriction(magnet) -> bool:
     return lam100 != lam111
 
 
+def _without_value(spec: dict) -> list[str]:
+    """The keys of a mapping left without a value (``young:``), those of its mappings as
+    ``plasticity.yield``."""
+    out = [str(key) for key, value in spec.items() if value is None]
+    for key, value in spec.items():
+        out += [f"{key}.{k}" for k in _without_value(value)] if isinstance(value, dict) else []
+    return out
+
+
 def materials_from_config(spec, *, units=None, library=None) -> dict[int, Material]:
     """Phase -> material mapping from a configuration mapping (keys may be strings): each
     material as :meth:`Material.from_config` reads it, the materials of the library
@@ -1148,8 +1158,10 @@ def materials_from_config(spec, *, units=None, library=None) -> dict[int, Materi
         phase = int(key)
         try:
             out[phase] = Material.from_config(value, units=chosen, library=found)
-        except ValueError as exc:
-            raise ValueError(f"materials[{phase}]: {exc}") from None
+        except (TypeError, ValueError) as exc:
+            empty = _without_value(value) if isinstance(value, dict) else []
+            note = f" ({', '.join(empty)}: no value)" if empty else ""
+            raise ValueError(f"materials[{phase}]: {exc}{note}") from None
     return out
 
 

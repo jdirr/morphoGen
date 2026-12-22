@@ -31,9 +31,33 @@ def as_triplet(value, name: str, *, positive: bool = False, integer: bool = Fals
     return tuple(float(v) for v in arr)
 
 
+def as_number(value, name: str, kind=float):
+    """``value`` as a number (of ``kind``), or a ``ValueError`` that names it."""
+    try:
+        return kind(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{name}: expected a number, got {value!r}") from None
+
+
+def as_numbers(value, name: str) -> np.ndarray:
+    """``value`` as an array of numbers, or a ``ValueError`` that names it."""
+    try:
+        return np.asarray(value, dtype=float)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name}: expected numbers, got {value!r}") from None
+
+
+def _number(value) -> float:
+    """A number; nan for what is none (nothing, a text, a list), which no check accepts."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return math.nan
+
+
 def check_fraction(value: float, name: str, *, open_interval: bool = True) -> float:
     """Check that ``value`` lies in (0, 1) (or [0, 1])."""
-    v = float(value)
+    v = _number(value)
     ok = 0.0 < v < 1.0 if open_interval else 0.0 <= v <= 1.0
     if not ok:
         bounds = "(0, 1)" if open_interval else "[0, 1]"
@@ -42,7 +66,7 @@ def check_fraction(value: float, name: str, *, open_interval: bool = True) -> fl
 
 
 def check_positive(value: float, name: str, *, allow_zero: bool = False) -> float:
-    v = float(value)
+    v = _number(value)
     if not math.isfinite(v) or v < 0 or (v == 0 and not allow_zero):
         sign = "non-negative" if allow_zero else "positive"
         raise ValueError(f"{name}: must be a finite {sign} number, got {value!r}")

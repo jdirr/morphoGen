@@ -64,8 +64,16 @@ from pathlib import Path
 import numpy as np
 
 from morphogen import io
-from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, _list_of, _read_source
+from morphogen._utils import as_triplet, to_jsonable
+from morphogen.config import (
+    ConfigError,
+    _check_keys,
+    _file,
+    _float,
+    _list_of,
+    _mapping,
+    _read_source,
+)
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
 from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density
@@ -148,21 +156,20 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         {"optimization", "seed", "outputs", "threads", "version"},
         {"optimization"},
     )
-    opt = dict(data["optimization"] or {})
+    opt = _mapping("optimization", data["optimization"])
     _check_keys("optimization", opt, SETTINGS, {"grid"})
     grid = opt.pop("grid")
-    grid = [grid] * 3 if np.ndim(grid) == 0 else list(grid)
-    if len(grid) != 3 or any(int(n) != n or n < 1 for n in grid):
-        raise ConfigError("optimization.grid: three positive integers (nz = 1 for planar cells)")
-    grid = tuple(int(n) for n in grid)
+    try:
+        grid = as_triplet(grid, "optimization.grid", positive=True, integer=True)
+    except ValueError as exc:
+        raise ConfigError(f"{exc} (three positive integers, nz = 1 for planar cells)") from None
     design = opt.pop("design", "voxels")
     if design not in DESIGNS:
         raise ConfigError(f"optimization.design: one of {DESIGNS}, got {design!r}")
     start = opt.pop("start", None)
     micro = None
     if start is not None:
-        path = Path(start)
-        path = path if path.is_absolute() else base / path
+        path = _file("optimization.start", start, base)
         try:
             micro = io.load_microstructure(path)
         except (OSError, ValueError, KeyError) as exc:
@@ -195,7 +202,7 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
                 if key in opt:
                     raise ConfigError(f"optimization.{key}: for a design of units")
             default = 1.0 if micro is None else float(micro.domain.lengths[0])
-            cell_size = float(opt.pop("cell_size", default))
+            cell_size = _float("optimization.cell_size", opt.pop("cell_size", default))
             if not cell_size > 0:
                 raise ConfigError("optimization.cell_size: must be positive")
             if micro is not None:
@@ -217,16 +224,14 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
     seed = data.get("seed")
     if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
         raise ConfigError(f"seed: expected a non-negative integer, got {seed!r}")
-    out = dict(data.get("outputs") or {})
+    out = _mapping("outputs", data.get("outputs"))
     _check_keys(
         "outputs", out, {"directory", "name", "image", "density", "geometry", "check_refinement"}
     )
     check = out.get("check_refinement", 2)
     if isinstance(check, bool) or not isinstance(check, int) or check < 0:
         raise ConfigError(f"outputs.check_refinement: a non-negative integer, got {check!r}")
-    directory = Path(out.get("directory", "morphogen_optimization"))
-    if not directory.is_absolute():
-        directory = base / directory
+    directory = _file("outputs.directory", out.get("directory", "morphogen_optimization"), base)
     return OptimizationConfig(
         optimization=optimization,
         seed=seed,
@@ -264,7 +269,7 @@ def _intensity(opt: dict, grid, seed, material, start):
     validation = opt.pop("validation", 8)
     if isinstance(validation, bool) or not isinstance(validation, int) or validation < 0:
         raise ConfigError(f"optimization.validation: a non-negative integer, got {validation!r}")
-    cell_size = float(opt.pop("cell_size", 1.0))
+    cell_size = _float("optimization.cell_size", opt.pop("cell_size", 1.0))
     if not cell_size > 0:
         raise ConfigError("optimization.cell_size: must be positive")
     size = tuple(cell_size * n / grid[0] for n in grid)

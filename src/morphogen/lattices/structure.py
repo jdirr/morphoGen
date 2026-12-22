@@ -50,7 +50,7 @@ import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-from morphogen._utils import as_triplet, check_positive
+from morphogen._utils import as_numbers, as_triplet, check_positive
 from morphogen.lattices.grading import Expression, Gradient, axis_index, gradients_of
 from morphogen.models.lattice import CELLS, CellSpec, unit_cell_struts
 from morphogen.seeding import SeedLike, make_rng
@@ -842,7 +842,7 @@ class LatticeStructure:
 
 
 def _cell_radii(value, n_cells: int, n_families: int) -> np.ndarray:
-    arr = np.asarray(value, dtype=float)
+    arr = as_numbers(value, "radius")
     if arr.ndim == 0:
         arr = np.full((n_cells, n_families), float(arr))
     elif arr.ndim == 1 and len(arr) == n_families:

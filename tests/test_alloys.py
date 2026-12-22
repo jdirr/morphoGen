@@ -61,6 +61,12 @@ def test_the_description_of_an_alloy(tmp_path):
         al.read_alloy(broken(phases=[{"name": "x", "role": "matrix"}]))
     with pytest.raises(ValueError, match="unknown keys"):
         al.read_alloy(broken(hardness=200))
+    with pytest.raises(ValueError, match=r"missing \["):
+        al.read_alloy(broken(grain_size=None))
+    for wrong in ({"grain_size": "fine"}, {"composition": 5}, {"phases": 1}, {"phases": [1]},
+                  {"phases": [{"role": "matrix"}]}):  # fmt: skip
+        with pytest.raises(ValueError, match="alloy: a wrong value"):
+            al.read_alloy(broken(**wrong))
     with pytest.raises(ValueError, match="basis"):
         al.read_alloy(broken(basis="ppm"))
 

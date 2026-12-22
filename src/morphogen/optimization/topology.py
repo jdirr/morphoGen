@@ -50,6 +50,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import as_number, as_numbers
 from morphogen.automata.lattice import kernel_sum, offsets
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.cell import PeriodicCell
@@ -335,6 +336,13 @@ class CellOptimization:
         if len(self.shape) != 3 or min(self.shape) < 1:
             raise ValueError("shape: three positive numbers of voxels")
         self.planar = self.shape[2] == 1
+        for name, value in (("volume_fraction", volume_fraction), ("voxel_size", voxel_size),
+                            ("penalty", penalty), ("filter_radius", filter_radius),
+                            ("projection", projection), ("stiffness_floor", stiffness_floor),
+                            ("iterations", iterations), ("tolerance", tolerance), ("move", move),
+                            ("min_stiffness", min_stiffness), ("solver_tol", solver_tol),
+                            ("evolution_rate", evolution_rate)):  # fmt: skip
+            as_number(value, name, int if name == "iterations" else float)
         if not 0.0 < volume_fraction < 1.0:
             raise ValueError("volume_fraction: in (0, 1)")
         if objective not in OBJECTIVES:
@@ -444,7 +452,7 @@ class CellOptimization:
         if target is None:
             raise ValueError("the target_conductivity objective needs target conductivities")
         d = 2 if self.planar else 3
-        values = np.asarray(target, dtype=float)  # None: NaN, a free entry
+        values = as_numbers(target, "target")  # None: NaN, a free entry
         tensor = np.full((3, 3), np.nan)
         if values.shape == (d,):
             tensor[range(d), range(d)] = values

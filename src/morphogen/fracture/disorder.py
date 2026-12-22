@@ -25,6 +25,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen._utils import as_number
 from morphogen.seeding import SeedLike, make_rng
 
 
@@ -74,7 +75,7 @@ class Disorder:
         unknown = set(spec) - known
         if unknown:
             raise ValueError(f"disorder: unknown keys {sorted(unknown)} (known: {sorted(known)})")
-        return cls(**{k: float(v) for k, v in spec.items()})
+        return cls(**{k: as_number(v, k) for k, v in spec.items()})
 
     @property
     def gaussian_correlation(self) -> float:

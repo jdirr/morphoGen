@@ -1,5 +1,7 @@
 """Configuration files, pipeline runs and the command-line interface."""
 
+import copy
+import itertools
 import json
 import subprocess
 import sys
@@ -11,7 +13,7 @@ import yaml
 import morphogen as mg
 from morphogen import cli, pipeline
 from morphogen.cli.catalog import read_templates
-from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config
+from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config, read_config_file
 from morphogen.laser import load_laser_config
 from morphogen.lattices.run import load_lattice_config
 from morphogen.optimization import OBJECTIVES, load_optimization_config
@@ -77,6 +79,115 @@ def test_a_file_of_another_command_names_its_own(kind, tmp_path, capsys):
             assert cli.main([other, str(tmp_path / "file.yaml")]) == 2, other
             assert f"run it with 'morphogen {command}'" in capsys.readouterr().err, other
     assert [p.name for p in tmp_path.iterdir()] == ["file.yaml"]
+
+
+def test_what_a_run_leaves_is_no_configuration(tmp_path, capsys):
+    """The geometry that a run saved and its manifest have a model too: they are not the file
+    of ``morphogen run``."""
+    model = {"type": "boolean_spheres", "radius": 1.0, "volume_fraction": 0.2}
+    outputs = {"directory": str(tmp_path), "name": "s", "geometry": ["json"]}
+    config = {"model": model, "domain": {"size": 4.0}, "seed": 1, "outputs": outputs}
+    pipeline.run(load_config(config))
+    for name, what in (("s_0000", "the geometry of a realization"), ("run", "under 'config'")):
+        for command in sorted({name for _, name in FILE_KINDS.values()}):
+            assert cli.main([command, str(tmp_path / f"{name}.json")]) == 2, command
+            error = capsys.readouterr().err
+            assert what in error and "run it with" not in error, command
+
+
+#: Wrong values of a key of a configuration (each is right for some of the keys)
+WRONG = ("text", -1, 0.5, True, None, [], [1, 2], ["a", "b"], {}, {"a": 1}, [[1], {"b": 2}],
+         float("nan"))  # fmt: skip
+
+
+def _places(data, at=()):
+    """The keys of a configuration and the items of its lists: their paths."""
+    items = ()
+    if isinstance(data, (dict, list)):
+        items = data.items() if isinstance(data, dict) else enumerate(data)
+    for key, value in items:
+        yield (*at, key)
+        yield from _places(value, (*at, key))
+
+
+@pytest.mark.parametrize("kind", LOADERS)
+def test_a_wrong_value_is_refused_by_name(kind, tmp_path):
+    """Every key of every template, given in turn one of the values of WRONG: a
+    configuration, or a :class:`ConfigError` that names the key or its section.
+    ``domain: 5`` or ``analysis: true`` ended in a TypeError of ``dict``."""
+    load, turn, seen, refused = LOADERS[kind][0], itertools.cycle(WRONG), set(), 0
+    for name, text in read_templates().items():
+        data = yaml.safe_load(text)
+        if file_kind(data) != kind:
+            continue
+        model = data["model"]["type"] if kind == "model" else None
+        for place in _places(data):
+            shape = tuple("*" if isinstance(key, int) else key for key in place)
+            if (shape, model if place[0] == "model" else None) in seen:
+                continue  # the same key of another template
+            seen.add((shape, model if place[0] == "model" else None))
+            wrong, value = copy.deepcopy(data), next(turn)
+            parent = wrong
+            for key in place[:-1]:
+                parent = parent[key]
+            parent[place[-1]] = copy.deepcopy(value)
+            where = f"{name}: {'.'.join(map(str, place))} = {value!r}"
+            try:
+                load(wrong, base_dir=tmp_path)
+            except ConfigError as exc:
+                refused += 1
+                names = [str(key) for key in place if not isinstance(key, int)]
+                # a section without a value is one that is not given
+                assert value is None or any(n in str(exc) for n in names), f"{where}: {exc}"
+            except Exception as exc:
+                pytest.fail(f"{where}: {type(exc).__name__}: {exc}")
+    assert refused > len(seen) / 3
+
+
+def test_files_that_a_command_cannot_read(tmp_path, monkeypatch, capsys):
+    """A folder, a binary file, a missing one, a YAML or JSON file with a missing brace:
+    a message that names the file and the exit code 2, for the configurations and for the
+    files given to the options; the materials may be in TOML, like a configuration."""
+    monkeypatch.chdir(tmp_path)
+    image = np.zeros((4, 4, 4), dtype=np.uint8)
+    image[:2] = 1
+    np.save("cube.npy", image)
+    (tmp_path / "folder").mkdir()
+    (tmp_path / "broken.yaml").write_text("model: {type: tpms\ndomain: {size: 1.0}\n")
+    (tmp_path / "broken.json").write_text('{"model": {"type": "tpms"}')
+    (tmp_path / "list.yaml").write_text("[1, 2]\n")
+    (tmp_path / "materials.toml").write_text(
+        "[materials.0]\nyoung = 1.0\npoisson = 0.3\n[materials.1]\nyoung = 2.0\npoisson = 0.3\n"
+    )
+    cube = ["homogenize", "cube.npy", "--property", "bulk_modulus"]
+    phases = ["--material", "0=young:1,poisson:0.3", "--material", "1=young:2,poisson:0.3"]
+    for file in ("folder", "cube.npy", "missing.yaml", "broken.yaml", "broken.json", "list.yaml"):
+        for command in (["run"], ["optimize"], ["laser"], ["lattice"], ["structure"], ["learn"],
+                        ["benchmark", "check"], [*cube, "--materials"],
+                        [*cube, *phases, "--paths"]):  # fmt: skip
+            code = cli.main([*command, file])
+            printed = capsys.readouterr()
+            assert code == 2 and file in printed.err, (command, file, printed.err)
+    assert cli.main([*cube, "--materials", "materials.toml"]) == 0
+    assert "bulk_modulus" in capsys.readouterr().out
+    # a configuration is told by its suffix, before anything of the file is read
+    (tmp_path / "part.stl").write_text("solid part\nendsolid part\n")
+    assert cli.main(["run", "part.stl"]) == 2
+    assert "part.stl: configuration files must be .yaml" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("written", [
+    '\ufeff{"0": {"young": 1.0}, "1": {"young": 2.0}}',  # the mark of the editors of Windows
+    "{0: {young: 1.0}, 1: {young: 2.0}}",
+    '{"0": {"young": 1.0}, "1": {"young": 2.0},}',
+    '{"0": {"young": 1.0},  # the matrix\n "1": {"young": 2.0}}',
+    '{\n\t"0": {"young": 1.0},\n\t"1": {"young": 2.0}\n}',  # (tabs: not YAML)
+])  # fmt: skip
+def test_json_written_by_hand(written, tmp_path):
+    """The JSON files that only one of the two readers, that of JSON and that of YAML, takes."""
+    (tmp_path / "materials.json").write_text(written, encoding="utf-8")
+    data = read_config_file(tmp_path / "materials.json")
+    assert {int(k): v["young"] for k, v in data.items()} == {0: 1.0, 1: 2.0}
 
 
 def test_config_formats_and_errors(tmp_path):

@@ -57,7 +57,7 @@ def _convert(kind: str, value: Any, name: str):
     if value is None:
         return None
     if kind == "models":  # errors of the nested models keep their own messages
-        if isinstance(value, (dict, Model)):
+        if not isinstance(value, (list, tuple)):
             raise ValueError(f"{name}: expected a list of models")
         return tuple(v if isinstance(v, Model) else model_from_config(v) for v in value)
     if kind == "json":  # nested lists of numbers or strings, kept as tuples
@@ -75,7 +75,11 @@ def _convert(kind: str, value: Any, name: str):
     if kind == "distributions":
         if isinstance(value, (dict, str, int, float, Distribution)):
             raise ValueError(f"{name}: expected a list of distributions (numbers or mappings)")
-        return tuple(distribution_from_config(v, f"{name}[{k}]") for k, v in enumerate(value))
+        items = [(f"{name}[{k}]", v) for k, v in enumerate(value)]
+        for item, v in items:
+            if v is None:  # an item has no default to take: refused with what is expected
+                distribution_from_config(v, item)
+        return tuple(_convert("distribution", v, item) for item, v in items)
     try:
         if kind == "distribution":
             return distribution_from_config(value, name)
@@ -109,7 +113,7 @@ def _convert(kind: str, value: Any, name: str):
                     raise TypeError
                 return (float(value),)
             return tuple(float(v) for v in value)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         detail = f" ({exc})" if str(exc) else ""
         raise ValueError(
             f"{name}: invalid value {value!r} for a {kind} parameter{detail}"
@@ -280,19 +284,29 @@ class Model(ABC):
         for key, value in cfg.items():
             kind = fields[key].metadata.get("kind", "float")
             kwargs[key] = _convert(kind, value, f"model.{key}")
-        missing = [
-            f.name
-            for f in fields.values()
-            if f.name not in kwargs
-            and f.default is dataclasses.MISSING
-            and f.default_factory is dataclasses.MISSING
-        ]
+        missing = []
+        for name, f in fields.items():
+            absent = f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING
+            if name in kwargs:  # given as null, where the model needs a number or a law
+                absent = absent or f.metadata.get("kind") in ("distribution", "orientation")
+                absent = absent and kwargs[name] is None and "None" not in str(f.type)
+            if absent:
+                missing.append(name)
         if missing:
             raise ValueError(f"model {cls.name}: missing parameters {missing}")
         try:
             return cls(**kwargs)
         except ValueError as exc:
             raise ValueError(f"model {cls.name}: {exc}") from None
+        except (TypeError, AttributeError, ArithmeticError, LookupError) as exc:
+            # the parameters that _convert leaves as they are: no value, nested lists
+            loose = [
+                k
+                for k, v in kwargs.items()
+                if v is None or fields[k].metadata.get("kind") == "json"
+            ]
+            what = f"a wrong value of {' or '.join(loose)}" if loose else "a wrong value"
+            raise ValueError(f"model {cls.name}: {what} ({exc})") from exc
 
     @classmethod
     def parameters(cls) -> list[dict]:

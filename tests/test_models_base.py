@@ -993,6 +993,19 @@ def test_a_list_of_numbers_takes_one_number():
         model_from_config({"type": "tubules", "tubule_size": 1.0, "lamella_angles": True})
 
 
+def test_an_empty_law_in_a_list_is_refused():
+    """``phase_radius: [null, 0.1]``: an item of a list has no default to take."""
+    seen = 0
+    for name in sorted(CONFIGS):
+        for f in dataclasses.fields(get_model(name)):
+            if f.metadata["kind"] == "distributions":
+                seen += 1
+                config = {"type": name, **CONFIGS[name][0], f.name: [None, 1.0]}
+                with pytest.raises(ValueError, match=rf"model\.{f.name}\[0\]: expected a number"):
+                    model_from_config(config)
+    assert seen > 10
+
+
 def test_configuration_errors():
     with pytest.raises(ValueError, match="unknown parameters"):
         model_from_config(

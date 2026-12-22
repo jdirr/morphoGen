@@ -62,6 +62,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from morphogen._sparse import spd_lu
+from morphogen._utils import as_number
 
 log = logging.getLogger("morphogen")
 
@@ -217,7 +218,7 @@ class CohesiveSolid:
         unknown = set(spec) - known
         if unknown:
             raise ValueError(f"solid: unknown keys {sorted(unknown)} (known: {sorted(known)})")
-        return cls(**{k: (v if k == "plane" else float(v)) for k, v in spec.items()})
+        return cls(**{k: (v if k == "plane" else as_number(v, k)) for k, v in spec.items()})
 
     @property
     def characteristic_length(self) -> float:

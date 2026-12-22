@@ -176,7 +176,7 @@ class ThermalCondition:
         if isinstance(spec, ThermalCondition):
             return spec
         if not isinstance(spec, dict):
-            raise ValueError("a thermal condition is a mapping with its type")
+            raise ValueError(f"conditions[{index}]: a mapping with its type")
         spec = dict(spec)
         kind = spec.pop("type", None)
         if kind is None:
@@ -195,7 +195,7 @@ class ThermalCondition:
         try:
             selection = None if where is None else Selection.from_config(where)
             return cls(str(kind), value, selection, ambient, name)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             raise ValueError(f"thermal conditions[{index}] ({name}): {exc}") from None
 
     def to_dict(self) -> dict:
