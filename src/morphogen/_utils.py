@@ -195,6 +195,24 @@ def read_numbers(where: str, values: dict, function, *others: str, limits=()) ->
     return out
 
 
+def read_options(where: str, options, function, *left_out: str) -> dict:
+    """The options of a call of ``function`` that a mapping gives: their names checked, their
+    numbers read (:func:`read_numbers`), none of those needed left out or empty; ``left_out``:
+    the arguments that are no options."""
+    if not isinstance(options, dict):
+        raise ValueError(f"{where}: a mapping of its options, got {options!r}")
+    parameters = inspect.signature(function).parameters.values()
+    needed = {p.name: p.default is p.empty for p in parameters if p.name not in left_out}
+    unknown = sorted(str(key) for key in options if key not in needed)
+    if unknown:
+        raise ValueError(f"{where}: unknown keys {unknown}; allowed {sorted(needed)}")
+    out = read_numbers(where, options, function)
+    missing = [name for name in needed if needed[name] and out.get(name) is None]
+    if missing:
+        raise ValueError(f"{where}: {', '.join(missing)} missing")
+    return out
+
+
 def unit_vector(v: Iterable[float], name: str) -> np.ndarray:
     arr = np.asarray(v, dtype=float)
     if arr.shape != (3,):

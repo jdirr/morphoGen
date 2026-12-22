@@ -40,6 +40,7 @@ from typing import ClassVar
 
 import numpy as np
 
+from morphogen._utils import as_number, as_numbers, read_options
 from morphogen.behaviours import engine as eng
 
 # -- elasticities ----------------------------------------------------------------------
@@ -160,6 +161,12 @@ class ShearBulk:
         return {"shear": self.shear, "bulk": self.bulk}
 
 
+def _number(spec: dict, key: str, what: str, default=None) -> float:
+    """A number of a brick, or its default where it is empty."""
+    value = spec.get(key)
+    return as_number(default if value is None else value, f"{what}.{key}")
+
+
 def elasticity_from_config(spec):
     """An elasticity from ``{young, poisson}``, ``{shear, bulk}``, ``{cubic: [c11, c12,
     c44]}`` or ``{stiffness: 6 x 6}``."""
@@ -171,15 +178,19 @@ def elasticity_from_config(spec):
     if "shear" in spec or "bulk" in spec:
         if set(spec) - {"shear", "bulk"}:
             raise ValueError(f"elasticity: shear and bulk, got {sorted(spec)}")
-        return ShearBulk(float(spec.get("shear", 0.0)), float(spec.get("bulk", 0.0)))
+        return ShearBulk(*(_number(spec, key, "elasticity", 0.0) for key in ("shear", "bulk")))
     if "cubic" in spec:
-        return Cubic(*map(float, spec["cubic"]))
+        constants = as_numbers(spec["cubic"], "elasticity.cubic")
+        if constants.shape != (3,):
+            raise ValueError(f"elasticity.cubic: C11, C12 and C44, got {spec['cubic']!r}")
+        return Cubic(*constants.tolist())
     if "stiffness" in spec:
-        return Anisotropic(spec["stiffness"])
+        return Anisotropic(as_numbers(spec["stiffness"], "elasticity.stiffness"))
     unknown = set(spec) - {"young", "poisson"}
     if unknown or "young" not in spec:
         raise ValueError(f"elasticity: young and poisson, got {sorted(spec)}")
-    return Isotropic(float(spec["young"]), float(spec.get("poisson", 0.3)))
+    return Isotropic(_number(spec, "young", "elasticity"),
+                     _number(spec, "poisson", "elasticity", 0.3))  # fmt: skip
 
 
 # -- criteria ----------------------------------------------------------------------------
@@ -799,17 +810,17 @@ def _brick_from_config(spec, catalogue: dict, what: str):
     if key not in catalogue:
         raise ValueError(f"{what}: {key!r} is not one of {', '.join(catalogue)}")
     if key == "table":
-        return Table(values["points"] if isinstance(values, dict) else values)
-    try:
-        return catalogue[key](**{k: float(v) for k, v in values.items()})
-    except TypeError as exc:
-        names = ", ".join(f.name for f in fields(catalogue[key]))
-        raise ValueError(f"{what} {key}: its parameters are {names}") from exc
+        points = values.get("points") if isinstance(values, dict) else values
+        return Table(as_numbers(points, f"{what}.table"))
+    values = read_options(f"{what}.{key}", values, catalogue[key])
+    return catalogue[key](**{k: v if v is None else float(v) for k, v in values.items()})
 
 
 def mechanism_from_config(spec) -> Mechanism:
     if isinstance(spec, Mechanism):
         return spec
+    if not isinstance(spec, dict):
+        raise ValueError(f"mechanism: a mapping, got {spec!r}")
     allowed = {"yield", "criterion", "flow", "isotropic", "kinematic"}
     unknown = set(spec) - allowed
     if unknown:
@@ -819,7 +830,7 @@ def mechanism_from_config(spec) -> Mechanism:
     iso = [iso] if isinstance(iso, (str, dict)) else iso
     kin = [kin] if isinstance(kin, (str, dict)) else kin
     return Mechanism(
-        yield_stress=float(spec.get("yield", 0.0)),
+        yield_stress=_number(spec, "yield", "mechanism", 0.0),
         criterion=_brick_from_config(spec.get("criterion", "mises"), CRITERIA, "criterion"),
         flow=_brick_from_config(spec.get("flow", "plastic"), FLOWS, "flow"),
         isotropic=tuple(_brick_from_config(t, ISOTROPIC, "isotropic") for t in iso),
@@ -830,24 +841,36 @@ def mechanism_from_config(spec) -> Mechanism:
 def _kelvin_from_config(spec) -> Kelvin:
     if isinstance(spec, Kelvin):
         return spec
+    if not isinstance(spec, dict):
+        raise ValueError(f"kelvin: a mapping, got {spec!r}")
     unknown = set(spec) - {"young", "viscosity", "poisson"}
     if unknown or "viscosity" not in spec:
         raise ValueError(f"kelvin: young, viscosity and poisson, got {sorted(spec)}")
-    return Kelvin(float(spec.get("young", 0.0)), float(spec["viscosity"]),
-                  float(spec.get("poisson", 0.5)))  # fmt: skip
+    return Kelvin(_number(spec, "young", "kelvin", 0.0), _number(spec, "viscosity", "kelvin"),
+                  _number(spec, "poisson", "kelvin", 0.5))  # fmt: skip
+
+
+def _listed(spec: dict, key: str) -> list:
+    """The bricks of a list of a branch."""
+    items = spec.get(key) or []
+    if not isinstance(items, (list, tuple)):
+        raise ValueError(f"{key}: a list, got {items!r}")
+    return items
 
 
 def _branch_from_config(spec):
     if isinstance(spec, (Chain, Dashpot)):
         return spec
+    if not isinstance(spec, dict):
+        raise ValueError(f"branch: a mapping, got {spec!r}")
     if "dashpot" in spec:
         d = spec["dashpot"]
         d = {"viscosity": d} if not isinstance(d, dict) else d
         unknown = set(d) - {"viscosity", "poisson"}
         if unknown or "viscosity" not in d:
             raise ValueError(f"dashpot: viscosity and poisson, got {sorted(d)}")
-        nu = d.get("poisson")
-        return Dashpot(float(d["viscosity"]), None if nu is None else float(nu))
+        nu = None if d.get("poisson") is None else _number(d, "poisson", "dashpot")
+        return Dashpot(_number(d, "viscosity", "dashpot"), nu)
     allowed = {"elasticity", "mechanisms", "kelvin"}
     unknown = set(spec) - allowed
     if unknown:
@@ -856,8 +879,8 @@ def _branch_from_config(spec):
         raise ValueError("branch: an elasticity (a chain) or a dashpot")
     return Chain(
         elasticity_from_config(spec["elasticity"]),
-        tuple(mechanism_from_config(m) for m in spec.get("mechanisms") or []),
-        tuple(_kelvin_from_config(k) for k in spec.get("kelvin") or []),
+        tuple(mechanism_from_config(m) for m in _listed(spec, "mechanisms")),
+        tuple(_kelvin_from_config(k) for k in _listed(spec, "kelvin")),
     )
 
 
@@ -941,12 +964,14 @@ class Behaviour:
             extra = set(spec) - {"rheology", "poisson", "expansion", "name"}
             if extra:
                 raise ValueError(f"bricks: with a rheology, unknown keys {sorted(extra)}")
-            out = behaviour(spec["rheology"], poisson=float(spec.get("poisson", 0.3)))
-            return replace(out, expansion=float(spec.get("expansion", 0.0)),
+            out = behaviour(spec["rheology"], poisson=_number(spec, "poisson", "bricks", 0.3))
+            return replace(out, expansion=_number(spec, "expansion", "bricks", 0.0),
                            name=str(spec.get("name", out.name)))  # fmt: skip
-        expansion = float(spec.pop("expansion", 0.0))
+        expansion = _number(spec, "expansion", "bricks", 0.0)
+        spec.pop("expansion", None)
         name = str(spec.pop("name", ""))
-        others = spec.pop("branches", []) or []
+        others = _listed(spec, "branches")
+        spec.pop("branches", None)
         first = [_branch_from_config(spec)] if spec else []
         return cls(tuple(first) + tuple(_branch_from_config(b) for b in others), expansion, name)
 

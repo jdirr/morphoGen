@@ -375,6 +375,45 @@ def test_parameters_of_a_behaviour():
 # -- tests of a material point ---------------------------------------------------------------
 
 
+def test_wrong_bricks_and_tests_are_named():
+    """What a file or the command line gives: a wrong name or value is told, with its place."""
+    elastic = {"young": 200e3, "poisson": 0.3}
+    for spec, message in (
+        ({"elasticity": {"young": None}}, "elasticity.young: expected a number, got None"),
+        ({"elasticity": {"cubic": [200, 100]}}, "elasticity.cubic: C11, C12 and C44"),
+        ({"elasticity": {"stiffness": [[1, 2], [3]]}}, "elasticity.stiffness: expected numbers"),
+        ({"mechanisms": True}, "mechanisms: a list"),
+        ({"mechanisms": [{"yield": "high"}]}, "mechanism.yield: expected a number"),
+        (
+            {"mechanisms": [{"flow": {"norton": {"K": 100, "m": 8}}}]},
+            r"norton: unknown keys \['m'\]",
+        ),
+        ({"mechanisms": [{"flow": {"norton": {"K": 100, "n": None}}}]}, "flow.norton: n missing"),
+        ({"mechanisms": [{"isotropic": {"table": {}}}]}, "isotropic.table: expected numbers"),
+        ({"kelvin": [{"young": 1e3, "viscosity": [1]}]}, "kelvin.viscosity: expected a number"),
+        ({"branches": [{"dashpot": True}]}, "dashpot.viscosity: expected a number, got True"),
+        ({"expansion": "x"}, "bricks.expansion: expected a number"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            Behaviour.from_config({"elasticity": elastic, **spec})
+    path = {"times": [0, 1, 2], "values": [0, 0.01, 0.02]}
+    for spec, message in (
+        (5, "experiment: a mapping, or the name of a file"),
+        ({"tension": {"stran": 0.05}}, r"experiment.tension: unknown keys \['stran'\]"),
+        ({"tension": {"points": 7.5}}, "experiment.tension.points: expected an integer"),
+        ({"creep": {"stress": 100, "duration": None}}, "experiment.creep: duration missing"),
+        ({"tensio": {}}, r"experiment: unknown keys \['tensio'\]"),
+        ({**path, "values": [0, None, 0.02]}, "experiment.values: expected numbers"),
+        ({**path, "weight": "heavy"}, "experiment.weight: expected a number"),
+        ({"file": "t.csv", "rat": 1e-3}, r"experiment: unknown keys \['rat'\]"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            Experiment.from_config(spec)
+    test = Experiment.from_config({**path, "measured": [0, None, 300], "component": 22})
+    assert test.component == "22" and np.isnan(test.measured[1])
+    assert Experiment.from_config({"tension": {"strain": "0.02", "rate": None}}) == tension(0.02)
+
+
 def test_experiments_and_their_files(tmp_path):
     law = chaboche()
     t = tension(0.02, 1e-3, points=20)

@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import as_numbers, read_options
 from morphogen.behaviours import engine as eng
 from morphogen.behaviours.bricks import Behaviour, Compiled
 
@@ -68,8 +69,10 @@ class Experiment:
             raise ValueError("experiment: strictly increasing times")
         if self.control not in ("strain", "stress"):
             raise ValueError("experiment: control 'strain' or 'stress'")
-        if self.component not in COMPONENTS:
+        component = str(self.component)  # (22 on the command line)
+        if component not in COMPONENTS:
             raise ValueError(f"experiment: a component among {COMPONENTS}")
+        object.__setattr__(self, "component", component)
         if self.kind not in KINDS:
             raise ValueError(f"experiment: a kind among {KINDS}")
         if not self.weight > 0:
@@ -283,18 +286,23 @@ class Experiment:
             return spec
         if isinstance(spec, (str, Path)):
             return cls.from_csv(spec)
+        if not isinstance(spec, dict):
+            raise ValueError(f"experiment: a mapping, or the name of a file, got {spec!r}")
         spec = dict(spec)
         if "file" in spec:
-            return cls.from_csv(spec.pop("file"), **spec)
+            file = spec.pop("file")
+            return cls.from_csv(file, **read_options("experiment", spec, cls.from_csv, "path"))
         for key, make in _STANDARD.items():
             if key in spec:
                 if len(spec) != 1:
                     raise ValueError(f"experiment: {key} alone, got {sorted(spec)}")
-                return make(**(spec[key] or {}))
-        measured = spec.pop("measured", None)
-        if measured is not None:
-            measured = [math.nan if v is None else float(v) for v in measured]
-        return cls(measured=measured, **spec)
+                return make(**read_options(f"experiment.{key}", spec[key] or {}, make))
+        spec = read_options("experiment", spec, cls)
+        for key in ("times", "values", "measured", "temperature"):
+            if spec.get(key) is not None:  # (a measure left empty: none at this time)
+                free = key == "measured"
+                spec[key] = as_numbers(spec[key], f"experiment.{key}", free=free)
+        return cls(**spec)
 
 
 def read_columns(path) -> dict[str, np.ndarray]:
