@@ -421,8 +421,9 @@ class CellOptimization:
 
     def _conductivity_ceiling(self, maxima) -> np.ndarray:
         """The largest conductivities along the axes (``max_conductivity``: two for a planar
-        cell, three in space; None or NaN for a free one), NaN where there is none."""
-        out = np.full(3, np.nan)
+        cell, three in space; None or NaN for a free one), NaN where there is none (and for
+        the shears, the last three cases of an elastic cell)."""
+        out = np.full(6, np.nan)
         if maxima is None:
             return out
         if self.objective != "target_conductivity":

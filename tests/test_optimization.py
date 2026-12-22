@@ -245,6 +245,17 @@ def test_target_tensor():
         CellOptimization((8, 8, 1), 0.3, objective="target")
 
 
+def test_target_of_a_shear_stiffness():
+    """A target may be any entry of the tensor: here the stiffness in shear alone."""
+    target = np.full((6, 6), np.nan)
+    target[5, 5] = 0.08
+    opt = CellOptimization((12, 12, 1), 0.4, objective="target", target=target,
+                           symmetry="orthotropic", filter_radius=1.5, iterations=40)  # fmt: skip
+    design = opt.run(np.random.default_rng(0))
+    assert opt.cases == [5] and np.isclose(design.tensor[5, 5], 0.08, rtol=0.25)
+    assert design.history["objective"][-1] < 0.1 * design.history["objective"][0]
+
+
 def test_conductivity_bounds():
     """The bounds of two-phase conductors (Lurie & Cherkaev 1984, Murat & Tartar 1985):
     the simple laminate lies on both, isotropic composites on the bound of Hashin and
