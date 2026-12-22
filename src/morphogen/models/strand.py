@@ -1116,23 +1116,8 @@ class StrandStructure(Microstructure):
         are one phase (``merge``). In a wire of any phase: ``phases_at(points) > 0``."""
         return self._points(points, 0.0)[0] == 1
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        if ss > 1:
-            if self.implicit_phases() != [0, 1]:
-                raise ValueError("strand: one sample per voxel (several phases; merge: true "
-                                 "for the volume fractions of the wires)")  # fmt: skip
-            fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-            inside = self._grid(fine, 0.0, phase=True)[0] > 0
-            nx, ny, nz = grid.shape
-            data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-            return VoxelImage.from_grid(data, grid, name="fraction",
-                                        metadata=self.image_metadata())  # fmt: skip
-        phase = self._grid(grid, 0.0, phase=True)[0]
-        return VoxelImage.from_grid(phase, grid, name="phase", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._grid(grid, 0.0, phase=True)[0]
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The label of each voxel: its segment of a wire, or the matrix."""

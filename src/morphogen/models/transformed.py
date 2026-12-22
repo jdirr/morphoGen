@@ -306,27 +306,11 @@ class TransformedStructure(Microstructure):
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        nx, ny, nz = grid.shape
-        data = np.empty(grid.shape, dtype=np.int32)
-        step = max(1, _CHUNK // (nx * ny))
-        for k0 in range(0, nz, step):
-            k1 = min(nz, k0 + step)
-            data[:, :, k0:k1] = self.label_of(grid.center_points(k0, k1)).reshape(nx, ny, -1)
+        data = self._at_centres(grid, self.label_of, np.int32)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self.label_phase[self.labels(grid=grid).data]
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self.label_phase[self.labels(grid=fine).data] == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self.label_phase[self.labels(grid=grid).data]
 
     def phase_level_set(
         self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None

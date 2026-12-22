@@ -226,19 +226,8 @@ class DeadLeaves(Microstructure):
             out[missing] = self._uncovered(grid.center_points()[missing.ravel()])
         return VoxelImage.from_grid(out, grid, name="cell", metadata=self.image_metadata())
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self.cell_phases[self.labels(grid=grid).data]
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self.cell_phases[self.labels(grid=fine).data] == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self.cell_phases[self.labels(grid=grid).data]
 
     def _by_cells(self, points: np.ndarray) -> tuple:
         """What the kernels of points take first: the points in the box and by cells (of

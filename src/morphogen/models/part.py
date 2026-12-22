@@ -190,19 +190,8 @@ class PartStructure(Microstructure):
             data.astype(np.float32), grid, name="level_set", metadata=self.image_metadata()
         )
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = self.level_set(grid=fine).data <= 0.0
-        if ss == 1:
-            data = inside.astype(np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return (self.level_set(grid=grid).data <= 0.0).astype(np.uint8)
 
     def contains(self, points) -> np.ndarray:
         return self.level_set_at(points) <= 0.0

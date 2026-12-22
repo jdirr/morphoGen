@@ -332,19 +332,8 @@ class ChocolateStructure(Microstructure):
             flat[:, :, k0:k1] = values.reshape(nx, ny, k1 - k0)
         return flat
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._on_grid(grid, "phase")
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(int(n) * ss for n in grid.shape))
-        ph = (self._on_grid(fine, "phase") == SUGAR).astype(np.float32)
-        nx, ny, nz = (int(n) for n in grid.shape)
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._on_grid(grid, "phase")
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the cells (int32): each particle or bubble with the fat about it."""
@@ -792,19 +781,8 @@ class ChocolateBarStructure(Microstructure):
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        if ss == 1:
-            data = self.phases_at(grid.center_points()).reshape(grid.shape)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        fine = Grid(grid.domain, tuple(int(n) * ss for n in grid.shape))
-        ph = (self.phases_at(fine.center_points()) == 1).astype(np.float32).reshape(fine.shape)
-        nx, ny, nz = (int(n) for n in grid.shape)
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self.phases_at(grid.center_points()).reshape(grid.shape)
 
     # -- measures ------------------------------------------------------------------------------
 

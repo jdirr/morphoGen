@@ -259,11 +259,9 @@ class LatticeField(Microstructure):
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases of this structure are "
                              f"{self.implicit_phases()}")  # fmt: skip
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.lattice
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
-        data = self._sample(
+        data = self._at_centres(
             grid, lambda p: self.phase_level_sets_at(p, band)[phase].astype(np.float32)
         )
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
@@ -293,41 +291,19 @@ class LatticeField(Microstructure):
     def _on_lattice(self, grid: Grid) -> bool:
         return tuple(grid.shape) == self.shape and grid.domain == self.domain
 
-    def _sample(self, grid: Grid, values_of) -> np.ndarray:
-        """Evaluate ``values_of(points)`` slab by slab on the voxel centres of ``grid``."""
-        nx, ny, nz = grid.shape
-        out = None
-        step = max(1, (1 << 21) // max(1, nx * ny))
-        for k0 in range(0, nz, step):
-            k1 = min(nz, k0 + step)
-            vals = values_of(grid.center_points(k0, k1))
-            if out is None:
-                out = np.empty(grid.shape, dtype=vals.dtype)
-            out[:, :, k0:k1] = vals.reshape(nx, ny, k1 - k0)
-        return out
+    def _own_grid(self) -> Grid:
+        return self.lattice
 
     # -- discretization ----------------------------------------------------------------
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.lattice
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        meta = self.image_metadata()
-        if ss == 1 and self._on_lattice(grid):
-            return VoxelImage.from_grid(self.phases.copy(), grid, name="phase", metadata=meta)
-        if ss == 1:
-            data = self._sample(grid, self.phases_at)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
-        if not self.binary:
-            raise ValueError("partial volumes are defined for two-phase structures")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = self._sample(fine, lambda p: (self.level_at(p) < 0).astype(np.float32))
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=meta)
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        """The phases of the cells themselves on the lattice; elsewhere those of the nearest
+        cells or, for two phases, the signs of the interpolated level set."""
+        if self._on_lattice(grid):
+            return self.phases.copy()
+        if self.binary:
+            return self._at_centres(grid, lambda p: (self.level_at(p) < 0).astype(np.uint8))
+        return self._at_centres(grid, lambda p: self.phases[self._nearest(p)])
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Interpolated level set, negative in phase 1: ``threshold - field`` for
@@ -336,10 +312,8 @@ class LatticeField(Microstructure):
         times ``sqrt(2 pi)`` times the smoothing when it exceeds one cell)."""
         if not self.binary:
             raise NotImplementedError("level sets are defined for two-phase structures")
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.lattice
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._sample(grid, lambda p: self.level_at(p).astype(np.float32))
+        data = self._at_centres(grid, lambda p: self.level_at(p).astype(np.float32))
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def phases_at(self, points) -> np.ndarray:
@@ -357,13 +331,11 @@ class LatticeField(Microstructure):
         the nearest cell."""
         if self.cell_labels is None:
             raise ValueError("this structure has no labels")
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.lattice
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         if self._on_lattice(grid):
             data = self.cell_labels.copy()
         else:
-            data = self._sample(grid, self.cell_of)
+            data = self._at_centres(grid, self.cell_of)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
     def cell_of(self, points) -> np.ndarray:

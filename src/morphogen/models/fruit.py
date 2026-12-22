@@ -226,28 +226,8 @@ class CellularStructure(Microstructure):
 
     # -- grids ---------------------------------------------------------------------------------
 
-    def _on_grid(self, grid: Grid, fn, dtype) -> np.ndarray:
-        nx, ny, nz = (int(v) for v in grid.shape)
-        out = np.empty((nx, ny, nz), dtype=dtype)
-        step = max(1, _CHUNK // max(nx * ny, 1))
-        for k0 in range(0, nz, step):
-            k1 = min(nz, k0 + step)
-            out[:, :, k0:k1] = fn(grid.center_points(k0, k1)).reshape(nx, ny, k1 - k0)
-        return out
-
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._on_grid(grid, self.phases_at, np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(int(n) * ss for n in grid.shape))
-        ph = (self._on_grid(fine, self.phases_at, np.uint8) == 1).astype(np.float32)
-        nx, ny, nz = (int(n) for n in grid.shape)
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._at_centres(grid, self.phases_at, np.uint8)
 
     @property
     def has_labels(self) -> bool:
@@ -256,7 +236,7 @@ class CellularStructure(Microstructure):
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the cells (int32)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._on_grid(grid, self.cell_of, np.int32)
+        data = self._at_centres(grid, self.cell_of, np.int32)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None, grid=None):
@@ -265,7 +245,9 @@ class CellularStructure(Microstructure):
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
-        data = self._on_grid(grid, lambda p: self.phase_level_sets_at(p, band)[phase], np.float32)
+        data = self._at_centres(
+            grid, lambda p: self.phase_level_sets_at(p, band)[phase], np.float32
+        )
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

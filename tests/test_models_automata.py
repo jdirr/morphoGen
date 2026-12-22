@@ -176,8 +176,8 @@ def test_multiphase_and_labelled_lattice_fields(tmp_path):
     assert np.array_equal(image.data[::2, ::2, ::2], phases)
     with pytest.raises(NotImplementedError):
         micro.level_set()
-    with pytest.raises(ValueError, match="partial volumes"):
-        micro.voxelize(shape=8, supersampling=2)
+    parts = micro.voxelize(shape=2, supersampling=4).data  # (of phase 1: the cells of y >= 2)
+    assert np.array_equal(parts, np.array([[[0.0, 0.0], [1.0, 1.0]]] * 2))
     lab = micro.labels(shape=8)
     assert lab.data.dtype == np.int32 and np.array_equal(lab.data[1::2, 1::2, 1::2], labels)
     assert micro.summary()["n_grains"] == 8 and micro.summary()["n_particles"] == 3

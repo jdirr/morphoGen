@@ -378,10 +378,8 @@ class PrismaticStructure(Microstructure):
         _points(*self._arrays, zs, us, vs, bool(self.domain.periodic), labels, dist)
         return labels, dist
 
-    def _grid_of(self, shape, voxel_size, grid) -> Grid:
-        if shape is None and voxel_size is None and grid is None:
-            return self.lattice()
-        return self.grid(shape, voxel_size=voxel_size, grid=grid)
+    def _own_grid(self) -> Grid:
+        return self.lattice()
 
     def _calcite(self, dist: np.ndarray) -> np.ndarray:
         if self.wall <= 0.0:
@@ -390,33 +388,21 @@ class PrismaticStructure(Microstructure):
 
     # -- discretization ----------------------------------------------------------------------
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        """Phase image: 1 (calcite) farther than half a wall from the boundary of its prism,
-        0 (organic walls) nearer; by default on the cells of the computation."""
-        grid = self._grid_of(shape, voxel_size, grid)
-        ss = int(supersampling)
-        meta = self.image_metadata()
-        if ss == 1:
-            data = self._calcite(self._evaluate_grid(grid)[1]).astype(np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = self._calcite(self._evaluate_grid(fine)[1]).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=meta)
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        """1 (calcite) farther than half a wall from the boundary of its prism, 0 (organic
+        walls) nearer."""
+        return self._calcite(self._evaluate_grid(grid)[1]).astype(np.uint8)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the prisms (``int32`` labels, the walls in the prism of their side)."""
-        grid = self._grid_of(shape, voxel_size, grid)
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         data = self._evaluate_grid(grid)[0]
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Half the wall less the distance to the boundary of the prism: negative in the
         calcite, the signed distance to the walls near them (down to ``wall / 2 - cap``)."""
-        grid = self._grid_of(shape, voxel_size, grid)
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         dist = self._evaluate_grid(grid)[1]
         data = (np.float32(0.5 * self.wall) - dist).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())

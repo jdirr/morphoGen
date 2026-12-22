@@ -66,7 +66,7 @@ from morphogen.image import VoxelImage
 from morphogen.models.affine import AffineStructure
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.implicit import band_of, distance_of_voxels, phases_of
-from morphogen.models.nested import _child_seeds, _supersampled
+from morphogen.models.nested import _child_seeds
 from morphogen.models.tessellation import Tessellation, _TessellationModel
 from morphogen.orientations import (
     euler_to_matrix,
@@ -76,8 +76,6 @@ from morphogen.orientations import (
 )
 from morphogen.seeding import SeedLike, make_rng
 
-#: Points processed at once (bounds the memory of large grids)
-_CHUNK = 1 << 21
 #: Resolution (cells along the longest edge) of the voxels that stand for an inner
 #: structure without point queries, when no grid gives one
 _INNER_RESOLUTION = 256
@@ -608,42 +606,20 @@ class NestedGrainStructure(Microstructure):
 
     # -- discretization ---------------------------------------------------------------------
 
-    def _on_grid(self, grid: Grid, values, dtype) -> np.ndarray:
-        """``values(points)`` at the centres of the voxels of ``grid``, slab by slab."""
-        nx, ny, nz = grid.shape
-        out = np.empty(grid.shape, dtype=dtype)
-        k_step = max(1, _CHUNK // (nx * ny))
-        for k0 in range(0, nz, k_step):
-            k1 = min(nz, k0 + k_step)
-            out[:, :, k0:k1] = values(grid.center_points(k0, k1)).reshape(nx, ny, k1 - k0)
-        return out
-
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        return self._on_grid(grid, lambda p: self.phases_at(p, grid.spacing), np.uint8)
-
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._phases_on(grid)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        data = _supersampled((self._phases_on(fine) == 1).astype(np.float32), grid, ss)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+        return self._at_centres(grid, lambda p: self.phases_at(p, grid.spacing), np.uint8)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the labels (int32): of the subgrains, grain after grain, or of the
         grains."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._on_grid(grid, self.cell_of, np.int32)
+        data = self._at_centres(grid, self.cell_of, np.int32)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
     def grain_labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the labels of the grains (int32), the parents of the subgrains."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._on_grid(grid, self.cells.cell_of, np.int32)
+        data = self._at_centres(grid, self.cells.cell_of, np.int32)
         return VoxelImage.from_grid(data, grid, name="grain", metadata=self.image_metadata())
 
     # -- implicit functions -----------------------------------------------------------------
@@ -680,7 +656,7 @@ class NestedGrainStructure(Microstructure):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
         if self._inner_functions():
-            data = self._on_grid(grid, lambda p: self.phase_level_sets_at(p, band)[phase],
+            data = self._at_centres(grid, lambda p: self.phase_level_sets_at(p, band)[phase],
                                  np.float32)  # fmt: skip
             data = np.clip(data, -band, band).astype(np.float32)
             return VoxelImage.from_grid(data, grid, name="level_set",

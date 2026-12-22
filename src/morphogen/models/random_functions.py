@@ -313,21 +313,9 @@ class RandomFunction(Microstructure):
     def _phases(self, z: np.ndarray) -> np.ndarray:
         return np.sum(z[..., None] > self.thresholds, axis=-1).astype(np.uint8)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            z, _ = self._evaluate(grid)
-            return VoxelImage.from_grid(self._phases(z), grid, name="phase",
-                                        metadata=self.image_metadata())  # fmt: skip
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        z, _ = self._evaluate(fine)
-        ph = (self._phases(z) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        z, _ = self._evaluate(grid)
+        return self._phases(z)
 
     def values_at(self, points) -> np.ndarray:
         """The random function at points of space (rows)."""

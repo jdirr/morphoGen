@@ -139,26 +139,10 @@ class MicrogenStructure(Microstructure):
         return max(1.0, 1.5 * largest)
 
     def _grid_field(self, grid: Grid) -> np.ndarray:
-        out = np.empty(grid.shape, dtype=np.float32)
-        nx, ny, nz = grid.shape
-        per = max(1, _SLAB_POINTS // max(nx * ny, 1))
-        for k0 in range(0, nz, per):
-            k1 = min(nz, k0 + per)
-            out[:, :, k0:k1] = self.field(grid.center_points(k0, k1)).reshape(nx, ny, k1 - k0)
-        return out
+        return self._at_centres(grid, self.field, np.float32, _SLAB_POINTS)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        meta = self.image_metadata()
-        if supersampling == 1:
-            phase = (self._grid_field(grid) < 0).astype(np.uint8)
-            return VoxelImage.from_grid(phase, grid, name="phase", metadata=meta)
-        s = int(supersampling)
-        fine = Grid(grid.domain, tuple(n * s for n in grid.shape))
-        inside = (self._grid_field(fine) < 0).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, s, ny, s, nz, s).mean(axis=(1, 3, 5)).astype(np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=meta)
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return (self._grid_field(grid) < 0).astype(np.uint8)
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)

@@ -220,20 +220,8 @@ class MultivariateRandomFunction(Microstructure):
         return VoxelImage.from_grid(z.astype(np.float32), grid, name="field",
                                     metadata=self.image_metadata())  # fmt: skip
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            codes = phase_codes(self._evaluate(grid), self.thresholds, self.rule)
-            return VoxelImage.from_grid(codes, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = phase_codes(self._evaluate(fine), self.thresholds, self.rule) == 1
-        nx, ny, nz = grid.shape
-        data = ph.astype(np.float32).reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5))
-        return VoxelImage.from_grid(data.astype(np.float32), grid, name="fraction",
-                                    metadata=self.image_metadata())  # fmt: skip
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return phase_codes(self._evaluate(grid), self.thresholds, self.rule)
 
     def values_at(self, points) -> np.ndarray:
         """The components at points (rows): an array ``(m, len(points))``."""
@@ -1094,19 +1082,8 @@ class HybridTokensStructure(Microstructure):
         out[(nc == 1) & (ns == 0)] = 2
         return out
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            return VoxelImage.from_grid(self._phase(*self.counts(grid)), grid, name="phase",
-                                        metadata=self.image_metadata())  # fmt: skip
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self._phase(*self.counts(fine)) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._phase(*self.counts(grid))
 
     def phases_at(self, points) -> np.ndarray:
         return self._phase(*self._counts_at(points))

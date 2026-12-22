@@ -49,7 +49,6 @@ TESSELLATIONS = (
     "voronoi", "laguerre", "poisson_mosaic", "stit_tessellation", "cauwe_tessellation",
     "geodesic_voronoi", "nucleation_growth",
 )  # fmt: skip
-_CHUNK = 1 << 20
 _UNIT = 1.0 / 9007199254740992.0  # 2^-53
 
 
@@ -167,35 +166,14 @@ class SuperposedStructure(Microstructure):
     def implicit_phases(self) -> list[int]:
         return sorted(k for k, p in enumerate(self.fractions) if p > 0)
 
-    def _sample(self, grid: Grid, values_of, dtype) -> np.ndarray:
-        nx, ny, nz = grid.shape
-        out = np.empty(grid.shape, dtype=dtype)
-        step = max(1, _CHUNK // max(1, nx * ny))
-        for k0 in range(0, nz, step):
-            k1 = min(nz, k0 + step)
-            out[:, :, k0:k1] = values_of(grid.center_points(k0, k1)).reshape(nx, ny, k1 - k0)
-        return out
-
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._sample(grid, self.phases_at, np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self._sample(fine, self.phases_at, np.uint8) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._at_centres(grid, self.phases_at, np.uint8)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the classes (int32): the upper 31 bits of their keys, the same on every
         grid (two of ``N`` classes share a label with a probability about ``N^2 / 2^32``)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._sample(grid, lambda p: (self.class_keys(p) >> np.uint64(33)).astype(np.int32),
-                            np.int32)  # fmt: skip
+        data = self._at_centres(grid, lambda p: self.class_keys(p) >> np.uint64(33), np.int32)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
@@ -207,7 +185,7 @@ class SuperposedStructure(Microstructure):
         if phase not in phases:
             raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        inside = self._sample(grid, self.phases_at, np.uint8) == phase
+        inside = self._at_centres(grid, self.phases_at, np.uint8) == phase
         band = 4.0 * float(np.max(grid.spacing))
         spacing = tuple(float(s) for s in grid.spacing)
         if inside.all() or not inside.any():

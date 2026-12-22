@@ -133,20 +133,8 @@ class CellBooleanStructure(Microstructure):
         axes = [grid.centers(a) for a in range(3)]
         return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        if ss == 1:
-            inside = self.contains(self._grid_points(grid)).reshape(grid.shape)
-            return VoxelImage.from_grid(inside.astype(np.uint8), grid, name="phase",
-                                        metadata=self.image_metadata())  # fmt: skip
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = self.contains(self._grid_points(fine)).reshape(fine.shape).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self.contains(self._grid_points(grid)).reshape(grid.shape).astype(np.uint8)
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)

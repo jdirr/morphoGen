@@ -73,8 +73,6 @@ from morphogen.seeding import SeedLike, make_rng
 
 #: The most cells a realization makes (beyond, give a smaller box or fewer cells)
 MAX_CELLS = 2_000_000
-#: Points evaluated at once
-_CHUNK = 1 << 20
 
 
 # ----------------------------------------------------------------------------------
@@ -519,35 +517,15 @@ class StitStructure(Microstructure):
     def contains(self, points) -> np.ndarray:
         return self.phases_at(points) == 1
 
-    def _sample(self, grid: Grid, values_of, dtype) -> np.ndarray:
-        nx, ny, nz = grid.shape
-        out = np.empty(grid.shape, dtype=dtype)
-        step = max(1, _CHUNK // max(1, nx * ny))
-        for k0 in range(0, nz, step):
-            k1 = min(nz, k0 + step)
-            out[:, :, k0:k1] = values_of(grid.center_points(k0, k1)).reshape(nx, ny, k1 - k0)
-        return out
-
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the cell labels (int32), the leaves of the tree, the same on every
         grid."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._sample(grid, self.cells_at, np.int32)
+        data = self._at_centres(grid, self.cells_at, np.int32)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._sample(grid, self.phases_at, np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self._sample(fine, self.phases_at, np.uint8) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._at_centres(grid, self.phases_at, np.uint8)
 
     # -- implicit functions ---------------------------------------------------------
 
@@ -594,7 +572,7 @@ class StitStructure(Microstructure):
             raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = 4.0 * float(np.max(grid.spacing))
-        data = self._sample(grid, lambda p: self._functions(p, band)[phase], np.float32)
+        data = self._at_centres(grid, lambda p: self._functions(p, band)[phase], np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
@@ -907,27 +885,14 @@ class StitCellsStructure(Microstructure):
     def contains(self, points) -> np.ndarray:
         return self.phases_at(points) == 1
 
-    _sample = StitStructure._sample
-
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the cell labels (int32), the same on every grid."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._sample(grid, self.cells_at, np.int32)
+        data = self._at_centres(grid, self.cells_at, np.int32)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._sample(grid, self.phases_at, np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self._sample(fine, self.phases_at, np.uint8) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._at_centres(grid, self.phases_at, np.uint8)
 
     def summary(self) -> dict:
         return {"n_cells": self.n_cells, "n_classes": self.n_classes}

@@ -43,11 +43,6 @@ def _child_seeds(rng, seed_info, n: int) -> list:
     return list(rng.spawn(n))
 
 
-def _supersampled(fine: np.ndarray, grid: Grid, ss: int) -> np.ndarray:
-    nx, ny, nz = grid.shape
-    return fine.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-
-
 # -- clustered spheres ----------------------------------------------------------------------
 
 
@@ -410,16 +405,6 @@ class CoatedStructure(Microstructure):
             out[(phases == 1) & (dist < -self.thickness)] = self.core_phase
         return out
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._phases_on(grid)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        data = _supersampled((self._phases_on(fine) == 1).astype(np.float32), grid, ss)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
-
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Hollow members (a void core): the union minus the bores (exact sets), or the
         shell ``-t <= d <= 0`` of the signed distance; a coating leaves phase 1 as is."""
@@ -751,22 +736,8 @@ class FractalStructure(Microstructure):
             u = u * k - d
         return inside
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        data = np.empty(fine.shape, dtype=bool)
-        for k0 in range(0, fine.shape[2], 16):
-            k1 = min(fine.shape[2], k0 + 16)
-            data[:, :, k0:k1] = self.contains(fine.center_points(k0, k1)).reshape(
-                fine.shape[0], fine.shape[1], k1 - k0
-            )
-        if ss == 1:
-            return VoxelImage.from_grid(
-                data.astype(np.uint8), grid, name="phase", metadata=self.image_metadata()
-            )
-        frac = _supersampled(data.astype(np.float32), grid, ss)
-        return VoxelImage.from_grid(frac, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._at_centres(grid, self.contains, np.uint8)
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The signed distance to the solid in the maximum norm (negative inside),

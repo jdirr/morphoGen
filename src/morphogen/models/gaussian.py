@@ -145,19 +145,8 @@ class GaussianField(Microstructure):
             out = np.tensordot(out, e, axes=([0], [0]))  # contracted axis moves to the end
         return np.ascontiguousarray(np.transpose(out.real, np.argsort(order)), dtype=np.float32)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        if ss == 1:
-            data = (self.field(grid=grid).data > self.threshold).astype(np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = (self.field(grid=fine).data > self.threshold).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return (self.field(grid=grid).data > self.threshold).astype(np.uint8)
 
     def values_at(self, points) -> np.ndarray:
         """The Gaussian field ``Y`` at points of space (rows): the sum of its modes."""
@@ -276,19 +265,8 @@ class GaussianPhases(Microstructure):
     def _on(self, grid: Grid):
         return [f.field(grid=grid).data.astype(float) for f in self.fields]
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        if ss == 1:
-            return VoxelImage.from_grid(self._labels(self._on(grid)), grid, name="phase",
-                                        metadata=self.image_metadata())  # fmt: skip
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = (self._labels(self._on(fine)) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._labels(self._on(grid))
 
     def phases_at(self, points) -> np.ndarray:
         """The phase at points of space (rows)."""

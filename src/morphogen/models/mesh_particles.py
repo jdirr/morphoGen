@@ -38,7 +38,7 @@ class MeshParticles(Microstructure):
             for s in surfaces
         ]  # fmt: skip
 
-    def _inside(self, grid: Grid) -> np.ndarray:
+    def _phases_on(self, grid: Grid) -> np.ndarray:
         shape = np.array(grid.shape)
         out = np.zeros(grid.shape, dtype=np.uint8)
         origin, spacing = np.asarray(grid.origin), np.asarray(grid.spacing)
@@ -63,20 +63,9 @@ class MeshParticles(Microstructure):
                 ]
         return out
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        meta = self.image_metadata()
-        if supersampling == 1:
-            return VoxelImage.from_grid(self._inside(grid), grid, name="phase", metadata=meta)
-        s = int(supersampling)
-        fine = self._inside(Grid(grid.domain, tuple(n * s for n in grid.shape)))
-        nx, ny, nz = grid.shape
-        data = fine.reshape(nx, s, ny, s, nz, s).mean(axis=(1, 3, 5)).astype(np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=meta)
-
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        inside = self._inside(grid).astype(bool)
+        inside = self._phases_on(grid).astype(bool)
         spacing = np.asarray(grid.spacing)
         pad = [min(n, 16) for n in grid.shape] if self.domain.periodic else [0, 0, 0]
         big = np.pad(inside, [(p, p) for p in pad], mode="wrap") if any(pad) else inside

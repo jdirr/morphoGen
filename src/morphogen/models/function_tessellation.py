@@ -344,21 +344,9 @@ class InfluenceTessellation(Microstructure):
             out = np.where(self._outside(grid, best), self.boundary_phase, out)
         return out.astype(np.uint8)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            best, label = self._evaluate(grid)
-            return VoxelImage.from_grid(self._phase_image(best, label, grid), grid, name="phase",
-                                        metadata=self.image_metadata())  # fmt: skip
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        best, label = self._evaluate(fine)
-        ph = (self._phase_image(best, label, fine) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        best, label = self._evaluate(grid)
+        return self._phase_image(best, label, grid)
 
     def implicit_phases(self) -> list[int]:
         phases = set(range(self.n_phases)) & set(np.unique(self.cell_phases).tolist())

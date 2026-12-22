@@ -217,25 +217,10 @@ class SheetSurface(Microstructure):
         value = (pts[:, 2] - self.base - s) / np.sqrt(1.0 + np.sum(g * g, axis=1))
         return np.clip(value, -reach, reach)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        target = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        xy, cz = self._columns(target)
-        s = self.height_at(xy).reshape(target.shape[0], target.shape[1])
-        inside = cz[None, None, :] < self.base + s[:, :, None]
-        if ss == 1:
-            return VoxelImage.from_grid(inside.astype(np.uint8), grid, name="phase",
-                                        metadata=self.image_metadata())  # fmt: skip
-        nx, ny, nz = grid.shape
-        data = (
-            inside.astype(np.float32)
-            .reshape(nx, ss, ny, ss, nz, ss)
-            .mean(axis=(1, 3, 5), dtype=np.float32)
-        )
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        xy, cz = self._columns(grid)
+        s = self.height_at(xy).reshape(grid.shape[0], grid.shape[1])
+        return (cz[None, None, :] < self.base + s[:, :, None]).astype(np.uint8)
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)

@@ -347,25 +347,14 @@ class Tessellation(Microstructure):
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of cell labels (int32 germ indices)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        nx, ny, nz = grid.shape
-        out = np.empty(grid.shape, dtype=np.int32)
-        k_step = max(1, _CHUNK // (nx * ny))
-        for k0 in range(0, nz, k_step):
-            k1 = min(nz, k0 + k_step)
-            lab = self.cell_of(grid.center_points(k0, k1))
-            out[:, :, k0:k1] = lab.reshape(nx, ny, k1 - k0)
-        return VoxelImage.from_grid(out, grid, name="cell", metadata=self.image_metadata())
+        data = self._at_centres(grid, self.cell_of, np.int32, _CHUNK)
+        return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
     def _boundary_image(self, grid: Grid, reach: float) -> np.ndarray:
         """Distance of the voxel centres to the grain boundaries (exact up to ``reach``)."""
-        nx, ny, nz = grid.shape
-        out = np.empty(grid.shape)
-        k_step = max(1, _CHUNK // (16 * nx * ny))
-        for k0 in range(0, nz, k_step):
-            k1 = min(nz, k0 + k_step)
-            d = self.boundary_distance(grid.center_points(k0, k1), reach)
-            out[:, :, k0:k1] = d.reshape(nx, ny, k1 - k0)
-        return out
+        return self._at_centres(
+            grid, lambda p: self.boundary_distance(p, reach), points=_CHUNK // 16
+        )
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         data = self.cell_phases[self.labels(grid=grid).data]
@@ -374,20 +363,6 @@ class Tessellation(Microstructure):
             inside = self._boundary_image(grid, half) < half
             data[inside] = self.boundary_phase
         return data
-
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._phases_on(grid)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self._phases_on(fine) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
     def phases_at(self, points) -> np.ndarray:
         """The phase of each point (uint8): that of its cell, or of the boundaries."""

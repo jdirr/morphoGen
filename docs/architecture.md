@@ -372,7 +372,8 @@ Nothing is discretized. Every kind implements:
 
 * `voxelize(shape | voxel_size | grid, supersampling=1)`: the phase image (uint8), or
   the partial volume fraction of phase 1 (float32) with `supersampling³` samples per
-  voxel;
+  voxel. The base class makes both from `_phases_on(grid)`, the phases at the centres of
+  the voxels of a grid, which is what a kind writes;
 * `implicit_phases()` and `phase_level_set(phase, ...)`: an implicit function per phase
   on a grid, negative inside the phase and zero on its boundary; `level_set` is that of
   phase 1;
@@ -407,7 +408,7 @@ Models with a formation history implement `evolution(domain, seed, frames)`, who
 frame is the realization of `generate`.
 
 **Adding a kind of microstructure:** subclass `Microstructure`, set its `kind` and
-decorate it with `@register_kind`. Implement `voxelize`, `_geometry` and
+decorate it with `@register_kind`. Implement `_phases_on`, `_geometry` and
 `_from_geometry` (the JSON round trip), and the implicit functions above. Set
 `pointwise = True` if its phases are known at any point (`phases_at`) at the same cost as
 on a grid: the views then draw its sections point by point (`viz/sections.py`). A kind

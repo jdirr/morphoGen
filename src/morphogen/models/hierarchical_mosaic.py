@@ -118,12 +118,8 @@ class HierarchicalMosaicStructure(Microstructure):
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        if int(supersampling) != 1:
-            raise ValueError("hierarchical_mosaic: supersampling 1 (the phases of the points)")
-        data = self.phases_at(grid.center_points()).reshape(grid.shape)
-        return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self.phases_at(grid.center_points()).reshape(grid.shape)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The cell of each voxel."""

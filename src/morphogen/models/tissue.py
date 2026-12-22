@@ -578,38 +578,20 @@ class TissueStructure(LatticeField):
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.lattice
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._sample(grid, lambda p: self._functions_at(p)[phase].astype(np.float32))
+        data = self._at_centres(grid, lambda p: self._functions_at(p)[phase].astype(np.float32))
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The implicit function of the scaffold (phase 1)."""
         return self.phase_level_set(SCAFFOLD, shape, voxel_size=voxel_size, grid=grid)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
+    def _phases_on(self, grid: Grid) -> np.ndarray:
         """The phases (medium 0, scaffold 1, tissue 2): the cells themselves on the lattice,
-        elsewhere the signs of the interpolated distances; with ``supersampling``, the
-        fraction of the scaffold in each voxel."""
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.lattice
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        meta = self.image_metadata()
-        if ss == 1:
-            if self._on_lattice(grid):
-                data = self.phases.copy()
-            else:
-                data = self._sample(grid, self.phases_at)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = self._sample(fine, lambda p: self.contains(p).astype(np.float32))
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=meta)
+        elsewhere the signs of the interpolated distances."""
+        if self._on_lattice(grid):
+            return self.phases.copy()
+        return self._at_centres(grid, self.phases_at)
 
     # -- the age of the tissue -----------------------------------------------------------
 
@@ -632,13 +614,11 @@ class TissueStructure(LatticeField):
     def age_image(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The age of the tissue at the centres of the voxels of a grid (by default the
         lattice; float32, NaN outside the tissue), to grade its properties."""
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.lattice
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         if self._on_lattice(grid):
             data = self.age
         else:
-            data = self._sample(grid, lambda p: self.age_at(p).astype(np.float32))
+            data = self._at_centres(grid, lambda p: self.age_at(p).astype(np.float32))
         return VoxelImage.from_grid(data, grid, name="age", metadata=self.image_metadata())
 
     def phases_at_time(self, t: float) -> np.ndarray:

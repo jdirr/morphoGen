@@ -443,13 +443,11 @@ class RemodelledBone(LatticeField):
         return float(np.mean(self.phases == BONE))
 
     def _cell_image(self, values: np.ndarray, name: str, shape, voxel_size, grid) -> VoxelImage:
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.lattice
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         if self._on_lattice(grid):
             data = values.copy()
         else:
-            data = self._sample(grid, lambda p: values[self._nearest(p)])
+            data = self._at_centres(grid, lambda p: values[self._nearest(p)])
         return VoxelImage.from_grid(data, grid, name=name, metadata=self.image_metadata())
 
     def age_image(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

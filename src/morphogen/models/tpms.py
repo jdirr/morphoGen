@@ -425,13 +425,9 @@ class TPMSLayersStructure(Microstructure):
     def implicit_phases(self) -> list[int]:
         return list(range(len(self.bounds) + 1))
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        if int(supersampling) != 1:
-            raise ValueError("tpms_layers: one sample per voxel (several phases)")
+    def _phases_on(self, grid: Grid) -> np.ndarray:
         v, _ = self._on_grid(grid)
-        return VoxelImage.from_grid(self._phases(v), grid, name="phase",
-                                    metadata=self.image_metadata())  # fmt: skip
+        return self._phases(v)
 
     def phase_level_set(self, phase, shape=None, *, voxel_size=None, grid: Grid | None = None):
         """The first-order distance of the band of a phase."""

@@ -96,40 +96,17 @@ class TilingField(Microstructure):
 
     def cell_image(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the index (in the tiling) of the cell containing each voxel centre."""
-        grid = self._resolve(shape, voxel_size, grid)
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         data = self.tiling.cell_index(grid)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
-    def _resolve(self, shape, voxel_size, grid) -> Grid:
-        if shape is None and voxel_size is None and grid is None:
-            grid = self.default_grid
-        return self.grid(shape, voxel_size=voxel_size, grid=grid)
+    def _own_grid(self) -> Grid:
+        return self.default_grid
 
     # -- discretization ----------------------------------------------------------------
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self._resolve(shape, voxel_size, grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        meta = self.image_metadata()
-        if ss == 1:
-            data = self.phase_of(self.tiling.cell_index(grid))
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
-        if not self.binary:
-            raise ValueError("partial volumes are defined for two-phase structures")
-        sub = (ss, ss, 1 if self.tiling.dims == 2 else ss)
-        fine = Grid(grid.domain, tuple(n * s for n, s in zip(grid.shape, sub, strict=True)))
-        inside = (self.phase_of(self.tiling.cell_index(fine)) == 1).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, sub[0], ny, sub[1], nz, sub[2]).mean(
-            axis=(1, 3, 5), dtype=np.float32
-        )
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=meta)
-
-    def phases_at(self, points) -> np.ndarray:
-        """The phase of the cell that holds each point."""
-        return self.phase_of(self.tiling.locate(self._in_box(points)))
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self.phase_of(self.tiling.cell_index(grid))
 
     def contains(self, points) -> np.ndarray:
         return self.phase_of(self.tiling.locate(points)) == 1
@@ -211,7 +188,7 @@ class TilingField(Microstructure):
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
-        grid = self._resolve(shape, voxel_size, grid)
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         t = self.tiling
         kind, planes, counts = self._cell_planes()
         indptr, indices = t.adjacency("vertices")

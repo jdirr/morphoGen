@@ -676,30 +676,10 @@ class StaggeredStructure(Microstructure):
             pts = np.column_stack([pts2, np.full(len(pts2), grid.domain.lower[2])])
             plane = fn(pts).reshape(shape)
             return np.ascontiguousarray(np.broadcast_to(plane[:, :, None], grid.shape))
-        nx, ny, nz = grid.shape
-        out = None
-        step = max(1, _CHUNK // max(1, nx * ny))
-        for k0 in range(0, nz, step):
-            k1 = min(nz, k0 + step)
-            val = fn(grid.center_points(k0, k1)).reshape(nx, ny, k1 - k0)
-            if out is None:
-                out = np.empty(grid.shape, dtype=val.dtype)
-            out[:, :, k0:k1] = val
-        return out
+        return self._at_centres(grid, fn, points=_CHUNK)
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._field(grid, self.phases)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self._field(fine, self.phases) == TABLETS).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._field(grid, self.phases)
 
     @property
     def has_labels(self) -> bool:

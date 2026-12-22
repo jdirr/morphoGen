@@ -379,19 +379,58 @@ class Microstructure(ABC):
     # -- discretization ------------------------------------------------------------
 
     def grid(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> Grid:
-        """Resolve the voxel grid from ``shape``, ``voxel_size`` or an explicit grid."""
+        """Resolve the voxel grid from ``shape``, ``voxel_size`` or an explicit grid; without
+        any, that of the model itself, where it has one (the lattice of a field of cells)."""
+        if shape is None and voxel_size is None and grid is None:
+            grid = self._own_grid()
         if grid is not None:
             if shape is not None or voxel_size is not None:
                 raise ValueError("give either 'grid' or 'shape'/'voxel_size', not both")
             return grid
         return Grid.for_domain(self.domain, shape=shape, voxel_size=voxel_size)
 
-    @abstractmethod
+    def _own_grid(self) -> Grid | None:
+        """The grid that the model was computed on, None if it has none."""
+        return None
+
+    def _at_centres(self, grid: Grid, values_of, dtype=None, points: int = 1 << 20) -> np.ndarray:
+        """``values_of(points)`` at the centres of the voxels of ``grid``, by layers of about
+        ``points`` of them (``dtype``: that of the values by default)."""
+        nx, ny, nz = (int(n) for n in grid.shape)
+        step = max(1, points // max(1, nx * ny))
+        out = None
+        for k0 in range(0, nz, step):
+            k1 = min(nz, k0 + step)
+            values = np.asarray(values_of(grid.center_points(k0, k1)))
+            if out is None:
+                out = np.empty((nx, ny, nz), dtype=dtype or values.dtype)
+            out[:, :, k0:k1] = values.reshape(nx, ny, k1 - k0)
+        return out
+
     def voxelize(
         self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling: int = 1
     ) -> VoxelImage:
         """Phase image (uint8), or partial volume fractions of phase 1 (float32) when
-        ``supersampling > 1`` (``supersampling**3`` sub-samples per voxel)."""
+        ``supersampling > 1`` (``supersampling**3`` sub-samples per voxel). A kind of
+        structures gives :meth:`_phases_on`, or overrides this method where it has a faster way
+        to the same image."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        ss = int(supersampling)
+        if not 1 <= ss <= 6:
+            raise ValueError("supersampling must be an integer between 1 and 6")
+        if ss == 1:
+            data = self._phases_on(grid)
+            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
+        fine = Grid(grid.domain, tuple(int(n) * ss for n in grid.shape))
+        inside = self._phases_on(fine) == 1
+        nx, ny, nz = (int(n) for n in grid.shape)
+        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
+        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        """The phases at the centres of the voxels of ``grid`` (uint8, of its shape): what
+        :meth:`voxelize` makes its images of."""
+        raise NotImplementedError(f"{type(self).__name__} gives no phases on a grid")
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Field negative inside phase 1, positive outside and zero on its boundary."""

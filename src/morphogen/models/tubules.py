@@ -454,19 +454,8 @@ class TubuleStructure(Microstructure):
         out = np.broadcast_to(flat.reshape(nu, nv)[:, :, None], (nu, nv, na))
         return np.ascontiguousarray(np.moveaxis(out, [0, 1, 2], [self._u, self._v, self.axis]))
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if ss == 1:
-            data = self._on_grid(grid, "phase")
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(int(n) * ss for n in grid.shape))
-        ph = (self._on_grid(fine, "phase") == WALL).astype(np.float32)
-        nx, ny, nz = (int(n) for n in grid.shape)
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._on_grid(grid, "phase")
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the labels (int32): the matrix, the lumens and the sectors of the

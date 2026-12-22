@@ -632,20 +632,9 @@ class TesseraeStructure(Microstructure):
             out[k] = values
         return np.ascontiguousarray(np.moveaxis(out, 0, self.axis))
 
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
+    def _phases_on(self, grid: Grid) -> np.ndarray:
         layers = {CORE: CORE, PERICHONDRIUM: PERICHONDRIUM, OUTSIDE: OUTSIDE}
-        if ss == 1:
-            data = self._image(grid, self._plane_phases, layers).astype(np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self._image(fine, self._plane_phases, layers) == TILES).astype(np.float32)
-        nx, ny, nz = grid.shape
-        data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+        return self._image(grid, self._plane_phases, layers).astype(np.uint8)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the labels: each tile, each joint between two tiles (see
@@ -711,14 +700,10 @@ class TesseraeStructure(Microstructure):
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         reach = band_of(grid) + 0.5 * self.joint_width
-        nx, ny, nz = grid.shape
-        out = np.empty(grid.shape, dtype=np.float32)
-        k_step = max(1, _CHUNK // max(1, nx * ny))
-        for k0 in range(0, nz, k_step):
-            k1 = min(nz, k0 + k_step)
-            val = self.phase_level_sets_at(grid.center_points(k0, k1), reach)[phase]
-            out[:, :, k0:k1] = val.reshape(nx, ny, k1 - k0)
-        return VoxelImage.from_grid(out, grid, name="level_set", metadata=self.image_metadata())
+        data = self._at_centres(
+            grid, lambda p: self.phase_level_sets_at(p, reach)[phase], np.float32, _CHUNK
+        )
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The implicit function of the tiles on a grid."""
