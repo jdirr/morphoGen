@@ -213,6 +213,7 @@ src/morphogen/
   homogenization/     apparent properties and their solvers
     core.py           boundary conditions, loadings, solutions; mixed loadings condensed
     apparent.py       the entry points: make_problem, homogenize
+    _properties.py    the table of the properties of homogenize, and how each is computed
     materials.py      materials of the phases, turned by the orientations of the grains
     fe.py             finite elements on tetrahedral meshes
     solvers.py        direct, multigrid and Krylov solvers of the FE systems
@@ -496,6 +497,24 @@ with the behaviours of the nonlinear solvers.
    `homogenize`, the pipeline and the interface then use it.
 4. Test it against exact solutions (homogeneous media, laminates, Hill's lemma) and
    against another solver on the same sample.
+
+**Adding a property of `homogenize()`:** an entry of a table and a function, both in
+`homogenization/_properties.py`.
+
+1. Write the function that computes the property from a `Run`: the sample under one
+   boundary condition, its materials, the options of `homogenize()`, and the problems that
+   the properties share, each built once (`run.problem("elastic")`, `run.plate`).
+2. Add its `Property` to `TABLE`: the physics of its problem, the kinds of samples and the
+   boundary conditions that it takes, the options that are its own, the names of its scalar
+   results. `homogenize()` walks the table. The configurations read in it the options to
+   pass, the names that a study may ask for, and what a sample or a condition does not
+   give; the pipeline reads the columns of the results.
+3. An option of its own is a parameter of `homogenize()`, a field of `Run` and a field of
+   `HomogenizationSpec` (`config.py`, which reads it) of the same name. The command
+   `morphogen homogenize` offers the properties of a list of its own
+   (`cli/homogenize.py`), as its help loads no solver.
+4. `tests/test_properties.py` compares every entry with what `homogenize()` gives, refuses
+   and names: give it the smallest sample of the new property.
 
 The nonlinear solvers share the time steps and the Newton iterations of `_PathSolver`
 (`homogenization/nonlinear.py`). A new discretization gives the behaviours of its

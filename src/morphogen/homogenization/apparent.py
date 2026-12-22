@@ -597,15 +597,17 @@ def homogenize(
     ``{"tensor": array, ...}``, the stiffness with its ``compliance`` (``S = C^-1``, in the same
     notation: Voigt order 11 22 33 23 31 12 with engineering shears,
     :data:`morphogen.homogenization.postprocess.NOTATION`), its engineering constants and
-    anisotropy indices. ``loadings`` (name -> :class:`Loading`, or a mapping for
-    :meth:`Loading.from_spec`) are solved too: ``"<name>.<bc>"`` -> :class:`Response`.
-    Problems sharing a boundary condition reuse the assembled system and the unit
-    solutions. With ``fields``, the solutions keep the element fields (strain/stress or
-    gradient/flux). ``grains`` and ``orientations``: crystal orientations of a voxel
-    image (see :func:`make_problem`); ``device``: that of the FFT solver of an image
-    (``"cpu"``, ``"gpu"`` or ``"auto"``, see :mod:`morphogen.gpu`), for the elastic and the
-    transport properties and the loading paths; the others run on the CPU (with a warning
-    if the GPU was asked for).
+    anisotropy indices. A condition that a property does not take is skipped with a message
+    (a tensor under ``mixed``); a property of a periodic cell, as the harmonic ones and
+    those of a plate, is refused without the ``periodic`` conditions. ``loadings`` (name ->
+    :class:`Loading`, or a mapping for :meth:`Loading.from_spec`) are solved too:
+    ``"<name>.<bc>"`` -> :class:`Response`. Problems sharing a boundary condition reuse the
+    assembled system and the unit solutions. With ``fields``, the solutions keep the element
+    fields (strain/stress or gradient/flux). ``grains`` and ``orientations``: crystal
+    orientations of a voxel image (see :func:`make_problem`); ``device``: that of the FFT
+    solver of an image (``"cpu"``, ``"gpu"`` or ``"auto"``, see :mod:`morphogen.gpu`), for
+    the elastic and the transport properties and the loading paths; the others run on the
+    CPU (with a warning if the GPU was asked for).
 
     ``paths`` (name -> :class:`LoadingPath`, or a mapping for
     :meth:`LoadingPath.from_spec`) are followed in time with the nonlinear behaviours of
