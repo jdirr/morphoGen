@@ -6,22 +6,26 @@ the change log, and the API reference written from the docstrings.
 
 The pages of the API reference (docs/api/) are written at each build, one per module of
 the public interface (``morphogen._public``, docs/stability.md): a package lists its
-public names, linked to the module that defines them, and its modules; a module
-documents what it defines, so that each object is documented once. The changes since the
+public names, linked to the module that defines them, and its modules, and documents those
+that come from its private modules; a module documents what it defines, so that each object
+is documented once. The changes since the
 last version, one file each in changes/, are put in the page of the change log, and the
 numbers of the theory notes (§46) are made links (``docs/_ext/theory_notes.py``).
 """
 
 import importlib
 import inspect
+import pkgutil
 import re
 import runpy
 import sys
 from pathlib import Path
 
+from sphinx.pycode import ModuleAnalyzer
+
 import morphogen
 from morphogen._platform import full_speed
-from morphogen._public import is_public_module, public_modules
+from morphogen._public import defined_names, is_public_module, public_modules
 
 full_speed()  # Windows: the build kept off the efficiency cores (EcoQoS)
 
@@ -92,6 +96,26 @@ def _title(name: str) -> str:
     return f"{name}\n{'=' * len(name)}\n"
 
 
+def _described_data(package) -> list[str]:
+    """The data of a package that a comment (``#:``) describes, in its source or in that of its
+    private modules, where autodoc does not look for them."""
+    modules = [package.__name__]
+    for info in pkgutil.iter_modules(package.__path__, f"{package.__name__}."):
+        if info.name.rpartition(".")[2].startswith("_") and not info.name.endswith("__"):
+            modules.append(info.name)
+    comments = {}
+    for module in modules:
+        analyzer = ModuleAnalyzer.for_module(module)
+        analyzer.analyze()
+        comments.update({k: v for (scope, k), v in analyzer.attr_docs.items() if not scope})
+    return [
+        f".. py:data:: {name}\n   :module: {package.__name__}\n   :value: {obj!r}\n\n"
+        + "\n".join(f"   {line}".rstrip() for line in comments[name])
+        for name, obj in defined_names(package)
+        if name in comments and not inspect.isclass(obj) and not inspect.isfunction(obj)
+    ]
+
+
 def _package_page(name: str, children: list[str]) -> str:
     package = importlib.import_module(name)
     lines = [_title(name), f".. automodule:: {name}\n"]
@@ -105,9 +129,11 @@ def _package_page(name: str, children: list[str]) -> str:
             summary = _summary(obj)
             target = f"{home}.{obj.__qualname__}"
             links.append(f"* :py:obj:`{attr} <{target}>`" + (f" — {summary}" if summary else ""))
-        else:  # defined here, or in a module left out: documented on this page
-            kind = "class" if inspect.isclass(obj) else "function"
-            here.append(f".. auto{kind}:: {name}.{attr}\n")
+        elif inspect.isclass(obj):  # defined here, or in a module left out: documented here
+            here.append(f".. autoclass:: {name}.{attr}\n   :members:\n   :show-inheritance:\n")
+        else:
+            here.append(f".. autofunction:: {name}.{attr}\n")
+    here += _described_data(package)
     if links or here:
         lines.append("Public names\n------------\n")
         lines.extend([*links, ""] if links else [])

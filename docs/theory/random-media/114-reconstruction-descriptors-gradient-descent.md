@@ -7,7 +7,7 @@ Kästner (2021) and Seibert et al. (2022) relax the indicator instead and descen
 gradient of the descriptors. On a periodic grid of $N$ cells, the field $x$ takes its values
 in $[0, 1]$, and
 
-$$S_2[x](../../r) = \frac1N \sum_y x(y)\,x(y + r) = \frac{\mathrm{IFFT}(|\hat x|^2)(r)}{N},
+$$S_2[x](r) = \frac1N \sum_y x(y)\,x(y + r) = \frac{\mathrm{IFFT}(|\hat x|^2)(r)}{N},
 \qquad \frac{\partial E}{\partial x} = \frac2N\,\mathrm{IFFT}(\hat G\,\hat x),\quad
 G(r) = \frac{\partial E}{\partial S_2(r)},$$
 

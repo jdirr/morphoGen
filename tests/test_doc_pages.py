@@ -4,8 +4,11 @@ under the heading of its family; the number of models that the pages give (and t
 the draft of the paper), rounded below that of the registry."""
 
 import re
+import runpy
 from collections import Counter
 from pathlib import Path
+
+import pytest
 
 from morphogen.models import get_model, list_models
 from morphogen.models.base import FAMILIES
@@ -87,6 +90,17 @@ def _model_rows() -> list[tuple[str, list[str]]]:
         elif in_table and not line.startswith("|---"):
             rows.append((heading, re.findall(r"`([\w-]+)`", line.split("|")[1])))
     return rows
+
+
+def test_a_package_documents_what_its_private_modules_hold():
+    """The page of a package in the API reference has the fields and the methods of its classes
+    and its constants, which no page of a public module holds."""
+    pytest.importorskip("sphinx")
+    page = runpy.run_path(str(DOCS / "conf.py"))["_package_page"]("morphogen.config", [])
+    assert ".. autoclass:: morphogen.config.OutputSpec\n   :members:\n" in page
+    assert re.search(
+        r"\.\. py:data:: DEFAULT_HAUSDORFF\n   :module: .*\n   :value: .*\n\n   \w", page
+    )
 
 
 def test_every_model_of_the_registry_has_a_row_under_its_family():

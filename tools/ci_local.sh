@@ -186,7 +186,7 @@ step "lint"
 if [ ! -x "$work/lint/$bin/python" ]; then
     new_env "${versions[${#versions[@]} - 1]}" "$work/lint"
 fi
-install "$work/lint" -q ruff
+install "$work/lint" -q "$(grep -o 'ruff==[0-9.*]*' pyproject.toml)"  # that of the extra dev
 run lint "$work/lint/$bin/ruff" check src tests tools examples docs benchmarks
 run format "$work/lint/$bin/ruff" format --check src tests tools examples docs benchmarks
 

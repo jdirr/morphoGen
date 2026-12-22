@@ -26,6 +26,8 @@ from morphogen._public import public_interface, public_modules  # noqa: E402
 
 def replaced(text: str, pattern: str, block: str) -> str:
     """``text`` with ``block`` in place of the one block of lines that matches."""
+    if re.search(r"(?m)^(<{7}|>{7}) ", text):  # it may cut the block, of which a part would stay
+        raise ValueError("a conflict of a merge: take either side of it, then run this again")
     text, n = re.subn(rf"(?m)^{pattern}", lambda _: block, text)
     if n != 1:
         raise ValueError(f"{n} blocks of lines match {pattern!r}, for one expected")
@@ -76,7 +78,10 @@ def main(argv=None) -> int:
     for name, now in FILES.items():
         path = ROOT / name
         kept = path.read_text(encoding="utf-8") if path.exists() else ""
-        text = now(kept)
+        try:
+            text = now(kept)
+        except ValueError as error:
+            sys.exit(f"{name}: {error}")
         if text != kept:
             behind.append(name)
             print(f"{name}: {'behind the code' if check else 'written'}")

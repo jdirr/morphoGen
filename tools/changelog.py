@@ -22,8 +22,8 @@ KINDS = ("added", "changed", "deprecated", "removed", "fixed")
 def changes(root: Path = ROOT) -> dict[str, list[Path]]:
     """The files of the changes since the last version: those of each kind, by name."""
     found: dict[str, list[Path]] = {kind: [] for kind in KINDS}
-    for path in sorted((Path(root) / "changes").glob("*")):
-        if path.name == "README.md":
+    for path in sorted((Path(root) / "changes").glob("[!.]*")):  # (not those of a system)
+        if path.name == "README.md" or path.name.endswith("~"):  # (nor those of an editor)
             continue
         kind = path.name.split("-")[0]
         if kind not in KINDS or not re.fullmatch(r"[a-z]+(-[a-z0-9]+)+\.md", path.name):

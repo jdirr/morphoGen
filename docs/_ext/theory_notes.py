@@ -4,8 +4,9 @@
 A page may have numbered sections of its own (``## 3. ...``): there, the numbers up to its
 last section are its own, unless they follow a mention of the notes (``[theory
 notes](theory.md), §3 and §5``; ``theory.md §3``). Left alone everywhere: the sections of a
-cited work (``Jeulin 2021, §6``, ``§6.8.1``) and those of another page (``[laminates](
-laminates.md), §4``). A number without a note is a warning, which the build of the
+cited work, which the year of the work comes before (``Jeulin 2021, §6``) or which have several
+numbers (``§6.8.1``), those of another page (``[laminates](laminates.md), §4``) and the text of
+a link. A number without a note is a warning, which the build of the
 continuous integration takes for an error.
 """
 
@@ -68,10 +69,9 @@ class LinkedNumbers(SphinxPostTransform):
             titles = [title.astext() for title in self.document.findall(nodes.title)]
             own = max((int(t.split(".")[0]) for t in titles if re.match(r"\d+\.\s", t)), default=0)
         for block in list(self.document.findall(nodes.TextElement)):
-            if not isinstance(block, (nodes.title, nodes.literal_block, nodes.reference)) and any(
-                isinstance(child, nodes.Text) and "§" in child for child in block.children
-            ):
-                self.link(block, own)
+            if any(isinstance(child, nodes.Text) and "§" in child for child in block.children):
+                if not within(block, (nodes.title, nodes.literal_block, nodes.reference)):
+                    self.link(block, own)
 
     def link(self, block, own: int) -> None:
         children, after = [], ""
@@ -106,6 +106,13 @@ class LinkedNumbers(SphinxPostTransform):
         uri = self.app.builder.get_relative_uri(self.env.docname, target)
         title = self.env.titles[target].astext()
         return nodes.reference("", text, internal=True, refuri=uri, reftitle=title)
+
+
+def within(node, kinds) -> bool:
+    """Whether a node or one that holds it is of some ``kinds``."""
+    while node is not None and not isinstance(node, kinds):
+        node = node.parent
+    return node is not None
 
 
 def joined(children) -> list:

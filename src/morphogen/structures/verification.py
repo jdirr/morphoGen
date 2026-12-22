@@ -75,7 +75,7 @@ convergence index (:func:`grid_convergence`).
     its faces insulated.
 ``sphere``
     The thick hollow sphere of radii 1 and 2 m (E = 200 GPa, ν = 0.3, α = 10⁻⁵/K) whose
-    inner face is held at 100 °C and its outer one at 0 °C (Timoshenko and Goodier, §152):
+    inner face is held at 100 °C and its outer one at 0 °C (Timoshenko and Goodier 1970, §152):
     the steady temperature ``T = 100 (2/r - 1)`` and the hoop stress at the inner face,
     ``σ_t(a) = αE/(1 - ν) (3 ∫ T r² dr / (b³ - a³) - T(a))``, -204.08 MPa. Its octant, the
     three planes of symmetry held across; the temperature of the conduction loads the
@@ -245,7 +245,7 @@ def sphere_stresses(r, *, young: float = 200e3, poisson: float = 0.3, expansion:
                     inner: float = 1.0, outer: float = 2.0,
                     hot: float = 100.0) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
     """The radial and hoop stresses of a hollow sphere free of tractions under the steady
-    temperature of :func:`sphere_temperature` (Timoshenko and Goodier, §152)::
+    temperature of :func:`sphere_temperature` (Timoshenko and Goodier 1970, §152)::
 
         σ_r = 2β ((r³ - a³) J / ((b³ - a³) r³) - I(r) / r³)
         σ_t = β ((2r³ + a³) J / ((b³ - a³) r³) + I(r) / r³ - T(r))

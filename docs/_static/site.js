@@ -156,15 +156,17 @@
 
   // --- the theory notes, sections of one page before they had a page each ------------
 
-  function anchorOf(title) {  // as docutils names the section of a title
-    return title.toLowerCase().normalize('NFKD').replace(/[^\x00-\x7f]/g, '').trim()
+  function anchorOf(title) {  // as docutils names the section of a title, its quotes straight
+    return title.toLowerCase().replace(/[\u2018\u2019\u201c\u201d]/g, "'")
+      .normalize('NFKD').replace(/[^\x00-\x7f]/g, '').trim()
       .replace(/[^a-z0-9]+/g, '-').replace(/^[-0-9]+|-+$/g, '');
   }
 
   function movedNote() {
     var wanted = anchorOf(decodeURIComponent(window.location.hash.slice(1)));
     if (!wanted || document.getElementById(wanted)) return;
-    var notes = document.querySelectorAll('article a[href^="theory/"]');
+    var notes = document.querySelectorAll(  // (a theme may have the title of one of its notes)
+      'article a[href^="theory/"]:not([href$="/index.html"])');
     for (var i = 0; i < notes.length; i += 1) {
       var file = notes[i].getAttribute('href').replace(/.*\/|\.html$/g, '');
       if (anchorOf(notes[i].textContent) === wanted || anchorOf(file) === wanted) {

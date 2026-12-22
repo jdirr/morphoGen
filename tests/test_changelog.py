@@ -55,6 +55,13 @@ def test_a_release_gathers_the_changes(tmp_path):
         changelog["release"]("99.0.0", "2031-02-04", tmp_path)
 
 
+def test_the_files_of_a_system_or_an_editor_are_no_changes(tmp_path):
+    (tmp_path / "changes").mkdir()
+    for name in ("README.md", ".DS_Store", ".added-a.md.swp", "added-a.md~", "added-a.md"):
+        (tmp_path / "changes" / name).write_text("A.\n")
+    assert [p.name for paths in changes(tmp_path).values() for p in paths] == ["added-a.md"]
+
+
 @pytest.mark.parametrize("name", ["kinking.md", "new-kinking.md", "added.md", "Added-a.md"])
 def test_a_change_is_named_after_its_kind(tmp_path, name):
     (tmp_path / "changes").mkdir()

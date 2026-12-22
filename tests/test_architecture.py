@@ -5,6 +5,7 @@ line and ``import morphogen`` that follow it."""
 import ast
 import json
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -259,6 +260,19 @@ def test_the_page_follows_the_map():
     tree = page.split("```text\nsrc/morphogen/\n", 1)[1].split("```", 1)[0]
     listed = {line.split()[0].rstrip("/").removesuffix(".py") for line in tree.splitlines()}
     assert set(architecture.packages()) <= listed, "packages without a line in the tree of §2"
+
+
+@pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
+def test_the_conflicts_of_a_merge_are_not_written_over():
+    """A conflict cuts the tables that ``tools/refresh.py`` writes in the pages: it says so,
+    where it would write a part of each and leave the rest."""
+    map_page = runpy.run_path(str(DOCS.parent / "tools" / "refresh.py"))["map_page"]
+    page = (DOCS / "architecture.md").read_text(encoding="utf-8")
+    assert map_page(page) == page
+    row = next(line for line in page.split("\n") if line.startswith("| ") and "`models`" in line)
+    cut = f"<<<<<<< HEAD\n{row}\n=======\n{row}\n>>>>>>> other"
+    with pytest.raises(ValueError, match="conflict"):
+        map_page(page.replace(row, cut, 1))
 
 
 def test_the_imports_follow_the_layers():
