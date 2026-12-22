@@ -34,8 +34,9 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.boolean import BooleanSpheres
+from morphogen.models.implicit import band_of
 from morphogen.models.nested import _child_seeds
-from morphogen.models.stit import StitTessellation
+from morphogen.models.stit import CELL_INITIALS, StitStructure, StitTessellation
 from morphogen.seeding import SeedLike, make_rng
 
 
@@ -57,38 +58,65 @@ class HierarchicalMosaicStructure(Microstructure):
     def n_cells(self) -> int:
         return len(self.inner)
 
+    def implicit_phases(self) -> list[int]:
+        """0, 1 and the other phases of the realizations."""
+        return sorted({0, 1}.union(*(m.implicit_phases() for m in self.inner)))
+
     def phases_at(self, points) -> np.ndarray:
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         cells = np.asarray(self.outer.cells_at(pts), dtype=np.int64)
         out = np.zeros(len(pts), dtype=np.uint8)
         for c in np.unique(cells):
             at = cells == c
-            out[at] = np.asarray(self.inner[int(c)].contains(pts[at]), dtype=np.uint8)
+            out[at] = self.inner[int(c)].phases_at(pts[at])
         return out
 
     def contains(self, points) -> np.ndarray:
         return self.phases_at(points) == 1
 
-    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """The function of phase 1 at points: in each cell, that of the realization of
+    def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
+        """The functions of the phases at points: in each cell, those of the realization of
         the cell, clipped to the distance to the walls of the cell (across which the phase
-        may change). Negative in phase 1, continuous across the walls, it is at most the
-        distance to the boundary of phase 1 (zero on the walls, whatever the phases on
-        their two sides)."""
+        may change). Negative in its phase, continuous across the walls, each is at most the
+        distance to the boundary of the phase (zero on the walls, whatever the phases on
+        their two sides). NotImplementedError where the tessellation has no distance to its
+        walls (a STIT started from cells: ``initial: voronoi`` or ``dead_leaves``)."""
+        if not isinstance(self.outer, StitStructure):
+            raise NotImplementedError("hierarchical_mosaic: no level sets in the cells of a STIT "
+                                      "started from others (tessellation, initial: voronoi or "
+                                      "dead_leaves), whose walls have no distance")  # fmt: skip
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         cells, wall = self.outer._locate(pts)
-        cells, wall = np.asarray(cells, dtype=np.int64), np.asarray(wall, dtype=float)
-        out = np.empty(len(pts))
+        out = {k: wall.copy() for k in self.implicit_phases()}  # (positive: not of the cell)
         for c in np.unique(cells):
-            at = cells == c
-            phi = np.asarray(self.inner[int(c)].level_set_at(pts[at], reach), dtype=float)
-            out[at] = np.clip(phi, -wall[at], wall[at])
+            at, micro = cells == c, self.inner[int(c)]
+            phases = micro.implicit_phases()
+            if len(phases) == 1:  # the whole cell
+                out[phases[0]][at] = -wall[at]
+                continue
+            for k, phi in micro.phase_level_sets_at(pts[at], reach).items():
+                out[k][at] = np.clip(phi, -wall[at], wall[at])
         return out
 
-    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
+        """The function of phase 1 (:meth:`phase_level_sets_at`)."""
+        return self.phase_level_sets_at(points, reach)[1]
+
+    def phase_level_set(
+        self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
+    ) -> VoxelImage:
+        """That of :meth:`phase_level_sets_at`, clipped to a band of four voxels."""
+        phase = int(phase)
+        if phase not in self.implicit_phases():
+            raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self.level_set_at(grid.center_points()).reshape(grid.shape)
+        band = band_of(grid)
+        data = self.phase_level_sets_at(grid.center_points(), band)[phase]
+        data = np.clip(data, -band, band).reshape(grid.shape)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+
+    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
@@ -153,8 +181,13 @@ class HierarchicalMosaic(Model):
 
     @property
     def has_level_set(self) -> bool:
-        """Whether the realizations of the cells have their own level sets."""
-        return bool(self.inner.has_level_set)
+        """Whether the realizations of the cells have their own level sets, and the cells a
+        distance to their walls."""
+        return bool(self.inner.has_level_set) and self.tessellation.initial not in CELL_INITIALS
+
+    def active_phases(self) -> dict[int, str]:
+        others = {k: name for k, name in self.inner.active_phases().items() if k > 1}
+        return {**self.phases, **others}
 
     @property
     def supports_periodic(self) -> bool:

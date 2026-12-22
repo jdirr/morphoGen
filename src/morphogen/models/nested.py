@@ -416,11 +416,8 @@ class CoatedStructure(Microstructure):
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         if self.bores is not None:  # union of the members minus the union of their bores
-            outer = self.inner.voxelize(grid=grid).data == 1
-            bore = self.bores.voxelize(grid=grid).data == 1
-            out = np.zeros(grid.shape, dtype=np.uint8)
-            out[outer] = 1
-            out[outer & bore] = self.core_phase
+            out = self.inner.voxelize(grid=grid).data.astype(np.uint8, copy=True)
+            out[(out == 1) & (self.bores.voxelize(grid=grid).data == 1)] = self.core_phase
             return out
         band = self.thickness + 2.0 * float(np.max(grid.spacing))
         phases, dist = _signed_distance(self.inner, grid, band)
@@ -460,9 +457,24 @@ class CoatedStructure(Microstructure):
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def implicit_phases(self) -> list[int]:
+        """0, 1, the other phases of the structure, and that of the coating or of the core."""
+        layer = self.phase if self.side == "outside" else self.core_phase
+        return sorted({0, 1, layer, *self.inner.implicit_phases()})
+
+    def _functions(self, d, bore, functions) -> dict[int, np.ndarray]:
+        """The functions of the phases, from the signed distance ``d`` to the phase 1 of the
+        structure (``bore``: that to the bores of its members) and from the ``functions`` of
+        its phases when it has more than two: a coating takes the place of its phase 0 alone,
+        a core that of its phase 1, and the others keep theirs."""
+        t = self.thickness
+        others = {k: f for k, f in functions.items() if k != 1}
+        free = others.get(0, np.full(d.shape, np.inf)) if others else -d
         if self.side == "outside":
-            return sorted({0, 1, self.phase})
-        return sorted({0, 1, self.core_phase})
+            return {**others, 0: np.maximum(free, t - d), 1: d, self.phase: np.maximum(free, d - t)}
+        core = d + t if bore is None else np.maximum(d, bore)
+        out = {**others, 0: free, 1: np.maximum(d, -d - t if bore is None else -bore)}
+        out[self.core_phase] = np.minimum(free, core) if self.core_phase == 0 else core
+        return out
 
     def phase_level_set(
         self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
@@ -471,39 +483,27 @@ class CoatedStructure(Microstructure):
         from the signed distance ``d`` to the phase 1 of the structure: a coating of
         thickness ``t`` is ``0 < d < t``, a shell ``-t < d < 0`` and its core ``d < -t``
         (hollow unions of spheres and segments: the union minus the bores, and the
-        bores). The distance is exact for unions of spheres and segments; for the other
-        structures it is that of their voxels on the grid (as in their images)."""
+        bores); the other phases of the structure keep their functions. The distance is
+        exact for unions of spheres and segments; for the other structures it is that of
+        their voxels on the grid (as in their images)."""
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         clip = band_of(grid)
-        t = self.thickness
+        bore, functions = None, {}
         if self.bores is not None:
-            outer = np.asarray(self.inner.level_set(grid=grid).data, dtype=np.float64)
+            d = np.asarray(self.inner.level_set(grid=grid).data, dtype=np.float64)
             bore = np.asarray(self.bores.level_set(grid=grid).data, dtype=np.float64)
-            regions = {1: np.maximum(outer, -bore), self.core_phase: np.maximum(outer, bore)}
-            outside = -outer
         else:
-            _, d = _signed_distance(self.inner, grid, t + clip)
-            if self.side == "outside":
-                regions = {1: d, self.phase: np.maximum(-d, d - t)}
-                outside = t - d
-            else:
-                regions = {1: np.maximum(d, -d - t), self.core_phase: d + t}
-                outside = -d
-        # the phases that share an index are one (a core of the phase of the matrix...)
-        fields: dict[int, np.ndarray] = {0: outside}
-        for k in (1, *(q for q in regions if q != 1)):
-            fields[k] = np.minimum(fields[k], regions[k]) if k in fields else regions[k]
-        data = np.clip(fields[phase], -clip, clip).astype(np.float32)
+            _, d = _signed_distance(self.inner, grid, self.thickness + clip)
+        phases = self.inner.implicit_phases()
+        if max(phases) > 1:
+            functions = {k: np.asarray(self.inner.phase_level_set(k, grid=grid).data,
+                                       dtype=np.float64) for k in phases if k != 1}  # fmt: skip
+        data = self._functions(d, bore, functions)[phase]
+        data = np.clip(data, -clip, clip).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
-
-    def _exact_distance(self) -> bool:
-        """Whether the distance to the phase 1 of the structure is known at any point: a
-        union of spheres and segments (the distance of the other structures is that of
-        their voxels, :func:`_signed_distance`)."""
-        return is_union(self.inner)
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The functions of :meth:`phase_level_set` at the points, for the coatings and
@@ -511,7 +511,7 @@ class CoatedStructure(Microstructure):
         there): the same functions of that distance, or of those of the union and of its
         bores. The coatings of the other structures, whose distance is that of their
         voxels, have none."""
-        if not self._exact_distance():
+        if not isinstance(self.inner, PrimitiveUnion):
             raise NotImplementedError(
                 "the coatings and shells of a structure that is not a union of spheres and "
                 "segments: the distance to its phase 1 is that of its voxels"
@@ -521,23 +521,15 @@ class CoatedStructure(Microstructure):
         if not np.isfinite(reach):
             reach = 0.1 * float(self.domain.lengths.min()) + t
         reach = float(reach)
+        bore, functions = None, {}
         if self.bores is not None:
-            outer = self.inner.signed_distance(pts, reach)
+            d = self.inner.signed_distance(pts, reach)
             bore = self.bores.signed_distance(pts, reach)
-            regions = {1: np.maximum(outer, -bore), self.core_phase: np.maximum(outer, bore)}
-            outside = -outer
         else:
             d = self.inner.signed_distance(pts, reach + t)
-            if self.side == "outside":
-                regions = {1: d, self.phase: np.maximum(-d, d - t)}
-                outside = t - d
-            else:
-                regions = {1: np.maximum(d, -d - t), self.core_phase: d + t}
-                outside = -d
-        # the phases that share an index are one (a core of the phase of the matrix...)
-        fields: dict[int, np.ndarray] = {0: outside}
-        for k in (1, *(q for q in regions if q != 1)):
-            fields[k] = np.minimum(fields[k], regions[k]) if k in fields else regions[k]
+        if max(self.inner.implicit_phases()) > 1:
+            functions = self.inner.phase_level_sets_at(pts, reach)
+        fields = self._functions(d, bore, functions)
         return {k: np.clip(fields[k], -reach, reach) for k in self.implicit_phases()}
 
     def implicit_pieces(self, depth: float = 0.0) -> tuple[list, int] | None:
@@ -639,7 +631,9 @@ class Coating(Model):
     phase ``core_phase`` (0: hollow members). Unions of spheres and segments (Boolean
     and hard-core spheres, fibres, strut lattices...) are coated exactly, and their
     members are hollowed one by one (each minus a thinner copy: bores join where members
-    meet); other structures through the distance transform of their voxels.
+    meet); other structures through the distance transform of their voxels. A model of
+    more than two phases keeps the others: the coating is laid on its phase 0 only, and has
+    a phase of its own.
     """
 
     name = "coating"
@@ -664,6 +658,12 @@ class Coating(Model):
             raise ValueError("phase: a phase index from 2 to 255")
         if self.core_phase == 1 or not 0 <= self.core_phase <= 255:
             raise ValueError("core_phase: 0 (hollow) or a phase index from 2 to 255")
+        option = "phase" if self.side == "outside" else "core_phase"
+        layer, taken = getattr(self, option), self.model.active_phases()
+        if layer > 1 and layer in taken:
+            raise ValueError(f"{option}: {layer} is a phase of the model already "
+                             f"({self.model.name}: {taken[layer]}); give another one, from 2 to "
+                             "255")  # fmt: skip
 
     @property
     def has_level_set(self) -> bool:  # two phases: hollow members
@@ -674,9 +674,11 @@ class Coating(Model):
         return self.model.supports_periodic
 
     def active_phases(self) -> dict[int, str]:
+        others = {k: name for k, name in self.model.active_phases().items() if k > 1}
         if self.side == "outside":
-            return {0: "matrix", 1: f"phase 1 ({self.model.name})", self.phase: "coating"}
-        out = {0: "matrix", 1: "shell"}
+            return {0: "matrix", 1: f"phase 1 ({self.model.name})", **others,
+                    self.phase: "coating"}  # fmt: skip
+        out = {0: "matrix", 1: "shell", **others}
         if self.core_phase != 0:
             out[self.core_phase] = "core"
         return out

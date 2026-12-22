@@ -134,6 +134,68 @@ def test_coatings_and_shells():
             mg.models.Coating(**{"model": base, "thickness": 0.01, **bad})
 
 
+LEAVES = {"type": "dead_leaves", "radius": 1.0, "phase_fractions": [0.3, 0.3, 0.4]}
+CELLS = {"type": "voronoi", "intensity": 0.12, "phase_fractions": [0.3, 0.3, 0.4]}
+CLUSTERS = {
+    "type": "cox_spheres", "radius": 0.5, "local_fraction": 0.3, "aggregate_phase": 2,
+    "aggregates": {"type": "boolean_spheres", "radius": 1.6, "volume_fraction": 0.4},
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("inner", [LEAVES, CELLS, CLUSTERS], ids=lambda c: c["type"])
+@pytest.mark.parametrize("layer", [
+    {"type": "coating", "phase": 3},
+    {"type": "coating", "side": "inside", "core_phase": 3},
+    {"type": "coating", "side": "inside"},
+    {"type": "hierarchical_mosaic", "law": {"type": "uniform", "low": 0.1, "high": 0.3}},
+], ids=["coating", "filled", "hollow", "mosaic"])  # fmt: skip
+def test_the_phases_of_the_structure_inside(layer, inner):
+    """A coating, a shell or a mosaic of a structure of three phases: they are all in its
+    lists, each with a function of the sign of its voxels, and the layer changes the phase
+    0 or the phase 1 alone."""
+    if layer["type"] == "coating":
+        config = {**layer, "model": inner, "thickness": 0.3}
+    else:
+        parameter = {"dead_leaves": "radius", "voronoi": "intensity"}.get(inner["type"])
+        tessellation = {"type": "stit_tessellation", "surface_density": 0.2}
+        config = {**layer, "inner": inner, "tessellation": tessellation,
+                  "parameter": parameter or "local_fraction"}  # fmt: skip
+        if parameter == "radius":
+            config["law"] = {"type": "uniform", "low": 0.8, "high": 1.2}
+    model = mg.models.model_from_config(config)
+    micro = model.generate(mg.Domain.cube(8.0, periodic=False), seed=1)
+    image = micro.voxelize(16)
+    present = {int(k) for k in np.unique(image.data)}
+    assert 2 in present and present <= set(micro.implicit_phases())
+    assert set(micro.implicit_phases()) <= set(model.active_phases())
+    for k in micro.implicit_phases():
+        function = micro.phase_level_set(k, 16).data
+        assert np.array_equal(function < 0, image.data == k)
+    if layer["type"] == "coating":
+        kept = micro.inner.voxelize(16).data
+        changed = image.data != kept
+        assert set(np.unique(kept[changed])) == {0 if model.side == "outside" else 1}
+        assert changed.any() and not (changed & (image.data == 2)).any()
+    else:
+        assert np.array_equal(micro.phases_at(image.grid().center_points()), image.data.ravel())
+
+
+def test_a_layer_has_a_phase_of_its_own():
+    for option, side in (("phase", "outside"), ("core_phase", "inside")):
+        with pytest.raises(ValueError, match=f"{option}: 2 is a phase of the model already"):
+            mg.models.Coating(model=LEAVES, thickness=0.1, side=side, **{option: 2})
+    with pytest.raises(ValueError, match="phase: 2 is a phase of the model already"):
+        mg.models.Coating(model=CLUSTERS, thickness=0.1)  # its default
+    # the walls of the cells of a STIT started from others have no distance
+    cells = {"type": "stit_tessellation", "surface_density": 0.2, "initial": "voronoi",
+             "initial_intensity": 0.02}  # fmt: skip
+    model = mg.models.model_from_config({"type": "hierarchical_mosaic", "tessellation": cells})
+    assert not model.has_level_set
+    micro = model.generate(mg.Domain.cube(8.0, periodic=False), seed=1)
+    with pytest.raises(NotImplementedError, match="initial: voronoi or dead_leaves"):
+        micro.level_set(8)
+
+
 def test_hollow_strut_lattice():
     model = mg.models.StrutLattice(cell="octet", cell_size=0.5, strut_radius=0.05,
                                    wall_thickness=0.015)  # fmt: skip
