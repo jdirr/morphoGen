@@ -295,18 +295,23 @@ class DeadLeaves(Microstructure):
         out = np.full(len(pts), -1, dtype=np.int64)
         if self.n_leaves:
             tree = self._centres_tree()
-            p = self._local(pts)
             reach = float(self.radii.max()) * max(1.0, self.aspect)
-            for i, cand in enumerate(tree.query_ball_point(p, reach)):
-                if not cand:
-                    continue
-                cand = np.asarray(cand)
-                d = tree.data[cand] - p[i]
+            chunk = 1 << 14  # the pairs of points and leaves in memory
+            for s in range(0, len(pts), chunk):
+                p = self._local(pts[s : s + chunk])
+                lists = tree.query_ball_point(p, reach, return_sorted=True,
+                                              workers=settings.workers())  # fmt: skip
+                counts = np.fromiter((len(c) for c in lists), dtype=np.int64, count=len(lists))
+                leaves = np.fromiter(itertools.chain.from_iterable(lists), dtype=np.int64,
+                                     count=int(counts.sum()))  # fmt: skip
+                owner = np.repeat(np.arange(len(p)), counts)
+                d = tree.data[leaves] - p[owner]
                 if self.domain.periodic:
                     d -= self.domain.lengths * np.round(d / self.domain.lengths)
-                inside = np.sort(cand[self._inside(cand, d)])
-                if inside.size:
-                    out[i] = inside[min(self.rank, inside.size) - 1]
+                covers = self._inside(leaves, d)
+                leaves, owner = leaves[covers], owner[covers]  # those of each point in order
+                covered, first, counts = np.unique(owner, return_index=True, return_counts=True)
+                out[s + covered] = leaves[first + np.minimum(self.rank, counts) - 1]
         missing = out < 0
         if missing.any():
             out[missing] = self._uncovered(pts[missing]) if self.n_leaves else self.n_leaves

@@ -554,6 +554,8 @@ class TesseraeStructure(Microstructure):
             out[mat] = self._plane_phases(pts[mat][:, [b, c]])
         return out
 
+    phases_at = phases
+
     def contains(self, points) -> np.ndarray:
         """Whether points lie in the tiles (phase 1)."""
         return self.phases(points) == TILES

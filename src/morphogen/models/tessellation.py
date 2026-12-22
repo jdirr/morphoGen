@@ -389,14 +389,16 @@ class Tessellation(Microstructure):
         data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
-    def contains(self, points) -> np.ndarray:
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): that of its cell, or of the boundaries."""
         phase = self.cell_phases[self.cell_of(points)]
         if self.boundary_thickness > 0:
             half = 0.5 * self.boundary_thickness
-            phase = np.where(
-                self.boundary_distance(points, half) < half, self.boundary_phase, phase
-            )
-        return phase == 1
+            phase[self.boundary_distance(points, half) < half] = self.boundary_phase
+        return phase
+
+    def contains(self, points) -> np.ndarray:
+        return self.phases_at(points) == 1
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Grains of phase 1 in a grain-boundary phase 0: half the thickness of the

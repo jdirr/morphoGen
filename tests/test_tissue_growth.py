@@ -142,7 +142,7 @@ def test_circle_closes_by_the_square_root_law():
     # curvature capped at 1 / h): 2.4 % late with 40 cells across
     last = np.sort(micro.arrival[pore])[-2:]
     assert last[0] < 1.001 * t_fill and last[1] < 1.05 * t_fill
-    assert MEDIUM in micro.phases_at(0.98 * t_fill)
+    assert MEDIUM in micro.phases_at_time(0.98 * t_fill)
 
 
 # -- 2. convex pores --------------------------------------------------------------------------
@@ -181,7 +181,7 @@ def test_cross_grows_twice_faster_then_as_a_convex_pore():
 
     def hull_ratio(t):
         """The area of the convex hull of the medium over its area (1: convex)."""
-        cells = micro.phases_at(t)[:, :, 0] == MEDIUM
+        cells = micro.phases_at_time(t)[:, :, 0] == MEDIUM
         centres = micro.lattice.center_points()[:, :2][cells.ravel()]
         return ConvexHull(centres).volume / (cells.sum() * np.prod(micro.cell_size[:2]))
 
@@ -253,7 +253,14 @@ def test_ages_and_monotone_kinetics():
     assert len(frames) == 6 and np.array_equal(frames[-1], micro.phases)
     for before, after in itertools.pairwise(frames):
         assert np.all(after[before == TISSUE] == TISSUE)
-    assert TISSUE not in frames[0] and TISSUE not in micro.phases_at(0.5 * lag)
+    assert TISSUE not in frames[0] and TISSUE not in micro.phases_at_time(0.5 * lag)
+    # the phase of any point; a time, as this method once took, is still understood
+    image = micro.voxelize(shape=25)
+    found = micro.phases_at(image.grid().center_points())
+    assert np.array_equal(found.reshape(image.shape), image.data)
+    for old in (lambda t: micro.phases_at(t), lambda t: micro.phases_at(t=t)):
+        with pytest.warns(FutureWarning, match="phases_at_time"):
+            assert np.array_equal(old(0.5 * lag), micro.phases_at_time(0.5 * lag))
     # the tissue at the surface has just been laid down
     surface = tissue & (micro.final < 0.5 * micro.cell_size[0])
     assert np.median(age[surface]) < 0.1 * (micro.model.time - lag)

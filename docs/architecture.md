@@ -375,6 +375,12 @@ Nothing is discretized. Every kind implements:
 * `implicit_pieces(depth)`: the smooth pieces of unions of primitives, for meshes that
   follow sharp edges;
 * `contains(points)`: whether points lie in phase 1;
+* `phases_at(points)`: the phase of any point, those of a periodic box in all its periods:
+  by `contains` (the phases 0 and 1), as the phase of the least of `phase_level_sets_at`,
+  or by a lookup of its own; the structures without any are read in an image of their
+  voxels, made once. The crack meshes, the toughness of a phase, the exact measures, the
+  ball-shaped windows and the levels of a hierarchy all read the phases there
+  (`models.implicit.phases_of`, which takes a function of points too);
 * `to_dict()` and `Microstructure.from_dict()`: a JSON description with the model, the
   domain, the seed and the geometry. Regeneration from it is exact;
 * `summary()`: counts and sizes.
@@ -394,7 +400,7 @@ decorate it with `@register_kind`. Implement `voxelize`, `_geometry` and
 `pointwise = True` if its phases are known at any point (`phases_at`) at the same cost as
 on a grid: the views then draw its sections point by point (`viz/sections.py`).
 `tests/test_implicit.py` checks the implicit functions of every model against its voxel
-images.
+images, `tests/test_phases_at.py` its lists of phases and its phases at points.
 
 ### 3.4 Images
 

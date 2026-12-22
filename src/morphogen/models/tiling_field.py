@@ -126,6 +126,10 @@ class TilingField(Microstructure):
         )
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=meta)
 
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of the cell that holds each point."""
+        return self.phase_of(self.tiling.locate(self._in_box(points)))
+
     def contains(self, points) -> np.ndarray:
         return self.phase_of(self.tiling.locate(points)) == 1
 

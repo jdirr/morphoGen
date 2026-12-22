@@ -671,9 +671,9 @@ class PoissonMosaicStructure(Microstructure):
         return self.planes.cell_keys(self._wrap(points))
 
     def phases_at(self, points) -> np.ndarray:
-        """The phase of each point."""
+        """The phase of each point (uint8)."""
         pts = self._wrap(points)
-        phase = self.planes.phases(pts, self.fractions)
+        phase = self.planes.phases(pts, self.fractions).astype(np.uint8)
         if self.walls:
             phase[self.planes.distance(pts) < 0.5 * self.boundary_thickness] = self.boundary_phase
         return phase

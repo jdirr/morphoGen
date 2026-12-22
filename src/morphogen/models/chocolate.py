@@ -53,6 +53,7 @@ from morphogen.distributions import Distribution, LogNormal
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of, phase_of_least
 from morphogen.seeding import SeedLike, make_rng
 
 FAT, SUGAR, COCOA, MILK, AIR = 0, 1, 2, 3, 4
@@ -355,8 +356,6 @@ class ChocolateStructure(Microstructure):
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
-        from morphogen.models.implicit import band_of
-
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         data = self._on_grid(grid, "function", phase, band_of(grid))
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
@@ -753,10 +752,7 @@ class ChocolateBarStructure(Microstructure):
         if self.filling is None:
             out[inside] = 1
             return out
-        values = self.filling.phase_level_sets_at(p[inside], np.inf)
-        keys = sorted(values)
-        stack = np.stack([np.asarray(values[k], dtype=float) for k in keys])
-        out[inside] = np.asarray(keys, dtype=np.uint8)[np.argmin(stack, axis=0)] + 1
+        out[inside] = phase_of_least(self.filling.phase_level_sets_at(p[inside], np.inf)) + 1
         return out
 
     def contains(self, points) -> np.ndarray:
@@ -787,8 +783,6 @@ class ChocolateBarStructure(Microstructure):
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
-        from morphogen.models.implicit import band_of
-
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
         data = self.phase_level_sets_at(grid.center_points(), band)[phase]

@@ -71,6 +71,7 @@ from morphogen.distributions import Distribution, LogNormal
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of, phase_of_least
 from morphogen.seeding import SeedLike, make_rng
 
 AIR, WALL, CONTENT, SCLEREID_WALL, LUMEN = 0, 1, 2, 3, 4
@@ -262,8 +263,6 @@ class CellularStructure(Microstructure):
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
-        from morphogen.models.implicit import band_of
-
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
         data = self._on_grid(grid, lambda p: self.phase_level_sets_at(p, band)[phase], np.float32)
@@ -279,10 +278,7 @@ class CellularStructure(Microstructure):
         return self.phases_at(points) == 1
 
     def phases_at(self, points) -> np.ndarray:
-        values = self.phase_level_sets_at(points, 1.0)
-        keys = sorted(values)
-        stack = np.stack([np.asarray(values[k]) for k in keys])
-        return np.asarray(keys, dtype=np.uint8)[np.argmin(stack, axis=0)]
+        return phase_of_least(self.phase_level_sets_at(points, 1.0))
 
     def fractions(self, samples: int = 200_000, seed: int = 0) -> dict[int, float]:
         """The volume fractions of the phases, on ``samples`` uniform random points of the domain

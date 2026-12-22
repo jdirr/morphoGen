@@ -311,11 +311,14 @@ class DefectivePolycrystal(Microstructure):
             out[inside] = self.n_grains + holder[inside]
         return out
 
-    def phase_at(self, points) -> np.ndarray:
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): that of its label."""
         return self.cell_phases[self.label_of(points)]
 
+    phase_at = phases_at
+
     def contains(self, points) -> np.ndarray:
-        return self.phase_at(points) == GRAIN
+        return self.phases_at(points) == GRAIN
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)

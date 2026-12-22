@@ -351,9 +351,16 @@ class AffineStructure(Microstructure):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         return self._image("phase_level_set", grid, 1, phase=int(phase))
 
+    def _preimages(self, points) -> np.ndarray:
+        """The points of the isotropic space that points come from."""
+        return np.asarray(points, dtype=float).reshape(-1, 3) @ np.linalg.inv(self.matrix).T
+
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): that of the inner realization at its preimage."""
+        return self.inner.phases_at(self._preimages(points))
+
     def contains(self, points) -> np.ndarray:
-        y = np.asarray(points, dtype=float).reshape(-1, 3) @ np.linalg.inv(self.matrix).T
-        return self.inner.contains(y)
+        return self.inner.contains(self._preimages(points))
 
     @property
     def lipschitz(self) -> float:
@@ -365,14 +372,12 @@ class AffineStructure(Microstructure):
         """The level set of the inner realization at the preimages of the points (its zero
         set is the boundary; distances of the isotropic space, within the stretch ratios of
         those of the mapped one)."""
-        y = np.asarray(points, dtype=float).reshape(-1, 3) @ np.linalg.inv(self.matrix).T
-        return self.inner.level_set_at(y, reach)
+        return self.inner.level_set_at(self._preimages(points), reach)
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The functions of the phases of the inner realization at the preimages of the
         points (:meth:`phase_level_set` at any point)."""
-        y = np.asarray(points, dtype=float).reshape(-1, 3) @ np.linalg.inv(self.matrix).T
-        return self.inner.phase_level_sets_at(y, reach)
+        return self.inner.phase_level_sets_at(self._preimages(points), reach)
 
     # -- serialization -------------------------------------------------------------
     def _geometry(self) -> dict:

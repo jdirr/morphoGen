@@ -265,11 +265,14 @@ class EndospermStructure(Microstructure):
             out[start : start + _CHUNK] = self._point_labels(pts[start : start + _CHUNK])
         return out
 
-    def phase_at(self, points) -> np.ndarray:
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): that of its label."""
         return self.cell_phases[self.label_of(points)]
 
+    phase_at = phases_at
+
     def contains(self, points) -> np.ndarray:
-        return self.phase_at(points) == STARCH
+        return self.phases_at(points) == STARCH
 
     # -- grids ----------------------------------------------------------------------------
 
@@ -358,7 +361,7 @@ class EndospermStructure(Microstructure):
         not periodic, those cut by its faces counted whole)."""
         rng = np.random.default_rng(seed)
         pts = self.domain.lower + rng.random((int(samples), 3)) * self.domain.lengths
-        ph = self.phase_at(pts)
+        ph = self.phases_at(pts)
         v = self.granule_volumes()
         box = self.domain.volume
         return {

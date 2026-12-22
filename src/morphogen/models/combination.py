@@ -85,20 +85,22 @@ class Combined(Microstructure):
 
     # -- discretization ------------------------------------------------------------------
 
-    def _phases_on(self, grid: Grid) -> np.ndarray:
-        images = [p.voxelize(grid=grid).data for p in self.parts]
+    def _combined(self, phases: list[np.ndarray]) -> np.ndarray:
+        """The phases of the combination from those of its components at the same points."""
+        if self.operation not in ("inclusions", "nested"):
+            return _set_operation(self.operation, [p == 1 for p in phases]).astype(np.uint8)
+        out = phases[0].astype(np.uint8, copy=True)
         if self.operation == "nested":  # each structure fills the phase 1 of the previous
-            out = images[0].astype(np.uint8, copy=True)
-            for img in images[1:]:
+            for own in phases[1:]:
                 inside = out == 1
-                out[inside] = img[inside]
+                out[inside] = own[inside]
             return out
-        if self.operation != "inclusions":
-            return _set_operation(self.operation, [img == 1 for img in images]).astype(np.uint8)
-        out = images[0].astype(np.uint8, copy=True)
-        for img, phase in zip(images[1:], self.inclusion_phases, strict=True):
-            out[img == 1] = phase
+        for own, phase in zip(phases[1:], self.inclusion_phases, strict=True):
+            out[own == 1] = phase
         return out
+
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        return self._combined([p.voxelize(grid=grid).data for p in self.parts])
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
@@ -248,6 +250,10 @@ class Combined(Microstructure):
         if self.operation == "difference":
             return np.maximum(fields[0], -np.minimum.reduce(fields[1:]))
         return -fields[0]
+
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): those of the components there, combined."""
+        return self._combined([p.phases_at(points) for p in self.parts])
 
     def contains(self, points) -> np.ndarray:
         inside = [p.contains(points) for p in self.parts]

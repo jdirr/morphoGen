@@ -21,6 +21,9 @@ One interface gives these functions on grids and at any point:
   (the same values at the centres of the voxels): those that the exact meshes cut and
   that the curved elements follow; NotImplementedError for the structures whose
   functions are those of grids only (:func:`point_functions`);
+* :meth:`~morphogen.models.base.Microstructure.phases_at`: the phase of any point, by the
+  point queries of the structure, the least of these functions, or else an image of its
+  voxels (:func:`phases_of`: of an object of one's own or a function of points too);
 * ``level_set`` and ``level_set_at``: the function of phase 1, on a grid and at points;
   ``implicit_at(phase, points, band)``: one phase of ``phase_level_sets_at``, clipped
   (None without point-wise functions);
@@ -36,6 +39,7 @@ another in an order: the leaves of a dead-leaves model, the osteons of a cross-s
 
 from __future__ import annotations
 
+import inspect
 import math
 
 import numpy as np
@@ -61,6 +65,40 @@ def functions_at(micro, points, reach: float) -> dict[int, np.ndarray]:
         return sets_at(points, reach)
     phi = np.asarray(micro.level_set_at(points, reach), dtype=float)
     return {0: -phi, 1: phi}
+
+
+def phase_of_least(functions: dict[int, np.ndarray]) -> np.ndarray:
+    """The phase of each point (uint8) from the functions of the phases there (``{k:
+    phi_k}``): that of the least function, the only negative one."""
+    first, *others = sorted(functions)
+    least = np.asarray(functions[first], dtype=float)
+    out = np.full(least.shape, first, dtype=np.uint8)
+    for k in others:
+        values = np.asarray(functions[k], dtype=float)
+        out[values < least] = k
+        least = np.minimum(least, values)
+    return out
+
+
+def phases_of(micro, points, spacing: float | None = None) -> np.ndarray:
+    """The phase of each point (rows; int64) of anything that has phases: a structure
+    (:meth:`~morphogen.models.base.Microstructure.phases_at`), an object of one's own with
+    a ``domain`` and either ``contains`` or the functions of its phases
+    (:func:`functions_at`), or a function of the points. ``spacing``: the voxels of the image
+    in which a structure without point queries is read."""
+    points = np.atleast_2d(np.asarray(points, dtype=float))
+    if callable(micro) and not hasattr(micro, "domain"):
+        return np.asarray(micro(points), dtype=np.int64)
+    lookup = getattr(micro, "phases_at", None)
+    if callable(lookup):
+        takes = spacing is not None and "spacing" in inspect.signature(lookup).parameters
+        phases = lookup(points, spacing=spacing) if takes else lookup(points)
+        return np.asarray(phases, dtype=np.int64)
+    if micro.domain.periodic:
+        points = micro.domain.wrap(points)
+    if callable(getattr(micro, "contains", None)):
+        return np.asarray(micro.contains(points), dtype=bool).astype(np.int64)
+    return phase_of_least(functions_at(micro, points, np.inf)).astype(np.int64)
 
 
 def point_functions(micro) -> bool:

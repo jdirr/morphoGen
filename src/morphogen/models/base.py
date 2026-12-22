@@ -9,6 +9,7 @@ resolution, queried point-wise, turned into level-set fields and exported.
 from __future__ import annotations
 
 import dataclasses
+import logging
 from abc import ABC, abstractmethod
 from typing import Any, ClassVar
 
@@ -19,8 +20,11 @@ from morphogen._version import __version__
 from morphogen.distributions import Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
+from morphogen.models.implicit import phase_of_least
 from morphogen.orientations import OrientationDistribution, orientation_from_config
 from morphogen.seeding import SeedLike
+
+log = logging.getLogger("morphogen")
 
 # ----------------------------------------------------------------------------------
 # Parameters
@@ -446,6 +450,55 @@ class Microstructure(ABC):
     def contains(self, points) -> np.ndarray:
         """Whether points lie in phase 1."""
         raise NotImplementedError(f"{type(self).__name__} does not support point queries")
+
+    def phases_at(self, points, spacing: float | None = None) -> np.ndarray:
+        """The phase of each point (rows of ``points``; uint8): at the centres of voxels, that
+        of :meth:`voxelize`. The points of a periodic domain are taken in its box. Exact for
+        the structures that answer at points: by a lookup of their own, by :meth:`contains`
+        (the phases 0 and 1), or as the phase of the least of :meth:`phase_level_sets_at`. The
+        others are read in an image of them made once and kept, of voxels of ``spacing`` (by
+        default 1/128 of the longest edge of the domain)."""
+        points = self._in_box(points)
+        phases = self.implicit_phases()
+        if len(phases) == 1:
+            return np.full(len(points), phases[0], dtype=np.uint8)
+        if phases == [0, 1]:
+            try:
+                return np.asarray(self.contains(points), dtype=bool).astype(np.uint8)
+            except NotImplementedError:
+                pass
+        near = float(np.max(self.domain.lengths)) / 128.0
+        try:  # (only the signs count: the functions are exact near the interfaces)
+            return phase_of_least(self.phase_level_sets_at(points, near))
+        except NotImplementedError:
+            return self._voxels_at(points, near if spacing is None else float(np.min(spacing)))
+
+    def _in_box(self, points) -> np.ndarray:
+        """Points as rows, those outside the box of a periodic domain wrapped into it (the
+        others as they are, to the last digit)."""
+        points = np.asarray(points, dtype=float).reshape(-1, 3)
+        lower, upper = self.domain.lower, self.domain.upper
+        if not self.domain.periodic or not len(points):
+            return points
+        if all(points[:, a].min() >= lower[a] and points[:, a].max() <= upper[a] for a in range(3)):
+            return points
+        out = np.any((points < lower) | (points > upper), axis=1)
+        points = points.copy()
+        points[out] = self.domain.wrap(points[out])
+        return points
+
+    def _voxels_at(self, points: np.ndarray, spacing: float) -> np.ndarray:
+        """The phases of the voxels of an image of the structure that hold points of its box
+        (the nearest ones of points outside it), the image kept for the next points."""
+        images = self.__dict__.setdefault("_lookup_images", {})
+        if spacing not in images:
+            images[spacing] = image = self.voxelize(voxel_size=spacing)
+            log.info("%s: no lookup of its phases at points, read in an image of %s voxels",
+                     self.kind, " x ".join(str(n) for n in image.shape))  # fmt: skip
+        image = images[spacing]
+        index = np.floor((points - np.asarray(image.origin)) / np.asarray(image.spacing))
+        index = np.clip(index.astype(np.int64), 0, np.asarray(image.shape) - 1)
+        return image.data[index[:, 0], index[:, 1], index[:, 2]]
 
     #: A bound of the slope of the functions of :meth:`phase_level_sets_at` (1 for signed
     #: distances, and for their minima and maxima): the adaptive meshes leave unrefined

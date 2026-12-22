@@ -126,7 +126,8 @@ class CellBooleanStructure(Microstructure):
         return np.clip(out, -reach, reach)
 
     def contains(self, points) -> np.ndarray:
-        return self.level_set_at(points, reach=1.0) <= 0.0
+        reach = 1e-3 * float(self.domain.lengths.min())  # (the sign alone)
+        return self.level_set_at(points, reach) <= 0.0
 
     def _grid_points(self, grid: Grid) -> np.ndarray:
         axes = [grid.centers(a) for a in range(3)]

@@ -42,7 +42,7 @@ from scipy import ndimage
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import functions_of_shares, smoothed, steepest
+from morphogen.models.implicit import functions_of_shares, phase_of_least, smoothed, steepest
 from morphogen.seeding import SeedLike, make_rng
 
 WINDOWS = ("origin", "random")
@@ -362,9 +362,7 @@ class ImageStructure(Microstructure):
 
     def phases_at(self, points) -> np.ndarray:
         """The phase of each point."""
-        values = self.phase_level_sets_at(points, 1.0)
-        stack = np.stack([values[k] for k in range(self.n_phases)])
-        return np.argmin(stack, axis=0).astype(np.uint8)
+        return phase_of_least(self.phase_level_sets_at(points, 1.0))
 
     def contains(self, points) -> np.ndarray:
         return self.phases_at(points) == 1

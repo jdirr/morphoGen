@@ -50,6 +50,7 @@ et al. 2018).
 from __future__ import annotations
 
 import math
+import warnings
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -467,8 +468,8 @@ class TissueStructure(LatticeField):
     smooth at any resolution. Planar structures have one cell along their axis.
 
     The age of the tissue, to grade its properties: :attr:`age` at the cells,
-    :meth:`age_at` at any point, :meth:`age_image` on a grid; :meth:`phases_at` gives the
-    phases at an earlier time of the culture, and ``attributes["kinetics"]``, along the
+    :meth:`age_at` at any point, :meth:`age_image` on a grid; :meth:`phases_at_time` gives
+    the phases at an earlier time of the culture, and ``attributes["kinetics"]``, along the
     culture (``time``), the fraction of the cells in the tissue (``tissue_fraction``), that
     of the pores filled (``transformed``) and, for the built-in pores, the tissue of a pore
     from the level set (``pore_tissue``: the area of its section, the volume of a sphere).
@@ -517,7 +518,15 @@ class TissueStructure(LatticeField):
         final = self._interpolated("final", points)
         return {MEDIUM: final, SCAFFOLD: -initial, TISSUE: np.maximum(-final, initial)}
 
-    def _phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points=None, *, t: float | None = None) -> np.ndarray:
+        """The phase of each point (rows; uint8), from the signs of the interpolated
+        distances. A number, or ``t``, is still read as a time, with a FutureWarning: the
+        phases of the cells then are those of :meth:`phases_at_time`."""
+        if t is not None or np.ndim(points) == 0:
+            warnings.warn("phases_at takes points: the phases of the cells at a time t of the "
+                          "culture are given by phases_at_time(t)", FutureWarning,
+                          stacklevel=2)  # fmt: skip
+            return self.phases_at_time(points if t is None else t)
         initial = self._interpolated("initial", points)
         final = self._interpolated("final", points)
         out = np.where(initial >= 0, SCAFFOLD, np.where(final >= 0, TISSUE, MEDIUM))
@@ -594,7 +603,7 @@ class TissueStructure(LatticeField):
             if self._on_lattice(grid):
                 data = self.phases.copy()
             else:
-                data = self._sample(grid, self._phases_at)
+                data = self._sample(grid, self.phases_at)
             return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
         fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
         inside = self._sample(fine, lambda p: self.contains(p).astype(np.float32))
@@ -618,7 +627,7 @@ class TissueStructure(LatticeField):
         tissue): the arrival times extended to the scaffold (the start of the growth) and to
         the medium (the end) are continuous across the interfaces."""
         age = self.time - self._interpolated("arrival", points)
-        return np.where(self._phases_at(points) == TISSUE, age, np.nan)
+        return np.where(self.phases_at(points) == TISSUE, age, np.nan)
 
     def age_image(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The age of the tissue at the centres of the voxels of a grid (by default the
@@ -632,7 +641,7 @@ class TissueStructure(LatticeField):
             data = self._sample(grid, lambda p: self.age_at(p).astype(np.float32))
         return VoxelImage.from_grid(data, grid, name="age", metadata=self.image_metadata())
 
-    def phases_at(self, t: float) -> np.ndarray:
+    def phases_at_time(self, t: float) -> np.ndarray:
         """The phases of the cells at the time ``t`` of the culture (up to the end)."""
         out = np.where(self.initial >= 0, SCAFFOLD, MEDIUM).astype(np.uint8)
         out[(self.initial < 0) & (self.arrival <= float(t))] = TISSUE
@@ -1040,7 +1049,8 @@ class TissueGrowth(Model):
         """The phases of the lattice of the domain at ``frames`` evenly spaced times of the
         culture, from its start to its end (the realization of ``generate(domain, seed)``)."""
         micro = self.generate(domain, seed)
-        return [micro.phases_at(t) for t in np.linspace(0.0, self.time, max(2, int(frames)))]
+        times = np.linspace(0.0, self.time, max(2, int(frames)))
+        return [micro.phases_at_time(t) for t in times]
 
     # -- theory --------------------------------------------------------------------------
 

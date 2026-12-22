@@ -157,13 +157,15 @@ class HarmonicStructure(Microstructure):
             out[core] = found
         return out
 
-    def phase_at(self, points) -> np.ndarray:
-        """The phase of each point: 1 in a core, 2 in a shell."""
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): 1 in a core, 2 in a shell."""
         _, _, depth = self._where(points)
         return np.where(depth < self.shell, 2, 1).astype(np.uint8)
 
+    phase_at = phases_at
+
     def contains(self, points) -> np.ndarray:
-        return self.phase_at(points) == 1
+        return self.phases_at(points) == 1
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The function of the shells, the distance to the boundary of the particle less the
@@ -200,12 +202,12 @@ class HarmonicStructure(Microstructure):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         ss = int(supersampling)
         if ss == 1:
-            data = self._on_grid(grid, self.phase_at)
+            data = self._on_grid(grid, self.phases_at)
             return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
         fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        ph = (self._on_grid(fine, self.phase_at) == 1).astype(np.float32)
+        ph = (self._on_grid(fine, self.phases_at) == 1).astype(np.float32)
         nx, ny, nz = grid.shape
         data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
@@ -234,7 +236,7 @@ class HarmonicStructure(Microstructure):
         """The fraction of the shells, at random points of the domain."""
         rng = np.random.default_rng(seed)
         pts = self.domain.lower + rng.random((int(samples), 3)) * self.domain.lengths
-        return float(np.mean(self.phase_at(pts) == 2))
+        return float(np.mean(self.phases_at(pts) == 2))
 
     def summary(self) -> dict:
         out = {

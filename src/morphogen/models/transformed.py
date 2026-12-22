@@ -293,11 +293,14 @@ class TransformedStructure(Microstructure):
         out[idx[plate]] = t[f"{key}_label"][colony[plate]]
         return out
 
-    def phase_at(self, points) -> np.ndarray:
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): that of its label."""
         return self.label_phase[self.label_of(points)]
 
+    phase_at = phases_at
+
     def contains(self, points) -> np.ndarray:
-        return self.phase_at(points) == 1
+        return self.phases_at(points) == 1
 
     # -- grids ----------------------------------------------------------------------------
 

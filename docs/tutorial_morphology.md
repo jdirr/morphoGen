@@ -37,7 +37,7 @@ the cube would say of it:
 
 ```python
 points = np.array([[6.0, 6.0, 6.0], [1.0, 2.0, 3.0], [9.5, 0.2, 4.0]])
-print(mm.phases_at(micro, points))  # [1 0 1]
+print(micro.phases_at(points))  # [1 0 1]
 print(micro.level_set_at(points, 2.0))  # [-0.626  0.153 -0.043]
 ```
 
