@@ -105,6 +105,33 @@ def test_export_beams(tmp_path):
         mg.export(part, tmp_path / "beams.stl", beams=True)
 
 
+def test_export_the_wires_of_a_strand_as_beams(tmp_path):
+    """All the wires, of whatever phase, and the beams of a network: the spherocylinders of
+    the file hold the points of the solid, and no others."""
+    strand = {"type": "strand", "layers": [
+        {"wires": 1, "radius": 1.0}, {"wires": 6, "radius": 0.95, "lay_length": 20.0}]}  # fmt: skip
+    beams = {"type": "scale_rich_network", "n_ligaments": 30, "dimension": 3,
+             "element": "beams", "initial_thickness": 1.0}  # fmt: skip
+    points = np.random.default_rng(0).random((3000, 3)) * 8.0
+    for config, solid in ((strand, (1, 2)), (beams, (1,))):
+        domain = mg.Domain(size=8.0, periodic=False, unit="mm")
+        part = mg.models.model_from_config(config).generate(domain, seed=1)
+        assert part.solid_phases == solid
+        out = mg.export(part, tmp_path / "beams.3mf", beams=True)
+        assert check_3mf(out) == []
+        (lat,) = read_3mf(out)["lattices"]
+        a, b = (lat["vertices"][lat["beams"][:, k]] for k in (0, 1))
+        inside = np.zeros(len(points), dtype=bool)
+        for start, end, radius in zip(a, b, lat["radii"][:, 0], strict=True):
+            axis = end - start
+            t = np.clip((points - start) @ axis / (axis @ axis), 0.0, 1.0)
+            inside |= np.linalg.norm(points - start - t[:, None] * axis, axis=1) <= radius
+        assert np.mean(inside != np.isin(part.phases_at(points), solid)) < 1e-3
+        assert 0.02 < inside.mean() < 0.98
+        with pytest.raises(ValueError, match="all the solid"):
+            mg.export(part, tmp_path / "beams.3mf", beams=True, solid=0)
+
+
 def test_export_with_printability(tmp_path):
     part = lattice(cell="cubic", radius=0.1)  # struts thinner than the walls of the process
     with pytest.warns(UserWarning, match="not printable"):

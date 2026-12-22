@@ -162,6 +162,29 @@ def test_damask_gives_each_grain_its_phase(tmp_path, config):
     with pytest.raises(ValueError, match="every voxel needs a grain"):
         none = grains.with_data(grains.data - 1)
         io.write_damask(tmp_path / "g", none, micro.orientations, micro.label_phases)
+    # the files of a run, of all these models, whose image is that of the grains
+    run = {"model": config, "domain": {"size": 8.0}, "seed": 1, "voxels": {"shape": 16},
+           "outputs": {"directory": str(tmp_path), "name": "g", "damask": True}}  # fmt: skip
+    outdir = pipeline.run(load_config(run))
+    written = io.load_image(outdir / "g_0000_damask.vti", "material").data
+    assert written.shape == (16, 16, 16) and (outdir / "g_0000_damask_material.yaml").exists()
+
+
+def test_damask_files_without_a_phase_between_the_grains(tmp_path):
+    """The labels of a tessellation with boundaries are those of its cells: files that would
+    lose the phase of the boundaries are refused."""
+    model = {"type": "voronoi", "n_cells": 6, "crystal_orientations": True}
+    thick = mg.models.model_from_config({**model, "boundary_thickness": 0.2})
+    micro = thick.generate(mg.Domain.cube(1.0), seed=1)
+    image = micro.voxelize(8)
+    grains, orientations = micro.labels(8), micro.orientations
+    with pytest.raises(ValueError, match="a phase between the grains"):
+        io.write_damask(tmp_path / "g", grains, orientations, micro.label_phases, image=image)
+    assert not list(tmp_path.iterdir())
+    data = {"model": {**model, "boundary_thickness": 0.2}, "domain": {"size": 1.0},
+            "voxels": {"shape": 8}, "outputs": {"damask": True}}  # fmt: skip
+    with pytest.raises(ConfigError, match="no phase between them"):
+        load_config(data)
 
 
 def test_xdmf_images_and_chunked_volumes(tmp_path):

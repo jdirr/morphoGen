@@ -228,10 +228,18 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         for view in viz.figures:  # the triangles drawn by matplotlib, not VTK
             if view.group in ("mesh", "result", "path"):
                 view.vtk = False
-    if (outputs.damask or outputs.neper) and not model.meshed_by_grains:
-        raise ConfigError("outputs.damask, outputs.neper: Voronoi and Laguerre tessellations only")
-    if outputs.damask and not getattr(model, "crystal_orientations", False):
-        raise ConfigError("outputs.damask: the grains need orientations (crystal_orientations)")
+    if outputs.neper and not model.meshed_by_grains:
+        raise ConfigError("outputs.neper: Voronoi and Laguerre tessellations only")
+    if outputs.damask and not (
+        getattr(model, "crystal_orientations", False)
+        or getattr(getattr(model, "grains", None), "crystal_orientations", False)
+    ):
+        raise ConfigError(
+            "outputs.damask: a model of grains with orientations (the tessellations with "
+            "crystal_orientations: true, the EBSD maps...)"
+        )
+    if outputs.damask and getattr(model, "grain_boundary_phase", None) is not None:
+        raise ConfigError("outputs.damask: grains only, no phase between them")
     if outputs.amitex is not None:
         if homog is None:
             raise ConfigError("outputs.amitex: give the materials (homogenization section)")

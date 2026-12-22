@@ -280,6 +280,7 @@ def write_damask(
     *,
     phase_names: dict | None = None,
     materials: dict | None = None,
+    image: VoxelImage | None = None,
 ) -> list[Path]:
     """DAMASK grid solver inputs: ``<stem>.vti`` (``material`` of each voxel: its grain,
     numbered from 0 over the grains present) and ``<stem>_material.yaml`` (homogenization
@@ -289,7 +290,8 @@ def write_damask(
     ``phase_names``: the names of the phases; ``materials`` (phase ->
     :class:`~morphogen.homogenization.Material`) fills the elastic constants of the crystals
     (``Hooke``, in the units of the materials: DAMASK expects pascals); the plastic behaviour
-    is left to the user."""
+    is left to the user. ``image``: the phases of the voxels, refused when they are not all
+    those of their grains (a phase between the grains, a coating: files without it)."""
     from morphogen.io.vtk import write_vti
 
     stem = Path(stem)
@@ -308,6 +310,9 @@ def write_damask(
         if phases.shape != (len(orientations),):
             raise ValueError(f"grain_phases: one phase per grain label, as the orientations "
                              f"({len(orientations)}), got {phases.size}")  # fmt: skip
+    if image is not None and not np.array_equal(phases[labels], image.data):
+        raise ValueError("DAMASK: the voxels have other phases than those of their grains (a "
+                         "phase between the grains...), which the files would lose")  # fmt: skip
     names = {int(p): f"phase_{int(p)}" for p in np.unique(phases[used])}
     names.update({int(k): str(v) for k, v in (phase_names or {}).items()})
     grid = grains.with_data(inverse.reshape(labels.shape).astype(np.int32), name="material")

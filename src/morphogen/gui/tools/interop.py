@@ -1113,6 +1113,7 @@ def mesh_formats(p: dict, ctx) -> dict:
                 orientations,
                 micro.label_phases,
                 phase_names=phases,
+                image=image,
             )
             notes.append((f"{name}_damask.vti, {name}_damask_material.yaml", _NOTES["damask"]))
         if images:

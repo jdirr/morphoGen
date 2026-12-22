@@ -813,6 +813,7 @@ def _voxel_outputs(
             micro.orientations,
             micro.label_phases,
             materials=homog.materials if homog is not None else None,
+            image=image,
         )
     if out.amitex is not None:
         homog = cfg.homogenization

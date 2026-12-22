@@ -275,18 +275,23 @@ def _merged(points: np.ndarray, tol: float) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _lattice(beams) -> dict:
-    """The beam lattice of a union of spheres and segments, or of a mapping ``{"vertices",
-    "beams", "radii", "balls", "cap", "clip"}``: its vertices, beams (pairs of vertices),
-    radii at both ends, cap, balls ``{vertex: radius}`` and clipping box (or None)."""
+    """The beam lattice of a union of spheres and segments (the wires of a strand, the beams
+    of a network), or of a mapping ``{"vertices", "beams", "radii", "balls", "cap",
+    "clip"}``: its vertices, beams (pairs of vertices), radii at both ends, cap, balls
+    ``{vertex: radius}`` and clipping box (or None)."""
     if isinstance(beams, Mapping):
         return _lattice_mapping(beams)
     if not (hasattr(beams, "segments") and hasattr(beams, "domain")):
         raise TypeError("beams: a union of spheres and segments (PrimitiveUnion) or a mapping")
     from scipy.spatial import cKDTree
 
-    from morphogen.primitives import with_periodic_images
+    from morphogen.primitives import Segments, with_periodic_images
 
     domain, segments, spheres = beams.domain, beams.segments, getattr(beams, "spheres", None)
+    if callable(segments):
+        segments = segments()
+        if not isinstance(segments, Segments):  # of the wires: starts, ends, radii...
+            segments = Segments(*segments[:3])
     has_spheres = spheres is not None and len(spheres) > 0
     if not len(segments):
         raise ValueError("beams: the union has no segments (a beam lattice is made of struts)")
@@ -2242,8 +2247,8 @@ def write_part(
       box, its triangles turned outward (the part is the box of the domain), one body
       ``part`` of the 3MF package;
     * ``beams=True``: the struts of a union of spherocylinders (the strut lattices, open
-      foams, networks and aperiodic tilings) as a beam lattice of 3MF, exact and compact,
-      instead of their surface;
+      foams, networks and aperiodic tilings), or all the wires of a strand or a rope, as a
+      beam lattice of 3MF, exact and compact, instead of their surface;
     * ``printability``: the name of a process, or a mapping of its options (``process``,
       ``fixes``, ``strict``, ``build``, ``checks``, ``voxel_size``, ``solid`` and limits
       of the process with their units): the part is checked
@@ -2257,6 +2262,7 @@ def write_part(
     the path written, or the paths (the part first) with reports."""
     from morphogen.io.meshes import write_stl
     from morphogen.models.base import Microstructure
+    from morphogen.models.implicit import solid_phases_of
 
     path = Path(path)
     suffix = path.suffix.lower()
@@ -2294,9 +2300,10 @@ def write_part(
                 raise ValueError(message)
             warnings.warn(message, stacklevel=3)
     if beams:
-        segments = getattr(part, "segments", None)
-        if segments is None or suffix != ".3mf":
+        if getattr(part, "segments", None) is None or suffix != ".3mf":
             raise ValueError("beams: the struts of a union of spherocylinders, as 3MF")
+        if set(solid_phases_of(part, solid)) != set(part.solid_phases):
+            raise ValueError("solid: the beams are those of all the solid of the part")
         written.insert(0, write_3mf(path, beams=part, unit=unit_3mf(unit), title=title))
         return written[0] if len(written) == 1 else written
     mesh = part_surface(part, voxel_size=voxel_size, shape=shape, solid=solid)

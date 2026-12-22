@@ -79,7 +79,7 @@ outputs:
   periodic_pairs: true
   periodic_equations: true   # *EQUATION files for the meshes written (periodic domains;
                        # the plane elements of the meshes of the plane too)
-  damask: true         # tessellations with orientations: DAMASK grid and material file
+  damask: true         # grains with orientations: DAMASK grid and material file
   neper: true          # tessellations: Neper seeds, weights, orientations, command
   amitex: true         # AMITEX_FFTP runs of the image (needs homogenization), or options:
                        # {fields, tolerance, elastic_only, processes, library}; the
