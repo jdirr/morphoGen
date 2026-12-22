@@ -31,6 +31,7 @@ morphogen.analysis: Capacity
 morphogen.analysis: Components
 morphogen.analysis: DirectionalPercolation
 morphogen.analysis: Fabric
+morphogen.analysis: FibreOrientation
 morphogen.analysis: Fire
 morphogen.analysis: FloodingTree
 morphogen.analysis: Granulometry
@@ -81,6 +82,7 @@ morphogen.analysis: directional_percolation
 morphogen.analysis: erosion
 morphogen.analysis: euler_characteristic
 morphogen.analysis: fabric_tensor
+morphogen.analysis: fibre_orientation
 morphogen.analysis: flooding_tree
 morphogen.analysis: geodesic_distance
 morphogen.analysis: geometric_tortuosity
@@ -101,6 +103,7 @@ morphogen.analysis: nearest_motif
 morphogen.analysis: nearest_tiling
 morphogen.analysis: opening
 morphogen.analysis: order_descriptors
+morphogen.analysis: orientation_average
 morphogen.analysis: particle_sizes
 morphogen.analysis: percolation_anisotropy
 morphogen.analysis: percolation_exponent
@@ -126,6 +129,7 @@ morphogen.analysis: solid_particles
 morphogen.analysis: specific_surface
 morphogen.analysis: steinhardt
 morphogen.analysis: structure_factor
+morphogen.analysis: structure_tensor
 morphogen.analysis: two_point_cluster
 morphogen.analysis: unfold_sections
 morphogen.analysis: volume_fraction
@@ -162,6 +166,27 @@ morphogen.analysis.covariance.AxisFunction(lags, values, volume_fraction)
 morphogen.analysis.covariance.AxisFunction.mean(self)
 morphogen.analysis.covariance.covariance(image, phase=1, *, max_lag=None, periodic=None)
 morphogen.analysis.covariance.covariance_map(image, phase=1)
+morphogen.analysis.fibre_orientation.COMPONENTS
+morphogen.analysis.fibre_orientation.FibreOrientation(directions, voxels, eigenvalues, shape, spacing, noise_scale, integration_scale, _tensors=None)
+morphogen.analysis.fibre_orientation.FibreOrientation.a2
+morphogen.analysis.fibre_orientation.FibreOrientation.a4
+morphogen.analysis.fibre_orientation.FibreOrientation.angles(self, direction=None)
+morphogen.analysis.fibre_orientation.FibreOrientation.count
+morphogen.analysis.fibre_orientation.FibreOrientation.field(self)
+morphogen.analysis.fibre_orientation.FibreOrientation.fit(self, law='von_mises_fisher', *, axis=None, sample=200000, seed=0)
+morphogen.analysis.fibre_orientation.FibreOrientation.histogram(self, bins=None, direction=None)
+morphogen.analysis.fibre_orientation.FibreOrientation.mean_direction
+morphogen.analysis.fibre_orientation.FibreOrientation.misalignment
+morphogen.analysis.fibre_orientation.FibreOrientation.ply_bounds(self, stiffness)
+morphogen.analysis.fibre_orientation.FibreOrientation.summary(self)
+morphogen.analysis.fibre_orientation.FibreOrientation.tensors(self)
+morphogen.analysis.fibre_orientation.FibreOrientation.tilts(self, reference=None, direction=None)
+morphogen.analysis.fibre_orientation.TRUNCATE
+morphogen.analysis.fibre_orientation.fibre_orientation(image, *, mask=None, noise_scale=None, integration_scale=None, periodic=None, trim=False, slab=64)
+morphogen.analysis.fibre_orientation.orientation_average(stiffness, a2, a4)
+morphogen.analysis.fibre_orientation.structure_tensor(image, *, noise_scale=None, integration_scale=None, periodic=None, slab=64)
+morphogen.analysis.fibre_orientation.ti_invariants(tensor)
+morphogen.analysis.fibre_orientation.ti_tensor(b, a2, a4)
 morphogen.analysis.flooding.FloodingTree(levels, parents, positions, n_leaves, shape)
 morphogen.analysis.flooding.FloodingTree.children(self)
 morphogen.analysis.flooding.FloodingTree.depths(self)
@@ -334,6 +359,7 @@ morphogen.analysis.stereology.consistent_shape(sections, rotation=None)
 morphogen.analysis.stereology.saltykov_matrix(n)
 morphogen.analysis.stereology.section_scales(shape=(1.0, 1.0), rotation=None, axis=2)
 morphogen.analysis.stereology.section_sizes(image, phase=1, axis=2, *, separate=False, prominence=None, min_radius=0.0, periodic=None)
+morphogen.analysis.stereology.separate_sections(sections, spacing=(1.0, 1.0), prominence=None)
 morphogen.analysis.stereology.shape_consistency(sections, shape=(1.0, 1.0), rotation=None)
 morphogen.analysis.stereology.unfold_sections(sections, *, shape=(1.0, 1.0), rotation=None, bins=20, classes=None, percentile=99.0)
 morphogen.analysis.surface.DIRECTIONS_13
@@ -4706,6 +4732,28 @@ morphogen.laminates.failure.discount(ply, mode)
 morphogen.laminates.failure.failure_index(ply, stress, criterion=None, *, f12=None, transverse_shear=None)
 morphogen.laminates.failure.strength_ratio(ply, stress, residual=None, criterion=None, **kwargs)
 morphogen.laminates.failure.strength_ratios(ply, stresses, residuals=None, criterion=None, **kwargs)
+morphogen.laminates.kinking.ANGLE_STEP
+morphogen.laminates.kinking.KinkingResult(strength, strain, strains, stress, angles, weights, peaks, average_strains=None)
+morphogen.laminates.kinking.KinkingResult.mean_angle_strength
+morphogen.laminates.kinking.KinkingResult.ply(self, ply)
+morphogen.laminates.kinking.KinkingResult.stress_at(self, strain)
+morphogen.laminates.kinking.SHEAR_MODULI
+morphogen.laminates.kinking.ShearLaw(G, tau_y, n, source='')
+morphogen.laminates.kinking.ShearLaw.coefficient
+morphogen.laminates.kinking.ShearLaw.compliance(self, tau)
+morphogen.laminates.kinking.ShearLaw.fit(cls, gamma, tau, *, G=None, source='')
+morphogen.laminates.kinking.ShearLaw.from_coefficient(cls, G, K, tau_ref, n, *, source='')
+morphogen.laminates.kinking.ShearLaw.from_config(cls, config)
+morphogen.laminates.kinking.ShearLaw.from_matrix(self, fibre_fraction)
+morphogen.laminates.kinking.ShearLaw.gamma(self, tau)
+morphogen.laminates.kinking.ShearLaw.gamma_y
+morphogen.laminates.kinking.ShearLaw.tau(self, gamma, *, tol=1e-12)
+morphogen.laminates.kinking.ShearLaw.to_config(self)
+morphogen.laminates.kinking.im7_8552_shear_curves()
+morphogen.laminates.kinking.kink_curve(ply, law, angle, *, softening=0.0, taus=None, modulus='secant')
+morphogen.laminates.kinking.kinking_strength(ply, law, misalignment, *, softening=None, step=0.01, max_angle=None, max_strain=None, strain_steps=4000, taus=None, modulus='secant', gauge=None)
+morphogen.laminates.kinking.misalignment_weights(misalignment, *, step=0.01, max_angle=None)
+morphogen.laminates.kinking.peak(law, angle, *, band_angle=0.0, transverse_ratio=None)
 morphogen.laminates.optimize.Evaluation(genes, laminate, objective, violation, details=<factory>)
 morphogen.laminates.optimize.Evaluation.feasible
 morphogen.laminates.optimize.LaminateDesign(options, slots, loads=(), *, objective='mass', panel=None, buckling_factor=None, stiffness=None, rules=None, buckling='whitney')
@@ -9634,6 +9682,26 @@ morphogen.morphology.boolean_checks.Check.as_dict(self)
 morphogen.morphology.boolean_checks.HYPOTHESES
 morphogen.morphology.boolean_checks.VERDICTS
 morphogen.morphology.boolean_checks.boolean_checks(image, phase=1, *, false_alarm=0.001, z=None, rtol=0.05, euler_rtol=0.25, blocks=None, floor=0.05, max_size=None)
+morphogen.morphology.fibre_tracking.AREA_REACH
+morphogen.morphology.fibre_tracking.ASSIGNMENTS
+morphogen.morphology.fibre_tracking.DETECTIONS
+morphogen.morphology.fibre_tracking.FibreTracks(axis, fibre, slice, centre, area, spacing, origin, shape, gaps, cut=None, merged=None, stitches=0)
+morphogen.morphology.fibre_tracking.FibreTracks.angles(self, *, smoothing=None, min_slices=2)
+morphogen.morphology.fibre_tracking.FibreTracks.centreline(self, i, *, smoothing=0.0)
+morphogen.morphology.fibre_tracking.FibreTracks.count
+morphogen.morphology.fibre_tracking.FibreTracks.identify(self, *, smoothing=None, min_fraction=0.8, calibrate=True, seed=0)
+morphogen.morphology.fibre_tracking.FibreTracks.periodic(self, *, radius=None, smoothing=None, min_fraction=0.9, min_gap=0.0, stride=None, max_steps=4000)
+morphogen.morphology.fibre_tracking.FibreTracks.plane_axes
+morphogen.morphology.fibre_tracking.FibreTracks.radii(self)
+morphogen.morphology.fibre_tracking.FibreTracks.slices_of(self, i)
+morphogen.morphology.fibre_tracking.FibreTracks.span(self)
+morphogen.morphology.fibre_tracking.FibreTracks.structure(self, *, radius=None, smoothing=None, min_slices=2)
+morphogen.morphology.fibre_tracking.FibreTracks.whole(self)
+morphogen.morphology.fibre_tracking.MEMORY
+morphogen.morphology.fibre_tracking.MERGED_AREA
+morphogen.morphology.fibre_tracking.SCORES
+morphogen.morphology.fibre_tracking.model_centrelines(micro, heights)
+morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, max_gap=2, assignment='optimal', stitch=None, detect='sections', radius=None, score='contrast', min_score=None)
 morphogen.morphology.identification.CANDIDATES
 morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
 morphogen.morphology.identification.Candidate.total
@@ -9807,6 +9875,7 @@ morphogen.orientations.Beta(beta=1.0, axis=(0.0, 0.0, 1.0))
 morphogen.orientations.Beta.quadrature(self, n=24)
 morphogen.orientations.Beta.sample(self, rng, n)
 morphogen.orientations.Beta.to_config(self)
+morphogen.orientations.FITTED_LAWS
 morphogen.orientations.Girdle(sigma=0.4, axis=(0.0, 0.0, 1.0))
 morphogen.orientations.Girdle.quadrature(self, n=24)
 morphogen.orientations.Girdle.sample(self, rng, n)
@@ -9828,6 +9897,7 @@ morphogen.orientations.OrientationDistribution()
 morphogen.orientations.OrientationDistribution.quadrature(self, n=24)
 morphogen.orientations.OrientationDistribution.sample(self, rng, n)
 morphogen.orientations.OrientationDistribution.to_config(self)
+morphogen.orientations.OrientationFit(law, log_likelihood, ks, count)
 morphogen.orientations.Planar(normal=(0.0, 0.0, 1.0))
 morphogen.orientations.Planar.quadrature(self, n=24)
 morphogen.orientations.Planar.sample(self, rng, n)
@@ -9839,9 +9909,11 @@ morphogen.orientations.VonMisesFisher.to_config(self)
 morphogen.orientations.angle_weights(orientation, direction=None, n=24, *, grid=False)
 morphogen.orientations.euler_to_matrix(euler, *, degrees=True)
 morphogen.orientations.fibre_orientations(rng, n, law, *, degrees=True)
+morphogen.orientations.fit_orientation(axes, law='von_mises_fisher', *, weights=None, axis=None)
 morphogen.orientations.half_sphere(n=6)
 morphogen.orientations.matrix_to_euler(g, *, degrees=True)
 morphogen.orientations.orientation_from_config(value, name='orientation')
+morphogen.orientations.orientation_tensors(axes, weights=None)
 morphogen.orientations.orthonormal_basis(directions)
 morphogen.orientations.random_orientations(rng, n, *, degrees=True)
 morphogen.orientations.uniform_unit_vectors(rng, n)
@@ -10665,6 +10737,26 @@ morphogen.validation.dvc_challenge.fetch(names, directory, *, timeout=600.0, lar
 morphogen.validation.dvc_challenge.noise_results(path)
 morphogen.validation.dvc_challenge.paper_axes(vector)
 morphogen.validation.dvc_challenge.volumes(path, *, names=None)
+morphogen.validation.fibre_scans.EMERSON
+morphogen.validation.fibre_scans.EMERSON_FILES
+morphogen.validation.fibre_scans.EMERSON_URL
+morphogen.validation.fibre_scans.JEPPESEN
+morphogen.validation.fibre_scans.JEPPESEN_FILES
+morphogen.validation.fibre_scans.JEPPESEN_MARGIN
+morphogen.validation.fibre_scans.JEPPESEN_REACH
+morphogen.validation.fibre_scans.JEPPESEN_RECORD
+morphogen.validation.fibre_scans.detection_rate(found, reference, *, tolerance, margin=0.0, shape=None)
+morphogen.validation.fibre_scans.emerson_centre_lines(path)
+morphogen.validation.fibre_scans.emerson_orientation(lines, *, processed=False, depth=None, difference=None)
+morphogen.validation.fibre_scans.emerson_scan(path, *, region=True)
+morphogen.validation.fibre_scans.emerson_test_slice(path)
+morphogen.validation.fibre_scans.fetch_emerson(directory, *, timeout=600.0)
+morphogen.validation.fibre_scans.fetch_jeppesen(directory, samples=('pultruded', 'prepreg'), *, timeout=600.0)
+morphogen.validation.fibre_scans.jeppesen_mask(volume, *, threshold=None, bins=1024)
+morphogen.validation.fibre_scans.jeppesen_orientation(volume, mask, sample, *, block=64, step=1)
+morphogen.validation.fibre_scans.jeppesen_volume(path, sample)
+morphogen.validation.fibre_scans.read_txm(path, *, images=None, rows=None, columns=None)
+morphogen.validation.fibre_scans.streamed_members(path, prefixes=('',))
 morphogen.validation.heather.ARCHIVE
 morphogen.validation.heather.MD5
 morphogen.validation.heather.MEMBER

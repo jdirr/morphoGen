@@ -173,6 +173,16 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   curves, landscapes, persistence images, total persistence and entropy, the bottleneck
   and Wasserstein distances between diagrams ([below](#persistent-homology); [theory
   notes](theory.md) §312).
+* **Orientation of fibres** (`analysis.fibre_orientation`): the fibre direction of each
+  voxel of a scan or of a phase by the structure tensor, the mean direction, the
+  misalignment (its RMS, its law, its tilts in two planes), the orientation tensors `a2` and
+  `a4`, the von Mises–Fisher, beta or girdle law of `orientations` fitted to them, and
+  Voigt's and Reuss's stiffness of a ply whose fibres follow them ([below](#the-orientation-of-fibres);
+  [theory notes](theory.md) §325; the measure `fibre_orientation` of configurations);
+  the fibres tracked one by one through the slices of a scan
+  (`morphology.fibre_tracking`), their centre lines, a realization of them for the solvers
+  and the parameters of `long_fibers` identified ([below](#fibres-tracked-through-a-scan);
+  §327).
 * **Stereology**: section sizes and Saltykov's unfolding of the size distribution of
   spheres or oriented ellipsoids.
 * **Small-angle scattering** (`analysis.scattering`): the intensity that a phase scatters
@@ -233,6 +243,94 @@ diagrams, the bottleneck distance never more than the largest difference of thei
 The measure `persistence` of configuration files writes, for each dimension, the pairs that
 last longer than a voxel per unit volume, their mean and longest lifetimes and their
 persistent entropy.
+
+### The orientation of fibres
+
+`fibre_orientation(image, mask=...)` takes the gradient of the grey levels by derivatives of
+a Gaussian at `noise_scale`, averages its outer product over a Gaussian window of
+`integration_scale`, and gives each voxel of the mask the eigenvector of the smallest
+eigenvalue: the direction along which the image varies least. Both scales are lengths of
+the image.
+
+```python
+import morphogen as mg
+from morphogen.analysis import fibre_orientation
+from morphogen.laminates.plies import catalog
+
+domain = mg.Domain(size=(20.0, 20.0, 32.0), periodic=True)
+fibres = mg.models.LongFibers(
+    volume_fraction=0.55, radius=2.0, misalignment=4.0, waviness_length=16.0
+).generate(domain, seed=5)
+image = fibres.voxelize(shape=(40, 40, 64), supersampling=4)  # partial volumes
+o = fibre_orientation(image, mask=image.data > 0.5, noise_scale=0.5, integration_scale=1.0)
+print(o.mean_direction, o.misalignment)  # along z, about 4 degrees RMS
+through, across = o.tilts(reference=(1.0, 0.0, 0.0))  # signed angles in xz and yz
+fit = o.fit("von_mises_fisher")  # a law for the fibre models
+print(fit.law.to_config(), fit.log_likelihood)
+bounds = o.ply_bounds(catalog()["as4_3501_6"])  # Voigt and Reuss, 6 x 6
+print(bounds["voigt"][2, 2], bounds["reuss"][2, 2])
+```
+
+The scales are a compromise that the theory notes measure on virtual scans of wavy fibres
+of known directions (§325): the window averages away the waviness shorter than itself, the
+noise adds a spread of its own that a narrow window keeps. On a clean scan, a window of 0.4
+to 0.6 fibre radius gives the RMS misalignment within 2 %; on a noisy one (500 photons per
+pixel), a window of a radius. `trim=True` drops the voxels near the faces of an image that
+is not periodic, where the filters see past its edge; `fit` compares the von Mises–Fisher,
+beta and girdle laws by their mean log-likelihoods. The measure `fibre_orientation` of
+configuration files writes the mean direction, the RMS misalignment and its 95th
+percentile, and the eigenvalues of `a2`.
+
+### Fibres tracked through a scan
+
+`track_fibres(image)` follows each fibre of a unidirectional composite through the slices
+of an image normal to its `axis` (z by default). It takes a phase of a phase image, or a
+grey image above a threshold (Otsu's by default). Touching sections are split by the
+watershed. The centroids of each slice are linked to the predictions of the fibres, slices
+missed are bridged, and sections merged with a neighbour's are shared or passed by. Tracks
+broken for up to two diameters are stitched back (`stitch`).
+
+`detect="templates"` finds the fibres of each slice by a template instead: a disc of the
+fibre's `radius` (found if not given) against a darker surround, matched to the grey levels.
+It finds touching fibres that the watershed merges, and it holds at four pixels across a
+fibre, where the sections fail. On the hand-marked slice of Emerson et al. (2017) it finds
+99.7 % of the fibres against 97.3 % for the sections (§337). `score="likelihood"` is the
+score of Creveling et al. (2019), which merges touching fibres.
+
+```python
+import morphogen as mg
+from morphogen.morphology.fibre_tracking import track_fibres
+
+domain = mg.Domain(size=(40.0, 40.0, 80.0), periodic=True)
+model = mg.models.LongFibers(
+    volume_fraction=0.45, radius=2.5, misalignment=3.0, waviness_length=12.0
+)
+fibres = model.generate(domain, seed=4)
+image = fibres.voxelize(shape=(80, 80, 160), supersampling=4)  # partial volumes
+tracks = track_fibres(image, threshold=0.5)
+tracks.count, tracks.centreline(0)[:3]  # the fibres, a centre line (x, y, z)
+measured = tracks.structure()  # the fibres measured, a realization
+found = tracks.identify()  # long_fibers identified from them
+found["misalignment"], found["waviness_length"], found["radius"]
+more = found["model"].generate(domain, seed=1)  # more of the same, periodic
+```
+
+For a scan, `denoise` smooths it first: about a voxel removes the noise that would make the
+watershed split its sections, and more merges neighbours (§327 measures both). The templates
+need no smoothing: they average the noise over the disc. `identify`
+uses the fibres that span most of the slices and stay clear of the frame. The waviness
+length is fitted to the correlation of their displacements along the axis, once their means
+are taken off. The transverse correlation is fitted across pairs of fibres. The
+misalignment is measured on centre lines smoothed by a radius and calibrated on a
+realization of the model. `model_centrelines` gives the exact centre lines of a realization
+of `long_fibers`, the truth against which §327 checks the tracks.
+
+`tracks.periodic()` makes the fibres measured a cell periodic along its three axes, for the
+FFT solver and the periodic element. Sections cut by the frame are put back whole, and the
+fibres whose centre lies in the box are kept, each once. Each fibre's drift over the
+height is taken off so that it closes on itself, and the overlaps that the seams of the
+torus bring are removed. The cell is a periodic image of the region, not the region; its
+summary says what was moved or left out (§328).
 
 ## Printability for additive manufacturing
 

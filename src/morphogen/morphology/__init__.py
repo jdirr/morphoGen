@@ -27,7 +27,10 @@ random closed sets without the bias of a discretization:
   the particles that models of their own take;
 * :mod:`morphogen.morphology.reconstruction`: structures rebuilt from their descriptors by
   gradient descent (the two-point probability at every lag, the lineal paths), towards the
-  closed forms of a model or the measures of an image — a volume from a section.
+  closed forms of a model or the measures of an image — a volume from a section;
+* :mod:`morphogen.morphology.fibre_tracking`: the fibres of a unidirectional composite
+  tracked through the slices of a scan, their centre lines, a realization of them and the
+  parameters of the model ``long_fibers`` identified from them.
 """
 
 from morphogen.morphology.balls import (
