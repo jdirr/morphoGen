@@ -694,10 +694,10 @@ def homogenize(
     their FORC distribution (its peak, the irreversible share of the magnetization).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
-    a mapping of its parameters with the options ``staggered_tol``, ``max_staggered`` and
-    ``acceleration`` of its solver): the ``paths`` are followed by the phase-field method of brittle
+    a mapping of its parameters with the options of its solver: :data:`FRACTURE_OPTIONS`, given
+    there or in ``nonlinear``): the ``paths`` are followed by the phase-field method of brittle
     fracture (:mod:`morphogen.fracture.phasefield`), the phases elastic, to the residual
-    ``tol`` if it is given (by default, the phase field's own, 1e-7), and
+    ``tol`` if it is another one than the default (the phase field has its own, 1e-7), and
     ``"<name>.periodic"`` maps to a :class:`~morphogen.fracture.phasefield.
     PhaseFieldResult`, whose quantities ``strength`` and ``work`` are those of the
     statistics of representative volumes.
@@ -1070,12 +1070,19 @@ def _interface_options(interfaces, sample, solver: str) -> tuple[dict, dict] | N
     return law, cell
 
 
+#: The options of the solver of the phase field (:class:`~morphogen.fracture.phasefield.
+#: PhaseFieldProblem`): the voxels broken from the start (``initial``), the tolerances, the
+#: most iterations of a step and the depth of their acceleration
+FRACTURE_OPTIONS = ("initial", "tol", "staggered_tol", "max_staggered", "acceleration")
+
+
 def _fracture_problem(sample, materials, fracture, grains, orientations, nonlinear=None,
                       tol: float = _TOLERANCE, maxiter: int | None = None):  # fmt: skip
     """The phase-field problem of the loading paths of a voxel image that breaks: in small
     strains, or in finite strains with ``nonlinear: {kinematics: finite}`` (and the other
-    options of the nonlinear FFT solver). ``tol`` other than that of :func:`homogenize`: that
-    of the phase field, unless ``fracture`` has its own."""
+    options of the nonlinear FFT solver). The :data:`FRACTURE_OPTIONS` are those of
+    ``fracture``, of ``nonlinear``, and ``tol`` when it is not the default of
+    :func:`homogenize`: the first that gives one."""
     from inspect import signature
 
     from morphogen.fracture.phasefield import PhaseField, PhaseFieldProblem
@@ -1085,19 +1092,16 @@ def _fracture_problem(sample, materials, fracture, grains, orientations, nonline
             "fracture: the phase-field method runs on voxel images (the FFT solver, periodic "
             "conditions), not on meshes"
         )
-    options = {}
-    if isinstance(fracture, dict):
-        fracture = dict(fracture)
-        options = {k: fracture.pop(k) for k in ("staggered_tol", "max_staggered", "tol",
-                                                "acceleration") if k in fracture}  # fmt: skip
-    if tol != _TOLERANCE:
-        options.setdefault("tol", tol)
+    options = {} if tol == _TOLERANCE else {"tol": tol}
     nonlinear = dict(nonlinear or {})
+    fracture = dict(fracture) if isinstance(fracture, dict) else fracture
+    for given in (nonlinear, fracture if isinstance(fracture, dict) else {}):
+        options |= {k: given.pop(k) for k in FRACTURE_OPTIONS if k in given}
     unknown = sorted(set(nonlinear) - set(signature(NonlinearFFTProblem).parameters))
     if unknown:
         raise ValueError(f"nonlinear: unknown options {unknown}")
     if maxiter is not None:
-        nonlinear["maxiter"] = maxiter
+        nonlinear.setdefault("maxiter", maxiter)
     if nonlinear.pop("kinematics", "small") == "finite":
         from morphogen.fracture.phasefield_finite import FinitePhaseFieldProblem
 

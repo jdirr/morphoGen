@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 import morphogen.fracture.phasefield as phasefield
+import morphogen.fracture.phasefield_finite as phasefield_finite
 from helpers import box_mesh
 from morphogen.homogenization import apparent
 from morphogen.homogenization.apparent import homogenize
@@ -125,6 +126,8 @@ def test_the_reduced_model_turns_the_crystals_of_the_grains():
     assert np.allclose(reduced, full, rtol=0.03)
     with pytest.raises(ValueError, match="the grain of each element"):
         homogenize(image, materials, orientations=crystals["orientations"])
+    alone = {0: STEEL[0], 1: STEEL[0]}  # (no crystal: nothing to turn)
+    assert homogenize(image, alone, orientations=crystals["orientations"])
 
 
 class _Reached(Exception):
@@ -140,6 +143,7 @@ def broken(monkeypatch):
             raise _Reached(given)
 
         monkeypatch.setattr(phasefield, "PhaseFieldProblem", record)
+        monkeypatch.setattr(phasefield_finite, "FinitePhaseFieldProblem", record)
         with pytest.raises(_Reached) as reached:
             homogenize(_image(4, 1, 2), {0: STEEL[0], 1: STEEL[0]}, properties=(),
                        paths={"t": STRETCH}, fracture={"toughness": 1e-3, "length": 0.5,
@@ -160,6 +164,20 @@ def test_the_phase_field_takes_the_tolerance_or_says_what_it_does_not_take(broke
         homogenize(_image(4, 1, 2), {0: STEEL[0], 1: STEEL[0]}, properties=(),
                    paths={"t": STRETCH}, nonlinear={"no_such_option": 1},
                    fracture={"toughness": 1e-3, "length": 0.5})  # fmt: skip
+
+
+def test_the_options_of_the_phase_field_in_either_place(broken):
+    """In ``fracture`` or in ``nonlinear``, such as the voxels broken from the start of a
+    notched rubber; ``fracture`` has the last word, then ``nonlinear``."""
+    notch = np.zeros((4, 1, 2), dtype=bool)
+    own = {"initial": notch, "staggered_tol": 1e-6, "max_staggered": 2, "acceleration": 3}
+    for kinematics in ("small", "finite"):
+        given = {"kinematics": kinematics, **own}
+        assert broken(nonlinear=given, tol=1e-6) == {**own, "tol": 1e-6}
+        given = {"kinematics": kinematics, "tol": 1e-4, "acceleration": 1}
+        assert broken({"tol": 1e-5}, nonlinear=given, tol=1e-6) == {"tol": 1e-5, "acceleration": 1}
+    given = {"kinematics": "finite", "maxiter": 40}
+    assert broken(nonlinear=given, maxiter=50) == {"maxiter": 40}
 
 
 def test_what_the_gpu_does_not_solve_is_said(caplog):

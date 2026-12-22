@@ -1197,8 +1197,6 @@ def material_table(
     if missing:
         raise ValueError(f"no material for phase(s) {missing}; phases present: {present}")
     phases = tuple(present)
-    if orientations is not None and grains is None:
-        raise ValueError("orientations: those of the grains (give the grain of each element)")
     lookup = np.full(max(phases, default=0) + 1, -1, dtype=np.int64)
     lookup[list(phases)] = np.arange(len(phases))
     stat = lookup[phase]
@@ -1229,6 +1227,10 @@ def material_table(
                 mat[sel] = count + inverse
                 count += len(ids)
                 continue
+            if orientations is not None:  # (they would be left out)
+                raise ValueError(
+                    "orientations: those of the grains (give the grain of each element)"
+                )
             if m.oriented(physics):
                 log.info("phase %d: crystal axes along the axes of the sample (no orientations)",
                          p)  # fmt: skip

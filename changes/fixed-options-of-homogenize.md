@@ -5,6 +5,9 @@ tolerance. `poroelastic` and `swelling` ignored `integration`: beside `elastic` 
 `integration: bbar`, their drained stiffness was that of the full integration, 52 % to
 320 % away for nearly incompressible phases. The reduced model (`ntfa`) followed the paths
 of polycrystals without the `grains` and `orientations`, as if no crystal were turned
-(`train_ntfa` now takes them). The phase field takes `tol` and `maxiter` when they are
-given. What an option does not reach gives a warning: the properties solved on the CPU with
-`device: gpu`, `microdamage` in the paths of the phase field.
+(`train_ntfa` now takes them). `orientations` without the `grains` that they turn are refused
+where a phase is a crystal: they were ignored. The phase field takes a `tol` other than the
+default, `maxiter` in finite strains, and its own options (`staggered_tol`, `acceleration`,
+`initial`...) in `nonlinear` as in `fracture`. What an option does not reach gives a warning:
+the properties solved on the CPU with `device: gpu`, `microdamage` in the paths of the phase
+field.
