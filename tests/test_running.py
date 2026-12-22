@@ -52,6 +52,25 @@ def test_the_workflows_name_files_of_tests_that_exist():
             assert (TESTS / name).exists(), f"{path.name}: {name}"
 
 
+#: The packages that no workflow installs, and what the tests that skip without them need
+BY_HAND = {
+    "webview": "a display for the window of the application (MORPHOGEN_DESKTOP_TEST=1)",
+    "vimseo": "a Python of its own: VIMSEO runs on Python 3.10 to 3.12",
+}
+
+
+@in_repository
+def test_a_workflow_installs_every_package_that_a_test_skips_without():
+    """A test that skips where its package is missing runs somewhere: a workflow installs the
+    package and imports it before the tests, so that they do not skip in silence."""
+    text = "\n".join(p.read_text(encoding="utf-8") for p in WORKFLOWS.glob("*.yml"))
+    found = {name for line in re.findall(r'python -c "import ([\w., ]+)"', text)
+             for name in line.split(", ")}  # fmt: skip
+    asked = {name for path in TESTS.glob("*.py") for name in re.findall(
+        r'importorskip\("(\w+)"', path.read_text(encoding="utf-8"))}  # fmt: skip
+    assert asked - found == set(BY_HAND)
+
+
 @in_repository
 def test_the_pages_give_the_checks_of_the_continuous_integration():
     jobs = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")

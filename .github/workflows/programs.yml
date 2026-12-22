@@ -1,12 +1,15 @@
 name: Programs
 
-# The tests that need other programs, which ci.yml skips: MFront (TFEL) and MGIS (the MFront
+# The tests that need other programs and packages, which ci.yml skips. The job programs:
+# MFront (TFEL) and MGIS (the MFront
 # behaviours in morphoGen's solvers and the sources that it exports), Code_Aster (its
 # studies, the inelastic cross-check of the notched bar against MFront's brick) and
 # CalculiX, all from conda-forge; OpenSG from PyPI in a virtual environment of its own (the
 # structure genomes that morphoGen writes, the cases of its test suite fetched from GitHub,
 # the cross-check); and the case study of the AlSi10Mg foam, whose data it fetches from
-# Zenodo. Weekly and by hand, not on every pull request.
+# Zenodo. The job packages: VTK, GUDHI, JAX, TomoJAX, Microgen, lib3mf and OpenCascade from
+# PyPI. The job fenicsx: FEniCSx from conda-forge. Weekly and by hand, not on every pull
+# request.
 on:
   schedule:
     - cron: "23 4 * * 1" # Mondays, 04:23 UTC
@@ -75,8 +78,8 @@ jobs:
             -n auto --dist loadfile -rs --durations=15 \
             test_mfront.py test_mfront_export.py test_learning_mfront.py test_zmat.py \
             test_gui_tools_interop.py test_code_aster.py test_notched_bar.py \
-            test_calculix.py test_calculix_structures.py test_opensg.py test_opensg_cases.py \
-            test_tfel_mean_field.py
+            test_calculix.py test_calculix_structures.py test_exports.py test_opensg.py \
+            test_opensg_cases.py test_tfel_mean_field.py
       - name: The case study of the AlSi10Mg foam, its data fetched from Zenodo (73 MB)
         env:
           MORPHOGEN_ALSI_FOAM: ${{ runner.temp }}/alsi_foam
@@ -115,3 +118,60 @@ jobs:
             out/opensg_cases/cross_check/*
           if-no-files-found: ignore
           retention-days: 14
+
+  packages:
+    name: VTK, GUDHI, JAX, TomoJAX, Microgen, lib3mf and OpenCascade
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13" # (some of them have no wheels for the last Python yet)
+      - name: The system libraries of Gmsh (the extra cad) and a virtual display for VTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglu1-mesa libxcursor1 libxft2 libxinerama1 xvfb
+      - name: morphoGen, its extras and the packages that only the tests use
+        run: |
+          python -m pip install ".[test,surface,io,plot,mesh,cad,video,tomo]" \
+            gudhi jax exponax lib3mf cadquery-ocp "microgen>=2.0.0b1"
+      - name: The packages found (the tests would skip one that is not)
+        run: python -c "import vtk, gudhi, jax, exponax, tomojax, microgen, pyvista, lib3mf, OCP"
+      - name: The tests that need them (against the installed package)
+        run: |
+          cd tests && xvfb-run -a -s "-screen 0 1280x1024x24" python -m pytest -q \
+            -p no:cacheprovider --rootdir .. -c ../pyproject.toml -n auto -rs --durations=15 \
+            test_arrays.py test_directional.py test_fibre_orientation.py \
+            test_imaging_tomography.py test_io.py test_microgen.py test_models_base.py \
+            test_persistence.py test_printing.py test_threemf.py test_viz_exports.py \
+            test_workflow.py
+
+  fenicsx:
+    name: FEniCSx
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAMBA_ROOT_PREFIX: ${{ github.workspace }}/../micromamba
+    steps:
+      - uses: actions/checkout@v5
+      - name: FEniCSx and its multipoint constraints from conda-forge
+        run: |
+          mkdir -p "$MAMBA_ROOT_PREFIX/tool"
+          curl -sSfL https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2 \
+            | tar -xj -C "$MAMBA_ROOT_PREFIX/tool" bin/micromamba
+          "$MAMBA_ROOT_PREFIX/tool/bin/micromamba" create -y -p "$RUNNER_TEMP/fenicsx" \
+            -c conda-forge --override-channels \
+            python=3.13 fenics-dolfinx dolfinx_mpc numba scipy pyyaml pip
+          echo "$RUNNER_TEMP/fenicsx/bin" >> "$GITHUB_PATH"
+      - name: morphoGen and the extras of the tests, in that environment
+        run: |
+          test "$(command -v python)" = "$RUNNER_TEMP/fenicsx/bin/python"
+          python -m pip install ".[test,mesh]"
+      - name: The packages found (the tests would skip one that is not)
+        run: python -c "import dolfinx, dolfinx_mpc"
+      - name: The tests that need them (against the installed package)
+        run: |
+          cd tests && python -m pytest -q -p no:cacheprovider --rootdir .. -c ../pyproject.toml \
+            -n auto -rs --durations=15 test_fenicsx.py test_fenicsx_options.py \
+            test_fenicsx_oxidation.py test_fenicsx_swelling.py

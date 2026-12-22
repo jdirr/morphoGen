@@ -28,10 +28,12 @@ with VTK and Gmsh (their Python packages: VTK reads the `.vti` files, Gmsh the `
 meshes and meshes the `.geo` scripts) run when those packages are installed. The GitHub
 workflow installs Gmsh, with the extra `cad` (and, on Ubuntu, the system libraries it
 needs: `libglu1-mesa`, `libxcursor1`, `libxft2`, `libxinerama1`), so that the tests of
-the CAD files and of the structural chain run there too; it does not install VTK. The GPU tests compare the solutions of both devices
+the CAD files and of the structural chain run there too. The GPU tests compare the solutions of both devices
 where CuPy finds a GPU, and the MFront tests morphoGen's behaviours with their MFront
-twins where MGIS and MFront are installed. A weekly workflow installs these programs and
-others (`.github/workflows/programs.yml`): MFront, Code_Aster, CalculiX, OpenSG.
+twins where MGIS and MFront are installed. A weekly workflow
+(`.github/workflows/programs.yml`) installs what the others lack: MFront, Code_Aster,
+CalculiX and OpenSG; VTK, GUDHI, JAX, TomoJAX, Microgen, lib3mf and OpenCascade; FEniCSx.
+No workflow has a GPU, Blender, ParaView or OpenFOAM: these tests run by hand.
 Continuous integration runs the tests on Linux, Windows and macOS
 (`.github/workflows/ci.yml`), in parts side by side (`--shard`, `tests/conftest.py`), and
 first, in a few minutes, those of the structure (layers, public interface, pages);
