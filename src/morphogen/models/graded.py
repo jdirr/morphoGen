@@ -971,6 +971,10 @@ class Graded(Model):
         return all(m.has_level_set for m in self.band_models())
 
     @property
+    def oriented(self) -> bool:
+        return self.model.oriented
+
+    @property
     def count_label(self) -> str:
         return self.model.count_label
 

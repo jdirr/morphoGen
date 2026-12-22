@@ -6772,6 +6772,7 @@ morphogen.models.base.Model.active_phases(self)
 morphogen.models.base.Model.expected_count(self, domain)
 morphogen.models.base.Model.from_config(cls, cfg)
 morphogen.models.base.Model.generate(self, domain, seed=None)
+morphogen.models.base.Model.oriented
 morphogen.models.base.Model.parameters(cls)
 morphogen.models.base.Model.theory(self, domain=None)
 morphogen.models.base.Model.to_config(self)
@@ -7495,6 +7496,7 @@ morphogen.models.graded.Graded.expected_count(self, domain)
 morphogen.models.graded.Graded.generate(self, domain, seed=None)
 morphogen.models.graded.Graded.has_level_set
 morphogen.models.graded.Graded.n_bands
+morphogen.models.graded.Graded.oriented
 morphogen.models.graded.Graded.profile_at(self, t)
 morphogen.models.graded.Graded.supports_periodic
 morphogen.models.graded.Graded.theory(self, domain=None)
@@ -8249,6 +8251,7 @@ morphogen.models.nested_grains.NestedGrains.generate(self, domain, seed=None)
 morphogen.models.nested_grains.NestedGrains.grain_phases
 morphogen.models.nested_grains.NestedGrains.has_level_set
 morphogen.models.nested_grains.NestedGrains.inner_domain(self, domain)
+morphogen.models.nested_grains.NestedGrains.oriented
 morphogen.models.nested_grains.NestedGrains.phase_of_inner
 morphogen.models.nested_grains.NestedGrains.subgrain_disorientation_cdf(self, angles, n=128)
 morphogen.models.nested_grains.NestedGrains.subgrain_disorientation_moments(self, n=128)
@@ -9576,6 +9579,7 @@ morphogen.models.thinned.ThinnedModel.expected_count(self, domain)
 morphogen.models.thinned.ThinnedModel.generate(self, domain, seed=None)
 morphogen.models.thinned.ThinnedModel.has_level_set
 morphogen.models.thinned.ThinnedModel.meshed_by_grains
+morphogen.models.thinned.ThinnedModel.oriented
 morphogen.models.thinned.ThinnedModel.retention_at(self, points)
 morphogen.models.thinned.ThinnedModel.retention_values(self)
 morphogen.models.thinned.ThinnedModel.supports_periodic

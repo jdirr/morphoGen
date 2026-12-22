@@ -133,21 +133,29 @@ def test_damask_and_neper(tmp_path):
     assert "-n 7" in script and "-periodicity all" in script and "euler-bunge" in script
 
 
+CRYSTALS = {"phase_fractions": [0.3, 0.3, 0.4], "crystal_orientations": True}
+
+
 @pytest.mark.parametrize(
     "config",
     [
-        {"type": "seeded_laguerre", "aspect_ratio": 2.0,
+        {"type": "seeded_laguerre", "aspect_ratio": 2.0, **CRYSTALS,
          "diameter": {"type": "uniform", "low": 1.5, "high": 2.5}},
-        {"type": "voronoi", "n_cells": 30, "anisotropy": 2.0},
-        {"type": "nucleation_growth", "nucleus_density": 0.1},
+        {"type": "voronoi", "n_cells": 30, "anisotropy": 2.0, **CRYSTALS},
+        {"type": "nucleation_growth", "nucleus_density": 0.1, **CRYSTALS},
+        {"type": "graded", "model": {"type": "voronoi", "intensity": 0.05, **CRYSTALS},
+         "parameter": "intensity", "values": [0.02, 0.08]},
+        {"type": "thinned", "retention": 0.6,
+         "model": {"type": "voronoi", "n_cells": 30, "crystal_orientations": True}},
     ],
     ids=lambda config: config["type"],
 )  # fmt: skip
 def test_damask_gives_each_grain_its_phase(tmp_path, config):
     """The grains of seeds, whose cells are those of the spheres that fill them, the grains
-    of a stretched structure and those of a growth on a lattice."""
-    config = {**config, "phase_fractions": [0.3, 0.3, 0.4], "crystal_orientations": True}
-    micro = mg.models.model_from_config(config).generate(mg.Domain.cube(8.0), seed=1)
+    of a stretched structure, those of a growth on a lattice, and those of the models made of
+    another: graded and thinned."""
+    box = mg.Domain.cube(8.0, periodic=config["type"] != "graded")
+    micro = mg.models.model_from_config(config).generate(box, seed=1)
     grid = micro.domain.grid(16)
     phases, grains = micro.voxelize(grid=grid).data, micro.labels(grid=grid)
     assert len(micro.label_phases) == len(micro.orientations)
@@ -155,15 +163,16 @@ def test_damask_gives_each_grain_its_phase(tmp_path, config):
     grid = io.load_image(files[0], "material").data
     materials = yaml.safe_load(files[1].read_text(encoding="utf-8"))["material"]
     names = np.array([m["constituents"][0]["phase"] for m in materials])
-    assert set(names) == {"phase_0", "phase_1", "phase_2"}
+    assert set(names) == {f"phase_{k}" for k in micro.implicit_phases()} and len(set(names)) > 1
     assert np.array_equal(names[grid], np.char.add("phase_", phases.astype(str)))
     with pytest.raises(ValueError, match="one phase per grain label, as the orientations"):
         io.write_damask(tmp_path / "g", grains, micro.orientations, micro.label_phases[:-1])
     with pytest.raises(ValueError, match="every voxel needs a grain"):
-        none = grains.with_data(grains.data - 1)
+        none = grains.with_data(grains.data - grains.data.min() - 1)
         io.write_damask(tmp_path / "g", none, micro.orientations, micro.label_phases)
     # the files of a run, of all these models, whose image is that of the grains
-    run = {"model": config, "domain": {"size": 8.0}, "seed": 1, "voxels": {"shape": 16},
+    run = {"model": config, "domain": {"size": 8.0, "periodic": box.periodic}, "seed": 1,
+           "voxels": {"shape": 16},
            "outputs": {"directory": str(tmp_path), "name": "g", "damask": True}}  # fmt: skip
     outdir = pipeline.run(load_config(run))
     written = io.load_image(outdir / "g_0000_damask.vti", "material").data
@@ -172,7 +181,8 @@ def test_damask_gives_each_grain_its_phase(tmp_path, config):
 
 def test_damask_files_of_a_transformed_steel(tmp_path):
     """The laths of a martensite and the austenite left between them, from a configuration:
-    a crystal each, with its phase; a model without orientations is refused at once."""
+    a crystal each, with its phase; a model without orientations, and grains that hold several
+    phases, are refused at once."""
     model = {"type": "steel", "grain_size": 5.0, "fractions": {"martensite": 1.0},
              "packet_size": 3.0, "block_width": 2.0, "sub_block_width": 1.0, "lath_width": 1.0,
              "film_thickness": 0.3}  # fmt: skip
@@ -186,10 +196,12 @@ def test_damask_files_of_a_transformed_steel(tmp_path):
     names = np.array([m["constituents"][0]["phase"] for m in materials["material"]])
     assert len(names) > 10 and len(set(names)) == 2
     assert np.array_equal(names[grid], np.char.add("phase_", image.astype(str)))
-    with pytest.raises(ConfigError, match="a model whose grains have orientations"):
-        load_config(
-            {**data, "model": {"type": "boolean_spheres", "radius": 1.0, "intensity": 0.01}}
-        )
+    grains = {"type": "voronoi", "n_cells": 6, "crystal_orientations": True}
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 2.0, "volume_fraction": 0.4}
+    for without in ({"type": "boolean_spheres", "radius": 1.0, "intensity": 0.01},
+                    {"type": "nested_grains", "grains": grains, "inner": gyroid}):  # fmt: skip
+        with pytest.raises(ConfigError, match="a model whose grains have orientations"):
+            load_config({**data, "model": without})
 
 
 def test_damask_files_without_a_phase_between_the_grains(tmp_path):

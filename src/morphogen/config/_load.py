@@ -236,9 +236,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                 view.vtk = False
     if outputs.neper and not model.meshed_by_grains:
         raise ConfigError("outputs.neper: Voronoi and Laguerre tessellations only")
-    if outputs.damask and not (model.oriented or any(
-            getattr(m, "crystal_orientations", False)
-            for m in (model, getattr(model, "grains", None)))):  # fmt: skip
+    if outputs.damask and not model.oriented:
         raise ConfigError(
             "outputs.damask: a model whose grains have orientations (the tessellations with "
             "crystal_orientations: true, the EBSD maps, the transformed grains of steels...)"

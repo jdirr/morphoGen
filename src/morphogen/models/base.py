@@ -218,10 +218,6 @@ class Model(ABC):
     meshed_by_grains: ClassVar[bool] = False
     #: Objects counted by :meth:`expected_count` (fibres, spheres, cells...).
     count_label: ClassVar[str] = ""
-    #: True for models whose realizations always give the orientations of their labels
-    #: (``orientations``: the Bunge angles of the crystals, or of the axes of the blocks,
-    #: fibres...); those with a parameter ``crystal_orientations`` give them when it is true.
-    oriented: ClassVar[bool] = False
     #: The parameters that are paths of files (or the keys of parameters that are
     #: mappings: ``texture.file``): a configuration file gives them from its own folder
     #: (:func:`morphogen.config.load_config`).
@@ -239,6 +235,15 @@ class Model(ABC):
 
     def _validate(self) -> None:  # noqa: B027 (optional hook)
         """Check parameter values (raise ValueError with an explicit message)."""
+
+    @property
+    def oriented(self) -> bool:
+        """Whether its realizations give the orientation and the phase of each of their labels
+        (``orientations``: the Bunge angles of the crystals, or of the axes of the blocks,
+        fibres...; ``label_phases``), as a DAMASK file takes them: when its parameter
+        ``crystal_orientations`` is true, if it has one. The models that always do have
+        ``oriented = True``, and those that hold another model say what it says."""
+        return bool(getattr(self, "crystal_orientations", False))
 
     @abstractmethod
     def generate(self, domain: Domain, seed: SeedLike = None) -> Microstructure:

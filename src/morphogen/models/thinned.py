@@ -172,8 +172,17 @@ class ThinnedModel(Model):
     def meshed_by_grains(self) -> bool:  # type: ignore[override]
         return self.model is not None and self.model.meshed_by_grains
 
+    @property
+    def oriented(self) -> bool:
+        return self.model is not None and self.model.oriented
+
     def active_phases(self) -> dict[int, str]:
-        return self.model.active_phases()
+        """The two of the units alone: what is left of a tessellation is phase 0, whatever the
+        phases of its grains, and so are the aggregates of Cox spheres."""
+        if self.meshed_by_grains:
+            return {0: "removed grains", 1: "kept grains"}
+        names = self.model.active_phases()
+        return {k: names.get(k, f"phase {k}") for k in (0, 1)}
 
     def expected_count(self, domain: Domain) -> float | None:
         """The mean number of units kept: that of the model times the mean retention, for

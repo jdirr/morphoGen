@@ -108,6 +108,10 @@ def _cases() -> dict[str, tuple[str, dict, bool]]:
     # grains longer than the periodic box
     bars = {"grain": "box", "edges": [10.0, 0.8, 0.8], "intensity": 0.01}
     out["boolean_polyhedra-bars"] = ("boolean_polyhedra", bars, True)
+    # the grains kept, among the others: two phases, where the tessellation has one or three
+    for grains, fractions in (("voronoi", {}), ("voronoi-3", {"phase_fractions": [0.4, 0.3, 0.3]})):
+        kept = {"model": {"type": "voronoi", "n_cells": 60, **fractions}, "retention": 0.5}
+        out[f"thinned-{grains}"] = ("thinned", kept, True)
     # structures of three phases, and what is made of them
     walls = {**CELLS, "phase_fractions": [0.0, 0.5, 0.5], "boundary_thickness": 0.4}
     out["voronoi-walls-3"] = ("voronoi", {k: v for k, v in walls.items() if k != "type"}, True)

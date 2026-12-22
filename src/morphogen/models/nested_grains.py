@@ -1060,6 +1060,10 @@ class NestedGrains(Model):
         return bool(self.grains.has_level_set) if self.subgrains else False
 
     @property
+    def oriented(self) -> bool:  # (a filled grain holds several phases)
+        return bool(self.subgrains) and self.grains.oriented
+
+    @property
     def supports_periodic(self) -> bool:
         return self.turned or self.inner.supports_periodic
 
