@@ -26,7 +26,9 @@ its property; this page shows the main uses.
   that do not lock under plastic flow (B-bar, F-bar). With CuPy, the FFT solvers run on
   an NVIDIA GPU (`device: gpu`, `--device gpu`), the loading paths with their
   integration points: on a laptop, 5 to 7 times faster for linear problems, 1.6 to 2.8
-  times along crystal plasticity paths and 2.4 to 3.5 along porous ones.
+  times along crystal plasticity paths and 2.4 to 3.5 along porous ones. The couplings, the
+  harmonic and magnetic problems, the flows, the phase field and the reduced models are
+  solved on the CPU, and a message says so.
 * Extended finite elements (`method: xfem`, `LevelSetSample`): a regular grid cut by
   the interfaces of the morphology, without a mesher and without the stairs of the
   voxels; elasticity, transport and loading paths.
