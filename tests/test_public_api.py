@@ -10,7 +10,7 @@ files that follow the code), and the change log says what changed.
 
 from pathlib import Path, PureWindowsPath
 
-from morphogen._public import parameters, public_interface, public_modules
+from morphogen._public import members, parameters, public_interface, public_modules
 
 KEPT = Path(__file__).with_name("public_api.txt")
 
@@ -47,6 +47,17 @@ def test_parameters_written_without_annotations():
     names = [name for name, _ in public_modules()]
     assert "morphogen.homogenization.identification" in names
     assert not any(n.startswith(("morphogen.gui", "morphogen.cli", "morphogen._")) for n in names)
+
+
+def test_members_that_a_class_has_from_private_ones():
+    """A method written in a private base is public in the class that users see; that of a
+    public base is listed with it."""
+    space = {"__name__": "morphogen.made"}
+    exec("class _Base:\n    def run(self, path): ...\n    def _step(self): ...\n\n"
+         "class Public(_Base):\n    def solve(self): ...\n\n"
+         "class Other(Public):\n    def draw(self): ...\n", space)  # fmt: skip
+    assert members(space["Public"]) == [".run(self, path)", ".solve(self)"]
+    assert members(space["Other"]) == [".draw(self)"]
 
 
 if __name__ == "__main__":

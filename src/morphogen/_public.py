@@ -118,10 +118,22 @@ def parameters(obj) -> str:
     return "(" + ", ".join(parts) + ")"
 
 
-def _members(cls) -> list[str]:
-    """The public methods and properties that a class defines."""
+def _is_public(cls) -> bool:
+    return not cls.__name__.startswith("_") and is_public_module(cls.__module__)
+
+
+def members(cls) -> list[str]:
+    """The public methods and properties that a class defines, and those that it has from
+    private classes of the package alone (those of a public class are listed with it)."""
+    bases = [b for b in cls.__mro__[1:] if b.__module__.split(".")[0] == "morphogen"]
+    listed = [b for b in bases if _is_public(b)]
+    members = {}
+    for base in reversed([b for b in bases if not _is_public(b)]):
+        members.update({k: v for k, v in vars(base).items()
+                        if not any(hasattr(b, k) for b in listed)})  # fmt: skip
+    members.update(vars(cls))
     lines = []
-    for attr, raw in sorted(vars(cls).items()):
+    for attr, raw in sorted(members.items()):
         if attr.startswith("_"):
             continue
         if isinstance(raw, property):
@@ -145,7 +157,7 @@ def public_interface() -> list[str]:
         for attr, obj in defined_names(module):
             if inspect.isclass(obj):
                 lines.append(f"{name}.{attr}{parameters(obj)}")
-                lines.extend(f"{name}.{attr}{member}" for member in _members(obj))
+                lines.extend(f"{name}.{attr}{member}" for member in members(obj))
             elif inspect.isfunction(obj):
                 lines.append(f"{name}.{attr}{parameters(obj)}")
             else:
