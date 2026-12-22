@@ -8,7 +8,7 @@ import math
 import os
 from pathlib import Path
 
-from morphogen._utils import as_integer, as_number, as_numbers, read_numbers
+from morphogen._utils import as_integer, as_limit, as_number, as_numbers, read_numbers
 from morphogen.units import SYMBOLS, UNITS, known_unit
 
 log = logging.getLogger("morphogen")
@@ -113,6 +113,14 @@ def _numbers(section: str, values: dict, function, *others: str, limits=()) -> d
 def _integer(section: str, value) -> int:
     try:
         return as_integer(value, section)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
+
+
+def _limit(section: str, value) -> float:
+    """A whole number, or ``.inf`` for no limit."""
+    try:
+        return as_limit(value, section)
     except ValueError as exc:
         raise ConfigError(str(exc)) from None
 

@@ -5148,6 +5148,7 @@ morphogen.laser.design.SheetCase.laser_treatment(self)
 morphogen.laser.design.SheetCase.path(self)
 morphogen.laser.design.SheetCase.with_values(self, values)
 morphogen.laser.design.SheetResult(path, treatment, tensile, measures, time_s=0.0, bending=None, directions=<factory>)
+morphogen.laser.design.WHOLE_PARAMETERS
 morphogen.laser.design.case_measures(case, path, treat, tens, bend=None, *, inside=None)
 morphogen.laser.design.check_loading(loading)
 morphogen.laser.design.expected_improvement(mean, std, best)

@@ -24,6 +24,7 @@ from morphogen._utils import read_yaml, write_yaml
 from morphogen.cli.catalog import read_templates
 from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config, read_config_file
 from morphogen.laser import load_laser_config
+from morphogen.laser.design import Parameter
 from morphogen.lattices.run import load_lattice_config
 from morphogen.optimization import OBJECTIVES, load_optimization_config
 from morphogen.optimization.fracture import load_fracture_config
@@ -310,9 +311,23 @@ def test_sections_left_out_and_limits_without_end(tmp_path):
             given = (without, *(_with(data, (*section, key), v) for v in (value, None)))
             first, *others = (_read(load(d, base_dir=tmp_path)) for d in given)
             assert others == [first, first], option
-    beam = dict(_configurations("lattice"))["lattice_beam"]
-    unlimited = load_lattice_config(_with(beam, ("optimization", "density"), math.inf))
-    assert unlimited.optimization["density"] == math.inf
+    unlimited = {  # (of the methods of the laser, that of Nelder and Mead alone may have no end)
+        ("lattice", "lattice_beam"): ["optimization.density"],
+        ("laser_sheet", "configuration 0"): ["laser_sheet.loading.max_steps"],
+        ("laser_sheet", "configuration 4"): ["optimization.evaluations",
+                                             "optimization.options.maxfev"],
+        ("fracture_design", "optimize_fracture"): ["fracture_design.beta_patience"],
+        ("model", "configuration 10"): ["printability.max_voxels"],
+    }  # fmt: skip
+    for (kind, name), options in unlimited.items():
+        data, load = dict(_configurations(kind))[name], LOADERS[kind][0]
+        for option in options:
+            given = (data, _with(data, option.split("."), math.inf))
+            some, more = (repr(_read(load(d, base_dir=tmp_path))).count("inf") for d in given)
+            assert more == some + 1, option
+    genetic = dict(_configurations("laser_sheet"))["configuration 0"]
+    with pytest.raises(ConfigError, match=r"optimization\.evaluations: expected an integer"):
+        load_laser_config(_with(genetic, ("optimization", "evaluations"), math.inf))
     part = dict(_configurations("structure"))["structure_gyroid_beam"]
     for value in (False, None):  # (the fields of the cells are computed without the key)
         off = load_structure_config(_with(part, ("structure", "local"), value), base_dir=tmp_path)
@@ -336,6 +351,18 @@ def test_parameters_of_a_sheet_that_hold_together(tmp_path):
     alone = _with(both, ("optimization", "parameters"), {"specimen.width": [14, 20]})
     with pytest.raises(ConfigError, match=r"parameters\.specimen\.width: .*grip_width > width"):
         load_laser_config(alone)
+
+
+@pytest.mark.parametrize("bounds", [[1, 8], [1.0, 8.0], {"low": 1, "high": 8}, [1.0, 8.0, True]])
+def test_a_whole_number_of_tracks(bounds):
+    """The number of tracks of an optimization is whole however its range is written."""
+    bending = dict(_configurations("laser_sheet"))["laser_bending"]
+    place = ("optimization", "parameters", "pattern.count")
+    sheet = load_laser_config(_with(bending, place, bounds))
+    count = Parameter.from_config("pattern.count", sheet.optimization["parameters"][place[-1]])
+    values = {count.value(u) for u in np.linspace(0.0, 1.0, 50)}
+    assert values == set(range(1, 9)) and all(isinstance(v, int) for v in values)
+    assert Parameter.from_config("beam.power", [1.0, 8.0]).value(0.5) == 4.5
 
 
 #: The parts of a configuration that are kept as they are given: the run makes the objects that

@@ -49,6 +49,7 @@ from scipy import optimize as sopt
 from morphogen._utils import (
     as_bounds,
     as_integer,
+    as_limit,
     as_number,
     as_numbers,
     keyword_names,
@@ -128,12 +129,13 @@ CELL_REACH = 5.0
 #: Optimization methods.
 METHODS = ("grid", "nelder_mead", "differential_evolution", "genetic", "bayesian")
 #: The options of each method (``options`` of a configuration): the size of the population, and
-#: those of SciPy's functions that :func:`optimize` does not set; the numbers by their type
+#: those of SciPy's functions that :func:`optimize` does not set; the numbers by their type, or
+#: by ``as_limit`` for those that may be infinite
 METHOD_OPTIONS = {
     "grid": {},
     "nelder_mead": {
-        "maxiter": int,
-        "maxfev": int,
+        "maxiter": as_limit,
+        "maxfev": as_limit,
         "xatol": float,
         "fatol": float,
         "adaptive": bool,
@@ -605,10 +607,14 @@ def case_measures(
 # -- optimization -------------------------------------------------------------------------
 
 
+#: The parameters of a case that are whole numbers, however their bounds are written.
+WHOLE_PARAMETERS = ("pattern.count", "layers")
+
+
 @dataclass
 class Parameter:
     """A design variable: a dotted name (see :meth:`SheetCase.with_values`), its bounds,
-    whether it takes integer values."""
+    whether it takes integer values (:data:`WHOLE_PARAMETERS` do)."""
 
     name: str
     low: float
@@ -642,7 +648,8 @@ class Parameter:
             except (TypeError, ValueError):
                 raise ValueError(f"{where}: expected [low, high], got {spec!r}") from None
             integer = integer[0] if integer else isinstance(low, int) and isinstance(high, int)
-        return cls(name, as_number(low, where), as_number(high, where), bool(integer))
+        integer = bool(integer) or name in WHOLE_PARAMETERS
+        return cls(name, as_number(low, where), as_number(high, where), integer)
 
 
 @dataclass
@@ -780,7 +787,7 @@ def optimize(
     **options,
 ) -> OptimizationResult:
     """Optimize the parameters of a case (see the module). ``parameters``: a mapping of
-    dotted names to ``[low, high]`` (``[low, high, true]`` for integers) or
+    dotted names to ``[low, high]`` (two integers, or ``[low, high, true]``, for integers) or
     :class:`Parameter` s; ``constraints``: a mapping of measures to ``[low, high]``
     (None for no bound); ``target``: the target measures of the objective ``target``;
     ``evaluations``: the budget of evaluations (``grid``: ``levels`` per parameter

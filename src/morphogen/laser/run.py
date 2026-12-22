@@ -64,7 +64,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import to_jsonable
+from morphogen._utils import as_limit, to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import (
     _array,
@@ -73,6 +73,7 @@ from morphogen.config._checks import (
     _float,
     _integer,
     _items,
+    _limit,
     _list_of,
     _mapping,
     _numbers,
@@ -245,12 +246,14 @@ def _checked_optimization(opt: dict, case: SheetCase) -> dict:
         if len(opt["levels"]) != len(inside):
             raise ConfigError(f"optimization.levels: a number, or one for each of the "
                               f"{len(inside)} parameters")  # fmt: skip
-    opt = _numbers("optimization", opt, optimize, *(["levels"] if several else []))
+    # (Nelder-Mead's method may go on until it converges; those that draw designs need their number)
+    endless = ["evaluations"] if method in ("nelder_mead", "grid") else []
+    opt = _numbers("optimization", opt, optimize, *(["levels"] if several else []), limits=endless)
     if opt.get("check_element"):
         opt["check_element"] = _float("optimization.check_element", opt["check_element"])
     options, known = _mapping("optimization.options", opt.get("options")), METHOD_OPTIONS[method]
     _check_keys(f"optimization.options (of {method})", options, set(known))
-    kinds = {int: _integer, float: _float, list: _array}
+    kinds = {int: _integer, as_limit: _limit, float: _float, list: _array}
     for name, value in options.items():
         if known[name] in kinds and value is not None:
             options[name] = kinds[known[name]](f"optimization.options.{name}", value)

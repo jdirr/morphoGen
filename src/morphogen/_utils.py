@@ -55,6 +55,12 @@ def as_integer(value, name: str) -> int:
     return int(number)
 
 
+def as_limit(value, name: str) -> float:
+    """``value`` as an integer that limits something, infinite for no limit, or a
+    ``ValueError`` that names it."""
+    return math.inf if _number(value) == math.inf else as_integer(value, name)
+
+
 def as_numbers(value, name: str) -> np.ndarray:
     """``value`` as an array of numbers, or a ``ValueError`` that names it."""
     try:
@@ -170,8 +176,8 @@ def read_numbers(where: str, values: dict, function, *others: str, limits=()) ->
             if parameter.default is not None:
                 del out[name]
             continue
-        if kind is int and not (name in limits and _number(value) == math.inf):
-            out[name] = as_integer(value, at)
+        if kind is int:
+            out[name] = (as_limit if name in limits else as_integer)(value, at)
             continue
         number = as_number(value, at)
         if isinstance(value, str):  # (a number stays as it is given)

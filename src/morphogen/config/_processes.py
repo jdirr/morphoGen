@@ -17,6 +17,7 @@ from morphogen.config._checks import (
     _floats,
     _integer,
     _items,
+    _limit,
     _list_of,
     _positive_float,
     _positive_int,
@@ -137,7 +138,7 @@ def _printability(data) -> dict | None:
     if out.get("voxel_size") is not None:  # (one, or that of each axis)
         out["voxel_size"] = _array("printability.voxel_size", out["voxel_size"])
     if out.get("max_voxels") is not None:
-        out["max_voxels"] = _integer("printability.max_voxels", out["max_voxels"])
+        out["max_voxels"] = _limit("printability.max_voxels", out["max_voxels"])
     if "solid" in out:
         out["solid"] = _solid("printability.solid", out["solid"])
     angle = _float("printability.overhang_angle", out.get("overhang_angle", 45.0))
