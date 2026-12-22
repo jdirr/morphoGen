@@ -80,10 +80,11 @@ path follows the snap-back (Gutiérrez 2004; [theory notes](theory.md) §329):
 from morphogen.fracture import DissipationControl
 
 control = DissipationControl(switch=1e-6, max_step=0.5 * 0.3 * 1.0)  # ≤ α G_c ℓ a step
-result = problem.run([(bottom, [0, 1, 2], 0.0), (top, 2, 1.0)], load=0.05, steps=50,
-                     control=control)
-result.control      # 0: a step of the displacements, 1: of the dissipation
-result.dissipated   # the energy of each step; they add up to G_c times the cracked area
+result = problem.run(
+    [(bottom, [0, 1, 2], 0.0), (top, 2, 1.0)], load=0.05, steps=50, control=control
+)
+result.control  # 0: a step of the displacements, 1: of the dissipation
+result.dissipated  # the energy of each step; they add up to G_c times the cracked area
 ```
 
 `DissipationControl(measure="nonlinear")` measures the dissipation as Verhoosel, Remmers &

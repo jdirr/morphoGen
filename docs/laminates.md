@@ -268,13 +268,27 @@ from morphogen.fracture import Bilinear, DissipationControl
 from morphogen.laminates import delamination as dl
 from morphogen.laminates.plies import Ply
 
-peek = Ply.orthotropic("AS4/PEEK", E1=122.7e3, E2=10.1e3, G12=5.5e3, nu12=0.25,
-                       thickness=1.56, density=1.6e-9, G23=3.7e3)
+peek = Ply.orthotropic(
+    "AS4/PEEK",
+    E1=122.7e3,
+    E2=10.1e3,
+    G12=5.5e3,
+    nu12=0.25,
+    thickness=1.56,
+    density=1.6e-9,
+    G23=3.7e3,
+)
 law = Bilinear(1e6, 80.0, 100.0, 0.969, 1.719, eta=2.284)  # K, T, S, G_Ic, G_IIc
-test = dl.end_notched_flexure(peek, half_span=51.0, width=25.4, thickness=3.12,
-                              precrack=39.3, law=law, size=0.5)
-result = test.run(5.0, 25, control=DissipationControl(switch=1.0, step=2.0, max_step=10.0,
-                                                      iterations=12, measure="nonlinear"))
+test = dl.end_notched_flexure(
+    peek, half_span=51.0, width=25.4, thickness=3.12, precrack=39.3, law=law, size=0.5
+)
+result = test.run(
+    5.0,
+    25,
+    control=DissipationControl(
+        switch=1.0, step=2.0, max_step=10.0, iterations=12, measure="nonlinear"
+    ),
+)
 result.peak, result.force, result.displacement, result.crack
 ```
 
