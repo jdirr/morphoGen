@@ -75,7 +75,8 @@ jobs:
             -n auto --dist loadfile -rs --durations=15 \
             test_mfront.py test_mfront_export.py test_learning_mfront.py test_zmat.py \
             test_gui_tools_interop.py test_code_aster.py test_notched_bar.py \
-            test_calculix.py test_calculix_structures.py test_opensg.py test_opensg_cases.py
+            test_calculix.py test_calculix_structures.py test_opensg.py test_opensg_cases.py \
+            test_tfel_mean_field.py
       - name: The case study of the AlSi10Mg foam, its data fetched from Zenodo (73 MB)
         env:
           MORPHOGEN_ALSI_FOAM: ${{ runner.temp }}/alsi_foam
@@ -86,6 +87,11 @@ jobs:
         run: python examples/notched_bar_code_aster.py out/notched_bar_code_aster
       - name: OpenSG's test suite and the cross-check against OpenSG, their example
         run: python examples/opensg_cases.py out/opensg_cases
+      # TFEL 5.2's Python bindings (tfel.material.homogenization): the script says so and
+      # compares nothing with an older TFEL (conda-forge's mfront 5.1.0, which code-aster
+      # 18.1.17 pins)
+      - name: The cross-check of the mean-field estimates against TFEL/Material, its example
+        run: python examples/tfel_mean_field.py out/tfel_mean_field
       - name: Keep the studies of the cross-check, to download from the page of the run
         if: always()
         uses: actions/upload-artifact@v4

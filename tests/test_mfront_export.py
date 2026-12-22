@@ -1054,3 +1054,48 @@ def test_stress_free_expansion(tmp_path):
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         simulate_point(hot_law, path)
+
+
+#: Hill's coefficients of a porous matrix (11, 22, 33, 12, 23, 31), all distinct
+HILL_MATRIX = (1.3, 0.8, 1.1, 0.7, 1.25, 0.9)
+
+
+def test_porous_hill_source():
+    """A porous plasticity of a Hill matrix is written as TFEL 5.2's generalised GTN of the
+    brick (Hill's criterion its equivalent stress, TFEL's coefficients those of the von
+    Mises export), an orthotropic behaviour in the axes of the sample with the state
+    variables of the brick; outside the brick, refused."""
+    from morphogen.homogenization.zmat import _hill
+
+    material = _gtn(hill=HILL_MATRIX, nucleation={"type": "constant", "A": 0.02}, fc=0.05, fF=0.2)
+    text = mfront_source(material, "HillGtn")
+    assert '"GeneralisedGursonTvergaardNeedleman"' in text and "@OrthotropicBehaviour;" in text
+    coefficients = _hill({f"hill{i}": h for i, h in enumerate(HILL_MATRIX, start=1)})
+    assert all(f"{k} : {float(v)!r}" in text for k, v in coefficients.items())
+    assert mfront_symmetry(material) == "orthotropic" and mfront_state_size(material) == 10
+    with pytest.raises(ValueError, match="brick only"):
+        mfront_source(_gtn(hill=HILL_MATRIX, nucleation=GAUSSIAN), "Gaussian")
+    with pytest.raises(ValueError, match="elastic_properties"):
+        mfront_source(material, "HillGtn", elastic_properties=True)
+
+
+@needs_mfront
+def test_porous_hill_brick(tmp_path):
+    """The generalised GTN of TFEL 5.2's brick, compiled from morphoGen's source and
+    integrated by MGIS, against morphoGen's update of a Hill matrix along triaxial paths
+    with shears: small strains (with Tvergaard & Needleman's coalescence and a constant
+    nucleation; viscous) and the logarithmic space of finite strains."""
+    if mf.tfel_version()[:2] < (5, 2):
+        pytest.skip("the generalised porous criteria of MFront's brick come with TFEL 5.2")
+    nucleated = _gtn(hill=HILL_MATRIX, nucleation={"type": "constant", "A": 0.02}, fc=0.05, fF=0.2)
+    viscous = _gtn(hill=HILL_MATRIX, viscosity=50.0, exponent=5.0)
+    cases = [
+        ("HillGtn", nucleated, "small", POROUS_PATH),
+        ("HillGtnVisc", viscous, "small", POROUS_PATH),
+        ("HillGtnLog", _gtn(hill=HILL_MATRIX), "finite", POROUS_FINITE),
+    ]
+    for name, material, kinematics, path in cases:
+        law = _compiled(tmp_path, material, name, kinematics)
+        native = simulate_point(material, path, kinematics=kinematics)
+        close(native, simulate_point(law, path, kinematics=kinematics))
+        assert native.porosity[-1] > 0.011

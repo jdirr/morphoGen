@@ -6,6 +6,32 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* A cross-check of morphoGen's mean-field estimates against TFEL/Material
+  (`morphogen.validation.tfel_mean_field`, `examples/tfel_mean_field.py`;
+  [theory notes](docs/theory.md) §335), through the Python bindings of TFEL 5.2: Hill's
+  polarization tensors of spheroids of aspects 0.2, 1 and 5 in a turned crystal of copper
+  agree within 5e-9, the self-consistent estimates of polycrystals of copper of spherical
+  and elongated grains within 1.1e-8 (TFEL's adaptive integration stops near 1e-9), and
+  Hashin and Shtrikman's bounds of isotropic phases, well ordered or not, to round-off.
+  TFEL 5.1.0's bounds of the shear modulus of phases that are not well ordered are too
+  narrow, and it has no polycrystal without a matrix: the check asks for TFEL 5.2. The
+  scheduled job of the programs runs it (it says so and skips while conda-forge's TFEL is
+  5.1.0).
+* Porous plasticity of a Hill matrix ([theory notes](docs/theory.md) §334): the potentials
+  of Gurson–Tvergaard–Needleman and of compaction take Hill's equivalent stress
+  (`porous_plasticity: {..., hill: {11: …, 22: …, 12: …}}`, the coefficients of
+  `Plasticity`), the criterion of Benzerga & Besson (2001) with `q2 = 2 / h`
+  (`anisotropy_factor`). Their points are updated by a closest point projection on the
+  plastic strain increment, `Δp` and the porosity, with its analytical Jacobian and
+  consistent tangent (whole: within 1e-9 of the differences of the stress), in small and
+  finite strains, on the CPU. The coefficients all 1 give the isotropic update within
+  1e-10, and a dense matrix Hill's plasticity within 1e-13. The MFront sources write them as
+  TFEL 5.2's `GeneralisedGursonTvergaardNeedleman` of the brick (an orthotropic behaviour,
+  Hill's criterion its equivalent stress), which MGIS integrates within 1e-10 of morphoGen
+  along triaxial paths with coalescence and nucleation, viscous, and in finite strains.
+  Rousselier's criterion (its vertex), kinematic hardening, the GPU and Z-mat's files refuse
+  a Hill matrix. The revision of the kernels compiled into `update_points` and
+  `update_points_finite` changes (`_KERNELS`), so that Numba's caches are compiled again.
 * TFEL 5.2 (18/12/2026) in morphoGen's MFront behaviours ([theory notes](docs/theory.md)
   §36): `compile_mfront` compiles the sources in MFront's compatibility mode 5.2.0 from
   TFEL 5.2 on (`COMPATIBILITY_MODE`, `compatibility_mode=`; a source that declares its own

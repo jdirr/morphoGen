@@ -3388,6 +3388,7 @@ morphogen.homogenization.poroelastic.undrained(stiffness, biot, biot_modulus, po
 morphogen.homogenization.porous.CRITERIA
 morphogen.homogenization.porous.ELLIPTIC
 morphogen.homogenization.porous.GURSON
+morphogen.homogenization.porous.HILL_MARKER
 morphogen.homogenization.porous.MAX_ISOTROPIC
 morphogen.homogenization.porous.MAX_KINEMATIC
 morphogen.homogenization.porous.MAX_TABLE
@@ -3409,7 +3410,7 @@ morphogen.homogenization.porous.P_Q2
 morphogen.homogenization.porous.P_Q3
 morphogen.homogenization.porous.P_QR
 morphogen.homogenization.porous.P_SIGMA1
-morphogen.homogenization.porous.PorousPlasticity(criterion, yield_stress, porosity=0.0, hardening=0.0, isotropic=(), viscosity=None, exponent=None, q1=1.5, q2=1.0, q3=None, effective=(), fc=None, fF=None, sigma1=None, D=None, C=1.0, F=0.0, nucleation=None, kinematic=())
+morphogen.homogenization.porous.PorousPlasticity(criterion, yield_stress, porosity=0.0, hardening=0.0, isotropic=(), viscosity=None, exponent=None, q1=1.5, q2=1.0, q3=None, effective=(), fc=None, fF=None, sigma1=None, D=None, C=1.0, F=0.0, nucleation=None, kinematic=(), hill=None)
 morphogen.homogenization.porous.PorousPlasticity.from_config(cls, spec)
 morphogen.homogenization.porous.PorousPlasticity.params(self, lam, mu)
 morphogen.homogenization.porous.PorousPlasticity.to_config(self)
@@ -3420,6 +3421,7 @@ morphogen.homogenization.porous.STATE_FG
 morphogen.homogenization.porous.STATE_FN
 morphogen.homogenization.porous.STATE_P
 morphogen.homogenization.porous.STATE_SSTAR
+morphogen.homogenization.porous.anisotropy_factor(hill)
 morphogen.homogenization.porous.porosity(state, params, pmat)
 morphogen.homogenization.porous.state_width(n_kinematic=0)
 morphogen.homogenization.postprocess.NOTATION
@@ -10928,6 +10930,21 @@ morphogen.validation.redenbach.fit_foam(moments, law, *, means_only=False, steps
 morphogen.validation.redenbach.model_moments(law, fraction, c)
 morphogen.validation.redenbach.polynomial(law, characteristic, fraction, c)
 morphogen.validation.redenbach.scale_free(law, fraction, c)
+morphogen.validation.tfel_mean_field.COPPER
+morphogen.validation.tfel_mean_field.Case(name, difference, tolerance, morphogen, tfel, seconds)
+morphogen.validation.tfel_mean_field.Case.passed
+morphogen.validation.tfel_mean_field.Case.summary(self)
+morphogen.validation.tfel_mean_field.HASHIN_SHTRIKMAN
+morphogen.validation.tfel_mean_field.TOLERANCES
+morphogen.validation.tfel_mean_field.available()
+morphogen.validation.tfel_mean_field.copper(euler=(30.0, 40.0, 50.0))
+morphogen.validation.tfel_mean_field.cross_check(*, quick=False)
+morphogen.validation.tfel_mean_field.from_tfel(tensor)
+morphogen.validation.tfel_mean_field.hashin_shtrikman_bounds(cases=None)
+morphogen.validation.tfel_mean_field.hill_tensors(aspects=(0.2, 1.0, 5.0), *, euler=(30.0, 40.0, 50.0), max_iterations=20)
+morphogen.validation.tfel_mean_field.self_consistent_polycrystals(n_grains=6, aspects=(1.0, 3.0), *, seed=3, axis=2)
+morphogen.validation.tfel_mean_field.tfel_version()
+morphogen.validation.tfel_mean_field.to_tfel(stiffness)
 morphogen.validation.wing_box.BEND_TWIST
 morphogen.validation.wing_box.BRACKETS
 morphogen.validation.wing_box.BoxSection(mesh, wall, ply, angle, axes)

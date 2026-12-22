@@ -158,7 +158,17 @@ def _check(material, kinematics: str) -> str:
     if material.expands:
         _check_expansion(material, kinematics)
     if material.porous:
-        return "porous" if _porous_brick(material.porous_plasticity) else "porous_kernel"
+        pp = material.porous_plasticity
+        if _porous_brick(pp):
+            return "porous"
+        if pp.hill is not None:
+            raise ValueError(
+                "mfront: a porous plasticity of Hill's matrix is written as MFront's brick "
+                "only (GeneralisedGursonTvergaardNeedleman, TFEL 5.2 or later: GTN with the "
+                "effective porosity and the constant nucleation that it matches, "
+                "_porous_brick), not as morphoGen's kernel"
+            )
+        return "porous_kernel"
     if material.crystal_plastic:
         if material.crystal_plasticity.extended:
             raise ValueError(
@@ -312,7 +322,9 @@ def mfront_symmetry(material, kinematics: str = "small") -> str:
     if kind == "learned":
         return "orthotropic" if material.learned.oriented else "isotropic"
     crystal = kind in ("crystal", "crystal_finite")
-    hill = kind == "vonmises" and material.plasticity.hill is not None
+    hill = (kind == "vonmises" and material.plasticity.hill is not None) or (
+        kind == "porous" and material.porous_plasticity.hill is not None
+    )
     orthotropic = crystal or hill or material.stiffness is not None
     return "orthotropic" if orthotropic else "isotropic"
 
@@ -551,6 +563,16 @@ def _potential(options: list[str]) -> str:
     return '"Hooke"' + (" {" + ", ".join(options) + "}" if options else "")
 
 
+def _hill_criterion(hill) -> str:
+    """The criterion ``Hill`` of MFront's brick of Hill's coefficients (those of
+    :class:`~morphogen.homogenization.behaviours.Plasticity`: Z-set's ``hill1`` ...
+    ``hill6``, components 11, 22, 33, 12, 23, 31), with TFEL's ``F`` ... ``N``."""
+    from morphogen.homogenization.zmat import _hill
+
+    coefficients = _hill({f"hill{i}": h for i, h in enumerate(hill, start=1)})
+    return '"Hill" {' + ", ".join(f"{k} : {_real(v)}" for k, v in coefficients.items()) + "}"
+
+
 def _vonmises(material, name: str, kinematics: str, elastic_properties: bool = False) -> str:
     pl = material.plasticity
     e, nu = _young_poisson(material)
@@ -579,15 +601,8 @@ def _vonmises(material, name: str, kinematics: str, elastic_properties: bool = F
                                                               strict=True))]  # fmt: skip
     space = (" in the space of the logarithmic strain (Hencky)" if kinematics == "finite"
              else " in small strains")  # fmt: skip
-    criterion = '"Mises"'
-    if pl.hill is not None:
-        # Z-set's hill1 ... hill6 (components 11, 22, 33, 12, 23, 31) as TFEL's F ... N
-        from morphogen.homogenization.zmat import _hill
-
-        coefficients = _hill({f"hill{i}": h for i, h in enumerate(pl.hill, start=1)})
-        criterion = (
-            '"Hill" {' + ", ".join(f"{k} : {_real(v)}" for k, v in coefficients.items()) + "}"
-        )
+    # Z-set's hill1 ... hill6 (components 11, 22, 33, 12, 23, 31) as TFEL's F ... N
+    criterion = '"Mises"' if pl.hill is None else _hill_criterion(pl.hill)
     law = "Hill" if pl.hill is not None else "von Mises"
     hooke = _hooke(e, nu, elastic_properties)
     if material.expands:
@@ -648,6 +663,9 @@ def _porous_brick(pp) -> tuple[str, str | None] | None:
     morphoGen's slope, ``fF`` when ``q3 = q1²``); its nucleation, morphoGen's constant
     nucleation ``A`` from ``p = 0`` (MFront's power law of exponent 0, ``"PowerLaw
     (strain)"``, its threshold :data:`_NUCLEATION_EN`, its maximum nucleated porosity 1).
+    Hill's matrix (``hill``): the brick's ``GeneralisedGursonTvergaardNeedleman`` of TFEL
+    5.2, its ``equivalent_stress`` the criterion ``Hill`` of the brick, in an orthotropic
+    behaviour in the axes of the sample (:func:`_porous`).
     Not the brick's: Rousselier's criterion (MFront's ``RousselierTanguyBesson2002`` puts
     the matrix stress in place of morphoGen's constant ``σ1``: homogeneous of degree 1 in
     the stress), the elliptic one (none in the brick), the effective porosities of other
@@ -681,8 +699,12 @@ def _porous_brick(pp) -> tuple[str, str | None] | None:
             fu = (q1 - math.sqrt(q1 * q1 - q3)) / q3
             fr = fc + (fu - fc) * (ff - fc) / (fstar - fc)
     values = {"f_c": fc, "f_r": fr, "q_1": q1, "q_2": q2, "q_3": q3}
-    criterion = ('"GursonTvergaardNeedleman1982" {'
-                 + ", ".join(f"{k} : {_real(v)}" for k, v in values.items()) + "}")  # fmt: skip
+    terms = ", ".join(f"{k} : {_real(v)}" for k, v in values.items())
+    if pp.hill is None:
+        criterion = '"GursonTvergaardNeedleman1982" {' + terms + "}"
+    else:  # TFEL 5.2: GTN of Hill's equivalent stress, in the axes of the sample
+        criterion = ('"GeneralisedGursonTvergaardNeedleman" {' + terms
+                     + f", equivalent_stress : {_hill_criterion(pp.hill)}}}")  # fmt: skip
     if nuc is None:
         return criterion, None
     return criterion, (f'"PowerLaw (strain)" {{fn : {_real(nuc["A"])}, '
@@ -710,6 +732,11 @@ def _porous_terms(pp) -> list[str]:
     terms += [f"R0 = {pp.yield_stress:g}", f"H = {pp.hardening:g}"]
     terms += [f"Voce (Q, b) = ({q:g}, {b:g})" for q, b in pp.isotropic]
     terms += [f"kinematic (C, D) = ({c:g}, {d:g})" for c, d in pp.kinematic]
+    if pp.hill is not None:
+        from morphogen.homogenization.behaviours import HILL_COMPONENTS
+
+        terms += [", ".join(f"h{c} = {h:g}" for c, h in zip(HILL_COMPONENTS, pp.hill,
+                                                              strict=True))]  # fmt: skip
     if pp.viscous:
         terms.append(f"Norton K = {pp.viscosity:g}, n = {pp.exponent:g}")
     nuc = pp.nucleation
@@ -747,13 +774,14 @@ def _porous(material, name: str, kinematics: str, elastic_properties: bool = Fal
     if nucleation is not None:
         evolution[-1] += ","
         evolution.append(f"    nucleation_model : {nucleation}")
+    law = "Gurson-Tvergaard-Needleman" + (" of a Hill matrix" if pp.hill is not None else "")
     lines = [
         "@DSL Implicit;",
         f"@Behaviour {name};",
         "@Author morphoGen;",
         "@Description {",
         f'  "morphoGen {__version__}: porous elasto-{"visco" if pp.viscous else ""}plasticity '
-        f"(Gurson-Tvergaard-Needleman){space}: E = {e:g}, nu = {nu:g}, "
+        f"({law}){space}: E = {e:g}, nu = {nu:g}, "
         f'{", ".join(terms)}."',
         "}",
         "@Algorithm NewtonRaphson;",
@@ -762,6 +790,10 @@ def _porous(material, name: str, kinematics: str, elastic_properties: bool = Fal
     ]
     if kinematics == "finite":
         lines.append("@StrainMeasure Hencky;")
+    if pp.hill is not None:
+        # Hill's matrix in the axes of the material, those of the sample (TFEL 5.2's
+        # generalised criterion)
+        lines.append("@OrthotropicBehaviour;")
     lines += [
         "@Brick StandardElastoViscoPlasticity{",
         f"  stress_potential : {_potential(hooke)},",
@@ -1107,7 +1139,9 @@ def mfront_source(
         raise ValueError(f"mfront: the name of a behaviour is an identifier, got {name!r}")
     kind = _check(material, kinematics)
     if elastic_properties:
-        hill = kind == "vonmises" and material.plasticity.hill is not None
+        hill = (kind == "vonmises" and material.plasticity.hill is not None) or (
+            kind == "porous" and material.porous_plasticity.hill is not None
+        )
         if kind not in ("vonmises", "porous") or hill or material.stiffness is not None:
             raise ValueError(
                 "mfront: elastic_properties: the isotropic elasticity of the brick (von Mises, "

@@ -82,7 +82,7 @@ from morphogen.homogenization.tensors import (
 #: ``morphogen.homogenization.behaviours._KERNELS``, a change of those kernels comes
 #: with a change of this number, which makes the caches of Numba of the earlier
 #: versions stale (2: twins and cleavage planes among the systems of the crystals).
-_KERNELS = 22
+_KERNELS = 23
 
 #: The six symmetric directions of dC in the tangent of the logarithmic points
 _PAIRS = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
