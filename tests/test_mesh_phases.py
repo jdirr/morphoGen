@@ -244,14 +244,19 @@ def test_the_command_gives_the_result_of_the_run_for_pores_of_phase_1(tmp_path, 
 
 
 @needs_mmg
+@pytest.mark.parametrize(
+    ("n_cells", "mesh"), [(12, {"method": "grid"}), (60, {"plane": True})], ids=["space", "plane"]
+)
 @pytest.mark.parametrize("voids", [(0,), (1,), (0, 1)], ids=str)
-def test_a_run_of_three_phases_meshes_those_that_are_not_voids(voids, tmp_path):
+def test_a_run_of_three_phases_meshes_those_that_are_not_voids(voids, n_cells, mesh, tmp_path):
     """The result of the mesh of all the phases, whose voids the solver drops: the run meshed
     phase 1 alone, without a word (void 0), or failed (void 1); and the fractions of the
-    phases, those left out of the mesh too."""
+    phases, those left out of the mesh too (in the plane, those of the area meshed: the solid
+    fraction of a porous section was 1)."""
     materials = _materials((0, 1, 2), voids, {1: 2.0, 2: 3.0})
-    row = _row(_config(GRAINS, materials, tmp_path / "auto", method="grid"))
-    whole = _row(_config(GRAINS, materials, tmp_path / "all", method="grid", phases="all"))
+    grains = {**GRAINS, "n_cells": n_cells}
+    row = _row(_config(grains, materials, tmp_path / "auto", **mesh))
+    whole = _row(_config(grains, materials, tmp_path / "all", **mesh, phases="all"))
     assert 0 < row["mesh_elements"] < whole["mesh_elements"]
     assert row["bulk_modulus.periodic"] == pytest.approx(whole["bulk_modulus.periodic"], rel=1e-9)
     assert row["bulk_modulus.periodic"] > 0.05
@@ -364,5 +369,6 @@ def test_a_mesh_keeps_the_fractions_of_the_phases_that_it_lacks(structure, meshe
     left_out = mesh.metadata["left_out"]
     assert sorted(left_out) == [1, 2] and min(left_out.values()) > 0.004
     own = float(np.abs(mesh.volumes() if hasattr(mesh, "volumes") else mesh.areas()).sum())
-    box = np.prod(mesh.upper - mesh.lower)
-    assert own / box + sum(left_out.values()) == pytest.approx(1.0, abs=1e-6)
+    own /= np.prod(mesh.upper - mesh.lower)
+    assert mesh.phase_fractions() == pytest.approx({0: own}, rel=1e-12)
+    assert own + sum(left_out.values()) == pytest.approx(1.0, abs=1e-6)

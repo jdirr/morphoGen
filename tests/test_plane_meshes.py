@@ -186,6 +186,7 @@ def test_sections_of_implicit_structures():
     solid = section_mesh(micro, size=0.08, z=1.0, phases="solid")
     assert set(np.unique(solid.phase)) == {1}
     assert solid.areas().sum() == pytest.approx(4.0 * mesh.phase_fractions()[1], rel=1e-9)
+    assert solid.phase_fractions()[1] == pytest.approx(mesh.phase_fractions()[1], rel=1e-9)
 
 
 def test_cuts_of_several_phases():
@@ -202,6 +203,20 @@ def test_cuts_of_several_phases():
     cuts, last = phase_cuts({0: a, 1: np.full(5, 3.0), 2: -a}, 9.0)
     assert [k for k, _ in cuts] == [0] and last == 2  # (the phase 1 is nowhere)
     assert phase_cuts({0: c + 5.0, 3: c}, 9.0) == ([], 3)
+
+
+def test_a_thin_layer_along_the_faces_of_the_box():
+    """The wall of a stack without a can, thinner than the spacing of the grid: its only nodes
+    are on the faces, where its function and that of the outside (phase 0) are both zero. The
+    outside had them, and took the place of the wall."""
+    depth = np.minimum(np.arange(5.0), np.arange(5.0)[::-1])  # below the nearest face
+    cuts, last = phase_cuts({0: depth, 3: 0.3 - depth, 4: depth - 0.3 * (depth > 0)}, 9.0)
+    assert [k for k, _ in cuts] == [3] and last == 4
+    micro = model_from_config({"type": "accumulative_stacking", "stages": 2, "stack": 2,
+                               "fractions": [0.2, 0.4, 0.25, 0.15], "particle": "cube"}).generate(
+        mg.Domain.cube(6.0, periodic=False), 1)  # fmt: skip
+    fractions = section_mesh(micro, size=0.4).phase_fractions()
+    assert set(fractions) == {3, 4} and 0.07 < fractions[4] < 0.13  # (0.104)
 
 
 def test_triangles_cut_along_lines():

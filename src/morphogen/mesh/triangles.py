@@ -243,8 +243,9 @@ class TriMesh:
         return out
 
     def phase_fractions(self) -> dict[int, float]:
-        a = self.areas()
-        return {int(p): float(a[self.phase == p].sum() / a.sum()) for p in np.unique(self.phase)}
+        """Area of each phase over the area of the rectangle (missing phases: voids)."""
+        a, box = self.areas(), self.box_area()
+        return {int(p): float(a[self.phase == p].sum() / box) for p in np.unique(self.phase)}
 
     # -- curved edges --------------------------------------------------------------------
 
