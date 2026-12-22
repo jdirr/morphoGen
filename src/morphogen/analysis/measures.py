@@ -158,6 +158,22 @@ def _scattering(image: VoxelImage, labels=None) -> dict[str, float]:
             "T_surface": s.T_surface}  # fmt: skip
 
 
+def _fibre_orientation(image: VoxelImage, labels=None) -> dict[str, float]:
+    """The fibre directions of phase 1 by the structure tensor of its indicator (a voxel
+    for the noise, two for the window): the mean direction, the RMS, median and 95th
+    percentile of the misalignment, the spreads of its two tilts, the eigenvalues of the
+    orientation tensor ``a2``."""
+    from morphogen.analysis.fibre_orientation import fibre_orientation
+
+    data = np.asarray(image.data) == 1
+    if not data.any():
+        return {"orientation_voxels": 0.0}
+    h = float(min(image.spacing))
+    o = fibre_orientation(image.with_data(data.astype(np.float32)), mask=data,
+                          noise_scale=h, integration_scale=2.0 * h)  # fmt: skip
+    return o.summary()
+
+
 def _covariance_minima(image: VoxelImage, labels=None) -> dict[str, float]:
     hole = covariance_minima(image, 1)
     return {f"covariance_minimum_{'xyz'[a]}": float(hole.lags[a]) for a in range(3)}
@@ -200,6 +216,7 @@ MEASURES: dict[str, Callable[..., dict[str, float]]] = {
     "anisotropy": _anisotropy,
     "covariance_minima": _covariance_minima,
     "scattering": _scattering,
+    "fibre_orientation": _fibre_orientation,
 }
 
 

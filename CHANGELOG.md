@@ -6,6 +6,124 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* The fibres of two public sets of scans measured against their papers
+  (`morphogen.validation.fibre_scans`, `examples/fibre_scans.py`; [theory
+  notes](docs/theory.md) §337): the pultruded and pre-preg carbon fibre scans of Jeppesen et
+  al. (2021) on Zenodo (their crops, scales and masks; the median angle, the spreads of the
+  projected angles and the orientation efficiency of the structure tensor), and the carbon
+  fibre scan of Emerson et al. (2017) (their hand-marked test slice; their Table 2 from their
+  own centre lines and from morphoGen's tracks, processed and turned as theirs). Readers for
+  Zeiss TXM files and for zip archives cut before their directory.
+* Fibres found by templates in `track_fibres` (`detect="templates"`): a disc of the fibre's
+  radius (given or found) against its surround, matched to the grey levels, its peaks moved
+  to the centroids of their cells; or the likelihood score of Creveling, Whitacre & Czabaj
+  (2019) (`score="likelihood"`). It holds where the watershed of the sections fails: at four
+  pixels across a fibre and in noise, and on the hand-marked slice of Emerson et al. (2017),
+  99.7 % of the fibres found against 97.3 %. Broken tracks are stitched (`stitch`, two
+  diameters by default), and the assignment of the links is solved cluster by cluster, so
+  that slices of thousands of fibres cost little.
+* A periodic cell of the fibres measured in a scan (`FibreTracks.periodic`; [theory
+  notes](docs/theory.md) §328): the sections cut by the frame put back whole (the centre of
+  the disc whose part inside has their area), the fibres whose centre lies in the box kept
+  once, each fibre's drift over the height taken off so that it closes on itself, the
+  overlaps on the torus removed by the steps of `long_fibers` (a fibre that cannot be freed
+  dropped): a realization periodic along its three axes for the periodic solvers. The image
+  of a periodic specimen, its periodicity forgotten, gives back its 37 fibres within 0.1 and
+  its conductivity within 1.3 %.
+* Fibres tracked through volume images, and the model of the fibres measured
+  (`morphogen.morphology.fibre_tracking`; [theory notes](docs/theory.md) §327; [the page
+  of measures](docs/measures.md#fibres-tracked-through-a-scan)): `track_fibres` links the
+  sections of each slice (a phase, or a grey image above a threshold, smoothed or not;
+  touching sections split by the watershed, now public as
+  `analysis.stereology.separate_sections`) to the predictions of the fibres, bridges the
+  slices missed, shares merged sections among the fibres they hold and passes by those
+  left whole; `FibreTracks` gives the centre lines, radii, angles and the fibres clear of
+  the frame, `structure` the fibres measured as a realization, and `identify` the
+  parameters of `long_fibers` (fraction, radius, waviness length, transverse correlation,
+  misalignment calibrated on a realization) with the model, about the mean direction of
+  the fibres (`mean_tilt`), as Emerson et al. (2017) turn their scans; the links are the
+  one-to-one set of least cost (`assignment`), as Czabaj et al. (2014) take theirs;
+  `model_centrelines` gives the exact centre lines of a realization of `long_fibers`.
+  Against them, on images of partial volumes and virtual scans of 2000 photons, no fibre
+  is lost or swapped and the misalignment and the waviness length are found within 15 %.
+* The compressive strength of plies by kinking, from the law of their misalignment
+  (`morphogen.laminates.kinking`; [theory notes](docs/theory.md) §326; [the page of
+  laminates](docs/laminates.md#7-compressive-strength-by-kinking)): Ramberg & Osgood's shear
+  law and its fit (`ShearLaw`), Budiansky & Fleck's strength of one angle (`peak`), the path
+  of the ply turned by the band, its fibres softening in compression (`kink_curve`), and
+  the strength of a law of angles, measured in an image (`FibreOrientation`), a law of
+  `orientations`, a normal law or one angle, by the curves of its angles summed at equal
+  strains (`kinking_strength`, `misalignment_weights`); `KinkingResult.ply` gives the ply
+  with that `Xc`. IM7/8552 in the catalog of plies (`im7_8552`), from NASA's
+  characterization (Maurya et al. 2023): its moduli and strengths, no `Xc` (its specimens
+  crushed at their ends), its three in-plane shear curves read from the vector figure of
+  the report (`im7_8552_shear_curves`, their peaks those of its table within 0.02 %) and
+  its shear law fitted to them (`ply.extra["shear_law"]`), its fibres softening as Murphey et
+  al. (2015) measured (`ply.extra["softening"]`): a normal misalignment of 1° gives 1716 MPa.
+  `ShearLaw.from_coefficient` and `from_matrix` take the laws as the papers write them, the
+  shear of the turned ply is at its secant or tangent `modulus`, `gauge` gives the strains of
+  a strain gauge, and `peak` a band inclined to the fibres. Against the papers: Ueda et al.
+  (2021, Table 1) within 0.7 %, Ichihara et al. (2026, Table 2) to the digit, Ueda et al.
+  (2023) within 0.2 % with their tangent modulus; the `K` printed in Ueda et al. (2021, Fig.
+  5) is 0.00006, not 0.0006, and their matrix row uses the two-dimensional fibre fraction.
+* The orientation of fibres in images by the structure tensor
+  (`morphogen.analysis.fibre_orientation`; [theory notes](docs/theory.md) §325; [the page
+  of measures](docs/measures.md#the-orientation-of-fibres)): `structure_tensor`
+  (derivatives of a Gaussian, exact on linear fields at any scale, by slabs, periodic or
+  not, anisotropic voxels) and `fibre_orientation`, the direction of each voxel of a mask,
+  with the mean direction, the misalignment and its tilts in two planes, the orientation
+  tensors and Voigt's and Reuss's stiffness of a ply whose fibres follow the directions
+  (`orientation_average`, through the invariants of Advani & Tucker; a stiffness that is
+  not transversely isotropic refused); in `orientations`, `orientation_tensors` and
+  `fit_orientation`, the von Mises–Fisher, beta and girdle laws fitted to axes by maximum
+  likelihood; the measure `fibre_orientation` (with the median angle and the spreads of
+  the two tilts that Jeppesen et al. 2021 report). Against wavy long fibres of known
+  directions and their virtual scans: a clean scan gives their RMS misalignment within 2 %
+  at a window of 0.4 to 0.6 fibre radius; noise inflates it and the window deflates it.
+* A cross-check of morphoGen's mean-field estimates against TFEL/Material
+  (`morphogen.validation.tfel_mean_field`, `examples/tfel_mean_field.py`;
+  [theory notes](docs/theory.md) §335), through the Python bindings of TFEL 5.2: Hill's
+  polarization tensors of spheroids of aspects 0.2, 1 and 5 in a turned crystal of copper
+  agree within 5e-9, the self-consistent estimates of polycrystals of copper of spherical
+  and elongated grains within 1.1e-8 (TFEL's adaptive integration stops near 1e-9), and
+  Hashin and Shtrikman's bounds of isotropic phases, well ordered or not, to round-off.
+  TFEL 5.1.0's bounds of the shear modulus of phases that are not well ordered are too
+  narrow, and it has no polycrystal without a matrix: the check asks for TFEL 5.2. The
+  scheduled job of the programs runs it (it says so and skips while conda-forge's TFEL is
+  5.1.0).
+* Porous plasticity of a Hill matrix ([theory notes](docs/theory.md) §334): the potentials
+  of Gurson–Tvergaard–Needleman and of compaction take Hill's equivalent stress
+  (`porous_plasticity: {..., hill: {11: …, 22: …, 12: …}}`, the coefficients of
+  `Plasticity`), the criterion of Benzerga & Besson (2001) with `q2 = 2 / h`
+  (`anisotropy_factor`). Their points are updated by a closest point projection on the
+  plastic strain increment, `Δp` and the porosity, with its analytical Jacobian and
+  consistent tangent (whole: within 1e-9 of the differences of the stress), in small and
+  finite strains, on the CPU. The coefficients all 1 give the isotropic update within
+  1e-10, and a dense matrix Hill's plasticity within 1e-13. The MFront sources write them as
+  TFEL 5.2's `GeneralisedGursonTvergaardNeedleman` of the brick (an orthotropic behaviour,
+  Hill's criterion its equivalent stress), which MGIS integrates within 1e-10 of morphoGen
+  along triaxial paths with coalescence and nucleation, viscous, and in finite strains.
+  Rousselier's criterion (its vertex), kinematic hardening, the GPU and Z-mat's files refuse
+  a Hill matrix. The revision of the kernels compiled into `update_points` and
+  `update_points_finite` changes (`_KERNELS`), so that Numba's caches are compiled again.
+* TFEL 5.2 (18/12/2026) in morphoGen's MFront behaviours ([theory notes](docs/theory.md)
+  §36): `compile_mfront` compiles the sources in MFront's compatibility mode 5.2.0 from
+  TFEL 5.2 on (`COMPATIBILITY_MODE`, `compatibility_mode=`; a source that declares its own
+  mode keeps it), so that later versions of TFEL give them the same results; the library
+  records it (`declared_compatibility_mode`), and so does the law that MGIS loads, with
+  the version of TFEL that generated it (`MFrontLaw.compatibility_mode`, `.tfel`);
+  `morphogen info` shows it. TFEL 5.1 has no modes and is served as before.
+* MFront configuration files (TFEL 5.2's `--configuration-file`: the compiler, its flags,
+  the options of the interfaces), named by `MORPHOGEN_MFRONT_CONFIGURATION` or given to
+  `compile_mfront(configuration=...)`, passed to every compilation. Where `tfel-config`
+  prints its flags with NUL bytes (conda-forge's TFEL 5.1.0, `broken_compiler_flags`),
+  which broke every compilation, `compile_mfront` compiles with `CXXFLAGS="-O2
+  -std=c++20"` unless `CXXFLAGS` or a configuration file gives the flags.
+* The stress-free expansion of an MFront source, as TFEL 5.2's `mfront-query` answers it
+  (`stress_free_expansion`; None before 5.2): the Abaqus inputs of finite strains refuse a
+  user's law that declares one (MFront's abaqus interface drops it in finite strains), and
+  a material that expands while its MFront behaviour computes no expansion warns that its
+  own is not applied along the paths.
 * The criteria in finite life against the multiaxial tests of an additively manufactured
   steel (`morphogen.validation.multiaxial_fatigue`; [theory notes](docs/theory.md) §319):
   the 313 tests of Karolczuk & Kurek (2025, Mendeley Data, CC BY 4.0) on thin-walled tubes
@@ -409,10 +527,19 @@ What changed from one version of morphoGen to the next, newest first.
   porosity by Illinois' regula falsi). The jump converges as the steps are refined and
   forgets `f0`, and its consistent tangent is that of central differences. The GTN
   derivatives at `f* = 0` no longer form `0 · cosh`, which overflowed beyond a mean stress
-  of `470 σ* / q2` (a dense point failed under a pressure of 660 `σ*`). Paths that converged before give the same bits, the dense ones without
-  their porosity of roundoff. The CUDA port (and so the MFront sources of the porous
-  plasticities outside MFront's brick) follows, and a test builds it for the host with a
-  C++ compiler and compares it with the Numba kernel step by step.
+  of `470 σ* / q2` (a dense point failed under a pressure of 660 `σ*`). Paths that
+  converged before give the same bits, the dense ones without their porosity of roundoff.
+  The CUDA port (and so the MFront sources of the porous plasticities outside MFront's
+  brick) follows, and a test builds it for the host with a C++ compiler and compares it
+  with the Numba kernel step by step.
+* An MFront source is compiled again when MFront changes (`compile_mfront`: the key of
+  its cache holds the path and the `--version` of `mfront` beside the source): a library
+  compiled by TFEL 5.1.0 links `libTFELMaterial.so.5.1.0` and the other libraries of that
+  version, which an update to TFEL 5.2.0 removes, and the cache served it all the same.
+  The libraries already in the cache are compiled once more. morphoGen's MFront tests pass
+  with TFEL 5.2.0 (18/12/2026, built from its sources; MGIS 3.1 loads its libraries), and
+  the behaviours that morphoGen writes give the stresses of TFEL 5.1.0 within 1e-10 along
+  the paths of those tests.
 * morphoGen works with gmsh 5 (5.0.0, 18/12/2026): the extra `cad` asks for `gmsh>=4.13`
   again (also in the conda recipe), gmsh 4 and 5 alike. gmsh 5 writes the solids that
   share faces as one non-manifold product of a STEP file

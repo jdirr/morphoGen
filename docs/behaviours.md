@@ -412,8 +412,11 @@ Porous plasticity (`porous_plastic` files of Z-mat, or a material of its own): t
 damage of Gurson-Tvergaard-Needleman (coalescence, Chu and Needleman's nucleation) and of
 Rousselier, and the compaction of powders and foams by the elliptic criterion of Abouaf,
 with the Armstrong-Frederick backstresses of the matrix for GTN and the elliptic criterion
-(`kinematic: [{C: 30000, D: 200}]`: the potential of σ - X), in small and finite strains,
-on morphoGen's kernels (CPU); the curves give the porosity `f`:
+(`kinematic: [{C: 30000, D: 200}]`: the potential of σ - X) or a matrix of Hill's
+criterion (`hill: {11: 1.3, 22: 0.8, 12: 0.7}`: the potential of Hill's equivalent stress,
+Benzerga & Besson's with `q2 = 2 / h`, `anisotropy_factor`; written for MFront as the
+generalised GTN of TFEL 5.2), in small and finite strains, on morphoGen's kernels (CPU);
+the curves give the porosity `f`:
 
 ```yaml
 homogenization:

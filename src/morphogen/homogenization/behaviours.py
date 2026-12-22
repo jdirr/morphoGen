@@ -57,7 +57,7 @@ from morphogen.homogenization.tensors import symmetrize
 #: defines it alone: a change of those kernels comes with a change of this number, and
 #: so of this file, which makes the caches of the earlier versions stale (2: twins and
 #: cleavage planes among the systems of the crystals).
-_KERNELS = 23
+_KERNELS = 24
 
 #: Most nonlinear isotropic terms ``Q (1 - exp(-b p))`` and kinematic terms ``(C, D)``.
 MAX_ISOTROPIC = 3
