@@ -18,10 +18,11 @@ import numpy as np
 
 # (the module that walks the table, whose functions are looked up when they are called)
 from morphogen.homogenization import apparent
-from morphogen.homogenization.acoustics import acoustic_parameters
+from morphogen.homogenization.acoustics import PARAMETERS, acoustic_parameters
 from morphogen.homogenization.attenuation import wave_attenuation
 from morphogen.homogenization.core import BOUNDARY_CONDITIONS, VOIGT_NAMES
-from morphogen.homogenization.coupled import COUPLINGS, coupled_tensors
+from morphogen.homogenization.coupled import COUPLINGS, coupled_entries, coupled_tensors
+from morphogen.homogenization.coupled import entry_names as coupled_entry_names
 from morphogen.homogenization.elements import VOIGT
 from morphogen.homogenization.fe import integration_of
 from morphogen.homogenization.flow import ENTRIES as FLOW_ENTRIES
@@ -31,7 +32,10 @@ from morphogen.homogenization.harmonic import (
     dynamic_stiffness,
     effective_index,
 )
+from morphogen.homogenization.harmonic import entry_names as harmonic_entry_names
+from morphogen.homogenization.magnetics import entry_names as magnetization_entry_names
 from morphogen.homogenization.magnetics import magnetization_curve
+from morphogen.homogenization.magnetoelastic import entry_names as magnetoelastic_entry_names
 from morphogen.homogenization.magnetoelastic import (
     field_axis,
     field_stiffening,
@@ -39,24 +43,73 @@ from morphogen.homogenization.magnetoelastic import (
 )
 from morphogen.homogenization.materials import TRANSPORT, Material
 from morphogen.homogenization.mesh_flow import mesh_permeability
-from morphogen.homogenization.micromagnetics import run_hysteresis, run_reversal_curves
-from morphogen.homogenization.panels import panel_collapse, panel_result
+from morphogen.homogenization.micromagnetics import (
+    REVERSAL_ENTRIES,
+    micromagnetic_options,
+    run_hysteresis,
+    run_reversal_curves,
+)
+from morphogen.homogenization.micromagnetics import entry_names as loop_entry_names
+from morphogen.homogenization.panels import (
+    panel_collapse,
+    panel_entries,
+    panel_entry_names,
+    panel_result,
+)
 from morphogen.homogenization.plane_flow import plane_permeability
-from morphogen.homogenization.plate_buckling import PLATE_PATH, plate_buckling
-from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS, plate_collapse
-from morphogen.homogenization.plate_strength import plate_strength
+from morphogen.homogenization.plate_buckling import (
+    PLATE_PATH,
+    buckling_entries,
+    buckling_entry_names,
+    plate_buckling,
+)
+from morphogen.homogenization.plate_collapse import (
+    COLLAPSE_RESULTANTS,
+    collapse_entries,
+    collapse_entry_names,
+    plate_collapse,
+)
+from morphogen.homogenization.plate_strength import (
+    plate_strength,
+    strength_entries,
+    strength_entry_names,
+)
 from morphogen.homogenization.plates import (
+    BOWING_ENTRIES,
+    CONDUCTANCE_ENTRIES,
+    INERTANCE_ENTRIES,
+    PERMEANCE_ENTRIES,
+    SHEAR_ENTRIES,
     SHEAR_KEYS,
+    SOUND_ENTRIES,
     PlateProblem,
+    bowing_entries,
+    conductance_entries,
+    inertance_entries,
     panel_sound,
+    permeance_entries,
     plate_bowing,
     plate_conductance,
+    plate_entries,
+    plate_entry_names,
     plate_inertance,
     plate_permeance,
     plate_stiffness,
+    shear_entries,
+    sound_entries,
 )
-from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
-from morphogen.homogenization.postprocess import anisotropy, compliance, engineering_constants
+from morphogen.homogenization.poroelastic import (
+    POROELASTIC_ENTRIES,
+    UNDRAINED_ENTRIES,
+    poroelastic_tensors,
+    swelling_tensor,
+)
+from morphogen.homogenization.postprocess import (
+    anisotropy,
+    compliance,
+    engineering_constants,
+    matrix_entries,
+)
 from morphogen.homogenization.xfem import LevelSetSample
 from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
@@ -193,6 +246,22 @@ class Property:
     refusal: str | None = None
     #: what it asks besides of a sample and of the conditions asked for
     check: Callable[[Property, object, list[str]], None] | None = None
+    #: the names of its scalar entries for the statistics of the studies, where they depend on
+    #: the materials and the options a function of what holds them (:meth:`entry_names`).
+    #: None: a scalar, or a tensor of :data:`~morphogen.rve.study.TENSOR_PROPERTIES`
+    names: tuple[str, ...] | Callable[[object], tuple[str, ...]] | None = None
+    #: the components of the tensors of a result, by name
+    components: Callable[[dict], dict[str, float]] | None = None
+
+    def entry_names(self, given) -> tuple[str, ...]:
+        """The names of its scalar entries with the ``materials`` and the options that are
+        attributes of ``given``: a :class:`Run`, or the section of a configuration."""
+        return self.names(given) if callable(self.names) else self.names or ()
+
+    def entries(self, result: dict) -> dict[str, float]:
+        """The scalar entries of a result by name: its components and its numbers."""
+        out = {} if self.components is None else self.components(result)
+        return {**out, **{k: v for k, v in result.items() if isinstance(v, float)}}
 
     def refuse(self, sample) -> None:
         """Raise for a sample that the property does not take."""
@@ -237,6 +306,16 @@ def _stiffness(run: Run) -> dict:
             **engineering_constants(tensor), **anisotropy(tensor)}  # fmt: skip
 
 
+def _matrices(result: dict) -> dict[str, float]:
+    """The components C.. of a tensor, and S.. of its compliance."""
+    inverse = matrix_entries(result["compliance"], "S") if "compliance" in result else {}
+    return {**matrix_entries(result["tensor"], "C"), **inverse}
+
+
+def _unit_strain_names(prefix: str) -> tuple[str, ...]:
+    return (*(f"{prefix}{name}" for name in VOIGT_NAMES), "mean")
+
+
 def _unit_strains(tensor, prefix: str) -> dict:
     """The strains of a free sample for a unit change of temperature or of content."""
     entries = {f"{prefix}{name}": float(tensor[a, b])
@@ -259,6 +338,11 @@ def _poroelastic(run: Run) -> dict:
                                **run.linear_options("elastic"))  # fmt: skip
 
 
+def _poroelastic_names(given) -> tuple[str, ...]:
+    undrained = UNDRAINED_ENTRIES if given.fluid_bulk_modulus is not None else ()
+    return (*POROELASTIC_ENTRIES, *undrained)
+
+
 def _conductivity(physics: str, run: Run):
     return apparent.apparent_conductivity(run.problem(physics), fields=run.fields)
 
@@ -268,10 +352,11 @@ def _conductivity_tensor(physics: str, run: Run) -> dict:
     return {"tensor": tensor, "mean": float(np.trace(tensor) / 3.0)}
 
 
-def _linear(name: str, physics: str, compute, scalar: bool = False) -> Property:
+def _linear(name: str, physics: str, compute, *, scalar: bool = False, names=None,
+            components=None) -> Property:  # fmt: skip
     return Property(name, physics, (VoxelImage, TetMesh, TriMesh, LevelSetSample), compute,
                     conditions=BOUNDARY_CONDITIONS if scalar else UNIFORM, scalar=scalar,
-                    shared=True)  # fmt: skip
+                    shared=True, names=names, components=components)  # fmt: skip
 
 
 # -- the strong couplings -----------------------------------------------------------------
@@ -280,6 +365,11 @@ def _linear(name: str, physics: str, compute, scalar: bool = False) -> Property:
 def _coupled(name: str, run: Run) -> dict:
     return coupled_tensors(run.sample, run.materials, name, temperature=run.mean_temperature,
                            tol=run.tol, maxiter=run.maxiter, **run.crystals)  # fmt: skip
+
+
+def _coupled_components(result: dict) -> dict[str, float]:
+    inverse = matrix_entries(result["compliance"], "S") if "compliance" in result else {}
+    return {**coupled_entries(result), **inverse}
 
 
 # -- the harmonic regimes -----------------------------------------------------------------
@@ -314,8 +404,11 @@ def _wave_attenuation(run: Run) -> dict:
 
 def _harmonic(name: str, compute, option: str = "frequencies",
               required: str = "angular frequencies") -> Property:  # fmt: skip
+    def names(given) -> tuple[str, ...]:
+        return harmonic_entry_names(name, np.size(getattr(given, option)))
+
     return Property(name, "harmonic", (VoxelImage, TetMesh), compute, options=(option,),
-                    required=required,
+                    required=required, names=names,
                     refusal="the harmonic problems are solved on voxel images (the FFT solver) "
                             "and on tetrahedral meshes (finite elements), under periodic "
                             "conditions")  # fmt: skip
@@ -341,15 +434,25 @@ def _field_stiffening(run: Run) -> dict:
                             tol=min(run.tol, 1e-9)).to_dict()  # fmt: skip
 
 
-def _magnetic(name: str, compute, *options: str) -> Property:
+def _magnetic(name: str, compute, entry_names, *options: str) -> Property:
+    def names(given) -> tuple[str, ...]:
+        return entry_names(len(given.applied_fields or ()))
+
     return Property(name, "magnetic_curve", (TetMesh,), compute,
-                    options=("applied_fields", *options), required="applied_fields",
+                    options=("applied_fields", *options), required="applied_fields", names=names,
                     refusal="the tetrahedral mesh of the whole cell (finite elements)")  # fmt: skip
 
 
 def _hysteresis(run: Run) -> dict:
     return run_hysteresis(run.sample, run.materials, run.micromagnetics,
                           **run.crystals).to_dict()  # fmt: skip
+
+
+def _loop_names(given) -> tuple[str, ...]:
+    magnets = [m.ferromagnet for m in given.materials.values()
+               if not m.void and m.ferromagnet is not None]  # fmt: skip
+    return loop_entry_names(len(micromagnetic_options(given.micromagnetics)["fields"]),
+                            any(magnet.magnetostrictive for magnet in magnets))  # fmt: skip
 
 
 def _reversal_curves(run: Run) -> dict:
@@ -407,6 +510,12 @@ def _plate_stiffness(run: Run) -> dict:
     return {k: v for k, v in run.plate_law.items() if k not in SHEAR_KEYS}
 
 
+def _plate_names(given) -> tuple[str, ...]:
+    materials = given.materials.values()
+    return plate_entry_names(any(m.expansion is not None for m in materials),
+                             any(m.swelling is not None for m in materials))  # fmt: skip
+
+
 def _plate_shear(run: Run) -> dict:
     return run.plate_law
 
@@ -421,6 +530,11 @@ def _plate_panel(run: Run) -> dict:
     return panel_result(run.plate_law, **run.panel)
 
 
+def _panel_names(given) -> tuple[str, ...]:
+    dense = all(m.void or m.density is not None for m in given.materials.values())
+    return panel_entry_names((given.panel or {}).get("modes", 3), frequencies=dense)
+
+
 def _plate_strength(run: Run) -> dict:
     options = run.strength or {}
     limits = plate_strength(run.sample, run.materials, problem=run.plate,
@@ -430,6 +544,10 @@ def _plate_strength(run: Run) -> dict:
     first = {name: limits.critical({name.lstrip("-"): -1.0 if name[0] == "-" else 1.0})["phase"]
              for name in values}  # fmt: skip
     return {"limits": values, "first": first, "criterion": limits.criterion}
+
+
+def _strength_names(given) -> tuple[str, ...]:
+    return strength_entry_names((given.strength or {}).get("criterion", "von_mises"))
 
 
 def _plate_collapse(run: Run) -> dict:
@@ -454,6 +572,13 @@ def _plate_collapse(run: Run) -> dict:
     return out
 
 
+def _collapse_names(given) -> tuple[str, ...]:
+    options = given.collapse or {}
+    return collapse_entry_names(options.get("resultants", COLLAPSE_RESULTANTS),
+                                lines=bool(options.get("lines")),
+                                panel=bool(options.get("panel")))  # fmt: skip
+
+
 def _plate_buckling(run: Run) -> dict:
     if integration_of(run.integration) != "full":
         log.warning("plate_buckling: no integration %r of its elements, integrated in full",
@@ -469,6 +594,10 @@ def _plate_buckling(run: Run) -> dict:
     minima = bands.minima()
     return {"corners": bands.corners(), "local": minima[0][0] if minima else float("nan"),
             "factors": bands.factors, "wavevectors": bands.wavevectors}  # fmt: skip
+
+
+def _buckling_names(given) -> tuple[str, ...]:
+    return buckling_entry_names((given.buckling or {}).get("path", PLATE_PATH))
 
 
 def _plate_conductance(run: Run) -> dict:
@@ -489,8 +618,9 @@ def _plate_inertance(run: Run) -> dict:
     return plate_inertance(run.sample, run.materials, solver=run.solver, tol=run.tol)
 
 
-def _plate(name: str, compute, *options: str, check=_check_plate) -> Property:
+def _plate(name: str, compute, *options: str, names, components, check=_check_plate) -> Property:
     return Property(name, "plate", (TetMesh,), compute, options=options, check=check,
+                    names=names, components=components,
                     refusal="the cell of a plate is a tetrahedral mesh of its box (TetMesh), "
                             "its faces along z free")  # fmt: skip
 
@@ -501,49 +631,60 @@ def _plate(name: str, compute, *options: str, check=_check_plate) -> Property:
 TABLE: dict[str, Property] = {entry.name: entry for entry in (
     _linear("bulk_modulus", "elastic", _bulk_modulus, scalar=True),
     _linear("shear_modulus", "elastic", _shear_modulus, scalar=True),
-    _linear("stiffness", "elastic", _stiffness),
-    _linear("thermal_expansion", "elastic", _thermal_expansion),
+    _linear("stiffness", "elastic", _stiffness, components=_matrices),
+    _linear("thermal_expansion", "elastic", _thermal_expansion, names=_unit_strain_names("A")),
     Property("swelling", "elastic", (VoxelImage, TetMesh, LevelSetSample), _swelling,
-             conditions=UNIFORM),
+             conditions=UNIFORM, names=_unit_strain_names("B")),
     Property("poroelastic", "elastic", (VoxelImage, TetMesh, LevelSetSample), _poroelastic,
+             # (the antipodal conditions: refused by poroelastic_tensors)
              conditions=tuple(bc for bc in UNIFORM if bc != "subc"),
-             options=("fluid_bulk_modulus",)),
+             options=("fluid_bulk_modulus",), names=_poroelastic_names, components=_matrices),
     *(entry for physics, name in TRANSPORT.items() for entry in (
         _linear(name, physics, partial(_conductivity, physics), scalar=True),
-        _linear(f"{name}_tensor", physics, partial(_conductivity_tensor, physics)))),
+        _linear(f"{name}_tensor", physics, partial(_conductivity_tensor, physics),
+                components=_matrices))),
     *(Property(name, "coupled", (VoxelImage,), partial(_coupled, name),
                options=("mean_temperature",) if name == "thermoelectric" else (),
+               names=coupled_entry_names(name), components=_coupled_components,
                refusal="the coupled problems are solved on voxel images (the FFT solver, "
                        "periodic conditions), not on meshes") for name in COUPLINGS),
     _harmonic("dynamic_stiffness", _dynamic_stiffness),
     _harmonic("complex_conductivity", _complex_conductivity),
     _harmonic("refractive_index", _refractive_index, "wavelengths", "wavelengths"),
     _harmonic("wave_attenuation", _wave_attenuation),
-    _magnetic("magnetization_curve", _magnetization_curve),
-    _magnetic("magnetostriction", _magnetostriction, "specimen"),
-    _magnetic("field_stiffening", _field_stiffening),
+    _magnetic("magnetization_curve", _magnetization_curve, magnetization_entry_names),
+    _magnetic("magnetostriction", _magnetostriction,
+              partial(magnetoelastic_entry_names, "magnetostriction"), "specimen"),
+    _magnetic("field_stiffening", _field_stiffening,
+              partial(magnetoelastic_entry_names, "field_stiffening")),
     Property("hysteresis", "micromagnetic", (VoxelImage,), _hysteresis,
-             options=("micromagnetics",)),
+             options=("micromagnetics",), names=_loop_names),
     Property("reversal_curves", "micromagnetic", (VoxelImage,), _reversal_curves,
-             options=("micromagnetics",)),
+             options=("micromagnetics",), names=REVERSAL_ENTRIES),
     Property("hydraulic_permeability", "flow", (VoxelImage, TetMesh, TriMesh),
-             _hydraulic_permeability, check=_check_flow,
+             _hydraulic_permeability, check=_check_flow, names=FLOW_ENTRIES,
              refusal="the flow through the pores is solved on voxel images (the lattice "
                      "Boltzmann method, periodic conditions), not on meshes"),
-    Property("acoustic", "flow", (VoxelImage,), _acoustic,
+    Property("acoustic", "flow", (VoxelImage,), _acoustic, names=PARAMETERS,
              refusal="the parameters of the equivalent fluid are those of voxel images (the "
                      "lattice Boltzmann method)"),
-    _plate("plate_stiffness", _plate_stiffness),
-    _plate("plate_shear", _plate_shear),
-    _plate("plate_sound", _plate_sound, "sound"),
-    _plate("plate_strength", _plate_strength, "strength"),
-    _plate("plate_collapse", _plate_collapse, "collapse"),
-    _plate("plate_buckling", _plate_buckling, "buckling"),
-    _plate("plate_panel", _plate_panel, "panel"),
-    _plate("plate_conductance", _plate_conductance),
-    _plate("plate_bowing", _plate_bowing),
-    _plate("plate_permeance", _plate_permeance, check=_check_holes),
-    _plate("plate_inertance", _plate_inertance, check=_check_holes),
+    _plate("plate_stiffness", _plate_stiffness, names=_plate_names, components=plate_entries),
+    _plate("plate_shear", _plate_shear, names=SHEAR_ENTRIES, components=shear_entries),
+    _plate("plate_sound", _plate_sound, "sound", names=SOUND_ENTRIES, components=sound_entries),
+    _plate("plate_strength", _plate_strength, "strength", names=_strength_names,
+           components=strength_entries),
+    _plate("plate_collapse", _plate_collapse, "collapse", names=_collapse_names,
+           components=collapse_entries),
+    _plate("plate_buckling", _plate_buckling, "buckling", names=_buckling_names,
+           components=buckling_entries),
+    _plate("plate_panel", _plate_panel, "panel", names=_panel_names, components=panel_entries),
+    _plate("plate_conductance", _plate_conductance, names=CONDUCTANCE_ENTRIES,
+           components=conductance_entries),
+    _plate("plate_bowing", _plate_bowing, names=BOWING_ENTRIES, components=bowing_entries),
+    _plate("plate_permeance", _plate_permeance, names=PERMEANCE_ENTRIES,
+           components=permeance_entries, check=_check_holes),
+    _plate("plate_inertance", _plate_inertance, names=INERTANCE_ENTRIES,
+           components=inertance_entries, check=_check_holes),
 )}  # fmt: skip
 
 #: The properties whose results come in this order, whatever that asked for

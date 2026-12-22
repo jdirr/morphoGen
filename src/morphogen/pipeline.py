@@ -75,17 +75,10 @@ from morphogen.config import (
 )
 from morphogen.domain import Domain
 from morphogen.homogenization import Apparent, PathResult, Response, bounds, homogenize
-from morphogen.homogenization.apparent import (
-    COUPLED,
-    FLOW,
-    HARMONIC,
-    MAGNETIC,
-    MICROMAGNETIC,
-    PLATES,
-)
+from morphogen.homogenization._properties import TABLE
+from morphogen.homogenization.apparent import MICROMAGNETIC
 from morphogen.homogenization.beremin import path_beremin
 from morphogen.homogenization.core import VOIGT_NAMES
-from morphogen.homogenization.coupled import coupled_entries
 from morphogen.homogenization.elements import VOIGT
 from morphogen.homogenization.fatigue import path_fatigue
 from morphogen.homogenization.materials import any_oriented
@@ -434,47 +427,11 @@ def _homogenize(
             if spec.fields and pores is not None and velocity is not None:
                 written = _write_flow(pores, velocity, outdir / f"{stem}_{key.replace('.', '_')}")
                 log.info("the velocities of the flows of %s: %s", key, written.name)
-            named = {}
             prop, _, bc = key.partition(".")
             if prop in MICROMAGNETIC:  # the loop, and its domains with the fields
                 _write_loop(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
                             tables, spec.fields)  # fmt: skip
-            if prop in COUPLED:  # the tensors of a coupled law, by name
-                named = coupled_entries(res)
-            elif prop in HARMONIC or prop in FLOW or prop in MAGNETIC or prop in MICROMAGNETIC:
-                named = {}  # (their entries, by name)
-            elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
-                from morphogen.homogenization.panels import panel_entries
-                from morphogen.homogenization.plate_buckling import buckling_entries
-                from morphogen.homogenization.plate_collapse import collapse_entries
-                from morphogen.homogenization.plate_strength import strength_entries
-                from morphogen.homogenization.plates import (
-                    bowing_entries,
-                    conductance_entries,
-                    inertance_entries,
-                    permeance_entries,
-                    plate_entries,
-                    shear_entries,
-                    sound_entries,
-                )
-
-                entries_of = {"plate_stiffness": plate_entries,
-                              "plate_shear": shear_entries,
-                              "plate_sound": sound_entries,
-                              "plate_strength": strength_entries,
-                              "plate_collapse": collapse_entries,
-                              "plate_buckling": buckling_entries,
-                              "plate_panel": panel_entries,
-                              "plate_conductance": conductance_entries,
-                              "plate_bowing": bowing_entries,
-                              "plate_permeance": permeance_entries,
-                              "plate_inertance": inertance_entries}[prop]  # fmt: skip
-                named = entries_of(res)
-            elif prop not in ("thermal_expansion", "swelling"):  # theirs are named A.., B..
-                named = matrix_entries(res["tensor"], "C")
-            if "compliance" in res and prop not in PLATES:  # of the stiffness: S = C^-1
-                named.update(matrix_entries(res["compliance"], "S"))
-            named.update({n: v for n, v in res.items() if isinstance(v, float)})
+            named = TABLE[prop].entries(res)
             values.update({f"{key}.{k}": v for k, v in named.items()})
             for name, entry in entries:  # the scalar results of the statistics of RVE studies
                 if name == prop and entry in named:

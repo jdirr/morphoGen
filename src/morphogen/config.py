@@ -25,6 +25,7 @@ from morphogen._utils import as_triplet
 from morphogen.analysis.measures import MEASURES
 from morphogen.domain import Domain
 from morphogen.gpu import DEVICES
+from morphogen.homogenization._properties import PERIODIC, TABLE
 from morphogen.homogenization.apparent import (
     CONTACT_OPTIONS,
     INTERFACE_OPTIONS,
@@ -585,10 +586,12 @@ class HomogenizationSpec:
             for p in TENSOR_PROPERTIES
             if p in self.properties
             for bc in self.boundary_conditions
-            if bc != "mixed"
+            if bc in TABLE[p].conditions
         ]
 
     def options(self) -> dict:
+        """The arguments of :func:`~morphogen.homogenization.apparent.homogenize`."""
+        own = {name for entry in TABLE.values() for name in entry.options}
         return {
             "bcs": self.boundary_conditions,
             "properties": self.properties,
@@ -600,20 +603,10 @@ class HomogenizationSpec:
             "nonlinear": {NONLINEAR_OPTIONS[k]: v for k, v in self.nonlinear.items()},
             "device": self.device,
             "ntfa": self.ntfa or None,
-            "mean_temperature": self.mean_temperature,
-            "frequencies": self.frequencies,
-            "applied_fields": self.applied_fields,
-            "specimen": self.specimen,
-            "wavelengths": self.wavelengths,
             "fracture": self.fracture,
-            "fluid_bulk_modulus": self.fluid_bulk_modulus,
             "integration": self.integration,
-            "sound": self.sound,
-            "strength": self.strength,
-            "collapse": self.collapse,
-            "buckling": self.buckling,
-            "panel": self.panel,
-            "micromagnetics": self.micromagnetics,
+            # the options of some properties only
+            **{name: getattr(self, name) for name in sorted(own)},
         }
 
 
@@ -2306,119 +2299,18 @@ def path_quantities(names, homog: HomogenizationSpec | None) -> list[PathQuantit
 
 
 def _entry_properties(homog: HomogenizationSpec) -> list[str]:
-    """The properties computed whose results are named scalars: the strong couplings, the
-    harmonic properties, the flows, the stiffness of plates, the magnetization curves and
-    the hysteresis loops."""
-    named = ("thermal_expansion", "swelling", "poroelastic")
-    families = ("coupled", "harmonic", "flow", "plate", "magnetic_curve", "micromagnetic")
-    return [p for p in homog.properties if PHYSICS.get(p) in families or p in named]
+    """The properties computed whose results have named scalars."""
+    return [p for p in homog.properties if p in TABLE and TABLE[p].names is not None]
 
 
 def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
-    """The scalar results of a coupled or harmonic property of ``homog``, of its
-    poroelastic law and of its tensors of thermal expansion and of swelling."""
-    if prop == "poroelastic":
-        from morphogen.homogenization.poroelastic import POROELASTIC_ENTRIES, UNDRAINED_ENTRIES
-
-        fluid = homog.fluid_bulk_modulus is not None
-        return (*POROELASTIC_ENTRIES, *(UNDRAINED_ENTRIES if fluid else ()))
-    if prop in ("thermal_expansion", "swelling"):
-        letter = "A" if prop == "thermal_expansion" else "B"
-        return (*(f"{letter}{name}" for name in VOIGT_NAMES), "mean")
-    if prop == "hydraulic_permeability":
-        from morphogen.homogenization.flow import ENTRIES
-
-        return ENTRIES
-    if prop == "plate_conductance":
-        from morphogen.homogenization.plates import CONDUCTANCE_ENTRIES
-
-        return CONDUCTANCE_ENTRIES
-    if prop == "plate_shear":
-        from morphogen.homogenization.plates import SHEAR_ENTRIES
-
-        return SHEAR_ENTRIES
-    if prop == "plate_bowing":
-        from morphogen.homogenization.plates import BOWING_ENTRIES
-
-        return BOWING_ENTRIES
-    if prop == "plate_sound":
-        from morphogen.homogenization.plates import SOUND_ENTRIES
-
-        return SOUND_ENTRIES
-    if prop == "plate_panel":
-        from morphogen.homogenization.panels import panel_entry_names
-
-        dense = all(m.void or m.density is not None for m in homog.materials.values())
-        return panel_entry_names((homog.panel or {}).get("modes", 3), frequencies=dense)
-    if prop == "plate_buckling":
-        from morphogen.homogenization.plate_buckling import buckling_entry_names
-
-        return buckling_entry_names((homog.buckling or {}).get("path", ("G", "X", "M", "G")))
-    if prop == "plate_collapse":
-        from morphogen.homogenization.plate_collapse import (
-            COLLAPSE_RESULTANTS,
-            collapse_entry_names,
-        )
-
-        options = homog.collapse or {}
-        return collapse_entry_names(options.get("resultants", COLLAPSE_RESULTANTS),
-                                    lines=bool(options.get("lines")),
-                                    panel=bool(options.get("panel")))  # fmt: skip
-    if prop == "plate_strength":
-        from morphogen.homogenization.plate_strength import strength_entry_names
-
-        return strength_entry_names((homog.strength or {}).get("criterion", "von_mises"))
-    if prop == "plate_permeance":
-        from morphogen.homogenization.plates import PERMEANCE_ENTRIES
-
-        return PERMEANCE_ENTRIES
-    if prop == "plate_inertance":
-        from morphogen.homogenization.plates import INERTANCE_ENTRIES
-
-        return INERTANCE_ENTRIES
-    if PHYSICS[prop] == "plate":
-        from morphogen.homogenization.plates import plate_entry_names
-
-        materials = homog.materials.values()
-        expands = any(m.expansion is not None for m in materials)
-        return plate_entry_names(expands, any(m.swelling is not None for m in materials))
-    if prop == "acoustic":
-        from morphogen.homogenization.acoustics import PARAMETERS
-
-        return PARAMETERS
-    if PHYSICS[prop] == "coupled":
-        from morphogen.homogenization.coupled import entry_names
-
-        return entry_names(prop)
-    if PHYSICS[prop] == "micromagnetic":
-        from morphogen.homogenization import micromagnetics
-
-        loop_names = micromagnetics.entry_names
-        micromagnetic_options = micromagnetics.micromagnetic_options
-        if prop == "reversal_curves":
-            return micromagnetics.REVERSAL_ENTRIES
-        magnets = [m.ferromagnet for m in homog.materials.values()
-                   if not m.void and m.ferromagnet is not None]  # fmt: skip
-        strains = any(magnet.magnetostrictive for magnet in magnets)
-        return loop_names(len(micromagnetic_options(homog.micromagnetics)["fields"]), strains)
-    if PHYSICS[prop] == "magnetic_curve":
-        count = len(homog.applied_fields or ())
-        if prop != "magnetization_curve":
-            from morphogen.homogenization.magnetoelastic import entry_names as coupled_names
-
-            return coupled_names(prop, count)
-        from morphogen.homogenization.magnetics import entry_names
-
-        return entry_names(count)
-    from morphogen.homogenization.harmonic import entry_names
-
-    values = homog.wavelengths if prop == "refractive_index" else homog.frequencies
-    return entry_names(prop, np.size(values))
+    """The names of the scalar results of a property of ``homog``."""
+    return TABLE[prop].entry_names(homog)
 
 
 def _property_entry(item: str, homog: HomogenizationSpec) -> str:
-    """Canonical name ``<property>.<entry>[.<bc>]`` of a scalar result of a strong coupling
-    or of a harmonic property, checked against the results of the property."""
+    """Canonical name ``<property>.<entry>[.<bc>]`` of a scalar result of a property,
+    checked against the names and the boundary conditions of its results."""
     prop, _, rest = item.partition(".")
     entry, _, bc = rest.partition(".")
     names = _entry_names(prop, homog)
@@ -2427,10 +2319,8 @@ def _property_entry(item: str, homog: HomogenizationSpec) -> str:
         raise ConfigError(
             f"rve.properties: {item!r}: unknown result {entry!r} of {prop}; use one of {shown}"
         )
-    if PHYSICS[prop] == "elastic":  # under the conditions of the elastic problems
-        solved = [b for b in homog.boundary_conditions if b != "mixed"]
-        if prop == "poroelastic":
-            solved = [b for b in solved if b != "subc"]
+    if TABLE[prop].conditions != PERIODIC:
+        solved = [b for b in homog.boundary_conditions if b in TABLE[prop].conditions]
         if bc:
             try:
                 bc = boundary_condition(bc)
@@ -2447,8 +2337,8 @@ def _property_entry(item: str, homog: HomogenizationSpec) -> str:
 
 
 def property_entries(names, homog: HomogenizationSpec | None) -> list[tuple[str, str]]:
-    """The scalar results ``(property, entry)`` of the strong couplings and of the harmonic
-    properties of ``homog`` among the RVE properties ``names``."""
+    """The scalar results ``(property, entry)`` of the properties of ``homog`` among the RVE
+    properties ``names``."""
     if homog is None:
         return []
     props = _entry_properties(homog)
