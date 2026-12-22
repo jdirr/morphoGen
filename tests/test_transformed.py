@@ -9,6 +9,7 @@ the phases and the round trip of the geometry."""
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import numpy as np
@@ -159,6 +160,12 @@ def test_titanium_lamellae_of_the_burgers_variants():
     pts = np.random.default_rng(3).random((40_000, 3)) * 80.0
     assert np.mean(s.phase_at(pts) == 2) == pytest.approx(0.25, abs=0.015)
     assert model.theory()["volume_fraction_beta"] == pytest.approx(0.25)
+    # the scatter of the thicknesses is that of their law
+    law = {"type": "gamma", "mean": 1.5, "std": 0.6}
+    s = dataclasses.replace(model, alpha_thickness=law).generate(mg.Domain.cube(80.0), seed=4)
+    period = s.tables["c0_colony_spacing"]
+    assert len(period) > 100 and period.min() > 0.5
+    assert (period.mean(), period.std()) == pytest.approx((2.0, 0.6), rel=0.15)
     bimodal = mg.models.Titanium(microstructure="bimodal", grain_size=15.0, colony_size=10.0,
                                  alpha_thickness=1.5, beta_thickness=0.5,
                                  primary_fraction=0.4)  # fmt: skip

@@ -620,6 +620,49 @@ class PowerLaw(Distribution):
         }
 
 
+@dataclass(frozen=True)
+class _Shifted(Distribution):
+    """The law of ``X + shift``, whatever the law of ``X``: sizes to which a layer is added (a
+    leaf and its boundary, a lamella and the rib beside it)."""
+
+    law: Distribution
+    shift: float
+    kind = "shifted"
+
+    def sample(self, rng, n):
+        return self.law.sample(rng, n) + self.shift
+
+    def moment(self, k):
+        x, w = self.quadrature(256)
+        return float(np.sum(w * x**k) / np.sum(w))
+
+    def mean(self):
+        return self.law.mean() + self.shift
+
+    def std(self):
+        return self.law.std()
+
+    def upper(self):
+        return float(self.law.upper()) + self.shift
+
+    def quadrature(self, n=128):
+        x, w = self.law.quadrature(n)
+        return np.asarray(x, dtype=float) + self.shift, w
+
+    def cdf(self, x):
+        return self.law.cdf(np.asarray(x, dtype=float) - self.shift)
+
+    @property
+    def is_constant(self):
+        return self.law.is_constant
+
+    def _scaled(self, factor):
+        return _Shifted(self.law.scaled(factor), self.shift * factor)
+
+    def to_config(self):
+        return {"type": "shifted", "law": self.law.to_config(), "shift": self.shift}
+
+
 def ks_statistic(values, law: Distribution) -> float:
     """The Kolmogorov–Smirnov distance ``sup |F_n - F|`` between the empirical distribution
     of ``values`` and a continuous law (NaN for a constant or a discrete law, whose steps it

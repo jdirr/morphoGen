@@ -34,41 +34,12 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen import theory
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, _Shifted
 from morphogen.domain import Domain
 from morphogen.models.aggregates import _lens
 from morphogen.models.base import Model, param, register
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
 from morphogen.seeding import SeedLike, make_rng
-
-
-@dataclass(frozen=True)
-class _Shifted(Distribution):
-    """The law of ``X + shift``."""
-
-    law: Distribution
-    shift: float
-    kind = "shifted"
-
-    def sample(self, rng, n):
-        return self.law.sample(rng, n) + self.shift
-
-    def moment(self, k):
-        x, w = self.quadrature(256)
-        return float(np.sum(w * x**k) / np.sum(w))
-
-    def upper(self):
-        return float(self.law.upper()) + self.shift
-
-    def quadrature(self, n=128):
-        x, w = self.law.quadrature(n)
-        return np.asarray(x, dtype=float) + self.shift, w
-
-    def to_config(self):
-        return {"type": "shifted", "law": self.law.to_config(), "shift": self.shift}
-
-    def _scaled(self, factor):
-        return _Shifted(self.law.scaled(factor), self.shift * factor)
 
 
 @register

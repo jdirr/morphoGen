@@ -32,7 +32,15 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from morphogen._utils import check_fraction, check_positive
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import (
+    Constant,
+    Discrete,
+    Distribution,
+    LogNormal,
+    TruncatedNormal,
+    Uniform,
+    _Shifted,
+)
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
 from morphogen.models.transformed import Constituent, TransformedStructure, build, parent_grains
@@ -214,10 +222,8 @@ class Titanium(Model):
 
 
 def _shifted(law: Distribution, shift: float) -> Distribution:
-    """The law of ``X + shift`` for the laws of this package (the periods of the lamellae: an
-    α lamella and a β rib)."""
-    from morphogen.distributions import Constant, Discrete, LogNormal, TruncatedNormal, Uniform
-
+    """The law of ``X + shift`` (the periods of the lamellae: an α lamella and a β rib), for
+    five laws one of the same type."""
     if isinstance(law, Constant):
         return Constant(law.value + shift)
     if isinstance(law, Uniform):
@@ -228,4 +234,4 @@ def _shifted(law: Distribution, shift: float) -> Distribution:
         return Discrete(tuple(v + shift for v in law.values), law.weights)
     if isinstance(law, LogNormal):  # a lognormal of the same mean and spread, shifted
         return LogNormal(law.mean_value + shift, law.std_value)
-    return Constant(law.mean() + shift)
+    return _Shifted(law, shift)

@@ -13,17 +13,25 @@ from scipy import spatial, stats
 
 import morphogen as mg
 from morphogen.distributions import (
+    LSW,
     Constant,
     Discrete,
+    Distribution,
+    Gamma,
     LogNormal,
+    PowerLaw,
+    RadiusOfVolume,
     TruncatedNormal,
     Uniform,
+    Weibull,
+    _Shifted,
     distribution_from_config,
     ks_statistic,
 )
 from morphogen.homogenization.networks import network_frame, network_stiffness
 from morphogen.kernels.rsa import segment_distance2
 from morphogen.models import _sizes as sizes
+from morphogen.models import titanium
 from morphogen.models.base import model_from_config
 from morphogen.models.fibers import excluded_volume, mean_sine
 from morphogen.models.lattice import lattice_struts, periodic_struts
@@ -32,18 +40,30 @@ from morphogen.models.lattice import lattice_struts, periodic_struts
 TWO = {"type": "discrete", "values": [0.5, 1.0], "weights": [0.6, 0.4]}
 
 
-@pytest.mark.parametrize(
-    "law",
-    [
-        Constant(2.0),
-        Uniform(0.5, 1.5),
-        LogNormal(1.0, 0.3),
-        TruncatedNormal(1.0, 0.4, 0.2, 2.0),
-        TruncatedNormal(1.0, 0.4),
-        Discrete((1.0, 2.0), (0.3, 0.7)),
-    ],
-    ids=lambda law: f"{type(law).__name__}",
-)
+#: Every law of the library (:func:`test_every_law_is_here`)
+LAWS = [
+    Constant(2.0),
+    Uniform(0.5, 1.5),
+    LogNormal(1.0, 0.3),
+    Gamma(1.0, 0.5),
+    Weibull(2.0, 1.0),
+    RadiusOfVolume(Gamma(1.0, 2.0)),
+    TruncatedNormal(1.0, 0.4, 0.2, 2.0),
+    TruncatedNormal(1.0, 0.4),
+    Discrete((1.0, 2.0), (0.3, 0.7)),
+    LSW(0.5),
+    PowerLaw(3.0, 0.5, 5.0),
+    _Shifted(Weibull(2.0, 1.0), 0.3),
+]
+every_law = pytest.mark.parametrize("law", LAWS, ids=lambda law: f"{type(law).__name__}")
+
+
+def test_every_law_is_here():
+    laws = {law for law in Distribution.__subclasses__() if law.__module__.startswith("morphogen")}
+    assert laws == {type(law) for law in LAWS}
+
+
+@every_law
 def test_laws_scaled(law):
     """The law of s X: its moments s^k E[X^k], its largest value s times, its draws those of
     the law times s, its configuration read back."""
@@ -56,9 +76,26 @@ def test_laws_scaled(law):
     x = scaled.sample(np.random.default_rng(1), 2000)
     y = law.sample(np.random.default_rng(1), 2000)
     np.testing.assert_allclose(x, s * y, rtol=1e-9)
-    assert distribution_from_config(scaled.to_config()) == scaled
+    if not isinstance(law, _Shifted):  # (private: a configuration does not name it)
+        assert distribution_from_config(scaled.to_config()) == scaled
     with pytest.raises(ValueError, match="scale factor"):
         law.scaled(0.0)
+
+
+@every_law
+def test_laws_shifted(law):
+    """The law of X + c: its mean c more and the same scatter, its draws those of the law plus
+    c, its distribution function translated; and the period of the lamellae of titanium, their
+    thickness and that of the rib beside them, keeps the scatter of every law."""
+    c = 0.7
+    shifted = _Shifted(law, c)
+    for other in (shifted, titanium._shifted(law, c)):
+        assert other.mean() == pytest.approx(law.mean() + c, rel=1e-9)
+        assert other.std() == pytest.approx(law.std(), rel=1e-6, abs=1e-9)
+    x = shifted.sample(np.random.default_rng(1), 2000)
+    np.testing.assert_allclose(x, law.sample(np.random.default_rng(1), 2000) + c, rtol=1e-12)
+    assert x.max() <= shifted.upper() == pytest.approx(law.upper() + c)
+    np.testing.assert_allclose(shifted.cdf(x[:50] + 1e-9), law.cdf(x[:50] - c + 1e-9), atol=1e-7)
 
 
 @pytest.mark.parametrize(

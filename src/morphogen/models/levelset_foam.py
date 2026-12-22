@@ -43,7 +43,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from morphogen._utils import check_fraction, check_positive
-from morphogen.distributions import Constant, Distribution, distribution_from_config
+from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.rsa import random_sequential_addition
@@ -449,28 +449,10 @@ class LevelSetFoam(Model):
         }
 
 
-#: Keys of the configurations of distributions that are lengths.
-_LENGTHS = ("value", "low", "high", "mean", "std")
 #: d log kappa_D / d (log s, log b/a, log c/a) of the sections normal to x, y and z of
 #: ellipsoids of semi-axes a, b, c along x, y, z (kappa_x = sqrt(bc)/a, kappa_y = sqrt(c/a),
 #: kappa_z = sqrt(b/a), in units of a).
 _SECTION_JACOBIAN = np.array([[1.0, 0.5, 0.5], [1.0, 0.0, 0.5], [1.0, 0.5, 0.0]])
-
-
-def _scaled(distribution: Distribution, factor: float) -> Distribution:
-    """``distribution`` of lengths multiplied by ``factor``."""
-    cfg = distribution.to_config()
-    if not isinstance(cfg, dict):
-        return Constant(float(cfg) * factor)
-    out = {}
-    for key, value in cfg.items():
-        if key == "values":
-            out[key] = [factor * float(v) for v in value]
-        elif key in _LENGTHS:
-            out[key] = factor * float(value)
-        else:
-            out[key] = value
-    return distribution_from_config(out)
 
 
 @dataclass
@@ -541,7 +523,7 @@ def calibrate_seeds(
     history = []
     for it in range(int(iterations) + 1):
         scale, aspect = float(np.exp(log_p[0])), tuple(float(v) for v in np.exp(log_p[1:]))
-        current = dataclasses.replace(model, seed_radius=_scaled(base, scale), aspect=aspect)
+        current = dataclasses.replace(model, seed_radius=base.scaled(scale), aspect=aspect)
         image = current.generate(domain, seed=seed).voxelize(shape, voxel_size=voxel_size)
         sections = [
             section_sizes(

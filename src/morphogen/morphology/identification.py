@@ -357,7 +357,7 @@ def _rescaled(model, factor: float):
     key = {"gaussian_excursion": "correlation_length"}.get(name, "radius")
     value = getattr(model, key)
     if isinstance(value, Distribution):
-        new = value._scaled(factor)
+        new = value.scaled(factor)
     else:
         new = float(value) * factor
     return dataclasses.replace(model, **{key: new})

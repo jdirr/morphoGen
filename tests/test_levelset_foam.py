@@ -170,3 +170,18 @@ def test_calibrate_seeds_on_the_sections_of_known_seeds():
     assert c.scale == pytest.approx(1.25, rel=0.03) and c.aspect == (1.3, 1.8)
     with pytest.raises(ValueError, match="fit_shape"):
         mg.models.calibrate_seeds(start, domain, {2: 0.1}, shape=(64, 64, 64), fit_shape=True)
+
+
+def test_calibrate_seeds_of_any_law():
+    """The scale that the calibration returns is that of the seeds of its model, whatever
+    their law."""
+    law = {"type": "weibull", "shape": 7.0, "scale": 0.128}
+    foam = mg.models.LevelSetFoam(
+        seed_radius=law, packing="rsa", packing_fraction=0.2, volume_fraction=0.26
+    )
+    c = mg.models.calibrate_seeds(
+        foam, mg.Domain.cube(1.0), {2: 0.08}, shape=(24, 24, 24), seed=1, iterations=1,
+        separate=False,
+    )  # fmt: skip
+    assert abs(c.scale - 1.0) > 0.01
+    assert c.model.seed_radius.mean() == pytest.approx(c.scale * foam.seed_radius.mean())
