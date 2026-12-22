@@ -830,6 +830,7 @@ class StitCellsStructure(Microstructure):
     reaches; the phases are drawn by the keys of the leaves."""
 
     kind = "stit_of_cells"
+    pointwise = True
     has_labels = True
 
     def __init__(self, domain: Domain, initial, trees, keys, fractions=(0.5, 0.5),

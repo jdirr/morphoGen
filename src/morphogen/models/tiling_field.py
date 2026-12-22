@@ -53,6 +53,7 @@ class TilingField(Microstructure):
     """
 
     kind = "tiling_field"
+    pointwise = True
 
     def __init__(
         self,

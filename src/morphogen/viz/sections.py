@@ -32,7 +32,8 @@ How the structures are sampled (:attr:`Section.sampling`):
   spheres and segments (exact distances);
 * ``plane`` too for dead leaves and transparent dead leaves, on a cell as thick as the box
   along the axis (centred on the plane): their kernels wrap the leaves over the grid, a
-  periodic grid being the whole box;
+  periodic grid being the whole box; and for all these structures stretched along the axes
+  of the box (``anisotropy``);
 * ``volume``: the slice of the voxel image at the resolution, for the coatings and shells
   computed through the distance transform of the voxels of their structure (any
   structure but unions of spheres and segments), and the combinations, Cox spheres and
@@ -77,6 +78,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen.domain import Domain, Grid
+from morphogen.models.affine import AffineStructure
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.planar import plane_axes
@@ -266,10 +268,18 @@ def has_level_set(micro) -> bool:
     return True if model is None else bool(getattr(model, "has_level_set", True))
 
 
+def _unstretched(micro):
+    """The structure that ``micro`` stretches along the axes of the box (an anisotropy): what
+    is sampled on the plane is that of its preimage; ``micro`` itself otherwise."""
+    stretched = isinstance(micro, AffineStructure) and micro.box_stretch is not None
+    return micro.inner if stretched else micro
+
+
 def is_planar(micro, resolution: int = 512) -> bool:
     """Whether the sections of ``micro`` reduce to the x-y one: one cell along z at this
     resolution, or a lattice of one cell along z (2D structures, extruded)."""
-    if isinstance(micro, LatticeField) and micro.shape[2] == 1:
+    inner = _unstretched(micro)
+    if isinstance(inner, LatticeField) and inner.shape[2] == 1:
         return True
     return volume_grid(micro.domain, 2, resolution).shape[2] == 1
 
@@ -283,8 +293,9 @@ def _evaluate(
     micro, grid: Grid, axis: int, index: int = 0, cells: int | None = None, implicit: bool = False
 ):
     """Phase, level set and labels of ``micro`` on ``grid``, their slices ``index`` along
-    ``axis`` as arrays ``[u, v]``; ``cells``: the slice of the lattice of a lattice field
-    (the grid being a slab of it), whose cells give the phases and labels as they are.
+    ``axis`` as arrays ``[u, v]``; ``cells``: the slice of the lattice of a lattice field, or
+    of the one inside an affine structure (the grid being a slab of it), whose cells give the
+    phases and labels as they are.
     With ``implicit``, the implicit functions of the phases of a structure of several
     phases as well (by phase; None for the others)."""
 
@@ -292,7 +303,8 @@ def _evaluate(
         return np.take(image.data, index, axis=axis)
 
     if cells is not None:
-        phase = np.take(micro.phases, cells, axis=axis)
+        field = _unstretched(micro)
+        phase = np.take(field.phases, cells, axis=axis)
     else:
         phase = take(micro.voxelize(grid=grid))
     level = levels = None
@@ -306,7 +318,7 @@ def _evaluate(
     labels = None
     if micro.has_labels:
         if cells is not None:
-            labels = np.take(micro.cell_labels, cells, axis=axis)
+            labels = np.take(field.cell_labels, cells, axis=axis)
         else:
             labels = take(micro.labels(grid=grid))
         labels = labels.astype(np.int32, copy=False)
@@ -378,13 +390,13 @@ def section(micro, axis: int = 2, fraction: float = 0.5, resolution: int = 512) 
     axis, fraction = _axis(axis), _fraction(fraction)
     full = volume_grid(micro.domain, axis, resolution)
     index = plane_index(micro.domain, axis, fraction, resolution)
-    levels = None
-    if isinstance(micro, _LEAVES):
+    levels, inner = None, _unstretched(micro)
+    if isinstance(inner, _LEAVES):
         grid = _slab(full, axis, index, thickness=float(micro.domain.lengths[axis]))
         phase, level, labels, levels = _evaluate(micro, grid, axis, implicit=True)
         sampling = "plane"
     elif micro.pointwise:
-        on_lattice = isinstance(micro, LatticeField) and tuple(full.shape) == micro.shape
+        on_lattice = isinstance(inner, LatticeField) and tuple(full.shape) == inner.shape
         cells = index if on_lattice else None
         grid = _slab(full, axis, index)
         phase, level, labels, levels = _evaluate(micro, grid, axis, cells=cells, implicit=True)

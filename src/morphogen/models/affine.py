@@ -268,6 +268,12 @@ class AffineStructure(Microstructure):
     def has_labels(self) -> bool:
         return self.inner.has_labels
 
+    @property
+    def pointwise(self) -> bool:
+        """If the inner realization is, stretched along the axes of the box (turned axes: its
+        images are read in one of the whole inner box)."""
+        return self.box_stretch is not None and self.inner.pointwise
+
     def summary(self) -> dict:
         return self.inner.summary()
 

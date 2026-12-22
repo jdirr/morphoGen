@@ -13,18 +13,25 @@ import pytest
 
 import morphogen as mg
 from morphogen import analysis
+from morphogen.io.dem import particle_spheres, sphere_surfaces
 from morphogen.models import Laminate, PrimitiveUnion, model_from_config
+from morphogen.models.mesh_particles import MeshParticles
 from morphogen.primitives import Spheres
 from morphogen.viz import sections as vs
 from morphogen.viz.png import PALETTE, label_colors, slice_of
 from test_models_base import CONFIGS, needs
+from test_phases_at import CASES
+
+#: The structures that an option returns: stretched, a STIT in the cells of another, tilings
+RETURNED = [c for c in CASES if c not in CONFIGS and not c.endswith("-3")]
 
 
 @functools.cache
-def realization(name: str):
-    """The realization of a model of CONFIGS used by these tests (a cube of edge 8)."""
+def realization(case: str):
+    """The realization of a model of CONFIGS, or of a case of RETURNED, used by these tests (a
+    cube of edge 8)."""
+    name, params, periodic = CASES[case]
     needs(name)
-    params, periodic = CONFIGS[name]
     model = model_from_config({"type": name, **params})
     return model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=3)
 
@@ -115,7 +122,7 @@ def test_plane_grids_are_slices_of_the_voxel_grid(axis):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("name", sorted(CONFIGS))
+@pytest.mark.parametrize("name", sorted(CONFIGS) + sorted(RETURNED))
 def test_sections_are_the_slices_of_the_voxel_images(name, monkeypatch):
     micro = realization(name)
     res = 24
@@ -236,6 +243,14 @@ def test_structures_that_fall_back_to_the_volume(monkeypatch):
         sec = vs.section(micro, axis, 0.5, res)
         assert sec.sampling == "volume"
         assert_section_is_slice(sec, refs, sec.index)
+    # particles given by their surfaces: the parities of the rows of the volume
+    spheres = Spheres(np.array([[3.0, 3.0, 3.0], [6.0, 4.0, 7.5]]), np.array([1.5, 1.2]))
+    surfaces = sphere_surfaces(particle_spheres(PrimitiveUnion(micro.domain, spheres)), level=2)
+    particles = MeshParticles(micro.domain, surfaces)
+    for axis in (0, 1, 2):
+        sec = vs.section(particles, axis, 0.4, res)
+        assert sec.sampling == "volume" and sec.phase.any()
+        assert_section_is_slice(sec, references(particles, full), sec.index)
     # beyond the largest volume: a coarser image, enlarged to the pixels asked for
     monkeypatch.setattr(vs, "MAX_VOLUME", 16**3)
     sec = vs.section(micro, 2, 0.5, res)
