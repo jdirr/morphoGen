@@ -80,9 +80,9 @@ from itertools import permutations, product
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit
 from scipy.linalg import eigh
 
+from morphogen._jit import njit
 from morphogen.homogenization.fe import (
     GAUSS,
     _geometry,

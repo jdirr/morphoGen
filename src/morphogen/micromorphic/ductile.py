@@ -56,8 +56,8 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.fe import _corner_gradients, _shape_gradients
 from morphogen.mesh.tetra import TetMesh
 from morphogen.micromorphic.finite import MAP, W, hencky, pull_back

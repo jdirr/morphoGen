@@ -50,8 +50,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.fe import _geometry, _point_gradients, _product, _strain_of
 from morphogen.structures.conditions import Condition
 from morphogen.structures.material import EffectiveMaterial, von_mises

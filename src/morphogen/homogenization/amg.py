@@ -54,11 +54,12 @@ import scipy.linalg as sla
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 from llvmlite import ir
-from numba import njit, prange, types
+from numba import types
 from numba.core import cgutils
 from numba.extending import intrinsic
 from numba.np.ufunc.parallel import _iget_num_threads, _launch_threads
 
+from morphogen._jit import njit, prange
 from morphogen.settings import blas_on_one_thread
 
 #: Matrices with fewer stored values than this, and dense matrices with fewer values,

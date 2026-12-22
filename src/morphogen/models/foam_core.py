@@ -76,11 +76,11 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from numba import njit
 from scipy.optimize import brentq
 from scipy.spatial import cKDTree
 
 from morphogen import settings
+from morphogen._jit import njit
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind

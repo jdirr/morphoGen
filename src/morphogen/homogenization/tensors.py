@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 
-from numba import njit
+from morphogen._jit import njit
 
 #: Index pairs of the Voigt components
 _VI = (0, 1, 2, 1, 2, 0)

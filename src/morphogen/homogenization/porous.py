@@ -146,8 +146,8 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.homogenization.tensors import symmetrize
 
 #: Criteria of the porous potentials

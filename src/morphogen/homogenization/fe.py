@@ -60,10 +60,10 @@ import time
 import numba
 import numpy as np
 import scipy.sparse as sp
-from numba import njit, prange
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.amg import (
     SHARED,
     THREADED,

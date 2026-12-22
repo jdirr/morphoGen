@@ -49,8 +49,8 @@ import math
 from pathlib import Path
 
 import numpy as np
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.learning.data import Dataset, Scales
 from morphogen.learning.logarithmic import _measures, _pullback
 

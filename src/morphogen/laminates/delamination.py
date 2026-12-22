@@ -46,8 +46,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.fracture.cohesive import STATE, _law, _law_tangent
 
 __all__ = [

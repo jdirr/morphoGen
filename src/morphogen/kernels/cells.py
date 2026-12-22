@@ -4,7 +4,8 @@ each given by the planes of its faces."""
 from __future__ import annotations
 
 import numpy as np
-from numba import njit, prange
+
+from morphogen._jit import njit, prange
 
 
 @njit(parallel=True, cache=True)

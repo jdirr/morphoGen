@@ -21,9 +21,9 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
 from scipy import sparse
 
+from morphogen._jit import njit
 from morphogen.design.tiles import TileSet
 
 MAX_TILES = 64  # bit sets of 64 bits

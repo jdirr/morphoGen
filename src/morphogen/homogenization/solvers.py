@@ -35,8 +35,8 @@ import numpy as np
 import scipy.linalg as sla
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.amg import NodeBlocks, Pace, SmoothedAggregation, Smoother, product
 from morphogen.settings import without_blas_threads
 from morphogen.stopping import checkpoint

@@ -15,7 +15,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit, prange
+
+from morphogen._jit import njit, prange
 
 #: The parameters of a contact: the penalty of the normal gap, the stiffness of the
 #: stick, the coefficient of friction, the deepest penetration looked for, the gap below

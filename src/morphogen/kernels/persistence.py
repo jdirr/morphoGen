@@ -20,7 +20,8 @@ those of the squares that the dual already paired left out, as they reduce to ze
 from __future__ import annotations
 
 import numpy as np
-from numba import njit
+
+from morphogen._jit import njit
 
 
 @njit(cache=True, inline="always")

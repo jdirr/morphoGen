@@ -58,8 +58,8 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.sn_curves import SNCurve, curve_from_config
 
 #: The criteria by their names in configurations

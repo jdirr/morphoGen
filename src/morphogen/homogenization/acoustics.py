@@ -62,8 +62,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.core import VOIGT_NAMES, Loading
 from morphogen.homogenization.elements import VOIGT
 from morphogen.homogenization.flow import permeability_tensor, pore_mask

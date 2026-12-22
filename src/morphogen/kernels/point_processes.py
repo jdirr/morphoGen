@@ -45,10 +45,11 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
 from scipy.spatial import cKDTree
 from scipy.special import gamma as gamma_function
 from scipy.special import kv, lambertw
+
+from morphogen._jit import njit
 
 
 def ball_volume(radius: float, dim: int = 3) -> float:

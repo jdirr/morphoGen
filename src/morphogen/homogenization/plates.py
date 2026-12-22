@@ -89,8 +89,8 @@ import time
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.fe import (
     EDGES,
     GAUSS,

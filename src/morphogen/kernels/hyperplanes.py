@@ -21,7 +21,8 @@ each point.
 from __future__ import annotations
 
 import numpy as np
-from numba import njit, prange
+
+from morphogen._jit import njit, prange
 
 _INC = np.uint64(0x9E3779B97F4A7C15)
 _M1 = np.uint64(0xBF58476D1CE4E5B9)

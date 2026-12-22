@@ -43,9 +43,9 @@ from functools import lru_cache
 from typing import ClassVar
 
 import numpy as np
-from numba import njit, prange
 from scipy.optimize import brentq
 
+from morphogen._jit import njit, prange
 from morphogen._utils import check_fraction
 from morphogen.distributions import Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid

@@ -80,8 +80,8 @@ import warnings
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA

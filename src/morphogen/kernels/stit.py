@@ -17,8 +17,8 @@ phase says what lies across that face.
 from __future__ import annotations
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.kernels.hyperplanes import phase_of
 
 

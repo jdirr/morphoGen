@@ -107,8 +107,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.fe import GAUSS, _geometry, _point_gradients
 from morphogen.mesh.tetra import TET_EDGES, TET_FACES, TetMesh
 

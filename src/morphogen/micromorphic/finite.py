@@ -31,8 +31,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.homogenization.tensors import eigh3, half_log, log_divided, log_divided2
 
 #: Mandel components: (11, 22, 33, 23, 31, 12), shears times sqrt(2)

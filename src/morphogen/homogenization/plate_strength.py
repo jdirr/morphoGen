@@ -29,8 +29,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.homogenization.fe import _geometry, _point_gradients, _product, _strain_of
 from morphogen.homogenization.materials import Material
 from morphogen.homogenization.plates import _add_plate_strain

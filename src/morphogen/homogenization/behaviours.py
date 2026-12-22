@@ -40,8 +40,8 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.amg import _on_threads, _set_threads, _threads_of, crowded
 from morphogen.homogenization.crystal import cp_small, work_block, work_blocks
 from morphogen.homogenization.porous import (

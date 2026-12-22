@@ -62,9 +62,9 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit, prange
 from scipy import optimize
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.fatigue import PLANES, _ball, _spiral
 
 #: The criteria of strain by their names in configurations

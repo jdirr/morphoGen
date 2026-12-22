@@ -24,10 +24,10 @@ import logging
 import time
 
 import numpy as np
-from numba import njit, prange
 from scipy import fft as sfft
 
 from morphogen import gpu, settings
+from morphogen._jit import njit, prange
 from morphogen.homogenization import kernels
 from morphogen.homogenization.core import (
     Loading,

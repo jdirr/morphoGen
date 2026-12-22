@@ -11,10 +11,10 @@ then hold a constant ``boundary`` value.
 from __future__ import annotations
 
 import numpy as np
-from numba import njit, prange
 from scipy import fft as sfft
 
 from morphogen import settings
+from morphogen._jit import njit, prange
 
 #: Neighbourhood shapes: ``|d|`` is the L1 norm (von Neumann), the max norm (Moore), both
 #: (edges: faces and edges of the unit cube), or the Euclidean norm.

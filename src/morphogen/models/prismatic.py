@@ -64,8 +64,8 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen._utils import check_positive
 from morphogen.automata.grain_growth import (
     MEAN_AREA_RATE,

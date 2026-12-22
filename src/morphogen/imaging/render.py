@@ -37,9 +37,9 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit
 from scipy import ndimage, special
 
+from morphogen._jit import njit
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.imaging.optics import Acquisition, PointSpread

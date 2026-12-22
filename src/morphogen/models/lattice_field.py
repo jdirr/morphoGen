@@ -20,9 +20,9 @@ import math
 import zlib
 
 import numpy as np
-from numba import njit, prange
 from scipy import ndimage
 
+from morphogen._jit import njit, prange
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind

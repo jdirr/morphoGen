@@ -55,9 +55,9 @@ from typing import ClassVar
 
 import numba
 import numpy as np
-from numba import njit, prange
 from scipy import ndimage
 
+from morphogen._jit import njit, prange
 from morphogen._utils import check_fraction, check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage

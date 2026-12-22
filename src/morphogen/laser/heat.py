@@ -51,8 +51,9 @@ import math
 from dataclasses import dataclass, field, replace
 
 import numpy as np
-from numba import njit, prange
 from scipy.special import erf, k0
+
+from morphogen._jit import njit, prange
 
 #: Stefan–Boltzmann constant (W m⁻² K⁻⁴).
 STEFAN_BOLTZMANN = 5.670374419e-8

@@ -21,8 +21,8 @@ from __future__ import annotations
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.homogenization.fe import GAUSS as TET_GAUSS
 from morphogen.homogenization.fe import node_pattern
 from morphogen.mesh.tetra import TET_EDGES, TetMesh, corner_gradients

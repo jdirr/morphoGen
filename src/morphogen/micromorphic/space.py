@@ -26,8 +26,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.homogenization.fe import GAUSS, node_pattern
 from morphogen.mesh.tetra import TET_EDGES, TetMesh
 

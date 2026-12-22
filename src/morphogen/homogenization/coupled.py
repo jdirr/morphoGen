@@ -64,8 +64,8 @@ import time
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization import kernels
 from morphogen.homogenization.elements import hex_element
 from morphogen.homogenization.fft import FourierPreconditioner, reference_moduli

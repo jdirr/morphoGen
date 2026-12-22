@@ -59,8 +59,8 @@ from functools import partial
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization import dilatation
 from morphogen.homogenization import finite as fin
 from morphogen.homogenization.amg import (

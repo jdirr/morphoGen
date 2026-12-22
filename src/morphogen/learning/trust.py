@@ -27,8 +27,8 @@ import warnings
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.learning.data import Dataset, _tensor
 from morphogen.learning.training import _predicted, _symmetry, voigt_rotations
 

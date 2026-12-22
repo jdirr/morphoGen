@@ -14,9 +14,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, fields, replace
 
 import numpy as np
-from numba import njit
 from scipy.optimize import minimize_scalar
 
+from morphogen._jit import njit
 from morphogen.analysis.basic import as_array
 from morphogen.analysis.connectivity import _structure, connected_components, wrapping
 from morphogen.analysis.surface import DIRECTIONS_13

@@ -60,11 +60,11 @@ import itertools
 import math
 
 import numpy as np
-from numba import njit, prange
 from scipy import sparse
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+from morphogen._jit import njit, prange
 from morphogen.automata.lattice import NEIGHBOURHOODS
 
 #: Lattices of cells: the planar tilings (prisms in 3D), then the 3D lattices.

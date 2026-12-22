@@ -50,8 +50,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.domain import Grid
 from morphogen.viz.png import PALETTE, label_colors
 

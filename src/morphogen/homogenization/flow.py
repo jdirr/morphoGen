@@ -50,8 +50,8 @@ import time
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.core import VOIGT_NAMES
 from morphogen.homogenization.elements import VOIGT
 from morphogen.image import VoxelImage

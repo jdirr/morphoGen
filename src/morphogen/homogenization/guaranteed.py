@@ -84,10 +84,10 @@ from dataclasses import dataclass
 
 import numba
 import numpy as np
-from numba import njit, prange
 from scipy import fft as sfft
 
 from morphogen import settings
+from morphogen._jit import njit, prange
 from morphogen._utils import as_triplet
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import Pace, crowded

@@ -35,8 +35,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen._utils import as_triplet
 
 log = logging.getLogger("morphogen")

@@ -58,8 +58,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.kernels import CORNERS
 from morphogen.rve.scaling import _offsets, _shift_count
 from morphogen.rve.study import (

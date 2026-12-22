@@ -36,8 +36,8 @@ import cmath
 import math
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.tensors import gauss_solve
 
 # -- codes of the bricks -----------------------------------------------------------------

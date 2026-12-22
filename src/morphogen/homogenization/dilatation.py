@@ -44,8 +44,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization.amg import _set_threads, _threads_of
 from morphogen.homogenization.fe import (
     CHUNKS,

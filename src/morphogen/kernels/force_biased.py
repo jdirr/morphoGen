@@ -40,7 +40,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
+
+from morphogen._jit import njit
 
 #: Friction ramps of the recovery forces (Altendorf & Jeulin 2011): relative change of
 #: length of a segment, deviation of the angle of a joint (radians), from no force to all

@@ -46,8 +46,8 @@ import math
 from dataclasses import dataclass, field, replace
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.laser.heat import Beam
 
 

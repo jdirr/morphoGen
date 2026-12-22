@@ -65,8 +65,8 @@ from statistics import NormalDist
 from typing import ClassVar
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen._utils import check_fraction, check_positive, exactly_one
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage

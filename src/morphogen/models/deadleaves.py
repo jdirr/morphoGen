@@ -62,10 +62,10 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from numba import njit
 from scipy.spatial import cKDTree
 
 from morphogen import settings
+from morphogen._jit import njit
 from morphogen._utils import check_positive
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid

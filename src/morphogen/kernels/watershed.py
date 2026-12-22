@@ -13,7 +13,8 @@ mask. ``flood`` and ``prominent_maxima`` take the planes of an image (sections),
 from __future__ import annotations
 
 import numpy as np
-from numba import njit
+
+from morphogen._jit import njit
 
 
 @njit(cache=True, inline="always")

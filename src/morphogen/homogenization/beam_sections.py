@@ -93,8 +93,8 @@ import time
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.homogenization.fe import (
     GAUSS,
     FEElasticProblem,

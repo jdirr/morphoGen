@@ -23,8 +23,9 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit, prange
 from scipy import ndimage, sparse
+
+from morphogen._jit import njit, prange
 
 #: Feed and kill rates of a few pattern families (with D_u = 0.16, D_v = 0.08).
 GRAY_SCOTT_PRESETS = {

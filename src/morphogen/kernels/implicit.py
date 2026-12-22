@@ -21,7 +21,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit, prange
+
+from morphogen._jit import njit, prange
 
 (
     GYROID,

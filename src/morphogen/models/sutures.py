@@ -66,9 +66,9 @@ from functools import cached_property
 from typing import ClassVar
 
 import numpy as np
-from numba import njit, prange
 from scipy.special import ellipe
 
+from morphogen._jit import njit, prange
 from morphogen._utils import check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage

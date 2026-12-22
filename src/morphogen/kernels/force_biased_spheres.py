@@ -34,7 +34,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
+
+from morphogen._jit import njit
 
 #: Statuses of a run: the outer spheres stopped overlapping (``d_in >= d_out``), the inner
 #: spheres reached the target, or the steps ran out.

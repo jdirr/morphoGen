@@ -40,10 +40,10 @@ import time
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit, prange
 from scipy import sparse
 from scipy.sparse import linalg as splinalg
 
+from morphogen._jit import njit, prange
 from morphogen.laser.materials import LUDWIK_OFFSET
 from morphogen.laser.specimen import QuadMesh, Specimen
 

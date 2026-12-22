@@ -27,7 +27,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
+
+from morphogen._jit import njit
 
 _TWO_PI = 2.0 * math.pi
 

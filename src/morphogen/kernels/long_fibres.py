@@ -24,8 +24,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.kernels.force_biased import _closest
 
 

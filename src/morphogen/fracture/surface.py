@@ -41,7 +41,8 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit, prange
+
+from morphogen._jit import njit, prange
 
 #: How far the surface of an open crack is continued beyond the ends of its front and
 #: behind its mouth, in units of its size

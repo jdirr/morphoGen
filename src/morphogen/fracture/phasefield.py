@@ -60,8 +60,8 @@ import time
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit, prange
 
+from morphogen._jit import njit, prange
 from morphogen.homogenization import kernels
 from morphogen.homogenization.anderson import Anderson
 from morphogen.homogenization.fft import FFTElasticProblem, FourierPreconditioner

@@ -32,7 +32,8 @@ import heapq
 import math
 
 import numpy as np
-from numba import njit, prange
+
+from morphogen._jit import njit, prange
 
 #: Growth metrics of nucleation and growth.
 GROWTH_SHAPES = ("sphere", "cube", "octahedron")

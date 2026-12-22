@@ -47,7 +47,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
+
+from morphogen._jit import njit
 
 #: The neighbours of a node in the six directions (60° apart, from +x), on even and odd
 #: rows (odd rows shifted by half a node along x)

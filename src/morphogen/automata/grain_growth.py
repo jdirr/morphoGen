@@ -41,9 +41,10 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit, prange
 from scipy import special
 from scipy.spatial import cKDTree
+
+from morphogen._jit import njit, prange
 
 #: Standard deviation of the Gaussian of a step, in cells: wide enough for the motion of
 #: the interfaces within the cells, narrow beside grains of a few cells of radius

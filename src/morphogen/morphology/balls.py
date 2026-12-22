@@ -54,8 +54,9 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit
 from scipy.spatial import ConvexHull, QhullError
+
+from morphogen._jit import njit
 
 # ----------------------------------------------------------------------------------
 # Plane figures: fans of triangles from a point, cut by a disc centred on it

@@ -45,9 +45,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from numba import njit
 from scipy import ndimage
 
+from morphogen._jit import njit
 from morphogen.domain import Domain
 from morphogen.orientations import euler_to_matrix, matrix_to_euler, uniform_unit_vectors
 from morphogen.seeding import make_rng

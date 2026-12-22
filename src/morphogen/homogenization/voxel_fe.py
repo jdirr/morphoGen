@@ -106,8 +106,8 @@ import time
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen._sparse import spd_lu
 from morphogen.homogenization import kernels
 from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem

@@ -89,9 +89,9 @@ from types import SimpleNamespace
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit
 from scipy.sparse.csgraph import connected_components
 
+from morphogen._jit import njit
 from morphogen.homogenization.coupled import COUPLINGS, coupled_entries, coupled_law, split_law
 from morphogen.homogenization.materials import Material, material_table, transport_physics
 from morphogen.homogenization.solvers import LinearSolver, choose_method

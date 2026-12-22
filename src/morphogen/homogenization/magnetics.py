@@ -36,8 +36,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import scipy.sparse as sp
-from numba import njit
 
+from morphogen._jit import njit
 from morphogen.homogenization.fe import _geometry, _point_gradients
 from morphogen.mesh.tetra import TetMesh
 from morphogen.stopping import checkpoint

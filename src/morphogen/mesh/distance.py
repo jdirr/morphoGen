@@ -15,9 +15,9 @@ import warnings
 from pathlib import Path
 
 import numpy as np
-from numba import njit
 from scipy import ndimage
 
+from morphogen._jit import njit
 from morphogen.domain import Grid
 from morphogen.kernels.meshes import surface_parity
 from morphogen.mesh.surface import SurfaceMesh, merge_vertices
