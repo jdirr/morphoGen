@@ -8,9 +8,8 @@ import logging
 from pathlib import Path
 
 import numpy as np
-import yaml
 
-from morphogen._utils import to_jsonable
+from morphogen._utils import to_jsonable, write_yaml
 
 log = logging.getLogger("morphogen")
 
@@ -120,7 +119,7 @@ def cmd_alloy(args) -> int:
         for s in scales:
             cfg = alloys.alloy_configuration(alloy, s["name"], shape=args.shape)
             path = folder / f"alloy_{s['name']}.yaml"
-            path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+            path.write_text(write_yaml(cfg), encoding="utf-8")
             print(f"written {path}")
     if args.homogenize:
         out = alloys.homogenize_alloy(alloy, shape=args.shape, seed=args.seed)

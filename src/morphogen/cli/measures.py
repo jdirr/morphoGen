@@ -6,9 +6,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-import yaml
 
-from morphogen._utils import to_jsonable
+from morphogen._utils import to_jsonable, write_yaml
 
 
 def analyze_options(p) -> None:
@@ -144,7 +143,7 @@ def cmd_identify(args) -> int:
             "realizations": 1,
         }
         path = Path(args.output)
-        path.write_text(yaml.safe_dump(to_jsonable(config), sort_keys=False), encoding="utf-8")
+        path.write_text(write_yaml(to_jsonable(config)), encoding="utf-8")
         print(f"{path}: the configuration of {best.name}")
     return 0
 

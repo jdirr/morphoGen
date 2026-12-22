@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import write_yaml
 from morphogen.gui.tools import Field, elastic_tables, tab, tool
 from morphogen.gui.tools._mechanics import (
     BEHAVIOURS_FIELD,
@@ -787,15 +788,11 @@ def _relative(spec, folder: Path):
 def _configuration(data: dict, source: dict, folder: Path) -> None:
     """The configuration that runs the simulation again (``morphogen run``), when the
     morphology is the realization of a model."""
-    import yaml
-
     if source.get("model") is None:
         return
     data = json.loads(json.dumps(data))
     data["outputs"] = {**data["outputs"], "directory": "simulation"}
-    (folder / "configuration.yaml").write_text(
-        yaml.safe_dump(data, sort_keys=False), encoding="utf-8"
-    )
+    (folder / "configuration.yaml").write_text(write_yaml(data), encoding="utf-8")
 
 
 # -- the reduced model of the NTFA ---------------------------------------------------------

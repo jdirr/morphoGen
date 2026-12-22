@@ -38,6 +38,7 @@ import numpy as np
 import yaml
 
 from morphogen import analysis, io
+from morphogen._utils import read_yaml, write_yaml
 from morphogen.domain import Domain
 from morphogen.models.base import FAMILIES, get_model, list_models, model_from_config
 from morphogen.viz.png import encode_png, slice_of, to_rgb, upscale
@@ -162,7 +163,7 @@ def examples() -> dict[str, dict]:
     for exact in (True, False):
         for path in files:
             try:
-                spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+                spec = read_yaml(path.read_text(encoding="utf-8"))
             except yaml.YAMLError:
                 continue
             model = spec.get("model") if isinstance(spec, dict) else None
@@ -1479,9 +1480,7 @@ class SimulationJob:
             if reproducible:
                 data = dict(self.data)
                 data["outputs"] = {**data["outputs"], "directory": "simulation"}
-                (self.folder / "configuration.yaml").write_text(
-                    yaml.safe_dump(data, sort_keys=False), encoding="utf-8"
-                )
+                (self.folder / "configuration.yaml").write_text(write_yaml(data), encoding="utf-8")
             stem = "sample_0000"
             figures = sorted(self.folder.glob(f"{stem}_*.png"))
             videos = sorted(

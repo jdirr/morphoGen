@@ -29,6 +29,7 @@ import json
 
 import numpy as np
 
+from morphogen._utils import write_yaml
 from morphogen.gui.tools import Field, elastic_tables, tab, tool
 
 tab(
@@ -365,11 +366,8 @@ def lattice_structure_tool(p: dict, ctx) -> dict:
 
 def _yaml(data: dict) -> str:
     """The configuration of a run, for ``morphogen lattice`` (its outputs beside it)."""
-    import yaml
-
     out = {k: v for k, v in data.items() if k != "outputs"}
-    out["outputs"] = {"directory": "."}
-    return yaml.safe_dump(out, sort_keys=False)
+    return write_yaml({**out, "outputs": {"directory": "."}})
 
 
 def _families(p: dict) -> list:

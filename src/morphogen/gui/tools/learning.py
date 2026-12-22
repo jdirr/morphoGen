@@ -20,6 +20,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from morphogen._utils import write_yaml
 from morphogen.gui.tools import Field, elastic_tables, tab, tool
 from morphogen.gui.tools._mechanics import (
     BEHAVIOURS_FIELD,
@@ -564,8 +565,6 @@ def _configuration(p: dict, ctx, source, sample, options: dict, name: str, check
     """The configuration of ``morphogen learn`` that learns the law again (beside the files
     it names): at a material point, or on the voxel image of a morphology (not of turned
     grains)."""
-    import yaml
-
     from morphogen import io
 
     cfg: dict = {}
@@ -591,5 +590,5 @@ def _configuration(p: dict, ctx, source, sample, options: dict, name: str, check
                data={"paths": p["paths"], **options, "validation": p["validation"]},
                model=model, training=training, paths={name: check.to_dict()},
                output="learned.npz", save_data="data.npz")  # fmt: skip
-    text = yaml.safe_dump({"learning": json.loads(json.dumps(cfg))}, sort_keys=False)
+    text = write_yaml({"learning": json.loads(json.dumps(cfg))})
     (ctx.folder / "learning.yaml").write_text(text, encoding="utf-8")

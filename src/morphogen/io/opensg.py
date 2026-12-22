@@ -87,6 +87,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import write_yaml
 from morphogen._version import __version__
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh
@@ -1075,9 +1076,7 @@ def write_opensg(path, mesh, materials: dict, *, model: str = "solid", refined: 
         frames = g[:, :, order_m].reshape(len(g), 9)
         lines.append("orientation:")
         lines += [f"- {_flow(row)}" for row in frames]
-    import yaml
-
-    lines.append(yaml.safe_dump({"materials": blocks}, sort_keys=False, width=120).rstrip())
+    lines.append(write_yaml({"materials": blocks}, width=120).rstrip())
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")

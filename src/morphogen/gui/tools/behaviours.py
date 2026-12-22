@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import math
 
-from morphogen._utils import read_yaml
+from morphogen._utils import read_yaml, write_yaml
 from morphogen.gui.tools import Field, tab, tool
 
 tab(
@@ -312,13 +312,11 @@ def _network(ctx, law, title: str) -> str:
 def _write_law(ctx, law, title: str) -> tuple[dict, list[str]]:
     """The behaviour written in the folder of the result: ``law.yaml`` (its bricks, the
     material of a configuration); returns its material and lines of text."""
-    import yaml
-
     from morphogen._utils import to_jsonable
 
     config = to_jsonable(law.to_config())
     material = {"bricks": config}
-    text = yaml.safe_dump({"materials": {1: material}}, sort_keys=False, allow_unicode=True)
+    text = write_yaml({"materials": {1: material}}, allow_unicode=True)
     ctx.path("law.yaml").write_text(f"# {title}\n{text}", encoding="utf-8")
     lines = ["law.yaml, the material of a configuration (here, of phase 1):", "",
              *[f"    {line}" for line in text.splitlines()]]  # fmt: skip

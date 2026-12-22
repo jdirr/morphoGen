@@ -5,6 +5,7 @@ line and ``import morphogen`` that follow it."""
 import ast
 import json
 import os
+import re
 import runpy
 import subprocess
 import sys
@@ -324,6 +325,16 @@ def test_the_imports_follow_the_layers():
     assert all(set(graph[p]) <= set(deferred[p]) for p in graph)
     assert architecture.import_cycles({"a": {"b": ()}, "b": {"c": ()}, "c": {"a": ()},
                                        "d": {"a": ()}}) == [("a", "b", "c")]  # fmt: skip
+
+
+def test_yaml_in_one_place():
+    """YAML is read and written by ``_utils.read_yaml`` and ``write_yaml``, for which ``70e9`` is
+    a number: PyYAML alone takes it for a text. (The large files of OpenSG have the compiled
+    loader.)"""
+    root, call = Path(mg.__file__).parent, re.compile(r"\byaml\.(?:safe_)?(?:load|dump)\(")
+    found = {p.relative_to(root).as_posix() for p in root.rglob("*.py")
+             if call.search(p.read_text(encoding="utf-8"))}  # fmt: skip
+    assert found == {"_utils.py", "io/opensg.py"}
 
 
 @pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")

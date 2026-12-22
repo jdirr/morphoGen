@@ -9,9 +9,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import yaml
 
-from morphogen._utils import to_jsonable
+from morphogen._utils import to_jsonable, write_yaml
 from morphogen.cli.samples import material_arguments, material_spec
 
 log = logging.getLogger("morphogen")
@@ -296,8 +295,8 @@ def cmd_behaviour(args) -> int:
         target.parent.mkdir(parents=True, exist_ok=True)
         suffix = target.suffix.lower()
         if suffix in (".yaml", ".yml"):
-            target.write_text(yaml.safe_dump(to_jsonable({"bricks": law.to_config()}),
-                                             sort_keys=False), encoding="utf-8")  # fmt: skip
+            target.write_text(write_yaml(to_jsonable({"bricks": law.to_config()})),
+                              encoding="utf-8")  # fmt: skip
         elif suffix == ".json":
             target.write_text(json.dumps(to_jsonable({"bricks": law.to_config()}), indent=2),
                               encoding="utf-8")  # fmt: skip
@@ -354,8 +353,8 @@ def cmd_behaviour(args) -> int:
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "law.yaml").write_text(
-            yaml.safe_dump(to_jsonable({"bricks": best.law.to_config()}), sort_keys=False),
-            encoding="utf-8")  # fmt: skip
+            write_yaml(to_jsonable({"bricks": best.law.to_config()})), encoding="utf-8"
+        )
         (out_dir / f"{title}.json").write_text(json.dumps(to_jsonable(summary), indent=2),
                                                encoding="utf-8")  # fmt: skip
         cb.plot(best, out_dir / f"{title}.png", title=cb.structure(best.law))
@@ -412,11 +411,11 @@ def cmd_zmat(args) -> int:
         print("morphoGen's kernels (finite elements, FFT, GPU); the material of a configuration:")
         for note in out.get("notes", []):
             print(f"  note: {note}")
-        print(yaml.safe_dump(to_jsonable(out["material"]), sort_keys=False).rstrip())
+        print(write_yaml(to_jsonable(out["material"])).rstrip())
     elif out["translation"] == "bricks":
         print(f"the bricks of morphogen.behaviours ({out['reason']}), integrated by their "
               "compiled kernels; the material of a configuration:")  # fmt: skip
-        print(yaml.safe_dump(to_jsonable(out["material"]), sort_keys=False).rstrip())
+        print(write_yaml(to_jsonable(out["material"])).rstrip())
     else:
         print(f"an MFront behaviour ({out['reason']}): MFront compiles it, MGIS integrates it;")
         print(out.get("written") or out["source"])

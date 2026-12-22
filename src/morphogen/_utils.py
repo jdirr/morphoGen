@@ -112,24 +112,36 @@ def exactly_one(name_a: str, a, name_b: str, b) -> None:
 
 
 @functools.lru_cache(maxsize=1)
-def _yaml_loader() -> type:
+def _yaml_classes() -> tuple[type, type]:
+    """The loader and the dumper of PyYAML, which knows the numbers of YAML 1.1, with those of
+    YAML 1.2: an exponent needs neither a point nor a sign (``2e-2``, ``70e9``, ``1.5e6``)."""
     import yaml
 
     class Loader(yaml.SafeLoader):
         pass
 
+    class Dumper(yaml.SafeDumper):
+        pass
+
     number = re.compile(r"[-+]?(?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)[eE][-+]?[0-9]+$")
-    Loader.add_implicit_resolver("tag:yaml.org,2002:float", number, list("-+.0123456789"))
-    return Loader
+    for kind in (Loader, Dumper):
+        kind.add_implicit_resolver("tag:yaml.org,2002:float", number, list("-+.0123456789"))
+    return Loader, Dumper
 
 
 def read_yaml(text: str):
-    """What a text of YAML holds. A number may have an exponent without a point or a sign
-    (``2e-2``, ``70e9``, ``1.5e6``), as in JSON, TOML and YAML 1.2: they are texts for PyYAML,
-    which reads the numbers of YAML 1.1."""
+    """What a text of YAML holds; ``2e-2`` and ``70e9`` are numbers, as in JSON and TOML."""
     import yaml
 
-    return yaml.load(text, Loader=_yaml_loader())
+    return yaml.load(text, Loader=_yaml_classes()[0])
+
+
+def write_yaml(data, **options) -> str:
+    """The text of YAML of ``data``, their keys in their order, which :func:`read_yaml` reads
+    back (a name such as ``1e5`` is written between quotes); ``options`` of ``yaml.dump``."""
+    import yaml
+
+    return yaml.dump(data, Dumper=_yaml_classes()[1], sort_keys=False, **options)
 
 
 def keyword_names(function) -> list[str]:

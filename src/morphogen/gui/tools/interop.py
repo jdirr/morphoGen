@@ -1585,9 +1585,7 @@ FAMILIES = (
     menu="Behaviours of materials",
 )
 def mfront_sources(p: dict, ctx) -> dict:
-    import yaml
-
-    from morphogen._utils import to_jsonable
+    from morphogen._utils import to_jsonable, write_yaml
     from morphogen.io.mfront import (
         identifier,
         mfront_state_size,
@@ -1607,7 +1605,7 @@ def mfront_sources(p: dict, ctx) -> dict:
     name = identifier(p["name"] or BEHAVIOUR_NAMES[p["behaviour"]])
     source = write_mfront(material, ctx.path(f"{name}.mfront"), name=name, kinematics=kinematics)
     config = {"materials": {1: to_jsonable(material.to_config())}}
-    ctx.path("material.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    ctx.path("material.yaml").write_text(write_yaml(config), encoding="utf-8")
     states = mfront_state_size(material, kinematics)
     symmetry = mfront_symmetry(material, kinematics)
     measure = mfront_strain_measure(material, kinematics)
@@ -1752,9 +1750,7 @@ def _mfront_readme(name, kinematics, symmetry, states, measure, values) -> str:
     menu="Behaviours of materials",
 )
 def zmat_import(p: dict, ctx) -> dict:
-    import yaml
-
-    from morphogen._utils import to_jsonable
+    from morphogen._utils import to_jsonable, write_yaml
     from morphogen.gui.api import behaviour_summary
     from morphogen.homogenization import zmat
 
@@ -1788,7 +1784,7 @@ def zmat_import(p: dict, ctx) -> dict:
         if b.potentials and not porous:  # the brick of MFront, for the other codes
             ctx.path(f"{stem}.mfront").write_text(zmat.zmat_mfront_source(b, stem), "utf-8")
     kind = "elastic" if not b.potentials else ("porous" if porous else "plastic")
-    material_text = yaml.safe_dump({"materials": {1: config}}, sort_keys=False)
+    material_text = write_yaml({"materials": {1: config}})
     ctx.path("material.yaml").write_text(material_text, encoding="utf-8")
     ctx.table(_bricks(b), "bricks", f"the behaviour {b.kind} read")
     coverage = [

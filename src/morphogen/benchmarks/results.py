@@ -26,6 +26,7 @@ from functools import cache
 from importlib import resources
 from pathlib import Path
 
+from morphogen._utils import read_yaml
 from morphogen.benchmarks.definitions import NAMES, VERSION, benchmark
 
 #: The keys of a results file besides ``cases``
@@ -182,10 +183,8 @@ def read_results(source) -> dict:
 
 @cache
 def _references() -> dict:
-    import yaml
-
     text = resources.files("morphogen.benchmarks").joinpath("references.yaml").read_text()
-    return yaml.safe_load(text)
+    return read_yaml(text)
 
 
 def references(name: str | None = None) -> dict:

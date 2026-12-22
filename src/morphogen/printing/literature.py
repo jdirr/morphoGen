@@ -45,8 +45,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import yaml
 
+from morphogen._utils import read_yaml
 from morphogen.library.units import quantity
 from morphogen.printing.processes import _default, get_process
 from morphogen.units import length_unit
@@ -194,7 +194,7 @@ def load_literature(path=None) -> tuple[list[Evidence], dict[str, str]]:
     """The results of a file of the literature (YAML: ``evidence``, a list of results;
     ``sources``, the references by their keys) and its references; without ``path``, those
     of morphoGen (``DATA``)."""
-    data = yaml.safe_load(Path(DATA if path is None else path).read_text(encoding="utf-8")) or {}
+    data = read_yaml(Path(DATA if path is None else path).read_text(encoding="utf-8")) or {}
     found = [_evidence(dict(entry)) for entry in data.get("evidence") or []]
     return found, dict(data.get("sources") or {})
 

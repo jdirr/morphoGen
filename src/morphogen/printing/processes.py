@@ -41,8 +41,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-import yaml
-
+from morphogen._utils import read_yaml
 from morphogen.library.units import quantity
 from morphogen.units import UNITS, length_unit  # noqa: F401 (UNITS: its name here)
 
@@ -168,7 +167,7 @@ def load_processes(path=None) -> tuple[dict[str, Process], dict[str, str]]:
     """The processes of a file (YAML or JSON: ``processes``, a mapping of names to their
     values; ``sources``, of keys to references) and its references; without ``path``, those
     of morphoGen (``DATA``)."""
-    data = yaml.safe_load(Path(DATA if path is None else path).read_text(encoding="utf-8")) or {}
+    data = read_yaml(Path(DATA if path is None else path).read_text(encoding="utf-8")) or {}
     processes = {name: _process(name, dict(entry)) for name, entry in
                  (data.get("processes") or {}).items()}  # fmt: skip
     return processes, dict(data.get("sources") or {})

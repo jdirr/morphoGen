@@ -20,6 +20,7 @@ import yaml
 
 import morphogen as mg
 from morphogen import cli, pipeline
+from morphogen._utils import read_yaml, write_yaml
 from morphogen.cli.catalog import read_templates
 from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config, read_config_file
 from morphogen.laser import load_laser_config
@@ -259,6 +260,11 @@ def test_numbers_with_an_exponent(tmp_path):
     read = read_config_file(path)
     assert read["numbers"] == [1.5e6, 300.0, 5.0, -100.0]
     assert read["texts"] == ["2e-2", "e5", "1e", "1e5mm", "1e5.2"]
+    # what morphoGen writes, a name that looks like a number too, is read as it was
+    names = ["1e5", "2e-2", "12", "true", "null", "e5", "1e5mm", "2026-12-22"]
+    data = {"names": names, "numbers": [1e5, 1e17, 2.5e-7, 12], **dict.fromkeys(names, 1.0)}
+    text = write_yaml(data)
+    assert read_yaml(text) == yaml.safe_load(text) == data
 
 
 @pytest.mark.parametrize("kind", ["laser_sheet", "lattice", "structure", "fracture_design"])

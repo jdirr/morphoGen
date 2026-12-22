@@ -6,6 +6,7 @@ its name: its moduli in GPa, its other values in SI units (:func:`editor_entries
 
 from __future__ import annotations
 
+from morphogen._utils import write_yaml
 from morphogen.gui.tools import Field, matrix_rows, tab, tool
 
 tab(
@@ -164,8 +165,6 @@ def material_library(p: dict, ctx) -> dict:
     menu="Library",
 )
 def library_material(p: dict, ctx) -> dict:
-    import yaml
-
     from morphogen.homogenization.materials import Material
     from morphogen.library import Units
 
@@ -186,7 +185,7 @@ def library_material(p: dict, ctx) -> dict:
             f"its stiffness in its axes ({units.name('stress')}; Voigt 11 22 33 23 31 12)",
         )
     config = {"materials": {"units": units.to_config(), 0: e.config(units)}}
-    text = yaml.safe_dump(config, sort_keys=False, allow_unicode=True)
+    text = write_yaml(config, allow_unicode=True)
     ctx.path("material.yaml").write_text(
         f"# {e.title}, of the library of materials of morphoGen ({e.name})\n{text}",
         encoding="utf-8",

@@ -102,7 +102,9 @@ Model --generate(domain, seed)--> Microstructure: exact geometry, nothing discre
    `ConfigError` that names its key and what is expected: a loader never converts a value
    with a bare `dict`, `list` or `float`, but with the converters of `config/_checks.py`
    (`_mapping`, `_items`, `_float`, `_integer`, `_file`...), and the objects that it builds
-   with `as_number` and `as_numbers` of `_utils`.
+   with `as_number` and `as_numbers` of `_utils`, or `read_numbers` for the arguments of a
+   function. YAML is read and written by `_utils.read_yaml` and `write_yaml`, for which `70e9`
+   is a number (PyYAML takes it for a text).
 2. `pipeline.run` lists the realizations as items. Each item has a seed derived from the
    seed of the run (`seeding`), so the results do not depend on how the items are spread.
    `parallel` runs the items in processes, in the tasks of a job array or on MPI ranks.

@@ -7,9 +7,8 @@ import logging
 from pathlib import Path
 
 import numpy as np
-import yaml
 
-from morphogen._utils import to_jsonable
+from morphogen._utils import to_jsonable, write_yaml
 from morphogen.cli.text import print_elastic
 
 log = logging.getLogger("morphogen")
@@ -114,7 +113,7 @@ def cmd_fit_rule(args) -> int:
             config["model"]["lattice"] = args.tiling
         Path(args.output).write_text(
             f"# Cellular automaton fitted to {Path(args.image).name} (morphogen fit-rule)\n"
-            + yaml.safe_dump(config, sort_keys=False),
+            + write_yaml(config),
             encoding="utf-8",
         )
         out["config"] = str(args.output)

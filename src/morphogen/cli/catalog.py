@@ -7,9 +7,7 @@ import sys
 from importlib import resources
 from pathlib import Path
 
-import yaml
-
-from morphogen._utils import to_jsonable
+from morphogen._utils import to_jsonable, write_yaml
 from morphogen._version import __version__
 
 
@@ -119,7 +117,7 @@ def cmd_materials(args) -> int:
         block = {"units": units.to_config()}
         for phase, e in zip(phases, entries, strict=True):
             block[int(phase)] = e.config(units)
-        text = yaml.safe_dump({"materials": block}, sort_keys=False, allow_unicode=True)
+        text = write_yaml({"materials": block}, allow_unicode=True)
         names = ", ".join(f"{p}: {e.name}" for p, e in zip(phases, entries, strict=True))
         sys.stdout.write(f"# the materials of the library of morphoGen {__version__} ({names})\n")
         sys.stdout.write(text)
