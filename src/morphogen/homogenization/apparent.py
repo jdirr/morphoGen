@@ -50,7 +50,7 @@ import numpy as np
 
 from morphogen.homogenization._properties import TABLE, Run, compute, in_turn
 from morphogen.homogenization.core import VOIGT_NAMES, Loading, Solution, boundary_condition
-from morphogen.homogenization.coupled import COUPLINGS, coupled_tensors
+from morphogen.homogenization.coupled import COUPLINGS
 from morphogen.homogenization.elements import VOIGT, tensor_to_voigt
 from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem, integration_of
 from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem
@@ -872,13 +872,15 @@ def homogenize(
     if isinstance(sample, TriMesh):
         elastic_options["plane"] = plane
     asked = in_turn(p for p in props if p in TABLE)
-    for entry in asked:
-        entry.refuse(sample)
     run = Run(sample, materials, tuple(props), solver=solver, tol=tol, maxiter=maxiter,
               fields=fields, grains=grains, orientations=orientations, integration=integration,
-              applied_fields=applied_fields, specimen=specimen, micromagnetics=micromagnetics,
-              sound=sound, strength=strength, collapse=collapse, buckling=buckling,
-              panel=panel)  # fmt: skip
+              mean_temperature=mean_temperature, frequencies=frequencies,
+              wavelengths=wavelengths, applied_fields=applied_fields, specimen=specimen,
+              micromagnetics=micromagnetics, sound=sound, strength=strength,
+              collapse=collapse, buckling=buckling, panel=panel)  # fmt: skip
+    for entry in asked:  # before anything is assembled
+        entry.refuse(sample)
+        entry.require(run)
     for bc in bc_names:
         elastic = [p for p in props if PHYSICS[p] == "elastic"]
         # the properties of each physics, and the problems of those in use
@@ -891,34 +893,6 @@ def homogenize(
             if mine or any(lo.physics == physics for lo in named.values()):
                 given = elastic_options if physics == "elastic" else options
                 problems[physics] = make_problem(sample, materials, physics, bc, **given)
-        for prop in (p for p in props if PHYSICS[p] == "coupled"):
-            checkpoint()
-            if not isinstance(sample, VoxelImage):
-                raise ValueError(
-                    f"{prop}: the coupled problems are solved on voxel images (the FFT "
-                    "solver, periodic conditions), not on meshes"
-                )
-            out[f"{prop}.{bc}"] = coupled_tensors(
-                sample, materials, prop, grains=grains, orientations=orientations,
-                temperature=mean_temperature, tol=tol, maxiter=maxiter,
-            )  # fmt: skip
-        for prop in (p for p in props if PHYSICS[p] == "harmonic"):
-            checkpoint()
-            if isinstance(sample, TetMesh) and bc != "periodic":
-                continue  # (the harmonic problems of meshes: their periodic cells)
-            out[f"{prop}.{bc}"] = _harmonic(
-                sample,
-                materials,
-                prop,
-                frequencies,
-                wavelengths,
-                grains,
-                orientations,
-                tol,
-                maxiter,
-                solver=solver,
-                integration=integration,
-            )
         out.update(compute(replace(run, bc=bc), asked))
         for name, loading in named.items():
             checkpoint()
@@ -1220,44 +1194,6 @@ def _fracture_problem(sample, materials, fracture, grains, orientations, nonline
                     ", ".join(sorted(nonlinear)))  # fmt: skip
     return PhaseFieldProblem(sample, materials, PhaseField.from_config(fracture), grains=grains,
                              orientations=orientations, **options)  # fmt: skip
-
-
-def _harmonic(sample, materials, prop, frequencies, wavelengths, grains, orientations, tol,
-              maxiter, *, solver: str = "auto", integration=None) -> dict:  # fmt: skip
-    """A property of a harmonic regime (:data:`HARMONIC`) of a voxel image (the FFT
-    solver) or of the tetrahedral mesh of a periodic cell (its finite elements: ``solver``,
-    and the ``integration`` of its elastic problem)."""
-    from morphogen.homogenization import harmonic
-
-    if not isinstance(sample, VoxelImage | TetMesh):
-        raise ValueError(
-            f"{prop}: the harmonic problems are solved on voxel images (the FFT solver) and "
-            "on tetrahedral meshes (finite elements), under periodic conditions"
-        )
-    mesh = {"solver": solver} if isinstance(sample, TetMesh) else {}
-    if prop == "refractive_index":
-        if wavelengths is None:
-            raise ValueError("refractive_index: give the wavelengths")
-        return harmonic.effective_index(
-            sample, materials, wavelengths, tol=tol, maxiter=maxiter, **mesh
-        ).to_dict()
-    if frequencies is None:
-        raise ValueError(f"{prop}: give the angular frequencies")
-    if prop in ("dynamic_stiffness", "wave_attenuation"):
-        if mesh:
-            mesh["integration"] = integration or "full"
-        if prop == "wave_attenuation":
-            from morphogen.homogenization.attenuation import wave_attenuation
-
-            return wave_attenuation(sample, materials, frequencies, grains=grains,
-                                    orientations=orientations, tol=tol, maxiter=maxiter,
-                                    **mesh).to_dict()  # fmt: skip
-        return harmonic.dynamic_stiffness(sample, materials, frequencies, grains=grains,
-                                          orientations=orientations, tol=tol, maxiter=maxiter,
-                                          **mesh).to_dict()  # fmt: skip
-    return harmonic.complex_conductivity(sample, materials, frequencies, grains=grains,
-                                         orientations=orientations, tol=tol, maxiter=maxiter,
-                                         **mesh).to_dict()  # fmt: skip
 
 
 def _ntfa_paths(sample, materials, named_paths, spec: dict, tol: float, nonlinear, grains=None,

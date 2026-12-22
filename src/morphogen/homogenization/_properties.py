@@ -12,12 +12,19 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterable
 from dataclasses import KW_ONLY, dataclass
-from functools import cached_property
+from functools import cached_property, partial
 
 from morphogen.homogenization.acoustics import acoustic_parameters
+from morphogen.homogenization.attenuation import wave_attenuation
+from morphogen.homogenization.coupled import COUPLINGS, coupled_tensors
 from morphogen.homogenization.fe import integration_of
 from morphogen.homogenization.flow import ENTRIES as FLOW_ENTRIES
 from morphogen.homogenization.flow import permeability_tensor
+from morphogen.homogenization.harmonic import (
+    complex_conductivity,
+    dynamic_stiffness,
+    effective_index,
+)
 from morphogen.homogenization.magnetics import magnetization_curve
 from morphogen.homogenization.magnetoelastic import (
     field_axis,
@@ -73,6 +80,9 @@ class Run:
     orientations: object
     integration: str | None
     # the options of some properties only (Property.options)
+    mean_temperature: float
+    frequencies: object
+    wavelengths: object
     applied_fields: object
     specimen: str
     micromagnetics: dict | None
@@ -81,6 +91,11 @@ class Run:
     collapse: dict | None
     buckling: dict | None
     panel: dict | None
+
+    @property
+    def crystals(self) -> dict:
+        """The grains of a voxel image and their orientations, options of its solvers."""
+        return {"grains": self.grains, "orientations": self.orientations}
 
     @property
     def flow_solver(self) -> str:
@@ -130,15 +145,22 @@ class Property:
     conditions: tuple[str, ...] = PERIODIC
     #: the options of homogenize that are its own, each a field of Run
     options: tuple[str, ...] = ()
+    #: the first of these options, in words, for a property that cannot do without it
+    required: str | None = None
     #: what is said of a sample of another kind (None: what computes the property says it)
-    needs: str | None = None
+    refusal: str | None = None
     #: what it asks besides of a sample and of the conditions asked for
     check: Callable[[Property, object, list[str]], None] | None = None
 
     def refuse(self, sample) -> None:
         """Raise for a sample that the property does not take."""
-        if self.needs is not None and not isinstance(sample, self.samples):
-            raise ValueError(f"{self.name}: {self.needs}")
+        if self.refusal is not None and not isinstance(sample, self.samples):
+            raise ValueError(f"{self.name}: {self.refusal}")
+
+    def require(self, run: Run) -> None:
+        """Raise without the option that the property cannot do without."""
+        if self.required is not None and getattr(run, self.options[0]) is None:
+            raise ValueError(f"{self.name}: give the {self.required}")
 
 
 def compute(run: Run, asked: Iterable[Property]) -> dict:
@@ -154,48 +176,87 @@ def compute(run: Run, asked: Iterable[Property]) -> dict:
     return out
 
 
-def _given(value, name: str, what: str):
-    """An option that a property cannot do without."""
-    if value is None:
-        raise ValueError(f"{name}: give the {what}")
-    return value
+# -- the strong couplings -----------------------------------------------------------------
+
+
+def _coupled(name: str, run: Run) -> dict:
+    return coupled_tensors(run.sample, run.materials, name, temperature=run.mean_temperature,
+                           tol=run.tol, maxiter=run.maxiter, **run.crystals)  # fmt: skip
+
+
+# -- the harmonic regimes -----------------------------------------------------------------
+
+
+def _response(run: Run, solve, values, *, elastic: bool = False, **options) -> dict:
+    """The response of the sample at the frequencies or wavelengths ``values``: a voxel image
+    by the FFT solver, or the mesh of a periodic cell by its finite elements."""
+    if isinstance(run.sample, TetMesh):
+        options["solver"] = run.solver
+        if elastic:
+            options["integration"] = run.integration or "full"
+    return solve(run.sample, run.materials, values, tol=run.tol, maxiter=run.maxiter,
+                 **options).to_dict()  # fmt: skip
+
+
+def _dynamic_stiffness(run: Run) -> dict:
+    return _response(run, dynamic_stiffness, run.frequencies, elastic=True, **run.crystals)
+
+
+def _complex_conductivity(run: Run) -> dict:
+    return _response(run, complex_conductivity, run.frequencies, **run.crystals)
+
+
+def _refractive_index(run: Run) -> dict:
+    return _response(run, effective_index, run.wavelengths)
+
+
+def _wave_attenuation(run: Run) -> dict:
+    return _response(run, wave_attenuation, run.frequencies, elastic=True, **run.crystals)
+
+
+def _harmonic(name: str, compute, option: str = "frequencies",
+              required: str = "angular frequencies") -> Property:  # fmt: skip
+    return Property(name, "harmonic", (VoxelImage, TetMesh), compute, options=(option,),
+                    required=required,
+                    refusal="the harmonic problems are solved on voxel images (the FFT solver) "
+                            "and on tetrahedral meshes (finite elements), under periodic "
+                            "conditions")  # fmt: skip
 
 
 # -- the nonlinear magnetostatics and the magnetic domains --------------------------------
 
 
 def _magnetization_curve(run: Run) -> dict:
-    fields = _given(run.applied_fields, "magnetization_curve", "applied_fields")
-    return magnetization_curve(run.sample, run.materials, fields, tol=min(run.tol, 1e-8),
-                               solver=run.solver).to_dict()  # fmt: skip
+    return magnetization_curve(run.sample, run.materials, run.applied_fields,
+                               tol=min(run.tol, 1e-8), solver=run.solver).to_dict()  # fmt: skip
 
 
 def _magnetostriction(run: Run) -> dict:
-    axis, values = field_axis(_given(run.applied_fields, "magnetostriction", "applied_fields"))
+    axis, values = field_axis(run.applied_fields)
     return magnetostriction(run.sample, run.materials, values, specimen=run.specimen, axis=axis,
                             tol=min(run.tol, 1e-9)).to_dict()  # fmt: skip
 
 
 def _field_stiffening(run: Run) -> dict:
-    axis, values = field_axis(_given(run.applied_fields, "field_stiffening", "applied_fields"))
+    axis, values = field_axis(run.applied_fields)
     return field_stiffening(run.sample, run.materials, values, axis=axis,
                             tol=min(run.tol, 1e-9)).to_dict()  # fmt: skip
 
 
 def _magnetic(name: str, compute, *options: str) -> Property:
     return Property(name, "magnetic_curve", (TetMesh,), compute,
-                    options=("applied_fields", *options),
-                    needs="the tetrahedral mesh of the whole cell (finite elements)")  # fmt: skip
+                    options=("applied_fields", *options), required="applied_fields",
+                    refusal="the tetrahedral mesh of the whole cell (finite elements)")  # fmt: skip
 
 
 def _hysteresis(run: Run) -> dict:
-    return run_hysteresis(run.sample, run.materials, run.micromagnetics, grains=run.grains,
-                          orientations=run.orientations).to_dict()  # fmt: skip
+    return run_hysteresis(run.sample, run.materials, run.micromagnetics,
+                          **run.crystals).to_dict()  # fmt: skip
 
 
 def _reversal_curves(run: Run) -> dict:
-    return run_reversal_curves(run.sample, run.materials, run.micromagnetics, grains=run.grains,
-                               orientations=run.orientations).to_dict()  # fmt: skip
+    return run_reversal_curves(run.sample, run.materials, run.micromagnetics,
+                               **run.crystals).to_dict()  # fmt: skip
 
 
 # -- the flow of a fluid through the pores ------------------------------------------------
@@ -332,14 +393,22 @@ def _plate_inertance(run: Run) -> dict:
 
 def _plate(name: str, compute, *options: str, check=_check_plate) -> Property:
     return Property(name, "plate", (TetMesh,), compute, options=options, check=check,
-                    needs="the cell of a plate is a tetrahedral mesh of its box (TetMesh), "
-                          "its faces along z free")  # fmt: skip
+                    refusal="the cell of a plate is a tetrahedral mesh of its box (TetMesh), "
+                            "its faces along z free")  # fmt: skip
 
 
 # -- the table ----------------------------------------------------------------------------
 
 #: The properties by name
 TABLE: dict[str, Property] = {entry.name: entry for entry in (
+    *(Property(name, "coupled", (VoxelImage,), partial(_coupled, name),
+               options=("mean_temperature",) if name == "thermoelectric" else (),
+               refusal="the coupled problems are solved on voxel images (the FFT solver, "
+                       "periodic conditions), not on meshes") for name in COUPLINGS),
+    _harmonic("dynamic_stiffness", _dynamic_stiffness),
+    _harmonic("complex_conductivity", _complex_conductivity),
+    _harmonic("refractive_index", _refractive_index, "wavelengths", "wavelengths"),
+    _harmonic("wave_attenuation", _wave_attenuation),
     _magnetic("magnetization_curve", _magnetization_curve),
     _magnetic("magnetostriction", _magnetostriction, "specimen"),
     _magnetic("field_stiffening", _field_stiffening),
@@ -349,11 +418,11 @@ TABLE: dict[str, Property] = {entry.name: entry for entry in (
              options=("micromagnetics",)),
     Property("hydraulic_permeability", "flow", (VoxelImage, TetMesh, TriMesh),
              _hydraulic_permeability, check=_check_flow,
-             needs="the flow through the pores is solved on voxel images (the lattice Boltzmann "
-                   "method, periodic conditions), not on meshes"),
+             refusal="the flow through the pores is solved on voxel images (the lattice "
+                     "Boltzmann method, periodic conditions), not on meshes"),
     Property("acoustic", "flow", (VoxelImage,), _acoustic,
-             needs="the parameters of the equivalent fluid are those of voxel images (the "
-                   "lattice Boltzmann method)"),
+             refusal="the parameters of the equivalent fluid are those of voxel images (the "
+                     "lattice Boltzmann method)"),
     _plate("plate_stiffness", _plate_stiffness),
     _plate("plate_shear", _plate_shear),
     _plate("plate_sound", _plate_sound, "sound"),
