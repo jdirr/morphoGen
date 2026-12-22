@@ -39,7 +39,6 @@ import yaml
 from morphogen import analysis, io
 from morphogen.domain import Domain
 from morphogen.models.base import FAMILIES, get_model, list_models, model_from_config
-from morphogen.seeding import derive_seed
 from morphogen.viz.png import encode_png, slice_of, to_rgb, upscale
 
 #: Limits that keep the interface responsive (it is meant for exploration), besides the
@@ -242,6 +241,22 @@ def _seed(value) -> int:
     if value in (None, ""):
         return int(np.random.SeedSequence().entropy % 2**31)
     return int(value)
+
+
+def first_realization(model, domain: Domain, seed) -> tuple[Domain, np.random.SeedSequence]:
+    """The domain and the seed of the morphology that the page draws for a model: the first
+    realization of the run of its configuration (:func:`morphogen.parallel.realization`)."""
+    from morphogen.config import RunConfig
+    from morphogen.parallel import realization
+
+    return realization(RunConfig(model, domain, seed))
+
+
+def item_seed(item: dict, default):
+    """The seed of a morphology of the workspace (0 is one), or ``default`` for those that have
+    none: images, designs."""
+    seed = item.get("seed")
+    return default if seed is None else int(seed)
 
 
 def _resolution(value, default: int = 512) -> int:
@@ -686,7 +701,7 @@ def generate(request: dict, session: Session | None = None) -> dict:
     t0 = time.perf_counter()
     with warnings.catch_warnings(record=True) as caught:  # shown with the results
         warnings.simplefilter("always")
-        micro = model.generate(domain, derive_seed(seed, 0))
+        micro = model.generate(*first_realization(model, domain, seed))
         views = morphology_views(micro, resolution, folder, key)
     elapsed = time.perf_counter() - t0
     out = {
@@ -766,9 +781,7 @@ def formation(request: dict) -> dict:
     if not 2 <= frames <= MAX_FRAMES:
         raise ValueError(f"frames: from 2 to {MAX_FRAMES}")
     domain = _domain(request.get("domain", {}))
-    seed = request.get("seed")
-    seed = None if seed in (None, "") else derive_seed(int(seed), 0)
-    states = model.evolution(domain, seed, frames)
+    states = model.evolution(*first_realization(model, domain, _seed(request.get("seed"))), frames)
     labels = states[-1].dtype == np.int32
     kind = "labels" if labels else ("phase" if states[-1].dtype == np.uint8 else "field")
     lo = min(float(s.min()) for s in states)
@@ -1404,7 +1417,7 @@ class SimulationJob:
                 "params": {k: v for k, v in model.items() if k != "type"},
                 "domain": self.source.get("domain")
                 or {"size": list(self.source["micro"].domain.lengths), "periodic": True},
-                "seed": self.source.get("seed") or 1,
+                "seed": item_seed(self.source, 1),
             }
         self.request = request
         self.key, self.folder = session.folder()
@@ -1438,7 +1451,7 @@ class SimulationJob:
         cfg.outputs.directory.mkdir(parents=True, exist_ok=True)
         micro = self.source["micro"]
         values, fe_rows = pipeline._process(micro, cfg, "sample_0000", self.folder, cfg.analysis)
-        row = {"realization": 0, "seed": self.source.get("seed") or "", **micro.summary()}
+        row = {"realization": 0, "seed": item_seed(self.source, ""), **micro.summary()}
         row.update(values)
         pipeline._write_results(self.folder, [row], fe_rows, 0, 1, cfg.outputs.tables)
 
@@ -2046,10 +2059,8 @@ def _export_morphology(item: dict, request: dict, key: str, folder: Path) -> dic
                 raise ValueError(
                     "video: the formation of models grown by a process (automata, growth)"
                 )
-            seed = item.get("seed")
             states = model.evolution(
-                micro.domain,
-                None if seed is None else derive_seed(int(seed), 0),
+                *first_realization(model, micro.domain, item_seed(item, None)),
                 min(frames_n, MAX_FRAMES),
             )
             kind_of = (

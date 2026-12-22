@@ -113,7 +113,6 @@ from morphogen.models.base import Microstructure, Model
 from morphogen.models.implicit import implicit_functions
 from morphogen.rve import report as rve_report
 from morphogen.rve.study import TENSOR_PROPERTIES
-from morphogen.seeding import derive_seed
 from morphogen.stopping import checkpoint
 from morphogen.viz.workflow import element_arrays
 
@@ -1330,15 +1329,9 @@ def run_windows(cfg: RunConfig, outdir: Path) -> None:
     tilings shifted around the periodic realization, from the same solutions."""
     spec = cfg.rve
     t0 = time.time()
-    size = spec.size
-    domain = Domain(
-        size=(size, size, size),
-        origin=cfg.domain.origin,
-        periodic=cfg.domain.periodic,
-        unit=cfg.domain.unit,
-    )
-    micro = cfg.model.generate(domain, derive_seed(cfg.seed, 0))
-    _process(micro, cfg, f"{cfg.outputs.name}_L{size:g}", outdir, [], homogenize=False)
+    domain, seed = parallel.realization(cfg)
+    micro = cfg.model.generate(domain, seed)
+    _process(micro, cfg, f"{cfg.outputs.name}_L{spec.size:g}", outdir, [], homogenize=False)
     image = micro.voxelize(**cfg.voxels.kwargs())
     h = float(np.mean(image.spacing))
     edges = sorted({max(1, round(w / h)) for w in spec.window_sizes})

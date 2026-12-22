@@ -117,10 +117,10 @@ the colormap and range of your choice; formats `png`, `tif`, `jpg`, `svg`, `pdf`
 `loop` or back and forth (`bounce`). The 3D views need VTK and the mp4 videos ffmpeg
 (`pip install 'morphogen[video]'`); a run checks them before it starts.
 
-`morphogen view` draws the same figures from the command line: sections, `--tile 3`
-(periodic tiling), `--surface` (3D view), `--labels` (grains), `--history`,
-`--kinetics` (Avrami), and `--animate formation.gif` for the formation of a structure
-described by a configuration.
+`morphogen view` draws the same figures from the command line, of an image, of a geometry or
+of a configuration (the first realization of its run): sections, `--tile 3` (periodic
+tiling), `--surface` (3D view), `--labels` (grains), `--history`, `--kinetics` (Avrami), and
+`--animate formation.gif` for the formation of a structure described by a configuration.
 
 ## Parallel and cluster runs
 

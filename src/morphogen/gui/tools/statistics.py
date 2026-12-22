@@ -164,6 +164,7 @@ def _markdown_tables(text: str) -> list[dict]:
 def rve_size(p: dict, ctx) -> dict:
     from morphogen import pipeline
     from morphogen.config import load_config
+    from morphogen.gui.api import item_seed
     from morphogen.rve.scaling import _shift_count
 
     item = p["source"]
@@ -195,7 +196,7 @@ def rve_size(p: dict, ctx) -> dict:
     cfg: dict = {
         "model": model,
         "domain": {"periodic": periodic},
-        "seed": item.get("seed") or 1,
+        "seed": item_seed(item, 1),
         "voxels": {"voxel_size": voxel},
         "rve": spec,
         "outputs": {"directory": str(ctx.folder), "name": "rve", "tables": ["xlsx"]},
@@ -694,7 +695,6 @@ def reconstruction(p: dict, ctx) -> dict:
     from morphogen.domain import Domain
     from morphogen.gui import api
     from morphogen.models.base import model_from_config
-    from morphogen.seeding import derive_seed
 
     item = p["source"]
     micro = item["micro"]
@@ -720,7 +720,7 @@ def reconstruction(p: dict, ctx) -> dict:
     model = model_from_config(spec)
     domain = Domain(size=tuple(float(v) for v in lengths), periodic=True)
     ctx.progress(0.1, spec["method"])
-    new = model.generate(domain, derive_seed(p["seed"], 0))
+    new = model.generate(*api.first_realization(model, domain, p["seed"]))
     ctx.progress(0.85, "views")
     views = api.morphology_views(new, 384)
     a = micro.voxelize(voxel_size=cell)

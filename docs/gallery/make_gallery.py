@@ -1203,27 +1203,18 @@ def gallery_names() -> list[str]:
 # -- the images -------------------------------------------------------------------------------
 
 
-def _domain_of(cfg):
-    """The domain and the key of the seed of the first realization that ``morphogen run``
-    makes (the largest size of an ensemble study)."""
-    from morphogen.domain import Domain
-
+def _first(cfg) -> int:
+    """The number, in the run, of the realization shown: the first one, of the largest size of
+    an ensemble study."""
     rve = cfg.rve
-    if rve is None or rve.method != "ensemble":
-        return cfg.domain, (0,)
-    size = float(rve.sizes[-1])
-    domain = Domain(
-        size=(size,) * 3, origin=cfg.domain.origin, periodic=cfg.domain.periodic,
-        unit=cfg.domain.unit,
-    )  # fmt: skip
-    return domain, (len(rve.sizes) - 1, 0)
+    return sum(rve.realizations[:-1]) if rve is not None and rve.method == "ensemble" else 0
 
 
 def realization(name: str):
     """The microstructure of the image of a template: its first realization, or the
     design of an optimization."""
+    from morphogen import parallel
     from morphogen.config import load_config
-    from morphogen.seeding import derive_seed
 
     path = TEMPLATES / f"{name}.yaml"
     spec = config(name)
@@ -1234,11 +1225,13 @@ def realization(name: str):
         design = cfg.optimization.run(np.random.default_rng(cfg.seed))
         return design.to_microstructure()
     cfg = load_config(path)
-    domain, key = _domain_of(cfg)
-    seed = cfg.seed if cfg.seed is not None else SEED
-    micro = cfg.model.generate(domain, derive_seed(seed, *key))
-    if cfg.seed is None and name not in RANDOM_WITHOUT_SEED:  # deterministic, as stated
-        other = cfg.model.generate(domain, derive_seed(seed + 1, *key))
+    without_seed = cfg.seed is None
+    if without_seed:
+        cfg.seed = SEED
+    micro = cfg.model.generate(*parallel.realization(cfg, _first(cfg)))
+    if without_seed and name not in RANDOM_WITHOUT_SEED:  # deterministic, as stated
+        cfg.seed += 1
+        other = cfg.model.generate(*parallel.realization(cfg, _first(cfg)))
         # on 64^3 voxels: 24^3 missed the random height of the layers of nacre
         if not np.array_equal(micro.voxelize(shape=64).data, other.voxelize(shape=64).data):
             raise RuntimeError(f"{name}: a random model without a seed: add it to "

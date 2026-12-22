@@ -2,26 +2,20 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
 
+from morphogen.cli.samples import realization
 
-def _view_source(path: Path, shape):
-    """Microstructure or image of a file: geometry (.json), configuration (first
-    realization of its model) or voxel image."""
+
+def _view_source(path: Path):
+    """Microstructure or image of a file and its configuration: geometry (.json),
+    configuration (the first realization of its run) or voxel image."""
     from morphogen import io
-    from morphogen.config import load_config
-    from morphogen.models.base import Microstructure
 
-    ext = path.suffix.lower()
-    if ext in (".json", ".yaml", ".yml", ".toml"):
-        data = json.loads(path.read_text(encoding="utf-8")) if ext == ".json" else None
-        if data is not None and "kind" in data:
-            return Microstructure.from_dict(data), None
-        cfg = load_config(path)
-        return cfg.model.generate(cfg.domain, cfg.seed), cfg
+    if path.suffix.lower() in (".json", ".yaml", ".yml", ".toml"):
+        return realization(path, None, 0)
     return io.load_image(path), None
 
 
@@ -50,15 +44,16 @@ def view_options(p) -> None:
 
 def cmd_view(args) -> int:
     """Figures of a microstructure, an image or the formation of a structure."""
+    from morphogen import parallel
     from morphogen.viz import figures
 
     path = Path(args.file)
-    micro, cfg = _view_source(path, args.shape)
+    micro, cfg = _view_source(path)
     stem = path.with_suffix("")
     if args.animate:
         if cfg is None or not hasattr(cfg.model, "evolution"):
             raise ValueError("--animate needs a configuration of an automaton or growth model")
-        frames = cfg.model.evolution(cfg.domain, cfg.seed, args.frames)
+        frames = cfg.model.evolution(*parallel.realization(cfg), args.frames)
         axis_frames = [np.flipud(np.take(f, f.shape[2] // 2, axis=2).T) for f in frames]
         kind = "labels" if frames[-1].dtype == np.int32 else "auto"
         figures.save_gif(axis_frames, args.animate, fps=args.fps, kind=kind)

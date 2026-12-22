@@ -31,6 +31,11 @@ mg.io.save_microstructure(micro, "spheres.json")
 same = mg.io.load_microstructure("spheres.json")  # voxelized or meshed at any resolution
 ```
 
+`morphogen.parallel.realization(cfg, k)` gives the domain and the seed of the realization `k`
+of a configuration read by `load_config`, a batch or a study: `cfg.model.generate(domain,
+seed)` is the structure that `morphogen run` computes, and that `morphogen view`,
+`printability` and `frame-stiffness` draw.
+
 ### ... build a model from the keys of a configuration?
 
 Every model has a name and parameters, those of the `model` section of a configuration

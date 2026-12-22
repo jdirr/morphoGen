@@ -51,7 +51,6 @@ def automaton_rule(p: dict, ctx) -> dict:
     from morphogen.domain import Domain
     from morphogen.gui import api
     from morphogen.models.base import model_from_config
-    from morphogen.seeding import derive_seed
 
     item = p["source"]
     micro = item["micro"]
@@ -98,7 +97,7 @@ def automaton_rule(p: dict, ctx) -> dict:
         spec["lattice"] = lattice
     model = model_from_config(spec)
     domain = Domain(size=tuple(float(v) for v in lengths), periodic=periodic)
-    grown = model.generate(domain, derive_seed(p["seed"], 0))
+    grown = model.generate(*api.first_realization(model, domain, p["seed"]))
     views = api.morphology_views(grown, 384)
     names = ["volume fraction", "interface density"] + [
         f"correlation, lag {k}" for k in range(1, len(fit.target) - 1)

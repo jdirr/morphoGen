@@ -162,12 +162,11 @@ def homogenization_sample(args, materials, plane: bool = False):
 
 def realization(path: Path, seed: int | None, realization: int):
     """A realization of a file and its configuration: a geometry (.json, as ``morphogen
-    run`` writes them; None) or a configuration, whose model is realized in its domain as
-    the realization ``realization`` of its batch run (``seed``: the configuration's when
-    None)."""
+    run`` writes them; None) or a configuration, that of the number ``realization`` in its
+    run (``seed``: the configuration's when None)."""
+    from morphogen import parallel
     from morphogen.config import load_config
     from morphogen.models.base import Microstructure
-    from morphogen.seeding import derive_seed
 
     if path.suffix.lower() == ".json":
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -178,5 +177,6 @@ def realization(path: Path, seed: int | None, realization: int):
     cfg = load_config(path)
     if realization < 0:
         raise ValueError("--realization: an index from 0")
-    seed = cfg.seed if seed is None else seed
-    return cfg.model.generate(cfg.domain, derive_seed(seed, realization)), cfg
+    if seed is not None:
+        cfg.seed = seed
+    return cfg.model.generate(*parallel.realization(cfg, realization)), cfg

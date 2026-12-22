@@ -39,6 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
+from morphogen.domain import Domain
 from morphogen.stopping import Stopped, checkpoint
 
 log = logging.getLogger("morphogen")
@@ -85,6 +86,31 @@ def items(cfg) -> list[Item]:
             stem = f"{cfg.outputs.name}_L{size:g}_{r:04d}"
             out.append(Item(len(out), (s, r), stem, size, {**ident, "realization": r}))
     return out
+
+
+def realization(cfg, item: Item | int = 0) -> tuple[Domain, np.random.SeedSequence]:
+    """The domain and the seed of a realization of a configuration: an item of its run, or its
+    number in the run, from 0 (a batch goes on beyond its number of realizations, an RVE study
+    by windows has one). ``cfg.model.generate(*realization(cfg, k))`` is the structure that the
+    run computes: the runs, the commands and the interface all draw theirs with it."""
+    from morphogen.seeding import derive_seed
+
+    if isinstance(item, Item):
+        key, size = item.key, item.size
+    elif cfg.rve is None:
+        key, size = (item,), None
+    else:
+        study = [((0,), cfg.rve.size)]
+        if cfg.rve.method == "ensemble":
+            study = [(it.key, it.size) for it in items(cfg)]
+        if not 0 <= item < len(study):
+            raise ValueError(f"realization {item}: the study has {len(study)}, numbered from 0")
+        key, size = study[item]
+    domain = cfg.domain
+    if size is not None:
+        domain = Domain(size=(size,) * 3, origin=domain.origin, periodic=domain.periodic,
+                        unit=domain.unit)  # fmt: skip
+    return domain, derive_seed(cfg.seed, *key)
 
 
 def task_items(all_items: list[Item], task_id: int, n_tasks: int) -> list[Item]:
@@ -135,20 +161,10 @@ def read_records(outdir) -> list[dict]:
 
 def realize(cfg, item: Item, outdir) -> dict:
     """Generate and process one realization; returns its record."""
-    from morphogen.domain import Domain
     from morphogen.pipeline import _process
-    from morphogen.seeding import derive_seed
 
     t0 = time.time()
-    domain = cfg.domain
-    if item.size is not None:
-        domain = Domain(
-            size=(item.size,) * 3,
-            origin=cfg.domain.origin,
-            periodic=cfg.domain.periodic,
-            unit=cfg.domain.unit,
-        )
-    micro = cfg.model.generate(domain, derive_seed(cfg.seed, *item.key))
+    micro = cfg.model.generate(*realization(cfg, item))
     measures = cfg.analysis if cfg.rve is None else cfg.rve.properties
     values, fe = _process(micro, cfg, item.stem, Path(outdir), measures, item.index)
     if cfg.rve is None:

@@ -1961,7 +1961,7 @@ def _fatigue_figure(cycle, title: str = ""):
 def loading_path(p: dict, ctx) -> dict:
     from morphogen import pipeline
     from morphogen.config import load_config
-    from morphogen.gui.api import _video_format
+    from morphogen.gui.api import _video_format, item_seed
     from morphogen.homogenization import NonlinearFEProblem, NonlinearFFTProblem
     from morphogen.io.tables import write_table
     from morphogen.viz.figures import path_figure
@@ -2016,7 +2016,7 @@ def loading_path(p: dict, ctx) -> dict:
         "model": model,
         "domain": source.get("domain")
         or {"size": [float(v) for v in micro.domain.lengths], "periodic": True},
-        "seed": int(source.get("seed") or 1),
+        "seed": item_seed(source, 1),
         "homogenization": {
             "materials": {k: _relative(v, ctx.folder) for k, v in materials.items()},
             "method": p["method"],
@@ -2124,7 +2124,7 @@ def loading_path(p: dict, ctx) -> dict:
         solve_s=round(solve_s, 2),
         **info,
     )
-    record = {"realization": 0, "seed": source.get("seed") or "", **micro.summary()}
+    record = {"realization": 0, "seed": item_seed(source, ""), **micro.summary()}
     record.update({f"{key}.{k}": v for k, v in res.components().items()}, **info)
     pipeline._write_results(ctx.folder, [record], [res.row()], 0, 1, cfg.outputs.tables)
     title = f"{name} of {source['title']}"
@@ -3066,7 +3066,7 @@ def macroscopic_law(p: dict, ctx) -> dict:
 
     from morphogen import pipeline
     from morphogen.config import load_config
-    from morphogen.gui.api import behaviour_summary
+    from morphogen.gui.api import behaviour_summary, item_seed
     from morphogen.homogenization import NonlinearFEProblem, NonlinearFFTProblem
     from morphogen.homogenization.identification import loading_path
     from morphogen.homogenization.identification import macroscopic_law as law_of
@@ -3091,7 +3091,7 @@ def macroscopic_law(p: dict, ctx) -> dict:
         "model": source.get("model") or {"type": "tpms", "volume_fraction": 0.5},  # a stand-in
         "domain": source.get("domain")
         or {"size": [float(v) for v in micro.domain.lengths], "periodic": True},
-        "seed": int(source.get("seed") or 1),
+        "seed": item_seed(source, 1),
         "homogenization": {
             "materials": {k: _relative(v, ctx.folder) for k, v in materials.items()},
             "method": p["method"],
