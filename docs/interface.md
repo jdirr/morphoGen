@@ -81,9 +81,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
 
 ## The tabs
 
-* **Generate**: any model, chosen in a menu by family (random sets and particles, fibres
-   and layers, tessellations and foams, lattices and TPMS, bio-inspired, growth and
-   patterns, assemblies), with a form built from its parameters (each size monodisperse,
+* **Generate**: any model, chosen in a menu by family (the families of the page
+   [Models](models.md)), with a form built from its parameters (each size monodisperse,
    or polydisperse by the law chosen beside it: uniform, log-normal, normal, discrete);
    sections of its
    level set (anti-aliased boundaries; of the implicit functions of its phases when it

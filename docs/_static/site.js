@@ -1,7 +1,7 @@
 // What the pages of the site do beyond their theme, without any library: a button that
-// copies each code block, a filter of the cards of the gallery, and the screenshots of
-// the tutorials enlarged by a click. Each part looks for its elements and does nothing
-// on a page without them.
+// copies each code block, a filter of the cards of the gallery, the screenshots of the
+// tutorials enlarged by a click, and the addresses of the theory notes when they were one
+// page. Each part looks for its elements and does nothing on a page without them.
 (function () {
   'use strict';
 
@@ -154,7 +154,28 @@
     });
   }
 
+  // --- the theory notes, sections of one page before they had a page each ------------
+
+  function anchorOf(title) {  // as docutils names the section of a title
+    return title.toLowerCase().normalize('NFKD').replace(/[^\x00-\x7f]/g, '').trim()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^[-0-9]+|-+$/g, '');
+  }
+
+  function movedNote() {
+    var wanted = anchorOf(decodeURIComponent(window.location.hash.slice(1)));
+    if (!wanted || document.getElementById(wanted)) return;
+    var notes = document.querySelectorAll('article a[href^="theory/"]');
+    for (var i = 0; i < notes.length; i += 1) {
+      var file = notes[i].getAttribute('href').replace(/.*\/|\.html$/g, '');
+      if (anchorOf(notes[i].textContent) === wanted || anchorOf(file) === wanted) {
+        window.location.replace(notes[i].href);
+        return;
+      }
+    }
+  }
+
   function start() {
+    movedNote();
     copyButtons();
     galleryFilter();
     lightbox();

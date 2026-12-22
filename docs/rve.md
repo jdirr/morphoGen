@@ -89,7 +89,7 @@ the **antipodal conditions** (`antipodal`, aliases `antipodic`, `abc`), the same
 fluctuation at `x` and `2c - x`, opposite tractions there. The mean strain is the
 macroscopic one and Hill's lemma holds for any microstructure; the stiffness lies between
 those of the static and the kinematic conditions; the ball has no edges, no corners and
-19 % less surface than a cube of its volume ([theory §154](theory.md)).
+19 % less surface than a cube of its volume ([theory §154](theory/rve/154-spherical-volume-elements.md)).
 
 ```python
 import morphogen as mg
