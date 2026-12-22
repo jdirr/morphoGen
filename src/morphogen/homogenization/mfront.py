@@ -61,6 +61,14 @@ import numpy as np
 from morphogen.homogenization.behaviours import MFRONT, STATE_P
 
 INSTALL = "conda install -c conda-forge mgis mfront cxx-compiler"
+#: The compatibility mode of MFront in which :func:`compile_mfront` compiles the sources
+#: with TFEL 5.2 or later (``--default-compatibility-mode``): the results of their code
+#: are those of TFEL 5.2.0, whatever later version of TFEL compiles them
+COMPATIBILITY_MODE = "5.2.0"
+#: The flags of the C++ compiler of :func:`compile_mfront` when ``tfel-config`` prints its
+#: own with NUL bytes (:func:`broken_compiler_flags`)
+FALLBACK_CXXFLAGS = "-O2 -std=c++20"
+_VERSION = re.compile(r"^Version\s*:\s*(\d+(?:\.\d+)*)", re.M)
 _SQRT2 = math.sqrt(2.0)
 #: Slots of the state of an MFront point: the plastic strain (tensor components) and the
 #: cumulated plastic strain (STATE_P) of the outputs, the change of temperature, then
@@ -97,21 +105,20 @@ def available() -> bool:
 
 def info() -> dict:
     """MGIS and the MFront code generator (the version of TFEL), or why MFront behaviours
-    are not available."""
+    are not available; ``compatibility_mode``: the mode that :func:`compile_mfront`
+    declares with this MFront (None before TFEL 5.2)."""
     try:
         _mgis()
     except ImportError as exc:
-        return {"mgis": False, "mfront": None, "tfel": None, "reason": str(exc)}
+        return {"mgis": False, "mfront": None, "tfel": None, "compatibility_mode": None,
+                "reason": str(exc)}  # fmt: skip
     exe = shutil.which("mfront")
-    out = {"mgis": True, "mfront": exe, "tfel": None}
-    if exe is not None:
-        try:
-            run = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=60)
-        except (OSError, subprocess.SubprocessError):
-            return out
-        for line in run.stdout.splitlines():
-            if line.startswith("Version"):
-                out["tfel"] = line.partition(":")[2].strip()
+    out = {"mgis": True, "mfront": exe, "tfel": None, "compatibility_mode": None}
+    version = tfel_version(exe) if exe is not None else None
+    if version is not None:
+        out["tfel"] = ".".join(str(v) for v in version)
+        if _modern(version):
+            out["compatibility_mode"] = COMPATIBILITY_MODE
     return out
 
 
@@ -214,18 +221,144 @@ def _library_of(directory: Path) -> Path | None:
     return None
 
 
-def compile_mfront(source, *, directory=None) -> Path:
+def _version_text(exe) -> str:
+    """What ``exe --version`` prints (MFront: the version of TFEL and the compiler that
+    built it), or an empty text."""
+    try:
+        run = subprocess.run([str(exe), "--version"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return run.stdout.strip()
+
+
+def tfel_version(exe=None) -> tuple[int, ...] | None:
+    """The version of TFEL of the MFront code generator ``exe`` (by default the ``mfront``
+    of the PATH), as integers (``(5, 2, 0)``), or None without it."""
+    exe = exe or shutil.which("mfront")
+    if exe is None:
+        return None
+    found = _VERSION.search(_version_text(exe))
+    return tuple(int(v) for v in found.group(1).split(".")) if found else None
+
+
+def _modern(version) -> bool:
+    """Whether a version of TFEL has the compatibility modes and the configuration files
+    of MFront (5.2 and later)."""
+    return version is not None and version[:2] >= (5, 2)
+
+
+def _tfel_config(exe) -> str | None:
+    """The ``tfel-config`` beside the MFront code generator ``exe``, or on the PATH."""
+    here = Path(exe).with_name("tfel-config" + Path(exe).suffix)
+    return str(here) if here.is_file() else shutil.which("tfel-config")
+
+
+def broken_compiler_flags(exe=None) -> bool:
+    """Whether ``tfel-config --compiler-flags`` prints NUL bytes (conda-forge's TFEL 5.1.0:
+    the prefix of its build, replaced by a shorter one when installed, is padded with
+    them). ``make`` cuts the flags of the makefiles that MFront writes at the first one,
+    so that their ``-std=c++20`` is lost and their ``-ansi`` wins: no behaviour compiles,
+    unless ``CXXFLAGS`` replaces MFront's flags (:data:`FALLBACK_CXXFLAGS`)."""
+    exe = exe or shutil.which("mfront")
+    config = _tfel_config(exe) if exe else None
+    if config is None:
+        return False
+    try:
+        run = subprocess.run([config, "--compiler-flags"], capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return b"\0" in run.stdout
+
+
+def declared_compatibility_mode(library, behaviour: str) -> str | None:
+    """The compatibility mode that an MFront library records for a behaviour (the symbol
+    ``<behaviour>_compatibility_mode`` of TFEL 5.2 and later), or None: none declared, or
+    a library of an older TFEL."""
+    import ctypes
+
+    try:
+        lib = ctypes.CDLL(str(library))
+        value = ctypes.c_char_p.in_dll(lib, f"{behaviour}_compatibility_mode").value
+    except (OSError, ValueError):
+        return None
+    return value.decode() if value else None
+
+
+def stress_free_expansion(source) -> bool | None:
+    """Whether an MFront source computes a stress-free expansion (a thermal expansion,
+    ``@ComputeThermalExpansion`` or the ``thermal_expansion`` of a brick's Hooke
+    potential; a swelling), as ``mfront-query --compute-stress-free-expansion`` answers it
+    (TFEL 5.2 or later, beside the ``mfront`` of the PATH); None when it cannot tell (an
+    older TFEL, no ``mfront-query``, a source that it cannot read)."""
+    exe = shutil.which("mfront")
+    if exe is None or not _modern(tfel_version(exe)):
+        return None
+    query = Path(exe).with_name("mfront-query" + Path(exe).suffix)
+    query = str(query) if query.is_file() else shutil.which("mfront-query")
+    source = Path(source).resolve()
+    if query is None or not source.is_file():
+        return None
+    try:
+        run = subprocess.run([query, "--compute-stress-free-expansion", source.name],
+                             cwd=source.parent, capture_output=True, text=True,
+                             timeout=120)  # fmt: skip
+    except (OSError, subprocess.SubprocessError):
+        return None
+    answer = run.stdout.strip().splitlines()[-1:] if run.returncode == 0 else []
+    return {"true": True, "false": False}.get(answer[0].strip()) if answer else None
+
+
+def compile_mfront(source, *, directory=None, compatibility_mode=COMPATIBILITY_MODE,
+                   configuration=None) -> Path:  # fmt: skip
     """The library (``generic`` interface) of an MFront source, built by ``mfront
     --obuild --interface=generic`` in a cache directory named after its stem and the hash
-    of its contents (``directory``; by default ``MORPHOGEN_MFRONT_CACHE`` or
-    ``~/.cache/morphogen/mfront``), and reused while the source does not change."""
+    of its contents and of the MFront that builds it, its path and its version, and of the
+    options below (``directory``; by default ``MORPHOGEN_MFRONT_CACHE`` or
+    ``~/.cache/morphogen/mfront``), and reused while none changes: a library links the
+    libraries of the TFEL that built it (``libTFELMaterial.so.5.1.0``...), which an update
+    of TFEL removes.
+
+    With TFEL 5.2 or later, the source is compiled in the ``compatibility_mode`` of MFront
+    (:data:`COMPATIBILITY_MODE`; None: none), so that the results of its code do not
+    depend on the version of TFEL that compiles it (a source that declares its own mode,
+    ``@DSL Implicit{compatibility_mode: "..."}``, keeps it); older versions have no modes.
+    ``configuration``: an MFront configuration file (``--configuration-file``, TFEL 5.2
+    or later: the compiler and its flags, the options of the interfaces), by default the
+    file that ``MORPHOGEN_MFRONT_CONFIGURATION`` names, if any. When ``tfel-config``
+    prints its flags with NUL bytes (:func:`broken_compiler_flags`) and neither
+    ``CXXFLAGS`` nor a configuration file gives flags, the compilation takes
+    :data:`FALLBACK_CXXFLAGS`."""
     source = Path(source).resolve()
     if not source.is_file():
         raise FileNotFoundError(f"mfront: no source {source}")
     exe = shutil.which("mfront")
     if exe is None:
         raise RuntimeError(f"mfront: the MFront code generator is not on the PATH ({INSTALL})")
-    key = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
+    text = _version_text(exe)
+    found = _VERSION.search(text)
+    version = tuple(int(v) for v in found.group(1).split(".")) if found else None
+    args = [exe, "--obuild", "--interface=generic"]
+    if compatibility_mode is not None and _modern(version):
+        args.append(f"--default-compatibility-mode={compatibility_mode}")
+    configuration = configuration or os.environ.get("MORPHOGEN_MFRONT_CONFIGURATION") or None
+    options = b""
+    if configuration is not None:
+        configuration = Path(configuration).resolve()
+        if not configuration.is_file():
+            raise FileNotFoundError(f"mfront: no configuration file {configuration}")
+        if not _modern(version):
+            raise RuntimeError(
+                "mfront: a configuration file needs TFEL 5.2 or later "
+                f"(this mfront: {found.group(1) if found else 'unknown version'})"
+            )
+        args.append(f"--configuration-file={configuration}")
+        options = configuration.read_bytes()
+    env = None
+    if "CXXFLAGS" not in os.environ and configuration is None and broken_compiler_flags(exe):
+        env = {**os.environ, "CXXFLAGS": FALLBACK_CXXFLAGS}
+    flags = (env or os.environ).get("CXXFLAGS", "")
+    named = "\0".join([os.path.realpath(exe), text, *args[3:], flags]).encode()
+    key = hashlib.sha256(source.read_bytes() + b"\0" + named + b"\0" + options).hexdigest()[:16]
     base = directory or os.environ.get("MORPHOGEN_MFRONT_CACHE")
     base = Path(base) if base else Path.home() / ".cache" / "morphogen" / "mfront"
     target = base / f"{source.stem}-{key}"
@@ -234,8 +367,8 @@ def compile_mfront(source, *, directory=None) -> Path:
         return library
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy(source, target / source.name)
-    run = subprocess.run([exe, "--obuild", "--interface=generic", source.name], cwd=target,
-                         capture_output=True, text=True, check=False)  # fmt: skip
+    run = subprocess.run([*args, source.name], cwd=target, env=env, capture_output=True,
+                         text=True, check=False)  # fmt: skip
     library = _library_of(target)
     if run.returncode != 0 or library is None:
         tail = "\n".join((run.stdout + run.stderr).strip().splitlines()[-15:])
@@ -252,7 +385,8 @@ class MFrontLaw:
     the offsets of its internal state variables of 9 components (stored minus the
     identity) and of the variables of the outputs, whether it is orthotropic (its points
     are turned to the axes of their grains) and whether its consistent tangent is
-    symmetric (:func:`declared_symmetric`)."""
+    symmetric (:func:`declared_symmetric`), the version of TFEL that generated it and the
+    compatibility mode that it declares (:func:`declared_compatibility_mode`)."""
 
     spec: MFrontBehaviour
     behaviour: object
@@ -265,6 +399,8 @@ class MFrontLaw:
     elastic_offset: int | None = None
     orthotropic: bool = False
     symmetric: bool = False
+    tfel: str | None = None
+    compatibility_mode: str | None = None
 
     @property
     def width(self) -> int:
@@ -384,8 +520,10 @@ def load_behaviour(spec: MFrontBehaviour, *, finite: bool) -> MFrontLaw:
         elastic = bv.getVariableOffset(b.isvs, "ElasticStrain", h)
     orthotropic = b.symmetry == bv.BehaviourSymmetry.ORTHOTROPIC
     symmetric = bool(declared_symmetric(library, spec.behaviour))  # unknown: not symmetric
+    mode = declared_compatibility_mode(library, spec.behaviour)
     return MFrontLaw(spec, b, finite, n_grad, n_force, n_isv, np.array(identity, dtype=int),
-                     p_offset, elastic, orthotropic, symmetric)  # fmt: skip
+                     p_offset, elastic, orthotropic, symmetric, str(b.tfel_version) or None,
+                     mode)  # fmt: skip
 
 
 # -- conventions -----------------------------------------------------------------------------

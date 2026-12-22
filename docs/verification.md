@@ -71,6 +71,16 @@ writes, as a solid and as a beam: the same laws to the digits it prints, Timoshe
 and its couplings included, but the transverse shear of the plate, another theory in each
 code (0.6 to 0.7 %).
 
+morphoGen's mean-field estimates are checked against those of TFEL/Material, the library
+of laws under MFront (`morphogen.validation.tfel_mean_field`, [theory notes](theory.md)
+§335, `examples/tfel_mean_field.py`), through the Python bindings of TFEL 5.2: Hill's
+polarization tensors of spheroids in a turned crystal of copper agree within `5 x 10⁻⁹`, the
+self-consistent estimates of polycrystals of copper, of spherical and elongated grains,
+within `1.1 x 10⁻⁸` (TFEL's adaptive integration stops near `10⁻⁹`), and Hashin and
+Shtrikman's bounds of isotropic phases, well ordered or not, to round-off. TFEL 5.1.0's
+bounds of the shear modulus of phases that are not well ordered are too narrow (fixed in
+5.1.1), and it has no polycrystal without a matrix phase: the check asks for TFEL 5.2.
+
 The CI skips the tests that need programs it does not install. A job of their own,
 `.github/workflows/programs.yml`, runs them weekly and on demand: it installs MFront,
 MGIS, Code_Aster and CalculiX from conda-forge in one environment, checks that morphoGen
@@ -78,7 +88,8 @@ finds them (`morphogen doctor`), and runs the MFront behaviours through MGIS, th
 exported to MFront and compiled for MGIS, Cast3M and Abaqus, the studies of Code_Aster,
 the cross-check of the notched bar and the runs of CalculiX; it installs OpenSG with pip in
 an environment of its own and runs the structure genomes that morphoGen writes, the cases
-of OpenSG's test suite and the cross-check against it.
+of OpenSG's test suite and the cross-check against it, and the cross-check against
+TFEL/Material where conda-forge's TFEL is 5.2 or later.
 
 Three public datasets of other groups are fetched at run time and computed again
 ([benchmarks](benchmarks.md#public-datasets-to-check-morphogen-against)):

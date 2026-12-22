@@ -320,7 +320,7 @@ is examined and published here, with the references revised if they are at fault
 ## Public datasets to check morphoGen against
 
 Other groups publish datasets of microstructures and of their responses, and other codes
-their test suites. Nine are wired into morphoGen (`morphogen.validation`). Their data are
+their test suites. Ten are wired into morphoGen (`morphogen.validation`). Their data are
 fetched at run time and checked against their MD5 or SHA-256 sums, never shipped: their
 licences do not allow it, the data are large, or they stay where their authors keep them.
 

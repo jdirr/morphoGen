@@ -270,8 +270,7 @@ gives it from the law of that misalignment:
 
 ```python
 from morphogen.laminates import catalog
-from morphogen.laminates.kinking import (ShearLaw, im7_8552_shear_curves, kinking_strength,
-                                         peak)
+from morphogen.laminates.kinking import ShearLaw, im7_8552_shear_curves, kinking_strength, peak
 
 ply = catalog("im7_8552")
 law = ply.extra["shear_law"]  # Ramberg & Osgood's law of its shear tests

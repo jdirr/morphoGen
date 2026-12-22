@@ -258,13 +258,14 @@ from morphogen.analysis import fibre_orientation
 from morphogen.laminates.plies import catalog
 
 domain = mg.Domain(size=(20.0, 20.0, 32.0), periodic=True)
-fibres = mg.models.LongFibers(volume_fraction=0.55, radius=2.0, misalignment=4.0,
-                              waviness_length=16.0).generate(domain, seed=5)
+fibres = mg.models.LongFibers(
+    volume_fraction=0.55, radius=2.0, misalignment=4.0, waviness_length=16.0
+).generate(domain, seed=5)
 image = fibres.voxelize(shape=(40, 40, 64), supersampling=4)  # partial volumes
 o = fibre_orientation(image, mask=image.data > 0.5, noise_scale=0.5, integration_scale=1.0)
-print(o.mean_direction, o.misalignment)        # along z, about 4 degrees RMS
+print(o.mean_direction, o.misalignment)  # along z, about 4 degrees RMS
 through, across = o.tilts(reference=(1.0, 0.0, 0.0))  # signed angles in xz and yz
-fit = o.fit("von_mises_fisher")                 # a law for the fibre models
+fit = o.fit("von_mises_fisher")  # a law for the fibre models
 print(fit.law.to_config(), fit.log_likelihood)
 bounds = o.ply_bounds(catalog()["as4_3501_6"])  # Voigt and Reuss, 6 x 6
 print(bounds["voigt"][2, 2], bounds["reuss"][2, 2])
@@ -301,14 +302,15 @@ import morphogen as mg
 from morphogen.morphology.fibre_tracking import track_fibres
 
 domain = mg.Domain(size=(40.0, 40.0, 80.0), periodic=True)
-model = mg.models.LongFibers(volume_fraction=0.45, radius=2.5, misalignment=3.0,
-                             waviness_length=12.0)
+model = mg.models.LongFibers(
+    volume_fraction=0.45, radius=2.5, misalignment=3.0, waviness_length=12.0
+)
 fibres = model.generate(domain, seed=4)
 image = fibres.voxelize(shape=(80, 80, 160), supersampling=4)  # partial volumes
 tracks = track_fibres(image, threshold=0.5)
-tracks.count, tracks.centreline(0)[:3]       # the fibres, a centre line (x, y, z)
-measured = tracks.structure()                # the fibres measured, a realization
-found = tracks.identify()                    # long_fibers identified from them
+tracks.count, tracks.centreline(0)[:3]  # the fibres, a centre line (x, y, z)
+measured = tracks.structure()  # the fibres measured, a realization
+found = tracks.identify()  # long_fibers identified from them
 found["misalignment"], found["waviness_length"], found["radius"]
 more = found["model"].generate(domain, seed=1)  # more of the same, periodic
 ```
