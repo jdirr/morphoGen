@@ -42,4 +42,4 @@ the next `MAJOR` one. The test `tests/test_public_api.py` compares the public na
 the packages and of the modules of the API reference, with the parameters of their
 functions and classes, to the list kept in `tests/public_api.txt`: a change of that
 list is a change of the interface, made on purpose, with its entry in the change log.
-`python tests/test_public_api.py` writes the list again from the installed package.
+`python tools/refresh.py` writes the list again, with the other files that follow the code.

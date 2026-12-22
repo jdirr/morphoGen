@@ -397,3 +397,14 @@ def test_crystal_plasticity_pipeline(tmp_path):
     assert data["paths"]["tension.periodic"]["TS11"] == pytest.approx(
         float(rows[-1]["TS11"]), rel=1e-3
     )
+
+
+def test_the_name_given_to_a_path_of_a_point_stays():
+    """With twins or cleavage planes too, whose variables are recorded by name."""
+    path = {"times": [0, 1], "increments": 2, "strain": {"33": 0.001}}
+    slip = {"c_over_a": 1.624, "K": 5, "n": 10, "families": {"basal": {"tau0": 10},
+            "prismatic": {"tau0": 60}, "pyramidal2_ca": {"tau0": 100}}}  # fmt: skip
+    for more in ({}, {"twins": {"twin1012": {"tau0": 25}}}):
+        m = Material.from_config({"hexagonal": [59400, 25600, 21400, 61600, 16400],
+                                  "crystal_plasticity": {**slip, **more}})  # fmt: skip
+        assert simulate_point(m, path, name="tension").name == "tension"
