@@ -2,6 +2,9 @@
 of a themed package in one theme, every command in one stage, and the pages, the command
 line and ``import morphogen`` that follow it."""
 
+import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -38,6 +41,21 @@ def test_every_command_in_one_stage():
     assert len(staged) == len(set(staged))
     assert set(staged) == set(sub.choices)
     assert architecture.stage_of("behaviour").key == "behaviours"
+
+
+def test_the_parser_of_one_command_is_that_of_all():
+    """``morphogen`` reads the options of the command that it runs, not those of the others:
+    they are the same as in the parser of all the commands."""
+    import argparse
+
+    def commands(parser):
+        return next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+
+    whole = commands(build_parser())
+    for name in whole.choices:
+        alone = commands(build_parser(name))
+        assert list(alone.choices) == list(whole.choices)
+        assert alone.choices[name].format_help() == whole.choices[name].format_help()
 
 
 def test_help_and_map(capsys):
@@ -103,9 +121,31 @@ def test_import_reaches_every_package():
     internal = {"cli", "gui", "kernels"}
     for name in set(architecture.packages()) - internal:
         assert getattr(mg, name).__name__ == f"morphogen.{name}"
-    assert set(mg._LAZY) <= set(architecture.packages()) and "behaviours" in dir(mg)
-    with pytest.raises(AttributeError):
-        mg.nope
+    assert set(architecture.packages()) | set(mg.__all__) <= set(dir(mg))
+    for name in ("nope", "_nope"):
+        with pytest.raises(AttributeError, match=name):
+            getattr(mg, name)
+
+
+def loaded(code: str, *watched: str) -> set[str]:
+    """Those of the modules ``watched`` that a new Python has loaded after ``code``."""
+    code += "\nimport json, sys; print(json.dumps(sorted(set(sys.modules) & set(sys.argv[1:]))))"
+    run = subprocess.run([sys.executable, "-c", code, *watched], capture_output=True, text=True,
+                         check=True)  # fmt: skip
+    return set(json.loads(run.stdout.splitlines()[-1]))
+
+
+def test_only_what_is_used_is_loaded():
+    """``import morphogen`` loads no package of the library, and a command those that it
+    uses: the help and the short commands answer at once, without the solvers."""
+    heavy = ("scipy", "numba", "morphogen.models", "morphogen.homogenization")
+    assert loaded("import morphogen", "numpy", *heavy) == set()
+    help_ = "from morphogen.cli import build_parser; build_parser(COMMAND).format_help()"
+    assert loaded(help_.replace("COMMAND", "''"), *heavy) == set()
+    assert "morphogen.homogenization" not in loaded(help_.replace("COMMAND", "'run'"), *heavy)
+    # the names of the root and its packages, whichever comes first
+    assert "morphogen.domain" in loaded("import morphogen as mg; mg.Domain", "morphogen.domain")
+    assert "morphogen.models" in loaded("from morphogen import Domain, models", *heavy)
 
 
 @pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")

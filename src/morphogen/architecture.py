@@ -37,6 +37,7 @@ Typical use::
 from __future__ import annotations
 
 import ast
+import functools
 import pkgutil
 import re
 from dataclasses import dataclass
@@ -237,17 +238,33 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
 }
 
 
-def _deferred(tree: ast.AST) -> set[int]:
-    """The nodes that do not run when their module is imported: those of the functions
-    and of the blocks ``if TYPE_CHECKING:``."""
-    out: set[int] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) or (
-            isinstance(node, ast.If)
-            and getattr(node.test, "id", getattr(node.test, "attr", None)) == "TYPE_CHECKING"
-        ):
-            out.update(id(child) for child in ast.walk(node))
-    return out
+def _runs_later(node: ast.AST) -> bool:
+    """Whether what a statement holds does not run when its module is imported: a function,
+    or a block ``if TYPE_CHECKING:``."""
+    return isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or (
+        isinstance(node, ast.If)
+        and getattr(node.test, "id", getattr(node.test, "attr", None)) == "TYPE_CHECKING"
+    )
+
+
+@functools.cache
+def _import_statements(path: Path, changed: int) -> tuple[tuple[str | None, int, tuple, bool], ...]:
+    """The imports of a source file (last changed at ``changed``, in ns): for each, the
+    module that it names (None for ``import a, b``), its level (the dots of a relative
+    import), the names imported and whether it runs later (:func:`_runs_later`). Only
+    statements are read, not the expressions in them."""
+    found = []
+    waiting: list[tuple[ast.AST, bool]] = [(ast.parse(path.read_text(encoding="utf-8")), False)]
+    while waiting:
+        parent, later = waiting.pop()
+        for node in ast.iter_child_nodes(parent):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = tuple(alias.name for alias in node.names)
+                module = getattr(node, "module", None)
+                found.append((module, getattr(node, "level", -1), names, later))
+            elif isinstance(node, (ast.stmt, ast.excepthandler, ast.match_case)):
+                waiting.append((node, later or _runs_later(node)))
+    return tuple(found)
 
 
 def _sources(name: str) -> list[Path]:
@@ -273,23 +290,20 @@ def imports(*, deferred: bool = False) -> dict[str, dict[str, tuple[str, ...]]]:
             module = ".".join(p for p in parts if p != "__init__")
             package = ["morphogen", *parts[:-1]]  # (that of relative imports)
             try:
-                tree = ast.parse(path.read_text(encoding="utf-8"))
+                statements = _import_statements(path, path.stat().st_mtime_ns)
             except (OSError, SyntaxError, UnicodeDecodeError):
                 continue
-            skip = set() if deferred else _deferred(tree)
-            for node in ast.walk(tree):
-                if id(node) in skip:
+            for source, level, names, later in statements:
+                if later and not deferred:
                     continue
-                if isinstance(node, ast.Import):
-                    targets = [alias.name for alias in node.names]
-                elif isinstance(node, ast.ImportFrom):
-                    base = node.module or ""
-                    if node.level:
-                        base = ".".join(package[: len(package) - node.level + 1]
-                                        + ([node.module] if node.module else []))  # fmt: skip
-                    targets = [base] + [f"{base}.{alias.name}" for alias in node.names]
-                else:
-                    continue
+                if level < 0:  # import a, b
+                    targets = names
+                else:  # from source import a, b
+                    base = source or ""
+                    if level:
+                        base = ".".join([*package[: len(package) - level + 1]]
+                                        + ([source] if source else []))  # fmt: skip
+                    targets = (base, *(f"{base}.{n}" for n in names))
                 for target in targets:
                     head = target.split(".")
                     if len(head) > 1 and head[0] == "morphogen" and head[1] in placed:

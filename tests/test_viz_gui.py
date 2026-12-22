@@ -18,6 +18,7 @@ from morphogen import cli
 from morphogen.cli.catalog import read_templates
 from morphogen.gui import api
 from morphogen.gui.server import GuiServer
+from morphogen.models.base import FAMILIES
 from morphogen.viz import decode_png, encode_png, slice_of, to_rgb
 from morphogen.viz.video import vtk_can_render
 
@@ -183,10 +184,9 @@ def test_models_by_family():
     """The menu of the models groups them by family, in the order of the families: every
     model has one (a new model must be given its family)."""
     families = [m["family"] for m in api.models()]
-    assert set(families) == set(api.MODEL_FAMILIES)
     runs = [f for k, f in enumerate(families) if k == 0 or f != families[k - 1]]
-    assert runs == list(api.MODEL_FAMILIES)  # each family in one piece, in order
-    assert {m["name"]: m["family"] for m in api.models()}["nacre"] == "Bio-inspired"
+    assert runs == list(FAMILIES)  # each family in one piece, in order, and no other
+    assert {m["name"]: m["family"] for m in api.models()}["nacre"] == "Bio-inspired structures"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
