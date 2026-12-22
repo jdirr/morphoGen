@@ -21,7 +21,7 @@ def test_public_interface_kept():
     added = sorted(set(now) - set(kept))
     assert not removed and not added, (
         "the public interface changed (docs/stability.md); if on purpose, run "
-        "`python tests/test_public_api.py` and say so in CHANGELOG.md\n"
+        "`python tests/test_public_api.py` and say so in changes/\n"
         + "".join(f"  - {line}\n" for line in removed)
         + "".join(f"  + {line}\n" for line in added)
     )

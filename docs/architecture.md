@@ -10,7 +10,7 @@ formulas, and the [specification](specification.md) gives the requirements.
 ## 1. Overview
 
 morphoGen is a Python library with two front ends: the command line (`morphogen`, in
-`cli.py`) and the interface in the browser (`morphogen gui`, in `gui/`). Both call the
+`cli/`) and the interface in the browser (`morphogen gui`, in `gui/`). Both call the
 functions that a Python script calls.
 
 The library falls into nine layers, from the foundations to the front ends. The map
@@ -42,8 +42,10 @@ A study goes through stages, and the command line lists its commands by stage
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the programs and packages found, the map of the program): `gui`, `desktop`, `info`, `doctor`, `map`
 
-From Python, `import morphogen as mg` reaches every package: the most used at once,
-the others (`mg.behaviours`, `mg.fracture`, ...) on first use.
+From Python, `import morphogen as mg` reaches every package and the names of the interface
+(`mg.Domain`, `mg.models`, `mg.homogenization`...), each imported on its first use. The
+import itself and a command such as `morphogen status` load only what they use
+(`tests/test_architecture.py` keeps them so).
 
 **Imports between layers.** The layers are those of the imports. A module imports, when
 it is imported, only the packages of its layer and of the layers below; a lower layer
@@ -143,7 +145,6 @@ src/morphogen/
   parallel.py         processes, job arrays, MPI; records, merge, job scripts
   results.py          database of the runs (SQLite) and Ashby charts
   architecture.py     the map of the program: layers, packages, themes, stages (morphogen map)
-  cli.py              the command line: morphogen <command>
   settings.py         number of threads; BLAS on one thread beside the compiled kernels
   stopping.py         cooperative stops of long computations
   gpu.py              the device of the FFT solvers: CPU or NVIDIA GPU (CuPy)
@@ -244,6 +245,9 @@ src/morphogen/
     experiments.py    tests of a material point: tension, cycles, creep, data files
     calibration.py    identification of the parameters (calibrate) and bricks (discover)
   viz/                figures, sections, surfaces, videos; PNG without plotting libraries
+  cli/                the command line: morphogen <command>, the table of its commands
+    runs.py, ...      the commands by subject: the options and the function of each
+    samples.py        what several commands share: the sample and its materials, the outputs
   gui/                the interface: local server, JSON actions, page, 3D viewer, window
     tools/            the tools of the tabs: run(params, ctx), registered by @tool
   laser/              sheets architectured by localized laser treatment (laser.md)
@@ -297,8 +301,10 @@ and the forms of the interface. The constructor converts plain values by the `ki
 each parameter: a number or a mapping becomes a distribution, a string an orientation
 distribution, a mapping with a `type` key a nested model.
 
-Class attributes tell what the realizations support:
+Class attributes tell what the model is and what its realizations support:
 
+* `family`: the family of models (`FAMILIES` of `models/base.py`) under which the page
+  [Models](models.md) and the menu of the interface put it;
 * `phases`: the names of the phase indices;
 * `supports_periodic`: false for models that cannot be periodic (infinite fibres);
 * `has_level_set`: one level set, that of phase 1, describes the realizations;
@@ -321,14 +327,14 @@ phases and the parameters of one.
    new kind (§3.3).
 3. Implement `theory`, and `_validate` if the parameters need checks (raise `ValueError`
    with an explicit message).
-4. Decorate the class with `@register` and import it in `models/__init__.py`.
+4. Give the class its `family`, decorate it with `@register` and import it in
+   `models/__init__.py`.
 5. Add the model to `CONFIGS` in `tests/test_models_base.py`: the tests of the round
    trips and of the implicit geometry of every model then run on it. Test it against its
    theory.
 6. Add a template in `templates/` with its card in the gallery (`FAMILIES` in
-   `docs/gallery/make_gallery.py`), its family in the menu of the interface
-   (`MODEL_FAMILIES` in `gui/api.py`), its entry in [Models](models.md) and its formulas
-   in the [theory notes](theory.md).
+   `docs/gallery/make_gallery.py`), its row in [Models](models.md) under the heading of its
+   family, and its formulas in a [theory note](theory.md) of its own.
 
 ### 3.3 Microstructures
 
@@ -363,7 +369,9 @@ frame is the realization of `generate`.
 
 **Adding a kind of microstructure:** subclass `Microstructure`, set its `kind` and
 decorate it with `@register_kind`. Implement `voxelize`, `_geometry` and
-`_from_geometry` (the JSON round trip), and the implicit functions above.
+`_from_geometry` (the JSON round trip), and the implicit functions above. Set
+`pointwise = True` if its phases are known at any point (`phases_at`) at the same cost as
+on a grid: the views then draw its sections point by point (`viz/sections.py`).
 `tests/test_implicit.py` checks the implicit functions of every model against its voxel
 images.
 

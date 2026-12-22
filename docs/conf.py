@@ -7,11 +7,16 @@ the change log, and the API reference written from the docstrings.
 The pages of the API reference (docs/api/) are written at each build, one per module of
 the public interface (``morphogen._public``, docs/stability.md): a package lists its
 public names, linked to the module that defines them, and its modules; a module
-documents what it defines, so that each object is documented once.
+documents what it defines, so that each object is documented once. The changes since the
+last version, one file each in changes/, are put in the page of the change log, and the
+numbers of the theory notes (§46) are made links (``docs/_ext/theory_notes.py``).
 """
 
 import importlib
 import inspect
+import re
+import runpy
+import sys
 from pathlib import Path
 
 import morphogen
@@ -19,6 +24,10 @@ from morphogen._platform import full_speed
 from morphogen._public import is_public_module, public_modules
 
 full_speed()  # Windows: the build kept off the efficiency cores (EcoQoS)
+
+DOCS = Path(__file__).resolve().parent
+sys.path.insert(0, str(DOCS / "_ext"))
+changelog = runpy.run_path(str(DOCS.parent / "tools" / "changelog.py"))
 
 project = "morphoGen"
 author = "Justin Dirrenberger"
@@ -32,6 +41,7 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.mathjax",
     "sphinx.ext.viewcode",
+    "theory_notes",
 ]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 exclude_patterns = ["_build", "site"]
@@ -39,7 +49,7 @@ suppress_warnings = ["myst.header"]  # the headings of an included file may star
 
 myst_enable_extensions = ["dollarmath", "colon_fence", "deflist"]
 myst_dmath_allow_digits = False  # "$5 and $6" is not math
-myst_heading_anchors = 4  # links to the sections of a page (theory.md#references)
+myst_heading_anchors = 4  # links to the sections of a page (specification.md#13-change-log)
 
 autodoc_member_order = "bysource"
 autodoc_typehints = "signature"
@@ -152,6 +162,17 @@ def keep_undocumented(app, what, name, obj, skip, options):
     return None
 
 
+def unreleased_changes(app, docname, source) -> None:
+    """The changes since the last version in the page of the change log, in place of its
+    comment."""
+    if docname == "changelog":
+        changes = changelog["unreleased"](docs="")
+        section = f"## Unreleased\n\n{changes}" if changes else ""
+        source[0] = re.sub(r"(?s)<!--.*?-->", lambda _: section, source[0], count=1)
+
+
 def setup(app):
     app.connect("builder-inited", write_api_pages)
+    app.connect("source-read", unreleased_changes)
+    app.connect("env-get-outdated", lambda *_: ["changelog"])  # read again at each build
     app.connect("autodoc-skip-member", keep_undocumented)

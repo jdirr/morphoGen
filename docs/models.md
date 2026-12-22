@@ -4,12 +4,12 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 140 models, listed below by family, and takes the shapes of
-[Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
-([below](#shapes-of-microgen)): `morphogen models`
-lists them, `morphogen models <type>` gives the parameters of one, and the
-[gallery](gallery.md) shows each with a configuration that generates it. In a
-configuration file, a model is the mapping of its `type` and its parameters
+same realization. morphoGen has more than 130 models, listed below by family, and takes
+the shapes of [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model
+`microgen` ([below](#shapes-of-microgen)): `morphogen models` lists them, `morphogen
+models <type>` gives the parameters of one, and the [gallery](gallery.md) shows each with
+a configuration that generates it. In a configuration file, a model is the mapping of its
+`type` and its parameters
 ([configuration files](running.md#configuration-files)).
 
 ```python

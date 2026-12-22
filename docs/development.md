@@ -59,6 +59,7 @@ artifact `site` of each run. The figures of the tutorials are written by
 `docs/tutorials/make_screenshots.py` (which drives the interface), the cards of the
 gallery by `docs/gallery/make_gallery.py`.
 
-How to report a problem or propose a change, and what a pull request checks:
-[CONTRIBUTING.md](https://github.com/jdirr/morphoGen/blob/main/CONTRIBUTING.md); what
+How to report a problem or propose a change, what a pull request checks, and how branches
+written side by side stay apart (a file per change, per theory note):
+[CONTRIBUTING.md](https://github.com/jdirr/morphoGen/blob/main/CONTRIBUTING.md). What
 changed from one version to the next: the [change log](changelog.md).

@@ -24,8 +24,9 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 * `tools/ci_local.sh` runs the continuous integration jobs of your system in their own
   environments, when GitHub Actions does not.
 * The documentation follows the code: the docstrings (Sphinx roles, ``double
-  backquotes`` for code), the formulas and their references in `docs/theory.md`, an
-  entry in `CHANGELOG.md`. `python -m sphinx -b html -W docs site` builds the site
+  backquotes`` for code), the formulas and their references in a theory note
+  (`docs/theory/<theme>/`), the entry of the change log in a file of
+  [`changes/`](changes/README.md). `python -m sphinx -b html -W docs site` builds the site
   without warnings.
 * The pages stay runnable. The Python snippets of the tutorials (`docs/tutorial*.md`),
   the recipes (`docs/howto.md`), the landing page and the guide to the physics run one
@@ -43,6 +44,29 @@ Changes go through pull requests to `main`. The *Development* page of the docume
   revision `_KERNELS` of the module that compiles it. Numba dates the cache of a compiled
   function by the file that defines it alone, so a stale cache would silently run the
   old kernel.
+
+### Branches side by side
+
+Several branches are often written at once and merged one after the other. They meet
+without conflicts as long as a change adds files, and takes neither the next number of a
+series nor a line at the end of a list that all share:
+
+* An entry of the change log is a file, `changes/<kind>-<a few words>.md`
+  ([how](changes/README.md)).
+* A theory note is a file, `docs/theory/<theme>/<a few words>.md`, with its title, the
+  modules it is about, its checks and its references. It takes no number: the pages and the
+  docstrings cite it by its path. The numbers of the first notes stay (§46), and the site
+  makes links of them.
+* A requirement of the [specification](docs/specification.md) is named after its section
+  and its subject, `FR-H ply kinking`; the specification follows the program and has no
+  version of its own.
+* The number of models is given rounded ("more than 130 models"), and a model names its
+  `family` in its class.
+* What a command writes, `tests/public_api.txt` and the drawing of the map, is written
+  again after a merge rather than merged by hand.
+
+The tests check these rules (`tests/test_theory_notes.py`, `test_changelog.py`,
+`test_doc_pages.py`).
 
 Code, comments and documentation are in English. Where morphoGen meets another code
 (Z-set, MFront, Abaqus, AMITEX_FFTP), the order of the tensor components on each side is

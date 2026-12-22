@@ -27,9 +27,10 @@ These steps were done once, before version 1.0.0.
 
 ## Each release
 
-1. **Version.** Set the version in `src/morphogen/_version.py`, in its section of
-   `CHANGELOG.md` (`## X.Y.Z (date)`), and in `version` and `date-released` of
-   `CITATION.cff`. For 1.0, the classifier `Development Status :: 5 - Production/Stable`
+1. **Version.** Set the version in `src/morphogen/_version.py` and in `version` and
+   `date-released` of `CITATION.cff`. `python tools/changelog.py X.Y.Z` moves the changes
+   of `changes/` to their section of `CHANGELOG.md` (`## X.Y.Z (date)`): read it again
+   there, the main changes first. For 1.0, the classifier `Development Status :: 5 - Production/Stable`
    was set in `pyproject.toml`, and the classifier `Private :: Do Not Upload` removed
    (PyPI refuses any upload while it is there).
 2. **Checks.** `tools/ci_local.sh` and the GitHub workflow pass; `python -m build` writes

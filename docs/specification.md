@@ -3,10 +3,9 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.57 |
-| Date | 2026-12-14 |
+| Version | That of morphoGen, which it follows |
 | Author | @jdirr |
-| Status | Kept up to date through pull requests that change this file and its change log (§13) |
+| Status | Kept up to date through the pull requests that change the program; what they change is in the [change log](changelog.md) |
 
 Companion documents: [architecture.md](architecture.md) (modules, data model, tests),
 [interop.md](interop.md) (formats, other programs), [theory.md](theory.md) (formulas, checks).
@@ -55,6 +54,8 @@ Out of scope:
 ## 4. Functional requirements
 
 Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** or **Planned**.
+A requirement is known by its section and a number (FR-H12) or, for those added since the
+end of 2026, a few words (FR-H ply kinking).
 
 ### 4.1 Models and representations
 
@@ -643,6 +644,9 @@ themes of their modules, the stages of a study — which the help of the command
 The terms of the project are defined in the [glossary](glossary.md).
 
 ## 13. Change log
+
+The milestones of the specification up to the end of 2026, when it had versions of its own.
+What changes since is in the [change log](changelog.md) of morphoGen.
 
 | Version | Date | Milestone |
 |---|---|---|
