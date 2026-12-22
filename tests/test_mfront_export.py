@@ -19,6 +19,7 @@ import json
 import re
 import shutil
 import subprocess
+import warnings
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -1008,3 +1009,93 @@ def test_user_finite_laws(tmp_path):
     plain = {2: dataclasses.replace(CUBIC, mfront=MFrontBehaviour(source=str(bare)))}
     with pytest.raises(ValueError, match="AbaqusOrthotropyManagementPolicy"):
         io.save_mesh(mesh, tmp_path / "bare.inp", materials=plain, kinematics="finite")
+
+
+@needs_mfront
+def test_stress_free_expansion(tmp_path):
+    """Whether a source computes a stress-free expansion, as mfront-query answers it from
+    TFEL 5.2 on (None before): morphoGen's sources with and without an expansion, in small
+    and finite strains, and a twin. From 5.2 on, an Abaqus input of finite strains refuses
+    a user's law that expands (MFront's abaqus interface has no stress-free expansion in
+    finite strains; small strains pass), and a material whose MFront law computes no
+    expansion warns that its own is not applied along the paths."""
+    from helpers import box_mesh
+    from morphogen.io.mfront import user_behaviour
+
+    hot = Material(young=70e3, poisson=0.33, plasticity=VISCOUS, expansion=1.2e-5)
+    cold = Material(young=70e3, poisson=0.33, plasticity=VISCOUS)
+    crystal = dataclasses.replace(CUBIC, crystal_plasticity=FRANCIOSI, expansion=(1e-5, 2e-5, 3e-5))
+    sources = {
+        "Hot": (write_mfront(hot, tmp_path / "Hot.mfront"), True),
+        "HotLog": (write_mfront(hot, tmp_path / "HotLog.mfront", kinematics="finite"), True),
+        "HotCrystal": (write_mfront(crystal, tmp_path / "HotCrystal.mfront"), True),
+        "Cold": (write_mfront(cold, tmp_path / "Cold.mfront"), False),
+        "Twin": (TWINS / "VonMisesTwin.mfront", False),
+    }
+    modern = mf.tfel_version()[:2] >= (5, 2)
+    for name, (source, expands) in sources.items():
+        assert mf.stress_free_expansion(source) == (expands if modern else None), name
+    if not modern:
+        return
+    law = Material(young=70e3, poisson=0.33, mfront={"source": str(sources["HotLog"][0])})
+    assert user_behaviour(law, "finite").expansion is True
+    mesh = box_mesh((1, 1, 1), phase=lambda c: np.zeros(len(c), dtype=int))
+    with pytest.raises(ValueError, match="no stress-free expansion in finite strains"):
+        io.save_mesh(mesh, tmp_path / "hot.inp", materials={0: law}, kinematics="finite")
+    small = Material(young=70e3, poisson=0.33, mfront={"source": str(sources["Hot"][0])})
+    assert user_behaviour(small, "small").expansion is True
+    io.save_mesh(mesh, tmp_path / "small.inp", materials={0: small})
+    twin = Material(young=70e3, poisson=0.33, expansion=1e-5,
+                    mfront={"source": str(sources["Twin"][0])})  # fmt: skip
+    path = {"times": [0, 1], "strain": {"11": 1e-3}, "temperature": [0, 50]}
+    with pytest.warns(RuntimeWarning, match="computes none along the paths"):
+        simulate_point(twin, path)
+    hot_law = dataclasses.replace(twin, mfront={"source": str(sources["Hot"][0])})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        simulate_point(hot_law, path)
+
+
+#: Hill's coefficients of a porous matrix (11, 22, 33, 12, 23, 31), all distinct
+HILL_MATRIX = (1.3, 0.8, 1.1, 0.7, 1.25, 0.9)
+
+
+def test_porous_hill_source():
+    """A porous plasticity of a Hill matrix is written as TFEL 5.2's generalised GTN of the
+    brick (Hill's criterion its equivalent stress, TFEL's coefficients those of the von
+    Mises export), an orthotropic behaviour in the axes of the sample with the state
+    variables of the brick; outside the brick, refused."""
+    from morphogen.homogenization.zmat import _hill
+
+    material = _gtn(hill=HILL_MATRIX, nucleation={"type": "constant", "A": 0.02}, fc=0.05, fF=0.2)
+    text = mfront_source(material, "HillGtn")
+    assert '"GeneralisedGursonTvergaardNeedleman"' in text and "@OrthotropicBehaviour;" in text
+    coefficients = _hill({f"hill{i}": h for i, h in enumerate(HILL_MATRIX, start=1)})
+    assert all(f"{k} : {float(v)!r}" in text for k, v in coefficients.items())
+    assert mfront_symmetry(material) == "orthotropic" and mfront_state_size(material) == 10
+    with pytest.raises(ValueError, match="brick only"):
+        mfront_source(_gtn(hill=HILL_MATRIX, nucleation=GAUSSIAN), "Gaussian")
+    with pytest.raises(ValueError, match="elastic_properties"):
+        mfront_source(material, "HillGtn", elastic_properties=True)
+
+
+@needs_mfront
+def test_porous_hill_brick(tmp_path):
+    """The generalised GTN of TFEL 5.2's brick, compiled from morphoGen's source and
+    integrated by MGIS, against morphoGen's update of a Hill matrix along triaxial paths
+    with shears: small strains (with Tvergaard & Needleman's coalescence and a constant
+    nucleation; viscous) and the logarithmic space of finite strains."""
+    if mf.tfel_version()[:2] < (5, 2):
+        pytest.skip("the generalised porous criteria of MFront's brick come with TFEL 5.2")
+    nucleated = _gtn(hill=HILL_MATRIX, nucleation={"type": "constant", "A": 0.02}, fc=0.05, fF=0.2)
+    viscous = _gtn(hill=HILL_MATRIX, viscosity=50.0, exponent=5.0)
+    cases = [
+        ("HillGtn", nucleated, "small", POROUS_PATH),
+        ("HillGtnVisc", viscous, "small", POROUS_PATH),
+        ("HillGtnLog", _gtn(hill=HILL_MATRIX), "finite", POROUS_FINITE),
+    ]
+    for name, material, kinematics, path in cases:
+        law = _compiled(tmp_path, material, name, kinematics)
+        native = simulate_point(material, path, kinematics=kinematics)
+        close(native, simulate_point(law, path, kinematics=kinematics))
+        assert native.porosity[-1] > 0.011

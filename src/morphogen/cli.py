@@ -4131,7 +4131,9 @@ def cmd_info(args) -> int:
     elif behaviours["mfront"] is None:
         print(f"{'mfront':>10s}: MGIS without the mfront generator (compiled libraries only)")
     else:
-        print(f"{'mfront':>10s}: TFEL {behaviours['tfel']} and MGIS ({behaviours['mfront']})")
+        mode = behaviours["compatibility_mode"]
+        mode = f"; compiled in the compatibility mode {mode}" if mode else ""
+        print(f"{'mfront':>10s}: TFEL {behaviours['tfel']} and MGIS ({behaviours['mfront']}){mode}")
     print(f"{'rhino':>10s}: {_rhino_info()}")
     print(f"{'models':>10s}: {', '.join(list_models())}")
     print(

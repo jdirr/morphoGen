@@ -47,6 +47,27 @@ it along the deviator like that of von Mises points. At ``f = 0`` without nuclea
 model is von Mises's with the same kinematic terms. Rousselier's potential, whose
 exponential term has the constant stress ``σ1`` (not homogeneous), takes none.
 
+*Hill's matrix*: the matrix of the criteria ``gurson`` and ``elliptic`` may follow Hill's
+quadratic criterion (``hill``, the six coefficients of
+:class:`~morphogen.homogenization.behaviours.Plasticity`, Z-set's ``hill1`` ... ``hill6``):
+their potential takes Hill's equivalent stress ``Σeq = sqrt(3/2 s : M : s)`` in place of
+von Mises's, the mean stress unchanged (the generalised criteria of TFEL 5.2's brick; with
+GTN and ``q2 = 2 / h``, ``h`` the anisotropy factor of the matrix, the criterion of
+Benzerga & Besson 2001 for spherical voids in a Hill matrix, established for loadings
+along its axes of orthotropy). The coefficients all 1 are von Mises's. The direction of
+the deviatoric flow then leaves that of the trial stress: the update is a closest point
+projection (backward Euler) on the plastic strain increment ``Δεp`` (6 components),
+``Δp`` (or the viscous stress) and ``f``, the equations ``Δεp = (1 - f) Δp ∂σ*/∂σ``
+(the normality and the equivalence of the plastic works at once, the potentials being
+homogeneous of degree 1 in the stress), ``σ* - R(p) - K (Δp / Δt)^(1/N) = 0`` and the
+evolution of the porosity, solved by Newton's method with their analytical Jacobian
+(``∂²σ*/∂σ² = σ*_qq n n + σ*_qm (n I + I n) / 3 + σ*_mm I I / 9 + σ*_q (A - n n) / Σeq``,
+``n = A σ / Σeq``, ``A = 3/2 P M P``) and a line search, from the cutting-plane step at
+the trial stress; the consistent tangent from the Jacobian at convergence. Rousselier's
+potential, whose vertex at ``Σeq = 0`` this projection does not follow, and kinematic
+hardening take no Hill matrix; nor does the GPU, whose CUDA port is that of the isotropic
+potentials.
+
 *Integration* (backward Euler, Aravas 1987): the trial stress ``σ_tr`` of the elastic
 predictor (isotropic elasticity, bulk modulus ``K_b``, shear modulus ``μ``) is corrected
 along the invariants, ``Σm = Σm_tr - K_b Δεv`` and ``Σeq = Σeq_tr - 3 μ Δεq`` (the
@@ -178,7 +199,10 @@ class PorousPlasticity:
     mapping with the ``type`` (``constant``: ``A``; ``gaussian``: ``fN``, ``eN``, ``sN``;
     ``exponential``: ``B``, ``e0``) and the threshold ``yield`` of ``p``. ``kinematic``:
     the Armstrong-Frederick terms (pairs C, D; ``D = 0``: Prager) of the backstresses of
-    the criteria ``gurson`` and ``elliptic``.
+    the criteria ``gurson`` and ``elliptic``. ``hill``: the matrix of the criteria
+    ``gurson`` and ``elliptic`` follows Hill's criterion of these coefficients (those of
+    :class:`~morphogen.homogenization.behaviours.Plasticity`; see the module), without
+    kinematic hardening.
     """
 
     criterion: str
@@ -200,6 +224,7 @@ class PorousPlasticity:
     F: tuple | float = 0.0
     nucleation: dict | None = None
     kinematic: tuple[tuple[float, float], ...] = ()
+    hill: tuple[float, ...] | None = None
 
     def __post_init__(self) -> None:
         crit = str(self.criterion).lower()
@@ -230,6 +255,18 @@ class PorousPlasticity:
                 "term, is not)"
             )
         object.__setattr__(self, "kinematic", kin)
+        if self.hill is not None:
+            from morphogen.homogenization.behaviours import _hill_coefficients
+
+            if crit == "rousselier":
+                raise ValueError(
+                    "porous plasticity: Hill's matrix with the criteria gurson and elliptic "
+                    "(Rousselier's potential has a vertex at a hydrostatic stress, which the "
+                    "update of a Hill matrix does not follow)"
+                )
+            if kin:
+                raise ValueError("porous plasticity: Hill's matrix without kinematic hardening")
+            object.__setattr__(self, "hill", _hill_coefficients(self.hill))
         if (self.viscosity is None) != (self.exponent is None):
             raise ValueError("norton: give both K and n (or neither: rate-independent)")
         if self.viscosity is not None:
@@ -323,6 +360,12 @@ class PorousPlasticity:
         row[P_NKIN] = len(self.kinematic)
         for k, (c, d) in enumerate(self.kinematic):
             row[P_KIN + 2 * k : P_KIN + 2 * k + 2] = (c, d)
+        if self.hill is not None:  # in the slots of the kinematic terms, which it excludes
+            from morphogen.homogenization.behaviours import _HILL_VOIGT, HILL_COMPONENTS
+
+            row[P_NKIN] = HILL_MARKER
+            for c, value in zip(HILL_COMPONENTS, self.hill, strict=True):
+                row[P_KIN + _HILL_VOIGT[c]] = value
         return row
 
     def to_config(self) -> dict:
@@ -349,20 +392,25 @@ class PorousPlasticity:
             out["nucleation"] = dict(self.nucleation)
         if self.kinematic:
             out["kinematic"] = [{"C": c, "D": d} for c, d in self.kinematic]
+        if self.hill is not None:
+            from morphogen.homogenization.behaviours import HILL_COMPONENTS
+
+            out["hill"] = dict(zip(HILL_COMPONENTS, self.hill, strict=True))
         return out
 
     @classmethod
     def from_config(cls, spec) -> PorousPlasticity:
         """``{criterion, yield (R0), porosity, hardening (H), isotropic: [{Q, b}...],
         kinematic: [{C, D}...], norton: {K, n}, q1, q2, q3, effective | fc and fF, sigma1,
-        D, C, F, nucleation}``."""
+        D, C, F, nucleation, hill: {11: h11, 22: h22, 33: h33, 12: h12, 23: h23, 31: h31}}``
+        (the coefficients of Hill not given are 1)."""
         if isinstance(spec, PorousPlasticity):
             return spec
         if not isinstance(spec, dict):
             raise ValueError("porous_plasticity: a mapping (criterion, yield, porosity...)")
         allowed = {"criterion", "yield", "R0", "porosity", "hardening", "H", "isotropic",
                    "kinematic", "norton", "q1", "q2", "q3", "effective", "fc", "fF", "sigma1",
-                   "D", "C", "F", "nucleation"}  # fmt: skip
+                   "D", "C", "F", "nucleation", "hill"}  # fmt: skip
         unknown = sorted(set(spec) - allowed)
         if unknown:
             raise ValueError(
@@ -378,7 +426,8 @@ class PorousPlasticity:
             if not isinstance(norton, dict) or set(norton) != {"K", "n"}:
                 raise ValueError("porous_plasticity.norton: {K: viscosity, n: exponent}")
             k, n = float(norton["K"]), float(norton["n"])
-        names = ("q1", "q2", "q3", "effective", "fc", "fF", "sigma1", "D", "C", "F", "nucleation")
+        names = ("q1", "q2", "q3", "effective", "fc", "fF", "sigma1", "D", "C", "F", "nucleation",
+                 "hill")  # fmt: skip
         kwargs = {key: spec[key] for key in names if key in spec}
         return cls(
             criterion=spec["criterion"],
@@ -391,6 +440,22 @@ class PorousPlasticity:
             kinematic=spec.get("kinematic") or (),
             **kwargs,
         )
+
+
+def anisotropy_factor(hill) -> float:
+    """The factor ``h`` of the anisotropy of a Hill matrix of Benzerga & Besson (2001) (2 for
+    von Mises's): GTN with Hill's equivalent stress and ``q2 = 2 / h`` is their criterion of
+    spherical voids in a Hill matrix, established for loadings along its axes of orthotropy.
+    ``hill``: the coefficients of :class:`~morphogen.homogenization.behaviours.Plasticity`,
+    as TFEL's ``F`` ... ``N`` in ``h = 2 sqrt((F + G + H) / (5 (F G + G H + H F)) + 3/10
+    (1/L + 1/M + 1/N))``."""
+    from morphogen.homogenization.behaviours import _hill_coefficients
+    from morphogen.homogenization.zmat import _hill
+
+    c = _hill({f"hill{i}": v for i, v in enumerate(_hill_coefficients(hill), start=1)})
+    f, g, h = c["F"], c["G"], c["H"]
+    shear = 1.0 / c["L"] + 1.0 / c["M"] + 1.0 / c["N"]
+    return 2.0 * math.sqrt((f + g + h) / (5.0 * (f * g + g * h + h * f)) + 0.3 * shear)
 
 
 # -- kernels ------------------------------------------------------------------------------
@@ -850,6 +915,358 @@ def _jacobian(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, s, d, jac
     dr[3, 1] = 0.0
 
 
+# -- Hill's matrix ------------------------------------------------------------------------
+
+_SQ2 = math.sqrt(2.0)
+#: The marker of a matrix of Hill's criterion in the row of a porous point (``P_NKIN``, the
+#: number of kinematic terms, which the Hill matrix excludes), its six coefficients then
+#: at ``P_KIN`` in the order of the kernels (11, 22, 33, 23, 31, 12)
+HILL_MARKER = -1.0
+_HILL_ITERATIONS = 80
+
+
+@njit(cache=True)
+def _hill_matrix(h, a):
+    """``a = 3/2 P M P`` in Mandel's notation (``P``: the deviatoric projector, ``M =
+    diag(h)``), so that the equivalent stress of Hill is ``sqrt(x . a . x)``."""
+    for r in range(6):
+        for c in range(6):
+            a[r, c] = 0.0
+    for r in range(3):
+        for c in range(3):
+            acc = 0.0
+            for k in range(3):
+                acc += ((r == k) - 1.0 / 3.0) * h[k] * ((c == k) - 1.0 / 3.0)
+            a[r, c] = 1.5 * acc
+    for r in range(3, 6):
+        a[r, r] = 1.5 * h[r]
+
+
+@njit(cache=True)
+def _elastic_mandel(lam, mu, cm):
+    """The isotropic stiffness in Mandel's notation."""
+    for r in range(6):
+        for c in range(6):
+            cm[r, c] = 0.0
+    for r in range(3):
+        for c in range(3):
+            cm[r, c] = lam
+        cm[r, r] += 2.0 * mu
+    for r in range(3, 6):
+        cm[r, r] = 2.0 * mu
+
+
+@njit(cache=True)
+def _hill_state(par, a, cm, sig_tr, de, z, f, dt, p_old, f_old, sigma, g, n, d, res, tiny):
+    """The stress ``sigma = sig_tr - cm de`` of an update ``(de, z, f)`` of a porous point
+    of Hill's matrix (Mandel's notation), the normal ``n`` of the equivalent stress of
+    Hill, the gradient ``g`` of the matrix stress, its derivatives ``d``
+    (:func:`_matrix_derivatives`) and the residuals ``res``: ``de - (1 - f) dp g``, ``σ* -
+    R(p) - K z`` and the porosity. Returns ``(σ*, Σeq, dp, d dp / d z)``, σ* = -1 where
+    the update is out of bounds."""
+    viscous = par[4] > 0.0
+    if z < 0.0 or not (0.0 <= f < 0.9999):
+        return -1.0, 0.0, 0.0, 0.0
+    if viscous:
+        dp = dt * z ** par[5]
+        dpz = par[5] * dt * z ** (par[5] - 1.0) if z > 0.0 else (dt if par[5] == 1.0 else 0.0)
+    else:
+        dp = z
+        dpz = 1.0
+    for r in range(6):
+        acc = 0.0
+        for c in range(6):
+            acc += cm[r, c] * de[c]
+        sigma[r] = sig_tr[r] - acc
+    sm = (sigma[0] + sigma[1] + sigma[2]) / 3.0
+    q2 = 0.0
+    for r in range(6):
+        acc = 0.0
+        for c in range(6):
+            acc += a[r, c] * sigma[c]
+        n[r] = acc
+        q2 += acc * sigma[r]
+    seq = math.sqrt(max(q2, 0.0))
+    # at a hydrostatic stress the normal of Σeq is not defined: the potentials of GTN and
+    # the elliptic one are even in Σeq, their gradient has no deviatoric part there
+    scale = seq if seq > tiny else tiny
+    for r in range(6):
+        n[r] /= scale
+    s, _, _ = _matrix_stress(par, seq, sm, f, 0.0)
+    if not math.isfinite(s):
+        return -1.0, 0.0, 0.0, 0.0
+    _matrix_derivatives(par, seq, sm, f, s, d)
+    for r in range(6):
+        g[r] = d[0] * n[r] + (d[1] / 3.0 if r < 3 else 0.0)
+    p = p_old + dp
+    for r in range(6):
+        res[r] = de[r] - (1.0 - f) * dp * g[r]
+    res[6] = s - _hardening(par, p) - (par[4] * z if viscous else 0.0)
+    res[7] = f - f_old - (1.0 - f) * (de[0] + de[1] + de[2]) - _nucleation(par, p) * dp
+    return s, seq, dp, dpz
+
+
+@njit(cache=True)
+def _hill_jacobian(par, a, cm, de, z, f, dt, p_old, seq, dp, dpz, g, n, d, tiny, jac, hcm,
+                   dres):  # fmt: skip
+    """The Jacobian ``jac`` of the residuals of :func:`_hill_state` by ``(de, z, f)``, and
+    ``dres``, their derivatives by the strain (Mandel's notation; ``hcm``: work)."""
+    viscous = par[4] > 0.0
+    scale = seq if seq > tiny else tiny
+    # H = d g / d σ = s_qq n n + s_qm (n I + I n) / 3 + s_mm I I / 9 + s_q (a - n n) / Σeq
+    ratio = d[0] / scale
+    for r in range(6):
+        ir = 1.0 if r < 3 else 0.0
+        for c in range(6):
+            ic = 1.0 if c < 3 else 0.0
+            h = (d[3] * n[r] * n[c] + d[4] * (n[r] * ic + ir * n[c]) / 3.0 + d[5] * ir * ic / 9.0
+                 + ratio * (a[r, c] - n[r] * n[c]))  # fmt: skip
+            jac[r, c] = h  # (H, overwritten below by H cm)
+    for r in range(6):
+        for c in range(6):
+            acc = 0.0
+            for k in range(6):
+                acc += jac[r, k] * cm[k, c]
+            hcm[r, c] = acc
+    w = (1.0 - f) * dp
+    p = p_old + dp
+    for r in range(6):
+        for c in range(6):
+            jac[r, c] = (1.0 if r == c else 0.0) + w * hcm[r, c]
+            dres[r, c] = -w * hcm[r, c]
+        jac[r, 6] = -(1.0 - f) * g[r] * dpz
+        dgf = d[6] * n[r] + (d[7] / 3.0 if r < 3 else 0.0)
+        jac[r, 7] = dp * g[r] - w * dgf
+    for c in range(6):
+        acc = 0.0
+        for k in range(6):
+            acc += g[k] * cm[k, c]
+        jac[6, c] = -acc
+        dres[6, c] = acc
+        jac[7, c] = -(1.0 - f) if c < 3 else 0.0
+        dres[7, c] = 0.0
+    jac[6, 6] = -_hardening_slope(par, p) * dpz - (par[4] if viscous else 0.0)
+    jac[6, 7] = d[2]
+    jac[7, 6] = -(_nucleation(par, p) + _nucleation_slope(par, p) * dp) * dpz
+    jac[7, 7] = 1.0 + de[0] + de[1] + de[2]
+
+
+@njit(cache=True)
+def _solve_dense(a, b, m):
+    """Solve ``a x = b`` in place (``b``: n x k) by Gaussian elimination with partial
+    pivoting on the copy ``m`` of ``a``; False if ``a`` is singular."""
+    n = a.shape[0]
+    for r in range(n):
+        for c in range(n):
+            m[r, c] = a[r, c]
+    for col in range(n):
+        piv = col
+        best = abs(m[col, col])
+        for r in range(col + 1, n):
+            if abs(m[r, col]) > best:
+                best = abs(m[r, col])
+                piv = r
+        if not best > 0.0 or not math.isfinite(best):
+            return False
+        if piv != col:
+            for c in range(n):
+                m[col, c], m[piv, c] = m[piv, c], m[col, c]
+            for c in range(b.shape[1]):
+                b[col, c], b[piv, c] = b[piv, c], b[col, c]
+        for r in range(col + 1, n):
+            factor = m[r, col] / m[col, col]
+            if factor != 0.0:
+                for c in range(col, n):
+                    m[r, c] -= factor * m[col, c]
+                for c in range(b.shape[1]):
+                    b[r, c] -= factor * b[col, c]
+    for col in range(n - 1, -1, -1):
+        for c in range(b.shape[1]):
+            acc = b[col, c]
+            for k in range(col + 1, n):
+                acc -= m[col, k] * b[k, c]
+            b[col, c] = acc / m[col, col]
+    return True
+
+
+@njit(cache=True)
+def _hill_norm(res, e_scale, s_scale):
+    acc = 0.0
+    for r in range(6):
+        acc = max(acc, abs(res[r]) / e_scale)
+    return max(acc, abs(res[6]) / s_scale, abs(res[7]))
+
+
+@njit(cache=True)
+def _porous_hill_update(par, eps, eth, dt, old, new, sig, tan, sym=True):
+    """Implicit update of a porous point whose matrix follows Hill's criterion (the row of
+    :meth:`PorousPlasticity.params` with :data:`HILL_MARKER`): the potential of its
+    criterion at the equivalent stress of Hill, the closest point projection of the
+    stress (backward Euler) on the plastic strain increment, ``Δp`` (or the viscous stress)
+    and the porosity, Newton's method with the analytical Jacobian and a line search; the
+    consistent tangent from the Jacobian at convergence (see :class:`PorousPlasticity`)."""
+    lam = par[0]
+    mu = par[1]
+    viscous = par[4] > 0.0
+    h = np.empty(6)
+    for r in range(6):
+        h[r] = par[P_KIN + r]
+    a = np.empty((6, 6))
+    _hill_matrix(h, a)
+    cm = np.empty((6, 6))
+    _elastic_mandel(lam, mu, cm)
+    fm = np.empty(6)  # Mandel's factors
+    sig_tr = np.empty(6)
+    for r in range(6):
+        fm[r] = 1.0 if r < 3 else _SQ2
+    ee = np.empty(6)
+    for r in range(6):
+        e = eps[r] if r < 3 else 0.5 * eps[r]
+        ee[r] = (e - eth[r] - old[r]) * fm[r]
+    for r in range(6):
+        acc = 0.0
+        for c in range(6):
+            acc += cm[r, c] * ee[c]
+        sig_tr[r] = acc
+    for r in range(old.shape[0]):
+        new[r] = old[r]
+    f_old = max(par[P_F0] + old[STATE_FG] + old[STATE_FN], 0.0)
+    p_old = old[STATE_P]
+    sm_tr = (sig_tr[0] + sig_tr[1] + sig_tr[2]) / 3.0
+    q2 = 0.0
+    for r in range(6):
+        acc = 0.0
+        for c in range(6):
+            acc += a[r, c] * sig_tr[c]
+        q2 += acc * sig_tr[r]
+    seq_tr = math.sqrt(max(q2, 0.0))
+    s0, _, _ = matrix_stress(par, seq_tr, sm_tr, f_old)
+    r_old = _hardening(par, p_old)
+    s_scale = max(seq_tr, abs(sm_tr), r_old, 1e-300)
+    tiny = 1e-14 * s_scale
+    if not math.isfinite(s0):
+        return 1
+    if s0 - r_old <= 1e-13 * s_scale:
+        for r in range(6):
+            sig[r] = sig_tr[r] / fm[r]
+            for c in range(6):
+                tan[r, c] = cm[r, c] / (fm[r] * fm[c])
+        new[STATE_SSTAR] = s0
+        return 0
+    de = np.zeros(6)
+    sigma = np.empty(6)
+    g = np.empty(6)
+    n = np.empty(6)
+    d = np.empty(8)
+    res = np.empty(8)
+    rt = np.empty(8)
+    jac = np.empty((8, 8))
+    work = np.empty((8, 8))
+    hcm = np.empty((6, 6))
+    dres = np.empty((8, 6))
+    rhs = np.empty((8, 6))
+    trial_de = np.empty(6)
+    # the cutting-plane step along the gradient at the trial stress: d σ* / d Δp =
+    # (1 - f) g . cm . g + R'
+    _hill_state(par, a, cm, sig_tr, de, 0.0, f_old, dt, p_old, f_old, sigma, g, n, d, res, tiny)
+    gcg = 0.0
+    for r in range(6):
+        for c in range(6):
+            gcg += g[r] * cm[r, c] * g[c]
+    slope = _hardening_slope(par, p_old)
+    dp0 = (s0 - r_old) / max((1.0 - f_old) * gcg + slope, 1e-300)
+    for r in range(6):
+        de[r] = (1.0 - f_old) * dp0 * g[r]
+    f = f_old
+    if viscous:  # the viscous stress of the rate-independent increment, at most the overstress
+        bound = (s0 - r_old) / par[4]
+        z = min((dp0 / dt) ** (1.0 / par[5]), bound) if dt > 0.0 else bound
+    else:
+        z = dp0
+    e_scale = s_scale / (3.0 * mu)
+    s, seq, dp, dpz = _hill_state(par, a, cm, sig_tr, de, z, f, dt, p_old, f_old, sigma, g, n,
+                                  d, res, tiny)  # fmt: skip
+    if s < 0.0:  # from the trial state
+        for r in range(6):
+            de[r] = 0.0
+        z = 0.0
+        s, seq, dp, dpz = _hill_state(par, a, cm, sig_tr, de, z, f, dt, p_old, f_old, sigma, g,
+                                      n, d, res, tiny)  # fmt: skip
+        if s < 0.0:
+            return 1
+    norm = _hill_norm(res, e_scale, s_scale)
+    converged = False
+    for _ in range(_HILL_ITERATIONS):
+        if norm <= 1e-12:
+            converged = True
+            break
+        _hill_jacobian(par, a, cm, de, z, f, dt, p_old, seq, dp, dpz, g, n, d, tiny, jac, hcm,
+                       dres)  # fmt: skip
+        for i in range(8):
+            rhs[i, 0] = -res[i]
+        if not _solve_dense(jac, rhs[:, :1], work):
+            return 1
+        alpha = 1.0
+        if rhs[7, 0] < 0.0 and f > 0.0:  # the porosity falls at most by 90 % per iteration
+            alpha = min(1.0, 0.9 * f / -rhs[7, 0])
+        accepted = False
+        for _ls in range(30):
+            for r in range(6):
+                trial_de[r] = de[r] + alpha * rhs[r, 0]
+            z_t = z + alpha * rhs[6, 0]
+            f_t = max(f + alpha * rhs[7, 0], 0.0)
+            if viscous and z_t < 0.0:
+                z_t = 0.0
+            s_t, seq_t, dp_t, dpz_t = _hill_state(
+                par, a, cm, sig_tr, trial_de, z_t, f_t, dt, p_old, f_old, sigma, g, n, d, rt, tiny
+            )
+            if s_t >= 0.0:
+                n_t = _hill_norm(rt, e_scale, s_scale)
+                if n_t < (1.0 - 1e-4 * alpha) * norm or alpha < 1e-6:
+                    accepted = True
+                    break
+            alpha *= 0.5
+        if not accepted:
+            return 1
+        for r in range(6):
+            de[r] = trial_de[r]
+        z, f = z_t, f_t
+        s, seq, dp, dpz = s_t, seq_t, dp_t, dpz_t
+        for i in range(8):
+            res[i] = rt[i]
+        norm = n_t
+    if not converged:
+        return 1
+    # the state of the solution (its gradient, normal and derivatives for the tangent)
+    s, seq, dp, dpz = _hill_state(par, a, cm, sig_tr, de, z, f, dt, p_old, f_old, sigma, g, n,
+                                  d, res, tiny)  # fmt: skip
+    for r in range(6):
+        new[r] = old[r] + de[r] / fm[r]
+        sig[r] = sigma[r] / fm[r]
+    new[STATE_P] = p_old + dp
+    new[STATE_FN] = old[STATE_FN] + _nucleation(par, p_old + dp) * dp
+    dv = de[0] + de[1] + de[2]
+    new[STATE_FG] = max(old[STATE_FG] + (1.0 - f) * dv, -par[P_F0] - new[STATE_FN])
+    new[STATE_SSTAR] = s
+    # consistent tangent: jac dy = -dres dε, dσ = cm (dε - dΔεp)
+    _hill_jacobian(par, a, cm, de, z, f, dt, p_old, seq, dp, dpz, g, n, d, tiny, jac, hcm, dres)
+    for i in range(8):
+        for c in range(6):
+            rhs[i, c] = -dres[i, c]
+    if not _solve_dense(jac, rhs, work):
+        return 1
+    for r in range(6):
+        for c in range(6):
+            acc = cm[r, c]
+            for k in range(6):
+                acc -= cm[r, k] * rhs[k, c]
+            # Mandel to morphoGen's Voigt: tensor stresses, engineering strains
+            tan[r, c] = acc / (fm[r] * fm[c])
+    if sym:
+        symmetrize(tan)
+    return 0
+
+
 @njit(cache=True)
 def _porous_works(count):
     """``count`` sets of the work arrays of :func:`_porous_update`: the vectors of 6 and
@@ -888,7 +1305,10 @@ def porous_update(par, eps, eth, dt, old, new, sig, tan):
 @njit(cache=True)
 def _porous_update(par, eps, eth, dt, old, new, sig, tan, wk, sym=True):
     """:func:`porous_update` with its work arrays ``wk`` (:func:`_porous_work`), the
-    tangent symmetrized with ``sym``."""
+    tangent symmetrized with ``sym``; a matrix of Hill's criterion (:data:`HILL_MARKER`)
+    by :func:`_porous_hill_update`."""
+    if par[P_NKIN] < 0.0:
+        return _porous_hill_update(par, eps, eth, dt, old, new, sig, tan, sym)
     lam = par[0]
     mu = par[1]
     kb = lam + 2.0 * mu / 3.0

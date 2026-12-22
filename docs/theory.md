@@ -17,9 +17,9 @@ them by these numbers (§75); by theme:
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
-| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification |
+| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
@@ -3512,7 +3512,9 @@ Compiled with its `generic` interface, they are loaded and integrated point by p
 MGIS (MFrontGenericInterfaceSupport; Helfer et al. 2020), the library that TFEL provides
 for solvers. A material whose `mfront` key names a behaviour (a `.mfront` source,
 compiled on first use with `mfront --obuild --interface=generic` and cached by the
-SHA-256 of its text, or a compiled library and the name of its behaviour) has its points
+SHA-256 of its text and of the MFront that compiles it, its path and its version (the
+library links the libraries of that TFEL, which an update removes), or a compiled
+library and the name of its behaviour) has its points
 integrated by MGIS along the loading paths of §31 to §34: by finite elements, on voxels
 and at a material point, in small and finite strains. The rest of the solvers is
 unchanged: the periodic element and its macroscopic unknowns, Newton's method with its
@@ -3589,6 +3591,47 @@ material (`external_state_variables`), and so are the material properties of the
 behaviour (`material_properties`, all required). The parameters (`parameters`) are set on
 the behaviour, globally for its library in the process: materials that share a behaviour
 must agree on them.
+
+**Versions of TFEL.** The cache of the compiled sources is keyed by the SHA-256 of the
+source, of the path and the `--version` of `mfront`, of its options and of the flags of
+the compiler: a library links the shared libraries of the TFEL that built it
+(`libTFELMaterial.so.5.1.0` and the others of that version, through its run path), which
+an update of TFEL removes. TFEL 5.2 brings compatibility modes: a version number that
+governs the defaults of MFront and the algorithms of the code that it generates, so that
+a behaviour compiled in a mode gives the same results whatever later TFEL compiles it
+(the first versioned entities are the physical constants and the trust regions of
+Powell's dog leg; a new default of a later version is the default of its own mode only).
+From TFEL 5.2 on, `compile_mfront` compiles in the mode 5.2.0
+(`--default-compatibility-mode=5.2.0`; a source that declares its own mode in the options
+of its DSL keeps it), which the library records (the symbol
+`<behaviour>_compatibility_mode`, read by `declared_compatibility_mode`) and the law
+loaded by MGIS carries with the version of TFEL that generated it; TFEL 5.1 has no modes
+and refuses the option, which is then not given. An MFront configuration file (TFEL 5.2:
+`--configuration-file`, the compiler of each language and its flags, the options of the
+interfaces), named by `MORPHOGEN_MFRONT_CONFIGURATION`, is passed to every compilation.
+conda-forge's TFEL 5.1.0 prints the flags of `tfel-config --compiler-flags` followed by NUL
+bytes (the prefix of its build, replaced at installation by a shorter one, is padded
+with them): `make` cuts the flags of the makefiles that MFront writes at the first, their
+`-std=c++20` is lost and their `-ansi` wins, so that no behaviour compiles. morphoGen
+reads that output before compiling and then compiles with `CXXFLAGS="-O2 -std=c++20"`,
+which MFront puts in place of its optimization flags, unless the user gives `CXXFLAGS` or
+a configuration file. On Linux, the libraries that TFEL 5.2 builds carry the folder of
+TFEL's libraries in their run path, so that the codes that load them need no
+`LD_LIBRARY_PATH` for TFEL (the inputs that morphoGen writes for Abaqus still put the
+folder of the behaviours there, for Abaqus to find `libABAQUSBEHAVIOUR.so`). The
+behaviours of morphoGen's tests and its exported sources were compiled by TFEL 5.1.0 and
+5.2.0 and integrated by MGIS 3.1 along the paths of the tests: their stresses agree within
+$10^{-10}$ of the largest (von Mises and Hill's criterion in small strains and in the
+logarithmic space, a Méric–Cailletaud crystal, the porous plasticity of the brick,
+Rousselier's kernel).
+
+**Thermal expansion of a behaviour.** An MFront behaviour computes its own thermal strain
+from the temperature that MGIS gives it; the expansion of its material (`expansion`)
+serves the linear problems and the reference media only. TFEL 5.2's `mfront-query
+--compute-stress-free-expansion` tells whether a source computes a stress-free expansion
+(`stress_free_expansion`; unknown before 5.2): a material that expands but whose MFront
+behaviour computes none warns, when its paths are prepared, that its expansion is not
+applied to them.
 
 **Integration.** The points of each MFront material are integrated together by MGIS, with
 the consistent tangent, in its pool of threads (as many as Numba's). If an integration
@@ -3671,7 +3714,8 @@ morphoGen itself, §36). The values of the material are constants of the source.
   p$) are those of the brick. In finite strains, `@StrainMeasure Hencky`: the space of the
   logarithmic strain of §33.
 * Porous plasticity (§49), the criterion of Gurson–Tvergaard–Needleman: the same brick
-  with its porous criterion `GursonTvergaardNeedleman1982` ($q_1$, $q_2$, $q_3$), the
+  with its porous criterion `GursonTvergaardNeedleman1982` (a Hill matrix: TFEL 5.2's
+  `GeneralisedGursonTvergaardNeedleman`, §334) ($q_1$, $q_2$, $q_3$), the
   hardening and the flows of von Mises (`Plastic`, `Norton`), and the porosity in its
   implicit system (`porosity_evolution` with the `standard implicit scheme`, not its
   staggered one; $\theta = 1$). The residuals of the brick are then those of morphoGen's
@@ -3904,7 +3948,9 @@ over 600 K. MFront's abaqus interface has no stress-free expansion in finite str
 PNEWDT < 1, even at a constant temperature), so the inputs refuse the brick's expanding
 laws of finite strains (von Mises, Hill, GTN); morphoGen's own sources (the crystals,
 Hencky's elasticity, the porous kernels, the learned laws) subtract their thermal strain
-themselves and are not concerned. The AMITEX_FFTP exports refuse every expanding
+themselves and are not concerned. From TFEL 5.2 on, a user's law of finite strains that
+declares a stress-free expansion (`mfront-query --compute-stress-free-expansion`, §36) is
+refused as well; with TFEL 5.1 it cannot be told. The AMITEX_FFTP exports refuse every expanding
 phase written as an MFront law: their loadings carry no change of temperature.
 
 **State variables.** The elastic strain (6), then the back strains of the kinematic terms
@@ -5276,7 +5322,8 @@ Plasticity at the front: section 51.
 *The model* (the `porous_plastic` behaviour of Z-mat; Besson, Cailletaud, Chaboche &
 Forest 2010). The matrix, the real material, has the flow stress `σ*` defined from the
 macroscopic stress and the porosity `f` by a potential `φ(σ, σ*, f) = 0`, a function of
-the mean stress `Σm` and of the von Mises stress `Σeq`:
+the mean stress `Σm` and of the von Mises stress `Σeq` (of Hill's equivalent stress for a
+Hill matrix: §334):
 
 * Gurson-Tvergaard-Needleman: `(Σeq / σ*)² + 2 q1 f* cosh(3 q2 Σm / 2σ*) - 1 - q3 f*² = 0`,
   solved for `σ*` by a scalar Newton iteration (the potential decreases with `σ*`;
@@ -33816,6 +33863,149 @@ and Stein (1995) also tie the thickness strain at the corners of the element, ag
 artificial thickness straining of curved shells: not implemented (the laminates of §331
 are flat).
 
+## 334. Porous plasticity of a Hill matrix (`homogenization.porous`)
+
+**The potential.** The matrix of the porous potentials of GTN and of compaction (§49) may
+follow Hill's quadratic criterion (§54): `porous_plasticity: {..., hill: {11: …, 22: …,
+12: …}}`, the coefficients of `Plasticity` (Z-set's `hill1` … `hill6`), 1 where not given.
+The potential takes Hill's equivalent stress in place of von Mises's,
+
+$$
+\Sigma_{eq} = \sqrt{\tfrac32\, s : M : s} = \sqrt{\sigma \cdot A\, \sigma}, \qquad
+A = \tfrac32\, P M P,
+$$
+
+(Mandel's notation, $P$ the deviatoric projector, $M$ the diagonal of the coefficients),
+the mean stress unchanged: $\phi(\Sigma_{eq}, \Sigma_m, \sigma^*, f) = 0$ as before. This
+is the generalised criterion that TFEL 5.2 added to MFront's brick
+(`GeneralisedGursonTvergaardNeedleman`, its `equivalent_stress` any criterion of the brick
+with a deviatoric normal), and with GTN and $q_2 = 2/h$ the criterion of Benzerga & Besson
+(2001) for spherical voids in a Hill matrix, $h$ the factor of the anisotropy of the matrix
+(`anisotropy_factor`: $h = 2\sqrt{(F+G+H) / (5 (FG + GH + HF)) + \tfrac{3}{10} (1/L + 1/M
++ 1/N)}$ of TFEL's coefficients, 2 for von Mises), established for loadings along the axes
+of orthotropy. The coefficients all 1 give von Mises's matrix; at $f = 0$ the matrix is
+Hill's plasticity of §54.
+
+**The update.** The deviatoric flow of a Hill matrix is no longer along the trial deviator,
+and the return along the invariants of §49 (four scalars, the direction of the trial
+stress kept) gives way to the closest point projection. Backward Euler solves, for the
+plastic strain increment $\Delta\varepsilon^p$ (6 components), $z$ ($\Delta p$, or the
+viscous stress $(\Delta p / \Delta t)^{1/N}$) and $f$,
+
+$$
+\Delta\varepsilon^p - (1 - f)\, \Delta p\, \frac{\partial \sigma^*}{\partial \sigma} = 0, \quad
+\sigma^* - R(p) - K z = 0, \quad
+f - f_n - (1 - f)\, \mathrm{tr}\, \Delta\varepsilon^p - A(p)\, \Delta p = 0,
+$$
+
+with $\sigma = \sigma_{tr} - \mathbb{C} : \Delta\varepsilon^p$; the first holds both the
+normality and the equivalence of the plastic works, $(1 - f)\, \sigma^*\, \Delta p =
+\sigma : \Delta\varepsilon^p$, since the potentials are homogeneous of degree 1 in the
+stress. With $\sigma^*_q$, $\sigma^*_m$, $\sigma^*_f$ and their second derivatives (those of
+§49, by the implicit function theorem for GTN), $n = A\sigma / \Sigma_{eq}$ and $I$ the
+identity,
+
+$$
+\frac{\partial \sigma^*}{\partial \sigma} = \sigma^*_q\, n + \frac{\sigma^*_m}{3} I, \qquad
+\frac{\partial^2 \sigma^*}{\partial \sigma^2} = \sigma^*_{qq}\, n \otimes n
++ \frac{\sigma^*_{qm}}{3} (n \otimes I + I \otimes n) + \frac{\sigma^*_{mm}}{9} I \otimes I
++ \frac{\sigma^*_q}{\Sigma_{eq}} (A - n \otimes n),
+$$
+
+the analytical Jacobian of the eight equations. Newton's method starts from the
+cutting-plane step along the gradient at the trial stress, $\Delta p_0 = (\sigma^*_{tr} -
+R) / ((1 - f) \nabla\sigma^* : \mathbb{C} : \nabla\sigma^* + R')$, with a backtracking line
+search on the scaled residuals and the porosity falling by at most 90 % per iteration (as
+in §49). The consistent tangent follows from the Jacobian at convergence (Simo & Taylor
+1985): the derivatives of the residuals with respect to the strain,
+$(-(1 - f) \Delta p\, \partial^2\sigma^*/\partial\sigma^2 : \mathbb{C},\ \nabla\sigma^* :
+\mathbb{C},\ 0)$, solved with it give $d\Delta\varepsilon^p / d\varepsilon$ and
+$d\sigma/d\varepsilon = \mathbb{C} - \mathbb{C} : d\Delta\varepsilon^p/d\varepsilon$, not
+symmetric. At a hydrostatic stress the potentials of GTN and of compaction, even in
+$\Sigma_{eq}$, have no deviatoric gradient: $\sigma^*_q / \Sigma_{eq}$ stays finite and
+$\Sigma_{eq}$ is bounded below by $10^{-14}$ of the stresses of the step. The points keep
+the internal variables of §49 (the plastic strain, $p$, the growth and the nucleated
+porosity, $\sigma^*$), so that the solvers, the outputs and finite strains (the update in
+the logarithmic space, §33) take them unchanged: the six coefficients sit in the slots of
+the kinematic terms of the row of parameters, which a Hill matrix excludes, behind a
+negative count of those terms.
+
+**Limits.** Rousselier's potential, linear in $\Sigma_{eq}$, has a vertex at a hydrostatic
+stress that this projection does not follow, and refuses a Hill matrix, as kinematic
+hardening does. The GPU (§35), whose CUDA port is the update of the isotropic potentials,
+refuses the points of a Hill matrix (device `cpu`), and so do Z-mat's files (`write_zmat`).
+The MFront sources (§37) write a GTN of a Hill matrix as the brick's
+`GeneralisedGursonTvergaardNeedleman` of TFEL 5.2, its equivalent stress the criterion
+`Hill` with TFEL's coefficients, in an orthotropic behaviour in the axes of the sample, the
+state variables of the brick; outside the brick (the elliptic criterion, the nucleations
+and effective porosities that the brick does not match) the source is refused, morphoGen's
+own kernel being that of the isotropic potentials.
+
+**Checks.** The coefficients all 1 give the update of the isotropic potentials (GTN,
+compaction, viscous GTN) along a triaxial path with shears: the stresses, internal
+variables and tangents within $10^{-10}$; at $f = 0$ the plasticity of §54 of the same
+coefficients along a path of the six components within $2.3 \times 10^{-14}$. The tangent,
+whole, equals the central differences of the stress within $10^{-9}$ along a triaxial path
+that grows the porosity, for GTN with Tvergaard & Needleman's coalescence and a constant
+nucleation, for viscous GTN and for the elliptic criterion. Homogeneous voxels and
+elements follow their material point in small and finite strains; tensions along 1 and 2
+differ by 11 %. Against TFEL 5.2's brick, compiled from morphoGen's source and integrated
+by MGIS along the triaxial paths of §37, the stresses agree within $6.3 \times 10^{-11}$
+of the largest (coalescence and nucleation), $7.5 \times 10^{-11}$ (viscous) and $7.8
+\times 10^{-12}$ in the logarithmic space of finite strains; at $f = 0$ the brick's
+generalised criterion is its Hill criterion within $4 \times 10^{-16}$.
+
+## 335. Mean-field estimates against TFEL/Material (`validation.tfel_mean_field`)
+
+TFEL/Material, the library of material laws under MFront, holds mean-field homogenization:
+Hill's tensors of ellipsoids in isotropic and anisotropic media, the dilute, Mori–Tanaka
+and self-consistent schemes of particulate microstructures, Hashin and Shtrikman's bounds;
+TFEL 5.2 added the `Polycrystal` of grains without a matrix phase and its self-consistent
+scheme, and rotated the stiffness of oriented anisotropic phases, given in the local basis
+of their inclusions, to the global basis (it was taken as global). Its Python bindings
+(`tfel.material.homogenization`, installed with conda-forge's `mfront`) compute the same
+quantities as morphoGen's own estimates by their own implementation, which makes a check
+of code against code: `cross_check` runs, where TFEL 5.2 or later is installed,
+
+* Hill's polarization tensor of spheroids of aspects 0.2, 1 and 5 along the axis 3 in a
+  crystal of copper ($C_{11}$, $C_{12}$, $C_{44}$ = 168.4, 121.4, 75.4 GPa) turned by the
+  Euler angles (30°, 40°, 50°): morphoGen's quadrature of §156 against TFEL's
+  `computeAnisotropicHillTensor` (its adaptive integration, 20 iterations);
+* the self-consistent estimate of six crystals of copper of random orientations and equal
+  shares, spheres and spheroids of aspect 3 along the axis 3 (§156) against TFEL's
+  `computeSelfConsistentScheme` of a `Polycrystal`, anisotropic, from Voigt's mean;
+* Hashin and Shtrikman's bounds of the bulk and shear moduli (Walpole 1966) of three sets of
+  isotropic phases: well ordered, and two whose stiffest phase in bulk is not the stiffest
+  in shear, against TFEL's `computeIsotropicHashinShtrikmanBounds3D`.
+
+**Conventions.** TFEL's fourth-order tensors (`ST2toST23D`) are Mandel's matrices in the
+order (11, 22, 33, 12, 13, 23), morphoGen's Voigt's in the order (11, 22, 33, 23, 31, 12):
+the components are permuted and the shear terms scaled by $\sqrt2$ (checked on an
+orthotropic stiffness of distinct shear moduli, each in its slot). Hill's tensor is compared
+in the convention of compliances in Mandel's notation. A grain of TFEL (`Grain`, an
+`OrientedDistribution`) takes its stiffness in its local basis $(n_a, n_b, n_a \times n_b)$,
+$n_a$ the axis of its spheroid: morphoGen's stiffnesses, in the axes of the sample, are
+turned to that basis, $C'_{abcd} = Q_{ai} Q_{bj} Q_{ck} Q_{dl} C_{ijkl}$ with the rows of
+$Q$ the vectors of the basis (given in the axes of the sample, they gave a difference of
+13.5 %).
+
+**Results** (TFEL 5.2.0 built from its sources, its bindings for Python 3.13), the largest
+difference relative to the largest component of TFEL's value:
+
+| Case | Difference | TFEL's time |
+|---|---|---|
+| Hill's tensor, spheroid of aspect 0.2 / 1 / 5 | 4.9·10⁻⁹ / 2.7·10⁻⁹ / 2.5·10⁻⁹ | 65 / 13 / 23 s |
+| self-consistent copper, spheres / aspect 3 | 1.07·10⁻⁸ / 1.05·10⁻⁸ | 52 / 92 s |
+| Hashin–Shtrikman, well ordered / not / three crossed | 7·10⁻¹⁷ / 2·10⁻¹⁶ / 4·10⁻¹⁶ | — |
+
+The tolerances are $10^{-7}$ for the tensors and the estimates (TFEL's adaptive integration
+stops near $10^{-9}$; morphoGen's quadrature is within $10^{-10}$ of a finer one, §156) and
+$10^{-12}$ for the bounds. With TFEL 5.1.0 the bounds of the shear modulus of the two sets
+of phases that are not well ordered are narrower than Walpole's (29.49 and 40.09 against
+27.92 and 42.84 for the first; TFEL's fix of 5.1.1 and 5.2), and its `Polycrystal`
+does not exist: the check asks for 5.2, refuses an older TFEL, and its script compares
+nothing without it. A scheduled job of the CI runs it with the other programs; as long as
+conda-forge's `mfront` is 5.1.0 (which Code_Aster 18.1.17 pins), it says so and skips.
 ## 336. The laws of Yang and Thouless and of Camacho and Ortiz (`fracture.cohesive`)
 
 **Yang and Thouless (2001)** keep the two modes apart: a trapezoid of the opening
@@ -33893,6 +34083,8 @@ See [specification.md](specification.md#14-references). In addition:
   plasticity models. *Int. J. Numer. Methods Eng.* 24, 1395–1416.
 * Atalla, N., Sgard, F. (2007). Modeling of perforated plates and screens using rigid frame
   porous models. *J. Sound Vib.* 303, 195–208.
+* Benzerga, A. A., Besson, J. (2001). Plastic potentials for anisotropic porous solids.
+  *Eur. J. Mech. A/Solids* 20, 397–434.
 * Besson, J., Cailletaud, G., Chaboche, J.-L., Forest, S. (2010). *Non-linear Mechanics of
   Materials*. Springer.
 * Carrera, E. (2003). Theories and finite elements for multilayered plates and shells: a
