@@ -56,7 +56,6 @@ over its volume.
 
 from __future__ import annotations
 
-import itertools
 import math
 from dataclasses import dataclass
 from typing import ClassVar
@@ -65,12 +64,11 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from morphogen import settings
-from morphogen._jit import njit
 from morphogen._utils import check_positive
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.kernels.leaves import first_cover, mth_cover
+from morphogen.kernels.leaves import cover_of_points, first_cover, levels_of_points, mth_cover
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.orientations import (
@@ -84,44 +82,6 @@ from morphogen.seeding import SeedLike, make_rng
 #: Shapes of the leaves.
 SHAPES = ("sphere", "spheroid")
 _NO_AXES = np.zeros((1, 3))
-
-
-@njit(cache=True)
-def _visible_levels(offsets, ptr, leaves, radii, axes, aspect, leaf_phases, background, reach,
-                    out):  # fmt: skip
-    """The level sets of the visible parts of the leaves of each phase (columns of
-    ``out``) at points (their candidate leaves in order, ``leaves[ptr[p]:ptr[p + 1]]``, and
-    the offsets of the points from their centres): for each phase, the minimum over its
-    leaves ``i`` of ``max(d_i, -min_{j < i} d_j)``, ``d`` the signed distance to a leaf (the
-    ellipsoidal radius minus one times the smallest semi-axis for spheroids: a lower bound
-    of the distance outside, 1-Lipschitz), and ``-min_j d_j`` too for the ``background``
-    phase (the uncovered space; -1: none); within ``[-reach, reach]``."""
-    small = min(1.0, aspect)
-    n_phases = out.shape[1]
-    best = np.empty(n_phases)
-    for p in range(len(ptr) - 1):
-        lowest = np.inf
-        best[:] = np.inf
-        for k in range(ptr[p], ptr[p + 1]):
-            i = leaves[k]
-            dx, dy, dz = offsets[k, 0], offsets[k, 1], offsets[k, 2]
-            d2 = dx * dx + dy * dy + dz * dz
-            r = radii[i]
-            if aspect == 1.0:
-                d = math.sqrt(d2) - r
-            else:
-                t = dx * axes[i, 0] + dy * axes[i, 1] + dz * axes[i, 2]
-                q = (d2 - t * t) / (r * r) + t * t / (aspect * aspect * r * r)
-                d = (math.sqrt(q) - 1.0) * r * small
-            ph = leaf_phases[i]
-            best[ph] = min(best[ph], max(d, -lowest))
-            lowest = min(lowest, d)
-            if lowest <= -reach:  # the leaves below are hidden beyond the reach
-                break
-        if background >= 0:
-            best[background] = min(best[background], -lowest)
-        for ph in range(n_phases):
-            out[p, ph] = min(max(best[ph], -reach), reach)
 
 
 def _cover_rank(centers, radii, axes, aspect, rank: int, grid: Grid, periodic: bool, state=None,
@@ -280,45 +240,41 @@ class DeadLeaves(Microstructure):
         data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
-    def _inside(self, leaves: np.ndarray, d: np.ndarray) -> np.ndarray:
-        """Whether the offsets ``d`` from the centres of ``leaves`` lie in them."""
-        r2 = self.radii[leaves] ** 2
-        d2 = np.einsum("ij,ij->i", d, d)
-        if self.axes is None or self.aspect == 1.0:
-            return d2 <= r2
-        t = np.einsum("ij,ij->i", d, self.axes[leaves])
-        return (d2 - t * t) / r2 + t * t / (self.aspect**2 * r2) <= 1.0
+    def _by_cells(self, points: np.ndarray) -> tuple:
+        """What the kernels of points take first: the points in the box and by cells (of
+        half a radius, and no more cells than points), and the leaves."""
+        p = self._local(points)
+        low, span = np.zeros(3), self.domain.lengths
+        if not self.domain.periodic:
+            low, span = p.min(axis=0), np.ptp(p, axis=0)
+        side = max(0.5 * float(self.radii.mean()), float(span.max()) / np.cbrt(len(p)))
+        shape = np.maximum(np.ceil(span / side), 1).astype(np.int64)
+        size = np.where(span > 0.0, span, 1.0) / shape
+        cell = np.minimum(((p - low) / size).astype(np.int64), shape - 1)
+        cell = (cell[:, 0] * shape[1] + cell[:, 1]) * shape[2] + cell[:, 2]
+        first = np.cumsum(np.bincount(cell + 1, minlength=int(np.prod(shape)) + 1))
+        sphere = self.axes is None
+        return (p, (low, size, shape, np.argsort(cell), first), self._centres_tree().data,
+                self.radii, _NO_AXES if sphere else self.axes, 1.0 if sphere else self.aspect,
+                self.domain.periodic)  # fmt: skip
 
     def leaf_of(self, points) -> np.ndarray:
         """Visible cell at each point: its leaf, or the background (``n_leaves``)."""
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         out = np.full(len(pts), -1, dtype=np.int64)
-        if self.n_leaves:
-            tree = self._centres_tree()
-            reach = float(self.radii.max()) * max(1.0, self.aspect)
-            chunk = 1 << 14  # the pairs of points and leaves in memory
-            for s in range(0, len(pts), chunk):
-                p = self._local(pts[s : s + chunk])
-                lists = tree.query_ball_point(p, reach, return_sorted=True,
-                                              workers=settings.workers())  # fmt: skip
-                counts = np.fromiter((len(c) for c in lists), dtype=np.int64, count=len(lists))
-                leaves = np.fromiter(itertools.chain.from_iterable(lists), dtype=np.int64,
-                                     count=int(counts.sum()))  # fmt: skip
-                owner = np.repeat(np.arange(len(p)), counts)
-                d = tree.data[leaves] - p[owner]
-                if self.domain.periodic:
-                    d -= self.domain.lengths * np.round(d / self.domain.lengths)
-                covers = self._inside(leaves, d)
-                leaves, owner = leaves[covers], owner[covers]  # those of each point in order
-                covered, first, counts = np.unique(owner, return_index=True, return_counts=True)
-                out[s + covered] = leaves[first + np.minimum(self.rank, counts) - 1]
+        if self.n_leaves and len(pts):
+            cover_of_points(*self._by_cells(pts), self.rank, out)
         missing = out < 0
         if missing.any():
             out[missing] = self._uncovered(pts[missing]) if self.n_leaves else self.n_leaves
         return out
 
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point (uint8): that of its visible cell."""
+        return self.cell_phases[self.leaf_of(points)]
+
     def contains(self, points) -> np.ndarray:
-        return self.cell_phases[self.leaf_of(points)] == 1
+        return self.phases_at(points) == 1
 
     # -- implicit functions ----------------------------------------------------------------
 
@@ -407,7 +363,7 @@ class DeadLeaves(Microstructure):
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
         """Two phases: the level set of the visible parts of the leaves of phase 1 (each
-        leaf minus those above it), see :func:`_visible_levels`, within ``[-reach, reach]``
+        leaf minus those above it), within ``[-reach, reach]``
         (default: the largest radius); the points that no leaf covers are of phase 0 (of
         the background phase, with a finite coverage). Its zero set is the boundary of
         phase 1, sharp edges included: the exact meshes follow it. More phases: one level
@@ -420,38 +376,20 @@ class DeadLeaves(Microstructure):
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The functions of all the phases at the points: the visible parts of the leaves
         of each phase (the uncovered points: of the background phase, or of none), see
-        :func:`_visible_levels`, within ``[-reach, reach]`` (default: the largest radius)."""
+        :func:`~morphogen.kernels.leaves.levels_of_points`, within ``[-reach, reach]``
+        (default: the largest radius)."""
         self._first_rank_only()
         n_phases = max(int(self.cell_phases.max(initial=0)), 1) + 1
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        rmax = float(self.radii.max(initial=0.0)) * max(1.0, self.aspect)
-        reach = rmax if not np.isfinite(reach) else float(reach)
-        out = np.full((len(pts), n_phases), reach)
+        if not np.isfinite(reach):
+            reach = float(self.radii.max(initial=0.0)) * max(1.0, self.aspect)
+        out = np.full((len(pts), n_phases), float(reach))
         background = -1 if self.background is None else int(self.background)
-        if not self.n_leaves:
-            if background >= 0:
-                out[:, background] = -reach
-            return {k: out[:, k] for k in self.implicit_phases()}
-        tree = self._centres_tree()
-        axes = self.axes if self.axes is not None else np.zeros((self.n_leaves, 3))
-        aspect = self.aspect if self.axes is not None else 1.0
-        phases = self.leaf_phases.astype(np.int64)
-        chunk = 4096  # the pairs of points and leaves in memory
-        for s in range(0, len(pts), chunk):
-            p = self._local(pts[s : s + chunk])
-            lists = tree.query_ball_point(p, rmax + reach, workers=settings.workers())
-            counts = np.fromiter((len(c) for c in lists), dtype=np.int64, count=len(lists))
-            leaves = np.fromiter(itertools.chain.from_iterable(lists), dtype=np.int64,
-                                 count=int(counts.sum()))  # fmt: skip
-            owner = np.repeat(np.arange(len(p)), counts)
-            order = np.lexsort((leaves, owner))  # each point's leaves in order
-            leaves, owner = leaves[order], owner[order]
-            offsets = p[owner] - tree.data[leaves]
-            if self.domain.periodic:
-                offsets -= self.domain.lengths * np.round(offsets / self.domain.lengths)
-            ptr = np.concatenate([[0], np.cumsum(counts)])
-            _visible_levels(np.ascontiguousarray(offsets), ptr, leaves, self.radii, axes, aspect,
-                            phases, background, reach, out[s : s + chunk])  # fmt: skip
+        if self.n_leaves and len(pts):
+            levels_of_points(*self._by_cells(pts), self.leaf_phases.astype(np.int64), background,
+                             float(reach), out)  # fmt: skip
+        elif background >= 0:
+            out[:, background] = -reach
         return {k: np.ascontiguousarray(out[:, k]) for k in self.implicit_phases()}
 
     def _first_rank_only(self) -> None:

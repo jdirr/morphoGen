@@ -190,6 +190,58 @@ def test_dead_leaves_families_spheroids_and_coverage():
             mg.models.DeadLeavesModel(**bad)
 
 
+@pytest.mark.parametrize("periodic", [True, False])
+@pytest.mark.parametrize(
+    "options",
+    [
+        {},
+        {"phase_radius": (0.08, 0.2)},
+        {"radius": 0.1, "shape": "spheroid", "aspect_ratio": 2.5},
+        {"radius": 0.2, "shape": "spheroid", "aspect_ratio": 0.3},
+        {"rank": 3},
+        {"coverage": 1.5, "background": 2},
+    ],
+)
+def test_dead_leaves_at_points(options, periodic):
+    """The leaf that is visible at any points, inside the box or not, and the functions of
+    the phases there (compiled kernels), against all the leaves taken one by one."""
+    options = {"radius": 0.15, **options} if "phase_radius" not in options else options
+    model = mg.models.DeadLeavesModel(**options)
+    micro = model.generate(mg.Domain.cube(1.0, periodic=periodic), seed=2)
+    x = np.random.default_rng(0).uniform(-0.1, 1.1, (300, 3))
+    d = x[:, None] - micro.centers
+    if periodic:
+        d -= np.round(d)
+    along = 0.0 if micro.axes is None else np.einsum("pia,ia->pi", d, micro.axes)
+    gauge = np.sqrt(np.sum(d * d, axis=-1) - along**2 + (along / micro.aspect) ** 2) / micro.radii
+    found = np.cumsum(gauge <= 1.0, axis=1)
+    covered = found[:, -1] >= micro.rank
+    assert covered.mean() > 0.6
+    leaf = np.where(covered, np.argmax(found >= micro.rank, axis=1), micro.n_leaves)
+    if micro.background is None:  # (the points that no leaf covers take the nearest)
+        assert np.array_equal(micro.leaf_of(x)[covered], leaf[covered])
+    else:
+        assert np.array_equal(micro.leaf_of(x), leaf)
+    assert np.array_equal(micro.phases_at(x), micro.cell_phases[micro.leaf_of(x)])
+    assert len(micro.leaf_of(x[:0])) == 0
+    if micro.rank > 1:
+        with pytest.raises(NotImplementedError, match="rank"):
+            micro.phase_level_sets_at(x)
+        return
+    reach = 0.06
+    level = (gauge - 1.0) * micro.radii * min(1.0, micro.aspect)
+    above = np.minimum.accumulate(level, axis=1)
+    visible = np.maximum(level, np.hstack([np.full((len(x), 1), -np.inf), -above[:, :-1]]))
+    for k, values in micro.phase_level_sets_at(x, reach).items():
+        expected = visible[:, micro.leaf_phases == k].min(axis=1, initial=np.inf)
+        if k == micro.background:
+            expected = np.minimum(expected, -above[:, -1])
+        near = np.abs(values) < 0.3 * reach  # (spheroids: a bound of the distance farther)
+        assert near.sum() > 20
+        np.testing.assert_allclose(values[near], expected[near], atol=1e-12)
+        assert np.array_equal(values < 0, expected < 0)
+
+
 def test_kelvin_cells():
     """Struts of the Kelvin foam: 24 per cubic cell, 12 nodes of four struts each."""
     start, end = lattice_struts("kelvin", 1.0, np.zeros(3), np.full(3, 2.0))

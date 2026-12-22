@@ -1,6 +1,7 @@
 """First covering leaf of every voxel centre (perfect simulation of dead leaves): spheres,
-or spheroids of a given aspect ratio about their axes; and the field of transparent
-leaves, accumulated in their order of fall."""
+or spheroids of a given aspect ratio about their axes; the same at any points, with the
+level sets of what is visible of the leaves; and the field of transparent leaves,
+accumulated in their order of fall."""
 
 from __future__ import annotations
 
@@ -78,6 +79,125 @@ def first_cover(centers, radii, axes, aspect, first, lower, spacing, shape, peri
                         out[ii, jj, kk] = first + s
                         left -= 1
     return left
+
+
+@njit(cache=True, inline="always")
+def _cells_near(center, reach, origin, size, shape, periodic, lo, hi):
+    """The cells ``lo[a]`` to ``hi[a]`` along each axis ``a`` that hold what is within
+    ``reach`` of ``center`` (in a periodic box: modulo ``shape[a]``, each cell once)."""
+    for a in range(3):
+        lo[a] = math.floor((center[a] - origin[a] - reach) / size[a] - 1e-9)
+        hi[a] = math.floor((center[a] - origin[a] + reach) / size[a] + 1e-9)
+        if not periodic:
+            lo[a] = max(lo[a], 0)
+            hi[a] = min(hi[a], shape[a] - 1)
+        elif hi[a] - lo[a] >= shape[a]:
+            hi[a] = lo[a] + shape[a] - 1
+
+
+@njit(cache=True, inline="always")
+def _from_leaf(point, center, axis, sphere, size, shape, periodic):
+    """The square of the distance of a point to the centre of a leaf (nearest image), and
+    its coordinate along the axis of the leaf (0 for a sphere)."""
+    d2 = 0.0
+    t = 0.0
+    for a in range(3):
+        d = point[a] - center[a]
+        if periodic:
+            length = size[a] * shape[a]
+            d -= length * math.floor(d / length + 0.5)
+        d2 += d * d
+        if not sphere:
+            t += d * axis[a]
+    return d2, t
+
+
+@njit(cache=True)
+def cover_of_points(points, cells, centers, radii, axes, aspect, periodic, rank, out):
+    """Give each point of ``out`` the index of the ``rank``-th leaf containing it (the last
+    one if fewer do; left as it is where none does). The leaves are those of
+    :func:`first_cover`; ``cells``: the points by the cells of a grid (its origin, the sides
+    and the numbers of its cells, the points in their order and the first one of each cell
+    in it), that of the whole box if it is periodic."""
+    origin, size, shape, inside, first = cells
+    sphere = aspect == 1.0
+    count = np.zeros(len(points), dtype=np.int64)
+    left = len(points)
+    lo = np.empty(3, dtype=np.int64)
+    hi = np.empty(3, dtype=np.int64)
+    for s in range(len(radii)):
+        if left == 0:
+            break
+        r2 = radii[s] ** 2
+        c2 = aspect**2 * r2
+        reach = radii[s] * max(1.0, aspect)
+        _cells_near(centers[s], reach, origin, size, shape, periodic, lo, hi)
+        for i in range(lo[0], hi[0] + 1):
+            for j in range(lo[1], hi[1] + 1):
+                for k in range(lo[2], hi[2] + 1):
+                    b = (i % shape[0] * shape[1] + j % shape[1]) * shape[2] + k % shape[2]
+                    for p in inside[first[b] : first[b + 1]]:
+                        if count[p] == rank:
+                            continue
+                        d2, t = _from_leaf(points[p], centers[s], axes[0 if sphere else s],
+                                           sphere, size, shape, periodic)  # fmt: skip
+                        if d2 <= r2 if sphere else (d2 - t * t) / r2 + t * t / c2 <= 1.0:
+                            out[p] = s
+                            count[p] += 1
+                            if count[p] == rank:
+                                left -= 1
+
+
+@njit(cache=True)
+def levels_of_points(points, cells, centers, radii, axes, aspect, periodic, phases, background,
+                     reach, out):  # fmt: skip
+    """The level sets of the visible parts of the leaves of each phase (columns of ``out``)
+    at the points of :func:`cover_of_points`: for each phase, the minimum over its leaves
+    ``i`` of ``max(d_i, -min_{j < i} d_j)``, ``d`` the signed distance to a leaf (the
+    ellipsoidal radius minus one times the smallest semi-axis for spheroids: a lower bound
+    of the distance outside, 1-Lipschitz), and ``-min_j d_j`` too for the ``background``
+    phase (the uncovered space; -1: none); within ``[-reach, reach]``."""
+    origin, size, shape, inside, first = cells
+    sphere = aspect == 1.0
+    lowest = np.full(len(points), np.inf)
+    out[:] = np.inf
+    left = len(points)
+    longest = radii.max() * max(1.0, aspect)
+    lo = np.empty(3, dtype=np.int64)
+    hi = np.empty(3, dtype=np.int64)
+    for s in range(len(radii)):
+        if left == 0:  # the leaves below are hidden beyond the reach
+            break
+        r = radii[s]
+        near = (r if sphere else longest) + reach
+        _cells_near(centers[s], near, origin, size, shape, periodic, lo, hi)
+        for i in range(lo[0], hi[0] + 1):
+            for j in range(lo[1], hi[1] + 1):
+                for k in range(lo[2], hi[2] + 1):
+                    b = (i % shape[0] * shape[1] + j % shape[1]) * shape[2] + k % shape[2]
+                    for p in inside[first[b] : first[b + 1]]:
+                        if lowest[p] <= -reach:
+                            continue
+                        d2, t = _from_leaf(points[p], centers[s], axes[0 if sphere else s],
+                                           sphere, size, shape, periodic)  # fmt: skip
+                        if d2 > near * near:
+                            continue
+                        if sphere:
+                            d = math.sqrt(d2) - r
+                        else:
+                            q = (d2 - t * t) / (r * r) + t * t / (aspect * aspect * r * r)
+                            d = (math.sqrt(q) - 1.0) * r * min(1.0, aspect)
+                        ph = phases[s]
+                        out[p, ph] = min(out[p, ph], max(d, -lowest[p]))
+                        if d < lowest[p]:
+                            lowest[p] = d
+                            if d <= -reach:
+                                left -= 1
+    for p in range(len(points)):
+        if background >= 0:
+            out[p, background] = min(out[p, background], -lowest[p])
+        for ph in range(out.shape[1]):
+            out[p, ph] = min(max(out[p, ph], -reach), reach)
 
 
 @njit(cache=True)
