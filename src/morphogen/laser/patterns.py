@@ -715,7 +715,8 @@ def spiral(
     pause=30.0,
 ) -> LaserPath:
     """An Archimedean spiral track (see the module), its points about ``resolution``
-    mm apart along it."""
+    mm apart along it (``margin``, that of the other patterns, changes nothing: the track
+    ends with its turns)."""
     if not pitch > 0 or not turns > 0:
         raise ValueError("spiral: positive pitch and turns")
     cx, cy = (0.5 * (x0 + x1), 0.5 * (y0 + y1)) if center is None else map(float, center)

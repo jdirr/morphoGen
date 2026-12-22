@@ -104,7 +104,7 @@ class DesktopApi:
         self._reveal = revealer
         self._saved = None  # the number given to the last item when the workspace was saved
 
-    def _dialog(self, kind: str, title: str = "", start: str = "", name: str = "", types=()):
+    def _dialog(self, kind: str, start: str = "", name: str = "", types=()):
         if self._window is None:
             return None
         dialog = getattr(self._dialogs.FileDialog, kind)
@@ -129,12 +129,14 @@ class DesktopApi:
         }
 
     def choose_folder(self, title: str = "", start: str = "") -> str | None:
-        """A folder chosen in the dialog of the system."""
-        return self._dialog("FOLDER", title, start)
+        """A folder chosen in the dialog of the system, opened at ``start`` (``title`` changes
+        nothing: the dialog has that of the system)."""
+        return self._dialog("FOLDER", start)
 
     def choose_file(self, title: str = "", start: str = "") -> str | None:
-        """A file chosen in the dialog of the system."""
-        return self._dialog("OPEN", title, start)
+        """A file chosen in the dialog of the system, opened at ``start`` (``title`` changes
+        nothing: the dialog has that of the system)."""
+        return self._dialog("OPEN", start)
 
     def _file(self, url: str) -> Path:
         """The file of the session at the address of the page ``/files/<key>/<name>``."""
@@ -149,7 +151,7 @@ class DesktopApi:
         system says; the path written."""
         source = self._file(url)
         start = str(Path.home() / "Downloads") if (Path.home() / "Downloads").is_dir() else ""
-        target = self._dialog("SAVE", "Save the file", start, name=source.name)
+        target = self._dialog("SAVE", start, name=source.name)
         if not target:
             return None
         shutil.copyfile(source, target)

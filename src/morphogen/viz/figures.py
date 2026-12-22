@@ -312,7 +312,7 @@ def history_figure(history: dict, keys=None, *, title: str | None = None):
 
 def kinetics_figure(micro, domain=None):
     """Transformed fraction against time of a nucleation-growth structure, with the
-    Avrami law."""
+    Avrami law in the box ``domain`` (by default that of the structure)."""
     k = micro.attributes.get("kinetics")
     if k is None:
         raise ValueError("this structure has no transformation kinetics")
@@ -323,9 +323,8 @@ def kinetics_figure(micro, domain=None):
     model = micro.model
     if model is not None and hasattr(model, "transformed_fraction"):
         fine = np.linspace(0, t.max(), 200)
-        ax.plot(
-            fine, model.transformed_fraction(fine, micro.domain), color="#d6604d", label="Avrami"
-        )
+        box = micro.domain if domain is None else domain
+        ax.plot(fine, model.transformed_fraction(fine, box), color="#d6604d", label="Avrami")
     ax.set_xlabel("time")
     ax.set_ylabel("transformed fraction")
     ax.grid(alpha=0.3)

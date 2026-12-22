@@ -288,6 +288,21 @@ def test_envelope_test_accepts_the_model_and_rejects_others():
         envelope_test(image, truth, simulations=3)
 
 
+@pytest.mark.parametrize("imaging", [None, lambda image: image])
+def test_envelope_test_of_each_phase_of_a_model(imaging):
+    """Each phase of an image of three phases against that phase of the model that made it (not
+    rejected) and against the other one (rejected)."""
+    from morphogen.morphology.identification import envelope_test
+
+    model = mg.models.GaussianExcursion(correlation_length=1.0, phase_fractions=(0.3, 0.1))
+    image = model.generate(mg.Domain.cube(10.0), seed=100).voxelize(shape=20)
+    for phase in (1, 2):
+        for other in (1, 2):
+            test = envelope_test(image, model, phase, phase_of_model=other, simulations=19,
+                                 functions=("covariance", "euler"), imaging=imaging)  # fmt: skip
+            assert test.rejected == (other != phase), (phase, other)
+
+
 def test_spheres_from_their_sections():
     """A section of hard spheres of radius 3 at a fraction of 0.25: the number of spheres
     per unit volume from Saltykov's unfolding of their sections (5 %), their fraction from

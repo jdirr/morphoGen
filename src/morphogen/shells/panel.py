@@ -667,7 +667,7 @@ class Panel:
 
     # -- the analyses --------------------------------------------------------------------------
 
-    def _prepare(self, loads: Loads, nonlinear: bool = False, imperfection=None) -> None:
+    def _prepare(self, loads: Loads, imperfection=None) -> None:
         """The functions of the loads: the lifts of the shortening, the eigen-resultants,
         the external forces and the imperfection."""
         self.bases = self._bases(loads.shortening)
@@ -832,7 +832,7 @@ class Panel:
                 if vector.size != self.sizes["w"]:
                     raise ValueError("imperfection: the coefficients of w (or of all the unknowns)")
                 w0 = ("coefficients", vector)
-        self._prepare(loads, True, w0)
+        self._prepare(loads, w0)
         z = self._reduction()
         system = self._system(z)
 

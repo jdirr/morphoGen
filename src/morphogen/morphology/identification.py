@@ -367,7 +367,7 @@ def _rescaled(model, factor: float):
 # Simulation, scores and the ranking
 
 
-def _simulated(model, desc: Descriptors, seed: int, phase_of_model: int = 1):
+def _simulated(model, desc: Descriptors, seed: int):
     """The image of a realization of a model in the box of the descriptors, on voxels of
     their size (a section of it at mid-thickness for a section)."""
     lengths, _ = _box(desc)
@@ -395,11 +395,11 @@ def _imaged(image, imaging):
                                                               periodic=image.periodic)  # fmt: skip
 
 
-def _mean_descriptors(images, desc: Descriptors) -> Descriptors:
-    """The descriptors of the images of realizations, averaged."""
+def _mean_descriptors(images, desc: Descriptors, phase: int = 1) -> Descriptors:
+    """The descriptors of a phase of the images of realizations, averaged."""
     lags = len(desc.lags) - 1
     sizes = len(desc.radii)
-    parts = [describe(img, 1, lags=lags, sizes=sizes) for img in images]
+    parts = [describe(img, phase, lags=lags, sizes=sizes) for img in images]
     first = parts[0]
 
     def mean(attr):
@@ -653,8 +653,9 @@ def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha:
     compared (``functions``: ``covariance``, ``ball``, ``segment``, ``euler``, the density
     of the Euler characteristic), each by its extreme rank length, then combined; the
     p-value of the image among them, and the envelope of level ``1 - alpha``.
+    ``phase_of_model``: the phase of the realizations that is that of the image.
     ``imaging``: as for :func:`identify`, the realizations imaged and segmented as the
-    image was."""
+    image was (the phases that it gives are numbered as those of the model)."""
     s = int(simulations)
     if s < 9:
         raise ValueError("simulations: at least 9")
@@ -662,8 +663,8 @@ def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha:
     observed, parts = _vector(desc, functions)
     rows = [observed]
     for k in range(s):
-        img = _imaged(_simulated(model, desc, seed + k, phase_of_model), imaging)
-        rows.append(_vector(_mean_descriptors([img], desc), functions)[0])
+        img = _imaged(_simulated(model, desc, seed + k), imaging)
+        rows.append(_vector(_mean_descriptors([img], desc, phase_of_model), functions)[0])
     t = np.vstack(rows)
     position, ranks, p_each = _combined(t, parts)
     n = s + 1

@@ -156,7 +156,7 @@ def _check(material, kinematics: str) -> str:
         learned_model(material, kinematics)
         return "learned"
     if material.expands:
-        _check_expansion(material, kinematics)
+        _check_expansion(material)
     if material.porous:
         pp = material.porous_plasticity
         if _porous_brick(pp):
@@ -183,7 +183,7 @@ def _check(material, kinematics: str) -> str:
     return "vonmises"
 
 
-def _check_expansion(material, kinematics: str) -> None:
+def _check_expansion(material) -> None:
     """The thermal expansions that the sources take: in small strains, one coefficient, or
     principal values in the axes of the behaviour (those of a crystal, or of the sample for
     Hill's criterion)."""

@@ -207,8 +207,8 @@ class LatticeGas(Model):
         )  # fmt: skip
 
     def node_phases(self, occ, spec, solid, colour=None, fixed=None) -> np.ndarray:
-        """The phase of each node of the lattice: the colours of the aggregate; the coating
-        (1) and its substrate (2)."""
+        """The phase of each node of the lattice, from what :meth:`simulate` returns (``fixed``
+        is not needed): the colours of the aggregate; the coating (1) and its substrate (2)."""
         if self.mode == "aggregation":
             if colour is None:
                 return (solid == 1).astype(np.uint8)

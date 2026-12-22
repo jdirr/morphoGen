@@ -961,7 +961,7 @@ def _merged(points: np.ndarray, tol: float) -> np.ndarray:
     return np.unique(roots, return_inverse=True)[1]
 
 
-def _kept_edges(loops, owner) -> dict[tuple[int, int], list[int]]:
+def _kept_edges(loops) -> dict[tuple[int, int], list[int]]:
     """The pieces of each edge of the loops (sorted pairs of vertices)."""
     pieces_of: dict[tuple[int, int], list[int]] = {}
     for p, loop in enumerate(loops):
@@ -999,7 +999,7 @@ def _regularized(xy, loops, owner, lower, upper, periodic: bool, delta: float, t
             canon = canon[canon]
     # the short edges between grains or on the sides: their ends merged
     parent = np.arange(n)
-    for (a, b), ps in _kept_edges(loops, owner).items():
+    for (a, b), ps in _kept_edges(loops).items():
         kept = len(ps) == 1 or owner[ps[0]] != owner[ps[1]]
         if kept and np.linalg.norm(xy[a] - xy[b]) < delta:
             ra, rb = _find(parent, int(canon[a])), _find(parent, int(canon[b]))
