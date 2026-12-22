@@ -427,8 +427,9 @@ async function caseAM(page, folder, state) {
 }
 
 async function caseCox(page, folder, state) {
-  // 2 · fillers clustered in a polymer (a Cox model), designed particle by particle for an
-  // anisotropic conductivity: each particle kept or removed whole, a sphere assembly still
+  // 2 · fillers clustered in a polymer (a Cox model), designed particle by particle for the
+  // largest conductivity along x: each particle kept or removed, and moved, whole, a hard
+  // core keeping it apart from the others (a sphere assembly still)
   const s = new Shot(page, folder, 'cox');
   const kick = 'CASE 2 · CONDUCTIVE COMPOSITES';
   await page.goto(page.base + '#generate/cox_spheres');
@@ -438,7 +439,7 @@ async function caseCox(page, folder, state) {
     radius: '0.07', local_fraction: '0.6', hardcore: false, aggregate_phase: '',
   });
   await s.value('gen-size', '1');
-  await s.value('gen-seed', '27'); // a realization whose clusters conduct well along x
+  await s.value('gen-seed', '27'); // 402 particles in clusters, 0.09 to 0.10 in every direction
   await s.start(state);
   s.caption(kick, 'Fillers clustered in a polymer: a Cox model');
   await s.camOn('#gen-params', { minW: 700, pad: 20, dur: 0.8, maxH: 420 });
@@ -450,33 +451,45 @@ async function caseCox(page, folder, state) {
   await s.turn('#gen-out', { rotate: 1.6 });
   // the topology optimization, whose design variables are the particles themselves
   await s.tab('create', 'optimize');
-  s.caption(kick, 'Optimized particle by particle: each kept or removed whole');
+  s.caption(kick, 'Optimized particle by particle: each moved, kept or removed whole');
   await s.camOn('#opt-start', { extra: '#opt-grid', minW: 640, pad: 30, dur: 0.6 });
   const cox = await page.evaluate(() => [...document.getElementById('opt-start').options].find((o) => /cox_spheres/.test(o.textContent)).value);
   await s.select('#opt-start', cox, { dur: 0.5, after: 0.3 });
   await s.select('#opt-design', 'units', { dur: 0.5, after: 0.3 });
+  await s.camOn('#opt-start', { extra: '#opt-grid', minW: 640, pad: 30, dur: 0.4 });
+  await s.click('#opt-motion', { dur: 0.5, after: 0.2 }); // the particles move too
+  await s.click('#opt-hardcore', { dur: 0.45, dx: 0.85, after: 0.05 });
+  await page.keyboard.press('Control+A');
+  await s.type('0.9', 12); // apart: their centres at 0.9 of the sum of their radii at least
   await s.select('#opt-objective', 'target_conductivity', { dur: 0.5, after: 0.3 });
   await s.camOn('#opt-start', { extra: '#opt-grid', minW: 640, pad: 30, dur: 0.4 });
   await s.click('#opt-target', { dur: 0.45, dx: 0.85, after: 0.05 });
   await page.keyboard.press('Control+A');
-  await s.type('0.06, 0.005, 0.005', 20);
+  await s.type('1, -, -', 16); // out of reach along x, free across: the largest k_x
   s.hold(0.4);
   await s.camOn('#opt-go', { minW: 820, pad: 220, dur: 0.5 });
   await s.click('#opt-go', { dur: 0.5, after: 0 });
   await sleep(300);
   await s.camOn('#opt-out', { pad: 12, dur: 0.7, minW: 600, maxH: 600 });
-  // a few minutes on a grid of 48³: a frame every 2.5 s, played fast (the badge tells how long)
-  await s.live(async () => page.evaluate(() => /particles kept/.test(document.getElementById('opt-out').innerText)), { every: 2500, dt: 0.05, most: 240 });
-  const ratios = await page.evaluate(() => {
-    // the conductivities of the particles kept (the first table): along x over y and z
+  // a quarter of an hour or so on a grid of 48³: a frame every 5 s, played fast (the badge
+  // tells how long)
+  await s.live(async () => page.evaluate(() => /particles kept/.test(document.getElementById('opt-out').innerText)), { every: 5000, dt: 0.025, most: 480 });
+  const found = await page.evaluate(() => {
+    // the conductivities of the particles kept on the grid twice as fine (the second table:
+    // the necks between touching particles resolved better than on the grid of the design)
+    // and their volume
     const text = document.getElementById('opt-out').innerText;
-    const k = (axis) => Number((text.match(new RegExp(`conductivity_${axis}\\s+([0-9.e-]+)`)) || [])[1]);
-    return [k('x') / k('y'), k('x') / k('z')].filter(isFinite).map(Math.round).sort((a, b) => a - b);
+    const at = text.indexOf('On a grid twice as fine');
+    const k = (axis) => Number((text.slice(at).match(new RegExp(`conductivity_${axis}\\s+([0-9.e-]+)`)) || [])[1]);
+    const volume = Number((text.match(/; volume fraction ([0-9.]+)/) || [])[1]);
+    return at < 0 ? {} : { kx: k('x'), ky: k('y'), kz: k('z'), volume };
   });
-  if (ratios.length === 2) { // the result, told once it is on the screen
-    const times = ratios[0] === ratios[1] ? `${ratios[0]}` : `${ratios[0]} to ${ratios[1]}`;
-    s.caption(kick, `Still a sphere assembly, ${times} times more conductive along x`);
-  }
+  if (!(found.kx > 0 && found.volume > 0)) throw new Error(`cox: no result read (${JSON.stringify(found)})`);
+  if (!(found.kx > 2.5 * Math.max(found.ky, found.kz))) throw new Error(`cox: no chains along x (${JSON.stringify(found)})`);
+  // straight rods of the same volume along x conduct the most (the bound of Wiener, the
+  // polymer at 1e-3 of the particles)
+  const share = found.kx / (found.volume + (1 - found.volume) * 1e-3);
+  s.caption(kick, `Moved into chains along x: ${Math.round(100 * share)}% as conductive as straight rods`);
   const kept = page.locator('#opt-out h3', { hasText: 'The particles kept:' });
   await s.camOn(kept, { extra: '#opt-out table', pad: 20, dur: 0.8, minW: 600 });
   s.hold(1.8);
