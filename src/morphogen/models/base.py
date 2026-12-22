@@ -650,7 +650,7 @@ class Microstructure(ABC):
 
     @property
     def label_phases(self) -> np.ndarray | None:
-        """The phase of each label of :meth:`labels`, at its index, as the ``orientations``
+        """The phase of each label of ``labels(...)``, at its index, as the ``orientations``
         of the structures that have some: that of the grain, cell or object, whose walls,
         boundaries and coatings may have phases of their own within the label. None without
         labels, and for the structures that do not number the phases of theirs (the mosaics

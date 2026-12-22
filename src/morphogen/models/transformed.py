@@ -379,14 +379,6 @@ class _Labels:
         self.g.append(np.asarray(g, dtype=float).reshape(3, 3))
         return len(self.phase) - 1
 
-    def add_many(self, phase, g) -> np.ndarray:
-        g = np.asarray(g, dtype=float).reshape(-1, 3, 3)
-        start = len(self.phase)
-        phases = np.broadcast_to(np.asarray(phase, dtype=int), (len(g),))
-        self.phase.extend(int(p) for p in phases)
-        self.g.extend(list(g))
-        return np.arange(start, start + len(g))
-
     def tables(self) -> tuple[np.ndarray, np.ndarray]:
         g = np.asarray(self.g).reshape(-1, 3, 3)
         return np.asarray(self.phase, dtype=np.uint8), matrix_to_euler(g)

@@ -546,9 +546,6 @@ class MultivariateFunction(Model):
 
     # -- the joint law at a point -------------------------------------------------------------
 
-    def _height_nodes(self, n: int) -> list[tuple[np.ndarray, np.ndarray]]:
-        return [_quadrature(law, n) for law in self.heights]
-
     def _union_measure(self, levels, n: int = 20) -> float:
         """``E[m(max_{i in S} r_i(z_i))]`` over the components ``S`` with a level (None:
         unconstrained): the measure of the union of their concentric sections."""

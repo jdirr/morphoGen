@@ -549,7 +549,7 @@ class RunConfig:
     #: morphogen.homogenization.strands.strand_mechanics, its materials by phase), or None
     strand_mechanics: dict | None = None
     #: the multiscale homogenization of a wire of accumulative drawing and bundling (the
-    #: options of :func:`_coextrusion`, its materials by phase), or None
+    #: options of the section ``coextrusion``, its materials by phase), or None
     coextrusion: dict | None = None
     #: the folder that the paths of ``source`` are relative to, that of the file
     base: Path | None = field(default=None, init=False, repr=False, compare=False)
