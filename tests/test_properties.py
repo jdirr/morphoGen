@@ -3,7 +3,7 @@ homogenize() takes, refuses and gives, on the smallest samples of each kind."""
 
 import inspect
 import re
-from dataclasses import fields
+from dataclasses import fields, replace
 
 import numpy as np
 import pytest
@@ -178,6 +178,12 @@ def label(value):
     return value.__name__ if isinstance(value, type) else None
 
 
+def names_of(name: str, materials: dict, **options) -> tuple[str, ...]:
+    """The names of the entries of a property in a configuration."""
+    given = HomogenizationSpec(materials, properties=[name], **options)
+    return TABLE[name].entry_names(given)
+
+
 @pytest.mark.parametrize(("name", "kind"), TAKEN, ids=label)
 def test_a_result_has_the_entries_that_the_table_names(name, kind):
     entry, materials, options = TABLE[name], materials_of(name), OPTIONS.get(name, {})
@@ -192,12 +198,24 @@ def test_a_result_has_the_entries_that_the_table_names(name, kind):
     if entry.names is None:  # a tensor, whose statistics are those of its components
         assert name in TENSOR_PROPERTIES and {"C11", "C12", "C33"} <= entries
         return
-    names = entry.entry_names(HomogenizationSpec(materials, properties=[name], **options))
-    assert set(names) <= entries
+    names = names_of(name, materials, **options)
+    assert len(names) == len(set(names)) and set(names) <= entries
     others = entries - set(names) - COMPUTATION - BESIDE.get(name, set())
     if TABLE[name].components is not None and name not in PLATES:
         others = {n for n in others if not COMPONENTS.fullmatch(n)}
     assert others == set()
+
+
+@pytest.mark.parametrize("name", ["piezoelectric", "piezomagnetic", "magnetoelectroelastic"])
+def test_a_coupling_names_a_thermal_flux_where_a_phase_has_one(name):
+    """A study that asks for the expansion of phases without any is refused before its first
+    realization."""
+    assert {"A11", "beta1"} <= set(names_of(name, CERAMICS))
+    still = {phase: replace(m, expansion=None) for phase, m in CERAMICS.items()}
+    names = names_of(name, still)
+    assert len(names) == len(set(names)) and not {"A11", "beta1", "p1"} & set(names)
+    result = homogenize(image(), still, properties=[name])[f"{name}.periodic"]
+    assert set(names) <= set(TABLE[name].entries(result))
 
 
 @pytest.mark.parametrize(("name", "kind"), REFUSED, ids=label)

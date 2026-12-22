@@ -1101,24 +1101,25 @@ ENTRIES = {
 }
 
 
-def entry_names(coupling: str) -> tuple[str, ...]:
+def entry_names(coupling: str, *, thermal: bool = True) -> tuple[str, ...]:
     """The names of the scalar results of a coupling (:data:`COUPLINGS`) in the tables of
     results and for the statistics of RVE studies: the entries of its tensors
     (:func:`coupled_entries`: ``C11``, ``e33``, ``eps11``...), those of its thermal flux
-    with a displacement (``A11``, ``beta1``, ``p3``) and its constants (``d33``, ``k33``,
-    ``zt1``...)."""
+    with a displacement (``A11``, ``beta1``, ``p3``; ``thermal=False``: phases that neither
+    expand nor are pyroelectric, whose results have none) and its constants (``d33``,
+    ``k33``, ``zt1``...)."""
     if coupling not in COUPLINGS:
         raise ValueError(f"coupling: one of {tuple(COUPLINGS)}, got {coupling!r}")
     layout = COUPLINGS[coupling]
     with np.errstate(invalid="ignore", divide="ignore"):  # a dummy law: only its names
         tensors = split_law(np.eye(layout_sizes(layout)[1]), coupling)
-    if layout[0] == "displacement":
+    if layout[0] == "displacement" and thermal:
         tensors["thermal_stress"] = np.zeros(6)
         tensors["thermal_expansion"] = np.zeros((3, 3))
         if coupling in ("piezoelectric", "magnetoelectroelastic"):
             tensors["pyroelectric"] = np.zeros(3)
     constants = [k for k, v in tensors.items() if isinstance(v, float)]
-    return (*coupled_entries(tensors), *constants)
+    return tuple(dict.fromkeys((*coupled_entries(tensors), *constants)))
 
 
 def coupled_entries(tensors: dict) -> dict[str, float]:

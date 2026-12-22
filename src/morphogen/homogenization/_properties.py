@@ -367,6 +367,16 @@ def _coupled(name: str, run: Run) -> dict:
                            tol=run.tol, maxiter=run.maxiter, **run.crystals)  # fmt: skip
 
 
+def _coupled_names(name: str, given) -> tuple[str, ...]:
+    """(with those of the thermal flux where a phase expands or is pyroelectric)"""
+    phases = [m for m in given.materials.values() if m.elastic]
+    flux = any(np.any(m.expansion_tensor()) for m in phases)
+    if name != "piezomagnetic":
+        flux = flux or any(m.coupling is not None and np.any(m.coupling.matrix("pyroelectric"))
+                           for m in given.materials.values())  # fmt: skip
+    return coupled_entry_names(name, thermal=flux)
+
+
 def _coupled_components(result: dict) -> dict[str, float]:
     inverse = matrix_entries(result["compliance"], "S") if "compliance" in result else {}
     return {**coupled_entries(result), **inverse}
@@ -645,7 +655,7 @@ TABLE: dict[str, Property] = {entry.name: entry for entry in (
                 components=_matrices))),
     *(Property(name, "coupled", (VoxelImage,), partial(_coupled, name),
                options=("mean_temperature",) if name == "thermoelectric" else (),
-               names=coupled_entry_names(name), components=_coupled_components,
+               names=partial(_coupled_names, name), components=_coupled_components,
                refusal="the coupled problems are solved on voxel images (the FFT solver, "
                        "periodic conditions), not on meshes") for name in COUPLINGS),
     _harmonic("dynamic_stiffness", _dynamic_stiffness),

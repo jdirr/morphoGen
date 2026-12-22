@@ -506,6 +506,7 @@ def test_rve_statistics_of_the_constants_of_a_coupling(tmp_path):
     for bad, match in (
         ("piezoelectric.e99", "unknown result 'e99'"),
         ("piezoelectric.e33.kubc", "periodic conditions"),
+        ("piezoelectric.A33", "unknown result 'A33'"),  # (no phase expands)
         ("piezomagnetic.q33", "unknown value"),
     ):
         with pytest.raises(ConfigError, match=match):
