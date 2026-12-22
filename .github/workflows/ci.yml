@@ -51,7 +51,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - run: python -m pip install ".[docs]"
+      - run: python -m pip install ".[docs,test]"
+      - name: The packages found (a test would skip one that is not)
+        run: python -c "import sphinx"
+      - name: The tests of the pages, with Sphinx
+        run: |
+          cd tests && python -m pytest -q -p no:cacheprovider --rootdir .. -c ../pyproject.toml \
+            -rs test_doc_pages.py
       - name: The documentation site, warnings as errors
         run: python -m sphinx -b html -W --keep-going -q docs site
       - name: Keep the site, to download from the page of the run
