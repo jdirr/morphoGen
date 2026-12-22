@@ -131,10 +131,6 @@ class OpenRadioss:
         return out
 
 
-def _executable(path: Path) -> bool:
-    return path.is_file() and (sys.platform == "win32" or os.access(path, os.X_OK))
-
-
 def _make_executable(folder: Path) -> None:
     """Restore the permission to run the programs of a folder (an archive unpacked
     without its permission bits)."""

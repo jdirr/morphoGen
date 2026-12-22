@@ -265,11 +265,6 @@ def world_function(
 
 
 @njit(cache=True)
-def _dot(S, i, j):
-    return S[i, 0] * S[j, 0] + S[i, 1] * S[j, 1] + S[i, 2] * S[j, 2]
-
-
-@njit(cache=True)
 def _keep(S, idx, m, tmp):
     """Keep the points ``idx[:m]`` of the simplex, in that order (``tmp``: scratch)."""
     for k in range(m):

@@ -134,11 +134,6 @@ def typical_poisson_polyhedron(rng, chord_intensity: float) -> np.ndarray:
         inner, rho = rho, 2.0 * rho
 
 
-def _box_vertices(edges) -> np.ndarray:
-    corners = np.array([[i, j, k] for i in (-0.5, 0.5) for j in (-0.5, 0.5) for k in (-0.5, 0.5)])
-    return corners * np.asarray(edges, dtype=float)
-
-
 # ----------------------------------------------------------------------------------
 # The union of polyhedra
 

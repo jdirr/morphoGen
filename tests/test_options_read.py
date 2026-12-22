@@ -4,6 +4,7 @@ the model to compare, handed it to a helper that did nothing of it, and rejected
 from __future__ import annotations
 
 import ast
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -45,3 +46,17 @@ def test_every_option_is_read_or_said_to_change_nothing():
     found = [f"{place} {function}: {option}" for place, owner, function, option in unread
              if owner is None or defined[function] == 1]  # fmt: skip
     assert not found, "options that nothing reads:\n" + "\n".join(found)
+
+
+def test_every_private_name_is_used():
+    """A private function, class or constant of a module that no other line of the library or
+    of its tests names is dead code."""
+    words, private = Counter(), []
+    for path in sorted([*ROOT.rglob("*.py"), *Path(__file__).parent.glob("*.py")]):
+        text = path.read_text(encoding="utf-8")
+        words.update(re.findall(r"\w+", text))
+        if path.is_relative_to(ROOT):
+            defined = re.findall(r"^(?:def |class )?(_[a-zA-Z]\w*)(?:\(| = |: |:$)", text, re.M)
+            private += [f"{path.relative_to(ROOT).as_posix()}: {name}" for name in defined]
+    unused = [found for found in private if words[found.split(": ")[1]] == 1]
+    assert len(private) > 1000 and not unused, "names that nothing uses:\n" + "\n".join(unused)

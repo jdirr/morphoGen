@@ -279,24 +279,6 @@ def _piece(a: np.ndarray, b: np.ndarray, interior: np.ndarray, tol: float):
 # -- the complex -----------------------------------------------------------------------------
 
 
-class _UnionFind:
-    def __init__(self, n: int):
-        self.parent = np.arange(n)
-
-    def find(self, i: int) -> int:
-        root = i
-        while self.parent[root] != root:
-            root = self.parent[root]
-        while self.parent[i] != root:
-            self.parent[i], i = root, self.parent[i]
-        return root
-
-    def union(self, i: int, j: int) -> None:
-        ri, rj = self.find(i), self.find(j)
-        if ri != rj:
-            self.parent[max(ri, rj)] = min(ri, rj)
-
-
 def _merge_points(points: np.ndarray, tol: float) -> np.ndarray:
     """Cluster index of each point (points closer than ``tol`` are merged)."""
     if len(points) == 0:

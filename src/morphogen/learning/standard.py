@@ -87,11 +87,6 @@ from morphogen.learning.networks import (
 NEWTON_TOL = 1e-10
 NEWTON_MAX = 60
 _ARMIJO = 1e-4
-#: The parameters of a model: of the free energy, of the rate-independent and of the
-#: viscous dissipation
-_PSI = ("U", "b", "w", "L")
-_PHI = ("B", "P", "C")
-_VISCOUS = ("M",)
 
 
 @njit(cache=True)

@@ -13,10 +13,6 @@ import math
 
 from morphogen._jit import njit
 
-#: Index pairs of the Voigt components
-_VI = (0, 1, 2, 1, 2, 0)
-_VJ = (0, 1, 2, 2, 0, 1)
-
 
 @njit(cache=True, inline="always")
 def matmul3(a, b, out):

@@ -291,15 +291,6 @@ def _real_irreps(group: Group, seed: int) -> list[Irrep]:
     return [found[i] for i in order]
 
 
-def _null(m: np.ndarray, tol: float = 1e-8) -> np.ndarray:
-    """Orthonormal basis of the null space of ``m``."""
-    if m.size == 0:
-        return np.eye(m.shape[1])
-    _, s, vt = np.linalg.svd(m)
-    rank = int(np.sum(s > tol * max(1.0, float(s.max()) if s.size else 1.0)))
-    return vt[rank:].T
-
-
 def _key(basis: np.ndarray) -> bytes:
     p = basis @ basis.T
     return np.round(p, 6).tobytes()

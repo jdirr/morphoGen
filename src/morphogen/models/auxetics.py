@@ -363,11 +363,6 @@ class Cell:
         return self.graph.period
 
 
-def _ribs(points, pairs) -> np.ndarray:
-    pts = np.asarray(points, dtype=float)
-    return np.array([[pts[i], pts[j]] for i, j in pairs])
-
-
 def _reentrant(l, h, theta, t) -> Cell:
     s, c = math.sin(theta), math.cos(theta)
     p1, p2 = 2.0 * l * c, 2.0 * (h + l * s)

@@ -251,10 +251,6 @@ def _rounded_area(bu: float, bv: float, r: float) -> float:
     return 4.0 * bu * bv - (4.0 - math.pi) * r * r
 
 
-def _rounded_perimeter(bu: float, bv: float, r: float) -> float:
-    return 4.0 * (bu + bv) - (8.0 - 2.0 * math.pi) * r
-
-
 def _ray_to_boundary(angle: float, bu: float, bv: float, r: float) -> float:
     """The distance from the centre to the boundary of a rounded rectangle along ``angle``:
     on a flat side, or on the arc of a corner (by symmetry, in the first quadrant)."""

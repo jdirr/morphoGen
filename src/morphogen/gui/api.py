@@ -1191,7 +1191,6 @@ CMAPS = (
     "gray",
 )
 VIDEO_KINDS = ("field", "orthoslices", "turntable", "sweep", "run", "none")
-MAX_ELEMENTS_HINT = 200_000
 
 
 def _number(request: dict, key: str, default, low: float, high: float) -> float:
