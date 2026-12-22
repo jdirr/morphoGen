@@ -65,7 +65,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, read_config_file
+from morphogen.config import ConfigError, _check_keys, _read_source
 from morphogen.laser.design import METHODS, OBJECTIVES, SheetCase, optimize
 from morphogen.laser.heat import Beam
 from morphogen.laser.materials import SheetMaterial
@@ -142,13 +142,7 @@ class LaserConfig:
 
 def load_laser_config(source, *, base_dir=None) -> LaserConfig:
     """Validate a configuration (file path or mapping)."""
-    if isinstance(source, (str, Path)):
-        path = Path(source)
-        data = read_config_file(path)
-        base = path.parent if base_dir is None else Path(base_dir)
-    else:
-        data = dict(source)
-        base = Path.cwd() if base_dir is None else Path(base_dir)
+    data, base = _read_source(source, base_dir, "laser_sheet")
     _check_keys(
         "configuration",
         data,

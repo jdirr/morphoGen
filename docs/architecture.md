@@ -96,7 +96,9 @@ Model --generate(domain, seed)--> Microstructure: exact geometry, nothing discre
 
 1. `config.load_config` reads a configuration file (YAML, JSON or TOML) and checks it.
    It returns a `RunConfig`: the model, the domain, the voxels or the mesh, the measures,
-   the homogenization and the outputs.
+   the homogenization and the outputs. The files of the other commands (`laser`, `lattice`,
+   `optimize`, `structure`, `learn`) have their own loaders; `config.FILE_KINDS` lists the
+   kinds of files, the section that tells each and its command.
 2. `pipeline.run` lists the realizations as items. Each item has a seed derived from the
    seed of the run (`seeding`), so the results do not depend on how the items are spread.
    `parallel` runs the items in processes, in the tasks of a job array or on MPI ranks.

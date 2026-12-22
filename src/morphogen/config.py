@@ -717,6 +717,34 @@ class RunConfig:
     base: Path | None = field(default=None, init=False, repr=False, compare=False)
 
 
+#: The kinds of configuration files: the section that tells each of them, what the file
+#: describes and the command that runs it. The first of these sections that a file has
+#: decides (a laser sheet and a lattice may have an ``optimization`` too).
+FILE_KINDS = {
+    "model": ("the generation of a microstructure", "run"),
+    "laser_sheet": ("a laser-architectured sheet", "laser"),
+    "lattice": ("a lattice structure", "lattice"),
+    "fracture_design": ("the fracture design of a cell", "optimize"),
+    "optimization": ("a topology optimization", "optimize"),
+    "structure": ("the analysis of a structure", "structure"),
+    "learning": ("the learning of a behaviour", "learn"),
+}
+
+
+def file_kind(data: dict) -> str | None:
+    """The kind of a configuration (its section in :data:`FILE_KINDS`), None if it is none
+    of them."""
+    return next((kind for kind in FILE_KINDS if kind in data), None)
+
+
+def _check_kind(data: dict, kind: str) -> None:
+    """The configuration of another command refused, with the name of that command."""
+    found = file_kind(data)
+    if found not in (None, kind):
+        what, command = FILE_KINDS[found]
+        raise ConfigError(f"this is {what}: run it with 'morphogen {command}'")
+
+
 def read_config_file(path) -> dict:
     """The mapping of a configuration file (.yaml, .yml, .json or .toml); :class:`ConfigError` if it
     cannot be read."""
@@ -737,6 +765,18 @@ def read_config_file(path) -> dict:
     if not isinstance(data, dict):
         raise ConfigError(f"{path}: the configuration must be a mapping")
     return data
+
+
+def _read_source(source, base_dir, kind: str) -> tuple[dict, Path]:
+    """The mapping of a configuration of a kind of :data:`FILE_KINDS`, given as a file or as
+    a mapping, and the folder of its relative paths: ``base_dir``, or by default that of the
+    file (the current one for a mapping)."""
+    if isinstance(source, (str, Path)):
+        data, base = read_config_file(source), Path(source).parent
+    else:
+        data, base = dict(source), Path.cwd()
+    _check_kind(data, kind)
+    return data, base if base_dir is None else Path(base_dir)
 
 
 def _voxels(data) -> VoxelSpec:
@@ -3594,13 +3634,7 @@ def _coextrusion(data, model, domain: Domain) -> dict | None:
 
 def load_config(source, *, base_dir=None) -> RunConfig:
     """Validate a configuration given as a file path or a mapping."""
-    if isinstance(source, (str, Path)):
-        path = Path(source)
-        data = read_config_file(path)
-        base = path.parent if base_dir is None else Path(base_dir)
-    else:
-        data = dict(source)
-        base = Path.cwd() if base_dir is None else Path(base_dir)
+    data, base = _read_source(source, base_dir, "model")
     allowed = {
         "model",
         "domain",
@@ -3620,12 +3654,6 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         "strand_mechanics",
         "coextrusion",
     }
-    if "lattice" in data and "model" not in data:
-        raise ConfigError("this is a lattice structure: run it with 'morphogen lattice'")
-    if ("optimization" in data or "fracture_design" in data) and "model" not in data:
-        raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
-    if "structure" in data and "model" not in data:
-        raise ConfigError("this is the analysis of a structure: run it with 'morphogen structure'")
     _check_keys("configuration", data, allowed, {"model"})
     try:
         model = model_from_config(_model_paths(data["model"], base))

@@ -42,6 +42,8 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from morphogen.config import FILE_KINDS, file_kind
+
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "gallery.md"
 IMAGES = ROOT / "docs" / "_static" / "gallery"
@@ -1054,55 +1056,20 @@ def config(name: str) -> dict:
     return yaml.safe_load((TEMPLATES / f"{name}.yaml").read_text(encoding="utf-8"))
 
 
-def is_laser(spec: dict) -> bool:
-    return "laser_sheet" in spec
-
-
-def is_structure(spec: dict) -> bool:
-    return "structure" in spec
-
-
-def is_lattice(spec: dict) -> bool:
-    return "lattice" in spec
-
-
-def is_optimization(spec: dict) -> bool:
-    return (
-        ("optimization" in spec or "fracture_design" in spec)
-        and "model" not in spec
-        and (not is_laser(spec))
-        and (not is_structure(spec))
-        and (not is_lattice(spec))
-    )
-
-
-def is_fracture_design(spec: dict) -> bool:
-    return "fracture_design" in spec
-
-
 def commands(name: str, spec: dict) -> list[str]:
     """The commands that reproduce a template: its file, then its run."""
-    out = [f"morphogen template {name} -o {name}.yaml"]
-    if is_laser(spec):
-        out.append(f"morphogen laser {name}.yaml")
-    elif is_structure(spec):
-        out.append(f"morphogen structure {name}.yaml")
-    elif is_lattice(spec):
-        out.append(f"morphogen lattice {name}.yaml")
-    elif is_optimization(spec):
-        out.append(f"morphogen optimize {name}.yaml")
-    elif spec.get("seed") is None and name in RANDOM_WITHOUT_SEED:
-        out.append(f"morphogen run {name}.yaml --seed {SEED}")
-    else:
-        out.append(f"morphogen run {name}.yaml")
-    return out
+    _, command = FILE_KINDS[file_kind(spec)]
+    run = f"morphogen {command} {name}.yaml"
+    if command == "run" and spec.get("seed") is None and name in RANDOM_WITHOUT_SEED:
+        run += f" --seed {SEED}"
+    return [f"morphogen template {name} -o {name}.yaml", run]
 
 
 def needs(spec: dict) -> list[str]:
     """The optional parts that a template needs besides the core."""
     outputs = spec.get("outputs") or {}
     out = []
-    if is_structure(spec):
+    if file_kind(spec) == "structure":
         out.append("gmsh (extra `cad`)")
     homogenization = spec.get("homogenization") or {}
     if "mesh" in spec or "conforming_mesh" in outputs:
@@ -1218,7 +1185,7 @@ def realization(name: str):
 
     path = TEMPLATES / f"{name}.yaml"
     spec = config(name)
-    if is_optimization(spec):
+    if file_kind(spec) == "optimization":
         from morphogen.optimization.run import load_optimization_config
 
         cfg = load_optimization_config(path)
@@ -2093,17 +2060,11 @@ def render_result(name: str) -> tuple[int, float]:
 def render(name: str) -> tuple[int, float]:
     """The image of a template written; its size in bytes and the time taken."""
     t0 = time.perf_counter()
-    if is_laser(config(name)):
-        size = save_png(laser_image(name), IMAGES / f"{name}.png")
-        return size, time.perf_counter() - t0
-    if is_fracture_design(config(name)):
-        size = save_png(fracture_design_image(name), IMAGES / f"{name}.png")
-        return size, time.perf_counter() - t0
-    if is_structure(config(name)):
-        size = save_png(structure_image(name), IMAGES / f"{name}.png")
-        return size, time.perf_counter() - t0
-    if is_lattice(config(name)):
-        size = save_png(lattice_image(name), IMAGES / f"{name}.png")
+    images = {"laser_sheet": laser_image, "fracture_design": fracture_design_image,
+              "structure": structure_image, "lattice": lattice_image}  # fmt: skip
+    kind = file_kind(config(name))
+    if kind in images:
+        size = save_png(images[kind](name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
     micro = realization(name)
     rgba = image(micro, surface=name in SURFACE, section=_studied_section(name, micro),
@@ -2119,7 +2080,7 @@ def _studied_section(name: str, micro):
     from morphogen.config import load_config
 
     spec = config(name)
-    if is_laser(spec) or is_optimization(spec) or is_structure(spec) or is_lattice(spec):
+    if file_kind(spec) != "model":
         return None
     voxels = load_config(spec).voxels
     if voxels is None or voxels.section is None:

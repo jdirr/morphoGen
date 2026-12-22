@@ -189,10 +189,10 @@ def optimize_options(p) -> None:
 
 def cmd_optimize(args) -> int:
     """Topology optimization of a periodic cell from a configuration file."""
-    from morphogen.config import read_config_file
+    from morphogen.config import file_kind, read_config_file
     from morphogen.optimization.run import load_optimization_config, run_optimization
 
-    if "fracture_design" in read_config_file(args.config):
+    if file_kind(read_config_file(args.config)) == "fracture_design":
         return cmd_fracture_design(args)
     cfg = load_optimization_config(args.config)
     if args.output is not None:

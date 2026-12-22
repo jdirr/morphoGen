@@ -615,15 +615,9 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     the page *Configuration* of the documentation shows one."""
     from pathlib import Path
 
-    from morphogen.config import ConfigError, _check_keys, _list_of, read_config_file
+    from morphogen.config import ConfigError, _check_keys, _list_of, _read_source
 
-    if isinstance(source, (str, Path)):
-        path = Path(source)
-        data = read_config_file(path)
-        base = path.parent if base_dir is None else Path(base_dir)
-    else:
-        data = dict(source)
-        base = Path.cwd() if base_dir is None else Path(base_dir)
+    data, base = _read_source(source, base_dir, "fracture_design")
     _check_keys(
         "configuration",
         data,

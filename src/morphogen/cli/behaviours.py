@@ -68,6 +68,7 @@ def learn_options(p) -> None:
 def cmd_learn(args) -> int:
     """A behaviour learned from data (:mod:`morphogen.learning`) of a configuration file:
     the data, the training, the errors, the file of the model."""
+    from morphogen.config import _check_kind
     from morphogen.learning import learn
 
     path = Path(args.config)
@@ -75,6 +76,9 @@ def cmd_learn(args) -> int:
     cfg = loaded.get("learning", loaded) if isinstance(loaded, dict) else None
     if not isinstance(cfg, dict):
         raise ValueError(f"{path}: a mapping of the learning (or a 'learning' mapping)")
+    model = cfg.get("model")
+    if not isinstance(model, dict) or "type" in model:  # the model learned has a kind, no type
+        _check_kind(loaded, "learning")
     cfg = dict(cfg)
     # the files of the command line from the current directory, those of the file from it
     for key, value in (("output", args.output), ("save_data", args.data)):

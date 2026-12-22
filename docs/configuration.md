@@ -7,6 +7,12 @@ and `morphogen template` gives a configuration to start from for every example o
 
 ## Configuration files
 
+The section that a file holds tells its kind, and the command that runs it: `model` (the
+generation of a microstructure, `morphogen run`), `laser_sheet` (`morphogen laser`),
+`lattice` (`morphogen lattice`), `optimization` or `fracture_design` (`morphogen optimize`),
+`structure` (`morphogen structure`), `learning` (`morphogen learn`). A command given the file
+of another one names it. The file of a run:
+
 ```yaml
 model:                 # required: type + parameters (morphogen models <type>)
   type: boolean_spheres

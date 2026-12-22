@@ -65,7 +65,7 @@ import numpy as np
 
 from morphogen import io
 from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, _list_of, read_config_file
+from morphogen.config import ConfigError, _check_keys, _list_of, _read_source
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
 from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density
@@ -141,13 +141,7 @@ class OptimizationConfig:
 
 def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
     """Validate an optimization configuration (file path or mapping)."""
-    if isinstance(source, (str, Path)):
-        path = Path(source)
-        data = read_config_file(path)
-        base = path.parent if base_dir is None else Path(base_dir)
-    else:
-        data = dict(source)
-        base = Path.cwd() if base_dir is None else Path(base_dir)
+    data, base = _read_source(source, base_dir, "optimization")
     _check_keys(
         "configuration",
         data,

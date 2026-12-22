@@ -95,7 +95,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, read_config_file
+from morphogen.config import ConfigError, _check_keys, _read_source
 
 #: The keys of the section ``structure`` and of its parts
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",
@@ -250,13 +250,7 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     from morphogen.structures.conditions import Condition
     from morphogen.structures.exports import FIELD_FORMATS, SOLVERS
 
-    if isinstance(source, (str, Path)):
-        path = Path(source)
-        data = read_config_file(path)
-        base = path.parent if base_dir is None else Path(base_dir)
-    else:
-        data = dict(source)
-        base = Path.cwd() if base_dir is None else Path(base_dir)
+    data, base = _read_source(source, base_dir, "structure")
     _check_keys("configuration", data, {"structure", "outputs", "version", "threads"},
                 {"structure"})  # fmt: skip
     sec = dict(data["structure"] or {})

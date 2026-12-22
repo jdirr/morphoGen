@@ -11,8 +11,28 @@ import yaml
 import morphogen as mg
 from morphogen import cli, pipeline
 from morphogen.cli.catalog import read_templates
-from morphogen.config import ConfigError, load_config
+from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config
+from morphogen.laser import load_laser_config
+from morphogen.lattices.run import load_lattice_config
 from morphogen.optimization import OBJECTIVES, load_optimization_config
+from morphogen.optimization.fracture import load_fracture_config
+from morphogen.structures.run import load_structure_config
+
+#: The loader of each kind of configuration file of the templates, and what it must give
+LOADERS = {
+    "model": (load_config, lambda cfg: cfg.model.name in mg.list_models()),
+    "laser_sheet": (load_laser_config, lambda cfg: cfg.case.material.name),
+    "lattice": (load_lattice_config, lambda cfg: cfg.conditions and cfg.structure.n_struts),
+    "fracture_design": (
+        load_fracture_config,
+        lambda cfg: cfg.settings["objective"] in ("work", "peak", "modulus"),
+    ),
+    "optimization": (
+        load_optimization_config,
+        lambda cfg: cfg.optimization.objective in OBJECTIVES,
+    ),
+    "structure": (load_structure_config, lambda cfg: cfg.conditions),
+}
 
 
 def _small(name: str, tmp_path) -> dict:
@@ -35,44 +55,28 @@ def test_all_templates_are_valid(tmp_path):
     } <= set(templates)
     for name, text in templates.items():
         data = yaml.safe_load(text)
-        if "laser_sheet" in data:
-            from morphogen.laser.run import load_laser_config
+        load, right = LOADERS[file_kind(data)]
+        assert right(load(data, base_dir=tmp_path)), name
 
-            cfg = load_laser_config(data, base_dir=tmp_path)
-            assert cfg.case.material.name, name
-            continue
-        if "lattice" in data:
-            from morphogen.lattices.run import load_lattice_config
 
-            cfg = load_lattice_config(data, base_dir=tmp_path)
-            assert cfg.conditions and cfg.structure.n_struts, name
-            with pytest.raises(ConfigError, match="morphogen lattice"):
-                load_config(data)
-            continue
-        if "structure" in data:
-            from morphogen.structures.run import load_structure_config
+#: A file of a kind that has no template
+FILES = {"learning": "learning: {material: {young: 1.0, poisson: 0.3}}\n"}
 
-            cfg = load_structure_config(data, base_dir=tmp_path)
-            assert cfg.conditions, name
-            with pytest.raises(ConfigError, match="morphogen structure"):
-                load_config(data)
-            continue
-        if "optimization" in data:
-            opt = load_optimization_config(data, base_dir=tmp_path)
-            assert opt.optimization.objective in OBJECTIVES, name
-            with pytest.raises(ConfigError, match="morphogen optimize"):
-                load_config(data)
-            continue
-        if "fracture_design" in data:
-            from morphogen.optimization.fracture import load_fracture_config
 
-            design = load_fracture_config(data, base_dir=tmp_path)
-            assert design.settings["objective"] in ("work", "peak", "modulus"), name
-            with pytest.raises(ConfigError, match="morphogen optimize"):
-                load_config(data)
-            continue
-        cfg = load_config(data, base_dir=tmp_path)
-        assert cfg.model.name in mg.list_models(), name
+@pytest.mark.parametrize("kind", FILE_KINDS)
+def test_a_file_of_another_command_names_its_own(kind, tmp_path, capsys):
+    """Every command that runs a configuration, given a file of another one, names the
+    command of the file: ``morphogen run`` sent the laser sheets to ``morphogen optimize``,
+    which answered with a list of keys."""
+    files = [t for t in read_templates().values() if file_kind(yaml.safe_load(t)) == kind]
+    command = FILE_KINDS[kind][1]
+    others = {name for _, name in FILE_KINDS.values()} - {command}
+    for text in files[:9] or [FILES[kind]]:
+        (tmp_path / "file.yaml").write_text(text, encoding="utf-8")
+        for other in sorted(others):
+            assert cli.main([other, str(tmp_path / "file.yaml")]) == 2, other
+            assert f"run it with 'morphogen {command}'" in capsys.readouterr().err, other
+    assert [p.name for p in tmp_path.iterdir()] == ["file.yaml"]
 
 
 def test_config_formats_and_errors(tmp_path):

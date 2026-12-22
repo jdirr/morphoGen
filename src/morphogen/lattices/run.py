@@ -60,7 +60,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, read_config_file
+from morphogen.config import ConfigError, _check_keys, _read_source
 
 TOP = {
     "lattice",
@@ -191,13 +191,7 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
     from morphogen.lattices.joints import JOINTS
     from morphogen.lattices.optimization import METHODS, OBJECTIVES, PARAMETERIZATIONS
 
-    if isinstance(source, (str, Path)):
-        path = Path(source)
-        data = read_config_file(path)
-        base = path.parent if base_dir is None else Path(base_dir)
-    else:
-        data = dict(source)
-        base = Path.cwd() if base_dir is None else Path(base_dir)
+    data, base = _read_source(source, base_dir, "lattice")
     _check_keys("configuration", data, TOP, {"lattice"})
     try:
         structure = structure_from_config(dict(data["lattice"] or {}))
