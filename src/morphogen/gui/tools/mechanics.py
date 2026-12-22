@@ -146,6 +146,7 @@ ZMAT_EXAMPLE = """***behavior gen_evp
 HYPERELASTIC = (
     ("neo_hookean", "neo-Hookean: mu (blank: the shear modulus of the elastic constants)"),
     ("mooney_rivlin", "Mooney-Rivlin: c10, c01 (then c20, c11, c02, c30, c21, c12, c03)"),
+    ("polynomial", "polynomial (Rivlin): c10, c01, c20, c11, c02, c30... up to c06"),
     ("yeoh", "Yeoh: c10, c20, c30"),
     ("arruda_boyce", "Arruda-Boyce (series): mu, locking stretch"),
     ("eight_chain", "eight chains (inverse Langevin): mu, locking stretch"),
@@ -156,11 +157,20 @@ HYPERELASTIC = (
     ("holzapfel", "Holzapfel-Gasser-Ogden: mu, k1, k2, kappa (and the fibres)"),
     ("blatz_ko", "Blatz-Ko (compressible): mu, f"),
     ("hyperfoam", "hyperfoam (compressible): pairs mu, alpha"),
+    ("saint_venant_kirchhoff", "Saint-Venant-Kirchhoff: the elastic constants above"),
 )
+
+
+def _rivlin(order: int) -> tuple[str, ...]:
+    """The coefficients ``cij`` of a polynomial of Rivlin, by increasing order ``i + j``."""
+    return tuple(f"c{n - j}{j}" for n in range(1, order + 1) for j in range(n + 1))
+
+
 #: (the least number of them: the others have defaults)
 HYPERELASTIC_PARAMETERS = {
     "neo_hookean": (("mu",), 1),
-    "mooney_rivlin": (("c10", "c01", "c20", "c11", "c02", "c30", "c21", "c12", "c03"), 2),
+    "mooney_rivlin": (_rivlin(3), 2),
+    "polynomial": (_rivlin(6), 1),
     "yeoh": (("c10", "c20", "c30"), 1),
     "arruda_boyce": (("mu", "lock"), 2),
     "eight_chain": (("mu", "lock"), 2),
@@ -169,6 +179,7 @@ HYPERELASTIC_PARAMETERS = {
     "fung": (("mu", "b"), 2),
     "holzapfel": (("mu", "k1", "k2", "kappa"), 3),
     "blatz_ko": (("mu", "f"), 1),
+    "saint_venant_kirchhoff": ((), 0),
 }
 VISCOELASTIC = {"behaviour": "viscoelastic"}
 HYPER = {"behaviour": "hyperelastic"}
@@ -1249,7 +1260,7 @@ def _hyperelastic(p: dict, base: dict) -> dict:
             raise ValueError("Mullins softening: r, m, β")
         extra["mullins"] = mullins
     if not values:
-        if model != "neo_hookean":
+        if model not in ("neo_hookean", "saint_venant_kirchhoff"):
             raise ValueError(f"parameters of the energy: those of {model.replace('_', ' ')}")
         return {**base, "hyperelasticity": {"model": model, **extra}}
     if model in ("ogden", "hyperfoam"):
@@ -1258,7 +1269,7 @@ def _hyperelastic(p: dict, base: dict) -> dict:
     else:
         names, least = HYPERELASTIC_PARAMETERS[model]
         if not least <= len(values) <= len(names):
-            raise ValueError(f"parameters of the energy: {', '.join(names)}")
+            raise ValueError(f"parameters of the energy: {', '.join(names) or 'none'}")
         law = {"model": model, **dict(zip(names, values, strict=False))}
     if model == "holzapfel":
         fibres = [float(v) for v in p.get("hyper_fibres") or []]
@@ -3680,7 +3691,12 @@ _PLATE_UNITS = [
         "choice",
         "GPa",
         label="unit of the moduli",
-        choices=(("GPa", "gigapascal"), ("MPa", "megapascal"), ("Pa", "pascal")),
+        choices=(
+            ("GPa", "gigapascal"),
+            ("MPa", "megapascal"),
+            ("kPa", "kilopascal"),
+            ("Pa", "pascal"),
+        ),
         doc="for the sound transmission of the panel (SI units)",
     ),
     Field(
@@ -4348,7 +4364,7 @@ def plate_stability(p: dict, ctx) -> dict:
 #: The metres of the units of length of the acoustics of panels
 METRES = {"mm": 1e-3, "um": 1e-6, "m": 1.0}
 #: The pascals of the units of the moduli
-PASCALS = {"GPa": 1e9, "MPa": 1e6, "Pa": 1.0}
+PASCALS = {"GPa": 1e9, "MPa": 1e6, "kPa": 1e3, "Pa": 1.0}
 
 
 def _sound(ctx, result: dict, unit, moduli, loss: float, faces=None) -> dict:

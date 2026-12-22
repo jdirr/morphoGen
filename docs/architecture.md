@@ -630,6 +630,11 @@ python tools/refresh.py                  # the files written from the code, writ
   check the inputs, runs and outputs without the real programs.
 * **The interface.** Its tests check what its tools pass to the library and return, on
   small problems. The tests of the library check the physics.
+* **What the user gives.** `test_cli_options.py` checks that every command declares the
+  options that it reads. `test_choices.py` compares the choices of the commands, of the
+  forms and of the configurations with the constants of the library: a list that differs
+  from one on purpose goes in its table, with the reason. `test_config_cli.py` puts wrong
+  values in the templates: each is refused by its name.
 * **The documentation.** `test_tutorial.py`, `test_cases.py`, `test_howto.py` and
   `test_physics_guide.py` run the snippets of the pages, the tutorials and case studies
   at smaller sizes. `test_benchmarks.py` checks the definitions, references and results

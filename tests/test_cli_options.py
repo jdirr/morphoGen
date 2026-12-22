@@ -5,6 +5,7 @@ import argparse
 import ast
 import inspect
 import json
+import re
 import textwrap
 
 import numpy as np
@@ -102,6 +103,38 @@ def test_an_option_of_several_values_keeps_those_of_each_use():
 
 
 PHASES = ["--material", "0=young:1,poisson:0.3", "--material", "1=young:10,poisson:0.3"]
+
+
+def test_the_help_announces_the_default_of_an_option():
+    """indent does ten steps: its help said twenty, the default of compress."""
+    seen = 0
+    for parser in _parsers(ROOT):
+        for action in parser._actions:
+            said = re.search(r"\(default ([\d.e+-]+)[\s:);,]", action.help or "")
+            if said and isinstance(action.default, (int, float)):
+                assert float(said[1]) == float(action.default), (parser.prog, action.option_strings)
+                seen += 1
+    assert seen > 20
+
+
+def test_the_options_of_a_figure_reach_every_bitmap():
+    """The field, the size and the colours of a mesh were dropped for .tiff and .jpeg, which
+    the library writes like .tif and .jpg."""
+    from morphogen.cli.views import _export_options
+    from morphogen.viz.export import BITMAP
+
+    options = ["--field", "phase", "--size", "300", "200", "--cmap", "magma"]
+    for suffix in BITMAP:
+        args = ROOT.parse_args(["export", "mesh.vtu", f"view{suffix}", *options])
+        given = _export_options(box_mesh((1, 1, 1)), {}, args, False)
+        assert given["field"] == "phase" and given["size"] == (300, 200), suffix
+        assert given["cmap"] == "magma", suffix
+
+
+def test_the_beams_of_the_interface_have_the_same_names():
+    for name in ("euler-bernoulli", "euler_bernoulli"):  # the second in the interface
+        args = ROOT.parse_args(["frame-stiffness", "network.yaml", "--beams", name])
+        assert args.beams == "euler-bernoulli"
 
 
 def test_two_loadings_are_two_runs(tmp_path, capsys):

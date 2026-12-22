@@ -34,6 +34,7 @@ def frame_stiffness_options(p) -> None:
     )
     p.add_argument(
         "--beams",
+        type=lambda name: name.replace("_", "-"),  # written euler_bernoulli in the interface
         choices=BEAM_THEORIES,
         default="euler-bernoulli",
         help="Euler-Bernoulli beams (default), or Timoshenko beams (shear stiffness kappa G A)",

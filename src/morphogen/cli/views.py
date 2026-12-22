@@ -107,6 +107,7 @@ def _export_options(obj, arrays: dict, args, video: bool) -> dict:
     from morphogen.image import VoxelImage
     from morphogen.mesh.tetra import TetMesh
     from morphogen.models.base import Microstructure
+    from morphogen.viz.export import BITMAP
 
     def given(**kw) -> dict:
         return {k: v for k, v in kw.items() if v is not None}
@@ -151,9 +152,7 @@ def _export_options(obj, arrays: dict, args, video: bool) -> dict:
             options.update(given(frames=args.frames, size=side, cmap=args.cmap, vmin=lo, vmax=hi))
         else:
             options.update(given(phase=args.phase, frames=args.frames, size=pixels))
-    elif isinstance(obj, TetMesh) and (
-        video or Path(args.output).suffix.lower() in (".png", ".tif", ".jpg")
-    ):
+    elif isinstance(obj, TetMesh) and (video or Path(args.output).suffix.lower() in BITMAP):
         field = None
         if args.field:
             field = "phase" if args.field == "phase" else array(args.field)

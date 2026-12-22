@@ -44,6 +44,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen import io
 from morphogen.automata.lattice import kernel_sum, offsets
 from morphogen.fracture.disorder import Disorder
 from morphogen.fracture.pfczm import OBJECTIVES, CohesiveSolid, FractureCell, path_gradient
@@ -579,7 +580,8 @@ FRACTURE_SETTINGS = {
     "certify",
     "motifs",
 }
-IMAGE_FORMATS = ("vti", "vtk", "mhd", "npz", "npy", "tif", "tiff", "raw")
+#: The formats of the images of a design: those that :func:`morphogen.io.save_image` writes
+IMAGE_FORMATS = (*io.IMAGE_FORMATS, "tiff")
 
 
 @dataclass
@@ -714,7 +716,7 @@ def run_fracture_design(cfg: FractureDesignConfig, callback=None):
     folder)``."""
     import json
 
-    from morphogen import io, pipeline
+    from morphogen import pipeline
     from morphogen._utils import to_jsonable
     from morphogen.image import VoxelImage
 
@@ -746,19 +748,6 @@ def run_fracture_design(cfg: FractureDesignConfig, callback=None):
         motifs = nearest_motif(binary, width=width)
     outdir = cfg.directory
     outdir.mkdir(parents=True, exist_ok=True)
-    h = width / binary.shape[0]
-    image = VoxelImage(binary[..., None], spacing=(h, h, h), periodic=True, name="solid")
-    for fmt in cfg.image:
-        io.save_image(image, outdir / f"{cfg.name}.{fmt}")
-    if cfg.density:
-        dens = VoxelImage(
-            design.density[..., None].astype(np.float32),
-            spacing=(h, h, h),
-            periodic=True,
-            name="density",
-        )
-        for fmt in cfg.density:
-            io.save_image(dens, outdir / f"{cfg.name}_density.{fmt}")
     rows = [
         dict(zip(design.history, values, strict=True))
         for values in zip(*design.history.values(), strict=True)
@@ -790,6 +779,14 @@ def run_fracture_design(cfg: FractureDesignConfig, callback=None):
     (outdir / "fracture_design.json").write_text(
         json.dumps(to_jsonable(data), indent=2) + "\n", encoding="utf-8"
     )
+    h = width / binary.shape[0]  # the images last: the results are kept if one fails
+    image = VoxelImage(binary[..., None], spacing=(h, h, h), periodic=True, name="solid")
+    for fmt in cfg.image:
+        io.save_image(image, outdir / f"{cfg.name}.{fmt}")
+    if cfg.density:
+        dens = image.with_data(design.density[..., None].astype(np.float32), name="density")
+        for fmt in cfg.density:
+            io.save_image(dens, outdir / f"{cfg.name}_density.{fmt}")
     return design, rose, motifs, outdir
 
 

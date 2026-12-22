@@ -71,8 +71,9 @@ def _contact_report(args, mesh, values: dict, rows: list, curve: str, lines: lis
     return 0
 
 
-def _contact_options(p) -> None:
-    """The options that the tests of contact share: the sample, the loading, the files."""
+def _contact_options(p, steps: int) -> None:
+    """The options that the tests of contact share: the sample, the loading (in ``steps``
+    steps by default), the files."""
     p.add_argument(
         "sample",
         help="geometry (.json, meshed with --size) or tetrahedral mesh (.vtu, .mesh) of the "
@@ -84,7 +85,8 @@ def _contact_options(p) -> None:
                    help="the axis of the test (default 2: z)")  # fmt: skip
     p.add_argument("--friction", type=float, default=0.0,
                    help="Coulomb's coefficient of friction (default 0)")  # fmt: skip
-    p.add_argument("--steps", type=int, default=20, help="steps of the loading (default 20)")
+    p.add_argument("--steps", type=int, default=steps,
+                   help=f"steps of the loading (default {steps})")  # fmt: skip
     p.add_argument("--small", action="store_true",
                    help="small strains (default: finite strains)")  # fmt: skip
     p.add_argument("--curve", help="file of the curve (.csv; default: <sample>_<test>.csv)")
@@ -95,7 +97,7 @@ def _contact_options(p) -> None:
 
 
 def compress_options(p) -> None:
-    _contact_options(p)
+    _contact_options(p, steps=20)
     p.add_argument("--strain", type=float, required=True,
                    help="nominal strain at the end, negative: the approach of the platens over "
                    "the height of the sample (-0.2: compressed by 20 %%)")  # fmt: skip
@@ -158,7 +160,7 @@ def cmd_compress(args) -> int:
 
 
 def indent_options(p) -> None:
-    _contact_options(p)
+    _contact_options(p, steps=10)
     p.add_argument("--depth", type=float, required=True, help="depth of the indentation")
     p.add_argument("--indenter", choices=("sphere", "cone"), default="sphere")
     p.add_argument("--radius", type=float, help="radius of the sphere")
@@ -175,7 +177,7 @@ def indent_options(p) -> None:
     p.add_argument("--poisson", type=float,
                    help="Poisson's ratio of the sample, to read the modulus of a sphere with "
                    "the rigid base under the sample (a layer of finite thickness)")  # fmt: skip
-    p.set_defaults(func=cmd_indent, steps=10)
+    p.set_defaults(func=cmd_indent)
 
 
 def cmd_indent(args) -> int:

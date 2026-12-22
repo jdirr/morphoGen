@@ -222,6 +222,17 @@ def test_viscoelastic_hyperelastic_and_damaged_points(tmp_path):
     five = {**two, "hyper_parameters": "0.15, 0.04, 0.01, 0.002, 0.001"}
     stiffer = _run(session, "point", five)["values"]["S11"]
     assert stiffer > _run(session, "point", two)["values"]["S11"]
+    # the general polynomial has the same first coefficients, and takes those of higher order
+    rivlin = {**five, "hyper_model": "polynomial"}
+    assert _run(session, "point", rivlin)["values"]["S11"] == pytest.approx(stiffer, rel=1e-12)
+    tenth = {**rivlin, "hyper_parameters": "0.15, 0.04, 0.01, 0.002, 0.001, 0, 0, 0, 0, 0.001"}
+    assert _run(session, "point", tenth)["values"]["S11"] > stiffer
+    # Saint-Venant and Kirchhoff: E l (l^2 - 1) / 2 along a tension, from the constants alone
+    svk = {**stretch, "hyper_model": "saint_venant_kirchhoff"}
+    assert _run(session, "point", svk)["values"]["S11"] == pytest.approx(
+        E * 1.5 * (1.5**2 - 1) / 2, rel=1e-6
+    )
+    assert "none" in _error(session, "point", {**svk, "hyper_parameters": "0.4"})
     chains = {**rubber, "hyper_model": "eight_chain", "hyper_parameters": f"{mu}, 3.0"}
     u = (1.5**2 + 2 / 1.5) / (3 * 3.0**2)  # the square of the stretch of the chains / lock^2
     locking = 2 * (1.5 - 1 / 1.5**2) * mu / 6 * (3 - u) / (1 - u)

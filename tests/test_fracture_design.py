@@ -248,6 +248,32 @@ def test_checkpoint_and_resume(tmp_path):
         optimize_fracture((12, 12), iterations=3, checkpoint=state, resume=True, **kw)
 
 
+def test_the_results_are_written_before_the_images(tmp_path, monkeypatch, capsys):
+    """Like the optimizations: a format that cannot be written refused at once, the results
+    kept when an image cannot be written."""
+    from morphogen import cli
+    from morphogen.optimization import fracture
+
+    design = {"grid": 8, "iterations": 1, "batch": 1, "path": {"steps": 3, "sweeps": 1}}
+    config = {"fracture_design": design,
+              "outputs": {"directory": str(tmp_path / "out"), "density": ["raw"]}}  # fmt: skip
+    path = tmp_path / "design.json"
+    path.write_text(json.dumps(config), encoding="utf-8")
+    assert cli.main(["optimize", str(path)]) == 2
+    assert "outputs.density" in capsys.readouterr().err and not (tmp_path / "out").exists()
+
+    def full(*args, **kwargs):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(fracture.io, "save_image", full)
+    config["outputs"]["density"] = "vti"
+    path.write_text(json.dumps(config), encoding="utf-8")
+    assert cli.main(["optimize", str(path)]) == 2
+    assert "No space left" in capsys.readouterr().err
+    files = {p.name for p in (tmp_path / "out").iterdir()}
+    assert files == {"history.csv", "fracture_design.json"}
+
+
 def test_configuration_and_command(tmp_path, capsys):
     """A section fracture_design run by morphogen optimize: the design, its history, its rose
     and its nearest motif written."""

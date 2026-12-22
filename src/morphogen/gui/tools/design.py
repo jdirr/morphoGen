@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from morphogen.automata.lattice import NEIGHBOURHOODS
 from morphogen.automata.tilings import LATTICES, PLANAR, QUASIPERIODIC
 from morphogen.gui.tools import Field, tab, tool
 
@@ -32,7 +33,7 @@ tab(
     [
         Field("source", "item", label="morphology", required=True),
         Field("cells", "int", 24, label="cells per edge", doc="of the target and of the runs"),
-        Field("neighbourhood", "choice", "moore", choices=("moore", "von_neumann", "edges")),
+        Field("neighbourhood", "choice", "moore", choices=NEIGHBOURHOODS),
         Field("lattice", "choice", "square", choices=LATTICES,
               doc="cells of the automaton: squares or cubes, triangles, hexagons, Penrose "
               "rhombi, Ammann-Beenker squares and rhombi (prisms in 3D), BCC or FCC Voronoi "

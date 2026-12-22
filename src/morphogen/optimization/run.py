@@ -79,7 +79,8 @@ from morphogen.optimization.intensity import IntensityDesign, IntensityOptimizat
 from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density
 from morphogen.optimization.units import UnitDesign, UnitOptimization
 
-IMAGE_FORMATS = ("vti", "vtk", "mhd", "npz", "npy", "tif", "tiff", "raw")
+#: The formats of the images of a design: those that :func:`morphogen.io.save_image` writes
+IMAGE_FORMATS = (*io.IMAGE_FORMATS, "tiff")
 SETTINGS = {
     "objective",
     "volume_fraction",
@@ -304,7 +305,7 @@ def _compliances(design: CellDesign) -> dict:
 
 
 def write_results(design: CellDesign, cfg: OptimizationConfig) -> Path:
-    """Write the design files, ``optimization.json`` and ``history.csv``."""
+    """Write ``optimization.json`` and ``history.csv``, then the files of the design."""
     from morphogen import pipeline
 
     outdir = cfg.directory
@@ -314,19 +315,8 @@ def write_results(design: CellDesign, cfg: OptimizationConfig) -> Path:
         image = micro.voxelize(shape=design.density.shape)
     else:
         image = micro.voxelize()
-    for fmt in cfg.image:
-        io.save_image(image, outdir / f"{cfg.name}.{fmt}")
-    if cfg.density:
-        dens = image.with_data(design.density.astype(np.float32), name="density")
-        for fmt in cfg.density:
-            io.save_image(dens, outdir / f"{cfg.name}_density.{fmt}")
-    for fmt in cfg.geometry:
-        io.save_microstructure(micro, outdir / f"{cfg.name}.{fmt}")
     extra = {}
-    if isinstance(design, IntensityDesign):  # the model designed, its field and checks
-        field = image.with_data(design.retention_field().astype(np.float32), name="retention")
-        for fmt in cfg.density:
-            io.save_image(field, outdir / f"{cfg.name}_retention.{fmt}")
+    if isinstance(design, IntensityDesign):  # the model designed and its checks
         generate = {"model": design.model.to_config(), "domain": design.domain.to_dict()}
         (outdir / f"{cfg.name}_model.json").write_text(
             json.dumps(to_jsonable(generate), indent=2) + "\n", encoding="utf-8"
@@ -360,6 +350,17 @@ def write_results(design: CellDesign, cfg: OptimizationConfig) -> Path:
     (outdir / "optimization.json").write_text(
         json.dumps(to_jsonable(data), indent=2) + "\n", encoding="utf-8"
     )
+    fields = {"": image}  # the files of the design last: the results are kept if one fails
+    if cfg.density:
+        fields["_density"] = image.with_data(design.density.astype(np.float32), name="density")
+    if cfg.density and isinstance(design, IntensityDesign):
+        retention = design.retention_field().astype(np.float32)
+        fields["_retention"] = image.with_data(retention, name="retention")
+    for suffix, field in fields.items():
+        for fmt in cfg.density if suffix else cfg.image:
+            io.save_image(field, outdir / f"{cfg.name}{suffix}.{fmt}")
+    for fmt in cfg.geometry:
+        io.save_microstructure(micro, outdir / f"{cfg.name}.{fmt}")
     return outdir
 
 

@@ -217,8 +217,10 @@ homogenization:        # apparent properties of every realization
                        # hysteresis, along the crystal axes of each grain)
                        # behaviours: viscoelasticity: {shear: [[g, tau], ...], bulk:
                        # [[k, tau], ...], wlf: [C1, C2]}, hyperelasticity: {model:
-                       # neo_hookean | mooney_rivlin | yeoh | arruda_boyce | gent | ogden |
-                       # saint_venant_kirchhoff, mu | c10, c01 | ..., bulk}, damage:
+                       # neo_hookean | mooney_rivlin | polynomial | yeoh | arruda_boyce |
+                       # eight_chain | gent | van_der_waals | fung | ogden | holzapfel |
+                       # blatz_ko | hyperfoam | saint_venant_kirchhoff, mu | c10, c01 |
+                       # ..., bulk}, damage:
                        # {strength | threshold, fracture_energy + length | ultimate,
                        # softening, equivalent, split: none | volumetric | spectral,
                        # viscosity}; concrete: damage: {law: mazars, threshold,

@@ -506,6 +506,33 @@ def test_hinges_and_refined_evaluation():
     assert hinged.refined_properties(2)["bulk_modulus"] < 0.8 * hinged.properties()["bulk_modulus"]
 
 
+def test_the_results_are_written_before_the_images(tmp_path, monkeypatch, capsys):
+    """A format that cannot be written is refused before the first iteration, and a design
+    whose image cannot be written keeps its results: an optimization was lost at its last
+    step (``image: [raw]``: accepted, then refused by the writer before the results)."""
+    from morphogen.optimization import run
+
+    config = {
+        "optimization": {"objective": "bulk_modulus", "volume_fraction": 0.4,
+                         "grid": [6, 6, 1], "method": "oc", "iterations": 2},
+        "outputs": {"directory": str(tmp_path / "opt"), "image": ["raw"], "check_refinement": 0},
+    }  # fmt: skip
+    path = tmp_path / "opt.yaml"
+    path.write_text(yaml.safe_dump(config))
+    assert cli.main(["optimize", str(path)]) == 2
+    assert "outputs.image" in capsys.readouterr().err and not (tmp_path / "opt").exists()
+
+    def full(*args, **kwargs):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(run.io, "save_image", full)
+    path.write_text(yaml.safe_dump({**config, "outputs": {**config["outputs"], "image": "vti"}}))
+    assert cli.main(["optimize", str(path)]) == 2
+    assert "No space left" in capsys.readouterr().err
+    files = {p.name for p in (tmp_path / "opt").iterdir()}
+    assert files == {"history.csv", "optimization.json"}
+
+
 def test_design_outputs_and_command_line(tmp_path, capsys):
     config = {
         "optimization": {
