@@ -334,15 +334,17 @@ def test_the_struts_of_a_lattice_in_its_units(tmp_path):
     from morphogen.lattices.run import load_lattice_config, run_lattice
 
     said = []
-    for given, name in (("MPa mm", "millimeter"), ("Pa m", "meter"), ("um", "micron"),
-                        (None, "millimeter"), ("nm", "millimeter"), ("SI", "meter"),
-                        ("MPa", "millimeter"), ({"stress": "MPa"}, "millimeter"),
-                        ({"stress": "MPa", "length": "cm"}, "centimeter")):  # fmt: skip
+    cases = (("MPa mm", "millimeter"), ("Pa m", "meter"), ("um", "micron"),
+             (None, "millimeter"), ("nm", "millimeter"), ("SI", "meter"),
+             ("MPa", "millimeter"), ({"stress": "MPa"}, "millimeter"),
+             ({"stress": "MPa", "length": "cm"}, "centimeter"))  # fmt: skip
+    for number, (given, name) in enumerate(cases):
         lattice = {"cells": [1, 1, 1], "cell_size": 2.0, "families": "bcc", "radius": 0.1}
-        outputs = {"directory": str(tmp_path / str(given)), "beams_3mf": True, "figures": False}
+        folder = tmp_path / str(number)
+        outputs = {"directory": str(folder), "beams_3mf": True, "figures": False}
         config = {"lattice": lattice, "units": given, "outputs": outputs}
         run_lattice(load_lattice_config(config), log=lambda text, *a: said.append(text % a))
-        assert printing.read_3mf(tmp_path / str(given) / "structure.3mf")["unit"] == name
+        assert printing.read_3mf(folder / "structure.3mf")["unit"] == name, given
     assert [text for text in said if "has no nm" in text]
 
 

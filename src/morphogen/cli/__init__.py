@@ -11,6 +11,7 @@ functions that use it: ``morphogen --help`` and ``morphogen --version`` load no 
 from __future__ import annotations
 
 import argparse
+import codecs
 import errno
 import io
 import logging
@@ -383,9 +384,12 @@ def main(argv=None) -> int:
 def _print_what_the_output_can() -> None:
     """A sign that the output has no code for is printed ``?``. Windows gives to a file or to a
     pipe a code page of 256 signs, without σ nor ∨: ``morphogen models > models.txt`` stopped
-    at the first one."""
-    if isinstance(sys.stdout, io.TextIOWrapper) and sys.stdout.errors == "strict":
-        sys.stdout.reconfigure(errors="replace")
+    at the first one. (Its handler of errors is ``surrogateescape``, ``strict`` elsewhere;
+    another one is a choice of the user.)"""
+    out = sys.stdout
+    if isinstance(out, io.TextIOWrapper) and codecs.lookup(out.encoding).name != "utf-8":
+        if out.errors in ("strict", "surrogateescape"):
+            out.reconfigure(errors="replace")
 
 
 def _reader_gone() -> bool:

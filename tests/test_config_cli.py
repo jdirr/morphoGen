@@ -465,10 +465,11 @@ def test_python_dash_m_entry_point():
     assert result.stdout.strip() == f"morphogen {mg.__version__}"
 
 
-def test_an_output_without_all_the_signs():
+@pytest.mark.parametrize("errors", ["strict", "surrogateescape"])  # (the second on Windows)
+def test_an_output_without_all_the_signs(errors):
     """``morphogen models > models.txt`` on Windows, whose code page lacks signs of the
     summaries (∨...)."""
-    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    env = {**os.environ, "PYTHONIOENCODING": f"cp1252:{errors}"}
     result = subprocess.run([sys.executable, "-m", "morphogen", "models"], env=env,
                             capture_output=True, text=True, encoding="cp1252")  # fmt: skip
     assert (result.returncode, result.stderr) == (0, "")
