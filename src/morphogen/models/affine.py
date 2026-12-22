@@ -52,7 +52,7 @@ from scipy import ndimage
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
-from morphogen.models.implicit import band_of, point_functions
+from morphogen.models.implicit import band_of, phases_of, point_functions
 from morphogen.orientations import euler_to_matrix
 
 #: Relative size of the off-diagonal entries of ``A`` below which its principal axes are
@@ -396,9 +396,10 @@ class AffineStructure(Microstructure):
         """The points of the isotropic space that points come from."""
         return np.asarray(points, dtype=float).reshape(-1, 3) @ np.linalg.inv(self.matrix).T
 
-    def phases_at(self, points) -> np.ndarray:
-        """The phase of each point (uint8): that of the inner realization at its preimage."""
-        return self.inner.phases_at(self._preimages(points))
+    def phases_at(self, points, spacing=None) -> np.ndarray:
+        """The phase of each point (uint8): that of the inner realization at its preimage
+        (``spacing``: that of the image of one without point queries)."""
+        return phases_of(self.inner, self._preimages(points), spacing).astype(np.uint8)
 
     def contains(self, points) -> np.ndarray:
         return self.inner.contains(self._preimages(points))

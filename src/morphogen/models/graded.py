@@ -74,7 +74,7 @@ import numpy as np
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of
+from morphogen.models.implicit import band_of, phases_of
 from morphogen.models.planar import plane_axes
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -490,14 +490,15 @@ class GradedStructure(Microstructure):
     def lipschitz(self) -> float:
         return max([1.0] + [float(getattr(b, "lipschitz", 1.0)) for b in self.bands])
 
-    def phases_at(self, points) -> np.ndarray:
-        """The phases of points (uint8): those of the realizations of their bands."""
+    def phases_at(self, points, spacing=None) -> np.ndarray:
+        """The phases of points (uint8): those of the realizations of their bands
+        (``spacing``: that of the images of those without point queries)."""
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         band = self.band_at(pts)
         out = np.zeros(len(pts), dtype=np.uint8)
         for b in np.unique(band):
             inside = band == b
-            out[inside] = self.bands[int(b)].phases_at(pts[inside])
+            out[inside] = phases_of(self.bands[int(b)], pts[inside], spacing)
         return out
 
     def contains(self, points) -> np.ndarray:

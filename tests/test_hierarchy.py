@@ -257,17 +257,41 @@ def test_a_level_known_on_grids_only(monkeypatch):
     micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=7)
     exact = micro.voxelize(shape=60, depth=1).data
     gyroid = micro.parts[1]
-
-    def refused(*args, **kwargs):
-        raise NotImplementedError
-
-    monkeypatch.setattr(gyroid, "contains", refused)
-    monkeypatch.setattr(gyroid, "level_set_at", refused)
+    monkeypatch.setattr(gyroid, "contains", _refused)
+    monkeypatch.setattr(gyroid, "level_set_at", _refused)
     again = Hierarchy(models=[OCTET, GYROID], texture=40)
     textured = type(micro)(micro.domain, micro.parts, micro.levels, again.texture)
     image = textured.voxelize(shape=60, depth=1).data
     assert list(vars(gyroid)["_lookup_images"]) == [gyroid.domain.lengths.max() / 40]
     assert np.mean(image != exact) < 0.05  # the voxels of the cell at its interfaces
+
+
+def test_the_texture_of_a_level_made_of_others(monkeypatch):
+    """The texture is that of the parts of a level, too: of the structures of a combination,
+    the bands of a graded one, the layers of a sandwich, without point queries."""
+    box = mg.Domain.cube(1.0, periodic=True)
+    around = [
+        {"type": "combination", "operation": "complement", "models": [GYROID]},
+        {"type": "graded", "model": GYROID, "parameter": "volume_fraction",
+         "values": [0.3, 0.5]},
+        {"type": "sandwich", "layers": [{"thickness": 0.2, "model": GYROID}]},
+    ]  # fmt: skip
+    for config in around:
+        micro = Hierarchy(models=[OCTET, config], cells=[0.2], texture=20).generate(box, seed=7)
+        level = micro.parts[1]
+        parts = getattr(level, "parts", None) or level.bands
+        parts = list(parts.values()) if isinstance(parts, dict) else parts
+        for part in parts:
+            for name in ("contains", "level_set_at"):
+                monkeypatch.setattr(part, name, _refused)
+        micro.voxelize(shape=24, depth=1)
+        spacing = level.domain.lengths.max() / 20
+        read = [list(vars(part).get("_lookup_images", ())) for part in parts]
+        assert [spacing] in read and all(r in ([], [spacing]) for r in read), config["type"]
+
+
+def _refused(*args, **kwargs):
+    raise NotImplementedError
 
 
 def test_laminates_of_laminates_exactly():

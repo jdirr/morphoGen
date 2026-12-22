@@ -65,7 +65,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.affine import AffineStructure
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of, distance_of_voxels, phases_of
+from morphogen.models.implicit import band_of, distance_of_voxels, in_phase_1
 from morphogen.models.nested import _child_seeds
 from morphogen.models.tessellation import Tessellation, _TessellationModel
 from morphogen.orientations import (
@@ -579,13 +579,9 @@ class NestedGrainStructure(Microstructure):
     def _inner_contains(self, q, spacing=None) -> np.ndarray:
         """Whether the points of the inner realization are in its phase 1 (without point
         queries, in an image of it as fine as ``spacing``)."""
-        try:  # (a structure whose other phases are known in an image alone may know this one)
-            return np.asarray(self.inner.contains(self.inner._in_box(q)), dtype=bool).reshape(-1)
-        except NotImplementedError:
-            pass
         if spacing is None:
             spacing = np.max(self.inner.domain.lengths) / _INNER_RESOLUTION
-        return phases_of(self.inner, q, float(np.min(spacing))) == 1
+        return in_phase_1(self.inner, q, float(np.min(spacing)))
 
     def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase at each point (uint8): that of its grain, its boundary phase, or the

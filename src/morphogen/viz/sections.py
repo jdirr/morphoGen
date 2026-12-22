@@ -611,8 +611,8 @@ def level_set_measures(micro, resolution: int = 128) -> dict[str, float]:
     name = getattr(getattr(micro, "model", None), "name", None) or type(micro).__name__
     if not has_level_set(micro):
         raise ValueError(
-            f"{name}: no level-set function (its phase 1 is not described by one, e.g. "
-            "tessellations, dead leaves, several phases); measure its voxel image instead"
+            f"{name}: no level-set function describes it alone (a tessellation, more phases than "
+            "two); measure its voxel image instead"
         )
     resolution = _resolution(resolution)
     domain = micro.domain

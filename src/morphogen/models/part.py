@@ -345,8 +345,8 @@ class Part(Model):
             raise ValueError("infill: the model filling the part")
         if not self.infill.has_level_set:
             raise ValueError(
-                f"infill: {self.infill.name} has no level set of its phase 1 (several "
-                "phases); fill the part with a two-phase model"
+                f"infill: one level set does not describe {self.infill.name} (more phases than "
+                "two); fill the part with a two-phase model"
             )
         if self.shape not in SHAPES:
             raise ValueError(f"shape: one of {', '.join(SHAPES)}")

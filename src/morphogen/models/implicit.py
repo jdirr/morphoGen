@@ -128,6 +128,19 @@ def phases_of(micro, points, spacing: float | None = None) -> np.ndarray:
     return phase_of_least(functions_at(micro, points, np.inf)).astype(np.int64)
 
 
+def in_phase_1(micro, points, spacing: float | None = None) -> np.ndarray:
+    """Whether each point (rows) lies in the phase 1 of a structure, for those who ask no more:
+    by its ``contains``, exact even where its other phases are known in an image alone (the
+    coating of a gyroid), or else as :func:`phases_of` has it."""
+    if callable(getattr(micro, "contains", None)):
+        in_box = getattr(micro, "_in_box", micro.domain.wrap if micro.domain.periodic else np.array)
+        try:
+            return np.asarray(micro.contains(in_box(points)), dtype=bool).reshape(-1)
+        except NotImplementedError:
+            pass
+    return phases_of(micro, points, spacing) == 1
+
+
 def point_functions(micro) -> bool:
     """Whether a structure gives the functions of its phases at any point
     (:func:`functions_at`), not only at the points of grids."""

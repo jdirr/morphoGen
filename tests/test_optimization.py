@@ -476,6 +476,20 @@ def test_optimization_from_a_microstructure():
         CellOptimization((20, 20, 1), 0.3, initial=2.0 * plane)
 
 
+def test_optimization_from_a_phase_of_several():
+    """The densities of a phase of a structure of three are the fractions of this phase, not
+    what the phase 1 leaves; the three sum to one."""
+    micro = mg.model_from_config(
+        {"type": "gaussian_excursion", "correlation_length": 0.2, "phase_fractions": [0.3, 0.2]}
+    ).generate(mg.Domain(size=1.0, periodic=True), 1)
+    parts = [initial_density(micro, (12, 12, 12), phase=k) for k in range(3)]
+    np.testing.assert_allclose(sum(parts), 1.0, atol=1e-6)
+    voxels = np.asarray(micro.voxelize(shape=48).data)
+    assert [p.mean() for p in parts] == pytest.approx([(voxels == k).mean() for k in range(3)])
+    fine = initial_density(micro, (12, 12, 1), phase=2, supersampling=8)  # (as fine as asked)
+    assert 0.0 <= fine.min() < 0.5 < fine.max() <= 1.0
+
+
 def test_hinges_and_refined_evaluation():
     """Voxels touching only at a corner are stiff hinges for trilinear elements: they are
     counted, and the moduli of a hinged design drop on a finer grid."""

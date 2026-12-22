@@ -95,7 +95,7 @@ from morphogen.models.base import (
     register,
     register_kind,
 )
-from morphogen.models.implicit import band_of, functions_at, point_functions
+from morphogen.models.implicit import band_of, functions_at, phases_of, point_functions
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
 #: The tilings of the tiles of a layer
@@ -449,14 +449,15 @@ class SandwichStructure(Microstructure):
             table[int(k)] = int(v)
         return table
 
-    def _model_phases(self, i: int, points: np.ndarray) -> np.ndarray:
+    def _model_phases(self, i: int, points: np.ndarray, spacing=None) -> np.ndarray:
         part = self.parts[i]
         if self.domain.periodic:  # the plane wrapped into the box of the layer
             points = part.domain.wrap(points)
-        return self._table(i)[part.phases_at(points)]
+        return self._table(i)[phases_of(part, points, spacing)]
 
-    def phases_at(self, points) -> np.ndarray:
-        """The phase at points of space."""
+    def phases_at(self, points, spacing=None) -> np.ndarray:
+        """The phase at points of space (``spacing``: that of the image of a layer whose model
+        has no point queries)."""
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         k = self._layer_at(self._along(pts[:, self.axis]))
         out = np.full(len(pts), self.outside, dtype=np.uint8)
@@ -475,7 +476,7 @@ class SandwichStructure(Microstructure):
                     part = sel[start : start + _CHUNK]
                     q = pts[part].copy()
                     q[:, self.axis] = self._along(q[:, self.axis])
-                    out[part] = self._model_phases(i, q)
+                    out[part] = self._model_phases(i, q, spacing)
         return out
 
     def contains(self, points) -> np.ndarray:

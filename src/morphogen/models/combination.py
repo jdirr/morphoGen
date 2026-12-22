@@ -35,6 +35,7 @@ import numpy as np
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import in_phase_1, phases_of
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
 OPERATIONS = ("union", "intersection", "difference", "complement", "inclusions", "nested")
@@ -237,9 +238,15 @@ class Combined(Microstructure):
             return np.maximum(fields[0], -np.minimum.reduce(fields[1:]))
         return -fields[0]
 
-    def phases_at(self, points) -> np.ndarray:
-        """The phase of each point (uint8): those of the components there, combined."""
-        return self._combined([p.phases_at(points) for p in self.parts])
+    def phases_at(self, points, spacing=None) -> np.ndarray:
+        """The phase of each point (uint8): those of the components there, combined. Only the
+        phase 1 of a component is asked where the others do not count (``spacing``: see
+        :meth:`Microstructure.phases_at`)."""
+        whole = {"nested": len(self.parts), "inclusions": 1}.get(self.operation, 0)
+        return self._combined([
+            (phases_of if i < whole else in_phase_1)(part, points, spacing)
+            for i, part in enumerate(self.parts)
+        ])  # fmt: skip
 
     def contains(self, points) -> np.ndarray:
         inside = [p.contains(points) for p in self.parts]

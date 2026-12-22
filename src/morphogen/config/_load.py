@@ -168,8 +168,8 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         if homog.method == "xfem":
             if not model.has_level_set:
                 raise ConfigError(
-                    f"homogenization.method 'xfem': the model {model.name} has no level set "
-                    "(tessellations: method fe, grain by grain, or fft)"
+                    f"homogenization.method 'xfem': one level set does not describe the model "
+                    f"{model.name} (tessellations, more phases than two: method fe or fft)"
                 )
             if not domain.periodic:
                 raise ConfigError(

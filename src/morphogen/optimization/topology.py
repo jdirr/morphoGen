@@ -294,13 +294,13 @@ def initial_density(micro, shape, *, phase: int = 1, supersampling: int = 4) -> 
             origin=(lower[0], lower[1], middle),
             periodic=domain.periodic,
         )
-    image = micro.voxelize(grid=Grid(domain, shape), supersampling=int(supersampling))
-    data = np.asarray(image.data)
-    if data.dtype.kind == "f":  # the fraction of phase 1 in each voxel
-        density = data.astype(float) if phase == 1 else 1.0 - data.astype(float)
-    else:
-        density = (data == phase).astype(float)
-    return np.clip(density, 0.0, 1.0)
+    n = int(supersampling)
+    if n < 1:
+        raise ValueError("supersampling: 1 or more")
+    fine = micro.voxelize(grid=Grid(domain, tuple(n * k for k in shape)))
+    inside = np.asarray(fine.data) == int(phase)
+    parts = inside.reshape(shape[0], n, shape[1], n, shape[2], n)
+    return parts.mean(axis=(1, 3, 5), dtype=np.float32).astype(float)
 
 
 class CellOptimization:

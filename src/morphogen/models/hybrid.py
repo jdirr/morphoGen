@@ -232,7 +232,7 @@ class Hybrid(Model):
         for m in self.models:
             if not m.has_level_set:
                 raise ValueError(
-                    f"models: {m.name} has no level set of its phase 1 (several phases); "
+                    f"models: one level set does not describe {m.name} (more phases than two); "
                     "blend two-phase models"
                 )
         if self.transition not in TRANSITIONS:

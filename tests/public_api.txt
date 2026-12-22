@@ -6596,7 +6596,7 @@ morphogen.models.affine.AffineStructure.level_set_at(self, points, reach=inf)
 morphogen.models.affine.AffineStructure.lipschitz
 morphogen.models.affine.AffineStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.affine.AffineStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.affine.AffineStructure.phases_at(self, points)
+morphogen.models.affine.AffineStructure.phases_at(self, points, spacing=None)
 morphogen.models.affine.AffineStructure.pointwise
 morphogen.models.affine.AffineStructure.summary(self)
 morphogen.models.affine.AffineStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
@@ -7005,7 +7005,7 @@ morphogen.models.combination.Combined.matrix
 morphogen.models.combination.Combined.orientations
 morphogen.models.combination.Combined.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.combination.Combined.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.combination.Combined.phases_at(self, points)
+morphogen.models.combination.Combined.phases_at(self, points, spacing=None)
 morphogen.models.combination.Combined.pointwise
 morphogen.models.combination.Combined.summary(self)
 morphogen.models.combination.OPERATIONS
@@ -7515,7 +7515,7 @@ morphogen.models.graded.GradedStructure.orientations
 morphogen.models.graded.GradedStructure.phase_fractions(self)
 morphogen.models.graded.GradedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.graded.GradedStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.graded.GradedStructure.phases_at(self, points)
+morphogen.models.graded.GradedStructure.phases_at(self, points, spacing=None)
 morphogen.models.graded.GradedStructure.pointwise
 morphogen.models.graded.GradedStructure.statistics(self)
 morphogen.models.graded.GradedStructure.summary(self)
@@ -7780,6 +7780,7 @@ morphogen.models.implicit.functions_of_shares(shares, phases, slope, reach=inf)
 morphogen.models.implicit.grid_key(grid)
 morphogen.models.implicit.implicit_functions(micro, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.implicit.implicit_phases_of(micro)
+morphogen.models.implicit.in_phase_1(micro, points, spacing=None)
 morphogen.models.implicit.lattice_boxes(centre, reach, grid, lengths=None, axes=(0, 1, 2))
 morphogen.models.implicit.ordered_cover(shape, band, objects, n_parts)
 morphogen.models.implicit.phase_of_least(functions)
@@ -8706,7 +8707,7 @@ morphogen.models.sandwich.SandwichStructure.n_layers
 morphogen.models.sandwich.SandwichStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.sandwich.SandwichStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.sandwich.SandwichStructure.phase_names
-morphogen.models.sandwich.SandwichStructure.phases_at(self, points)
+morphogen.models.sandwich.SandwichStructure.phases_at(self, points, spacing=None)
 morphogen.models.sandwich.SandwichStructure.plane_axes
 morphogen.models.sandwich.SandwichStructure.summary(self)
 morphogen.models.sandwich.SandwichStructure.thickness

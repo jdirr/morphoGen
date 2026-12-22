@@ -306,6 +306,24 @@ def test_the_readers_of_phases_agree(shells):
         np.testing.assert_array_equal(found, expected)
 
 
+def test_the_phase_1_of_a_coating_stays_exact_in_a_combination():
+    """A union asks its components for their phase 1 alone: that of the coating of a gyroid,
+    whose layer is known in an image only, is the gyroid, at any point."""
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3}
+    coated = {"type": "coating", "model": gyroid, "thickness": 0.3}
+    balls = {"type": "boolean_spheres", "radius": 0.6, "volume_fraction": 0.2}
+    points = np.random.default_rng(3).random((5000, 3)) * 24.0 - 8.0
+    for how in ({"operation": "union"}, {"operation": "inclusions", "inclusion_phases": [2]}):
+        exact, micro = (
+            model_from_config({"type": "combination", "models": [balls, m], **how}).generate(
+                mg.Domain.cube(8.0), seed=1
+            )
+            for m in (gyroid, coated)
+        )
+        np.testing.assert_array_equal(micro.phases_at(points), exact.phases_at(points))
+        assert not any("_lookup_images" in vars(part) for part in micro.parts)
+
+
 def test_a_structure_without_point_queries_is_read_in_an_image_once(caplog):
     model = mg.models.Coating(  # the distances of the voxels of a gyroid
         model={"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3},
