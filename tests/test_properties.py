@@ -10,6 +10,7 @@ import pytest
 
 import morphogen as mg
 from helpers import box_mesh
+from morphogen.cli import homogenize as command
 from morphogen.config import HomogenizationSpec
 from morphogen.homogenization import Apparent, Material, Plasticity, homogenize
 from morphogen.homogenization._properties import _FIXED, TABLE, Run, in_turn
@@ -247,3 +248,11 @@ def test_the_results_come_in_the_order_of_the_table():
         "stiffness", "bulk_modulus", "conductivity", "plate_panel", "plate_shear"]  # fmt: skip
     assert set(TENSORS) == {name for name, entry in TABLE.items()
                             if entry.physics in LINEAR and not entry.scalar}  # fmt: skip
+
+
+def test_the_command_offers_the_properties_of_the_table():
+    """All but the plates, the magnetization curves and the magnetic domains, whose options
+    the command does not take."""
+    physics = {name: entry.physics for name, entry in TABLE.items()}
+    kept = {n for n, p in physics.items() if p not in ("plate", "magnetic_curve", "micromagnetic")}
+    assert len(command.PROPERTIES) == len(kept) and set(command.PROPERTIES) == kept

@@ -19,15 +19,18 @@ from morphogen.cli.samples import (
 )
 from morphogen.cli.text import matrix_text, print_elastic
 
-
-def _apparent_properties() -> tuple[str, ...]:
-    """The apparent properties of ``morphogen homogenize --property``."""
-    from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC, PROPERTIES, TENSORS
-
-    scalars = [p for p in PROPERTIES if p not in ("bulk_modulus", "shear_modulus")]
-    return ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion", *scalars,
-            *(t for t in TENSORS if t not in ("stiffness", "thermal_expansion")),
-            *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
+#: The properties of ``--property``: those of the table of ``homogenize()`` but the plates',
+#: the magnetization curves' and the magnetic domains', written here because the help of the
+#: command loads no solver (a test compares them with the table)
+PROPERTIES = (
+    "bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion",
+    "conductivity", "electrical_conductivity", "permittivity", "permeability", "diffusivity",
+    "conductivity_tensor", "electrical_conductivity_tensor", "permittivity_tensor",
+    "permeability_tensor", "diffusivity_tensor", "swelling", "poroelastic",
+    "piezoelectric", "piezomagnetic", "magnetoelectroelastic", "magnetoelectric",
+    "thermoelectric", "dynamic_stiffness", "complex_conductivity", "refractive_index",
+    "wave_attenuation", "hydraulic_permeability", "acoustic",
+)  # fmt: skip
 
 
 def _print_harmonic(res: dict) -> None:
@@ -198,9 +201,9 @@ def homogenize_options(p) -> None:
         "--property",
         nargs="+",
         default=["bulk_modulus", "shear_modulus"],
-        choices=_apparent_properties(),
+        choices=PROPERTIES,
         metavar="PROPERTY",
-        help="apparent properties: " + ", ".join(_apparent_properties()),
+        help="apparent properties: " + ", ".join(PROPERTIES),
     )
     p.add_argument(
         "--frequencies",
