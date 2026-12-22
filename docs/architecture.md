@@ -335,6 +335,8 @@ Class attributes tell what the model is and what its realizations support:
 * `has_level_set`: one level set, that of phase 1, describes the realizations;
 * `meshed_by_grains`: the realizations are meshed grain by grain (tessellations);
 * `count_label`, with `expected_count(domain)`: the objects counted in RVE sizes;
+* `oriented`: the realizations always give the orientations of their labels (`orientations`:
+  crystals, blocks, fibres), which the DAMASK files take;
 * `path_parameters`: the parameters that are files, read from the folder of the
   configuration.
 

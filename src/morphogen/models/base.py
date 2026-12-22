@@ -218,6 +218,10 @@ class Model(ABC):
     meshed_by_grains: ClassVar[bool] = False
     #: Objects counted by :meth:`expected_count` (fibres, spheres, cells...).
     count_label: ClassVar[str] = ""
+    #: True for models whose realizations always give the orientations of their labels
+    #: (``orientations``: the Bunge angles of the crystals, or of the axes of the blocks,
+    #: fibres...); those with a parameter ``crystal_orientations`` give them when it is true.
+    oriented: ClassVar[bool] = False
     #: The parameters that are paths of files (or the keys of parameters that are
     #: mappings: ``texture.file``): a configuration file gives them from its own folder
     #: (:func:`morphogen.config.load_config`).

@@ -1087,6 +1087,7 @@ class WovenTextile(Model):
     family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "warp", 2: "weft", 3: "binder"}
     count_label = "yarns"
+    oriented: ClassVar[bool] = True
 
     weave: str = param(
         "plain",

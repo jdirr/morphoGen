@@ -944,6 +944,11 @@ def test_config_and_json_round_trips(name):
     a, b = micro.voxelize(shape=24), back.voxelize(shape=24)
     assert np.array_equal(a.data, b.data)
     assert a.metadata["model"]["type"] == name and a.metadata["phases"]
+    # the models tell which of them give the orientations of their labels (what DAMASK takes)
+    given = getattr(micro, "orientations", None) is not None and micro.label_phases is not None
+    asked = [getattr(m, "crystal_orientations", False)
+             for m in (model, getattr(model, "grains", None))]  # fmt: skip
+    assert given == (model.oriented or any(asked))
     # same seed, same realization; another seed, another one
     again = model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=3).voxelize(shape=24)
     assert np.array_equal(again.data, a.data)

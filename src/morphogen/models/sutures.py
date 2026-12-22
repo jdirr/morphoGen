@@ -1080,6 +1080,7 @@ class Suture(Model):
     family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {BONE: "bone", SEAM: "seam"}
     count_label = "teeth"
+    oriented: ClassVar[bool] = True
 
     wavelength: float = param(
         1.0, doc="Wavelength of the waveform along the suture line (the pitch of its teeth)",

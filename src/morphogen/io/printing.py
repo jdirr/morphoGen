@@ -287,6 +287,9 @@ def _lattice(beams) -> dict:
 
     from morphogen.primitives import Segments, with_periodic_images
 
+    if getattr(beams, "frame", 0.0) > 0:  # (of a scale-rich network: the walls of its box)
+        raise ValueError("beams: the frame of the network is not made of beams: write the surface "
+                         "of the part")  # fmt: skip
     domain, segments, spheres = beams.domain, beams.segments, getattr(beams, "spheres", None)
     if callable(segments):
         segments = segments()

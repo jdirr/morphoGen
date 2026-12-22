@@ -1222,6 +1222,7 @@ class Strand(Model):
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "core", 2: "layer 1"}
     has_level_set: ClassVar[bool] = False
     count_label = "wires"
+    oriented: ClassVar[bool] = True
 
     layers: tuple = param(
         DEFAULT_LAYERS,
@@ -1438,6 +1439,7 @@ class WireRope(Model):
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "core strand, core"}
     has_level_set: ClassVar[bool] = False
     count_label = "wires"
+    oriented: ClassVar[bool] = True
 
     strand: tuple = param(
         DEFAULT_ROPE_STRAND,

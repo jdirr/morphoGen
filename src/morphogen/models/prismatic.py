@@ -487,6 +487,7 @@ class PrismaticLayer(Model):
     family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {0: "organic walls", 1: "calcite prisms"}
     count_label = "prisms"
+    oriented: ClassVar[bool] = True
 
     radius: float = param(
         1.0, doc="Mean radius of the prisms at the base of the domain: the radius of the disc "

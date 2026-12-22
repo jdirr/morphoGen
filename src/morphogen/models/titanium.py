@@ -63,6 +63,7 @@ class Titanium(Model):
     phases: ClassVar[dict[int, str]] = {ALPHA: "alpha", BETA: "beta", MARTENSITE: "alpha prime"}
     has_level_set: ClassVar[bool] = False
     count_label = "prior grains"
+    oriented: ClassVar[bool] = True
 
     microstructure: str = param(
         "lamellar",

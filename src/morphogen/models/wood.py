@@ -1104,6 +1104,7 @@ class WoodCells(Model):
     }
     has_level_set = False
     count_label = "cells"
+    oriented: ClassVar[bool] = True
 
     arrangement: str = param(
         "rectangular", doc="rectangular (radial files: softwood tracheids) or hexagonal "

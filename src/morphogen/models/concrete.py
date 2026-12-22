@@ -86,6 +86,7 @@ class Concrete(Model):
     family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "aggregates"}
     count_label = "aggregates"
+    oriented: ClassVar[bool] = True
 
     volume_fraction: float = param(0.3, doc="Volume fraction of the aggregates", kind="fraction")
     chord_intensities: tuple[float, ...] = param(

@@ -63,6 +63,7 @@ class Steel(Model):
     }
     has_level_set: ClassVar[bool] = False
     count_label = "prior grains"
+    oriented: ClassVar[bool] = True
 
     grain_size: Distribution = param(
         Constant(20.0),

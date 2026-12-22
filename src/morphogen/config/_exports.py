@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import keyword_names
 from morphogen.config._checks import (
     ConfigError,
     _check_keys,
@@ -14,11 +15,12 @@ from morphogen.config._checks import (
     _integer,
     _items,
     _list_of,
+    _numbers,
     _positive_float,
     _positive_int,
+    _solid,
     _unit_given,
 )
-from morphogen.config._files import _toolpath
 from morphogen.config._specs import (
     AMITEX_OPTIONS,
     CODE_ASTER_OPTIONS,
@@ -30,6 +32,40 @@ from morphogen.config._specs import (
 )
 from morphogen.io import GEOMETRY_FORMATS, IMAGE_FORMATS
 from morphogen.units import known_unit
+
+
+def _toolpath(value) -> dict | None:
+    """``outputs.toolpath``: true (the process of the section printability), the name of a
+    process, or a mapping of the options of the toolpath (those of
+    :func:`~morphogen.printing.toolpaths.toolpath` but its unit, that of the domain)."""
+    if value is None or value is False:
+        return None
+    if value is True:
+        return {}
+    if isinstance(value, str):
+        value = {"process": value}
+    if not isinstance(value, dict):
+        raise ConfigError("outputs.toolpath: true, the name of a process or a mapping")
+    from morphogen.printing.processes import get_process
+    from morphogen.printing.toolpaths import KINDS, _profiles, toolpath
+
+    known = {"process", *keyword_names(toolpath)} - {"unit"}
+    _check_keys("outputs.toolpath", value, known)
+    out = _numbers("outputs.toolpath", value, toolpath)
+    if "solid" in out:
+        out["solid"] = _solid("outputs.toolpath.solid", out["solid"])
+    if out.get("kind") is not None and str(out["kind"]) not in KINDS:
+        raise ConfigError(f"outputs.toolpath.kind: one of {', '.join(KINDS)}, got {out['kind']!r}")
+    if out.get("profiles") is not None:
+        profiles = {name for names in KINDS.values() for name in names}
+        _check_keys("outputs.toolpath.profiles", out["profiles"], profiles)
+    try:
+        if out.get("process") is not None:
+            get_process(out["process"])
+        _profiles({}, out.get("profiles"))
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"outputs.toolpath.{exc}") from None
+    return out
 
 
 def _amitex(value) -> dict | None:

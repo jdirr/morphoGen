@@ -52,6 +52,7 @@ class Widmanstatten(Model):
     phases: ClassVar[dict[int, str]] = {0: "parent", 1: "plates"}
     has_level_set: ClassVar[bool] = False
     count_label = "parent grains"
+    oriented: ClassVar[bool] = True
 
     pattern: str = param("sideplates", doc="sideplates or intersecting", kind="str")
     grain_size: Distribution = param(

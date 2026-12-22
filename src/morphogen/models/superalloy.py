@@ -79,6 +79,7 @@ class Superalloy(Model):
     family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {0: "gamma", 1: "gamma prime", 2: "tertiary gamma prime"}
     count_label = "precipitates"
+    oriented: ClassVar[bool] = True
 
     edge: Distribution = param(
         Constant(0.45),

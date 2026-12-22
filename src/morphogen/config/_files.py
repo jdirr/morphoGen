@@ -93,20 +93,6 @@ def _read_source(source, base_dir, kind: str) -> tuple[dict, Path]:
     return data, base if base_dir is None else Path(base_dir)
 
 
-def _toolpath(value) -> dict | None:
-    """``outputs.toolpath``: true (the process of the section printability), the name of a
-    process, or a mapping of the options of the toolpath."""
-    if value is None or value is False:
-        return None
-    if value is True:
-        return {}
-    if isinstance(value, str):
-        return {"process": value}
-    if not isinstance(value, dict):
-        raise ConfigError("outputs.toolpath: true, the name of a process or a mapping")
-    return dict(value)
-
-
 def _mfront_paths(materials, base: Path):
     """The materials with the sources and libraries of their MFront behaviours, their Z-mat
     files and the files of their learned laws, relative to the directory of the

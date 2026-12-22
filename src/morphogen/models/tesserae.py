@@ -773,6 +773,7 @@ class Tesserae(Model):
         OUTSIDE: "outside",
     }
     count_label = "tiles"
+    oriented: ClassVar[bool] = True
 
     tile_size: float = param(
         1.0, doc="Size of the tiles: the square root of the mean area of the cells (a tile "

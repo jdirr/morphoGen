@@ -385,6 +385,7 @@ class Granular(Model):
     family = "Cracked, interlocked and granular media"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "grains"}
     count_label = "grains"
+    oriented: ClassVar[bool] = True
 
     shape: str = param(
         "sphere",

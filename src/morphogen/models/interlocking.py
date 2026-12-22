@@ -591,6 +591,7 @@ class Interlocking(Model):
     family = "Cracked, interlocked and granular media"
     phases: ClassVar[dict[int, str]] = {0: "joints", 1: "blocks"}
     count_label = "blocks"
+    oriented: ClassVar[bool] = True
 
     block: str = param(
         "tilted",

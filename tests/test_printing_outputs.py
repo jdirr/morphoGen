@@ -130,6 +130,9 @@ def test_export_the_wires_of_a_strand_as_beams(tmp_path):
         assert 0.02 < inside.mean() < 0.98
         with pytest.raises(ValueError, match="all the solid"):
             mg.export(part, tmp_path / "beams.3mf", beams=True, solid=0)
+    framed = mg.models.model_from_config({**beams, "frame": 0.5}).generate(domain, seed=1)
+    with pytest.raises(ValueError, match="the frame of the network"):  # (it is not made of beams)
+        mg.export(framed, tmp_path / "beams.3mf", beams=True)
 
 
 def test_export_with_printability(tmp_path):

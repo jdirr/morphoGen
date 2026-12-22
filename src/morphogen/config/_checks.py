@@ -145,6 +145,13 @@ def _positive_float(section: str, value, *, optional: bool = False) -> float | N
     return x
 
 
+def _solid(section: str, value) -> list[int] | None:
+    """The phase, or the phases, of the solid of a part (None: those of its structure)."""
+    if value is None:
+        return None
+    return [_integer(section, k) for k in (value if isinstance(value, (list, tuple)) else [value])]
+
+
 def _phase_number(value) -> bool:
     return not isinstance(value, bool) and isinstance(value, int) and value >= 0
 

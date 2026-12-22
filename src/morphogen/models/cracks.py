@@ -444,6 +444,7 @@ class Cracks(Model):
     family = "Cracked, interlocked and granular media"
     phases: ClassVar[dict[int, str]] = {0: "cracks", 1: "matrix"}
     count_label = "cracks"
+    oriented: ClassVar[bool] = True
 
     shape: str = param(
         "spheroid",

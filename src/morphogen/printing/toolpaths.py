@@ -63,6 +63,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
+from morphogen._utils import as_number
 from morphogen.image import VoxelImage
 from morphogen.printing.processes import Process, get_process
 from morphogen.units import length_unit, unit_of
@@ -617,7 +618,8 @@ def _profiles(defaults: dict, given) -> dict[str, dict[str, float]]:
                     f"profiles: {name!r}: unknown parameter {key!r}; the parameters are "
                     f"{', '.join(PROFILE_PARAMETERS)}"
                 )
-        out.setdefault(str(name), {}).update({k: float(v) for k, v in params.items()})
+        values = {k: as_number(v, f"profiles.{name}.{k}") for k, v in params.items()}
+        out.setdefault(str(name), {}).update(values)
     return out
 
 

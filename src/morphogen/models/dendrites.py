@@ -143,6 +143,7 @@ class Dendrites(Model):
     family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {0: "interdendritic", 1: "dendrites"}
     count_label = "dendrites"
+    oriented: ClassVar[bool] = True
 
     morphology: str = param("columnar", doc="columnar, equiaxed or cellular", kind="str")
     primary_spacing: float = param(

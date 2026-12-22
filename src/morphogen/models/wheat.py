@@ -410,6 +410,7 @@ class WheatEndosperm(Model):
     }
     has_level_set: ClassVar[bool] = False
     count_label = "granules"
+    oriented: ClassVar[bool] = True
 
     cell_size: float = param(
         100.0,

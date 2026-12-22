@@ -818,6 +818,7 @@ class CrossedLamellar(Model):
     phases: ClassVar[dict[int, str]] = {ORGANIC: "organic matrix", PLUS: "laths dipping +",
                                         MINUS: "laths dipping -"}  # fmt: skip
     count_label = "lamellae"
+    oriented: ClassVar[bool] = True
     has_level_set: ClassVar[bool] = False
 
     lamella_thickness: Distribution = param(

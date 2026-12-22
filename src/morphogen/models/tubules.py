@@ -608,6 +608,7 @@ class Tubules(Model):
     phases: ClassVar[dict[int, str]] = {MATRIX: "intertubular matrix", WALL: "tubule walls",
                                         LUMEN: "lumens"}  # fmt: skip
     count_label = "tubules"
+    oriented: ClassVar[bool] = True
     has_level_set: ClassVar[bool] = False
 
     tubule_size: Distribution = param(

@@ -11,6 +11,7 @@ import numpy as np
 from morphogen.config._checks import (
     LENGTH_UNITS,
     ConfigError,
+    _array,
     _check_keys,
     _float,
     _floats,
@@ -19,6 +20,7 @@ from morphogen.config._checks import (
     _list_of,
     _positive_float,
     _positive_int,
+    _solid,
     _unit,
     _unit_given,
 )
@@ -132,6 +134,12 @@ def _printability(data) -> dict | None:
     for key in ("min_wall", "min_hole"):
         if out.get(key) is not None:
             out[key] = _positive_float(f"printability.{key}", out[key])
+    if out.get("voxel_size") is not None:  # (one, or that of each axis)
+        out["voxel_size"] = _array("printability.voxel_size", out["voxel_size"])
+    if out.get("max_voxels") is not None:
+        out["max_voxels"] = _integer("printability.max_voxels", out["max_voxels"])
+    if "solid" in out:
+        out["solid"] = _solid("printability.solid", out["solid"])
     angle = _float("printability.overhang_angle", out.get("overhang_angle", 45.0))
     if not 0.0 < angle < 90.0:
         raise ConfigError("printability.overhang_angle: between 0 and 90 degrees")

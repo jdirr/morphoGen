@@ -239,6 +239,7 @@ class CoffeeBed(Model):
     family = "Food microstructures"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "grains"}
     count_label = "grains"
+    oriented: ClassVar[bool] = True
 
     coarse_diameter: Distribution = param(
         TruncatedNormal(350.0, 100.0, 100.0, 600.0),

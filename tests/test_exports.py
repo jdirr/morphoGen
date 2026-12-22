@@ -170,6 +170,28 @@ def test_damask_gives_each_grain_its_phase(tmp_path, config):
     assert written.shape == (16, 16, 16) and (outdir / "g_0000_damask_material.yaml").exists()
 
 
+def test_damask_files_of_a_transformed_steel(tmp_path):
+    """The laths of a martensite and the austenite left between them, from a configuration:
+    a crystal each, with its phase; a model without orientations is refused at once."""
+    model = {"type": "steel", "grain_size": 5.0, "fractions": {"martensite": 1.0},
+             "packet_size": 3.0, "block_width": 2.0, "sub_block_width": 1.0, "lath_width": 1.0,
+             "film_thickness": 0.3}  # fmt: skip
+    data = {"model": model, "domain": {"size": 8.0}, "seed": 1, "voxels": {"shape": 16},
+            "outputs": {"directory": str(tmp_path), "name": "g", "damask": True,
+                        "image": ["npz"]}}  # fmt: skip
+    outdir = pipeline.run(load_config(data))
+    image = io.load_image(outdir / "g_0000.npz").data
+    grid = io.load_image(outdir / "g_0000_damask.vti", "material").data
+    materials = yaml.safe_load((outdir / "g_0000_damask_material.yaml").read_text("utf-8"))
+    names = np.array([m["constituents"][0]["phase"] for m in materials["material"]])
+    assert len(names) > 10 and len(set(names)) == 2
+    assert np.array_equal(names[grid], np.char.add("phase_", image.astype(str)))
+    with pytest.raises(ConfigError, match="a model whose grains have orientations"):
+        load_config(
+            {**data, "model": {"type": "boolean_spheres", "radius": 1.0, "intensity": 0.01}}
+        )
+
+
 def test_damask_files_without_a_phase_between_the_grains(tmp_path):
     """The labels of a tessellation with boundaries are those of its cells: files that would
     lose the phase of the boundaries are refused."""

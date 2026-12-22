@@ -194,3 +194,17 @@ fracture_design:
   certify: {realizations: 1, steps: 2, sweeps: 1, directions: [0, 90], seed: 3, strain: 0.02}
 seed: 1
 jobs: 1
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 8.0, periodic: false, unit: mm}
+voxels: {shape: 16}
+seed: 1
+realizations: 1
+printability: {process: mex, build: +z, min_wall: 0.5, min_hole: 0.5, overhang_angle: 40,
+               tolerance: 0.02, voxel_size: 0.5, max_voxels: 1000000, solid: 1, unit: mm,
+               checks: [size], fixes: [walls], strict: false}
+outputs:
+  directory: out
+  toolpath: {process: mex, kind: extrusion, layer: 0.2, hatch: 0.4, angle: 90, contours: 1,
+             offset: 0.1, perimeters: 2, infill: 0.5, resolution: 0.1, solid: [1],
+             profiles: {infill: {beadwidth: 0.4}}}
