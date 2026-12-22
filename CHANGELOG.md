@@ -120,6 +120,50 @@ What changed from one version of morphoGen to the next, newest first.
   (`morphogen.optimization.conductivity_bounds`): a target that no cell reaches at the
   volume fraction is told. The conductivities of a design are given along each axis with
   their anisotropy; the objective is in the tab Topology optimization of the interface.
+* A cross-check of morphoGen's mean-field estimates against TFEL/Material
+  (`morphogen.validation.tfel_mean_field`, `examples/tfel_mean_field.py`;
+  [theory notes](docs/theory.md) §335), through the Python bindings of TFEL 5.2: Hill's
+  polarization tensors of spheroids of aspects 0.2, 1 and 5 in a turned crystal of copper
+  agree within 5e-9, the self-consistent estimates of polycrystals of copper of spherical
+  and elongated grains within 1.1e-8 (TFEL's adaptive integration stops near 1e-9), and
+  Hashin and Shtrikman's bounds of isotropic phases, well ordered or not, to round-off.
+  TFEL 5.1.0's bounds of the shear modulus of phases that are not well ordered are too
+  narrow, and it has no polycrystal without a matrix: the check asks for TFEL 5.2. The
+  scheduled job of the programs runs it (it says so and skips while conda-forge's TFEL is
+  5.1.0).
+* Porous plasticity of a Hill matrix ([theory notes](docs/theory.md) §334): the potentials
+  of Gurson–Tvergaard–Needleman and of compaction take Hill's equivalent stress
+  (`porous_plasticity: {..., hill: {11: …, 22: …, 12: …}}`, the coefficients of
+  `Plasticity`), the criterion of Benzerga & Besson (2001) with `q2 = 2 / h`
+  (`anisotropy_factor`). Their points are updated by a closest point projection on the
+  plastic strain increment, `Δp` and the porosity, with its analytical Jacobian and
+  consistent tangent (whole: within 1e-9 of the differences of the stress), in small and
+  finite strains, on the CPU. The coefficients all 1 give the isotropic update within
+  1e-10, and a dense matrix Hill's plasticity within 1e-13. The MFront sources write them as
+  TFEL 5.2's `GeneralisedGursonTvergaardNeedleman` of the brick (an orthotropic behaviour,
+  Hill's criterion its equivalent stress), which MGIS integrates within 1e-10 of morphoGen
+  along triaxial paths with coalescence and nucleation, viscous, and in finite strains.
+  Rousselier's criterion (its vertex), kinematic hardening, the GPU and Z-mat's files refuse
+  a Hill matrix. The revision of the kernels compiled into `update_points` and
+  `update_points_finite` changes (`_KERNELS`), so that Numba's caches are compiled again.
+* TFEL 5.2 (18/12/2026) in morphoGen's MFront behaviours ([theory notes](docs/theory.md)
+  §36): `compile_mfront` compiles the sources in MFront's compatibility mode 5.2.0 from
+  TFEL 5.2 on (`COMPATIBILITY_MODE`, `compatibility_mode=`; a source that declares its own
+  mode keeps it), so that later versions of TFEL give them the same results; the library
+  records it (`declared_compatibility_mode`), and so does the law that MGIS loads, with
+  the version of TFEL that generated it (`MFrontLaw.compatibility_mode`, `.tfel`);
+  `morphogen info` shows it. TFEL 5.1 has no modes and is served as before.
+* MFront configuration files (TFEL 5.2's `--configuration-file`: the compiler, its flags,
+  the options of the interfaces), named by `MORPHOGEN_MFRONT_CONFIGURATION` or given to
+  `compile_mfront(configuration=...)`, passed to every compilation. Where `tfel-config`
+  prints its flags with NUL bytes (conda-forge's TFEL 5.1.0, `broken_compiler_flags`),
+  which broke every compilation, `compile_mfront` compiles with `CXXFLAGS="-O2
+  -std=c++20"` unless `CXXFLAGS` or a configuration file gives the flags.
+* The stress-free expansion of an MFront source, as TFEL 5.2's `mfront-query` answers it
+  (`stress_free_expansion`; None before 5.2): the Abaqus inputs of finite strains refuse a
+  user's law that declares one (MFront's abaqus interface drops it in finite strains), and
+  a material that expands while its MFront behaviour computes no expansion warns that its
+  own is not applied along the paths.
 * The criteria in finite life against the multiaxial tests of an additively manufactured
   steel (`morphogen.validation.multiaxial_fatigue`; [theory notes](docs/theory.md) §319):
   the 313 tests of Karolczuk & Kurek (2025, Mendeley Data, CC BY 4.0) on thin-walled tubes
@@ -504,6 +548,15 @@ What changed from one version of morphoGen to the next, newest first.
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
 ### Fixed
+
+* An MFront source is compiled again when MFront changes (`compile_mfront`: the key of
+  its cache holds the path and the `--version` of `mfront` beside the source): a library
+  compiled by TFEL 5.1.0 links `libTFELMaterial.so.5.1.0` and the other libraries of that
+  version, which an update to TFEL 5.2.0 removes, and the cache served it all the same.
+  The libraries already in the cache are compiled once more. morphoGen's MFront tests pass
+  with TFEL 5.2.0 (18/12/2026, built from its sources; MGIS 3.1 loads its libraries), and
+  the behaviours that morphoGen writes give the stresses of TFEL 5.1.0 within 1e-10 along
+  the paths of those tests.
 
 * morphoGen works with gmsh 5 (5.0.0, 18/12/2026): the extra `cad` asks for `gmsh>=4.13`
   again (also in the conda recipe), gmsh 4 and 5 alike. gmsh 5 writes the solids that
