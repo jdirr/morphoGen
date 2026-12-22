@@ -2437,7 +2437,8 @@ def _interface_law(name: str, value, extra=()) -> dict:
         )
     pair = ("strength", "energy")
     required = {"bilinear": ("normal_strength", "mode_I"), "exponential": pair,
-                "xu_needleman": pair, "trapezoidal": pair}  # fmt: skip
+                "xu_needleman": pair, "trapezoidal": pair, "yang_thouless": pair,
+                "camacho_ortiz": pair}  # fmt: skip
     missing = [key for key in required.get(law, ()) if key not in value]
     if missing:
         raise ConfigError(f"{name}: the law {law!r} needs {missing}")

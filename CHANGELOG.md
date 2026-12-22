@@ -6,6 +6,21 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* The control, the laws and the shell checked against their papers ([theory
+  notes](docs/theory.md) §333, §336): the dissipation of Verhoosel, Remmers & Gutiérrez
+  (2009) for paths of large rotations, `DissipationControl(measure="nonlinear")`, by the
+  dissipative forces `f − f*` of the system (`LaminatePlate.dissipative_forces`: the
+  damaging points of the interfaces alone); the tests of delamination run under it, the
+  mixed-mode bending at 20 % refusing no step (58 under the secant measure), and their
+  largest loads are now within −3.8, −0.9, −15.4, −6.3 and −9.6 % of those measured (the
+  double cantilever beam, the end-notched flexure, the mixed-mode bending at 20, 50, 80 %),
+  beside those of the journal version of Camanho et al. (2003). `follow_path(strict=False)`
+  ends a path where no step converges. The laws of Yang & Thouless (`YangThouless`:
+  unrelated trapezoids of the two modes, failed by the sum of their works over their
+  toughnesses) and of Camacho & Ortiz (`CamachoOrtiz`: initially rigid, the tractions of
+  its onset encoded as Papoulia et al. 2003 and falling linearly), by name in the cells
+  (`"yang_thouless"`, `"camacho_ortiz"`); the state of an interface point holds 8 values.
+
 * Delamination of laminates (`morphogen.laminates.delamination`; [theory notes](docs/theory.md)
   §331, §332; [the guide](docs/laminates.md#7-delamination)): plies as solid-like shells
   (Parisch 1995; Remmers, Wells & de Borst 2003: eight nodes on the faces of a sublaminate,
@@ -20,11 +35,13 @@ What changed from one version of morphoGen to the next, newest first.
   of Camanho & Dávila (2002, NASA/TM-2002-211737; `morphogen.validation.delamination`):
   the largest loads of the double cantilever beam, the end-notched flexure and the
   mixed-mode bending at 20, 50 and 80 % within −4.8, −0.8, −14.8, −6.3 and −9.6 % of those
-  measured (their model: +4.2, −5.2, −19.6, −14.1, −7.5 %). `fracture.control.follow_path`: the dissipation control for any
+  measured (their model: +4.2, −5.2, −19.6, −14.1, −7.5 %; under the nonlinear measure of
+  the dissipation, above). `fracture.control.follow_path`: the dissipation control for any
   system that gives its forces and tangent, with a tangent predictor.
 * The cohesive laws of Xu & Needleman (`XuNeedleman`, its mixity parameters `q` and `r`),
   of van den Bosch, Schreurs & Geers (`variant="modified"`) and the trapezoid of Tvergaard
-  & Hutchinson (`Trapezoidal`), irreversible by secants ([theory notes](docs/theory.md)
+  & Hutchinson (`Trapezoidal`; in mixed modes by the effective separation, as van den Bosch
+  et al. describe it), irreversible by secants ([theory notes](docs/theory.md)
   §330); named in the mappings of periodic cells (`"xu_needleman"`, `"trapezoidal"`).
 * Paths controlled by the energy they dissipate (`morphogen.fracture.control`;
   [theory notes](docs/theory.md) §329): `CohesiveProblem.run(control=DissipationControl(...))`

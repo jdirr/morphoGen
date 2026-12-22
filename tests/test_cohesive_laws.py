@@ -1,9 +1,12 @@
 """The laws of Xu & Needleman (1993, and its modification by van den Bosch, Schreurs & Geers
-2006) and the trapezoid of Tvergaard & Hutchinson (1992): their curves and works of
-separation in pure modes against their closed forms, the tractions of Xu & Needleman's
-law as the gradient of its potential, the vanishing couplings of the modified law, the
-secants of unloading and reloading, a bar whose interface snaps back under the control
-of the dissipation (each law dissipating its work of separation), and the laws by name."""
+2006), the trapezoid of Tvergaard & Hutchinson (1992), the mode-dependent law of Yang &
+Thouless (2001) and the initially rigid law of Camacho & Ortiz (1996): their curves and
+works of separation in pure modes against their closed forms, the tractions of Xu &
+Needleman's law as the gradient of its potential, the vanishing couplings of the modified
+law, the criterion of Yang & Thouless along mixed paths, the onsets and the encoded
+tractions of Camacho & Ortiz, the secants of unloading and reloading, a bar whose
+interface snaps back under the control of the dissipation (each law dissipating its work
+of separation), and the laws by name."""
 
 import math
 
@@ -11,13 +14,16 @@ import numpy as np
 import pytest
 
 from morphogen.fracture import (
+    CamachoOrtiz,
     CohesiveProblem,
     DissipationControl,
     Trapezoidal,
     XuNeedleman,
+    YangThouless,
     interface_law,
     traction,
 )
+from morphogen.fracture.cohesive import STATE, _law
 from morphogen.homogenization.materials import Material
 
 STEEL = Material(young=1000.0, poisson=0.3)
@@ -136,16 +142,24 @@ def test_secants_of_unloading(law):
         XuNeedleman(5.0, 0.005),
         XuNeedleman(5.0, 0.005, variant="modified"),
         Trapezoidal(5.0, 0.005),
+        YangThouless(5.0, 0.005, shear_energy=0.02),
+        CamachoOrtiz(5.0, 0.005, stiffness=1e6),
     ],
-    ids=["xu_needleman", "modified", "trapezoid"],
+    ids=["xu_needleman", "modified", "trapezoid", "yang_thouless", "camacho_ortiz"],
 )
 def test_bar_that_snaps_back_with_the_laws(law):
     """The bar of test_dissipation_control, its interface of each law: its peak N A and the
     energy it dissipates, the work of separation times the area, under the control of the
-    dissipation."""
+    dissipation. (Camacho & Ortiz's opened points carry no shear in pure tension, whatever
+    the sliding: the upper block is held sideways as the lower one.)"""
     from test_dissipation_control import _bar
 
     mesh, inter, prescribed = _bar()
+    if isinstance(law, CamachoOrtiz):
+        x = mesh.nodes
+        top = np.flatnonzero(x[:, 2] > 4 - 1e-9)
+        prescribed = [*prescribed, (top[np.abs(x[top, 0]) < 1e-9], 0, 0.0),
+                      (top[np.abs(x[top, 1]) < 1e-9], 1, 0.0)]  # fmt: skip
     problem = CohesiveProblem(mesh, inter, {0: STEEL, 1: STEEL}, law)
     res = problem.run(prescribed, load=0.05, steps=50,
                       control=DissipationControl(switch=1e-6, max_step=4e-4))  # fmt: skip
@@ -154,6 +168,115 @@ def test_bar_that_snaps_back_with_the_laws(law):
     assert force[peak] == pytest.approx(20.0, rel=2e-3)
     assert res.loads[peak:].min() < 0.5 * res.loads[peak]
     assert res.dissipated.sum() == pytest.approx(0.005 * 4.0, rel=0.01)
+
+
+def _path(law, separations):
+    """The tractions along a path of separations (normal, shear, shear), the whole state
+    of the point carried from each to the next; and its last state."""
+    par, old, out = law.params(), np.zeros(STATE), []
+    for d in separations:
+        new = np.zeros(STATE)
+        out.append(_law(law.kind, par, np.asarray(d, dtype=float), old, new))
+        old = new
+    return np.array(out), old
+
+
+def _path_work(separations, tractions):
+    """The work of the tractions along the path (trapezoidal rule)."""
+    steps = np.diff(separations, axis=0)
+    mean = 0.5 * (tractions[1:] + tractions[:-1])
+    return float(np.sum(mean * steps))
+
+
+def test_yang_thouless_in_pure_modes():
+    """Two unrelated trapezoids: the opening's peak σ̂ and work Γ_I0, the sliding's (in any
+    direction of the plane) τ̂ and Γ_II0, each untouched by the other mode until the
+    criterion fails the point."""
+    law = YangThouless(5.0, 0.01, shear_strength=3.0, shear_energy=0.03, shear_lambda1=0.1,
+                       shear_lambda2=0.6)  # fmt: skip
+    dnc, dtc = law.openings
+    assert dnc == pytest.approx(2 * 0.01 / (5.0 * 1.35))
+    assert dtc == pytest.approx(2 * 0.03 / (3.0 * 1.5))
+    x = np.linspace(0.0, 1.05, 20001)
+    sep = np.outer(x * dnc, [1.0, 0.0, 0.0])
+    t, last = _path(law, sep)
+    assert t[:, 0].max() == pytest.approx(5.0) and np.abs(t[:, 1:]).max() == 0.0
+    assert _path_work(sep, t) == pytest.approx(0.01, rel=1e-4) and last[0] == 1.0
+    for direction in ([0.0, 1.0, 0.0], [0.0, 0.6, -0.8]):
+        sep = np.outer(x * dtc, direction)
+        t, last = _path(law, sep)
+        assert np.linalg.norm(t, axis=1).max() == pytest.approx(3.0)
+        assert _path_work(sep, t) == pytest.approx(0.03, rel=1e-4) and last[0] == 1.0
+    # uncoupled: an opening on the plateau of mode I keeps its traction under some sliding
+    t, _ = _path(law, [[0.3 * dnc, 0.0, 0.0], [0.3 * dnc, 0.05 * dtc, 0.0]])
+    assert t[1, 0] == pytest.approx(5.0) and t[1, 1] == pytest.approx(3.0 * 0.05 / 0.1)
+
+
+@pytest.mark.parametrize("ratio", [0.5, 1.0, 3.0])
+def test_criterion_of_yang_and_thouless(ratio):
+    """Along a proportional path of opening and sliding, the point fails where the works
+    absorbed in the two modes reach ``G_I/Γ_I0 + G_II/Γ_II0 = 1`` (their equation 3), before
+    either trapezoid ends; it unloads along secants (the work of the criterion is then
+    that of the path, given back) and stays broken."""
+    law = YangThouless(5.0, 0.01, shear_strength=4.0, shear_energy=0.04)
+    dnc = law.openings[0]
+    x = np.linspace(0.0, 1.0, 40001)
+    sep = np.column_stack([x * dnc, ratio * x * dnc, np.zeros_like(x)])
+    t, last = _path(law, sep)
+    broken = int(np.flatnonzero(np.linalg.norm(t, axis=1) == 0.0)[1])  # (the first: zero)
+    gi = _path_work(sep[:broken, :1], t[:broken, :1])
+    gii = _path_work(sep[:broken, 1:], t[:broken, 1:])
+    assert gi / 0.01 + gii / 0.04 == pytest.approx(1.0, abs=2e-3)
+    assert x[broken] < 1.0 and last[0] == 1.0
+    assert traction(law, sep[broken] * 0.5, 1.0)[0] @ [1.0, 1.0, 1.0] == 0.0
+    # unloaded halfway on the plateau: the secant
+    t, state = _path(law, [[0.4 * dnc, 0, 0], [0.2 * dnc, 0, 0], [0.4 * dnc, 0, 0]])
+    assert t[1, 0] == pytest.approx(0.5 * t[0, 0]) and t[2, 0] == pytest.approx(t[0, 0])
+    assert state[5] == pytest.approx(0.4) and state[0] > 0.0
+
+
+def test_camacho_ortiz():
+    """Initially rigid (the stiff penalty) until the effective traction reaches σ_fr: in
+    tension ``√(σ² + β τ²)``, where both tractions then fall linearly with the opening to
+    nothing ``δσcr`` further (their 32, 33: the work ``G_c``, and the small elastic one
+    of the rigid branch), unloading along secants (34, 35); in compression ``√β (|τ| −
+    μ |σ|)``, the shear then falling with the sliding (36), its lips rubbing; pure sliding
+    starts at ``σ_fr/√β`` either way."""
+    law = CamachoOrtiz(5.0, 0.01, beta=2.0, friction=0.3)
+    dsc, dtc = law.openings
+    k0 = law.params()[4]
+    assert dsc == dtc == pytest.approx(0.004) and k0 == pytest.approx(100 * 5.0 / 0.004)
+    dn0 = 5.0 / k0
+    x = np.linspace(0.0, dn0 + 1.01 * dsc, 40001)
+    sep = np.outer(x, [1.0, 0.0, 0.0])
+    t, last = _path(law, sep)
+    assert t[:, 0].max() == pytest.approx(5.0, rel=1e-3) and last[0] == 1.0
+    assert _path_work(sep, t) == pytest.approx(0.01 * (1 + dn0 / dsc), rel=1e-4)
+    i = int(np.searchsorted(x, dn0 + 0.5 * dsc))
+    assert t[i, 0] == pytest.approx(5.0 * (1 - (x[i] - dn0) / dsc), rel=1e-6)
+    # a mixed onset in tension: σ0 and τ0 on the criterion, falling together with the opening
+    y = np.linspace(0.0, 2 * dsc, 4001)
+    sep = np.column_stack([y, 2.0 * y, np.zeros_like(y)])
+    t, state = _path(law, sep)
+    assert state[5] == 1.0  # the tensile case, its tractions encoded on the criterion
+    s0, t0 = state[6], state[7]
+    assert math.sqrt(s0**2 + 2.0 * t0**2) == pytest.approx(5.0) and t0 == pytest.approx(2 * s0)
+    later = int(np.argmax(np.linalg.norm(t, axis=1))) + 200
+    assert t[later, 1] / t[later, 0] == pytest.approx(2.0)
+    assert t[later, 0] == pytest.approx(s0 * (1 - (y[later] - s0 / k0) / dsc), rel=1e-6)
+    t, _ = _path(law, [sep[later], 0.5 * sep[later]])
+    assert t[1] == pytest.approx(0.5 * t[0])
+    # compression: pressed by 10, the onset at |τ| = σ_fr/√β + μ p, then the sliding
+    press = -10.0 / k0
+    z = np.linspace(0.0, 1.2 * dtc, 24001)
+    sep = np.column_stack([np.full_like(z, press), z, np.zeros_like(z)])
+    t, last = _path(law, sep)
+    assert t[:, 1].max() == pytest.approx(5.0 / math.sqrt(2.0) + 3.0, rel=1e-3)
+    assert t[-1, 0] == pytest.approx(-10.0) and t[-1, 1] == pytest.approx(3.0)  # μ p
+    assert last[5] == 2.0 and last[0] == 1.0
+    # pure sliding: the two criteria meet
+    t, _ = _path(law, np.outer(np.linspace(0.0, 2e-4, 2001), [0.0, 0.0, 1.0]))
+    assert np.abs(t[:, 2]).max() == pytest.approx(5.0 / math.sqrt(2.0), rel=1e-3)
 
 
 def test_laws_by_name():
@@ -167,6 +290,13 @@ def test_laws_by_name():
     with pytest.raises(ValueError, match="unknown parameters"):
         interface_law({"law": "trapezoidal", "strength": 5.0, "energy": 0.01, "beta": 1.0},
                       1000.0, 1.0)  # fmt: skip
+    law = interface_law({"law": "yang_thouless", "strength": 5.0, "energy": 0.01,
+                         "shear_energy": 0.03, "shear_lambda2": 0.7}, 1000.0, 1.0)  # fmt: skip
+    assert isinstance(law, YangThouless) and law.shear_energy == 0.03
+    assert law._shear_plateau == (0.15, 0.7)
+    law = interface_law({"law": "camacho_ortiz", "strength": 5.0, "energy": 0.01,
+                         "beta": 2.0, "friction": 0.3}, 1000.0, 1.0)  # fmt: skip
+    assert isinstance(law, CamachoOrtiz) and law.stiffness == 1e5 and law.friction == 0.3
 
 
 def test_laws_in_the_configuration():
@@ -179,8 +309,12 @@ def test_laws_in_the_configuration():
     assert law == {"law": "xu_needleman", "variant": "modified", "strength": 5.0,
                    "energy": 0.01, "r": 0.0}  # fmt: skip
     assert isinstance(interface_law(law, 1000.0, 1.0), XuNeedleman)
+    law = _interface_law("cell", {"law": "camacho_ortiz", "strength": 5, "energy": 0.01})
+    assert isinstance(interface_law(law, 1000.0, 1.0), CamachoOrtiz)
     for bad in ({"law": "xu_needleman", "strength": 5}, {"law": "trapezoidal", "strength": 5,
                 "energy": 0.01, "lambda1": -0.1}, {"law": "xu_needleman", "strength": 5,
-                "energy": 0.01, "variant": "other"}):  # fmt: skip
+                "energy": 0.01, "variant": "other"}, {"law": "yang_thouless",
+                "strength": 5}, {"law": "camacho_ortiz", "strength": 5, "energy": 0.01,
+                "beta": 0}):  # fmt: skip
         with pytest.raises(ConfigError):
             _interface_law("cell", bad)

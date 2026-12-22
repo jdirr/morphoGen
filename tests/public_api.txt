@@ -1796,6 +1796,7 @@ morphogen.fracture: Advance
 morphogen.fracture: BendingFracture
 morphogen.fracture: BendingSpecimen
 morphogen.fracture: Bilinear
+morphogen.fracture: CamachoOrtiz
 morphogen.fracture: CellFracture
 morphogen.fracture: CohesiveCell
 morphogen.fracture: CohesiveProblem
@@ -1827,6 +1828,7 @@ morphogen.fracture: SurfaceCrack
 morphogen.fracture: Toughness
 morphogen.fracture: Trapezoidal
 morphogen.fracture: XuNeedleman
+morphogen.fracture: YangThouless
 morphogen.fracture: advance_candidates
 morphogen.fracture: affine_motion
 morphogen.fracture: beam_stiffness
@@ -1926,7 +1928,11 @@ morphogen.fracture.cohesive.BILINEAR
 morphogen.fracture.cohesive.BROKEN
 morphogen.fracture.cohesive.Bilinear(stiffness, normal_strength, shear_strength, mode_I, mode_II, eta=2.0, friction=0.0)
 morphogen.fracture.cohesive.Bilinear.params(self)
+morphogen.fracture.cohesive.CAMACHO_ORTIZ
 morphogen.fracture.cohesive.CONTACT
+morphogen.fracture.cohesive.CamachoOrtiz(strength, energy, beta=1.0, friction=0.0, shear_opening=None, stiffness=None, penalty=None)
+morphogen.fracture.cohesive.CamachoOrtiz.openings
+morphogen.fracture.cohesive.CamachoOrtiz.params(self)
 morphogen.fracture.cohesive.CohesiveProblem(mesh, interfaces, materials, law, *, kinematics='small', bulk='auto')
 morphogen.fracture.cohesive.CohesiveProblem.run(self, prescribed, load=1.0, *, steps=20, tol=1e-06, max_newton=25, max_cuts=12, fields=False, viscosity=0.0, forces=None, duration=None, start=0.0, initial=None, equilibrate=True, history=None, control=None)
 morphogen.fracture.cohesive.CohesiveProblem.write(self, path, result, step=-1)
@@ -1954,6 +1960,10 @@ morphogen.fracture.cohesive.XU_NEEDLEMAN
 morphogen.fracture.cohesive.XuNeedleman(strength, energy, shear_strength=None, shear_energy=None, r=0.0, variant='original', penalty=None, friction=0.0)
 morphogen.fracture.cohesive.XuNeedleman.openings
 morphogen.fracture.cohesive.XuNeedleman.params(self)
+morphogen.fracture.cohesive.YANG_THOULESS
+morphogen.fracture.cohesive.YangThouless(strength, energy, shear_strength=None, shear_energy=None, lambda1=0.15, lambda2=0.5, shear_lambda1=None, shear_lambda2=None, penalty=None, friction=0.0)
+morphogen.fracture.cohesive.YangThouless.openings
+morphogen.fracture.cohesive.YangThouless.params(self)
 morphogen.fracture.cohesive.cohesive_zone_length(young, energy, strength, factor=1.0)
 morphogen.fracture.cohesive.dcb_beam_theory(young, poisson, width, arm, precrack, energy, opening)
 morphogen.fracture.cohesive.dcb_specimen(length, width, arm, precrack, size, order=1)

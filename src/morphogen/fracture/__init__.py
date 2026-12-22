@@ -44,6 +44,7 @@ from morphogen.fracture.bending import (
 from morphogen.fracture.bulk import PointBulk
 from morphogen.fracture.cohesive import (
     Bilinear,
+    CamachoOrtiz,
     CohesiveProblem,
     CohesiveResult,
     Contact,
@@ -51,6 +52,7 @@ from morphogen.fracture.cohesive import (
     Interfaces,
     Trapezoidal,
     XuNeedleman,
+    YangThouless,
     cohesive_zone_length,
     dcb_beam_theory,
     dcb_specimen,
@@ -146,6 +148,7 @@ __all__ = [
     "BendingFracture",
     "BendingSpecimen",
     "Bilinear",
+    "CamachoOrtiz",
     "CellFracture",
     "CohesiveCell",
     "CohesiveProblem",
@@ -177,6 +180,7 @@ __all__ = [
     "Toughness",
     "Trapezoidal",
     "XuNeedleman",
+    "YangThouless",
     "advance_candidates",
     "affine_motion",
     "beam_stiffness",

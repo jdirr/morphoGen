@@ -62,11 +62,13 @@ from morphogen.fracture.cohesive import (
     CONTACT,
     STATE,
     Bilinear,
+    CamachoOrtiz,
     Contact,
     Exponential,
     Interfaces,
     Trapezoidal,
     XuNeedleman,
+    YangThouless,
     _damage,
     _interfaces,
     _interfaces6,
@@ -117,16 +119,41 @@ LAW_OPTIONS = {
         "penalty",
         "friction",
     ),
+    "yang_thouless": (
+        "strength",
+        "energy",
+        "shear_strength",
+        "shear_energy",
+        "lambda1",
+        "lambda2",
+        "shear_lambda1",
+        "shear_lambda2",
+        "penalty",
+        "friction",
+    ),
+    "camacho_ortiz": (
+        "strength",
+        "energy",
+        "beta",
+        "friction",
+        "shear_opening",
+        "stiffness",
+        "penalty",
+    ),
 }
 
 
 def interface_law(spec, young: float, size: float):
     """The traction-separation law of a mapping: its ``law`` (``"bilinear"``, by default,
-    ``"exponential"``, ``"xu_needleman"``, ``"trapezoidal"`` or ``"contact"``: lips without
-    adhesion) and the parameters of :class:`~morphogen.fracture.cohesive.Bilinear`
-    (``normal_strength`` and ``mode_I`` at least), :class:`~morphogen.fracture.cohesive.
-    Exponential`, :class:`~morphogen.fracture.cohesive.XuNeedleman` or
-    :class:`~morphogen.fracture.cohesive.Trapezoidal` (``strength`` and ``energy``) or
+    ``"exponential"``, ``"xu_needleman"``, ``"trapezoidal"``, ``"yang_thouless"``,
+    ``"camacho_ortiz"`` or ``"contact"``: lips without adhesion) and the parameters of
+    :class:`~morphogen.fracture.cohesive.Bilinear` (``normal_strength`` and ``mode_I`` at
+    least), :class:`~morphogen.fracture.cohesive.Exponential`,
+    :class:`~morphogen.fracture.cohesive.XuNeedleman`,
+    :class:`~morphogen.fracture.cohesive.Trapezoidal`,
+    :class:`~morphogen.fracture.cohesive.YangThouless` or
+    :class:`~morphogen.fracture.cohesive.CamachoOrtiz` (``strength`` and ``energy``; the
+    rigid branch of the last, by default the penalty below) or
     :class:`~morphogen.fracture.cohesive.Contact`. Left out: the shear
     strength is the normal one, the energy of mode II that of mode I times the square of
     the ratio of the strengths (the separations at failure in the ratio of the
@@ -170,6 +197,16 @@ def interface_law(spec, young: float, size: float):
                 values["strength"], values["energy"], values.get("lambda1") or 0.15,
                 values.get("lambda2") or 0.5, values.get("shear_strength"),
                 values.get("penalty"), friction)  # fmt: skip
+        if kind == "yang_thouless":
+            return YangThouless(
+                values["strength"], values["energy"], values.get("shear_strength"),
+                values.get("shear_energy"), values.get("lambda1") or 0.15,
+                values.get("lambda2") or 0.5, values.get("shear_lambda1"),
+                values.get("shear_lambda2"), values.get("penalty"), friction)  # fmt: skip
+        if kind == "camacho_ortiz":  # the rigid branch: the penalty of the cell
+            return CamachoOrtiz(
+                values["strength"], values["energy"], values.get("beta") or 1.0, friction,
+                values.get("shear_opening"), penalty, values.get("penalty"))  # fmt: skip
         normal = values["normal_strength"]
         shear = values.get("shear_strength") or normal
         mode_i = values["mode_I"]

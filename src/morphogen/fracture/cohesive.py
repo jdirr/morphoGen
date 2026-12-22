@@ -117,11 +117,15 @@ EXPONENTIAL = 1
 CONTACT = 2
 XU_NEEDLEMAN = 3
 TRAPEZOIDAL = 4
+YANG_THOULESS = 5
+CAMACHO_ORTIZ = 6
 #: The values kept at an interface point: the history of its law (the damage, or the
 #: largest effective opening), the two components of the frictional slip of its broken
-#: share, the energy dissipated there by friction per unit area, and its normal separation
-#: (negative or zero: lips that touch)
-STATE = 5
+#: share, the energy dissipated there by friction per unit area, its normal separation
+#: (negative or zero: lips that touch), and three more of the laws whose history is more
+#: than one number (Yang & Thouless: the largest opening and sliding; Camacho & Ortiz: the
+#: case of the onset and the tractions it encoded)
+STATE = 8
 #: Damage above which an integration point is broken (its area counts as cracked)
 BROKEN = 0.999
 _GAUSS = np.array([[1 / 6, 1 / 6], [2 / 3, 1 / 6], [1 / 6, 2 / 3]])
@@ -361,6 +365,119 @@ class Trapezoidal:
     kind = TRAPEZOIDAL
 
 
+@dataclass(frozen=True)
+class YangThouless:
+    """The mode-dependent law of Yang & Thouless (2001): a trapezoid of the opening (its
+    peak ``strength`` σ̂, its work ``energy`` Γ_I0, its plateau from ``lambda1`` to
+    ``lambda2`` of the opening at failure) and an unrelated one of the sliding
+    (``shear_strength`` τ̂, ``shear_energy`` Γ_II0, ``shear_lambda1``, ``shear_lambda2``;
+    by default those of the opening), each unloading along its secant; the point fails
+    when the works of separation absorbed in the two modes reach ``G_I/Γ_I0 + G_II/Γ_II0
+    = 1`` (their equation 3). The ``penalty`` stiffness in compression (by default ten
+    times the initial normal one) and the coefficient of ``friction`` of the broken
+    share."""
+
+    strength: float
+    energy: float
+    shear_strength: float | None = None
+    shear_energy: float | None = None
+    lambda1: float = 0.15
+    lambda2: float = 0.5
+    shear_lambda1: float | None = None
+    shear_lambda2: float | None = None
+    penalty: float | None = None
+    friction: float = 0.0
+
+    def __post_init__(self) -> None:
+        values = [self.strength, self.energy]
+        values += [
+            v for v in (self.shear_strength, self.shear_energy, self.penalty) if v is not None
+        ]
+        if not all(math.isfinite(v) and v > 0 for v in values):
+            raise ValueError("YangThouless: positive strengths, energies and penalty")
+        for a, b in ((self.lambda1, self.lambda2), self._shear_plateau):
+            if not 0 < a <= b < 1:
+                raise ValueError("YangThouless: 0 < lambda1 <= lambda2 < 1")
+        _check_friction("YangThouless", self.friction)
+
+    @property
+    def _shear_plateau(self) -> tuple[float, float]:
+        a = self.lambda1 if self.shear_lambda1 is None else self.shear_lambda1
+        b = self.lambda2 if self.shear_lambda2 is None else self.shear_lambda2
+        return a, b
+
+    @property
+    def openings(self) -> tuple[float, float]:
+        """The opening and the sliding at failure in pure modes, ``δnc = 2 Γ_I0 / (σ̂ (1
+        − λ1 + λ2))`` and ``δtc`` (the same of the sliding)."""
+        tau = self.strength if self.shear_strength is None else self.shear_strength
+        gii = self.energy if self.shear_energy is None else self.shear_energy
+        m1, m2 = self._shear_plateau
+        dnc = 2 * self.energy / (self.strength * (1 - self.lambda1 + self.lambda2))
+        return dnc, 2 * gii / (tau * (1 - m1 + m2))
+
+    def params(self) -> np.ndarray:
+        dnc, dtc = self.openings
+        tau = self.strength if self.shear_strength is None else self.shear_strength
+        gii = self.energy if self.shear_energy is None else self.shear_energy
+        m1, m2 = self._shear_plateau
+        k0 = self.strength / (self.lambda1 * dnc)
+        penalty = self.penalty if self.penalty is not None else 10 * k0
+        return np.array(
+            [dnc, dtc, self.strength, self.lambda1, self.lambda2, penalty, 0.0,
+             1e-6 * min(self.lambda1 * dnc, m1 * dtc), self.friction, penalty, 0.0, tau,
+             self.energy, gii, m1, m2]
+        )  # fmt: skip
+
+    kind = YANG_THOULESS
+
+
+@dataclass(frozen=True)
+class CamachoOrtiz:
+    """The law of Camacho & Ortiz (1996): a point stays bonded (by the large ``stiffness``,
+    by default ``100 σ_fr/δσcr``: the initially rigid interface) until the effective
+    traction reaches the ``strength`` σ_fr, ``√(σ² + β τ²)`` in tension, ``√β ⟨|τ| − μ
+    |σ|⟩`` in compression (their 29, 30; ``beta`` β_τ, ``friction`` μ); the tractions of
+    that onset are kept (encoded: those of the step interpolated onto the criterion, as
+    Papoulia, Sam & Vavasis 2003) and fall linearly: in the tensile case both with the
+    opening, to nothing at ``δσcr = 2 energy / σ_fr`` (their 32, 33), in the compressive
+    one the shear with the sliding, to nothing at ``shear_opening`` δτcr (by default δσcr;
+    their 36), unloading along secants (34, 35, 37). The lips of the broken share rub
+    with the coefficient μ, pressed by the ``penalty`` (by default the stiffness)."""
+
+    strength: float
+    energy: float
+    beta: float = 1.0
+    friction: float = 0.0
+    shear_opening: float | None = None
+    stiffness: float | None = None
+    penalty: float | None = None
+
+    def __post_init__(self) -> None:
+        values = [self.strength, self.energy, self.beta]
+        values += [v for v in (self.shear_opening, self.stiffness, self.penalty) if v is not None]
+        if not all(math.isfinite(v) and v > 0 for v in values):
+            raise ValueError("CamachoOrtiz: positive strength, energy, beta, openings, stiffness")
+        _check_friction("CamachoOrtiz", self.friction)
+
+    @property
+    def openings(self) -> tuple[float, float]:
+        """The critical opening ``δσcr = 2 G_c / σ_fr`` and sliding ``δτcr``."""
+        dsc = 2 * self.energy / self.strength
+        return dsc, dsc if self.shear_opening is None else self.shear_opening
+
+    def params(self) -> np.ndarray:
+        dsc, dtc = self.openings
+        k0 = self.stiffness if self.stiffness is not None else 100 * self.strength / dsc
+        kc = self.penalty if self.penalty is not None else k0
+        return np.array(
+            [dsc, dtc, self.strength, self.beta, k0, kc, 0.0, 1e-4 * self.strength / k0,
+             self.friction, k0, 0.0]
+        )  # fmt: skip
+
+    kind = CAMACHO_ORTIZ
+
+
 def _check_friction(name: str, friction: float) -> None:
     if not (math.isfinite(friction) and friction >= 0):
         raise ValueError(f"{name}: a coefficient of friction of 0 or more")
@@ -403,11 +520,46 @@ def _friction(mu, stick, pressure, s1, s2, old, new, predict):
 
 
 @njit(cache=True)
+def _plateau(x, l1, l2):
+    """The trapezoid over its peak at the opening ``x`` (over that at failure)."""
+    if x <= l1:
+        return x / l1
+    if x <= l2:
+        return 1.0
+    if x < 1.0:
+        return (1.0 - x) / (1.0 - l2)
+    return 0.0
+
+
+@njit(cache=True)
+def _plateau_work(x, l1, l2):
+    """Its integral from 0 to ``x``."""
+    if x <= l1:
+        return 0.5 * x * x / l1
+    if x <= l2:
+        return x - 0.5 * l1
+    if x < 1.0:
+        return l2 - 0.5 * l1 + 0.5 * ((1.0 - l2) ** 2 - (1.0 - x) ** 2) / (1.0 - l2)
+    return 0.5 * (1.0 - l1 + l2)
+
+
+@njit(cache=True)
+def _onset_measure(sig, tau, beta, mu):
+    """The effective traction of Camacho & Ortiz's onset: ``√(σ² + β τ²)`` in tension
+    (their 29), ``√β ⟨|τ| − μ |σ|⟩`` in compression (30)."""
+    if sig > 0.0:
+        return math.sqrt(sig * sig + beta * tau * tau)
+    return math.sqrt(beta) * max(0.0, tau + mu * sig)
+
+
+@njit(cache=True)
 def _law(kind, par, d, old, new):
     """Traction (local components: normal, shears) of the separation ``d`` from the state
-    ``old`` of the point (:data:`STATE` values: the history of the law, bilinear: the
-    damage, exponential: the largest effective opening; the frictional slip; the energy
-    dissipated by friction; the normal separation), and its state ``new``. With the
+    ``old`` of the point (:data:`STATE` values: the history of the law, bilinear, Yang &
+    Thouless, Camacho & Ortiz: the damage, exponential: the largest effective opening; the
+    frictional slip; the energy dissipated by friction; the normal separation; the rest of
+    the history of the last two laws: of Camacho & Ortiz's, the case of the onset and its
+    tractions, or the sliding of the bonded point), and its state ``new``. With the
     switch ``par[10]``, the law of the predictor of a step: the lips that touched at its
     start (a normal separation of 0 or less) stay closed (the penalty, whatever the sign
     of their separation) and stick."""
@@ -417,6 +569,7 @@ def _law(kind, par, d, old, new):
     dnp = dn if dn > 0.0 else 0.0
     hist = old[0]
     new[4] = dn
+    new[5], new[6], new[7] = old[5], old[6], old[7]
     predict = par[10] > 0.0 and old[4] <= 0.0
     if kind == 0:
         k, nn, ss, gi, gii, eta = par[0], par[1], par[2], par[3], par[4], par[5]
@@ -501,6 +654,92 @@ def _law(kind, par, d, old, new):
         t[2] = ts * s2 + decay * tau2
         new[3] = old[3] + decay * (tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2]))
         return t
+    if kind == 5:  # Yang & Thouless: a trapezoid of each mode, and their criterion
+        a, b, smax, l1, l2, kc = par[0], par[1], par[2], par[3], par[4], par[5]
+        tmax, m1, m2 = par[11], par[14], par[15]
+        xs = math.sqrt(dt2)
+        if hist >= 1.0:  # failed
+            kn, kt, sn, st, dmg = old[5], old[6], 0.0, 0.0, 1.0
+        else:
+            kn = max(old[5], dnp / a)
+            kt = max(old[6], xs / b)
+            if par[6] > 0.0:
+                kn = (old[5] + par[6] * kn) / (1.0 + par[6])
+                kt = (old[6] + par[6] * kt) / (1.0 + par[6])
+            sn = smax * _plateau(kn, l1, l2) / kn if kn > 0.0 else smax / l1
+            st = tmax * _plateau(kt, m1, m2) / kt if kt > 0.0 else tmax / m1
+            xn, xt = min(dnp / a, kn), min(xs / b, kt)
+            gi = a * (smax * _plateau_work(kn, l1, l2) - 0.5 * sn * (kn * kn - xn * xn))
+            gii = b * (tmax * _plateau_work(kt, m1, m2) - 0.5 * st * (kt * kt - xt * xt))
+            dmg = 1.0 - (sn * l1 / smax) * (st * m1 / tmax)
+            if gi / par[12] + gii / par[13] >= 1.0 - 1e-12:  # their criterion (3)
+                sn, st, dmg = 0.0, 0.0, 1.0
+            dmg = max(min(max(dmg, 0.0), 1.0), hist)
+        new[0], new[5], new[6], new[7] = dmg, kn, kt, 0.0
+        tau1, tau2 = _friction(par[8], par[9], -kc * dn if dn < 0.0 else 0.0, s1, s2, old, new,
+                               predict)  # fmt: skip
+        t[0] = sn * dnp / a + (kc * dn if dn < 0.0 or predict else 0.0)
+        t[1] = st * s1 / b + dmg * tau1
+        t[2] = st * s2 / b + dmg * tau2
+        new[3] = old[3] + dmg * (tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2]))
+        return t
+    if kind == 6:  # Camacho & Ortiz: initially rigid, the tractions of its onset encoded
+        dsc, dtc, sfr, beta, k0, kc, mu = par[0], par[1], par[2], par[3], par[4], par[5], par[8]
+        xs = math.sqrt(dt2)
+        case, s0, t0 = old[5], old[6], old[7]
+        if case == 0.0 and hist < 1.0:
+            if _onset_measure(k0 * dn, k0 * xs, beta, mu) < sfr:  # bonded: the rigid branch
+                new[0], new[5], new[6], new[7] = hist, 0.0, s1, s2  # (its sliding kept)
+                new[1], new[2], new[3] = old[1], old[2], old[3]
+                t[0] = k0 * dn
+                t[1] = k0 * s1
+                t[2] = k0 * s2
+                return t
+            # the tractions of the onset, encoded: on the criterion, between those of the
+            # start of the step and these (Papoulia, Sam & Vavasis 2003)
+            na, ua, va = k0 * old[4], k0 * old[6], k0 * old[7]
+            nb, ub, vb = k0 * dn, k0 * s1, k0 * s2
+            lo, hi = 0.0, 1.0
+            if _onset_measure(na, math.sqrt(ua * ua + va * va), beta, mu) >= sfr:
+                na, ua, va = 0.0, 0.0, 0.0  # (not from below: along the ray)
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                u_, v_ = ua + mid * (ub - ua), va + mid * (vb - va)
+                if _onset_measure(na + mid * (nb - na), math.sqrt(u_ * u_ + v_ * v_), beta,
+                                  mu) < sfr:  # fmt: skip
+                    lo = mid
+                else:
+                    hi = mid
+            sig = na + hi * (nb - na)
+            u_, v_ = ua + hi * (ub - ua), va + hi * (vb - va)
+            case = 1.0 if sig > 0.0 else 2.0
+            s0 = sig if sig > 0.0 else 0.0
+            t0 = math.sqrt(u_ * u_ + v_ * v_)
+        dmg, tn, ts = 1.0, 0.0, 0.0
+        if hist < 1.0 and case == 1.0:  # the tensile case: both fall with the opening
+            dn0 = s0 / k0
+            dmg = max(hist, min(1.0, (dnp - dn0) / dsc))
+            if par[6] > 0.0:
+                dmg = (hist + par[6] * dmg) / (1.0 + par[6])
+            kap = dn0 + dmg * dsc
+            f = (1.0 - dmg) * min(1.0, dnp / kap)  # their (32)-(35)
+            tn = s0 * f
+            dt0 = t0 / k0
+            ts = t0 * f / max(xs, dt0) if dt0 > 0.0 else 0.0  # sgn of the sliding
+        elif hist < 1.0:  # the compressive case: the shear falls with the sliding
+            dt0 = t0 / k0
+            dmg = max(hist, min(1.0, (xs - dt0) / dtc))
+            if par[6] > 0.0:
+                dmg = (hist + par[6] * dmg) / (1.0 + par[6])
+            ts = t0 * (1.0 - dmg) / (dt0 + dmg * dtc)  # their (36), (37)
+        new[0], new[5], new[6], new[7] = dmg, case, s0, t0
+        tau1, tau2 = _friction(mu, par[9], -kc * dn if dn < 0.0 else 0.0, s1, s2, old, new,
+                               predict)  # fmt: skip
+        t[0] = tn + (kc * dn if dn < 0.0 or predict else 0.0)
+        t[1] = ts * s1 + dmg * tau1
+        t[2] = ts * s2 + dmg * tau2
+        new[3] = old[3] + dmg * (tau1 * (new[1] - old[1]) + tau2 * (new[2] - old[2]))
+        return t
     sc, gc, beta, kc = par[0], par[1], par[2], par[3]
     dc = gc / (math.e * sc)
     de = math.sqrt(dnp * dnp + beta * beta * dt2)
@@ -541,7 +780,7 @@ def _law_tangent(kind, par, d, old):
 def _damage(kind, par, hist):
     if kind == 2:
         return 1.0 if hist >= 0.0 else 0.0  # the lips of a crack: broken; bonded points: sound
-    if kind == 0:
+    if kind == 0 or kind == 5 or kind == 6:
         return hist
     if kind == 3:
         return 1.0 - math.exp(-hist)
