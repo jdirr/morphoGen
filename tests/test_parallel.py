@@ -5,11 +5,13 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from morphogen import cli, parallel, pipeline
 from morphogen.config import load_config
+from morphogen.results import ResultsDatabase
 
 
 def study(tmp_path, name, **extra):
@@ -33,8 +35,8 @@ def study(tmp_path, name, **extra):
 def same_rows(a, b):
     assert len(a) == len(b)
     for x, y in zip(a, b, strict=True):
-        assert {k: v for k, v in x.items() if k != "time_s"} == {
-            k: v for k, v in y.items() if k != "time_s"
+        assert {k: v for k, v in x.items() if k not in ("time_s", "solve_s")} == {
+            k: v for k, v in y.items() if k not in ("time_s", "solve_s")
         }
 
 
@@ -101,6 +103,143 @@ def test_cli_of_parallel_runs(tmp_path, capsys, monkeypatch):
     assert (out / "rve_report.json").exists()
     monkeypatch.delenv("SLURM_ARRAY_TASK_ID")
     assert cli.main(["run", str(config), "--task-id", "auto", "--n-tasks", "2"]) == 2
+
+
+# -- the folder of a run --------------------------------------------------------------------
+
+STUDIES = {
+    "batch": {"domain": {"size": 2.0, "periodic": True}, "realizations": 3, "rve": None,
+              "analysis": ["volume_fraction"]},
+    "ensemble": {"rve": {"sizes": [1.5, 2.0], "realizations": [2, 1], "bootstrap": 5}},
+}  # fmt: skip
+
+
+def beside_its_library(folder, kind="batch"):
+    """The file of a study whose materials are those of another file of its folder, with
+    tables in two formats and a database."""
+    folder.mkdir()
+    steel = {"title": "a steel of ours", "category": "metal", "young": "200 GPa",
+             "poisson": 0.3, "sources": ["ours"]}  # fmt: skip
+    library = {"materials": {"my_steel": steel}, "sources": {"ours": "our tests"}}
+    (folder / "ours.yaml").write_text(json.dumps(library), encoding="utf-8")
+    materials = {"units": "GPa", "libraries": ["ours.yaml"], 0: "epoxy", 1: "my_steel"}
+    data = study(folder, "", **STUDIES[kind])
+    data["homogenization"]["materials"] = materials
+    data["outputs"] = {"directory": "out", "name": "s", "tables": ["txt"], "database": "all.db"}
+    config = folder / "study.yaml"
+    config.write_text(json.dumps(data), encoding="utf-8")
+    return config
+
+
+def run_in(config, outdir, n_tasks=1, tasks=None, **options):
+    """The run of a configuration in a folder, whole or some of its tasks."""
+    for task in range(n_tasks) if tasks is None else tasks:
+        cfg = load_config(config)
+        cfg.outputs.directory = outdir
+        pipeline.run(cfg, task_id=task, n_tasks=n_tasks, **options)
+    return outdir
+
+
+@pytest.mark.parametrize("kind", STUDIES)
+def test_a_merged_run_leaves_what_the_run_at_once_does(kind, tmp_path):
+    """`status` and `merge` looked for the library of the study in the folder of the run, and
+    `merge` wrote the tables in one format and no manifest."""
+    config = beside_its_library(tmp_path / "study", kind)
+    once = run_in(config, tmp_path / "once")
+    split = run_in(config, tmp_path / "split", 2, tasks=[1])
+    info = parallel.status(split)
+    assert info["expected"] == 3 and info["missing"] == [parallel.items(load_config(config))[k].stem
+                                                         for k in (0, 2)]  # fmt: skip
+    run_in(config, split, 2, tasks=[0])
+    assert parallel.status(split)["done"] == 3
+    parallel.merge(split)
+    left = {path.name for path in split.iterdir()}
+    assert {name for name in left if "_task" not in name} == {path.name for path in once.iterdir()}
+    assert {"results.txt", "homogenization.txt", "run.json"} < left
+    for name in ("results.csv", "homogenization.csv"):
+        same_rows(*(pipeline.read_rows(out / name) for out in (once, split)))
+    manifests = [
+        json.loads((out / "run.json").read_text(encoding="utf-8")) for out in (once, split)
+    ]
+    for manifest in manifests:
+        assert manifest.pop("task")["n"] == 1 and manifest.pop("elapsed_s") > 0.0
+    assert manifests[0] == manifests[1]
+    if kind == "ensemble":
+        assert statistics(split) == statistics(once)
+    with ResultsDatabase(tmp_path / "study" / "all.db") as database:
+        found = {run["path"] for run in database.runs()}
+    assert found == {str(once.resolve()), str(split.resolve())}
+
+
+def test_the_state_of_a_run_that_is_stopped(tmp_path, monkeypatch):
+    """By the time limit of a cluster: the run has its manifest from the start, which gives
+    what is missing, without the configuration to load."""
+    realize = parallel.realize
+
+    def limited(cfg, item, outdir):
+        if item.index == 1:
+            raise KeyboardInterrupt
+        return realize(cfg, item, outdir)
+
+    monkeypatch.setattr(parallel, "realize", limited)
+    config = beside_its_library(tmp_path / "study")
+    with pytest.raises(KeyboardInterrupt):
+        run_in(config, tmp_path / "out")
+    monkeypatch.setattr("morphogen.config.load_config", None)
+    info = parallel.status(tmp_path / "out")
+    assert (info["expected"], info["done"], info["merged"]) == (3, 1, False)
+    assert info["missing"] == ["s_0001", "s_0002"]
+    with pytest.raises(ValueError, match="2 of 3 realizations have no record yet"):
+        parallel.merge(tmp_path / "out")
+
+
+def test_a_folder_moved_or_written_by_an_earlier_version(tmp_path):
+    """Without the folder of the configuration, its files are those beside the results."""
+    config = beside_its_library(tmp_path / "study")
+    data = json.loads(config.read_text(encoding="utf-8"))
+    del data["outputs"]["database"]
+    config.write_text(json.dumps(data), encoding="utf-8")
+    run_in(config, tmp_path / "study" / "out", 2)
+    out = Path(shutil.move(tmp_path / "study", tmp_path / "moved")) / "out"
+    assert parallel.status(out)["done"] == 3
+    with pytest.raises(ValueError, match=r"no file .*out.ours\.yaml"):
+        parallel.merge(out)
+    shutil.copy(tmp_path / "moved" / "ours.yaml", out)
+    rows = pipeline.read_rows(parallel.merge(out) / "results.csv")
+    assert [row["realization"] for row in rows] == [0, 1, 2]
+    for path in out.glob("run*.json"):  # as written before
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        del manifest["base"], manifest["realizations"]
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert parallel.status(out)["done"] == 3
+    same_rows(rows, pipeline.read_rows(parallel.merge(out) / "results.csv"))
+
+
+def test_the_last_run_of_a_folder(tmp_path, caplog):
+    """Two realizations in tasks after three at once in the same folder: `merge` mixed the
+    rows of both, beside the manifest of the first."""
+    out = tmp_path / "out"
+    first, second = beside_its_library(tmp_path / "a"), beside_its_library(tmp_path / "b")
+    second.write_text(second.read_text(encoding="utf-8")
+                      .replace('"realizations": 3', '"realizations": 2')
+                      .replace('"volume_fraction": 0.3', '"volume_fraction": 0.5'))  # fmt: skip
+    run_in(first, out)
+    os.utime(out / "run.json", (0, 0))  # (written long before)
+    run_in(second, out, 2)
+    info = parallel.status(out)
+    assert info["expected"] == info["done"] == 2
+    caplog.clear()
+    parallel.merge(out)
+    assert "1 records of another run left out (e.g. s_0002)" in caplog.text
+    same_rows(pipeline.read_rows(out / "results.csv"),
+              pipeline.read_rows(run_in(second, tmp_path / "once") / "results.csv"))  # fmt: skip
+    manifest = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    assert manifest["config"]["model"]["volume_fraction"] == 0.5
+    with pytest.raises(ValueError, match=r"no run\.json"):
+        parallel.status(tmp_path)
+
+
+# -- the jobs of a cluster ------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("scheduler", sorted(parallel.SCHEDULERS))

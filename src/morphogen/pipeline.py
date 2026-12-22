@@ -1183,7 +1183,9 @@ def _exact_names():
     return EXACT_MEASURES
 
 
-def _manifest(cfg: RunConfig, outdir: Path, extra: dict) -> Path:
+def _manifest(cfg: RunConfig, extra: dict) -> dict:
+    """What a run says of itself (``run.json``): with its configuration, the folder of its
+    files (``base``), so that the run can be read again (:func:`morphogen.parallel.merge`)."""
     try:
         theory = cfg.model.theory(cfg.domain)
     except (ValueError, NotImplementedError):
@@ -1191,6 +1193,7 @@ def _manifest(cfg: RunConfig, outdir: Path, extra: dict) -> Path:
     data = {
         "versions": versions(),
         "config": cfg.source,
+        "base": None if cfg.base is None else str(Path(cfg.base).resolve()),
         "seed": cfg.seed,
         "model": cfg.model.to_config(),
         "theory": theory,
@@ -1203,10 +1206,16 @@ def _manifest(cfg: RunConfig, outdir: Path, extra: dict) -> Path:
         data["library"] = homog.library
     if cfg.outputs.database is not None:
         data["database"] = str(Path(cfg.outputs.database).resolve())
-    path = outdir / "run.json"
-    if "task" in extra and extra["task"]["n"] > 1:
-        path = outdir / f"run_task{extra['task']['id']}of{extra['task']['n']}.json"
-    path.write_text(json.dumps(to_jsonable(data), indent=2) + "\n", encoding="utf-8")
+    return data
+
+
+def _write_manifest(outdir: Path, manifest: dict) -> Path:
+    """``run.json``, or ``run_task<i>of<n>.json`` of a task."""
+    task = manifest["task"]
+    name = _task_name("run", task["id"], task["n"])
+    path = (outdir / name).with_suffix(".json")
+    outdir.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(to_jsonable(manifest), indent=2) + "\n", encoding="utf-8")
     return path
 
 
@@ -1272,19 +1281,32 @@ def _write_results(outdir, rows, fe_rows, task_id, n_tasks, tables=()) -> None:
                 write_table(outdir / name, table)
 
 
+def _write_run(
+    cfg: RunConfig, outdir: Path, records: list[dict], manifest: dict, *, report: bool = True
+) -> None:
+    """What a run leaves beside the files of its realizations, from their ``records``: the
+    tables, the manifest and, for a study, the report. Those of a run at once, of a task (its
+    share, without a report) or of all the tasks once merged, as ``manifest["task"]`` says."""
+    task = manifest["task"]
+    rows, fe_rows = parallel.rows_of(records)
+    _write_results(outdir, rows, fe_rows, task["id"], task["n"], cfg.outputs.tables)
+    _write_manifest(outdir, manifest)
+    if report and rows and cfg.rve is not None and task["n"] == 1:
+        write_report(rows, outdir, cfg.rve, cfg, fe_rows=fe_rows)
+
+
 def run_items(
     cfg: RunConfig, outdir: Path, task_id: int, n_tasks: int, *, jobs: int = 1, resume=False
 ) -> None:
     """Realizations of a batch or of an ensemble RVE study (the share of one task)."""
     t0 = time.time()
-    todo = parallel.task_items(parallel.items(cfg), task_id, n_tasks)
-    records = parallel.execute(cfg, todo, outdir, jobs=jobs, resume=resume)
-    rows, fe_rows = parallel.rows_of(records)
-    _write_results(outdir, rows, fe_rows, task_id, n_tasks, cfg.outputs.tables)
+    items = parallel.items(cfg)
+    todo = parallel.task_items(items, task_id, n_tasks)
     task = {"id": task_id, "n": n_tasks, "jobs": jobs}
-    _manifest(cfg, outdir, {"task": task, "elapsed_s": time.time() - t0})
-    if cfg.rve is not None and n_tasks == 1:
-        write_report(rows, outdir, cfg.rve, cfg, fe_rows=fe_rows)
+    manifest = _manifest(cfg, {"task": task, "realizations": [item.stem for item in items]})
+    _write_manifest(outdir, manifest)  # from the start: the state of a run that goes on or stops
+    records = parallel.execute(cfg, todo, outdir, jobs=jobs, resume=resume)
+    _write_run(cfg, outdir, records, {**manifest, "elapsed_s": time.time() - t0})
 
 
 def run_batch(cfg: RunConfig, outdir: Path, task_id: int, n_tasks: int) -> None:
@@ -1344,7 +1366,7 @@ def run_windows(cfg: RunConfig, outdir: Path) -> None:
     extra = {"task": {"id": 0, "n": 1}, "elapsed_s": time.time() - t0}
     if apparent:  # of the whole realization, from its mean stresses (fluxes)
         extra["apparent"] = apparent
-    _manifest(cfg, outdir, extra)
+    _write_manifest(outdir, _manifest(cfg, extra))
     report = rve.StudyReport(analyses, {}, options, method="windows", tensors=tensors)
     rve_report.write(report, outdir)
 

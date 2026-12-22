@@ -776,10 +776,12 @@ morphogen merge out/study
 
 The seed must be fixed for split runs (`submit` draws one if the configuration has
 none). `--resume` reruns only the realizations without a record, e.g. after a time
-limit; `morphogen status` lists them. Under MPI, `mpirun -n 64 morphogen run study.yaml
---mpi` gives each rank its share and merges at the end (mpi4py, optional). Scripts using
-`-j` above 1 must guard their entry point with `if __name__ == "__main__":` (processes
-are spawned).
+limit; `morphogen status` lists them, from the start of the run. `merge` writes the files
+that the run at once writes; it reads the configuration again, with the files that it names
+(materials, images) in their folder, or in that of the run when the study was moved. Under
+MPI, `mpirun -n 64 morphogen run study.yaml --mpi` gives each rank its share and merges at
+the end (mpi4py, optional). Scripts using `-j` above 1 must guard their entry point with
+`if __name__ == "__main__":` (processes are spawned).
 
 ## Output files
 
@@ -805,10 +807,11 @@ A run directory contains:
   TikZ figures beside them);
 * `records/<stem>.json`: the record of each realization (its rows and timing), from
   which `merge` rebuilds the tables of split or interrupted runs;
-* `run.json` (`run_task<i>of<n>.json` for the tasks of split runs): configuration, model,
-  theory, seed, versions and timing, and `stiffness_notation` when the stiffness is
-  computed (Voigt order 11 22 33 23 31 12, engineering shears; TFEL and Abaqus order
-  their shears 12 13 23);
+* `run.json` (`run_task<i>of<n>.json` for the tasks of split runs), written when the run
+  starts and again when it ends: configuration and its folder (`base`, that of its relative
+  paths), model, theory, seed, names of the realizations (`realizations`), versions and
+  timing, and `stiffness_notation` when the stiffness is computed (Voigt order 11 22 33 23
+  31 12, engineering shears; TFEL and Abaqus order their shears 12 13 23);
 * `<scheduler>_array.sh`, `<scheduler>_merge.sh`: job scripts written by `submit`;
 * a laser run (`morphogen laser`) writes `laser.json` (the configuration, versions and the
   measures of each design: the pattern, the references, the optimum and its check on

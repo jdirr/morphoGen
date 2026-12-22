@@ -713,6 +713,8 @@ class RunConfig:
     #: the multiscale homogenization of a wire of accumulative drawing and bundling (the
     #: options of :func:`_coextrusion`, its materials by phase), or None
     coextrusion: dict | None = None
+    #: the folder that the paths of ``source`` are relative to, that of the file
+    base: Path | None = field(default=None, init=False, repr=False, compare=False)
 
 
 def read_config_file(path) -> dict:
@@ -3828,7 +3830,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     threads = data.get("threads")
     if threads is not None:
         threads = _positive_int("threads", threads)
-    return RunConfig(
+    cfg = RunConfig(
         model=model,
         domain=domain,
         seed=seed,
@@ -3847,3 +3849,5 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         strand_mechanics=strand,
         coextrusion=coextrusion,
     )
+    cfg.base = base
+    return cfg

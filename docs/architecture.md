@@ -107,8 +107,9 @@ Model --generate(domain, seed)--> Microstructure: exact geometry, nothing discre
 5. `analysis` and `morphology` measure it. `homogenization` computes its apparent
    properties and follows its loading paths.
 6. Each item writes a record. The pipeline writes the results tables from the records,
-   and `run.json` with the configuration, the versions and the timing. In RVE studies,
-   `rve` fits the statistics and writes the report. `results` adds the run to a
+   and `run.json` with the configuration, the versions and the timing: one function for a
+   run at once, for a task and for the merge of the tasks (`pipeline._write_run`). In RVE
+   studies, `rve` fits the statistics and writes the report. `results` adds the run to a
    database when the configuration asks for it.
 
 ## 2. Package layout

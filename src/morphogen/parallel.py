@@ -288,54 +288,64 @@ def run_mpi(cfg, *, jobs: int = 1, resume: bool = False) -> Path:
 # -- merging and status ------------------------------------------------------------------
 
 
-def _manifest_value(outdir: Path, key: str):
-    """An entry of the manifest of a run (``run.json``, or that of one of its tasks)."""
-    for path in [outdir / "run.json", *sorted(outdir.glob("run_task*of*.json"))]:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8")).get(key)
-    return None
+def _read_manifest(outdir: Path) -> dict:
+    """The manifest of the run of a folder: ``run.json``, or that of one of its tasks; the last
+    written, for a folder where runs followed one another."""
+    files = [outdir / "run.json", *sorted(outdir.glob("run_task*of*.json"))]
+    files = [path for path in files if path.exists()]
+    if not files:
+        raise ValueError(f"{outdir}: no run.json (not a morphoGen run directory)")
+    last = max(files, key=lambda path: path.stat().st_mtime_ns)
+    return json.loads(last.read_text(encoding="utf-8"))
 
 
-def _run_config(outdir: Path):
-    """Configuration of a run directory (from its run.json or run_task*.json)."""
+def _run_config(outdir: Path, manifest: dict):
+    """The configuration of a run from its manifest, its files looked for in the folder of the
+    configuration, or in that of the run when that folder is not there any more (a run that was
+    moved) or not known (an earlier version)."""
     from morphogen.config import load_config
 
-    files = [outdir / "run.json", *sorted(outdir.glob("run_task*of*.json"))]
-    for path in files:
-        if path.exists():
-            data = json.loads(path.read_text(encoding="utf-8"))
-            source = dict(data["config"])
-            if data.get("seed") is not None:
-                source["seed"] = data["seed"]
-            cfg = load_config(source, base_dir=outdir)
-            cfg.outputs.directory = outdir
-            return cfg
-    raise ValueError(f"{outdir}: no run.json (not a morphoGen run directory)")
+    source = dict(manifest["config"])
+    if manifest.get("seed") is not None:
+        source["seed"] = manifest["seed"]
+    base = manifest.get("base")
+    cfg = load_config(source, base_dir=base if base and Path(base).is_dir() else outdir)
+    cfg.outputs.directory = outdir
+    return cfg
+
+
+def _state(outdir: Path) -> tuple[dict, list[str], dict[str, dict]]:
+    """The manifest of the run of a folder, the stems of its realizations and the records of
+    those that are done, in the order of the run."""
+    manifest = _read_manifest(outdir)
+    expected = manifest.get("realizations")
+    if expected is None:  # a manifest of an earlier version
+        expected = [item.stem for item in items(_run_config(outdir, manifest))]
+    records = {record["stem"]: record for record in read_records(outdir)}
+    others = sorted(set(records).difference(expected))
+    if others:
+        log.warning("%d records of another run left out (e.g. %s)", len(others), others[0])
+    return manifest, expected, {stem: records[stem] for stem in expected if stem in records}
 
 
 def merge(outdir, *, report: bool = True) -> Path:
-    """Gather the records of all the tasks of a run into ``results.csv`` and
-    ``homogenization.csv``, and write the RVE report of an ensemble study."""
+    """Gather the records of all the tasks of a run into what the run at once writes: its
+    tables, its manifest and the report of an ensemble study."""
     from morphogen import pipeline
 
     outdir = Path(outdir)
-    cfg = _run_config(outdir)
-    expected = items(cfg)
-    records = read_records(outdir)
-    done = {r["stem"] for r in records}
-    missing = [it.stem for it in expected if it.stem not in done]
+    manifest, expected, records = _state(outdir)
+    missing = [stem for stem in expected if stem not in records]
     if missing:
         raise ValueError(
             f"{len(missing)} of {len(expected)} realizations have no record yet (e.g. "
             f"{missing[0]}); run the missing tasks again with --resume, see 'morphogen status'"
         )
-    rows, fe_rows = rows_of(records)
-    pipeline.write_rows(outdir / "results.csv", rows)
-    if fe_rows:
-        pipeline.write_rows(outdir / "homogenization.csv", fe_rows)
-    if report and cfg.rve is not None and rows:
-        pipeline.write_report(rows, outdir, cfg.rve, cfg, fe_rows=fe_rows)
-    database = _manifest_value(outdir, "database")
+    cfg = _run_config(outdir, manifest)
+    elapsed = sum(record["row"].get("time_s", 0.0) for record in records.values())
+    whole = {**manifest, "task": {"id": 0, "n": 1}, "elapsed_s": elapsed}
+    pipeline._write_run(cfg, outdir, list(records.values()), whole, report=report)
+    database = manifest.get("database")
     if database is not None:
         from morphogen.results import record_run
 
@@ -347,12 +357,9 @@ def merge(outdir, *, report: bool = True) -> Path:
 def status(outdir) -> dict:
     """Realizations done and missing in a run directory."""
     outdir = Path(outdir)
-    cfg = _run_config(outdir)
-    expected = items(cfg)
-    records = read_records(outdir)
-    done = {r["stem"] for r in records}
-    times = [r["row"].get("time_s", 0.0) for r in records]
-    missing = [it.stem for it in expected if it.stem not in done]
+    _, expected, records = _state(outdir)
+    times = [record["row"].get("time_s", 0.0) for record in records.values()]
+    missing = [stem for stem in expected if stem not in records]
     return {
         "directory": str(outdir),
         "expected": len(expected),
