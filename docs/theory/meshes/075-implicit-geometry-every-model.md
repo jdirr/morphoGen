@@ -83,9 +83,11 @@ the function of each phase but the last, one after the other, where they are not
 several materials: the references that a level set splits and those it leaves), without
 remeshing; the cut mesh is then remeshed, its interfaces kept (and the faces of the box
 along the periodic axes, which match). The function cut for the phase $k$ is $\psi_k =
-\varphi_k - \min_{l \ne k} \varphi_l$, negative where $\varphi_k$ is the smallest of all:
-the same set where the functions are resolved by the grid, and still a partition where
-they are not (layers thinner than its spacing, the lines where three phases meet). After
+\varphi_k - \min_l \varphi_l$ over the phases $l$ not cut yet, negative where $\varphi_k$ is
+the smallest of those left: the same set where the functions are resolved by the grid, and
+still a partition where they are not (layers thinner than its spacing, the lines where three
+phases meet); its boundaries with the phases cut before are theirs, not cut again beside
+them. After
 the first cut, a function is taken at the vertices of the cut mesh by the interpolation
 that is linear in each tetrahedron of the background mesh — in the cube of a point,
 mirrored along the axes where its index is odd, the tetrahedron of the order of its

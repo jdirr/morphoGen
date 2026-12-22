@@ -112,14 +112,14 @@ def _section_axes(micro, z: float | None = None, beyond: float = 0.0):
     the slab wider by it (the union grown or shrunk by it: its caps moved). The union of
     unions (a combination): the axes of all. None for another structure."""
     from morphogen.models.combination import Combined
-    from morphogen.models.union import PrimitiveUnion
+    from morphogen.models.union import is_union
 
     if isinstance(micro, Combined) and micro.operation == "union":
         parts = [_section_axes(part, z, beyond) for part in micro.parts]
         if any(part is None for part in parts):
             return None
         return tuple(np.concatenate([part[k] for part in parts]) for k in range(4))
-    if not isinstance(micro, PrimitiveUnion):
+    if not is_union(micro):
         return None
     domain = micro.domain
     z = float(domain.lower[2] + 0.5 * domain.lengths[2]) if z is None else float(z)
@@ -177,9 +177,9 @@ def section_layers(micro):
     from morphogen.mesh.triangles import _grown
     from morphogen.models.combination import Combined
     from morphogen.models.nested import CoatedStructure
-    from morphogen.models.union import PrimitiveUnion
+    from morphogen.models.union import is_union
 
-    if isinstance(micro, PrimitiveUnion) or (
+    if is_union(micro) or (
         isinstance(micro, Combined) and micro.operation == "union"
         and _section_axes(micro) is not None
     ):  # fmt: skip
@@ -190,7 +190,7 @@ def section_layers(micro):
         if _section_axes(micro.parts[0]) is not None and _section_axes(removed) is not None:
             return [removed, micro.parts[0]], [0, 1, 0]
         return None
-    if not (isinstance(micro, CoatedStructure) and isinstance(micro.inner, PrimitiveUnion)):
+    if not (isinstance(micro, CoatedStructure) and is_union(micro.inner)):
         return None
     inner, t = micro.inner, float(micro.thickness)
     if micro.side == "outside":

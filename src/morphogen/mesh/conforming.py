@@ -235,6 +235,27 @@ def background_interpolation(values: np.ndarray, lower, upper, points) -> np.nda
     return out
 
 
+def phase_cuts(sampled: dict[int, np.ndarray], far: float) -> tuple[list, int]:
+    """What cuts the phases of a structure out of a background mesh, from their functions at
+    its nodes (``{k: phi_k}``, the least that of the phase there): the phases but the last,
+    each with a function negative in it, and the last one, left by them all. A phase is cut
+    from those not cut yet only: its boundaries with the phases cut before are theirs, and a
+    second cut along them would leave slivers of the last phase there. The phases that no
+    node is in are left out. ``far``: the value given where two functions clipped to the same
+    band do not say which is less, inside a phase cut before."""
+    phases = sorted(sampled)
+    values = np.stack([sampled[k] for k in phases])
+    owner = np.argmin(values, axis=0)
+    phases = [k for i, k in enumerate(phases) if np.any(owner == i)]
+    cuts = []
+    for i, k in enumerate(phases[:-1]):
+        later = np.minimum.reduce([sampled[q] for q in phases[i + 1 :]])
+        field = sampled[k] - later
+        field[(field == 0.0) & (later > 0.0)] = far
+        cuts.append((k, field))
+    return cuts, phases[-1]
+
+
 def _snap_level_set(values: np.ndarray, fraction: float) -> np.ndarray:
     """Move values close to zero away from it, so that the zero level set never cuts
     an edge of the background mesh very close to a node (which would create slivers).
@@ -647,11 +668,9 @@ def conforming_mesh(
         # A phase is where its function is the smallest of all: the same set where the
         # functions are resolved (one of them negative), and still a partition where they
         # are not (thin layers, the lines where three phases meet)
-        sampled = {k: node_level_set(micro, spacing, k)[0] for k in present}
-        fields = []
-        for k in present[:-1]:
-            others = np.minimum.reduce([sampled[q] for q in present if q != k])
-            fields.append((k, _matched(_snap_level_set(sampled[k] - others, SNAP), axes)))
+        fields, last = phase_cuts({k: node_level_set(micro, spacing, k)[0] for k in present},
+                                  spacing)  # fmt: skip
+        fields = [(k, _matched(_snap_level_set(f, SNAP), axes)) for k, f in fields]
         t_bg = time.perf_counter() - t0
         t1 = time.perf_counter()
         data = _mmg_phases(
@@ -661,7 +680,7 @@ def conforming_mesh(
             tri,
             tri_refs,
             fields,
-            present[-1],
+            last,
             (domain.lower, domain.upper),
             axes,
             _on_faces(axes, domain.lower, domain.upper),

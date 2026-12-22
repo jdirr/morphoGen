@@ -22,10 +22,12 @@ from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem
 from morphogen.homogenization.materials import isotropic_matrix, rotate_stiffness
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.io import read_tri_mesh, save_mesh, write_periodic_pairs
-from morphogen.mesh.conforming import mmg_executable
+from morphogen.mesh.conforming import mmg_executable, phase_cuts
 from morphogen.mesh.curved import curved_triangles
 from morphogen.mesh.triangles import (
+    SIDE_REFS,
     TriMesh,
+    _cut_triangles,
     background_triangulation,
     disc_layers,
     disc_mesh,
@@ -37,8 +39,10 @@ from morphogen.mesh.triangles import (
     section_mesh,
     tessellation_mesh,
 )
+from morphogen.models import model_from_config
+from morphogen.models.implicit import functions_at
 from morphogen.models.long_fibers import LongFibers
-from morphogen.models.nested import CoatedStructure, Coating
+from morphogen.models.nested import ClusteredSpheres, CoatedStructure, Coating
 from morphogen.models.seeded import SeededLaguerre
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.union import PrimitiveUnion
@@ -182,6 +186,83 @@ def test_sections_of_implicit_structures():
     solid = section_mesh(micro, size=0.08, z=1.0, phases="solid")
     assert set(np.unique(solid.phase)) == {1}
     assert solid.areas().sum() == pytest.approx(4.0 * mesh.phase_fractions()[1], rel=1e-9)
+
+
+def test_cuts_of_several_phases():
+    """What cuts each phase out of those left: against the phases not cut yet, so that a
+    phase cut before keeps its boundaries; the phases of no node are left out."""
+    a, b = np.array([-2.0, -1.0, 1.0, 2.0, 2.0]), np.array([2.0, 1.0, -1.0, -2.0, 1.0])
+    c = np.array([2.0, 2.0, 2.0, 2.0, -1.0])
+    cuts, last = phase_cuts({1: a, 2: b, 5: c}, 9.0)
+    assert [k for k, _ in cuts] == [1, 2] and last == 5
+    np.testing.assert_array_equal(cuts[0][1], a - np.minimum(b, c))
+    # the second against the last only: no zero where the first meets it, and the value
+    # given where the two functions are clipped alike, far inside the first
+    np.testing.assert_array_equal(cuts[1][1], [9.0, -1.0, -3.0, -4.0, 2.0])
+    cuts, last = phase_cuts({0: a, 1: np.full(5, 3.0), 2: -a}, 9.0)
+    assert [k for k, _ in cuts] == [0] and last == 2  # (the phase 1 is nowhere)
+    assert phase_cuts({0: c + 5.0, 3: c}, 9.0) == ([], 3)
+
+
+def test_triangles_cut_along_lines():
+    """Two straight cuts of a square that meet at a point: exact areas, triangles of the same
+    orientation, each inner edge between two of them, the sides cut at the same points."""
+    nodes, tri, edges, refs = background_triangulation((7, 7), (0.0, 0.0), (1.0, 1.0))
+    mesh = {"Vertices": nodes, "Triangles": tri, "Triangles_refs": np.zeros(len(tri), int),
+            "Edges": edges, "Edges_refs": refs}  # fmt: skip
+    mesh = _cut_triangles(mesh, nodes[:, 0] - 0.31, 0, 1)
+    mesh = _cut_triangles(mesh, mesh["Vertices"][:, 1] - 0.46, 0, 2)
+    x, tri = mesh["Vertices"], mesh["Triangles"]
+    u, v = x[tri[:, 1]] - x[tri[:, 0]], x[tri[:, 2]] - x[tri[:, 0]]
+    areas = 0.5 * (u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])
+    assert areas.min() > 0.0
+    np.testing.assert_allclose(np.bincount(mesh["Triangles_refs"], areas),
+                               [0.69 * 0.54, 0.31, 0.69 * 0.46], rtol=1e-12)  # fmt: skip
+    pairs = np.sort(tri[:, [[0, 1], [1, 2], [2, 0]]], axis=2).reshape(-1, 2)
+    unique, count = np.unique(pairs, axis=0, return_counts=True)
+    sides = np.unique(np.sort(mesh["Edges"], axis=1), axis=0)
+    np.testing.assert_array_equal(unique[count == 1], sides)
+    lengths = np.linalg.norm(np.diff(x[mesh["Edges"]], axis=1)[:, 0], axis=1)
+    for ref in SIDE_REFS.values():
+        assert lengths[mesh["Edges_refs"] == ref].sum() == pytest.approx(1.0, rel=1e-12)
+
+
+@needs_mmg2d
+def test_sections_of_several_phases():
+    """The sections where more than two phases meet at points, which mmg2d does not cut:
+    dead leaves of three phases, in the phases of their functions."""
+    model = model_from_config(
+        {"type": "dead_leaves", "radius": 1.0, "phase_fractions": [0.3, 0.3, 0.4]}
+    )
+    leaves = model.generate(mg.Domain.cube(8.0, periodic=True), seed=3)
+    for size in (0.4, 0.2):
+        mesh = section_mesh(leaves, size=size, z=4.0)
+        assert mesh.matching_sides() and mesh.areas().sum() == pytest.approx(64.0, rel=1e-9)
+        flat = mesh.nodes[mesh.elements].mean(axis=1)
+        centres = np.column_stack([flat, np.full(len(flat), 4.0)])
+        values = functions_at(leaves, centres, 1.0)
+        wrong = mesh.phase != np.argmin(np.stack([values[k] for k in (0, 1, 2)]), axis=0)
+        assert mesh.areas()[wrong].sum() < 64.0 * 0.05 * size
+
+
+@needs_mmg2d
+def test_spheres_in_aggregates_of_another_phase(tmp_path):
+    """Spheres (phase 1) and the aggregates around them (phase 2) are no union of spheres
+    alone: their section holds both, of the areas of the discs, and a Gmsh script of the
+    spheres only is refused."""
+    domain = mg.Domain.cube(3.0, periodic=False)
+    r, big, d = 0.6, 0.8, 0.7
+    aggregates = PrimitiveUnion(domain, Spheres([[1.8, 1.5, 1.5]], [big]))
+    micro = ClusteredSpheres(domain, Spheres([[1.8 - d, 1.5, 1.5]], [r]), aggregates, 2)
+    a, b = (d * d + r * r - big * big) / (2 * d), (d * d + big * big - r * r) / (2 * d)
+    lens = (r * r * np.arccos(a / r) + big * big * np.arccos(b / big)
+            - d * np.sqrt(r * r - a * a))  # fmt: skip
+    mesh = plane_mesh(micro, size=0.1, z=1.5)
+    areas = np.bincount(mesh.phase, mesh.areas(), minlength=3)
+    np.testing.assert_allclose(areas[1:], [np.pi * r * r, np.pi * big * big - lens], rtol=0.01)
+    with pytest.raises(ValueError, match="phase 0"):
+        mg.io.write_geo(tmp_path / "union.geo", micro)
+    assert not disc_sections(micro) and disc_sections(aggregates) is not None
 
 
 @needs_mmg2d

@@ -71,11 +71,20 @@ polygons.
 **Sections.** Any other structure is meshed in its plane $z$ from the implicit functions of its
 phases (`section_mesh`), as in space (§11): sampled at the nodes of a triangulation of the
 rectangle (a grid of squares cut by diagonals that alternate with their parity, symmetric
-about the lines of the grid), the values near zero moved away from it, the phases cut one
-after another by the level sets of `mmg2d` (its multi-material references, the phases cut
-before left whole), then remeshed within the Hausdorff distance of the interfaces, the sides
-of a periodic structure kept as the cut left them — matching, the functions taking the same
-values on opposite sides.
+about the lines of the grid), the values near zero moved away from it, the triangles cut
+along the zero line of the function (by the level set of `mmg2d` for two phases), then
+remeshed within the Hausdorff distance of the interfaces, the sides of a periodic structure
+kept as the cut left them — matching, the functions taking the same values on opposite sides.
+Several phases are cut one after another, each out of what the previous ones left and against
+the phases not cut yet, $\psi_k = \varphi_k - \min_{l > k} \varphi_l$: against all the others,
+the zero line of a phase would run again along its boundaries with the phases cut before,
+which it cannot follow exactly, and leave there slivers of the last phase. The triangles are
+cut in two or three by the line that is straight in each, a point within a fiftieth of an
+edge from a vertex taken at that vertex, not by `mmg2d`, which refuses a line that branches,
+as those of more than two phases do where they meet. Of 35 structures of three phases or
+more, in two planes and two sizes (140 sections), `mmg2d` refused 60, of 18 structures; all
+are meshed, and in the others the area wrongly in the last phase goes from 0.76 % to 0.30 %
+on average.
 
 **Curved edges.** The six-node triangles of a section have their nodes of the interfaces on
 the curves of the section (`curved_triangles`, by default; `curved: false` keeps the straight

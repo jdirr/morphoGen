@@ -10,7 +10,7 @@ import numpy as np
 from morphogen._version import __version__
 from morphogen.models.base import Microstructure
 from morphogen.models.tessellation import Tessellation
-from morphogen.models.union import PrimitiveUnion
+from morphogen.models.union import PrimitiveUnion, is_union
 
 #: Relative enlargement of the spheres closing round-capped cylinders in Gmsh scripts.
 CAP_ENLARGEMENT = 0.01
@@ -88,8 +88,9 @@ def write_geo(path, micro: PrimitiveUnion, *, phase: int = 1, mesh_size: float |
     by the box) or phase 0 (the box minus the union), for conforming tetrahedral meshing
     with ``gmsh -3 file.geo``. Gmsh is an external program (GPL); nothing is linked.
     """
-    if not isinstance(micro, PrimitiveUnion):
-        raise ValueError("Gmsh scripts can only be written for unions of spheres and cylinders")
+    if not is_union(micro):
+        raise ValueError("Gmsh scripts can only be written for unions of spheres and cylinders "
+                         "(phase 1) in a matrix (phase 0)")  # fmt: skip
     if phase not in (0, 1):
         raise ValueError("phase: 0 or 1")
     path = Path(path)

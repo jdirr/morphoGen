@@ -168,13 +168,10 @@ def _inside(micro, phase, points) -> np.ndarray:
 
 def _exact_distance(micro) -> bool:
     """Whether the function of phase 1 is the distance to it outside: the unions of spheres
-    and segments of one phase."""
-    return (
-        hasattr(micro, "spheres")
-        and hasattr(micro, "segments")
-        and callable(getattr(micro, "signed_distance", None))
-        and micro.implicit_phases() == [0, 1]
-    )
+    and segments."""
+    from morphogen.models.union import is_union
+
+    return is_union(micro)
 
 
 def _lipschitz(micro) -> float:

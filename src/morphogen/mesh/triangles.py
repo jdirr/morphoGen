@@ -32,14 +32,15 @@ exact (:func:`plane_mesh`):
   orientation maps of EBSD) by its pixels, two triangles each (:func:`lattice_mesh`);
 * any other structure (:func:`section_mesh`): the implicit functions of its phases are
   sampled at the nodes of a background triangulation of the rectangle (a grid of squares
-  cut by alternating diagonals) in the plane ``z``, and cut one after another by the
-  level sets of ``mmg2d`` (the multi-material level sets of MMG: a phase is where its
-  function is the least, the phase of the largest index the rest), without remeshing;
-  ``mmg2d`` then remeshes the triangulation within the Hausdorff distance of the
-  interfaces, keeping the edges of the sides of a periodic structure, which the cut left
-  matching (the same values on opposite sides); six-node elements have their nodes of
-  the interfaces on the curves of the section (:func:`~morphogen.mesh.curved.
-  curved_triangles`).
+  cut by alternating diagonals) in the plane ``z``, which is cut along their zero lines,
+  without remeshing: that of two phases by the level set of ``mmg2d``; those of several
+  phases one phase after another out of those left
+  (:func:`~morphogen.mesh.conforming.phase_cuts`), triangle by triangle, as ``mmg2d``
+  refuses the points where more than two phases meet; ``mmg2d`` then remeshes the
+  triangulation within the Hausdorff distance of the interfaces, keeping the edges of the
+  sides of a periodic structure, which the cut left matching (the same values on opposite
+  sides); six-node elements have their nodes of the interfaces on the curves of the
+  section (:func:`~morphogen.mesh.curved.curved_triangles`).
 
 :meth:`TriMesh.extruded` makes layers of tetrahedra of it (prisms cut into three), whose
 periodic finite elements in space are those of the plane (:meth:`TriMesh.layer`: the
@@ -559,22 +560,6 @@ def plane_level_set(micro, spacing: float, z: float, phase: int | None = None):
     return np.asarray(field.data, dtype=float)[:, :, 0], (int(n[0]), int(n[1]))
 
 
-def _snap(values: np.ndarray, fraction: float) -> np.ndarray:
-    """Values closer to zero than ``fraction`` of their variation along the grid moved away
-    from it."""
-    grad = np.zeros_like(values)
-    for axis in (0, 1):
-        d = np.abs(np.diff(values, axis=axis))
-        pad = [(0, 0), (0, 0)]
-        pad[axis] = (1, 0)
-        grad = np.maximum(grad, np.pad(d, pad, mode="edge"))
-        pad[axis] = (0, 1)
-        grad = np.maximum(grad, np.pad(d, pad, mode="edge"))
-    limit = fraction * grad
-    close = np.abs(values) < limit
-    return np.where(close, np.where(values < 0, -limit, limit), values)
-
-
 def _matched(values: np.ndarray, periodic: bool) -> np.ndarray:
     if periodic:
         values = values.copy()
@@ -630,7 +615,7 @@ def section_mesh(micro, *, size: float, min_size: float | None = None,
     the interfaces, their nodes on the curves of the section
     (:func:`~morphogen.mesh.curved.curved_triangles`), by default; ``curved`` false keeps
     the straight edges of the mesher, their middle nodes at their middles."""
-    from morphogen.mesh.conforming import mmg_executable
+    from morphogen.mesh.conforming import _snap_level_set, mmg_executable, phase_cuts
 
     domain: Domain = micro.domain
     size = float(size)
@@ -657,39 +642,23 @@ def section_mesh(micro, *, size: float, min_size: float | None = None,
             sampled = {}
             for k in present:
                 sampled[k], shape = plane_level_set(micro, spacing, z, k)
-            fields = []
-            for k in present[:-1]:
-                others = np.minimum.reduce([sampled[q] for q in present if q != k])
-                fields.append((k, _matched(_snap(sampled[k] - others, SNAP), periodic)))
-            rest = present[-1]
+            fields, rest = phase_cuts(sampled, spacing)
         else:
             values, shape = plane_level_set(micro, spacing, z)
-            fields = [(1, _matched(_snap(values, SNAP), periodic))]
-            rest = 0
+            fields, rest = [(1, values)], 0
+        fields = [(k, _matched(_snap_level_set(f, SNAP), periodic)) for k, f in fields]
         nodes, tri, edges, edge_refs = background_triangulation(shape, lower, upper)
         mesh = {"Vertices": nodes, "Triangles": tri,
                 "Triangles_refs": np.full(len(tri), REF_PHASE + rest),
                 "Edges": edges, "Edges_refs": edge_refs}  # fmt: skip
-        done: list[int] = []
         for step, (phase, values) in enumerate(fields):
-            name = folder / f"cut{step}.mesh"
-            medit.write_mesh(name, mesh["Vertices"], None, mesh["Triangles"],
-                             edges=mesh["Edges"], tri_refs=mesh["Triangles_refs"],
-                             edge_refs=mesh["Edges_refs"])  # fmt: skip
-            at = values.ravel() if step == 0 else _linear_values(values, lower, upper,
-                                                                 mesh["Vertices"])  # fmt: skip
-            medit.write_sol(folder / f"cut{step}.sol", at, dimension=2)
-            lines = ["LSReferences", str(1 + len(done)),
-                     f"{REF_PHASE + rest} {REF_PHASE + phase} {REF_PHASE + rest}"]  # fmt: skip
-            lines += [f"{REF_PHASE + k} nosplit" for k in done]
-            (folder / f"cut{step}.mmg2d").write_text("\n".join(lines) + "\n", encoding="ascii")
-            cut = _run(exe, name, folder / f"cut{step}.sol", folder / f"cut{step + 1}_in.mesh",
-                       ["-ls", "0", "-nosurf", "-noinsert", "-noswap", "-nomove", "-v", "-1"],
-                       timeout)  # fmt: skip
-            mesh = {k: cut[k] for k in ("Vertices", "Triangles", "Triangles_refs")}
-            mesh["Edges"] = cut.get("Edges", np.zeros((0, 2), dtype=np.int64))
-            mesh["Edges_refs"] = cut.get("Edges_refs", np.zeros(0, dtype=np.int64))
-            done.append(int(phase))
+            refs = REF_PHASE + rest, REF_PHASE + phase
+            if several:  # (MMG refuses the lines of more than two phases that meet at a point)
+                at = values.ravel() if step == 0 else _linear_values(values, lower, upper,
+                                                                     mesh["Vertices"])  # fmt: skip
+                mesh = _cut_triangles(mesh, at, *refs)
+            else:
+                mesh = _cut_by_mmg(exe, folder, mesh, values.ravel(), *refs, timeout)
         sides = np.isin(mesh["Edges_refs"], list(SIDE_REFS.values()))
         keep = {}
         if periodic:  # the cut sides match: kept as they are
@@ -714,6 +683,79 @@ def section_mesh(micro, *, size: float, min_size: float | None = None,
     from morphogen.mesh.curved import curved_triangles
 
     return curved_triangles(mesh, micro)
+
+
+def _cut_by_mmg(exe, folder: Path, mesh: dict, values, rest: int, phase: int, timeout) -> dict:
+    """The mesh, of reference ``rest``, cut by mmg2d along the zero line of ``values`` (one
+    per vertex), ``phase`` on its negative side, without remeshing."""
+    medit.write_mesh(folder / "bg.mesh", mesh["Vertices"], None, mesh["Triangles"],
+                     edges=mesh["Edges"], tri_refs=mesh["Triangles_refs"],
+                     edge_refs=mesh["Edges_refs"])  # fmt: skip
+    medit.write_sol(folder / "bg.sol", values, dimension=2)
+    lines = ["LSReferences", "1", f"{rest} {phase} {rest}"]
+    (folder / "bg.mmg2d").write_text("\n".join(lines) + "\n", encoding="ascii")
+    cut = _run(exe, folder / "bg.mesh", folder / "bg.sol", folder / "cut_ls.mesh",
+               ["-ls", "0", "-nosurf", "-noinsert", "-noswap", "-nomove", "-v", "-1"],
+               timeout)  # fmt: skip
+    mesh = {k: cut[k] for k in ("Vertices", "Triangles", "Triangles_refs")}
+    mesh["Edges"] = cut.get("Edges", np.zeros((0, 2), dtype=np.int64))
+    mesh["Edges_refs"] = cut.get("Edges_refs", np.zeros(0, dtype=np.int64))
+    return mesh
+
+
+def _cut_triangles(mesh: dict, values: np.ndarray, rest: int, phase: int) -> dict:
+    """The triangles of reference ``rest`` cut along the zero line of ``values`` (one per
+    vertex, linear in each triangle), ``phase`` on its negative side; those of the other
+    references that share a cut edge are split at its new vertex, and so are the sides."""
+    nodes, tri, refs = mesh["Vertices"], np.asarray(mesh["Triangles"]), mesh["Triangles_refs"]
+    pairs = np.sort(tri[:, [[0, 1], [1, 2], [2, 0]]], axis=2).reshape(-1, 2)
+    unique, inverse = np.unique(pairs, axis=0, return_inverse=True)
+    inverse = inverse.reshape(-1, 3)
+    owned = np.zeros(len(unique), dtype=bool)
+    owned[inverse[refs == rest]] = True
+    a, b = unique[owned & (values[unique[:, 0]] * values[unique[:, 1]] < 0.0)].T
+    t = values[a] / (values[a] - values[b])  # (a cut next to a vertex goes through it)
+    values = np.array(values, dtype=float)
+    values[a[t < 0.02]] = 0.0
+    values[b[t > 0.98]] = 0.0
+    cut = owned & (values[unique[:, 0]] * values[unique[:, 1]] < 0.0)
+    a, b = unique[cut].T
+    t = (values[a] / (values[a] - values[b]))[:, None]
+    new = np.full(len(unique), -1, dtype=np.int64)
+    new[cut] = len(nodes) + np.arange(len(a))
+    nodes = np.vstack([nodes, nodes[a] + t * (nodes[b] - nodes[a])])
+    values = np.concatenate([values, np.zeros(len(a))])
+    middle = new[inverse]
+    n = np.count_nonzero(middle >= 0, axis=1)
+    parts, kept = [tri[n == 0]], [refs[n == 0]]
+    r = np.flatnonzero(n == 1)
+    k = np.argmax(middle[r] >= 0, axis=1)
+    i, j, o, m = tri[r, k], tri[r, (k + 1) % 3], tri[r, (k + 2) % 3], middle[r, k]
+    parts += [np.column_stack([i, m, o]), np.column_stack([m, j, o])]
+    kept += [refs[r]] * 2
+    r = np.flatnonzero(n == 2)
+    k = np.argmax(middle[r] < 0, axis=1)  # the edge that is not cut
+    i, j, o = tri[r, k], tri[r, (k + 1) % 3], tri[r, (k + 2) % 3]
+    p, q = middle[r, (k + 1) % 3], middle[r, (k + 2) % 3]
+    first = (np.linalg.norm(nodes[i] - nodes[p], axis=1)
+             <= np.linalg.norm(nodes[j] - nodes[q], axis=1))[:, None]  # fmt: skip
+    parts += [np.column_stack([o, q, p]),
+              np.where(first, np.column_stack([i, j, p]), np.column_stack([i, j, q])),
+              np.where(first, np.column_stack([i, p, q]), np.column_stack([j, p, q]))]  # fmt: skip
+    kept += [refs[r]] * 3
+    tri, refs = np.vstack(parts), np.concatenate(kept)
+    refs = np.where((refs == rest) & (values[tri].sum(axis=1) < 0.0), phase, refs)
+    edges, edge_refs = np.asarray(mesh["Edges"]), mesh["Edges_refs"]
+    size = len(nodes)
+    at = np.searchsorted(unique[:, 0] * size + unique[:, 1],
+                         np.sort(edges, axis=1) @ np.array([size, 1]))  # fmt: skip
+    m = new[at]
+    halves = m >= 0
+    edges = np.vstack([edges[~halves], np.column_stack([edges[halves, 0], m[halves]]),
+                       np.column_stack([m[halves], edges[halves, 1]])])  # fmt: skip
+    edge_refs = np.concatenate([edge_refs[~halves], edge_refs[halves], edge_refs[halves]])
+    return {"Vertices": nodes, "Triangles": tri, "Triangles_refs": refs, "Edges": edges,
+            "Edges_refs": edge_refs}  # fmt: skip
 
 
 def _side_vertices(vertices: np.ndarray, lower, upper) -> np.ndarray:
@@ -1443,9 +1485,9 @@ def disc_sections(micro, z: float | None = None):
     their centres ``(n, 2)`` and radii, the concentric discs of the segments of a fibre
     merged; None for another structure, or for segments that are not along ``z``, whose
     sections are not discs."""
-    from morphogen.models.union import PrimitiveUnion
+    from morphogen.models.union import is_union
 
-    if not isinstance(micro, PrimitiveUnion):
+    if not is_union(micro):
         return None
     domain = micro.domain
     z = float(domain.lower[2] + 0.5 * domain.lengths[2]) if z is None else float(z)

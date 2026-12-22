@@ -38,6 +38,12 @@ class PrimitiveUnion(Microstructure):
         )
         self._cache: dict = {}
 
+    @property
+    def alone(self) -> bool:
+        """Whether phase 1 is the union of the primitives and phase 0 all the rest (the
+        classes that add another phase to them say when it is not: :func:`is_union`)."""
+        return True
+
     # -- acceleration structures -----------------------------------------------------
 
     def _covering(self, margin: float) -> tuple[Spheres, Segments]:
@@ -112,7 +118,7 @@ class PrimitiveUnion(Microstructure):
         unions of more phases."""
         from morphogen.models.pieces import Piece, union_pieces
 
-        if self.implicit_phases() != [0, 1]:
+        if not self.alone:
             return None
         return [Piece(1, part) for part in union_pieces(self, 0.0, depth)], 0
 
@@ -140,3 +146,11 @@ class PrimitiveUnion(Microstructure):
         spheres = Spheres.from_dict(geometry["spheres"]) if "spheres" in geometry else None
         segments = Segments.from_dict(geometry["segments"]) if "segments" in geometry else None
         return cls(domain, spheres, segments, **kwargs)
+
+
+def is_union(micro) -> bool:
+    """Whether a structure is a union of spheres and segments and nothing else: what the exact
+    routes of the unions ask (their distance, their discs, their pieces), which would lose the
+    phases that a class of theirs adds (the aggregates of
+    :class:`~morphogen.models.nested.ClusteredSpheres`)."""
+    return isinstance(micro, PrimitiveUnion) and micro.alone

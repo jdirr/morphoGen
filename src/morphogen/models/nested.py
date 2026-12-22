@@ -32,7 +32,7 @@ from morphogen.kernels.rsa import rsa_insert
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.implicit import band_of
-from morphogen.models.union import PrimitiveUnion
+from morphogen.models.union import PrimitiveUnion, is_union
 from morphogen.primitives import Segments, Spheres
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -68,6 +68,11 @@ class ClusteredSpheres(PrimitiveUnion):
     def pointwise(self) -> bool:
         """Its spheres are; its aggregates, if they are a phase, must be."""
         return self.aggregate_phase is None or self.aggregates.pointwise
+
+    @property
+    def alone(self) -> bool:
+        """Its spheres are, unless its aggregates are a phase."""
+        return self.aggregate_phase in (None, 0)
 
     @property
     def phase_names(self) -> dict[int, str]:
@@ -137,13 +142,6 @@ class ClusteredSpheres(PrimitiveUnion):
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
         """The function of phase 1 (:meth:`phase_level_sets_at`)."""
         return self.phase_level_sets_at(points, reach)[1]
-
-    def implicit_pieces(self, depth: float = 0.0) -> tuple[list, int] | None:
-        """The pieces of the spheres (:meth:`PrimitiveUnion.implicit_pieces`), when the
-        aggregates are not a phase of their own nor of the spheres; None otherwise."""
-        if self.aggregate_phase not in (None, 0):
-            return None
-        return super().implicit_pieces(depth)
 
     def summary(self) -> dict:
         out = super().summary()
@@ -511,9 +509,9 @@ class CoatedStructure(Microstructure):
 
     def _exact_distance(self) -> bool:
         """Whether the distance to the phase 1 of the structure is known at any point: a
-        union of spheres and segments of two phases (the distance of the other structures
-        is that of their voxels, :func:`_signed_distance`)."""
-        return isinstance(self.inner, PrimitiveUnion) and self.inner.implicit_phases() == [0, 1]
+        union of spheres and segments (the distance of the other structures is that of
+        their voxels, :func:`_signed_distance`)."""
+        return is_union(self.inner)
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The functions of :meth:`phase_level_set` at the points, for the coatings and
@@ -558,7 +556,7 @@ class CoatedStructure(Microstructure):
         from morphogen.models.pieces import Piece, union_pieces
 
         inner = self.inner
-        if not isinstance(inner, PrimitiveUnion) or inner.implicit_phases() != [0, 1]:
+        if not is_union(inner):
             return None
         if self.side == "outside":
             pieces = [Piece(1, part) for part in union_pieces(inner, 0.0, depth)]
