@@ -176,6 +176,9 @@ jobs:
     timeout-minutes: 45
     env:
       MAMBA_ROOT_PREFIX: ${{ github.workspace }}/../micromamba
+      # MPICH starts through UCX, which takes the RDMA device of some runners (mana_0) for a
+      # network of the cluster and stops there: the shared memory and TCP alone
+      UCX_TLS: self,sm,tcp
     steps:
       - uses: actions/checkout@v5
       - name: FEniCSx and its multipoint constraints from conda-forge
