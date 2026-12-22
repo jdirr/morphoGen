@@ -50,6 +50,7 @@ import scipy.sparse.linalg as spla
 from scipy.sparse.csgraph import connected_components
 
 from morphogen._sparse import spd_lu
+from morphogen._utils import check_positive
 from morphogen.lattices.conditions import loads_of
 from morphogen.lattices.joints import (
     END_FRACTION,
@@ -138,10 +139,7 @@ def shear_coefficients(shear, poisson) -> np.ndarray | None:
         if shear != "cowper":
             raise ValueError(f"shear: one of {', '.join(SHEARS)} or a coefficient")
         return 6.0 * (1.0 + nu) / (7.0 + 6.0 * nu)
-    kappa = float(shear)
-    if not kappa > 0:
-        raise ValueError("shear: a positive coefficient")
-    return np.full(nu.shape, kappa)
+    return np.full(nu.shape, check_positive(shear, "shear"))
 
 
 # -- the struts --------------------------------------------------------------------------------

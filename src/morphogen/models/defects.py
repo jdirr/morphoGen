@@ -43,6 +43,7 @@ from typing import ClassVar
 
 import numpy as np
 
+from morphogen._utils import check_positive
 from morphogen.distributions import Constant, Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
@@ -125,6 +126,9 @@ class Population:
         return out
 
     def check(self, name: str) -> None:
+        for key in ("fraction", "number_density", "angle"):
+            if getattr(self, key) is not None:
+                check_positive(getattr(self, key), f"{name}.{key}", allow_zero=True)
         if self.kind in ("pores", "precipitates"):
             if self.site not in SITES:
                 raise ValueError(f"{name}.site: one of {', '.join(SITES)}, got {self.site!r}")
@@ -135,6 +139,11 @@ class Population:
             if self.pfz < 0:
                 raise ValueError(f"{name}.pfz: non-negative")
             shape_spec(self.shape, aspect_ratio=self.aspect_ratio)
+            if self.orientation not in ("random", "aligned"):
+                try:
+                    variant_frames(self.orientation)
+                except ValueError as exc:
+                    raise ValueError(f"{name}.orientation: random, aligned or {exc}") from None
         else:
             if self.fraction is None or not 0.0 < self.fraction <= 1.0:
                 raise ValueError(

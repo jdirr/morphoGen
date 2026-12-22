@@ -237,8 +237,8 @@ def _rve(data, homog: HomogenizationSpec | None = None) -> RVESpec:
     if any(e <= 0 for e in spec.relative_errors) or any(n < 1 for n in spec.n_realizations):
         raise ConfigError("rve: relative_errors must be positive and n_realizations >= 1")
     spec.gamma = None if data.get("gamma") is None else _float("rve.gamma", data["gamma"])
-    spec.min_volume = data.get("min_volume")
-    spec.max_volume = data.get("max_volume")
+    spec.min_volume = _positive_float("rve.min_volume", data.get("min_volume"), optional=True)
+    spec.max_volume = _positive_float("rve.max_volume", data.get("max_volume"), optional=True)
     boot = data.get("bootstrap", 1000)
     if isinstance(boot, bool) or not isinstance(boot, int) or boot < 0:
         raise ConfigError("rve.bootstrap: a non-negative integer (number of replicates)")

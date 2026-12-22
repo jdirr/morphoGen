@@ -81,6 +81,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy import sparse
 
+from morphogen._utils import as_bounds
 from morphogen.laser.materials import FlowLaw
 from morphogen.laser.mechanics import Membrane, TensileResult, replay
 from morphogen.laser.patterns import distance_to_polyline
@@ -670,6 +671,9 @@ class CellProblem:
         for name in self.constraints:
             if name not in MEASURES:
                 raise ValueError(f"constraint on {name!r}: one of {MEASURES}")
+        self.constraints = {
+            name: as_bounds(b, f"constraint on {name!r}") for name, b in self.constraints.items()
+        }
         from morphogen.laser.structures import TensionCase, case_from_config
 
         self.case = case_from_config(self.case) or TensionCase(self.specimen, self.element)

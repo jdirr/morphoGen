@@ -104,6 +104,8 @@ from morphogen.config._checks import (
     _items,
     _list_of,
     _mapping,
+    _numbers,
+    _positive_float,
 )
 from morphogen.config._files import _read_source
 
@@ -265,7 +267,7 @@ def _material_strength(spec) -> float | None:
 
 def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     """Validate a configuration (file path or mapping; see the module)."""
-    from morphogen.io.cad import unit_name
+    from morphogen.io.cad import check_shape, mesh_cad, unit_name
     from morphogen.structures.conditions import Condition
     from morphogen.structures.exports import FIELD_FORMATS, SOLVERS
 
@@ -276,8 +278,6 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     _check_keys("structure", sec, SECTION, {"part"})
     part = sec["part"]
     if isinstance(part, dict):
-        from morphogen.io.cad import check_shape
-
         try:
             check_shape(part)
         except ValueError as exc:
@@ -293,6 +293,8 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     _check_keys("structure.mesh", mesh, MESH)
     if mesh.get("order", 1) not in (1, 2):
         raise ConfigError("structure.mesh.order: 1 or 2")
+    _positive_float("structure.mesh.size", mesh.get("size"), optional=True)
+    _numbers("structure.mesh", mesh, mesh_cad)
     if ("material" in sec) == ("materials" in sec):
         raise ConfigError("structure: material (all the solids) or materials (one per solid)")
     material = materials = None
@@ -322,12 +324,16 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     if local is not False and local is not None:
         local = _mapping("structure.local", local)
         _check_keys("structure.local", local, LOCAL)
+        for key in LOCAL:  # (read once the part is solved, as those of the filling)
+            if local.get(key) is not None:
+                (_float if key == "strength" else _integer)(f"structure.local.{key}", local[key])
     else:
         local = None
     fill = sec.get("fill")
     if fill is not None:
         fill = _mapping("structure.fill", fill)
         _check_keys("structure.fill", fill, FILL)
+        _numbers("structure.fill", fill, fill_part)
         formats = fill.get("formats", "stl")
         fill["formats"] = _list_of("structure.fill.formats", formats, FILL_FORMATS)
     integration = str(sec.get("integration", "full"))
@@ -389,7 +395,7 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
 def _check_material(spec: dict, where: str) -> None:
     """A material made as :func:`structure_material` does, but for the computation of the
     cell of an architecture: its model and its materials only."""
-    from morphogen.structures.material import rotation_matrix
+    from morphogen.structures.material import effective_material, rotation_matrix
 
     if not spec:
         raise ConfigError(f"{where}: its properties, or its architecture")
@@ -406,6 +412,8 @@ def _check_material(spec: dict, where: str) -> None:
         raise ConfigError(f"{where}.architecture: solid (its phase 1) or materials")
     if arch.get("method", "fft") not in ("fft", "fe"):
         raise ConfigError(f"{where}.architecture.method: fft or fe")
+    _numbers(f"{where}.architecture", arch, effective_material, "seed")
+    _positive_float(f"{where}.architecture.mesh_size", arch.get("mesh_size"), optional=True)
     try:
         _architecture(arch, spec.get("units"))
         rotation_matrix(spec.get("rotation"))

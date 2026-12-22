@@ -616,8 +616,16 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     ``seed``, ``jobs`` and ``outputs`` (``directory``, ``name``, ``image``, ``density``):
     the page *Configuration* of the documentation shows one."""
     from morphogen.config import ConfigError
-    from morphogen.config._checks import _check_keys, _file, _floats, _list_of, _mapping
+    from morphogen.config._checks import (
+        _check_keys,
+        _file,
+        _floats,
+        _list_of,
+        _mapping,
+        _numbers,
+    )
     from morphogen.config._files import _read_source
+    from morphogen.fracture.directions import fracture_rose
 
     data, base = _read_source(source, base_dir, "fracture_design")
     _check_keys(
@@ -657,6 +665,11 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
         spec["local_volume"] = tuple(_floats("fracture_design.local_volume", spec["local_volume"]))
         if len(spec["local_volume"]) != 2:
             raise ConfigError("fracture_design.local_volume: [radius in pixels, minimum fraction]")
+    _numbers("fracture_design", spec, optimize_fracture, "direction")
+    _numbers("fracture_design.path", path, optimize_fracture)
+    _numbers("fracture_design.certify", certify or {}, fracture_rose)  # (used once it is found)
+    if certify and "directions" in certify:
+        _floats("fracture_design.certify.directions", certify["directions"])
     settings = dict(shape=tuple(int(n) for n in grid), **spec, **path)
     for key, kind in (("solid", CohesiveSolid), ("disorder", Disorder)):
         value = settings.get(key)
@@ -669,9 +682,13 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     objective = settings.get("objective", "work")
     if objective not in OBJECTIVES:
         raise ConfigError(f"fracture_design.objective: one of {OBJECTIVES}, got {objective!r}")
-    direction = settings.get("direction", 0.0)
-    if isinstance(direction, str) and direction != "random":
-        raise ConfigError("fracture_design.direction: an angle in degrees or 'random'")
+    if settings.get("direction", 0.0) != "random":
+        try:
+            float(settings.get("direction", 0.0))
+        except (TypeError, ValueError):
+            raise ConfigError(
+                "fracture_design.direction: an angle in degrees or 'random'"
+            ) from None
     if "initial" in settings:
         from morphogen.analysis.motifs import MOTIFS
 

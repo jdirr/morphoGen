@@ -66,7 +66,15 @@ import numpy as np
 
 from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError
-from morphogen.config._checks import _check_keys, _file, _float, _integer, _list_of, _mapping
+from morphogen.config._checks import (
+    _check_keys,
+    _file,
+    _float,
+    _integer,
+    _items,
+    _list_of,
+    _mapping,
+)
 from morphogen.config._files import _read_source
 from morphogen.laser.design import (
     METHODS,
@@ -165,6 +173,7 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
     _check_keys("laser_sheet", sec, SECTION)
     try:
         case = case_from_config(sec)
+        case.laser_treatment()  # (made, not applied: its kind, its alloying)
     except ConfigError:
         raise
     except (TypeError, ValueError) as exc:
@@ -185,12 +194,20 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         _check_keys("cellular", cel, CELLULAR)
         if cel.get("method", "exchange") not in CELL_METHODS:
             raise ConfigError(f"cellular.method: one of {CELL_METHODS}")
-        _check_keys("cellular.start", _mapping("cellular.start", cel.get("start")), CELL_START)
+        start = _mapping("cellular.start", cel.get("start"))
+        _check_keys("cellular.start", start, CELL_START)
+        for key in ("amplitude", "period"):
+            if start.get(key) is not None:
+                _float(f"cellular.start.{key}", start[key])
         for key in ("min_width", "candidates", "iterations", "patience"):
             if cel.get(key) is not None:
                 _integer(f"cellular.{key}", cel[key])
+        for key in ("period", "budget"):
+            if cel.get(key) is not None:
+                _float(f"cellular.{key}", cel[key])
         try:
-            cellular_problem(cel, case)
+            symmetry = _items("cellular.symmetry", cel.get("symmetry") or [])
+            cellular_problem(cel, case).grid.orbits(symmetry, cel.get("period"))
         except ConfigError:
             raise
         except (TypeError, ValueError) as exc:

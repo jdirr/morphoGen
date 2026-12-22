@@ -110,6 +110,8 @@ KEYS = ("thickness", "name", "phase", "matrix", "tiles", "tile_size", "joint", "
         "model", "fabric", "phases", "box")  # fmt: skip
 #: The share of the smallest edge of the plane that the fibres of a felt or a mat span
 FIBRE_LENGTH = 1.0 / 3.0
+#: The edge of a plane larger than any fibre, where the parameters of a fabric are checked
+_ANY_PLANE = 1e12
 #: The girdle of the first directions of the fibres of a felt (radians about the axis)
 FELT_GIRDLE = 0.25
 #: Points evaluated at once
@@ -285,6 +287,14 @@ def fabric_config(fabric: str, axis: int, edge: float, **parameters) -> dict:
         cfg.update(weave="plain" if fabric == "woven" else "orthogonal", axis=axis)
     cfg.update(parameters)
     return cfg
+
+
+def _fabric_model(i: int, spec: dict, axis: int, edge: float) -> Model:
+    """The model of the layer ``i``, a fabric (see :func:`fabric_config`)."""
+    try:
+        return model_from_config(fabric_config(spec["kind"], axis, edge, **spec["extra"]))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"layers[{i}] ({spec['kind']}): {exc}") from None
 
 
 def _slab(domain: Domain, axis: int, lower: float, upper: float, box: float) -> Domain:
@@ -835,6 +845,8 @@ class Sandwich(Model):
                     model_from_config(spec["model"])
                 except ValueError as exc:
                     raise ValueError(f"layers[{i}].model: {exc}") from None
+            elif spec["kind"] in FABRICS:
+                _fabric_model(i, spec, self.axis, _ANY_PLANE)
             if layer.get("phases") is not None:  # keys as in JSON, the realizations alike
                 layer = {**layer, "phases": spec["phases"]}
             if isinstance(layer.get("model"), Model):  # its configuration: JSON
@@ -892,11 +904,7 @@ class Sandwich(Model):
             raise ValueError(f"layers[{i}]: the fibres of a {spec['kind']} span a share of "
                              "the plane of the box: give the domain")  # fmt: skip
         edge = _plane_edge(domain, self.axis) if domain is not None else 1.0
-        cfg = fabric_config(spec["kind"], self.axis, edge, **spec["extra"])
-        try:
-            return model_from_config(cfg)
-        except ValueError as exc:
-            raise ValueError(f"layers[{i}] ({spec['kind']}): {exc}") from None
+        return _fabric_model(i, spec, self.axis, edge)
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> SandwichStructure:
         self._check_domain(domain)

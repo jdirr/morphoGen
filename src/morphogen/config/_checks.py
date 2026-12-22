@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path
 
+from morphogen._utils import check_numbers
 from morphogen.units import SYMBOLS, UNITS, known_unit
 
 log = logging.getLogger("morphogen")
@@ -83,6 +84,15 @@ def _float(section: str, value) -> float:
 
 def _floats(section: str, value) -> list[float]:
     return [_float(section, v) for v in _items(section, value, "a list of numbers")]
+
+
+def _numbers(section: str, values: dict, function, *others: str) -> None:
+    """The arguments of ``function`` that a section gives are numbers where it takes numbers
+    (:func:`~morphogen._utils.check_numbers`)."""
+    try:
+        check_numbers(section, values, function, *others)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
 
 
 def _integer(section: str, value) -> int:

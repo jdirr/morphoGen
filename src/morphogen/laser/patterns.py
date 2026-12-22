@@ -48,7 +48,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import keyword_names
+from morphogen._utils import check_numbers, keyword_names
 from morphogen.laser.heat import Beam
 
 
@@ -751,8 +751,8 @@ PATTERNS = {
 
 def check_pattern(pattern: dict) -> dict:
     """The mapping of a pattern (its ``kind`` and the parameters of :func:`make_pattern`), once
-    its kind and the names of its parameters are known to exist (ValueError otherwise). The
-    kind ``none`` has no track, whatever its parameters."""
+    its kind and the names of its parameters are known to exist and its numbers to be some
+    (ValueError otherwise). The kind ``none`` has no track, whatever its parameters."""
     if not isinstance(pattern, dict) or "kind" not in pattern:
         raise ValueError(f"a pattern is a mapping with its kind, got {pattern!r}")
     kind = pattern["kind"]
@@ -768,6 +768,9 @@ def check_pattern(pattern: dict) -> dict:
     unknown = sorted(set(pattern) - {"kind", *names})
     if unknown:
         raise ValueError(f"pattern {kind}: unknown keys {unknown}; it takes {', '.join(names)}")
+    if kind in PATTERNS:  # (a count of None: as many tracks as their spacing makes)
+        given = {k: v for k, v in pattern.items() if v is not None}
+        check_numbers(f"pattern {kind}", given, PATTERNS[kind])
     return pattern
 
 

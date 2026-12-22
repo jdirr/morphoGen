@@ -48,6 +48,16 @@ def as_numbers(value, name: str) -> np.ndarray:
         raise ValueError(f"{name}: expected numbers, got {value!r}") from None
 
 
+def as_bounds(value, name: str) -> tuple[float | None, float | None]:
+    """The bounds ``[low, high]`` of a quantity, None for one that it does not have, or a
+    ``ValueError`` that names it."""
+    try:
+        low, high = value
+    except (TypeError, ValueError):
+        raise ValueError(f"{name}: expected [low, high], got {value!r}") from None
+    return tuple(None if b is None else as_number(b, name) for b in (low, high))
+
+
 def _number(value) -> float:
     """A number; nan for what is none (nothing, a text, a list), which no check accepts."""
     try:
@@ -90,6 +100,17 @@ def keyword_names(function) -> list[str]:
     """The names of the parameters of a function that are given by their name only."""
     parameters = inspect.signature(function).parameters.values()
     return [p.name for p in parameters if p.kind is inspect.Parameter.KEYWORD_ONLY]
+
+
+def check_numbers(where: str, values: dict, function, *others: str) -> None:
+    """The ``values`` of a mapping that are arguments of ``function`` whose default is a number
+    are numbers too (integers where it is one), or a ``ValueError`` that names the first that
+    is not (``where.name``), before the computations that come ahead of the call; ``others``:
+    the arguments that may be something else."""
+    for name, parameter in inspect.signature(function).parameters.items():
+        kind = type(parameter.default)
+        if name in values and kind in (int, float) and name not in others:
+            as_number(values[name], f"{where}.{name}", kind)
 
 
 def unit_vector(v: Iterable[float], name: str) -> np.ndarray:

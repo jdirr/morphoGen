@@ -191,6 +191,38 @@ def test_a_misspelled_key_is_refused(kind, tmp_path):
     assert seen
 
 
+@pytest.mark.parametrize("kind", LOADERS)
+def test_a_number_is_one_when_the_file_is_read(kind, tmp_path):
+    """Every number of every template replaced by a text, then by a list of them: refused when
+    the file is read. Some stopped the run once its longest computation was done: the steps
+    of the certification of a design against fracture, the resolution of a filling."""
+    load, seen = LOADERS[kind][0], set()
+    for name, text in read_templates().items():
+        data = yaml.safe_load(text)
+        if file_kind(data) != kind:
+            continue
+        model = data["model"]["type"] if kind == "model" else None
+        for place in _places(data):
+            shape = tuple("*" if isinstance(key, int) else key for key in place)
+            shape = (shape, model if place[0] == "model" else None)
+            if shape in seen or place[:-1] == ("model", "arguments"):  # (those of microgen)
+                continue
+            for value in ("many", [["many"]]):
+                wrong = copy.deepcopy(data)
+                parent = wrong
+                for above in place[:-1]:
+                    parent = parent[above]
+                number = parent[place[-1]]
+                if isinstance(number, bool) or not isinstance(number, (int, float)):
+                    break
+                seen.add(shape)
+                parent[place[-1]] = value
+                with pytest.raises(ConfigError):
+                    load(wrong, base_dir=tmp_path)
+                    pytest.fail(f"{name}: {'.'.join(map(str, place))} = {value} is accepted")
+    assert seen
+
+
 @pytest.mark.parametrize(
     ("place", "value", "message"),
     [
@@ -204,6 +236,12 @@ def test_a_misspelled_key_is_refused(kind, tmp_path):
         ("material.architecture.volume_fraction", 1.3, "volume_fraction: between 0 and 1"),
         ("material", {"young": 1.0, "poison": 0.3}, "poison"),
         ("material.rotation", {"axis": [0, 0, 0], "angle": 10}, "rotation.axis"),
+        ("part", {"box": [4.0, 0.0, 1.0]}, "part.box.size: values must be positive"),
+        ("part", {"sphere": {"radius": 2.0, "center": [0, 1]}}, "center: three coordinates"),
+        ("part", {"tube": {"radius": 2.0, "length": 9.0, "inner_radius": 2.0}}, "than the radius"),
+        ("mesh", {"size": -1.0}, "structure.mesh.size: expected a positive number"),
+        ("fill", {"model": {"type": "tpms"}, "resolution": "fine"}, "structure.fill.resolution"),
+        ("local", {"points": "all"}, "structure.local.points: expected an integer"),
     ],
 )  # fmt: skip
 def test_wrong_parts_and_materials_of_a_structure(place, value, message):

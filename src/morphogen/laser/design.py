@@ -46,7 +46,7 @@ import numpy as np
 import scipy
 from scipy import optimize as sopt
 
-from morphogen._utils import as_number, keyword_names
+from morphogen._utils import as_bounds, as_number, check_numbers, keyword_names
 from morphogen.laser.bending import BendingResult, three_point_bending
 from morphogen.laser.heat import Beam
 from morphogen.laser.materials import SheetMaterial
@@ -125,22 +125,28 @@ METHODS = ("grid", "nelder_mead", "differential_evolution", "genetic", "bayesian
 def check_loading(loading: dict) -> dict:
     """The mapping of a loading (its ``kind``, by default ``tension``, and the options of its
     test: see :class:`SheetCase`), once its kind and the names of its options are known to
-    exist (ValueError otherwise)."""
+    exist and its numbers to be some (ValueError otherwise)."""
+    from morphogen.laser.periodic import cell_test
+
     kind = loading.get("kind", "tension")
     if kind not in LOADINGS:
         raise ValueError(f"loading kind: one of {LOADINGS}")
-    if kind == "bending":
+    test = {"tension": tensile_test, "cell": cell_test}.get(kind)
+    if test is None:
         names = ["span", "deflection", "sections"]
-    elif kind == "cell":
-        from morphogen.laser.periodic import cell_test
-
-        names = [*CELL_KEYS[1:], *keyword_names(cell_test)]
-    else:
-        names = keyword_names(tensile_test)
-    names = [n for n in names if n != "keep_fields"]  # (that of the study)
+    else:  # (the fields are those of the study)
+        names = [n for n in keyword_names(test) if n != "keep_fields"]
+    if kind == "cell":
+        names = [*CELL_KEYS[1:], *names]
     unknown = sorted(set(loading) - {"kind", *names})
     if unknown:
         raise ValueError(f"loading {kind}: unknown keys {unknown}; it takes {', '.join(names)}")
+    if test is not None:
+        check_numbers(f"loading {kind}", loading, test)
+    else:
+        for name in names:
+            if loading.get(name) is not None:
+                as_number(loading[name], f"loading bending.{name}")
     return loading
 
 
@@ -647,11 +653,7 @@ class _Problem:
         for k, bounds in (constraints or {}).items():
             if not _is_measure(k):
                 raise ValueError(f"constraint on {k!r}: one of the measures {MEASURES}")
-            if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
-                raise ValueError(f"constraint on {k!r}: [low, high], got {bounds!r}")
-            self.constraints[k] = tuple(
-                None if b is None else as_number(b, f"constraint on {k!r}") for b in bounds
-            )
+            self.constraints[k] = as_bounds(bounds, f"constraint on {k!r}")
         self.target = dict(target or {})
         if objective == "target":
             if not self.target:

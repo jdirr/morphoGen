@@ -61,6 +61,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen import units
+from morphogen._utils import as_number, as_numbers, as_triplet, check_positive
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.mesh.tetra import TET_FACES, TetMesh
 
@@ -1246,35 +1247,55 @@ _SHAPE_KEYS = {
 }
 
 
-def check_shape(spec: dict) -> tuple[str, dict, list]:
+def check_shape(spec: dict) -> tuple[str, dict, list[dict]]:
     """The simple part of a mapping (that of :func:`shape_step`): the name of its shape, the
-    parameters of it and its holes, their keys known to be right (ValueError otherwise)."""
+    parameters of it and its holes, their keys and values known to be right (ValueError
+    otherwise): lengths, points of three coordinates, the index of an axis."""
 
-    def checked(where: str, kind: str, keys: dict) -> dict:
+    def checked(where: str, kind: str, given) -> dict:
         needed, others = _SHAPE_KEYS[kind]
-        if not isinstance(keys, dict):
+        if not isinstance(given, dict):
             raise ValueError(f"{where}: a mapping of {', '.join(sorted(needed | others))}, "
-                             f"got {keys!r}")  # fmt: skip
-        unknown, missing = sorted(set(keys) - needed - others), sorted(needed - set(keys))
+                             f"got {given!r}")  # fmt: skip
+        unknown, missing = sorted(set(given) - needed - others), sorted(needed - set(given))
         if unknown:
             raise ValueError(f"{where}: unknown keys {unknown}; allowed: "
                              f"{sorted(needed | others)}")  # fmt: skip
         if missing:
             raise ValueError(f"{where}: missing keys {missing}")
-        if str(keys.get("axis", "z")) not in ("x", "y", "z"):
-            raise ValueError(f"{where}.axis: x, y or z, got {keys['axis']!r}")
-        return keys
+        axis = str(given.get("axis", "z"))
+        if axis not in ("x", "y", "z"):
+            raise ValueError(f"{where}.axis: x, y or z, got {given['axis']!r}")
+        out: dict = {"axis": "xyz".index(axis)}
+        for name, value in given.items():
+            at = f"{where}.{name}"
+            if name == "axis":
+                continue
+            if name == "size":
+                out[name] = as_triplet(value, at, positive=True)
+            elif name in ("origin", "center"):
+                point = as_numbers(value, at)
+                if kind == "hole" and point.shape == (2,):  # those across the axis
+                    point = np.insert(point, out["axis"], 0.0)
+                if point.shape != (3,):
+                    raise ValueError(f"{at}: three coordinates, got {value!r}")
+                out[name] = point
+            else:
+                out[name] = check_positive(as_number(value, at), at)
+        return out
 
     spec = dict(spec)
     holes = list(spec.pop("holes", None) or [])
     if len(spec) != 1 or not set(spec) <= set(SHAPES):
         raise ValueError(f"part: one shape of {', '.join(SHAPES)} (and holes), got "
                          f"{sorted(spec)}")  # fmt: skip
-    ((kind, keys),) = spec.items()
-    if kind == "box" and not isinstance(keys, dict):  # its size alone
-        keys = {"size": keys}
-    keys = checked(f"part.{kind}", kind, keys)
-    return kind, keys, [checked(f"part.holes[{k}]", "hole", h) for k, h in enumerate(holes)]
+    ((kind, given),) = spec.items()
+    if kind == "box" and not isinstance(given, dict):  # its size alone
+        given = {"size": given}
+    shape = checked(f"part.{kind}", kind, given)
+    if kind == "tube" and not shape["inner_radius"] < shape["radius"]:
+        raise ValueError("part.tube.inner_radius: smaller than the radius")
+    return kind, shape, [checked(f"part.holes[{k}]", "hole", h) for k, h in enumerate(holes)]
 
 
 def shape_step(path, spec: dict, *, unit: str = "millimeter") -> Path:
@@ -1290,38 +1311,29 @@ def shape_step(path, spec: dict, *, unit: str = "millimeter") -> Path:
     unit = unit_name(unit)
     written = unit if unit in UNITS_STEP else "millimeter"
     f = UNITS[unit] / UNITS[written]  # the lengths given in the unit written
-    kind, params, holes = check_shape(spec)
+    kind, shape, holes = check_shape(spec)
     path = Path(path)
     with _session("morphogen_shape") as session:
         occ = session.gmsh.model.occ
+        origin = np.asarray(shape.get("origin", (0.0, 0.0, 0.0))) * f
         if kind == "box":
-            size = np.broadcast_to(np.asarray(params["size"], dtype=float), (3,)) * f
-            origin = np.asarray(params.get("origin", (0.0, 0.0, 0.0)), dtype=float) * f
-            if np.any(size <= 0):
-                raise ValueError("part.box.size: three positive lengths")
-            tag = occ.addBox(*origin, *size)
+            tag = occ.addBox(*origin, *(np.asarray(shape["size"]) * f))
         elif kind in ("cylinder", "tube"):
-            axis = "xyz".index(str(params.get("axis", "z")))
-            direction = np.eye(3)[axis] * float(params["length"]) * f
-            origin = np.asarray(params.get("origin", (0.0, 0.0, 0.0)), dtype=float) * f
-            tag = occ.addCylinder(*origin, *direction, float(params["radius"]) * f)
+            direction = np.eye(3)[shape["axis"]] * shape["length"] * f
+            tag = occ.addCylinder(*origin, *direction, shape["radius"] * f)
             if kind == "tube":
-                inner = occ.addCylinder(*origin, *direction, float(params["inner_radius"]) * f)
+                inner = occ.addCylinder(*origin, *direction, shape["inner_radius"] * f)
                 (tag,) = [t for _, t in occ.cut([(3, tag)], [(3, inner)])[0]]
         else:
-            centre = np.asarray(params.get("center", (0.0, 0.0, 0.0)), dtype=float) * f
-            tag = occ.addSphere(*centre, float(params["radius"]) * f)
+            centre = np.asarray(shape.get("center", (0.0, 0.0, 0.0))) * f
+            tag = occ.addSphere(*centre, shape["radius"] * f)
         occ.synchronize()
         box = np.asarray(session.gmsh.model.getBoundingBox(3, tag))
         for k, hole in enumerate(holes):
-            axis = "xyz".index(str(hole.get("axis", "z")))
-            centre = np.asarray(hole["center"], dtype=float) * f
-            if centre.shape == (2,):  # the two coordinates across the axis
-                centre = np.insert(centre, axis, 0.0)
-            start = centre.copy()
+            axis, start = hole["axis"], hole["center"] * f
             start[axis] = box[axis] - 1.0 * (box[axis + 3] - box[axis])
             direction = np.eye(3)[axis] * 3.0 * (box[axis + 3] - box[axis])
-            cutter = occ.addCylinder(*start, *direction, float(hole["radius"]) * f)
+            cutter = occ.addCylinder(*start, *direction, hole["radius"] * f)
             out = occ.cut([(3, tag)], [(3, cutter)])[0]
             if len(out) != 1:
                 raise ValueError(f"part.holes[{k}]: the hole splits the part")

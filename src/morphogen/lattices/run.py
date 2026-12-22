@@ -61,7 +61,14 @@ import numpy as np
 
 from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError
-from morphogen.config._checks import _check_keys, _file, _mapping
+from morphogen.config._checks import (
+    _check_keys,
+    _file,
+    _floats,
+    _mapping,
+    _numbers,
+    _positive_float,
+)
 from morphogen.config._files import _read_source
 from morphogen.units import known_unit
 
@@ -190,9 +197,16 @@ def structure_from_config(sec: dict):
 
 def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
     """Validate a configuration (file path or mapping)."""
+    from morphogen.lattices.analysis import BeamModel, shear_coefficients, strut_materials
     from morphogen.lattices.conditions import loads_of
     from morphogen.lattices.joints import JOINTS
-    from morphogen.lattices.optimization import METHODS, OBJECTIVES, PARAMETERIZATIONS
+    from morphogen.lattices.optimization import (
+        METHODS,
+        OBJECTIVES,
+        PARAMETERIZATIONS,
+        RadiusOptimization,
+    )
+    from morphogen.library.units import Units
 
     data, base = _read_source(source, base_dir, "lattice")
     _check_keys("configuration", data, TOP, {"lattice"})
@@ -200,8 +214,19 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
         structure = structure_from_config(dict(data["lattice"] or {}))
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"lattice: {exc}") from None
+    material, units = data.get("material"), data.get("units")
+    try:
+        Units.parse(units)
+        strut_materials(structure.material, structure.materials, material, units)
+    except (TypeError, ValueError, KeyError) as exc:
+        raise ConfigError(f"material, units: {exc}") from None
     analysis = _mapping("analysis", data.get("analysis"))
     _check_keys("analysis", analysis, ANALYSIS)
+    _numbers("analysis", analysis, BeamModel.from_structure)
+    try:
+        shear_coefficients(analysis.get("shear", "cowper"), 0.3)
+    except ValueError as exc:
+        raise ConfigError(f"analysis.{exc}") from None
     if analysis.get("joints", "penalized") not in JOINTS:
         raise ConfigError(f"analysis.joints: one of {JOINTS}")
     if analysis.get("solver", "direct") not in SOLVERS:
@@ -227,13 +252,20 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
             raise ConfigError(f"optimization.method: one of {METHODS}")
         if not conditions:
             raise ConfigError("optimization: the analysis needs its conditions")
+        _numbers("optimization", opt, RadiusOptimization)
+        _numbers("optimization", opt, RadiusOptimization.run)
+        _positive_float("optimization.density", opt.get("density"), optional=True)
+        if opt.get("bounds") is not None:
+            bounds = _floats("optimization.bounds", opt["bounds"])
+            if len(bounds) != 2 or not 0 < bounds[0] < bounds[1]:
+                raise ConfigError("optimization.bounds: 0 < lower < upper radii")
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
     directory = _file("outputs.directory", out.get("directory", "morphogen_lattice"), base)
     return LatticeConfig(
         structure=structure,
-        material=data.get("material"),
-        units=data.get("units"),
+        material=material,
+        units=units,
         analysis=analysis,
         conditions=conditions,
         optimization=opt,
@@ -346,7 +378,7 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
     if cfg.optimization is not None:
         opt = dict(cfg.optimization)
         run = {k: opt.pop(k) for k in ("method", "maxiter", "tol", "move") if k in opt}
-        if "bounds" in opt:
+        if opt.get("bounds") is not None:
             opt["bounds"] = tuple(float(v) for v in opt["bounds"])
         say("optimization of the radii (%s)", opt.get("parameterization", "cell"))
         problem = RadiusOptimization(
