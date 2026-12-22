@@ -52,6 +52,7 @@ class TileAssembly(Model):
     """
 
     name = "tile_assembly"
+    family = "Automata and growth"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     count_label = "tiles"
 
@@ -179,6 +180,7 @@ class RandomLattice(Model):
     """
 
     name = "random_lattice"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "struts"}
     count_label = "unit cells"
 

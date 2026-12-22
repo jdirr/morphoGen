@@ -139,6 +139,7 @@ class SlabUnion(Microstructure):
     the plane, with horizontal normals, strips extruded along ``z``)."""
 
     kind = "slab_union"
+    pointwise = True
 
     def __init__(self, domain: Domain, normals, offsets, half_thickness, **kwargs) -> None:
         super().__init__(domain, **kwargs)
@@ -234,6 +235,7 @@ class BooleanVarieties(Model):
     the closed forms are those of the module."""
 
     name = "boolean_varieties"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "grains"}
     supports_periodic: ClassVar[bool] = False
     count_label = "grains"

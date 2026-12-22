@@ -324,6 +324,7 @@ class HardcoreSpheres(Model):
     """
 
     name = "hardcore_spheres"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "spheres"}
     count_label = "spheres"
 
@@ -538,6 +539,7 @@ class PenetrableSpheres(Model):
     """
 
     name = "penetrable_spheres"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "spheres"}
     count_label = "spheres"
 
@@ -666,6 +668,7 @@ class SphereChains(Model):
     lattice of spheres: cubic in a cube)."""
 
     name = "sphere_chains"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "spheres"}
     count_label = "spheres"
 

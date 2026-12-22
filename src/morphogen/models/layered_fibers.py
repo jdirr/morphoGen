@@ -373,6 +373,7 @@ class LayeredFibers(Model):
     """
 
     name = "layered_fibers"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "fibres"}
     count_label = "fibres"
 

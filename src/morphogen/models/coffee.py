@@ -236,6 +236,7 @@ class CoffeeBed(Model):
     outlet, the grains swollen by water."""
 
     name = "coffee_bed"
+    family = "Food microstructures"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "grains"}
     count_label = "grains"
 

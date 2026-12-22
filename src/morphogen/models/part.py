@@ -66,6 +66,7 @@ class PartStructure(Microstructure):
     """An infill in a shape, with its shell, skins and supports (see the module)."""
 
     kind = "part"
+    pointwise = True
 
     def __init__(
         self,
@@ -292,6 +293,7 @@ class Part(Model):
     a sandwich and the supports of a beam (see the module)."""
 
     name = "part"
+    family = "Combinations and nested models"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     supports_periodic: ClassVar[bool] = False
     path_parameters: ClassVar[tuple[str, ...]] = ("mesh",)

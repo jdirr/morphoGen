@@ -100,6 +100,7 @@ class ThickSlice(Model):
     dilution random function of their chords, with its mean and covariance in closed form."""
 
     name = "thick_slice"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "grains"}
     count_label = "grains"
 
@@ -320,6 +321,7 @@ class SliceMixture(Model):
     random functions, its mean and covariance the sums of theirs."""
 
     name = "slice_mixture"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "grains"}
     count_label = "grains"
 

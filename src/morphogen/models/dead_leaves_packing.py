@@ -102,6 +102,7 @@ class DeadLeavesPacking(Model):
     sizes give dense packings."""
 
     name = "dead_leaves_packing"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "grains"}
     count_label = "grains"
 

@@ -122,6 +122,23 @@ def _convert(kind: str, value: Any, name: str):
 
 _REGISTRY: dict[str, type[Model]] = {}
 
+#: The families of the models, in the order of the menus and of docs/models.md
+FAMILIES = (
+    "Point processes and Boolean models",
+    "Fibres and layers",
+    "Tessellations and polycrystals",
+    "Metallic alloys",
+    "Cracked, interlocked and granular media",
+    "Random functions and reconstructions",
+    "Lattices, foams and TPMS",
+    "Aperiodic tilings",
+    "Auxetic structures",
+    "Automata and growth",
+    "Bio-inspired structures",
+    "Food microstructures",
+    "Combinations and nested models",
+)
+
 
 def register[M: type[Model]](cls: M) -> M:
     """Class decorator adding a model to the registry under ``cls.name``. Typed as returning
@@ -129,6 +146,8 @@ def register[M: type[Model]](cls: M) -> M:
     signature and documentation (not those of :class:`Model`)."""
     if not cls.name:
         raise ValueError(f"{cls.__name__} has no registry name")
+    if cls.family and cls.family not in FAMILIES:
+        raise ValueError(f"{cls.__name__}: family {cls.family!r}, not one of {FAMILIES}")
     _REGISTRY[cls.name] = cls
     return cls
 
@@ -160,6 +179,9 @@ class Model(ABC):
     """Morphological model (random set or deterministic architecture)."""
 
     name: ClassVar[str] = ""
+    #: The family of the model, one of :data:`FAMILIES` (its group in the menus); a model
+    #: of one's own needs none.
+    family: ClassVar[str] = ""
     #: Meaning of the phase indices of the voxel images.
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "inclusions"}
     #: False for models that cannot be periodic (e.g. infinite Poisson fibres).
@@ -312,6 +334,10 @@ class Microstructure(ABC):
     """One realization of a model in a domain."""
 
     kind: ClassVar[str] = ""
+    #: Whether each voxel is computed from its centre alone, whatever the grid: a plane of
+    #: voxels then costs a plane (the sections of :mod:`morphogen.viz.sections`, the bands
+    #: of a graded structure). False: the voxels of the whole box are computed together.
+    pointwise: bool = False
 
     def __init__(
         self,

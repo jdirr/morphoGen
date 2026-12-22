@@ -51,6 +51,7 @@ class ThreePhaseBoolean(Model):
     form."""
 
     name = "three_phase_boolean"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "pores (A3)", 1: "cores (A1)",
                                         2: "shells and grains (A2)"}  # fmt: skip
     count_label = "grains"

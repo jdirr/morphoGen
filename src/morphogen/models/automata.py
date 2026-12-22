@@ -190,6 +190,7 @@ class CellularAutomatonModel(_LatticeModel):
     """Two-phase structure grown by a cellular automaton from random noise."""
 
     name = "cellular_automaton"
+    family = "Automata and growth"
 
     rule: str = param(
         "anneal",
@@ -335,6 +336,7 @@ class ActivatorInhibitorModel(_LatticeModel):
     """
 
     name = "activator_inhibitor"
+    family = "Automata and growth"
 
     activation_radius: float = param(
         2.0, doc="Radius of the activating neighbourhood", unit="length"
@@ -469,6 +471,7 @@ class ReactionDiffusionModel(_LatticeModel):
     """
 
     name = "reaction_diffusion"
+    family = "Automata and growth"
 
     kinetics: str = param(
         "gray_scott",

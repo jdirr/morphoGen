@@ -66,6 +66,7 @@ class HarmonicStructure(Microstructure):
     coarse ones (see :mod:`morphogen.models.harmonic`)."""
 
     kind = "harmonic"
+    pointwise = True
     has_labels = True
     lipschitz = 1.0
 
@@ -282,6 +283,7 @@ class Harmonic(Model):
     joined into a network around cores of coarse grains."""
 
     name = "harmonic"
+    family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {1: "coarse grains (cores)", 2: "fine grains (shells)"}
     has_level_set: ClassVar[bool] = False
     count_label = "particles"

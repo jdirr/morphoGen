@@ -75,6 +75,11 @@ class Combined(Microstructure):
         )
 
     @property
+    def pointwise(self) -> bool:
+        """If its parts are."""
+        return all(p.pointwise for p in self.parts)
+
+    @property
     def matrix(self) -> Microstructure:
         return self.parts[0]
 
@@ -295,6 +300,7 @@ class Combination(Model):
     """Union, intersection, difference or complement of models, or inclusions in a matrix."""
 
     name = "combination"
+    family = "Combinations and nested models"
     phases: ClassVar[dict[int, str]] = {0: "outside", 1: "combined phase 1"}
 
     operation: str = param(

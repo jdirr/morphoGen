@@ -65,6 +65,7 @@ class CoupledAlternateStructure(Microstructure):
     heights, kinds (deposit or abrasion); the component whose levels make the phases."""
 
     kind = "coupled_alternate"
+    pointwise = True
     lipschitz = None
 
     def __init__(self, domain: Domain, centers, radii, heights, deposits, *, primary: str,
@@ -214,6 +215,7 @@ class CoupledAlternateFunction(Model):
     of their supremum or of their infimum (Proposition 13.2, which does not hold)."""
 
     name = "coupled_alternate"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "below the threshold", 1: "above the threshold"}
     count_label = "functions"
 

@@ -722,6 +722,7 @@ class AperiodicTiling(Model):
     """
 
     name = "aperiodic_tiling"
+    family = "Aperiodic tilings"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "struts"}
     count_label = "tiles"
 

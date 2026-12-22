@@ -36,6 +36,7 @@ class CompositeLaminate(Model):
     ``outside`` and ``length_unit`` (metres per unit of the box)."""
 
     name = "composite_laminate"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "outside", 1: "first ply"}
     has_level_set: ClassVar[bool] = False
     count_label = "plies"

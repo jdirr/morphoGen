@@ -109,6 +109,7 @@ class AggregateUnion(Microstructure):
     those balls (``germs``)."""
 
     kind = "aggregate_union"
+    pointwise = True
 
     def __init__(self, domain: Domain, centres, radii, *, construction: str,
                  inner: dict | None = None, inner_phase: int = 1, key: int = 0,
@@ -252,6 +253,7 @@ class BooleanAggregates(Model):
     (``cut``) and the capacities of balls (``germs``)."""
 
     name = "boolean_aggregates"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "aggregates"}
     count_label = "aggregates"
 

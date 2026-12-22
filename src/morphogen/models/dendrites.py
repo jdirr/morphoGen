@@ -140,6 +140,7 @@ class Dendrites(Model):
     or the cells of cellular growth."""
 
     name = "dendrites"
+    family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {0: "interdendritic", 1: "dendrites"}
     count_label = "dendrites"
 

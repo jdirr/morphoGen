@@ -448,6 +448,7 @@ class TesseraeStructure(Microstructure):
     outside beyond."""
 
     kind = "tesserae"
+    pointwise = True
 
     def __init__(self, domain, axis, germs, weights, joint_width, base, core, tiles,
                  perichondrium, **kwargs):  # fmt: skip
@@ -776,6 +777,7 @@ class Tesserae(Model):
     """
 
     name = "tesserae"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {
         JOINTS: "joints",
         TILES: "tiles",

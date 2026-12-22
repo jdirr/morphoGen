@@ -441,6 +441,7 @@ class Cracks(Model):
     their percolation and the moduli of the cracked solid."""
 
     name = "cracks"
+    family = "Cracked, interlocked and granular media"
     phases: ClassVar[dict[int, str]] = {0: "cracks", 1: "matrix"}
     count_label = "cracks"
 

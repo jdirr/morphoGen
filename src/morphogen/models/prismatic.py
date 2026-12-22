@@ -253,6 +253,7 @@ class PrismaticStructure(Microstructure):
     computation, section by section."""
 
     kind = "prismatic_layer"
+    pointwise = True
     #: The interpolated distances near the walls have slopes up to about sqrt(2)
     lipschitz = 2.0
 
@@ -497,6 +498,7 @@ class PrismaticLayer(Model):
     polycrystal under normal grain growth (Bayerlein et al. 2014; see the module)."""
 
     name = "prismatic_layer"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {0: "organic walls", 1: "calcite prisms"}
     count_label = "prisms"
 

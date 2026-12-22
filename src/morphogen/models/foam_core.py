@@ -599,6 +599,7 @@ class FoamCoreStructure(Microstructure):
     their frames."""
 
     kind = "foam_core_tube"
+    pointwise = True
     has_labels = True
 
     def __init__(
@@ -1055,6 +1056,7 @@ class FoamCoreTube(Model):
     feathers, the toucan beak (Wang et al. 2016; Sullivan et al. 2017; Chen et al. 2012)."""
 
     name = "foam_core_tube"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {VOID: "void", CORTEX: "cortex",
                                         FOAM: "foam walls and stiffeners"}  # fmt: skip
     count_label = "cells"

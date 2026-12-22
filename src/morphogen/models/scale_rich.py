@@ -635,6 +635,7 @@ class ScaleRichStructure(Microstructure):
     (phase 1 too), on which the ligaments end."""
 
     kind = "scale_rich_structure"
+    pointwise = True
 
     def __init__(self, domain: Domain, axis: int, growth: Growth, frame: float = 0.0,
                  **kwargs) -> None:  # fmt: skip
@@ -899,6 +900,7 @@ class ScaleRichNetwork(Model):
     (or on a frame)."""
 
     name = "scale_rich_network"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "voids", 1: "ligaments"}
     supports_periodic: ClassVar[bool] = False
     count_label = "ligaments"

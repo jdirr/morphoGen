@@ -552,6 +552,7 @@ class BoneRemodelling(_LatticeModel):
     """
 
     name = "bone_remodelling"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {MARROW: "marrow", BONE: "bone"}
 
     rule: str = param("linear", doc=_RULE_DOC, kind="str")

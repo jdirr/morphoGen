@@ -80,6 +80,7 @@ class Concrete(Model):
     addition or by the book's sequential absorption)."""
 
     name = "concrete"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "aggregates"}
     count_label = "aggregates"
 

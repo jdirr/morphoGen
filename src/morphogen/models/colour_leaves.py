@@ -54,6 +54,7 @@ class ColourDeadLeaves(Model):
     covariances of all the phases by quadrature."""
 
     name = "colour_dead_leaves"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1", 2: "liquid"}
     count_label = "leaves"
 

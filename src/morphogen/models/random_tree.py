@@ -97,6 +97,7 @@ class RandomTree(Model):
     points of the box, or of its bottom face; the closed forms are those of the module."""
 
     name = "random_tree"
+    family = "Automata and growth"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "branches"}
     count_label = "branches"
 

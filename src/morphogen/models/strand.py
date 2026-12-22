@@ -890,6 +890,7 @@ class StrandStructure(Microstructure):
     the axis of the strand."""
 
     kind = "strand"
+    pointwise = True
     has_labels = True
     #: The functions of two wires that touch meet by their difference
     lipschitz = 2.0
@@ -1216,6 +1217,7 @@ class Strand(Model):
     (``merge``)."""
 
     name = "strand"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "core", 2: "layer 1"}
     has_level_set: ClassVar[bool] = False
     count_label = "wires"
@@ -1431,6 +1433,7 @@ class WireRope(Model):
     first, then those of the strands (or one, ``merge``)."""
 
     name = "wire_rope"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "core strand, core"}
     has_level_set: ClassVar[bool] = False
     count_label = "wires"

@@ -688,6 +688,7 @@ class AuxeticLattice(_Cellular, Model):
     """
 
     name = "auxetic_lattice"
+    family = "Auxetic structures"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     count_label = "cells"
 
@@ -979,6 +980,7 @@ class RotatingUnits(_Cellular, Model):
     """
 
     name = "rotating_units"
+    family = "Auxetic structures"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     count_label = "cells"
 
@@ -1160,6 +1162,7 @@ class PerforatedAuxetic(_Cellular, Model):
     """
 
     name = "perforated_auxetic"
+    family = "Auxetic structures"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     count_label = "cells"
 

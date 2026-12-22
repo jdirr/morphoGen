@@ -66,6 +66,7 @@ class NucleationGrowthModel(_LatticeModel):
     """
 
     name = "nucleation_growth"
+    family = "Automata and growth"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "grains"}
     count_label = "grains"
 
@@ -345,6 +346,7 @@ class AggregationModel(_LatticeModel):
     """
 
     name = "aggregation"
+    family = "Automata and growth"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "aggregate"}
 
     process: str = param(

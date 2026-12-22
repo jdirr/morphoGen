@@ -226,6 +226,7 @@ class TubuleStructure(Microstructure):
     ``filament_directions`` the axes 3 of their frames."""
 
     kind = "tubules"
+    pointwise = True
     has_labels = True
 
     def __init__(
@@ -606,6 +607,7 @@ class Tubules(Model):
     2012; Wang et al. 2016; Meyers et al. 2008)."""
 
     name = "tubules"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {MATRIX: "intertubular matrix", WALL: "tubule walls",
                                         LUMEN: "lumens"}  # fmt: skip
     count_label = "tubules"

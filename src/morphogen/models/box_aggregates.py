@@ -71,6 +71,7 @@ class BoxAggregates(Model):
     (14.73)-(14.74) and the covariance in closed form."""
 
     name = "box_aggregates"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "aggregates"}
     count_label = "boxes"
 

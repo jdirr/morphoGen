@@ -92,6 +92,7 @@ class SequentialCoxFunction(Model):
     of heights of each kind; its levels the phases."""
 
     name = "sequential_cox_function"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "below the threshold", 1: "above the threshold"}
     count_label = "functions"
 
@@ -220,6 +221,7 @@ class CoxMosaicFunction(Model):
     value of the highest kind over each point, its ``n + 1`` values the phases."""
 
     name = "cox_mosaic_function"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "outside the grains", 1: "value 1", 2: "value 2"}
     count_label = "grains"
 

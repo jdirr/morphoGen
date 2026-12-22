@@ -209,6 +209,7 @@ class PrismaticCells(Microstructure):
     run (``files["rays"]``, :class:`WoodRays`): the structure is then three-dimensional."""
 
     kind = "prismatic_cells"
+    pointwise = True
 
     def __init__(self, domain, axis, germs, walls, files=None, **kwargs):
         super().__init__(domain, **kwargs)
@@ -414,6 +415,7 @@ class Honeycomb(Model):
     square honeycombs, random cells, or the radial files, growth rings and rays of wood."""
 
     name = "honeycomb"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {0: "cells", 1: "walls"}
     count_label = "cells"
 

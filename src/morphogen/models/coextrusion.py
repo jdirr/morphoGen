@@ -300,6 +300,7 @@ class CoextrudedStructure(Microstructure):
     of their twists (the last stage first; 0: straight)."""
 
     kind = "coextrusion"
+    pointwise = True
 
     def __init__(self, domain, axis, center, sizes, elements, turns, pitches=(), **kwargs):
         super().__init__(domain, **kwargs)
@@ -659,6 +660,7 @@ class Coextrusion(Model):
     wires), along ``axis`` (deterministic: the seed does not matter)."""
 
     name = "coextrusion"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {
         OUTSIDE: "outside the wire",
         FILAMENTS: "filaments (Nb)",

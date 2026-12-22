@@ -38,7 +38,7 @@ import yaml
 
 from morphogen import analysis, io
 from morphogen.domain import Domain
-from morphogen.models.base import get_model, list_models, model_from_config
+from morphogen.models.base import FAMILIES, get_model, list_models, model_from_config
 from morphogen.seeding import derive_seed
 from morphogen.viz.png import encode_png, slice_of, to_rgb, upscale
 
@@ -179,80 +179,15 @@ def examples() -> dict[str, dict]:
     return out
 
 
-#: The families of the models: the groups of the menu of the models, in this order (the
-#: models of no family come last, under "Other models")
-MODEL_FAMILIES = {
-    "Random sets and particles": (
-        "boolean_spheres", "boolean_polyhedra", "penetrable_spheres", "hardcore_spheres",
-        "sphere_chains",
-        "cox_spheres", "multi_boolean", "three_phase_boolean", "thick_slice", "slice_mixture",
-        "germ_grain", "thinned",
-        "hierarchical_boolean", "boolean_aggregates",
-        "box_aggregates",
-        "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
-        "conditional_dead_leaves", "gaussian_excursion", "reconstruction",
-        "image", "boolean_function", "dead_leaves_function", "alternate_function",
-        "coupled_alternate",
-        "dilution_function", "multivariate_function", "hybrid_tokens",
-        "cox_function", "hierarchical_function", "markov_jump_function",
-        "restricted_function", "mosaic_function", "sequential_cox_function", "cox_mosaic_function",
-        "sheet_indentation", "roughness_transfer",
-    ),
-    "Fibres and layers": (
-        "boolean_cylinders", "poisson_fibers", "boolean_varieties", "hardcore_fibers",
-        "curved_fibers",
-        "random_walk_fibers", "layered_fibers", "long_fibers", "cross_linked_fibers",
-        "delaunay_network",
-        "random_laminate", "woven_textile", "sandwich", "composite_laminate", "strand",
-        "wire_rope", "coextrusion",
-    ),
-    "Tessellations and foams": (
-        "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "stit_tessellation",
-        "stit_tree", "hierarchical_mosaic", "concrete",
-        "cauwe_tessellation", "geodesic_voronoi", "superposed_tessellation", "nested_grains",
-        "iterated_dead_leaves",
-        "composite_dead_leaves",
-        "colour_dead_leaves",
-        "ebsd",
-        "open_foam", "level_set_foam", "honeycomb", "function_tessellation",
-    ),
-    "Lattices and TPMS": (
-        "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
-        "scale_rich_network", "tpms", "tpms_layers", "spinodoid", "fractal_sponge", "microgen",
-    ),
-    "Aperiodic tilings": ("aperiodic_tiling",),
-    "Metallic alloys": (
-        "precipitates", "superalloy", "harmonic", "steel", "titanium", "widmanstatten",
-        "defective_polycrystal", "dendrites",
-    ),
-    "Cracked, interlocked and granular media": ("cracks", "interlocking", "granular"),
-    "Auxetics": ("auxetic_lattice", "rotating_units", "perforated_auxetic", "kirigami",
-                 "archimedean_kirigami"),
-    "Bio-inspired": (
-        "nacre", "bouligand", "osteons", "tissue_growth", "bone_remodelling",
-        "prismatic_layer", "wood_cells", "tesserae", "suture", "staggered_composite",
-        "crossed_lamellar", "tubules", "foam_core_tube", "swelling_honeycomb",
-    ),
-    "Food": (
-        "coffee_bed", "wheat_endosperm", "chocolate", "chocolate_bar", "fruit_tissue",
-        "coconut_endocarp",
-    ),
-    "Growth and patterns": (
-        "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "lattice_gas",
-        "nucleation_growth", "aggregation", "branching", "random_tree", "spinodal",
-    ),
-    "Assemblies and combinations": (
-        "tile_assembly", "patchy_tiles", "combination", "hybrid", "part", "coating",
-        "hierarchy", "graded", "accumulative_stacking",
-    ),
-}  # fmt: skip
+#: The heading of the models without a family (those of the user), after the families
+OTHERS = "Other models"
 
 
 def _family(name: str) -> tuple[int, str]:
-    for k, (family, names) in enumerate(MODEL_FAMILIES.items()):
-        if name in names:
-            return k, family
-    return len(MODEL_FAMILIES), "Other models"
+    """The family of a model (:data:`morphogen.models.base.FAMILIES`) and its place in the
+    menu."""
+    family = get_model(name).family
+    return (FAMILIES.index(family), family) if family else (len(FAMILIES), OTHERS)
 
 
 def _summary(doc: str) -> str:
@@ -264,7 +199,7 @@ def _summary(doc: str) -> str:
 def models() -> list[dict]:
     """Every model with its documentation, its summary (the first paragraph of it), family,
     phases, parameters and the example values of its parameters, by family
-    (:data:`MODEL_FAMILIES`) and name."""
+    (:data:`morphogen.models.base.FAMILIES`) and name."""
     out = []
     example = examples()
     for name in sorted(list_models(), key=lambda n: (_family(n)[0], n)):

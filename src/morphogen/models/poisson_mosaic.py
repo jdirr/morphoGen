@@ -629,6 +629,7 @@ class PoissonMosaicStructure(Microstructure):
     a phase along the hyperplanes (``boundary_thickness``)."""
 
     kind = "poisson_mosaic"
+    pointwise = True
     has_labels = True
     lipschitz = 1.0
 
@@ -878,6 +879,7 @@ class PoissonMosaic(Model):
     periodic box). The closed forms are those of the module, in any dimension."""
 
     name = "poisson_mosaic"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
     count_label = "cells"
 

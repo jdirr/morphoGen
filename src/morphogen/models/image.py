@@ -124,6 +124,7 @@ class ImageModel(Model):
     window of the size of the domain, at the origin of the image or drawn at random."""
 
     name = "image"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
     count_label = ""
     path_parameters: ClassVar[tuple[str, ...]] = ("file",)
@@ -271,6 +272,7 @@ class ImageStructure(Microstructure):
     """The phases of an image in a window, by their implicit functions (see the module)."""
 
     kind = "image"
+    pointwise = True
 
     def __init__(self, domain, image: VoxelImage, fields, corner, *, sigma: float = 0.0,
                  **kwargs) -> None:  # fmt: skip

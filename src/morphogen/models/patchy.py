@@ -95,6 +95,7 @@ class PatchyTileStructure(Microstructure):
     domain (the box of the dynamics)."""
 
     kind = "patchy_tiles"
+    pointwise = True
 
     def __init__(self, domain, axis, design, protrusion, centres, angles, energy=0.0,
                  **kwargs) -> None:  # fmt: skip
@@ -296,6 +297,7 @@ class PatchyTiles(Model):
     cross-section normal to ``axis`` (the length unit is the bead diameter)."""
 
     name = "patchy_tiles"
+    family = "Automata and growth"
     phases: ClassVar[dict[int, str]] = {VOID: "void", CORE: "tiles", PATCH: "patches"}
     has_level_set = False
     count_label = "tiles"

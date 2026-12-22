@@ -51,6 +51,7 @@ class Titanium(Model):
     α in transformed β), equiaxed (α with intergranular β), α' martensite, β."""
 
     name = "titanium"
+    family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {ALPHA: "alpha", BETA: "beta", MARTENSITE: "alpha prime"}
     has_level_set: ClassVar[bool] = False
     count_label = "prior grains"

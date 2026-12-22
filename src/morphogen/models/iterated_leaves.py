@@ -60,6 +60,7 @@ class IteratedDeadLeaves(Model):
     ``z`` (the polycrystalline salt of §11.2.8). On a lattice of cells of `cell_size`."""
 
     name = "iterated_dead_leaves"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
     count_label = "classes"
 

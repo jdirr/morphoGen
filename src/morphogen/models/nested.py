@@ -65,6 +65,11 @@ class ClusteredSpheres(PrimitiveUnion):
         self.aggregate_phase = None if aggregate_phase is None else int(aggregate_phase)
 
     @property
+    def pointwise(self) -> bool:
+        """Its spheres are; its aggregates, if they are a phase, must be."""
+        return self.aggregate_phase is None or self.aggregates.pointwise
+
+    @property
     def phase_names(self) -> dict[int, str]:
         return self.model.active_phases() if self.model is not None else super().phase_names
 
@@ -174,6 +179,7 @@ class CoxSpheres(Model):
     """
 
     name = "cox_spheres"
+    family = "Combinations and nested models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "spheres"}
     count_label = "spheres"
 
@@ -408,6 +414,13 @@ class CoatedStructure(Microstructure):
         self.bores = bores  # hollow unions of spheres and segments: the same, thinner
 
     @property
+    def pointwise(self) -> bool:
+        """The exact distances to unions of spheres and segments are; those to any other
+        structure come from the distance transform of its voxels."""
+        spheres = isinstance(self.inner, PrimitiveUnion) and self.inner.pointwise
+        return spheres and (self.bores is None or self.bores.pointwise)
+
+    @property
     def phase_names(self) -> dict[int, str]:
         return self.model.active_phases() if self.model is not None else super().phase_names
 
@@ -640,6 +653,7 @@ class Coating(Model):
     """
 
     name = "coating"
+    family = "Combinations and nested models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "phase 1 of the model", 2: "coating"}
 
     model: Model = param(doc="Model whose phase 1 is coated or hollowed", kind="model")
@@ -730,6 +744,7 @@ class FractalStructure(Microstructure):
     """Periodic tiling of the cube kept by an iterated function system."""
 
     kind = "fractal_sponge"
+    pointwise = True
 
     def __init__(self, domain, cell_size, subdivisions, kept, level, **kw):
         super().__init__(domain, **kw)
@@ -862,6 +877,7 @@ class FractalSponge(Model):
     """
 
     name = "fractal_sponge"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     count_label = "unit cells"
 

@@ -379,6 +379,7 @@ class Granular(Model):
     or aligned; their contacts, coordination, fabric and order."""
 
     name = "granular"
+    family = "Cracked, interlocked and granular media"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "grains"}
     count_label = "grains"
 

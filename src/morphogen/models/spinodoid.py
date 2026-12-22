@@ -132,6 +132,7 @@ class SpinodoidStructure(Microstructure):
     or the other network, at a level or at a table of levels along an axis (graded)."""
 
     kind = "spinodoid"
+    pointwise = True
 
     def __init__(
         self,
@@ -381,6 +382,7 @@ class Spinodoid(Model):
     axis (graded, in a non-periodic domain)."""
 
     name = "spinodoid"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
 
     wavelength: float = param(1.0, doc="Wavelength 2 pi / |k| of the waves", unit="length")

@@ -501,6 +501,7 @@ class WoodCellStructure(Microstructure):
     normals of their faces (zero for lumens and vessels)."""
 
     kind = "wood_cells"
+    pointwise = True
     has_labels = True
 
     def __init__(self, domain, axis, polygons, walls, angles, bands=(), vessels=None, **kwargs):
@@ -1103,6 +1104,7 @@ class WoodCells(Model):
     2015)."""
 
     name = "wood_cells"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {
         LUMEN: "lumens",
         MIDDLE_LAMELLA: "compound middle lamella",

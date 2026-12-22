@@ -452,6 +452,7 @@ class PlateLatticeStructure(Microstructure):
     vanishes, graded along an axis otherwise), the voids between them (phase 0)."""
 
     kind = "plate_lattice"
+    pointwise = True
 
     def __init__(self, domain: Domain, normals, offsets, spacings, h0, hb, family,
                  families: tuple[str, ...], cell_size: float, **kwargs) -> None:  # fmt: skip
@@ -628,6 +629,7 @@ class PlateLattice(Model):
     """
 
     name = "plate_lattice"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "plates"}
     count_label = "unit cells"
 

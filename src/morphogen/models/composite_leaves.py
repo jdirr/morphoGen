@@ -81,6 +81,7 @@ class CompositeDeadLeaves(Model):
     balls and segments and the covariances of its phases (11.175) in closed form."""
 
     name = "composite_dead_leaves"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "cells", 1: "boundaries"}
     count_label = "leaves"
 

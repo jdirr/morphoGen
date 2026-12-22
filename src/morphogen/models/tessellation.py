@@ -139,6 +139,7 @@ class Tessellation(Microstructure):
     """
 
     kind = "tessellation"
+    pointwise = True
     has_labels = True
 
     def __init__(
@@ -876,6 +877,7 @@ class Voronoi(_TessellationModel):
     tessellation of Jeulin (2021, §7.4.1, Fig. 7.2; :mod:`morphogen.models.germ_grain`)."""
 
     name = "voronoi"
+    family = "Tessellations and polycrystals"
 
     germs: str = param(
         "poisson",
@@ -1022,6 +1024,7 @@ class Laguerre(_TessellationModel):
     """
 
     name = "laguerre"
+    family = "Tessellations and polycrystals"
 
     radius: Distribution = param(
         Constant(1.0),

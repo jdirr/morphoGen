@@ -211,6 +211,7 @@ class GeodesicVoronoi(Model):
     distances are those of a lattice (``cell_size``, ``stencil``)."""
 
     name = "geodesic_voronoi"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
     count_label = "cells"
 

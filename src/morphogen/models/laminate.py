@@ -110,6 +110,7 @@ class Laminate(Microstructure):
     """Layers of phase 1 (intervals along ``axis``) in phase 0, with holes."""
 
     kind = "laminate"
+    pointwise = True
 
     def __init__(
         self,
@@ -324,6 +325,7 @@ class RandomLaminate(Model):
     of phase 1 (nanolayered films, Bironeau et al. 2016)."""
 
     name = "random_laminate"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "layers of phase 0", 1: "layers of phase 1"}
     count_label = "layers"
 

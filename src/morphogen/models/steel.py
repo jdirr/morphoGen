@@ -53,6 +53,7 @@ class Steel(Model):
     carbides and the crystal of each unit."""
 
     name = "steel"
+    family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {
         FERRITE: "ferrite",
         CEMENTITE: "cementite",

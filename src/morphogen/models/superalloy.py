@@ -76,6 +76,7 @@ class Superalloy(Model):
     position; rafted into plates or rods along a load; tertiary γ' in the channels."""
 
     name = "superalloy"
+    family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {0: "gamma", 1: "gamma prime", 2: "tertiary gamma prime"}
     count_label = "precipitates"
 

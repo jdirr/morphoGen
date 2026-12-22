@@ -402,6 +402,7 @@ class CrossedLamellarStructure(Microstructure):
     ``label_layers`` their layers and ``label_signs`` the signs of their dips."""
 
     kind = "crossed_lamellar"
+    pointwise = True
     has_labels = True
 
     def __init__(self, domain, axis, layers, interface=0.0, lath_interface=0.0, **kwargs):
@@ -819,6 +820,7 @@ class CrossedLamellar(Model):
     Li et al. 2017; Meyers et al. 2008)."""
 
     name = "crossed_lamellar"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {ORGANIC: "organic matrix", PLUS: "laths dipping +",
                                         MINUS: "laths dipping -"}  # fmt: skip
     count_label = "lamellae"

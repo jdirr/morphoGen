@@ -79,6 +79,7 @@ class Reconstruction(Model):
     function) of a Debye medium, of a model or of an image (Yeong & Torquato 1998)."""
 
     name = "reconstruction"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
 
     reference: Model | None = param(

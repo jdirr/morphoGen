@@ -130,6 +130,7 @@ class CauweTessellation(PoissonMosaic):
     planes of that density)."""
 
     name = "cauwe_tessellation"
+    family = "Tessellations and polycrystals"
 
     spacing: Distribution = param(
         Uniform(0.0, 1.0),

@@ -43,6 +43,7 @@ class BooleanSpheres(Model):
     """
 
     name = "boolean_spheres"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "spheres"}
     count_label = "spheres"
 
@@ -168,6 +169,7 @@ class BooleanCylinders(Model):
     """
 
     name = "boolean_cylinders"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "fibres"}
     count_label = "fibres"
 

@@ -449,6 +449,7 @@ class StitStructure(Microstructure):
     keys of its leaves, with walls of a phase along their faces (``boundary_thickness``)."""
 
     kind = "stit_tessellation"
+    pointwise = True
     has_labels = True
     lipschitz = 1.0
 
@@ -982,6 +983,7 @@ class StitTessellation(PoissonMosaic):
     (``boundary_cells: keep``)."""
 
     name = "stit_tessellation"
+    family = "Tessellations and polycrystals"
 
     initial: str = param(
         "none", doc="Tessellation at time 0: none (the window), poisson (Poisson planes) or "
@@ -1282,6 +1284,7 @@ class StitTree(Model):
     generations. The book leaves the embedding open: this is one."""
 
     name = "stit_tree"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "tree"}
 
     surface_density: float = param(

@@ -78,6 +78,7 @@ class CoconutStructure(CellularStructure):
     ``sheath``."""
 
     kind = "coconut_endocarp"
+    pointwise = True
 
     def __init__(self, domain, germs, radii, kinds, stretch=(1.0, 1.0, 1.0), box=None, *,
                  wall=0.0, pits=(), pit_diameter=0.0, axis=2, bundles=(), sheath=0.0,
@@ -275,6 +276,7 @@ class CoconutEndocarp(Model):
     :mod:`morphogen.models.coconut`)."""
 
     name = "coconut_endocarp"
+    family = "Food microstructures"
     phases: ClassVar[dict[int, str]] = {
         LUMEN: "lumens and pits",
         WALL: "cell walls",

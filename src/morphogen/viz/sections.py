@@ -77,77 +77,10 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen.domain import Domain, Grid
-from morphogen.models.aggregates import AggregateUnion
-from morphogen.models.bouligand import BouligandStructure
-from morphogen.models.chocolate import ChocolateBarStructure, ChocolateStructure
-from morphogen.models.coconut import CoconutStructure
-from morphogen.models.coextrusion import CoextrudedStructure
-from morphogen.models.combination import Combined
-from morphogen.models.coupled_functions import CoupledAlternateStructure
-from morphogen.models.crossed_lamellar import CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves
-from morphogen.models.defects import DefectivePolycrystal
-from morphogen.models.foam_core import FoamCoreStructure
-from morphogen.models.fruit import FruitTissueStructure
-from morphogen.models.function_tessellation import InfluenceTessellation
-from morphogen.models.gaussian import GaussianField, GaussianPhases
-from morphogen.models.graded import GradedStructure
-from morphogen.models.harmonic import HarmonicStructure
-from morphogen.models.hierarchical_boolean import CellBooleanStructure
-from morphogen.models.hierarchical_mosaic import HierarchicalMosaicStructure
-from morphogen.models.hierarchy import HierarchicalStructure
-from morphogen.models.honeycomb import PrismaticCells
-from morphogen.models.hybrid import HybridStructure
-from morphogen.models.image import ImageStructure
-from morphogen.models.interlocking import OsteomorphicLayer
-from morphogen.models.laminate import Laminate
 from morphogen.models.lattice_field import LatticeField
-from morphogen.models.levelset_foam import DistanceFieldFoam
-from morphogen.models.markov_jump import MarkovJumpFunction
-from morphogen.models.microgen import MicrogenStructure
-from morphogen.models.mosaic_functions import MosaicRandomFunction
-from morphogen.models.multivariate_functions import (
-    HybridTokensStructure,
-    MultivariateRandomFunction,
-)
-from morphogen.models.nacre import NacreStructure
-from morphogen.models.nested import ClusteredSpheres, CoatedStructure, FractalStructure
-from morphogen.models.nested_grains import NestedGrainStructure
-from morphogen.models.osteons import OsteonStructure
-from morphogen.models.part import PartStructure
-from morphogen.models.particles import ParticleStructure
-from morphogen.models.patchy import PatchyTileStructure
 from morphogen.models.planar import plane_axes
-from morphogen.models.plate_lattice import PlateLatticeStructure
-from morphogen.models.poisson_mosaic import PoissonMosaicStructure
-from morphogen.models.polyhedra import PolyhedronUnion
-from morphogen.models.prismatic import PrismaticStructure
-from morphogen.models.random_functions import RandomFunction
-from morphogen.models.sandwich import SandwichStructure
-from morphogen.models.scale_rich import ScaleRichStructure
-from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
-from morphogen.models.sequential import ComponentSets
-from morphogen.models.shapes import ShapeStructure
-from morphogen.models.sheets import SheetSurface
-from morphogen.models.spinodoid import SpinodoidStructure
-from morphogen.models.stacking import StackedStructure
-from morphogen.models.staggered import StaggeredStructure
-from morphogen.models.stit import StitStructure
-from morphogen.models.strand import StrandStructure
-from morphogen.models.superposition import SuperposedStructure
-from morphogen.models.sutures import SutureStructure
-from morphogen.models.swelling import SwellingStructure
-from morphogen.models.tessellation import Tessellation
-from morphogen.models.tesserae import TesseraeStructure
-from morphogen.models.textile import TextileStructure
-from morphogen.models.tpms import TPMSLayersStructure, TPMSStructure
-from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves
-from morphogen.models.tubules import TubuleStructure
-from morphogen.models.union import PrimitiveUnion
-from morphogen.models.varieties import SlabUnion
-from morphogen.models.wheat import EndospermStructure
-from morphogen.models.wood import WoodCellStructure
 from morphogen.viz.png import PALETTE, label_colors
 
 __all__ = [
@@ -178,76 +111,6 @@ MAX_PHASES = 8
 CONTOUR = np.array([20.0, 20.0, 20.0])
 _AXES = "xyz"
 
-#: Structures whose methods only evaluate the points of the grid they are given (point
-#: queries, or kernels of the cell centres of any grid).
-_POINTWISE = (
-    PrimitiveUnion,
-    ParticleStructure,
-    ChocolateStructure,
-    ChocolateBarStructure,
-    FruitTissueStructure,
-    CoconutStructure,
-    DefectivePolycrystal,
-    HarmonicStructure,
-    TransformedStructure,
-    OsteomorphicLayer,
-    EndospermStructure,
-    TPMSStructure,
-    TPMSLayersStructure,
-    SpinodoidStructure,
-    HybridStructure,
-    PartStructure,
-    Tessellation,
-    PoissonMosaicStructure,
-    StitStructure,
-    SuperposedStructure,
-    GaussianField,
-    LatticeField,
-    Laminate,
-    PrismaticCells,
-    BouligandStructure,
-    NacreStructure,
-    DistanceFieldFoam,
-    OsteonStructure,
-    PatchyTileStructure,
-    PrismaticStructure,
-    WoodCellStructure,
-    TesseraeStructure,
-    SutureStructure,
-    StaggeredStructure,
-    CrossedLamellarStructure,
-    TubuleStructure,
-    FoamCoreStructure,
-    SwellingStructure,
-    FractalStructure,
-    ScaleRichStructure,
-    ScaleRichPlates,
-    ScaleRichBeams,
-    PlateLatticeStructure,
-    MicrogenStructure,
-    TextileStructure,
-    StrandStructure,
-    CoextrudedStructure,
-    StackedStructure,
-    SandwichStructure,  # its layers by their point queries
-    ImageStructure,
-    ShapeStructure,
-    RandomFunction,  # kernels of any grid of the box, periodic or not
-    InfluenceTessellation,
-    PolyhedronUnion,  # the faces of the grains at the centres of any grid
-    HierarchicalMosaicStructure,  # the cell, then its realization, at each point
-    SlabUnion,
-    MultivariateRandomFunction,
-    HybridTokensStructure,
-    MarkovJumpFunction,
-    GaussianPhases,  # the modes of its fields at any point
-    CellBooleanStructure,  # the cells of its tessellation and its spheres at any point
-    AggregateUnion,
-    ComponentSets,  # the spheres of its components at any point
-    MosaicRandomFunction,
-    CoupledAlternateStructure,
-    SheetSurface,  # its height at the (x, y) of any point
-)
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)
 
@@ -411,31 +274,6 @@ def is_planar(micro, resolution: int = 512) -> bool:
     return volume_grid(micro.domain, 2, resolution).shape[2] == 1
 
 
-def _pointwise(micro) -> bool:
-    """Whether the methods of ``micro`` evaluate exactly the points of any grid (a slab
-    of the voxel grid) they are given."""
-    if isinstance(micro, _LEAVES):
-        return not micro.domain.periodic  # their kernels wrap the leaves over the grid
-    if isinstance(micro, ClusteredSpheres):
-        return micro.aggregate_phase is None or _pointwise(micro.aggregates)
-    if isinstance(micro, CoatedStructure):
-        # exact distances to unions of spheres and segments; else the EDT of the voxels
-        return (
-            isinstance(micro.inner, PrimitiveUnion)
-            and _pointwise(micro.inner)
-            and (micro.bores is None or _pointwise(micro.bores))
-        )
-    if isinstance(micro, Combined):
-        return all(_pointwise(p) for p in micro.parts)
-    if isinstance(micro, NestedGrainStructure):  # the k-d trees of the grains and subgrains
-        return True  # and the point queries of the inner structure
-    if isinstance(micro, HierarchicalStructure):  # its levels read at the points one by one
-        return True
-    if isinstance(micro, GradedStructure):  # each band at the points of its band
-        return all(_pointwise(b) for b in micro.bands)
-    return isinstance(micro, _POINTWISE)
-
-
 def _display(a: np.ndarray) -> np.ndarray:
     """A slice ``s[u, v]`` as displayed by ``slice_of``."""
     return np.ascontiguousarray(np.flipud(a.T))
@@ -545,7 +383,7 @@ def section(micro, axis: int = 2, fraction: float = 0.5, resolution: int = 512) 
         grid = _slab(full, axis, index, thickness=float(micro.domain.lengths[axis]))
         phase, level, labels, levels = _evaluate(micro, grid, axis, implicit=True)
         sampling = "plane"
-    elif _pointwise(micro):
+    elif micro.pointwise:
         on_lattice = isinstance(micro, LatticeField) and tuple(full.shape) == micro.shape
         cells = index if on_lattice else None
         grid = _slab(full, axis, index)

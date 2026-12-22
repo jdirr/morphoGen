@@ -50,6 +50,7 @@ class ArchimedeanKirigami(_Cellular, Model):
     unit edge (:func:`~morphogen.kirigami.archimedean.archimedean_tiling`)."""
 
     name = "archimedean_kirigami"
+    family = "Auxetic structures"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     count_label = "cells"
 

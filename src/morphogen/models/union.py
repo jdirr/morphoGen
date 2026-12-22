@@ -20,6 +20,7 @@ class PrimitiveUnion(Microstructure):
     """
 
     kind = "primitive_union"
+    pointwise = True
 
     def __init__(
         self,

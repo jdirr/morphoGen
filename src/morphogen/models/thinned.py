@@ -98,6 +98,7 @@ class ThinnedModel(Model):
     Boolean model, of intensity ``λ p(x)``."""
 
     name: ClassVar[str] = "thinned"
+    family = "Point processes and Boolean models"
     count_label: ClassVar[str] = "units"
 
     model: Model | None = param(

@@ -60,6 +60,7 @@ class NacreStructure(Microstructure):
     ``gap``. Periodic domains hold a whole number of layers, which wrap around."""
 
     kind = "nacre"
+    pointwise = True
 
     def __init__(self, domain, axis, period, thickness, offset, gap, layers, **kwargs):
         super().__init__(domain, **kwargs)
@@ -241,6 +242,7 @@ class Nacre(Model):
     """
 
     name = "nacre"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {0: "mortar", 1: "tablets"}
     count_label = "tablets"
 

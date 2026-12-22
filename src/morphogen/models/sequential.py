@@ -144,6 +144,7 @@ class SequentialCoxBoolean(Model):
     §12.2.5)."""
 
     name = "sequential_cox_boolean"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "grains"}
     count_label = "grains"
 
@@ -355,6 +356,7 @@ class ConditionalDeadLeaves(Model):
     phases 1 to n, the uncovered points the phase 0."""
 
     name = "conditional_dead_leaves"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "uncovered", 1: "colour 1", 2: "colour 2"}
     count_label = "grains"
 
@@ -685,6 +687,7 @@ class ComponentSets(Microstructure):
     components covering it: bit ``i`` for the component ``i + 1`` (Jeulin 2021, §12.2.6)."""
 
     kind = "component_sets"
+    pointwise = True  # the spheres of its components at any point
 
     def __init__(self, domain: Domain, components, **kwargs) -> None:
         super().__init__(domain, **kwargs)

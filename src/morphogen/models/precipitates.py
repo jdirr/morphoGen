@@ -152,6 +152,7 @@ class Precipitates(Model):
     number."""
 
     name = "precipitates"
+    family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "precipitates"}
     count_label = "precipitates"
 

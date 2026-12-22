@@ -97,6 +97,7 @@ class InfluenceTessellation(Microstructure):
     classes; the points beyond ``reach`` (if any) of the phase ``boundary_phase``."""
 
     kind = "influence_tessellation"
+    pointwise = True
 
     def __init__(self, domain: Domain, centers, axes, aspects, frames, times, weights,
                  cell_phases, *, growth: str, roughness: float, modes: int,
@@ -517,6 +518,7 @@ class FunctionTessellation(Model):
     a growth stopped at a level leaves thick boundaries."""
 
     name = "function_tessellation"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "cells of phase 0", 1: "cells of phase 1"}
     has_level_set: ClassVar[bool] = False
     count_label = "cells"

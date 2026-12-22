@@ -137,6 +137,7 @@ class ChocolateStructure(Microstructure):
     cells; the fat between them keeps the label of its cell."""
 
     kind = "chocolate"
+    pointwise = True
     has_labels = True
 
     def __init__(self, domain, germs, radii, kinds, shrink, volumes=None, box=None, **kwargs):
@@ -439,6 +440,7 @@ class Chocolate(Model):
     :mod:`morphogen.models.chocolate`)."""
 
     name = "chocolate"
+    family = "Food microstructures"
     phases: ClassVar[dict[int, str]] = {
         FAT: "fat (cocoa butter)",
         SUGAR: "sugar crystals",
@@ -691,6 +693,7 @@ class ChocolateBarStructure(Microstructure):
     (a realization whose phases, shifted by one, fill the bar; None: phase 1)."""
 
     kind = "chocolate_bar"
+    pointwise = True
 
     def __init__(self, domain, lower, pieces, piece_size, thickness, groove_depth, groove_angle,
                  groove_radius=0.0, face="top", filling=None, **kwargs):  # fmt: skip
@@ -1029,6 +1032,7 @@ class ChocolateBar(Model):
     phase-field cohesive zone model (see :mod:`morphogen.models.chocolate`)."""
 
     name = "chocolate_bar"
+    family = "Food microstructures"
     phases: ClassVar[dict[int, str]] = {0: "air", 1: "chocolate"}
     count_label = "squares"
 

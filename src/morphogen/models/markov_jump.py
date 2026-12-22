@@ -42,6 +42,7 @@ class MarkovJumpFunction(Microstructure):
     the points above ``level`` that no event before it defined; the phases by thresholds."""
 
     kind = "markov_jump_function"
+    pointwise = True
 
     def __init__(self, domain: Domain, events, *, level: float, thresholds, scale: float = 1.0,
                  **kwargs) -> None:  # fmt: skip
@@ -196,6 +197,7 @@ class MarkovJump(Model):
     first field above ``z_0`` there. Its phases are the thresholds of the function."""
 
     name = "markov_jump_function"
+    family = "Random functions and reconstructions"
     count_label = "events"
     phases: ClassVar[dict[int, str]] = {0: "below the threshold", 1: "above the threshold"}
 

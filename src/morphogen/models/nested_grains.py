@@ -230,6 +230,8 @@ class NestedGrainStructure(Microstructure):
     which each grain sees it, and the subgrains (their grains, germs and orientations)."""
 
     kind = "nested_grains"
+    #: The k-d trees of the grains and subgrains, and the point queries of the inner structure
+    pointwise = True
     has_labels = True
 
     def __init__(
@@ -981,6 +983,7 @@ class NestedGrains(Model):
     """
 
     name = "nested_grains"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {
         0: "phase 0 of the grains",
         1: "grains",

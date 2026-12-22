@@ -137,6 +137,7 @@ class StackedStructure(Microstructure):
     """A sample of accumulative stacking: its centre, its sizes (:class:`StackSizes`)."""
 
     kind = "accumulative_stacking"
+    pointwise = True
 
     def __init__(self, domain, center, sizes, **kwargs):
         super().__init__(domain, **kwargs)
@@ -381,6 +382,7 @@ class AccumulativeStacking(Model):
     the can), a cube of side ``size`` (deterministic: the seed does not matter)."""
 
     name = "accumulative_stacking"
+    family = "Combinations and nested models"
     phases: ClassVar[dict[int, str]] = {
         OUTSIDE: "outside the sample",
         PARTICLES: "particles",

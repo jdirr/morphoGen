@@ -95,6 +95,7 @@ class DistanceFieldFoam(Microstructure):
     module); the same realization can be evaluated at any resolution and point."""
 
     kind = "distance_field_foam"
+    pointwise = True
 
     def __init__(
         self,
@@ -284,6 +285,7 @@ class LevelSetFoam(Model):
     towards the nodes, cells elongated by the shape of the seeds (see the module)."""
 
     name = "level_set_foam"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "solid"}
     count_label = "seeds"
 

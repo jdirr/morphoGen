@@ -1281,6 +1281,7 @@ class ParticleStructure(Microstructure):
     it."""
 
     kind = "particles"
+    pointwise = True
     has_labels = True
     lipschitz = 1.0
 

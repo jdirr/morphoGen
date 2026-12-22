@@ -203,6 +203,7 @@ class DefectivePolycrystal(Microstructure):
     on chosen boundaries (see :mod:`morphogen.models.defects`)."""
 
     kind = "defective_polycrystal"
+    pointwise = True
     has_labels = True
 
     def __init__(
@@ -530,6 +531,7 @@ class DefectivePolycrystalModel(Model):
     zones free of precipitates, and films and cracks on chosen boundaries."""
 
     name = "defective_polycrystal"
+    family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {
         VOID: "voids",
         GRAIN: "grains",

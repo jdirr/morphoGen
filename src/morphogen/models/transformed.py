@@ -124,6 +124,7 @@ class TransformedStructure(Microstructure):
     (``tables``: arrays) and the phase and orientation of each label."""
 
     kind = "transformed"
+    pointwise = True
     has_labels = True
 
     def __init__(

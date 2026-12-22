@@ -50,6 +50,7 @@ class CellBooleanStructure(Microstructure):
     cell."""
 
     kind = "cell_boolean"
+    pointwise = True  # the cells of its tessellation and its spheres at any point
 
     def __init__(self, domain: Domain, tessellation: Microstructure, centres, radii, *,
                  intensity: Distribution, occupancy: float, y_max: float, key: int,
@@ -183,6 +184,7 @@ class HierarchicalBoolean(Model):
     STIT and Cauwe tessellations, Voronoi cells of Poisson germs)."""
 
     name = "hierarchical_boolean"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "spheres"}
     count_label = "germs"
 

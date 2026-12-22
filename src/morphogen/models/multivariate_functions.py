@@ -143,6 +143,7 @@ class MultivariateRandomFunction(Microstructure):
     (``mask``); the phases by the thresholds of the components (``rule``)."""
 
     kind = "multivariate_function"
+    pointwise = True
 
     def __init__(self, domain: Domain, centers, directions, radii, heights, mask, *, germs: str,
                  primary: str, exponent: float, combination: str, thresholds, rule: str,
@@ -391,6 +392,7 @@ class MultivariateFunction(Model):
     of its primary functions; the phases by one threshold per component."""
 
     name = "multivariate_function"
+    family = "Random functions and reconstructions"
     count_label = "germs"
     #: The phases of two components and the rule ``bits`` (overridden by active_phases)
     phases: ClassVar[dict[int, str]] = _active_names(2, "bits")
@@ -1031,6 +1033,7 @@ class HybridTokensStructure(Microstructure):
     others."""
 
     kind = "hybrid_tokens"
+    pointwise = True
 
     def __init__(self, domain: Domain, sphere_centers, sphere_radii, axis_points, cylinder_radii,
                  **kwargs) -> None:  # fmt: skip
@@ -1186,6 +1189,7 @@ class HybridTokens(Model):
     and no sphere (the inclusions of the elastic media of their model), phase 0 the rest."""
 
     name = "hybrid_tokens"
+    family = "Random functions and reconstructions"
     count_label = "spheres and cylinders"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "one sphere", 2: "one cylinder"}
 

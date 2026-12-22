@@ -74,6 +74,7 @@ class LatticeGas(Model):
     :mod:`morphogen.models.lattice_gas`)."""
 
     name = "lattice_gas"
+    family = "Automata and growth"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
 
     mode: str = param("decomposition", doc="schlogl, decomposition or aggregation", kind="str")

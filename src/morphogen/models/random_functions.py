@@ -245,6 +245,7 @@ class RandomFunction(Microstructure):
     the thresholds of ``Z``."""
 
     kind = "random_function"
+    pointwise = True  # kernels of any grid of the box, periodic or not
 
     def __init__(self, domain: Domain, centers, directions, radii, heights, deposits=None, *,
                  germs: str, primary: str, exponent: float, combination: str,
@@ -746,6 +747,7 @@ class BooleanFunction(_PrimaryModel):
     are the thresholds of the function, Boolean models of the sections of the functions."""
 
     name = "boolean_function"
+    family = "Random functions and reconstructions"
 
     operation: str = param("sup", doc="sup (hills over a floor 0) or inf (pits below 0)",
                            kind="str")  # fmt: skip
@@ -872,6 +874,7 @@ class DeadLeavesFunction(_PrimaryModel):
     thresholds of the function."""
 
     name = "dead_leaves_function"
+    family = "Random functions and reconstructions"
 
     coverage: float | None = param(
         None, doc="Mean number of supports over a point: a finite fall over the floor 0 "
@@ -1067,6 +1070,7 @@ class AlternateFunction(_PrimaryModel):
     function."""
 
     name = "alternate_function"
+    family = "Random functions and reconstructions"
 
     deposit_fraction: float = param(
         0.5, doc="Share θ1 / (θ1 + θ2) of the deposits among the primary functions",
@@ -1227,6 +1231,7 @@ class DilutionFunction(_PrimaryModel):
     points, lines or planes. Its phases are the thresholds of the function."""
 
     name = "dilution_function"
+    family = "Random functions and reconstructions"
     profiles: ClassVar[tuple[str, ...]] = ("power", "sphere", "cylinder", "gaussian", "hat")
 
     intensity: float | None = param(

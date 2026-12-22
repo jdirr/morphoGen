@@ -93,6 +93,7 @@ class MicrogenStructure(Microstructure):
     is not."""
 
     kind = "microgen"
+    pointwise = True
 
     def __init__(self, domain: Domain, shape=None, description: dict | None = None, **kwargs):
         super().__init__(domain, **kwargs)
@@ -203,6 +204,7 @@ class Microgen(Model):
     package ``microgen`` (``pip install --pre microgen``) to generate."""
 
     name = "microgen"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "shape"}
 
     shape: str = param(

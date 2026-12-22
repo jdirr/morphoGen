@@ -111,6 +111,7 @@ class LatticeField(Microstructure):
     """
 
     kind = "lattice_field"
+    pointwise = True
 
     def __init__(
         self,

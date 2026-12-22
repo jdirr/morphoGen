@@ -141,6 +141,7 @@ class LongFibers(Model):
     """
 
     name = "long_fibers"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "fibres"}
     count_label = "fibres"
 

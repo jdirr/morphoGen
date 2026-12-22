@@ -413,6 +413,7 @@ class ShapeStructure(Microstructure):
     (``cell_graph``), with the framework of its bars (``framework``)."""
 
     kind = "shape_structure"
+    pointwise = True
 
     def __init__(self, domain: Domain, table: ShapeTable, *, axis: int = 2, origin=None,
                  **kwargs) -> None:  # fmt: skip

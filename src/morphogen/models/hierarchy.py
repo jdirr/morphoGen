@@ -510,6 +510,7 @@ class HierarchicalStructure(Microstructure):
     module)."""
 
     kind = "hierarchy"
+    pointwise = True  # its levels read at the points one by one
 
     def __init__(self, domain: Domain, parts, levels, texture: int = 32, branches=(),
                  **kwargs) -> None:  # fmt: skip
@@ -882,6 +883,7 @@ class Hierarchy(Model):
     lattices, porous walls, fibres of fibrils (see :mod:`morphogen.models.hierarchy`)."""
 
     name = "hierarchy"
+    family = "Combinations and nested models"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "solid of every level"}
     count_label = "levels"
 

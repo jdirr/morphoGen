@@ -213,6 +213,11 @@ class DeadLeaves(Microstructure):
         self._tree = None
 
     @property
+    def pointwise(self) -> bool:
+        """In a window only: in a periodic box the kernels wrap the leaves over the grid."""
+        return not self.domain.periodic
+
+    @property
     def n_leaves(self) -> int:
         return len(self.radii)
 
@@ -506,6 +511,7 @@ class DeadLeavesModel(Model):
     to the last leaf covering it (or to a background, with a finite coverage)."""
 
     name = "dead_leaves"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "leaves of phase 0", 1: "leaves of phase 1"}
     count_label = "leaves"
 

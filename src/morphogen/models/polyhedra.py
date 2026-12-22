@@ -161,6 +161,7 @@ class PolyhedronUnion(Microstructure):
     images come back through the faces."""
 
     kind = "polyhedron_union"
+    pointwise = True  # the faces of the grains at the centres of any grid
 
     def __init__(self, domain: Domain, normals, offsets, counts, centres, radii, **kwargs):
         super().__init__(domain, **kwargs)
@@ -306,6 +307,7 @@ class BooleanPolyhedra(Model):
     module."""
 
     name = "boolean_polyhedra"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "polyhedra"}
     count_label = "polyhedra"
 

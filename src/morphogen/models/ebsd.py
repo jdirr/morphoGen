@@ -57,6 +57,7 @@ class EBSD(Model):
     their orientations, in a window of the size of the domain."""
 
     name = "ebsd"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {1: "crystals"}
     supports_periodic: ClassVar[bool] = False
     has_level_set: ClassVar[bool] = False

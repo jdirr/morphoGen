@@ -90,6 +90,11 @@ class TransparentDeadLeaves(Microstructure):
         self._tree = None
 
     @property
+    def pointwise(self) -> bool:
+        """In a window only: in a periodic box the kernels wrap the leaves over the grid."""
+        return not self.domain.periodic
+
+    @property
     def n_leaves(self) -> int:
         return len(self.radii)
 
@@ -261,6 +266,7 @@ class TransparentDeadLeavesModel(Model):
     function of leaves letting ``1 - α`` of what they cover show through."""
 
     name = "transparent_dead_leaves"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "below the threshold", 1: "above the threshold"}
     count_label = "leaves"
 

@@ -700,6 +700,7 @@ class TissueGrowth(Model):
     """
 
     name = "tissue_growth"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {MEDIUM: "medium", SCAFFOLD: "scaffold", TISSUE: "tissue"}
     has_level_set = False
     count_label = "pores"

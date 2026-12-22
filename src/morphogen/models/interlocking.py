@@ -403,6 +403,7 @@ class OsteomorphicLayer(Microstructure):
     row, block of the row), then the joints (phase 0); the blocks are of phase 1."""
 
     kind = "osteomorphic_layer"
+    pointwise = True
     has_labels = True
 
     def __init__(
@@ -615,6 +616,7 @@ class Interlocking(Model):
     them."""
 
     name = "interlocking"
+    family = "Cracked, interlocked and granular media"
     phases: ClassVar[dict[int, str]] = {0: "joints", 1: "blocks"}
     count_label = "blocks"
 

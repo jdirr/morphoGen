@@ -543,6 +543,7 @@ class SwellingStructure(Microstructure):
     filled with it: ``fill``). Labels: the cells, row by row."""
 
     kind = "swelling_honeycomb"
+    pointwise = True
     has_labels = True
 
     def __init__(self, domain, axis, origin, flat, run, columns, levels, thickness,
@@ -913,6 +914,7 @@ class SwellingHoneycomb(Model):
     pressurized or swelling honeycombs they inspired (Guiducci et al. 2014, 2015)."""
 
     name = "swelling_honeycomb"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {VOID: "lumens", WALL: "cell walls",
                                         LINING: "swelling layer"}  # fmt: skip
     count_label = "cells"

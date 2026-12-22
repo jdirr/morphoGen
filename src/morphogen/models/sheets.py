@@ -94,6 +94,7 @@ class SheetSurface(Microstructure):
     ``x`` and ``y`` and interpolated bilinearly (``heights``)."""
 
     kind = "sheet_surface"
+    pointwise = True  # its height at the (x, y) of any point
 
     def __init__(self, domain: Domain, base: float, *, impacts=None, profile: str = "difference",
                  scale: float = 1.0, amplitude: float = 1.0, heights=None,
@@ -286,6 +287,7 @@ class SheetIndentation(Model):
     height in closed form."""
 
     name = "sheet_indentation"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "air", 1: "sheet"}
     count_label = "impacts"
     supports_periodic: ClassVar[bool] = False
@@ -363,6 +365,7 @@ class RoughnessTransfer(Model):
     (9.33), so that the volume of the sheet is conserved; computed on a lattice of the plane."""
 
     name = "roughness_transfer"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "air", 1: "sheet"}
     count_label = "peaks"
     supports_periodic: ClassVar[bool] = False

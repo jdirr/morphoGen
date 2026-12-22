@@ -480,6 +480,7 @@ class SeededLaguerre(Model):
     spheres that approximate the seeds, gathered seed by seed (see the module)."""
 
     name = "seeded_laguerre"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
     count_label = "grains"
     path_parameters: ClassVar[tuple[str, ...]] = ("texture.file",)

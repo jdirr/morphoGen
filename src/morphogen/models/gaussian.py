@@ -56,6 +56,7 @@ class GaussianField(Microstructure):
     """
 
     kind = "gaussian_field"
+    pointwise = True
 
     def __init__(
         self,
@@ -234,6 +235,7 @@ class GaussianPhases(Microstructure):
     each phase is a level of the fields times their correlation lengths."""
 
     kind = "gaussian_phases"
+    pointwise = True  # the modes of its fields at any point
 
     def __init__(self, domain, fields, levels, *, rule: str = "levels", **kwargs):
         super().__init__(domain, **kwargs)
@@ -357,6 +359,7 @@ class GaussianExcursion(Model):
     """
 
     name = "gaussian_excursion"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "excursion"}
 
     correlation_length: float = param(

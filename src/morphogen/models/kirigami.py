@@ -327,6 +327,7 @@ class Kirigami(Model):
     corpus of the notation, on a sheet of 72 by 64 mm."""
 
     name: ClassVar[str] = "kirigami"
+    family = "Auxetic structures"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "sheet"}
     supports_periodic: ClassVar[bool] = False
     count_label: ClassVar[str] = "cuts"

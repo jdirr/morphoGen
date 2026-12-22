@@ -78,6 +78,7 @@ class BouligandStructure(Microstructure):
     family that are one on the torus); ``radius`` their mean."""
 
     kind = "bouligand"
+    pointwise = True
 
     def __init__(self, domain, axis, radius, thickness, origin, angles, spacings, offsets,
                  radii=None, first=None, **kw):  # fmt: skip
@@ -278,6 +279,7 @@ class Bouligand(Model):
     ``pitch_angle`` from the one below, stacked along ``axis``."""
 
     name = "bouligand"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "fibres"}
     count_label = "layers"
 

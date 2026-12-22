@@ -300,14 +300,6 @@ def _plane(grid: Grid, axis: int, index: int) -> Grid:
     return Grid(Domain(size=size, origin=origin, periodic=d.periodic, unit=d.unit), tuple(shape))
 
 
-def _pointwise(micro: Microstructure) -> bool:
-    """Whether a structure evaluates exactly the centres of the grids it is given (those
-    of :mod:`morphogen.viz.sections`, whose sections are sampled on their planes)."""
-    from morphogen.viz.sections import _pointwise as sampled_on_planes
-
-    return bool(sampled_on_planes(micro))
-
-
 class _Combination:
     """The function of a phase of a graded structure from those of its bands, added in
     increasing order (``+inf`` where a band has not the phase; see the module): the phase of
@@ -406,6 +398,11 @@ class GradedStructure(Microstructure):
             self._edges = lower[self.axis] + lengths[self.axis] * np.arange(n + 1) / n
             self._width = float(lengths[self.axis]) / n
         self._counts: list[int | None] | None = None
+
+    @property
+    def pointwise(self) -> bool:
+        """If its bands are."""
+        return all(b.pointwise for b in self.bands)
 
     @property
     def phase_names(self) -> dict[int, str]:
@@ -614,7 +611,7 @@ class GradedStructure(Microstructure):
         if what == "function":
             clip = min(band_of(grid), band_of(_plane(grid, p, 0)))
         planes = grid.n_voxels * self.n_bands > _WHOLE and (what == "function" or not self.radial)
-        if not planes or not all(_pointwise(b) for b in self.bands):
+        if not planes or not self.pointwise:
             return self._chunk(grid, what, phase, clip, dtype).astype(dtype, copy=False)
         out = np.empty(grid.shape, dtype=dtype)
         for i in range(grid.shape[p]):
@@ -840,6 +837,7 @@ class Graded(Model):
     band a realization of the model at its value (see :mod:`morphogen.models.graded`)."""
 
     name = "graded"
+    family = "Combinations and nested models"
     phases: ClassVar[dict[int, str]] = {0: "phase 0 of the model", 1: "phase 1 of the model"}
 
     model: Model = param(

@@ -45,6 +45,7 @@ class HierarchicalMosaicStructure(Microstructure):
     point is that of the realization of its cell."""
 
     kind = "hierarchical_mosaic"
+    pointwise = True  # the cell, then its realization, at each point
 
     def __init__(self, domain: Domain, outer: Microstructure, inner: list, values, **kwargs):
         super().__init__(domain, **kwargs)
@@ -123,6 +124,7 @@ class HierarchicalMosaic(Model):
     each cell from ``law``: two scales, the covariance ``p² + r_1(h)(E_θ C_θ(h) - p²)``."""
 
     name = "hierarchical_mosaic"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
     count_label = "cells"
 

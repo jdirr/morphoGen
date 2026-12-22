@@ -420,6 +420,7 @@ class StaggeredStructure(Microstructure):
     window the first and last nodes of a line only bound the cells of the others."""
 
     kind = "staggered_composite"
+    pointwise = True
 
     def __init__(self, domain, nodes, nominal, lines, base, pitch, thickness, interface, gap,
                  period, fill, dimension=2, width=None, side_interface=None, kappa=None,
@@ -1116,6 +1117,7 @@ class StaggeredComposite(Model):
     """
 
     name = "staggered_composite"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {MATRIX: "matrix", TABLETS: "tablets",
                                         FILLER: "gap filler"}  # fmt: skip
     count_label = "tablets"

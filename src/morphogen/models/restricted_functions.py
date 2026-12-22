@@ -208,6 +208,7 @@ class RestrictedFunction(Model):
     leaves, complete coverage). Its phases: above a threshold of the function."""
 
     name = "restricted_function"
+    family = "Random functions and reconstructions"
     count_label = "primary functions"
     phases: ClassVar[dict[int, str]] = {0: "below the threshold", 1: "above the threshold"}
 

@@ -346,7 +346,7 @@ def test_template_and_interface():
     assert cfg.model.name == "scale_rich_network"
     models = {m["name"]: m for m in api.models()}
     entry = models["scale_rich_network"]
-    assert entry["family"] == "Lattices and TPMS"
+    assert entry["family"] == "Lattices, foams and TPMS"
     names = [p["name"] for p in entry["parameters"]]
     assert {"n_ligaments", "decay", "initial_thickness", "volume_fraction", "frame"} <= set(names)
     request = {"model": "scale_rich_network",

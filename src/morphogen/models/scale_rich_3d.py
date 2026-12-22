@@ -1382,6 +1382,7 @@ class ScaleRichPlates(_Network3D):
     (phase 1 too), on which the plates end."""
 
     kind = "scale_rich_plates"
+    pointwise = True
 
     @property
     def areas(self) -> np.ndarray:
@@ -1503,6 +1504,7 @@ class ScaleRichBeams(_Network3D):
     frame of that thickness (phase 1 too), on which they end."""
 
     kind = "scale_rich_beams"
+    pointwise = True
 
     def __init__(self, domain: Domain, growth, frame: float = 0.0, **kwargs) -> None:
         super().__init__(domain, growth, frame, **kwargs)

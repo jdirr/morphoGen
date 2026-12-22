@@ -346,6 +346,7 @@ class StrutLattice(Model):
     """
 
     name = "strut_lattice"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "struts"}
     count_label = "unit cells"
 

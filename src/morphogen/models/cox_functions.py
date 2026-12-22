@@ -76,6 +76,7 @@ class CoxFunction(Model):
     the primary functions gathered at the scale of the aggregates."""
 
     name = "cox_function"
+    family = "Random functions and reconstructions"
     count_label = "primary functions"
 
     function: Model = param(
@@ -336,6 +337,7 @@ class HierarchicalFunction(_PrimaryModel):
     the classes independent. Its phases are the thresholds of the function."""
 
     name = "hierarchical_function"
+    family = "Random functions and reconstructions"
     profiles = ("power", "sphere", "cylinder", "gaussian")
 
     cell_intensity: float = param(1.0, doc="Germs of the Voronoi classes per unit volume",

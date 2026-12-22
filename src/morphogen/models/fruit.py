@@ -351,6 +351,7 @@ class FruitTissueStructure(CellularStructure):
     :mod:`morphogen.models.fruit`."""
 
     kind = "fruit_tissue"
+    pointwise = True
 
     def __init__(self, domain, germs, radii, kinds, stretch=(1.0, 1.0, 1.0), box=None, *,
                  rho=0.0, wall=0.0, sclereid_wall=0.0, **kwargs):  # fmt: skip
@@ -459,6 +460,7 @@ class FruitTissue(Model):
     lignified walls (see :mod:`morphogen.models.fruit`)."""
 
     name = "fruit_tissue"
+    family = "Food microstructures"
     phases: ClassVar[dict[int, str]] = {
         AIR: "air spaces",
         WALL: "cell walls",

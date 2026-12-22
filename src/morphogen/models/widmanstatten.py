@@ -48,6 +48,7 @@ class Widmanstatten(Model):
     or across them on every plane of a family, with allotriomorphs along the boundaries."""
 
     name = "widmanstatten"
+    family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {0: "parent", 1: "plates"}
     has_level_set: ClassVar[bool] = False
     count_label = "parent grains"

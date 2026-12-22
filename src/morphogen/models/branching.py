@@ -64,6 +64,7 @@ class BranchingNetwork(Model):
     colonization (segments of ``step``), with Murray's law for the radii."""
 
     name = "branching"
+    family = "Automata and growth"
     phases: ClassVar[dict[int, str]] = {0: "tissue", 1: "vessels"}
     count_label = "segments"
 

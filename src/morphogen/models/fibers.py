@@ -75,6 +75,7 @@ class PoissonFibers(Model):
     """
 
     name = "poisson_fibers"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "fibres"}
     supports_periodic = False
     count_label = "fibres"
@@ -270,6 +271,7 @@ class HardcoreFibers(Model):
     """
 
     name = "hardcore_fibers"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "fibres"}
     count_label = "fibres"
 
@@ -438,6 +440,7 @@ class CurvedFibers(Model):
     """
 
     name = "curved_fibers"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "fibres"}
     count_label = "fibres"
 
@@ -830,6 +833,7 @@ class RandomWalkFibers(Model):
     """
 
     name = "random_walk_fibers"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "fibres"}
     count_label = "fibres"
 
@@ -1282,6 +1286,7 @@ class CrossLinkedFibers(Model):
     """
 
     name = "cross_linked_fibers"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "fibres", 2: "cross-links"}
     count_label = "fibres"
 

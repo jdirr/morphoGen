@@ -75,6 +75,7 @@ class TPMSStructure(Microstructure):
     positions from the lower to the upper face of the domain (a graded TPMS)."""
 
     kind = "tpms"
+    pointwise = True
 
     def __init__(
         self, domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0,
@@ -219,6 +220,7 @@ class TPMS(Model):
     """
 
     name = "tpms"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     count_label = "unit cells"
 
@@ -376,6 +378,7 @@ class TPMSLayersStructure(Microstructure):
     ``t_n`` (see :class:`TPMSLayers`)."""
 
     kind = "tpms_layers"
+    pointwise = True
 
     def __init__(self, domain, surface, variant, bounds, cell_size, **kwargs):
         super().__init__(domain, **kwargs)
@@ -487,6 +490,7 @@ class TPMSLayers(Model):
     (:func:`morphogen.mesh.surface.phase_surfaces`)."""
 
     name = "tpms_layers"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "layer 1"}
     has_level_set: ClassVar[bool] = False
     count_label = "unit cells"

@@ -718,6 +718,7 @@ class SutureStructure(Microstructure):
     suture ``k`` (above suture ``k - 1``)."""
 
     kind = "suture"
+    pointwise = True
 
     def __init__(self, domain, line, normal, axis, waveform, wavelength, amplitude, shape,
                  seam_thickness, gradient_width, gradient_steps, inclination, spacing,
@@ -1096,6 +1097,7 @@ class Suture(Model):
     """
 
     name = "suture"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {BONE: "bone", SEAM: "seam"}
     count_label = "teeth"
 

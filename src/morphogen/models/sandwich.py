@@ -312,6 +312,7 @@ class SandwichStructure(Microstructure):
     by their index."""
 
     kind = "sandwich"
+    pointwise = True  # its layers by their point queries
 
     def __init__(self, domain: Domain, axis: int, layers, parts=None, outside: int = 0,
                  **kwargs) -> None:  # fmt: skip
@@ -809,6 +810,7 @@ class Sandwich(Model):
     projectiles (see the module)."""
 
     name = "sandwich"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "outside", 1: "first layer"}
     has_level_set: ClassVar[bool] = False
     count_label = "layers"

@@ -138,6 +138,7 @@ class SuperposedStructure(Microstructure):
     components), of the phases drawn by their keys."""
 
     kind = "superposed_tessellation"
+    pointwise = True
     has_labels = True
 
     def __init__(self, domain: Domain, components, fractions=(0.5, 0.5), **kwargs) -> None:
@@ -250,6 +251,7 @@ class SuperposedTessellation(Model):
     the components give theirs."""
 
     name = "superposed_tessellation"
+    family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
     count_label = "classes"
 

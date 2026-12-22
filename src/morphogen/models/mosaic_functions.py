@@ -106,6 +106,7 @@ class MosaicRandomFunction(Microstructure):
     its planes, their keys, the law of its values and a salt), and its thresholds."""
 
     kind = "mosaic_function"
+    pointwise = True
     lipschitz = None
 
     def __init__(self, domain: Domain, terms, thresholds, **kwargs) -> None:
@@ -258,6 +259,7 @@ class MosaicFunction(Model):
     independent Poisson mosaics ((8.26)–(8.27)); the phases are its levels."""
 
     name = "mosaic_function"
+    family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "below the threshold", 1: "above the threshold"}
     count_label = "planes"
 

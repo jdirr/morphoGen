@@ -166,6 +166,7 @@ class GermGrainSpheres(Model):
     :mod:`morphogen.models.germ_grain`)."""
 
     name = "germ_grain"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "spheres"}
     count_label = "spheres"
 

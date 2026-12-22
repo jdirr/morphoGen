@@ -161,6 +161,7 @@ class Spinodal(Model):
     of their coarsening (see the module)."""
 
     name = "spinodal"
+    family = "Automata and growth"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
 
     volume_fraction: float = param(

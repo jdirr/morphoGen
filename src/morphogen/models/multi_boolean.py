@@ -78,6 +78,7 @@ class MultiBoolean(Model):
     fraction of the union; the closed forms are those of the module."""
 
     name = "multi_boolean"
+    family = "Point processes and Boolean models"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "component 1", 2: "component 2"}
     has_level_set: ClassVar[bool] = False
     count_label = "germs"

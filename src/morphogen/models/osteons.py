@@ -81,6 +81,7 @@ class OsteonStructure(Microstructure):
     radius and a cement line of ``cement`` thickness."""
 
     kind = "osteons"
+    pointwise = True
 
     def __init__(self, domain, axis, centres, radii, canal_ratio, cement, **kwargs):
         super().__init__(domain, **kwargs)
@@ -297,6 +298,7 @@ class Osteons(Model):
     model of cylinders along ``axis``)."""
 
     name = "osteons"
+    family = "Bio-inspired structures"
     phases: ClassVar[dict[int, str]] = {
         INTERSTITIAL: "interstitial bone",
         LAMELLAR: "osteons (lamellar bone)",

@@ -54,6 +54,7 @@ class HybridStructure(Microstructure):
     """Two realizations blended across a transition (see the module)."""
 
     kind = "hybrid"
+    pointwise = True
 
     def __init__(
         self, domain, parts, transition, axis, position, radius, center, width, scale, **kw
@@ -190,6 +191,7 @@ class Hybrid(Model):
     sphere, the second beyond, merging into each other within a few widths."""
 
     name = "hybrid"
+    family = "Combinations and nested models"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     supports_periodic: ClassVar[bool] = False
 

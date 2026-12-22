@@ -118,6 +118,7 @@ class HierarchicalLattice(Model):
     """
 
     name = "hierarchical_lattice"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "tubes"}
     count_label = "unit cells"
 

@@ -193,6 +193,7 @@ class OpenFoam(Model):
     stiffness of its frame of beams in the summary."""
 
     name = "open_foam"
+    family = "Lattices, foams and TPMS"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "struts"}
     count_label = "cells"
 
@@ -503,6 +504,7 @@ class DelaunayNetwork(Model):
     """
 
     name = "delaunay_network"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "fibres"}
     count_label = "nodes"
 

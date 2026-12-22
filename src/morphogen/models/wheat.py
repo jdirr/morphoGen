@@ -148,6 +148,7 @@ class EndospermStructure(Microstructure):
     walls (none: a vitreous endosperm), the debonded granules with their ``gap``."""
 
     kind = "wheat_endosperm"
+    pointwise = True
     has_labels = True
     lipschitz = 1.0
     #: The phases whose labels are grains (a colour per granule in the figures)
@@ -418,6 +419,7 @@ class WheatEndosperm(Model):
     protein matrix, vitreous or mealy (air spaces between the granules, debonded granules)."""
 
     name = "wheat_endosperm"
+    family = "Food microstructures"
     phases: ClassVar[dict[int, str]] = {
         PORE: "pores",
         STARCH: "starch",

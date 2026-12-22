@@ -633,6 +633,7 @@ class TextileStructure(Microstructure):
     of each segment: the axis 3 along it, the axis 1 across the width of its yarn."""
 
     kind = "woven_textile"
+    pointwise = True
     has_labels = True
     #: The functions of two yarns that interpenetrate meet by their difference
     lipschitz = 2.0
@@ -1081,6 +1082,7 @@ class WovenTextile(Model):
     by ``neighbour_correlation``."""
 
     name = "woven_textile"
+    family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "warp", 2: "weft", 3: "binder"}
     count_label = "yarns"
 
