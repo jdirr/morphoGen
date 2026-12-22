@@ -726,7 +726,8 @@ def toolpath(
         Parameters of the profiles in the units of the Toolpath extension (laserpower in W,
         laserspeed and jumpspeed in mm/s...), added to the default ones (laser: "contour"
         and "hatch" with their spotradius; extrusion: "perimeter" and "infill" with their
-        beadwidth and beadheight).
+        beadwidth and beadheight). Those of other names are kept too, for the paths that
+        another program adds.
     resolution
         The spacing of the grid of the layers (by default a quarter of the spot, or a
         fifth of the bead width).

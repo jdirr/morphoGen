@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,7 @@ from morphogen.config._checks import (
     _items,
     _list_of,
     _numbers,
+    _optional,
     _positive_float,
     _positive_int,
     _solid,
@@ -32,6 +34,8 @@ from morphogen.config._specs import (
 )
 from morphogen.io import GEOMETRY_FORMATS, IMAGE_FORMATS
 from morphogen.units import known_unit
+
+log = logging.getLogger("morphogen")
 
 
 def _toolpath(value) -> dict | None:
@@ -56,13 +60,18 @@ def _toolpath(value) -> dict | None:
         out["solid"] = _solid("outputs.toolpath.solid", out["solid"])
     if out.get("kind") is not None and str(out["kind"]) not in KINDS:
         raise ConfigError(f"outputs.toolpath.kind: one of {', '.join(KINDS)}, got {out['kind']!r}")
-    if out.get("profiles") is not None:
-        profiles = {name for names in KINDS.values() for name in names}
-        _check_keys("outputs.toolpath.profiles", out["profiles"], profiles)
+    out["profiles"] = profiles = _optional("outputs.toolpath.profiles", out.get("profiles"))
+    if profiles is not None:
+        traced = [name for names in KINDS.values() for name in names]
+        others = [str(name) for name in profiles if name not in traced]
+        if others:  # (for the paths that another program adds)
+            log.warning("outputs.toolpath.profiles: %s: written as given, but no path of the "
+                        "toolpath has this profile (%s)", ", ".join(others),
+                        ", ".join(traced))  # fmt: skip
     try:
         if out.get("process") is not None:
             get_process(out["process"])
-        _profiles({}, out.get("profiles"))
+        _profiles({}, profiles)
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"outputs.toolpath.{exc}") from None
     return out

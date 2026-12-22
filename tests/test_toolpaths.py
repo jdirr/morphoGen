@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.config import load_config
 from morphogen.io.printing import check_3mf, read_3mf
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.models.base import Microstructure
@@ -282,6 +283,26 @@ def test_the_phases_of_a_solid_that_touch_are_traced_together():
             (contour,) = lay.contours
             x = contour[:, 0]
             np.testing.assert_allclose([x.min(), x.max()], span, atol=0.06)
+
+
+def test_profiles_for_the_paths_of_another_program(tmp_path, caplog):
+    """The profiles of the paths of a file have the names that its author gives them, those of a
+    program that adds its own paths too: written as given, with a warning that tells a
+    misspelled one."""
+    data = {
+        "model": {"type": "tpms", "surface": "gyroid", "cell_size": 1.0, "volume_fraction": 0.4},
+        "domain": {"size": 1.0, "unit": "mm"},
+        "outputs": {
+            "directory": str(tmp_path),
+            "toolpath": {"process": "lpbf", "resolution": 0.1, "layer": 0.25,
+                         "profiles": {"contour": {"laserpower": 100.0},
+                                      "supports": {"laserpower": 80.0}}}},
+    }  # fmt: skip
+    with caplog.at_level("WARNING", "morphogen"):
+        config = load_config(data)
+    told = [text for text in caplog.messages if "profiles" in text]
+    assert len(told) == 1 and "outputs.toolpath.profiles: supports: written as given" in told[0]
+    assert set(config.outputs.toolpath["profiles"]) == {"contour", "supports"}
 
 
 def test_the_layers_of_a_coat_whatever_their_batches(monkeypatch):
