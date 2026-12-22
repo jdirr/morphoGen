@@ -663,13 +663,6 @@ class PoissonMosaicStructure(Microstructure):
             phases.add(self.boundary_phase)
         return sorted(phases)
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        names = {k: f"phase {k}" for k in self.implicit_phases()}
-        if self.walls:
-            names[self.boundary_phase] = "walls"
-        return names
-
     # -- cells and phases -----------------------------------------------------------
 
     def cell_keys(self, points) -> np.ndarray:

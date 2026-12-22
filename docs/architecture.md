@@ -331,8 +331,11 @@ Class attributes tell what the model is and what its realizations support:
 * `path_parameters`: the parameters that are files, read from the folder of the
   configuration.
 
-`active_phases()` gives the phases that a realization can contain; the pipeline checks
-the materials of a configuration against it. `theory(domain)` gives the characteristics
+`active_phases()` gives the phases that a realization can contain with the parameters of
+the model, by default the class attribute `phases`: a model whose parameters add phases
+(`phase_fractions`, a coating) overrides it. The pipeline checks the materials of a
+configuration against it, and the names of the phases of a realization (`phase_names`)
+are these. `theory(domain)` gives the characteristics
 known in closed form, which the tests and the reports compare with the measures. The
 catalogue of the models is in [Models](models.md); `morphogen models <name>` prints the
 phases and the parameters of one.

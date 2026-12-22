@@ -358,7 +358,7 @@ class Combination(Model):
     def active_phases(self) -> dict[int, str]:
         if self.operation == "nested":
             out = {0: "outside", 1: "phase 1 of every model"}
-            for model in self.models[1:]:
+            for model in self.models:
                 for phase, name in model.active_phases().items():
                     out.setdefault(phase, f"{name} ({model.name})")
             return out

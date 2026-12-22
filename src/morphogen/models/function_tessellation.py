@@ -366,13 +366,6 @@ class InfluenceTessellation(Microstructure):
             phases.add(self.boundary_phase)
         return sorted(phases) if phases else [0]
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        names = {k: f"cells of phase {k}" for k in self.implicit_phases()}
-        if self.has_boundary:
-            names[self.boundary_phase] = "boundaries (not reached or eroded)"
-        return names
-
     def _scale(self) -> float:
         if self.growth == "laguerre":  # a difference of squared distances
             spacing = (self.domain.volume / max(self.n_cells, 1)) ** (1.0 / 3.0)

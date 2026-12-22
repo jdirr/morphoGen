@@ -167,10 +167,6 @@ class SuperposedStructure(Microstructure):
     def implicit_phases(self) -> list[int]:
         return sorted(k for k, p in enumerate(self.fractions) if p > 0)
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        return {k: f"phase {k}" for k in self.implicit_phases()}
-
     def _sample(self, grid: Grid, values_of, dtype) -> np.ndarray:
         nx, ny, nz = grid.shape
         out = np.empty(grid.shape, dtype=dtype)
@@ -274,6 +270,9 @@ class SuperposedTessellation(Model):
         p = np.asarray(self.phase_fractions, dtype=float)
         if p.ndim != 1 or len(p) < 1 or np.any(p < 0) or abs(p.sum() - 1.0) > 1e-9:
             raise ValueError("phase_fractions: non-negative probabilities summing to 1")
+
+    def active_phases(self) -> dict[int, str]:
+        return {k: f"phase {k}" for k, p in enumerate(self.phase_fractions) if p > 0}
 
     @property
     def has_level_set(self) -> bool:

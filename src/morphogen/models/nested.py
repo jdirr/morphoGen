@@ -74,10 +74,6 @@ class ClusteredSpheres(PrimitiveUnion):
         """Its spheres are, unless its aggregates are a phase."""
         return self.aggregate_phase in (None, 0)
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        return self.model.active_phases() if self.model is not None else super().phase_names
-
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         image = super().voxelize(
             shape, voxel_size=voxel_size, grid=grid, supersampling=supersampling
@@ -417,10 +413,6 @@ class CoatedStructure(Microstructure):
         structure come from the distance transform of its voxels."""
         spheres = isinstance(self.inner, PrimitiveUnion) and self.inner.pointwise
         return spheres and (self.bores is None or self.bores.pointwise)
-
-    @property
-    def phase_names(self) -> dict[int, str]:
-        return self.model.active_phases() if self.model is not None else super().phase_names
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         if self.bores is not None:  # union of the members minus the union of their bores

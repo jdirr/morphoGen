@@ -405,10 +405,6 @@ class GradedStructure(Microstructure):
         return all(b.pointwise for b in self.bands)
 
     @property
-    def phase_names(self) -> dict[int, str]:
-        return self.model.active_phases() if self.model is not None else super().phase_names
-
-    @property
     def n_bands(self) -> int:
         return len(self.bands)
 

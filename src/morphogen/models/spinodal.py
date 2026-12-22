@@ -139,10 +139,6 @@ class SpinodalStructure(ImageStructure):
     def summary(self) -> dict:
         return dict(self.metadata.get("summary", {}))
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        return dict(Spinodal.phases)
-
     def _geometry(self) -> dict:
         return {}
 

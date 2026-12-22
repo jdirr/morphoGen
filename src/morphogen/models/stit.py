@@ -496,13 +496,6 @@ class StitStructure(Microstructure):
             phases.add(self.boundary_phase)
         return sorted(phases)
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        names = {k: f"phase {k}" for k in self.implicit_phases()}
-        if self.walls:
-            names[self.boundary_phase] = "walls"
-        return names
-
     def _locate(self, points) -> tuple[np.ndarray, np.ndarray]:
         pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
         cells = np.empty(len(pts), dtype=np.int64)

@@ -272,12 +272,6 @@ class MultivariateRandomFunction(Microstructure):
     def implicit_phases(self) -> list[int]:
         return list(range(self.n_phases))
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        if self.model is not None:
-            return self.model.active_phases()
-        return {k: f"phase {k}" for k in self.implicit_phases()}
-
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
                         grid: Grid | None = None) -> VoxelImage:  # fmt: skip
         phase = int(phase)
@@ -1127,10 +1121,6 @@ class HybridTokensStructure(Microstructure):
 
     def implicit_phases(self) -> list[int]:
         return [0, 1, 2]
-
-    @property
-    def phase_names(self) -> dict[int, str]:
-        return dict(HybridTokens.phases)
 
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
                         grid: Grid | None = None) -> VoxelImage:  # fmt: skip

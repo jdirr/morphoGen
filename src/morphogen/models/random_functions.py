@@ -362,12 +362,6 @@ class RandomFunction(Microstructure):
     def implicit_phases(self) -> list[int]:
         return list(range(self.n_phases))
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        if self.model is not None:
-            return self.model.active_phases()
-        return {k: f"phase {k}" for k in self.implicit_phases()}
-
     def _functions(self, z: np.ndarray) -> dict[int, np.ndarray]:
         """``scale * max(t_k - Z, Z - t_{k+1})``: negative in the phase ``k``, roughly a
         distance near its boundary (``scale``: the mean radius over the mean height of the

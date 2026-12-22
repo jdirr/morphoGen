@@ -80,6 +80,27 @@ def test_homogenization_configuration(tmp_path):
     data["rve"] = {"method": "windows", "size": 5.0, "window_sizes": [1, 2]}
     with pytest.raises(ConfigError, match="window method"):
         load_config(data)
+    # a material for each phase that the parameters of the model give
+    third = [0.4, 0.3, 0.3]
+    cells = {"type": "voronoi", "n_cells": 20, "phase_fractions": third}
+    fibres = {"type": "poisson_fibers", "radius": 0.5, "volume_fraction": 0.2}
+    for model in (
+        {"type": "gaussian_excursion", "correlation_length": 1.0, "phase_fractions": third[1:]},
+        {"type": "geodesic_voronoi", "n_cells": 10, "phase_fractions": third},
+        {"type": "iterated_dead_leaves", "phase_fractions": third},
+        {"type": "lattice_gas"},
+        {"type": "nucleation_growth", "nucleus_density": 0.01, "phase_fractions": third},
+        {
+            "type": "superposed_tessellation",
+            "phase_fractions": third,
+            "components": [{"type": "voronoi", "intensity": 0.05}],
+        },
+        {"type": "combination", "operation": "nested", "models": [cells, fibres]},
+    ):
+        data = json.loads(json.dumps({k: v for k, v in base.items() if k != "rve"}))
+        data.update(model=model, domain={"size": 6.0, "periodic": False})
+        with pytest.raises(ConfigError, match=r"no material for phase\(s\) \[2"):
+            load_config(data)
     # meshes and methods
     data = json.loads(json.dumps(base))
     del data["mesh"]

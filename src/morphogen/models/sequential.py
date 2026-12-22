@@ -696,10 +696,6 @@ class ComponentSets(Microstructure):
     def implicit_phases(self) -> list[int]:
         return list(range(2 ** len(self.components)))
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        return {m: _set_name(m, len(self.components)) for m in self.implicit_phases()}
-
     def phases_at(self, points) -> np.ndarray:
         pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
         out = np.zeros(len(pts), dtype=np.uint8)

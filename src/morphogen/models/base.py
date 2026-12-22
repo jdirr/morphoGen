@@ -492,7 +492,12 @@ class Microstructure(ABC):
 
     @property
     def phase_names(self) -> dict[int, str]:
-        return dict(self.model.phases) if self.model is not None else {0: "0", 1: "1"}
+        """The phases and their names: those that the model gives with its parameters
+        (:meth:`Model.active_phases`), or the phases of a realization without a model by
+        their numbers."""
+        if self.model is not None:
+            return self.model.active_phases()
+        return {k: f"phase {k}" for k in self.implicit_phases()}
 
     def image_metadata(self) -> dict:
         return to_jsonable(

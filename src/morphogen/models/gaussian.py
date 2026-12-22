@@ -250,12 +250,6 @@ class GaussianPhases(Microstructure):
     def implicit_phases(self) -> list[int]:
         return [0, 1, 2]
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        if self.rule == "levels":
-            return {0: "below", 1: "between", 2: "above"}
-        return {0: "neither", 1: "first excursion", 2: "second excursion"}
-
     def field(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The first Gaussian field at the voxel centres (float32)."""
         return self.fields[0].field(shape, voxel_size=voxel_size, grid=grid)
@@ -418,6 +412,17 @@ class GaussianExcursion(Model):
             if len(f) != 2 or min(f) <= 0.0 or sum(f) >= 1.0:
                 raise ValueError("phase_fractions: the fractions of phases 1 and 2, positive, "
                                  "their sum below 1")  # fmt: skip
+
+    def active_phases(self) -> dict[int, str]:
+        if not self.three_phases:
+            return dict(self.phases)
+        if self.fields == 1:
+            return {0: "below", 1: "between", 2: "above"}
+        return {0: "neither", 1: "first excursion", 2: "second excursion"}
+
+    @property
+    def has_level_set(self) -> bool:  # type: ignore[override]
+        return not self.three_phases
 
     @property
     def three_phases(self) -> bool:

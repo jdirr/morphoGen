@@ -159,6 +159,13 @@ class LatticeGas(Model):
         if self.droplets < 1 or self.droplet_radius <= 0:
             raise ValueError("droplets: at least 1, of a positive radius")
 
+    def active_phases(self) -> dict[int, str]:
+        return {k: f"phase {k}" for k in range(self.classes)}
+
+    @property
+    def has_level_set(self) -> bool:  # type: ignore[override]
+        return self.classes == 2
+
     @property
     def classes(self) -> int:
         """The number of phases."""

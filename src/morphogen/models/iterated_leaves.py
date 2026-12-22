@@ -109,11 +109,14 @@ class IteratedDeadLeaves(Model):
             raise ValueError("library_size: the boxes of the grains must be at least 2.5 "
                              "leaves wide (library_size * cell_size)")  # fmt: skip
 
-    @property
     def active_phases(self) -> dict[int, str]:
         if self.output == "boolean":
             return {0: "matrix", 1: "grains"}
-        return {i: f"phase {i}" for i in range(len(self.phase_fractions))}
+        return {i: f"phase {i}" for i, p in enumerate(self.phase_fractions) if p > 0}
+
+    @property
+    def has_level_set(self) -> bool:  # type: ignore[override]
+        return sorted(self.active_phases()) == [0, 1]
 
     # -- the closed forms -------------------------------------------------------------
 

@@ -123,12 +123,6 @@ class MarkovJumpFunction(Microstructure):
     def implicit_phases(self) -> list[int]:
         return list(range(self.n_phases))
 
-    @property
-    def phase_names(self) -> dict[int, str]:
-        if self.model is not None:
-            return self.model.active_phases()
-        return {k: f"phase {k}" for k in self.implicit_phases()}
-
     def _functions(self, z: np.ndarray) -> dict[int, np.ndarray]:
         out = {}
         t = self.thresholds
