@@ -6,7 +6,12 @@ import json
 from pathlib import Path
 
 from morphogen._utils import to_jsonable
-from morphogen.cli.samples import homogenization_sample, library_arguments, material_spec
+from morphogen.cli.samples import (
+    homogenization_sample,
+    material_arguments,
+    material_spec,
+    sample_arguments,
+)
 from morphogen.cli.text import matrix_text
 
 
@@ -22,26 +27,17 @@ def opensg_options(p) -> None:
         "tetrahedra or of triangles of the plane; run: the structure genome (.yaml); read: its "
         "results (.out, or the .yaml beside them)",
     )
-    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
-    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
-    library_arguments(p)
-    p.add_argument("--size", type=float, help="element size of the conforming mesh (.json)")
-    p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
-    p.add_argument(
-        "--order",
-        type=int,
-        choices=(1, 2),
-        default=2,
-        help="10-node tetrahedra or 6-node triangles (2, default), or linear (1)",
+    material_arguments(p)
+    sample_arguments(
+        p,
+        "size",
+        "hausdorff",
+        "order",
+        "mesh_phases",
+        "periodic",
+        texts={"order": "10-node tetrahedra or 6-node triangles (2, default), or linear (1)"},
+        cells="box",
     )
-    p.add_argument(
-        "--mesh-phases",
-        choices=("auto", "all", "solid", "matrix"),
-        default="auto",
-        help="the phases meshed: all but the voids (auto, default), all of them, phase 1 "
-        "alone (solid) or phase 0 alone (matrix)",
-    )
-    p.add_argument("--periodic", action="store_true", help="a periodic mesh (.vtu, .mesh)")
     p.add_argument(
         "--model",
         choices=("solid", "plate", "beam"),
@@ -68,8 +64,7 @@ def opensg_options(p) -> None:
     p.add_argument("--name", help="export: the name of the file (default: the stem of the sample)")
     p.add_argument("-o", "--output", help="export: the directory of the structure genome")
     p.add_argument("--json", action="store_true", help="JSON output")
-    p.set_defaults(func=cmd_opensg, voxels=None, cells="box", min_feature=None, array=None,
-                   mesh_method="auto", plane=None, z=None)  # fmt: skip
+    p.set_defaults(func=cmd_opensg)
 
 
 def cmd_opensg(args) -> int:

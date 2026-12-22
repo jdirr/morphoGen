@@ -8,7 +8,12 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.cli.samples import homogenization_sample, library_arguments, material_spec
+from morphogen.cli.samples import (
+    homogenization_sample,
+    material_arguments,
+    material_spec,
+    sample_arguments,
+)
 
 
 def _contact_sample(args, materials):
@@ -73,21 +78,8 @@ def _contact_options(p) -> None:
         help="geometry (.json, meshed with --size) or tetrahedral mesh (.vtu, .mesh) of the "
         "sample; with void phases, its solid alone",
     )
-    p.add_argument("--size", type=float, help="element size of the conforming mesh (.json)")
-    p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
-    p.add_argument(
-        "--order", type=int, choices=(1, 2), default=2,
-        help="elements of the conforming mesh: 10-node tetrahedra (2, default) or 4-node "
-        "ones (1)",
-    )  # fmt: skip
-    p.add_argument(
-        "--mesh-phases", choices=("auto", "all", "solid", "matrix"), default="auto",
-        help="the phases meshed: all but the voids (auto, default), all of them, phase 1 "
-        "alone (solid) or phase 0 alone (matrix)",
-    )  # fmt: skip
-    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
-    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
-    library_arguments(p)
+    sample_arguments(p, "size", "hausdorff", "order", "mesh_phases", cells="box")
+    material_arguments(p)
     p.add_argument("--axis", type=int, choices=(0, 1, 2), default=2,
                    help="the axis of the test (default 2: z)")  # fmt: skip
     p.add_argument("--friction", type=float, default=0.0,
@@ -100,7 +92,6 @@ def _contact_options(p) -> None:
                    "at the end of the loading to this file (.vtu)")  # fmt: skip
     p.add_argument("-o", "--output", help="write the results to this JSON file")
     p.add_argument("--json", action="store_true", help="JSON output")
-    p.set_defaults(voxels=None, periodic=False, cells="box", min_feature=None, array=None)
 
 
 def compress_options(p) -> None:

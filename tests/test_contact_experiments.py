@@ -24,6 +24,7 @@ from morphogen.contact import (
 from morphogen.homogenization.bloch import voxel_tet_mesh
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
+from morphogen.mesh.conforming import has_mmg
 
 STEEL = Material(young=1000.0, poisson=0.3)
 
@@ -225,6 +226,28 @@ def test_command_lines_of_the_ready_made_tests(tmp_path):
     assert len((tmp_path / "indent.csv").read_text(encoding="utf-8").splitlines()) == 6
     with pytest.raises(SystemExit):
         cli.main(["compress", str(mesh_file), "--materials", str(tmp_path / "mats.yaml")])
+
+
+@pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
+@pytest.mark.parametrize("test", ["compress --strain -0.01", "indent --depth 0.01 --radius 2"])
+def test_the_command_lines_mesh_a_geometry(test, tmp_path):
+    """The documented form: a geometry (.json) meshed with ``--size``."""
+    from morphogen.domain import Domain
+    from morphogen.models import HardcoreSpheres
+
+    cube = Domain.cube(1.0, periodic=True)
+    micro = HardcoreSpheres(number=1, radius=0.24).generate(cube, seed=1)
+    io.save_microstructure(micro, tmp_path / "cell.json")
+    command, *loading = test.split()
+    code = cli.main([
+        command, str(tmp_path / "cell.json"), *loading, "--size", "0.5", "--hausdorff", "0.1",
+        "--order", "1", "--material", "0=young:1000,poisson:0.3", "1=young:2000,poisson:0.3",
+        "--steps", "1", "--small", "--curve", str(tmp_path / "curve.csv"),
+        "-o", str(tmp_path / "report.json"),
+    ])  # fmt: skip
+    assert code == 0
+    data = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert data["order"] == 1 and data["elements"] > 0 and data["force"] > 0
 
 
 def test_correction_of_a_layer_on_a_rigid_base():

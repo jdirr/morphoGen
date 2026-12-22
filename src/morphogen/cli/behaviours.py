@@ -12,15 +12,13 @@ import numpy as np
 import yaml
 
 from morphogen._utils import to_jsonable
-from morphogen.cli.samples import library_arguments, material_spec
+from morphogen.cli.samples import material_arguments, material_spec
 
 log = logging.getLogger("morphogen")
 
 
 def mfront_options(p) -> None:
-    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
-    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
-    library_arguments(p)
+    material_arguments(p)
     p.add_argument("--kinematics", choices=("small", "finite"), default="small",
                    help="finite: Hencky elasticity and von Mises plasticity in the "
                    "logarithmic strain space, crystals by morphoGen's kernel")  # fmt: skip

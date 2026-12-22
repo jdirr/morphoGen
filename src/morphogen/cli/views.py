@@ -245,7 +245,11 @@ def export_options(p) -> None:
     p.add_argument("--cmap", help="matplotlib colormap (viridis, inferno, coolwarm...)")
     p.add_argument("--clim", nargs=2, type=float, metavar=("LOW", "HIGH"), help="colour range")
     p.add_argument(
-        "--size", nargs="+", type=int, help="pixels: W [H] of 3D views, side of sections"
+        "--size",
+        nargs="+",
+        action="store",
+        type=int,
+        help="pixels: W [H] of 3D views, side of sections",
     )
     p.add_argument("--shape", type=int, help="voxels per edge to voxelize a geometry")
     p.add_argument("--voxel-size", type=float, help="voxel size to voxelize a geometry")

@@ -2,9 +2,10 @@
 
 Each module holds a few commands: for each, ``<command>_options`` adds its options to its
 parser and ``cmd_<command>`` runs it. A new command comes with its line in :data:`COMMANDS`
-and its name in :data:`morphogen.architecture.STAGES` (the stages of ``morphogen --help``).
-The modules import what computes in the functions that use it: ``morphogen --help`` and
-``morphogen --version`` load no solver.
+and its name in :data:`morphogen.architecture.STAGES` (the stages of ``morphogen --help``);
+the options of the materials, of the loadings and of a sample that several commands share
+are declared in :mod:`morphogen.cli.samples`. The modules import what computes in the
+functions that use it: ``morphogen --help`` and ``morphogen --version`` load no solver.
 """
 
 from __future__ import annotations
@@ -270,11 +271,31 @@ COMMANDS = {
 }
 
 
+class _Several(argparse.Action):
+    """An option that takes several values and may be repeated: each use adds its values to
+    those of the uses before it, the first replaces the default."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        given = getattr(namespace, self.dest, None)
+        setattr(namespace, self.dest, values if given is self.default else [*given, *values])
+
+
+class _Parser(argparse.ArgumentParser):
+    """The parser of ``morphogen`` and of its commands: ``--phases 1 --phases 2`` is
+    ``--phases 1 2`` (argparse keeps the last use and says nothing). An option whose values
+    make one thing, the width and the height of an image, says ``action="store"``."""
+
+    def add_argument(self, *names, **options):
+        if options.get("nargs") in ("+", "*") and names[0].startswith("-"):
+            options.setdefault("action", _Several)
+        return super().add_argument(*names, **options)
+
+
 def build_parser(command: str | None = None) -> argparse.ArgumentParser:
     """The parser of ``morphogen``: all its commands, with their options, or those of
     ``command`` alone (the options of some commands list what the solvers offer, which
     takes a second to load: a run needs only its own)."""
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="morphogen",
         description="Morphological modelling and generation of virtual microstructures.",
     )

@@ -1,4 +1,5 @@
-"""The samples and materials given on the command line, for the commands that compute them."""
+"""The materials, the loadings and the samples given on the command line: the options that
+several commands share, declared once, and what reads them."""
 
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ def material_spec(args) -> dict:
     """The materials of the phases of ``--materials`` (a file; the sources of MFront
     behaviours and the files of materials relative to it) and ``--material`` (on the
     command line), with the ``--units`` of the values of the library of materials and the
-    files of materials of ``--library``."""
+    files of materials of ``--material-library``."""
     from morphogen.config import _mfront_paths
 
     spec = {}
@@ -25,19 +26,26 @@ def material_spec(args) -> dict:
         spec[phase] = value
     if not [k for k in spec if k not in ("units", "libraries")]:
         raise ValueError("give the materials of the phases (--material or --materials)")
-    if getattr(args, "units", None):
+    if args.units:
         if "units" in spec:
             raise ValueError("--units: the file of --materials gives its units already")
         spec["units"] = args.units
-    if getattr(args, "material_library", None):
+    if args.material_library:
         given = spec.get("libraries") or []
         spec["libraries"] = [*([given] if isinstance(given, str) else given),
                              *args.material_library]  # fmt: skip
     return spec
 
 
-def library_arguments(p) -> None:
-    """The options of the library of materials of a command that takes ``--material``."""
+def material_arguments(
+    p,
+    material: str = "materials, as for morphogen homogenize",
+    materials: str = "YAML/JSON file of the materials of the phases",
+) -> None:
+    """The options of the materials of the phases, read by :func:`material_spec`
+    (``material``, ``materials``: the help of the first two in the words of the command)."""
+    p.add_argument("--material", nargs="+", help=material)
+    p.add_argument("--materials", help=materials)
     p.add_argument(
         "--units",
         help="the units in which the library of materials gives the values of the materials "
@@ -85,6 +93,118 @@ def parse_material(text: str):
             raise ValueError(f"--material {text!r}: {key.strip()}: numbers") from None
         values[key.strip()] = numbers[0] if len(numbers) == 1 else numbers
     return phase.strip(), values
+
+
+def loading_arguments(p, loading: str, path: str, paths: str = "", *, single=False) -> None:
+    """The options of the loadings and of the loading paths of a command, with their help;
+    each value may have a name (:func:`named`). ``paths``: also a file of paths, read with
+    ``--path`` by :func:`loading_paths`. ``single``: one value for each use of an option, for
+    a command whose sample may follow it on the line."""
+    values = {"action": "append"} if single else {"nargs": "+"}
+    p.add_argument("--loading", metavar="[NAME:] COMPONENTS", help=loading, **values)
+    p.add_argument("--path", metavar="[NAME:] ITEMS", help=path, **values)
+    if paths:
+        p.add_argument("--paths", help=paths)
+
+
+def named(option: str, texts) -> dict[str, str]:
+    """The values ``NAME: text`` of ``--loading`` or ``--path`` by name (``loading1``,
+    ``path2``... for those without one)."""
+    out = {}
+    for k, text in enumerate(texts or (), start=1):
+        name, sep, rest = text.partition(":")
+        name, rest = (name.strip(), rest) if sep else (f"{option}{k}", text)
+        if name in out:
+            raise ValueError(f"--{option}: two are named {name!r}, give each its name")
+        out[name] = rest
+    return out
+
+
+def loading_paths(args) -> dict:
+    """The loading paths of ``--paths`` (a file) and ``--path`` by name."""
+    from morphogen.homogenization import LoadingPath
+
+    paths = {}
+    if args.paths:
+        loaded = yaml.safe_load(Path(args.paths).read_text(encoding="utf-8"))
+        loaded = loaded.get("paths", loaded) if isinstance(loaded, dict) else None
+        if not isinstance(loaded, dict):
+            raise ValueError("--paths: a YAML/JSON file mapping names to loading paths")
+        paths.update({str(k): LoadingPath.from_spec(v) for k, v in loaded.items()})
+    paths.update({k: LoadingPath.parse(v) for k, v in named("path", args.path).items()})
+    return paths
+
+
+#: The options that :func:`homogenization_sample` reads
+SAMPLE_OPTIONS = {
+    "array": {"help": "array name in multi-array image files"},
+    "size": {"type": float, "help": "element size of the conforming mesh (.json)"},
+    "voxels": {
+        "type": int,
+        "help": "FFT solver on an image of N voxels per edge of the geometry (.json) instead of "
+        "a conforming mesh",
+    },
+    "hausdorff": {"type": float, "help": "Hausdorff distance of the interface mesh"},
+    "mesh_method": {
+        "choices": ("auto", "exact", "grid"),
+        "default": "auto",
+        "help": "conforming mesh of the exact geometry, without a grid (cells, convex pieces or "
+        "adaptive level set), or of the level set sampled on a background grid; auto "
+        "(default): exact when the model has an exact geometry, the grid otherwise",
+    },
+    "min_feature": {
+        "type": float,
+        "help": "tessellations: features of the cells smaller than this length are removed "
+        "before meshing (default size / 4; 0 keeps the exact cells)",
+    },
+    "cells": {
+        "choices": ("whole", "box"),
+        "default": "whole",
+        "help": "periodic tessellations: mesh the whole grains, periodized at the design "
+        "(default), or the grains cut by the faces of the box",
+    },
+    "order": {
+        "type": int,
+        "choices": (1, 2),
+        "default": 2,
+        "help": "elements of the conforming mesh: 10-node tetrahedra (2, default) or 4-node "
+        "ones (1)",
+    },
+    "mesh_phases": {
+        "choices": ("auto", "all", "solid", "matrix"),
+        "default": "auto",
+        "help": "the phases meshed: all but the voids (auto, default), all of them, phase 1 "
+        "alone (solid) or phase 0 alone (matrix)",
+    },
+    "periodic": {
+        "action": "store_true",
+        "default": False,
+        "help": "a periodic mesh (.vtu, .mesh)",
+    },
+    "plane": {
+        "choices": ("generalized", "strain"),
+        "help": "the finite elements of the plane on triangles: generalized plane strain (the "
+        "anti-plane fluctuation free) or plane strain; a geometry (.json) is then meshed in "
+        "its plane z (by default for the columnar grains of coplanar germs, generalized)",
+    },
+    "z": {
+        "type": float,
+        "help": "with --plane: the height of the section of a geometry (default: the middle "
+        "of its box)",
+    },
+}
+
+
+def sample_arguments(p, *shown: str, texts: dict | None = None, **fixed) -> None:
+    """The options of the sample of a command: those of :data:`SAMPLE_OPTIONS` that it shows,
+    in this order (``texts``: their help in the words of the command); each of the others
+    has the value of ``fixed``, or its default."""
+    for name in shown:
+        options = SAMPLE_OPTIONS[name]
+        text = (texts or {}).get(name, options.get("help"))
+        p.add_argument("--" + name.replace("_", "-"), **{**options, "help": text})
+    hidden = {n: o.get("default") for n, o in SAMPLE_OPTIONS.items() if n not in shown}
+    p.set_defaults(**{**hidden, **fixed})
 
 
 def homogenization_sample(args, materials, plane: bool = False):

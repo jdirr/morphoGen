@@ -6,10 +6,17 @@ import json
 from pathlib import Path
 
 import numpy as np
-import yaml
 
 from morphogen._utils import to_jsonable
-from morphogen.cli.samples import homogenization_sample, library_arguments, material_spec
+from morphogen.cli.samples import (
+    homogenization_sample,
+    loading_arguments,
+    loading_paths,
+    material_arguments,
+    material_spec,
+    named,
+    sample_arguments,
+)
 from morphogen.cli.text import matrix_text, print_elastic
 
 
@@ -90,68 +97,28 @@ def homogenize_options(p) -> None:
         help="geometry (.json, meshed with --size), tetrahedral mesh (.vtu, .mesh) or phase "
         "image (.vti, .vtk, .mhd, .npz, .npy, .tif: FFT solver, periodic conditions)",
     )
-    p.add_argument("--array", help="array name in multi-array image files")
-    p.add_argument(
-        "--size",
-        type=float,
-        help="element size of the conforming mesh of a geometry (.json; default: the shortest "
-        "edge of its domain over 10, a light mesh): finite elements, unless --voxels",
-    )
-    p.add_argument(
-        "--voxels",
-        type=int,
-        help="FFT solver on an image of N voxels per edge of the geometry (.json) instead of "
-        "a conforming mesh",
-    )
-    p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
-    p.add_argument(
-        "--mesh-method",
-        choices=("auto", "exact", "grid"),
-        default="auto",
-        help="conforming mesh of the exact geometry, without a grid (cells, convex pieces or "
-        "adaptive level set), or of the level set sampled on a background grid; auto "
-        "(default): exact when the model has an exact geometry, the grid otherwise",
-    )
-    p.add_argument(
-        "--min-feature",
-        type=float,
-        help="tessellations: features of the cells smaller than this length are removed "
-        "before meshing (default size / 4; 0 keeps the exact cells)",
-    )
-    p.add_argument(
-        "--cells",
-        choices=("whole", "box"),
-        default="whole",
-        help="periodic tessellations: mesh the whole grains, periodized at the design "
-        "(default), or the grains cut by the faces of the box",
-    )
-    p.add_argument(
-        "--order",
-        type=int,
-        choices=(1, 2),
-        default=2,
-        help="elements of the conforming mesh: 2 (default), 10-node tetrahedra whose edges "
-        "follow the interfaces; 1, 4-node tetrahedra (faster, stiffer)",
-    )
-    p.add_argument(
-        "--mesh-phases",
-        choices=("auto", "all", "solid", "matrix"),
-        default="auto",
-        help="the phases meshed: all but the voids (auto, default), all of them, phase 1 "
-        "alone (solid) or phase 0 alone (matrix)",
-    )
-    p.add_argument(
-        "--plane",
-        choices=("generalized", "strain"),
-        help="the finite elements of the plane on triangles: generalized plane strain (the "
-        "anti-plane fluctuation free) or plane strain; a geometry (.json) is then meshed in "
-        "its plane z (by default for the columnar grains of coplanar germs, generalized)",
-    )
-    p.add_argument(
-        "--z",
-        type=float,
-        help="with --plane: the height of the section of a geometry (default: the middle "
-        "of its box)",
+    sample_arguments(
+        p,
+        "array",
+        "size",
+        "voxels",
+        "hausdorff",
+        "mesh_method",
+        "min_feature",
+        "cells",
+        "order",
+        "mesh_phases",
+        "periodic",
+        "plane",
+        "z",
+        texts={
+            "size": "element size of the conforming mesh of a geometry (.json; default: the "
+            "shortest edge of its domain over 10, a light mesh): finite elements, unless "
+            "--voxels",
+            "order": "elements of the conforming mesh: 2 (default), 10-node tetrahedra whose "
+            "edges follow the interfaces; 1, 4-node tetrahedra (faster, stiffer)",
+            "periodic": "treat the sample as periodic",
+        },
     )
     p.add_argument(
         "--integration",
@@ -161,25 +128,19 @@ def homogenize_options(p) -> None:
         "phases and plastic flow; default: full on a mesh, bbar for the loading paths of "
         "an image",
     )
-    p.add_argument(
-        "--loading",
-        action="append",
-        metavar="[NAME:] COMPONENTS",
-        help="a macroscopic loading to solve, e.g. 'tension: E11=0.01' (strain E, stress S, "
+    loading_arguments(
+        p,
+        loading="a macroscopic loading to solve, e.g. 'tension: E11=0.01' (strain E, stress S, "
         "gradient G, flux Q, change of temperature dT; free components: zero stress or "
         "flux); repeatable",
-    )
-    p.add_argument(
-        "--path",
-        action="append",
-        metavar="[NAME:] ITEMS",
-        help="a loading path followed in time with the nonlinear behaviours (finite "
+        path="a loading path followed in time with the nonlinear behaviours (finite "
         "elements, periodic or kubc; FFT on images, periodic), e.g. "
         "'tension: t=0,10 n=20 E11=0,0.02' (times t, "
         "increments n, strain E and stress S components and change of temperature dT at the "
         "times; free components: zero stress); repeatable",
+        paths="YAML/JSON file mapping names to loading paths",
+        single=True,
     )
-    p.add_argument("--paths", help="YAML/JSON file mapping names to loading paths")
     p.add_argument(
         "--finite",
         action="store_true",
@@ -216,22 +177,17 @@ def homogenize_options(p) -> None:
         "--curves", default=".", help="directory for the curves of the loading paths (.csv)"
     )
     p.add_argument("--save-mesh", help="write the conforming mesh to this file (.vtu, .inp...)")
-    p.add_argument(
-        "--material",
-        nargs="+",
-        help="PHASE=void, PHASE=NAME (a material of the library: morphogen materials), "
+    material_arguments(
+        p,
+        material="PHASE=void, PHASE=NAME (a material of the library: morphogen materials), "
         "PHASE=NAME,young:E (one with values of its own) or PHASE=young:E,poisson:nu"
         "[,conductivity:k] (or bulk:k,shear:mu; "
         "crystals: cubic:C11/C12/C44, hexagonal:C11/C12/C13/C33/C44; thermal expansion "
         "expansion:a, density:rho; the other transport coefficients electrical_conductivity:s, "
         "permittivity:e, permeability:m, diffusivity:d, each one value or k1/k2/k3)",
-    )
-    p.add_argument(
-        "--materials",
-        help="YAML/JSON file mapping phases to materials (with their plasticity or crystal "
+        materials="YAML/JSON file mapping phases to materials (with their plasticity or crystal "
         "plasticity, if any)",
     )
-    library_arguments(p)
     p.add_argument(
         "--bc",
         nargs="+",
@@ -272,7 +228,6 @@ def homogenize_options(p) -> None:
         help="linear solver of the finite element problems (fenicsx: FEniCSx, Linux/WSL)",
     )
     p.add_argument("--tol", type=float, default=1e-8, help="relative residual of iterative solvers")
-    p.add_argument("--periodic", action="store_true", help="treat the sample as periodic")
     p.add_argument("--fields", help="directory for the local fields (.vtu or .vti)")
     p.add_argument(
         "--device",
@@ -291,7 +246,6 @@ def cmd_homogenize(args) -> int:
     from morphogen.homogenization import (
         Apparent,
         Loading,
-        LoadingPath,
         PathResult,
         Response,
         bounds,
@@ -312,22 +266,7 @@ def cmd_homogenize(args) -> int:
         grains = {**grains, "plane": args.plane}
     elif args.plane is not None:
         raise ValueError("--plane: the elastic problems of a mesh of the plane")
-    loadings = {}
-    for k, text in enumerate(args.loading or []):
-        name, sep, rest = text.partition(":")
-        name, rest = (name.strip(), rest) if sep else (f"loading{k + 1}", text)
-        loadings[name] = Loading.parse(rest)
-    paths = {}
-    if args.paths:
-        loaded = yaml.safe_load(Path(args.paths).read_text(encoding="utf-8"))
-        loaded = loaded.get("paths", loaded) if isinstance(loaded, dict) else None
-        if not isinstance(loaded, dict):
-            raise ValueError("--paths: a YAML/JSON file mapping names to loading paths")
-        paths.update({str(k): LoadingPath.from_spec(v) for k, v in loaded.items()})
-    for k, text in enumerate(args.path or []):
-        name, sep, rest = text.partition(":")
-        name, rest = (name.strip(), rest) if sep else (f"path{k + 1}", text)
-        paths[name] = LoadingPath.parse(rest)
+    loadings = {k: Loading.parse(v) for k, v in named("loading", args.loading).items()}
     results = homogenize(
         sample,
         materials,
@@ -337,7 +276,7 @@ def cmd_homogenize(args) -> int:
         tol=args.tol,
         fields=bool(args.fields),
         loadings=loadings,
-        paths=paths,
+        paths=loading_paths(args),
         nonlinear=_nonlinear_options(args),
         integration=args.integration,
         device=args.device,

@@ -74,6 +74,10 @@ morphogen export fields.vtu stress.mp4 --field von_mises --displacement displace
     --wave sine --mode loop               # files of a run to other formats and videos
 ```
 
+An option that takes several values may be repeated: `--material 0=epoxy 1=e_glass` and
+`--material 0=epoxy --material 1=e_glass` say the same, and two `--loading` are two load
+cases.
+
 ## Figures and videos
 
 morphoGen draws sections, periodic tilings, 3D surfaces, histories, Avrami

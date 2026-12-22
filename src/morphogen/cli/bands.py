@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.cli.samples import library_arguments, material_spec
+from morphogen.cli.samples import material_arguments, material_spec
 
 
 def bands_options(p) -> None:
@@ -19,15 +19,12 @@ def bands_options(p) -> None:
         "tetrahedral mesh (.vtu, .mesh) with matching opposite faces",
     )
     p.add_argument("--array", help="array name in multi-array image files")
-    p.add_argument(
-        "--material",
-        nargs="+",
-        help="materials, as for morphogen homogenize (with density:rho for the elastic, "
+    material_arguments(
+        p,
+        material="materials, as for morphogen homogenize (with density:rho for the elastic, "
         "acoustic and shear waves; permittivity:e and permeability:m for tm, te and "
         "electromagnetic)",
     )
-    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
-    library_arguments(p)
     p.add_argument(
         "--waves",
         choices=("elastic", "acoustic", "shear", "tm", "te", "electromagnetic"),

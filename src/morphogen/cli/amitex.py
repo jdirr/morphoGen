@@ -6,15 +6,19 @@ import csv
 import json
 from pathlib import Path
 
-import yaml
-
-from morphogen.cli.samples import library_arguments, material_spec
+from morphogen.cli.samples import (
+    loading_arguments,
+    loading_paths,
+    material_arguments,
+    material_spec,
+    named,
+)
 from morphogen.cli.text import print_elastic
 
 
 def _amitex_export(args) -> int:
     from morphogen import io
-    from morphogen.homogenization import Loading, LoadingPath, materials_from_config
+    from morphogen.homogenization import Loading, materials_from_config
     from morphogen.homogenization.materials import any_oriented
 
     materials = materials_from_config(material_spec(args))
@@ -31,29 +35,14 @@ def _amitex_export(args) -> int:
                       "orientations": orientations}  # fmt: skip
     else:
         image = io.load_image(path, name=args.array)
-    loadings = {}
-    for k, text in enumerate(args.loading or []):
-        name, sep, rest = text.partition(":")
-        name, rest = (name.strip(), rest) if sep else (f"loading{k + 1}", text)
-        loadings[name] = Loading.parse(rest)
-    paths = {}
-    if args.paths:
-        loaded = yaml.safe_load(Path(args.paths).read_text(encoding="utf-8"))
-        loaded = loaded.get("paths", loaded) if isinstance(loaded, dict) else None
-        if not isinstance(loaded, dict):
-            raise ValueError("--paths: a YAML/JSON file mapping names to loading paths")
-        paths.update({str(k): LoadingPath.from_spec(v) for k, v in loaded.items()})
-    for k, text in enumerate(args.path or []):
-        name, sep, rest = text.partition(":")
-        name, rest = (name.strip(), rest) if sep else (f"path{k + 1}", text)
-        paths[name] = LoadingPath.parse(rest)
+    loadings = {k: Loading.parse(v) for k, v in named("loading", args.loading).items()}
     stiffness = True if args.stiffness else None
     export = io.write_amitex(
         args.output or f"{path.stem}_amitex",
         image,
         materials,
         loadings=loadings,
-        paths=paths,
+        paths=loading_paths(args),
         stiffness=stiffness,
         name=args.name or path.stem,
         fields=args.fields,
@@ -125,14 +114,15 @@ def amitex_options(p) -> None:
         "target", help="export: an image, or a geometry (.json) with --voxels; read: the "
         "directory of an export"
     )  # fmt: skip
-    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
-    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
-    library_arguments(p)
+    material_arguments(p)
     p.add_argument("--voxels", type=int, help="voxels along the longest edge of a geometry")
     p.add_argument("--array", help="array of the image file")
-    p.add_argument("--loading", nargs="+", help="named macroscopic loadings ('tension: S11=1')")
-    p.add_argument("--path", nargs="+", help="loading paths, as for morphogen homogenize")
-    p.add_argument("--paths", help="YAML/JSON file of loading paths")
+    loading_arguments(
+        p,
+        loading="named macroscopic loadings ('tension: S11=1')",
+        path="loading paths, as for morphogen homogenize",
+        paths="YAML/JSON file of loading paths",
+    )
     p.add_argument(
         "--stiffness",
         action="store_true",

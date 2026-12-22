@@ -83,7 +83,7 @@ def identify_options(p) -> None:
         help="Gaussian smoothing of the grey levels before the thresholds, in voxels",
     )  # fmt: skip
     p.add_argument(
-        "--voxel-size", type=float, nargs="+", metavar="H",
+        "--voxel-size", type=float, nargs="+", action="store", metavar="H",
         help="the size of the voxels (one value, or three), if the file has none",
     )  # fmt: skip
     p.add_argument("--periodic", action="store_true", help="the image is periodic")

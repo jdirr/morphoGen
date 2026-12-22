@@ -7,7 +7,14 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.cli.samples import homogenization_sample, library_arguments, material_spec
+from morphogen.cli.samples import (
+    homogenization_sample,
+    loading_arguments,
+    material_arguments,
+    material_spec,
+    named,
+    sample_arguments,
+)
 from morphogen.cli.text import matrix_text
 
 
@@ -60,9 +67,7 @@ def periodic_options(p) -> None:
         "plane, those of its germs repeated by an oblique lattice of space (--periods with "
         "three rows), or the conforming mesh of its box)",
     )
-    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
-    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
-    library_arguments(p)
+    material_arguments(p)
     p.add_argument(
         "--physics",
         default="elastic",
@@ -83,11 +88,12 @@ def periodic_options(p) -> None:
         "tessellation (.json) is meshed by the whole cells of its germs repeated by them "
         "(three rows in space: '1,0,0;0.5,0.87,0;0,0,1')",
     )
-    p.add_argument(
-        "--loading",
-        nargs="+",
-        help="loadings, each component a gradient (E11, G3...) or a flux (S11, D3...), the "
+    loading_arguments(
+        p,
+        loading="loadings, each component a gradient (E11, G3...) or a flux (S11, D3...), the "
         "others free of flux, with the change of temperature dT ('tension: S11=100 dT=10')",
+        path="loading paths in small strains ('cycle: t=0,1,2 n=10 E11=0,0.01,0'), the "
+        "materials of any behaviour (plasticity, crystals, MFront, bricks...)",
     )
     p.add_argument(
         "--bordered",
@@ -95,39 +101,37 @@ def periodic_options(p) -> None:
         help="solve the loadings with the bordered system (the macroscopic unknowns with the "
         "fluctuations) rather than with the condensed law",
     )
-    p.add_argument(
-        "--path",
-        nargs="+",
-        help="loading paths in small strains ('cycle: t=0,1,2 n=10 E11=0,0.01,0'), the "
-        "materials of any behaviour (plasticity, crystals, MFront, bricks...)",
-    )
     p.add_argument("--curves", default=".", help="folder of the curves of the paths (CSV)")
     p.add_argument("--temperature", type=float, default=300.0,
                    help="the mean temperature of a thermoelectric law (K)")  # fmt: skip
     p.add_argument("--solver", choices=("auto", "direct", "amg", "cg"), default="auto")
     p.add_argument("--tol", type=float, default=1e-8, help="tolerance of the iterative solvers")
-    p.add_argument("--size", type=float, help="element size of the mesh of a geometry")
-    p.add_argument("--order", type=int, choices=(1, 2), default=2,
-                   help="elements of the mesh of a geometry: 2 (default) or 1")  # fmt: skip
-    p.add_argument("--cells", choices=("whole", "box"), default="whole",
-                   help="periodic tessellations: their whole grains (default), or the "
-                   "grains cut by the faces of the box")  # fmt: skip
-    p.add_argument("--min-feature", type=float,
-                   help="tessellations: the edges of the cells shorter than this collapsed "
-                   "(default size / 4; 0 keeps the exact cells)")  # fmt: skip
-    p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
-    p.add_argument("--mesh-method", choices=("auto", "exact", "grid"), default="auto")
-    p.add_argument("--mesh-phases", choices=("auto", "all", "solid", "matrix"), default="auto",
-                   help="the phases meshed: all but the voids (auto, default), all of them, "
-                   "phase 1 alone (solid) or phase 0 alone (matrix)")  # fmt: skip
-    p.add_argument("--periodic", action="store_true",
-                   help="a periodic mesh of a box (.vtu, .mesh)")  # fmt: skip
+    sample_arguments(
+        p,
+        "size",
+        "order",
+        "cells",
+        "min_feature",
+        "hausdorff",
+        "mesh_method",
+        "mesh_phases",
+        "periodic",
+        texts={
+            "size": "element size of the mesh of a geometry",
+            "order": "elements of the mesh of a geometry: 2 (default) or 1",
+            "cells": "periodic tessellations: their whole grains (default), or the grains cut "
+            "by the faces of the box",
+            "min_feature": "tessellations: the edges of the cells shorter than this collapsed "
+            "(default size / 4; 0 keeps the exact cells)",
+            "periodic": "a periodic mesh of a box (.vtu, .mesh)",
+        },
+    )
     p.add_argument("--save-mesh", help="write the mesh of the cell (.vtu, .mesh, .inp...)")
     p.add_argument("--links", help="write the links of the nodes, the MPC (CSV)")
     p.add_argument("--equations", help="write the periodic equations of Abaqus/CalculiX (.inp)")
     p.add_argument("-o", "--output", help="write the results to this JSON file")
     p.add_argument("--json", action="store_true", help="JSON output")
-    p.set_defaults(func=cmd_periodic, voxels=None, array=None, z=None)
+    p.set_defaults(func=cmd_periodic)
 
 
 def cmd_periodic(args) -> int:
@@ -162,17 +166,13 @@ def cmd_periodic(args) -> int:
     if expansion is not None:
         pairs = zip(law.names, expansion, strict=True)
         lines.append("thermal expansion: " + "  ".join(f"{n} {v:.6g}" for n, v in pairs))
-    for k, text in enumerate(args.loading or []):
-        name, sep, rest = text.partition(":")
-        name, rest = (name.strip(), rest) if sep else (f"loading{k + 1}", text)
-        sol = el.solve(rest, bordered=args.bordered)
+    for name, text in named("loading", args.loading).items():
+        sol = el.solve(text, bordered=args.bordered)
         out["loadings"][name] = sol.to_dict()
         values = sol.components()
         lines.append(f"{name}: " + "  ".join(f"{n}={values[n]:.6g}" for n in values))
-    for k, text in enumerate(args.path or []):
-        name, sep, rest = text.partition(":")
-        name, rest = (name.strip(), rest) if sep else (f"path{k + 1}", text)
-        res = el.path(rest, name=name)
+    for name, text in named("path", args.path).items():
+        res = el.path(text, name=name)
         folder = Path(args.curves)
         folder.mkdir(parents=True, exist_ok=True)
         target = folder / f"{Path(args.sample).stem}_{name}.csv"
