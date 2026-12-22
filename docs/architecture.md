@@ -100,9 +100,9 @@ Model --generate(domain, seed)--> Microstructure: exact geometry, nothing discre
    `optimize`, `structure`, `learn`) have their own loaders; `config.FILE_KINDS` lists the
    kinds of files, the section that tells each and its command. A wrong value is a
    `ConfigError` that names its key and what is expected: a loader never converts a value
-   with a bare `dict`, `list` or `float`, but with the converters of `config` (`_mapping`,
-   `_items`, `_float`, `_integer`, `_file`...), and the objects that it builds with
-   `as_number` and `as_numbers` of `_utils`.
+   with a bare `dict`, `list` or `float`, but with the converters of `config/_checks.py`
+   (`_mapping`, `_items`, `_float`, `_integer`, `_file`...), and the objects that it builds
+   with `as_number` and `as_numbers` of `_utils`.
 2. `pipeline.run` lists the realizations as items. Each item has a seed derived from the
    seed of the run (`seeding`), so the results do not depend on how the items are spread.
    `parallel` runs the items in processes, in the tasks of a job array or on MPI ranks.
@@ -156,7 +156,7 @@ src/morphogen/
   texture.py          crystallographic textures, disorientations, pole figures
   symmetry.py         symmetry groups of periodic cells, their irreducible representations
   theory.py           closed forms of stochastic geometry shared by the models
-  config.py           configuration files: schema, checks, RunConfig
+  config/             configuration files: a module per section, their checks, RunConfig
   pipeline.py         runs of configurations: batches, RVE and window studies, outputs
   parallel.py         processes, job arrays, MPI; records, merge, job scripts
   results.py          database of the runs (SQLite) and Ashby charts
@@ -525,8 +525,8 @@ with the behaviours of the nonlinear solvers.
    pass, the names that a study may ask for, and what a sample or a condition does not
    give; the pipeline reads the columns of the results.
 3. An option of its own is a parameter of `homogenize()`, a field of `Run` and a field of
-   `HomogenizationSpec` (`config.py`, which reads it) of the same name. The command
-   `morphogen homogenize` offers the properties of a list of its own
+   `HomogenizationSpec` (`config/_specs.py`; `config/_properties.py` reads it) of the same
+   name. The command `morphogen homogenize` offers the properties of a list of its own
    (`cli/homogenize.py`), as its help loads no solver.
 4. `tests/test_properties.py` compares every entry with what `homogenize()` gives, refuses
    and names: give it the smallest sample of the new property.

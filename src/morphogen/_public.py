@@ -42,9 +42,15 @@ def _compiled(obj) -> bool:  # a Numba or CUDA kernel
     return type(obj).__module__.split(".")[0] in ("numba", "cupy")
 
 
+def _own(home: str | None, module) -> bool:
+    """Whether a module of the name ``home`` is ``module`` or, for a package, one of its
+    private modules: what the package takes from them is its own."""
+    return home == module.__name__ or str(home).startswith(module.__name__ + "._")
+
+
 def _assigned(module) -> set[str] | None:
-    """The names that a module assigns at its top level (in its branches too), from its
-    source; None without a source."""
+    """The names that a module assigns at its top level (in its branches too), or takes from
+    its private modules, from its source; None without a source."""
     try:
         tree = ast.parse(inspect.getsource(module))
     except (OSError, TypeError, SyntaxError):
@@ -56,6 +62,8 @@ def _assigned(module) -> set[str] | None:
         if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             names.update(n.id for t in targets for n in ast.walk(t) if isinstance(n, ast.Name))
+        elif isinstance(node, ast.ImportFrom) and _own(node.module, module):
+            names.update(a.asname or a.name for a in node.names)
         elif isinstance(node, (ast.If, ast.Try, ast.With)):
             nodes.extend(node.body)
             nodes.extend(getattr(node, "orelse", []))
@@ -67,14 +75,14 @@ def _assigned(module) -> set[str] | None:
 
 def defined_names(module) -> list[tuple[str, object]]:
     """The public names that a module defines: its functions and classes, and the data
-    that it assigns (not what it imports), sorted by name."""
+    that it assigns (not what it imports, but from its private modules), sorted by name."""
     names = []
     assigned = _assigned(module)
     for attr, obj in vars(module).items():
         if attr.startswith("_") or inspect.ismodule(obj) or _compiled(obj):
             continue
         if inspect.isfunction(obj) or inspect.isclass(obj):
-            if obj.__module__ == module.__name__:
+            if _own(obj.__module__, module):
                 names.append((attr, obj))
         elif isinstance(obj, DATA) and (assigned is None or attr in assigned):
             names.append((attr, obj))
