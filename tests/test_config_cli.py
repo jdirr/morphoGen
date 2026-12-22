@@ -1,10 +1,13 @@
 """Configuration files, pipeline runs and the command-line interface."""
 
 import copy
+import errno
 import itertools
 import json
+import os
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -460,3 +463,34 @@ def test_python_dash_m_entry_point():
         [sys.executable, "-m", "morphogen", "--version"], capture_output=True, text=True, check=True
     )
     assert result.stdout.strip() == f"morphogen {mg.__version__}"
+
+
+def test_a_reader_that_leaves_is_no_error():
+    """``morphogen models | head -1``: neither a message nor a traceback."""
+    read, write = os.pipe()
+    os.close(read)
+    try:
+        result = subprocess.run([sys.executable, "-m", "morphogen", "models"], stdout=write,
+                                stderr=subprocess.PIPE, text=True)  # fmt: skip
+    finally:
+        os.close(write)
+    assert result.stderr == ""
+    assert result.returncode == 141
+
+
+@pytest.mark.parametrize("output", [None, SimpleNamespace(write=lambda text: None)])
+def test_a_program_without_a_console(output, monkeypatch):
+    """``sys.stdout`` is None in a windowed program: the command has its exit code."""
+    monkeypatch.setattr(sys, "stdout", output)
+    assert cli.main(["models"]) == 0
+
+
+def test_the_broken_pipe_of_a_process_is_told(monkeypatch, capsys):
+    """That of the processes of a run, whose reader is not the one of the output."""
+
+    def broken(args):
+        raise BrokenPipeError(errno.EPIPE, "Broken pipe")
+
+    monkeypatch.setattr("morphogen.cli.catalog.cmd_models", broken)
+    with pytest.raises(BrokenPipeError):
+        cli.main(["models"])

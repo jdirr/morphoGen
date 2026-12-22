@@ -11,7 +11,9 @@ functions that use it: ``morphogen --help`` and ``morphogen --version`` load no 
 from __future__ import annotations
 
 import argparse
+import errno
 import logging
+import os
 import sys
 
 from morphogen._version import __version__
@@ -361,7 +363,26 @@ def main(argv=None) -> int:
     full_speed()  # Windows: the long runs kept off the efficiency cores (EcoQoS)
     np.seterr(all="ignore")
     try:
-        return int(args.func(args) or 0)
+        code = int(args.func(args) or 0)
+        if not getattr(sys.stdout, "closed", True):  # (None: a program without a console)
+            sys.stdout.flush()
+        return code
     except (ValueError, OSError, RuntimeError, ImportError, KeyError, yaml.YAMLError) as exc:
+        broken = isinstance(exc, OSError) and exc.errno in (errno.EPIPE, errno.EINVAL)  # (Windows)
+        if broken and exc.filename is None and _reader_gone():  # (morphogen models | head)
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            return 128 + 13  # as a command that the signal of a closed pipe stops
+        if isinstance(exc, BrokenPipeError):  # that of a process of the run
+            raise
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def _reader_gone() -> bool:
+    """Whether the program that reads the output has what it wants, and has stopped: nothing
+    can be written to it."""
+    try:
+        print(flush=True)
+    except OSError:
+        return True
+    return False
