@@ -154,6 +154,18 @@ def materials_of(name: str) -> dict:
 # ---------------------------------------------------------------------------------- tests
 
 TAKEN = [(name, kind) for name, entry in TABLE.items() for kind in entry.samples]
+#: Options that change the names of the entries
+VARIANTS = [
+    ("poroelastic", TetMesh, {"fluid_bulk_modulus": 2.0}),
+    ("complex_conductivity", TetMesh, {"frequencies": [1.0]}),
+    ("plate_strength", TetMesh, {"strength": {"criterion": "rankine",
+                                              "strengths": {0: 0.2, 1: 0.3}}}),
+    ("plate_buckling", TetMesh, {"buckling": {"points": 2, "path": ["G", "X"]}}),
+    ("plate_panel", TetMesh, {"panel": {"size": [3.0, 2.0], "modes": 2}}),
+    pytest.param("plate_collapse", TetMesh, {"collapse": {"resultants": ["M11"],
+                                                          "panel": {"size": [3.0, 2.0]}}},
+                 marks=pytest.mark.slow),
+]  # fmt: skip
 REFUSED = [(name, kind) for name, entry in TABLE.items() for kind in KINDS
            if kind not in entry.samples]  # fmt: skip
 
@@ -175,6 +187,8 @@ BESIDE = {
 
 
 def label(value):
+    if isinstance(value, dict):
+        return "options" if value else "bare"
     return value.__name__ if isinstance(value, type) else None
 
 
@@ -184,9 +198,13 @@ def names_of(name: str, materials: dict, **options) -> tuple[str, ...]:
     return TABLE[name].entry_names(given)
 
 
-@pytest.mark.parametrize(("name", "kind"), TAKEN, ids=label)
-def test_a_result_has_the_entries_that_the_table_names(name, kind):
-    entry, materials, options = TABLE[name], materials_of(name), OPTIONS.get(name, {})
+@pytest.mark.parametrize(
+    ("name", "kind", "options"),
+    [*((name, kind, OPTIONS.get(name, {})) for name, kind in TAKEN), *VARIANTS],
+    ids=label,
+)
+def test_a_result_has_the_entries_that_the_table_names(name, kind, options):
+    entry, materials = TABLE[name], materials_of(name)
     out = homogenize(sample_of(name, kind), materials, properties=[name], **options)
     assert list(out) == [f"{name}.periodic"]
     result = out[f"{name}.periodic"]

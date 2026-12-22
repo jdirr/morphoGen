@@ -1439,17 +1439,15 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
     if not mean_temperature > 0.0:
         raise ConfigError("homogenization.mean_temperature: an absolute temperature (K)")
     spectra = {}
-    harmonic_frequencies = ("dynamic_stiffness", "complex_conductivity", "wave_attenuation")
-    for key, needed in (("frequencies", harmonic_frequencies),
-                        ("wavelengths", ("refractive_index",))):  # fmt: skip
+    for key in ("frequencies", "wavelengths"):
         values = data.get(key)
+        asked = [p for p, entry in TABLE.items() if p in props and key in entry.options]
         if values is not None:
             values = [values] if np.isscalar(values) else values
             values = _floats(f"homogenization.{key}", values)
             if not values or min(values) <= 0.0:
                 raise ConfigError(f"homogenization.{key}: positive values")
-        elif any(p in props for p in needed):
-            asked = [p for p in needed if p in props]
+        elif asked:
             raise ConfigError(f"homogenization.{key}: those of the properties {asked}")
         spectra[key] = values
     spectra["applied_fields"] = _applied_fields(data.get("applied_fields"), props)

@@ -3,8 +3,9 @@ library knows of each, written once (:data:`TABLE`), and the run from which each
 (:class:`Run`).
 
 A new property is an entry of the table and the function that computes it from a run. The
-entry says the physics of its problem, the samples and the boundary conditions that it takes
-and the options of ``homogenize`` that are its own.
+entry says the physics of its problem, the samples and the boundary conditions that it takes,
+the options of ``homogenize`` that are its own and the names of its scalar results, which
+the configurations and the pipeline read there too.
 """
 
 from __future__ import annotations
@@ -246,9 +247,9 @@ class Property:
     refusal: str | None = None
     #: what it asks besides of a sample and of the conditions asked for
     check: Callable[[Property, object, list[str]], None] | None = None
-    #: the names of its scalar entries for the statistics of the studies, where they depend on
-    #: the materials and the options a function of what holds them (:meth:`entry_names`).
-    #: None: a scalar, or a tensor of :data:`~morphogen.rve.study.TENSOR_PROPERTIES`
+    #: the names of its scalar entries for the statistics of the studies: a function where they
+    #: depend on the materials or on the options (:meth:`entry_names`); None: a scalar, or a
+    #: tensor of :data:`~morphogen.rve.study.TENSOR_PROPERTIES`
     names: tuple[str, ...] | Callable[[object], tuple[str, ...]] | None = None
     #: the components of the tensors of a result, by name
     components: Callable[[dict], dict[str, float]] | None = None
@@ -587,9 +588,10 @@ def _plate_collapse(run: Run) -> dict:
 
 def _collapse_names(given) -> tuple[str, ...]:
     options = given.collapse or {}
-    return collapse_entry_names(options.get("resultants", COLLAPSE_RESULTANTS),
-                                lines=bool(options.get("lines")),
-                                panel=bool(options.get("panel")))  # fmt: skip
+    panel = bool(options.get("panel"))  # (that needs the lines)
+    return collapse_entry_names(options.get("resultants") or COLLAPSE_RESULTANTS,
+                                lines=panel or bool(options.get("lines")),
+                                panel=panel)  # fmt: skip
 
 
 def _plate_buckling(run: Run) -> dict:
