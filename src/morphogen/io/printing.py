@@ -1,6 +1,7 @@
 """Files for additive manufacturing and CAD: 3MF packages (bodies of several materials,
 the struts of lattices, slices and toolpaths; written, read back and checked), STEP solids,
-and the parts of realizations written for printing.
+and the parts of realizations written for printing (toolpaths as G-code:
+:mod:`morphogen.io.gcode`).
 
 **3MF** (3D Manufacturing Format). A 3MF document is a ZIP archive of XML parts (the Open
 Packaging Conventions): the content types of the parts, the relationships of the package

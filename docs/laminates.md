@@ -318,9 +318,58 @@ three V-notched beam curves, which morphoGen ships (`im7_8552_shear_curves`): `G
 (the report's), `τ_y` 82.2 MPa, `n` 6.28 (theory notes, §326). Its fibres soften by 11.5,
 from Murphey et al.'s measurement on IM7/8552.
 
-## 8. What is checked
+## 8. Delamination
 
-`tests/test_laminates.py` checks:
+`morphogen.laminates.delamination` models the plies as solid-like shells (their nodes on
+their faces, a stretch through their thickness) and opens cohesive interfaces between the
+sublaminates where the laminate may delaminate ([theory notes](theory.md) §331, §332).
+Units are any consistent ones; the tests of the paper are in N, mm and MPa:
+
+```python
+from morphogen.fracture import Bilinear, DissipationControl
+from morphogen.laminates import delamination as dl
+from morphogen.laminates.plies import Ply
+
+peek = Ply.orthotropic(
+    "AS4/PEEK",
+    E1=122.7e3,
+    E2=10.1e3,
+    G12=5.5e3,
+    nu12=0.25,
+    thickness=1.56,
+    density=1.6e-9,
+    G23=3.7e3,
+)
+law = Bilinear(1e6, 80.0, 100.0, 0.969, 1.719, eta=2.284)  # K, T, S, G_Ic, G_IIc
+test = dl.end_notched_flexure(
+    peek, half_span=51.0, width=25.4, thickness=3.12, precrack=39.3, law=law, size=0.5
+)
+result = test.run(
+    5.0,
+    25,
+    control=DissipationControl(
+        switch=1.0, step=2.0, max_step=10.0, iterations=12, measure="nonlinear"
+    ),
+)
+result.peak, result.force, result.displacement, result.crack
+```
+
+The dissipation is measured as Verhoosel, Remmers & Gutiérrez (2009), `measure="nonlinear"`:
+by the forces of the damaging points of the interfaces alone, so that the large rotations
+of the arms dissipate nothing ([theory notes](theory.md) §333); the secant measure
+(`"secant"`, by default) sees an area there, and refuses steps of the mixed-mode bending.
+
+`double_cantilever_beam` and `mixed_mode_bending` (with its `lever`; `mmb_lever` gives the
+lever of a ratio of the modes) build the other tests; `dcb_force`, `enf_force`,
+`mmb_rates` and `bk_toughness` are their closed forms. A `LaminatePlate` takes any stack,
+`(ply, angle)` from the bottom up, the interfaces that may delaminate (`delaminations`, by
+the number of plies under them) and where they are bonded; `fracture.control.follow_path`
+loads it by prescribed displacements and forces. `morphogen.validation.delamination`
+predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
+
+## 9. What is checked
+
+`tests/test_laminates.py` checks (and `tests/test_delamination.py`, the last item):
 - **Plies:** the stiffness of a ply and its turns, and the invariants of Tsai & Pagano as the
   means of `Qbar` over the angles.
 - **Laminates:**
@@ -348,6 +397,13 @@ from Murphey et al.'s measurement on IM7/8552.
   stress found by brute force, its limits (Budiansky's elastic-plastic matrix and Argon's
   rigid one), the strength of one angle equal to its peak, the laws of angles, the shear
   law and its fit, IM7/8552's curves against the report's peaks and its law refitted.
+- **Delamination** (`tests/test_delamination.py`): the 3D stiffness of a ply; the
+  solid-like shell (its forces the derivatives of its energy, its tangent exact, no energy
+  under a finite rigid motion); a thin strip free of locking; the levers and the exponent
+  of Benzeggagh & Kenane against Camanho & Dávila's; the double cantilever beam against the
+  corrected beam theory, under the secant and the nonlinear measures of the dissipation
+  (the forces of the latter nothing on an elastic laminate); and, slow, the five tests of
+  AS4/PEEK against those measured.
 - **The World-Wide Failure Exercise:** its laminae against the table of the paper, its
   laminates (thicknesses, balance, symmetry, the quasi-isotropic one isotropic), its cases,
   the envelopes of a lamina at its strengths, the residual stresses of the cure, the
