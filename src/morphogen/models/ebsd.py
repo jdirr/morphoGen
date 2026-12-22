@@ -12,6 +12,9 @@ columns (the top left corner of its image), or a window drawn at random in it fo
 realization (``window: random``) — the realizations of an RVE study are then windows of
 the measured microstructure.
 
+The lengths of a map are micrometres. A domain that gives another unit (``unit``) takes
+the window of its size in that unit; without one its lengths are those of the map.
+
 The axes of the domain are those of the image of the map: the first to the right, the
 second upwards, the third towards the viewer; the orientations of the file are brought
 into them (``axes: map``; ``setting``: that of the system of an ``.ang`` file; see
@@ -33,6 +36,7 @@ from morphogen.models.base import Model, param, register
 from morphogen.models.lattice_field import LatticeField
 from morphogen.orientations import euler_to_matrix
 from morphogen.seeding import SeedLike, make_rng
+from morphogen.units import length_unit
 
 #: Where the window of a realization is taken in the map
 WINDOWS = ("origin", "random")
@@ -159,12 +163,15 @@ class EBSD(Model):
         grains = self.grains()
         ny, nx = grains.labels.shape
         check_positive(domain.size[0], "domain.size")
-        columns = max(1, round(domain.size[0] / grains.step[0]))
-        rows = max(1, round(domain.size[1] / grains.step[1]))
+        own = length_unit(grains.unit)
+        scale = length_unit(domain.unit, own) / own
+        length, depth = domain.size[0] * scale, domain.size[1] * scale  # in the unit of the map
+        columns = max(1, round(length / grains.step[0]))
+        rows = max(1, round(depth / grains.step[1]))
         if columns > nx or rows > ny:
             width, height = nx * grains.step[0], ny * grains.step[1]
             raise ValueError(
-                f"domain: {domain.size[0]:g} x {domain.size[1]:g} is larger than the map "
+                f"domain: {length:g} x {depth:g} is larger than the map "
                 f"({width:g} x {height:g} {grains.unit})"
             )
         return columns, rows

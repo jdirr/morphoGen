@@ -110,10 +110,11 @@ print(moduli["bulk_modulus.periodic"].value)  # (C11 + 2 C12) / 3 = 180.37, exac
 ```
 
 In a configuration, `model: {type: ebsd, file: my_map.ctf, window: random}` takes a
-window of the map for each realization (the template `ebsd`). An `.ang` file has its
-orientations in axes that depend on a setting of the acquisition (`setting: 1` to `4`):
-[theory](theory.md), §92. `morphogen texture my_map.ctf -o texture/` prints the numbers
-of the map and writes its tables and figures (the map with its grain boundaries, pole
+window of the map for each realization (the template `ebsd`). The lengths of these files are
+micrometres: the size of the domain too, unless `domain.unit` names another unit. An `.ang`
+file has its orientations in axes that depend on a setting of the acquisition (`setting: 1`
+to `4`): [theory](theory.md), §92. `morphogen texture my_map.ctf -o texture/` prints the
+numbers of the map and writes its tables and figures (the map with its grain boundaries, pole
 figures, the disorientations of the boundaries).
 
 A map is a section: where the third dimension matters, a polycrystal of space takes the

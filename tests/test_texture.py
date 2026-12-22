@@ -747,6 +747,32 @@ def test_map_of_a_polycrystal_and_back():
         ebsd.synthetic_map(plain, shape)
 
 
+@pytest.mark.parametrize("suffix", [".ang", ".ctf"])
+def test_maps_in_any_unit(tmp_path, suffix):
+    """The files of a map are in micrometres: the map of a layer computed in another unit is
+    written as that of the same layer in micrometres, and read back with its step and its
+    points; the model ``ebsd`` takes the layer as the window of its domain."""
+    model = mg.models.Voronoi(n_cells=12, crystal_orientations=True)
+    texts = []
+    for unit, micron in (("um", 1.0), ("mm", 1e-3), ("m", 1e-6), ("nm", 1e3), ("", 1.0)):
+        domain = mg.Domain((10.0 * micron, 8.0 * micron, micron / 3), periodic=False, unit=unit)
+        made = ebsd.synthetic_map(model.generate(domain, seed=3), (30, 24, 1))
+        path = ebsd.write_ebsd(tmp_path / f"map{suffix}", made)
+        texts.append(path.read_text(encoding="utf-8"))
+        back = ebsd.read_ebsd(path)
+        assert back.shape == made.shape == (24, 30) and back.unit == "um", unit
+        assert back.step == pytest.approx((1 / 3, 1 / 3), rel=1e-5), unit
+        gap = tx.disorientation(back.euler.reshape(-1, 3), made.euler.reshape(-1, 3))
+        assert gap.max() < 1e-3
+        window = mg.models.EBSD(file=str(path)).generate(domain, seed=1)
+        assert window.attributes["window"] == [0, 0, 30, 24] and window.domain == domain
+    assert texts[1:] == texts[:1] * 4
+    # steps far below a micrometre: with the decimals that they need
+    fine = ebsd.EBSDMap(made.euler, made.phase, (1 / 3, 0.25), made.phases, unit="nm")
+    back = ebsd.read_ebsd(ebsd.write_ebsd(tmp_path / f"fine{suffix}", fine))
+    assert back.shape == fine.shape and back.step == pytest.approx((1e-3 / 3, 2.5e-4), rel=1e-5)
+
+
 def test_demonstration_map():
     """The map that comes with morphoGen (the template ``ebsd``) is the one that
     examples/ebsd_map.py writes; its grains, its cube texture and the bulk modulus of its

@@ -8,7 +8,9 @@ rectangular grid of steps ``(dx, dy)``, the phase (0: a point that was not index
 the orientation of the crystal (Bunge Euler angles, degrees), with the measures of
 quality of the file; its rows are those of the file, from the top of the image. A
 hexagonal grid (``.ang``) is read row by row onto a rectangular one of the same steps:
-every other row is then half a step away from where it was measured.
+every other row is then half a step away from where it was measured. The lengths of both
+formats are micrometres: those of a map in another unit (``unit``: that of the domain of
+a computed one) are written in micrometres.
 
 **Axes.** The axes of a map are those of its image as the acquisition systems show it:
 the first to the right (along the columns), the second upwards (against the rows, which
@@ -52,6 +54,7 @@ from morphogen.domain import Domain
 from morphogen.orientations import euler_to_matrix, matrix_to_euler, uniform_unit_vectors
 from morphogen.seeding import make_rng
 from morphogen.texture import CLASSES, _nearest_rotation, _turns, ipf_colours, symmetries
+from morphogen.units import length_unit
 
 #: The symmetry of a phase in an ``.ang`` file (the point group of its proper rotations)
 #: as a Laue class of :data:`morphogen.texture.CLASSES`
@@ -366,6 +369,8 @@ class EBSDMap:
         Other arrays ``(ny, nx)`` of the file by name (``"iq"`` and ``"ci"`` of an
         ``.ang`` file; ``"bands"``, ``"error"``, ``"mad"``, ``"bc"`` and ``"bs"`` of a
         ``.ctf`` file).
+    unit
+        The unit of the steps (``"um"``, that of the files).
     """
 
     def __init__(self, euler, phase, step=(1.0, 1.0), phases=None, quality=None,
@@ -626,17 +631,40 @@ def _step(values: np.ndarray) -> float:
     return float(np.min(np.diff(unique))) if unique.size > 1 else 1.0
 
 
+def _decimals(values, error: float, least: int) -> int:
+    """The decimals, ``least`` or more, that write lengths within an ``error``."""
+    while least < 15 and np.any(np.abs(np.round(values, least) - values) > error):
+        least += 1
+    return least
+
+
+def _micrometres(ebsd: EBSDMap, least: int):
+    """The lengths of a map in micrometres, those of both formats (as they are when its
+    unit is not a known one): its two steps as texts, the positions of its points along x
+    and y, and the decimals (``least`` or more) that tell these points apart."""
+    factor = length_unit(ebsd.unit, 1e-6) / 1e-6
+    dx, dy = (step * factor for step in ebsd.step)
+    ny, nx = ebsd.shape
+    x, y = np.arange(nx) * dx, np.arange(ny) * dy
+    steps = [f"{step:.{_decimals(step, 1e-5 * step, 6)}f}" for step in (dx, dy)]
+    decimals = max(_decimals(x, 1e-3 * dx, least), _decimals(y, 1e-3 * dy, least))
+    yy, xx = np.meshgrid(y, x, indexing="ij")
+    return steps, xx.ravel(), yy.ravel(), decimals
+
+
 def write_ang(path, ebsd: EBSDMap, *, axes: str = "map", setting: int = 1) -> Path:
-    """Writes a map as an ``.ang`` file on a square grid (angles in radians; a point that
-    was not indexed has a confidence index of -1). ``axes="map"``: the orientations of
-    the map are in the axes of its image, and are written in those of the system
-    (``setting``); ``axes="file"``: they are written as they are."""
+    """Writes a map as an ``.ang`` file on a square grid (angles in radians, lengths in
+    micrometres; a point that was not indexed has a confidence index of -1).
+    ``axes="map"``: the orientations of the map are in the axes of its image, and are
+    written in those of the system (``setting``); ``axes="file"``: they are written as
+    they are."""
     _check_axes(axes, setting)
     if axes == "map":
         ebsd = ebsd._about_normal(-ANG_SETTINGS[setting])
     path = Path(path)
     ny, nx = ebsd.shape
     codes = {v: k for k, v in ANG_SYMMETRY.items()}
+    steps, xx, yy, decimals = _micrometres(ebsd, 5)
     lines = ["# TEM_PIXperUM          1.000000", "# x-star                0.500000",
              "# y-star                0.500000", "# z-star                0.500000",
              "# WorkingDistance       15.000000", "#"]  # fmt: skip
@@ -646,13 +674,12 @@ def write_ang(path, ebsd: EBSDMap, *, axes: str = "map", setting: int = 1) -> Pa
                   "# Formula     \t", "# Info \t\t",
                   f"# Symmetry              {codes.get(phase.lattice, 1)}",
                   f"# LatticeConstants      {cell}", "# NumberFamilies        0", "#"]  # fmt: skip
-    lines += ["# GRID: SqrGrid", f"# XSTEP: {ebsd.step[0]:.6f}", f"# YSTEP: {ebsd.step[1]:.6f}",
+    lines += ["# GRID: SqrGrid", f"# XSTEP: {steps[0]}", f"# YSTEP: {steps[1]}",
               f"# NCOLS_ODD: {nx}", f"# NCOLS_EVEN: {nx}", f"# NROWS: {ny}", "#",
               "# OPERATOR: \tmorphoGen", "# SAMPLEID: \t", "# SCANID: \t", "#"]  # fmt: skip
-    yy, xx = np.meshgrid(np.arange(ny) * ebsd.step[1], np.arange(nx) * ebsd.step[0], indexing="ij")
     indexed = ebsd.indexed
     table = np.column_stack([
-        np.radians(ebsd.euler.reshape(-1, 3)), xx.ravel(), yy.ravel(),
+        np.radians(ebsd.euler.reshape(-1, 3)), xx, yy,
         ebsd.quality.get("iq", np.where(indexed, 100.0, 0.0)).ravel(),
         np.where(indexed, ebsd.quality.get("ci", np.ones((ny, nx))), -1.0).ravel(),
         (ebsd.phase if len(ebsd.phases) > 1 else np.zeros((ny, nx))).ravel(),
@@ -660,7 +687,8 @@ def write_ang(path, ebsd: EBSDMap, *, axes: str = "map", setting: int = 1) -> Pa
     ])  # fmt: skip
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
-        np.savetxt(handle, table, fmt="%9.5f %9.5f %9.5f %12.5f %12.5f %8.1f %6.3f %2d %6d %6.3f")
+        np.savetxt(handle, table, fmt=f"%9.5f %9.5f %9.5f %12.{decimals}f %12.{decimals}f "
+                   "%8.1f %6.3f %2d %6d %6.3f")  # fmt: skip
     return path
 
 
@@ -735,22 +763,23 @@ def read_ctf(path, *, axes: str = "map") -> EBSDMap:
 
 
 def write_ctf(path, ebsd: EBSDMap, *, axes: str = "map") -> Path:
-    """Writes a map as a ``.ctf`` file (angles in degrees; the phase 0 for a point that
-    was not indexed). The orientations are written as they are: the axes of the image of
-    the map are those of the file (``axes``: both values). The hexagonal and trigonal
-    crystals are written with their first axis along ``a*``."""
+    """Writes a map as a ``.ctf`` file (angles in degrees, lengths in micrometres; the
+    phase 0 for a point that was not indexed). The orientations are written as they are:
+    the axes of the image of the map are those of the file (``axes``: both values). The
+    hexagonal and trigonal crystals are written with their first axis along ``a*``."""
     _check_axes(axes)
     ebsd = ebsd._about_c(-30.0)
     path = Path(path)
     ny, nx = ebsd.shape
     codes = {v: k for k, v in CTF_LAUE.items()}
+    steps, xx, yy, decimals = _micrometres(ebsd, 4)
     settings = ("Mag\t0.0000\tCoverage\t0\tDevice\t0\tKV\t0.0000\tTiltAngle\t0.0000\tTiltAxis\t0"
                 "\tDetectorOrientationE1\t0.0000\tDetectorOrientationE2\t0.0000"
                 "\tDetectorOrientationE3\t0.0000\tWorkingDistance\t0.0000"
                 "\tInsertionDistance\t0.0000\t")  # fmt: skip
     lines = ["Channel Text File", "Prj\tmorphoGen", "Author\tmorphoGen", "JobMode\tGrid",
-             f"XCells\t{nx}", f"YCells\t{ny}", f"XStep\t{ebsd.step[0]:.6f}",
-             f"YStep\t{ebsd.step[1]:.6f}", "AcqE1\t0.0000", "AcqE2\t0.0000", "AcqE3\t0.0000",
+             f"XCells\t{nx}", f"YCells\t{ny}", f"XStep\t{steps[0]}", f"YStep\t{steps[1]}",
+             "AcqE1\t0.0000", "AcqE2\t0.0000", "AcqE3\t0.0000",
              f"Euler angles refer to Sample Coordinate system (CS0)!\t{settings}",
              f"Phases\t{len(ebsd.phases)}"]  # fmt: skip
     for k, phase in enumerate(ebsd.phases, start=1):
@@ -760,11 +789,10 @@ def write_ctf(path, ebsd: EBSDMap, *, axes: str = "map") -> Path:
         lines.append(f"{lengths}\t{angles}\t{phase.name or f'phase {k}'}"
                      f"\t{codes.get(phase.lattice, 1)}\t0\t\t\t")  # fmt: skip
     lines.append("Phase\tX\tY\tBands\tError\tEuler1\tEuler2\tEuler3\tMAD\tBC\tBS")
-    yy, xx = np.meshgrid(np.arange(ny) * ebsd.step[1], np.arange(nx) * ebsd.step[0], indexing="ij")
     indexed = ebsd.indexed
     zero = np.zeros((ny, nx))
     table = np.column_stack([
-        ebsd.phase.ravel(), xx.ravel(), yy.ravel(),
+        ebsd.phase.ravel(), xx, yy,
         ebsd.quality.get("bands", np.where(indexed, 8, 0)).ravel(),
         ebsd.quality.get("error", zero).ravel(),
         ebsd.euler.reshape(-1, 3),
@@ -775,8 +803,8 @@ def write_ctf(path, ebsd: EBSDMap, *, axes: str = "map") -> Path:
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
         np.savetxt(handle, table, delimiter="\t",
-                   fmt=["%d", "%.4f", "%.4f", "%d", "%d", "%.4f", "%.4f", "%.4f", "%.4f", "%d",
-                        "%d"])  # fmt: skip
+                   fmt=["%d", f"%.{decimals}f", f"%.{decimals}f", "%d", "%d", "%.4f", "%.4f",
+                        "%.4f", "%.4f", "%d", "%d"])  # fmt: skip
     return path
 
 
@@ -787,7 +815,7 @@ def synthetic_map(micro, shape, *, layer: int = 0, orientations=None, phase=None
     ``micro`` (a microstructure with labels and ``orientations``: a tessellation, grains
     grown or measured) on the grid ``shape`` (nx, ny, nz) of its domain, the layer
     ``layer`` along its third axis, seen from the end of that axis (the axes of the map
-    are those of the domain). Each point has the orientation of its cell
+    are those of the domain, and its unit too). Each point has the orientation of its cell
     (``orientations``: other ones, per cell; ``phase``: the phase of each cell, 1 by
     default, among ``phases``), turned about a random axis by an angle of the half-normal
     law of standard deviation ``scatter`` degrees; a share ``missing`` of the points, and
