@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.cli.catalog import read_templates
 from morphogen.models import Microstructure, ScaleRichBeams, ScaleRichNetwork, ScaleRichPlates
 from morphogen.models.scale_rich import density_estimate
 from morphogen.models.scale_rich_3d import (
@@ -296,11 +297,10 @@ def test_serialization_and_fields_3d(element):
 
 
 def test_template_and_interface_3d():
-    from morphogen import cli
     from morphogen.config import load_config
     from morphogen.gui import api
 
-    cfg = load_config(__import__("yaml").safe_load(cli._templates()["scale_rich_plates"]))
+    cfg = load_config(__import__("yaml").safe_load(read_templates()["scale_rich_plates"]))
     assert cfg.model.dimension == 3 and cfg.model.plates
     params = {k: v for k, v in cfg.model.to_config().items() if k != "type"}
     small = ScaleRichNetwork(**{**params, "n_ligaments": 40})

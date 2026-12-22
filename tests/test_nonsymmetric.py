@@ -16,6 +16,7 @@ import pytest
 
 from helpers import box_mesh
 from morphogen import gpu
+from morphogen.cli.catalog import read_templates
 from morphogen.homogenization import (
     CrystalPlasticity,
     Material,
@@ -675,11 +676,10 @@ def test_tangent_in_configurations():
     solvers (``homogenize``); other values are refused."""
     import yaml
 
-    from morphogen import cli
     from morphogen.config import ConfigError, load_config
     from morphogen.homogenization import homogenize
 
-    cfg = yaml.safe_load(cli._templates()["homogenization_crystal_plasticity_fft"])
+    cfg = yaml.safe_load(read_templates()["homogenization_crystal_plasticity_fft"])
     cfg["homogenization"]["nonlinear"]["tangent"] = "symmetric"
     assert load_config(cfg).homogenization.options()["nonlinear"]["tangent"] == "symmetric"
     cfg["homogenization"]["nonlinear"]["tangent"] = "exact"

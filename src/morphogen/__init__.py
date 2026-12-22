@@ -22,91 +22,75 @@ Typical use::
     # behaviours assembled from bricks, identified on tests (morphogen.behaviours)
     law = mg.behaviours.Behaviour.from_formula("spring(200e3) - (slider(250) | spring(2e3))")
 
-Every package of the library is reached from ``mg``: those above at once, the others
-(``mg.behaviours``, ``mg.fracture``, ``mg.contact``, ...) on first use.
+Every package of the library is reached from ``mg`` (``mg.models``, ``mg.fracture``, ...)
+and loaded on first use: ``import morphogen`` alone loads none of them.
 :mod:`morphogen.architecture` maps them: their layers, what each does, the stages of a
 study (``morphogen map`` prints it).
 """
 
-from morphogen import (
-    analysis,
-    automata,
-    design,
-    distributions,
-    homogenization,
-    io,
-    library,
-    mesh,
-    models,
-    morphology,
-    orientations,
-    printing,
-    rve,
-    texture,
-)
-from morphogen._version import __version__
-from morphogen.domain import Domain, Grid
-from morphogen.image import VoxelImage
-from morphogen.io.export import export
-from morphogen.models import get_model, list_models, model_from_config
-from morphogen.settings import set_num_threads
+from __future__ import annotations
 
-#: The packages and modules loaded on first use (``mg.behaviours``): the public ones of
-#: :mod:`morphogen.architecture` that ``import morphogen`` does not load at once
-_LAZY = (
-    "architecture",
-    "beams",
-    "behaviours",
-    "benchmarks",
-    "config",
-    "contact",
-    "continua",
-    "coupling",
-    "doctor",
-    "dynamics",
-    "fracture",
-    "gpu",
-    "iga",
-    "image",
-    "imaging",
-    "interop",
-    "kirigami",
-    "laminates",
-    "laser",
-    "lattices",
-    "learning",
-    "micromorphic",
-    "optimization",
-    "parallel",
-    "pipeline",
-    "primitives",
-    "results",
-    "seeding",
-    "shells",
-    "settings",
-    "stopping",
-    "structures",
-    "symmetry",
-    "theory",
-    "validation",
-    "variants",
-    "viz",
-)
+from typing import TYPE_CHECKING
+
+from morphogen._version import __version__
+
+if TYPE_CHECKING:  # what editors and type checkers read; Python loads them on first use
+    from morphogen import (
+        analysis,
+        automata,
+        design,
+        distributions,
+        homogenization,
+        io,
+        library,
+        mesh,
+        models,
+        morphology,
+        orientations,
+        printing,
+        rve,
+        texture,
+    )
+    from morphogen.domain import Domain, Grid
+    from morphogen.image import VoxelImage
+    from morphogen.io.export import export
+    from morphogen.models import get_model, list_models, model_from_config
+    from morphogen.settings import set_num_threads
+
+#: The names of ``__all__`` that are not packages, and the modules they come from
+_NAMES = {
+    "Domain": "morphogen.domain",
+    "Grid": "morphogen.domain",
+    "VoxelImage": "morphogen.image",
+    "export": "morphogen.io.export",
+    "get_model": "morphogen.models",
+    "list_models": "morphogen.models",
+    "model_from_config": "morphogen.models",
+    "set_num_threads": "morphogen.settings",
+}
 
 
 def __getattr__(name: str):
-    """``mg.behaviours`` and the other packages of :data:`_LAZY`, imported on first use."""
-    if name in _LAZY:
-        import importlib
+    """``mg.models``, ``mg.fracture``... (every package and module of the library) and the
+    names of :data:`_NAMES` (``mg.Domain``), loaded on first use."""
+    from importlib import import_module
+    from importlib.util import find_spec
 
-        module = importlib.import_module(f"morphogen.{name}")
-        globals()[name] = module
-        return module
-    raise AttributeError(f"module 'morphogen' has no attribute {name!r}")
+    if name in _NAMES:
+        found = getattr(import_module(_NAMES[name]), name)
+    elif not name.startswith("_") and find_spec(f"morphogen.{name}") is not None:
+        found = import_module(f"morphogen.{name}")
+    else:
+        raise AttributeError(f"module 'morphogen' has no attribute {name!r}")
+    globals()[name] = found
+    return found
 
 
 def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(_LAZY))
+    from pkgutil import iter_modules
+
+    modules = {m.name for m in iter_modules(__path__) if not m.name.startswith("_")}
+    return sorted(set(globals()) | set(_NAMES) | modules)
 
 
 __all__ = [

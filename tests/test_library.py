@@ -20,6 +20,8 @@ import yaml
 import morphogen as mg
 from morphogen import cli
 from morphogen import library as lib
+from morphogen.cli.catalog import read_templates
+from morphogen.cli.samples import parse_material
 from morphogen.config import ConfigError, load_config
 from morphogen.homogenization import homogenize, materials_from_config
 from morphogen.homogenization.materials import young_poisson
@@ -494,9 +496,9 @@ def test_command_line(tmp_path, capsys):
     assert cli.main(["materials", "unobtainium"]) == 2
     assert "unknown material" in capsys.readouterr().err
     # --material PHASE=NAME
-    assert cli._parse_material("0=epoxy") == ("0", "epoxy")
-    assert cli._parse_material("1=epoxy,young:3.2") == ("1", {"library": "epoxy", "young": 3.2})
-    assert cli._parse_material("2=void") == ("2", "void")
+    assert parse_material("0=epoxy") == ("0", "epoxy")
+    assert parse_material("1=epoxy,young:3.2") == ("1", {"library": "epoxy", "young": 3.2})
+    assert parse_material("2=void") == ("2", "void")
     image = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(
         mg.Domain.cube(6.0, periodic=True), seed=1).voxelize(shape=12)  # fmt: skip
     mg.io.save_image(image, tmp_path / "spheres.vti")
@@ -623,7 +625,7 @@ def test_explicit_dynamics_and_woven_tows_from_the_library():
     assert spec[1].plasticity.yield_stress == 235.0
     fast = explicit_materials({1: "steel_s235"}, units="kg mm ms")[1]
     assert fast.young == pytest.approx(210.0) and fast.density == pytest.approx(7.85e-6)
-    model = mg.model_from_config(yaml.safe_load(cli._templates()["woven_textile"])["model"])
+    model = mg.model_from_config(yaml.safe_load(read_templates()["woven_textile"])["model"])
     tow = model.tow_material("carbon_as4", "epoxy_3501_6", units="GPa")
     s = np.linalg.inv(tow.matrix("elastic"))
     assert 1 / s[2, 2] == pytest.approx(0.7 * 225 + 0.3 * 4.2, rel=2e-3)

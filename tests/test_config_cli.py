@@ -10,20 +10,21 @@ import yaml
 
 import morphogen as mg
 from morphogen import cli, pipeline
+from morphogen.cli.catalog import read_templates
 from morphogen.config import ConfigError, load_config
 from morphogen.optimization import OBJECTIVES, load_optimization_config
 
 
 def _small(name: str, tmp_path) -> dict:
     """Template configuration scaled down for tests."""
-    text = cli._templates()[name]
+    text = read_templates()[name]
     cfg = yaml.safe_load(text)
     cfg["outputs"]["directory"] = str(tmp_path / name)
     return cfg
 
 
 def test_all_templates_are_valid(tmp_path):
-    templates = cli._templates()
+    templates = read_templates()
     assert {
         "boolean_spheres",
         "poisson_fibers",

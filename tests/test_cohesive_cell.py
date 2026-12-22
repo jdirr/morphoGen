@@ -19,6 +19,7 @@ import pytest
 from scipy.optimize import brentq
 
 from morphogen import cli, io
+from morphogen.cli.homogenize import interface_options
 from morphogen.config import ConfigError, load_config
 from morphogen.fracture import (
     Bilinear,
@@ -655,8 +656,8 @@ def test_homogenize_follows_the_paths_with_the_interfaces(tmp_path):
     for text, match in [("mode_I", "KEY:VALUE"), ("mode_I:x", "is a number"),
                         ("faces:0+1", "pairs of phases")]:  # fmt: skip
         with pytest.raises(ValueError, match=match):
-            cli._interface_options(text)
-    assert cli._interface_options("law:contact,faces:0-1+0-2,friction:0.2") == {
+            interface_options(text)
+    assert interface_options("law:contact,faces:0-1+0-2,friction:0.2") == {
         "law": "contact", "faces": [[0, 1], [0, 2]], "friction": 0.2}  # fmt: skip
 
 

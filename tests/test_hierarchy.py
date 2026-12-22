@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.cli.catalog import read_templates
 from morphogen.domain import Grid
 from morphogen.homogenization import Material
 from morphogen.homogenization.coupled import laminate
@@ -455,11 +456,10 @@ def test_a_tree_in_a_run(tmp_path):
 
     import yaml
 
-    from morphogen import cli
     from morphogen.config import load_config
     from morphogen.pipeline import run
 
-    spec = yaml.safe_load(cli._templates()["hierarchy_fabric"])
+    spec = yaml.safe_load(read_templates()["hierarchy_fabric"])
     spec["homogenization"]["levels"]["shape"] = [24, 16]
     spec["voxels"]["shape"] = 24
     spec["outputs"]["directory"] = str(tmp_path / "out")

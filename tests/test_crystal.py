@@ -9,6 +9,7 @@ import pytest
 from scipy.linalg import logm
 
 from helpers import box_mesh
+from morphogen.cli.catalog import read_templates
 from morphogen.homogenization import Material
 from morphogen.homogenization.behaviours import update_points
 from morphogen.homogenization.crystal import (
@@ -359,7 +360,7 @@ def test_crystal_plasticity_pipeline(tmp_path):
     from morphogen import cli, io, pipeline
     from morphogen.config import ConfigError, load_config
 
-    cfg = yaml.safe_load(cli._templates()["homogenization_crystal_plasticity"])
+    cfg = yaml.safe_load(read_templates()["homogenization_crystal_plasticity"])
     cfg["model"]["n_cells"] = 3
     cfg["mesh"].update({"size": 0.5, "min_feature": 0.1})
     path = {"times": [0, 6], "increments": 3, "strain": {"11": 0.006}}  # the template's rate

@@ -15,6 +15,7 @@ import pytest
 from scipy import integrate
 
 import morphogen as mg
+from morphogen.cli.catalog import read_templates
 from morphogen.models import Microstructure, ScaleRichNetwork
 from morphogen.models.scale_rich import (
     BOX,
@@ -338,11 +339,10 @@ def test_parameters():
 
 
 def test_template_and_interface():
-    from morphogen import cli
     from morphogen.config import load_config
     from morphogen.gui import api
 
-    cfg = load_config(__import__("yaml").safe_load(cli._templates()["scale_rich_network"]))
+    cfg = load_config(__import__("yaml").safe_load(read_templates()["scale_rich_network"]))
     assert cfg.model.name == "scale_rich_network"
     models = {m["name"]: m for m in api.models()}
     entry = models["scale_rich_network"]

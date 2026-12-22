@@ -12,6 +12,7 @@ from scipy.spatial import Delaunay
 
 import morphogen as mg
 from morphogen import theory
+from morphogen.cli.catalog import read_templates
 from morphogen.models import DelaunayNetwork, Microstructure
 from morphogen.models.foam import periodic_delaunay
 
@@ -163,11 +164,10 @@ def test_one_parameter_of_each_pair():
 
 
 def test_template_and_interface():
-    from morphogen import cli
     from morphogen.config import load_config
     from morphogen.gui import api
 
-    cfg = load_config(__import__("yaml").safe_load(cli._templates()["delaunay_network"]))
+    cfg = load_config(__import__("yaml").safe_load(read_templates()["delaunay_network"]))
     assert cfg.model.name == "delaunay_network"
     models = {m["name"]: m for m in api.models()}
     entry = models["delaunay_network"]

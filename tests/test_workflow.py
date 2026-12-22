@@ -12,6 +12,7 @@ import yaml
 
 import morphogen as mg
 from morphogen import cli, pipeline
+from morphogen.cli.catalog import read_templates
 from morphogen.config import ConfigError, load_config
 from morphogen.io.tables import read_table
 from morphogen.viz import video as vv
@@ -248,7 +249,7 @@ def test_workflow_on_voxels(tmp_path):
 def test_template_workflow(tmp_path):
     """The template of the whole chain, scaled down: finite elements on the conforming
     mesh, 3D views of the mesh and of the fields on the deformed mesh, videos."""
-    data = yaml.safe_load(cli._templates()["workflow"])
+    data = yaml.safe_load(read_templates()["workflow"])
     data["outputs"]["directory"] = str(tmp_path / "out")
     data["voxels"]["shape"] = 16
     data["mesh"]["size"] = 1.4
@@ -407,7 +408,7 @@ def test_export_command(tmp_path, capsys):
 
 
 def test_template_is_listed():
-    data = yaml.safe_load(cli._templates()["workflow"])
+    data = yaml.safe_load(read_templates()["workflow"])
     cfg = load_config(copy.deepcopy(data))
     assert cfg.visualization is not None and cfg.outputs.tables == ["txt", "xlsx"]
     assert {v.of for v in cfg.visualization.views} == {

@@ -12,6 +12,7 @@ import yaml
 
 from helpers import laminate_path
 from morphogen import cli, io, pipeline
+from morphogen.cli.catalog import read_templates
 from morphogen.config import ConfigError, load_config
 from morphogen.homogenization import (
     CrystalPlasticity,
@@ -340,7 +341,7 @@ def test_homogenize_configurations_and_command_line(tmp_path):
     with pytest.raises(ValueError, match="integration"):
         homogenize(mesh, mats, properties=[], paths=paths, nonlinear={"integration": "one"})
     # configurations and the pipeline: a voxel polycrystal with crystal plasticity
-    cfg = yaml.safe_load(cli._templates()["homogenization_crystal_plasticity_fft"])
+    cfg = yaml.safe_load(read_templates()["homogenization_crystal_plasticity_fft"])
     assert cfg["homogenization"]["method"] == "fft"
     cfg["model"]["n_cells"] = 3
     cfg["voxels"] = {"shape": 6}

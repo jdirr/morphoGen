@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from helpers import box_mesh
+from morphogen.cli.catalog import read_templates
 from morphogen.homogenization import Material
 from morphogen.homogenization import crystal as cr
 from morphogen.homogenization.behaviours import update_points
@@ -782,7 +783,6 @@ def test_cracks_between_the_grains_or_through_them():
     debonded area; with strong boundaries no boundary debonds, and the grains cleave."""
     import yaml
 
-    from morphogen import cli
     from morphogen.config import load_config
     from morphogen.homogenization import homogenize
     from morphogen.mesh.conforming import has_mmg
@@ -791,7 +791,7 @@ def test_cracks_between_the_grains_or_through_them():
 
     if not has_mmg():
         pytest.skip("MMG")
-    data = yaml.safe_load(cli._templates()["homogenization_grain_fracture"])
+    data = yaml.safe_load(read_templates()["homogenization_grain_fracture"])
     results = {}
     for name, strength in (("between", 300.0), ("through", 3000.0)):
         data["homogenization"]["nonlinear"]["interfaces"]["normal_strength"] = strength

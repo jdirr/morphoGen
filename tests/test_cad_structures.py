@@ -14,6 +14,7 @@ import pytest
 gmsh = pytest.importorskip("gmsh")
 
 from morphogen import cli  # noqa: E402
+from morphogen.cli.catalog import read_templates  # noqa: E402
 from morphogen.io.cad import mesh_cad, shape_step  # noqa: E402
 from morphogen.structures import (  # noqa: E402
     EffectiveMaterial,
@@ -368,7 +369,7 @@ def _small_template(tmp_path) -> dict:
     """The template of a structure at small sizes (a coarse mesh, a cell of 16 voxels)."""
     import yaml
 
-    text = cli._templates()["structure_gyroid_beam"]
+    text = read_templates()["structure_gyroid_beam"]
     data = yaml.safe_load(text)
     data["structure"]["mesh"] = {"size": 10.0, "order": 2}
     data["structure"]["material"]["architecture"]["voxels"] = 16

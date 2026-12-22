@@ -10,6 +10,7 @@ import pytest
 
 import morphogen as mg
 from helpers import box_mesh, laminate_path
+from morphogen.cli.catalog import read_templates
 from morphogen.homogenization import (
     CrystalPlasticity,
     Material,
@@ -152,7 +153,6 @@ def test_the_scheme_in_homogenize_and_configurations():
     scheme refuse it."""
     import yaml
 
-    from morphogen import cli
     from morphogen.config import ConfigError, load_config
     from morphogen.homogenization import homogenize
 
@@ -166,12 +166,12 @@ def test_the_scheme_in_homogenize_and_configurations():
         homogenize(image, {0: SOFT, 1: HARD}, properties=[], paths={"pull": PULL},
                    fracture={"toughness": 1.0, "length": 0.3},
                    nonlinear={"scheme": "fixed_point"})  # fmt: skip
-    cfg = yaml.safe_load(cli._templates()["homogenization_crystal_plasticity_fft"])
+    cfg = yaml.safe_load(read_templates()["homogenization_crystal_plasticity_fft"])
     cfg["homogenization"]["nonlinear"].update(scheme="fixed_point", acceleration=2)
     options = load_config(cfg).homogenization.options()["nonlinear"]
     assert options["scheme"] == "fixed_point" and options["acceleration"] == 2
     for key, value in (("scheme", "latin"), ("acceleration", -1), ("acceleration", 1.5)):
-        bad = yaml.safe_load(cli._templates()["homogenization_crystal_plasticity_fft"])
+        bad = yaml.safe_load(read_templates()["homogenization_crystal_plasticity_fft"])
         bad["homogenization"]["nonlinear"][key] = value
         with pytest.raises(ConfigError, match=key):
             load_config(bad)

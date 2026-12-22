@@ -15,6 +15,7 @@ import yaml
 
 import morphogen as mg
 from morphogen import cli
+from morphogen.cli.catalog import read_templates
 from morphogen.gui import api
 from morphogen.gui.server import GuiServer
 from morphogen.viz import decode_png, encode_png, slice_of, to_rgb
@@ -103,7 +104,7 @@ def test_figures_and_view_command(tmp_path, capsys):
     figures.slices_figure(grains, labels=True).savefig(tmp_path / "l.png")
     with pytest.raises(ValueError, match="kinetics"):
         figures.kinetics_figure(micro)
-    cfg = yaml.safe_load(cli._templates()["cellular_automaton"])
+    cfg = yaml.safe_load(read_templates()["cellular_automaton"])
     cfg["domain"]["size"] = 4.0
     cfg["voxels"]["shape"] = 16
     path = tmp_path / "ca.yaml"
