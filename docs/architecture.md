@@ -20,14 +20,14 @@ by theme). A test keeps this table in step with that map.
 
 | Layer | Packages and modules | Role |
 |---|---|---|
-| Foundations | `domain`, `image`, `primitives`, `seeding`, `distributions`, `orientations`, `variants`, `theory`, `symmetry`, `settings`, `stopping`, `gpu` | boxes, grids and voxel images; random numbers, laws of sizes and directions; symmetries; threads, devices and stops |
+| Foundations | `domain`, `image`, `primitives`, `seeding`, `distributions`, `orientations`, `texture`, `variants`, `theory`, `symmetry`, `settings`, `stopping`, `gpu` | boxes, grids and voxel images; random numbers, laws of sizes and directions; symmetries, crystals and their textures; threads, devices and stops |
 | Generation | `models`, `automata`, `design`, `iga`, `kernels` | the models of microstructures and their realizations, the processes that grow them, their design, and the compiled kernels behind them |
-| Geometry and files | `mesh`, `io`, `interop`, `viz` | meshes of the realizations, files of images, meshes and geometries, other programs and libraries, figures |
-| Measures | `analysis`, `morphology`, `texture`, `imaging` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, crystallographic textures, synthetic images for digital volume correlation |
-| Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
-| Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data, on the material points of the computation |
-| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture`, `doctor` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program and the programs and packages it finds |
-| Applications | `optimization`, `structures`, `lattices`, `printing`, `laser`, `kirigami`, `laminates`, `shells`, `dynamics` | complete studies of one application: the optimization of cells and parts, parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics |
+| Geometry and files | `mesh`, `io`, `viz` | meshes of the realizations, files of images, meshes and geometries, figures |
+| Measures | `analysis`, `morphology`, `imaging` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, synthetic images for digital volume correlation |
+| Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling`, `learning` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings, behaviours learned from data |
+| Materials and behaviours | `library`, `behaviours` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, on the material points of the computation |
+| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `interop`, `architecture`, `doctor` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, the exchanges with other programs and libraries, the map of the program and the programs and packages it finds |
+| Applications | `optimization`, `structures`, `lattices`, `printing`, `laser`, `kirigami`, `laminates`, `shells`, `dynamics`, `validation` | complete studies of one application: the optimization of cells and parts, parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics, simulations compared with experiments |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
 A study goes through stages, and the command line lists its commands by stage
@@ -53,13 +53,16 @@ reaches a higher one only from inside a function, when that function is called (
 models of parts and of particles take their surfaces from `mesh` that way). The packages
 of one layer may import each other (`io` and `mesh` do), but no cycle of imports joins
 packages of different layers. `architecture.imports()` reads these imports from the
-sources, and a test keeps the rule (`tests/test_architecture.py`). Two imports at the top
-of a module break it, each for its reason (`architecture.EXCEPTIONS`):
+sources, and a test keeps the rule (`tests/test_architecture.py`). One import at the top
+of a module breaks it, for its reason (`architecture.EXCEPTIONS`):
 
 | Importer | Imported | Why |
 |---|---|---|
-| `io` (Geometry and files) | `texture` (Measures) | the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and the colours of their inverse pole figures from texture |
 | `models` (Generation) | `kirigami` (Applications) | the models kirigami and archimedean_kirigami cut the patterns of the application (its notation, its Archimedean tilings), which imports no other package |
+
+The pairs of packages joined upwards inside functions are listed too, each with what it is
+for (`architecture.DEFERRED`), and the same test compares the list with the sources. Before
+adding one, see whether the code that is called belongs to a lower layer.
 
 The map draws the layers, their packages and the imports at the top of their modules.
 Point at a package to see what it imports and what imports it, and its role

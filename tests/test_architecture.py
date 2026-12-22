@@ -160,7 +160,8 @@ def test_the_page_follows_the_map():
 def test_the_imports_follow_the_layers():
     """At the top of a module, a package imports only those of its layer and of the layers
     below, but for the exceptions of the map, each with its reason; the packages of
-    different layers import each other in no cycle (those of one layer may)."""
+    different layers import each other in no cycle (those of one layer may). Those that
+    functions import from the layers above are listed, with what they are for."""
     graph = architecture.imports()
     breaks = architecture.layer_breaks(graph)
     assert set(breaks) == set(architecture.EXCEPTIONS), (
@@ -169,7 +170,16 @@ def test_the_imports_follow_the_layers():
         "architecture.EXCEPTIONS with their reason\n"
         + "".join(f"  {a} -> {b}: {', '.join(mods)}\n" for (a, b), mods in sorted(breaks.items()))
     )
-    assert all(len(why) > 20 for why in architecture.EXCEPTIONS.values())
+    inside = architecture.layer_breaks(architecture.imports(deferred=True))
+    listed = {*architecture.EXCEPTIONS, *architecture.DEFERRED}
+    assert set(inside) == listed, (
+        "imports inside functions that go up the layers: move what they call to the layer that "
+        "needs it, or list them in architecture.DEFERRED with what they are for\n"
+        + "".join(f"  {a} -> {b}: {', '.join(inside.get((a, b), ('no longer there',)))}\n"
+                  for a, b in sorted(set(inside) ^ listed))
+    )  # fmt: skip
+    for why in (*architecture.EXCEPTIONS.values(), *architecture.DEFERRED.values()):
+        assert len(why) > 20
     for cycle in architecture.import_cycles(graph):
         assert len({architecture.layer_of(p).key for p in cycle}) == 1, cycle
     # the reading: relative imports and the deferred ones

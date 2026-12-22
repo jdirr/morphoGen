@@ -61,46 +61,45 @@ class Layer:
 LAYERS: tuple[Layer, ...] = (
     Layer("foundations", "Foundations",
           "boxes, grids and voxel images; random numbers, laws of sizes and directions; "
-          "symmetries; threads, devices and stops",
+          "symmetries, crystals and their textures; threads, devices and stops",
           ("domain", "image", "primitives", "seeding", "distributions", "orientations",
-           "variants", "theory", "symmetry", "settings", "stopping", "gpu")),
+           "texture", "variants", "theory", "symmetry", "settings", "stopping", "gpu")),
     Layer("generation", "Generation",
           "the models of microstructures and their realizations, the processes that grow "
           "them, their design, and the compiled kernels behind them",
           ("models", "automata", "design", "iga", "kernels")),
     Layer("geometry", "Geometry and files",
-          "meshes of the realizations, files of images, meshes and geometries, other "
-          "programs and libraries, figures",
-          ("mesh", "io", "interop", "viz")),
+          "meshes of the realizations, files of images, meshes and geometries, figures",
+          ("mesh", "io", "viz")),
     Layer("measures", "Measures",
           "measures of voxel images and of the exact geometry, segmentation, models "
-          "fitted to images, crystallographic textures, synthetic images for digital "
-          "volume correlation",
-          ("analysis", "morphology", "texture", "imaging")),
+          "fitted to images, synthetic images for digital volume correlation",
+          ("analysis", "morphology", "imaging")),
     Layer("computation", "Computation",
           "apparent properties and the solvers behind them, loading paths, waves, plates, "
-          "fracture, contact, beams, generalized continua, couplings",
+          "fracture, contact, beams, generalized continua, couplings, behaviours learned "
+          "from data",
           ("homogenization", "fracture", "contact", "beams", "continua", "micromorphic",
-           "coupling")),
+           "coupling", "learning")),
     Layer("materials", "Materials and behaviours",
           "the materials of the phases by name, their constitutive behaviours assembled "
-          "from bricks and identified on tests, behaviours learned from data, on the "
-          "material points of the computation",
-          ("library", "behaviours", "learning")),
+          "from bricks and identified on tests, on the material points of the computation",
+          ("library", "behaviours")),
     Layer("studies", "Studies",
           "configuration files, runs of realizations (processes, job arrays, MPI), "
           "statistics of volume elements, databases of results, the benchmarks open to "
-          "other codes, simulations compared with experiments, the map of the program and "
-          "the programs and packages it finds",
-          ("config", "pipeline", "parallel", "rve", "results", "benchmarks", "validation",
+          "other codes, the exchanges with other programs and libraries, the map of the "
+          "program and the programs and packages it finds",
+          ("config", "pipeline", "parallel", "rve", "results", "benchmarks", "interop",
            "architecture", "doctor")),
     Layer("applications", "Applications",
           "complete studies of one application: the optimization of cells and parts, parts "
           "from CAD files, lattice structures of struts, additive manufacturing, "
           "laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, "
-          "panels and shells of variable stiffness, explicit dynamics",
+          "panels and shells of variable stiffness, explicit dynamics, simulations compared "
+          "with experiments",
           ("optimization", "structures", "lattices", "printing", "laser", "kirigami",
-           "laminates", "shells", "dynamics")),
+           "laminates", "shells", "dynamics", "validation")),
     Layer("interfaces", "Front ends",
           "the command line and the interface in the browser, which call the functions "
           "that a script calls",
@@ -227,14 +226,48 @@ def _folder() -> Path:
 #: The imports at the top of a module that go up the layers, each with its reason: the
 #: packages (importer, imported) and why the importer cannot defer it
 EXCEPTIONS: dict[tuple[str, str], str] = {
-    ("io", "texture"): (
-        "the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and "
-        "the colours of their inverse pole figures from texture"
-    ),
     ("models", "kirigami"): (
         "the models kirigami and archimedean_kirigami cut the patterns of the application "
         "(its notation, its Archimedean tilings), which imports no other package"
     ),
+}
+
+#: The imports inside functions that go up the layers, by packages (importer, imported), each
+#: with what it is for: a function that uses a higher package, loaded when it is called. A new
+#: one often tells that some code sits too high: it goes down to the layer that needs it, and
+#: joins this list only if it belongs where it is
+DEFERRED: dict[tuple[str, str], str] = {
+    ("orientations", "models"): "the directions measured on an EBSD map (models.ebsd)",
+    ("iga", "optimization"): "the optimizer of the shapes (MMA) and the properties of a tensor",
+    ("models", "analysis"): "the measures of realizations: sections, descriptors, power laws",
+    ("models", "fracture"): "the force that snaps a bar of chocolate",
+    ("models", "homogenization"): "the materials of wood and of tows, the frames of foams, bone",
+    ("models", "io"): "the images and the EBSD maps given by their file",
+    ("models", "laminates"): "the plies and the laminate of composite_laminate",
+    ("models", "mesh"): "the exact cells of the tessellations, the surfaces of parts and particles",
+    ("models", "morphology"): "the segmentation of an image, the descriptors of a reconstruction",
+    ("models", "optimization"): "the units that a design keeps (models.thinned)",
+    ("io", "analysis"): "the clusters of a packing (DEM), the checks of a part to print",
+    ("io", "dynamics"): "the model of explicit dynamics that a Radioss deck holds",
+    ("io", "homogenization"): "the materials, loadings and results in the files of other solvers",
+    ("io", "laminates"): "the laminate of a structure genome of OpenSG",
+    ("io", "learning"): "the learned behaviours written for MFront",
+    ("io", "printing"): "the units of the printers' files",
+    ("viz", "homogenization"): "the figures of loading paths, directional properties and softening",
+    ("analysis", "config"): "a family of samples given by a configuration (percolation)",
+    ("analysis", "homogenization"): "the effective properties across a percolation threshold",
+    ("analysis", "kirigami"): "the names of the Archimedean tilings found in an image",
+    ("analysis", "printing"): "the limits of the printing processes (printability)",
+    ("imaging", "homogenization"): "the elastic displacements imposed on a synthetic image",
+    ("imaging", "rve"): "the phases of a structure at the points of a synthetic image",
+    ("fracture", "optimization"): "the conditional value at risk of a rose of toughness",
+    ("fracture", "parallel"): "the processes that share the directions of a rose of toughness",
+    ("homogenization", "behaviours"): "the bricks of the behaviours and their analytic laws",
+    ("homogenization", "library"): "the materials given by their name",
+    ("library", "results"): "the Ashby chart of the materials",
+    ("config", "printing"): "the printing process that a configuration names",
+    ("doctor", "dynamics"): "the program OpenRadioss, looked for on the machine",
+    ("pipeline", "printing"): "the tool paths among the files of a run",
 }
 
 
@@ -503,9 +536,10 @@ def _rank() -> dict[str, int]:
 
 
 def layer_breaks(graph=None) -> dict[tuple[str, str], tuple[str, ...]]:
-    """The imports at the top of a module that go up the layers (``graph``: that of
-    :func:`imports`, by default): (importer, imported) -> the importing modules. Those of
-    :data:`EXCEPTIONS`, and no other, when the map holds."""
+    """The imports that go up the layers (``graph``: that of :func:`imports`, those at the
+    top of the modules, by default): (importer, imported) -> the importing modules. Those of
+    :data:`EXCEPTIONS`, and no other, when the map holds; with the imports inside functions
+    (``imports(deferred=True)``), those of :data:`DEFERRED` too."""
     graph = imports() if graph is None else graph
     rank = _rank()
     return {(a, b): modules for a, targets in graph.items()
