@@ -38,7 +38,7 @@ from morphogen.config._specs import (
 )
 from morphogen.domain import Domain
 from morphogen.gpu import DEVICES
-from morphogen.homogenization._properties import PERIODIC, TABLE
+from morphogen.homogenization._properties import TABLE
 from morphogen.homogenization.apparent import (
     MAGNETIC,
     PHYSICS,
@@ -298,11 +298,6 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
         if not any(m.void for m in materials.values()):
             raise ConfigError(
                 "homogenization.properties: 'poroelastic' needs pores (a material 'void')"
-            )
-        if not {"periodic", "kubc"} & set(bcs):
-            raise ConfigError(
-                "homogenization.properties: 'poroelastic' is computed under periodic or kubc "
-                "conditions"
             )
     flows = [p for p in props if PHYSICS[p] == "flow"]
     if flows and not any(m.void for m in materials.values()):
@@ -580,12 +575,10 @@ def _check_samples(homog: HomogenizationSpec, plane: bool) -> None:
     other = [p for p in homog.properties if kind not in TABLE[p].samples]
     if other:
         raise ConfigError(f"homogenization.properties: {other}: not computed on {named}")
-    cells = [p for p in homog.properties if TABLE[p].conditions == PERIODIC]
-    if cells and "periodic" not in homog.boundary_conditions:
-        raise ConfigError(
-            f"homogenization.properties: {cells}: computed under periodic conditions "
-            "(boundary_conditions: [periodic, ...])"
-        )
+    for entry in (TABLE[p] for p in homog.properties):
+        if not entry.given(homog.boundary_conditions):
+            raise ConfigError(f"homogenization.properties: {entry.name}: computed under "
+                              f"{entry.conditions_in_words} (boundary_conditions)")  # fmt: skip
 
 
 def _check_method(

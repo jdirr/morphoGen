@@ -270,12 +270,23 @@ class Property:
             raise ValueError(f"{self.name}: {self.refusal}")
 
     def require(self, run: Run, conditions: Iterable[str]) -> None:
-        """Raise without the option that the property cannot do without, or without periodic
-        conditions for a property of a periodic cell."""
+        """Raise without the option that the property cannot do without, or when none of the
+        conditions gives it."""
         if self.required is not None and getattr(run, self.options[0]) is None:
             raise ValueError(f"{self.name}: give the {self.required}")
-        if self.conditions == PERIODIC and "periodic" not in conditions:
-            raise ValueError(f"{self.name}: under periodic conditions (a periodic cell)")
+        if not self.given(conditions):
+            raise ValueError(f"{self.name}: under {self.conditions_in_words}")
+
+    def given(self, conditions: Iterable[str]) -> bool:
+        """Whether one of the boundary conditions, at least, gives the property."""
+        return not set(self.conditions).isdisjoint(conditions)
+
+    @property
+    def conditions_in_words(self) -> str:
+        """The boundary conditions that give the property."""
+        if self.conditions == PERIODIC:
+            return "periodic conditions (a periodic cell)"
+        return f"{', '.join(self.conditions[:-1])} or {self.conditions[-1]} conditions"
 
 
 def compute(run: Run, asked: Iterable[Property]) -> dict:
@@ -651,8 +662,7 @@ TABLE: dict[str, Property] = {entry.name: entry for entry in (
     Property("swelling", "elastic", (VoxelImage, TetMesh, LevelSetSample), _swelling,
              conditions=UNIFORM, names=_unit_strain_names("B")),
     Property("poroelastic", "elastic", (VoxelImage, TetMesh, LevelSetSample), _poroelastic,
-             # (the antipodal conditions: refused by poroelastic_tensors)
-             conditions=tuple(bc for bc in UNIFORM if bc != "subc"),
+             conditions=("periodic", "kubc"),
              options=("fluid_bulk_modulus",), names=_poroelastic_names, components=_matrices),
     *(entry for physics, name in TRANSPORT.items() for entry in (
         _linear(name, physics, partial(_conductivity, physics), scalar=True),

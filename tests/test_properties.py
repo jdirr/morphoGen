@@ -258,6 +258,19 @@ def test_a_property_of_a_periodic_cell_needs_periodic_conditions(name):
     assert load_config(configuration(name, TetMesh, ["kubc", "periodic"]))
 
 
+@pytest.mark.parametrize("name", TENSORS)
+def test_mixed_conditions_alone_give_no_tensor(name):
+    """Uniform stresses and displacements at once give the isotropic moduli, no tensor: asked
+    for alone, it is refused before the computation (the result was empty)."""
+    assert "mixed" not in TABLE[name].conditions
+    message = f"{name}: .*under (kubc, subc, periodic or antipodal|periodic or kubc) conditions"
+    with pytest.raises(ValueError, match=message):
+        homogenize(inclusion(), materials_of(name), properties=[name], bcs=["mixed"])
+    with pytest.raises(ConfigError, match=message):
+        load_config(configuration(name, TetMesh, ["mixed"]))
+    assert load_config(configuration(name, TetMesh, ["mixed", "kubc"]))
+
+
 def configuration(name: str, kind: type, conditions=("periodic",)) -> dict:
     """A configuration that asks for a property of samples of this kind."""
     plate = {"order": 2, "plate": [{"thickness": 0.1}]} if name in PLATES else {}
