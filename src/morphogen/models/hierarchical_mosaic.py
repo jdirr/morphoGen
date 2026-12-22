@@ -111,15 +111,16 @@ class HierarchicalMosaicStructure(Microstructure):
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
-        data = self.phase_level_sets_at(grid.center_points(), band)[phase]
-        data = np.clip(data, -band, band).reshape(grid.shape)
+        data = self._at_centres(
+            grid, lambda p: np.clip(self.phase_level_sets_at(p, band)[phase], -band, band)
+        )
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        return self.phases_at(grid.center_points()).reshape(grid.shape)
+        return self._at_centres(grid, self.phases_at)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The cell of each voxel."""

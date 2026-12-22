@@ -605,12 +605,7 @@ class HierarchicalStructure(Microstructure):
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
         fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        data = np.empty(fine.shape, dtype=np.uint8)
-        step = max(1, _CHUNK // (fine.shape[0] * fine.shape[1]))
-        for k0 in range(0, fine.shape[2], step):
-            k1 = min(fine.shape[2], k0 + step)
-            values = self.phases_at(fine.center_points(k0, k1), depth)
-            data[:, :, k0:k1] = values.reshape(fine.shape[0], fine.shape[1], k1 - k0)
+        data = self._at_centres(fine, lambda p: self.phases_at(p, depth), np.uint8, _CHUNK)
         meta = self.image_metadata()
         if ss == 1:
             return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
@@ -754,12 +749,9 @@ class HierarchicalStructure(Microstructure):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         depth = self._depth_of(grid, depth)
         band = 4.0 * float(grid.spacing.max())
-        data = np.empty(grid.shape, dtype=np.float32)
-        step = max(1, _CHUNK // (grid.shape[0] * grid.shape[1]))
-        for k0 in range(0, grid.shape[2], step):
-            k1 = min(grid.shape[2], k0 + step)
-            values = self.level_set_at(grid.center_points(k0, k1), band, depth)
-            data[:, :, k0:k1] = values.reshape(grid.shape[0], grid.shape[1], k1 - k0)
+        data = self._at_centres(
+            grid, lambda p: self.level_set_at(p, band, depth), np.float32, _CHUNK
+        )
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     # -- description --------------------------------------------------------------------------

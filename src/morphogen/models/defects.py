@@ -67,7 +67,7 @@ from morphogen.seeding import SeedLike, make_rng
 SITES = ("bulk", "faces", "edges", "vertices")
 VOID, GRAIN, PRECIPITATE, FILM = 0, 1, 2, 3
 #: Points processed at once
-_CHUNK = 1 << 19
+_CHUNK = 1 << 17
 
 
 @dataclass(frozen=True)

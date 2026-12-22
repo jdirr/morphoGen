@@ -298,6 +298,17 @@ def test_apple_and_pear_tissues():
     assert np.mean(ph[stone] == SCLEREID_WALL) > np.mean(ph[~stone] == WALL)
 
 
+def test_a_large_image_of_a_tissue_is_made_by_blocks(monkeypatch):
+    """The faces about a point take a kilobyte: those of all the voxels are not kept at once."""
+    blocks = []
+    phases_at = FruitTissueStructure.phases_at
+    monkeypatch.setattr(FruitTissueStructure, "phases_at",
+                        lambda self, p: blocks.append(len(p)) or phases_at(self, p))  # fmt: skip
+    micro = FruitTissue(cell_size=60.0).generate(mg.Domain.cube(200.0), seed=1)
+    micro.voxelize(shape=64)
+    assert sum(blocks) == 64**3 and max(blocks) <= 1 << 17
+
+
 def test_turgid_tissue_against_the_mean_of_its_membranes():
     """The affine moduli of an isotropic network of walls: the mean over the directions of the
     energy of membranes stretched by an isochoric shear, and of their tension turned by it."""

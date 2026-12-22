@@ -59,7 +59,7 @@ from morphogen.orientations import euler_to_matrix, matrix_to_euler, random_orie
 
 KINDS = ("grain", "lamellar", "laths", "plates")
 #: Points processed at once
-_CHUNK = 1 << 19
+_CHUNK = 1 << 17
 
 
 def _wrap(d: np.ndarray, lengths: np.ndarray, periodic: bool) -> np.ndarray:

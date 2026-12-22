@@ -395,7 +395,8 @@ class Microstructure(ABC):
 
     def _at_centres(self, grid: Grid, values_of, dtype=None, points: int = 1 << 20) -> np.ndarray:
         """``values_of(points)`` at the centres of the voxels of ``grid``, by layers of about
-        ``points`` of them (``dtype``: that of the values by default)."""
+        ``points`` of them: many for compiled functions, whose threads take time to start, fewer
+        for those that keep much of each point (``dtype``: that of the values by default)."""
         nx, ny, nz = (int(n) for n in grid.shape)
         step = max(1, points // max(1, nx * ny))
         out = None

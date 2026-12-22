@@ -312,33 +312,13 @@ class ChocolateStructure(Microstructure):
 
     # -- grids ---------------------------------------------------------------------------------
 
-    def _on_grid(self, grid: Grid, what: str, phase: int | None = None, band: float = 0.0):
-        n = int(np.prod(grid.shape))
-        dtype = {"phase": np.uint8, "label": np.int32, "function": np.float32}[what]
-        out = np.empty(n, dtype=dtype)
-        pts_all = None
-        nx, ny, nz = (int(v) for v in grid.shape)
-        step = max(1, _CHUNK // max(nx * ny, 1))
-        flat = out.reshape(nx, ny, nz)
-        for k0 in range(0, nz, step):
-            k1 = min(nz, k0 + step)
-            pts_all = grid.center_points(k0, k1)
-            if what == "phase":
-                values = self.phases_at(pts_all)
-            elif what == "label":
-                values = self.labels_at(pts_all)
-            else:
-                values = self.phase_level_sets_at(pts_all, band)[phase]
-            flat[:, :, k0:k1] = values.reshape(nx, ny, k1 - k0)
-        return flat
-
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        return self._on_grid(grid, "phase")
+        return self._at_centres(grid, self.phases_at, np.uint8, _CHUNK)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the cells (int32): each particle or bubble with the fat about it."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._on_grid(grid, "label")
+        data = self._at_centres(grid, self.labels_at, np.int32, _CHUNK)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None, grid=None):
@@ -346,7 +326,10 @@ class ChocolateStructure(Microstructure):
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._on_grid(grid, "function", phase, band_of(grid))
+        band = band_of(grid)
+        data = self._at_centres(
+            grid, lambda p: self.phase_level_sets_at(p, band)[phase], np.float32, _CHUNK
+        )
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
@@ -774,15 +757,16 @@ class ChocolateBarStructure(Microstructure):
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
-        data = self.phase_level_sets_at(grid.center_points(), band)[phase]
-        return VoxelImage.from_grid(data.reshape(grid.shape).astype(np.float32), grid,
-                                    name="level_set", metadata=self.image_metadata())  # fmt: skip
+        data = self._at_centres(
+            grid, lambda p: self.phase_level_sets_at(p, band)[phase], np.float32, _CHUNK
+        )
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        return self.phases_at(grid.center_points()).reshape(grid.shape)
+        return self._at_centres(grid, self.phases_at, points=_CHUNK)
 
     # -- measures ------------------------------------------------------------------------------
 

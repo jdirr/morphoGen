@@ -227,7 +227,7 @@ class CellularStructure(Microstructure):
     # -- grids ---------------------------------------------------------------------------------
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        return self._at_centres(grid, self.phases_at, np.uint8)
+        return self._at_centres(grid, self.phases_at, np.uint8, _CHUNK)
 
     @property
     def has_labels(self) -> bool:
@@ -236,7 +236,7 @@ class CellularStructure(Microstructure):
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the cells (int32)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._at_centres(grid, self.cell_of, np.int32)
+        data = self._at_centres(grid, self.cell_of, np.int32, _CHUNK)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None, grid=None):
@@ -246,7 +246,7 @@ class CellularStructure(Microstructure):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
         data = self._at_centres(
-            grid, lambda p: self.phase_level_sets_at(p, band)[phase], np.float32
+            grid, lambda p: self.phase_level_sets_at(p, band)[phase], np.float32, _CHUNK
         )
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
