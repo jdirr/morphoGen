@@ -30,7 +30,7 @@ from morphogen.image import VoxelImage
 from morphogen.kernels.rsa import rsa_insert
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of, distance_outside
+from morphogen.models.implicit import band_of, distance_outside, phases_of
 from morphogen.models.union import PrimitiveUnion, is_union, phase_1_is_union
 from morphogen.primitives import Segments, Spheres
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
@@ -396,13 +396,40 @@ class CoatedStructure(Microstructure):
             out = self.inner.voxelize(grid=grid).data.astype(np.uint8, copy=True)
             out[(out == 1) & (self.bores.voxelize(grid=grid).data == 1)] = self.core_phase
             return out
+        phases, layer = self._layer_on(grid)
+        out, (host, own) = phases.astype(np.uint8, copy=True), self._layer
+        out[(phases == host) & layer] = own
+        return out
+
+    @property
+    def _layer(self) -> tuple[int, int]:
+        """The phase that the layer (or the core) takes the place of, and its own."""
+        return (0, self.phase) if self.side == "outside" else (1, self.core_phase)
+
+    def _layer_on(self, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
+        """The phases of the structure without its layer, and whether each voxel is as near to
+        its phase 1 as the layer (as deep in it as the core)."""
         band = self.thickness + 2.0 * float(np.max(grid.spacing))
         phases, dist = _signed_distance(self.inner, grid, band)
-        out = phases.astype(np.uint8, copy=True)
-        if self.side == "outside":
-            out[(phases == 0) & (dist <= self.thickness)] = self.phase
-        else:
-            out[(phases == 1) & (dist < -self.thickness)] = self.core_phase
+        t = self.thickness
+        return phases, dist <= t if self.side == "outside" else dist < -t
+
+    def _lookup_image(self, spacing: float) -> VoxelImage:
+        grid = self.grid(voxel_size=spacing)
+        return VoxelImage.from_grid(self._layer_on(grid)[1], grid, name="layer")
+
+    def phases_at(self, points, spacing: float | None = None) -> np.ndarray:
+        """Those of the structure inside, at the points; the layer of a structure that is not a
+        union of spheres and segments is that of the voxels of an image of ``spacing`` (see
+        :meth:`Microstructure.phases_at`), whose distances make it."""
+        if phase_1_is_union(self.inner):
+            return super().phases_at(points, spacing)
+        points = self._in_box(points)
+        out = phases_of(self.inner, points, spacing).astype(np.uint8)
+        host, own = self._layer
+        at = np.flatnonzero(out == host)
+        if len(at):
+            out[at[self._voxels_at(points[at], spacing)]] = own
         return out
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

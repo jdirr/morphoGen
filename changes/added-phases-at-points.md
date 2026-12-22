@@ -1,6 +1,7 @@
 `Microstructure.phases_at(points)`: the phase of any point of any structure, that of its voxels.
 The points of a periodic box are taken in all its periods. It is exact where the structure
-answers at points, as nearly all do; the others (`function_tessellation`, a coating of
-other structures than spheres and fibres) are read in an image of their voxels, made once. The
+answers at points, as nearly all do; the rest (a `function_tessellation`, the layer of a
+coating of anything but spheres and fibres) is read in an image of its voxels, made once. The
 lookups of the measures, of the fracture, of the ball-shaped windows, of the graded
-structures and of the hierarchies are now this one.
+structures and of the hierarchies are now this one, and the layer of a sandwich can be filled with
+a coated structure of any kind (a coated gyroid was refused).

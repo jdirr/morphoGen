@@ -338,6 +338,13 @@ def test_a_structure_without_point_queries_is_read_in_an_image_once(caplog):
         "coated: no lookup of its phases at points, read in an image of 32 x 32 x 32 voxels"
     ]
     np.testing.assert_array_equal(found, again)
-    image = micro.voxelize(shape=32).data
+    # the gyroid as it is, and the layer alone as the image has it
+    inside = micro.inner.contains(points)
     index = np.floor(points / 0.25).astype(int)
-    np.testing.assert_array_equal(found, image[index[:, 0], index[:, 1], index[:, 2]])
+    near = micro.voxelize(shape=32).data[index[:, 0], index[:, 1], index[:, 2]] > 0
+    np.testing.assert_array_equal(found, np.where(inside, 1, np.where(near, 2, 0)))
+    # a shell, whose core is read so
+    shell = mg.models.CoatedStructure(micro.domain, micro.inner, 0.3, "inside", 2, 3)
+    deep = shell.voxelize(shape=32).data[index[:, 0], index[:, 1], index[:, 2]] == 3
+    found = shell.phases_at(points, spacing=0.25)
+    np.testing.assert_array_equal(found, np.where(inside, np.where(deep, 3, 1), 0))

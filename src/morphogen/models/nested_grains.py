@@ -65,7 +65,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.affine import AffineStructure
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of, distance_of_voxels, in_phase_1
+from morphogen.models.implicit import band_of, distance_of_voxels, in_phase_1, sampled_spacing
 from morphogen.models.nested import _child_seeds
 from morphogen.models.tessellation import Tessellation, _TessellationModel
 from morphogen.orientations import (
@@ -607,9 +607,7 @@ class NestedGrainStructure(Microstructure):
     # -- discretization ---------------------------------------------------------------------
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        fine = np.asarray(grid.spacing)
-        if max(grid.shape) > 1:  # (the thickness of a single layer is no resolution)
-            fine = fine[np.asarray(grid.shape) > 1]
+        fine = sampled_spacing(grid)
         return self._at_centres(grid, lambda p: self.phases_at(p, fine), np.uint8)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

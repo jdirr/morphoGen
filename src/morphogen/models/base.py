@@ -417,8 +417,8 @@ class Microstructure(ABC):
         to the same image."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
+        if ss < 1:
+            raise ValueError("supersampling must be an integer of at least 1")
         if ss == 1:
             data = self._phases_on(grid)
             return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
@@ -519,7 +519,7 @@ class Microstructure(ABC):
         try:  # (only the signs count: the functions are exact near the interfaces)
             return phase_of_least(self.phase_level_sets_at(points, near))
         except NotImplementedError:
-            return self._voxels_at(points, near if spacing is None else float(np.min(spacing)))
+            return self._voxels_at(points, spacing)
 
     def _in_box(self, points) -> np.ndarray:
         """Points as rows, those outside the box of a periodic domain wrapped into it (the
@@ -535,12 +535,20 @@ class Microstructure(ABC):
         points[out] = self.domain.wrap(points[out])
         return points
 
-    def _voxels_at(self, points: np.ndarray, spacing: float) -> np.ndarray:
-        """The phases of the voxels of an image of the structure that hold points of its box
-        (the nearest ones of points outside it), the image kept for the next points."""
+    def _lookup_image(self, spacing: float) -> VoxelImage:
+        """What the structure is read in at points, on voxels of ``spacing``: its phases."""
+        return self.voxelize(voxel_size=spacing)
+
+    def _voxels_at(self, points: np.ndarray, spacing: float | None = None) -> np.ndarray:
+        """The values, in the image of the structure (:meth:`_lookup_image`), of the voxels
+        that hold points of its box (the nearest ones of points outside it), the image kept
+        for the next points."""
+        if spacing is None:
+            spacing = float(np.max(self.domain.lengths)) / 128.0
+        spacing = float(np.min(spacing))
         images = self.__dict__.setdefault("_lookup_images", {})
         if spacing not in images:
-            images[spacing] = image = self.voxelize(voxel_size=spacing)
+            images[spacing] = image = self._lookup_image(spacing)
             log.info("%s: no lookup of its phases at points, read in an image of %s voxels",
                      self.kind, " x ".join(str(n) for n in image.shape))  # fmt: skip
         image = images[spacing]

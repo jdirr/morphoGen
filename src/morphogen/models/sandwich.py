@@ -95,7 +95,13 @@ from morphogen.models.base import (
     register,
     register_kind,
 )
-from morphogen.models.implicit import band_of, functions_at, phases_of, point_functions
+from morphogen.models.implicit import (
+    band_of,
+    functions_at,
+    phases_of,
+    point_functions,
+    sampled_spacing,
+)
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
 #: The tilings of the tiles of a layer
@@ -493,7 +499,7 @@ class SandwichStructure(Microstructure):
     def _phases_on(self, grid: Grid) -> np.ndarray:
         a = self.axis
         b, c = self.plane_axes
-        centres = self._centres(grid)
+        centres, fine = self._centres(grid), sampled_spacing(grid)
         out = np.full((grid.shape[a], grid.shape[b], grid.shape[c]), self.outside, np.uint8)
         k = self._layer_at(self._along(np.asarray(centres[a], dtype=float)))
         u, v = np.meshgrid(centres[b], centres[c], indexing="ij")
@@ -515,7 +521,8 @@ class SandwichStructure(Microstructure):
                 pts[..., a] = self._along(np.asarray(centres[a], dtype=float)[group])[:, None, None]
                 pts[..., b] = u[None]
                 pts[..., c] = v[None]
-                out[group] = self._model_phases(i, pts.reshape(-1, 3)).reshape(pts.shape[:3])
+                phases = self._model_phases(i, pts.reshape(-1, 3), fine)
+                out[group] = phases.reshape(pts.shape[:3])
         return np.moveaxis(out, 0, a)
 
     # -- implicit functions ---------------------------------------------------------------

@@ -34,15 +34,10 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.boolean import BooleanSpheres
-from morphogen.models.implicit import band_of, phases_of
+from morphogen.models.implicit import band_of, phases_of, sampled_spacing
 from morphogen.models.nested import _child_seeds
 from morphogen.models.stit import CELL_INITIALS, StitStructure, StitTessellation
 from morphogen.seeding import SeedLike, make_rng
-
-#: The realizations without point queries (a coating made by distances between voxels) are read
-#: in images of the boxes of their cells: at most this number of voxels along the longest edge
-#: of the box of the mosaic, whatever the number of cells, and 128 along that of each cell
-_RESOLUTION = 256
 
 
 @register_kind
@@ -67,19 +62,31 @@ class HierarchicalMosaicStructure(Microstructure):
         """0, 1 and the other phases of the realizations."""
         return sorted({0, 1}.union(*(m.implicit_phases() for m in self.inner)))
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing: float | None = None) -> np.ndarray:
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         cells = np.asarray(self.outer.cells_at(pts), dtype=np.int64)
         out = np.zeros(len(pts), dtype=np.uint8)
-        finest = float(np.max(self.domain.lengths)) / _RESOLUTION
+        # what is not known at points (a coating made by distances between voxels) is read in
+        # images of the boxes of the cells: all of one spacing, whatever the size of the cells,
+        # so that their cost is about that of one image of the mosaic
+        near = float(np.max(self.domain.lengths)) / 128.0
+        spacing = near if spacing is None else min(near, float(np.min(spacing)))
         for c in np.unique(cells):
-            at, micro = cells == c, self.inner[int(c)]
-            spacing = max(finest, float(np.max(micro.domain.lengths)) / 128.0)
-            out[at] = phases_of(micro, pts[at], spacing)
+            at = cells == c
+            out[at] = phases_of(self.inner[int(c)], pts[at], spacing)
         return out
 
     def contains(self, points) -> np.ndarray:
         return self.phases_at(points) == 1
+
+    def _located(self, points) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Points as rows, their cells and their distances to the walls of these."""
+        if not isinstance(self.outer, StitStructure):
+            raise NotImplementedError("hierarchical_mosaic: no level sets in the cells of a STIT "
+                                      "started from others (tessellation, initial: voronoi or "
+                                      "dead_leaves), whose walls have no distance")  # fmt: skip
+        pts = np.asarray(points, dtype=float).reshape(-1, 3)
+        return (pts, *self.outer._locate(pts))
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The functions of the phases at points: in each cell, those of the realization of
@@ -88,12 +95,7 @@ class HierarchicalMosaicStructure(Microstructure):
         distance to the boundary of the phase (zero on the walls, whatever the phases on
         their two sides). NotImplementedError where the tessellation has no distance to its
         walls (a STIT started from cells: ``initial: voronoi`` or ``dead_leaves``)."""
-        if not isinstance(self.outer, StitStructure):
-            raise NotImplementedError("hierarchical_mosaic: no level sets in the cells of a STIT "
-                                      "started from others (tessellation, initial: voronoi or "
-                                      "dead_leaves), whose walls have no distance")  # fmt: skip
-        pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        cells, wall = self.outer._locate(pts)
+        pts, cells, wall = self._located(points)
         out = {k: wall.copy() for k in self.implicit_phases()}  # (positive: not of the cell)
         for c in np.unique(cells):
             at, micro = cells == c, self.inner[int(c)]
@@ -106,8 +108,17 @@ class HierarchicalMosaicStructure(Microstructure):
         return out
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """The function of phase 1 (:meth:`phase_level_sets_at`)."""
-        return self.phase_level_sets_at(points, reach)[1]
+        """The function of phase 1 (:meth:`phase_level_sets_at`), which the cells may know when
+        they do not know those of all their phases (a coated TPMS)."""
+        pts, cells, out = self._located(points)
+        for c in np.unique(cells):
+            at, micro = cells == c, self.inner[int(c)]
+            phases = micro.implicit_phases()
+            if phases == [1]:  # the whole cell
+                out[at] = -out[at]
+            elif 1 in phases:
+                out[at] = np.clip(micro.level_set_at(pts[at], reach), -out[at], out[at])
+        return out
 
     def phase_level_set(
         self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
@@ -118,16 +129,21 @@ class HierarchicalMosaicStructure(Microstructure):
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
-        data = self._at_centres(
-            grid, lambda p: np.clip(self.phase_level_sets_at(p, band)[phase], -band, band)
-        )
+
+        def function(p):
+            if phase == 1:
+                return self.level_set_at(p, band)
+            return self.phase_level_sets_at(p, band)[phase]
+
+        data = self._at_centres(grid, lambda p: np.clip(function(p), -band, band))
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        return self._at_centres(grid, self.phases_at)
+        fine = sampled_spacing(grid)
+        return self._at_centres(grid, lambda p: self.phases_at(p, fine))
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The cell of each voxel."""

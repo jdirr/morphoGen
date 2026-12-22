@@ -52,7 +52,7 @@ from scipy import ndimage
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
-from morphogen.models.implicit import band_of, phases_of, point_functions
+from morphogen.models.implicit import band_of, phases_of, point_functions, sampled_spacing
 from morphogen.orientations import euler_to_matrix
 
 #: Relative size of the off-diagonal entries of ``A`` below which its principal axes are
@@ -299,9 +299,7 @@ class AffineStructure(Microstructure):
             data = image.data
         else:
             box = self.inner.domain
-            # (the thickness of a section, one voxel, is not its resolution)
-            spacing = [h for h, n in zip(grid.spacing, grid.shape, strict=True) if n > 1]
-            h = float(min(spacing or grid.spacing)) / float(self.anisotropy.principal.max())
+            h = float(sampled_spacing(grid).min()) / float(self.anisotropy.principal.max())
             ref = Grid.for_domain(box, voxel_size=np.minimum(h, box.lengths))
             image = getattr(self.inner, method)(grid=ref, **kwargs)
 

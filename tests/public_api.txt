@@ -7673,7 +7673,7 @@ morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure.level_set_at(se
 morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure.n_cells
 morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure.phases_at(self, points)
+morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure.phases_at(self, points, spacing=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure.summary(self)
 morphogen.models.hierarchy.Branch(at, level, part)
 morphogen.models.hierarchy.Branch.from_dict(cls, data)
@@ -7786,6 +7786,7 @@ morphogen.models.implicit.ordered_cover(shape, band, objects, n_parts)
 morphogen.models.implicit.phase_of_least(functions)
 morphogen.models.implicit.phases_of(micro, points, spacing=None)
 morphogen.models.implicit.point_functions(micro)
+morphogen.models.implicit.sampled_spacing(grid)
 morphogen.models.implicit.smoothed(cells, sigma, periodic)
 morphogen.models.implicit.solid_phases_of(part, solid=None)
 morphogen.models.implicit.steepest(cells, spacing)
@@ -8180,6 +8181,7 @@ morphogen.models.nested.CoatedStructure.level_set_at(self, points, reach=inf)
 morphogen.models.nested.CoatedStructure.lipschitz
 morphogen.models.nested.CoatedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.nested.CoatedStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.nested.CoatedStructure.phases_at(self, points, spacing=None)
 morphogen.models.nested.CoatedStructure.pointwise
 morphogen.models.nested.CoatedStructure.solid_phases
 morphogen.models.nested.CoatedStructure.summary(self)

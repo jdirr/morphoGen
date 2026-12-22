@@ -200,13 +200,18 @@ def functions_of_shares(shares, phases, slope: float, reach: float = np.inf) -> 
 BAND = 4.0
 
 
+def sampled_spacing(grid: Grid) -> np.ndarray:
+    """The spacings of a grid along the axes that it samples with more than one voxel: the
+    thickness of a slab of one voxel, the plane of a section, is no resolution (those of the
+    three axes for a single voxel)."""
+    spacing, sampled = np.asarray(grid.spacing, dtype=float), np.array(grid.shape) > 1
+    return spacing[sampled] if sampled.any() else spacing
+
+
 def band_of(grid: Grid) -> float:
-    """The band of a grid: :data:`BAND` times its largest spacing, along the axes that it
-    samples with more than one voxel (a slab one voxel thick, the plane of a section, has
-    the band of the volume it is cut from)."""
-    spacing = np.asarray(grid.spacing, dtype=float)
-    sampled = np.array(grid.shape) > 1
-    return BAND * float(spacing[sampled].max() if sampled.any() else spacing.max())
+    """The band of a grid: :data:`BAND` times its largest spacing, of those that it samples (a
+    section has the band of the volume it is cut from)."""
+    return BAND * float(sampled_spacing(grid).max())
 
 
 def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float = math.inf):

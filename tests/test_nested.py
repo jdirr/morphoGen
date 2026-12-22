@@ -181,9 +181,9 @@ def test_the_phases_of_the_structure_inside(layer, inner):
 
 
 def test_the_cells_of_a_mosaic_read_in_images():
-    """Cells filled with coated gyroids, whose layer is made by distances between voxels: each
-    is read in an image of its box, no finer than a 256th of the mosaic (128 voxels per edge
-    for each of 263 cells took 45 s), and that changes few voxels."""
+    """Cells filled with coated gyroids: the gyroids are known at points; the layers, made by
+    distances between voxels, are read in images of the boxes of the cells, of one spacing
+    whatever their number (128 voxels per edge for each of 263 cells took 45 s)."""
     gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3}
     model = mg.models.model_from_config({
         "type": "hierarchical_mosaic", "parameter": "thickness",
@@ -192,17 +192,39 @@ def test_the_cells_of_a_mosaic_read_in_images():
         "law": {"type": "uniform", "low": 0.3, "high": 0.5}})  # fmt: skip
     micro = model.generate(mg.Domain.cube(8.0, periodic=False), seed=1)
     grid = mg.Grid.for_domain(micro.domain, shape=24)
-    image = micro.voxelize(grid=grid).data
-    cells = micro.labels(grid=grid).data
+    image, points = micro.voxelize(grid=grid).data.ravel(), grid.center_points()
+    cells = micro.labels(grid=grid).data.ravel()
     assert micro.pointwise and set(np.unique(image)) == {0, 1, 2}
-    changed = 0
+    read, changed = 0, 0
     for c in np.unique(cells):
         inner, at = micro.inner[c], cells == c
-        ((spacing, _),) = inner.__dict__["_lookup_images"].items()
-        assert spacing >= 8.0 / 256
-        alone = inner.phases_at(grid.center_points()[at.ravel()])
-        changed += np.count_nonzero(alone != image[at])
-    assert micro.n_cells > 20 and changed < 0.03 * image.size
+        np.testing.assert_array_equal(image[at] == 1, inner.contains(points[at]))
+        ((spacing, voxels),) = inner.__dict__["_lookup_images"].items()
+        assert spacing == 8.0 / 128
+        read += voxels.data.size
+        changed += np.count_nonzero(inner.phases_at(points[at]) != image[at])
+    assert micro.n_cells > 20 and read < 4 * 128**3 and changed < 0.02 * image.size
+    # the function of the gyroids is known alone, without those of the other phases
+    for solid in (micro.level_set(grid=grid), micro.phase_level_set(1, grid=grid)):
+        np.testing.assert_array_equal(solid.data.ravel() < 0, image == 1)
+    with pytest.raises(NotImplementedError):
+        micro.phase_level_set(2, grid=grid)
+    # the thickness of a section is not the size of its voxels
+    flat = mg.Grid(mg.Domain((8.0, 8.0, 1e-4), periodic=False), (24, 24, 1))
+    assert set(np.unique(micro.voxelize(grid=flat).data)) == {0, 1, 2}
+
+
+@pytest.mark.parametrize("model", [
+    {"type": "coating", "model": {"type": "tpms", "surface": "gyroid", "cell_size": 4.0,
+                                  "volume_fraction": 0.3}, "thickness": 0.3},
+    {"type": "fractal_sponge"},
+], ids=lambda model: model["type"])  # fmt: skip
+def test_any_number_of_samples(model):
+    """The partial volume of the phase 1 in a voxel, from as many samples as wanted."""
+    micro = mg.models.model_from_config(model).generate(mg.Domain.cube(8.0), seed=1)
+    fine = micro.voxelize(shape=56).data.reshape(8, 7, 8, 7, 8, 7)
+    partial = micro.voxelize(shape=8, supersampling=7).data
+    np.testing.assert_allclose(partial, (fine == 1).mean(axis=(1, 3, 5)), atol=1e-6)
 
 
 @pytest.mark.parametrize("option, side", [("phase", "outside"), ("core_phase", "inside")])
