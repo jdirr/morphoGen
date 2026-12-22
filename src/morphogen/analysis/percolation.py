@@ -1092,7 +1092,7 @@ def percolation_anisotropy(
     the other phase: thresholds ``inf`` across them). For instance, for fibres aligned
     along x::
 
-        from morphogen.config import model_from_config
+        from morphogen.models.base import model_from_config
         from morphogen.domain import Domain
 
         domain = Domain(size=12.0)

@@ -136,12 +136,12 @@ def test_configuration_and_homogenize(tmp_path):
         "paths": paths,
         "ntfa": {"training": paths, "modes": 3, "save": "model.npz"},
     }
-    spec = config._homogenization(data, tmp_path)
+    spec = config._properties._homogenization(data, tmp_path)
     assert spec.ntfa["modes"] == 3 and spec.ntfa["save"] == str(tmp_path / "model.npz")
     with pytest.raises(config.ConfigError, match="paths to follow"):
-        config._homogenization({**data, "paths": {}})
+        config._properties._homogenization({**data, "paths": {}})
     with pytest.raises(config.ConfigError, match=r"ntfa.modes"):
-        config._homogenization({**data, "ntfa": {"training": paths, "modes": 0}})
+        config._properties._homogenization({**data, "ntfa": {"training": paths, "modes": 0}})
     out = homogenize(
         _sphere(10),
         COMPOSITE,

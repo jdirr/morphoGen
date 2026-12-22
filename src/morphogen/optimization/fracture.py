@@ -615,15 +615,9 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     when the run is started again), with
     ``seed``, ``jobs`` and ``outputs`` (``directory``, ``name``, ``image``, ``density``):
     the page *Configuration* of the documentation shows one."""
-    from morphogen.config import (
-        ConfigError,
-        _check_keys,
-        _file,
-        _floats,
-        _list_of,
-        _mapping,
-        _read_source,
-    )
+    from morphogen.config import ConfigError
+    from morphogen.config._checks import _check_keys, _file, _floats, _list_of, _mapping
+    from morphogen.config._files import _read_source
 
     data, base = _read_source(source, base_dir, "fracture_design")
     _check_keys(

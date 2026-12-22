@@ -60,7 +60,9 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.config import ConfigError, _check_keys, _file, _mapping, _read_source
+from morphogen.config import ConfigError
+from morphogen.config._checks import _check_keys, _file, _mapping
+from morphogen.config._files import _read_source
 from morphogen.units import known_unit
 
 TOP = {

@@ -404,7 +404,7 @@ def test_a_run_records_its_materials_of_the_library(tmp_path):
     assert record["0"]["name"] == {"fibre": "carbon_as4", "matrix": "epoxy_3501_6"}
     assert "hexagonal" in record["0"]["material"] and list(record) == ["0"]
     # the sound of panels takes the units of the materials of the library
-    from morphogen.config import _sound
+    from morphogen.config._plates import _sound
 
     materials = materials_from_config({"units": "MPa", 0: "aluminium_6061_t6"})
     sound = _sound(None, ["plate_sound"], materials, "MPa")

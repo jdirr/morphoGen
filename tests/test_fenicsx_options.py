@@ -44,6 +44,6 @@ def problem_loading():
 
 def test_configuration_accepts_fenicsx():
     data = {"materials": {0: {"young": 1.0, "poisson": 0.3}}, "solver": "fenicsx"}
-    assert config._homogenization(data).solver == "fenicsx"
+    assert config._properties._homogenization(data).solver == "fenicsx"
     with pytest.raises(config.ConfigError, match="fenicsx"):
-        config._homogenization({**data, "solver": "petsc"})
+        config._properties._homogenization({**data, "solver": "petsc"})

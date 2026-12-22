@@ -95,8 +95,8 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import to_jsonable
-from morphogen.config import (
-    ConfigError,
+from morphogen.config import ConfigError
+from morphogen.config._checks import (
     _check_keys,
     _file,
     _float,
@@ -104,8 +104,8 @@ from morphogen.config import (
     _items,
     _list_of,
     _mapping,
-    _read_source,
 )
+from morphogen.config._files import _read_source
 
 #: The keys of the section ``structure`` and of its parts
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",

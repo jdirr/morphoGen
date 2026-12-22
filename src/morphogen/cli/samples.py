@@ -8,7 +8,8 @@ from pathlib import Path
 
 def read_section(path, name: str) -> dict:
     """The mapping of a file of the command line: its section ``name``, or the file itself."""
-    from morphogen.config import _mapping, read_config_file
+    from morphogen.config import read_config_file
+    from morphogen.config._checks import _mapping
 
     loaded = read_config_file(path)
     return _mapping(f"{path}: {name}", loaded.get(name, loaded))
@@ -19,7 +20,7 @@ def material_spec(args) -> dict:
     behaviours and the files of materials relative to it) and ``--material`` (on the
     command line), with the ``--units`` of the values of the library of materials and the
     files of materials of ``--material-library``."""
-    from morphogen.config import _mfront_paths
+    from morphogen.config._files import _mfront_paths
 
     spec = {}
     if args.materials:

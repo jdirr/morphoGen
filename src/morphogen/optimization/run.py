@@ -65,15 +65,9 @@ import numpy as np
 
 from morphogen import io
 from morphogen._utils import as_triplet, to_jsonable
-from morphogen.config import (
-    ConfigError,
-    _check_keys,
-    _file,
-    _float,
-    _list_of,
-    _mapping,
-    _read_source,
-)
+from morphogen.config import ConfigError
+from morphogen.config._checks import _check_keys, _file, _float, _list_of, _mapping
+from morphogen.config._files import _read_source
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
 from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density

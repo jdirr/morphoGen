@@ -1267,7 +1267,7 @@ def test_learned_laws_elsewhere(plastic_data):
     """A learned law where the other inelastic behaviours go: the point bulk of the crack
     solvers, files relative to the configuration, the MFront exports (its source:
     test_learning_mfront.py)."""
-    from morphogen.config import _mfront_paths
+    from morphogen.config._files import _mfront_paths
     from morphogen.fracture.bulk import nonlinear_materials
     from morphogen.io.mfront import mfront_source
 

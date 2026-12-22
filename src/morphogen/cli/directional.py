@@ -12,7 +12,7 @@ from morphogen._utils import to_jsonable
 
 def _tensor_file(path: Path):
     """The tensor of a file: .json (a matrix, or a mapping of them), .npy, .txt or .csv."""
-    from morphogen.config import _file_content
+    from morphogen.config._files import _file_content
 
     ext = path.suffix.lower()
     if ext == ".json":

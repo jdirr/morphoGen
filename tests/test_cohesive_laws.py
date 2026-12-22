@@ -296,7 +296,8 @@ def test_laws_by_name():
 def test_laws_in_the_configuration():
     """The configuration of a cell checks the new laws: the variant a name, ``r`` of 0 or
     more, the strength and the energy required."""
-    from morphogen.config import ConfigError, _interface_law
+    from morphogen.config import ConfigError
+    from morphogen.config._inelastic import _interface_law
 
     law = _interface_law("cell", {"law": "xu_needleman", "strength": 5, "energy": 0.01,
                                   "variant": "modified", "r": 0})  # fmt: skip

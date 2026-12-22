@@ -31,10 +31,11 @@ from morphogen.analysis.percolation import (
     _tally,
     family_from_config,
 )
-from morphogen.config import ConfigError, model_from_config
+from morphogen.config import ConfigError
 from morphogen.domain import Domain
 from morphogen.image import VoxelImage
 from morphogen.models import BooleanSpheres
+from morphogen.models.base import model_from_config
 
 
 def site(n):

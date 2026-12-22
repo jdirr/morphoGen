@@ -318,7 +318,8 @@ def test_the_configuration_of_the_collapse(tmp_path):
     """``homogenization.collapse``: the strengths and the resultants of the property
     'plate_collapse' (by default the yield stresses of the plasticity of the materials and
     the six resultants), its entries; a phase without a strength refused."""
-    from morphogen.config import ConfigError, _entry_names, load_config
+    from morphogen.config import ConfigError, load_config
+    from morphogen.config._studies import _entry_names
 
     plastic = {0: {"young": 10.0, "poisson": 0.3, "plasticity": {"yield": 0.02}},
                1: {"young": 40.0, "poisson": 0.3, "plasticity": {"yield": 0.05}}}  # fmt: skip

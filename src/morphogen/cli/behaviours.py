@@ -68,7 +68,9 @@ def learn_options(p) -> None:
 def cmd_learn(args) -> int:
     """A behaviour learned from data (:mod:`morphogen.learning`) of a configuration file:
     the data, the training, the errors, the file of the model."""
-    from morphogen.config import _check_kind, _mapping, read_config_file
+    from morphogen.config import read_config_file
+    from morphogen.config._checks import _mapping
+    from morphogen.config._files import _check_kind
     from morphogen.learning import learn
 
     path = Path(args.config)
@@ -162,7 +164,8 @@ def _behaviour_tests(items, args) -> list:
     """The tests of ``morphogen behaviour fit|discover``: data files (the options of the
     command read them) or configuration files listing tests."""
     from morphogen.behaviours import Experiment
-    from morphogen.config import SUFFIXES, _file_content
+    from morphogen.config import SUFFIXES
+    from morphogen.config._files import _file_content
 
     out = []
     for item in items:

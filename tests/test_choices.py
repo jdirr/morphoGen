@@ -169,7 +169,7 @@ def test_every_format_of_an_image_is_written(tmp_path):
     from morphogen.optimization import fracture, run
 
     image = VoxelImage(np.zeros((2, 3, 4), dtype=np.uint8), spacing=(1.0, 1.0, 1.0))
-    for formats in (config.IMAGE_FORMATS, run.IMAGE_FORMATS, fracture.IMAGE_FORMATS):
+    for formats in (config._exports.IMAGE_FORMATS, run.IMAGE_FORMATS, fracture.IMAGE_FORMATS):
         assert set(formats) - {"tiff"} == set(io.IMAGE_FORMATS)
         for fmt in formats:
             io.save_image(image, tmp_path / f"image.{fmt}")
