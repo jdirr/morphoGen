@@ -202,13 +202,9 @@ class _Phases:
     def at(self, points) -> np.ndarray:
         if self.image is not None:
             return _nearest_voxel(self.image, points)
-        if self.functions:
-            from morphogen.morphology.measures import phases_at
+        from morphogen.models.implicit import phases_of
 
-            return np.asarray(phases_at(self.structure, points), dtype=np.int64)
-        from morphogen.rve.spherical import phases_at
-
-        return phases_at(self.structure, points)
+        return phases_of(self.structure, points)
 
     def deepest(self, points, reach: float):
         """The phase of the smallest function at each point and how deep in it the point

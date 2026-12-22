@@ -11,7 +11,7 @@ import math
 import numpy as np
 import pytest
 
-from morphogen.domain import Domain
+from morphogen.domain import Domain, Grid
 from morphogen.fracture import lefm
 from morphogen.fracture.ductile import _problem, propagate_ductile, transfer_state
 from morphogen.fracture.mixed import KinkedCrack, propagate_kinked, solve_crack, through_voids
@@ -106,6 +106,40 @@ def test_crack_meshes_of_a_morphology():
     assert lefm.without_voids(lefm.with_phases(plain, discs), [1]).n_elements < plain.n_elements
     with pytest.raises(ValueError, match="falls apart"):  # the matrix void: two discs apart
         lefm.without_voids(lefm.with_phases(plain, discs), [0])
+
+
+def test_crack_meshes_of_three_phases():
+    """The elements take the phases of a polycrystal of three, and those of a periodic
+    composite of three phases in all the periods that a plate spans; a mesh that follows the
+    interfaces is refused (its level set is that of the phase 1 alone)."""
+    from morphogen.fracture.toughness import Toughness
+    from morphogen.models import Coating, Voronoi
+
+    plate = Domain(size=(8.0, 8.0, 1.0), periodic=True)
+    crack = KinkedCrack(((0.0, 4.0, 0.0), (2.0, 4.0, 0.0)))
+    grains = Voronoi(n_cells=40, phase_fractions=(0.3, 0.3, 0.4)).generate(plate, seed=1)
+    disks = {"type": "hardcore_spheres", "radius": 0.9, "volume_fraction": 0.2}
+    coated = Coating(model=disks, thickness=0.4).generate(
+        Domain(size=(8.0, 8.0, 4.0), periodic=True), seed=1
+    )
+    cell = Grid.for_domain(Domain(size=(8.0, 8.0, 1.0), periodic=False), voxel_size=0.1)
+    for micro, periods in ((grains, 1), (coated, 2)):
+        mesh = lefm.crack_mesh((0.0, 0.0, 0.0), (8.0 * periods, 8.0, 1.0), crack, 0.8,
+                               morphology=micro)  # fmt: skip
+        centroids = mesh.nodes[mesh.elements[:, :4]].mean(axis=1)
+        expected = np.bincount(micro.voxelize(grid=cell).data.ravel(), minlength=3) / 64000
+        assert expected.min() > 0.05
+        volumes = np.abs(mesh.volumes())
+        for period in range(periods):
+            here = np.floor(centroids[:, 0] / 8.0) == period
+            found = np.bincount(mesh.phase[here], weights=volumes[here], minlength=3)
+            np.testing.assert_allclose(found / found.sum(), expected, atol=0.03)
+        assert np.array_equal(mesh.phase, micro.phases_at(centroids))
+        toughness = Toughness({0: 1.0, 1: 2.0, 2: 3.0}, morphology=micro)
+        assert np.array_equal(toughness.phases_at(centroids), mesh.phase)
+        with pytest.raises(ValueError, match="phases 0 and 1 only"):
+            lefm.crack_mesh(plate.lower, plate.upper, crack, 0.8, morphology=micro,
+                            conforming=True)  # fmt: skip
 
 
 @pytest.mark.slow

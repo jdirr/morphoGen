@@ -432,12 +432,10 @@ class SandwichStructure(Microstructure):
         return table
 
     def _model_phases(self, i: int, points: np.ndarray) -> np.ndarray:
-        from morphogen.models.graded import _phases_of
-
         part = self.parts[i]
         if self.domain.periodic:  # the plane wrapped into the box of the layer
             points = part.domain.wrap(points)
-        return self._table(i)[np.asarray(_phases_of(part, points), dtype=np.uint8)]
+        return self._table(i)[part.phases_at(points)]
 
     def phases_at(self, points) -> np.ndarray:
         """The phase at points of space."""

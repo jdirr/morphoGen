@@ -65,7 +65,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.affine import AffineStructure
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of
+from morphogen.models.implicit import band_of, phases_of
 from morphogen.models.nested import _child_seeds, _edt, _supersampled
 from morphogen.models.tessellation import Tessellation, _TessellationModel
 from morphogen.orientations import (
@@ -297,7 +297,6 @@ class NestedGrainStructure(Microstructure):
             self.parents = np.arange(n, dtype=np.int64)
             self.first = np.arange(n + 1)
         self._trees: dict[int, tuple] = {}
-        self._inner_voxels: dict = {}
         self._filled_cells = np.isin(self.cells.tessellation.cell_phases, self.filled_phases)
         self._pieces: tuple | None = None
         self._planes: list | None = None
@@ -580,25 +579,11 @@ class NestedGrainStructure(Microstructure):
         return phases, boundary
 
     def _inner_contains(self, q, spacing=None) -> np.ndarray:
-        """Whether the points of the inner realization are in its phase 1: its point
-        queries, else the nearest voxel of an image of it (as fine as ``spacing``)."""
-        box = self.inner.domain
-        if box.periodic:
-            q = box.wrap(q)
-        try:
-            return np.asarray(self.inner.contains(q), dtype=bool).reshape(-1)
-        except NotImplementedError:
-            pass
-        h = float(np.min(spacing)) if spacing is not None else None
-        if h is None:
-            h = float(np.max(box.lengths)) / _INNER_RESOLUTION
-        if h not in self._inner_voxels:
-            self._inner_voxels[h] = self.inner.voxelize(voxel_size=h)
-        image = self._inner_voxels[h]
-        index = np.floor((q - np.asarray(image.origin)) / np.asarray(image.spacing)).astype(int)
-        n = np.asarray(image.shape)
-        index = np.mod(index, n) if box.periodic else np.clip(index, 0, n - 1)
-        return image.data[index[:, 0], index[:, 1], index[:, 2]] == 1
+        """Whether the points of the inner realization are in its phase 1 (without point
+        queries, in an image of it as fine as ``spacing``)."""
+        if spacing is None:
+            spacing = np.max(self.inner.domain.lengths) / _INNER_RESOLUTION
+        return phases_of(self.inner, q, float(np.min(spacing))) == 1
 
     def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase at each point (uint8): that of its grain, its boundary phase, or the

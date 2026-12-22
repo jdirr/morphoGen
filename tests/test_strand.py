@@ -19,6 +19,7 @@ from morphogen.models.strand import (
     same_lay_distance,
     solve_strand,
 )
+from morphogen.morphology import volume_fraction
 
 CROSS = [
     {"wires": 1, "radius": 0.53},
@@ -122,6 +123,8 @@ def test_distances_and_fractions():
     assert float(np.mean(image.data > 0)) == pytest.approx(theory["volume_fraction"], rel=5e-3)
     core = float(np.mean(image.data == 1))
     assert core == pytest.approx(math.pi * 0.53**2 / 36.0, rel=0.06)  # 16 voxels across
+    exact = volume_fraction(micro, 1)  # the exact measures of a structure of polylines
+    assert exact.value == pytest.approx(math.pi * 0.53**2 / 36.0, abs=4.0 * exact.error)
     assert theory["wires"] == 19 and micro.summary()["status"] == ["core", "closed", "closed"]
 
 

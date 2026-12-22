@@ -162,46 +162,13 @@ class Toughness:
         return self.interfaces.get((min(int(a), int(b)), max(int(a), int(b))))
 
     def phases_at(self, points) -> np.ndarray:
-        """The phases of the ``morphology`` at points (rows): its point queries, or a voxel
-        image of it made once (:func:`~morphogen.fracture.lefm.phases_at`)."""
+        """The phases of the ``morphology`` at points (rows;
+        :func:`~morphogen.fracture.lefm.phases_at`)."""
+        from morphogen.fracture.lefm import phases_at
+
         if self.morphology is None:
             raise ValueError("Toughness: no morphology")
-        lookup = self.__dict__.get("_lookup")
-        if lookup is None:
-            lookup = _phase_function(self.morphology)
-            object.__setattr__(self, "_lookup", lookup)
-        return np.asarray(lookup(np.atleast_2d(np.asarray(points, dtype=float))), dtype=np.int64)
-
-
-def _phase_function(morphology):
-    """The phases of a morphology at points: a function of points, the point queries of a
-    two-phase microstructure, or a voxel image of another made once (as
-    :func:`~morphogen.fracture.lefm.phases_at`)."""
-    from morphogen.fracture.lefm import phases_at
-
-    if callable(morphology) and not hasattr(morphology, "domain"):
-        return morphology
-    names = getattr(morphology, "phase_names", None) or {0: "0", 1: "1"}
-    if set(names) <= {0, 1}:
-        try:
-            morphology.contains(np.asarray(morphology.domain.lower, dtype=float)[None])
-            return lambda points: phases_at(morphology, points)
-        except NotImplementedError:
-            pass
-    lengths = np.asarray(morphology.domain.lengths, dtype=float)
-    image = morphology.voxelize(voxel_size=float(lengths.max()) / 128.0)
-    data = np.asarray(image.data)
-    if data.dtype.kind not in "iub":
-        raise ValueError("Toughness: the morphology gives no phase image")
-    origin = np.asarray(image.origin, dtype=float)
-    steps = np.asarray(image.spacing, dtype=float)
-    shape = np.asarray(data.shape)
-
-    def lookup(points):
-        index = np.clip(np.floor((points - origin) / steps).astype(np.int64), 0, shape - 1)
-        return data[index[:, 0], index[:, 1], index[:, 2]]
-
-    return lookup
+        return phases_at(self.morphology, points)
 
 
 def kinked_factors(k1, k2, angle):

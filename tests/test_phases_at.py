@@ -89,6 +89,42 @@ def test_phases_of_every_structure(case):
     assert ("_lookup_images" in vars(micro)) == (name in IMAGES)
 
 
+# -- the functions that read the phases of a structure --------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def shells():
+    """A periodic matrix with coated spheres: three phases, the phases 0, 1 and 2."""
+    spheres = {"type": "hardcore_spheres", "radius": 0.9, "volume_fraction": 0.2}
+    model = model_from_config({"type": "coating", "model": spheres, "thickness": 0.3})
+    return model.generate(mg.Domain.cube(8.0), seed=1)
+
+
+def test_the_readers_of_phases_agree(shells):
+    from morphogen.fracture import Toughness, lefm
+    from morphogen.gui.tools.fracture import _phase_lookup
+    from morphogen.models.hierarchy import _Reader
+    from morphogen.morphology import measures
+    from morphogen.rve import spherical
+
+    points = np.random.default_rng(1).random((5000, 3)) * 24.0 - 8.0  # three periods
+    expected = shells.phases_at(points)
+    assert set(np.unique(expected)) == {0, 1, 2}
+    toughness = Toughness({0: 1.0, 1: 2.0, 2: 3.0}, morphology=shells)
+    for reader in (
+        lambda x: measures.phases_at(shells, x),
+        lambda x: spherical.phases_at(shells, x),
+        lambda x: lefm.phases_at(shells, x),
+        lambda x: lefm.phases_at(shells.phases_at, x),  # a function of the points
+        toughness.phases_at,
+        _phase_lookup(shells, 0.5)[0],
+        _Reader(shells, 32),
+    ):
+        found = reader(points)
+        assert found.dtype.kind in "iu"
+        np.testing.assert_array_equal(found, expected)
+
+
 def test_a_structure_without_point_queries_is_read_in_an_image_once(caplog):
     model = mg.models.Coating(  # the distances of the voxels of a gyroid
         model={"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3},

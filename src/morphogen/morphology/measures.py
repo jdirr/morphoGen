@@ -45,7 +45,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import scipy
 
-from morphogen.models.implicit import functions_at
+from morphogen.models.implicit import functions_at, phases_of
 
 # ----------------------------------------------------------------------------------
 # Results
@@ -135,7 +135,7 @@ def _default_reach(micro) -> float:
     sizes = []
     for name in ("spheres", "segments"):
         prims = getattr(micro, name, None)
-        if prims is not None and len(prims):
+        if prims is not None and not callable(prims) and len(prims):  # (a method: strands)
             sizes.append(float(np.median(prims.radii)))
     if sizes:
         return 2.0 * max(sizes)
@@ -152,12 +152,9 @@ def phase_function(micro, phase: int, points, reach: float | None = None) -> np.
 
 
 def phases_at(micro, points) -> np.ndarray:
-    """The phase of each point (the phase whose function is the smallest, negative)."""
-    reach = _default_reach(micro)
-    values = functions_at(micro, _wrap(micro, np.asarray(points, dtype=float)), reach)
-    keys = sorted(values)
-    stack = np.stack([np.asarray(values[k], dtype=float) for k in keys])
-    return np.asarray(keys)[np.argmin(stack, axis=0)]
+    """The phase of each point of a structure (:meth:`~morphogen.models.base.
+    Microstructure.phases_at`), or of an object with the functions of its phases."""
+    return phases_of(micro, points)
 
 
 def _inside(micro, phase, points) -> np.ndarray:

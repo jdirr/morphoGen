@@ -236,23 +236,6 @@ def _fractions_of(micro: Microstructure) -> dict[int, float] | None:
     return None if value is None else {0: 1.0 - value, 1: value}
 
 
-def _phases_of(micro: Microstructure, points: np.ndarray) -> np.ndarray:
-    """The phases of a structure at points: by its point queries, its phase 1 (two phases),
-    or the least of the functions of its phases."""
-    phases_at = getattr(micro, "phases_at", None)
-    if callable(phases_at):
-        return np.asarray(phases_at(points), dtype=np.uint8)
-    if micro.implicit_phases() == [0, 1]:
-        try:
-            return np.asarray(micro.contains(points), dtype=bool).astype(np.uint8)
-        except NotImplementedError:
-            pass
-    values = micro.phase_level_sets_at(points)
-    keys = sorted(values)
-    stack = np.stack([np.asarray(values[k], dtype=float) for k in keys])
-    return np.asarray(keys, dtype=np.uint8)[np.argmin(stack, axis=0)]
-
-
 def _label_count(micro: Microstructure) -> int | None:
     """The labels of a structure (an upper bound of its largest label, plus one), None when
     it has none or they cannot be counted."""
@@ -515,7 +498,7 @@ class GradedStructure(Microstructure):
         out = np.zeros(len(pts), dtype=np.uint8)
         for b in np.unique(band):
             inside = band == b
-            out[inside] = _phases_of(self.bands[int(b)], pts[inside])
+            out[inside] = self.bands[int(b)].phases_at(pts[inside])
         return out
 
     def contains(self, points) -> np.ndarray:

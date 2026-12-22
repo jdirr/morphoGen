@@ -259,7 +259,6 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("analysis", "kirigami"): "the names of the Archimedean tilings found in an image",
     ("analysis", "printing"): "the limits of the printing processes (printability)",
     ("imaging", "homogenization"): "the elastic displacements imposed on a synthetic image",
-    ("imaging", "rve"): "the phases of a structure at the points of a synthetic image",
     ("fracture", "optimization"): "the conditional value at risk of a rose of toughness",
     ("fracture", "parallel"): "the processes that share the directions of a rose of toughness",
     ("homogenization", "behaviours"): "the bricks of the behaviours and their analytic laws",

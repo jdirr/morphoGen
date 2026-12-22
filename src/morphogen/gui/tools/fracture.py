@@ -249,10 +249,12 @@ def _stiffest(materials) -> float:
 
 
 def _phase_lookup(micro, spacing: float, lower=None, upper=None):
-    """The phase of a morphology at points (``phase_of(points)``), from a voxel image of
-    it (or of the box ``[lower, upper]`` in its domain) whose voxels are about ``spacing``
-    (at most 256 per edge), the phases of the image and the image (its phases)."""
+    """The phase of a morphology at points (``phase_of(points)``:
+    :func:`~morphogen.fracture.lefm.phases_at`), the phases that a voxel image of it holds (of
+    the box ``[lower, upper]`` in its domain) whose voxels are about ``spacing`` (at most 256
+    per edge), and that image (its phases)."""
     from morphogen.domain import Domain, Grid
+    from morphogen.fracture.lefm import phases_at
 
     lengths = np.asarray(micro.domain.lengths, dtype=float)
     spacing = max(float(spacing), float(lengths.max()) / 256.0)
@@ -267,14 +269,9 @@ def _phase_lookup(micro, spacing: float, lower=None, upper=None):
     data = np.asarray(image.data)
     if data.dtype.kind not in "iub":
         raise ValueError("the morphology gives no phase image")
-    origin = np.asarray(image.origin, dtype=float)
-    steps = np.asarray(image.spacing, dtype=float)
-    shape = np.asarray(data.shape)
 
     def phase_of(points):
-        index = np.floor((np.asarray(points, dtype=float) - origin) / steps).astype(np.int64)
-        index = np.clip(index, 0, shape - 1)
-        return data[index[:, 0], index[:, 1], index[:, 2]].astype(np.int64)
+        return phases_at(micro, points, spacing)
 
     return phase_of, np.unique(data), data
 
@@ -533,10 +530,13 @@ class _MorphologyMeshes:
     level set, or of more than two phases, has staircases."""
 
     def __init__(self, micro, lower, upper, size: float, phase_of, present, voids, kind: str):
+        from morphogen.models.implicit import implicit_phases_of
+
         self.micro, self.lower, self.upper, self.size = micro, lower, upper, float(size)
         self.phase_of, self.voids, self.phases = phase_of, tuple(voids), None
         self.kind = kind
-        if kind == "conforming" and not {int(k) for k in present} <= {0, 1}:
+        # (a phase of the morphology may be absent from the image of the specimen)
+        if kind == "conforming" and not {*map(int, present), *implicit_phases_of(micro)} <= {0, 1}:
             self._staircase("more than two phases")
 
     def _staircase(self, why: str) -> None:

@@ -186,8 +186,8 @@ the sides, never along the interfaces of the phases, and the sides of the elemen
 auxiliary fields and the transfers are those of `mesh.side`. Two meshes of the phases:
 
 * staircases (`with_phases`): the crack mesh of the box, each element in the phase of the
-  morphology at its centroid (its point queries for two phases, otherwise a voxel image),
-  as the grains above;
+  morphology at its centroid (`Microstructure.phases_at`: exact, but for the few structures
+  read in a voxel image), as the grains above;
 * conforming (`conforming=True`): the background mesh of the box (six tetrahedra per cube of
   `h/2`) is cut by MMG along the level set of the morphology without remeshing
   (`phase_mesh`, once for all the cracks of a growth), then each crack cuts it along its
@@ -301,8 +301,8 @@ plane of growth through the middle of the front:
   are probed in turn; a path that would turn back on itself (a point of it ahead of the plane
   of its new front, whose faces would not be opened) is left out.
 
-The phases at points are those of a morphology given (its point queries, a function of
-points, or a voxel image of it made once) or of the elements of the crack mesh containing
+The phases at points are those of a morphology given (`Microstructure.phases_at`, or a
+function of points) or of the elements of the crack mesh containing
 them (the interfaces of the conforming meshes, the staircases of the others). `G(θ)` is that
 of the first-order factors of a kink of infinitesimal length (Cotterell & Rice 1980), `k_I(θ)
 = cos³(θ/2) K_I - 3 sin(θ/2) cos²(θ/2) K_II` and `k_II(θ) = sin(θ/2) cos²(θ/2) K_I + cos(θ/2)

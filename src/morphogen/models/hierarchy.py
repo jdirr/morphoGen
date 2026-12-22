@@ -79,6 +79,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import raster
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import phases_of
 from morphogen.orientations import euler_to_matrix, orthonormal_basis
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -302,68 +303,16 @@ class _Elements:
 
 
 class _Reader:
-    """The phases of a realization at points: by its own point queries, or, for the
-    structures known on grids only, the voxel of an image of it (``texture`` voxels along
-    the longest edge of its box, repeated periodically)."""
+    """The phases of a realization at points (a structure without point queries is read in an
+    image of it, of ``texture`` voxels along the longest edge of its box) and its function of
+    phase 1, repeated periodically."""
 
     def __init__(self, micro: Microstructure, texture: int) -> None:
         self.micro = micro
-        self.texture = int(texture)
-        self.mode = None
-        self.image = None
-
-    def _detect(self) -> None:
-        probe = self.micro.domain.lower[None, :] + 0.5 * self.micro.domain.lengths[None, :]
-        if hasattr(self.micro, "phases_at"):  # (a hierarchy nested in a level)
-            self.mode = "phases_at"
-            return
-        phases = self.micro.implicit_phases()
-        if phases == [0, 1]:
-            for mode in ("contains", "level_set"):
-                try:
-                    self._read(mode, probe)
-                except NotImplementedError:
-                    continue
-                self.mode = mode
-                return
-        else:
-            try:
-                self._read("phases", probe)
-            except NotImplementedError:
-                pass
-            else:
-                self.mode = "phases"
-                return
-        self.mode = "texture"
-
-    def _read(self, mode: str, pts: np.ndarray) -> np.ndarray:
-        micro = self.micro
-        if mode == "phases_at":
-            return np.asarray(micro.phases_at(pts), dtype=np.uint8)
-        if mode == "contains":
-            return np.asarray(micro.contains(pts), dtype=bool).astype(np.uint8)
-        if mode == "level_set":
-            return (np.asarray(micro.level_set_at(pts), dtype=float) <= 0.0).astype(np.uint8)
-        if mode == "phases":
-            values = micro.phase_level_sets_at(pts)
-            keys = sorted(values)
-            stack = np.stack([np.asarray(values[k], dtype=float) for k in keys])
-            return np.asarray(keys, dtype=np.uint8)[np.argmin(stack, axis=0)]
-        if self.image is None:
-            self.image = np.asarray(micro.voxelize(shape=self.texture).data, dtype=np.uint8)
-        shape = np.array(self.image.shape)
-        box = micro.domain
-        idx = np.floor((pts - box.lower) / box.lengths * shape).astype(np.int64)
-        idx = np.mod(idx, shape)
-        return self.image[idx[:, 0], idx[:, 1], idx[:, 2]]
+        self.spacing = float(np.max(micro.domain.lengths)) / int(texture)
 
     def __call__(self, points: np.ndarray) -> np.ndarray:
-        if self.mode is None:
-            self._detect()
-        pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        if self.micro.domain.periodic:
-            pts = self.micro.domain.wrap(pts)
-        return self._read(self.mode, pts)
+        return phases_of(self.micro, points, self.spacing).astype(np.uint8)
 
     def level_set(self, points: np.ndarray) -> np.ndarray:
         pts = np.asarray(points, dtype=float).reshape(-1, 3)

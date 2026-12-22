@@ -63,6 +63,7 @@ import scipy.sparse as sp
 from morphogen._sparse import spd_lu
 from morphogen.mesh.tetra import TET_EDGES, TET_FACES, TetMesh
 from morphogen.mesh.tetra import tet_volumes as _tet_volumes
+from morphogen.models.implicit import phases_of
 
 _Q4 = np.array(
     [
@@ -291,6 +292,10 @@ def phase_mesh(morphology, lower, upper, size: float, *, background: float | Non
         node_level_set,
     )
 
+    phases = morphology.implicit_phases() if hasattr(morphology, "implicit_phases") else [0, 1]
+    if not set(phases) <= {0, 1}:
+        raise ValueError(f"phase_mesh: the phases 0 and 1 only, the morphology has {phases}: "
+                         "staircase interfaces (crack_mesh without conforming)")  # fmt: skip
     lower, upper = np.asarray(lower, dtype=float), np.asarray(upper, dtype=float)
     box = Domain(size=tuple(upper - lower), origin=tuple(lower), periodic=False)
     body = _Part(morphology, box)
@@ -391,29 +396,13 @@ def cut_mesh(mesh: TetMesh, crack, size: float, *, min_size=None, hausdorff=None
 
 
 def phases_at(morphology, points, spacing: float | None = None) -> np.ndarray:
-    """The phase of a morphology at points (rows): its point queries (two phases), or the
-    voxel of an image of it whose voxels are about ``spacing`` (at most 256 per edge; by
-    default 1/128 of its longest edge); ``morphology`` may also be a function giving the
-    phases of points."""
-    points = np.atleast_2d(np.asarray(points, dtype=float))
-    if callable(morphology) and not hasattr(morphology, "domain"):
-        return np.asarray(morphology(points), dtype=np.int64)
-    names = getattr(morphology, "phase_names", None) or {0: "0", 1: "1"}
-    if set(names) <= {0, 1}:
-        try:
-            return np.asarray(morphology.contains(points), dtype=bool).astype(np.int64)
-        except NotImplementedError:
-            pass
-    lengths = np.asarray(morphology.domain.lengths, dtype=float)
-    spacing = float(lengths.max()) / 128.0 if spacing is None else float(spacing)
-    image = morphology.voxelize(voxel_size=max(spacing, float(lengths.max()) / 256.0))
-    data = np.asarray(image.data)
-    if data.dtype.kind not in "iub":
-        raise ValueError("phases_at: the morphology gives no phase image")
-    steps = np.asarray(image.spacing, dtype=float)
-    index = np.floor((points - np.asarray(image.origin, dtype=float)) / steps).astype(np.int64)
-    index = np.clip(index, 0, np.asarray(data.shape) - 1)
-    return data[index[:, 0], index[:, 1], index[:, 2]].astype(np.int64)
+    """The phase of a morphology at points (rows; :meth:`~morphogen.models.base.
+    Microstructure.phases_at`), or a function giving the phases of points. ``spacing``: the
+    voxels of the image in which a morphology without point queries is read (at most 256 per
+    edge; by default 1/128 of its longest edge)."""
+    if spacing is not None and hasattr(morphology, "domain"):
+        spacing = max(float(spacing), float(np.max(morphology.domain.lengths)) / 256.0)
+    return phases_of(morphology, points, spacing)
 
 
 def with_phases(mesh: TetMesh, morphology, spacing: float | None = None) -> TetMesh:

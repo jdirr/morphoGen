@@ -266,7 +266,7 @@ def test_a_level_known_on_grids_only(monkeypatch):
     again = Hierarchy(models=[OCTET, GYROID], texture=40)
     textured = type(micro)(micro.domain, micro.parts, micro.levels, again.texture)
     image = textured.voxelize(shape=60, depth=1).data
-    assert textured._readers[1].mode == "texture"
+    assert list(vars(gyroid)["_lookup_images"]) == [gyroid.domain.lengths.max() / 40]
     assert np.mean(image != exact) < 0.05  # the voxels of the cell at its interfaces
 
 

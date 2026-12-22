@@ -31,6 +31,7 @@ import numpy as np
 from morphogen.homogenization.materials import TRANSPORT, Material
 from morphogen.homogenization.postprocess import engineering_constants
 from morphogen.image import VoxelImage
+from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.orientations import matrix_to_euler
 
 log = logging.getLogger("morphogen")
@@ -276,7 +277,7 @@ def homogenize_levels(structure, materials: dict[int, Material], *,
 
 def _nested(part) -> bool:
     """Whether the realization of a level is a hierarchy itself."""
-    return hasattr(part, "parts") and hasattr(part, "levels") and hasattr(part, "phases_at")
+    return isinstance(part, HierarchicalStructure)
 
 
 def _mapped(materials: dict[int, Material], level) -> dict[int, Material]:

@@ -36,6 +36,7 @@ import numpy as np
 from morphogen.mesh.ball import ball_mesh
 from morphogen.mesh.conforming import background_mesh
 from morphogen.mesh.tetra import TetMesh
+from morphogen.models.implicit import phases_of
 from morphogen.seeding import SeedLike, make_rng
 
 log = logging.getLogger("morphogen")
@@ -51,29 +52,9 @@ SHAPE_CONDITIONS = {
 
 
 def phases_at(micro, points) -> np.ndarray:
-    """The phase of a microstructure at points (rows): a function of the points, the
-    phases of the structures that give them (images, hierarchies, lattices), the phase
-    whose implicit function is the smallest, the point query of two phases, or the voxels
-    of an image of it (:func:`morphogen.fracture.lefm.phases_at`). The points of a
-    periodic domain are wrapped into its box."""
-    points = np.atleast_2d(np.asarray(points, dtype=float))
-    if callable(micro) and not hasattr(micro, "domain"):
-        return np.asarray(micro(points), dtype=np.int64)
-    domain = micro.domain
-    if domain.periodic:
-        points = domain.wrap(points)
-    own = getattr(micro, "phases_at", None)
-    if callable(own):
-        return np.asarray(own(points), dtype=np.int64)
-    try:
-        from morphogen.morphology.measures import phases_at as by_functions
-
-        return np.asarray(by_functions(micro, points), dtype=np.int64)
-    except (NotImplementedError, AttributeError):
-        pass
-    from morphogen.fracture.lefm import phases_at as by_image
-
-    return by_image(micro, points)
+    """The phase of a microstructure at points (rows; :meth:`~morphogen.models.base.
+    Microstructure.phases_at`), or a function of the points."""
+    return phases_of(micro, points)
 
 
 def _centroids(mesh: TetMesh) -> np.ndarray:
