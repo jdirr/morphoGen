@@ -31,7 +31,8 @@ from pathlib import Path
 import numpy as np
 
 #: Runs and their realizations; a record is the JSON of the flattened configuration
-#: merged with the row of results of one realization.
+#: merged with the row of results of one realization. The column ``realization`` is the number
+#: of the record in its run (an RVE study numbers its realizations from 0 at each size).
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY,
@@ -179,8 +180,9 @@ class ResultsDatabase:
         path: str | None = None,
         version: str = "",
     ) -> int:
-        """Add the rows of a run (one per realization) with its configuration; a run of
-        the same ``path`` (default: the name) is replaced."""
+        """Add the rows of a run (one per realization, of each size of an RVE study) with
+        its configuration; a run of the same ``path`` (default: the name) is replaced. Returns
+        the number of records."""
         config = config or {}
         base = flatten({k: v for k, v in config.items() if k not in _SKIPPED})
         key = path or f"name:{name}"
@@ -191,15 +193,15 @@ class ResultsDatabase:
                 (key, name, time.strftime("%Y-%m-%d %H:%M:%S"), json.dumps(config), version),
             )
             run = cur.lastrowid
-            data = []
+            records = {}
             for i, row in enumerate(rows):
-                record = {"run": run, "run_name": name, **base, **row}
-                realization = int(row.get("realization", i))
-                data.append((run, realization, json.dumps(record)))
+                of = int(row.get("size_index", 0)), int(row.get("realization", i))
+                records[of] = {"run": run, "run_name": name, **base, **row}
             self.connection.executemany(
-                "INSERT OR REPLACE INTO samples (run, realization, data) VALUES (?, ?, ?)", data
+                "INSERT INTO samples (run, realization, data) VALUES (?, ?, ?)",
+                [(run, k, json.dumps(records[of])) for k, of in enumerate(sorted(records))],
             )
-        return len(rows)
+        return len(records)
 
     def remove(self, run) -> int:
         """Remove a run (its id, path or name); returns the number of runs removed."""

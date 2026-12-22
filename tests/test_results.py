@@ -87,6 +87,32 @@ def test_database_of_runs(tmp_path):
     assert out.read_text(encoding="utf-8").splitlines()[0] == "run_name,solid_fraction"
 
 
+def test_database_of_a_study_of_several_sizes(tmp_path):
+    """Each size of an RVE study numbers its realizations from 0: a record for each of them."""
+    db_path = tmp_path / "results.db"
+    pipeline.run(
+        load_config(
+            {
+                "model": {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.3},
+                "seed": 1,
+                "voxels": {"voxel_size": 0.25},
+                "rve": {"sizes": [2.0, 3.0], "realizations": [3, 2], "bootstrap": 0},
+                "outputs": {"directory": str(tmp_path / "study"), "database": str(db_path)},
+            }
+        )
+    )
+    with ResultsDatabase(db_path) as db:
+        records = db.records()
+        assert [(r["size"], r["realization"]) for r in records] == [
+            (2.0, 0), (2.0, 1), (2.0, 2), (3.0, 0), (3.0, 1)
+        ]  # fmt: skip
+        assert db.runs()[0]["records"] == 5
+        # the rows of a split run come task by task; one that was computed twice counts once
+        rows = [{"realization": k, "x": float(k)} for k in (0, 2, 1, 2)]
+        assert db.add_records(rows, name="split") == 3
+        assert [r["x"] for r in db.records(["run_name == split"])] == [0.0, 1.0, 2.0]
+
+
 def synthetic(n_families=4, per=5, seed=0):
     rng = np.random.default_rng(seed)
     records = []
