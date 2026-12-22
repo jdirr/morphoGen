@@ -42,6 +42,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._version import __version__
+from morphogen.units import unit_of
 
 #: The input version of the cards (``/BEGIN``)
 INPUT_VERSION = 2022
@@ -286,7 +287,7 @@ def write_radioss(
     frames: int = 50,
     history: int = 1000,
     time_step: float | None = None,
-    length_scale: float = 1.0,
+    length_scale: float | None = None,
     phase_names: dict | None = None,
     title: str = "",
 ) -> RadiossInputs:
@@ -302,8 +303,8 @@ def write_radioss(
     minimum time step kept by adding mass to the nodes (``/DT/NODA/CST``; none by
     default, the run then going at the stable time step of its smallest element).
     ``length_scale``: the length unit of the system per length unit of the mesh (1000 for
-    a mesh in metres written in mm). ``phase_names``: the names of the phases, for the
-    titles of the parts.
+    a mesh in metres written in mm), by default that of the unit of its domain, 1 for a mesh
+    that keeps none. ``phase_names``: the names of the phases, for the titles of the parts.
 
     Returns the :class:`RadiossInputs`; besides the two inputs, the directory holds
     ``<name>_mesh.npz`` (the mesh and the nodes of its loaded faces) and the manifest
@@ -327,7 +328,7 @@ def write_radioss(
     name = run_name(name)
     kind = element_kind(mesh)
     keyword, per = ELEMENTS[kind]
-    scale = float(length_scale)
+    scale = units.length_scale(unit_of(mesh)) if length_scale is None else float(length_scale)
     if not (np.isfinite(scale) and scale > 0):
         raise ValueError(f"length_scale: > 0, got {length_scale!r}")
     nodes = np.asarray(mesh.nodes, dtype=float) * scale

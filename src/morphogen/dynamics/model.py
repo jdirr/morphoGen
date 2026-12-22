@@ -95,6 +95,12 @@ class UnitSystem:
             raise ValueError(f"quantity: one of {', '.join(values)}")
         return values[quantity]
 
+    def length_scale(self, unit: str = "") -> float:
+        """The unit of length of ``unit`` (that of a domain) in this system, the
+        ``length_scale`` of its inputs: 0.001 for ``um`` in mm; 1 when it is not known."""
+        own = self.si("length")
+        return length_unit(unit, own) / own
+
     def from_si(self, value, quantity: str):
         """``value`` given in SI units, in this system (a number or an array)."""
         factor = self.si(quantity)

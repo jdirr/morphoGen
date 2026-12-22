@@ -55,6 +55,7 @@ from morphogen.dynamics.results import (
     write_frames,
     write_tables,
 )
+from morphogen.units import unit_of
 
 
 @dataclass
@@ -88,7 +89,7 @@ def explicit_test(
     frames: int = 50,
     history: int = 1000,
     time_step: float | None = None,
-    length_scale: float = 1.0,
+    length_scale: float | None = None,
     run: bool = True,
     threads: int | None = None,
     mpi: int | None = None,
@@ -103,14 +104,16 @@ def explicit_test(
     phase -> material, :func:`explicit_materials`, ``density`` that of the materials
     that give none; ``loading`` an :class:`ExplicitLoading` or its configuration;
     every value in the ``units``, a :class:`UnitSystem`, Mg mm s by default, the lengths
-    of the morphology times ``length_scale``), then, with ``run``, their run
-    (:func:`run_openradioss`)
+    of the morphology times ``length_scale``, by default what the unit of its domain is in
+    the units, 1 when it names none), then, with ``run``, their run (:func:`run_openradioss`)
     and their results (:func:`read_explicit_run`). ``progress(fraction, message)``
     follows the run."""
     from morphogen.io.radioss import run_name, write_radioss
 
     spec = explicit_materials(materials, density=density, units=units)
     loading = ExplicitLoading.from_config(loading)
+    if length_scale is None:
+        length_scale = UnitSystem.parse(units).length_scale(unit_of(micro))
     if progress:
         progress(0.0, "mesh")
     shape = explicit_mesh(

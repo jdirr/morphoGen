@@ -61,6 +61,7 @@ import numpy as np
 
 from morphogen._utils import to_jsonable
 from morphogen.config import ConfigError, _check_keys, _file, _mapping, _read_source
+from morphogen.units import known_unit
 
 TOP = {
     "lattice",
@@ -246,6 +247,21 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
     )
 
 
+def _unit_3mf(units, say) -> str:
+    """The unit of the struts in a 3MF file: that of the lengths of ``units``, millimetres
+    without it (and for one that the format does not have, ``say`` told)."""
+    from morphogen.io.printing import UNITS_3MF
+    from morphogen.library.units import Units
+
+    if units is None:
+        return "millimeter"
+    length = Units.parse(units).name("length")
+    unit = known_unit(length, UNITS_3MF)
+    if unit is None:
+        say("structure.3mf: the format has no %s, the numbers are written as millimetres", length)
+    return unit or "millimeter"
+
+
 def _beam_options(analysis: dict) -> dict:
     from morphogen.lattices.joints import END_FRACTION, PENALTY_FACTOR
 
@@ -297,7 +313,7 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
     if cfg.outputs["structure"]:
         s.save(out / "structure.json")
     if cfg.outputs["beams_3mf"]:
-        s.write_3mf(out / "structure.3mf")
+        s.write_3mf(out / "structure.3mf", unit=_unit_3mf(cfg.units, say))
     solver = cfg.analysis.get("solver", "direct")
     if solver == "decomposition" and cfg.analysis.get("surrogate") is not None:
         step(0.05, "training the surrogate of the cells")

@@ -326,3 +326,34 @@ def test_the_flow_through_a_bed_in_any_unit():
         flow = bed_flow(image, tol=1e-2)
         metres[unit] = flow["permeability_m2"] / flow["permeability"]
     assert metres == pytest.approx({"": 1e-12, "um": 1e-12, "mm": 1e-6})
+
+
+def test_the_struts_of_a_lattice_in_its_units(tmp_path):
+    """structure.3mf was in millimetres whatever the ``units`` of the lattice."""
+    from morphogen.lattices.run import load_lattice_config, run_lattice
+
+    said = []
+    for given, name in (("MPa mm", "millimeter"), ("Pa m", "meter"), ("um", "micron"),
+                        (None, "millimeter"), ("nm", "millimeter")):  # fmt: skip
+        lattice = {"cells": [1, 1, 1], "cell_size": 2.0, "families": "bcc", "radius": 0.1}
+        outputs = {"directory": str(tmp_path / str(given)), "beams_3mf": True, "figures": False}
+        config = {"lattice": lattice, "units": given, "outputs": outputs}
+        run_lattice(load_lattice_config(config), log=lambda text, *a: said.append(text % a))
+        assert printing.read_3mf(tmp_path / str(given) / "structure.3mf")["unit"] == name
+    assert [text for text in said if "has no nm" in text]
+
+
+def test_a_deck_of_explicit_dynamics_in_any_unit(tmp_path):
+    """The lengths of the deck are those of the morphology in the units of the deck."""
+    from morphogen import dynamics
+
+    metal = {"young": 70e3, "poisson": 0.3, "density": 2.7e-9}
+    model = mg.models.model_from_config({"type": "boolean_spheres", "volume_fraction": 0.3,
+                                         "radius": 0.2})  # fmt: skip
+    for unit, system, edge in (("", "Mg mm s", 8.0), ("mm", "Mg mm s", 8.0), ("um", None, 8e-3),
+                               ("m", "Mg mm s", 8e3), ("um", "kg m s", 8e-6)):  # fmt: skip
+        micro = model.generate(mg.Domain.cube(8.0, unit=unit), seed=1)
+        test = dynamics.explicit_test(micro, {0: metal, 1: metal}, "compression", tmp_path,
+                                      resolution=2, units=system, run=False)  # fmt: skip
+        assert test.inputs.manifest["lengths"] == pytest.approx([edge] * 3)
+    assert dynamics.UnitSystem().length_scale("pixel") == 1.0

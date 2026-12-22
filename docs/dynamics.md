@@ -50,7 +50,8 @@ one driven at the nominal strain rate after a smooth start, laterally `fixed` or
 `free`) and `impact` (the morphology thrown at a `velocity` against a rigid wall), with
 the self contact of the outer surface by default. The values are in the consistent unit
 system of `units` (`dynamics.UnitSystem`: Mg, mm, s by default, i.e. MPa, Mg/mm³, mm/s, N,
-mJ; `length_scale` converts the lengths of the morphology). The time step of an explicit
+mJ; `length_scale` converts the lengths of the morphology, by default from the unit of its
+domain when it names one). The time step of an explicit
 run is that of the smallest element (`dynamics.critical_time_step`; the manifest of the
 inputs gives the number of cycles before the run): a coarser mesh, a higher rate or a
 minimum time step (`time_step`, mass scaling) shortens it. The command line does the

@@ -690,8 +690,9 @@ scale}`), an optional `optimization` (`parameterization`: `global`, `family`, `c
 `where`, `component` and `sense`, `mechanism` with `output` and `output_component`;
 `density`, `bounds`, `method`, `maxiter`, `tol`, `move`), `homogenization` (the
 stiffness of the periodic cell) and `outputs` (`directory`, `vtu`, `structure`,
-`beams_3mf`, `figures`). The template `lattice_beam` is a beam of hybrid cells in
-three-point bending, its radii optimized cell by cell.
+`beams_3mf`, in the unit of the lengths of `units`, millimetres without it, `figures`). The
+template `lattice_beam` is a beam of hybrid cells in three-point bending, its radii optimized
+cell by cell.
 
 Behaviours learned from data have theirs too (`morphogen learn`,
 [behaviours.md](behaviours.md#reduced-and-learned-models)): a `learning` section, or the
