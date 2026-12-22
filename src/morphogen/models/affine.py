@@ -29,12 +29,13 @@ model is then generated in the box of edges ``L_i / t_i`` (``t = diag A``), peri
 the domain, and its voxel images on the grid of the same shape are those of the
 anisotropic structure (an exact map of grids). Other principal axes need a non-periodic
 domain (an error otherwise): the isotropic model is generated in the bounding box of the
-preimage of the domain (numbers of cells or objects then refer to that box). Two-phase
-structures are voxelized exactly, by point queries at the preimages of the voxel centres;
-labels, several phases and level sets by sampling at those preimages a grid of that box of
-spacing the voxel size over the largest stretch (nearest voxel; trilinear for level sets
-and partial volume fractions: interfaces within half a voxel). Models that apply the
-metric themselves (the Gaussian field) accept any rotation in periodic boxes.
+preimage of the domain (numbers of cells or objects then refer to that box). The phases,
+the labels and the level sets of the voxels are those of the isotropic structure at the
+preimages of their centres, exact on any grid and any section, as at any point. Only the
+level set of the transparent leaves, which is known on grids, is interpolated at those
+preimages from a grid of that box of spacing the voxel size over the largest stretch.
+Models that apply the metric themselves (the Gaussian field) accept any rotation in
+periodic boxes.
 """
 
 from __future__ import annotations
@@ -51,6 +52,7 @@ from scipy import ndimage
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
+from morphogen.models.implicit import band_of, point_functions
 from morphogen.orientations import euler_to_matrix
 
 #: Relative size of the off-diagonal entries of ``A`` below which its principal axes are
@@ -270,82 +272,106 @@ class AffineStructure(Microstructure):
 
     @property
     def pointwise(self) -> bool:
-        """If the inner realization is, stretched along the axes of the box (turned axes: its
-        images are read in one of the whole inner box)."""
-        return self.box_stretch is not None and self.inner.pointwise
+        """If the inner realization is and, with turned axes, gives its labels and functions at
+        any point (those of grids only are read in an image of the whole inner box)."""
+        if self.box_stretch is not None:
+            return self.inner.pointwise
+        labels = not self.has_labels or self._label_query() is not None
+        one = len(self.implicit_phases()) == 1  # (no interface, and no function)
+        return self.inner.pointwise and labels and (one or point_functions(self.inner))
 
     def summary(self) -> dict:
         return self.inner.summary()
 
     # -- discretization ------------------------------------------------------------
-    def _image(self, method: str, grid: Grid, order: int, **kwargs) -> VoxelImage:
-        """``inner.<method>`` on the preimage of ``grid``, as an image of ``grid``."""
+    def _image(self, method: str, grid: Grid, order: int = 0, **kwargs) -> VoxelImage:
+        """``inner.<method>`` on the preimage of ``grid``, as an image of ``grid``: that of the
+        grid of the same shape or, with turned axes, its sample at the preimages of the
+        centres (``order`` 0: of the nearest voxel, 1: trilinear) on a grid of the whole
+        inner box, for what the inner realization only gives on grids."""
         if self.box_stretch is not None:
             ref = Grid(_preimage_box(grid.domain, self.box_stretch), grid.shape)
             image = getattr(self.inner, method)(grid=ref, **kwargs)
             data = image.data
         else:
             box = self.inner.domain
-            h = float(np.min(grid.spacing)) / float(self.anisotropy.principal.max())
+            # (the thickness of a section, one voxel, is not its resolution)
+            spacing = [h for h, n in zip(grid.spacing, grid.shape, strict=True) if n > 1]
+            h = float(min(spacing or grid.spacing)) / float(self.anisotropy.principal.max())
             ref = Grid.for_domain(box, voxel_size=np.minimum(h, box.lengths))
             image = getattr(self.inner, method)(grid=ref, **kwargs)
-            inverse = np.linalg.inv(self.matrix)
-            nx, ny, nz = grid.shape
-            data = np.empty(grid.shape, dtype=image.data.dtype)
-            k_step = max(1, 2**21 // (nx * ny))
-            for k0 in range(0, nz, k_step):
-                k1 = min(nz, k0 + k_step)
-                y = grid.center_points(k0, k1) @ inverse.T
+
+            def sample(y):
                 index = (y - ref.origin) / ref.spacing - 0.5
-                values = ndimage.map_coordinates(image.data, index.T, order=order, mode="nearest")
-                data[:, :, k0:k1] = values.reshape(nx, ny, k1 - k0)
+                return ndimage.map_coordinates(image.data, index.T, order=order, mode="nearest")
+
+            data = self._at_preimages(grid, sample, image.data.dtype)
         return VoxelImage.from_grid(data, grid, name=image.name, metadata=self.image_metadata())
 
-    def _exact(self, grid: Grid, supersampling: int) -> VoxelImage:
-        """Phases 0 and 1 by point queries at the preimages of the voxel centres (and of
-        ``supersampling**3`` sub-voxel points)."""
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inverse = np.linalg.inv(self.matrix)
-        nx, ny, nz = fine.shape
-        inside = np.empty(fine.shape, dtype=bool)
-        k_step = max(1, 2**20 // (nx * ny))
+    def _at_preimages(self, grid: Grid, values_of, dtype) -> np.ndarray:
+        """The values of a function of points at the preimages of the centres of a grid."""
+        nx, ny, nz = grid.shape
+        data = np.empty(grid.shape, dtype=dtype)
+        k_step = max(1, 2**18 // (nx * ny))
         for k0 in range(0, nz, k_step):
             k1 = min(nz, k0 + k_step)
-            y = fine.center_points(k0, k1) @ inverse.T
-            inside[:, :, k0:k1] = self.inner.contains(y).reshape(nx, ny, k1 - k0)
-        if ss == 1:
-            data, name = inside.astype(np.uint8), "phase"
-        else:
-            n = grid.shape
-            data = inside.reshape(n[0], ss, n[1], ss, n[2], ss).mean(
-                axis=(1, 3, 5), dtype=np.float32
-            )
-            name = "fraction"
-        return VoxelImage.from_grid(data, grid, name=name, metadata=self.image_metadata())
+            values = values_of(self._preimages(grid.center_points(k0, k1)))
+            data[:, :, k0:k1] = np.reshape(values, (nx, ny, k1 - k0))
+        return data
 
     def voxelize(
         self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling: int = 1
     ) -> VoxelImage:
+        """That of the inner realization on the preimage of the grid, or with turned axes its
+        phases at the preimages of the centres of the voxels (and of their
+        ``supersampling**3`` parts)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        two_phases = self.model is not None and set(self.model.active_phases()) <= {0, 1}
-        if self.box_stretch is None and two_phases and not self.inner.has_labels:
-            try:
-                return self._exact(grid, supersampling)
-            except NotImplementedError:
-                pass
-        order = 0 if int(supersampling) == 1 else 1
-        return self._image("voxelize", grid, order, supersampling=supersampling)
+        if self.box_stretch is not None:
+            return self._image("voxelize", grid, supersampling=supersampling)
+        ss = int(supersampling)
+        if not 1 <= ss <= 6:
+            raise ValueError("supersampling must be an integer between 1 and 6")
+        fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
+        data, name = self._at_preimages(fine, self.inner.phases_at, np.uint8), "phase"
+        if ss > 1:
+            n = grid.shape
+            parts = (data == 1).reshape(n[0], ss, n[1], ss, n[2], ss)
+            data, name = parts.mean(axis=(1, 3, 5), dtype=np.float32), "fraction"
+        return VoxelImage.from_grid(data, grid, name=name, metadata=self.image_metadata())
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        return self._image("labels", self.grid(shape, voxel_size=voxel_size, grid=grid), 0)
+        """Those of the inner realization, with turned axes at the preimages of the centres of
+        the voxels."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        label_of = self._label_query()
+        if self.box_stretch is not None or label_of is None:
+            return self._image("labels", grid)
+        data = self._at_preimages(grid, label_of, np.int32)
+        return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
+
+    def _label_query(self):
+        """The label of the inner realization at points: that of its tessellations, of its
+        dead leaves or of its lattices (None for the structures without one)."""
+        queries = (getattr(self.inner, q, None) for q in ("grain_of", "leaf_of", "cell_of"))
+        return next((q for q in queries if q is not None), None)
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The level set of the inner realization at the preimages (its zero set is the
         boundary; its values are distances in the isotropic space)."""
-        return self._image("level_set", self.grid(shape, voxel_size=voxel_size, grid=grid), 1)
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        return self._function("level_set", grid, self.inner.level_set_at)
+
+    def _function(self, method: str, grid: Grid, function_at, **kwargs) -> VoxelImage:
+        """A function of the inner realization on a grid: with turned axes ``function_at``
+        the preimages of the centres of the voxels, clipped to the band of the grid (that
+        of :meth:`_image` for the structures without functions at points)."""
+        if self.box_stretch is not None or not point_functions(self.inner):
+            return self._image(method, grid, order=1, **kwargs)
+        band = band_of(grid)
+        data = self._at_preimages(
+            grid, lambda y: np.clip(function_at(y, band), -band, band), np.float32
+        )
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def implicit_phases(self) -> list[int]:
         return self.inner.implicit_phases()
@@ -354,8 +380,13 @@ class AffineStructure(Microstructure):
         self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
     ) -> VoxelImage:
         """The implicit function of a phase of the inner realization at the preimages."""
+        phase = int(phase)
+        if phase not in self.implicit_phases():
+            raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        return self._image("phase_level_set", grid, 1, phase=int(phase))
+        return self._function("phase_level_set", grid,
+                              lambda y, r: self.inner.phase_level_sets_at(y, r)[phase],
+                              phase=phase)  # fmt: skip
 
     def _preimages(self, points) -> np.ndarray:
         """The points of the isotropic space that points come from."""

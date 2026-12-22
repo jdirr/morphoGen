@@ -37,12 +37,13 @@ periodic, and its image on the grid of the same shape is that of the anisotropic
 models of cells need whole cells in that box, e.g. stretches 1 : 2 : 4 map the cubic
 cells of a box onto cells 0.5, 1 and 2 times as long). Other principal axes need a
 non-periodic domain, and are refused otherwise; the model is then generated in the
-bounding box of the preimage of the domain (numbers of cells refer to that box), two-phase
-structures are voxelized exactly by point queries at the preimages of the voxel centres,
-and grains, several phases and level sets by sampling a preimage grid of spacing the voxel
-size over the largest stretch (interfaces within half a voxel: 95 % of the labels of a
-turned Voronoi tessellation agree with the exact cells). The Gaussian field, which applies
-the metric to its own modes, takes any principal axes in periodic boxes.
+bounding box of the preimage of the domain (numbers of cells refer to that box), and the
+phases, the labels and the level sets of the voxels are those of the isotropic structure
+at the preimages of their centres: exact for any number of phases, on any grid and any
+section (only the level set of the transparent dead leaves, which is known on grids, is
+interpolated from a preimage grid of spacing the voxel size over the largest stretch). The
+Gaussian field, which applies the metric to its own modes, takes any principal axes in
+periodic boxes.
 
 **Checks.** Without anisotropy the voxel images, labels, theories and configurations of
 the fifteen models are those of the previous version, bit for bit (periodic and not). In

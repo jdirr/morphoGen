@@ -8,7 +8,9 @@ import pytest
 
 import morphogen as mg
 from morphogen import analysis as an
+from morphogen.domain import Grid
 from morphogen.gui.api import examples, models
+from morphogen.mesh import plane_mesh
 from morphogen.models.affine import AffineStructure, Anisotropy, reference_domain
 from morphogen.models.base import Microstructure, model_from_config
 
@@ -195,19 +197,65 @@ def test_rotated_principal_axes_in_a_non_periodic_box():
     # the fit of the 13 MILs of a turned ellipsoid on voxels: 1.98 aligned, 1.89 turned
     assert fabric.ratios[0] == pytest.approx(2.0, rel=0.08)
     np.testing.assert_allclose(fabric.ratios[1:], 1.0, atol=0.03)
-    # two phases: the voxels are the point queries at their centres; grains (labels)
-    # sample a finer preimage grid, interfaces within half a voxel
-    grid = domain.grid((80, 80, 80))
-    np.testing.assert_array_equal(
-        s.contains(grid.center_points()).reshape(grid.shape), image.data == 1
-    )
-    cells = mg.models.Voronoi(n_cells=200, anisotropy={"stretch": [1, 1, 2], "euler": [30, 45, 0]})
-    c = cells.generate(domain, seed=6)
-    coarse = domain.grid((40, 40, 40))
-    labels = c.labels(grid=coarse).data
-    exact = c.inner.cell_of(coarse.center_points() @ np.linalg.inv(c.matrix).T)
-    assert (labels == exact.reshape(coarse.shape)).mean() > 0.93  # 0.955 measured
-    assert len(np.unique(labels)) > 100 and c.orientations is c.inner.orientations
+    # the triangles of a plane, whose slab is much thinner than they are
+    plane = plane_mesh(s, size=0.03)
+    assert plane.phase_fractions()[1] == pytest.approx(0.3, abs=0.08)
+
+
+@pytest.mark.parametrize(
+    "name, params, label_of",
+    [
+        ("voronoi", {"n_cells": 60, "phase_fractions": [0.3, 0.3, 0.4]}, "cell_of"),
+        ("voronoi", {"n_cells": 60, "phase_fractions": [0.0, 0.5, 0.5], "boundary_phase": 0,
+                     "boundary_thickness": 0.2}, "cell_of"),
+        ("dead_leaves", {"radius": 1.0, "phase_fractions": [0.3, 0.3, 0.4]}, "leaf_of"),
+        ("transparent_dead_leaves", {"radius": 3.0, "volume_fraction": 0.4}, None),
+        ("nucleation_growth", {"nucleus_density": 0.1, "phase_fractions": [0.4, 0.3, 0.3]},
+         "cell_of"),
+        ("cox_spheres", {"radius": 0.35, "local_fraction": 0.3, "aggregate_phase": 2,
+                         "aggregates": {"type": "boolean_spheres", "radius": 1.6,
+                                        "volume_fraction": 0.4}}, None),
+    ],
+)  # fmt: skip
+def test_turned_axes_are_exact(name, params, label_of):
+    """Turned axes: the phases of the voxels and of their parts, the labels and the
+    functions are those of the isotropic structure at the preimages of the centres."""
+    model = model_from_config({"type": name, **params, "anisotropy": [1, 1, 2, 30, 20, 0]})
+    micro = model.generate(mg.Domain.cube(8.0, periodic=False), seed=1)
+    grid = micro.domain.grid(24)
+
+    def exact(query, grid=grid):
+        return query(grid.center_points() @ np.linalg.inv(micro.matrix).T).reshape(grid.shape)
+
+    phases = exact(micro.inner.phases_at)
+    assert len(np.unique(phases)) == len(micro.implicit_phases())
+    np.testing.assert_array_equal(micro.voxelize(grid=grid).data, phases)
+    parts = micro.voxelize(12, supersampling=2)
+    share = (phases == 1).reshape(12, 2, 12, 2, 12, 2).mean(axis=(1, 3, 5))
+    assert parts.name == "fraction"
+    np.testing.assert_array_equal(parts.data, share.astype(np.float32))
+    with pytest.raises(ValueError, match="between 1 and 6"):
+        micro.voxelize(grid=grid, supersampling=7)
+    if label_of is not None:
+        labels = micro.labels(grid=grid).data
+        np.testing.assert_array_equal(labels, exact(getattr(micro.inner, label_of)))
+    if name == "transparent_dead_leaves":  # (its level set is that of grids)
+        assert not micro.pointwise
+        assert np.mean((micro.level_set(grid=grid).data < 0) == (phases == 1)) > 0.9
+        return
+    # one section, as thin as it may be, is the slice of the volume
+    assert micro.pointwise
+    h = grid.spacing[2]
+    slab = Grid(mg.Domain((8.0, 8.0, h), origin=(0.0, 0.0, 9 * h), periodic=False), (24, 24, 1))
+    np.testing.assert_array_equal(micro.voxelize(grid=slab).data[..., 0], phases[..., 9])
+    for k in micro.implicit_phases():
+        function = micro.phase_level_set(k, grid=grid).data
+        if name != "nucleation_growth":  # (its voxels take the phase of the nearest cell)
+            np.testing.assert_array_equal(function < 0, phases == k)
+        np.testing.assert_array_equal(micro.phase_level_set(k, grid=slab).data[..., 0],
+                                      function[..., 9])  # fmt: skip
+    with pytest.raises(ValueError, match="the phases are"):
+        micro.phase_level_set(9, grid=grid)
 
 
 def test_isotropic_default_and_the_open_foam():

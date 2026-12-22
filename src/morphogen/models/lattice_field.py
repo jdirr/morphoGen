@@ -350,8 +350,14 @@ class LatticeField(Microstructure):
         if self._on_lattice(grid):
             data = self.cell_labels.copy()
         else:
-            data = self._sample(grid, lambda p: self.cell_labels[self._nearest(p)])
+            data = self._sample(grid, self.cell_of)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
+
+    def cell_of(self, points) -> np.ndarray:
+        """The label of each point: that of the nearest cell."""
+        if self.cell_labels is None:
+            raise ValueError("this structure has no labels")
+        return self.cell_labels[self._nearest(points)]
 
     # -- description ---------------------------------------------------------------------
 
