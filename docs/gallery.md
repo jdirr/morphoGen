@@ -341,6 +341,30 @@ morphogen run germ_grain.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-thinned
+
+```{image} _static/gallery/thinned.png
+:alt: thinned
+:loading: lazy
+```
+
+**`thinned`** — A Boolean model of spheres thinned by a retention field: a slab of its full intensity, none in the other half, an inhomogeneous Boolean model (the model that a design of intensity writes).
+
+```bash
+morphogen template thinned -o thinned.yaml
+morphogen run thinned.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/thinned.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-multi-boolean
 
 ```{image} _static/gallery/multi_boolean.png
@@ -5866,6 +5890,30 @@ morphogen optimize optimize_conductivity.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/optimize_conductivity.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-optimize-intensity
+
+```{image} _static/gallery/optimize_intensity.png
+:alt: optimize_intensity
+:loading: lazy
+```
+
+**`optimize_intensity`** — The intensity of a Boolean model of spheres designed for its conductivity along x: a random model trained on four realizations at once and checked on four others; the image shows its first realization.
+
+```bash
+morphogen template optimize_intensity -o optimize_intensity.yaml
+morphogen optimize optimize_intensity.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/optimize_intensity.yaml
 :language: yaml
 ```
 

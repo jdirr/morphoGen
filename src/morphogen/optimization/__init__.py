@@ -5,8 +5,14 @@
 * :mod:`morphogen.optimization.filters`: density filter, Heaviside projection, symmetry;
 * :mod:`morphogen.optimization.mma`: method of moving asymptotes (Svanberg);
 * :mod:`morphogen.optimization.topology`: objectives (bulk and shear moduli, Poisson's
-  ratio, conductivity, target tensor) and methods (OC, MMA, BESO, hybrid cellular
-  automaton);
+  ratio, conductivity, target stiffness or conductivity tensor) and methods (OC, MMA,
+  BESO, hybrid cellular automaton); the bounds of two-phase conductors;
+* :mod:`morphogen.optimization.units`: designs of units, whose variables are the units of
+  a microstructure, each kept or removed whole: the particles of Boolean or Cox models and
+  packings, the fibres of networks, the struts of lattices, the grains of tessellations;
+* :mod:`morphogen.optimization.intensity`: designs of the intensity of random models, the
+  retention field of an independent thinning of their units, for the properties of their
+  realizations (the random model designed: ``thinned``);
 * :mod:`morphogen.optimization.run`: configuration files and outputs
   (``morphogen optimize``);
 * :mod:`morphogen.optimization.morphing`: the inverse design of active structures, the
@@ -20,6 +26,7 @@
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import DensityFilter, Symmetry, heaviside
 from morphogen.optimization.fracture import FractureDesign, cvar, optimize_fracture
+from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
 from morphogen.optimization.mma import MMA
 from morphogen.optimization.morphing import (
     MorphingDesign,
@@ -33,9 +40,18 @@ from morphogen.optimization.topology import (
     OBJECTIVES,
     CellDesign,
     CellOptimization,
+    conductivity_bounds,
     count_hinges,
     initial_density,
     tensor_properties,
+)
+from morphogen.optimization.units import (
+    Coverage,
+    UnitDesign,
+    UnitOptimization,
+    UnitSet,
+    fibre_chains,
+    unit_coverage,
 )
 
 __all__ = [
@@ -44,15 +60,23 @@ __all__ = [
     "OBJECTIVES",
     "CellDesign",
     "CellOptimization",
+    "Coverage",
     "DensityFilter",
     "FractureDesign",
+    "IntensityDesign",
+    "IntensityOptimization",
     "MorphingDesign",
     "MorphingOptimization",
     "MorphingTarget",
     "PeriodicCell",
     "Symmetry",
+    "UnitDesign",
+    "UnitOptimization",
+    "UnitSet",
+    "conductivity_bounds",
     "count_hinges",
     "cvar",
+    "fibre_chains",
     "hat_filter",
     "heaviside",
     "initial_density",
@@ -60,4 +84,5 @@ __all__ = [
     "optimize_fracture",
     "run_optimization",
     "tensor_properties",
+    "unit_coverage",
 ]

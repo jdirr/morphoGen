@@ -16,7 +16,19 @@ objective and its gradient (Sigmund 1994). Objectives:
 ``conductivity``
     maximize the mean of the diagonal of the conductivity tensor;
 ``target``
-    reach a target stiffness tensor (least squares, NaN entries ignored).
+    reach a target stiffness tensor (least squares, NaN entries ignored);
+``target_conductivity``
+    reach target conductivities: those along the axes of the cell (an anisotropic
+    conductor) or the whole tensor (least squares, NaN entries ignored), within the
+    bounds that any cell of the two phases obeys (:func:`conductivity_bounds`).
+
+The misfits of the targets are absolute by default, ``sum (C_ij - T_ij)^2 / sum T_ij^2``,
+which weighs small targets little (0.01 across a conductor of 0.2 along x, 400 times less);
+``target_error="relative"`` takes the mean of ``((C_ij - T_ij) / S_ij)^2``, ``S_ij =
+sqrt(T_ii T_jj)`` (the target of a diagonal entry itself). ``max_conductivity``
+(``target_conductivity``) bounds conductivities along the axes from above, constraints
+``k_ii <= M_i`` beside the targets: a conductor insulated across is a target along x and
+maxima across, which a target would miss from above or below alike.
 
 Planar cells (one voxel through the thickness, prismatic microstructures) use the
 in-plane components. The design is constrained to a volume fraction, regularized by a
@@ -50,7 +62,18 @@ from morphogen.optimization.filters import (
 )
 from morphogen.optimization.mma import MMA
 
-OBJECTIVES = ("bulk_modulus", "shear_modulus", "poisson_ratio", "conductivity", "target")
+OBJECTIVES = (
+    "bulk_modulus",
+    "shear_modulus",
+    "poisson_ratio",
+    "conductivity",
+    "target",
+    "target_conductivity",
+)
+#: Objectives of conduction: the thermal problem of the cell (its conductivity tensor).
+THERMAL = ("conductivity", "target_conductivity")
+#: The misfits of the target objectives: absolute, or each entry relative to its target
+TARGET_ERRORS = ("absolute", "relative")
 METHODS = ("oc", "mma", "beso", "hca")
 INITIAL = ("centered_void", "random", "uniform")
 #: Monotone objectives (negative sensitivities), as needed by oc, beso and hca.
@@ -111,7 +134,7 @@ class CellDesign:
         cell = PeriodicCell(
             shape,
             (float(self.settings.get("voxel_size", 1.0)) / f,) * 3,
-            physics="thermal" if self.settings.get("objective") == "conductivity" else "elastic",
+            physics="thermal" if self.settings.get("objective") in THERMAL else "elastic",
             material=Material.from_config(material),
             tol=tol,
         )
@@ -187,12 +210,20 @@ def tensor_properties(c: np.ndarray, *, planar: bool = False) -> dict[str, float
     Elastic: bulk modulus (mean of the normal block), shear modulus (mean of the shear
     diagonal), Young's moduli and Poisson's ratio ``nu_12`` from the compliance of the
     normal block (the full compliance for orthotropic cells); planar cells use the
-    in-plane block (plane strain).
+    in-plane block (plane strain). Conductivity: the mean of the diagonal
+    (``conductivity``), the conductivities along the axes (``conductivity_x``, ``_y``,
+    ``_z``; in the plane for planar cells) and their ratio, the largest to the least
+    (``anisotropy``).
     """
     c = np.asarray(c, dtype=float)
     if c.shape == (3, 3):
         idx = [0, 1] if planar else [0, 1, 2]
-        return {"conductivity": float(np.mean(np.diag(c)[idx]))}
+        diagonal = np.diag(c)[idx]
+        out = {"conductivity": float(np.mean(diagonal))}
+        out.update({f"conductivity_{'xyz'[i]}": float(diagonal[i]) for i in idx})
+        largest, least = float(diagonal.max()), float(diagonal.min())
+        out["anisotropy"] = largest / least if least > 1e-9 * largest else math.inf
+        return out
     normal = [0, 1] if planar else [0, 1, 2]
     shear = [5] if planar else [3, 4, 5]
     out = {
@@ -209,6 +240,37 @@ def tensor_properties(c: np.ndarray, *, planar: bool = False) -> dict[str, float
         except np.linalg.LinAlgError:
             pass
     return out
+
+
+def conductivity_bounds(conductivities, fraction: float, low: float, high: float):
+    """How far principal conductivities lie from those of the composites of two isotropic
+    phases: ``low`` and ``high`` (``high`` at volume fraction ``fraction``), in the
+    dimension of the number of conductivities given (2 or 3). The principal
+    conductivities ``k_i`` of any such composite (the G-closure: Lurie and Cherkaev 1984,
+    Murat and Tartar 1985) satisfy ``lower <= 0`` and ``upper <= 0``, with
+    ``lambda_+`` and ``lambda_-`` the arithmetic and harmonic means of the phases::
+
+        lower = sum 1 / (k_i - low) - 1 / (lambda_- - low) - (d - 1) / (lambda_+ - low)
+        upper = sum 1 / (high - k_i) - (d - 1) / (high - lambda_+) - 1 / (high - lambda_-)
+
+    The simple laminate (``d - 1`` conductivities ``lambda_+`` along its layers,
+    ``lambda_-`` across) reaches both with equality; isotropic composites reach ``lower``
+    at the lower bound of Hashin and Shtrikman and ``upper`` at their upper bound. Returns
+    ``(lower, upper)``; conductivities outside ``[lambda_-, lambda_+]`` (the bounds of
+    Wiener, in every direction) give ``inf``."""
+    k = np.asarray(conductivities, dtype=float).ravel()
+    d = k.size
+    if d not in (2, 3):
+        raise ValueError("conductivities: 2 (the plane) or 3 (space) principal values")
+    if not 0.0 < fraction < 1.0 or not 0.0 < low < high:
+        raise ValueError("fraction in (0, 1) and 0 < low < high")
+    mean = fraction * high + (1.0 - fraction) * low
+    harmonic = 1.0 / (fraction / high + (1.0 - fraction) / low)
+    if np.any(k < harmonic * (1 - 1e-12)) or np.any(k > mean * (1 + 1e-12)):
+        return math.inf, math.inf
+    lower = float(np.sum(1.0 / (k - low)) - 1.0 / (harmonic - low) - (d - 1) / (mean - low))
+    upper = float(np.sum(1.0 / (high - k)) - (d - 1) / (high - mean) - 1.0 / (high - harmonic))
+    return lower, upper
 
 
 def initial_density(micro, shape, *, phase: int = 1, supersampling: int = 4) -> np.ndarray:
@@ -266,6 +328,8 @@ class CellOptimization:
         evolution_rate: float = 0.02,
         initial="centered_void",
         solver_tol: float = 1e-4,
+        target_error: str = "absolute",
+        max_conductivity=None,
     ):
         self.shape = tuple(int(n) for n in shape)
         if len(self.shape) != 3 or min(self.shape) < 1:
@@ -296,6 +360,9 @@ class CellOptimization:
             raise ValueError("stiffness_floor: in (0, 0.1)")
         if projection < 0:
             raise ValueError("projection: a non-negative final sharpness (0: no projection)")
+        if target_error not in TARGET_ERRORS:
+            raise ValueError(f"target_error: one of {TARGET_ERRORS}")
+        self.target_error = target_error
         self.volume_fraction = float(volume_fraction)
         self.objective = objective
         self.material = material or Material(young=1.0, poisson=0.3, conductivity=1.0)
@@ -315,17 +382,27 @@ class CellOptimization:
         self.evolution_rate = float(evolution_rate)
         self.initial = initial
         self.solver_tol = float(solver_tol)
-        self.physics = "thermal" if objective == "conductivity" else "elastic"
+        self.physics = "thermal" if objective in THERMAL else "elastic"
+        self.reachable = None
         if objective == "target":
             if target is None:
                 raise ValueError("the target objective needs a target tensor (6 x 6)")
             self.target = np.asarray(target, dtype=float).reshape(6, 6)
+        elif objective == "target_conductivity":
+            self.target = self._conductivity_target(target)
         else:
             self.target = None
+        self.ceiling = self._conductivity_ceiling(max_conductivity)
         self.normal = [0, 1] if self.planar else [0, 1, 2]
         self.shear = [5] if self.planar else [3, 4, 5]
         if self.physics == "thermal":
             self.cases = self.normal
+            if objective == "target_conductivity":  # the gradients of the entries targeted
+                d = len(self.normal)
+                block = np.isfinite(self.target[:d, :d])
+                needed = set(np.flatnonzero(block.any(axis=0) | block.any(axis=1)).tolist())
+                needed |= set(np.flatnonzero(np.isfinite(self.ceiling[:d])).tolist())  # maxima
+                self.cases = [i for i in self.normal if i in needed] or self.normal
         elif objective == "shear_modulus":
             self.cases = self.shear
         elif objective == "target":
@@ -334,7 +411,101 @@ class CellOptimization:
             self.cases = self.normal
         self._scale = self._reference_scale()
 
+    def _conductivity_ceiling(self, maxima) -> np.ndarray:
+        """The largest conductivities along the axes (``max_conductivity``: two for a planar
+        cell, three in space; None or NaN for a free one), NaN where there is none."""
+        out = np.full(3, np.nan)
+        if maxima is None:
+            return out
+        if self.objective != "target_conductivity":
+            raise ValueError("max_conductivity: for the target_conductivity objective")
+        d = 2 if self.planar else 3
+        values = np.asarray(maxima, dtype=float)  # None: NaN, no bound
+        if values.shape != (d,):
+            raise ValueError(f"max_conductivity: {d} conductivities along the axes (None: free)")
+        given = values[np.isfinite(values)]
+        if not given.size or np.any(given <= 0):
+            raise ValueError("max_conductivity: positive conductivities, one at least")
+        out[:d] = values
+        return out
+
+    def extra_constraints(self) -> int:
+        """The constraints beside the volume that :meth:`objective_value` returns: the
+        stiffness of auxetic designs, the largest conductivities along the axes."""
+        stiff = int(self.objective == "poisson_ratio" and self.min_stiffness > 0)
+        return stiff + int(np.isfinite(self.ceiling).sum())
+
+    def _conductivity_target(self, target) -> np.ndarray:
+        """The target of ``target_conductivity`` as a 3 x 3 tensor, NaN where it is free:
+        from the conductivities along the axes (two for a planar cell, three in space; None
+        or NaN for a free one) or the tensor itself (2 x 2 for a planar cell, 3 x 3). The
+        symmetry of the design must allow it, and a target that no cell of the two phases
+        reaches at this volume fraction is told (:func:`conductivity_bounds`)."""
+        if target is None:
+            raise ValueError("the target_conductivity objective needs target conductivities")
+        d = 2 if self.planar else 3
+        values = np.asarray(target, dtype=float)  # None: NaN, a free entry
+        tensor = np.full((3, 3), np.nan)
+        if values.shape == (d,):
+            tensor[range(d), range(d)] = values
+        elif values.shape == (d, d):
+            tensor[:d, :d] = values
+        else:
+            raise ValueError(f"target: {d} conductivities along the axes, or the {d} x {d} tensor")
+        k = float(self.material.conductivity)
+        if not k > 0:
+            raise ValueError("target_conductivity: the material needs a positive conductivity")
+        block = tensor[:d, :d]
+        both = np.isfinite(block) & np.isfinite(block.T)
+        if not np.allclose(block[both], block.T[both]):
+            raise ValueError("target: a symmetric tensor (the conductivity is symmetric)")
+        diagonal = np.diag(block)
+        given = diagonal[np.isfinite(diagonal)]
+        if np.any(given <= 0) or np.any(given > k * (1 + 1e-12)):
+            raise ValueError(
+                f"target: conductivities along the axes in (0, {k:g}], the conductivity of "
+                "the solid (no cell of it conducts more)"
+            )
+        if self.symmetry == "cubic" and given.size > 1 and np.ptp(given) > 1e-12 * k:
+            raise ValueError(
+                "target: conductivities that differ along the axes need the symmetry "
+                "'orthotropic' or 'none' (cubic or square symmetry makes them equal)"
+            )
+        off = block[~np.eye(d, dtype=bool)]
+        if self.symmetry != "none" and np.any(np.isfinite(off) & (off != 0)):
+            raise ValueError(
+                "target: off-diagonal conductivities need the symmetry 'none' (the mirror "
+                "planes of the orthotropic and cubic symmetries make them zero)"
+            )
+        principal = None  # the principal conductivities of the target, to check them
+        if np.all(np.isfinite(block)):
+            principal = np.linalg.eigvalsh(block)
+        elif np.all(np.isfinite(diagonal)) and not np.any(np.isfinite(off) & (off != 0)):
+            # free off-diagonal entries: the diagonal of a tensor obeys the bounds that its
+            # principal values obey (they are convex, the diagonal majorized: Schur-Horn)
+            principal = diagonal
+        if principal is not None:
+            lower, upper = conductivity_bounds(principal, self.volume_fraction, self.eps * k, k)
+            self.reachable = bool(lower <= 1e-9 and upper <= 1e-9)
+            if not self.reachable:
+                import warnings
+
+                warnings.warn(
+                    "target: no cell of the solid and the void reaches these conductivities "
+                    f"at a volume fraction of {self.volume_fraction:g} (the bounds of Lurie "
+                    "and Cherkaev, Murat and Tartar): the design comes as close as it can",
+                    stacklevel=3,
+                )
+        return tensor
+
     def settings(self) -> dict:
+        target = None
+        if self.target is not None:
+            target = [[float(v) if np.isfinite(v) else None for v in row] for row in self.target]
+        maxima = None
+        if np.isfinite(self.ceiling).any():
+            d = len(self.normal)
+            maxima = [float(v) if np.isfinite(v) else None for v in self.ceiling[:d]]
         return {
             "shape": list(self.shape),
             "volume_fraction": self.volume_fraction,
@@ -349,6 +520,9 @@ class CellOptimization:
             "voxel_size": self.voxel_size,
             "material": self.material.to_config(),
             "initial": self.initial if isinstance(self.initial, str) else "given",
+            **({"target": target} if target is not None else {}),
+            **({"target_error": self.target_error} if target is not None else {}),
+            **({"max_conductivity": maxima} if maxima is not None else {}),
         }
 
     def _reference_scale(self) -> float:
@@ -397,7 +571,7 @@ class CellOptimization:
         # target tensor
         t = self.target
         mask = np.isfinite(t)
-        norm = float(np.sum(t[mask] ** 2)) or 1.0
+        weight = self._target_weights()  # 1 / the square of the scale of each entry's error
         value = 0.0
         grad = np.zeros(cell.n_voxels)
         for i in self.cases:
@@ -405,9 +579,30 @@ class CellOptimization:
                 if not mask[i, j]:
                     continue
                 diff = tensor[i, j] - t[i, j]
-                value += diff * diff / norm
-                grad += 2.0 * diff * cell.derivative(energies, i, j) / norm
-        return value, grad, []
+                value += diff * diff * weight[i, j]
+                grad += 2.0 * diff * weight[i, j] * cell.derivative(energies, i, j)
+        constraints = []  # the largest conductivities: k_ii / M_i - 1 <= 0
+        for i in self.cases:
+            if np.isfinite(self.ceiling[i]):
+                m = float(self.ceiling[i])
+                constraints.append((tensor[i, i] / m - 1.0, cell.derivative(energies, i, i) / m))
+        return value, grad, constraints
+
+    def _target_weights(self) -> np.ndarray:
+        """The weight of the square of the error of each entry of the target: ``1 / sum
+        T_ij^2`` for absolute misfits, ``1 / (n S_ij^2)`` for relative ones (``n`` the
+        entries targeted, ``S_ij = sqrt(T_ii T_jj)``, or the mean of the diagonal targets
+        where one of the two is free)."""
+        t = self.target
+        mask = np.isfinite(t)
+        if self.target_error == "absolute":
+            return np.full(t.shape, 1.0 / (float(np.sum(t[mask] ** 2)) or 1.0))
+        diagonal = np.abs(np.diag(t))
+        given = diagonal[np.isfinite(diagonal) & (diagonal > 0)]
+        fallback = float(given.mean()) if given.size else 1.0
+        d = np.where(np.isfinite(diagonal) & (diagonal > 0), diagonal, fallback)
+        scale2 = np.outer(d, d)  # S_ij^2 = T_ii T_jj
+        return 1.0 / (max(int(mask.sum()), 1) * scale2)
 
     # -- design --------------------------------------------------------------------------
 
@@ -460,7 +655,7 @@ class CellOptimization:
             x = np.where(self.initial_design(rng) < self.volume_fraction, 1e-3, 1.0)
             x = sym(x)
             current_volume = float(x.mean())
-        n_cons = 2 if (self.objective == "poisson_ratio" and self.min_stiffness > 0) else 1
+        n_cons = 1 + self.extra_constraints()
         mma = MMA(n, n_cons, 0.0, 1.0, move=self.move) if self.method == "mma" else None
         hood = offsets("moore", 1, dims=2 if self.planar else 3, include_center=True)
 

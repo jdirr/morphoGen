@@ -6,6 +6,120 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Designs of units: the topology optimization of a cell whose variables are the units of
+  a microstructure, each kept or removed whole, so that the design stays made of them: the
+  particles of Boolean or Cox models and packings, the fibres of networks (the chain of
+  segments of a curved fibre at once), the struts of lattices, the grains of tessellations
+  (`morphogen.optimization.UnitOptimization`, `UnitDesign`, `UnitSet`, `unit_coverage`,
+  `fibre_chains`; [theory notes](docs/theory.md) §323). The voxels are covered by the union
+  of the units present (an independent thinning of them), or by the sum of the grains,
+  with exact derivatives; the partly covered voxels conduct as the cube of their coverage,
+  checked against finer grids; the design is a morphology of the same kind (the spheres
+  and segments kept, the tessellation with the grains kept in phase 1). A target above the
+  conductivities of all the units is told (removing units only lowers them). In
+  configuration files, `start` (a morphology, also the initial densities of a design of
+  voxels) and `design: units`; `morphogen optimize` tells the units kept. In the tab
+  Topology optimization of the interface, the choice *Design* for the morphologies of
+  units, whose items have the trait `units`, a 3D view of the designs in space, and the
+  warnings of an optimization (targets out of reach) under its progress.
+* Units that move: with `motion`, the particles and fibres of a design of units move as
+  well, each whole, their translations design variables beside their presences (a
+  coverage smoothed over a voxel across their surfaces, with exact derivatives; `travel`,
+  `step`), and particles may keep hard cores (`hard_core`); in configuration files and in
+  the interface (*the units move too*). MMA takes a move limit for each variable.
+* Units that turn: with `turn`, fibres, struts and groups of particles also turn, each
+  rigidly about its centre (a rotation vector per unit, within `turn_limit` degrees about
+  each axis), with exact derivatives (those of the smoothed coverage with respect to both
+  ends of each segment, and that of a rotation in exponential coordinates); a curved fibre
+  is unfolded into one periodic image first. Fibres that move and turn align with the
+  conduction asked; in configuration files and in the interface (*and turn*).
+* Grains that move: with `motion`, the grains of a design of units move by their germs
+  (all the germs of a grain of seeds together), their faces following: soft cells, every
+  face blurred over a voxel by the distance to it (a smooth partition whose volumes follow
+  those of the exact cells; Voronoi and Laguerre cells), with exact derivatives with
+  respect to the germs; the design is the tessellation of the germs moved. A start of grains all of one phase starts at random
+  about the volume fraction (a uniform density that no derivative makes uneven, told). The
+  designs of grains of seeds count the cells of each grain and keep the phases of the
+  grains kept; in configuration files and in the interface (*the units move too*, for
+  grains as well).
+* Grains within bounds of their sizes: `size_limit` keeps the volume of every grain that
+  moves within a factor of its volume at the start (one constraint a grain, with the
+  derivatives of the volumes with respect to all the germs; *Size limit* in the
+  interface), the germs of two grains no closer than a quarter of their mean spacing or
+  than at the start (a norm of the lacks, whose slopes stay bounded). Bounds of 2 to 10
+  suit polycrystals, whose grains span wide sizes (bimodal laws, harmonic structures): a
+  bound of 4 lets grains of one size turn bimodal, and keeps the modes of a bimodal start
+  apart; the comparison with voxel designs and the interface take 4. MMA can restart the
+  asymptotes of some variables alone (`MMA.reset(fresh=...)`).
+* Realizations drawn afresh in designs of intensity: `refresh=k` draws a new batch of
+  realizations every `k` iterations (the batch `b` of the seeds of the spawn keys
+  `(0, b N + r)`, the first one that of the same realizations throughout), as the fracture
+  designs draw a batch every iteration, so that a design meets the model through many
+  realizations rather than fitting a few (`IntensityOptimization.draw`; the history keeps
+  the batch of each iteration): on 64 realizations that the designs never saw, the model
+  designed for the largest k_x conducts 0.096 rather than 0.089, and the conductor
+  insulated across comes within 16 % of its target along x rather than 24 %. In
+  configuration files (`refresh`), in the interface (*Fresh every*) and in
+  `examples/intensity_designs.py` (`--refresh`).
+* Risk-averse designs of intensity: `risk="cvar"` makes a design of intensity for the
+  worst of the realizations that train it rather than for their mean, its objective the
+  mean of the objectives of the `ceil(alpha N)` worst (their conditional value at risk, as
+  in `optimization.fracture`; `alpha` 1/2 by default, `1/N` the worst alone), with exact
+  derivatives; the history of a design of intensity keeps the mean and the worst of the
+  objectives of its realizations. In configuration files (`risk`, `alpha`), in the
+  interface (*Made for* their worst, *Worst fraction*) and in
+  `examples/intensity_designs.py` (`--cvar`).
+* Designs of the intensity of random models: the retention field of an independent
+  thinning of the units of a model (particles, fibres, struts, grains), its values at the
+  nodes of a periodic grid, designed for the properties of several realizations of the
+  model at once (`morphogen.optimization.IntensityOptimization`, `IntensityDesign`;
+  [theory notes](docs/theory.md) §324). Every unit is kept by the projection of the
+  designs of units with a threshold of its own, uniform, instead of 1/2: soft at first (the
+  mean coverage of the thinned realizations), sharp at last (the realizations thinned);
+  exact derivatives; the realizations that it never saw are checked
+  (`IntensityDesign.validate`). The design is a random model, the new model `thinned` (the
+  units of a model kept with the probability of a field at their centres: for Poisson
+  germs, an inhomogeneous Boolean model), which draws the realizations that trained it from
+  the same seeds and new ones at will. In configuration files (`design: intensity`,
+  `model`, `realizations`, `controls`, `validation`; the model designed written for
+  `morphogen generate`) and in the interface (*the intensity of its model*, for the
+  realizations of a model of units). `UnitSet.anchors` (the centres of the units);
+  `UnitSet.realize` records the model and seed of a realization.
+* Grains that weigh: with `weights`, the Laguerre weight of each grain of a design of
+  units varies too (0 at first for Voronoi cells; all the cells of a grain of seeds
+  together), within `weight_limit` times the square of the mean spacing of the germs,
+  each grain's step bounded by the distance to its nearest germ of another grain so that
+  no face moves more than `step` voxels an iteration (a cell once empty cannot come
+  back); exact derivatives; the design is the Laguerre tessellation of the weights found.
+  In configuration files and in the interface (*the weights of the grains vary*); the
+  grains of `examples/unit_designs.py` moving and weighing (`weighted`).
+* Maximum conductivities: `max_conductivity` bounds the conductivities of a
+  `target_conductivity` design from above along some axes, constraints beside the targets
+  of the others, so that a conductor insulated across is a target along x and maxima
+  across (a design far below a maximum meets it, where a target counts it a miss); in
+  configuration files and in the interface (*At most*; `-` leaves an axis of a target
+  free). The insulated conductors of `examples/unit_designs.py` are posed so, the volume of
+  every design fixed for each ground set.
+* Relative misfits for the target objectives: `target_error="relative"` measures every
+  entry of a target against the target itself (the off-diagonal ones against the
+  geometric mean of the two diagonal targets), where the absolute least squares weigh a
+  small target little (0.01 across a conductor of 0.2 along x, 400 times less than the
+  0.2); in configuration files too.
+* Designs of units against designs of voxels (`examples/unit_designs.py`): particles,
+  fibres and grains in place, moving, moving apart or turning, against voxel designs of the same
+  volume and feature size, on a conductor insulated across and on the largest conductivity
+  along x, with the bound of Wiener.
+* `target_conductivity` solves only the load cases of the entries it targets (one, for a
+  conductivity along x alone).
+* Cells of a target conductivity: the topology optimization reaches the conductivities
+  asked along the axes of a cell, or its whole conductivity tensor, for anisotropic
+  conductors (`objective="target_conductivity"`, `target=[k_x, k_y]`; [theory
+  notes](docs/theory.md) §322), from a morphology of the workspace too (in the interface,
+  the clusters of a Cox model gathered into paths along x). The targets are checked
+  against the bounds of two-phase conductors of Lurie & Cherkaev and Murat & Tartar
+  (`morphogen.optimization.conductivity_bounds`): a target that no cell reaches at the
+  volume fraction is told. The conductivities of a design are given along each axis with
+  their anisotropy; the objective is in the tab Topology optimization of the interface.
 * The control, the laws and the shell checked against their papers ([theory
   notes](docs/theory.md) §333, §336): the dissipation of Verhoosel, Remmers & Gutiérrez
   (2009) for paths of large rotations, `DissipationControl(measure="nonlinear")`, by the

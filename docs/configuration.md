@@ -514,10 +514,38 @@ Topology optimizations have their own configuration files (`morphogen optimize`)
 
 ```yaml
 optimization:
-  objective: poisson_ratio   # bulk_modulus | shear_modulus | poisson_ratio | conductivity | target
-  volume_fraction: 0.35      # required
+  objective: poisson_ratio   # bulk_modulus | shear_modulus | poisson_ratio | conductivity |
+                             # target | target_conductivity
+  volume_fraction: 0.35      # required, but for a design of units or from a start
   grid: [64, 64, 1]          # required: voxels (nz = 1: planar, prismatic cell)
-  cell_size: 1.0             # edge of the cell along x
+  cell_size: 1.0             # edge of the cell along x (from a start: its box)
+  start: null                # a morphology (.json of a realization): the initial densities
+  design: voxels             # voxels | units: those of start (its particles, fibres,
+                             # struts or grains), each kept or removed whole, on a grid of
+                             # its box in space | intensity: the retention field of a
+                             # thinning of the units of model, for its realizations
+  model: null                # intensity: the random model of units (a mapping with a type)
+  realizations: 4            # intensity: the realizations of the model that train it
+  controls: null             # intensity: nodes of the field along each axis (null: one
+                             # every median diameter of the units)
+  validation: 8              # intensity: realizations it never saw, checked at the end
+  risk: mean                 # intensity: mean | cvar: the mean of the worst alpha of the
+  alpha: 0.5                 # realizations that train it (their conditional value at risk)
+  refresh: 0                 # intensity: a new batch of realizations every refresh
+                             # iterations (0: the same ones throughout)
+  supersampling: 4           # units: samples per voxel edge of their coverage
+  motion: false              # units: they move too (particles, fibres whole; grains by
+                             # their germs)
+  size_limit: null           # moving grains: the factor by which the volume of each may
+                             # grow or shrink (null: free)
+  weights: false             # grains: their Laguerre weights vary too
+  weight_limit: 1.0          # weighing grains: the largest change, times D^2 (D: the mean
+                             # spacing of the germs)
+  travel: null               # moving units: the largest translation (a quarter of the box)
+  step: 0.5                  # moving units: voxels an iteration at most
+  hard_core: null            # moving particles: their closest centres over the sum of radii
+  turn: false                # units: they turn too about their centres (fibres, struts)
+  turn_limit: 90             # turning units: the largest rotation about each axis, degrees
   material: {young: 1.0, poisson: 0.3, conductivity: 1.0}
   method: mma                # oc | mma | beso | hca (oc, beso, hca: monotone objectives)
   penalty: 3.0               # SIMP exponent
@@ -529,7 +557,12 @@ optimization:
   iterations: 300
   tolerance: 0.01            # largest change of the design variables
   move: 0.2
-  target: null               # 6 x 6 stiffness (NaN entries ignored) for objective target
+  target: null               # target: a 6 x 6 stiffness (NaN entries ignored);
+                             # target_conductivity: [k_x, k_y(, k_z)] or the tensor
+  target_error: absolute     # absolute (least squares, small targets weigh little) |
+                             # relative (each entry against its target)
+  max_conductivity: null     # target_conductivity: the largest conductivities along the
+                             # axes, constraints ([null, 0.01, 0.01]: insulated across)
   evolution_rate: 0.02       # beso
   initial: centered_void     # centered_void | random | uniform
 seed: 1
@@ -800,7 +833,48 @@ A run directory contains:
   of each component, `rve_stiffness.csv` and `rve_stiffness_<bc>.png`; Voigt order 11 22
   33 23 31 12, engineering shears).
 
-An optimization directory contains `<name>.json` (the design as a `LatticeField`),
+A design of units (`design: units`, [theory notes](theory.md) §323) starts from the units
+of a morphology in a periodic box: the spheres of Boolean or Cox models and packings, the
+fibres of networks (the chain of segments of a curved fibre is one unit), the struts of
+lattices, the grains of tessellations. The optimization keeps or removes each unit whole
+(MMA, no filter nor symmetry), the volume fraction, optional, bounds that of the units kept
+(that of the start by default), and the design is a morphology of the same kind: the
+spheres and segments kept, or the tessellation with the grains kept in phase 1. With
+`motion: true` the particles and fibres move too, each whole, and the grains by their
+germs (their faces follow), and the design is the units kept where they moved (the
+tessellation of the germs moved); `weights: true` lets the Laguerre weight of every grain
+vary too, its germ where it is unless it moves (the design: the Laguerre tessellation of the
+weights found); `size_limit: 4` lets every grain grow or shrink fourfold
+at most, so that grains of one size may turn bimodal (polycrystals span far wider sizes:
+bimodal laws, harmonic structures), and 1.25 keeps them near their sizes; `hard_core: 1`
+keeps the particles from entering each other; `turn: true` turns the fibres too, each about
+its centre.
+
+A design of intensity (`design: intensity`, [theory notes](theory.md) §324) designs a
+random model rather than one realization: the units of `realizations` realizations of a
+`model` (Boolean or Cox spheres, fibres, a tessellation...) in the periodic cell of edge
+`cell_size` are each kept with the probability of a retention field at its centre, whose
+values at `controls` nodes along each axis are optimized for the mean of the objective over
+the realizations, the volume fraction bounding their mean volume and `max_conductivity`
+every one of them. The seeds of the realizations derive from `seed`. The design is the
+model `thinned` (the model thinned by the field; for a Boolean model, an inhomogeneous
+Boolean model), written as a configuration of `morphogen generate`, `<name>_model.json`,
+whose seeds draw new realizations at will; `validation` realizations that it never saw are
+checked at the end, their tensors and volumes in `optimization.json` (`validation`, beside
+those of the realizations that trained it, `training`). With `risk: cvar` the design is
+made for its weak realizations rather than for their mean: the objective is the mean of the
+objectives of the worst `alpha` of the realizations (their conditional value at risk; 0.5:
+the worse half, `1/realizations`: the worst alone). It equalizes the realizations that
+train the design, but a few realizations do not make the tail of the model: check those
+that it never saw ([theory notes](theory.md) §324). `refresh: 1` draws a new batch of
+realizations every iteration (two to five times the cost), so that the design meets its
+model through many realizations rather than fitting a few: its realizations that it never
+saw come closer to those that trained it, for the mean and for the worst alike.
+
+An optimization directory contains `<name>.json` (the design as a `LatticeField`, the
+units kept by a design of units, or the first realization that trained a design of
+intensity, with `<name>_model.json`, the model designed, and `<name>_retention.vti`, its
+field on the grid),
 `<name>.vti` (thresholded design), `<name>_density.vti`, `history.csv` (objective,
 volume, change, projection sharpness, solver iterations per iteration) and
 `optimization.json` (settings, homogenized tensors of the density and thresholded
