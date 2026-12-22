@@ -84,7 +84,7 @@ print(simulate_point(matrix, path).stress[-1])  # the matrix alone
 Impacts, ballistics, crashes and fast forming soften a metal by the heat of its own plastic
 work while its rate hardens it. A `flow_stress` gives the yield stress of a von Mises
 plasticity as a function of the cumulated plastic strain `p`, its rate and the
-temperature ([theory, §204](theory.md#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress)),
+temperature ([theory, §204](theory/behaviours/204-flow-stresses-metals-high-rates-temperatures.md)),
 in place of `plasticity`:
 
 | `law` | Flow stress | Parameters |

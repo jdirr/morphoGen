@@ -12,7 +12,7 @@ materials"), whose loop it closes: a process model gives the hardness that a pat
 in the sheet, a finite element model gives the response of the specimen, an optimizer
 changes the path.
 
-The formulas are in [theory](theory.md#58-architectured-sheets-by-localized-laser-treatment-laser),
+The formulas are in [theory](theory/laser/058-architectured-sheets-localized-laser-treatment.md),
 the classes and functions in the [API reference](api.md). This page gives the choices of
 a study, the chain of models and what checks them (§1 to §3), then how to run it
 (§4, [Use](#4-use)).

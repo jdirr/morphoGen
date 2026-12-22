@@ -767,7 +767,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 
 ## 14. References
 
-Cited here and in the theory notes, which list the others ([theory.md](theory.md#references)).
+Cited here and in the theory notes, which list the others ([theory.md](theory/references.md)).
 
 * Bironeau, A., Dirrenberger, J., Sollogoub, C., Miquelard-Garnier, G., Roland, S. (2016). Evaluation of morphological representative sample sizes for nanolayered polymer blends. *J. Microscopy* 264, 48–58.
 * Dirrenberger, J., Forest, S., Jeulin, D. (2014). Towards gigantic RVE sizes for 3D stochastic fibrous networks. *Int. J. Solids Struct.* 51, 359–376.

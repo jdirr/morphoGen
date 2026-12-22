@@ -76,7 +76,7 @@ Hill average over uniform orientations: for a crystal, its polycrystal without t
 of a fibre (its Young's modulus and Poisson's ratio along its axis), the volumetric heat
 capacity `rho c_p`, the thermal
 diffusivity `k / (rho c_p)`, and the fracture energy of the toughness in plane strain,
-`G_c = K_IC^2 (1 - nu^2) / E`. The [theory notes](theory.md#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library)
+`G_c = K_IC^2 (1 - nu^2) / E`. The [theory notes](theory/interop/126-library-materials.md)
 check the values against each other: the single crystals against the polycrystals of the
 same metals, the fibres against their engineering constants, the crystals of lower symmetry
 against their symmetry, cortical bone against the stiffness measured, the woods against
