@@ -10,6 +10,7 @@ import pytest
 from morphogen.continua import (
     CosseratElasticity,
     GeneralizedProblem,
+    GeneralizedSpace,
     MicromorphicElasticity,
     MicrostrainElasticity,
     MicrostretchElasticity,
@@ -25,6 +26,7 @@ from morphogen.continua.theories import LEVI_CIVITA
 from morphogen.homogenization.bloch import voxel_tet_mesh
 from morphogen.image import VoxelImage
 from morphogen.mesh.triangles import rectangle_mesh
+from morphogen.micromorphic import MixedSpace
 
 I3 = np.eye(3)
 COSSERAT = CosseratElasticity(1.0, 1.0, 0.5, 0.3, 0.02, 0.01)
@@ -117,6 +119,29 @@ def _walls(problem, h, axis, bottom, top):
             kept = nodes if comp < d else nodes[problem.space.corner[nodes]]
             out.append((kept, [comp], value))
     return out
+
+
+@pytest.mark.parametrize("n_g", [0, 2])
+def test_the_assembly_is_the_sum_of_the_elements(n_g):
+    """The matrix and the vector of a mesh of triangles or of tetrahedra, from those of its
+    elements given in two parts, against a sum over the triplets; the space of the
+    micromorphic media numbers and assembles as this one."""
+    tetrahedra = voxel_tet_mesh(VoxelImage(np.zeros((2, 2, 1), np.uint8), periodic=False))
+    triangles = rectangle_mesh((0, 0), (1, 1), (3, 2), order=2)
+    for space in (GeneralizedSpace(triangles, n_g), GeneralizedSpace(tetrahedra, n_g),
+                  MixedSpace(tetrahedra, n_g)):  # fmt: skip
+        m, n = len(space.elements), space.n_local
+        rng = np.random.default_rng(1)
+        ke, fe = rng.normal(size=(m, n, n)), rng.normal(size=(m, n))
+        data, rhs = space.new_matrix_data(), np.zeros(space.n_dofs)
+        space.add(0, ke[:5], fe[:5], data, rhs)
+        space.add(5, ke[5:], fe[5:], data, rhs)
+        dofs = space.offset[space.elements[:, space.lnode]] + space.comp
+        dense, vector = np.zeros((space.n_dofs, space.n_dofs)), np.zeros(space.n_dofs)
+        np.add.at(dense, (dofs[:, :, None], dofs[:, None, :]), ke)
+        np.add.at(vector, dofs, fe)
+        assert np.allclose(space.matrix(data).toarray(), dense, rtol=0, atol=1e-12)
+        assert np.allclose(rhs, vector, rtol=0, atol=1e-12)
 
 
 def test_a_uniform_state_is_exact():

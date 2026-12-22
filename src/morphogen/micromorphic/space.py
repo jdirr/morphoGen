@@ -73,19 +73,19 @@ def _dof_pattern(ptr, idx, nd, offset):
     return cum, base, length, indptr, indices
 
 
-@njit(cache=True)
-def _scatter(elements, first, ke, fe, lnode, comp, offset, base, length, ptr, idx, cum, data, rhs):
-    """Add element vectors (and matrices, if ``data`` is not empty) of the elements
-    ``first, first + 1...`` into the global vector (matrix data)."""
+@njit(cache=True, inline="always")
+def _add_elements(nodes, elements, first, ke, fe, lnode, comp, offset, base, length, ptr, idx, cum,
+                  data, rhs):  # fmt: skip
+    """:func:`_scatter` for elements of ``nodes`` nodes."""
     n_loc = len(lnode)
-    qpos = np.empty((10, 10), dtype=np.int64)
+    qpos = np.empty((nodes, nodes), dtype=np.int64)
     with_matrix = len(data) > 0
     for e in range(fe.shape[0]):
         el = elements[first + e]
         if with_matrix:
-            for a in range(10):
+            for a in range(nodes):
                 v = el[a]
-                for c in range(10):
+                for c in range(nodes):
                     w = el[c]
                     lo = ptr[v]
                     hi = ptr[v + 1] - 1
@@ -106,44 +106,63 @@ def _scatter(elements, first, ke, fe, lnode, comp, offset, base, length, ptr, id
                     data[row + cum[qpos[a, lnode[be]]] + comp[be]] += ke[e, al, be]
 
 
+@njit(cache=True)
+def _scatter(elements, first, ke, fe, lnode, comp, offset, base, length, ptr, idx, cum, data, rhs):
+    """Add element vectors (and matrices, if ``data`` is not empty) of the elements
+    ``first, first + 1...`` into the global vector (matrix data): quadratic tetrahedra, or
+    triangles (the numbers of nodes are constants of the compiled loops: 5 to 10 % of
+    their time)."""
+    if elements.shape[1] == 10:
+        _add_elements(10, elements, first, ke, fe, lnode, comp, offset, base, length, ptr, idx,
+                      cum, data, rhs)  # fmt: skip
+    else:
+        _add_elements(6, elements, first, ke, fe, lnode, comp, offset, base, length, ptr, idx,
+                      cum, data, rhs)  # fmt: skip
+
+
 class MixedSpace:
     """The degrees of freedom of a mesh (made quadratic if it is linear, with straight
     edges): three displacements per node, ``n_g`` generalized ones per corner node (see
     the module)."""
 
+    #: The components of the displacement, the corners of an element, and the edges whose
+    #: middles are its other nodes
+    dimension, n_corners, edges = 3, 4, tuple(map(tuple, TET_EDGES))
+
     def __init__(self, mesh: TetMesh, n_g: int):
-        mesh = mesh.quadratic().straight()
-        self.mesh = mesh
-        self.n_g = int(n_g)
-        n = mesh.n_nodes
+        self._number(mesh.quadratic().straight(), n_g)
+
+    def _number(self, mesh, n_g: int) -> None:
+        """Number the degrees of freedom of a quadratic mesh and lay out their matrix."""
+        self.mesh, self.n_g = mesh, int(n_g)
+        d, n = self.dimension, mesh.n_nodes
+        self.n_nodes_el = mesh.elements.shape[1]
         self.corner = np.zeros(n, dtype=bool)
-        self.corner[np.unique(mesh.elements[:, :4])] = True
-        self.nd = 3 + self.n_g * self.corner.astype(np.int64)
+        self.corner[np.unique(mesh.elements[:, : self.n_corners])] = True
+        self.nd = d + self.n_g * self.corner.astype(np.int64)
         self.offset = np.concatenate([[0], np.cumsum(self.nd)]).astype(np.int64)
         self.n_dofs = int(self.offset[-1])
-        self._ptr, self._idx = node_pattern(mesh.elements, n)
+        self.elements = np.ascontiguousarray(mesh.elements, dtype=np.int64)
+        self._ptr, self._idx = node_pattern(self.elements, n)
         self._cum, self._base, self._length, indptr, indices = _dof_pattern(
             self._ptr, self._idx, self.nd, self.offset
         )
         small = indptr[-1] < 2**31 - 1
         self._indptr = indptr.astype(np.int32) if small else indptr
         self._indices = indices.astype(np.int32) if small else indices
-        n_loc = 30 + 4 * self.n_g
-        self.lnode = np.array(
-            [a // 3 if a < 30 else (a - 30) // max(self.n_g, 1) for a in range(n_loc)]
-        )
-        self.comp = np.array(
-            [a % 3 if a < 30 else 3 + (a - 30) % max(self.n_g, 1) for a in range(n_loc)]
-        )
-        self.elements = np.ascontiguousarray(mesh.elements, dtype=np.int64)
+        nu = self.n_nodes_el * d
+        g = max(self.n_g, 1)
+        self.lnode = np.array([a // d if a < nu else (a - nu) // g for a in range(self.n_local)])
+        self.comp = np.array([a % d if a < nu else d + (a - nu) % g for a in range(self.n_local)])
 
     @property
     def n_local(self) -> int:
-        return 30 + 4 * self.n_g
+        """The degrees of freedom of an element."""
+        return self.n_nodes_el * self.dimension + self.n_corners * self.n_g
 
     def dofs(self, nodes, components) -> np.ndarray:
-        """The degrees of freedom (nodes x components) of components (0-2: ``u``, 3...:
-        the generalized ones, on corner nodes only) of nodes."""
+        """The degrees of freedom (nodes x components) of components (``0...d-1``: ``u``,
+        ``d...``: the generalized ones, on corner nodes only) of nodes."""
         nodes = np.atleast_1d(np.asarray(nodes, dtype=np.int64))
         comps = np.atleast_1d(np.asarray(components, dtype=np.int64))
         if np.any(comps >= self.nd[nodes][:, None]):
@@ -162,19 +181,20 @@ class MixedSpace:
                  self._length, self._ptr, self._idx, self._cum, data, rhs)  # fmt: skip
 
     def displacement(self, values) -> np.ndarray:
-        """The displacement (nodes x 3) of a vector of degrees of freedom."""
-        return np.asarray(values)[self.offset[:-1, None] + np.arange(3)]
+        """The displacement (nodes x d) of a vector of degrees of freedom."""
+        return np.asarray(values)[self.offset[:-1, None] + np.arange(self.dimension)]
 
     def generalized(self, values) -> np.ndarray:
         """The generalized degrees of freedom at every node (nodes x n_g): those of the
-        corners, interpolated linearly at the mid-edge nodes."""
+        corners, interpolated linearly at the middle nodes."""
         values = np.asarray(values)
         out = np.full((self.mesh.n_nodes, self.n_g), np.nan)
         corners = np.flatnonzero(self.corner)
-        out[corners] = values[self.offset[corners][:, None] + 3 + np.arange(self.n_g)]
+        first = self.offset[corners][:, None] + self.dimension
+        out[corners] = values[first + np.arange(self.n_g)]
         el = self.elements
-        for k, (i, j) in enumerate(TET_EDGES):
-            out[el[:, 4 + k]] = 0.5 * (out[el[:, i]] + out[el[:, j]])
+        for k, (i, j) in enumerate(self.edges):
+            out[el[:, self.n_corners + k]] = 0.5 * (out[el[:, i]] + out[el[:, j]])
         return out
 
 

@@ -20,14 +20,11 @@ for the energies of straight elements.
 from __future__ import annotations
 
 import numpy as np
-import scipy.sparse as sp
 
-from morphogen._jit import njit
 from morphogen.homogenization.fe import GAUSS as TET_GAUSS
-from morphogen.homogenization.fe import node_pattern
-from morphogen.mesh.tetra import TET_EDGES, TetMesh, corner_gradients
+from morphogen.mesh.tetra import TetMesh, corner_gradients
 from morphogen.mesh.triangles import TRI6_EDGES, TriMesh, curved_maps, edge_deviations
-from morphogen.micromorphic.space import _dof_pattern
+from morphogen.micromorphic.space import MixedSpace
 
 #: Integration points (barycentric coordinates) and weights (fractions of the area) of the
 #: triangles: the degree-two rule
@@ -40,41 +37,6 @@ CHUNK_SIZE = 4_000_000
 CHUNK = 4096
 
 
-@njit(cache=True)
-def _scatter(elements, first, ke, fe, lnode, comp, offset, base, length, ptr, idx, cum, data, rhs):
-    """Add element vectors (and matrices, if ``data`` is not empty) of the elements
-    ``first, first + 1...`` into the global vector (matrix data): elements of any number of
-    nodes."""
-    n_loc = len(lnode)
-    nn = elements.shape[1]
-    qpos = np.empty((nn, nn), dtype=np.int64)
-    with_matrix = len(data) > 0
-    for e in range(fe.shape[0]):
-        el = elements[first + e]
-        if with_matrix:
-            for a in range(nn):
-                v = el[a]
-                for c in range(nn):
-                    w = el[c]
-                    lo = ptr[v]
-                    hi = ptr[v + 1] - 1
-                    while lo < hi:
-                        mid = (lo + hi) // 2
-                        if idx[mid] < w:
-                            lo = mid + 1
-                        else:
-                            hi = mid
-                    qpos[a, c] = lo
-        for al in range(n_loc):
-            a = lnode[al]
-            v = el[a]
-            rhs[offset[v] + comp[al]] += fe[e, al]
-            if with_matrix:
-                row = base[v] + comp[al] * length[v]
-                for be in range(n_loc):
-                    data[row + cum[qpos[a, lnode[be]]] + comp[be]] += ke[e, al, be]
-
-
 def _quadratic_gradients(dl: np.ndarray, lam: np.ndarray, edges) -> np.ndarray:
     """The gradients (m, n, d) of the quadratic shape functions (corners, then the middles
     of ``edges``) at the barycentric point ``lam`` of elements of corner gradients ``dl``
@@ -85,49 +47,21 @@ def _quadratic_gradients(dl: np.ndarray, lam: np.ndarray, edges) -> np.ndarray:
     return np.stack(g, axis=1)
 
 
-class GeneralizedSpace:
+class GeneralizedSpace(MixedSpace):
     """The degrees of freedom of a mesh (made quadratic if it is linear): ``d`` displacements
     per node, ``n_g`` generalized ones per corner node (see the module)."""
 
     def __init__(self, mesh, n_g: int):
         if isinstance(mesh, TriMesh):
-            self.dimension = 2
+            self.dimension, self.n_corners, self.edges = 2, 3, TRI6_EDGES
             mesh = mesh.quadratic() if mesh.order == 1 else mesh
-            self.n_corners, self.edges = 3, TRI6_EDGES
         elif isinstance(mesh, TetMesh):
-            self.dimension = 3
             mesh = mesh.quadratic().straight()
-            self.n_corners, self.edges = 4, tuple(map(tuple, TET_EDGES))
         else:
             raise TypeError("a TriMesh (plane strain) or a TetMesh")
-        self.mesh = mesh
-        self.n_g = int(n_g)
-        d = self.dimension
-        n = mesh.n_nodes
-        self.n_nodes_el = mesh.elements.shape[1]
-        self.corner = np.zeros(n, dtype=bool)
-        self.corner[np.unique(mesh.elements[:, : self.n_corners])] = True
-        self.nd = d + self.n_g * self.corner.astype(np.int64)
-        self.offset = np.concatenate([[0], np.cumsum(self.nd)]).astype(np.int64)
-        self.n_dofs = int(self.offset[-1])
-        self.elements = np.ascontiguousarray(mesh.elements, dtype=np.int64)
-        self._ptr, self._idx = node_pattern(self.elements, n)
-        self._cum, self._base, self._length, indptr, indices = _dof_pattern(
-            self._ptr, self._idx, self.nd, self.offset
-        )
-        small = indptr[-1] < 2**31 - 1
-        self._indptr = indptr.astype(np.int32) if small else indptr
-        self._indices = indices.astype(np.int32) if small else indices
-        nu = self.n_nodes_el * d
-        g = max(self.n_g, 1)
-        self.lnode = np.array([a // d if a < nu else (a - nu) // g for a in range(self.n_local)])
-        self.comp = np.array([a % d if a < nu else d + (a - nu) % g for a in range(self.n_local)])
+        self._number(mesh, n_g)
 
-    # -- numbering -----------------------------------------------------------------------
-
-    @property
-    def n_local(self) -> int:
-        return self.n_nodes_el * self.dimension + self.n_corners * self.n_g
+    # -- numbering and assembly (the rest is that of MixedSpace) -------------------------
 
     @property
     def chunk(self) -> int:
@@ -144,29 +78,9 @@ class GeneralizedSpace:
     def corners(self) -> np.ndarray:
         return np.flatnonzero(self.corner)
 
-    def dofs(self, nodes, components) -> np.ndarray:
-        """The degrees of freedom (nodes x components) of components (``0...d-1``: ``u``,
-        ``d...``: the generalized ones, on corner nodes only) of nodes."""
-        nodes = np.atleast_1d(np.asarray(nodes, dtype=np.int64))
-        comps = np.atleast_1d(np.asarray(components, dtype=np.int64))
-        if len(nodes) and np.any(comps[None, :] >= self.nd[nodes][:, None]):
-            raise ValueError("a generalized degree of freedom on a node that is not a corner")
-        return self.offset[nodes][:, None] + comps[None, :]
-
     def element_dofs(self) -> np.ndarray:
         """The degrees of freedom of the local unknowns of every element (m, n_local)."""
         return self.offset[self.elements[:, self.lnode]] + self.comp[None, :]
-
-    def new_matrix_data(self) -> np.ndarray:
-        return np.zeros(len(self._indices))
-
-    def matrix(self, data) -> sp.csr_matrix:
-        return sp.csr_matrix((data, self._indices, self._indptr), shape=(self.n_dofs, self.n_dofs))
-
-    def add(self, first, ke, fe, data, rhs) -> None:
-        """Add the matrices ``ke`` and vectors ``fe`` of the elements ``first...``."""
-        _scatter(self.elements, first, ke, fe, self.lnode, self.comp, self.offset, self._base,
-                 self._length, self._ptr, self._idx, self._cum, data, rhs)  # fmt: skip
 
     def vector(self, displacement=None, generalized=None) -> np.ndarray:
         """The vector of degrees of freedom of nodal values: ``displacement`` (nodes x d),
@@ -180,22 +94,6 @@ class GeneralizedSpace:
             out[self.offset[c][:, None] + d + np.arange(self.n_g)] = np.asarray(
                 generalized, dtype=float
             )[c]
-        return out
-
-    def displacement(self, values) -> np.ndarray:
-        """The displacement (nodes x d) of a vector of degrees of freedom."""
-        return np.asarray(values)[self.offset[:-1, None] + np.arange(self.dimension)]
-
-    def generalized(self, values) -> np.ndarray:
-        """The generalized degrees of freedom at every node (nodes x n_g): those of the
-        corners, interpolated linearly at the middle nodes."""
-        values = np.asarray(values)
-        out = np.full((self.mesh.n_nodes, self.n_g), np.nan)
-        c = self.corners
-        out[c] = values[self.offset[c][:, None] + self.dimension + np.arange(self.n_g)]
-        el = self.elements
-        for k, (i, j) in enumerate(self.edges):
-            out[el[:, self.n_corners + k]] = 0.5 * (out[el[:, i]] + out[el[:, j]])
         return out
 
     # -- operators -----------------------------------------------------------------------
