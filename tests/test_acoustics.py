@@ -70,7 +70,8 @@ def test_thermal_permeability_of_slits_and_tubes():
     m = 48
     x = (np.arange(m) + 0.5) / m - 0.5
     X, Y = np.meshgrid(x, x, indexing="ij")
-    tube = mg.VoxelImage((X**2 + Y**2 >= 0.35**2).astype(np.uint8)[:, :, None], 1.0 / m, True)
+    solid = (X**2 + Y**2 >= 0.35**2).astype(np.uint8)[:, :, None]
+    tube = mg.VoxelImage(solid, 1.0 / m, periodic=True)
     porosity = 1.0 - tube.data.mean()
     assert thermal_permeability(tube, pores=0) == pytest.approx(
         porosity * (porosity / np.pi) / 8, rel=0.03

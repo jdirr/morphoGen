@@ -174,7 +174,7 @@ def curve_from_config(spec) -> SNCurve:
             "an S–N curve: its strength and slope, and its cycles, knee and after if any"
             + (f"; unknown {unknown}" if unknown else "")
         )
-    return SNCurve(**{key: None if value is None else as_number(value, key)
+    return SNCurve(**{key: None if value is None else as_number(value, f"curve.{key}")
                       for key, value in spec.items()})  # fmt: skip
 
 

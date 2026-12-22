@@ -56,7 +56,8 @@ def layers(n=8, thickness=3, plane=(3, 2)):
 
 def random_image(shape=(6, 5, 4), seed=0, fraction=0.5):
     rng = np.random.default_rng(seed)
-    return mg.VoxelImage((rng.random(shape) < fraction).astype(np.uint8), (1.0, 0.8, 1.1), True)
+    phases = (rng.random(shape) < fraction).astype(np.uint8)
+    return mg.VoxelImage(phases, (1.0, 0.8, 1.1), periodic=True)
 
 
 def relative(a, b):

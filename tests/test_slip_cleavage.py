@@ -140,7 +140,7 @@ def test_coupling_in_a_configuration():
     # the damage of the three planes takes 3 x 8 x 600 / 150 = 96 MPa off the slip at most
     for bad, match in [
         ({**spec, "coupling": -1.0}, "a coupling of 0 or more"),
-        ({**spec, "coupling": "strong"}, "coupling: a number"),
+        ({**spec, "coupling": "strong"}, "cleavage.coupling: expected a number"),
         ({**spec, "coupling": 8.5}, "no resistance to the slip systems of 100 .* below 8.333"),
     ]:
         with pytest.raises(ValueError, match=match):

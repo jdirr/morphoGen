@@ -199,9 +199,11 @@ def test_cells_of_three_phases(model):
             micro.phase_level_set(k, shape=40).data < 0, negative[k].reshape(image.shape)
         )
         assert volume_fraction(micro, k).value == pytest.approx(share[k], abs=0.04)
-    for function in (micro.level_set, lambda: micro.level_set_at(np.zeros((1, 3)))):
-        with pytest.raises(NotImplementedError, match="two-phase"):
-            function()
+    with pytest.raises(NotImplementedError, match="two-phase"):  # (one for all the phases)
+        micro.level_set()
+    points = image.grid().center_points()[::7]
+    np.testing.assert_array_equal(micro.level_set_at(points, 0.2),
+                                  micro.phase_level_sets_at(points, 0.2)[1])  # fmt: skip
     if has_mmg() and micro.smoothing:  # (the steps of the cells: many small elements)
         mesh = conforming_mesh(micro, size=1.0, hausdorff=0.1)
         volumes = np.bincount(mesh.phase, weights=mesh.volumes(), minlength=3) / 64.0

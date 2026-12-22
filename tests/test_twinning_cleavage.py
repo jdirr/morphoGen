@@ -237,7 +237,7 @@ def test_configuration():
         ({"tau0": 1, "K": 1, "n": 5, "c_over_a": 1.6}, "hexagonal lattice"),
         ({**spec, "twins": ["twin"]}, "twin family"),
         ({**spec, "twin_saturation": 1.5}, "twin_saturation"),
-        ({**spec, "twin_saturation": "all"}, "numbers"),
+        ({**spec, "twin_saturation": "all"}, "twin_saturation: expected a number"),
         ({**spec, "cleavage": {"strength": 1.0, "softening": 1.0}}, "its planes"),
         (
             {**spec, "cleavage": {"planes": "cube", "strength": 1.0, "softening": 1.0}},

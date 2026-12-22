@@ -81,8 +81,9 @@ def _read(name: str, options: dict, function) -> dict:
     """The options of a section, the numbers that are arguments of ``function`` read as such
     (:func:`~morphogen._utils.read_numbers`)."""
     out = read_numbers(f"learning.{name}", options, function)
-    if (out.get("seed") or 0) < 0:
-        raise ValueError(f"learning.{name}.seed: a non-negative integer, got {out['seed']}")
+    seed = out.get("seed")
+    if seed is not None and seed < 0:
+        raise ValueError(f"learning.{name}.seed: a non-negative integer, got {seed}")
     return out
 
 
