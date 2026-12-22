@@ -646,8 +646,8 @@ short:
 ```bash
 python -m pytest -n auto -m "not slow"   # the fast tier
 python -m pytest -n auto                 # both tiers
-ruff check src tests examples docs benchmarks
-ruff format --check src tests examples docs benchmarks
+ruff check src tests tools examples docs benchmarks
+ruff format --check src tests tools examples docs benchmarks
 python tools/refresh.py                  # the files written from the code, written again
 ```
 

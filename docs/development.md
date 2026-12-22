@@ -11,7 +11,7 @@ python -m pytest -n auto -m "not slow"   # the fast tier: 40 minutes on 4 cores
 python tools/refresh.py          # the files written from the code, written again: the list of
                                  # the public interface, the map of the packages, the page of
                                  # the gallery (after a change of them, and after a merge)
-ruff check src tests examples docs benchmarks && ruff format --check src tests examples docs benchmarks
+ruff check src tests tools examples docs benchmarks && ruff format --check src tests tools examples docs benchmarks
 python -m sphinx -b html -W docs site   # the documentation site, without warnings
 tools/ci_local.sh                # the CI jobs of this machine's system, locally
 CI_LOCAL_PACKAGES="vtk" tools/ci_local.sh   # the same with the checks by VTK
@@ -20,9 +20,9 @@ CI_LOCAL_PACKAGES="vtk" tools/ci_local.sh   # the same with the checks by VTK
 The statistical tests compare every model with its theory, using fixed seeds and
 tolerances derived from that theory. The homogenization tests check exact solutions
 (homogeneous media, laminates, the bulk modulus of cubic polycrystals), the ordering of
-the boundary conditions and the agreement with scikit-fem. The phase-3 tests check automata against known patterns
-(gliders, blinkers), growth against the Avrami law and exact distances, exact counts
-against brute force, rigidity against Maxwell–Calladine, sensitivities against finite
+the boundary conditions and the agreement with scikit-fem. Others check automata against
+known patterns (gliders, blinkers), growth against the Avrami law and exact distances, exact
+counts against brute force, rigidity against Maxwell–Calladine, sensitivities against finite
 differences and optimized cells against the Hashin–Shtrikman bounds. Optional checks
 with VTK and Gmsh (their Python packages: VTK reads the `.vti` files, Gmsh the `.msh`
 meshes and meshes the `.geo` scripts) run when those packages are installed. The GitHub

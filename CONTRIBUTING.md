@@ -10,8 +10,8 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 ([docs/development.md](docs/development.md)) describes the environment
 (`python -m pip install -e ".[dev]"`) and the checks. Before a pull request:
 
-* `ruff check src tests examples docs benchmarks` and `ruff format --check src tests
-  examples docs benchmarks` pass.
+* `ruff check src tests tools examples docs benchmarks` and `ruff format --check src tests
+  tools examples docs benchmarks` pass.
 * `python -m pytest -n auto` passes. With `-m "not slow"`, the fast tier runs in about a
   third of the time.
 * New code comes with its tests. Mark the tests that take more than about 15 s with

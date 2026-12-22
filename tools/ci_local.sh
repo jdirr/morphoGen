@@ -3,7 +3,7 @@
 # development machine (Linux, macOS, or Windows with Git Bash), for when GitHub Actions is
 # not available.
 #
-#   lint     ruff check and ruff format --check of src, tests, examples, docs and benchmarks
+#   lint     ruff check and ruff format --check of src, tests, tools, examples, docs and benchmarks
 #   wheel    the wheel built once, installed with its optional dependencies in a virtual
 #            environment per Python version
 #   tests    the test suite against the installed wheel (from the tests directory, as
@@ -187,8 +187,8 @@ if [ ! -x "$work/lint/$bin/python" ]; then
     new_env "${versions[${#versions[@]} - 1]}" "$work/lint"
 fi
 install "$work/lint" -q ruff
-run lint "$work/lint/$bin/ruff" check src tests examples docs benchmarks
-run format "$work/lint/$bin/ruff" format --check src tests examples docs benchmarks
+run lint "$work/lint/$bin/ruff" check src tests tools examples docs benchmarks
+run format "$work/lint/$bin/ruff" format --check src tests tools examples docs benchmarks
 
 step "wheel"
 rm -rf "$work/dist"
