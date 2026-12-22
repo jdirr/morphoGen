@@ -12,7 +12,9 @@
 // ELASTIC, PLASTIC, CRYSTAL, MFRONT, HILL, POROUS, HILL_IT, SLIP_FLOOR, LOCAL_TOL,
 // MAX_LOCAL, MAX_ROUNDS, SHRINK, SUBSTEP_LEVELS, and those of the porous rows: P_..., the
 // criteria GURSON, ROUSSELIER, ELLIPTIC, POROUS_ISOTROPIC, POROUS_KINEMATIC, STATE_FG,
-// STATE_FN, STATE_SSTAR, STATE_BACK). The rows of parameters are ROW_WIDTH wide: those of
+// STATE_FN, STATE_SSTAR, STATE_BACK, the modes of the Newton iteration of a porous point
+// POROUS_FULL, POROUS_HELD, POROUS_DENSE and the bracketing of its porosity BRACKET_GROWTH,
+// BRACKET_FLOOR, BRACKET_MAX). The rows of parameters are ROW_WIDTH wide: those of
 // von Mises (N_PARAMS), then the coefficients of Hill (PARAMS_WIDTH), or those of a porous
 // point.
 // The points of MFront behaviours (MFRONT) are skipped: MGIS integrates them on the CPU.
@@ -1555,6 +1557,17 @@ __device__ void matrix_derivatives(const double* par, double seq, double sm, dou
         double u = k * sm / s;
         double ch = cosh(u);
         double sh = sinh(u);
+        if (fs == 0.0) {
+            // von Mises (s = seq): the limits at f* = 0, without the products 0 cosh, which
+            // overflow beyond |u| = 710 (the derivatives by f: those of its growth)
+            d[0] = 1.0;
+            if (dfs != 0.0) {
+                d[2] = q1 * s * ch * dfs;
+                d[6] = q1 * (ch - u * sh) * dfs;
+                d[7] = q1 * k * sh * dfs;
+            }
+            return;
+        }
         double a = seq / s;
         double p_s = -2.0 * (a * a + q1 * fs * u * sh) / s;
         double p_q = 2.0 * a / s;
@@ -1749,11 +1762,37 @@ __device__ int solve4(const double* a, double* b, int n_rhs, double* m) {
     return 1;
 }
 
-__device__ __forceinline__ double scaled_norm(const double* r, double e_scale,
-                                              double s_scale) {
-    return pmax(pmax(pmax(fabs(r[0]) / e_scale, fabs(r[1]) / s_scale),
-                     fabs(r[2]) / (s_scale * e_scale)),
-                fabs(r[3]));
+// the norm of the residual r, its equations scaled by the strains and the stresses of the
+// trial state; without that of the porosity where mode holds it (_scaled_norm)
+__device__ __forceinline__ double scaled_norm(const double* r, double e_scale, double s_scale,
+                                              int mode) {
+    double n = pmax(pmax(fabs(r[0]) / e_scale, fabs(r[1]) / s_scale),
+                    fabs(r[2]) / (s_scale * e_scale));
+    return mode == POROUS_FULL ? pmax(n, fabs(r[3])) : n;
+}
+
+// the Jacobian jac (4 x 4) and the derivatives dr (4 x 2) by the trial invariants of the
+// equations of mode: the porosity held (POROUS_HELD, POROUS_DENSE: its equation df = 0, the
+// other equations without their derivatives by it), and the volume change too
+// (POROUS_DENSE: d dv = 0) (_hold)
+__device__ void porous_hold(double* jac, double* dr, int mode) {
+    if (mode == POROUS_FULL) return;
+    for (int i = 0; i < 4; ++i) {
+        jac[12 + i] = 0.0;
+        jac[4 * i + 3] = 0.0;
+    }
+    jac[15] = 1.0;
+    dr[6] = 0.0;
+    dr[7] = 0.0;
+    if (mode == POROUS_DENSE) {
+        for (int i = 0; i < 4; ++i) {
+            jac[i] = 0.0;
+            jac[4 * i] = 0.0;
+        }
+        jac[0] = 1.0;
+        dr[0] = 0.0;
+        dr[1] = 0.0;
+    }
 }
 
 // the Jacobian jac (4 x 4) of the residual at x, whose matrix stress is s, and in dr
@@ -1831,6 +1870,154 @@ __device__ void porous_jacobian(const double* par, const double* x, double sm_tr
     dr[7] = 0.0;
 }
 
+// Newton's method on the equations of mode (POROUS_FULL, POROUS_HELD, POROUS_DENSE) from x,
+// with a line search, then once more with the hydrostatic return at the vertex of
+// Rousselier's surface if its solution has a negative von Mises stress: the matrix stress of
+// the solution, left in x (its residual in res: that of the porosity too), or -1 if it
+// fails, whether it is at the vertex in *vertex; the unknowns that mode holds keep their
+// values (_solve)
+__device__ double porous_solve(const double* par, double* x, double sm_tr, double seq_tr,
+                               double kb, double mu, double f_old, double p_old, double dt,
+                               int* vertex, int mode, double e_scale, double s_scale,
+                               double* res, const double* kin) {
+    double trial[4], rt[4], jac[16], m4[16], rhs[8], dr[8], ds[8], rel[6];
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        // sx: the matrix stress of x, the guess of the points of the line search
+        double sx = porous_residual(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, *vertex,
+                                    res, 0.0, kin);
+        if (sx < 0.0) {
+            x[0] = 0.0;
+            x[1] = 0.0;
+            x[2] = 0.0;
+            if (mode == POROUS_FULL) x[3] = f_old;
+            sx = porous_residual(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, *vertex, res,
+                                 0.0, kin);
+            if (sx < 0.0) return -1.0;
+        }
+        double norm = scaled_norm(res, e_scale, s_scale, mode);
+        int converged = 0;
+        for (int it = 0; it < 80; ++it) {
+            if (norm <= 1e-12) {
+                converged = 1;
+                break;
+            }
+            porous_jacobian(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, *vertex, sx, ds,
+                            jac, dr, kin);
+            if (mode != POROUS_FULL) porous_hold(jac, dr, mode);
+            for (int i = 0; i < 4; ++i) rhs[2 * i] = -res[i];
+            if (mode != POROUS_FULL) rhs[6] = 0.0;
+            if (mode == POROUS_DENSE) rhs[0] = -x[0];
+            if (!solve4(jac, rhs, 1, m4)) return -1.0;
+            // the porosity falls at most by 90 % per iteration
+            double alpha = 1.0;
+            if (rhs[6] < 0.0 && x[3] > 0.0) alpha = pmin(1.0, 0.9 * x[3] / -rhs[6]);
+            int accepted = 0;
+            double n_t = norm;
+            double inside = -1.0;
+            for (int ls = 0; ls < 30; ++ls) {
+                for (int i = 0; i < 4; ++i) trial[i] = x[i] + alpha * rhs[2 * i];
+                trial[3] = pmax(trial[3], 0.0);  // a dense point stays dense
+                inside = porous_residual(par, trial, sm_tr, seq_tr, kb, mu, f_old, p_old, dt,
+                                         *vertex, rt, sx, kin);
+                if (inside >= 0.0) {
+                    n_t = scaled_norm(rt, e_scale, s_scale, mode);
+                    if (n_t < (1.0 - 1e-4 * alpha) * norm || alpha < 1e-6) {
+                        accepted = 1;
+                        break;
+                    }
+                }
+                alpha *= 0.5;
+            }
+            if (!accepted) return -1.0;
+            for (int i = 0; i < 4; ++i) {
+                x[i] = trial[i];
+                res[i] = rt[i];
+            }
+            sx = inside;
+            norm = n_t;
+        }
+        if (!converged) return -1.0;
+        double dp = par[4] > 0.0 ? dt * pow(x[2], par[5]) : x[2];
+        porous_relative(par, kin, sm_tr, seq_tr, dp, rel);
+        double seq = rel[0] - (3.0 * mu + rel[2]) * x[1];
+        if (seq >= -1e-10 * s_scale || *vertex) return sx;
+        // Rousselier's vertex: the hydrostatic return
+        *vertex = 1;
+        x[1] = rel[0] / (3.0 * mu + rel[2]);
+    }
+    return -1.0;
+}
+
+// the update with the porosity at the end of the step bracketed, where Newton's method on the
+// four equations fails (the cavitation of a nearly dense matrix): g(f), the residual of the
+// porosity once the three other equations are solved at a held porosity f (POROUS_HELD), is
+// negative at f_old where the voids grow; f is multiplied by BRACKET_GROWTH (from
+// BRACKET_FLOOR, up to BRACKET_MAX) until g turns positive, then the root of g sought by
+// Illinois' regula falsi, each solve started from the solution at the end of the bracket
+// nearer the root. x: the initial guess, then the solution. Returns the matrix stress of the
+// solution (-1 on failure: also where g is not negative at f_old), whether it is at the
+// vertex of Rousselier's surface in *vertex (_bracket)
+__device__ double porous_bracket(const double* par, double* x, double sm_tr, double seq_tr,
+                                 double kb, double mu, double f_old, double p_old, double dt,
+                                 int* vertex, double e_scale, double s_scale, double* res,
+                                 const double* kin) {
+    double lo[4], hi[4];
+    int first = *vertex;
+    x[3] = f_old;
+    double sx = porous_solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex,
+                             POROUS_HELD, e_scale, s_scale, res, kin);
+    if (sx < 0.0 || !(res[3] < 0.0)) return -1.0;
+    double fa = f_old, ga = res[3];
+    for (int i = 0; i < 4; ++i) lo[i] = x[i];
+    double fb = fa, gb = ga;
+    while (gb < 0.0) {  // the search of the upper end of the bracket
+        if (fb >= BRACKET_MAX) return -1.0;
+        fb = pmin(pmax(BRACKET_GROWTH * fb, BRACKET_FLOOR), BRACKET_MAX);
+        for (int i = 0; i < 3; ++i) x[i] = lo[i];
+        x[3] = fb;
+        *vertex = first;
+        sx = porous_solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, POROUS_HELD,
+                          e_scale, s_scale, res, kin);
+        if (sx < 0.0) return -1.0;
+        gb = res[3];
+        if (gb < 0.0) {
+            fa = fb;
+            ga = gb;
+            for (int i = 0; i < 4; ++i) lo[i] = x[i];
+        }
+    }
+    if (fabs(gb) <= 1e-12) return sx;
+    for (int i = 0; i < 4; ++i) hi[i] = x[i];
+    int side = 0;
+    for (int it = 0; it < 100; ++it) {  // Illinois' regula falsi
+        double f = (fa * gb - fb * ga) / (gb - ga);
+        if (!(fa < f && f < fb)) f = 0.5 * (fa + fb);
+        const double* nearer = -ga < gb ? lo : hi;
+        for (int i = 0; i < 3; ++i) x[i] = nearer[i];
+        x[3] = f;
+        *vertex = first;
+        sx = porous_solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, POROUS_HELD,
+                          e_scale, s_scale, res, kin);
+        if (sx < 0.0) return -1.0;
+        double g = res[3];
+        if (fabs(g) <= 1e-12) return sx;
+        if (g > 0.0) {
+            fb = f;
+            gb = g;
+            for (int i = 0; i < 4; ++i) hi[i] = x[i];
+            if (side == 1) ga *= 0.5;
+            side = 1;
+        } else {
+            fa = f;
+            ga = g;
+            for (int i = 0; i < 4; ++i) lo[i] = x[i];
+            if (side == -1) gb *= 0.5;
+            side = -1;
+        }
+    }
+    return -1.0;
+}
+
 // implicit update of a porous point (_porous_update), its tangent symmetrized with sym;
 // returns 1 on failure
 __device__ __noinline__ int porous_update(const double* par, const double* eps,
@@ -1840,7 +2027,7 @@ __device__ __noinline__ int porous_update(const double* par, const double* eps,
     double mu = par[1];
     double kb = lam + 2.0 * mu / 3.0;
     int viscous = par[4] > 0.0;
-    double ee[6], s_tr[6], nrm[6], d[6], xi[6], w[6], x[4], res[4], trial[4], rt[4];
+    double ee[6], s_tr[6], nrm[6], d[6], xi[6], w[6], x[4], res[4];
     double jac[16], m4[16], rhs[8], dr[8], ds[8], rel[6];
     double kin[7 * (1 + POROUS_KINEMATIC)];
     for (int r = 0; r < 6; ++r) {
@@ -1906,70 +2093,38 @@ __device__ __noinline__ int porous_update(const double* par, const double* eps,
         x[2] = dp0;
     }
     int vertex = jstar0 <= tiny && (int)par[P_CRITERION] == ROUSSELIER;
-    int converged = 0;
-    double sx = 0.0;
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        // sx: the matrix stress of x, the guess of the points of the line search
-        sx = porous_residual(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, res, 0.0,
-                             kin);
-        if (sx < 0.0) {
-            x[0] = 0.0;
-            x[1] = 0.0;
-            x[2] = 0.0;
-            x[3] = f_old;
-            sx = porous_residual(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, res,
-                                 0.0, kin);
-            if (sx < 0.0) return 1;
-        }
-        double norm = scaled_norm(res, e_scale, s_scale);
-        for (int it = 0; it < 80; ++it) {
-            if (norm <= 1e-12) {
-                converged = 1;
-                break;
-            }
-            porous_jacobian(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, sx, ds,
-                            jac, dr, kin);
-            for (int i = 0; i < 4; ++i) rhs[2 * i] = -res[i];
-            if (!solve4(jac, rhs, 1, m4)) return 1;
-            // the porosity falls at most by 90 % per iteration
-            double alpha = 1.0;
-            if (rhs[6] < 0.0 && x[3] > 0.0) alpha = pmin(1.0, 0.9 * x[3] / -rhs[6]);
-            int accepted = 0;
-            double n_t = norm;
-            double inside = -1.0;
-            for (int ls = 0; ls < 30; ++ls) {
-                for (int i = 0; i < 4; ++i) trial[i] = x[i] + alpha * rhs[2 * i];
-                trial[3] = pmax(trial[3], 0.0);  // a dense point stays dense
-                inside = porous_residual(par, trial, sm_tr, seq_tr, kb, mu, f_old, p_old, dt,
-                                         vertex, rt, sx, kin);
-                if (inside >= 0.0) {
-                    n_t = scaled_norm(rt, e_scale, s_scale);
-                    if (n_t < (1.0 - 1e-4 * alpha) * norm || alpha < 1e-6) {
-                        accepted = 1;
-                        break;
-                    }
-                }
-                alpha *= 0.5;
-            }
-            if (!accepted) return 1;
-            for (int i = 0; i < 4; ++i) {
-                x[i] = trial[i];
-                res[i] = rt[i];
-            }
-            sx = inside;
-            norm = n_t;
-        }
-        if (!converged) return 1;
+    double start[4];
+    for (int i = 0; i < 4; ++i) start[i] = x[i];
+    // a dense point of a potential without the mean stress at f = 0 (GTN, Rousselier's, the
+    // elliptic one with F(0) = 0: von Mises's, whose derivative by sm vanishes at a mean
+    // stress) stays dense, with no volume change, unless pores nucleate in the step
+    int nucleating = (int)par[P_NUCLEATION] != 0;
+    int mode = POROUS_FULL;
+    if (f_old == 0.0 && smd0 == 0.0 && mstar0 != 0.0 &&
+        (!nucleating || nucleation(par, p_old) == 0.0))
+        mode = POROUS_DENSE;
+    int found = vertex;
+    double sx = porous_solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, &found, mode,
+                             e_scale, s_scale, res, kin);
+    if (mode == POROUS_DENSE && sx >= 0.0 && nucleating) {
         double dp1 = viscous ? dt * pow(x[2], par[5]) : x[2];
-        porous_relative(par, kin, sm_tr, seq_tr, dp1, rel);
-        double seq = rel[0] - (3.0 * mu + rel[2]) * x[1];
-        if (seq >= -1e-10 * s_scale || vertex) break;
-        // Rousselier's vertex: the hydrostatic return
-        vertex = 1;
-        converged = 0;
-        x[1] = rel[0] / (3.0 * mu + rel[2]);
+        if (nucleation(par, p_old + dp1) * dp1 > 0.0) sx = -1.0;  // pores nucleate
     }
-    if (!converged) return 1;
+    if (mode == POROUS_DENSE && sx < 0.0) {
+        mode = POROUS_FULL;
+        for (int i = 0; i < 4; ++i) x[i] = start[i];
+        found = vertex;
+        sx = porous_solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, &found, POROUS_FULL,
+                          e_scale, s_scale, res, kin);
+    }
+    if (sx < 0.0) {  // the porosity bracketed: the cavitation of a nearly dense matrix
+        for (int i = 0; i < 4; ++i) x[i] = start[i];
+        found = vertex;
+        sx = porous_bracket(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, &found, e_scale,
+                            s_scale, res, kin);
+        if (sx < 0.0) return 1;
+    }
+    vertex = found;
     double dv = x[0], dq = x[1], z = x[2], f = x[3];
     double dp, dpz;
     if (viscous) {
@@ -2015,6 +2170,7 @@ __device__ __noinline__ int porous_update(const double* par, const double* eps,
     // backstresses: m* and J*, dJ* = n : ds_tr)
     porous_jacobian(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, sx, ds, jac, dr,
                     kin);
+    if (mode == POROUS_DENSE) porous_hold(jac, dr, mode);  // a dense point: no volume change
     for (int i = 0; i < 4; ++i) {
         rhs[2 * i] = -dr[2 * i];
         rhs[2 * i + 1] = -dr[2 * i + 1];

@@ -5,11 +5,17 @@ yield of the compaction of the elliptic criterion along its densification, the c
 tangents in small and finite strains, the objectivity in finite strains, the rate of
 Norton's viscoplasticity, the Jacobian of the update against differences, GTN's matrix
 stress from a guess, MINRES on the indefinite tangents of softening points, the volume
-elements (finite elements, FFT on the CPU and the GPU), and the kinematic hardening (von
+elements (finite elements, FFT on the CPU and the GPU), the kinematic hardening (von
 Mises's at f = 0, the Bauschinger effect, the hydrostatic backstress, the tangents and the
-Jacobian)."""
+Jacobian), the dense points that stay dense and the cavitation of a nearly dense matrix
+along a triaxial path, and the C port of the update built for the host."""
 
+import ctypes
+import itertools
 import math
+import shutil
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -82,6 +88,161 @@ def test_gurson_hydrostatic_yield_and_dense_limit():
         res = simulate_point(_porous(**spec, **matrix), path)
         np.testing.assert_allclose(res.stress, ref.stress, rtol=0, atol=1e-7 * 300.0)
         assert res.porosity.max() < 1e-15 and res.plastic[-1] == pytest.approx(ref.plastic[-1])
+
+
+#: A triaxial strain path whose mean stress would reach 8 GPa in a dense matrix (that of the
+#: MFront exports, all six components held; engineering shear strains)
+TRIAXIAL = {"times": [0, 10, 20], "increments": [20, 20],
+            "strain": {"11": [0, 0.012, 0.02], "22": [0, 0.01, 0.016],
+                       "33": [0, 0.008, 0.014], "23": [0, 0.0, 0.002], "31": [0, 0.001, 0.0],
+                       "12": [0, 0.003, -0.002]}}  # fmt: skip
+
+
+def test_dense_points_and_the_cavitation_of_a_nearly_dense_matrix():
+    """Along a triaxial strain path (:data:`TRIAXIAL`), dense points (f0 = 0) of GTN,
+    Rousselier's criterion and the elliptic one with F(0) = 0, and of GTN with a nucleation
+    whose threshold p does not reach, stay dense: no porosity at all, the stresses of the
+    von Mises points (the roundoff of their volume change grew as voids do, until it
+    cavitated and no step converged). Nearly dense matrices (f0 = 1e-8 to 1e-4) cavitate,
+    GTN's and Rousselier's: the path goes on without dividing a step, the porosity jumping in
+    one step from f0 to above 2 σ* / (3 q2 K_b) as the mean stress falls; the porosity at
+    the end forgets f0 and converges as the steps are refined. At the step of the jump the
+    porosity grows by (1 - f) Δtr εp and the tangent is that of central differences, with a
+    negative eigenvalue: the point softens. A dense point under a pressure of 1200 σ*, where
+    the cosh of GTN overflows, updates."""
+    from morphogen.homogenization.porous import _porous_update, _porous_work
+
+    matrix = {"yield": 200.0, "hardening": 500.0,
+              "isotropic": [{"Q": 80.0, "b": 15.0}, {"Q": 30.0, "b": 200.0}]}  # fmt: skip
+    mises = Plasticity(200.0, 500.0, isotropic=[(80.0, 15.0), (30.0, 200.0)])
+    ref = simulate_point(Material(young=E, poisson=NU, plasticity=mises), TRIAXIAL)
+    scale = np.abs(ref.stress).max()
+    assert ref.stress[-1, :3].mean() > 8000.0 and ref.plastic[-1] > 0.004
+    rousselier = {"criterion": "rousselier", "sigma1": 300.0, "D": 2.0}
+    elliptic = {"criterion": "elliptic", "C": [[0, 1.0], [0.5, 4.0]], "F": [[0, 0.0], [0.5, 1.0]]}
+    late = {"type": "gaussian", "fN": 0.04, "eN": 0.02, "sN": 0.01, "yield": 0.005}
+    for spec in ({"criterion": "gurson"}, rousselier, elliptic,
+                 {"criterion": "gurson", "nucleation": late}):  # fmt: skip
+        res = simulate_point(_porous(**spec, **matrix), TRIAXIAL)
+        assert len(res.times) == 41 and not res.porosity.any()
+        np.testing.assert_allclose(res.stress, ref.stress, rtol=0, atol=1e-12 * scale)
+    kb = LAM + 2 * MU / 3
+    ends = {}
+    for spec in ({"criterion": "gurson"}, rousselier):
+        for f0 in (1e-8, 1e-6, 1e-4):
+            for n in (20, 200):
+                res = simulate_point(_porous(**spec, **matrix, porosity=f0),
+                                     {**TRIAXIAL, "increments": [n, n]})  # fmt: skip
+                assert len(res.times) == 2 * n + 1  # no step divided
+                f, mean = res.porosity, res.stress[:, :3].mean(axis=1)
+                k = np.argmax(np.diff(f)) + 1
+                if f0 < 1e-4:  # the jump
+                    assert f[k - 1] < 1e-5 and f[k] > 2 * 200.0 / (3 * kb)
+                    assert mean[k] < 0.7 * mean[k - 1]
+                ends[spec["criterion"], f0, n] = f[-1]
+    for crit, f0 in itertools.product(("gurson", "rousselier"), (1e-8, 1e-6, 1e-4)):
+        fine = ends[crit, f0, 200]
+        assert fine > 0.04 and ends[crit, f0, 20] == pytest.approx(fine, rel=1e-3)
+        assert abs(fine - ends[crit, 1e-8, 200]) < f0 + 1e-3 * fine  # it forgets f0
+    # the step of the jump, at the point
+    pp = PorousPlasticity("gurson", 200.0, porosity=1e-6, hardening=500.0,
+                          isotropic=((80.0, 15.0), (30.0, 200.0)))  # fmt: skip
+    par = pp.params(LAM, MU)
+    direction = np.array([0.012, 0.01, 0.008, 0.0, 0.001, 0.003])
+
+    def step(eps, old):
+        new, sig, tan = np.zeros(POROUS_WIDTH), np.zeros(6), np.zeros((6, 6))
+        assert _porous_update(par, eps, np.zeros(6), 0.5, old, new, sig, tan, _porous_work(),
+                              False) == 0  # fmt: skip
+        return new, sig, tan
+
+    old = np.zeros(POROUS_WIDTH)
+    for k in range(1, 21):
+        eps = k / 20 * direction
+        new, sig, tan = step(eps, old)
+        if new[7] > 1e-3:
+            break
+        old = new
+    f = 1e-6 + new[7]
+    assert new[7] - old[7] == pytest.approx((1 - f) * (new[:3].sum() - old[:3].sum()), rel=1e-12)
+    fd = np.zeros((6, 6))
+    for j in range(6):
+        h = np.eye(6)[j] * 1e-8
+        fd[:, j] = (step(eps + h, old)[1] - step(eps - h, old)[1]) / 2e-8
+    assert np.abs(tan - fd).max() < 1e-6 * np.abs(fd).max()
+    assert np.linalg.eigvalsh(tan + tan.T).min() < -0.1 * E
+    # a dense point under a pressure of 1200 σ*, where cosh(3 q2 Σm / 2σ*) overflows
+    dense = PorousPlasticity("gurson", 200.0, hardening=500.0).params(LAM, MU)
+    new, sig, tan = np.zeros(POROUS_WIDTH), np.zeros(6), np.zeros((6, 6))
+    eps = np.array([-0.481, -0.483, -0.485, 0.0, 0.0, 0.003])
+    assert porous_update(dense, eps, np.zeros(6), 1.0, np.zeros(POROUS_WIDTH), new, sig, tan) == 0
+    assert sig[:3].mean() < -1000 * new[9] and new[7] == 0.0 and np.isfinite(tan).all()
+
+
+COMPILER = shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
+
+
+@pytest.mark.skipif(COMPILER is None or sys.platform == "win32", reason="a C++ compiler")
+def test_c_port_on_the_host(tmp_path):
+    """The C port of the update (``behaviours.cu``: the GPU's kernels, and the MFront
+    sources of the porous plasticities outside MFront's brick), the code of those sources
+    built for the host without contractions into fused multiply-adds, gives the points of
+    the Numba kernel along the triaxial path (:data:`TRIAXIAL`): dense, cavitating (GTN with
+    and without a backstress and Norton's flow, Rousselier's criterion), the elliptic
+    criterion with backstresses and a nucleation from f0 = 0; at each step the stresses,
+    internal variables and tangents agree to the roundoff."""
+    from morphogen.io.mfront import _kernels
+
+    width = state_width(MAX_KINEMATIC)
+    source = tmp_path / "porous.cpp"
+    source.write_text("\n".join([
+        "#include <cmath>", "#include <math.h>", "namespace mg {", _kernels(1, width), "}",
+        'extern "C" int update(const double* par, const double* eps, const double* eth,',
+        "                      double dt, const double* old, double* nw, double* sig,",
+        "                      double* tan) {",
+        "    return mg::porous_update(par, eps, eth, dt, old, nw, sig, tan, 1);",
+        "}"]))  # fmt: skip
+    library = tmp_path / "porous.so"
+    subprocess.run([COMPILER, "-O2", "-std=c++17", "-ffp-contract=off", "-shared", "-fPIC",
+                    "-o", str(library), str(source)], check=True)  # fmt: skip
+    update = ctypes.CDLL(str(library)).update
+    pointer = ctypes.POINTER(ctypes.c_double)
+    update.argtypes = [pointer, pointer, pointer, ctypes.c_double, pointer, pointer, pointer,
+                       pointer]  # fmt: skip
+    update.restype = ctypes.c_int
+    first = np.array([0.012, 0.01, 0.008, 0.0, 0.001, 0.003])
+    second = np.array([0.008, 0.006, 0.006, 0.002, -0.001, -0.005])
+    strains = [k / 20 * first for k in range(1, 21)]
+    strains += [first + k / 20 * second for k in range(1, 21)]
+    matrix = {"yield_stress": 200.0, "hardening": 500.0, "isotropic": ((80.0, 15.0),)}
+    cases = [PorousPlasticity("gurson", **matrix),
+             PorousPlasticity("gurson", porosity=1e-6, **matrix),
+             PorousPlasticity("gurson", porosity=1e-6, kinematic=((3e4, 200.0),), viscosity=100.0,
+                              exponent=4.0, **matrix),
+             PorousPlasticity("rousselier", porosity=1e-6, sigma1=300.0, D=2.0, **matrix),
+             PorousPlasticity("elliptic", C=FOAM["C"], F=FOAM["F"], porosity=0.05,
+                              kinematic=((3e4, 200.0), (5e3, 0.0)), **matrix),
+             PorousPlasticity("gurson", nucleation={"type": "gaussian", "fN": 0.04, "eN": 0.02,
+                                                    "sN": 0.01}, **matrix)]  # fmt: skip
+
+    def ptr(a):
+        return a.ctypes.data_as(pointer)
+
+    for pp in cases:
+        par = pp.params(LAM, MU)
+        _, out = _kernel_path(pp, strains, dt=0.5)
+        f = pp.porosity + out[-1][1][7] + out[-1][1][8]
+        assert f == 0.0 if pp is cases[0] else f > 0.04  # dense, or the voids grown
+        old = np.zeros(width)
+        for eps, (sig, state, tan) in zip(strains, out, strict=True):
+            new, s, t = np.zeros(width), np.zeros(6), np.zeros((6, 6))
+            assert update(ptr(par), ptr(eps), ptr(np.zeros(6)), 0.5, ptr(old), ptr(new), ptr(s),
+                          ptr(t)) == 0  # fmt: skip
+            scale = np.abs(sig).max()
+            np.testing.assert_allclose(s, sig, rtol=0, atol=1e-12 * scale)
+            np.testing.assert_allclose(new[: state.size], state, rtol=0, atol=1e-12)
+            np.testing.assert_allclose(t, tan, rtol=0, atol=1e-12 * np.abs(tan).max())
+            old = new
 
 
 def test_porosity_volume_change_and_nucleation():

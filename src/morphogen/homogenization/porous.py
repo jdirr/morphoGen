@@ -78,6 +78,33 @@ the trial invariant of the deviator is ``J*`` (``dJ* = n : ds_tr``, ``n`` that o
 the deviator ``s = s_tr - 2 μ Δεq n`` and the direction turns with ``Δp``: ``dn = 3 / (2
 J*) (dξ* - 2/3 (n : dξ*) n)``, ``dξ* = ds_tr + Σ D_i θ_i² X_i,n dΔp``.
 
+*Dense points and the cavitation of a nearly dense matrix.* A dense point (``f = 0``) whose
+potential has no mean stress at ``f = 0`` (GTN, Rousselier's, the elliptic one with ``F(0)
+= 0``: von Mises's) stays dense unless pores nucleate in the step: its volume change and
+its porosity are held at zero, and the flow and the work solve its two other unknowns. The
+roundoff of its volume change would otherwise leave a porosity that grows as voids do, at
+GTN's relative rate ``ḟ / f = 3/2 q1 q2 sinh(3 q2 Σm / (2 σ*)) σ* / Σeq ε̇q``, 10⁴ to
+2·10⁵ times ``ε̇q`` at a mean stress of 6 to 8 ``σ*``, until it cavitates.
+A nearly dense matrix cavitates: GTN's surface caps the mean stress at ``2 σ* / (3 q2)
+acosh((1 + q3 f*²) / (2 q1 f*))``, which falls with the porosity by about ``2 σ* / (3 q2
+f)``. Below ``f ≈ 2 σ* / (3 q2 K_b)`` (8·10⁻⁴ for ``σ* = 200`` MPa and ``K_b = 167`` GPa)
+it falls faster than the elastic relief ``K_b Δεv`` of the volume change of the voids can
+follow: under a held strain no rate of flow keeps the point on its surface (a snap-back,
+GTN's form of the cavitation instability of voids in elastic-plastic solids: Huang,
+Hutchinson & Tvergaard 1991). The backward Euler step still has a solution, the porosity
+jumping in the step to above that value at a lower mean stress, but Newton's method from
+the porosity at the start of the step goes away from it: the residual of the porosity first
+moves away from zero as the porosity grows. Where Newton's method on the four equations
+fails, the porosity at the end of the step is bracketed: ``g(f)``, the residual of the
+porosity once the three other equations are solved at a held porosity ``f``, is negative
+at the porosity of the start of the step where the voids grow, and positive beyond the
+jump; ``f`` is multiplied by 8 (from 10⁻⁶ at least, up to 0.99) until ``g`` turns positive,
+then the root of ``g`` sought by Illinois' regula falsi, each solve started from the
+solution at the end of the bracket nearer the root. The jump converges as the steps are
+refined and forgets ``f0``; its consistent tangent, that of the four equations at the
+solution, has a negative eigenvalue (the point softens). Rousselier's exponential term
+cavitates likewise. A step whose porosity falls (compaction) is not bracketed.
+
 In finite strains (:mod:`morphogen.homogenization.finite`) the same update works in the
 space of the logarithmic strain, where the plastic volume change is ``ln J_p``: the
 growth of the porosity is that of the volume of the pores of an incompressible matrix.
@@ -135,6 +162,17 @@ STATE_FN = 8
 STATE_SSTAR = 9
 STATE_BACK = 10
 POROUS_WIDTH = STATE_BACK
+#: Modes of the Newton iteration of the update: the four equations; the porosity held (the
+#: three other equations, the inner solves of its bracketing); a dense point (the porosity
+#: held at zero and no volume change: the two equations of von Mises's flow)
+_FULL = 0
+_HELD = 1
+_DENSE = 2
+#: The bracketing of the porosity: the factor of its search, its first value from zero,
+#: its largest value
+_BRACKET_GROWTH = 8.0
+_BRACKET_FLOOR = 1e-6
+_BRACKET_MAX = 0.99
 
 
 def state_width(n_kinematic: int = 0) -> int:
@@ -596,6 +634,15 @@ def _matrix_derivatives(par, seq, sm, f, s, d):
         u = k * sm / s
         ch = math.cosh(u)
         sh = math.sinh(u)
+        if fs == 0.0:
+            # von Mises (s = Σeq): the limits at f* = 0, without the products 0 · cosh,
+            # which overflow beyond |u| = 710 (the derivatives by f: those of its growth)
+            d[0] = 1.0
+            if dfs != 0.0:
+                d[2] = q1 * s * ch * dfs
+                d[6] = q1 * (ch - u * sh) * dfs
+                d[7] = q1 * k * sh * dfs
+            return
         a = seq / s
         # Φ = (Σeq/s)² + 2 q1 fs cosh(k Σm/s) - 1 - q3 fs² and its derivatives
         p_s = -2.0 * (a * a + q1 * fs * u * sh) / s
@@ -776,9 +823,34 @@ def _solve4(a, b, n_rhs, m):
 
 
 @njit(cache=True)
-def _scaled_norm(r, e_scale, s_scale):
-    return max(abs(r[0]) / e_scale, abs(r[1]) / s_scale, abs(r[2]) / (s_scale * e_scale),
-               abs(r[3]))  # fmt: skip
+def _scaled_norm(r, e_scale, s_scale, mode):
+    """The norm of the residual ``r``, its equations scaled by the strains and the stresses
+    of the trial state; without that of the porosity where ``mode`` holds it."""
+    n = max(abs(r[0]) / e_scale, abs(r[1]) / s_scale, abs(r[2]) / (s_scale * e_scale))
+    return max(n, abs(r[3])) if mode == _FULL else n
+
+
+@njit(cache=True, inline="always")
+def _hold(jac, dr, mode):
+    """The Jacobian ``jac`` and the derivatives ``dr`` by the trial invariants of the
+    equations of ``mode``: the porosity held (``_HELD``, ``_DENSE``: its equation
+    ``df = 0``, the other equations without their derivatives by it), and the volume
+    change too (``_DENSE``: ``dΔεv = 0``)."""
+    if mode == _FULL:
+        return
+    for i in range(4):
+        jac[3, i] = 0.0
+        jac[i, 3] = 0.0
+    jac[3, 3] = 1.0
+    dr[3, 0] = 0.0
+    dr[3, 1] = 0.0
+    if mode == _DENSE:
+        for i in range(4):
+            jac[0, i] = 0.0
+            jac[i, 0] = 0.0
+        jac[0, 0] = 1.0
+        dr[0, 0] = 0.0
+        dr[0, 1] = 0.0
 
 
 @njit(cache=True)
@@ -851,15 +923,176 @@ def _jacobian(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, s, d, jac
 
 
 @njit(cache=True)
+def _solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, mode, e_scale, s_scale,
+           res, trial, rt, jac, rhs, m4, dr, ds, kin):  # fmt: skip
+    """Newton's method on the equations of ``mode`` (``_FULL``, ``_HELD``, ``_DENSE``) from
+    ``x``, with a line search, then once more with the hydrostatic return at the vertex of
+    Rousselier's surface if its solution has a negative von Mises stress: the matrix stress
+    of the solution, left in ``x`` (its residual in ``res``: that of the porosity too), or -1
+    if it fails, and whether it is at the vertex. The unknowns that ``mode`` holds keep their
+    values."""
+    for _attempt in range(2):
+        # sx: the matrix stress of x, the guess of the points of the line search
+        sx = _residual(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, res, 0.0, kin)
+        if sx < 0.0:
+            x[0] = 0.0
+            x[1] = 0.0
+            x[2] = 0.0
+            if mode == _FULL:
+                x[3] = f_old
+            sx = _residual(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, res, 0.0,
+                           kin)  # fmt: skip
+            if sx < 0.0:
+                return -1.0, vertex
+        norm = _scaled_norm(res, e_scale, s_scale, mode)
+        converged = False
+        for _ in range(80):
+            if norm <= 1e-12:
+                converged = True
+                break
+            _jacobian(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, sx, ds, jac, dr,
+                      kin)  # fmt: skip
+            if mode != _FULL:
+                _hold(jac, dr, mode)
+            for i in range(4):
+                rhs[i, 0] = -res[i]
+            if mode != _FULL:
+                rhs[3, 0] = 0.0
+            if mode == _DENSE:
+                rhs[0, 0] = -x[0]
+            if not _solve4(jac, rhs, 1, m4):
+                return -1.0, vertex
+            # the porosity falls at most by 90 % per iteration: it approaches full density
+            # (the elliptic surface grows without bound as F(f) vanishes) without passing it
+            alpha = 1.0
+            if rhs[3, 0] < 0.0 and x[3] > 0.0:
+                alpha = min(1.0, 0.9 * x[3] / -rhs[3, 0])
+            accepted = False
+            n_t = norm
+            inside = -1.0
+            for _ in range(30):
+                for i in range(4):
+                    trial[i] = x[i] + alpha * rhs[i, 0]
+                trial[3] = max(trial[3], 0.0)  # a dense point stays dense (no roundoff below)
+                inside = _residual(par, trial, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex,
+                                   rt, sx, kin)  # fmt: skip
+                if inside >= 0.0:
+                    n_t = _scaled_norm(rt, e_scale, s_scale, mode)
+                    if n_t < (1.0 - 1e-4 * alpha) * norm or alpha < 1e-6:
+                        accepted = True
+                        break
+                alpha *= 0.5
+            if not accepted:
+                return -1.0, vertex
+            for i in range(4):
+                x[i] = trial[i]
+                res[i] = rt[i]
+            sx = inside
+            norm = n_t
+        if not converged:
+            return -1.0, vertex
+        dp = dt * x[2] ** par[5] if par[4] > 0.0 else x[2]
+        jstar, _, c, _, _, _ = _relative(par, kin, sm_tr, seq_tr, dp)
+        seq = jstar - (3.0 * mu + c) * x[1]
+        if seq >= -1e-10 * s_scale or vertex:
+            return sx, vertex
+        # Rousselier's vertex: the hydrostatic return
+        vertex = True
+        x[1] = jstar / (3.0 * mu + c)
+    return -1.0, vertex
+
+
+@njit(cache=True)
+def _bracket(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, e_scale, s_scale, lo,
+             hi, res, trial, rt, jac, rhs, m4, dr, ds, kin):  # fmt: skip
+    """The update with the porosity at the end of the step bracketed, where Newton's method
+    on the four equations fails (the cavitation of a nearly dense matrix, see the module).
+    ``g(f)``, the residual of the porosity once the three other equations are solved at a
+    held porosity ``f`` (``_HELD``), is negative at ``f_old`` where the voids grow; ``f``
+    is multiplied by ``_BRACKET_GROWTH`` (from ``_BRACKET_FLOOR``, up to
+    ``_BRACKET_MAX``) until ``g`` turns positive, then the root of ``g`` sought by
+    Illinois' regula falsi, each solve started from the solution at the end of the bracket
+    nearer the root. ``x``: the initial guess, then the solution; ``lo``, ``hi``: work
+    vectors of 4. Returns the matrix stress of the solution (-1 on failure: also where ``g``
+    is not negative at ``f_old``, a porosity that falls) and whether it is at the vertex of
+    Rousselier's surface."""
+    first = vertex
+    x[3] = f_old
+    sx, vertex = _solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, first, _HELD, e_scale,
+                        s_scale, res, trial, rt, jac, rhs, m4, dr, ds, kin)  # fmt: skip
+    if sx < 0.0 or not res[3] < 0.0:
+        return -1.0, vertex
+    fa, ga = f_old, res[3]
+    for i in range(4):
+        lo[i] = x[i]
+    fb, gb = fa, ga
+    while gb < 0.0:  # the search of the upper end of the bracket
+        if fb >= _BRACKET_MAX:
+            return -1.0, vertex
+        fb = min(max(_BRACKET_GROWTH * fb, _BRACKET_FLOOR), _BRACKET_MAX)
+        for i in range(3):
+            x[i] = lo[i]
+        x[3] = fb
+        sx, vertex = _solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, first, _HELD,
+                            e_scale, s_scale, res, trial, rt, jac, rhs, m4, dr, ds,
+                            kin)  # fmt: skip
+        if sx < 0.0:
+            return -1.0, vertex
+        gb = res[3]
+        if gb < 0.0:
+            fa, ga = fb, gb
+            for i in range(4):
+                lo[i] = x[i]
+    if abs(gb) <= 1e-12:
+        return sx, vertex
+    for i in range(4):
+        hi[i] = x[i]
+    side = 0
+    for _ in range(100):  # Illinois' regula falsi
+        f = (fa * gb - fb * ga) / (gb - ga)
+        if not fa < f < fb:
+            f = 0.5 * (fa + fb)
+        nearer = lo if -ga < gb else hi
+        for i in range(3):
+            x[i] = nearer[i]
+        x[3] = f
+        sx, vertex = _solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, first, _HELD,
+                            e_scale, s_scale, res, trial, rt, jac, rhs, m4, dr, ds,
+                            kin)  # fmt: skip
+        if sx < 0.0:
+            return -1.0, vertex
+        g = res[3]
+        if abs(g) <= 1e-12:
+            return sx, vertex
+        if g > 0.0:
+            fb, gb = f, g
+            for i in range(4):
+                hi[i] = x[i]
+            if side == 1:
+                ga *= 0.5
+            side = 1
+        else:
+            fa, ga = f, g
+            for i in range(4):
+                lo[i] = x[i]
+            if side == -1:
+                gb *= 0.5
+            side = -1
+    return -1.0, vertex
+
+
+@njit(cache=True)
 def _porous_works(count):
     """``count`` sets of the work arrays of :func:`_porous_update`: the vectors of 6 and
-    of 4, the matrices of 4 x 4, the right-hand sides, the derivatives of the residual by
-    the trial invariants, those of the matrix stress, and the trial deviator with the
-    backstresses (:func:`_relative`), with one more axis, the first one. The loops over
-    the points allocate a set per chunk of points before their parallel loop, and take
-    that of each chunk (:func:`_porous_set`): rows of arrays allocated in the loop would
-    count their references (:func:`morphogen.homogenization.crystal.work_block`)."""
-    return (np.empty((count, 6, 6)), np.empty((count, 4, 4)), np.empty((count, 2, 4, 4)),
+    of 4 (seven of 4: the unknowns, the residual, those of the line search, the initial
+    guess and the ends of the bracket of the porosity), the matrices of 4 x 4, the
+    right-hand sides, the derivatives of the residual by the trial invariants, those of the
+    matrix stress, and the trial deviator with the backstresses (:func:`_relative`), with
+    one more axis, the first one. The loops over the points allocate a set per chunk of
+    points before their parallel loop, and take that of each chunk (:func:`_porous_set`):
+    rows of arrays allocated in the loop would count their references
+    (:func:`morphogen.homogenization.crystal.work_block`)."""
+    return (np.empty((count, 6, 6)), np.empty((count, 7, 4)), np.empty((count, 2, 4, 4)),
             np.empty((count, 4, 2)), np.empty((count, 4, 2)), np.empty((count, 8)),
             np.zeros((count, 1 + MAX_KINEMATIC, 7)))  # fmt: skip
 
@@ -904,6 +1137,9 @@ def _porous_update(par, eps, eth, dt, old, new, sig, tan, wk, sym=True):
     res = vec4[1]
     trial = vec4[2]
     rt = vec4[3]
+    start = vec4[4]
+    lo = vec4[5]
+    hi = vec4[6]
     jac = mat4[0]
     m4 = mat4[1]
     for r in range(6):
@@ -975,69 +1211,39 @@ def _porous_update(par, eps, eth, dt, old, new, sig, tan, wk, sym=True):
     else:
         x[2] = dp0
     vertex = jstar0 <= tiny and int(par[P_CRITERION]) == ROUSSELIER
-    converged = False
-    for _attempt in range(2):
-        # sx: the matrix stress of x, the guess of the nearby points
-        sx = _residual(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, res, 0.0, kin)
-        if sx < 0.0:
-            x[0] = 0.0
-            x[1] = 0.0
-            x[2] = 0.0
-            x[3] = f_old
-            sx = _residual(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, res, 0.0,
-                           kin)  # fmt: skip
-            if sx < 0.0:
-                return 1
-        norm = _scaled_norm(res, e_scale, s_scale)
-        for _ in range(80):
-            if norm <= 1e-12:
-                converged = True
-                break
-            _jacobian(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, sx, ds, jac, dr,
-                      kin)  # fmt: skip
-            for i in range(4):
-                rhs[i, 0] = -res[i]
-            if not _solve4(jac, rhs, 1, m4):
-                return 1
-            # the porosity falls at most by 90 % per iteration: it approaches full density
-            # (the elliptic surface grows without bound as F(f) vanishes) without passing it
-            alpha = 1.0
-            if rhs[3, 0] < 0.0 and x[3] > 0.0:
-                alpha = min(1.0, 0.9 * x[3] / -rhs[3, 0])
-            accepted = False
-            n_t = norm
-            for _ in range(30):
-                for i in range(4):
-                    trial[i] = x[i] + alpha * rhs[i, 0]
-                trial[3] = max(trial[3], 0.0)  # a dense point stays dense (no roundoff below)
-                inside = _residual(par, trial, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, rt,
-                                   sx, kin)  # fmt: skip
-                if inside >= 0.0:
-                    n_t = _scaled_norm(rt, e_scale, s_scale)
-                    if n_t < (1.0 - 1e-4 * alpha) * norm or alpha < 1e-6:
-                        accepted = True
-                        break
-                alpha *= 0.5
-            if not accepted:
-                return 1
-            for i in range(4):
-                x[i] = trial[i]
-                res[i] = rt[i]
-            sx = inside
-            norm = n_t
-        if not converged:
-            return 1
+    for i in range(4):
+        start[i] = x[i]
+    # a dense point of a potential without the mean stress at f = 0 (GTN, Rousselier's, the
+    # elliptic one with F(0) = 0: von Mises's, whose derivative by Σm vanishes at a mean
+    # stress) stays dense, with no volume change, unless pores nucleate in the step: the
+    # roundoff of its volume change would leave a porosity that grows as voids do,
+    # exponentially at a high stress triaxiality
+    nucleating = int(par[P_NUCLEATION]) != 0
+    mode = _FULL
+    if f_old == 0.0 and smd0 == 0.0 and mstar0 != 0.0:
+        if not nucleating or _nucleation(par, p_old) == 0.0:
+            mode = _DENSE
+    sx, found = _solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, mode, e_scale,
+                       s_scale, res, trial, rt, jac, rhs, m4, dr, ds, kin)  # fmt: skip
+    if mode == _DENSE and sx >= 0.0 and nucleating:
         dp = dt * x[2] ** par[5] if viscous else x[2]
-        jstar, _, c, _, _, _ = _relative(par, kin, sm_tr, seq_tr, dp)
-        seq = jstar - (3.0 * mu + c) * x[1]
-        if seq >= -1e-10 * s_scale or vertex:
-            break
-        # Rousselier's vertex: the hydrostatic return
-        vertex = True
-        converged = False
-        x[1] = jstar / (3.0 * mu + c)
-    if not converged:
-        return 1
+        if _nucleation(par, p_old + dp) * dp > 0.0:  # pores nucleate in the step
+            sx = -1.0
+    if mode == _DENSE and sx < 0.0:
+        mode = _FULL
+        for i in range(4):
+            x[i] = start[i]
+        sx, found = _solve(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, _FULL,
+                           e_scale, s_scale, res, trial, rt, jac, rhs, m4, dr, ds, kin)  # fmt: skip
+    if sx < 0.0:  # the porosity bracketed: the cavitation of a nearly dense matrix
+        for i in range(4):
+            x[i] = start[i]
+        sx, found = _bracket(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, e_scale,
+                             s_scale, lo, hi, res, trial, rt, jac, rhs, m4, dr, ds,
+                             kin)  # fmt: skip
+        if sx < 0.0:
+            return 1
+    vertex = found
     dv, dq, z, f = x[0], x[1], x[2], x[3]
     if viscous:
         dp = dt * z ** par[5]
@@ -1077,6 +1283,8 @@ def _porous_update(par, eps, eth, dt, old, new, sig, tan, wk, sym=True):
     # consistent tangent: the sensitivity of the solution to the trial invariants,
     # jac dx = -dr d(Σm_tr, Σeq_tr) (with backstresses: d(m*, J*), dJ* = n : ds_tr)
     _jacobian(par, x, sm_tr, seq_tr, kb, mu, f_old, p_old, dt, vertex, sx, ds, jac, dr, kin)
+    if mode == _DENSE:  # a dense point: no volume change
+        _hold(jac, dr, mode)
     for i in range(4):
         rhs[i, 0] = -dr[i, 0]
         rhs[i, 1] = -dr[i, 1]
