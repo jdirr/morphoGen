@@ -32,11 +32,11 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from scipy import ndimage
 
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import distance_outside
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.nested import _child_seeds
 from morphogen.models.poisson_mosaic import Hyperplanes, PoissonMosaicStructure
@@ -191,8 +191,8 @@ class SuperposedStructure(Microstructure):
         if inside.all() or not inside.any():
             data = np.full(grid.shape, -band if inside.all() else band)
         else:
-            data = np.where(inside, -ndimage.distance_transform_edt(inside, sampling=spacing),
-                            ndimage.distance_transform_edt(~inside, sampling=spacing))  # fmt: skip
+            data = np.where(inside, -distance_outside(inside, spacing, False, band),
+                            distance_outside(~inside, spacing, False, band))  # fmt: skip
         data = np.clip(data, -band, band).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

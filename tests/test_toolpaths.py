@@ -12,6 +12,7 @@ import morphogen as mg
 from morphogen.io.printing import check_3mf, read_3mf
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.models.base import Microstructure
+from morphogen.printing import toolpaths
 from morphogen.printing.processes import Process
 from morphogen.printing.toolpaths import Toolpath, process_kind, toolpath
 
@@ -281,6 +282,28 @@ def test_the_phases_of_a_solid_that_touch_are_traced_together():
             (contour,) = lay.contours
             x = contour[:, 0]
             np.testing.assert_allclose([x.min(), x.max()], span, atol=0.06)
+
+
+def test_the_layers_of_a_coat_whatever_their_batches(monkeypatch):
+    """The coat of a gyroid is made by distances between voxels: its layers, voxelized some at a
+    time, are those of the whole; the gyroid itself, whose function is known at any point, is
+    traced along it."""
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 2.0, "volume_fraction": 0.3}
+    domain = mg.Domain.cube(2.0, unit="mm")
+    part = mg.models.Coating(model=gyroid, thickness=0.2).generate(domain, seed=1)
+    options = {"layer": 0.2, "resolution": 0.05}
+    at_once = toolpath(part, LASER, solid=2, **options)
+    monkeypatch.setattr(toolpaths, "MAX_SAMPLES", 2 * 40 * 40)  # two layers
+    by_two = toolpath(part, LASER, solid=2, **options)
+    assert len(at_once.layers) == len(by_two.layers) == 10
+    for a, b in zip(at_once.layers, by_two.layers, strict=True):
+        assert len(a.contours) == len(b.contours) > 0
+        for loop, same in zip(a.contours, b.contours, strict=True):
+            np.testing.assert_array_equal(loop, same)
+    coated, alone = (toolpath(p, LASER, **options) for p in (part, part.inner))
+    for a, b in zip(coated.layers, alone.layers, strict=True):
+        for loop, same in zip(a.contours, b.contours, strict=True):
+            np.testing.assert_array_equal(loop, same)
 
 
 # -- 3MF ---------------------------------------------------------------------------------------

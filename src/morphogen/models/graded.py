@@ -73,7 +73,14 @@ import numpy as np
 
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.base import (
+    Microstructure,
+    Model,
+    neighbourhood_of,
+    param,
+    register,
+    register_kind,
+)
 from morphogen.models.implicit import band_of, phases_of
 from morphogen.models.planar import plane_axes
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
@@ -260,28 +267,6 @@ def _label_count(micro: Microstructure) -> int | None:
     return max(counts) if counts else None
 
 
-def _plane(grid: Grid, axis: int, index: int) -> Grid:
-    """The cells ``index`` of a grid along ``axis`` as a grid one cell thick whose centres
-    are those of the cells bit for bit (as the planes of the sections,
-    :func:`morphogen.viz.sections.plane_grid`): a structure that evaluates the centres of
-    the grids it is given gives on it the slice of its image on the whole grid."""
-    if grid.shape[axis] == 1:
-        return grid
-    centre = float(grid.centers(axis)[index])
-    t = float(grid.spacing[axis])
-    half = 0.5 * t
-    lower = centre - half
-    for _ in range(8):
-        got = lower + half
-        if got == centre:
-            break
-        lower = math.nextafter(lower, math.inf if got < centre else -math.inf)
-    d = grid.domain
-    origin, size, shape = list(d.origin), list(d.size), list(grid.shape)
-    origin[axis], size[axis], shape[axis] = lower, t, 1
-    return Grid(Domain(size=size, origin=origin, periodic=d.periodic, unit=d.unit), tuple(shape))
-
-
 class _Combination:
     """The function of a phase of a graded structure from those of its bands, added in
     increasing order (``+inf`` where a band has not the phase; see the module): the phase of
@@ -385,6 +370,9 @@ class GradedStructure(Microstructure):
     def pointwise(self) -> bool:
         """If its bands are."""
         return all(b.pointwise for b in self.bands)
+
+    def _neighbourhood(self, grid: Grid) -> np.ndarray | None:
+        return neighbourhood_of(self.bands, grid)
 
     @property
     def n_bands(self) -> int:
@@ -588,7 +576,7 @@ class GradedStructure(Microstructure):
         p = self._plane_axis()
         clip = 0.0
         if what == "function":
-            clip = min(band_of(grid), band_of(_plane(grid, p, 0)))
+            clip = min(band_of(grid), band_of(grid.plane(p, 0)))
         planes = grid.n_voxels * self.n_bands > _WHOLE and (what == "function" or not self.radial)
         if not planes or not self.pointwise:
             return self._chunk(grid, what, phase, clip, dtype).astype(dtype, copy=False)
@@ -596,7 +584,7 @@ class GradedStructure(Microstructure):
         for i in range(grid.shape[p]):
             index = [slice(None)] * 3
             index[p] = slice(i, i + 1)
-            out[tuple(index)] = self._chunk(_plane(grid, p, i), what, phase, clip, dtype)
+            out[tuple(index)] = self._chunk(grid.plane(p, i), what, phase, clip, dtype)
         return out
 
     def _phases_on(self, grid: Grid) -> np.ndarray:

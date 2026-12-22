@@ -353,8 +353,6 @@ class ImageStructure(Microstructure):
         return list(range(self.n_phases))
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        if self.n_phases != 2:
-            raise NotImplementedError("an image of more than two phases: phase_level_sets_at")
         return self.phase_level_sets_at(points, reach)[1]
 
     def _centres(self, grid: Grid) -> np.ndarray:

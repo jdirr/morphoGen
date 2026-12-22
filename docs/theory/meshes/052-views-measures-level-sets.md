@@ -7,10 +7,11 @@ the centre of the voxel that holds ``lower + f L``, so that ``f = 1/2`` is the m
 slice and ``f = 0`` and ``1`` the first and last), so that a section of 2048 × 2048
 pixels needs memory for its plane only (about 0.1 GB, against 8.6 GB for the voxel image
 of the cube in bytes). Each model evaluates its level set ``φ`` (negative in phase 1) and
-its phases at these points; dead leaves, whose kernels wrap over the grid, are sampled
-on a cell as thick as the box, and coatings computed through the distance transform of
-voxels fall back to the voxel image (coarser beyond 256³ voxels). The boundaries are
-anti-aliased by the coverage of phase 1 in each pixel,
+its phases at these points; dead leaves are given the periodic images of the leaves that
+reach the plane, and coatings computed through the distance transform of voxels the voxels
+within their thickness on both sides of it. A structure that makes its whole image only is
+cut from its voxel image (coarser beyond 256³ voxels). The boundaries are anti-aliased by the
+coverage of phase 1 in each pixel,
 
     c = clip(1/2 - φ / (|D_u φ| + |D_v φ|), 0, 1),
 

@@ -140,6 +140,8 @@ CLUSTERS = {
     "type": "cox_spheres", "radius": 0.5, "local_fraction": 0.3, "aggregate_phase": 2,
     "aggregates": {"type": "boolean_spheres", "radius": 1.6, "volume_fraction": 0.4},
 }  # fmt: skip
+#: The same in aggregates that have no functions at points
+IN_SPONGE = {**CLUSTERS, "aggregates": {"type": "fractal_sponge", "level": 1, "cell_size": 4.0}}
 
 
 @pytest.mark.parametrize("inner", [LEAVES, CELLS, CLUSTERS], ids=lambda c: c["type"])
@@ -204,14 +206,43 @@ def test_the_cells_of_a_mosaic_read_in_images():
         read += voxels
         changed += np.count_nonzero(inner.phases_at(points[at]) != image[at])
     assert micro.n_cells > 20 and read < 4 * 128**3 and changed < 0.02 * image.size
-    # the function of the gyroids is known alone, without those of the other phases
+    # the function of the gyroids is theirs, those of the others are interpolated in the images
     for solid in (micro.level_set(grid=grid), micro.phase_level_set(1, grid=grid)):
         np.testing.assert_array_equal(solid.data.ravel() < 0, image == 1)
-    with pytest.raises(NotImplementedError):
-        micro.phase_level_set(2, grid=grid)
+    for phase in (0, 2):
+        function = micro.phase_level_set(phase, grid=grid).data.ravel()
+        differ = (function < 0) != (image == phase)  # (at less than a voxel of an interface)
+        assert np.mean(differ) < 0.03 and np.abs(function[differ]).max() < 8.0 / 24
     # the thickness of a section is not the size of its voxels
     flat = mg.Grid(mg.Domain((8.0, 8.0, 1e-4), periodic=False), (24, 24, 1))
     assert set(np.unique(micro.voxelize(grid=flat).data)) == {0, 1, 2}
+
+
+def test_the_function_of_a_phase_takes_no_more_than_it_needs(monkeypatch):
+    """The function of the phase 1 of a coat or of a shell is that of a distance, and each of
+    the other phases takes its own alone: neither those of the others (which made the cost of
+    all the phases grow as the square of their number) nor what aggregates without functions
+    at points do not have."""
+    micro = mg.models.model_from_config(IN_SPONGE).generate(mg.Domain.cube(8.0), seed=1)
+    sponge, asked = type(micro.aggregates), []
+    level_set = sponge.level_set
+    monkeypatch.setattr(sponge, "level_set", lambda *a, **k: asked.append(1) or level_set(*a, **k))
+    grid = mg.Grid.for_domain(micro.domain, shape=16)
+    points = grid.center_points()
+    for side, own in (("outside", 3), ("inside", 3), ("inside", 0)):
+        model = mg.models.Coating(model=micro.model, thickness=0.2, side=side, phase=3,
+                                  core_phase=own)  # fmt: skip
+        coat, counts = model.generate(micro.domain, seed=1), {}
+        image = coat.voxelize(grid=grid).data
+        for k in coat.implicit_phases():
+            asked.clear()
+            assert np.array_equal(coat.phase_level_set(k, grid=grid).data < 0, image == k)
+            counts[k] = len(asked)
+        assert counts == {0: 1, 1: 0, 2: 1} | ({3: int(side == "outside")} if own else {})
+        found = coat.level_set_at(points, 0.4)
+        assert np.array_equal(found < 0, image.ravel() == 1)
+        with pytest.raises(NotImplementedError, match="point-wise level set"):
+            coat.phase_level_sets_at(points)
 
 
 @pytest.mark.parametrize("periodic", [True, False])
@@ -260,6 +291,26 @@ def test_any_number_of_samples(model):
     fine = micro.voxelize(shape=56).data.reshape(8, 7, 8, 7, 8, 7)
     partial = micro.voxelize(shape=8, supersampling=7).data
     np.testing.assert_allclose(partial, (fine == 1).mean(axis=(1, 3, 5)), atol=1e-6)
+
+
+@pytest.mark.parametrize("model", [
+    {"type": "voronoi", "n_cells": 30, "phase_fractions": [0.0, 0.6, 0.4]},
+    {"type": "harmonic", "particle_diameter": {"type": "lognormal", "mean": 2.5, "std": 0.3},
+     "shell_fraction": 0.35, "fine_grain_size": 0.5, "coarse_grain_size": 1.2},
+], ids=lambda model: model["type"])  # fmt: skip
+def test_the_shell_of_a_structure_without_phase_0(model):
+    """A filled shell has the phase 0 only if its structure has it (it was announced, wanted a
+    material and stopped the surfaces); a hollow one has it in its core."""
+    domain = mg.Domain.cube(8.0)
+    for core in (0, 3):
+        shell = mg.models.Coating(model=model, thickness=0.3, side="inside", core_phase=core)
+        micro = shell.generate(domain, seed=1)
+        image = micro.voxelize(shape=24).data
+        held = [int(k) for k in np.unique(image)]
+        assert held == [1, 2, 3] if core else held == [0, 1, 2]
+        assert micro.implicit_phases() == sorted(shell.active_phases()) == held
+        for k in held:
+            assert np.array_equal(micro.phase_level_set(k, shape=24).data < 0, image == k)
 
 
 @pytest.mark.parametrize("option, side", [("phase", "outside"), ("core_phase", "inside")])

@@ -235,11 +235,15 @@ class LatticeField(Microstructure):
         return slope * self._scale()
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """:meth:`level_at`: the level set of the lattice interpolated at the points (two
-        phases; the functions of others: :meth:`phase_level_sets_at`)."""
-        if not self.binary:
-            raise NotImplementedError("level sets are defined for two-phase structures")
-        return self.level_at(points)
+        """:meth:`level_at`: the level set of the lattice interpolated at the points; with other
+        phases than 0 and 1, the function of phase 1 of :meth:`phase_level_sets_at` (positive
+        everywhere if no cell has it)."""
+        if self.binary:
+            return self.level_at(points)
+        functions = self.phase_level_sets_at(points, reach)
+        if 1 in functions:
+            return functions[1]
+        return np.full(np.shape(points)[0], min(0.5 * self._scale(), float(reach)))
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The functions of the phases (see :meth:`Microstructure.phase_level_sets_at`): the

@@ -20,7 +20,8 @@ becoming another phase or void). Unions of spheres and segments are treated exac
 the coating is the union dilated by $t$, a hollow member each sphere or segment minus a
 thinner copy (bores of radius $r - t$, which join where members meet). Other structures
 go through the signed Euclidean distance transform of their voxels (periodic: on a copy
-wrapped over the thickness). For a Boolean model of spheres the coated set is the
+wrapped over the thickness; for a plane or a block of the box: on the voxels within the
+thickness around it). For a Boolean model of spheres the coated set is the
 Boolean model of the dilated spheres:
 $1 - e^{-\theta\,\frac{4}{3}\pi E[(r + t)^3]}$.
 

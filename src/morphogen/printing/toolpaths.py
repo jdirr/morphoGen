@@ -302,10 +302,13 @@ class _Section:
             self._points = np.column_stack([gx.ravel(), gy.ravel(), np.zeros(gx.size)])
         self._points[:, 2] = zmid
         try:
-            functions = self.obj.phase_level_sets_at(self._points, self.band)
-            if any(k not in functions for k in self.solid):
-                return None
-            phi = function_of_union(functions, self.solid)
+            if self.solid == (1,):  # (which some structures know without the others)
+                phi = np.asarray(self.obj.level_set_at(self._points, self.band))
+            else:
+                functions = self.obj.phase_level_sets_at(self._points, self.band)
+                if any(k not in functions for k in self.solid):
+                    return None
+                phi = function_of_union(functions, self.solid)
         except NotImplementedError:
             return None
         return np.clip(phi.astype(float), -self.band, self.band).reshape(shape)

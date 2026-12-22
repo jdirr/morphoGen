@@ -48,6 +48,7 @@ from morphogen.models.seeded import SeededLaguerre
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Segments, Spheres
+from morphogen.viz.sections import section
 
 
 def _has_mmg2d() -> bool:
@@ -276,6 +277,22 @@ def test_sections_of_two_phases_whatever_their_numbers(monkeypatch):
     monkeypatch.setattr("morphogen.mesh.triangles._cut_triangles", None)
     mesh = section_mesh(steel, size=0.1)
     assert set(mesh.phase) == {1, 2} and mesh.areas().sum() == pytest.approx(4.0, rel=1e-9)
+
+
+@needs_mmg2d
+def test_the_coat_of_a_plane_is_as_thick_as_in_space():
+    """The layer of a gyroid, made by distances between voxels, in the mesh of a plane: that of
+    the section, which the gyroid above and below the plane makes too (measured in the plane, a
+    third of it was missing)."""
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3}
+    model = mg.models.Coating(model=gyroid, thickness=0.3)
+    micro = model.generate(mg.Domain.cube(8.0, periodic=False), seed=1)
+    cut = section(micro, axis=2, fraction=0.3, resolution=160)
+    shares = [np.mean(cut.phase == k) for k in range(3)]
+    mesh = section_mesh(micro, size=0.15, z=cut.position)
+    found = [mesh.phase_fractions()[k] for k in range(3)]
+    np.testing.assert_allclose(found, shares, atol=0.02)
+    assert shares[2] > 0.2
 
 
 @needs_mmg2d

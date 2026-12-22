@@ -52,7 +52,7 @@ from scipy import ndimage
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
-from morphogen.models.implicit import band_of, phases_of, point_functions, sampled_spacing
+from morphogen.models.implicit import band_of, phase_function, phases_of, sampled_spacing
 from morphogen.orientations import euler_to_matrix
 
 #: Relative size of the off-diagonal entries of ``A`` below which its principal axes are
@@ -276,36 +276,32 @@ class AffineStructure(Microstructure):
 
     @property
     def pointwise(self) -> bool:
-        """If the inner realization is and, with turned axes, gives its labels and functions at
-        any point (those of grids only are read in an image of the whole inner box)."""
-        if self.box_stretch is not None:
-            return self.inner.pointwise
+        """If the inner realization is and, with turned axes, gives its labels at any point
+        (those of grids only are read in an image of the whole inner box)."""
         labels = not self.has_labels or self._label_query() is not None
-        one = len(self.implicit_phases()) == 1  # (no interface, and no function)
-        return self.inner.pointwise and labels and (one or point_functions(self.inner))
+        return self.inner.pointwise and (labels or self.box_stretch is not None)
 
     def summary(self) -> dict:
         return self.inner.summary()
 
     # -- discretization ------------------------------------------------------------
-    def _image(self, method: str, grid: Grid, order: int = 0, **kwargs) -> VoxelImage:
+    def _image(self, method: str, grid: Grid, **kwargs) -> VoxelImage:
         """``inner.<method>`` on the preimage of ``grid``, as an image of ``grid``: that of the
-        grid of the same shape or, with turned axes, its sample at the preimages of the
-        centres (``order`` 0: of the nearest voxel, 1: trilinear) on a grid of the whole
-        inner box, for what the inner realization only gives on grids."""
+        grid of the same shape or, with turned axes, the values of the voxels nearest to the
+        preimages of the centres on a grid of the whole inner box (labels that the inner
+        realization only gives on grids)."""
         if self.box_stretch is not None:
             ref = Grid(_preimage_box(grid.domain, self.box_stretch), grid.shape)
             image = getattr(self.inner, method)(grid=ref, **kwargs)
             data = image.data
         else:
-            box = self.inner.domain
-            h = float(sampled_spacing(grid).min()) / float(self.anisotropy.principal.max())
+            box, h = self.inner.domain, self._spacing_inside(sampled_spacing(grid))
             ref = Grid.for_domain(box, voxel_size=np.minimum(h, box.lengths))
             image = getattr(self.inner, method)(grid=ref, **kwargs)
 
             def sample(y):
                 index = (y - ref.origin) / ref.spacing - 0.5
-                return ndimage.map_coordinates(image.data, index.T, order=order, mode="nearest")
+                return ndimage.map_coordinates(image.data, index.T, order=0, mode="nearest")
 
             data = self._at_preimages(grid, sample, image.data.dtype)
         return VoxelImage.from_grid(data, grid, name=image.name, metadata=self.image_metadata())
@@ -334,7 +330,9 @@ class AffineStructure(Microstructure):
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
         fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        data, name = self._at_preimages(fine, self.inner.phases_at, np.uint8), "phase"
+        h = self._spacing_inside(sampled_spacing(fine))
+        data = self._at_preimages(fine, lambda y: phases_of(self.inner, y, h), np.uint8)
+        name = "phase"
         if ss > 1:
             n = grid.shape
             parts = (data == 1).reshape(n[0], ss, n[1], ss, n[2], ss)
@@ -361,18 +359,16 @@ class AffineStructure(Microstructure):
         """The level set of the inner realization at the preimages (its zero set is the
         boundary; its values are distances in the isotropic space)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        return self._function("level_set", grid, self.inner.level_set_at)
+        if self.box_stretch is not None:
+            return self._image("level_set", grid)
+        return self._function(1, grid)
 
-    def _function(self, method: str, grid: Grid, function_at, **kwargs) -> VoxelImage:
-        """A function of the inner realization on a grid: with turned axes ``function_at``
-        the preimages of the centres of the voxels, clipped to the band of the grid (that
-        of :meth:`_image` for the structures without functions at points)."""
-        if self.box_stretch is not None or not point_functions(self.inner):
-            return self._image(method, grid, order=1, **kwargs)
-        band = band_of(grid)
-        data = self._at_preimages(
-            grid, lambda y: np.clip(function_at(y, band), -band, band), np.float32
-        )
+    def _function(self, phase: int, grid: Grid) -> VoxelImage:
+        """With turned axes, the function of a phase of the inner realization at the preimages
+        of the centres of the voxels, clipped to the band of the grid."""
+        band, inside = band_of(grid), self._spacing_inside(sampled_spacing(grid))
+        function = phase_function(self.inner, phase, band, inside)
+        data = self._at_preimages(grid, lambda y: np.clip(function(y), -band, band), np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def implicit_phases(self) -> list[int]:
@@ -386,18 +382,26 @@ class AffineStructure(Microstructure):
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        return self._function("phase_level_set", grid,
-                              lambda y, r: self.inner.phase_level_sets_at(y, r)[phase],
-                              phase=phase)  # fmt: skip
+        if self.box_stretch is not None:
+            return self._image("phase_level_set", grid, phase=phase)
+        return self._function(phase, grid)
 
     def _preimages(self, points) -> np.ndarray:
         """The points of the isotropic space that points come from."""
         return np.asarray(points, dtype=float).reshape(-1, 3) @ np.linalg.inv(self.matrix).T
 
+    def _spacing_inside(self, spacing) -> float | None:
+        """The spacing of the voxels of the isotropic space whose images are as fine as voxels
+        of ``spacing`` (None: none in particular)."""
+        if spacing is None:
+            return None
+        return float(np.min(spacing)) / float(self.anisotropy.principal.max())
+
     def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point (uint8): that of the inner realization at its preimage
         (``spacing``: that of the image of one without point queries)."""
-        return phases_of(self.inner, self._preimages(points), spacing).astype(np.uint8)
+        inside = self._spacing_inside(spacing)
+        return phases_of(self.inner, self._preimages(points), inside).astype(np.uint8)
 
     def contains(self, points) -> np.ndarray:
         return self.inner.contains(self._preimages(points))

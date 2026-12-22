@@ -181,6 +181,30 @@ class Grid:
     def origin(self) -> np.ndarray:
         return self.domain.lower
 
+    def part(self, first, end) -> Grid:
+        """The voxels of a block of the grid, from the indices ``first`` to ``end`` (not included)
+        along the axes, as a grid of their own, in a box that is not periodic (indices beyond the
+        faces: voxels of the same size around the grid). Their centres are those of the grid,
+        bit for bit along the axes where the block is one voxel thick (a plane)."""
+        first, n = np.asarray(first, dtype=int), np.subtract(end, first).astype(int)
+        size, lower = n * self.spacing, self.origin + first * self.spacing
+        for a in np.flatnonzero(n == 1):
+            centre, half = self.origin[a] + (first[a] + 0.5) * self.spacing[a], 0.5 * size[a]
+            lower[a] = centre - half
+            for _ in range(8):
+                if lower[a] + half == centre:
+                    break
+                lower[a] = np.nextafter(lower[a], np.inf if lower[a] + half < centre else -np.inf)
+        box = Domain(tuple(size), origin=tuple(lower), periodic=False, unit=self.domain.unit)
+        return Grid(box, tuple(int(k) for k in n))
+
+    def plane(self, axis: int, index: int) -> Grid:
+        """The voxels of ``index`` along ``axis``, as a grid one voxel thick (:meth:`part`)."""
+        if self.shape[axis] == 1:
+            return self
+        at = np.arange(3) == axis
+        return self.part(np.where(at, index, 0), np.where(at, index + 1, self.shape))
+
     @property
     def n_voxels(self) -> int:
         return int(np.prod(self.shape))

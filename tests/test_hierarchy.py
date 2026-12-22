@@ -286,7 +286,7 @@ def test_the_texture_of_a_level_made_of_others(monkeypatch):
                 monkeypatch.setattr(part, name, _refused)
         micro.voxelize(shape=24, depth=1)
         spacing = level.domain.lengths.max() / 20
-        read = [list(vars(part).get("_lookup_images", ())) for part in parts]
+        read = [list(vars(part).get("_lookup_voxels", ())) for part in parts]
         assert [spacing] in read and all(r in ([], [spacing]) for r in read), config["type"]
 
 

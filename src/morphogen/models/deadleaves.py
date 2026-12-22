@@ -71,6 +71,7 @@ from morphogen.image import VoxelImage
 from morphogen.kernels.leaves import cover_of_points, first_cover, levels_of_points, mth_cover
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import images_on
 from morphogen.orientations import (
     Aligned,
     Isotropic,
@@ -136,6 +137,7 @@ class DeadLeaves(Microstructure):
     background that they leave uncovered (finite coverage; the last cell)."""
 
     kind = "dead_leaves"
+    pointwise = True
     has_labels = True
 
     def __init__(
@@ -173,11 +175,6 @@ class DeadLeaves(Microstructure):
         self._tree = None
 
     @property
-    def pointwise(self) -> bool:
-        """In a window only: in a periodic box the kernels wrap the leaves over the grid."""
-        return not self.domain.periodic
-
-    @property
     def n_leaves(self) -> int:
         return len(self.radii)
 
@@ -211,16 +208,24 @@ class DeadLeaves(Microstructure):
         Of rank ``m``: the ``m``-th leaf covering each voxel (a voxel short of ``m`` leaves
         takes the last that covers it)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        leaves = (self.centers, self.radii, self.axes, self.aspect)
+        reach = self.radii * max(1.0, self.aspect)
+        images = images_on(self.centers, reach, grid, self.domain)
+        if images is not None:  # a part of a periodic box
+            leaf, centers = images
+            axes = None if self.axes is None else self.axes[leaf]
+            leaves = (centers, self.radii[leaf], axes, self.aspect)
+        wrap = self.domain.periodic and images is None
         if self.rank > 1:
-            (out, count, last), left = _cover_rank(self.centers, self.radii, self.axes,
-                                                   self.aspect, self.rank, grid,
-                                                   self.domain.periodic)  # fmt: skip
+            (out, count, last), left = _cover_rank(*leaves, self.rank, grid, wrap)
             if left and self.background is None:  # complete coverage: the edges of the box
                 short = (out < 0) & (count > 0)
                 out[short] = last[short]
         else:
-            out, left = _cover(self.centers, self.radii, self.axes, self.aspect, grid,
-                               self.domain.periodic)  # fmt: skip
+            out, left = _cover(*leaves, grid, wrap)
+        if images is not None:
+            covered = out >= 0
+            out[covered] = leaf[out[covered]]
         if np.any(out < 0):
             missing = out < 0
             out[missing] = self._uncovered(grid.center_points()[missing.ravel()])

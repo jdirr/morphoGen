@@ -15,6 +15,7 @@ import morphogen as mg
 from morphogen import analysis
 from morphogen.io.dem import particle_spheres, sphere_surfaces
 from morphogen.models import Laminate, PrimitiveUnion, model_from_config
+from morphogen.models.base import Microstructure
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.primitives import Spheres
 from morphogen.viz import sections as vs
@@ -231,45 +232,77 @@ def test_planar_structures_have_one_section():
     assert [s.title for s in vs.sections(cube, 32)] == ["y-z", "x-z", "x-y"]
 
 
-def test_structures_that_fall_back_to_the_volume(monkeypatch):
-    # a coating of a TPMS: the distance transform of its voxels
-    model = mg.models.Coating(
-        model={"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3},
-        thickness=0.3,
-    )
-    micro = model.generate(mg.Domain.cube(8.0), seed=1)
+GYROID = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.3}
+
+
+@pytest.mark.parametrize("periodic", [True, False])
+@pytest.mark.parametrize("side", ["outside", "inside"])
+def test_layers_made_by_distances_between_voxels(side, periodic, monkeypatch):
+    """The layer of a gyroid is as thick on a section as in space: it is made by the distances
+    to the voxels around the plane too, and to them alone."""
+    model = mg.models.Coating(model=GYROID, thickness=0.3, side=side)
+    micro = model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=1)
     res = 32
     full = vs.volume_grid(micro.domain, 2, res)
     refs = references(micro, full)
-    for axis in (0, 2):
-        sec = vs.section(micro, axis, 0.5, res)
-        assert sec.sampling == "volume"
-        assert_section_is_slice(sec, refs, sec.index)
-    # particles given by their surfaces: the parities of the rows of the volume
-    spheres = Spheres(np.array([[3.0, 3.0, 3.0], [6.0, 4.0, 7.5]]), np.array([1.5, 1.2]))
-    surfaces = sphere_surfaces(particle_spheres(PrimitiveUnion(micro.domain, spheres)), level=2)
-    particles = MeshParticles(micro.domain, surfaces)
+    seen = recorded_grids(micro.inner, monkeypatch)
     for axis in (0, 1, 2):
-        sec = vs.section(particles, axis, 0.4, res)
-        assert sec.sampling == "volume" and sec.phase.any()
-        assert_section_is_slice(sec, references(particles, full), sec.index)
-    # beyond the largest volume: a coarser image, enlarged to the pixels asked for
+        for fraction in (0.0, 0.5):
+            sec = vs.section(micro, axis, fraction, res)
+            assert sec.sampling == "plane"
+            assert_section_is_slice(sec, refs, sec.index)
+    assert max(min(g.shape) for g in seen) <= 2 * 6 + 1  # (the thickness and the band)
+    # the graded structures and the combinations made of it
+    balls = {"type": "boolean_spheres", "radius": 0.8, "volume_fraction": 0.1}
+    parts = [{"type": "coating", "model": GYROID, "thickness": 0.3, "side": side}, balls]
+    made = [mg.models.Combination(operation="union", models=parts)]
+    if not periodic:
+        made += [mg.models.Graded(model=parts[0], parameter="thickness", values=(0.2, 0.4))]
+    for model in made:
+        micro = model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=1)
+        sec = vs.section(micro, 1, 0.5, 24)
+        assert sec.sampling == "plane"
+        assert_section_is_slice(sec, references(micro, vs.volume_grid(micro.domain, 1, 24)), 12)
+
+
+def test_particles_given_by_their_surfaces():
+    """A particle across a face of a periodic box is on the sections of the other side too."""
+    domain = mg.Domain.cube(8.0)
+    spheres = Spheres(np.array([[3.0, 3.0, 3.0], [6.0, 4.0, 7.5]]), np.array([1.5, 1.2]))
+    surfaces = sphere_surfaces(particle_spheres(PrimitiveUnion(domain, spheres)), level=2)
+    particles = MeshParticles(domain, surfaces)
+    whole = particles.voxelize(grid=vs.volume_grid(domain, 2, 32)).data
+    for axis, fraction in ((0, 0.4), (1, 0.4), (2, 0.4), (2, 0.05)):
+        sec = vs.section(particles, axis, fraction, 32)
+        assert sec.sampling == "plane" and sec.phase.any()
+        np.testing.assert_array_equal(sec.phase, slice_of(whole, axis, sec.index))
+
+
+def test_structures_that_fall_back_to_the_volume(monkeypatch):
+    """A kind of one's own that says nothing of how it makes its voxels: the slice of its whole
+    image; beyond the largest one, that of a coarser image, enlarged to the pixels asked for."""
+
+    class Whole(Microstructure):
+        _geometry = _from_geometry = None
+
+        def _phases_on(self, grid):
+            assert grid.domain == self.domain
+            return (np.indices(grid.shape).sum(axis=0) % 2).astype(np.uint8)
+
+    micro = Whole(mg.Domain.cube(8.0))
+    whole = micro.voxelize(shape=32).data
+    for axis in (0, 2):
+        sec = vs.section(micro, axis, 0.5, 32)
+        assert sec.sampling == "volume"
+        np.testing.assert_array_equal(sec.phase, slice_of(whole, axis, sec.index))
     monkeypatch.setattr(vs, "MAX_VOLUME", 16**3)
-    sec = vs.section(micro, 2, 0.5, res)
-    assert sec.sampling == "coarse" and sec.shape == (res, res)
+    sec = vs.section(micro, 2, 0.5, 32)
+    assert sec.sampling == "coarse" and sec.shape == (32, 32)
     coarse = micro.voxelize(shape=16).data
     np.testing.assert_array_equal(sec.phase, np.repeat(np.repeat(slice_of(coarse, 2), 2, 0), 2, 1))
-    # a hollow combination with periodic dead leaves (their kernels need the whole box)
-    leaves = {"type": "dead_leaves", "radius": 1.0, "phase_fractions": [0.5, 0.5]}
-    spheres = {"type": "boolean_spheres", "radius": 0.8, "volume_fraction": 0.1}
-    combined = mg.models.Combination(operation="union", models=[leaves, spheres])
-    micro = combined.generate(mg.Domain.cube(8.0), seed=1)
-    monkeypatch.setattr(vs, "MAX_VOLUME", 256**3)
-    sec = vs.section(micro, 1, 0.5, 24)
-    assert sec.sampling == "volume"
-    assert_section_is_slice(sec, references(micro, vs.volume_grid(micro.domain, 1, 24)), 12)
-    # dead leaves alone are sampled on the plane, in both kinds of boxes
-    assert vs.section(realization("dead_leaves"), 0, 0.5, 24).sampling == "plane"
+    # so are the layers for which the voxels around the plane are too many
+    micro = mg.models.Coating(model=GYROID, thickness=0.3).generate(mg.Domain.cube(8.0), seed=1)
+    assert vs.section(micro, 2, 0.5, 32).sampling == "coarse"
 
 
 # -- images ---------------------------------------------------------------------------------

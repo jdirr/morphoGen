@@ -1734,6 +1734,8 @@ morphogen.domain.Grid.centers(self, axis)
 morphogen.domain.Grid.for_domain(cls, domain, shape=None, voxel_size=None)
 morphogen.domain.Grid.n_voxels
 morphogen.domain.Grid.origin
+morphogen.domain.Grid.part(self, first, end)
+morphogen.domain.Grid.plane(self, axis, index)
 morphogen.domain.Grid.spacing
 morphogen.domain.Grid.voxel_volume
 morphogen.dynamics: LOADINGS
@@ -6776,6 +6778,7 @@ morphogen.models.base.Model.to_config(self)
 morphogen.models.base.get_model(name)
 morphogen.models.base.list_models()
 morphogen.models.base.model_from_config(cfg)
+morphogen.models.base.neighbourhood_of(members, grid)
 morphogen.models.base.param(default=<dataclasses._MISSING_TYPE object>, *, doc, kind='float', unit='', kw_only=False)
 morphogen.models.base.register(cls)
 morphogen.models.base.register_kind(cls)
@@ -7174,7 +7177,6 @@ morphogen.models.deadleaves.DeadLeaves.n_leaves
 morphogen.models.deadleaves.DeadLeaves.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.deadleaves.DeadLeaves.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.deadleaves.DeadLeaves.phases_at(self, points)
-morphogen.models.deadleaves.DeadLeaves.pointwise
 morphogen.models.deadleaves.DeadLeaves.summary(self)
 morphogen.models.deadleaves.DeadLeavesModel(radius=None, phase_fractions=(0.5, 0.5), phase_radius=None, shape='sphere', aspect_ratio=1.0, orientation=Isotropic(), coverage=None, background=0, crystal_orientations=False, rank=1, *, anisotropy=None, cox=None, cox_phase=1, contrast=0.1)
 morphogen.models.deadleaves.DeadLeavesModel.active_phases(self)
@@ -7774,17 +7776,20 @@ morphogen.models.image.synthetic_tomography(seed=7)
 morphogen.models.image.write_example_image(path)
 morphogen.models.implicit.BAND
 morphogen.models.implicit.band_of(grid)
+morphogen.models.implicit.covers(grid, domain)
 morphogen.models.implicit.distance_of_voxels(inside, grid, periodic)
 morphogen.models.implicit.distance_outside(mask, spacing, periodic, band=inf)
 morphogen.models.implicit.function_of_union(functions, phases)
 morphogen.models.implicit.functions_at(micro, points, reach)
 morphogen.models.implicit.functions_of_shares(shares, phases, slope, reach=inf)
 morphogen.models.implicit.grid_key(grid)
+morphogen.models.implicit.images_on(centers, reach, grid, domain)
 morphogen.models.implicit.implicit_functions(micro, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.implicit.implicit_phases_of(micro)
 morphogen.models.implicit.in_phase_1(micro, points, spacing=None)
 morphogen.models.implicit.lattice_boxes(centre, reach, grid, lengths=None, axes=(0, 1, 2))
 morphogen.models.implicit.ordered_cover(shape, band, objects, n_parts)
+morphogen.models.implicit.phase_function(micro, phase, reach, spacing)
 morphogen.models.implicit.phase_of_least(functions)
 morphogen.models.implicit.phases_of(micro, points, spacing=None)
 morphogen.models.implicit.point_functions(micro)
@@ -7793,6 +7798,7 @@ morphogen.models.implicit.smoothed(cells, sigma, periodic)
 morphogen.models.implicit.solid_phases_of(part, solid=None)
 morphogen.models.implicit.steepest(cells, spacing)
 morphogen.models.implicit.union_level_set(micro, phases, grid)
+morphogen.models.implicit.voxels_around(grid, domain, reach)
 morphogen.models.interlocking.BLOCKS
 morphogen.models.interlocking.CLOSED
 morphogen.models.interlocking.Interlocking(block='tilted', tiling='square', tile_size=1.0, tilt=20.0, thickness=None, width=None, amplitude=None, joint=0.0, layers=1, offset=(0.0, 0.0))
@@ -8171,6 +8177,7 @@ morphogen.models.nested.ClusteredSpheres.implicit_phases(self)
 morphogen.models.nested.ClusteredSpheres.level_set_at(self, points, reach=inf)
 morphogen.models.nested.ClusteredSpheres.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.nested.ClusteredSpheres.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.nested.ClusteredSpheres.phases_at(self, points)
 morphogen.models.nested.ClusteredSpheres.pointwise
 morphogen.models.nested.ClusteredSpheres.summary(self)
 morphogen.models.nested.ClusteredSpheres.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
@@ -8183,7 +8190,6 @@ morphogen.models.nested.CoatedStructure.level_set_at(self, points, reach=inf)
 morphogen.models.nested.CoatedStructure.lipschitz
 morphogen.models.nested.CoatedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.nested.CoatedStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.nested.CoatedStructure.phases_at(self, points, spacing=None)
 morphogen.models.nested.CoatedStructure.pointwise
 morphogen.models.nested.CoatedStructure.solid_phases
 morphogen.models.nested.CoatedStructure.summary(self)
@@ -9704,7 +9710,6 @@ morphogen.models.transparent.TransparentDeadLeaves.contains(self, points)
 morphogen.models.transparent.TransparentDeadLeaves.field(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.transparent.TransparentDeadLeaves.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.transparent.TransparentDeadLeaves.n_leaves
-morphogen.models.transparent.TransparentDeadLeaves.pointwise
 morphogen.models.transparent.TransparentDeadLeaves.summary(self)
 morphogen.models.transparent.TransparentDeadLeaves.values_at(self, points)
 morphogen.models.transparent.TransparentDeadLeavesModel(radius, transparency=0.5, values='uniform', value_probability=0.5, threshold=None, volume_fraction=None, tolerance=0.001, *, anisotropy=None)

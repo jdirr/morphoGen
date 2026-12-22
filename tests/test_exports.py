@@ -219,9 +219,12 @@ def test_xdmf_images_and_chunked_volumes(tmp_path):
         back = io.load_image(tmp_path / "a.xdmf", img.name)
         assert np.array_equal(back.data, img.data) and back.data.dtype == img.data.dtype
         assert back.spacing == img.spacing and back.origin == img.origin
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 0.5, "volume_fraction": 0.3}
     models = [
         mg.models.BooleanSpheres(radius=0.15, volume_fraction=0.3),
         mg.models.Voronoi(n_cells=20),
+        mg.models.Coating(model=gyroid, thickness=0.08),  # the distances between voxels
+        mg.models.DeadLeavesModel(radius=0.25, phase_fractions=(0.5, 0.5)),  # across the faces
         mg.models.GaussianExcursion(correlation_length=0.1, volume_fraction=0.4),
     ]
     for model in models:

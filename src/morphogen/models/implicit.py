@@ -24,7 +24,9 @@ One interface gives these functions on grids and at any point:
 * :meth:`~morphogen.models.base.Microstructure.phases_at`: the phase of any point, by the
   point queries of the structure, the least of these functions, or else an image of its
   voxels (:func:`phases_of`: of an object of one's own or a function of points too);
-* ``level_set`` and ``level_set_at``: the function of phase 1, on a grid and at points;
+* ``level_set`` and ``level_set_at``: the function of phase 1, on a grid and at points
+  (:func:`phase_function`: that of a phase at points for any structure, in an image of it
+  where it has none of its own);
   ``implicit_at(phase, points, band)``: one phase of ``phase_level_sets_at``, clipped
   (None without point-wise functions);
 * ``lipschitz``: a bound of the slopes of the point-wise functions;
@@ -45,8 +47,9 @@ import math
 import numpy as np
 from scipy import ndimage
 
-from morphogen.domain import Grid
+from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
+from morphogen.kernels.distance import distances_within
 
 
 def implicit_phases_of(micro) -> list[int]:
@@ -148,11 +151,67 @@ def point_functions(micro) -> bool:
         getattr(micro, "level_set_at", None)
     ):
         return False
+    corner = np.reshape(np.asarray(micro.domain.lower, dtype=float), (1, 3))
     try:
-        functions_at(micro, np.reshape(np.asarray(micro.domain.lower, dtype=float), (1, 3)), 1.0)
+        functions_at(micro, corner, 1e-3 * float(min(micro.domain.lengths)))
     except NotImplementedError:
         return False
     return True
+
+
+def phase_function(micro, phase: int, reach: float, spacing: float):
+    """The function of a phase of a structure, to be called with points (rows): its own there,
+    exact within ``reach`` (``level_set_at`` for phase 1, which some know without the others),
+    or for the structures whose functions are those of grids that of an image of it, made at the
+    first call in voxels of ``spacing`` at most and interpolated between their centres."""
+    image = _ImageOfFunction(micro, phase, spacing)
+
+    def function(points) -> np.ndarray:
+        points = np.asarray(points, dtype=float).reshape(-1, 3)
+        if image.data is None:
+            try:
+                if phase == 1:
+                    return np.asarray(micro.level_set_at(points, reach), dtype=float)
+                return micro.phase_level_sets_at(points, reach)[phase]
+            except NotImplementedError:
+                pass
+        return image(points)
+
+    return function
+
+
+class _ImageOfFunction:
+    """The function of a phase of a structure in an image of its box, read at points. The part of
+    the image around the first points is made alone where the structure can make it so (its
+    ``_neighbourhood``) and it is less than half of the whole: a section needs no more."""
+
+    def __init__(self, micro, phase: int, spacing: float):
+        box = micro.domain
+        self.micro, self.phase, self.data = micro, phase, None
+        self.grid = Grid.for_domain(box, voxel_size=np.minimum(spacing, box.lengths))
+
+    def __call__(self, points: np.ndarray) -> np.ndarray:
+        index = (points - self.grid.origin) / self.grid.spacing - 0.5
+        low, high = np.floor(index.min(axis=0)).astype(int), np.ceil(index.max(axis=0)).astype(int)
+        if not self.micro.domain.periodic:
+            low, high = (np.clip(i, 0, np.subtract(self.grid.shape, 1)) for i in (low, high))
+        if self.data is None or ((low < self.low) | (high > self.high)).any():
+            self._make(low, high)
+        mode = "grid-wrap" if self.micro.domain.periodic else "nearest"
+        return ndimage.map_coordinates(self.data, (index - self.first).T, order=1, mode=mode)
+
+    def _make(self, low: np.ndarray, high: np.ndarray) -> None:
+        """The image between the voxels ``low`` and ``high``, or the whole of it."""
+        grid = self.grid
+        reach = self.micro._neighbourhood(grid) if self.data is None else None
+        self.first, self.low, self.high = np.zeros(3, dtype=int), -np.inf, np.inf
+        if reach is not None:  # (the functions are clipped to a band: they look no farther)
+            part = grid.part(low, high + 1)
+            part, block = voxels_around(part, self.micro.domain, band_of(grid))
+            if 2 * np.prod(np.asarray(part.shape) + 2 * reach) < grid.n_voxels:
+                self.first, self.low, self.high = low - [b.start for b in block], low, high
+                grid = part
+        self.data = self.micro.phase_level_set(self.phase, grid=grid).data
 
 
 # -- phases given cell by cell on a lattice (an image, a lattice field) ------------------------
@@ -216,19 +275,13 @@ def band_of(grid: Grid) -> float:
 
 def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float = math.inf):
     """The distance of the centres of the voxels of ``mask`` to the nearest centre outside it,
-    exact up to ``band`` and at least ``band`` beyond (periodic: on a copy wrapped over the
-    band; inf where the mask is the whole image)."""
+    exact up to ``band`` and at least ``band`` beyond (periodic: across the faces of the image
+    too; inf where the mask is the whole of it)."""
     if not mask.any():
         return np.zeros(mask.shape)
     if mask.all():
         return np.full(mask.shape, np.inf)
-    if periodic:
-        h = np.broadcast_to(np.asarray(spacing, dtype=float), (mask.ndim,))
-        pad = [min(n, math.ceil(band / s) + 1) for n, s in zip(mask.shape, h, strict=True)]
-        tiled = np.pad(mask, [(p, p) for p in pad], mode="wrap")
-        d = ndimage.distance_transform_edt(tiled, sampling=spacing)
-        return d[tuple(slice(p, p + n) for p, n in zip(pad, mask.shape, strict=True))]
-    return ndimage.distance_transform_edt(mask, sampling=spacing)
+    return distances_within(mask, spacing, band, periodic)
 
 
 def distance_of_voxels(inside: np.ndarray, grid: Grid, periodic: bool) -> np.ndarray:
@@ -314,6 +367,69 @@ def lattice_boxes(centre, reach: float, grid: Grid, lengths=None, axes=(0, 1, 2)
         for sb, db in ranges[1]:
             for sc, dc in ranges[2]:
                 yield (sa, sb, sc), (da[:, None, None], db[None, :, None], dc[None, None, :])
+
+
+# -- images of a part of the box of a structure ----------------------------------------------------
+
+
+def covers(grid: Grid, domain: Domain) -> bool:
+    """Whether a grid is as long as the box of a structure along the three axes: that of its whole
+    image, whose faces meet if it is periodic, and not of a part of it (a plane, a block)."""
+    return bool(np.allclose(grid.domain.lengths, domain.lengths, rtol=1e-9))
+
+
+def voxels_around(grid: Grid, domain: Domain, reach: float) -> tuple[Grid, tuple[slice, ...]]:
+    """The voxels of a part of the box of a structure (a plane, a block) and those of the box
+    within ``reach`` of them, as a grid, and the place of the part in it: what the distances
+    between voxels look at, which the part alone does not hold. A plane without the thickness of
+    a voxel (that of a mesh of the plane, an image of one voxel along an axis) is given the size
+    of its voxels. The grid itself, on the whole box."""
+    shape, lengths = np.asarray(grid.shape), np.asarray(domain.lengths, dtype=float)
+    h, flat = np.array(grid.spacing, dtype=float), shape == 1
+    if not flat.all():
+        wide = float(sampled_spacing(grid).min())
+        cells = np.where(1.5 * wide < lengths, wide, lengths)  # (all of a thinner box)
+        voxels = (h > 0.25 * wide) & (h < 4.0 * wide)
+        h = np.where(flat & ~voxels, cells, h)
+    size = shape * h
+    if np.allclose(size, lengths, rtol=1e-9):
+        return grid, tuple(slice(0, int(n)) for n in shape)
+    lower = grid.domain.lower + 0.5 * (grid.domain.lengths - size)
+    before = after = np.minimum(np.ceil(reach / h), np.ceil(lengths / h)).astype(int)
+    if not domain.periodic:  # (none beyond the faces)
+        before = np.clip(np.floor((lower - domain.lower) / h + 1e-6).astype(int), 0, before)
+        after = np.clip(np.floor((domain.upper - lower - size) / h + 1e-6).astype(int), 0, after)
+    own = Grid(Domain(tuple(size), origin=tuple(lower), periodic=False), grid.shape)
+    around = own.part(-before, shape + after)
+    return around, tuple(slice(int(b), int(b + n)) for b, n in zip(before, shape, strict=True))
+
+
+def images_on(centers, reach, grid: Grid, domain: Domain) -> tuple[np.ndarray, np.ndarray] | None:
+    """The objects of a periodic domain that come to the box of a grid, and their periodic images,
+    for the kernels that put the objects on the voxels: which object each is (in their order) and
+    its centre, ``reach`` being how far each object extends from its centre. None where a kernel
+    finds them all: in a window, and on the whole box, whose faces it wraps."""
+    lengths = np.asarray(domain.lengths, dtype=float)
+    if not domain.periodic or covers(grid, domain):
+        return None
+    centers = np.asarray(centers, dtype=float).reshape(-1, 3)
+    reach = np.broadcast_to(np.asarray(reach, dtype=float), len(centers))
+    low, high = grid.domain.lower, grid.domain.upper
+    ahead, behind = low - reach[:, None] - centers, high + reach[:, None] - centers
+    first = np.ceil(ahead.min(axis=0, initial=0.0) / lengths).astype(int)
+    last = np.floor(behind.max(axis=0, initial=0.0) / lengths).astype(int)
+    periods = [np.arange(a, b + 1) for a, b in zip(first, last, strict=True)]
+    shifts = np.stack(np.meshgrid(*periods, indexing="ij"), axis=-1).reshape(-1, 3) * lengths
+    kept, places = [], []
+    for start in range(0, len(centers), 1 << 14):
+        at = centers[start : start + (1 << 14), None, :] + shifts
+        gap = np.maximum(np.maximum(low - at, at - high), 0.0)
+        near = np.linalg.norm(gap, axis=2) <= reach[start : start + (1 << 14), None]
+        kept.append(start + np.nonzero(near)[0])
+        places.append(at[near])
+    if not kept:
+        return np.zeros(0, dtype=np.int64), np.zeros((0, 3))
+    return np.concatenate(kept), np.concatenate(places)
 
 
 def ordered_cover(shape, band: float, objects, n_parts: int):

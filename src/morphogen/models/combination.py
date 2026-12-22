@@ -34,7 +34,14 @@ import numpy as np
 
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.base import (
+    Microstructure,
+    Model,
+    neighbourhood_of,
+    param,
+    register,
+    register_kind,
+)
 from morphogen.models.implicit import in_phase_1, phases_of
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -79,6 +86,9 @@ class Combined(Microstructure):
     def pointwise(self) -> bool:
         """If its parts are."""
         return all(p.pointwise for p in self.parts)
+
+    def _neighbourhood(self, grid: Grid) -> np.ndarray | None:
+        return neighbourhood_of(self.parts, grid)
 
     @property
     def matrix(self) -> Microstructure:

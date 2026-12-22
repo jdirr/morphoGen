@@ -43,6 +43,7 @@ from morphogen.image import VoxelImage
 from morphogen.kernels.leaves import transparent_cover
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import images_on
 from morphogen.seeding import SeedLike, make_rng
 
 #: Laws of the values of the leaves.
@@ -77,6 +78,7 @@ class TransparentDeadLeaves(Microstructure):
     random function ``Z`` they make, and its excursion ``Z > threshold`` (phase 1)."""
 
     kind = "transparent_dead_leaves"
+    pointwise = True
 
     def __init__(self, domain: Domain, centers, radii, values, *, alpha: float,
                  threshold: float, mean_value: float, **kwargs) -> None:  # fmt: skip
@@ -90,19 +92,18 @@ class TransparentDeadLeaves(Microstructure):
         self._tree = None
 
     @property
-    def pointwise(self) -> bool:
-        """In a window only: in a periodic box the kernels wrap the leaves over the grid."""
-        return not self.domain.periodic
-
-    @property
     def n_leaves(self) -> int:
         return len(self.radii)
 
     def field(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The random function ``Z`` at the voxel centres (float32)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        z, w, _ = _field(self.centers, self.radii, self.values, self.alpha, grid,
-                         self.domain.periodic, self.mean_value)  # fmt: skip
+        leaves = (self.centers, self.radii, self.values)
+        images = images_on(self.centers, self.radii, grid, self.domain)
+        if images is not None:  # a part of a periodic box
+            leaves = (images[1], self.radii[images[0]], self.values[images[0]])
+        z, w, _ = _field(*leaves, self.alpha, grid, self.domain.periodic and images is None,
+                         self.mean_value)  # fmt: skip
         z += w * self.mean_value  # what the leaves leave of the weight: the mean value
         return VoxelImage.from_grid(z.astype(np.float32), grid, name="field",
                                     metadata=self.image_metadata())  # fmt: skip

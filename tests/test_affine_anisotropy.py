@@ -239,10 +239,6 @@ def test_turned_axes_are_exact(name, params, label_of):
     if label_of is not None:
         labels = micro.labels(grid=grid).data
         np.testing.assert_array_equal(labels, exact(getattr(micro.inner, label_of)))
-    if name == "transparent_dead_leaves":  # (its level set is that of grids)
-        assert not micro.pointwise
-        assert np.mean((micro.level_set(grid=grid).data < 0) == (phases == 1)) > 0.9
-        return
     # one section, as thin as it may be, is the slice of the volume
     assert micro.pointwise
     h = grid.spacing[2]
@@ -250,7 +246,9 @@ def test_turned_axes_are_exact(name, params, label_of):
     np.testing.assert_array_equal(micro.voxelize(grid=slab).data[..., 0], phases[..., 9])
     for k in micro.implicit_phases():
         function = micro.phase_level_set(k, grid=grid).data
-        if name != "nucleation_growth":  # (its voxels take the phase of the nearest cell)
+        if name == "transparent_dead_leaves":  # (its function is that of grids, read in an image)
+            assert np.mean((function < 0) == (phases == k)) > 0.9
+        elif name != "nucleation_growth":  # (its voxels take the phase of the nearest cell)
             np.testing.assert_array_equal(function < 0, phases == k)
         np.testing.assert_array_equal(micro.phase_level_set(k, grid=slab).data[..., 0],
                                       function[..., 9])  # fmt: skip

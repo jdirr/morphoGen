@@ -63,6 +63,26 @@ def test_grid_center_points_order_matches_arrays():
     np.testing.assert_allclose(pts[0, 0, 1], [0.5, 0.5, 2.5])
 
 
+def test_the_parts_of_a_grid():
+    """A plane and a block of a grid: voxels of the same size at the same centres, those of a
+    plane bit for bit (a point on an interface is then on the same side of it)."""
+    g = mg.Domain(size=(0.7, 1.1, 0.3), origin=(-0.1, 0.2, 1e3), unit="mm").grid((7, 11, 3))
+    for axis in range(3):
+        for index in range(g.shape[axis]):
+            plane = g.plane(axis, index)
+            assert plane.shape == tuple(1 if a == axis else n for a, n in enumerate(g.shape))
+            assert plane.centers(axis)[0] == g.centers(axis)[index]
+            for a in {0, 1, 2} - {axis}:
+                np.testing.assert_allclose(plane.centers(a), g.centers(a), rtol=1e-12)
+            assert not plane.domain.periodic and plane.domain.unit == "mm"
+    first, end = (-2, 3, 1), (3, 13, 3)  # beyond two faces
+    block = g.part(first, end)
+    assert block.shape == (5, 10, 2)
+    for a in range(3):
+        at = g.origin[a] + (np.arange(first[a], end[a]) + 0.5) * g.spacing[a]
+        np.testing.assert_allclose(block.centers(a), at, rtol=1e-12)
+
+
 # -- seeds ---------------------------------------------------------------------------------
 
 

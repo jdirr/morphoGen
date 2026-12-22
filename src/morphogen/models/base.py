@@ -370,13 +370,21 @@ def register_kind[K: type[Microstructure]](cls: K) -> K:
     return cls
 
 
+def neighbourhood_of(members, grid: Grid) -> np.ndarray | None:
+    """How far a structure made of others looks around a part of the box: as far as the farthest
+    of them (:meth:`Microstructure._neighbourhood`)."""
+    reaches = [m._neighbourhood(grid) for m in members]
+    return None if any(r is None for r in reaches) else np.max(reaches, axis=0)
+
+
 class Microstructure(ABC):
     """One realization of a model in a domain."""
 
     kind: ClassVar[str] = ""
     #: Whether each voxel is computed from its centre alone, whatever the grid: a plane of
     #: voxels then costs a plane (the sections of :mod:`morphogen.viz.sections`, the bands
-    #: of a graded structure). False: the voxels of the whole box are computed together.
+    #: of a graded structure). False: from others too, near it or in the whole box
+    #: (:meth:`_neighbourhood`).
     pointwise: bool = False
 
     def __init__(
@@ -446,8 +454,15 @@ class Microstructure(ABC):
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         """The phases at the centres of the voxels of ``grid`` (uint8, of its shape): what
-        :meth:`voxelize` makes its images of."""
+        :meth:`voxelize` makes its images of. On a part of the box, a plane or a block, they are
+        those of the same voxels in the image of the whole."""
         raise NotImplementedError(f"{type(self).__name__} gives no phases on a grid")
+
+    def _neighbourhood(self, grid: Grid) -> np.ndarray | None:
+        """How far around a part of the box, in voxels of ``grid`` along the axes, the structure
+        looks to make the image of this part alone: nowhere if each voxel is computed from its
+        centre (:attr:`pointwise`). None if it always makes its whole image."""
+        return np.zeros(3, dtype=int) if self.pointwise else None
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Field negative inside phase 1, positive outside and zero on its boundary."""
@@ -535,7 +550,12 @@ class Microstructure(ABC):
         try:  # (only the signs count: the functions are exact near the interfaces)
             return phase_of_least(self.phase_level_sets_at(points, near))
         except NotImplementedError:
-            return self._voxels_at(points, spacing)
+            return self._phases_without_functions(points, spacing)
+
+    def _phases_without_functions(self, points: np.ndarray, spacing=None) -> np.ndarray:
+        """The phases at points of a structure whose phases have no functions there: those of
+        its voxels (a structure made of another knows more)."""
+        return self._voxels_at(points, spacing)
 
     def _in_box(self, points) -> np.ndarray:
         """Points as rows, those outside the box of a periodic domain wrapped into it (the
@@ -551,22 +571,16 @@ class Microstructure(ABC):
         points[out] = self.domain.wrap(points[out])
         return points
 
-    def _lookup_reach(self, grid: Grid) -> np.ndarray | None:
-        """How far from a block of ``grid``, in voxels along the axes, :meth:`_lookup` looks to
-        make it alone (None: it makes the whole grid, whatever the block)."""
-        return None
-
-    def _lookup(self, grid: Grid, block: tuple[slice, slice, slice]) -> np.ndarray:
-        """What the structure is read in at points, on a block of the voxels of a grid: its
-        phases."""
-        return self.voxelize(grid=grid).data[block]
+    def _lookup(self, grid: Grid) -> np.ndarray:
+        """What the structure is read in at points, on a grid: its phases."""
+        return self.voxelize(grid=grid).data
 
     def _voxels_at(self, points: np.ndarray, spacing: float | None = None) -> np.ndarray:
         """The values, in the image of the structure (:meth:`_lookup`), of the voxels that hold
         points of its box (the nearest ones of points outside it). The image is kept for the
-        next points; where a block of it can be made alone, that around the points is made
-        instead, as long as these blocks are together less than half of the image: a section
-        and a zoom need no more."""
+        next points; where a block of it can be made alone (:meth:`_neighbourhood`), that around the
+        points is made instead, as long as these blocks are together less than half of the image:
+        a section and a zoom need no more."""
         if spacing is None:
             spacing = float(np.max(self.domain.lengths)) / 128.0
         spacing = float(np.min(spacing))
@@ -576,7 +590,7 @@ class Microstructure(ABC):
         image = self.__dict__.get("_lookup_images", {}).get(spacing)
         if image is None:
             first, end = index.min(axis=0), index.max(axis=0) + 1
-            made, reach = self.__dict__.setdefault("_lookup_voxels", {}), self._lookup_reach(grid)
+            made, reach = self.__dict__.setdefault("_lookup_voxels", {}), self._neighbourhood(grid)
             if spacing not in made:
                 log.info("%s: no lookup of its phases at points, read in an image of %s voxels",
                          self.kind, " x ".join(str(n) for n in grid.shape))  # fmt: skip
@@ -584,10 +598,10 @@ class Microstructure(ABC):
             size = int(np.prod(np.minimum(around, grid.shape)))
             made[spacing] = made.get(spacing, 0) + size
             if 2 * made[spacing] < grid.n_voxels:
-                image = self._lookup(grid, tuple(map(slice, first.tolist(), end.tolist())))
+                image = self._lookup(grid.part(first, end))
                 index -= first
             else:
-                image = self._lookup(grid, tuple(slice(0, n) for n in grid.shape))
+                image = self._lookup(grid)
                 self.__dict__.setdefault("_lookup_images", {})[spacing] = image
         return image[index[:, 0], index[:, 1], index[:, 2]]
 

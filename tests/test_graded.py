@@ -287,7 +287,7 @@ def test_sections_and_planes_are_slices_of_the_images(name, monkeypatch):
         references[k] = micro.phase_level_set(k, grid=full).data
     for axis in (0, 1, 2):
         for index in (0, 7, 23):
-            slab = vs._slab(full, axis, index)
+            slab = full.plane(axis, index)
             found = {"phase": micro.voxelize(grid=slab).data}
             for k in micro.implicit_phases():
                 found[k] = micro.phase_level_set(k, grid=slab).data
@@ -339,7 +339,7 @@ def test_labels_of_the_bands(monkeypatch):
     assert np.array_equal(orientations[30:60], micro.bands[1].orientations)
     assert np.array_equal(micro.cell_phases[60:], micro.bands[2].cell_phases)
     for axis, index in ((0, 5), (1, 11), (2, 23)):
-        slab = vs._slab(grid, axis, index)
+        slab = grid.plane(axis, index)
         assert np.array_equal(micro.labels(grid=slab).data, np.take(labels, [index], axis))
     monkeypatch.setattr(gr, "_WHOLE", 0)
     assert np.array_equal(micro.labels(grid=grid).data, labels)

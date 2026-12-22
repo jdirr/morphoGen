@@ -13,7 +13,6 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 
 _TYPES = {
@@ -127,17 +126,6 @@ def read_xdmf(path, name: str | None = None) -> VoxelImage:
     raise ValueError(f"{path}: no array {name!r}")
 
 
-def _slab_grid(grid: Grid, k0: int, k1: int) -> Grid:
-    """Voxels ``[:, :, k0:k1]`` of a grid, as a grid of their own."""
-    h = np.asarray(grid.spacing, dtype=float)
-    lower = np.asarray(grid.domain.lower, dtype=float)
-    size = (grid.domain.lengths[0], grid.domain.lengths[1], h[2] * (k1 - k0))
-    origin = (lower[0], lower[1], lower[2] + h[2] * k0)
-    return Grid(
-        Domain(size=size, origin=origin, periodic=False), (grid.shape[0], grid.shape[1], k1 - k0)
-    )
-
-
 def voxelize_to_file(
     micro,
     path,
@@ -150,8 +138,8 @@ def voxelize_to_file(
 ) -> Path:
     """Phase (or with ``labels``, cell label) image of a microstructure written to an
     ``.xdmf`` or ``.mhd`` file slab by slab along z: memory holds one slab (about
-    ``max_voxels`` voxels, or ``slab`` layers), whatever the size of the image. The
-    models whose images are computed pointwise give the same voxels as at once."""
+    ``max_voxels`` voxels, or ``slab`` layers), whatever the size of the image. The voxels
+    are those of the image made at once."""
     path = Path(path)
     ext = path.suffix.lower()
     if ext not in (".xdmf", ".mhd"):
@@ -164,7 +152,7 @@ def voxelize_to_file(
     out = None
     for k0 in range(0, nz, step):
         k1 = min(nz, k0 + step)
-        sub = _slab_grid(grid, k0, k1)
+        sub = grid.part((0, 0, k0), (nx, ny, k1))
         img = micro.labels(grid=sub) if labels else micro.voxelize(grid=sub)
         dtype = _dtype(img.data.dtype)
         if out is None:

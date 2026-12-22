@@ -12,6 +12,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.meshes import surface_parity
 from morphogen.models.base import Microstructure, register_kind
+from morphogen.models.implicit import covers, images_on
 
 
 @register_kind
@@ -26,6 +27,7 @@ class MeshParticles(Microstructure):
     on either side), within half a voxel of the distance to the surfaces."""
 
     kind = "mesh_particles"
+    pointwise = True
 
     def __init__(self, domain: Domain, surfaces=(), **kwargs) -> None:
         # (meshes are a layer above the models: imported where they are used)
@@ -39,29 +41,31 @@ class MeshParticles(Microstructure):
         ]  # fmt: skip
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        shape = np.array(grid.shape)
-        out = np.zeros(grid.shape, dtype=np.uint8)
-        origin, spacing = np.asarray(grid.origin), np.asarray(grid.spacing)
-        for s in self.surfaces:
-            index = (s.vertices - origin) / spacing - 0.5  # the centre of voxel i at i
+        out, shape = np.zeros(grid.shape, dtype=np.uint8), np.array(grid.shape)
+        wrap = self.domain.periodic and covers(grid, self.domain)
+        for s, shift in self._particles_on(grid):
+            index = (s.vertices + shift - grid.origin) / grid.spacing - 0.5  # (voxel i at i)
             lo = np.floor(index.min(axis=0)).astype(np.int64) - 1
             hi = np.ceil(index.max(axis=0)).astype(np.int64) + 1
-            if not self.domain.periodic:
-                if np.any(hi < 0) or np.any(lo >= shape):
-                    continue
-            local = surface_parity(index - lo, s.faces, tuple(int(v) for v in hi - lo + 1))
-            cells = [np.arange(lo[a], hi[a] + 1) for a in range(3)]
-            if self.domain.periodic:
-                target = np.ix_(*[c % shape[a] for a, c in enumerate(cells)])
-                out[target] |= local
-            else:
-                keep = [(c >= 0) & (c < shape[a]) for a, c in enumerate(cells)]
-                if not all(k.any() for k in keep):
-                    continue
-                out[np.ix_(*[c[k] for c, k in zip(cells, keep, strict=True)])] |= local[
-                    np.ix_(*keep)
-                ]
+            if not wrap:
+                lo, hi = np.maximum(lo, 0), np.minimum(hi, shape - 1)
+            if np.any(hi < lo):
+                continue
+            cells = [np.arange(a, b + 1) % n for a, b, n in zip(lo, hi, shape, strict=True)]
+            inside = surface_parity(index - lo, s.faces, tuple(int(v) for v in hi - lo + 1))
+            out[np.ix_(*cells)] |= inside
         return out
+
+    def _particles_on(self, grid: Grid):
+        """The particles, each with the shift of those of its images that come to a part of a
+        periodic box (none on the whole box, where the indices wrap)."""
+        low = np.array([s.vertices.min(axis=0) for s in self.surfaces]).reshape(-1, 3)
+        high = np.array([s.vertices.max(axis=0) for s in self.surfaces]).reshape(-1, 3)
+        middle, reach = 0.5 * (low + high), 0.5 * np.linalg.norm(high - low, axis=1)
+        images = images_on(middle, reach, grid, self.domain)
+        if images is None:
+            return [(s, 0.0) for s in self.surfaces]
+        return [(self.surfaces[i], c - middle[i]) for i, c in zip(*images, strict=True)]
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)

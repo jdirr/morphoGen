@@ -5,9 +5,11 @@ the conforming meshes of structures of several phases cut from them."""
 
 import numpy as np
 import pytest
+from scipy import ndimage
 
 import morphogen as mg
 from morphogen.homogenization import Material, homogenize
+from morphogen.kernels.distance import distances_within
 from morphogen.mesh.conforming import (
     background_interpolation,
     background_mesh,
@@ -17,6 +19,7 @@ from morphogen.mesh.conforming import (
 from morphogen.mesh.tetra import tet_volumes
 from morphogen.models import model_from_config
 from morphogen.models.deadleaves import DeadLeaves
+from morphogen.models.implicit import point_functions
 from morphogen.models.nested import CoatedStructure, FractalStructure
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.transparent import TransparentDeadLeaves
@@ -166,6 +169,18 @@ def test_every_phase_of_every_model_has_an_implicit_function(name, params, perio
         micro.phase_level_set(max(phases) + 7, 25)
 
 
+@pytest.mark.parametrize("scale", [1e-9, 1.0, 1e6])
+def test_the_functions_at_points_whatever_the_unit(scale):
+    """A structure tells whether it gives the functions of its phases at points from a point of
+    its own box, at a distance that is a part of it: the same in metres and in nanometres."""
+    domain = mg.Domain.cube(scale)
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": scale, "volume_fraction": 0.3}
+    given = mg.models.TPMS(surface="gyroid", cell_size=scale, volume_fraction=0.3)
+    assert point_functions(given.generate(domain, seed=1))
+    coated = mg.models.Coating(model=gyroid, thickness=0.05 * scale)
+    assert not point_functions(coated.generate(domain, seed=1))  # (distances between voxels)
+
+
 def test_fractions_and_distances_of_a_sponge():
     """The Menger sponge on the grid of its smallest cubes: (20/27)^n exactly; its
     function is the distance in the maximum norm to the nearest face between a cube kept
@@ -212,6 +227,26 @@ def test_cells_of_several_phases_against_their_planes():
     single = Tessellation(domain, germs)  # cells of one phase: no interface
     assert single.implicit_phases() == [1]
     assert np.all(single.phase_level_set(1, grid=grid).data < 0)
+
+
+def test_distances_between_voxels_within_a_band(rng):
+    """The distances up to a band against those of the whole transform of SciPy, on boxes of any
+    shape with voxels of any edges; those beyond the band are at least as long as it; across the
+    faces of a periodic box as in a tiling of it."""
+    for _ in range(25):
+        shape, h = tuple(int(n) for n in rng.integers(1, 14, 3)), rng.uniform(0.05, 0.3, 3)
+        inside = rng.random(shape) < rng.choice([0.5, 0.95, 0.995])
+        if inside.all():
+            continue
+        for wrap in (False, True):
+            tiled = np.tile(inside, (3, 3, 3)) if wrap else inside
+            whole = ndimage.distance_transform_edt(tiled, sampling=h)
+            if wrap:
+                whole = whole[tuple(slice(n, 2 * n) for n in shape)]
+            for band in (0.0, 0.25, 0.9, np.inf):
+                found, near = distances_within(inside, h, band, wrap), whole <= band
+                np.testing.assert_allclose(found[near], whole[near], rtol=1e-14)
+                assert (found[~near] >= band).all()
 
 
 def test_leaves_against_their_spheres():

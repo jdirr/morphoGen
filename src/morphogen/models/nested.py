@@ -16,6 +16,7 @@ structure with another.
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 from typing import ClassVar
@@ -33,9 +34,9 @@ from morphogen.models.base import Microstructure, Model, param, register, regist
 from morphogen.models.implicit import (
     band_of,
     distance_outside,
-    in_phase_1,
     phases_of,
-    point_functions,
+    sampled_spacing,
+    voxels_around,
 )
 from morphogen.models.union import PrimitiveUnion, is_union, phase_1_is_union
 from morphogen.primitives import Segments, Spheres
@@ -85,6 +86,16 @@ class ClusteredSpheres(PrimitiveUnion):
         data[(data == 0) & inside] = self.aggregate_phase
         return image.with_data(data)
 
+    def phases_at(self, points) -> np.ndarray:
+        """The spheres and, outside them, the aggregates where they are a phase (they answer at
+        points: the spheres were placed in them)."""
+        points = self._in_box(points)
+        out = self.contains(points).astype(np.uint8)
+        if self.added_phase is not None:
+            free = np.flatnonzero(out == 0)
+            out[free[self.aggregates.contains(points[free])]] = self.added_phase
+        return out
+
     def implicit_phases(self) -> list[int]:
         phases = {0, 1}
         if self.aggregate_phase is not None:
@@ -103,14 +114,14 @@ class ClusteredSpheres(PrimitiveUnion):
         if self.aggregate_phase in (None, 0):
             return Microstructure.phase_level_set(self, phase, shape, voxel_size=voxel_size,
                                                   grid=grid)  # fmt: skip
+        if phase == 1 and self.aggregate_phase != 1:
+            return self.level_set(shape, voxel_size=voxel_size, grid=grid)
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         spheres = np.asarray(self.level_set(grid=grid).data, dtype=np.float32)
         zone = np.asarray(self.aggregates.level_set(grid=grid).data, dtype=np.float32)
         if self.aggregate_phase == 1:  # one phase with the spheres
             data = np.minimum(spheres, zone)
             data = data if phase == 1 else -data
-        elif phase == 1:
-            data = spheres
         elif phase == self.aggregate_phase:
             data = np.maximum(zone, -spheres)
         else:
@@ -136,8 +147,11 @@ class ClusteredSpheres(PrimitiveUnion):
         }
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """The function of phase 1 (:meth:`phase_level_sets_at`)."""
-        return self.phase_level_sets_at(points, reach)[1]
+        """The function of phase 1, that of :meth:`phase_level_sets_at`: the distance to the
+        spheres, whatever the aggregates are made of."""
+        if self.aggregate_phase == 1:
+            return self.phase_level_sets_at(points, reach)[1]
+        return super().level_set_at(points, reach)
 
     def summary(self) -> dict:
         out = super().summary()
@@ -360,23 +374,24 @@ class CoxSpheres(Model):
 # -- coatings and shells ---------------------------------------------------------------------
 
 
-#: Voxels of the slabs in which the distances of a layer are computed (about 1.5 GB)
+#: Voxels of the slabs in which the distances of a layer are computed (0.3 GB)
 _SLAB = 1 << 25
 
 
-def _signed_distance(inner: Microstructure, grid: Grid, band: float) -> tuple:
-    """Phases of a structure on a grid and the signed distance to its phase 1 (negative
-    inside): exact for unions of spheres and segments, from the Euclidean distance
-    transform of the voxels otherwise."""
-    phases = inner.voxelize(grid=grid).data
+def _signed_distance(inner: Microstructure, grid: Grid, band: float) -> np.ndarray:
+    """The signed distance to the phase 1 of a structure on a grid (negative inside), exact
+    within ``band``: that of a union of spheres and segments, or from the Euclidean distance
+    transform of the voxels, those around the grid of a part of the box included."""
     if phase_1_is_union(inner):
-        return phases, inner.level_set(grid=grid, band=band).data.astype(np.float64)
-    solid = phases == 1
-    h = grid.spacing
-    outside = distance_outside(~solid, h, inner.domain.periodic, band)
-    inside = distance_outside(solid, h, inner.domain.periodic, band)
+        return inner.level_set(grid=grid, band=band).data.astype(np.float64)
+    reach = band + 0.5 * float(sampled_spacing(grid).max())
+    around, part = voxels_around(grid, inner.domain, reach)
+    solid, h = inner.voxelize(grid=around).data == 1, around.spacing
+    wrap = inner.domain.periodic and around is grid
+    outside = distance_outside(~solid, h, wrap, band)[part]
+    inside = distance_outside(solid, h, wrap, band)[part]
     half = 0.5 * float(np.min(h))  # from voxel centres to the interface between them
-    return phases, np.where(solid, -(inside - half), outside - half)
+    return np.where(solid[part], -(inside - half), outside - half)
 
 
 @register_kind
@@ -401,6 +416,14 @@ class CoatedStructure(Microstructure):
         spheres = phase_1_is_union(self.inner) and self.inner.pointwise
         return spheres and (self.bores is None or self.bores.pointwise)
 
+    def _neighbourhood(self, grid: Grid) -> np.ndarray | None:
+        """The voxels of the layer, from their centres to the interface (half a voxel)."""
+        inner = self.inner._neighbourhood(grid)
+        if self.pointwise or inner is None:
+            return inner
+        h = np.asarray(grid.spacing, dtype=float)
+        return inner + np.ceil((self.thickness + 0.5 * h.min()) / h).astype(int)
+
     def _phases_on(self, grid: Grid) -> np.ndarray:
         if self.bores is not None:  # union of the members minus the union of their bores
             out = self.inner.voxelize(grid=grid).data.astype(np.uint8, copy=True)
@@ -419,125 +442,127 @@ class CoatedStructure(Microstructure):
     def _layer_on(self, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
         """The phases of the structure without its layer, and whether each voxel is as near to
         its phase 1 as the layer (as deep in it as the core)."""
-        t = self.thickness
+        t, outside = self.thickness, self.side == "outside"
         if phase_1_is_union(self.inner):
-            phases, dist = _signed_distance(self.inner, grid, t + 2.0 * float(max(grid.spacing)))
-            return phases, dist <= t if self.side == "outside" else dist < -t
-        phases = self.inner.voxelize(grid=grid).data
-        block = tuple(slice(0, n) for n in grid.shape)
-        return phases, self._layer_in(grid, block, lambda *axes: phases[np.ix_(*axes)] == 1)
+            phases = self.inner.voxelize(grid=grid).data
+            dist = _signed_distance(self.inner, grid, t + 2.0 * float(max(grid.spacing)))
+            return phases, dist <= t if outside else dist < -t
+        reach = t + 0.5 * float(sampled_spacing(grid).max())
+        around, part = voxels_around(grid, self.domain, reach)
+        phases = self.inner.voxelize(grid=around).data
+        return phases[part], self._layer_in(phases == 1, around, part, around is grid)
 
-    def _lookup_reach(self, grid: Grid) -> np.ndarray:
-        """The voxels as near as the layer is thick, from centre to interface (half a voxel)."""
-        h = np.asarray(grid.spacing, dtype=float)
-        return np.minimum(np.ceil((self.thickness + 0.5 * h.min()) / h).astype(int) + 1, grid.shape)
+    def _layer_in(self, solid: np.ndarray, grid: Grid, part, whole: bool) -> np.ndarray:
+        """Whether each voxel of a ``part`` of a grid, or of the ``whole`` box, is as near to the
+        phase 1 of the structure (the voxels ``solid`` of the grid) as the layer, as deep in it
+        as the core: the distance between the centres of voxels, less half a voxel. By slabs,
+        so that a fine image takes little more memory than its own."""
+        h, t, outside = grid.spacing, self.thickness, self.side == "outside"
+        half, wrap = 0.5 * float(np.min(h)), whole and self.domain.periodic
+        band = t + 2.0 * half  # (what is farther is not in the layer)
+        reach = np.minimum(np.ceil((t + half) / h).astype(int) + 1, solid.shape)
 
-    def _layer_in(self, grid: Grid, block: tuple[slice, slice, slice], solid) -> np.ndarray:
-        """Whether each voxel of a block of ``grid`` is as near to the phase 1 of the structure
-        as the layer (as deep in it as the core): the distance between the centres of voxels,
-        less half a voxel. ``solid(i, j, k)``: which of the voxels of these indices are in the
-        phase 1. By slabs, so that a fine image takes little more memory than its own."""
-        h, shape, reach = grid.spacing, [b.stop - b.start for b in block], self._lookup_reach(grid)
-        outside, half = self.side == "outside", 0.5 * float(np.min(h))
-
-        def around(a: int, first: int, end: int) -> tuple[np.ndarray, slice]:
+        def near(a: int, first: int, end: int) -> tuple[np.ndarray, slice]:
             """The voxels of an axis within reach of some, and the place of these in them."""
-            near, n = np.arange(first - reach[a], end + reach[a]), grid.shape[a]
-            if self.domain.periodic:
-                return near % n, slice(reach[a], reach[a] + end - first)
-            near = near[(near >= 0) & (near < n)]
-            return near, slice(first - near[0], end - near[0])
+            low, high = first - reach[a], end + reach[a]
+            if wrap:
+                return np.arange(low, high) % solid.shape[a], slice(first - low, end - low)
+            low, high = max(low, 0), min(high, solid.shape[a])
+            return np.arange(low, high), slice(first - low, end - low)
 
-        out = np.empty(shape, dtype=bool)
-        others = [around(a, block[a].start, block[a].stop) for a in (1, 2)]
-        plane = math.prod(len(near) for near, _ in others)
+        layers = []
+        others = [near(a, part[a].start, part[a].stop) for a in (1, 2)]
+        plane = math.prod(len(voxels) for voxels, _ in others)
         step = max(2 * int(reach[0]), _SLAB // plane - 2 * int(reach[0]))
-        for start in range(0, shape[0], step):
-            stop = min(start + step, shape[0])
-            slab = around(0, block[0].start + start, block[0].start + stop)
+        for start in range(part[0].start, part[0].stop, step):
+            slab = near(0, start, min(start + step, part[0].stop))
             voxels, middle = zip(slab, *others, strict=True)
-            mask = solid(*voxels)
-            depth = distance_outside(~mask if outside else mask, h, False)[middle] - half
-            out[start:stop] = depth <= self.thickness if outside else depth > self.thickness
-        return out
+            mask = solid[np.ix_(*voxels)]
+            depth = distance_outside(~mask if outside else mask, h, False, band)[middle] - half
+            layers.append(depth <= t if outside else depth > t)
+        return np.concatenate(layers)
 
-    def _lookup(self, grid: Grid, block: tuple[slice, slice, slice]) -> np.ndarray:
-        """Whether each voxel of a block of a grid is in the layer."""
-        if block == tuple(slice(0, n) for n in grid.shape):
-            return self._layer_on(grid)[1]
+    def _lookup(self, grid: Grid) -> np.ndarray:
+        """Whether each voxel of a grid is in the layer."""
+        return self._layer_on(grid)[1]
 
-        def solid(i, j, k) -> np.ndarray:
-            x, y, z = (grid.centers(a)[at] for a, at in enumerate((i, j, k)))
-            out = np.empty((len(x), len(y), len(z)), dtype=bool)
-            step = max(1, (1 << 20) // (len(y) * len(z)))
-            for s in range(0, len(x), step):
-                points = np.stack(np.meshgrid(x[s : s + step], y, z, indexing="ij"), axis=-1)
-                found = in_phase_1(self.inner, points.reshape(-1, 3), grid.spacing)
-                out[s : s + step] = found.reshape(points.shape[:3])
-            return out
-
-        return self._layer_in(grid, block, solid)
-
-    def phases_at(self, points, spacing: float | None = None) -> np.ndarray:
-        """Those of the structure inside, at the points; the layer of a structure that is not a
-        union of spheres and segments is that of the voxels of an image of ``spacing`` (see
-        :meth:`Microstructure.phases_at`), whose distances make it."""
-        if phase_1_is_union(self.inner):
-            return super().phases_at(points, spacing)
-        points = self._in_box(points)
+    def _phases_without_functions(self, points: np.ndarray, spacing=None) -> np.ndarray:
+        """The phases of the structure inside, at the points, and the layer: that of a structure
+        that is not a union of spheres and segments is the one of the voxels of an image, whose
+        distances make it."""
         out = phases_of(self.inner, points, spacing).astype(np.uint8)
         host, own = self._layer
         at = np.flatnonzero(out == host)
         if len(at):
-            out[at[self._voxels_at(points[at], spacing)]] = own
+            out[at[self._in_layer(points[at], spacing)]] = own
         return out
 
+    def _in_layer(self, points: np.ndarray, spacing=None) -> np.ndarray:
+        """Whether points of the phase that the layer (or the core) takes the place of are in
+        it."""
+        if self.bores is not None:
+            return self.bores.contains(points)
+        if not phase_1_is_union(self.inner):
+            return self._voxels_at(points, spacing)
+        t = self.thickness
+        dist = self._members.signed_distance(points, 1.5 * t)
+        return dist <= t if self.side == "outside" else dist < -t
+
+    @functools.cached_property
+    def _members(self) -> PrimitiveUnion:
+        """The spheres and segments of the structure, as a union that keeps what the distances
+        to them take from one call to the next."""
+        return PrimitiveUnion(self.inner.domain, self.inner.spheres, self.inner.segments)
+
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        """Hollow members (a void core): the union minus the bores (exact sets), or the
-        shell ``-t <= d <= 0`` of the signed distance; a coating leaves phase 1 as is."""
+        """That of the phase 1 (:meth:`phase_level_set`) of a structure with a void core; a
+        coating leaves the phase 1 of the structure as it is."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         if self.side == "outside":
             return self.inner.level_set(grid=grid)
         if self.core_phase != 0:
             raise NotImplementedError("a shell with a filled core has three phases")
-        if self.bores is not None:
-            outer = self.inner.level_set(grid=grid).data.astype(np.float32)
-            bore = self.bores.level_set(grid=grid).data.astype(np.float32)
-            data = np.maximum(outer, -bore)
-        else:
-            band = self.thickness + 4.0 * float(np.max(grid.spacing))
-            _, dist = _signed_distance(self.inner, grid, band)
-            data = np.maximum(dist, -dist - self.thickness).astype(np.float32)
-        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+        return self.phase_level_set(1, grid=grid)
 
     def implicit_phases(self) -> list[int]:
-        """0, 1, the other phases of the structure, and that of the coating or of the core."""
-        layer = self.phase if self.side == "outside" else self.core_phase
-        return sorted({0, 1, layer, *self.inner.implicit_phases()})
+        """1, the other phases of the structure, and that of the coating or of the core (0 is one
+        of them if the structure has it, or a hollow core)."""
+        return sorted({1, self._layer[1], *self.inner.implicit_phases()})
 
     @property
     def solid_phases(self) -> tuple[int, ...]:
         """Those of the structure, without its coating or the core of its shell."""
         return self.inner.solid_phases
 
-    def _functions(self, d, bore, functions) -> dict[int, np.ndarray]:
-        """The functions of the phases, from the signed distance ``d`` to the phase 1 of the
-        structure (``bore``: that to the bores of its members) and from the ``functions`` of
-        its phases when it has more than two: a coating takes the place of its phase 0 alone,
-        a core that of its phase 1, and the others keep theirs (a layer of a phase that the
-        structure has is one with it)."""
-        t = self.thickness
-        others = {k: f for k, f in functions.items() if k != 1}
-        free = others.get(0, np.full(d.shape, np.inf)) if others else -d
-        if self.side == "outside":
-            phase, layer = self.phase, np.maximum(free, d - t)
-            out = {**others, 0: np.maximum(free, t - d), 1: d}
+    def _function(self, phase: int, distances, function_of) -> np.ndarray:
+        """The function of a phase, made of what it takes alone: ``distances()``, the signed
+        distances to the phase 1 of the structure and to the bores of its members (or None),
+        and ``function_of(k)``, the functions of its other phases when it has more than two. A
+        coating takes the place of its phase 0 alone, a core that of its phase 1, and the
+        others keep theirs (a layer of a phase that the structure has is one with it)."""
+        t, outside = self.thickness, self.side == "outside"
+        phases, (_, own) = self.inner.implicit_phases(), self._layer
+        if phase not in (0, 1, own):
+            return function_of(phase)
+        d, bore = distances()
+        if phase == 1:
+            return d if outside else np.maximum(d, -d - t if bore is None else -bore)
+
+        def before(k: int) -> np.ndarray:
+            """The function of a phase of the structure without its layer."""
+            if k not in phases:
+                return np.full(d.shape, np.inf)
+            return -d if max(phases) == 1 else function_of(k)
+
+        if outside and phase == 0:
+            return np.maximum(before(0), t - d)
+        if phase != own:
+            return before(phase)
+        if outside:
+            layer = np.maximum(before(0), d - t)
         else:
-            phase = self.core_phase
             layer = d + t if bore is None else np.maximum(d, bore)
-            out = {**others, 0: free, 1: np.maximum(d, -d - t if bore is None else -bore)}
-        out[phase] = np.minimum(out[phase], layer) if phase in out else layer
-        return out
+        return np.minimum(before(own), layer)
 
     def phase_level_set(
         self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
@@ -554,17 +579,17 @@ class CoatedStructure(Microstructure):
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         clip = band_of(grid)
-        bore, functions = None, {}
-        if self.bores is not None:
-            d = np.asarray(self.inner.level_set(grid=grid).data, dtype=np.float64)
-            bore = np.asarray(self.bores.level_set(grid=grid).data, dtype=np.float64)
-        else:
-            _, d = _signed_distance(self.inner, grid, self.thickness + clip)
-        phases = self.inner.implicit_phases()
-        if max(phases) > 1:
-            functions = {k: np.asarray(self.inner.phase_level_set(k, grid=grid).data,
-                                       dtype=np.float64) for k in phases if k != 1}  # fmt: skip
-        data = self._functions(d, bore, functions)[phase]
+
+        def distances() -> tuple:
+            if self.bores is None:
+                return _signed_distance(self.inner, grid, self.thickness + clip), None
+            unions = (self.inner, self.bores)
+            return tuple(u.level_set(grid=grid).data.astype(np.float64) for u in unions)
+
+        def function_of(k: int) -> np.ndarray:
+            return np.asarray(self.inner.phase_level_set(k, grid=grid).data, dtype=np.float64)
+
+        data = self._function(phase, distances, function_of)
         data = np.clip(data, -clip, clip).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
@@ -574,12 +599,14 @@ class CoatedStructure(Microstructure):
         there): the same functions of that distance, or of those of the union and of its
         bores. The coatings of the other structures, whose distance is that of their
         voxels, have none."""
+        return self._functions_at(points, reach, self.implicit_phases())
+
+    def _functions_at(self, points, reach: float, phases: list[int]) -> dict[int, np.ndarray]:
+        """Those of :meth:`phase_level_sets_at` for some of the phases."""
         if not phase_1_is_union(self.inner):
-            alone = self.side == "outside" and point_functions(self.inner)
             raise NotImplementedError(
                 "the coatings and shells of a structure that is not a union of spheres and "
                 "segments: the distance to its phase 1 is that of its voxels"
-                + ("; its phase 1 alone has a function (exports: phases: [1])" if alone else "")
             )
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         t = self.thickness
@@ -592,10 +619,10 @@ class CoatedStructure(Microstructure):
             bore = self.bores.signed_distance(pts, reach)
         else:
             d = self.inner.signed_distance(pts, reach + t)
-        if max(self.inner.implicit_phases()) > 1:
+        if phases != [1] and max(self.inner.implicit_phases()) > 1:
             functions = self.inner.phase_level_sets_at(pts, reach)
-        fields = self._functions(d, bore, functions)
-        return {k: np.clip(fields[k], -reach, reach) for k in self.implicit_phases()}
+        fields = (self._function(k, lambda: (d, bore), functions.__getitem__) for k in phases)
+        return {k: np.clip(f, -reach, reach) for k, f in zip(phases, fields, strict=True)}
 
     def implicit_pieces(self, depth: float = 0.0) -> tuple[list, int] | None:
         """The pieces of a coated union of spheres and segments, or of its hollow
@@ -630,7 +657,7 @@ class CoatedStructure(Microstructure):
         less their bores, the shell of its signed distance)."""
         if self.side == "outside":
             return self.inner.level_set_at(points, reach)
-        return self.phase_level_sets_at(points, reach)[1]
+        return self._functions_at(points, reach, [1])[1]
 
     def contains(self, points) -> np.ndarray:
         """Phase 1: that of the structure (coating), or its shell (hollow members of
@@ -742,14 +769,14 @@ class Coating(Model):
         return self.model.supports_periodic
 
     def active_phases(self) -> dict[int, str]:
-        others = {k: name for k, name in self.model.active_phases().items() if k > 1}
+        inside = self.model.active_phases()
+        others = {k: name for k, name in inside.items() if k > 1}
         if self.side == "outside":
             return {0: "matrix", 1: f"phase 1 ({self.model.name})", **others,
                     self.phase: "coating"}  # fmt: skip
-        out = {0: "matrix", 1: "shell", **others}
-        if self.core_phase != 0:
-            out[self.core_phase] = "core"
-        return out
+        matrix = {0: "matrix"} if 0 in inside or self.core_phase == 0 else {}
+        core = {self.core_phase: "core"} if self.core_phase != 0 else {}
+        return {**matrix, 1: "shell", **others, **core}
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> CoatedStructure:
         self._check_domain(domain)
