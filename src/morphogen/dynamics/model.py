@@ -668,19 +668,16 @@ def explicit_mesh(
     if mesh != "conforming":
         raise ValueError("mesh: voxels or conforming")
     from morphogen.mesh import conforming_mesh
+    from morphogen.mesh._phases import phases_to_mesh
+    from morphogen.models.implicit import implicit_phases_of
 
     edge = float(np.max(micro.domain.lengths))
     size = float(element_size) if element_size else edge / 12.0
-    phases = "solid" if 0 in voids and 1 not in voids else "all"
+    phases = phases_to_mesh(implicit_phases_of(micro), voids)
     tets = conforming_mesh(micro, size=size, order=int(order), phases=phases)
-    present = {int(q) for q in np.unique(tets.phase)}
-    missing = sorted(present - set(materials))
+    missing = sorted({int(q) for q in np.unique(tets.phase)} - set(materials))
     if missing:
         raise ValueError(f"phases {missing}: no material (give theirs, or 'void')")
-    if present & voids:
-        if not present - voids:
-            raise ValueError("every phase of the mesh is void")
-        tets = tets.subset(sorted(present - voids))
     return tets
 
 

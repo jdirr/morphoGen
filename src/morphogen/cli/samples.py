@@ -90,11 +90,13 @@ def parse_material(text: str):
 def homogenization_sample(args, materials, plane: bool = False):
     """Mesh or image to homogenize: a geometry (.json) is meshed conformingly, a
     tetrahedral mesh (.vtu, .mesh) is used as is (finite elements), an image is solved
-    by FFT. With ``plane`` (the homogenizations), a geometry is meshed in its plane when
-    ``--plane`` asks it or it is a tessellation of coplanar germs (columnar grains), its
-    pores with its solid for their flow (``hydraulic_permeability``), and a mesh of the
-    plane (.vtu, .mesh of triangles) is read as such."""
+    by FFT. The voids of a geometry are left out of its mesh (``--mesh-phases auto``), but
+    for the flow through its pores (``hydraulic_permeability``). With ``plane`` (the
+    homogenizations), a geometry is meshed in its plane when ``--plane`` asks it or it is a
+    tessellation of coplanar germs (columnar grains), and a mesh of the plane (.vtu, .mesh
+    of triangles) is read as such."""
     from morphogen import io
+    from morphogen.config import MeshSpec, default_mesh
     from morphogen.homogenization.materials import any_oriented
     from morphogen.mesh.conforming import conforming_mesh
     from morphogen.mesh.triangles import planar_tessellation, plane_mesh
@@ -113,20 +115,15 @@ def homogenization_sample(args, materials, plane: bool = False):
             return image, {}
         size, hausdorff, light = args.size, args.hausdorff, {}
         if size is None:  # finite elements by default: the voxels are the last resort
-            from morphogen.config import default_mesh
-
             spec = default_mesh(micro.domain)
             size, light = spec.size, {"min_size": spec.min_size}
             hausdorff = spec.hausdorff if hausdorff is None else hausdorff
-        phases = args.mesh_phases
-        if phases == "auto":
-            phases = "solid" if any(m.void for m in materials.values()) else "all"
+        flows = "hydraulic_permeability" in (getattr(args, "property", None) or [])
+        voids = set() if flows else {k for k, m in materials.items() if m.void}
+        phases = MeshSpec(size, phases=args.mesh_phases).kwargs(voids, micro)["phases"]
         periodic = True if args.periodic else None
         if plane and (getattr(args, "plane", None) is not None or planar_tessellation(micro)):
             extra = dict(light)
-            flows = "hydraulic_permeability" in (getattr(args, "property", None) or [])
-            if args.mesh_phases == "auto" and flows:
-                phases = "all"  # the flow through the pores: meshed with the solid
             if getattr(args, "z", None) is not None:
                 extra["z"] = args.z
             if args.min_feature is not None:

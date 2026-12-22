@@ -1768,7 +1768,11 @@ def exact_mesh(
             "functions of its phases, so no exact mesh (mesh its voxel image instead)"
         )
     if keep is not None:
-        unknown = sorted(set(keep) - {int(k) for k in np.unique(mesh.phase)})
+        from morphogen.models.implicit import implicit_phases_of
+
+        # (a phase whose cells are all empty is one of the structure, not of its mesh)
+        present = {*implicit_phases_of(micro), *np.unique(mesh.phase).tolist()}
+        unknown = sorted(set(keep) - present)
         if unknown:
             raise ValueError(f"phases: {unknown} are not phases of this structure")
         mesh = mesh.subset(keep)

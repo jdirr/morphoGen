@@ -159,7 +159,7 @@ def periodic_element(p: dict, ctx) -> dict:
             mesh = whole_cell_mesh(micro, periods, size=size, order=order)
         else:
             spec = MeshSpec(size=size, order=order, cells="whole" if whole else "box")
-            mesh = conforming_mesh(micro, **spec.kwargs(voids))
+            mesh = conforming_mesh(micro, **spec.kwargs(voids, micro))
     else:
         from morphogen.mesh.periodic import whole_cell_mesh
         from morphogen.mesh.triangles import planar_tessellation, plane_mesh
@@ -174,7 +174,8 @@ def periodic_element(p: dict, ctx) -> dict:
             raise ValueError("periods of an oblique lattice: a tessellation of coplanar germs "
                              "in its plane")  # fmt: skip
         else:
-            mesh = plane_mesh(micro, **MeshSpec(size=size, order=order).plane_kwargs(voids))
+            spec = MeshSpec(size=size, order=order)
+            mesh = plane_mesh(micro, **spec.plane_kwargs(voids, micro))
     # the materials; the crystal: the first phase of the mesh that is not a void
     present = [int(k) for k in np.unique(mesh.phase)]
     phase = p.get("crystal_phase")

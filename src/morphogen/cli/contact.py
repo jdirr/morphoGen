@@ -81,8 +81,9 @@ def _contact_options(p) -> None:
         "ones (1)",
     )  # fmt: skip
     p.add_argument(
-        "--mesh-phases", choices=("auto", "all", "solid"), default="auto",
-        help="mesh both phases, or phase 1 only (auto: solid when a phase is a void)",
+        "--mesh-phases", choices=("auto", "all", "solid", "matrix"), default="auto",
+        help="the phases meshed: all but the voids (auto, default), all of them, phase 1 "
+        "alone (solid) or phase 0 alone (matrix)",
     )  # fmt: skip
     p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")

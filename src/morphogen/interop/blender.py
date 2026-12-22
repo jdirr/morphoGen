@@ -396,6 +396,7 @@ def phase_surfaces(micro, phases=None, *, size: float | None = None, shape=64,
     for many overlapping spheres, where the marching cubes take a fraction of a
     second."""
     from morphogen.mesh import conforming_mesh, exact_route
+    from morphogen.mesh._phases import phases_to_mesh
     from morphogen.mesh.surface import surface_mesh
 
     if surfaces not in ("mesh", "implicit"):
@@ -409,11 +410,7 @@ def phase_surfaces(micro, phases=None, *, size: float | None = None, shape=64,
         size = float(lengths.min()) / 10.0 if size is None else float(size)
         if not size > 0:
             raise ValueError("size: a positive length (the elements of the conforming mesh)")
-        keep = "all"
-        if present == [0, 1] and chosen == [1]:
-            keep = "solid"
-        elif present == [0, 1] and chosen == [0]:
-            keep = "matrix"
+        keep = phases_to_mesh(present, set(present).difference(chosen))
         try:
             mesh = conforming_mesh(micro, size=size, order=1, phases=keep, periodic=False)
         except ImportError:  # no MMG: the marching cubes of the implicit functions

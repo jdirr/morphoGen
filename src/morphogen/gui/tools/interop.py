@@ -305,23 +305,18 @@ def _finish(ctx, archive: str, out: dict) -> dict:
 
 def _conforming(micro, p: dict, materials: dict | None = None):
     """The conforming mesh of a morphology (its grains for tessellations), of its phases
-    that are not voids: phase 1 alone when phase 0 is void, otherwise the mesh of all its
-    phases without the voids."""
+    that are not voids."""
     from morphogen.mesh import conforming_mesh
+    from morphogen.mesh._phases import phases_to_mesh
+    from morphogen.models.implicit import implicit_phases_of
 
     edge = _edge(micro)
     size = p.get("element_size") or edge / 12
     if not edge / 200 <= size <= edge:
         raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
-    void = {q for q, m in (materials or {}).items() if m.void}
-    phases = "solid" if 0 in void and 1 not in void else "all"
-    mesh = conforming_mesh(micro, size=float(size), order=int(p.get("order") or 1), phases=phases)
-    present = set(np.unique(mesh.phase).tolist())
-    if present & void:
-        if not present - void:
-            raise ValueError("every phase of the mesh is void")
-        mesh = mesh.subset(sorted(present - void))
-    return mesh
+    voids = {q for q, m in (materials or {}).items() if m.void}
+    phases = phases_to_mesh(implicit_phases_of(micro), voids)
+    return conforming_mesh(micro, size=float(size), order=int(p.get("order") or 1), phases=phases)
 
 
 # -- AMITEX_FFTP -----------------------------------------------------------------------------

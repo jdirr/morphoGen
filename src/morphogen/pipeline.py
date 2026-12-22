@@ -317,11 +317,14 @@ def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = Fal
 
 def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:
     """Volume fractions of the phases of a mesh; a phase left out of the mesh (the pores
-    of porous media) takes the rest of the box."""
+    of porous media) takes the rest of the box, several what the mesher found of each."""
     fractions = mesh.phase_fractions()
     absent = [p for p in materials if p not in fractions]
     if len(absent) == 1:
         fractions[absent[0]] = max(0.0, 1.0 - sum(fractions.values()))
+    else:
+        left_out = mesh.metadata.get("left_out", {})
+        fractions.update({p: left_out[p] for p in absent if p in left_out})
     return dict(sorted(fractions.items()))
 
 
@@ -494,9 +497,9 @@ def _conforming_mesh(micro: Microstructure, cfg: RunConfig) -> tuple[TetMesh | T
         heights, phases = cfg.mesh.plate_layers(float(micro.domain.lower[2]))
         mesh = plate_cell(plane_mesh(micro, **cfg.mesh.plane_kwargs(set())), heights, phases)
     elif cfg.mesh.on_plane(micro):
-        mesh = plane_mesh(micro, **cfg.mesh.plane_kwargs(porous))
+        mesh = plane_mesh(micro, **cfg.mesh.plane_kwargs(porous, micro))
     else:
-        mesh = conforming_mesh(micro, **cfg.mesh.kwargs(porous))
+        mesh = conforming_mesh(micro, **cfg.mesh.kwargs(porous, micro))
     q = mesh.quality()
     info = {
         "mesh_nodes": mesh.n_nodes,

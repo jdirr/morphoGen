@@ -3358,6 +3358,7 @@ def linear_tensors(p: dict, ctx) -> dict:
     from morphogen.config import MeshSpec
     from morphogen.homogenization import bounds, homogenize
     from morphogen.homogenization.materials import any_oriented, materials_from_config
+    from morphogen.pipeline import _mesh_fractions
 
     source = p["source"]
     micro = source["micro"]
@@ -3435,13 +3436,11 @@ def linear_tensors(p: dict, ctx) -> dict:
         size = p["element_size"] or edge / 8
         if not edge / 200 <= size <= edge:
             raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
-        voids = {int(k) for k, m in materials.items() if m.void}  # the solid phase is meshed
-        sample = conforming_mesh(micro, **MeshSpec(size=size, order=int(p["order"])).kwargs(voids))
+        voids = {int(k) for k, m in materials.items() if m.void}  # the solid phases are meshed
+        spec = MeshSpec(size=size, order=int(p["order"]))
+        sample = conforming_mesh(micro, **spec.kwargs(voids, micro))
         bc = p["bc"]
-        fractions = sample.phase_fractions()
-        absent = [k for k in materials if k not in fractions]
-        if len(absent) == 1:  # the pores, left out of the mesh
-            fractions[absent[0]] = max(0.0, 1.0 - sum(fractions.values()))
+        fractions = _mesh_fractions(sample, materials)  # (those of the voids left out too)
         info = {"elements": sample.n_elements, "nodes": sample.n_nodes}
     elif p["method"] == "plane":
         from morphogen.mesh.triangles import plane_mesh
@@ -3453,15 +3452,12 @@ def linear_tensors(p: dict, ctx) -> dict:
         if not edge / 400 <= size <= edge:
             raise ValueError(f"element size: between {edge / 400:g} and {edge:g}")
         voids = {int(k) for k, m in materials.items() if m.void}
-        options = MeshSpec(size=size, order=int(p["order"])).plane_kwargs(voids)
+        options = MeshSpec(size=size, order=int(p["order"])).plane_kwargs(voids, micro)
         if p.get("z") is not None:
             options["z"] = float(p["z"])
         sample = plane_mesh(micro, **options)
         bc = p["bc"]
-        fractions = sample.phase_fractions()
-        absent = [k for k in materials if k not in fractions]
-        if len(absent) == 1:  # the pores, left out of the mesh
-            fractions[absent[0]] = max(0.0, 1.0 - sum(fractions.values()))
+        fractions = _mesh_fractions(sample, materials)  # (those of the voids left out too)
         info = {"triangles": sample.n_elements, "nodes": sample.n_nodes}
         extra_args = {"plane": "generalized"}
         from morphogen.viz.figures import mesh_figure
@@ -3969,9 +3965,9 @@ def _plate_setup(p: dict, ctx):
         size = p.get("element_size") or edge / 8
         if not edge / 200 <= size <= edge:
             raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
-        voids = {int(k) for k, m in materials.items() if m.void}  # the solid phase is meshed
+        voids = {int(k) for k, m in materials.items() if m.void}  # the solid phases are meshed
         ctx.progress(0.05, "conforming mesh")
-        cell = conforming_mesh(micro, **MeshSpec(size=size, order=order).kwargs(voids))
+        cell = conforming_mesh(micro, **MeshSpec(size=size, order=order).kwargs(voids, micro))
     values.update({"elements": cell.n_elements, "nodes": cell.n_nodes})
     return cell, materials, values, faces
 

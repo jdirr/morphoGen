@@ -157,10 +157,10 @@ class MeshSpec:
 
         return planar_tessellation(micro) or lattice_map(micro)
 
-    def plane_kwargs(self, porous=False) -> dict:
+    def plane_kwargs(self, porous=False, micro=None) -> dict:
         """Arguments of :func:`morphogen.mesh.triangles.plane_mesh` (``phases`` as for
         :meth:`kwargs`)."""
-        full = self.kwargs(porous)
+        full = self.kwargs(porous, micro)
         out = {k: full[k] for k in ("size", "min_size", "hausdorff", "gradation", "background",
                                     "order", "phases")}  # fmt: skip
         if self.z is not None:
@@ -171,17 +171,20 @@ class MeshSpec:
             out["curved"] = self.curved
         return out
 
-    def kwargs(self, porous=False) -> dict:
-        """Arguments of ``conforming_mesh``; ``phases='auto'`` meshes only the solid phase
-        of porous media (``porous``: the void phases, or True for a void phase 0): phase 1
-        when phase 0 is the void, phase 0 when the pores are phase 1."""
+    def kwargs(self, porous=False, micro=None) -> dict:
+        """Arguments of ``conforming_mesh``; ``phases='auto'`` leaves the voids out of the
+        mesh (``porous``: the void phases, or True for a void phase 0;
+        :func:`morphogen.mesh._phases.phases_to_mesh`), of the phases of the realization
+        ``micro``, or of the phases 0 and 1 without it. A realization that is nothing but
+        void is meshed: its properties are zero."""
         phases = self.phases
         if phases == "auto":
+            from morphogen.mesh._phases import phases_to_mesh
+            from morphogen.models.implicit import implicit_phases_of
+
             voids = {0} if porous is True else set(porous or ())
-            if not voids:
-                phases = "all"
-            else:
-                phases = "matrix" if voids == {1} else "solid"
+            present = {0, 1} if micro is None else set(implicit_phases_of(micro))
+            phases = "all" if present <= voids else phases_to_mesh(present, voids)
         out = {
             "size": self.size,
             "min_size": self.min_size,
@@ -822,8 +825,11 @@ def _mesh(data) -> MeshSpec:
     if curved and order == 1:
         raise ConfigError("mesh.curved: the edges of 10-node elements (mesh.order: 2)")
     phases = data.get("phases", "auto")
-    if phases not in ("auto", "all", "solid"):
-        raise ConfigError("mesh.phases: 'auto', 'all' or 'solid'")
+    if phases not in ("auto", "all", "solid", "matrix"):
+        raise ConfigError(
+            "mesh.phases: 'auto' (all but the voids), 'all', 'solid' (phase 1 alone) or "
+            "'matrix' (phase 0 alone)"
+        )
     cells = data.get("cells", "whole")
     if cells not in ("whole", "box"):
         raise ConfigError(
@@ -3145,7 +3151,9 @@ def _check_method(
                 f"{name}: the walls of the pores of a porous medium (a void material)"
             )
         if mesh.phases == "all":
-            raise ConfigError(f"{name}: the mesh of the solid alone (mesh.phases: auto or solid)")
+            raise ConfigError(
+                f"{name}: the mesh of the solid alone (mesh.phases: auto, solid or matrix)"
+            )
         if homog.solver not in ("auto", "direct"):
             raise ConfigError(f"{name}: the tangent of the contacts is factorized (solver: direct)")
     if homog.fatigue is not None and homog.method == "xfem":

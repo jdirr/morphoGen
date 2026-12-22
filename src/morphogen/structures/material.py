@@ -479,15 +479,12 @@ def effective_material(model, solid=None, *, materials=None, volume_fraction=Non
         relative = float(solid_mask.mean())
         fractions = {p: float(np.mean(phases == p)) for p in mats}
     else:
+        from morphogen.mesh._phases import phases_to_mesh
         from morphogen.mesh.conforming import conforming_mesh
+        from morphogen.models.implicit import implicit_phases_of
 
         keep = sorted(p for p, m in mats.items() if not m.void)
-        if keep == [1] and set(mats) == {0, 1}:
-            which = "solid"
-        elif keep == [0] and set(mats) == {0, 1}:
-            which = "matrix"
-        else:
-            which = "all" if len(keep) == len(mats) else keep
+        which = phases_to_mesh(implicit_phases_of(micro), set(mats).difference(keep))
         sample = conforming_mesh(micro, size=mesh_size or longest / int(voxels), phases=which)
         assert isinstance(sample, TetMesh)
         volumes = np.abs(sample.volumes())

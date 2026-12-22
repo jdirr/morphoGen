@@ -362,7 +362,8 @@ def _columnar_mesh(micro, *, size, min_size, gradation, phases, order, periodic,
     layers = max(1, round(float(micro.domain.lengths[2]) / size))
     mesh = plane.extruded(layers=layers)
     mesh.metadata.update({"mesher": "columnar grains (exact polygons of the plane, mmg2d), "
-                                    "extruded", "size": size})  # fmt: skip
+                                    "extruded", "size": size,
+                          "left_out": plane.metadata.get("left_out", {})})  # fmt: skip
     return mesh.quadratic() if order == 2 else mesh
 
 
@@ -376,7 +377,8 @@ def _map_mesh(micro, *, size, order, phases, periodic) -> TetMesh:
     plane = lattice_mesh(micro, phases=phases, periodic=bool(axes[0] and axes[1]))
     layers = max(1, round(float(micro.domain.lengths[2]) / size))
     mesh = plane.extruded(layers=layers)
-    mesh.metadata.update({"mesher": "map of grains (two triangles per pixel), extruded"})
+    mesh.metadata.update({"mesher": "map of grains (two triangles per pixel), extruded",
+                          "left_out": plane.metadata.get("left_out", {})})  # fmt: skip
     return mesh.quadratic() if order == 2 else mesh
 
 
@@ -432,7 +434,8 @@ def conforming_mesh(
     phases
         ``"all"`` meshes both phases (composites); ``"solid"`` meshes phase 1 only
         (porous media: the pores carry no stress), ``"matrix"`` phase 0 only (the pores
-        are phase 1, e.g. spherical pores in a matrix). Structures of more than two
+        are phase 1, e.g. spherical pores in a matrix); the grains of a tessellation of
+        phase 1, or of phase 0, alike. Structures of more than two
         phases, or of other phases than 0 and 1 (coated inclusions, inclusions in a
         polycrystal, cells of several phases, osteons...), are meshed conforming to the
         interfaces of all their phases, each cut by its implicit function
@@ -520,8 +523,6 @@ def conforming_mesh(
         grains = tessellation and not micro.boundary_thickness > 0
     if grains and tessellation and micro.boundary_thickness > 0:
         raise ValueError("grains: the grain-boundary phase is meshed through its level set")
-    if grains and phases == "matrix":
-        raise ValueError("phases: 'matrix' meshes phase 0 of a two-phase structure, not grains")
     if cells not in ("whole", "box"):
         raise ValueError("cells: 'whole' or 'box'")
     if order not in (1, 2):
@@ -719,11 +720,9 @@ def conforming_mesh(
         phase = refs - REF_PHASE
         named = isinstance(phases, str)  # 'all', or 'solid' and 'matrix' of two phases
         wanted = {"solid": (1,), "matrix": (0,)}.get(phases) if named else phases
-        if wanted is not None:  # the phases kept
-            kept = np.isin(phase, wanted)
-            elements, phase = elements[kept], phase[kept]
     else:
         phase = np.where(refs == REF_INSIDE, 1, 0)
+        wanted = None  # (MMG kept them)
     flip = tet_volumes(xyz, elements) < 0
     elements[flip] = elements[flip][:, [0, 2, 1, 3]]
     used, inverse = np.unique(elements, return_inverse=True)
@@ -758,6 +757,8 @@ def conforming_mesh(
         metadata=metadata,
         **followed,
     )
+    if wanted is not None:  # the phases kept
+        mesh = mesh.subset(wanted)
     q = mesh.quality()
     if q.size and q.min() < 1e-6:
         log.warning(

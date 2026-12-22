@@ -1011,8 +1011,8 @@ def polycrystal_mesh(
         smoothing moves the nodes of the surfaces within that distance). Not with a
         positive ``min_feature``: the cells are then regularized, their facets bent.
     phases
-        ``"all"``, ``"solid"`` (the cells of phase 1 only) or the phases to keep (a void
-        phase left out).
+        ``"all"``, ``"solid"`` (the cells of phase 1 only), ``"matrix"`` (those of phase 0
+        only) or the phases to keep (a void phase left out).
     periodic
         Periodic mesh (default: when the tessellation is periodic).
     cells
@@ -1031,8 +1031,10 @@ def polycrystal_mesh(
         phases = tuple(int(k) for k in phases)
         if not phases:
             raise ValueError("phases: at least one phase to keep")
-    elif phases not in ("all", "solid"):
-        raise ValueError("phases: 'all', 'solid' or the phases to keep")
+    elif phases not in ("all", "solid", "matrix"):
+        raise ValueError(
+            "phases: 'all', 'solid' (phase 1), 'matrix' (phase 0) or the phases to keep"
+        )
     if order not in (1, 2):
         raise ValueError("order: 1 or 2")
     size = float(size)
@@ -1119,10 +1121,9 @@ def polycrystal_mesh(
             "time_mmg_s": round(t_mmg, 3),
         },
     )
-    if phases == "solid":
-        mesh = mesh.subset([1])
-    elif listed:
-        mesh = mesh.subset(list(phases))
+    if phases != "all":
+        kept = phases if listed else {"solid": (1,), "matrix": (0,)}[phases]
+        mesh = mesh.subset(kept)
     if order == 2:
         mesh = mesh.quadratic()
     log.info(

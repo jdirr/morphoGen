@@ -23,6 +23,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.spatial import cKDTree
 
+from morphogen.mesh._phases import with_left_out
+
 #: Corner pairs of the six edges of a tetrahedron, in mid-node order.
 TET_EDGES = np.array([[0, 1], [1, 2], [0, 2], [0, 3], [1, 3], [2, 3]])
 #: Corner triples of the four faces (outward normals for positive tetrahedra), and the
@@ -450,8 +452,9 @@ class TetMesh:
         return True
 
     def subset(self, phases) -> TetMesh:
-        """Mesh of the elements of the given phases (unused nodes removed)."""
-        return self.select(np.isin(self.phase, list(phases)))
+        """Mesh of the elements of the given phases (unused nodes removed); its metadata
+        keep the fractions of the others (``left_out``)."""
+        return with_left_out(self.select(np.isin(self.phase, list(phases))), self)
 
     def select(self, keep) -> TetMesh:
         """Mesh of the elements ``keep`` (a mask or indices; unused nodes removed)."""

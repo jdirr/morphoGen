@@ -413,6 +413,10 @@ element.
 * `face_nodes`, `boundary_faces`, `periodic_pairs` and `matching_faces` describe the
   faces of the box. `quadratic`, `linear` and `subset` change the elements. `volumes`,
   `quality`, `phase_fractions` and `summary` measure the mesh.
+* The metadata of a mesh of some of the phases keep the fractions of the others
+  (`left_out`). Which phases to mesh when some are voids is one function
+  (`mesh._phases.phases_to_mesh`), which the runs, the commands, the interface and the other
+  studies read.
 
 `conforming_mesh(micro, size=..., method="auto")` builds a `TetMesh` from a
 microstructure. It meshes the exact geometry when the kind knows it (`mesh.exact`),

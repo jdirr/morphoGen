@@ -740,6 +740,16 @@ def _solid_phases(materials: dict) -> list[int]:
     return sorted(k for k, m in materials.items() if not m.void)
 
 
+#: the refusal of a conforming mesh, that of the level set, which would lose the other phases
+_TWO_PHASES = (
+    "mesh: a conforming mesh of the level set has two phases; this morphology has more (use voxels)"
+)
+
+
+def _has_two_phases(item: dict) -> bool:
+    return {int(k) for k in (item.get("phases") or (0, 1))} <= {0, 1}
+
+
 def _cell_sample(item: dict, p: dict, materials: dict, ctx) -> dict:
     """The periodic cell of a morphology for the analyses by group theory: a conforming
     mesh of its level set, mirrored (the symmetries of the cell about its mid-planes
@@ -752,6 +762,7 @@ def _cell_sample(item: dict, p: dict, materials: dict, ctx) -> dict:
     from morphogen.domain import Domain, Grid
     from morphogen.image import VoxelImage
     from morphogen.mesh import mirrored_mesh
+    from morphogen.mesh._phases import phases_to_mesh
 
     micro = item["micro"]
     planar = _planar(micro)
@@ -771,7 +782,7 @@ def _cell_sample(item: dict, p: dict, materials: dict, ctx) -> dict:
     edge = float(size[:2].min() if planar else size.min())
     kind = p.get("mesh") or "auto"
     out = {"cells": cells, "planar": planar, "origin": origin}
-    two_phases = set(present) <= {0, 1}
+    two_phases = _has_two_phases(item)
     if kind in ("auto", "mirrored"):
         h = p.get("element_size") or edge / (8 if planar else 6)
         if not 0 < h <= edge:
@@ -780,17 +791,14 @@ def _cell_sample(item: dict, p: dict, materials: dict, ctx) -> dict:
         ctx.progress(0.03, "symmetries of the level set")
         mirrors, pairs = _mirrors(body) if two_phases else ([], [])
         if kind == "mirrored" and not two_phases:
-            raise ValueError(
-                "mesh: a conforming mesh of the level set has two phases; this "
-                "morphology has more (use voxels)"
-            )
+            raise ValueError(_TWO_PHASES)
         if kind == "mirrored" and not mirrors:
             raise ValueError(
                 "mesh: the level set of this cell is symmetric about none of its "
                 "mid-planes (or it has none): use voxels"
             )
         if mirrors:
-            meshed = "solid" if solid == [1] else "all"
+            meshed = phases_to_mesh((0, 1), {0, 1}.difference(solid))
             ctx.progress(0.06, "conforming mesh (MMG), mirrored")
             mesh = mirrored_mesh(
                 body,
@@ -1651,6 +1659,7 @@ def band_structure_tool(p: dict, ctx) -> dict:
     )
     from morphogen.image import VoxelImage
     from morphogen.mesh import conforming_mesh
+    from morphogen.mesh._phases import phases_to_mesh
 
     item = p["source"]
     _periodic(item)
@@ -1673,12 +1682,14 @@ def band_structure_tool(p: dict, ctx) -> dict:
     lower, size, origin = _primitive(item, p["cell"] or "unit")
     edge = float(size[:2].min() if planar else size.min())
     if p["mesh"] == "conforming":
+        if not _has_two_phases(item):
+            raise ValueError(_TWO_PHASES)
         h = float(p["element_size"] or edge / 4)
         if not 0 < h <= edge:
             raise ValueError("element size: positive, at most the edge of the cell")
         ctx.progress(0.03, "conforming mesh (MMG)")
         body = _CellBody(micro, lower, size, 2 * h if planar else None)
-        meshed = "solid" if solid == [1] else "all"
+        meshed = phases_to_mesh((0, 1), {0, 1}.difference(solid))
         mesh = conforming_mesh(body, size=h, phases=meshed, periodic=True)
         description = f"a conforming mesh of the level set of {origin} (elements of {h:.3g})"
     else:

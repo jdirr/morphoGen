@@ -117,7 +117,9 @@ def periodic_options(p) -> None:
                    "(default size / 4; 0 keeps the exact cells)")  # fmt: skip
     p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
     p.add_argument("--mesh-method", choices=("auto", "exact", "grid"), default="auto")
-    p.add_argument("--mesh-phases", choices=("auto", "all", "solid"), default="auto")
+    p.add_argument("--mesh-phases", choices=("auto", "all", "solid", "matrix"), default="auto",
+                   help="the phases meshed: all but the voids (auto, default), all of them, "
+                   "phase 1 alone (solid) or phase 0 alone (matrix)")  # fmt: skip
     p.add_argument("--periodic", action="store_true",
                    help="a periodic mesh of a box (.vtu, .mesh)")  # fmt: skip
     p.add_argument("--save-mesh", help="write the mesh of the cell (.vtu, .mesh, .inp...)")

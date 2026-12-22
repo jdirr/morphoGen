@@ -135,9 +135,10 @@ def homogenize_options(p) -> None:
     )
     p.add_argument(
         "--mesh-phases",
-        choices=("auto", "all", "solid"),
+        choices=("auto", "all", "solid", "matrix"),
         default="auto",
-        help="mesh both phases, or phase 1 only (auto: solid when a phase is a void)",
+        help="the phases meshed: all but the voids (auto, default), all of them, phase 1 "
+        "alone (solid) or phase 0 alone (matrix)",
     )
     p.add_argument(
         "--plane",

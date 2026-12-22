@@ -139,8 +139,9 @@ solid = mg.mesh.conforming_mesh(micro, size=1.0, phases="matrix")  # the spheres
 print(solid.n_elements, solid.phase_fractions())  # the matrix alone: phase 0
 ```
 
-`phases="solid"` keeps phase 1 when phase 0 is the void; a configuration does it by
-itself when a material is `void` (`mesh: {phases: auto}`).
+`phases="solid"` keeps phase 1 when phase 0 is the void, and a list the phases that it names
+(`phases=[0, 2]`). A configuration, the commands and the interface leave the voids out by
+themselves, whatever their phases (`mesh: {phases: auto}`, `--mesh-phases auto`).
 
 ## Properties
 

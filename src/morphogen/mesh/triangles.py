@@ -60,6 +60,7 @@ from scipy.spatial import cKDTree
 
 from morphogen.domain import Domain, Grid
 from morphogen.io import medit
+from morphogen.mesh._phases import with_left_out
 
 log = logging.getLogger("morphogen")
 
@@ -362,8 +363,9 @@ class TriMesh:
                        self.z, self.thickness)  # fmt: skip
 
     def subset(self, phases) -> TriMesh:
-        """The mesh of the elements of the given phases."""
-        return self.select(np.isin(self.phase, list(phases)))
+        """The mesh of the elements of the given phases; its metadata keep the fractions of
+        the others (``left_out``)."""
+        return with_left_out(self.select(np.isin(self.phase, list(phases))), self)
 
     def quadratic(self) -> TriMesh:
         """The six-node mesh: a node at the middle of each edge, shared."""

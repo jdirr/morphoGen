@@ -31,7 +31,8 @@ mesh:                  # conforming tetrahedral meshes (MMG), FE solver
   curved: true         # 10-node elements (6-node triangles of the plane): their nodes on
                        # the interfaces of the phases (curved edges); false: the flat
                        # faces (straight edges) of the mesher
-  phases: auto         # all | solid (pores not meshed); auto: solid if a phase is a void
+  phases: auto         # those meshed: all but the voids (auto) | all | solid (phase 1 alone)
+                       # | matrix (phase 0 alone)
   hausdorff: null      # interface accuracy (default size / 20)
   min_size: null       # default size / 10
   gradation: 2.0       # size ratio of neighbouring elements

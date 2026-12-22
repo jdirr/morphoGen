@@ -75,7 +75,7 @@ def _sample(p: dict, ctx):
         raise ValueError("element size: positive, at most half the smallest edge of the sample")
     order = int(p["order"])
     ctx.progress(0.03, "mesh")
-    options = MeshSpec(size=size, order=order).kwargs(voids)
+    options = MeshSpec(size=size, order=order).kwargs(voids, micro)
     options.update(hausdorff=size / 5.0, min_size=size / 3.0, periodic=False, cells="box")
     try:
         mesh = conforming_mesh(micro, **options)
