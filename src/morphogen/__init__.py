@@ -23,8 +23,7 @@ Typical use::
     law = mg.behaviours.Behaviour.from_formula("spring(200e3) - (slider(250) | spring(2e3))")
 
 Every package of the library and its modules are reached from ``mg`` (``mg.models``,
-``mg.fracture``, ``mg.analysis.printability``...) and loaded on first use: ``import
-morphogen`` alone loads none of them.
+``mg.fracture``, ``mg.analysis.printability``...).
 :mod:`morphogen.architecture` maps them: their layers, what each does, the stages of a
 study (``morphogen map`` prints it).
 """
@@ -36,22 +35,61 @@ from typing import TYPE_CHECKING
 from morphogen import _lazy
 from morphogen._version import __version__
 
-if TYPE_CHECKING:  # what editors and type checkers read; Python loads them on first use
-    from morphogen import (
+if TYPE_CHECKING or not _lazy.in_a_command():  # (a command loads the packages that it uses)
+    from morphogen import (  # noqa: F401
         analysis,
+        architecture,
         automata,
+        beams,
+        behaviours,
+        benchmarks,
+        config,
+        contact,
+        continua,
+        coupling,
         design,
         distributions,
+        doctor,
+        domain,
+        dynamics,
+        fracture,
+        gpu,
         homogenization,
+        iga,
+        image,
+        imaging,
+        interop,
         io,
+        kirigami,
+        laminates,
+        laser,
+        lattices,
+        learning,
         library,
         mesh,
+        micromorphic,
         models,
         morphology,
+        optimization,
         orientations,
+        parallel,
+        pipeline,
+        primitives,
         printing,
+        results,
         rve,
+        seeding,
+        settings,
+        shells,
+        stopping,
+        structures,
+        symmetry,
         texture,
+        theory,
+        units,
+        validation,
+        variants,
+        viz,
     )
     from morphogen.domain import Domain, Grid
     from morphogen.image import VoxelImage
@@ -59,7 +97,7 @@ if TYPE_CHECKING:  # what editors and type checkers read; Python loads them on f
     from morphogen.models import get_model, list_models, model_from_config
     from morphogen.settings import set_num_threads
 
-#: The names of ``__all__`` that are not packages, and the modules they come from
+#: The names of ``__all__`` that are not modules, and the modules that a command loads for them
 _NAMES = {
     "Domain": "morphogen.domain",
     "Grid": "morphogen.domain",
@@ -70,7 +108,6 @@ _NAMES = {
     "model_from_config": "morphogen.models",
     "set_num_threads": "morphogen.settings",
 }
-
 
 __getattr__, __dir__ = _lazy.attributes(__name__, _NAMES)
 

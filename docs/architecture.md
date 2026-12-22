@@ -42,10 +42,10 @@ A study goes through stages, and the command line lists its commands by stage
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the programs and packages found, the map of the program): `gui`, `desktop`, `info`, `doctor`, `map`
 
-From Python, `import morphogen as mg` reaches every package and the names of the interface
-(`mg.Domain`, `mg.models`, `mg.homogenization`...), each imported on its first use. The
-import itself and a command such as `morphogen status` load only what they use
-(`tests/test_architecture.py` keeps them so).
+From Python, `import morphogen as mg` loads every package (2 s), so that no function called in a
+thread has one to load, and reaches the names of the interface (`mg.Domain`, `mg.models`,
+`mg.homogenization`...). A command such as `morphogen status` loads only what it uses
+(`morphogen._lazy`; `tests/test_architecture.py` keeps both so).
 
 **Imports between layers.** The layers are those of the imports. A module imports, when
 it is imported, only the packages of its layer and of the layers below; a lower layer
@@ -166,7 +166,7 @@ src/morphogen/
   stopping.py         the steps of long computations: where they stop, how far they are
   gpu.py              the device of the FFT solvers: CPU or NVIDIA GPU (CuPy)
   _public.py          the public names, for the API reference and its test
-  _lazy.py            packages and modules loaded on first use, by one thread at a time
+  _lazy.py            what a command loads: the packages that it uses, on their first use
   _jit.py             njit and prange: Numba, its caches follow what a kernel compiles in
   _platform.py        settings of the process that depend on the operating system
   templates/          example configurations (morphogen template <name>)

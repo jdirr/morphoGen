@@ -43,12 +43,19 @@ The chain of a study:
 The model ``kirigami`` (:class:`morphogen.models.Kirigami`) makes the cut sheet a
 microstructure of morphoGen, a prism of its material; the command ``morphogen kirigami``
 checks, keys, meshes, exports, imports and simulates a string.
-
-The names of the notation are imported with the package; those of the other modules
-when first used.
 """
 
 from morphogen import _lazy
+from morphogen.kirigami.archimedean import ArchimedeanSheet, archimedean_tiling
+from morphogen.kirigami.checks import CheckReport, Issue, check
+from morphogen.kirigami.files import (
+    read_cut_file,
+    write_dxf,
+    write_mesh,
+    write_stl,
+    write_svg,
+)
+from morphogen.kirigami.mesh import MeshError, SheetMesh, material_area, mesh_sheet
 from morphogen.kirigami.notation import (
     Cut,
     Design,
@@ -62,30 +69,8 @@ from morphogen.kirigami.notation import (
     parse,
     same_design,
 )
-
-#: The names of the package from its other modules, imported on first use
-_LAZY = {
-    "ArchimedeanSheet": "morphogen.kirigami.archimedean",
-    "archimedean_tiling": "morphogen.kirigami.archimedean",
-    "check": "morphogen.kirigami.checks",
-    "CheckReport": "morphogen.kirigami.checks",
-    "Issue": "morphogen.kirigami.checks",
-    "mesh_sheet": "morphogen.kirigami.mesh",
-    "material_area": "morphogen.kirigami.mesh",
-    "SheetMesh": "morphogen.kirigami.mesh",
-    "MeshError": "morphogen.kirigami.mesh",
-    "Material": "morphogen.kirigami.plate",
-    "PET": "morphogen.kirigami.plate",
-    "Plate": "morphogen.kirigami.plate",
-    "Membrane": "morphogen.kirigami.plate",
-    "Shell": "morphogen.kirigami.shell",
-    "simulate": "morphogen.kirigami.plate",
-    "read_cut_file": "morphogen.kirigami.files",
-    "write_svg": "morphogen.kirigami.files",
-    "write_dxf": "morphogen.kirigami.files",
-    "write_stl": "morphogen.kirigami.files",
-    "write_mesh": "morphogen.kirigami.files",
-}
+from morphogen.kirigami.plate import PET, Material, Membrane, Plate, simulate
+from morphogen.kirigami.shell import Shell
 
 __all__ = [
     "PET",
@@ -121,4 +106,4 @@ __all__ = [
     "write_svg",
 ]
 
-__getattr__, __dir__ = _lazy.attributes(__name__, _LAZY)
+__getattr__, __dir__ = _lazy.attributes(__name__)

@@ -4,6 +4,7 @@ line and ``import morphogen`` that follow it."""
 
 import ast
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import morphogen as mg
-from morphogen import _public, architecture
+from morphogen import _lazy, _public, architecture
 from morphogen.cli import build_parser, main
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
@@ -128,6 +129,25 @@ def test_import_reaches_every_package():
             getattr(mg, name)
 
 
+@pytest.mark.parametrize(
+    "program, command",
+    [
+        ("/usr/bin/morphogen", True),
+        ("/env/Scripts/morphogen.exe", True),
+        ("/env/bin/morphogen-desktop", True),
+        ("/Applications/morphoGen.app/Contents/MacOS/morphoGen", True),
+        ("/env/lib/python3.14/site-packages/morphogen/__main__.py", True),
+        ("/env/lib/python3.14/site-packages/pytest/__main__.py", False),
+        ("morphogen_study.py", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_the_commands_are_told_by_their_program(program, command, monkeypatch):
+    monkeypatch.setattr(sys, "argv", [] if program is None else [program, "morphogen"])
+    assert _lazy.in_a_command() is command
+
+
 def loaded(code: str, *watched: str) -> set[str]:
     """Those of the modules ``watched`` that a new Python has loaded after ``code``."""
     code += "\nimport json, sys; print(json.dumps(sorted(set(sys.modules) & set(sys.argv[1:]))))"
@@ -136,23 +156,39 @@ def loaded(code: str, *watched: str) -> set[str]:
     return set(json.loads(run.stdout.splitlines()[-1]))
 
 
-def test_only_what_is_used_is_loaded():
-    """``import morphogen`` loads no package of the library, and a command those that it
-    uses: the help and the short commands answer at once, without the solvers."""
+def test_a_command_loads_what_it_uses():
+    """The help and the short commands answer at once, without the solvers."""
+    command = "import sys; sys.argv[0] = 'morphogen'; "
     heavy = ("scipy", "numba", "morphogen.models", "morphogen.homogenization")
-    assert loaded("import morphogen", "numpy", *heavy) == set()
-    help_ = "from morphogen.cli import build_parser; build_parser(COMMAND).format_help()"
+    assert loaded(command + "import morphogen", "numpy", *heavy) == set()
+    help_ = command + "from morphogen.cli import build_parser; build_parser(COMMAND).format_help()"
     assert loaded(help_.replace("COMMAND", "''"), *heavy) == set()
     assert "morphogen.homogenization" not in loaded(help_.replace("COMMAND", "'run'"), *heavy)
     assert loaded(help_.replace("COMMAND", "'homogenize'"), *heavy) == set()
     # what every run and each of its processes load
-    assert loaded("import morphogen.config", "scipy.stats", "scipy.signal") == set()
+    assert loaded(command + "import morphogen.config", "scipy.stats", "scipy.signal") == set()
     # the names of the root and its packages, whichever comes first
-    assert "morphogen.domain" in loaded("import morphogen as mg; mg.Domain", "morphogen.domain")
-    assert "morphogen.models" in loaded("from morphogen import Domain, models", *heavy)
+    code = command + "import morphogen as mg; mg.Domain"
+    assert loaded(code, "morphogen.domain", *heavy) == {"morphogen.domain"}
+    assert "morphogen.models" in loaded(command + "from morphogen import Domain, models", *heavy)
     # a module that its package does not import
-    code = "import morphogen as mg; mg.analysis.printability.printability; mg.automata.reaction"
+    code = command + "import morphogen as mg; mg.automata.reaction"
     assert loaded(code, "morphogen.automata.reaction") == {"morphogen.automata.reaction"}
+
+
+def test_the_processes_of_a_run_load_what_they_use(tmp_path):
+    """``python -m morphogen run -j 2`` and its two processes: neither the
+    validations nor the learned behaviours."""
+    (tmp_path / "study.yaml").write_text(
+        "model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}\n"
+        "domain: {size: 4.0}\nvoxels: {shape: 8}\nrealizations: 2\nseed: 1\n"
+    )
+    run = subprocess.run([sys.executable, "-m", "morphogen", "run", "study.yaml", "-j", "2"],
+                         env={**os.environ, "PYTHONPROFILEIMPORTTIME": "1"}, cwd=tmp_path,
+                         capture_output=True, text=True, check=True)  # fmt: skip
+    imported = [line.rpartition("|")[2].strip() for line in run.stderr.splitlines()]
+    assert imported.count("morphogen.models") == 3
+    assert not {"morphogen.learning", "morphogen.validation"} & set(imported)
 
 
 def test_every_module_is_reached_from_its_package():
@@ -172,40 +208,29 @@ def test_every_module_is_reached_from_its_package():
 
 
 THREADS = """
-import threading
-import morphogen as mg
+from concurrent.futures import ThreadPoolExecutor
+from morphogen.laminates import Laminate, Ply
 
-uses = [lambda: mg.mesh.VoxelMesh, lambda: mg.homogenization.Material,
-        lambda: mg.models.list_models(), lambda: mg.analysis.printability.printability]
-start, failed = threading.Barrier(len(uses)), []
-
-def use(call):
-    start.wait()
-    try:
-        call()
-    except BaseException as exc:
-        failed.append(repr(exc))
-
-threads = [threading.Thread(target=use, args=(call,)) for call in uses]
-[t.start() for t in threads], [t.join() for t in threads]
-assert not failed, failed
+carbon = Ply("UD", "ud", 0.125e-3, 140e9, 10e9, 5e9, 0.3, 5e9, 3e9, 1600.0)
+plate = Laminate([(carbon, angle) for angle in (0, 45, -45, 90)], symmetric=True)
+with ThreadPoolExecutor(2) as pool:
+    first = pool.submit(plate.stiffness)
+    second = pool.submit(plate.buckling, (0.5, 0.3), "SSSS", (-1e5, 0, 0))
+    first.result(), second.result()
 """
 
 
-def test_threads_that_load_the_library():
-    """Threads that each use a package for the first time do not stop each other, and the
-    interface answers its first request, each in a thread, once every package is loaded."""
-    assert "morphogen.fracture" in loaded(THREADS, "morphogen.fracture")  # (all of them)
-    code = """
-import threading
-threading.Thread(target=threading.Event().wait, daemon=True).start()
-from morphogen.homogenization import Material
-"""
-    assert loaded(code, "morphogen.fracture") == set()  # (an import loads what it names)
+def test_a_program_loads_the_library():
+    """Every package, whatever a program imports first: the functions of the library import
+    what they need when they are called, and two threads that load parts of a package there
+    can stop each other. The interface, a command, loads them before its first answer."""
     packages = {f"morphogen.{name}" for name in architecture.packages()} - {"morphogen.templates"}
     packages = {name for name in packages if (Path(mg.__file__).parent / name[10:]).is_dir()}
+    public = packages - {f"morphogen.{name}" for name in ("cli", "gui", "kernels")}
+    assert loaded(THREADS, *public) == public
     code = """
-import tempfile, urllib.request
+import sys, tempfile, urllib.request
+sys.argv[0] = "morphogen"
 from morphogen.gui.desktop import start_server
 with tempfile.TemporaryDirectory() as folder:
     server, url = start_server(folder)
@@ -213,6 +238,16 @@ with tempfile.TemporaryDirectory() as folder:
     server.shutdown(), server.server_close()
 """
     assert loaded(code, *packages) == packages
+
+
+def test_the_library_names_its_modules():
+    """``morphogen/__init__.py`` imports the public modules of the root by their names, which
+    editors and type checkers read there."""
+    tree = ast.parse(Path(mg.__file__).read_text(encoding="utf-8"))
+    imports = next(node for node in tree.body if isinstance(node, ast.If)).body
+    named = [a.name for node in imports if node.module == "morphogen" for a in node.names]
+    root = [name.split(".")[1] for name, _ in _public.public_modules() if name.count(".") == 1]
+    assert named == root
 
 
 @pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
