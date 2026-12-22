@@ -14,7 +14,7 @@ import yaml
 from morphogen.config import MeshSpec
 from morphogen.domain import Domain
 from morphogen.gui import api, tools
-from morphogen.gui.tools import ToolJob, mechanics
+from morphogen.gui.tools import ToolJob, _mechanics, frames
 from morphogen.homogenization import Material, NTFAModel, homogenize
 from morphogen.homogenization.acoustics import band_loss, panel_transmission, weighted_reduction
 from morphogen.io import read_abaqus_section
@@ -158,7 +158,7 @@ def test_material_point(tmp_path):
     assert out["values"]["reference_rms_gap"] < 1e-12 + 1e-6 * R0
     assert [f["title"] for f in out["figures"]] == ["curves"]
     # a Z-set file of the same law as Voce's above
-    zmat = mechanics.ZMAT_EXAMPLE.replace("b 100.", "b 1000.")
+    zmat = _mechanics.ZMAT_EXAMPLE.replace("b 100.", "b 1000.")
     out = _run(session, "point", {**tension, "behaviour": "zmat", "zmat": zmat, "amplitude": 0.05})[
         "values"
     ]
@@ -310,7 +310,7 @@ def test_points_damaged_by_the_laws_of_lemaitre_kachanov_and_mazars(tmp_path):
     material = tools.TOOLS["point"].parse(
         {**tension, "behaviour": "damage", "strength": 0.002, "ultimate": 0.02,
          "damage_split": "spectral"}, session)  # fmt: skip
-    from morphogen.gui.tools.mechanics import _behaviour
+    from morphogen.gui.tools._mechanics import _behaviour
 
     assert _behaviour(material, {"young": E, "poisson": NU}, tmp_path)["damage"]["split"] == (
         "spectral"
@@ -407,7 +407,7 @@ def test_material_point_twins_turn_and_cracks_close(tmp_path):
     and turn its lattice at a threshold of their fraction (grain by grain: the same for
     a point); the cleavage plane of iron closes under pressure and carries it (or stays
     open, without closure; at a share of its strength)."""
-    from morphogen.gui.tools.mechanics import _behaviour
+    from morphogen.gui.tools._mechanics import _behaviour
 
     session = api.Session(tmp_path)
     magnesium = {
@@ -586,7 +586,7 @@ def test_material_point_paths(tmp_path):
     assert s11[-1] - 0.002 == pytest.approx(expected, rel=1e-8) and expected < 0.5 * s11[i]
     # an MFront behaviour in the materials of the configurations
     form = {"behaviour": "mfront", "mfront": "Norton.mfront", "mfront_parameters": '{"A": 2}'}
-    spec = mechanics._behaviour(form, {"young": E, "poisson": NU}, tmp_path)
+    spec = _mechanics._behaviour(form, {"young": E, "poisson": NU}, tmp_path)
     assert spec["mfront"] == {"source": "Norton.mfront", "parameters": {"A": 2}}
     assert Material.from_config(spec).mfront.parameters == (("A", 2.0),)
 
@@ -1176,10 +1176,10 @@ def test_linear_tensors(tmp_path):
     assert shear["reuss"] < values["stiffness.shear_modulus"] < shear["voigt"]
     assert values["stiffness.universal_anisotropy"] > 0  # a few grains: not isotropic
     stiffness = next(t for t in out["tables"] if t["title"].startswith("stiffness"))
-    assert stiffness["columns"] == ["", *mechanics.COMPONENTS] and stiffness["count"] == 6
+    assert stiffness["columns"] == ["", *_mechanics.COMPONENTS] and stiffness["count"] == 6
     # its compliance S = C⁻¹ beside it, in the same notation (stated, against TFEL's order)
     compliance = next(t for t in out["tables"] if t["title"].startswith("compliance"))
-    assert compliance["columns"] == ["", *mechanics.COMPONENTS] and "C⁻¹" in compliance["title"]
+    assert compliance["columns"] == ["", *_mechanics.COMPONENTS] and "C⁻¹" in compliance["title"]
     assert "23, 31, 12" in stiffness["title"] and "12, 13, 23" in stiffness["title"]
     c, s = (np.array([r[1:] for r in t["rows"]]) for t in (stiffness, compliance))
     assert np.allclose(s @ c, np.eye(6), atol=1e-4)
@@ -1834,7 +1834,7 @@ def test_frame_of_beams(tmp_path):
     assert values["fibre volume fraction"] == pytest.approx(plain.density, rel=1e-12)
     assert values["beams"] == len(framework["bars"]) and "shear coefficient κ" not in values
     stiffness = next(t for t in out["tables"] if t["title"].startswith("stiffness"))
-    assert stiffness["columns"] == ["", *mechanics.COMPONENTS] and stiffness["count"] == 6
+    assert stiffness["columns"] == ["", *_mechanics.COMPONENTS] and stiffness["count"] == 6
     assert stiffness["rows"][1][2] == pytest.approx(plain.stiffness[1, 1], rel=1e-5)
     compliance = out["tables"][1]  # S = C⁻¹ beside C, in the same notation
     assert compliance["title"].startswith("compliance S_ij = C⁻¹ of the frame")
@@ -1879,8 +1879,8 @@ def test_frame_of_beams(tmp_path):
     out = _run(session, "frame", {"source": keys["planar"]})
     planar = session.item(keys["planar"])["micro"].metadata["framework"]
     expected = network_stiffness(planar, 0.003, dimension=2)
-    assert out["tables"][0]["columns"] == ["", *mechanics.PLANE_COMPONENTS]
-    assert out["tables"][1]["columns"] == ["", *mechanics.PLANE_COMPONENTS]  # its compliance
+    assert out["tables"][0]["columns"] == ["", *frames.PLANE_COMPONENTS]
+    assert out["tables"][1]["columns"] == ["", *frames.PLANE_COMPONENTS]  # its compliance
     assert "per unit area" in out["tables"][0]["title"]
     assert out["values"]["fibre volume per unit area"] == pytest.approx(expected.density)
     assert out["values"]["G12"] == pytest.approx(expected.engineering()["G12"], rel=1e-12)
@@ -1943,7 +1943,7 @@ def test_frame_replicas_and_drawing(tmp_path):
                 wanted = value if isinstance(value, str) else pytest.approx(value, rel=1e-9)
                 assert got[key] == wanted, key
     table = next(t for t in out["tables"] if t["title"].startswith("replicas"))
-    assert table["columns"] == list(mechanics.REPLICA_COLUMNS.values()) and table["count"] == 4
+    assert table["columns"] == list(frames.REPLICA_COLUMNS.values()) and table["count"] == 4
     assert table["rows"][3][0] == "axial" and table["rows"][3][1] == 0.3
     assert table["rows"][3][5] == pytest.approx(rows[3]["corrected"], rel=1e-5)
     assert "bimodal law, 4 per CV, seed 2" in table["title"]

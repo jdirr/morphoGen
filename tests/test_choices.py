@@ -158,9 +158,9 @@ def test_the_choices_follow_the_constants_of_the_library(place, lists):
 
 
 def test_the_values_of_the_units_of_the_forms():
-    from morphogen.gui.tools import mechanics
+    from morphogen.gui.tools import plates
 
-    assert mechanics.PASCALS == config.STRESS_UNITS
+    assert plates.PASCALS == config.STRESS_UNITS
 
 
 def test_every_format_of_an_image_is_written(tmp_path):

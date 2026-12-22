@@ -121,7 +121,7 @@ def phase_field(p: dict, ctx) -> dict:
 
     from morphogen.fracture.phasefield import PhaseField, PhaseFieldProblem
     from morphogen.fracture.phasefield_finite import FinitePhaseFieldProblem
-    from morphogen.gui.tools.mechanics import _elastic
+    from morphogen.gui.tools._mechanics import _elastic
     from morphogen.homogenization.materials import materials_from_config
     from morphogen.image import VoxelImage
 

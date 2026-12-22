@@ -58,7 +58,7 @@ def _sample_fields() -> list[Field]:
 def _sample(p: dict, ctx):
     """The mesh of the solid of the morphology of a form and the materials of its phases."""
     from morphogen.config import MeshSpec
-    from morphogen.gui.tools.mechanics import _elastic
+    from morphogen.gui.tools._mechanics import _elastic
     from morphogen.homogenization.bloch import voxel_tet_mesh
     from morphogen.homogenization.materials import materials_from_config
     from morphogen.mesh.conforming import conforming_mesh

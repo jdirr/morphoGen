@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 
 from morphogen.gui.tools import Field, elastic_tables, tool
-from morphogen.gui.tools.mechanics import BEHAVIOURS_FIELD, CRYSTALS, _elastic, _extra
+from morphogen.gui.tools._mechanics import BEHAVIOURS_FIELD, CRYSTALS, _elastic, _extra
 
 
 @tool(

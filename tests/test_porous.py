@@ -581,7 +581,7 @@ def test_kinematic_configuration():
     with pytest.raises(ValueError, match="criteria gurson and elliptic"):
         PorousPlasticity("rousselier", 300.0, sigma1=200.0, D=2.0, kinematic=[(1e3, 0.0)])
     # the consumers: the form of the tab Mechanics, the identification, the NTFA (refused)
-    from morphogen.gui.tools.mechanics import _porous as form
+    from morphogen.gui.tools._mechanics import _porous as form
     from morphogen.homogenization.identification import get_parameter, set_parameter
     from morphogen.homogenization.ntfa import train_ntfa
 

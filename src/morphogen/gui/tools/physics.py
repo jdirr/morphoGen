@@ -353,7 +353,7 @@ def sound(p: dict, ctx) -> dict:
 def dynamic(p: dict, ctx) -> dict:
     from matplotlib.figure import Figure
 
-    from morphogen.gui.tools.mechanics import _elastic
+    from morphogen.gui.tools._mechanics import _elastic
     from morphogen.homogenization import homogenize
     from morphogen.homogenization.materials import materials_from_config
 

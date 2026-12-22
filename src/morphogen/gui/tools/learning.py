@@ -21,7 +21,7 @@ from dataclasses import replace
 import numpy as np
 
 from morphogen.gui.tools import Field, elastic_tables, tab, tool
-from morphogen.gui.tools.mechanics import (
+from morphogen.gui.tools._mechanics import (
     BEHAVIOURS_FIELD,
     COMPONENTS,
     SHADES,
@@ -530,7 +530,7 @@ def _check_figure(ref, got, title: str):
     the strain that varies most, and the stresses that vary against time."""
     from matplotlib.figure import Figure
 
-    from morphogen.gui.tools.mechanics import _driven
+    from morphogen.gui.tools._mechanics import _driven
 
     fig = Figure(figsize=(9.6, 3.8), layout="constrained")
     ax, ax2 = fig.subplots(1, 2)

@@ -13,7 +13,7 @@ from morphogen import homogenization
 from morphogen.domain import Domain
 from morphogen.gui import api, tools
 from morphogen.gui.tools import ToolJob, fracture, interop
-from morphogen.gui.tools.mechanics import ZMAT_EXAMPLE
+from morphogen.gui.tools._mechanics import ZMAT_EXAMPLE
 from morphogen.homogenization.materials import Material
 from morphogen.mesh.conforming import has_mmg
 from morphogen.models.base import model_from_config

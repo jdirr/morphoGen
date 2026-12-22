@@ -104,7 +104,7 @@ def compare_curves(p: dict, ctx) -> dict:
     from matplotlib.figure import Figure
 
     from morphogen.gui.api import curves_of
-    from morphogen.gui.tools.mechanics import _reference
+    from morphogen.gui.tools._mechanics import _reference
     from morphogen.pipeline import read_rows
 
     reference = _reference(p.get("reference"))
