@@ -94,6 +94,9 @@ def surface_mesh(
         outside = np.float32(max(float(np.abs(field).max()), 1.0) + abs(level) + 1.0)
         field = np.pad(field, 1, mode="constant", constant_values=outside)
         origin = origin - spacing
+    if not field.min() < level < field.max():
+        raise ValueError("no surface in this image: its voxels are all on one side (a phase "
+                         "absent, or thinner than the voxels: give smaller ones)")  # fmt: skip
     verts, faces, _, _ = marching_cubes(
         field,
         level=level,

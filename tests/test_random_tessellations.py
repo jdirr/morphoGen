@@ -11,6 +11,7 @@ import pytest
 from scipy import ndimage
 
 import morphogen as mg
+from morphogen.analysis.measures import measure
 from morphogen.distributions import Constant, Uniform
 from morphogen.domain import Grid
 from morphogen.models.cauwe import CauweTessellation
@@ -472,3 +473,18 @@ def test_superposed_tessellations():
     spheres = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.2)
     with pytest.raises(ValueError, match="tessellations"):
         SuperposedTessellation(components=(spheres,))
+
+
+def test_the_classes_of_superposed_tessellations_are_counted():
+    """Their labels are keys of 31 bits, which the measures number first (an array indexed by
+    the label took 16 GB)."""
+    model = SuperposedTessellation(components=(StitTessellation(surface_density=1.0),
+                                               StitTessellation(surface_density=0.6)))  # fmt: skip
+    micro = model.generate(mg.Domain(6.0, periodic=False), seed=1)
+    image, labels = micro.voxelize(24), micro.labels(24)
+    keys, numbers = np.unique(labels.data, return_inverse=True)
+    out = measure(image, ["cells"], labels=labels)
+    assert out["n_cells_present"] == len(keys) > 20
+    assert out["mean_cell_volume"] == pytest.approx(6.0**3 / len(keys))
+    numbers = labels.with_data(numbers.reshape(labels.shape))
+    assert out == measure(image, ["cells"], labels=numbers)

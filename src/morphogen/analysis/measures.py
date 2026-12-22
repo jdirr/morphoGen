@@ -73,9 +73,22 @@ def _fractal_dimension(image: VoxelImage, labels=None) -> dict[str, float]:
     return {"box_dimension": box_dimension(image, 1)}
 
 
+def _numbered(labels: VoxelImage) -> VoxelImage:
+    """The labels present renumbered from 0 (the negative ones, outside every cell, as they
+    are) where they are keys, of up to 31 bits, rather than the numbers of the cells: those of
+    the classes of superposed tessellations."""
+    data = labels.data
+    if int(data.max(initial=-1)) < data.size:
+        return labels
+    keys, numbers = np.unique(data, return_inverse=True)
+    numbers = numbers.reshape(data.shape) - np.count_nonzero(keys < 0)
+    return labels.with_data(np.maximum(numbers, -1))
+
+
 def _cells(image: VoxelImage, labels=None) -> dict[str, float]:
     if labels is None:
         raise ValueError("the 'cells' measure needs cell labels (tessellations, grains)")
+    labels = _numbered(labels)
     vol = cell_volumes(labels)
     present = vol[vol > 0]
     nb = cell_neighbors(labels)[vol > 0]

@@ -192,6 +192,15 @@ def test_surface_meshes_are_closed(tmp_path, spheres, source):
     assert back.volume() == pytest.approx(surf.volume(), rel=1e-5)
 
 
+def test_a_wall_thinner_than_the_voxels_has_no_surface():
+    pytest.importorskip("skimage")
+    sheet = mg.models.TPMS(surface="gyroid", variant="sheet", cell_size=5.0, volume_fraction=0.2)
+    micro = sheet.generate(mg.Domain(10.0), seed=1)
+    with pytest.raises(ValueError, match="thinner than the voxels"):
+        surface_mesh(micro.level_set(16))
+    assert surface_mesh(micro.level_set(40)).volume() == pytest.approx(200.0, rel=0.1)
+
+
 # -- geometry ----------------------------------------------------------------------------------
 
 
