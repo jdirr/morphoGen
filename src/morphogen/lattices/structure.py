@@ -850,9 +850,9 @@ def _cell_radii(value, n_cells: int, n_families: int) -> np.ndarray:
     elif arr.ndim == 1 and len(arr) == n_cells and n_families == 1:
         arr = arr[:, None].copy()
     elif arr.ndim >= 2:
-        arr = arr.reshape(n_cells, -1)
-        if arr.shape[1] != n_families:
+        if arr.size != n_cells * n_families:
             raise ValueError(f"radius: {n_families} radii per cell (one per family)")
+        arr = arr.reshape(n_cells, n_families)
     else:
         raise ValueError("radius: one value, one per family, or one per cell and family")
     if not np.all(np.isfinite(arr)) or np.any(arr < 0):

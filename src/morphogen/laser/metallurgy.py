@@ -420,9 +420,12 @@ class PeakHardening(_Model):
     finish_below: float = 300.0
 
     def __post_init__(self):
-        tab = np.asarray(self.table, dtype=float).reshape(-1, 2)
-        if len(tab) < 2 or np.any(np.diff(tab[:, 0]) <= 0):
-            raise ValueError("table: at least two rows of increasing temperatures")
+        tab = as_numbers(self.table, "metallurgy.table")
+        if tab.ndim != 2 or tab.shape[1] != 2 or len(tab) < 2:
+            raise ValueError("metallurgy.table: at least two rows (temperature, hardness), got "
+                             f"{self.table!r}")  # fmt: skip
+        if np.any(np.diff(tab[:, 0]) <= 0):
+            raise ValueError("metallurgy.table: rows of increasing temperatures")
         self.table = tuple(map(tuple, tab))
         self._t, self._dh = tab[:, 0], tab[:, 1]
         self.onset = float(self._t[0])
@@ -546,8 +549,6 @@ def model_from_config(data):
         raise ValueError(f"metallurgy kind: one of {tuple(MODELS)}")
     if "tempering" in data:
         data["tempering"] = Tempering.from_config(data["tempering"])
-    if "table" in data:
-        data["table"] = tuple(map(tuple, as_numbers(data["table"], "metallurgy.table").tolist()))
     return MODELS[kind](**read_options("metallurgy", data, MODELS[kind]))
 
 

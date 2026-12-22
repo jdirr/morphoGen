@@ -651,10 +651,12 @@ class Parameter:
             low, high, integer = spec.get("low"), spec.get("high"), spec.get("integer", False)
         else:
             try:
-                low, high, *integer = spec
+                low, high, *rest = spec
+                (integer,) = rest or [isinstance(low, int) and isinstance(high, int)]
             except (TypeError, ValueError):
                 raise ValueError(f"{where}: expected [low, high], got {spec!r}") from None
-            integer = integer[0] if integer else isinstance(low, int) and isinstance(high, int)
+        if integer not in (0, 1):  # (false, true)
+            raise ValueError(f"{where}: [low, high, true] for a whole number, got {spec!r}")
         integer = bool(integer) or name in WHOLE_PARAMETERS
         return cls(name, as_number(low, where), as_number(high, where), integer)
 

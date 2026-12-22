@@ -15,4 +15,5 @@ still means no limit where a limit is expected. A key that is needed is missing 
 empty (`radius:` without a number was accepted, and the generation failed), a number may be left
 empty in a list only where it is a bound or a free component (`[400, null]`; the `size: [null, 4,
 4]` of a part was accepted), and an empty `unit:` of the domain is no unit (it was one named
-None).
+None). A list has the length that is expected: a table of three columns was read as pairs, one
+number after the other (the hardness against the temperature of a sheet).

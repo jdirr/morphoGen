@@ -401,13 +401,35 @@ MESSAGES = (
      "ferromagnet.exchange: expected a number, got True"),
     ("homogenization_fatigue", "homogenization.fatigue.bending", True,
      "fatigue.bending: expected a number, got True"),
+    # lists of another length than theirs
+    ("laser_bending", "laser_sheet.material",
+     {"preset": "dp1180", "metallurgy": {"kind": "peak", "table": [[900, 0, 1], [1100, 40, 2]]}},
+     "metallurgy.table: at least two rows (temperature, hardness), got [[900, 0, 1]"),
+    ("laser_bending", "laser_sheet.material", {"preset": "dp1180", "strength": [[200, 500, 600]]},
+     "strength: rows (HV, R_p, R_m, A_g), got [[200, 500, 600]]"),
+    ("laser_bending", "optimization.parameters", {"beam.power": [100, 300, 600]},
+     "parameter beam.power: [low, high, true] for a whole number, got [100, 300, 600]"),
+    ("laser_bending", "optimization.parameters", {"beam.power": [100, 300, True, 5]},
+     "parameter beam.power: expected [low, high], got [100, 300, True, 5]"),
+    ("lattice_beam", "lattice.radius", [[0.4, 0.3]], "radius: 2 radii per cell (one per family)"),
+    ("lattice_beam", "lattice.gradients", {"along": "radial", "values": [1, 2], "center": 3},
+     "gradient.center: three coordinates"),
+    ("diffusion", "model.orientation", {"type": "aligned", "direction": 3},
+     "aligned.direction: expected 3 components, got 3"),
+    ("diffusion", "model.orientation", {"type": "mixture", "laws": ["isotropic"], "weights": 3},
+     "mixture.weights: one non-negative weight per law"),
+    ("defective_polycrystal", "model.defects.0",
+     {"kind": "cracks", "fraction": 0.2, "thickness": 0.1, "normal": [0, 1]},
+     "defects[0].normal: expected 3 components, got [0, 1]"),
+    ("wire_rope", "outputs.surface.phases", [], "outputs.surface.phases: one phase or more"),
 )  # fmt: skip
 
 
 @pytest.mark.parametrize(("name", "place", "value", "message"), MESSAGES)
 def test_a_message_names_the_key_and_what_it_takes(name, place, value, message, tmp_path):
     """Values that stopped a run by an error of Python, or that were passed over: the texture of
-    a sheet without two of its numbers, half a ply, the misspelled values of a gradient."""
+    a sheet without two of its numbers, half a ply, the misspelled values of a gradient, a table
+    of three columns taken as pairs."""
     data = yaml.safe_load(read_templates()[name])
     place = tuple(int(key) if key.isdigit() else key for key in place.split("."))
     with pytest.raises(ConfigError, match=re.escape(message)):

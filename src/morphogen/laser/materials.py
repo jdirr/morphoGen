@@ -241,9 +241,11 @@ class StrengthTable:
     rows: tuple
 
     def __post_init__(self):
-        tab = np.asarray(self.rows, dtype=float).reshape(-1, 4)
+        tab = as_numbers(self.rows, "strength")
+        if tab.ndim != 2 or tab.shape[1] != 4:
+            raise ValueError(f"strength: rows (HV, R_p, R_m, A_g), got {self.rows!r}")
         tab = tab[np.argsort(tab[:, 0])]
-        if len(tab) < 1 or np.any(np.diff(tab[:, 0]) <= 0):
+        if np.any(np.diff(tab[:, 0]) <= 0):
             raise ValueError("strength table: rows of distinct hardnesses")
         self.rows = tuple(map(tuple, tab))
         self._t = tab
@@ -298,12 +300,7 @@ class StrengthTable:
 
     @classmethod
     def from_config(cls, data) -> StrengthTable:
-        if isinstance(data, StrengthTable):
-            return data
-        rows = as_numbers(data, "strength")
-        if rows.ndim != 2 or rows.shape[1] != 4:
-            raise ValueError(f"strength: rows (HV, R_p, R_m, A_g), got {data!r}")
-        return cls(tuple(map(tuple, rows.tolist())))
+        return data if isinstance(data, StrengthTable) else cls(data)
 
 
 #: The numbers that each criterion of the texture of a sheet needs, and those it may have

@@ -309,7 +309,8 @@ class Mixture(OrientationDistribution):
         laws = tuple(self.laws)
         if not laws or not all(isinstance(law, OrientationDistribution) for law in laws):
             raise ValueError("mixture.laws: one or more orientation laws")
-        w = np.ones(len(laws)) if self.weights is None else np.asarray(self.weights, dtype=float)
+        weights = (1.0,) * len(laws) if self.weights is None else self.weights
+        w = as_numbers(weights, "mixture.weights")
         if w.shape != (len(laws),) or not np.all(np.isfinite(w)) or np.any(w < 0) or w.sum() <= 0:
             raise ValueError("mixture.weights: one non-negative weight per law, not all zero")
         if abs(w.sum() - 1.0) > 1e-12:  # normalized weights kept (round trips)
@@ -608,29 +609,25 @@ def orientation_from_config(value, name: str = "orientation") -> OrientationDist
         if kind == "isotropic" and not cfg:
             return Isotropic()
         if kind == "aligned" and set(cfg) <= {"direction"}:
-            return Aligned(tuple(cfg.get("direction", (0.0, 0.0, 1.0))))
+            return Aligned(cfg.get("direction", (0.0, 0.0, 1.0)))
         if kind == "planar" and set(cfg) <= {"normal"}:
-            return Planar(tuple(cfg.get("normal", (0.0, 0.0, 1.0))))
+            return Planar(cfg.get("normal", (0.0, 0.0, 1.0)))
         if kind == "beta" and set(cfg) <= {"beta", "axis"}:
             beta = as_number(cfg.get("beta", 1.0), "beta.beta")
-            return Beta(beta, tuple(cfg.get("axis", (0.0, 0.0, 1.0))))
+            return Beta(beta, cfg.get("axis", (0.0, 0.0, 1.0)))
         if kind == "girdle" and set(cfg) <= {"sigma", "axis"}:
-            axis = tuple(cfg.get("axis", (0.0, 0.0, 1.0)))
-            return Girdle(as_number(cfg.get("sigma", 0.4), "girdle.sigma"), axis)
+            sigma = as_number(cfg.get("sigma", 0.4), "girdle.sigma")
+            return Girdle(sigma, cfg.get("axis", (0.0, 0.0, 1.0)))
         if kind in ("von_mises_fisher", "vmf") and set(cfg) <= {"kappa", "axis"}:
-            axis = tuple(cfg.get("axis", (0.0, 0.0, 1.0)))
             kappa = as_number(cfg.get("kappa", 10.0), "von_mises_fisher.kappa")
-            return VonMisesFisher(kappa, axis)
+            return VonMisesFisher(kappa, cfg.get("axis", (0.0, 0.0, 1.0)))
         if kind == "measured" and set(cfg) <= {"file", "spread", "threshold", "min_size",
                                                "phase", "axes", "setting"}:  # fmt: skip
             return Measured(**cfg)
         if kind == "mixture" and "laws" in cfg and set(cfg) <= {"laws", "weights"}:
             if not isinstance(cfg["laws"], tuple):
                 raise ValueError("mixture.laws: a list of orientation laws")
-            weights = cfg.get("weights")
-            if weights is not None:
-                weights = tuple(as_numbers(weights, "mixture.weights").tolist())
-            return Mixture(cfg["laws"], weights)
+            return Mixture(cfg["laws"], cfg.get("weights"))
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name}: {exc}") from None
     raise ValueError(f"{name}: invalid orientation {value!r}")

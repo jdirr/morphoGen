@@ -103,7 +103,7 @@ class Gradient:
         object.__setattr__(self, "values", values)
         axis_index(self.axis)
         if self.center is not None:
-            c = tuple(as_numbers(self.center, "gradient.center").tolist())
+            c = tuple(np.ravel(as_numbers(self.center, "gradient.center")).tolist())
             if len(c) != 3:
                 raise ValueError("gradient.center: three coordinates")
             object.__setattr__(self, "center", c)

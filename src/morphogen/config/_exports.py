@@ -218,8 +218,8 @@ def _outputs(data, base: Path, domain_unit: str = "") -> OutputSpec:
         if surface_phases is not None and surface_phases != "all":
             where, expected = "outputs.surface.phases", "'all' or a list of phases"
             surface_phases = [_integer(where, k) for k in _items(where, surface_phases, expected)]
-            if not all(0 <= k <= 255 for k in surface_phases):
-                raise ConfigError(f"{where}: phases from 0 to 255")
+            if not surface_phases or not all(0 <= k <= 255 for k in surface_phases):
+                raise ConfigError(f"{where}: one phase or more, from 0 to 255")
     surface = _list_of("outputs.surface", surface, SURFACE_FORMATS)
     if "unit" in surface_options or set(surface) - {"stl"}:  # the files that name their unit
         from morphogen.io.printing import UNITS_3MF, UNITS_STEP

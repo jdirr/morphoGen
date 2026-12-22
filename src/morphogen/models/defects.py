@@ -43,7 +43,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_numbers, check_positive, read_numbers
+from morphogen._utils import as_numbers, check_positive, read_numbers, unit_vector
 from morphogen.distributions import Constant, Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
@@ -120,6 +120,7 @@ class Population:
         if "diameter" in cfg:
             cfg["diameter"] = distribution_from_config(cfg["diameter"], f"{name}.diameter")
         if "normal" in cfg and cfg["normal"] is not None:
+            unit_vector(cfg["normal"], f"{name}.normal")  # (three numbers, not all zero)
             cfg["normal"] = tuple(as_numbers(cfg["normal"], f"{name}.normal").tolist())
         out = cls(kind, **read_numbers(name, cfg, cls))
         out.check(name)
