@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import warnings
 from abc import ABC, abstractmethod
 from typing import Any, ClassVar
 
@@ -600,10 +601,17 @@ class Microstructure(ABC):
 
     @staticmethod
     def from_dict(data: dict) -> Microstructure:
+        """The structure of :meth:`to_dict`, from its geometry. One whose model is refused
+        since it was saved is read without this model, with a warning."""
         kind = data.get("kind")
         if kind not in _KINDS:
             raise ValueError(f"unknown microstructure kind {kind!r}")
-        model = model_from_config(data["model"]) if data.get("model") else None
+        model = None
+        if data.get("model"):
+            try:
+                model = model_from_config(data["model"])
+            except ValueError as exc:  # an option that an earlier version took
+                warnings.warn(f"{exc}: the structure is read without its model", stacklevel=2)
         return _KINDS[kind]._from_geometry(
             Domain.from_dict(data["domain"]),
             data["geometry"],

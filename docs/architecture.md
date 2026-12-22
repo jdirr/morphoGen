@@ -389,7 +389,8 @@ Nothing is discretized. Every kind implements:
   ball-shaped windows and the levels of a hierarchy all read the phases there
   (`models.implicit.phases_of`, which takes a function of points too);
 * `to_dict()` and `Microstructure.from_dict()`: a JSON description with the model, the
-  domain, the seed and the geometry. Regeneration from it is exact;
+  domain, the seed and the geometry. Regeneration from it is exact, and a structure whose
+  model a later version refuses is still read, without this model;
 * `summary()`: counts and sizes.
 
 Tessellations also give `labels(...)` (an image of germ indices), `cell_of(points)`,

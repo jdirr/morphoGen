@@ -447,15 +447,19 @@ class CoatedStructure(Microstructure):
         """The functions of the phases, from the signed distance ``d`` to the phase 1 of the
         structure (``bore``: that to the bores of its members) and from the ``functions`` of
         its phases when it has more than two: a coating takes the place of its phase 0 alone,
-        a core that of its phase 1, and the others keep theirs."""
+        a core that of its phase 1, and the others keep theirs (a layer of a phase that the
+        structure has is one with it)."""
         t = self.thickness
         others = {k: f for k, f in functions.items() if k != 1}
         free = others.get(0, np.full(d.shape, np.inf)) if others else -d
         if self.side == "outside":
-            return {**others, 0: np.maximum(free, t - d), 1: d, self.phase: np.maximum(free, d - t)}
-        core = d + t if bore is None else np.maximum(d, bore)
-        out = {**others, 0: free, 1: np.maximum(d, -d - t if bore is None else -bore)}
-        out[self.core_phase] = np.minimum(free, core) if self.core_phase == 0 else core
+            phase, layer = self.phase, np.maximum(free, d - t)
+            out = {**others, 0: np.maximum(free, t - d), 1: d}
+        else:
+            phase = self.core_phase
+            layer = d + t if bore is None else np.maximum(d, bore)
+            out = {**others, 0: free, 1: np.maximum(d, -d - t if bore is None else -bore)}
+        out[phase] = np.minimum(out[phase], layer) if phase in out else layer
         return out
 
     def phase_level_set(

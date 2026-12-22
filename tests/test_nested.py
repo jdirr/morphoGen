@@ -180,6 +180,25 @@ def test_the_phases_of_the_structure_inside(layer, inner):
         assert np.array_equal(micro.phases_at(image.grid().center_points()), image.data.ravel())
 
 
+@pytest.mark.parametrize("option, side", [("phase", "outside"), ("core_phase", "inside")])
+def test_a_layer_saved_in_a_phase_of_the_model_is_read_again(option, side):
+    """A structure saved before its model was refused is still read, without this model and
+    with a warning: its geometry is whole, its layer one phase with that of the model."""
+    model = mg.models.Coating(model=CLUSTERS, thickness=0.3, side=side, **{option: 3})
+    micro = model.generate(mg.Domain.cube(8.0, periodic=False), seed=1)
+    saved = micro.to_dict()
+    saved["model"][option] = saved["geometry"][option] = 2
+    with pytest.warns(UserWarning, match=f"{option}: 2 is a phase of the model already"):
+        read = mg.models.Microstructure.from_dict(saved)
+    image = micro.voxelize(16).data
+    merged = np.where(image == 3, 2, image)
+    assert (image == 3).any() and (image == 2).any()
+    assert read.model is None and read.implicit_phases() == [0, 1, 2]
+    assert np.array_equal(read.voxelize(16).data, merged)
+    for k in (0, 1, 2):
+        assert np.array_equal(read.phase_level_set(k, 16).data < 0, merged == k)
+
+
 def test_a_layer_has_a_phase_of_its_own():
     for option, side in (("phase", "outside"), ("core_phase", "inside")):
         with pytest.raises(ValueError, match=f"{option}: 2 is a phase of the model already"):
