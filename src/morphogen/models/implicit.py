@@ -46,6 +46,7 @@ import numpy as np
 from scipy import ndimage
 
 from morphogen.domain import Grid
+from morphogen.image import VoxelImage
 
 
 def implicit_phases_of(micro) -> list[int]:
@@ -53,6 +54,32 @@ def implicit_phases_of(micro) -> list[int]:
     implicit_phases`; 0 and 1 for an object that has a level set only)."""
     phases = getattr(micro, "implicit_phases", None)
     return list(phases()) if callable(phases) else [0, 1]
+
+
+def solid_phases_of(part, solid=None) -> tuple[int, ...]:
+    """The phases of the solid of a part, a structure or a voxel image: ``solid``, one or
+    several, by default those that the structure names (:attr:`~morphogen.models.base.
+    Microstructure.solid_phases`), the phase 1 of an image."""
+    if solid is None:
+        solid = getattr(part, "solid_phases", 1)
+    phases = tuple(sorted({int(k) for k in np.atleast_1d(solid)}))
+    if not phases:
+        raise ValueError("solid: a phase of the part, or several (none given)")
+    return phases
+
+
+def function_of_union(functions: dict[int, np.ndarray], phases) -> np.ndarray:
+    """The function of the union of ``phases``, one or several, from the functions of the
+    phases of a structure (``{k: phi_k}``): that of a phase alone; of several, the opposite
+    of the least function of the others, which vanishes on the boundary of the union only
+    (the least function of its own phases would vanish between two of them that touch,
+    too). NotImplementedError for all the phases, whose union has no boundary."""
+    if len(phases) == 1:
+        return np.asarray(functions[phases[0]])
+    others = [np.asarray(phi) for k, phi in functions.items() if k not in phases]
+    if not others:
+        raise NotImplementedError("all the phases together have no boundary")
+    return -np.min(others, axis=0)
 
 
 def functions_at(micro, points, reach: float) -> dict[int, np.ndarray]:
@@ -206,6 +233,18 @@ def grid_key(grid: Grid) -> tuple:
         tuple(float(v) for v in grid.origin),
         tuple(float(v) for v in grid.spacing),
     )
+
+
+def union_level_set(micro, phases, grid: Grid) -> VoxelImage:
+    """The implicit function of the union of ``phases`` of a structure, one or several, on a
+    grid (:func:`function_of_union`)."""
+    if len(phases) == 1:
+        k = int(phases[0])
+        return micro.level_set(grid=grid) if k == 1 else micro.phase_level_set(k, grid=grid)
+    others = [k for k in micro.implicit_phases() if k not in phases]
+    fields = {k: micro.phase_level_set(k, grid=grid) for k in others}
+    values = function_of_union({k: field.data for k, field in fields.items()}, phases)
+    return fields[others[0]].with_data(values)
 
 
 def implicit_functions(

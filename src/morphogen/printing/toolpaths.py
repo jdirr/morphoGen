@@ -235,9 +235,10 @@ class _Section:
 
     def __init__(self, obj, solid, resolution: float | None, default: float, layer: float):
         from morphogen.models.base import Microstructure
+        from morphogen.models.implicit import solid_phases_of
 
         self.obj = obj
-        self.solid = np.atleast_1d(np.asarray(solid))
+        self.solid = solid_phases_of(obj, solid)
         if isinstance(obj, VoxelImage):
             if resolution is not None:
                 raise ValueError("resolution: a voxel image is traced on its own voxels")
@@ -292,19 +293,21 @@ class _Section:
         return np.maximum(phi, self.box)
 
     def _implicit(self, zmid: float) -> np.ndarray | None:
+        from morphogen.models.implicit import function_of_union
+
         shape = (len(self.x), len(self.y))
         if self._points is None:
             gx, gy = np.meshgrid(self.x, self.y, indexing="ij")
             self._points = np.column_stack([gx.ravel(), gy.ravel(), np.zeros(gx.size)])
         self._points[:, 2] = zmid
-        phi = None
-        for phase in self.solid.tolist():
-            v = self.obj.implicit_at(int(phase), self._points, self.band)
-            if v is None:
+        try:
+            functions = self.obj.phase_level_sets_at(self._points, self.band)
+            if any(k not in functions for k in self.solid):
                 return None
-            v = np.asarray(v, dtype=float).reshape(shape)
-            phi = v if phi is None else np.minimum(phi, v)
-        return phi
+            phi = function_of_union(functions, self.solid)
+        except NotImplementedError:
+            return None
+        return np.clip(phi.astype(float), -self.band, self.band).reshape(shape)
 
     def _voxels(self, k: int) -> np.ndarray:
         """The solid of layer ``k`` from the voxels of a slab of layers (a batch of them),
@@ -682,7 +685,7 @@ def toolpath(
     infill: float | None = None,
     profiles: Mapping | None = None,
     resolution: float | None = None,
-    solid=1,
+    solid=None,
     kind: str | None = None,
 ) -> Toolpath:
     """The toolpath of a part (a realization, or a voxel image of it: a phase image or a
@@ -723,7 +726,7 @@ def toolpath(
         The spacing of the grid of the layers (by default a quarter of the spot, or a
         fifth of the bead width).
     solid
-        The phase or phases printed.
+        The phase or phases printed (by default 1, or all the wires of a strand or a rope).
     kind
         ``"laser"`` (contours and hatches of a beam) or ``"extrusion"`` (perimeters and
         infill of beads), by default that of the process (:func:`process_kind`).

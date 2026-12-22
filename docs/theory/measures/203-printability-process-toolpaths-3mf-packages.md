@@ -7,15 +7,18 @@ bodies and STEP files of §145 joined by the struts, slices and toolpaths of 3MF
 (`io.printing`) and by the toolpaths as G-code (`io.gcode`).
 
 **The part.** A part is the box of a realization, or a voxel image: its solid the phase 1
-(the struts, plates or walls of the architected materials; `solid` names others), its voids
-filled by the process with powder or resin until the part is cleaned, built layer by layer
-along `build` from the face opposite to it, on the build plate. A periodic cell
-is printed as one cell; a sample of several cells is a non-periodic domain of their size.
-Its lengths are in the unit of its domain (`Domain.unit`; millimetres when it gives none,
-as STL and 3MF files are read), the limits of the processes in metres
-(`printing.processes`). A realization is checked on voxels a sixth of the smallest limit
-of the process (walls, holes, gaps, struts), with at most $256^3$ voxels; the struts of
-unions of spherocylinders are also checked exactly.
+(the struts, plates or walls of the architected materials), or all the wires of a strand or
+a rope (`solid` names another phase, or several), its voids filled by the process with
+powder or resin until the part is cleaned, built layer by layer along `build` from the face
+opposite to it, on the build plate. The function of a solid of several phases is the
+opposite of the least function of the other phases: it vanishes on the boundary of the
+solid only, not between two of its phases that touch. A periodic cell is printed as one
+cell; a sample of several cells is a non-periodic domain of their size. Its lengths are in
+the unit of its domain (`Domain.unit`; millimetres when it gives none, as STL and 3MF
+files are read), the limits of the processes in metres (`printing.processes`). A
+realization is checked on voxels a sixth of the smallest limit of the process (walls,
+holes, gaps, struts), with at most $256^3$ voxels; the struts of unions of spherocylinders
+are also checked exactly.
 
 **The processes.** The file `printing/data/processes.yaml` gives ten processes in the
 categories of ISO/ASTM 52900 (powder bed fusion of metals by a laser and by an electron
@@ -180,7 +183,9 @@ print whole layers through the nozzles of a print head: they have no toolpath, a
 slices describe their layers. Checked: a box, one rectangle per layer within a tenth of the
 spacing of the grid, hatches turned by 67°; a tube, two loops wound in opposite ways and no
 hatch in its hole; a cubic lattice, a loop per strut cut between the planes of its nodes;
-infills of density 0.4 and 1 within 5 %.
+infills of density 0.4 and 1 within 5 %; two layers of different phases that touch at the
+nodes of the grid, printed together, one loop around both; a strand whose layers are two
+phases, the loops of the same strand of one phase.
 
 **3MF packages.** `write_3mf` writes the parts for the machines in the format of the 3MF
 Consortium, XML parts in a ZIP archive (Open Packaging Conventions): closed surfaces as

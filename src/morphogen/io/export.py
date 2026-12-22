@@ -12,7 +12,8 @@ mesh (tetrahedra,      .vtu .inp .msh .mesh .xdmf .stl and meshio's (data), .3mf
 voxels, surface)       surface); .png (a view); .csv .txt .xlsx (nodes and elements); .mp4
                        .gif (``kind``: "turntable", "sweep" along ``axis``, "field" with
                        ``displacement``; ``field`` colours them)
-microstructure         .json .csv .geo; .stl .3mf (the closed surface of its solid, or with
+microstructure         .json .csv .geo; .stl .3mf (the closed surface of its solid: the
+                       phase 1, or all the wires of a strand, or the phases ``solid``; with
                        ``beams=True`` the struts of a lattice as a 3MF beam lattice;
                        ``printability``: a process, its report beside the file, its
                        ``fixes``: :func:`morphogen.io.printing.write_part`); the others

@@ -322,7 +322,7 @@ class OutputSpec:
     beams: bool = False
     #: the toolpath of each realization as 3MF (the options of
     #: morphogen.printing.toolpaths.toolpath: process, layer, hatch, angle...; the process
-    #: of the section printability by default), or None
+    #: and the solid of the section printability by default), or None
     toolpath: dict | None = None
 
     @property

@@ -208,6 +208,8 @@ def test_the_contract_of_every_structure(case):
     present = {int(k) for k in np.unique(phase)}
     for named in (micro.phase_names, phases, model.active_phases() if model else phases):
         assert present <= set(named)
+    # the phases of the part printed or exported
+    assert micro.solid_phases == (1,) or set(micro.solid_phases) <= set(phases) - {0}
     # the phase of a point, and phase 1
     options = {}
     if {case, name} & set(IMAGES):  # (the image of the test itself)

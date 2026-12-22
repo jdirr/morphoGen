@@ -443,6 +443,11 @@ class CoatedStructure(Microstructure):
         layer = self.phase if self.side == "outside" else self.core_phase
         return sorted({0, 1, layer, *self.inner.implicit_phases()})
 
+    @property
+    def solid_phases(self) -> tuple[int, ...]:
+        """Those of the structure, without its coating or the core of its shell."""
+        return self.inner.solid_phases
+
     def _functions(self, d, bore, functions) -> dict[int, np.ndarray]:
         """The functions of the phases, from the signed distance ``d`` to the phase 1 of the
         structure (``bore``: that to the bores of its members) and from the ``functions`` of

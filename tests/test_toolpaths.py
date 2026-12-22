@@ -269,6 +269,20 @@ def test_voxel_images_and_parts_without_implicit_function():
         toolpath(np.ones((3, 3, 3)), LASER)
 
 
+def test_the_phases_of_a_solid_that_touch_are_traced_together():
+    """A solid of several phases is traced around their union, not along their interface where
+    it is at the nodes of the layers; by default the solid is the phase 1."""
+    layers = ({"thickness": 1.25}, {"thickness": 2.0})
+    domain = mg.Domain(size=(8.0, 4.0, 1.0), periodic=False, unit="mm")
+    part = mg.models.Sandwich(layers=layers, axis=0, offset=1.0).generate(domain, seed=1)
+    for solid, span in ((None, (1.0, 2.25)), ((1, 2), (1.0, 4.25)), (2, (2.25, 4.25))):
+        path = toolpath(part, LASER, layer=0.5, resolution=0.5, solid=solid)
+        for lay in path.layers:
+            (contour,) = lay.contours
+            x = contour[:, 0]
+            np.testing.assert_allclose([x.min(), x.max()], span, atol=0.06)
+
+
 # -- 3MF ---------------------------------------------------------------------------------------
 
 

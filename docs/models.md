@@ -1988,6 +1988,10 @@ micro = strand.generate(mg.Domain(size=(27, 27, length), periodic=True))
 micro.summary()  # radii, lay angles, statuses, metal area
 ```
 
+The wires of each layer are a phase (the core 1, the next ones 2, 3...; all of them 1 with
+`merge: true`) in a matrix, the phase 0. As a part, exported as STL or 3MF or checked for
+[printing](printing.md), a strand is all its wires.
+
 `wire_rope` lays `strands` strands of `strand` layers about a core strand (`core:
 strand`, the same strand; the layers of another; or `none`), each wire along a nested
 helix — a helix about the axis of its strand in the Frenet frame of the helix of that axis

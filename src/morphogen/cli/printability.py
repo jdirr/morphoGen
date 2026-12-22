@@ -30,7 +30,7 @@ def printability_options(p) -> None:
         "file",
         nargs="?",
         help="configuration (a realization of it), geometry (.json) of a realization, or "
-        "voxel image (phase 1: the solid)",
+        "voxel image",
     )
     p.add_argument("--list", action="store_true", help="list the processes and their limits")
     p.add_argument(
@@ -60,7 +60,9 @@ def printability_options(p) -> None:
         default="+z",
         help="build direction (default +z; the plate at the opposite face)",
     )
-    p.add_argument("--solid", type=int, default=1, help="phase printed (default 1)")
+    p.add_argument("--solid", type=int, action="append", metavar="PHASE",
+                   help="phase printed (repeatable; default 1, or all the wires of a strand or "
+                   "a rope)")  # fmt: skip
     p.add_argument("--seed", type=int, help="seed (default: the configuration's)")
     p.add_argument("--realization", type=int, default=0, help="realization of the configuration")
     p.add_argument("--array", help="array name in multi-array image files")
@@ -161,15 +163,15 @@ def cmd_printability(args) -> int:
     fixed = None
     if args.fix:
         fixed = printing.make_printable(part, report.process, fixes=args.fix, **common)
+    target, solid = (part, args.solid) if fixed is None else (fixed, None)
     if args.output:
-        target = fixed if fixed is not None else part
         out = printing.write_part(target, args.output, beams=args.beams, unit=report.unit,
-                                  voxel_size=args.voxel_size)  # fmt: skip
+                                  voxel_size=args.voxel_size, solid=solid)  # fmt: skip
         written.extend(out if isinstance(out, list) else [out])
     if args.toolpath:
         from morphogen.printing.toolpaths import toolpath
 
-        path_ = toolpath(fixed if fixed is not None else part, report.process, unit=report.unit)
+        path_ = toolpath(target, report.process, unit=report.unit, solid=solid)
         written.append(path_.write(args.toolpath))
     if args.json:
         out = report.to_dict()

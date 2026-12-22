@@ -32,11 +32,12 @@ overhangs exceed ``tolerance`` of its surface.
 **Checks of a process** (:func:`printability` with ``process``): the findings
 (:class:`Finding`) of the checks :data:`CHECKS` against the limits of the process, and a
 map of the voxels at fault (:data:`LABELS`). The solid is the phase 1 by default (the
-struts, plates or walls of the architected materials; ``solid`` names others), the rest
-the voids that the process fills with powder or resin until the part is cleaned. The part
-is the box of the domain (a periodic cell is printed as one cell; a sample of several
-cells is a non-periodic domain of their size), built along ``build`` from the opposite
-face, on the build plate.
+struts, plates or walls of the architected materials), or all the wires of a strand or a
+rope (:attr:`~morphogen.models.base.Microstructure.solid_phases`); ``solid`` names another
+phase, or several. The rest are the voids, which the process fills with powder or resin
+until the part is cleaned. The part is the box of the domain (a periodic cell is printed as
+one cell; a sample of several cells is a non-periodic domain of their size), built along
+``build`` from the opposite face, on the build plate.
 
 ``size``
     the part against the build volume of the process;
@@ -339,6 +340,8 @@ def _voxels(source, solid, shape, voxel_size, process, unit, max_voxels):
     voxelized at ``shape`` or ``voxel_size``, by default at 128 voxels along its longest
     edge without a process, finely enough for the smallest limit of a process (a sixth of
     it) with one, at most ``max_voxels`` voxels."""
+    from morphogen.models.implicit import solid_phases_of
+
     if isinstance(source, VoxelImage):
         image = source
     elif hasattr(source, "voxelize"):
@@ -356,7 +359,8 @@ def _voxels(source, solid, shape, voxel_size, process, unit, max_voxels):
     else:
         raise TypeError("printability: a realization or a voxel image")
     data = np.asarray(image.data)
-    mask = data >= 0.5 if data.dtype.kind == "f" else np.isin(data, np.atleast_1d(solid))
+    phases = solid_phases_of(source, solid)
+    mask = data >= 0.5 if data.dtype.kind == "f" else np.isin(data, phases)
     return image, mask
 
 
@@ -376,16 +380,12 @@ def _smooth_distance(solid: np.ndarray, image: VoxelImage) -> VoxelImage:
 def _surface(source, image: VoxelImage, mask: np.ndarray, solid) -> SurfaceMesh:
     """The closed surface of the solid: the zero level set of the implicit function of the
     realization on the grid of the image, or the smoothed distance to its voxels."""
+    from morphogen.models.implicit import solid_phases_of, union_level_set
+
     if not isinstance(source, VoxelImage):
+        phases = solid_phases_of(source, solid)
         try:
-            phase = int(np.atleast_1d(solid)[0])
-            if np.size(solid) == 1 and phase == 1:
-                field_ = source.level_set(grid=image.grid())
-            elif np.size(solid) == 1:
-                field_ = source.phase_level_set(phase, grid=image.grid())
-            else:
-                raise NotImplementedError
-            return surface_mesh(field_, closed=True)
+            return surface_mesh(union_level_set(source, phases, image.grid()), closed=True)
         except (NotImplementedError, AttributeError):
             pass
     return surface_mesh(_smooth_distance(mask, image), closed=True)
@@ -485,16 +485,16 @@ def printability(
     overhang_angle: float | None = None,
     tolerance: float = 0.01,
     unit: str | None = None,
-    solid=1,
+    solid=None,
     checks=CHECKS,
     measures: bool | None = None,
     max_voxels: int = 256**3,
     **limits,
 ) -> Printability:
     """The printability of a realization or of a voxel image (``solid``: its phase or
-    phases printed, 1 by default), built along ``build`` (``+z``: from the lower face of the
-    box up; ``-x``...; ``z`` is ``+z``), voxelized at ``shape`` or ``voxel_size`` (see the
-    module).
+    phases printed, by default 1, or all the wires of a strand or a rope), built along
+    ``build`` (``+z``: from the lower face of the box up; ``-x``...; ``z`` is ``+z``),
+    voxelized at ``shape`` or ``voxel_size`` (see the module).
 
     Without ``process``: its measures against ``min_wall``, ``min_hole`` and
     ``overhang_angle`` (45 degrees by default). With ``process`` (a name of
@@ -1029,7 +1029,7 @@ def make_printable(
     unit: str | None = None,
     voxel_size: float | None = None,
     build: str = "+z",
-    solid=1,
+    solid=None,
     max_voxels: int = 256**3,
     **limits,
 ) -> VoxelImage:

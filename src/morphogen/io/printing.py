@@ -2186,27 +2186,28 @@ def unit_3mf(unit: str | None) -> str:
     return _unit(unit)[0] if unit else "millimeter"
 
 
-def part_surface(obj, *, voxel_size=None, shape=None, solid=1):
+def part_surface(obj, *, voxel_size=None, shape=None, solid=None):
     """The closed surface of the solid of a part (a realization or a voxel image): the zero
-    level set of the implicit function of its phase ``solid`` (of its voxels for an image,
-    or a realization without one), closed on the faces of the box."""
+    level set of the implicit function of its phase ``solid``, or of the union of several (of
+    their voxels for an image, or a realization without one), closed on the faces of the box.
+    By default the phase 1, or all the wires of a strand or a rope
+    (:attr:`~morphogen.models.base.Microstructure.solid_phases`)."""
     from morphogen.mesh.surface import surface_mesh
+    from morphogen.models.implicit import solid_phases_of, union_level_set
 
-    if isinstance(obj, VoxelImage):
-        return surface_mesh(obj, phase=int(solid), closed=True)
-    micro = obj
-    if shape is None and voxel_size is None:
-        shape = 64
-    grid = micro.grid(shape, voxel_size=voxel_size)
-    solid = int(solid)
-    try:
-        field = (
-            micro.level_set(grid=grid) if solid == 1 else micro.phase_level_set(solid, grid=grid)
-        )
-    except NotImplementedError:
-        image = micro.voxelize(grid=grid)
-        return surface_mesh(image, phase=solid, closed=True)
-    return surface_mesh(field, closed=True)
+    phases, image = solid_phases_of(obj, solid), obj
+    if not isinstance(obj, VoxelImage):
+        if shape is None and voxel_size is None:
+            shape = 64
+        grid = obj.grid(shape, voxel_size=voxel_size)
+        try:
+            return surface_mesh(union_level_set(obj, phases, grid), closed=True)
+        except NotImplementedError:
+            image = obj.voxelize(grid=grid)
+    if len(phases) > 1 and image.data.dtype.kind in "iub":  # their voxels one phase
+        image = image.with_data(np.isin(image.data, phases).astype(np.uint8))
+        phases = (1,)
+    return surface_mesh(image, phase=phases[0], closed=True)
 
 
 def _settings(printability) -> tuple[dict, dict]:
@@ -2228,14 +2229,15 @@ def write_part(
     beams: bool = False,
     voxel_size=None,
     shape=None,
-    solid=1,
+    solid=None,
     unit: str | None = None,
     title: str | None = None,
 ):
     """Write a part, a realization or a voxel image, to ``path`` (``.stl`` or ``.3mf``):
 
-    * its surface: the zero level set of the implicit function of the solid (the phase 1
-      by default, ``solid``), meshed by marching cubes on a grid of ``voxel_size`` (or
+    * its surface: the zero level set of the implicit function of the solid (``solid``: a
+      phase, or several as one; by default the phase 1, or all the wires of a strand or a
+      rope; :func:`part_surface`), meshed by marching cubes on a grid of ``voxel_size`` (or
       ``shape``; 64 voxels along the longest edge by default), closed on the faces of the
       box, its triangles turned outward (the part is the box of the domain), one body
       ``part`` of the 3MF package;
@@ -2272,7 +2274,7 @@ def write_part(
         options, limits = _settings(printability)
         fixes = options.pop("fixes", None) or ()
         strict = bool(options.pop("strict", False))
-        options.setdefault("solid", solid)
+        solid = options.setdefault("solid", solid)  # the part written is the part checked
         options.setdefault("unit", unit)
         if voxel_size is not None:
             options.setdefault("voxel_size", voxel_size)
@@ -2282,7 +2284,7 @@ def write_part(
             keep = {k: options[k] for k in ("build", "voxel_size", "solid", "unit",
                                             "max_voxels") if k in options}  # fmt: skip
             part = make_printable(obj, report.process, fixes=fixes, **keep)
-            solid = 1
+            solid = None  # the phase 1 of its image
             report = check(part, report.process, unit=unit, build=report.build)
             written.append(report.write(path.with_name(f"{path.stem}_printability_fixed.json")))
         if not report.printable:

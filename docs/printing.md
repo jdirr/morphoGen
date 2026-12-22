@@ -187,9 +187,10 @@ mg.printing.deposited_wall(1.0, 0.8, overlap=0.3, accuracy=0.2)  # (2, 1.36): tw
 
 ## The printability of a part
 
-A part is the box of a realization (or a voxel image), its solid the phase 1, built along
-+z from its lower face (`build`: any of the six directions of the axes). Its lengths are
-in the unit of its domain (millimetres when it gives none). With a process,
+A part is the box of a realization (or a voxel image), its solid the phase 1, or all the
+wires of a strand or a rope (`solid`: another phase, or several, `solid=(1, 2)`), built
+along +z from its lower face (`build`: any of the six directions of the axes). Its lengths
+are in the unit of its domain (millimetres when it gives none). With a process,
 `printability` gives each check, its value and the limit of the process, and a map of the
 voxels at fault; the voxels are a sixth of the smallest limit of the process, and the
 measures of the walls and overhangs, slow on such voxels, are taken only with
@@ -240,9 +241,10 @@ print(image.metadata["printable"]["volume_changes"])
 ## STL and 3MF
 
 `mg.export` (`morphogen.io.printing.write_part`) writes the closed surface of the solid of
-a realization or of an image as STL or 3MF, and checks it on the way with `printability`
-(the report beside the file, the `fixes` applied before the surface is written, the part
-refused when `strict`):
+a realization or of an image as STL or 3MF (with several phases in `solid`, a single
+surface around those that touch), and checks it on the way with `printability` (the report
+beside the file, the `fixes` applied before the surface is written, the part refused when
+`strict`):
 
 ```python
 mg.export(part, "bcc.stl")  # its surface

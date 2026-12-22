@@ -1,7 +1,7 @@
 """The printing of parts from the rest of morphoGen: the export of surfaces and beams as
-STL and 3MF with their checks and fixes, the runs (the section printability with a
-process: reports, values, the part made printable; the outputs beams and toolpath) and
-the command `morphogen printability`."""
+STL and 3MF with their checks and fixes, the solids of one phase or several, the runs (the
+section printability with a process: reports, values, the part made printable; the outputs
+beams and toolpath) and the command `morphogen printability`."""
 
 import json
 
@@ -11,7 +11,9 @@ import yaml
 
 import morphogen as mg
 from morphogen import cli
-from morphogen.io.printing import check_3mf, read_3mf
+from morphogen.analysis.printability import printability
+from morphogen.io.printing import check_3mf, part_surface, read_3mf
+from morphogen.mesh.distance import is_closed
 from morphogen.printing import build_directions, write_part
 
 pytest.importorskip("skimage")
@@ -20,6 +22,31 @@ pytest.importorskip("skimage")
 def lattice(cell="bcc", radius=0.3, size=6.0, unit="mm"):
     model = mg.models.StrutLattice(cell=cell, cell_size=2.0, strut_radius=radius)
     return model.generate(mg.Domain(size=size, periodic=False, unit=unit), seed=1)
+
+
+#: Two layers normal to x that touch, the phases 1 (1 to 2.25 mm) and 2 (to 4.25 mm): their
+#: interface is at the centres of voxels of 0.5 mm
+LAYERS = {"type": "sandwich", "axis": 0, "offset": 1.0,
+          "layers": [{"thickness": 1.25}, {"thickness": 2.0}]}  # fmt: skip
+
+
+def layers():
+    domain = mg.Domain(size=8.0, periodic=False, unit="mm")
+    return mg.models.model_from_config(LAYERS).generate(domain, seed=1)
+
+
+def sides(surface) -> np.ndarray:
+    """The planes normal to x of a surface: where its vertices are within the section of the
+    box (to 0.01 mm)."""
+    v = surface.vertices
+    return np.unique(v[np.all((v[:, 1:] > 1e-6) & (v[:, 1:] < 8 - 1e-6), axis=1), 0].round(2))
+
+
+def loops(path) -> tuple[float, float]:
+    """The span along x of the contours of a toolpath."""
+    segments = [s for lay in read_3mf(path)["toolpath"]["layers"] for s in lay["segments"]]
+    x = np.concatenate([np.asarray(s["points"])[:, 0] for s in segments if s["type"] == "loop"])
+    return float(x.min()), float(x.max())
 
 
 def test_export_surfaces(tmp_path):
@@ -32,6 +59,39 @@ def test_export_surfaces(tmp_path):
     assert data["unit"] == "millimeter" and len(data["meshes"]) == 1
     image = part.voxelize(voxel_size=0.1)
     assert check_3mf(mg.export(image, tmp_path / "image.3mf")) == []
+
+
+def test_a_solid_of_several_phases_is_one_body(tmp_path):
+    """``solid``: a phase or several, inside one closed surface: none between two phases
+    that touch, even where their interface is at the points of the grid. All the phases:
+    the box."""
+    part, both, box = layers(), [1.0, 4.25], [0.0, 8.0]
+    for solid, planes in ((None, [1.0, 2.25]), (1, [1.0, 2.25]), (2, [2.25, 4.25]),
+                          ((1, 2), both), ([2, 1], both), ((0, 1, 2), box)):  # fmt: skip
+        surface = part_surface(part, voxel_size=0.5, solid=solid)
+        assert is_closed(surface)
+        np.testing.assert_allclose(sides(surface), planes, atol=0.011)
+        voxels = part_surface(part.voxelize(voxel_size=0.5), solid=solid)
+        assert is_closed(voxels) and len(sides(voxels)) == len(planes)
+    file = mg.export(part, tmp_path / "both.stl", voxel_size=0.5, solid=(1, 2))
+    np.testing.assert_allclose(sides(mg.io.read_stl(file)), both, atol=0.011)
+    for wrong, message in ((9, "phase 9"), ((), "solid"), ((8, 9), "no surface")):
+        with pytest.raises(ValueError, match=message):
+            part_surface(part, voxel_size=0.5, solid=wrong)
+
+
+@pytest.mark.parametrize("model", [
+    mg.models.Voronoi(n_cells=20, phase_fractions=(0.4, 0.35, 0.25)),
+    mg.models.DeadLeavesModel(radius=1.5, phase_fractions=(0.4, 0.35, 0.25)),
+])  # fmt: skip
+def test_the_part_of_the_other_structures_is_their_phase_1(model):
+    part = model.generate(mg.Domain(size=8.0, periodic=False), seed=1)
+    assert part.implicit_phases() == [0, 1, 2] and part.solid_phases == (1,)
+    surface, first = (part_surface(part, shape=24, solid=k) for k in (None, 1))
+    assert np.array_equal(surface.vertices, first.vertices)
+    fraction = float(np.mean(part.voxelize(24).data == 1))
+    assert surface.volume() / 8.0**3 == pytest.approx(fraction, rel=0.1)
+    assert printability(part, shape=24).solid_fraction == pytest.approx(fraction)
 
 
 def test_export_beams(tmp_path):
@@ -159,3 +219,31 @@ def test_command(tmp_path, capsys):
     struts = next(f for f in data["findings"] if f["check"] == "struts")
     assert struts["details"]["thin"] == 0
     assert check_3mf(tmp_path / "p.3mf") == []
+
+
+def test_the_solid_checked_is_the_one_written(tmp_path, capsys):
+    """The phase named by ``solid``, or several, is that of the report, of the part and of
+    its toolpath: on the command line, in the options of an export, in a run."""
+    from morphogen.config import load_config
+
+    part, stl, path = layers(), tmp_path / "part.stl", tmp_path / "part.3mf"
+    geometry = mg.io.save_microstructure(part, tmp_path / "layers.json")
+    for solid, lower, upper in (("", 1.0, 2.25), ("2", 2.25, 4.25), ("12", 1.0, 4.25)):
+        args = ["printability", str(geometry), "--process", "mex", "--voxel-size", "0.5",
+                "--output", str(stl), "--toolpath", str(path), "--json"]  # fmt: skip
+        assert cli.main([*args, *(a for k in solid for a in ("--solid", k))]) == 0
+        report = json.loads(capsys.readouterr().out)
+        assert report["solid_fraction"] == pytest.approx((upper - lower) / 8.0, abs=0.5 / 8.0)
+        np.testing.assert_allclose(sides(mg.io.read_stl(stl)), [lower, upper], atol=0.011)
+        first, last = loops(path)
+        assert lower < first < lower + 0.5 and upper - 0.5 < last < upper
+    checks = {"process": "mex", "voxel_size": 0.5, "solid": 2, "checks": ["size"]}
+    write_part(part, stl, voxel_size=0.5, printability=checks)
+    np.testing.assert_allclose(sides(mg.io.read_stl(stl)), [2.25, 4.25], atol=0.011)
+    config = {"model": LAYERS, "domain": {"size": 8.0, "periodic": False, "unit": "mm"},
+              "seed": 1, "printability": checks,
+              "outputs": {"directory": str(tmp_path / "out"), "name": "part",
+                          "toolpath": {"layer": 2.0}}}  # fmt: skip
+    mg.pipeline.run(load_config(config))
+    first, last = loops(tmp_path / "out" / "part_0000_toolpath.3mf")
+    assert 2.25 < first < 2.75 and 3.75 < last < 4.25

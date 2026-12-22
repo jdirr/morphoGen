@@ -1,5 +1,6 @@
 """Stranded structures: helical wires in layers about an axis (models/strand.py)."""
 
+import dataclasses
 import math
 
 import numpy as np
@@ -7,6 +8,9 @@ import pytest
 from scipy.spatial import cKDTree
 
 import morphogen as mg
+from morphogen.analysis.printability import make_printable, printability
+from morphogen.io.printing import part_surface
+from morphogen.mesh.distance import is_closed
 from morphogen.models.base import Microstructure
 from morphogen.models.strand import (
     RopeStructure,
@@ -20,6 +24,7 @@ from morphogen.models.strand import (
     solve_strand,
 )
 from morphogen.morphology import volume_fraction
+from morphogen.printing.toolpaths import toolpath
 
 CROSS = [
     {"wires": 1, "radius": 0.53},
@@ -194,3 +199,57 @@ def test_wire_rope():
     assert WireRope.from_config(model.to_config()) == model
     with pytest.raises(ValueError, match="direction"):
         WireRope(direction="X")
+
+
+THICK = [{"wires": 1, "radius": 0.8}, {"wires": 6, "radius": 0.75, "lay_length": 24.0}]
+THIN = [{"wires": 1, "radius": 0.45}, {"wires": 6, "radius": 0.43, "lay_length": 9.0}]
+
+
+@pytest.mark.parametrize("model", [
+    Strand(layers=THICK),
+    WireRope(strand=THIN, strands=3, core=[{"wires": 1, "radius": 0.4}], lay_length=30.0),
+], ids=["strand", "wire_rope"])  # fmt: skip
+def test_the_part_of_a_strand_is_all_its_wires(model, tmp_path):
+    """Printed or exported as one closed surface, a strand is all its wires, whatever the
+    phases of its layers: its surface, its checks, the part made printable and its toolpath
+    are those of the same strand of one phase (``merge``)."""
+    pytest.importorskip("skimage")
+    domain, shape = mg.Domain(size=8.0, periodic=False, unit="mm"), 32
+    micro = model.generate(domain)
+    merged = dataclasses.replace(model, merge=True).generate(domain)
+    assert micro.solid_phases == tuple(micro.implicit_phases()[1:]) and len(micro.solid_phases) > 1
+    assert merged.solid_phases == (1,)
+    surface, same = part_surface(micro, shape=shape), part_surface(merged, shape=shape)
+    assert is_closed(surface)
+    assert np.array_equal(surface.vertices, same.vertices)
+    assert np.array_equal(surface.faces, same.faces)
+    wires = float(np.mean(micro.voxelize(shape).data > 0))
+    assert surface.volume() / 8.0**3 == pytest.approx(wires, rel=0.05)
+    file = mg.export(micro, tmp_path / "part.stl", shape=shape)
+    assert mg.io.read_stl(file).volume() == pytest.approx(surface.volume(), rel=1e-4)
+    # the voxels and the surface of the checks are those of the same solid
+    report = printability(micro, shape=shape)
+    assert report.solid_fraction == pytest.approx(wires)
+    assert report.surface_area == pytest.approx(surface.area())
+    assert report.to_dict() == printability(merged, shape=shape).to_dict()
+    options = {"voxel_size": 0.25, "fixes": ("trapped",)}
+    fixed = make_printable(micro, "mex", **options).data
+    assert np.array_equal(fixed, make_printable(merged, "mex", **options).data)
+    paths = [toolpath(m, "pbf_lb_m", layer=2.0, resolution=0.1) for m in (micro, merged)]
+    for one, other in zip(paths[0].layers, paths[1].layers, strict=True):
+        assert one.contours and len(one.contours) == len(other.contours)
+        assert all(map(np.array_equal, one.contours, other.contours))
+
+
+def test_the_part_of_a_coated_strand_is_its_wires():
+    """A coating is no part of the solid of the structure that it covers, whose phases are
+    all kept: the wires of a strand, the phase 1 of the other structures."""
+    pytest.importorskip("skimage")
+    domain, strand = mg.Domain(size=8.0, periodic=False), Strand(layers=CROSS[:2])
+    coated = mg.models.Coating(model=strand, thickness=0.3, phase=9).generate(domain, seed=1)
+    assert coated.implicit_phases() == [0, 1, 2, 9] and coated.solid_phases == (1, 2)
+    wires = part_surface(strand.generate(domain), shape=32)
+    assert part_surface(coated, shape=32).volume() == pytest.approx(wires.volume(), rel=0.02)
+    spheres = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.2)
+    coated = mg.models.Coating(model=spheres, thickness=0.3).generate(domain, seed=1)
+    assert coated.implicit_phases() == [0, 1, 2] and coated.solid_phases == (1,)

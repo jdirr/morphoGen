@@ -382,6 +382,8 @@ Nothing is discretized. Every kind implements:
 * `implicit_pieces(depth)`: the smooth pieces of unions of primitives, for meshes that
   follow sharp edges;
 * `contains(points)`: whether points lie in phase 1;
+* `solid_phases`: the phases of the part that it is when it is printed or exported as one
+  closed surface: the phase 1, unless the kind says others (all the wires of a strand);
 * `phases_at(points)`: the phase of any point, those of a periodic box in all its periods:
   by `contains` (the phases 0 and 1), as the phase of the least of `phase_level_sets_at`,
   or by a lookup of its own; the structures without any are read in an image of their

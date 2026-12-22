@@ -403,6 +403,13 @@ class Microstructure(ABC):
         (the structures of more phases, or of others, say theirs)."""
         return [0, 1]
 
+    @property
+    def solid_phases(self) -> tuple[int, ...]:
+        """The phases of the part that the structure is when it is printed or exported as one
+        closed surface (:mod:`morphogen.io.printing`): the phase 1 (the structures whose
+        solid has several phases say theirs)."""
+        return (1,)
+
     def phase_level_set(
         self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
     ) -> VoxelImage:

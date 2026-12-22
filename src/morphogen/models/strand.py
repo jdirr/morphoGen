@@ -1030,6 +1030,11 @@ class StrandStructure(Microstructure):
         return [0, *sorted(set(self.wire_phases()))]
 
     @property
+    def solid_phases(self) -> tuple[int, ...]:
+        """All the wires, whatever their phases."""
+        return tuple(self.implicit_phases()[1:])
+
+    @property
     def phase_names(self) -> dict[int, str]:
         if self.model is not None:
             return dict(self.model.active_phases())

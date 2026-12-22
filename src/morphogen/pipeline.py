@@ -930,8 +930,8 @@ def _printability(micro, cfg: RunConfig, stem: str, outdir: Path):
 def _printing_files(micro, cfg: RunConfig, stem: str, outdir: Path, fixed=None) -> dict:
     """The printing files of a realization: its struts as a 3MF beam lattice
     (``outputs.beams``: ``<stem>_beams.3mf``) and its toolpath (``outputs.toolpath``:
-    ``<stem>_toolpath.3mf``, of the part made printable when there is one, by the process of
-    the section ``printability`` unless another is named)."""
+    ``<stem>_toolpath.3mf``, of the part made printable when there is one, of the solid and
+    by the process of the section ``printability`` unless others are named)."""
     out = cfg.outputs
     values: dict = {}
     unit = micro.domain.unit or "mm"
@@ -942,9 +942,11 @@ def _printing_files(micro, cfg: RunConfig, stem: str, outdir: Path, fixed=None) 
     if out.toolpath is not None:
         from morphogen.printing.toolpaths import toolpath
 
-        options = dict(out.toolpath)
-        name = (options.pop("process", None) or (cfg.printability or {}).get("process")
-                or "pbf_lb_m")  # fmt: skip
+        checked = cfg.printability or {}
+        options = {"solid": checked.get("solid"), **out.toolpath}
+        name = options.pop("process", None) or checked.get("process") or "pbf_lb_m"
+        if fixed is not None:  # its solid is the phase 1 of its image
+            options["solid"] = None
         path = toolpath(fixed if fixed is not None else micro, name, unit=unit, **options)
         path.write(outdir / f"{stem}_toolpath.3mf")
         values["printability.toolpath_layers"] = len(path.layers)
