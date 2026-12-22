@@ -108,8 +108,11 @@ class Specimen:
         if self.kind not in KINDS:
             raise ValueError(f"specimen kind: one of {KINDS}")
         for name in ("length", "width", "thickness", "element"):
-            if not getattr(self, name) > 0:
+            if not 0 < getattr(self, name) < math.inf:
                 raise ValueError(f"specimen: {name} must be positive")
+        for name in ("grip_width", "grip_length", "radius"):
+            if not math.isfinite(getattr(self, name)):
+                raise ValueError(f"specimen: {name} must be finite")
         if self.kind == "dogbone":
             if not self.grip_width > self.width:
                 raise ValueError("specimen: grip_width > width")

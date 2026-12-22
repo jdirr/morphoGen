@@ -11,7 +11,7 @@ import pytest
 
 import morphogen as mg
 from morphogen import units
-from morphogen.config import load_config
+from morphogen.config import ConfigError, load_config
 from morphogen.io import cad, printing, rhino
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.pipeline import run
@@ -273,6 +273,17 @@ def test_files_in_several_units(caplog):
         load_config(configuration(unit, voxels={"shape": 8}, outputs=outputs))
         said = [r.getMessage() for r in caplog.records]
         assert len(said) == (unit != "um") and all("outputs.beams in mm" in text for text in said)
+
+
+def test_the_limits_of_a_process_need_a_known_unit():
+    """An unknown unit of a part is refused when the file is read, where the limits of a process
+    need its metres: it stopped the run after the generation. The measures alone take any."""
+    for unit, given in (("px", {}), ("mm", {"unit": "px"}), ("mm", {"unit": 5})):
+        with pytest.raises(ConfigError, match=r"printability\.unit: one of m, dm, .* got ('px'|5)"):
+            load_config(configuration(unit, printability={"process": "mex", **given}))
+        load_config(configuration(unit, voxels={"shape": 8}, printability=given))
+    empty = {**configuration(), "domain": {"size": 4.0, "unit": None}}  # (a key without a value)
+    assert load_config(empty).domain.unit == ""
 
 
 # -- the same results in every unit ----------------------------------------------------------

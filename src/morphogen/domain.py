@@ -48,7 +48,7 @@ class Domain:
         object.__setattr__(self, "size", as_triplet(self.size, "domain.size", positive=True))
         object.__setattr__(self, "origin", as_triplet(self.origin, "domain.origin"))
         object.__setattr__(self, "periodic", bool(self.periodic))
-        object.__setattr__(self, "unit", str(self.unit))
+        object.__setattr__(self, "unit", "" if self.unit is None else str(self.unit))
 
     @classmethod
     def cube(cls, length: float, *, periodic: bool = True, origin=(0.0, 0.0, 0.0), unit: str = ""):

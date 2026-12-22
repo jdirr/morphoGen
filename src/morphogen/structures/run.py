@@ -88,6 +88,7 @@ their differences with those of morphoGen (``calculix``).
 from __future__ import annotations
 
 import json
+import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -377,13 +378,14 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
     transient = _optional(where, spec.get("transient"))
     if transient is not None:
         _check_keys(where, transient, TRANSIENT, {"duration", "steps"})
+        transient = {k: v for k, v in transient.items() if v is not None}  # (None: the default)
         nodal = not np.isscalar(transient.get("initial", 0.0))
         if nodal:  # (one per node)
             transient["initial"] = _floats(f"{where}.initial", transient["initial"])
         others = ["initial"] if nodal else []
         transient = _numbers(where, transient, ThermalProblem.transient, *others)
-        if not (transient["duration"] > 0 and transient["steps"] >= 1):
-            raise ConfigError(f"{where}: a positive duration, one step or more")
+        if not (0 < transient["duration"] < math.inf and transient["steps"] >= 1):
+            raise ConfigError(f"{where}: a finite positive duration, one step or more")
         if not 0.5 <= transient.get("theta", 1.0) <= 1.0:
             raise ConfigError(f"{where}.theta: between 0.5 (Crank-Nicolson) and 1 (backward Euler)")
     stresses = bool(spec.get("stresses", True))

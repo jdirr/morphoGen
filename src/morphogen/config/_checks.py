@@ -24,7 +24,7 @@ def _check_keys(section: str, data: dict, allowed: set, required: set = frozense
     unknown = sorted(set(data) - allowed)
     if unknown:
         raise ConfigError(f"{section}: unknown keys {unknown}; allowed: {sorted(allowed)}")
-    missing = sorted(required - set(data))
+    missing = sorted(k for k in required if data.get(k) is None)  # (or without a value)
     if missing:
         raise ConfigError(f"{section}: missing keys {missing}")
 

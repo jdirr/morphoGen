@@ -1257,7 +1257,8 @@ def check_shape(spec: dict) -> tuple[str, dict, list[dict]]:
         if not isinstance(given, dict):
             raise ValueError(f"{where}: a mapping of {', '.join(sorted(needed | others))}, "
                              f"got {given!r}")  # fmt: skip
-        unknown, missing = sorted(set(given) - needed - others), sorted(needed - set(given))
+        unknown = sorted(set(given) - needed - others)
+        missing = sorted(k for k in needed if given.get(k) is None)
         if unknown:
             raise ValueError(f"{where}: unknown keys {unknown}; allowed: "
                              f"{sorted(needed | others)}")  # fmt: skip
@@ -1285,7 +1286,9 @@ def check_shape(spec: dict) -> tuple[str, dict, list[dict]]:
         return out
 
     spec = dict(spec)
-    holes = list(spec.pop("holes", None) or [])
+    holes = spec.pop("holes", None) or []
+    if not isinstance(holes, (list, tuple)):
+        raise ValueError(f"part.holes: a list of holes, got {holes!r}")
     if len(spec) != 1 or not set(spec) <= set(SHAPES):
         raise ValueError(f"part: one shape of {', '.join(SHAPES)} (and holes), got "
                          f"{sorted(spec)}")  # fmt: skip

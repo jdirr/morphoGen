@@ -38,7 +38,7 @@ import numpy as np
 from scipy.sparse import linalg as splinalg
 
 from morphogen import stopping
-from morphogen._utils import read_numbers
+from morphogen._utils import check_positive, read_numbers
 from morphogen.laser.mechanics import Membrane, TensileResult, curve_measures, tensile_test
 from morphogen.laser.specimen import QuadMesh, Specimen
 
@@ -59,8 +59,8 @@ def graded(
     growing by ``growth`` to ``element`` away from them (uniform without focus); or
     uniform elements of ``fine`` over ``box = (lo, hi)`` (on the grid of the first
     focus inside it), growing away from its ends."""
-    if not b > a:
-        raise ValueError("graded: b > a")
+    if not -math.inf < a < b < math.inf:
+        raise ValueError("graded: b > a, finite")
     if box is not None and fine is not None:
         lo, hi = max(float(box[0]), a), min(float(box[1]), b)
         anchor = next((float(f) for f in focus if lo <= f <= hi), lo)
@@ -157,7 +157,7 @@ def ct_mesh(
     y1)`` (``x0 ≤ x ≤ x1``, ``|y| ≤ y1``: the paths of a growing crack). Sets:
     ``upper_pin`` and ``lower_pin`` (the halves of the pin holes the pins bear on),
     ``mouth_upper`` and ``mouth_lower`` (the crack mouth); points: ``tip``."""
-    W = float(width)
+    W = check_positive(width, "ct: width")
     a = float(crack) * W
     if not 0.2 * W <= a <= 0.8 * W:
         raise ValueError("ct: 0.2 <= a/W <= 0.8")
@@ -246,7 +246,7 @@ def l_mesh(
     re-entrant corner at ``(arm, arm)``. Sets: ``top`` (``y = size``, held), ``tip``
     (``x = size``, loaded)."""
     L, b = float(size), float(arm)
-    if not 0 < b < L:
+    if not 0 < b < L < math.inf:
         raise ValueError("l-plate: 0 < arm < size")
     xs = graded(0.0, L, element, focus=(b,), fine=fine, growth=growth)
     nodes, quads = _tensor(xs, xs)

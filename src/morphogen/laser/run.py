@@ -180,7 +180,7 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         case.laser_treatment()  # (made, not applied: its kind, its alloying)
     except ConfigError:
         raise
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ConfigError(f"laser_sheet: {exc}") from None
     compare = _mapping("laser_sheet.compare", sec.get("compare"))
     for name, pat in compare.items():
@@ -268,7 +268,7 @@ def _refusal(case: SheetCase, values: dict) -> str | None:
     """Why the case does not take values of its parameters, None when it does."""
     try:
         case.with_values(values)
-    except (TypeError, ValueError, KeyError, IndexError) as exc:
+    except (TypeError, ValueError, OverflowError, LookupError) as exc:
         return str(exc)
     return None
 
@@ -292,7 +292,7 @@ def _checked_cellular(cel: dict, case: SheetCase) -> dict:
         for key in keys:
             if values.get(key) is not None:
                 values[key] = read(f"{section}.{key}", values[key])
-            else:  # (its default)
+            elif key != "min_width":  # (its default; null, 0: any width)
                 values.pop(key, None)
     if cel.get("fracture_radius"):  # (null, 0: that of each point)
         cel["fracture_radius"] = _float("cellular.fracture_radius", cel["fracture_radius"])
@@ -304,7 +304,7 @@ def _checked_cellular(cel: dict, case: SheetCase) -> dict:
             grid.orbits(cel["symmetry"], cel.get("period"))
     except ConfigError:
         raise
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ConfigError(f"cellular: {exc}") from None
     return cel
 
@@ -321,7 +321,7 @@ def _part(section: str, kind, spec):
     """An object of a part of the section ``laser_sheet`` (``kind.from_config``)."""
     try:
         return kind.from_config(spec)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ConfigError(f"laser_sheet.{section}: {exc}") from None
 
 

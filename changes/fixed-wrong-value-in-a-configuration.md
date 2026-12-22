@@ -7,9 +7,10 @@ wrong value in the same way (`hyperelasticity.lock: expected a number, got 'stif
 `could not convert string to float`). The numbers are checked when the file is read, not when
 they are used: the `steps` of the certification of a design against fracture stopped the run once
 the design was found, the `resolution` of a filled part once the part was solved, the shape of the
-`voxels` when the image was computed.
+`voxels` when the image was computed, an unknown unit of `printability` once the structure was made.
 
-A whole number may have a point (`64.0` voxels), but `2.7` is no longer cut to 2 where a whole
-number is expected, nor `true` read as 1. `false` puts off an optional section, and `.inf` still
-means no limit where a limit is expected. A parameter that a model needs is missing when its value
-is empty (`radius:` without a number was accepted, and the generation failed).
+`64.0` voxels are 64, which stopped the run, but `2.7` is no longer cut to 2 where a whole number
+is expected, nor `true` read as 1. `false` puts off an optional section, and `.inf` still means no
+limit where a limit is expected. A key that is needed is missing when its value is empty (`radius:`
+without a number was accepted, and the generation failed), and an empty `unit:` of the domain is no
+unit (it was one named None).

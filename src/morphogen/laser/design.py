@@ -616,8 +616,8 @@ class Parameter:
     integer: bool = False
 
     def __post_init__(self):
-        if not self.high > self.low:
-            raise ValueError(f"parameter {self.name}: high > low")
+        if not -math.inf < self.low < self.high < math.inf:
+            raise ValueError(f"parameter {self.name}: two finite numbers, high > low")
 
     def value(self, u: float):
         v = self.low + float(np.clip(u, 0.0, 1.0)) * (self.high - self.low)

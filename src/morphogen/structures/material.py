@@ -75,7 +75,10 @@ def rotation_matrix(spec=None) -> np.ndarray:
     if isinstance(spec, dict):
         keys = set(spec)
         if keys == {"euler"}:
-            return euler_to_matrix(as_numbers(spec["euler"], "rotation.euler"))[0]
+            angles = as_numbers(spec["euler"], "rotation.euler")
+            if angles.size != 3:
+                raise ValueError("rotation.euler: the three angles phi1, Phi and phi2")
+            return euler_to_matrix(angles)[0]
         if keys == {"axis", "angle"}:
             axis = as_numbers(spec["axis"], "rotation.axis")
             if axis.shape != (3,) or not np.linalg.norm(axis) > 0:

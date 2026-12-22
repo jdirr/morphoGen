@@ -139,11 +139,12 @@ def _places(data, at=()):
         yield from _places(value, (*at, key))
 
 
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # (of the infinite values that are read)
 @pytest.mark.parametrize("kind", LOADERS)
 def test_a_wrong_value_is_refused_by_name(kind, tmp_path):
-    """Every key of every template, given in turn one of the values of WRONG: a
-    configuration, or a :class:`ConfigError` that names the key or its section.
-    ``domain: 5`` or ``analysis: true`` ended in a TypeError of ``dict``."""
+    """Every key of every template, without a value, infinite, and given in turn one of the
+    values of WRONG: a configuration, or a :class:`ConfigError` that names the key or its
+    section. ``domain: 5`` or ``analysis: true`` ended in a TypeError of ``dict``."""
     load, turn, seen, refused = LOADERS[kind][0], itertools.cycle(WRONG), set(), 0
     for name, data in _configurations(kind):
         model = data["model"]["type"] if kind == "model" else None
@@ -152,18 +153,18 @@ def test_a_wrong_value_is_refused_by_name(kind, tmp_path):
             if (shape, model if place[0] == "model" else None) in seen:
                 continue  # the same key of another template
             seen.add((shape, model if place[0] == "model" else None))
-            value = next(turn)
-            where = f"{name}: {'.'.join(map(str, place))} = {value!r}"
-            try:
-                load(_with(data, place, value), base_dir=tmp_path)
-            except ConfigError as exc:
-                refused += 1
-                names = [str(key) for key in place if not isinstance(key, int)]
-                # a section without a value is one that is not given
-                assert value is None or any(n in str(exc) for n in names), f"{where}: {exc}"
-            except Exception as exc:
-                pytest.fail(f"{where}: {type(exc).__name__}: {exc}")
-    assert refused > len(seen) / 3
+            for value in (next(turn), None, math.inf):
+                where = f"{name}: {'.'.join(map(str, place))} = {value!r}"
+                try:
+                    load(_with(data, place, value), base_dir=tmp_path)
+                except ConfigError as exc:
+                    refused += 1
+                    names = [str(key) for key in place if not isinstance(key, int)]
+                    # a section without a value is one that is not given
+                    assert value is None or any(n in str(exc) for n in names), f"{where}: {exc}"
+                except Exception as exc:
+                    pytest.fail(f"{where}: {type(exc).__name__}: {exc}")
+    assert refused > len(seen)
 
 
 #: The names of a configuration that are those of its author, or of a library that is not here
@@ -316,6 +317,10 @@ def test_sections_left_out_and_limits_without_end(tmp_path):
     for value in (False, None):  # (the fields of the cells are computed without the key)
         off = load_structure_config(_with(part, ("structure", "local"), value), base_dir=tmp_path)
         assert off.local is None
+    cells = dict(_configurations("laser_sheet"))["laser_cells"]
+    for value in (None, 0):  # (any width; by default, that of a spot of two cells)
+        any_width = load_laser_config(_with(cells, ("cellular", "min_width"), value))
+        assert not any_width.cellular.get("min_width", 2)
 
 
 def test_parameters_of_a_sheet_that_hold_together(tmp_path):

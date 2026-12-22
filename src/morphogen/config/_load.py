@@ -23,7 +23,7 @@ from morphogen.config._studies import _rve
 from morphogen.config._views import _visualization
 from morphogen.domain import Domain
 from morphogen.models.base import get_model, model_from_config
-from morphogen.units import known_unit, length_unit
+from morphogen.units import SYMBOLS, known_unit, length_unit
 
 log = logging.getLogger("morphogen")
 
@@ -49,8 +49,14 @@ def _model_units(model, domain_unit: str):
 def _one_unit(outputs: OutputSpec, printability: dict | None, domain: Domain) -> None:
     """A warning when the files of the parts of a run are in several units: those of the
     options ``outputs.surface.unit`` and ``printability.unit`` for the surfaces and the part
-    made printable, that of the domain (else mm) for the struts and the toolpath."""
+    made printable, that of the domain (else mm) for the struts and the toolpath. The limits of
+    a process need a unit that is known."""
     own = domain.unit or "mm"
+    if printability is not None and printability.get("process") is not None:
+        unit = printability.get("unit") or own
+        if known_unit(unit) is None:
+            raise ConfigError(f"printability.unit: one of {', '.join(SYMBOLS)}, for the limits of "
+                              f"a process, got {unit!r} (default: domain.unit)")  # fmt: skip
     files = {}
     if set(outputs.surface) - {"stl"}:
         files["outputs.surface"] = outputs.surface_unit

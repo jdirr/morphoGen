@@ -511,7 +511,7 @@ class LatticeStructure:
             factor = np.maximum(1.0 + float(cv) * rng.standard_normal(self.n_struts), 0.1)
             out.scatter = self.scatter * factor
             return out._noted({"random_radii": {"cv": float(cv)}})
-        if low is None or high is None or not 0 < float(low) <= float(high):
+        if low is None or high is None or not 0 < float(low) <= float(high) < np.inf:
             raise ValueError("random_radii: 0 < low <= high, or cv")
         cols = self._family_columns(families)
         draw = rng.uniform(float(low), float(high), size=(self.n_cells, len(cols)))
