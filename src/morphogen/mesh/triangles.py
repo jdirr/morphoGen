@@ -656,7 +656,7 @@ def section_mesh(micro, *, size: float, min_size: float | None = None,
                 "Edges": edges, "Edges_refs": edge_refs}  # fmt: skip
         for step, (phase, values) in enumerate(fields):
             refs = REF_PHASE + rest, REF_PHASE + phase
-            if several:  # (MMG refuses the lines of more than two phases that meet at a point)
+            if len(fields) > 1:  # (MMG refuses the lines of more than two phases that meet)
                 at = values.ravel() if step == 0 else _linear_values(values, lower, upper,
                                                                      mesh["Vertices"])  # fmt: skip
                 mesh = _cut_triangles(mesh, at, *refs)

@@ -261,6 +261,21 @@ def test_sections_of_several_phases():
 
 
 @needs_mmg2d
+def test_sections_of_two_phases_whatever_their_numbers(monkeypatch):
+    """A section of the phases 1 and 2 alone has no point where more than two meet: it is cut
+    by the level set of mmg2d, as that of the phases 0 and 1."""
+    model = model_from_config(
+        {"type": "steel", "grain_size": 1.0, "fractions": {"ferrite": 0.5, "pearlite": 0.5},
+         "colony_size": 0.5, "interlamellar_spacing": 0.2, "cementite_fraction": 0.3}
+    )  # fmt: skip
+    steel = model.generate(mg.Domain.cube(2.0, periodic=True), seed=1)
+    assert list(steel.implicit_phases()) == [1, 2]
+    monkeypatch.setattr("morphogen.mesh.triangles._cut_triangles", None)
+    mesh = section_mesh(steel, size=0.1)
+    assert set(mesh.phase) == {1, 2} and mesh.areas().sum() == pytest.approx(4.0, rel=1e-9)
+
+
+@needs_mmg2d
 def test_spheres_in_aggregates_of_another_phase(tmp_path):
     """Spheres (phase 1) and the aggregates around them (phase 2) are no union of spheres
     alone: their section holds both, of the areas of the discs, and a Gmsh script of the

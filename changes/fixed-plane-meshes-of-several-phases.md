@@ -4,4 +4,4 @@ phases, osteons, textiles, chocolate...). Each phase is now cut against those no
 only, as the exact meshes of volumes are, in the plane and on the background grid of volumes
 (`method: grid` of `mesh`, and what replaces an exact mesh that fails): the last phase no
 longer appears in slivers between the others, nor where it is not. The meshes of the structures
-of phases 0 and 1 are the same.
+of two phases are the same.
