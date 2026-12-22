@@ -3069,20 +3069,26 @@ morphogen.homogenization.materials.voigt_to_tensor4(d)
 morphogen.homogenization.materials.young_poisson(bulk, shear)
 morphogen.homogenization.mesh_flow.DIRECT_LIMIT
 morphogen.homogenization.mesh_flow.mesh_permeability(mesh, materials=None, *, pores=None, viscosity=1.0, solver='auto', tol=1e-08, maxiter=None, fields=False, axes=(0, 1, 2))
+morphogen.homogenization.mfront.COMPATIBILITY_MODE
+morphogen.homogenization.mfront.FALLBACK_CXXFLAGS
 morphogen.homogenization.mfront.INSTALL
 morphogen.homogenization.mfront.MFrontBehaviour(library=None, source=None, behaviour=None, material_properties=(), parameters=(), external_state_variables=(), temperature=293.15, plastic_strain=None)
 morphogen.homogenization.mfront.MFrontBehaviour.from_config(cls, spec)
 morphogen.homogenization.mfront.MFrontBehaviour.to_config(self)
-morphogen.homogenization.mfront.MFrontLaw(spec, behaviour, finite, n_grad, n_force, n_isv, identity=<factory>, p_offset=None, elastic_offset=None, orthotropic=False, symmetric=False)
+morphogen.homogenization.mfront.MFrontLaw(spec, behaviour, finite, n_grad, n_force, n_isv, identity=<factory>, p_offset=None, elastic_offset=None, orthotropic=False, symmetric=False, tfel=None, compatibility_mode=None)
 morphogen.homogenization.mfront.MFrontLaw.width
 morphogen.homogenization.mfront.MFrontPoints(laws, kind, pmat, point_mat, rotations, finite, threads=None, symmetric=True)
 morphogen.homogenization.mfront.MFrontPoints.integrate(self, grads, dtemp, dt, old, new, stress, tangent)
 morphogen.homogenization.mfront.MFrontPoints.integrate_compact(self, grads, dtemp, dt, old, new, stress, tangent)
 morphogen.homogenization.mfront.available()
-morphogen.homogenization.mfront.compile_mfront(source, *, directory=None)
+morphogen.homogenization.mfront.broken_compiler_flags(exe=None)
+morphogen.homogenization.mfront.compile_mfront(source, *, directory=None, compatibility_mode='5.2.0', configuration=None)
+morphogen.homogenization.mfront.declared_compatibility_mode(library, behaviour)
 morphogen.homogenization.mfront.declared_symmetric(library, behaviour)
 morphogen.homogenization.mfront.info()
 morphogen.homogenization.mfront.load_behaviour(spec, *, finite)
+morphogen.homogenization.mfront.stress_free_expansion(source)
+morphogen.homogenization.mfront.tfel_version(exe=None)
 morphogen.homogenization.micromagnetics.ANISOTROPIES
 morphogen.homogenization.micromagnetics.BOLTZMANN
 morphogen.homogenization.micromagnetics.Dynamics(times, means, final, frame_times, states=<factory>)
@@ -3382,6 +3388,7 @@ morphogen.homogenization.poroelastic.undrained(stiffness, biot, biot_modulus, po
 morphogen.homogenization.porous.CRITERIA
 morphogen.homogenization.porous.ELLIPTIC
 morphogen.homogenization.porous.GURSON
+morphogen.homogenization.porous.HILL_MARKER
 morphogen.homogenization.porous.MAX_ISOTROPIC
 morphogen.homogenization.porous.MAX_KINEMATIC
 morphogen.homogenization.porous.MAX_TABLE
@@ -3403,7 +3410,7 @@ morphogen.homogenization.porous.P_Q2
 morphogen.homogenization.porous.P_Q3
 morphogen.homogenization.porous.P_QR
 morphogen.homogenization.porous.P_SIGMA1
-morphogen.homogenization.porous.PorousPlasticity(criterion, yield_stress, porosity=0.0, hardening=0.0, isotropic=(), viscosity=None, exponent=None, q1=1.5, q2=1.0, q3=None, effective=(), fc=None, fF=None, sigma1=None, D=None, C=1.0, F=0.0, nucleation=None, kinematic=())
+morphogen.homogenization.porous.PorousPlasticity(criterion, yield_stress, porosity=0.0, hardening=0.0, isotropic=(), viscosity=None, exponent=None, q1=1.5, q2=1.0, q3=None, effective=(), fc=None, fF=None, sigma1=None, D=None, C=1.0, F=0.0, nucleation=None, kinematic=(), hill=None)
 morphogen.homogenization.porous.PorousPlasticity.from_config(cls, spec)
 morphogen.homogenization.porous.PorousPlasticity.params(self, lam, mu)
 morphogen.homogenization.porous.PorousPlasticity.to_config(self)
@@ -3414,6 +3421,7 @@ morphogen.homogenization.porous.STATE_FG
 morphogen.homogenization.porous.STATE_FN
 morphogen.homogenization.porous.STATE_P
 morphogen.homogenization.porous.STATE_SSTAR
+morphogen.homogenization.porous.anisotropy_factor(hill)
 morphogen.homogenization.porous.porosity(state, params, pmat)
 morphogen.homogenization.porous.state_width(n_kinematic=0)
 morphogen.homogenization.postprocess.NOTATION
@@ -4238,7 +4246,7 @@ morphogen.io.meshes.write_vtu_tri(path, mesh, cell_data=None, point_data=None, *
 morphogen.io.metaimage.read_mhd(path)
 morphogen.io.metaimage.write_mhd(path, image, *, compress=False)
 morphogen.io.mfront.ABAQUS_AXES
-morphogen.io.mfront.UserBehaviour(source, name, orthotropic, properties, internal_variables, strain_measure=None, abaqus_axes=False)
+morphogen.io.mfront.UserBehaviour(source, name, orthotropic, properties, internal_variables, strain_measure=None, abaqus_axes=False, expansion=None)
 morphogen.io.mfront.identifier(name)
 morphogen.io.mfront.mfront_brick(material, kinematics='small')
 morphogen.io.mfront.mfront_source(material, name, *, kinematics='small', elastic_properties=False)
@@ -10922,6 +10930,21 @@ morphogen.validation.redenbach.fit_foam(moments, law, *, means_only=False, steps
 morphogen.validation.redenbach.model_moments(law, fraction, c)
 morphogen.validation.redenbach.polynomial(law, characteristic, fraction, c)
 morphogen.validation.redenbach.scale_free(law, fraction, c)
+morphogen.validation.tfel_mean_field.COPPER
+morphogen.validation.tfel_mean_field.Case(name, difference, tolerance, morphogen, tfel, seconds)
+morphogen.validation.tfel_mean_field.Case.passed
+morphogen.validation.tfel_mean_field.Case.summary(self)
+morphogen.validation.tfel_mean_field.HASHIN_SHTRIKMAN
+morphogen.validation.tfel_mean_field.TOLERANCES
+morphogen.validation.tfel_mean_field.available()
+morphogen.validation.tfel_mean_field.copper(euler=(30.0, 40.0, 50.0))
+morphogen.validation.tfel_mean_field.cross_check(*, quick=False)
+morphogen.validation.tfel_mean_field.from_tfel(tensor)
+morphogen.validation.tfel_mean_field.hashin_shtrikman_bounds(cases=None)
+morphogen.validation.tfel_mean_field.hill_tensors(aspects=(0.2, 1.0, 5.0), *, euler=(30.0, 40.0, 50.0), max_iterations=20)
+morphogen.validation.tfel_mean_field.self_consistent_polycrystals(n_grains=6, aspects=(1.0, 3.0), *, seed=3, axis=2)
+morphogen.validation.tfel_mean_field.tfel_version()
+morphogen.validation.tfel_mean_field.to_tfel(stiffness)
 morphogen.validation.wing_box.BEND_TWIST
 morphogen.validation.wing_box.BRACKETS
 morphogen.validation.wing_box.BoxSection(mesh, wall, ply, angle, axes)

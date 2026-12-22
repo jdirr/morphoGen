@@ -1290,6 +1290,8 @@ def write_zmat(material, path=None, *, title: str = "", digits: int | None = Non
     if porous is not None:
         if m.expansion is not None:
             raise ValueError("zmat: porous_plastic without a thermal strain")
+        if porous.hill is not None:
+            raise ValueError("zmat: porous_plastic of a Hill matrix is not written (MFront is)")
         lines += ["***material", "   *initialize_variable", f"      f {real(porous.porosity)}",
                   "***behavior porous_plastic"]  # fmt: skip
     else:

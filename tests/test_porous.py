@@ -641,3 +641,118 @@ def test_kinematic_tangents_and_jacobian_against_differences():
                 assert np.max(np.abs(mine - theirs) / rows) < 1e-5
             checked += 1
     assert checked > 20
+
+
+#: Hill's coefficients of a matrix (11, 22, 33, 12, 23, 31), all distinct
+HILL = (1.3, 0.8, 1.1, 0.7, 1.25, 0.9)
+#: a triaxial path with shears, which grows the porosity
+TRIAXIAL = [np.array([2.5, 1.8, 1.2, 1.0, -0.6, 0.8]) * 1e-3 * k for k in range(1, 13)]
+
+
+def test_hill_matrix_limits():
+    """A Hill matrix: its coefficients all 1 give the update of the isotropic potentials
+    (stresses, internal variables, tangents) along a triaxial path with shears; at f = 0
+    without nucleation, Hill's plasticity of the same coefficients along a path of strains
+    and shears; Benzerga & Besson's factor of von Mises's matrix is 2."""
+    from morphogen.homogenization.porous import HILL_MARKER, P_KIN, P_NKIN, anisotropy_factor
+
+    for spec in (GTN, FOAM, {**GTN, "norton": {"K": 50.0, "n": 5.0}}):
+        iso = PorousPlasticity.from_config({**spec, "hardening": 500.0})
+        unit = PorousPlasticity.from_config({**spec, "hardening": 500.0, "hill": {}})
+        par = unit.params(LAM, MU)
+        assert par[P_NKIN] == HILL_MARKER and np.all(par[P_KIN : P_KIN + 6] == 1.0)
+        _, a = _kernel_path(iso, TRIAXIAL)
+        _, b = _kernel_path(unit, TRIAXIAL)
+        for (sa, va, ta), (sb, vb, tb) in zip(a, b, strict=True):
+            assert np.allclose(sb, sa, rtol=0, atol=1e-10 * np.abs(sa).max())
+            assert np.allclose(vb[:10], va[:10], rtol=1e-9, atol=1e-13)
+            assert np.allclose(tb, ta, rtol=0, atol=1e-9 * np.abs(ta).max())
+        assert b[-1][1][7] > 0.0  # the porosity grew
+    strains = {"11": [0, 0.01, -0.005], "22": [0, -0.003, 0.0], "33": [0, -0.004, 0.002],
+               "23": [0, 0.004, 0.004], "31": [0, 0.002, 0.0],
+               "12": [0, -0.001, 0.003]}  # fmt: skip
+    path = {"times": [0, 1, 2], "increments": [10, 10], "strain": strains}
+    dense = Material(young=E, poisson=NU, porous_plasticity={**GTN, "porosity": 0.0, "hill": HILL})
+    hill = Material(young=E, poisson=NU, plasticity=Plasticity(yield_stress=300.0, hill=HILL))
+    a, b = simulate_point(hill, path), simulate_point(dense, path)
+    assert np.allclose(b.stress, a.stress, rtol=0, atol=1e-10 * np.abs(a.stress).max())
+    assert np.allclose(b.plastic, a.plastic, rtol=0, atol=1e-10 * np.abs(a.plastic).max())
+    assert anisotropy_factor((1.0,) * 6) == pytest.approx(2.0, rel=1e-15)
+    assert anisotropy_factor(HILL) != pytest.approx(2.0)
+
+
+@pytest.mark.parametrize("spec", [
+    {**GTN, "nucleation": {"type": "constant", "A": 0.02}, "fc": 0.05, "fF": 0.2},
+    {**GTN, "norton": {"K": 50.0, "n": 5.0}},
+    {**FOAM, "yield": 200.0},
+], ids=["gtn", "viscous", "elliptic"])  # fmt: skip
+def test_hill_matrix_tangent_against_differences(spec):
+    """The consistent tangent of a Hill matrix (whole, not symmetrized) against the
+    central differences of the stress, along a path that grows the porosity: GTN with
+    nucleation and coalescence, viscous, and the elliptic criterion."""
+    from morphogen.homogenization.porous import _porous_update, _porous_work
+
+    pp = PorousPlasticity.from_config({**spec, "hardening": 500.0, "isotropic": [[80.0, 15.0]],
+                                       "hill": HILL})  # fmt: skip
+    par = pp.params(LAM, MU)
+    old = np.zeros(state_width(0))
+    worst = 0.0
+    for eps in TRIAXIAL:
+        new, sig, tan = np.zeros_like(old), np.zeros(6), np.zeros((6, 6))
+        assert _porous_update(par, eps, np.zeros(6), 0.1, old, new, sig, tan, _porous_work(),
+                              False) == 0  # fmt: skip
+        diff = np.zeros((6, 6))
+        for j in range(6):
+            for sign in (1.0, -1.0):
+                step = eps.copy()
+                step[j] += sign * 1e-7
+                out, s2 = np.zeros_like(old), np.zeros(6)
+                assert _porous_update(par, step, np.zeros(6), 0.1, old, out, s2,
+                                      np.zeros((6, 6)), _porous_work(), False) == 0  # fmt: skip
+                diff[:, j] += sign * s2 / 2e-7
+        worst = max(worst, np.abs(diff - tan).max() / np.abs(tan).max())
+        old = new
+    assert worst < 1e-7
+    assert old[6] > 0.05 and pp.porosity + old[7] + old[8] > pp.porosity
+
+
+def test_hill_matrix_solvers_configurations_and_refusals():
+    """Homogeneous voxels (FFT) and elements (finite elements) of a porous Hill matrix
+    follow their material point in small and finite strains; the matrix is anisotropic
+    (tensions along 1 and 2 differ); its configuration round-trips; Rousselier's criterion,
+    kinematic hardening, Z-mat's files and morphoGen's kernel in MFront sources refuse it,
+    and so does the GPU."""
+    from morphogen.homogenization.zmat import write_zmat
+    from morphogen.io.mfront import mfront_source
+
+    m = Material(young=E, poisson=NU, porous_plasticity={**GTN, "hardening": 500.0,
+                                                         "hill": HILL})  # fmt: skip
+    path = {"times": [0, 1, 2], "increments": [6, 6], "strain": {"11": [0.01, -0.004]},
+            "stress": {"12": [60, -60]}}  # fmt: skip
+    image = VoxelImage(np.zeros((2, 2, 3), dtype=np.uint8))
+    for kinematics in ("small", "finite"):
+        ref = simulate_point(m, path, kinematics=kinematics)
+        scale = np.abs(ref.stress).max()
+        res = NonlinearFFTProblem(image, {0: m}, kinematics=kinematics).run(path)
+        assert np.allclose(res.stress, ref.stress, rtol=0, atol=2e-6 * scale)
+        mesh = box_mesh((1, 1, 1), perturb=0.2)
+        res = NonlinearFEProblem(mesh, {0: m}, "periodic", kinematics=kinematics).run(path)
+        assert np.allclose(res.stress, ref.stress, rtol=0, atol=2e-6 * scale)
+        assert res.porosity[-1] == pytest.approx(ref.porosity[-1], rel=1e-6)
+    along = [simulate_point(m, {"times": [0, 1], "increments": 10, "strain": {c: [0, 0.02]}})
+             for c in ("11", "22")]  # fmt: skip
+    assert abs(along[0].stress[-1, 0] / along[1].stress[-1, 1] - 1.0) > 0.05
+    back = Material.from_config(m.to_config())
+    assert back == m and back.porous_plasticity.hill == HILL
+    with pytest.raises(ValueError, match="gurson and elliptic"):
+        PorousPlasticity("rousselier", 300.0, sigma1=400.0, D=2.0, hill=HILL)
+    with pytest.raises(ValueError, match="without kinematic"):
+        PorousPlasticity("gurson", 300.0, kinematic=((1000.0, 10.0),), hill=HILL)
+    with pytest.raises(ValueError, match="Hill matrix"):
+        write_zmat(m)
+    foam = Material(young=E, poisson=NU, porous_plasticity={**FOAM, "hill": HILL})
+    with pytest.raises(ValueError, match="brick only"):
+        mfront_source(foam, "Foam")
+    if gpu.available():
+        with pytest.raises(ValueError, match="on the CPU only"):
+            NonlinearFFTProblem(image, {0: m}, device="gpu").run(path)

@@ -8,7 +8,9 @@ and MFront (conda-forge); without them those tests are skipped."""
 
 import dataclasses
 import json
+import os
 import shutil
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -388,6 +390,123 @@ def test_mfront_errors(twins, tmp_path):
     broken.write_text("@DSL Implicit;\n@Behaviour Broken;\n@Nonsense;\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match="did not compile"):
         mf.compile_mfront(broken, directory=tmp_path / "cache")
+
+
+def _fake_mfront(folder, version, *, nul_flags=False):
+    """A shell script that stands for MFront (``folder/mfront``): it prints its version,
+    and writes in the library that it builds its version, its arguments and ``CXXFLAGS``;
+    beside it a ``tfel-config`` whose compiler flags hold NUL bytes or not."""
+    folder.mkdir(parents=True, exist_ok=True)
+    fake = folder / "mfront"
+    fake.write_text(
+        "#!/bin/sh\n"
+        f'if [ "$1" = --version ]; then echo "tfel"; echo "Version : {version}"; exit 0; fi\n'
+        f'mkdir -p src && echo "{version} $* CXXFLAGS=$CXXFLAGS" > src/libBehaviour.so\n',
+        encoding="utf-8",
+    )
+    config = folder / "tfel-config"
+    padding = "\\000\\000" if nul_flags else ""
+    config.write_text(f"#!/bin/sh\nprintf -- '-I/opt/include{padding} -DX'\n", encoding="utf-8")
+    for path in (fake, config):
+        path.chmod(0o755)
+    return fake
+
+
+@needs_mfront
+def test_compatibility_mode(twins, tmp_path):
+    """The twins compiled in MFront's compatibility mode 5.2.0 from TFEL 5.2 on (recorded
+    in their libraries and in their laws), and in none before; a source that declares its
+    own mode keeps it."""
+    version = mf.tfel_version()
+    modern = version[:2] >= (5, 2)
+    expected = mf.COMPATIBILITY_MODE if modern else None
+    assert mf.info()["compatibility_mode"] == expected
+    for name in ("VonMisesTwin", "Elasticity"):
+        assert mf.declared_compatibility_mode(twins[name], name) == expected
+    spec = MFrontBehaviour(library=str(twins["Elasticity"]), behaviour="Elasticity",
+                           material_properties={"E": 70e3, "nu": 0.3})  # fmt: skip
+    law = mf.load_behaviour(spec, finite=False)
+    assert law.compatibility_mode == expected
+    assert law.tfel == ".".join(str(v) for v in version)
+    if modern:
+        text = (TWINS / "Elasticity.mfront").read_text(encoding="utf-8")
+        own = tmp_path / "Elasticity.mfront"
+        own.write_text(text.replace("@DSL Default;", '@DSL Default{compatibility_mode: "future"};'),
+                       encoding="utf-8")  # fmt: skip
+        assert "compatibility_mode" in own.read_text(encoding="utf-8")
+        library = mf.compile_mfront(own, directory=tmp_path / "cache")
+        assert mf.declared_compatibility_mode(library, "Elasticity") == "future"
+        plain = mf.compile_mfront(own, directory=tmp_path / "cache", compatibility_mode=None)
+        assert mf.declared_compatibility_mode(plain, "Elasticity") == "future"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a shell script stands for MFront")
+def test_compile_cache_follows_mfront(tmp_path, monkeypatch):
+    """A compiled behaviour is reused while its source and MFront stay the same, and built
+    again by another MFront (its version or its path: the libraries that MFront builds
+    link those of its TFEL, which an update removes)."""
+    tools = tmp_path / "bin"
+    monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ.get('PATH', '')}")
+    source = tmp_path / "Law.mfront"
+    source.write_text("@DSL Default;\n@Behaviour Law;\n", encoding="utf-8")
+    cache = tmp_path / "cache"
+    _fake_mfront(tools, "5.1.0")
+    first = mf.compile_mfront(source, directory=cache)
+    assert first.read_text().startswith("5.1.0 ")
+    assert mf.compile_mfront(source, directory=cache) == first
+    _fake_mfront(tools, "5.2.0")
+    second = mf.compile_mfront(source, directory=cache)
+    assert second != first and second.read_text().startswith("5.2.0 ")
+    assert mf.compile_mfront(source, directory=cache) == second
+    # the same version installed elsewhere (another environment) builds its own library
+    other = tmp_path / "other"
+    _fake_mfront(other, "5.2.0")
+    monkeypatch.setenv("PATH", f"{other}{os.pathsep}{os.environ.get('PATH', '')}")
+    third = mf.compile_mfront(source, directory=cache)
+    assert third not in (first, second) and third.read_text().startswith("5.2.0 ")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a shell script stands for MFront")
+def test_compile_options_follow_tfel(tmp_path, monkeypatch):
+    """The options of the compilation by version of TFEL: the compatibility mode and the
+    configuration files from 5.2 on (5.1 refuses both), the flags of the compiler where
+    tfel-config prints NUL bytes (conda-forge's 5.1.0), unless CXXFLAGS gives them."""
+    tools = tmp_path / "bin"
+    monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ.get('PATH', '')}")
+    monkeypatch.delenv("CXXFLAGS", raising=False)
+    monkeypatch.delenv("MORPHOGEN_MFRONT_CONFIGURATION", raising=False)
+    source = tmp_path / "Law.mfront"
+    source.write_text("@DSL Default;\n@Behaviour Law;\n", encoding="utf-8")
+    settings = tmp_path / "mfront.json"
+    settings.write_text('compilation_options: {cxx: {optimisation_flags: "-O3"}}\n', "utf-8")
+
+    def built(**kw):
+        return mf.compile_mfront(source, directory=tmp_path / "cache", **kw).read_text()
+
+    fake = _fake_mfront(tools, "5.1.0", nul_flags=True)
+    assert mf.tfel_version() == (5, 1, 0) and mf.broken_compiler_flags()
+    text = built()
+    assert "compatibility" not in text and f"CXXFLAGS={mf.FALLBACK_CXXFLAGS}" in text
+    with pytest.raises(RuntimeError, match=r"TFEL 5\.2 or later"):
+        built(configuration=settings)
+    monkeypatch.setenv("CXXFLAGS", "-O1 -std=c++20")
+    assert "CXXFLAGS=-O1 -std=c++20" in built()  # the user's flags, a library of its own
+    monkeypatch.delenv("CXXFLAGS")
+    fake = _fake_mfront(tools, "5.2.0")
+    assert mf.tfel_version(fake) == (5, 2, 0) and not mf.broken_compiler_flags(fake)
+    text = built()
+    assert f"--default-compatibility-mode={mf.COMPATIBILITY_MODE}" in text
+    assert text.rstrip().endswith("CXXFLAGS=")
+    assert "compatibility" not in built(compatibility_mode=None)
+    assert "--default-compatibility-mode=future" in built(compatibility_mode="future")
+    assert f"--configuration-file={settings.resolve()}" in built(configuration=settings)
+    configured = mf.compile_mfront(source, directory=tmp_path / "cache", configuration=settings)
+    monkeypatch.setenv("MORPHOGEN_MFRONT_CONFIGURATION", str(settings))
+    assert mf.compile_mfront(source, directory=tmp_path / "cache") == configured
+    settings.write_text('compilation_options: {cxx: {optimisation_flags: "-O2"}}\n', "utf-8")
+    assert mf.compile_mfront(source, directory=tmp_path / "cache") != configured
+    with pytest.raises(FileNotFoundError, match="configuration"):
+        built(configuration=tmp_path / "none.json")
 
 
 @needs_mfront

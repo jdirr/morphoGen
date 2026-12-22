@@ -37,6 +37,7 @@ import numpy as np
 
 from morphogen.homogenization import behaviours as _vm
 from morphogen.homogenization import finite as fin
+from morphogen.homogenization import porous as _pp
 from morphogen.homogenization.fft_nonlinear import _VoxelPaths
 from morphogen.homogenization.kernels import CORNER_INDEX, CORNERS
 from morphogen.homogenization.nonlinear import _asymmetry_of, _mfront_points
@@ -1021,6 +1022,12 @@ class VoxelPaths(_VoxelPaths):
             raise ValueError(
                 "GPU: the twins and the cleavage planes of the crystals are integrated on the "
                 "CPU only (device: cpu)"
+            )
+        porous = np.unique(np.asarray(p.pmat)[np.asarray(p.kind) == _vm.POROUS])
+        if porous.size and np.any(np.asarray(params)[porous, _pp.P_NKIN] < 0.0):
+            raise ValueError(
+                "GPU: the porous plasticity of a Hill matrix is integrated on the CPU only "
+                "(device: cpu)"
             )
         # the rows of the kernels: von Mises's parameters and Hill's coefficients, or the
         # parameters of a porous point

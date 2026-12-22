@@ -323,6 +323,11 @@ def _abaqus_materials(path: Path, materials: dict, kinematics: str = "small") ->
                     f"phase {p}: the dispatcher of MFront in Abaqus splits the names of the "
                     f"materials at '_'; rename the behaviour {user.name}"
                 )
+            if finite and user.expansion:
+                raise ValueError(
+                    f"phase {p}: MFront's abaqus interface computes no stress-free expansion "
+                    f"in finite strains, and {user.name} declares one (mfront-query)"
+                )
             if finite and user.orthotropic and not user.abaqus_axes:
                 raise ValueError(
                     f"phase {p}: MFront's abaqus interface takes orthotropic laws of finite "
