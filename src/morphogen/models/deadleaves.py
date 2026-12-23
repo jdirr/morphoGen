@@ -71,7 +71,7 @@ from morphogen.image import VoxelImage
 from morphogen.kernels.leaves import cover_of_points, cover_of_voxels, levels_of_points
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import images_on
+from morphogen.models.implicit import images_in_turn
 from morphogen.orientations import (
     Aligned,
     Isotropic,
@@ -97,18 +97,20 @@ def _cover(centers, radii, axes, aspect, grid: Grid, domain: Domain, rank: int =
         state = (np.full(grid.shape, -1, dtype=np.int32), np.zeros(kept, dtype=np.int32),
                  np.full(kept, -1, dtype=np.int32))  # fmt: skip
     radii = np.asarray(radii, dtype=float)
-    leaf, places = images_on(centers, radii * max(1.0, float(aspect)), grid, domain)
-    left = cover_of_voxels(
-        np.ascontiguousarray(places),
-        np.ascontiguousarray(radii[leaf]),
-        _NO_AXES if axes is None else np.ascontiguousarray(axes[leaf], dtype=float),
-        float(aspect),
-        first + leaf,
-        int(rank),
-        np.asarray(grid.domain.lower, dtype=float),
-        np.asarray(grid.spacing, dtype=float),
-        *state,
-    )
+    for leaf, places in images_in_turn(centers, radii * max(1.0, float(aspect)), grid, domain):
+        left = cover_of_voxels(
+            places,
+            np.ascontiguousarray(radii[leaf]),
+            _NO_AXES if axes is None else np.ascontiguousarray(axes[leaf], dtype=float),
+            float(aspect),
+            first + leaf,
+            int(rank),
+            np.asarray(grid.domain.lower, dtype=float),
+            np.asarray(grid.spacing, dtype=float),
+            *state,
+        )
+        if left == 0:
+            break
     return state, left
 
 

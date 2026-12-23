@@ -19,7 +19,7 @@ from morphogen.mesh.conforming import (
 from morphogen.mesh.tetra import tet_volumes
 from morphogen.models import model_from_config
 from morphogen.models.deadleaves import DeadLeaves
-from morphogen.models.implicit import band_of, point_functions
+from morphogen.models.implicit import band_of, images_in_turn, images_on, point_functions
 from morphogen.models.nested import CoatedStructure, FractalStructure
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.transparent import TransparentDeadLeaves
@@ -281,6 +281,29 @@ def test_the_band_of_a_few_voxels():
     assert band_of(mg.Grid.for_domain(grid.domain, (32, 32, 1))) == 1.0
     for shape in ((1, 1, 1), (2, 1, 1), (3, 2, 2)):
         assert band_of(mg.Grid.for_domain(grid.domain, shape)) == 8.0
+
+
+def test_the_objects_that_come_to_a_box(rng):
+    """Every periodic image of an object that comes within its reach of a part of the box, the
+    images of one object after the other, and the same some objects at a time."""
+    for size, away in (((4.0, 1.0, 0.3), 8), ((4.0, 5.0, 6.0), 2), ((4.0, 5.0, 6.0), 0)):
+        domain = mg.Domain(size, origin=(1.0, -2.0, 0.5), periodic=away > 0)
+        centers = domain.lower + rng.random((40, 3)) * domain.lengths
+        reach = 0.2 + 0.8 * rng.random(40)
+        periods = np.indices((2 * away + 1,) * 3).reshape(3, -1).T - away
+        images = centers[:, None] + periods * domain.lengths
+        whole = mg.Grid(domain, (8, 8, 8))
+        for grid in (whole, whole.part((2, 0, 5), (4, 8, 6)), whole.part((-6, -1, 3), (-2, 9, 12))):
+            inside = np.clip(images, grid.domain.lower, grid.domain.upper)
+            near = np.linalg.norm(images - inside, axis=2) <= reach[:, None]
+            found = images_on(centers, reach, grid, domain)
+            np.testing.assert_array_equal(found[0], np.nonzero(near)[0])
+            np.testing.assert_allclose(found[1], images[near], atol=1e-12)
+            turns = zip(*images_in_turn(centers, reach, grid, domain, at_once=7), strict=True)
+            for all_of_them, some in zip(found, turns, strict=True):
+                np.testing.assert_array_equal(np.concatenate(some), all_of_them)
+    nothing = list(images_in_turn(np.zeros((0, 3)), np.zeros(0), whole, domain))
+    assert [(len(which), places.shape) for which, places in nothing] == [(0, (0, 3))]
 
 
 def test_leaves_against_their_spheres():

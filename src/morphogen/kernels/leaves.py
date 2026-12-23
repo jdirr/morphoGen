@@ -10,6 +10,7 @@ import math
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen.kernels.periodic import images_within
 
 
 @njit(cache=True, inline="always")
@@ -111,16 +112,6 @@ def _from_sphere(point, center, size, shape, periodic):
             d -= length * math.floor(d / length + 0.5)
         d2 += d * d
     return d2
-
-
-@njit(cache=True, inline="always")
-def images_within(d, length, reach, periodic):
-    """The first and the last of the periodic images of an offset ``d`` along an axis, ``length``
-    apart, that are within ``reach``: the numbers of periods to add to it (none within: the last
-    before the first; 0 and 0 if not ``periodic``)."""
-    if not periodic:
-        return 0, 0
-    return math.ceil((-reach - d) / length), math.floor((reach - d) / length)
 
 
 @njit(cache=True, inline="always")

@@ -27,7 +27,7 @@ import math
 import numpy as np
 
 from morphogen._jit import njit
-from morphogen.kernels.leaves import images_within
+from morphogen.kernels.periodic import images_within
 
 #: Profiles ``f(u)`` of the primary functions on ``0 <= u = d / R <= 1``: ``power`` ``1 -
 #: u^alpha`` (cones for ``alpha = 1``, paraboloids for 2), ``sphere`` ``sqrt(1 - u^2)``,

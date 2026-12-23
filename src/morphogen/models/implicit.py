@@ -55,6 +55,7 @@ from scipy import ndimage
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.distance import distances_within
+from morphogen.kernels.periodic import images_in_box
 
 
 def implicit_phases_of(micro) -> list[int]:
@@ -550,27 +551,20 @@ def images_on(centers, reach, grid: Grid, domain: Domain) -> tuple[np.ndarray, n
     periodic one, for the kernels that put them on the voxels: which object each is (in their
     order, the images of one after the other) and its centre, ``reach`` being how far each object
     extends from its centre."""
+    centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
+    reach = np.ascontiguousarray(np.broadcast_to(np.asarray(reach, dtype=float), len(centers)))
+    box = (np.asarray(v, dtype=float) for v in (grid.domain.lower, grid.domain.upper))
     lengths = np.asarray(domain.lengths, dtype=float)
-    centers = np.asarray(centers, dtype=float).reshape(-1, 3)
-    reach = np.broadcast_to(np.asarray(reach, dtype=float), len(centers))
-    low, high = grid.domain.lower, grid.domain.upper
-    ahead, behind = low - reach[:, None] - centers, high + reach[:, None] - centers
-    first = np.ceil(ahead.min(axis=0, initial=0.0) / lengths).astype(int)
-    last = np.floor(behind.max(axis=0, initial=0.0) / lengths).astype(int)
-    if not domain.periodic:
-        first = last = np.zeros(3, dtype=int)
-    periods = [np.arange(a, b + 1) for a, b in zip(first, last, strict=True)]
-    shifts = np.stack(np.meshgrid(*periods, indexing="ij"), axis=-1).reshape(-1, 3) * lengths
-    kept, places = [], []
-    for start in range(0, len(centers), 1 << 14):
-        at = centers[start : start + (1 << 14), None, :] + shifts
-        gap = np.maximum(np.maximum(low - at, at - high), 0.0)
-        near = np.linalg.norm(gap, axis=2) <= reach[start : start + (1 << 14), None]
-        kept.append(start + np.nonzero(near)[0])
-        places.append(at[near])
-    if not kept:
-        return np.zeros(0, dtype=np.int64), np.zeros((0, 3))
-    return np.concatenate(kept), np.concatenate(places)
+    return images_in_box(centers, reach, *box, lengths, bool(domain.periodic))
+
+
+def images_in_turn(centers, reach, grid: Grid, domain: Domain, at_once: int = 1 << 18):
+    """:func:`images_on` for objects that lie on one another, the first on top: some at a time, for
+    a kernel that stops where those below are hidden (at least once, without objects too)."""
+    for start in range(0, max(len(centers), 1), at_once):
+        some = slice(start, start + at_once)
+        which, places = images_on(centers[some], reach[some], grid, domain)
+        yield start + which, places
 
 
 def ordered_cover(shape, band: float, objects, n_parts: int):

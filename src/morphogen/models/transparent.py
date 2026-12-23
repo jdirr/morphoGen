@@ -43,7 +43,7 @@ from morphogen.image import VoxelImage
 from morphogen.kernels.leaves import transparent_cover
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import images_on
+from morphogen.models.implicit import images_in_turn
 from morphogen.seeding import SeedLike, make_rng
 
 #: Laws of the values of the leaves.
@@ -60,21 +60,24 @@ def _field(centers, radii, values, alpha, grid: Grid, domain: Domain, z=None, w=
         z = np.zeros(grid.shape)
         w = np.ones(grid.shape)
     radii, values = np.asarray(radii, dtype=float), np.asarray(values, dtype=float)
-    leaf, places = images_on(centers, radii, grid, domain)
     wide = domain.periodic and 2.0 * np.max(radii, initial=0.0) >= np.min(domain.lengths)
-    left = transparent_cover(
-        np.ascontiguousarray(places),
-        np.ascontiguousarray(radii[leaf]),
-        np.ascontiguousarray(values[leaf]),
-        float(alpha),
-        leaf,
-        np.asarray(grid.domain.lower, dtype=float),
-        np.asarray(grid.spacing, dtype=float),
-        z,
-        w,
-        np.full(grid.shape if wide else (0, 0, 0), -1, dtype=np.int64),
-        float(tol),
-    )
+    last = np.full(grid.shape if wide else (0, 0, 0), -1, dtype=np.int64)
+    for leaf, places in images_in_turn(centers, radii, grid, domain):
+        left = transparent_cover(
+            places,
+            np.ascontiguousarray(radii[leaf]),
+            np.ascontiguousarray(values[leaf]),
+            float(alpha),
+            leaf,
+            np.asarray(grid.domain.lower, dtype=float),
+            np.asarray(grid.spacing, dtype=float),
+            z,
+            w,
+            last,
+            float(tol),
+        )
+        if left == 0:
+            break
     return z, w, left
 
 
