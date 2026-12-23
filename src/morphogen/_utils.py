@@ -72,7 +72,9 @@ def with_lists(value):
         return {with_lists(k) if isinstance(k, np.generic) else k: with_lists(v)
                 for k, v in value.items()}  # fmt: skip
     if isinstance(value, (decimal.Decimal, fractions.Fraction)):
-        return float(value)
+        number = float(value)  # (that of a whole number beyond 2**53 may be another one)
+        exact = number == value or not number.is_integer() or int(value) != value
+        return number if exact else int(value)
     if isinstance(value, (np.ndarray, np.generic)):
         value = value.tolist()
     elif isinstance(value, (set, frozenset)):
@@ -454,10 +456,9 @@ def to_jsonable(value, *, infinite=str):
         value = in_order(value)
     if isinstance(value, (list, tuple, range)):
         return [to_jsonable(v, infinite=infinite) for v in value]
-    if isinstance(value, np.ndarray):
-        return value.tolist()
-    if isinstance(value, np.generic):
-        return value.item()
+    if isinstance(value, (np.ndarray, np.generic)):
+        held = value.tolist()  # (its dates and its objects are converted in their turn)
+        return held if value.dtype.kind in "biufSU" else to_jsonable(held, infinite=infinite)
     if isinstance(value, float) and not math.isfinite(value):
         return infinite(value)
     if isinstance(value, os.PathLike):  # (a folder, a file given from Python)

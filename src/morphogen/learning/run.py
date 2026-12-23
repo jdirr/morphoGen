@@ -58,6 +58,7 @@ from morphogen._utils import (
     check_keys,
     json_text,
     read_numbers,
+    with_lists,
 )
 from morphogen.homogenization.paths import LoadingPath
 from morphogen.learning.behaviour import learned_material
@@ -249,6 +250,7 @@ def learn(
     cfg = config.get("learning", config) if isinstance(config, dict) else None
     if not isinstance(cfg, dict):
         raise ValueError("learning: a mapping")
+    cfg = with_lists(cfg)
     check_keys("learning", cfg, KEYS)
     cfg = {k: v for k, v in cfg.items() if v is not None}  # (a key left empty: not given)
     base = None if base is None else Path(base)

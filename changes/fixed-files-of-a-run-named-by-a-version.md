@@ -5,5 +5,6 @@ left. So were the files of the functions `write_damask`, `ContactProblem.write` 
 `CohesiveProblem.write` given such a name. The database takes the name of a run for a text too:
 `morphogen db list --where 'run_name == 1.10'` lists the run `1.10` and not `1.1`, and
 `run_name == 2026` the run of this name (`db list` showed every run, whatever `--where` asked).
-`morphogen db remove 2026` removes the run of this name before that of this number, and refuses to
-choose when there are both: it removed the second.
+`morphogen db remove 2026` removes the run of this name, where it took the number for that of
+another run; a text that means several runs (the name of one, the number or the folder of another)
+is refused.

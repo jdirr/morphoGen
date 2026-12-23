@@ -796,8 +796,9 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
         read = load_config({**data, **sizes, "model": model})
         assert (tuple(read.domain.lengths), read.voxels.shape) == ((8.0, 8.0, 8.0), 8)
         assert read.model.to_config()["radius"] == 0.5
-    for seed in (2**53 + 1, str(2**53 + 1), np.int64(2**53 + 1)):  # (no float holds it)
-        assert load_config({**data, "seed": seed}).seed == 2**53 + 1
+    whole = 2**53 + 1  # (no float holds it)
+    for seed in (whole, str(whole), np.int64(whole), Decimal(whole), Fraction(whole)):
+        assert load_config({**data, "seed": seed}).seed == whole
     # the lists of any other sort, once at the entrance; what else is given stays as it is
     names = ["volume_fraction", "connectivity"]
     for given in ({*names}, frozenset(names), dict.fromkeys(names).keys(), iter(names)):

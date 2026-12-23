@@ -133,7 +133,9 @@ def test_values_given_from_python():
         "domain": {"size": np.array([4, 4, 2])},
         "homogenization": {"materials": {np.int64(0): "void", 1: Material(**steel)}},
     }
-    row = {"realization": np.int64(0), "x": np.float32(0.5), "y": np.nan, "z": np.inf, "day": day}
+    row = {"realization": np.int64(0), "x": np.float32(0.5), "y": np.nan, "z": np.inf, "day": day,
+           "days": np.array([day, None], dtype="datetime64[D]"), "since": np.datetime64(day),
+           "files": np.array([Path("a"), Fraction(1, 2)])}  # fmt: skip
     with ResultsDatabase(":memory:") as db:
         assert db.add_records([row], name=day, path=Path("runs/a"), config=config) == 1
         assert [(r["name"], r["path"]) for r in db.runs()] == [("2026-12-23", str(Path("runs/a")))]
@@ -142,23 +144,38 @@ def test_values_given_from_python():
         assert record["homogenization.materials.0"] == "void"
         assert record["homogenization.materials.1.young"] == 200.0
         assert record["day"] == "2026-12-23" and np.isnan(record["y"]) and record["z"] == np.inf
+        assert record["days"] == ["2026-12-23", None] and record["since"] == "2026-12-23"
+        assert record["files"] == ["a", 0.5]
         # the same path, as a text: the run is replaced
         db.add_records([row], name="again", path=str(Path("runs/a")))
         assert [r["name"] for r in db.runs()] == ["again"] and db.remove(Path("runs/a")) == 1
 
 
 def test_runs_named_like_numbers():
-    """``remove`` takes the path or the name of a run, then its id; it took the number for the id of
-    another run. A text that is both is refused, a whole number is an id."""
+    """``remove`` takes the path, the name or the id of a run; it took a name that is a number for
+    the id of another run. A text that means several runs is refused, a whole number is an id."""
     with ResultsDatabase(":memory:") as db:
         for name in ("steel", "1", "2026", "007", "steel"):
             db.add_records([{"realization": 0}], name=name, path=f"{name}/{len(db.runs())}")
-        with pytest.raises(ValueError, match="1 is the id of the run 'steel' and the name of the "
-                                             "run 2: give the path"):  # fmt: skip
+        with pytest.raises(ValueError, match="1 is the id of run 1 and the name of run 2: give "
+                                             "the whole path"):  # fmt: skip
             db.remove("1")
         assert [db.remove(run) for run in ("2026", "007", 7, "7", "1/1")] == [1, 1, 0, 0, 1]
         assert [r["name"] for r in db.runs()] == ["steel", "steel"]
         assert db.remove("1") == 1 and db.remove("steel") == 1 and not db.runs()
+
+
+def test_a_text_that_is_the_folder_of_a_run_and_the_name_of_another(tmp_path, monkeypatch):
+    """It removed both."""
+    monkeypatch.chdir(tmp_path)
+    with ResultsDatabase(":memory:") as db:
+        for folder, name in (("a", "first"), ("b", "a"), ("c", "c"), ("d", "same"), ("e", "same")):
+            db.add_records([{"realization": 0}], name=name, path=str(tmp_path / folder))
+        with pytest.raises(ValueError, match="a is the path of run 1 and the name of run 2: give"):
+            db.remove("a")
+        assert len(db.runs()) == 5
+        removed = [db.remove(run) for run in (str(tmp_path / "a"), "a", "c", "same", "gone")]
+        assert removed == [1, 1, 1, 2, 0] and not db.runs()
 
 
 def synthetic(n_families=4, per=5, seed=0):

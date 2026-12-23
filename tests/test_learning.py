@@ -1358,7 +1358,8 @@ def test_values_given_from_python(tmp_path):
     given = (({"stiffness": stiffness}, {"components": np.array([0, 5])}),
              (made, {"components": {5, 0}, "amplitude": Fraction(1, 100)}),
              (flow, {"components": range(0, 6, 5), "amplitude": Decimal("0.01")}),
-             ({**numbers, "learned": learned}, {"components": (0, np.int64(5))}))  # fmt: skip
+             ({**numbers, "learned": learned}, {"components": (0, np.int64(5))}),
+             (made, {"components": {0: "11", 5: "12"}.keys()}))  # fmt: skip
     for material, options in given:
         learn({"material": material, **config, "data": {**config["data"], **options}})
         kept = load_model(tmp_path / "law.npz").metadata["data"]
@@ -1369,6 +1370,12 @@ def test_values_given_from_python(tmp_path):
         read = Material.from_config(kept["source"]).matrix("elastic")
         np.testing.assert_allclose(read, stiffness, rtol=1e-6, atol=1e-6 * stiffness.max())
         (tmp_path / "law.npz").replace(learned)
+    # in every section: the sizes of a network, the values of a named path
+    strain = {"11": dict(start=0, end=1e-3).values()}
+    pulled = {"times": {0, 1}, "increments": iter([2]), "strain": strain}
+    model = {"kind": "feedforward", "hidden": range(3, 1, -1)}
+    model, summary = learn({**config, "material": made, "model": model, "paths": {"a": pulled}})
+    assert list(model.options["hidden"]) == [3, 2] and np.isfinite(summary["tests"]["a"]["stress"])
 
 
 def test_a_path_that_the_learned_law_cannot_follow(tmp_path, monkeypatch):

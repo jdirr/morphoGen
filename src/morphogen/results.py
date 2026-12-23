@@ -207,23 +207,24 @@ class ResultsDatabase:
         return len(records)
 
     def remove(self, run) -> int:
-        """Remove a run (its id, path or name); returns the number of runs removed. A text that is
-        the id of a run and the name of another is refused."""
-        runs = {r["id"]: r for r in self.runs()}
-        text = str(run)
-        places = {text, str(Path(text).resolve())}
-        found = [] if isinstance(run, int) else [
-            k for k, r in runs.items() if r["path"] in places or r["name"] == text]  # fmt: skip
-        numbered = int(run) if isinstance(run, int) or text.isdecimal() else None
-        if numbered in runs and numbered not in found:
-            if found:
-                raise ValueError(f"{text} is the id of the run {runs[numbered]['name']!r} and the "
-                                 f"name of the run {found[0]}: give the path of the one to "
-                                 f"remove")  # fmt: skip
-            found = [numbered]
+        """Remove a run (its id, path or name; all the runs of a name); returns the number of runs
+        removed. A text that means several things (the path of a run, the name or the id of
+        another) is refused."""
+        runs, text = self.runs(), str(run)
+        found = {"id": [r["id"] for r in runs if text.isdecimal() and r["id"] == int(text)]}
+        if not isinstance(run, int):
+            places = {text, str(Path(text).resolve())}
+            found["path"] = [r["id"] for r in runs if r["path"] in places]
+            found["name"] = [r["id"] for r in runs if r["name"] == text]
+        ways = {way: tuple(ids) for way, ids in found.items() if ids}
+        if len(set(ways.values())) > 1:
+            means = [f"the {way} of run {', '.join(map(str, ids))}" for way, ids in ways.items()]
+            raise ValueError(f"{text} is {' and '.join(means)}: give the whole path of the one to "
+                             "remove")  # fmt: skip
+        gone = next(iter(ways.values()), ())
         with self.connection:
-            self.connection.executemany("DELETE FROM runs WHERE id = ?", [(k,) for k in found])
-        return len(found)
+            self.connection.executemany("DELETE FROM runs WHERE id = ?", [(k,) for k in gone])
+        return len(gone)
 
     def runs(self) -> list[dict]:
         """Runs: id, name, path, date added, version and number of records."""
