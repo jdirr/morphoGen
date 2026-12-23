@@ -52,6 +52,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from morphogen._jit import njit, prange
+from morphogen._utils import as_phase
 from morphogen.homogenization.fe import _geometry, _point_gradients, _product, _strain_of
 from morphogen.structures.conditions import Condition
 from morphogen.structures.material import EffectiveMaterial, von_mises
@@ -458,7 +459,9 @@ def solid_materials(cad, materials) -> list[EffectiveMaterial]:
     """The material of each solid of a part (:class:`~morphogen.io.cad.CadMesh`): one for
     all (an :class:`~morphogen.structures.material.EffectiveMaterial` or a
     :class:`~morphogen.homogenization.Material`), a list in the order of the solids, or a
-    mapping of their names or indices."""
+    mapping of their names (one for all the solids of a name) or indices. Texts are names, those
+    written like numbers too, where each of them is the name of a solid; otherwise the numbers
+    among them are indices, as integers are."""
     from morphogen.homogenization.materials import Material
 
     solids = cad.body.solids
@@ -474,13 +477,23 @@ def solid_materials(cad, materials) -> list[EffectiveMaterial]:
     if isinstance(materials, (EffectiveMaterial, Material)):
         return [as_effective(materials)] * n
     if isinstance(materials, dict):
-        out = []
-        for k, solid in enumerate(solids):
-            m = materials.get(solid.name, materials.get(k, materials.get(str(k))))
-            if m is None:
-                raise ValueError(f"no material for the solid {solid.name!r} (index {k})")
-            out.append(as_effective(m))
-        return out
+        names = [solid.name for solid in solids]
+        named = all(key in names for key in materials if isinstance(key, str))
+        of_name, of_index = {}, {}
+        for key in materials:
+            k = None if named and isinstance(key, str) else as_phase(key)
+            if k is None:
+                of_name[key] = key
+            else:
+                of_index[k] = key
+        given = [of_index.get(k, of_name.get(name)) for k, name in enumerate(names)]
+        if None in given:
+            k = given.index(None)
+            raise ValueError(f"materials: none for the solid {names[k]!r} (index {k})")
+        left = [key for key in materials if key not in given]
+        if left:
+            raise ValueError(f"materials: no solid of the part takes {left} (the solids: {names})")
+        return [as_effective(materials[key]) for key in given]
     materials = list(materials)
     if len(materials) != n:
         raise ValueError(f"materials: one per solid ({n}), got {len(materials)}")

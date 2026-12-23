@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import as_phase
 from morphogen.config._checks import (
     LENGTH_UNITS,
     ConfigError,
@@ -193,12 +194,9 @@ def _strand_mechanics(data, model) -> dict | None:
         poisson = _float(f"{where}.poisson", spec.get("poisson", 0.3))
         if not -1.0 < poisson < 0.5:
             raise ConfigError(f"{where}.poisson: between -1 and 0.5")
-        try:
-            key = "all" if single else int(phase)
-        except (TypeError, ValueError):
-            raise ConfigError(
-                f"strand_mechanics.materials: phases are integers, not {phase!r}"
-            ) from None
+        key = "all" if single else as_phase(phase)
+        if key is None:
+            raise ConfigError(f"strand_mechanics.materials: phases are integers, not {phase!r}")
         materials[key] = {"young": young, "poisson": poisson}
     if not single:
         wanted = sorted(p for p in model.active_phases() if p != 0)
@@ -238,10 +236,9 @@ def _strand_mechanics(data, model) -> dict | None:
 
 def _coextrusion_phase(where: str, key, phases) -> int:
     """A phase of the wire of a model 'coextrusion', from a key of a mapping by phase."""
-    try:
-        phase = int(key)
-    except (TypeError, ValueError):
-        raise ConfigError(f"{where}: phases are integers, not {key!r}") from None
+    phase = as_phase(key)
+    if phase is None:
+        raise ConfigError(f"{where}: phases are integers, not {key!r}")
     if phase not in phases:
         raise ConfigError(f"{where}: phase {phase} is not one of the wire ({phases}; 0 is "
                           "outside it)")  # fmt: skip

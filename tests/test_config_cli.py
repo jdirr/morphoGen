@@ -29,6 +29,8 @@ from morphogen import cli, io, pipeline
 from morphogen._utils import read_yaml, with_lists, write_yaml
 from morphogen.cli.catalog import read_templates
 from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config, read_config_file
+from morphogen.dynamics import explicit_materials
+from morphogen.homogenization import Material
 from morphogen.laser import load_laser_config
 from morphogen.laser.design import Parameter, SheetCase
 from morphogen.laser.structures import case_from_config
@@ -37,6 +39,7 @@ from morphogen.learning.run import source_of
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.optimization import OBJECTIVES, load_optimization_config
 from morphogen.optimization.fracture import load_fracture_config
+from morphogen.structures.problem import solid_materials
 from morphogen.structures.run import _architecture, _material_strength, load_structure_config
 
 #: The loader of each kind of configuration file of the templates, and what it must give
@@ -385,6 +388,17 @@ def test_names_that_look_like_numbers(tmp_path):
         (tmp_path / "run.yaml").write_text(text)
         materials = load_config(tmp_path / "run.yaml").homogenization.materials
         assert {k: m.young for k, m in materials.items()} == {0: 70e9, 1: 1e9}, (zero, one)
+        # those of explicit dynamics, of an architecture that conducts heat, of the wires
+        phases = read_yaml(f"materials: {{{zero}: void, {one}: stainless_316l}}")["materials"]
+        assert list(explicit_materials(phases)) == [0, 1]
+        cell = {"model": {"type": "boolean_spheres", "radius": 1.0, "volume_fraction": 0.2},
+                "materials": phases, "cell_size": 1.0, "thermal": True}  # fmt: skip
+        arguments = _architecture(cell, "MPa mm")
+        assert set(arguments["capacity"]) == {1} and set(arguments["materials"]) == {0, 1}
+        wires = read_yaml(f"materials: {{{one}: {{young: 1}}, 2.0: {{young: 2}}, 3: {{young: 3}}}}")
+        strand = {**yaml.safe_load(read_templates()["strand"]), "strand_mechanics": wires}
+        read = load_config(strand).strand_mechanics["materials"]
+        assert {k: m["young"] for k, m in read.items()} == {1: 1.0, 2: 2.0, 3: 3.0}
     # a date and a path given from Python, or by TOML
     day, model = datetime.date(2026, 12, 23), {"type": "boolean_spheres", "radius": 1.0,
                                                "volume_fraction": 0.2}  # fmt: skip
@@ -791,6 +805,32 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
     path, held = Path("a.npz"), object()
     assert with_lists({np.int64(1): (range(2), {3, 1}, path), "b": [np.float32(0.5), held]}) == {
         1: [[0, 1], [1, 3], path], "b": [0.5, held]}  # fmt: skip
+
+
+def test_materials_of_the_solids_of_a_part():
+    """By their names where each key that is a text is the name of a solid, one written like a
+    number too; by their numbers otherwise. What no solid takes is said, not dropped."""
+    materials = [Material(young=float(k + 1), poisson=0.3) for k in range(3)]
+
+    def taken(names, keys):
+        cad = SimpleNamespace(body=SimpleNamespace(solids=[SimpleNamespace(name=n) for n in names]))
+        given = solid_materials(cad, dict(zip(keys, materials, strict=False)))
+        return [round(m.summary()["engineering"]["E1"]) for m in given]
+
+    assert taken(("left", "right"), ("right", "left")) == [2, 1]
+    assert taken(("left", "right"), ("0", "1")) == taken(("left", "right"), (0, 1)) == [1, 2]
+    assert taken(("left", "right"), ("0.0", "0x1")) == [1, 2]
+    assert taken(("1", "0"), ("1", "0")) == [1, 2]
+    assert taken(("1", "0"), (1, 0)) == [2, 1]  # (integers are their places)
+    assert taken(("1", "2"), ("1", "2")) == [1, 2]
+    assert taken(("1", "2"), ("0", "1")) == [1, 2]  # (no solid is named 0: their places)
+    assert taken(("1", "plate"), ("0", "1")) == [1, 2]
+    assert taken(("plate", "plate", "007"), ("plate", "007")) == [1, 1, 2]
+    assert taken(("plate", "plate"), ("plate", "1")) == [1, 2]  # (its place before its name)
+    with pytest.raises(ValueError, match=r"none for the solid 'plate' \(index 1\)"):
+        taken(("1", "plate"), ("1",))
+    with pytest.raises(ValueError, match=r"no solid of the part takes \['bolt'\]"):
+        taken(("left", "right"), ("left", "right", "bolt"))
 
 
 def _without_false(value):

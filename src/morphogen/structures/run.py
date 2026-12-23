@@ -95,7 +95,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import as_name, check_keys, to_jsonable
+from morphogen._utils import as_name, as_phase, check_keys, to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import (
     _array,
@@ -270,7 +270,7 @@ def _named_capacity(phases: dict, units, library) -> dict | None:
         value = _library_capacity(spec, units, library)
         if value is None:
             return None
-        values[int(phase)] = value
+        values[as_phase(phase)] = value
     return values or None
 
 
@@ -580,7 +580,7 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
         for k, spec in cfg.materials.items():
             if "architecture" in spec:
                 say(f"homogenizing the architecture of {k}")
-            materials[str(k)] = structure_material(spec)  # (by name first, then by index)
+            materials[str(k)] = structure_material(spec)
     files: dict = {}
     summary = {"morphogen": __version__, "part": body.summary(), "mesh": mesh.summary()}
     heat = None
