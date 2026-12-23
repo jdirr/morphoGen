@@ -59,6 +59,7 @@ replace those of morphoGen of the same names.
 
 from __future__ import annotations
 
+from morphogen._utils import as_name
 from morphogen.library.entries import (
     BEHAVIOURS,
     CRYSTAL_CONSTANTS,
@@ -144,8 +145,9 @@ def search(text: str | None = None, *, category: str | None = None, has=(), libr
 def is_reference(spec) -> bool:
     """Whether the material ``spec`` of a configuration names an entry of the library: a
     name other than that of a void, or a mapping with ``library``."""
-    if isinstance(spec, str):
-        return spec.strip().lower() not in VOID_NAMES
+    name = as_name(spec)
+    if name is not None:
+        return name.strip().lower() not in VOID_NAMES
     return isinstance(spec, dict) and "library" in spec
 
 
@@ -154,12 +156,14 @@ def from_reference(spec, units=None, library=None):
     mapping of ``library`` (the name), ``behaviour`` (one of its behaviours),
     ``isotropic`` (a crystal as its Hill average) and values of its own in ``units``."""
     lib = resolve_library(library)
-    if isinstance(spec, str):
-        return lib[spec].material(units)
+    name = as_name(spec)
+    if name is not None:
+        return lib[name].material(units)
     rest = dict(spec)
-    name = rest.pop("library")
-    if not isinstance(name, str):
-        raise ValueError(f"library: the name of a material of the library, got {name!r}")
+    given = rest.pop("library")
+    name = as_name(given)
+    if name is None:
+        raise ValueError(f"library: the name of a material of the library, got {given!r}")
     behaviour = rest.pop("behaviour", None)
     isotropic = rest.pop("isotropic", False)
     if not isinstance(isotropic, bool):
@@ -212,7 +216,7 @@ def check_units(phases: dict, units_given: bool) -> None:
 
 
 def _name(spec) -> str:
-    return spec if isinstance(spec, str) else spec["library"]
+    return str(spec["library"] if isinstance(spec, dict) else spec)
 
 
 def materials_record(spec, units=None, library=None) -> dict:

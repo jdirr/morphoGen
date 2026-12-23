@@ -326,6 +326,9 @@ class Material:
                   self.conductivities, self.refractive_index, self.magnetization,
                   self.ferromagnet,
                   *(getattr(self, name) for name in others))  # fmt: skip
+        for name in ("young", "poisson", "conductivity"):
+            if getattr(self, name) is not None:
+                object.__setattr__(self, name, as_number(getattr(self, name), name))
         if self.density is not None:
             density = check_positive(self.density, "density", allow_zero=True)
             object.__setattr__(self, "density", density)

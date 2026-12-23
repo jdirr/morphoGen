@@ -152,10 +152,12 @@ class Steel(Model):
 
     def _fractions(self) -> dict[str, float]:
         raw = self.fractions
-        items = raw.items() if isinstance(raw, dict) else raw
+        try:
+            items = dict(raw).items()  # (a mapping, or its pairs)
+        except (TypeError, ValueError):
+            raise ValueError(f"fractions: a mapping of constituents, got {raw!r}") from None
         out = {}
-        for item in items:
-            name, value = item
+        for name, value in items:
             if name not in CONSTITUENTS:
                 raise ValueError(
                     f"fractions: constituents of {', '.join(CONSTITUENTS)}, got {name!r}"

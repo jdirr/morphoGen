@@ -117,9 +117,9 @@ class ThinnedModel(Model):
         values = self.retention_values()
         if not np.all(np.isfinite(values)) or values.min() < 0.0 or values.max() > 1.0:
             raise ValueError("retention: probabilities in [0, 1]")
-        size = np.broadcast_to(np.asarray(self.field_size, dtype=float), (3,))
-        if not np.all(np.isfinite(size)) or size.min() <= 0.0:
-            raise ValueError("field_size: positive edges")
+        size = np.asarray(self.field_size, dtype=float)
+        if size.size not in (1, 3) or not np.all(np.isfinite(size)) or size.min() <= 0.0:
+            raise ValueError("field_size: positive edges (three numbers) or one number")
         origin = np.asarray(self.field_origin, dtype=float)
         if origin.size not in (1, 3) or not np.all(np.isfinite(origin)):
             raise ValueError("field_origin: a point (three numbers) or one number")

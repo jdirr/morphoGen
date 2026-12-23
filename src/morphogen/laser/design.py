@@ -56,7 +56,7 @@ from morphogen._utils import (
     read_numbers,
 )
 from morphogen.laser.bending import BendingResult, three_point_bending
-from morphogen.laser.heat import Beam
+from morphogen.laser.heat import CONFIGURATIONS, Beam
 from morphogen.laser.materials import SheetMaterial
 from morphogen.laser.mechanics import Membrane, TensileResult, tensile_test
 from morphogen.laser.metallurgy import TREATMENTS
@@ -279,6 +279,8 @@ class SheetCase:
     def __post_init__(self):
         self.material = SheetMaterial.from_config(self.material)
         self.specimen = Specimen.from_config(self.specimen)
+        if self.configuration not in CONFIGURATIONS:
+            raise ValueError(f"configuration: one of {CONFIGURATIONS}, got {self.configuration!r}")
         if self.configuration == "single":
             self.bottom = None
         if self.treatment not in TREATMENTS:

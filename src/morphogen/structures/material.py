@@ -44,7 +44,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers, as_tensor, as_triplet
+from morphogen._utils import as_name, as_number, as_numbers, as_tensor, as_triplet
 
 #: The methods of homogenization of the cell
 METHODS = ("fft", "fe")
@@ -376,9 +376,8 @@ def _library_capacity(spec, units) -> float | None:
     configuration (its name, or a mapping of ``library``), in ``units``; None otherwise."""
     from morphogen.library import entry
 
-    name = spec if isinstance(spec, str) else (
-        spec.get("library") if isinstance(spec, dict) else None)  # fmt: skip
-    if not isinstance(name, str):
+    name = as_name(spec.get("library") if isinstance(spec, dict) else spec)
+    if name is None:
         return None
     try:
         found = entry(name)
@@ -409,6 +408,8 @@ def architecture_model(model, volume_fraction=None):
     configuration), of the relative density ``volume_fraction`` if given."""
     from morphogen.models.base import Model, get_model, model_from_config
 
+    if not isinstance(model, (Model, dict)):
+        raise ValueError(f"model: a model or its configuration ({{type: ..}}), got {model!r}")
     if volume_fraction is None:
         return model if isinstance(model, Model) else model_from_config(model)
     config = model.to_config() if isinstance(model, Model) else dict(model)

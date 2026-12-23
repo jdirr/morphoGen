@@ -50,7 +50,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import as_integer, read_numbers
+from morphogen._utils import as_integer, as_name, read_numbers
 from morphogen.homogenization.paths import LoadingPath
 from morphogen.learning.behaviour import learned_material
 from morphogen.learning.data import Dataset, _partition_sizes, generate, random_paths, responder
@@ -237,8 +237,11 @@ def learn(
     if kinematics not in ("small", "finite"):
         raise ValueError(f"learning.kinematics: small or finite, got {kinematics!r}")
     for key in ("sample", "output", "save_data"):
-        if cfg.get(key) and not isinstance(cfg[key], (str, Path)):
-            raise ValueError(f"learning.{key}: the name of a file, got {cfg[key]!r}")
+        given = cfg.get(key)
+        if given and not isinstance(given, Path):
+            cfg[key] = as_name(given)
+            if cfg[key] is None:
+                raise ValueError(f"learning.{key}: the name of a file, got {given!r}")
     named = _named_paths(cfg.get("paths") or {})
     if model is None:
         model = _model(cfg)

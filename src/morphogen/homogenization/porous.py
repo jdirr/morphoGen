@@ -207,7 +207,7 @@ def _table(value, name: str) -> tuple[tuple[float, float], ...]:
     piecewise linear function, extrapolated linearly), at most :data:`MAX_TABLE`."""
     if value is None:
         return ()
-    if not isinstance(value, (list, tuple, np.ndarray)):
+    if not isinstance(value, (list, tuple)) and np.ndim(value) == 0:
         return ((0.0, as_number(value, name)),)
     pairs = [tuple(np.ravel(as_numbers(item, name)).tolist()) for item in value]
     if not 1 <= len(pairs) <= MAX_TABLE or any(len(p) != 2 for p in pairs):

@@ -13,6 +13,7 @@ import pytest
 
 from helpers import box_mesh
 from morphogen import cli
+from morphogen._utils import read_yaml
 from morphogen.homogenization.behaviours import MFRONT
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
 from morphogen.homogenization.finite import gradient_of, log_strain
@@ -1324,6 +1325,12 @@ def test_a_configuration_is_checked_before_its_data(monkeypatch):
     right = {"data": {**empty, "components": [11, 12], "free": ["22"]}, "training": training}
     with pytest.raises(RuntimeError, match="the data"):
         learn({"material": ELASTIC, "sample": None, "model": model, **right})
+    # the names of files that look like numbers
+    named = read_yaml("{sample: 7162e57, output: 1e-2, save_data: 7162e57}")
+    with pytest.raises(RuntimeError, match="the data"):
+        learn({"material": ELASTIC, **named, "sample": None})
+    with pytest.raises(ValueError, match="unknown image format"):
+        learn({"materials": {0: ELASTIC}, **named})
     options = _model({"model": model}).options
     assert (options["hidden"], options["internal"], options["seed"]) == (8, 3, 0)
     assert _section(right, "training", TRAINING, train)["clip"] is None

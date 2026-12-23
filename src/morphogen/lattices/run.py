@@ -69,6 +69,7 @@ from morphogen.config._checks import (
     _float,
     _floats,
     _given,
+    _items,
     _mapping,
     _numbers,
     _optional,
@@ -261,8 +262,11 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
         analysis["surrogate"] = _numbers(where, surrogate, train_surrogate, *others)
         if analysis.get("solver") != "decomposition":
             raise ConfigError("analysis.surrogate: with the solver decomposition")
+    given = analysis.get("conditions") or []
+    if not isinstance(given, dict):  # (one condition)
+        given = _items("analysis.conditions", given, "a list of conditions")
     try:
-        conditions = loads_of(analysis.get("conditions") or [])
+        conditions = loads_of(given)
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"analysis.conditions: {exc}") from None
     opt = _optional("optimization", data.get("optimization"))

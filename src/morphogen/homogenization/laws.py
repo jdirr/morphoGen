@@ -204,8 +204,8 @@ def _pairs(value, name: str, first: str, second: str) -> tuple[tuple[float, floa
         return ()
     if isinstance(value, dict) or np.isscalar(value):
         value = [value]
-    items = list(value)
-    if items and not isinstance(items[0], (dict, list, tuple)):
+    items, several = list(value), (list, tuple, np.ndarray)
+    if items and not isinstance(items[0], (dict, *several)):
         items = [items]
     out = []
     for item in items:
@@ -213,8 +213,8 @@ def _pairs(value, name: str, first: str, second: str) -> tuple[tuple[float, floa
             if set(item) != {first, second}:
                 raise ValueError(f"{name}: each term gives {first} and {second}")
             item = (item[first], item[second])
-        if len(item) != 2:
-            raise ValueError(f"{name}: each term is a pair ({first}, {second})")
+        if not isinstance(item, several) or len(item) != 2:
+            raise ValueError(f"{name}: each term is a pair ({first}, {second}), got {item!r}")
         a, b = as_number(item[0], f"{name}.{first}"), as_number(item[1], f"{name}.{second}")
         if not (math.isfinite(a) and math.isfinite(b)):
             raise ValueError(f"{name}: finite terms")

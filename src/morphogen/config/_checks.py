@@ -180,7 +180,7 @@ def _solid(section: str, value) -> list[int] | None:
     """The phase, or the phases, of the solid of a part (None: those of its structure)."""
     if value is None:
         return None
-    several = isinstance(value, (list, tuple, np.ndarray))
+    several = isinstance(value, (list, tuple)) or np.ndim(value) == 1
     return [_integer(section, k) for k in (value if several else [value])]
 
 

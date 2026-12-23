@@ -119,6 +119,8 @@ class Phase:
     def from_config(cls, data) -> Phase:
         if isinstance(data, Phase):
             return data
+        if not isinstance(data, dict):
+            raise ValueError(f"a phase is a mapping (name, law, critical, cost), got {data!r}")
         d = read_numbers("phase", dict(data), cls)  # (critical: None, ductile)
         law = d.get("law")
         if isinstance(law, dict):  # Hollomon's from the yield stress, or the values of a law

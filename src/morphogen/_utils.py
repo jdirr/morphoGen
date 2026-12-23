@@ -49,7 +49,15 @@ def as_integer(value, name: str) -> int:
     number = _number(value)
     if not math.isfinite(number) or number != round(number):
         raise ValueError(f"{name}: expected an integer, got {value!r}")
+    with contextlib.suppress(TypeError, ValueError):
+        return int(value)  # (a text or a decimal: exact beyond 2**53, as a float is not)
     return int(number)
+
+
+def as_name(value) -> str | None:
+    """The text of a name, also of one that YAML reads as a number (``7162e57``); None if
+    ``value`` is no name."""
+    return str(value) if isinstance(value, (str, WrittenNumber)) else None
 
 
 def as_limit(value, name: str) -> float:
@@ -162,8 +170,10 @@ def _yaml_classes() -> tuple[type, type]:
         kind.add_implicit_resolver(number, written, list("-+.0123456789"))
     Loader.add_constructor(number, lambda loader, node: WrittenNumber(node.value))
     Dumper.add_representer(WrittenNumber, lambda to, value: to.represent_scalar(number, str(value)))
-    # (for a program that writes with PyYAML what a configuration holds)
-    yaml.SafeDumper.add_representer(WrittenNumber, yaml.SafeDumper.represent_float)
+    # (for the programs that write with PyYAML what a configuration holds; two are of LibYAML)
+    for name in ("SafeDumper", "Dumper", "CSafeDumper", "CDumper"):
+        if kind := getattr(yaml, name, None):
+            kind.add_representer(WrittenNumber, kind.represent_float)
     return Loader, Dumper
 
 

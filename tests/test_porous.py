@@ -33,6 +33,7 @@ from morphogen.homogenization.porous import (
     POROUS_WIDTH,
     STATE_BACK,
     PorousPlasticity,
+    _table,
     porous_update,
     state_width,
 )
@@ -542,6 +543,8 @@ def test_volume_elements_and_configuration():
     assert back == matrix and back.porous and back.nonlinear
     with pytest.raises(ValueError, match="one of them"):
         Material(young=E, poisson=NU, plasticity={"yield": 1.0}, porous_plasticity=GTN)
+    for value in (0.01, np.float64(0.01), np.array(0.01), [[0.0, 0.01]], np.array([[0.0, 0.01]])):
+        assert _table(value, "f0") == ((0.0, 0.01),)
     with pytest.raises(ValueError, match="criterion"):
         PorousPlasticity("cam_clay", 1.0)
     with pytest.raises(ValueError, match="fc"):

@@ -279,7 +279,7 @@ def test_numbers_with_an_exponent(tmp_path):
 def test_names_that_look_like_numbers(tmp_path):
     """A name written ``1e-2`` or ``7162e57`` (a rate, the number of a commit) stays that text
     where it names something: the paths of a loading, the files and the folder of a run. What a
-    file holds is written and read again, by PyYAML, JSON and pickle too."""
+    file holds is written and read again, by every writer of PyYAML, JSON and pickle too."""
     config = """
     model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
     domain: {size: 4e0}
@@ -298,8 +298,11 @@ def test_names_that_look_like_numbers(tmp_path):
         assert list(read.homogenization.paths) == ["1e-2", "1e-3"]
         assert read.homogenization.materials[0].young == 70e9 and read.domain.lengths[0] == 4.0
         data = read_config_file(tmp_path / "run.yaml")
-        for again in (read_yaml(write_yaml(data)), yaml.safe_load(yaml.safe_dump(data)),
-                      json.loads(json.dumps(data)), pickle.loads(pickle.dumps(data))):  # fmt: skip
+        names = ("Dumper", "CDumper", "SafeDumper", "CSafeDumper")
+        writers = [getattr(yaml, name) for name in names if hasattr(yaml, name)]
+        for again in (read_yaml(write_yaml(data)), json.loads(json.dumps(data)),
+                      *(yaml.safe_load(yaml.dump(data, Dumper=writer)) for writer in writers),
+                      pickle.loads(pickle.dumps(data))):  # fmt: skip
             assert again["homogenization"]["paths"] == data["homogenization"]["paths"]
             assert again["domain"] == {"size": 4.0}
         assert str(read_yaml(write_yaml(data))["outputs"]["name"]) == "7162e57"
@@ -381,11 +384,20 @@ MESSAGES = (
      "anisotropy (hill48): missing ['r45', 'r90']"),
     ("laser_cells", "cellular.phases", [{"name": "a", "law": {"n": 0.1}, "critical": 1.0}],
      "cellular: phase law: unknown keys ['n']"),
+    ("laser_cells", "cellular.phases", [1, 2],
+     "cellular: a phase is a mapping (name, law, critical, cost), got 1"),
+    ("laser_corrugated", "laser_sheet.configuration", [1, 2],
+     "laser_sheet: configuration: one of ('single', 'symmetric'), got [1, 2]"),
+    ("lattice_beam", "analysis.conditions", 5,
+     "analysis.conditions: expected a list of conditions, got 5"),
     ("lattice_beam", "lattice.gradients", 5, "gradients: a gradient, or a list of them, got 5"),
     ("lattice_beam", "lattice.gradients", {"property": "radius", "values": ["big", 1]},
      "gradient.values: expected numbers, got ['big', 1]"),
     ("lattice_beam", "lattice.gradients", {"property": "radius", "valeus": [1, 2]},
      "gradient: unknown keys ['valeus']"),
+    ("homogenization_viscoelastic", "homogenization.materials.0.viscoelasticity.shear", [[1, 2], 5],
+     "viscoelasticity.shear: each term is a pair"),
+    ("thinned", "model.field_size", [1, 2], "field_size: positive edges (three numbers)"),
     ("composite_laminate", "model.plies.0.count", 2.5,
      "plies[0].count: expected an integer, got 2.5"),
     ("composite_laminate", "model.plies.0.angle", "steep",
@@ -398,6 +410,13 @@ MESSAGES = (
      "normal.mean: expected a number, got 'x'"),
     ("boolean_spheres", "model.radius", {"type": "power_law", "exponent": "x", "low": 1, "high": 2},
      "power_law.exponent: expected a number, got 'x'"),
+    ("superalloy", "model.exponent", -1.5, "exponent: 2 or more (inf: sharp cubes), got -1.5"),
+    ("lath_martensite", "model.fractions", "all",
+     "fractions: a mapping of constituents, got 'all'"),
+    ("homogenization_polycrystal", "homogenization.materials.1.conductivity", "high",
+     "homogenization.materials[1]: conductivity: expected a number, got 'high'"),
+    ("structure_gyroid_beam", "structure.material.architecture.model", 5,
+     "model: a model or its configuration ({type: ..}), got 5"),
     ("homogenization_magnet", "homogenization.materials.1.ferromagnet.exchange", True,
      "ferromagnet.exchange: expected a number, got True"),
     ("homogenization_fatigue", "homogenization.fatigue.bending", True,
@@ -456,6 +475,11 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
     assert load_config(data).voxels.voxel_size == [0.5, 0.5, 0.25]
     data["voxels"] = {"voxel_size": "25e-2"}
     assert load_config(data).voxels.voxel_size == 0.25
+    for solid in (1, np.array(1), [1], np.array([1])):
+        data["printability"] = {"solid": solid}
+        assert load_config(data).printability["solid"] == [1]
+    for seed in (2**53 + 1, str(2**53 + 1), np.int64(2**53 + 1)):  # (no float holds it)
+        assert load_config({**data, "seed": seed}).seed == 2**53 + 1
 
 
 def _without_false(value):

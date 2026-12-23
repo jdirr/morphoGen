@@ -50,7 +50,7 @@ import scipy.sparse.linalg as spla
 from scipy.sparse.csgraph import connected_components
 
 from morphogen._sparse import spd_lu
-from morphogen._utils import as_number, check_positive
+from morphogen._utils import as_name, as_number, check_positive
 from morphogen.lattices.conditions import loads_of
 from morphogen.lattices.joints import (
     END_FRACTION,
@@ -83,7 +83,7 @@ def material_values(spec=None, units=None) -> tuple[float, float, float]:
     :class:`~morphogen.homogenization.Material`."""
     if spec is None:
         spec = DEFAULT_MATERIAL
-    if isinstance(spec, str) or (isinstance(spec, dict) and "library" in spec):
+    if as_name(spec) is not None or (isinstance(spec, dict) and "library" in spec):
         from morphogen.library import from_reference
 
         spec = from_reference(spec, units)

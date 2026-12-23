@@ -135,6 +135,8 @@ class Superalloy(Model):
     def _validate(self) -> None:
         if (self.volume_fraction is None) == (self.channel_width is None):
             raise ValueError("give exactly one of volume_fraction and channel_width")
+        if not self.exponent >= 2.0:
+            raise ValueError(f"exponent: 2 or more (inf: sharp cubes), got {self.exponent!r}")
         if self.volume_fraction is not None:
             check_fraction(self.volume_fraction, "volume_fraction")
             if self.volume_fraction >= cube_ratio(self.exponent):
@@ -144,8 +146,6 @@ class Superalloy(Model):
                 )
         if self.channel_width is not None:
             check_positive(self.channel_width, "channel_width", allow_zero=True)
-        if not self.exponent >= 2.0:
-            raise ValueError("exponent: 2 or more")
         check_positive(self.min_channel, "min_channel", allow_zero=True)
         if self.crystal is not None and len(self.crystal) != 3:
             raise ValueError("crystal: three Bunge angles")

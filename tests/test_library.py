@@ -20,6 +20,7 @@ import yaml
 import morphogen as mg
 from morphogen import cli
 from morphogen import library as lib
+from morphogen._utils import read_yaml
 from morphogen.cli.catalog import read_templates
 from morphogen.cli.samples import parse_material
 from morphogen.config import ConfigError, load_config
@@ -463,6 +464,11 @@ def test_users_libraries(tmp_path, monkeypatch):
     assert lib.material("my_resin", "GPa").young == 2.9
     monkeypatch.delenv(lib.ENVIRONMENT)
     assert "my_resin" not in lib.default_library()
+    # a name that looks like a number, in the file and where a material is asked for
+    path.write_text(path.read_text(encoding="utf-8").replace("my_resin", "7162e57"))
+    for asked in ("7162e57", "{library: 7162e57}", "{library: 7162e57, poisson: 0.36}"):
+        found = read_yaml(f"{{units: GPa, libraries: [{path}], 0: {asked}, 1: e_glass}}")
+        assert materials_from_config(found)[0] == Library.load(path).material("7162e57", "GPa")
     # the errors of the files
     bad = dict(resin, colour="red", densty=1.0)
     with pytest.raises(ValueError, match=r"unknown keys colour, densty \(density\?\)"):

@@ -95,7 +95,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import to_jsonable
+from morphogen._utils import as_name, to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import (
     _array,
@@ -167,8 +167,8 @@ def _library_strength(spec, units) -> float | None:
     the stresses of ``units``), or None."""
     from morphogen import library as lib
 
-    name = spec if isinstance(spec, str) else (spec or {}).get("library")
-    if not isinstance(name, str):
+    name = as_name(spec.get("library") if isinstance(spec, dict) else spec)
+    if name is None:
         return None
     try:
         unit = dict((k, n) for k, n, _ in lib.Units.parse(units).chosen).get("stress", "Pa")

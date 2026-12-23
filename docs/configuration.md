@@ -209,8 +209,9 @@ homogenization:        # apparent properties of every realization
                        # material_properties, parameters, external_state_variables,
                        # temperature, plastic_strain} (sources relative to this file)
                        # other physics: electrical_conductivity, permittivity,
-                       # permeability, diffusivity (as conductivity; 0: an inert phase),
-                       # refractive_index: n | [n, k], swelling: beta | [..] | 3 x 3,
+                       # permeability, diffusivity: k | [k_1, k_2, k_3] | 3 x 3 (0: an
+                       # inert phase), refractive_index: n | [n, k],
+                       # swelling: beta | [b_1, b_2, b_3] | 3 x 3,
                        # coupling: {piezoelectric: {e31, e33, e15}, piezomagnetic: {q31,
                        # q33, q15}, magnetoelectric: 3 x 3, seebeck: s, pyroelectric: [..]}
                        # magnetism: magnetization: {susceptibility, saturation, law}
@@ -246,7 +247,7 @@ homogenization:        # apparent properties of every realization
                        # beside those of the section, and the thermal expansion with the
                        # stiffness, thermal_expansion_layers.<bc>.A33 ... (theory §119)
   properties: [bulk_modulus, shear_modulus, conductivity, stiffness, conductivity_tensor,
-               thermal_expansion]   # materials with expansion: alpha | [a_a, a_c] | 3 x 3
+               thermal_expansion]   # materials with expansion: alpha | [a_1, a_2, a_3] | 3 x 3
                # the other transports: electrical_conductivity, permittivity, permeability,
                # diffusivity and their tensors (<name>_tensor); weak couplings: swelling,
                # poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
