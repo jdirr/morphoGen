@@ -35,7 +35,8 @@ Example (the reference case of Wang 2022, thesis ch. 5, and its optimization)::
       method: exchange                 # swap (BESO), hca, topology
       symmetry: [point]
       period: 10                       # mm: the cells change by periods
-      min_width: 2                     # cells: the spot
+      min_width: 2                     # cells: the spot (null: tracks of any width)
+      fracture_radius: 1.5             # mm: the mean strain that breaks (null: that of a point)
       iterations: 40
       realize: true                    # its tracks treated by the process above
     seed: 1

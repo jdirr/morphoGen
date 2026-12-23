@@ -531,8 +531,9 @@ Crystals are turned by the orientations of the grains of tessellations
 
 **The values.** A key left empty (`null`) has its default, as if it were not there, or is refused
 by its name (then give its value, or leave the key out). The few that mean something else when they
-are empty say so (`null: random` for the direction of a texture); an empty `seed` of a
-microstructure, of the scatter of a lattice or of the architecture of a part is drawn at each run.
+are empty say so (`null: random` for the direction of a texture, tracks of any width for the
+`cellular.min_width` of [`morphogen laser`](laser.md)); an empty `seed` of a microstructure, of the
+scatter of a lattice or of the architecture of a part is drawn at each run.
 `false` is not the default: it puts off an optional section, and `fields: false` writes no field
 where `fields:` writes the usual ones. A number may have an exponent (`2e-2`), a whole number be
 written `64.0`, and `.inf` is no limit where a limit is expected; what names something (the name of

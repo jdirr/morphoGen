@@ -277,7 +277,9 @@ print(np.trapezoid(result.force, result.displacement) / 1000)  # the work (J)
 
 The `cellular` section of a configuration takes a structure too (`case: {kind: ct,
 max_disp: 5}` or `{kind: l_plate, region: [0, 34, 0, 36]}`, phases with their critical
-strains, a start of `tracks`).
+strains, a start of `tracks`). Two of its keys are not their default when they are left empty:
+`min_width:` lets the tracks have any width (two cells without the key), `fracture_radius:` judges
+the fracture at each point (on the mean strain within 1.5 mm without it).
 
 From the command line, the template `laser_corrugated` optimizes a corrugated track and
 `laser_cells` runs a cellular design and treats its tracks (the `cellular` section of
