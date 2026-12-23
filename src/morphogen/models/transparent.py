@@ -62,7 +62,7 @@ def _field(centers, radii, values, alpha, grid: Grid, domain: Domain, z=None, w=
     radii, values = np.asarray(radii, dtype=float), np.asarray(values, dtype=float)
     wide = domain.periodic and 2.0 * np.max(radii, initial=0.0) >= np.min(domain.lengths)
     last = np.full(grid.shape if wide else (0, 0, 0), -1, dtype=np.int64)
-    for leaf, places in images_in_turn(centers, radii, grid, domain):
+    for leaf, places in images_in_turn(centers, radii, grid, domain, once=True):
         left = transparent_cover(
             places,
             np.ascontiguousarray(radii[leaf]),

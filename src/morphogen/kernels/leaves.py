@@ -124,9 +124,9 @@ def _from_spheroid(point, center, axis, r2, c2, reach, size, shape, periodic):
 
 
 @njit(cache=True)
-def cover_of_points(points, cells, centers, radii, axes, aspect, periodic, rank, out):
-    """Give each point of ``out`` the index of the ``rank``-th leaf containing it (the last
-    one if fewer do; left as it is where none does). The leaves are those of
+def cover_of_points(points, cells, centers, radii, axes, aspect, periodic, rank, last, out):
+    """Give each point of ``out`` the index of the ``rank``-th leaf containing it; where fewer do,
+    that of the last of them if ``last``, left as it is otherwise. The leaves are those of
     :func:`cover_of_voxels`; ``cells``: the points by the cells of a grid
     (:func:`~morphogen.kernels.periodic.points_by_cells`)."""
     origin, size, shape, inside, first = cells
@@ -157,8 +157,9 @@ def cover_of_points(points, cells, centers, radii, axes, aspect, periodic, rank,
                                                shape, periodic)  # fmt: skip
                             covers = q <= 1.0
                         if covers:
-                            out[p] = s
                             count[p] += 1
+                            if last or count[p] == rank:
+                                out[p] = s
                             if count[p] == rank:
                                 left -= 1
 

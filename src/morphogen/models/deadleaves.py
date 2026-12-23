@@ -98,7 +98,8 @@ def _cover(centers, radii, axes, aspect, grid: Grid, domain: Domain, rank: int =
         state = (np.full(grid.shape, -1, dtype=np.int32), np.zeros(kept, dtype=np.int32),
                  np.full(kept, -1, dtype=np.int32))  # fmt: skip
     radii = np.asarray(radii, dtype=float)
-    for leaf, places in images_in_turn(centers, radii * max(1.0, float(aspect)), grid, domain):
+    sphere, reach = float(aspect) == 1.0, radii * max(1.0, float(aspect))
+    for leaf, places in images_in_turn(centers, reach, grid, domain, once=sphere):
         left = cover_of_voxels(
             places,
             np.ascontiguousarray(radii[leaf]),
@@ -190,7 +191,7 @@ class DeadLeaves(Microstructure):
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Image of the visible leaves (int32 leaf indices; the background: ``n_leaves``).
         Of rank ``m``: the ``m``-th leaf covering each voxel (a voxel short of ``m`` leaves
-        takes the last that covers it)."""
+        is of the background, or takes the last that covers it if there is none)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         (out, count, last), left = _cover(self.centers, self.radii, self.axes, self.aspect, grid,
                                           self.domain, self.rank)  # fmt: skip
@@ -221,7 +222,7 @@ class DeadLeaves(Microstructure):
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         out = np.full(len(pts), -1, dtype=np.int64)
         if self.n_leaves and len(pts):
-            cover_of_points(*self._by_cells(pts), self.rank, out)
+            cover_of_points(*self._by_cells(pts), self.rank, self.background is None, out)
         missing = out < 0
         if missing.any():
             out[missing] = self._uncovered(pts[missing]) if self.n_leaves else self.n_leaves

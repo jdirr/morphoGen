@@ -299,10 +299,19 @@ def test_the_objects_that_come_to_a_box(rng):
             found = images_on(centers, reach, grid, domain)
             np.testing.assert_array_equal(found[0], np.nonzero(near)[0])
             np.testing.assert_allclose(found[1], images[near], atol=1e-12)
-            turns = zip(*images_in_turn(centers, reach, grid, domain, at_once=7), strict=True)
+            turns = zip(*images_in_turn(centers, reach, grid, domain, False, 7), strict=True)
             for all_of_them, some in zip(found, turns, strict=True):
                 np.testing.assert_array_equal(np.concatenate(some), all_of_them)
-    nothing = list(images_in_turn(np.zeros((0, 3)), np.zeros(0), whole, domain))
+            # the images of spheres that are the nearest to some point cover what all of them do
+            points, covered = grid.center_points(), []
+            nearest = images_on(centers, reach, grid, domain, once=True)
+            for which, places in (found, nearest):
+                inside = np.linalg.norm(points[:, None] - places, axis=2) <= reach[which]
+                covered.append([inside[:, which == k].any(axis=1) for k in range(40)])
+            np.testing.assert_array_equal(*covered)
+            assert len(nearest[0]) <= len(found[0])
+            assert away == 0 or np.bincount(nearest[0], minlength=1).max() <= 27
+    nothing = list(images_in_turn(np.zeros((0, 3)), np.zeros(0), whole, domain, True))
     assert [(len(which), places.shape) for which, places in nothing] == [(0, (0, 3))]
 
 

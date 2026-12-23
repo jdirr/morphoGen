@@ -57,22 +57,24 @@ def cells_near(center, reach, origin, size, shape, periodic, lo, hi):
 
 
 @njit(cache=True)
-def images_in_box(centers, reach, low, high, lengths, periodic):
+def images_in_box(centers, reach, low, high, lengths, periodic, once):
     """The objects that come to the box from ``low`` to ``high``, each within ``reach`` of its
     centre, with those of their images that do (``lengths`` apart along the axes, if
-    ``periodic``): the number of the object and the place of its centre, the images of one after
-    the other."""
+    ``periodic``; if ``once``, those that are the nearest to a point of the box along each axis
+    alone): the number of the object and the place of its centre, the images of one after the
+    other."""
     which = np.empty(len(centers), dtype=np.int64)
     places = np.empty((len(centers), 3))
     found = 0
     middle, half = 0.5 * (low + high), 0.5 * (high - low)
+    most = 0.5 * lengths * (1.0 + 1e-9) if once else np.full(3, np.inf)
     for s in range(len(centers)):
         r = reach[s]
         x, y, z = centers[s, 0], centers[s, 1], centers[s, 2]
         dx, dy, dz = x - middle[0], y - middle[1], z - middle[2]
-        first_i, last_i = images_within(dx, lengths[0], half[0] + r, periodic)
-        first_j, last_j = images_within(dy, lengths[1], half[1] + r, periodic)
-        first_k, last_k = images_within(dz, lengths[2], half[2] + r, periodic)
+        first_i, last_i = images_within(dx, lengths[0], half[0] + min(r, most[0]), periodic)
+        first_j, last_j = images_within(dy, lengths[1], half[1] + min(r, most[1]), periodic)
+        first_k, last_k = images_within(dz, lengths[2], half[2] + min(r, most[2]), periodic)
         for i in range(first_i, last_i + 1):
             gx = max(abs(dx + i * lengths[0]) - half[0], 0.0)
             for j in range(first_j, last_j + 1):

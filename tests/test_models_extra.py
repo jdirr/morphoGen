@@ -200,6 +200,7 @@ def test_dead_leaves_families_spheroids_and_coverage():
         {"radius": 0.2, "shape": "spheroid", "aspect_ratio": 0.3},
         {"rank": 3},
         {"coverage": 1.5, "background": 2},
+        {"coverage": 1.5, "background": 2, "rank": 2},
     ],
 )
 def test_dead_leaves_at_points(options, periodic):
@@ -216,7 +217,7 @@ def test_dead_leaves_at_points(options, periodic):
     gauge = np.sqrt(np.sum(d * d, axis=-1) - along**2 + (along / micro.aspect) ** 2) / micro.radii
     found = np.cumsum(gauge <= 1.0, axis=1)
     covered = found[:, -1] >= micro.rank
-    assert covered.mean() > 0.6
+    assert covered.mean() > (0.6 if micro.rank == 1 or micro.background is None else 0.3)
     leaf = np.where(covered, np.argmax(found >= micro.rank, axis=1), micro.n_leaves)
     if micro.background is None:  # (the points that no leaf covers take the nearest)
         assert np.array_equal(micro.leaf_of(x)[covered], leaf[covered])
@@ -224,6 +225,8 @@ def test_dead_leaves_at_points(options, periodic):
         assert np.array_equal(micro.leaf_of(x), leaf)
     assert np.array_equal(micro.phases_at(x), micro.cell_phases[micro.leaf_of(x)])
     assert len(micro.leaf_of(x[:0])) == 0
+    grid = micro.grid(shape=20)  # (and those of the voxels of an image, at their centres)
+    assert np.array_equal(micro.leaf_of(grid.center_points()), micro.labels(grid=grid).data.ravel())
     if micro.rank > 1:
         with pytest.raises(NotImplementedError, match="rank"):
             micro.phase_level_sets_at(x)

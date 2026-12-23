@@ -544,24 +544,25 @@ def phases_around(micro, grid: Grid, reach) -> tuple[np.ndarray, Around]:
     return phases, around
 
 
-def images_on(centers, reach, grid: Grid, domain: Domain) -> tuple[np.ndarray, np.ndarray]:
+def images_on(centers, reach, grid: Grid, domain: Domain, once=False):
     """The objects of a domain that come to the box of a grid, each periodic image of those of a
     periodic one, for the kernels that put them on the voxels: which object each is (in their
     order, the images of one after the other) and its centre, ``reach`` being how far each object
-    extends from its centre."""
+    extends from its centre. With ``once``, the images nearest to some point of this box alone, for
+    spheres: no other covers a point that the nearest does not (a thin box has very many)."""
     centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
     reach = np.ascontiguousarray(np.broadcast_to(np.asarray(reach, dtype=float), len(centers)))
     box = (np.asarray(v, dtype=float) for v in (grid.domain.lower, grid.domain.upper))
     lengths = np.asarray(domain.lengths, dtype=float)
-    return images_in_box(centers, reach, *box, lengths, bool(domain.periodic))
+    return images_in_box(centers, reach, *box, lengths, bool(domain.periodic), bool(once))
 
 
-def images_in_turn(centers, reach, grid: Grid, domain: Domain, at_once: int = 1 << 18):
+def images_in_turn(centers, reach, grid: Grid, domain: Domain, once: bool, at_once=1 << 18):
     """:func:`images_on` for objects that lie on one another, the first on top: some at a time, for
     a kernel that stops where those below are hidden (at least once, without objects too)."""
     for start in range(0, max(len(centers), 1), at_once):
         some = slice(start, start + at_once)
-        which, places = images_on(centers[some], reach[some], grid, domain)
+        which, places = images_on(centers[some], reach[some], grid, domain, once)
         yield start + which, places
 
 
