@@ -98,7 +98,7 @@ class Widmanstatten(Model):
         if self.relationship not in ("KS", "NW", "Burgers", "none"):
             raise ValueError("relationship: KS, NW, Burgers or none")
         if self.habit is not None:
-            family_directions(self.habit)
+            family_directions(self.habit, "habit")
         check_positive(self.plate_thickness, "plate_thickness")
         check_positive(self.colony_size, "colony_size")
         if self.growth_length is not None:

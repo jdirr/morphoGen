@@ -11,16 +11,20 @@ from morphogen.config._checks import (
     _check_keys,
     _file,
     _float,
+    _folder,
     _given,
     _integer,
     _items,
     _list_of,
+    _name,
     _numbers,
     _optional,
     _positive_float,
     _positive_int,
     _solid,
+    _switch,
     _unit_given,
+    _values,
 )
 from morphogen.config._specs import (
     AMITEX_OPTIONS,
@@ -85,11 +89,11 @@ def _amitex(value) -> dict | None:
     if not isinstance(value, dict):
         raise ConfigError(f"outputs.amitex: true, or a mapping of options {list(AMITEX_OPTIONS)}")
     _check_keys("outputs.amitex", value, set(AMITEX_OPTIONS))
-    out = {}
+    value, out = _values(value), {}
     for key in ("fields", "elastic_only"):
         if key in value:
-            out[key] = bool(value[key])
-    if value.get("tolerance") is not None:
+            out[key] = _switch(f"outputs.amitex.{key}", value)
+    if "tolerance" in value:
         tol = _float("outputs.amitex.tolerance", value["tolerance"])
         if not 0.0 < tol < 1e-3:
             raise ConfigError("outputs.amitex.tolerance: a positive number below 1e-3 (AMITEX)")
@@ -117,17 +121,17 @@ def _code_aster(value) -> dict | None:
             f"outputs.code_aster: true, or a mapping of options {list(CODE_ASTER_OPTIONS)}"
         )
     _check_keys("outputs.code_aster", value, set(CODE_ASTER_OPTIONS))
-    out = dict(value)
+    out = _values(value)
     if "physics" in out:
         out["physics"] = _list_of("outputs.code_aster.physics", out["physics"], PHYSICS)
         if not out["physics"]:
             raise ConfigError(f"outputs.code_aster.physics: some of {list(PHYSICS)}")
-    if out.get("conditions") is not None and out["conditions"] not in CONDITIONS:
+    if "conditions" in out and out["conditions"] not in CONDITIONS:
         raise ConfigError(f"outputs.code_aster.conditions: one of {list(CONDITIONS)}")
     if out.get("mesh_format", "aster") not in MESH_FORMATS:
         raise ConfigError(f"outputs.code_aster.mesh_format: one of {list(MESH_FORMATS)}")
     if "fields" in out:
-        out["fields"] = bool(out["fields"])
+        out["fields"] = _switch("outputs.code_aster.fields", out)
     for key in ("memory", "time_limit"):
         if key in out:
             out[key] = _positive_float(f"outputs.code_aster.{key}", out[key])
@@ -149,15 +153,17 @@ def _openfoam(value) -> dict | None:
             f"outputs.openfoam: true, or a mapping of options {list(OPENFOAM_OPTIONS)}"
         )
     _check_keys("outputs.openfoam", value, set(OPENFOAM_OPTIONS))
-    out = dict(value)
+    out = _values(value)
     if out.get("sample", "voxels") not in ("voxels", "mesh"):
         raise ConfigError("outputs.openfoam.sample: 'voxels' (the image) or 'mesh' (conforming)")
     if out.get("kind", "flow") not in KINDS:
         raise ConfigError(f"outputs.openfoam.kind: one of {list(KINDS)}")
-    if out.get("lateral") is not None and out["lateral"] not in LATERAL:
+    if "lateral" in out and out["lateral"] not in LATERAL:
         raise ConfigError(f"outputs.openfoam.lateral: one of {list(LATERAL)}")
-    if "axis" in out and out["axis"] not in (0, 1, 2):
-        raise ConfigError("outputs.openfoam.axis: 0, 1 or 2")
+    if "axis" in out:
+        out["axis"] = _integer("outputs.openfoam.axis", out["axis"])
+        if out["axis"] not in (0, 1, 2):
+            raise ConfigError("outputs.openfoam.axis: 0, 1 or 2")
     if "phases" in out:
         phases = out["phases"] if isinstance(out["phases"], (list, tuple)) else [out["phases"]]
         if not phases:
@@ -167,18 +173,17 @@ def _openfoam(value) -> dict | None:
     for key in ("viscosity", "pressure_drop", "diffusivity", "difference", "tolerance"):
         if key in out:
             out[key] = _positive_float(f"outputs.openfoam.{key}", out[key])
-    if out.get("velocity") is not None:  # the flow periodic along the axis, at this velocity
+    if "velocity" in out:  # the flow periodic along the axis, at this velocity
         if out.get("kind", "flow") != "flow":
             raise ConfigError("outputs.openfoam.velocity: the periodic flow (kind: flow)")
         out["velocity"] = _positive_float("outputs.openfoam.velocity", out["velocity"])
-    if out.get("convection", "linear") not in CONVECTION:
+    if out.get("convection", "linear") not in tuple(CONVECTION):
         raise ConfigError(f"outputs.openfoam.convection: one of {list(CONVECTION)}")
     if "iterations" in out:
         out["iterations"] = _positive_int("outputs.openfoam.iterations", out["iterations"])
-    if "connected" in out:
-        out["connected"] = bool(out["connected"])
-    if out.get("dual") is not None:
-        out["dual"] = bool(out["dual"])
+    for key in ("connected", "dual"):
+        if key in out:
+            out[key] = _switch(f"outputs.openfoam.{key}", out)
     return out
 
 
@@ -213,8 +218,9 @@ def _outputs(data, base: Path, domain_unit: str = "") -> OutputSpec:
         _check_keys("outputs.surface", surface, {"formats", "phases", "unit"})
         surface_options = surface
         surface_phases = surface.get("phases")
-        surface = _list_of("outputs.surface.formats", surface.get("formats", ["stl"]),
-                           SURFACE_FORMATS)  # fmt: skip
+        surface = _list_of(
+            "outputs.surface.formats", surface.get("formats"), SURFACE_FORMATS, "stl"
+        )
         if surface_phases is not None and surface_phases != "all":
             where, expected = "outputs.surface.phases", "'all' or a list of phases"
             surface_phases = [_integer(where, k) for k in _items(where, surface_phases, expected)]
@@ -234,11 +240,11 @@ def _outputs(data, base: Path, domain_unit: str = "") -> OutputSpec:
     if isinstance(mesh, dict):
         _check_keys("outputs.mesh", mesh, {"formats", "phases"})
         phases = mesh.get("phases")
-        mesh = _list_of("outputs.mesh.formats", mesh.get("formats", []), MESH_FORMATS)
+        mesh = _list_of("outputs.mesh.formats", mesh.get("formats"), MESH_FORMATS)
     if phases is not None:
         phases = [_integer("outputs.mesh.phases", p)
                   for p in _items("outputs.mesh.phases", phases)]  # fmt: skip
-    directory = _file("outputs.directory", data.get("directory", "morphogen_output"), base)
+    directory = _folder(data, "morphogen_output", base)
     database = data.get("database")
     if database is not None:
         database = _file("outputs.database", database, base)
@@ -247,7 +253,7 @@ def _outputs(data, base: Path, domain_unit: str = "") -> OutputSpec:
         code_aster=_code_aster(data.get("code_aster")),
         openfoam=_openfoam(data.get("openfoam")),
         directory=directory,
-        name=str(data.get("name", "sample")),
+        name=_name(data, "sample"),
         geometry=_list_of("outputs.geometry", data.get("geometry"), GEOMETRY_FORMATS),
         image=_list_of("outputs.image", data.get("image"), IMAGE_FORMATS),
         labels=_list_of("outputs.labels", data.get("labels"), IMAGE_FORMATS),
@@ -257,10 +263,10 @@ def _outputs(data, base: Path, domain_unit: str = "") -> OutputSpec:
         conforming_mesh=_list_of(
             "outputs.conforming_mesh", data.get("conforming_mesh"), MESH_FORMATS
         ),
-        periodic_pairs=bool(data.get("periodic_pairs", False)),
-        periodic_equations=bool(data.get("periodic_equations", False)),
-        damask=bool(data.get("damask", False)),
-        neper=bool(data.get("neper", False)),
+        periodic_pairs=_switch("outputs.periodic_pairs", data),
+        periodic_equations=_switch("outputs.periodic_equations", data),
+        damask=_switch("outputs.damask", data),
+        neper=_switch("outputs.neper", data),
         surface=surface,
         surface_phases=surface_phases,
         surface_unit=surface_unit,
@@ -268,7 +274,7 @@ def _outputs(data, base: Path, domain_unit: str = "") -> OutputSpec:
         tables=[
             t for t in _list_of("outputs.tables", data.get("tables"), TABLE_FORMATS) if t != "csv"
         ],
-        shell_section=bool(data.get("shell_section", False)),
-        beams=bool(data.get("beams", False)),
+        shell_section=_switch("outputs.shell_section", data),
+        beams=_switch("outputs.beams", data),
         toolpath=_toolpath(data.get("toolpath")),
     )

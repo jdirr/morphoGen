@@ -40,7 +40,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_number, check_fraction, check_positive
+from morphogen._utils import as_number, check_fraction, check_keys, check_positive
 from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain
 from morphogen.kernels import convex as K
@@ -235,9 +235,8 @@ def grain_shapes(model) -> list[tuple[GrainShape, float]]:
             cfg = dict(cfg)
         except (TypeError, ValueError):
             raise ValueError(f"mixture[{k}]: a mapping with its shape, got {cfg!r}") from None
-        unknown = set(cfg) - {"shape", "share", "aspect_ratio", "axes", "exponent", "arm_ratio"}
-        if unknown:
-            raise ValueError(f"mixture[{k}]: unknown keys {sorted(unknown)}")
+        check_keys(f"mixture[{k}]", cfg,
+                   {"shape", "share", "aspect_ratio", "axes", "exponent", "arm_ratio"})  # fmt: skip
         if "shape" not in cfg:
             raise ValueError(f"mixture[{k}]: give its shape")
         axes = cfg.get("axes")

@@ -527,6 +527,14 @@ Crystals are turned by the orientations of the grains of tessellations
 (`crystal_orientations: true`), on conforming meshes (grain by grain) and on voxels.
 `morphogen template` lists the example configurations shipped with the package.
 
+**The values.** A key left empty (`null`) has its default, as if it were not there, or is refused
+by its name where a value is needed; the few that mean something else when they are empty say so
+(`null: random` for the direction of a texture). `false` is not the default: it puts off an optional
+section, and `fields: false` writes no field where `fields:` writes the usual ones. A number may
+have an exponent (`2e-2`), a whole number be written `64.0`, and `.inf` is no limit where a limit is
+expected; what names something (the name of a run, a file, a material) is a text, whatever it looks
+like (`2026`, `7162e57`). The files that a section names are those of the folder of the configuration.
+
 **The unit of the lengths.** morphoGen imposes none: the lengths of a configuration are all
 in the unit of its domain, which `domain.unit` names: `m`, `dm`, `cm`, `mm`, `um`, `nm`,
 `in`, `ft`, or a longer name (`micron`, `millimeter`). What needs its metres takes them from
@@ -666,8 +674,10 @@ of the faces of a mesh; the `mesh`: `size`, `order`, `min_size`, `curvature`,
 (`model`, `volume_fraction`, `solid` or `materials`, `units`, `cell_size`, `voxels`,
 `method`, `mesh_size`, `seed`, `tolerance`, `thermal`, `capacity`), a `stiffness` or a
 material, with its `density`, its `expansion`, `conductivity` and `capacity` and the
-`rotation` of its axes; the `conditions`, each a `type` (`fixed`, `displacement`,
-`pressure`, `traction`, `force`, `gravity`) with its `value`, its `components`, its
+`rotation` of its axes; the `units` written among the `materials` of an architecture go
+before its own, and its own before those of the material that has it; the `conditions`,
+each a `type` (`fixed`, `displacement`, `pressure`, `traction`, `force`, `gravity`) with
+its `value`, its `components`, its
 `name` and its selection: `faces`, `names`, `plane`, `box`, `sphere`, `normal` and
 `angle`, `line`, or `point`; `thermal`, the heat conducted in the part before its
 analysis (`conditions`, each a `type`: `temperature`, `flux`, `heat`, `convection` with

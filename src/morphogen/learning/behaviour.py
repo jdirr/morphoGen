@@ -68,6 +68,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import as_switch, check_keys
 from morphogen.homogenization.behaviours import MFRONT, STATE_P
 from morphogen.learning.data import PAIRS, _tensor, _voigt
 from morphogen.learning.logarithmic import _measures, _pullback
@@ -119,11 +120,12 @@ class LearnedBehaviour:
         if isinstance(spec, LearnedBehaviour):
             return spec
         if isinstance(spec, dict):
-            unknown = sorted(set(spec) - {"model", "oriented", "guard"})
-            if unknown or "model" not in spec:
-                raise ValueError("learned: a mapping of model (and oriented, guard), got "
-                                 f"{sorted(spec)}")  # fmt: skip
-            return cls(spec["model"], spec.get("oriented", True), spec.get("guard", "warn"))
+            check_keys("learned", spec, ("model", "oriented", "guard"))
+            given = {k: v for k, v in spec.items() if v is not None}  # (left empty: its default)
+            if "model" not in given:
+                raise ValueError("learned: its model, the file of a learned law")
+            given["oriented"] = as_switch(given.get("oriented", True), "learned.oriented")
+            return cls(**given)
         return cls(spec)
 
     def to_config(self) -> dict:

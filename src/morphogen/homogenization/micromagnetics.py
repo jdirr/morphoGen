@@ -76,7 +76,14 @@ import numpy as np
 import scipy.fft as sfft
 
 from morphogen import settings
-from morphogen._utils import as_integer, as_number, as_numbers
+from morphogen._utils import (
+    as_integer,
+    as_number,
+    as_numbers,
+    as_switch,
+    check_keys,
+    is_list,
+)
 from morphogen.homogenization.magnetics import MU0
 from morphogen.stopping import checkpoint
 from morphogen.units import SYMBOLS, known_unit, length_unit, unit_of
@@ -143,11 +150,8 @@ class Ferromagnet:
             return spec
         if not isinstance(spec, dict):
             raise ValueError("ferromagnet: a mapping of saturation, exchange, anisotropy, law")
-        unknown = sorted(set(spec) - {"saturation", "exchange", "anisotropy", "law",
-                                      "magnetostriction"})  # fmt: skip
-        if unknown:
-            raise ValueError(f"ferromagnet: unknown keys {unknown}; allowed: saturation, "
-                             "exchange, anisotropy, law, magnetostriction")  # fmt: skip
+        check_keys("ferromagnet", spec,
+                   {"saturation", "exchange", "anisotropy", "law", "magnetostriction"})  # fmt: skip
         missing = [k for k in ("saturation", "exchange") if k not in spec]
         if missing:
             raise ValueError(f"ferromagnet: give its {' and '.join(missing)} (SI units)")
@@ -1122,11 +1126,9 @@ def micromagnetic_options(spec, unit: str = "") -> dict:
     elasticity by which the free strains of the domains interact (``[young, poisson]``).
     Returns the keyword arguments of :func:`hysteresis` (``fields`` n x 3) and
     ``length_unit`` in metres."""
-    spec = dict(spec or {})
-    unknown = sorted(set(spec) - set(OPTIONS))
-    if unknown:
-        raise ValueError(f"micromagnetics: unknown options {unknown}; allowed: {list(OPTIONS)}")
-    direction = np.asarray(spec.get("direction", (0.0, 0.0, 1.0)), dtype=float)
+    spec = {key: value for key, value in dict(spec or {}).items() if value is not None}
+    check_keys("micromagnetics", spec, OPTIONS)
+    direction = as_numbers(spec.get("direction", (0.0, 0.0, 1.0)), "micromagnetics.direction")
     if direction.shape != (3,) or not np.all(np.isfinite(direction)) or not direction.any():
         raise ValueError("micromagnetics.direction: three components, not all zero")
     direction = direction / np.linalg.norm(direction)
@@ -1168,9 +1170,7 @@ def micromagnetic_options(spec, unit: str = "") -> dict:
         tensor = np.diag(tensor) if tensor.shape == (3,) else tensor
         if tensor.shape != (3, 3) or not np.all(np.isfinite(tensor)):
             raise ValueError("micromagnetics.demagnetizing: three factors or a 3 x 3 tensor")
-    dipolar = spec.get("dipolar", True)
-    if not isinstance(dipolar, bool):
-        raise ValueError("micromagnetics.dipolar: true or false")
+    dipolar = as_switch(spec.get("dipolar", True), "micromagnetics.dipolar")
     metres = spec.get("length_unit")
     if metres is None:
         metres = length_unit(unit, 1.0)
@@ -1189,23 +1189,25 @@ def micromagnetic_options(spec, unit: str = "") -> dict:
         raise ValueError("micromagnetics.max_iterations: a positive integer")
     initial = spec.get("initial")
     if initial is not None and not (isinstance(initial, str) and initial == "random"):
-        first = np.asarray(initial, dtype=float)
+        try:
+            first = as_numbers(initial, "micromagnetics.initial")
+        except ValueError:
+            first = np.empty(0)
         if first.shape != (3,) or not np.all(np.isfinite(first)) or not first.any():
-            raise ValueError("micromagnetics.initial: 'random' or a direction")
+            raise ValueError("micromagnetics.initial: 'random' or a direction (three components), "
+                             f"got {initial!r}")  # fmt: skip
         initial = first
     keep = spec.get("keep")
     if keep is not None:
-        steps = [int(k) for k in np.atleast_1d(keep)]
+        steps = keep if is_list(keep) else [keep]
+        steps = [as_integer(k, "micromagnetics.keep") for k in steps]
         if any(k < 1 or k > len(fields) for k in steps):
             raise ValueError(f"micromagnetics.keep: steps of the loop, 1 to {len(fields)}")
         keep = [k - 1 for k in steps]
-    seed = spec.get("seed")
+    seed = None if "seed" not in spec else as_integer(spec["seed"], "micromagnetics.seed")
     stress = spec.get("stress")
     if stress is not None:
-        try:
-            stress = np.asarray(stress, dtype=float)
-        except (TypeError, ValueError):
-            stress = np.full(1, np.nan)
+        stress = as_numbers(stress, "micromagnetics.stress")
         if stress.shape not in ((6,), (3, 3)) or not np.all(np.isfinite(stress)):
             raise ValueError("micromagnetics.stress: six components (11, 22, 33, 23, 31, 12) "
                              "or a 3 x 3 tensor (Pa)")  # fmt: skip
@@ -1213,17 +1215,15 @@ def micromagnetic_options(spec, unit: str = "") -> dict:
             raise ValueError("micromagnetics.stress: a symmetric tensor")
     elastic = spec.get("elastic")
     if elastic is not None:
-        try:
-            young, poisson = (float(v) for v in elastic)
-        except (TypeError, ValueError):
-            young = poisson = math.nan
+        pair = as_numbers(elastic, "micromagnetics.elastic")
+        young, poisson = pair.tolist() if pair.shape == (2,) else (math.nan, math.nan)
         if not (math.isfinite(young) and young > 0.0 and -1.0 < poisson < 0.5):
             raise ValueError("micromagnetics.elastic: [young, poisson] of the homogeneous "
                              "elasticity of the cell (Pa; poisson in (-1, 0.5))")  # fmt: skip
         elastic = (young, poisson)
     return {"fields": fields, "coupling": coupling, "demagnetizing": tensor,
             "dipolar": dipolar, "length_unit": metres, "tol": tol, "maxiter": int(maxiter),
-            "initial": initial, "seed": None if seed is None else int(seed),
+            "initial": initial, "seed": seed,
             "keep": keep, "stress": stress, "elasticity": elastic}  # fmt: skip
 
 

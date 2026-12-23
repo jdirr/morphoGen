@@ -117,8 +117,9 @@ def _view(section: str, data, homog: HomogenizationSpec | None, *, video: bool) 
         raise ConfigError(f"{section}.kind: one of {list(kinds)} for the {what} of {of}")
     formats = _list_of(
         f"{section}.formats",
-        data.get("formats", "mp4" if video else "png"),
+        data.get("formats"),
         VIDEO_FORMATS if video else FIGURE_FORMATS,
+        "mp4" if video else "png",
     )
     if not formats:
         raise ConfigError(f"{section}.formats: give at least one")

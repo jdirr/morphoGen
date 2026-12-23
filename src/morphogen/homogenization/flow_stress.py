@@ -72,6 +72,7 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 
+from morphogen._utils import as_numbers, check_keys, read_numbers
 from morphogen.homogenization.materials import isotropic_matrix
 
 #: The laws of the flow stress (see the module)
@@ -279,11 +280,8 @@ class FlowStress:
         law = spec["law"]
         if law not in FLOW_LAWS:
             raise ValueError(f"flow_stress.law: one of {', '.join(FLOW_LAWS)}, got {law!r}")
-        allowed = set(LAW_PARAMETERS[law]) | set(COMMON) | {"law"}
-        unknown = sorted(set(spec) - allowed)
-        if unknown:
-            raise ValueError(f"flow_stress: unknown keys {unknown}; allowed: {sorted(allowed)}")
-        return cls(**spec)
+        check_keys("flow_stress", spec, {"law", *LAW_PARAMETERS[law], *COMMON})
+        return cls(**read_numbers("flow_stress", spec, cls))
 
     def to_config(self) -> dict:
         out: dict = {"law": self.law}
@@ -432,16 +430,12 @@ def _failure(spec) -> tuple[float, ...]:
     """The constants D1 ... D5 of the failure of Johnson and Cook, from a mapping (those not
     given are 0) or five numbers."""
     if isinstance(spec, dict):
-        unknown = sorted(set(spec) - set(FAILURE))
-        if unknown:
-            raise ValueError(f"flow_stress.failure: unknown keys {unknown}; the constants are "
-                             f"{', '.join(FAILURE)}")  # fmt: skip
-        values = [spec.get(name, 0.0) for name in FAILURE]
-    else:
-        values = list(spec)
-        if len(values) != 5:
-            raise ValueError("flow_stress.failure: the five constants D1 ... D5")
-    out = tuple(float(v) for v in values)
+        check_keys("flow_stress.failure", spec, FAILURE)
+        spec = [0.0 if spec.get(name) is None else spec[name] for name in FAILURE]
+    values = as_numbers(spec, "flow_stress.failure")
+    if values.shape != (5,):
+        raise ValueError("flow_stress.failure: the five constants D1 ... D5")
+    out = tuple(values.tolist())
     if not all(math.isfinite(v) for v in out):
         raise ValueError("flow_stress.failure: finite constants")
     if not out[0] + out[1] > 0.0:

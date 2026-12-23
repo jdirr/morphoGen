@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_triplet
+from morphogen._utils import as_switch, as_triplet, check_keys
 
 
 @dataclass(frozen=True)
@@ -131,15 +131,14 @@ class Domain:
 
     @classmethod
     def from_dict(cls, data: dict) -> Domain:
-        unknown = set(data) - {"size", "origin", "periodic", "unit"}
-        if unknown:
-            raise ValueError(f"domain: unknown keys {sorted(unknown)}")
+        check_keys("domain", data, {"size", "origin", "periodic", "unit"})
+        data = {k: v for k, v in data.items() if v is not None}  # (left empty: not given)
         if "size" not in data:
             raise ValueError("domain: 'size' is required")
         return cls(
             size=data["size"],
             origin=data.get("origin", (0.0, 0.0, 0.0)),
-            periodic=data.get("periodic", True),
+            periodic=as_switch(data.get("periodic", True), "domain.periodic"),
             unit=data.get("unit", ""),
         )
 

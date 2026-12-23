@@ -41,6 +41,7 @@ from math import comb
 import numpy as np
 import scipy.sparse as sp
 
+from morphogen._utils import as_axis, as_integer, is_list
 from morphogen.lattices.analysis import BeamModel
 from morphogen.lattices.conditions import COMPONENTS, NodeSelection, loads_of
 from morphogen.lattices.joints import END_FRACTION, PENALTY_FACTOR
@@ -113,13 +114,20 @@ def parameterization(
     :class:`~morphogen.lattices.structure.LatticeStructure`): its ``kind``, the
     ``families`` optimized (all by default; indices or labels), the ``axes`` and
     ``degree`` of a ``graded`` one."""
-    from morphogen.lattices.structure import family_label
+    from morphogen.lattices.structure import family_columns, family_label
 
     if kind not in PARAMETERIZATIONS:
         raise ValueError(f"parameterization: one of {', '.join(PARAMETERIZATIONS)}")
+    names = axes if isinstance(axes, str) or is_list(axes) else [axes]
+    along = [as_axis(name, "axes") for name in names]
+    if len(set(along)) != len(along):
+        raise ValueError(f"axes: distinct ones, got {axes!r}")
+    degree = as_integer(degree, "degree")
+    if degree < 0:
+        raise ValueError(f"degree: 0 or more, got {degree}")
     s = structure
     n_cells, n_fam = s.n_cells, s.n_families
-    chosen = s._family_columns(families)
+    chosen = family_columns(s.families, families)
     labels_f = [family_label(f) for f in s.families]
     present = np.asarray(s.present, dtype=bool).ravel()
     free = np.zeros((n_cells, n_fam), dtype=bool)
@@ -140,21 +148,12 @@ def parameterization(
         rows, cols, vals = flat, np.arange(len(flat)), np.ones(len(flat))
         labels = [f"cell {c} {labels_f[f]}" for c, f in zip(cells, fams, strict=True)]
     else:
-        from morphogen.lattices.grading import axis_index
-
-        names = list(axes) if isinstance(axes, str) else [axes] if isinstance(axes, int) else axes
-        axis_list = [axis_index(a) for a in names]
-        if len(set(axis_list)) != len(axis_list):
-            raise ValueError("graded: distinct axes")
-        if int(degree) < 0:
-            raise ValueError("graded: degree >= 0")
-        degree = int(degree)
         centres = s.cell_centres()
         lo, hi = centres[present].min(axis=0), centres[present].max(axis=0)
         span = np.where(hi > lo, hi - lo, 1.0)
         t = (centres - lo) / span
-        per_axis = [bernstein(t[:, a], degree) for a in axis_list]
-        n_k = (degree + 1) ** len(axis_list)
+        per_axis = [bernstein(t[:, a], degree) for a in along]
+        n_k = (degree + 1) ** len(along)
         basis = np.ones((n_cells, 1))
         for b in per_axis:
             basis = (basis[:, :, None] * b[:, None, :]).reshape(n_cells, -1)
@@ -165,9 +164,9 @@ def parameterization(
             r_list.append(np.repeat(members, n_k))
             c_list.append(k * n_k + np.tile(np.arange(n_k), len(members)))
             v_list.append(basis[cell_ids].ravel())
-            along = "".join("xyz"[a] for a in axis_list)
-            for multi in np.ndindex(*([degree + 1] * len(axis_list))):
-                labels.append(f"{labels_f[f]} {along}{list(multi)}")
+            plane = "".join("xyz"[a] for a in along)
+            for multi in np.ndindex(*([degree + 1] * len(along))):
+                labels.append(f"{labels_f[f]} {plane}{list(multi)}")
         rows = np.concatenate(r_list) if r_list else np.zeros(0, dtype=np.int64)
         cols = np.concatenate(c_list) if c_list else np.zeros(0, dtype=np.int64)
         vals = np.concatenate(v_list) if v_list else np.zeros(0)
@@ -234,15 +233,47 @@ class OptimizationResult:
         }
 
 
-def _selection_weights(structure, where, component, n_dofs) -> np.ndarray:
-    selection = NodeSelection.from_config(where)
-    nodes = selection.select(structure)
+def _displacement(structure, name: str, where, component) -> np.ndarray:
+    """The degrees of freedom of a displacement: the ``component`` of each node of the selection
+    ``where`` (the option ``name`` of an objective)."""
+    if where is None:
+        raise ValueError(f"objective: the nodes of its '{name}'")
+    try:
+        nodes = NodeSelection.from_config(where).select(structure)
+    except ValueError as exc:
+        raise ValueError(f"{name}: {exc}") from None
     if len(nodes) == 0:
-        raise ValueError("objective: the selection holds no node")
-    c = COMPONENTS.index(component) if isinstance(component, str) else int(component)
-    w = np.zeros(n_dofs)
-    w[6 * nodes + c] = 1.0 / len(nodes)
-    return w
+        raise ValueError(f"{name}: the selection holds no node")
+    if component not in COMPONENTS:
+        try:
+            component = COMPONENTS[as_integer(component, "component")]
+        except (IndexError, ValueError):
+            option = "component" if name == "where" else f"{name}_component"
+            raise ValueError(f"{option}: one of {', '.join(COMPONENTS)}, got "
+                             f"{component!r}") from None  # fmt: skip
+    return 6 * nodes + COMPONENTS.index(component)
+
+
+def displacements_of(structure, objective: str = "compliance", *, where=None, component="z",
+                     output=None, output_component="x", sense: str = "min",
+                     solver: str = "frame") -> list[np.ndarray]:  # fmt: skip
+    """The displacements that an objective takes, each by its degrees of freedom (none for the
+    compliance, that of ``where``, and that of the ``output`` of a mechanism), once its options
+    are known to be right (ValueError otherwise)."""
+    if objective not in OBJECTIVES:
+        raise ValueError(f"objective: one of {', '.join(OBJECTIVES)}")
+    if solver not in SOLVERS:
+        raise ValueError(f"solver: one of {', '.join(SOLVERS)}")
+    if sense not in ("min", "max"):
+        raise ValueError("sense: min or max")
+    if solver == "decomposition" and objective != "compliance":
+        raise ValueError("the decomposition gives the sensitivities of the compliance only")
+    if objective == "compliance":
+        return []
+    taken = [_displacement(structure, "where", where, component)]
+    if objective == "mechanism":
+        taken.append(_displacement(structure, "output", output, output_component))
+    return taken
 
 
 class RadiusOptimization:
@@ -281,14 +312,10 @@ class RadiusOptimization:
         factor: float = PENALTY_FACTOR,
         fraction: float = END_FRACTION,
     ):
-        if objective not in OBJECTIVES:
-            raise ValueError(f"objective: one of {', '.join(OBJECTIVES)}")
-        if solver not in SOLVERS:
-            raise ValueError(f"solver: one of {', '.join(SOLVERS)}")
-        if sense not in ("min", "max"):
-            raise ValueError("sense: min or max")
-        if solver == "decomposition" and objective != "compliance":
-            raise ValueError("the decomposition gives the sensitivities of the compliance only")
+        taken = displacements_of(
+            structure, objective, where=where, component=component, output=output,
+            output_component=output_component, sense=sense, solver=solver,
+        )  # fmt: skip
         self.structure = structure
         self.conditions = loads_of(conditions)
         self.objective = objective
@@ -312,16 +339,10 @@ class RadiusOptimization:
             self.decomposition = decompose(
                 structure, material, conditions=self.conditions, **options
             )
-        n = self.model.n_dofs
-        self.weights = self.output_weights = None
-        if objective in ("displacement", "mechanism"):
-            if where is None:
-                raise ValueError(f"objective {objective}: the nodes 'where'")
-            self.weights = _selection_weights(structure, where, component, n)
-        if objective == "mechanism":
-            if output is None:
-                raise ValueError("objective mechanism: the nodes of its 'output'")
-            self.output_weights = _selection_weights(structure, output, output_component, n)
+        weights = [np.zeros(self.model.n_dofs) for _ in taken]  # (the means of the displacements)
+        for w, dofs in zip(weights, taken, strict=True):
+            w[dofs] = 1.0 / len(dofs)
+        self.weights, self.output_weights = (*weights, None, None)[:2]
         self._weights_matrix = structure.radius_weights()
         self.envelope = float(structure.cell_volumes()[np.asarray(structure.present)].sum())
         self.lengths = self.model.lengths

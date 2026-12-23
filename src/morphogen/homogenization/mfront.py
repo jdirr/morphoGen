@@ -58,6 +58,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import check_keys
 from morphogen.homogenization.behaviours import MFRONT, STATE_P
 
 INSTALL = "conda install -c conda-forge mgis mfront cxx-compiler"
@@ -193,9 +194,7 @@ class MFrontBehaviour:
             raise ValueError("mfront: a mapping (library or source, behaviour, ...)")
         allowed = {"library", "source", "behaviour", "material_properties", "parameters",
                    "external_state_variables", "temperature", "plastic_strain"}  # fmt: skip
-        unknown = sorted(set(spec) - allowed)
-        if unknown:
-            raise ValueError(f"mfront: unknown keys {unknown}; allowed: {sorted(allowed)}")
+        check_keys("mfront", spec, allowed)
         return cls(**spec)
 
     def to_config(self) -> dict:

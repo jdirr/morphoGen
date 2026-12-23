@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_integer, as_number
+from morphogen._utils import as_integer, as_number, check_keys
 from morphogen.homogenization.core import _ALIASES, _ALIASES_VOIGT, VOIGT_NAMES
 
 
@@ -115,9 +115,7 @@ class LoadingPath:
             return spec
         if not isinstance(spec, dict):
             raise ValueError(f"a path is a mapping, got {spec!r}")
-        unknown = set(spec) - {"times", "increments", "strain", "stress", "temperature"}
-        if unknown:
-            raise ValueError(f"path: unknown keys {sorted(unknown)}")
+        check_keys("path", spec, {"times", "increments", "strain", "stress", "temperature"})
         if "times" not in spec:
             raise ValueError("path: give the times")
         times = _numbers(spec["times"], "path.times")

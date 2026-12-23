@@ -57,7 +57,7 @@ def test_units_and_limits():
     p = LPBF.replace("mm", min_wall=0.3, drain="1.5 mm", overhang=40)
     assert p.min_wall == pytest.approx(0.3e-3) and p.drain == pytest.approx(1.5e-3)
     assert p.overhang == 40.0 and p.min_hole == LPBF.min_hole
-    with pytest.raises(ValueError, match="unknown limit"):
+    with pytest.raises(ValueError, match="unknown keys"):
         LPBF.replace(colour="red")
     with pytest.raises(ValueError, match="overhang"):
         LPBF.replace(overhang=95)

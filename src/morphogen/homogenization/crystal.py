@@ -1161,6 +1161,7 @@ class CrystalPlasticity:
         turn = spec.pop("twin_reorientation", None)
         growth = None
         if isinstance(turn, dict):
+            turn = {k: v for k, v in turn.items() if v is not None}
             if "threshold" not in turn or set(turn) - {"threshold", "growth"}:
                 raise ValueError(
                     "crystal_plasticity.twin_reorientation: a twinned fraction, or "

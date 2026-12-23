@@ -148,7 +148,10 @@ def read_surface(path) -> SurfaceMesh:
             f"{path}: reading this format needs the optional 'meshio' package: "
             "pip install 'morphogen[io]'"
         ) from None
-    m = meshio.read(str(path))
+    try:
+        m = meshio.read(str(path))
+    except meshio.ReadError as exc:
+        raise ValueError(f"{path}: no surface that can be read ({exc})") from None
     tri = [c.data for c in m.cells if c.type == "triangle"]
     if not tri:
         raise ValueError(f"{path}: no triangles")

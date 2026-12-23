@@ -54,6 +54,8 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import check_keys
+
 ROLES = ("matrix", "grains", "precipitates", "particles")
 #: The objects of the box of each scale (precipitates, grains)
 PRECIPITATES = 60
@@ -158,9 +160,7 @@ def read_alloy(source) -> Alloy:
         from morphogen.config import read_config_file
 
         data = read_config_file(source)
-    unknown = set(data) - {f for f in Alloy.__dataclass_fields__}
-    if unknown:
-        raise ValueError(f"alloy: unknown keys {sorted(unknown)}")
+    check_keys("alloy", data, Alloy.__dataclass_fields__)
     missing = [key for key in ("alloy", "phases", "grain_size") if data.get(key) is None]
     if missing:
         raise ValueError(f"alloy: missing {missing}")

@@ -76,6 +76,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from morphogen._utils import check_keys
 from morphogen.lattices.analysis import local_axes, periodic_cell
 from morphogen.lattices.roughness import FIELDS, Roughness, _Canvas, _grid, _joint_radii
 
@@ -185,9 +186,7 @@ class AsBuilt:
         """An :class:`AsBuilt` from a mapping of its fields (``roughness``: a mapping of
         ``sq``, ``hurst`` and ``modes``)."""
         data = dict(data)
-        unknown = sorted(set(data) - set(cls.__dataclass_fields__))
-        if unknown:
-            raise ValueError(f"as built: unknown keys {unknown}")
+        check_keys("as built", data, cls.__dataclass_fields__)
         rough = data.get("roughness")
         if isinstance(rough, dict):
             rough = dict(rough)

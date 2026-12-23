@@ -8,9 +8,17 @@ import math
 import os
 from pathlib import Path
 
-import numpy as np
-
-from morphogen._utils import as_integer, as_limit, as_number, as_numbers, read_numbers
+from morphogen._utils import (
+    as_integer,
+    as_limit,
+    as_number,
+    as_numbers,
+    as_switch,
+    check_keys,
+    is_list,
+    is_number,
+    read_numbers,
+)
 from morphogen.units import SYMBOLS, UNITS, known_unit
 
 log = logging.getLogger("morphogen")
@@ -23,9 +31,10 @@ class ConfigError(ValueError):
 def _check_keys(section: str, data: dict, allowed: set, required: set = frozenset()) -> None:
     if not isinstance(data, dict):
         raise ConfigError(f"{section}: expected a mapping, got {data!r}")
-    unknown = sorted(set(data) - allowed)
-    if unknown:
-        raise ConfigError(f"{section}: unknown keys {unknown}; allowed: {sorted(allowed)}")
+    try:
+        check_keys(section, data, allowed)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
     missing = sorted(k for k in required if data.get(k) is None)  # (or without a value)
     if missing:
         raise ConfigError(f"{section}: missing keys {missing}")
@@ -51,6 +60,21 @@ def _optional(section: str, value) -> dict | None:
 def _given(value) -> bool:
     """Whether a section is there: neither left out, nor empty, nor put off (``false``)."""
     return value is not None and value is not False
+
+
+def _values(options: dict) -> dict:
+    """The keys of a mapping that have a value: one left empty is not given."""
+    return {key: value for key, value in options.items() if value is not None}
+
+
+def _switch(option: str, options: dict, default: bool | None = False) -> bool | None:
+    """An ``option`` that is on or off (its last name is its key in ``options``): ``default``
+    where it is not given, or left empty."""
+    value = options.get(option.rpartition(".")[2])
+    try:
+        return default if value is None else as_switch(value, option)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
 
 
 def _items(section: str, value, expected: str = "a list") -> list:
@@ -79,8 +103,11 @@ def _unit_given(options: dict, option: str, domain_unit: str, default, names=SYM
     return default
 
 
-def _list_of(section: str, value, allowed) -> list[str]:
-    if not _given(value):
+def _list_of(section: str, value, allowed, default=()) -> list[str]:
+    """Names among ``allowed``, one or a list of them: ``default`` where none is given, none for
+    ``false``."""
+    value = default if value is None else value
+    if not value:
         return []
     items = _items(section, value, f"a list among {list(allowed)}")
     for item in items:
@@ -162,6 +189,23 @@ def _file(section: str, value, base: Path) -> Path:
     return base / value
 
 
+def _folder(outputs: dict, default: str, base: Path) -> Path:
+    """The folder of the section ``outputs``, ``default`` where none is given."""
+    given = outputs.get("directory")
+    return _file("outputs.directory", default if given is None else given, base)
+
+
+def _name(outputs: dict, default: str) -> str:
+    """The name of the files of the section ``outputs``, ``default`` where none is given (it may
+    be a number: ``2026``)."""
+    given = outputs.get("name")
+    if given is None:
+        return default
+    if not isinstance(given, str) and not is_number(given):
+        raise ConfigError(f"outputs.name: expected a name, got {given!r}")
+    return str(given)
+
+
 def _positive_float(section: str, value, *, optional: bool = False) -> float | None:
     if value is None and optional:
         return None
@@ -180,8 +224,7 @@ def _solid(section: str, value) -> list[int] | None:
     """The phase, or the phases, of the solid of a part (None: those of its structure)."""
     if value is None:
         return None
-    several = isinstance(value, (list, tuple)) or np.ndim(value) == 1
-    return [_integer(section, k) for k in (value if several else [value])]
+    return [_integer(section, k) for k in (value if is_list(value) else [value])]
 
 
 #: the metres of the units of length and the pascals of the units of the moduli of the

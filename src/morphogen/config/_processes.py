@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import itertools
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -23,12 +24,13 @@ from morphogen.config._checks import (
     _positive_float,
     _positive_int,
     _solid,
+    _switch,
     _unit,
     _unit_given,
 )
 from morphogen.config._specs import COEXTRUSION_KEYS, PRINTABILITY_OPTIONS, DiffusionSpec
 from morphogen.domain import Domain
-from morphogen.homogenization.materials import materials_from_config
+from morphogen.homogenization.materials import files_from, materials_from_config
 
 
 def _diffusion(data) -> DiffusionSpec:
@@ -90,7 +92,7 @@ def _diffusion(data) -> DiffusionSpec:
         _float("diffusion.initial", data.get("initial", 0.0)),
         times,
         steps,
-        bool(data.get("fields", False)),
+        _switch("diffusion.fields", data),
     )
 
 
@@ -114,8 +116,9 @@ def _printability(data) -> dict | None:
         measures_only = set(PRINTABILITY_OPTIONS) - {"process", "fixes", "strict", "checks"}
         _check_keys("printability", data, measures_only)
     else:
-        from morphogen.printing.processes import get_process
+        from morphogen.printing.processes import SETTINGS, get_process
 
+        _check_keys("printability", data, {*PRINTABILITY_OPTIONS, *SETTINGS})
         for key, name in (("min_wall", "min_wall"), ("min_hole", "min_hole"),
                           ("overhang_angle", "overhang")):  # fmt: skip
             if key in out:  # thresholds of the measures: limits of the process
@@ -142,6 +145,9 @@ def _printability(data) -> dict | None:
         out["max_voxels"] = _limit("printability.max_voxels", out["max_voxels"])
     if "solid" in out:
         out["solid"] = _solid("printability.solid", out["solid"])
+    for key in ("strict", "measures"):
+        if out.get(key) is not None:
+            out[key] = _switch(f"printability.{key}", out)
     angle = _float("printability.overhang_angle", out.get("overhang_angle", 45.0))
     if not 0.0 < angle < 90.0:
         raise ConfigError("printability.overhang_angle: between 0 and 90 degrees")
@@ -224,9 +230,7 @@ def _strand_mechanics(data, model) -> dict | None:
         out["steps"] = _positive_int("strand_mechanics.bending.steps", bending.get("steps", 10))
         if out["steps"] > 200:
             raise ConfigError("strand_mechanics.bending.steps: at most 200")
-        if not isinstance(bending.get("cycle", False), bool):
-            raise ConfigError("strand_mechanics.bending.cycle: true or false")
-        out["cycle"] = bool(bending.get("cycle", False))
+        out["cycle"] = _switch("strand_mechanics.bending.cycle", bending)
     return out
 
 
@@ -262,7 +266,7 @@ def _coextrusion_value(where: str, value, kind: str, factor: float, *, infinite=
     return out
 
 
-def _coextrusion(data, model, domain: Domain) -> dict | None:
+def _coextrusion(data, model, domain: Domain, base: Path) -> dict | None:
     """The options of the multiscale homogenization of a wire of accumulative drawing and
     bundling (``coextrusion``, :mod:`morphogen.homogenization.coextrusion`): the
     ``materials`` of its phases (as ``homogenization.materials`` reads them; the channels
@@ -292,7 +296,7 @@ def _coextrusion(data, model, domain: Domain) -> dict | None:
     from morphogen.homogenization.unidirectional import TRANSVERSE_SHEAR
     from morphogen.library import Units, split_options
 
-    raw = data["materials"]
+    raw = files_from(data["materials"], base)
     try:
         given = materials_from_config(raw)
         units = Units.parse(split_options(raw)[1].get("units"))

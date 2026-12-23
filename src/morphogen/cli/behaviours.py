@@ -82,7 +82,8 @@ def cmd_learn(args) -> int:
     for key, value in (("output", args.output), ("save_data", args.data)):
         if value is not None:
             cfg[key] = str(Path(value).resolve())
-    cfg.setdefault("output", f"{path.stem}.npz")
+    if cfg.get("output") is None:
+        cfg["output"] = f"{path.stem}.npz"
     overrides = (("model", "kind", args.model), ("training", "epochs", args.epochs),
                  ("data", "paths", args.paths), ("data", "seed", args.seed),
                  ("model", "seed", args.seed), ("training", "seed", args.seed))  # fmt: skip

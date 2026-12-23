@@ -49,7 +49,7 @@ import re
 import numpy as np
 from scipy import ndimage
 
-from morphogen._utils import as_number, as_numbers
+from morphogen._utils import as_number, as_numbers, check_keys, is_number
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
@@ -135,12 +135,10 @@ def anisotropy_from_config(value, name: str = "anisotropy") -> Anisotropy | None
     try:
         if isinstance(value, bool):
             raise TypeError("expected numbers")
-        if isinstance(value, (int, float)):
+        if is_number(value):
             return Anisotropy(stretch=(1.0, 1.0, float(value)), elongation=float(value))
         if isinstance(value, dict):
-            unknown = sorted(set(value) - {"stretch", "euler"})
-            if unknown:
-                raise ValueError(f"unknown keys {unknown} (stretch, euler)")
+            check_keys(name, value, ("stretch", "euler"))
             return Anisotropy(
                 stretch=value.get("stretch", (1.0, 1.0, 1.0)),
                 euler=value.get("euler", (0.0, 0.0, 0.0)),

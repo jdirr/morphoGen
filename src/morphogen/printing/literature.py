@@ -46,7 +46,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import read_yaml
+from morphogen._utils import check_keys, read_yaml
 from morphogen.library.units import quantity
 from morphogen.printing.processes import _default, get_process
 from morphogen.units import length_unit
@@ -165,9 +165,7 @@ def _value(criterion: str, value) -> tuple[tuple[float, float] | None, str]:
 def _evidence(entry: dict) -> Evidence:
     known = {"process", "criterion", "kind", "value", "material", "conditions", "source",
              "confidence"}  # fmt: skip
-    unknown = sorted(set(entry) - known)
-    if unknown:
-        raise ValueError(f"literature: unknown keys {unknown}")
+    check_keys("literature", entry, known)
     criterion = str(entry.get("criterion"))
     if criterion not in LIMITS + TOPICS:
         raise ValueError(f"literature: criterion one of {', '.join(LIMITS + TOPICS)}, got "

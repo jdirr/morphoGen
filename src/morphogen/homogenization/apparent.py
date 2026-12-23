@@ -48,6 +48,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from morphogen._utils import check_keys
 from morphogen.homogenization._properties import TABLE, Run, compute, in_turn
 from morphogen.homogenization.core import VOIGT_NAMES, Loading, Solution, boundary_condition
 from morphogen.homogenization.elements import VOIGT, tensor_to_voigt
@@ -993,11 +994,7 @@ def _contact_options(contact, sample, solver: str) -> dict | None:
         return {}
     if not isinstance(contact, dict):
         raise ValueError("nonlinear: 'contact' is True or a mapping of its options")
-    unknown = sorted(set(contact) - set(CONTACT_OPTIONS))
-    if unknown:
-        raise ValueError(
-            f"nonlinear: unknown options {unknown} of 'contact'; use {list(CONTACT_OPTIONS)}"
-        )
+    check_keys("nonlinear.contact", contact, CONTACT_OPTIONS)
     return dict(contact)
 
 
@@ -1043,11 +1040,7 @@ def _interface_options(interfaces, sample, solver: str) -> tuple[dict, dict] | N
         )
     if not isinstance(interfaces, dict):
         raise ValueError("nonlinear: 'interfaces' is a mapping of their law and options")
-    unknown = sorted(set(interfaces) - set(INTERFACE_OPTIONS))
-    if unknown:
-        raise ValueError(
-            f"nonlinear: unknown options {unknown} of 'interfaces'; use {list(INTERFACE_OPTIONS)}"
-        )
+    check_keys("nonlinear.interfaces", interfaces, INTERFACE_OPTIONS)
     cell = {k: interfaces[k] for k in ("faces", "viscosity", "slip") if k in interfaces}
     law = {k: v for k, v in interfaces.items() if k not in cell}
     if "laws" in law:  # a law per pair of phases: "0-1", or the two phases
@@ -1098,9 +1091,7 @@ def _fracture_problem(sample, materials, fracture, grains, orientations, nonline
     fracture = dict(fracture) if isinstance(fracture, dict) else fracture
     for given in (nonlinear, fracture if isinstance(fracture, dict) else {}):
         options |= {k: given.pop(k) for k in FRACTURE_OPTIONS if k in given}
-    unknown = sorted(set(nonlinear) - set(signature(NonlinearFFTProblem).parameters))
-    if unknown:
-        raise ValueError(f"nonlinear: unknown options {unknown}")
+    check_keys("nonlinear", nonlinear, signature(NonlinearFFTProblem).parameters)
     if maxiter is not None:
         nonlinear.setdefault("maxiter", maxiter)
     if nonlinear.pop("kinematics", "small") == "finite":
@@ -1125,9 +1116,7 @@ def _ntfa_paths(sample, materials, named_paths, spec: dict, tol: float, nonlinea
 
     if not isinstance(sample, VoxelImage):
         raise ValueError("ntfa: a periodic voxel image (the reduced model is trained by FFT)")
-    unknown = set(spec) - {"training", "modes", "save", "full_field"}
-    if unknown:
-        raise ValueError(f"ntfa: unknown options {sorted(unknown)}")
+    check_keys("ntfa", spec, {"training", "modes", "save", "full_field"})
     training = [LoadingPath.from_spec(p) for p in dict(spec.get("training") or {}).values()]
     if not training:
         raise ValueError("ntfa: give the training paths ('training')")

@@ -54,7 +54,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_number
+from morphogen._utils import as_number, check_keys
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import strand as kernel
@@ -126,10 +126,7 @@ def layers_from_config(spec) -> list[Layer]:
             continue
         if not isinstance(item, dict):
             raise ValueError(f"layers[{k}]: a mapping of wires, radius, lay_length...")
-        unknown = sorted(set(item) - _LAYER_KEYS)
-        if unknown:
-            raise ValueError(f"layers[{k}]: unknown keys {unknown}; valid keys: "
-                             f"{', '.join(sorted(_LAYER_KEYS))}")  # fmt: skip
+        check_keys(f"layers[{k}]", item, _LAYER_KEYS)
         wires = item.get("wires", 1)
         number = as_number(wires, f"layers[{k}].wires")
         if isinstance(wires, bool) or not number.is_integer() or number < 1:

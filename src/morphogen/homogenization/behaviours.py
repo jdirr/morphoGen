@@ -42,7 +42,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import as_number
+from morphogen._utils import as_number, check_keys, is_list
 from morphogen.homogenization.amg import _on_threads, _set_threads, _threads_of, crowded
 from morphogen.homogenization.crystal import cp_small, work_block, work_blocks
 from morphogen.homogenization.porous import (
@@ -274,9 +274,7 @@ class Plasticity:
                 "plasticity: a mapping (yield, hardening, isotropic, kinematic, norton)"
             )
         allowed = {"yield", "R0", "hardening", "H", "isotropic", "kinematic", "norton", "hill"}
-        unknown = sorted(set(spec) - allowed)
-        if unknown:
-            raise ValueError(f"plasticity: unknown keys {unknown}; allowed: {sorted(allowed)}")
+        check_keys("plasticity", spec, allowed)
         if ("yield" in spec) == ("R0" in spec):
             raise ValueError("plasticity: give the yield stress (yield, or R0)")
         if "hardening" in spec and "H" in spec:
@@ -309,9 +307,9 @@ def _hill_coefficients(spec) -> tuple[float, ...]:
                 f"hill: unknown components {unknown}; the components are "
                 f"{', '.join(HILL_COMPONENTS)}"
             )
-        values = [keys.get(c, 1.0) for c in HILL_COMPONENTS]
+        values = [1.0 if keys.get(c) is None else keys[c] for c in HILL_COMPONENTS]
     else:
-        values = list(spec)
+        values = list(spec) if is_list(spec) else []
         if len(values) != 6:
             raise ValueError(
                 f"hill: six coefficients ({', '.join(HILL_COMPONENTS)}), or a mapping of them"

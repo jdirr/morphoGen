@@ -16,7 +16,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_number, to_jsonable
+from morphogen._utils import as_number, as_switch, is_number, to_jsonable
 from morphogen._version import __version__
 from morphogen.distributions import Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
@@ -70,13 +70,26 @@ _EXPECTED = {
 }
 
 
+def _nested(value: Any, name: str) -> Model:
+    """A model that is the parameter ``name`` of another one: what is wrong with it is told in its
+    own words, after its place."""
+    if isinstance(value, Model):
+        return value
+    if not isinstance(value, dict) or "type" not in value:
+        raise ValueError(f"{name}: expected a model (a mapping with a 'type' key), got {value!r}")
+    try:
+        return model_from_config(value)
+    except ValueError as exc:
+        raise ValueError(f"{name}: {exc}") from None
+
+
 def _convert(kind: str, value: Any, name: str):
     if value is None:
         return None
-    if kind == "models":  # errors of the nested models keep their own messages
+    if kind == "models":
         if not isinstance(value, (list, tuple)):
             raise ValueError(f"{name}: expected a list of models")
-        return tuple(v if isinstance(v, Model) else model_from_config(v) for v in value)
+        return tuple(_nested(v, f"{name}[{k}]") for k, v in enumerate(value))
     if kind == "json":  # nested lists of numbers or strings, kept as tuples
 
         def frozen(v):
@@ -84,11 +97,7 @@ def _convert(kind: str, value: Any, name: str):
 
         return frozen(value)
     if kind == "model":
-        if isinstance(value, Model):
-            return value
-        if not isinstance(value, dict):
-            raise ValueError(f"{name}: expected a model (a mapping with a 'type' key)")
-        return model_from_config(value)
+        return _nested(value, name)
     if kind == "distributions":
         if isinstance(value, (dict, str, int, float, Distribution)):
             raise ValueError(f"{name}: expected a list of distributions (numbers or mappings)")
@@ -115,9 +124,7 @@ def _convert(kind: str, value: Any, name: str):
         if kind == "ints":  # one number: the list of that number
             return (_int(value),) if np.ndim(value) == 0 else tuple(_int(v) for v in value)
         if kind == "bool":
-            if not isinstance(value, bool):
-                raise TypeError
-            return value
+            return as_switch(value, name)
         if kind == "str":
             return str(value)
         if kind in ("vector", "floats"):
@@ -130,6 +137,8 @@ def _convert(kind: str, value: Any, name: str):
     except (TypeError, ValueError, OverflowError) as exc:
         if kind in _EXPECTED:
             raise ValueError(f"{name}: expected {_EXPECTED[kind]}, got {value!r}") from None
+        if str(exc).startswith(name):
+            raise ValueError(str(exc)) from None
         detail = f" ({exc})" if str(exc) else ""
         raise ValueError(f"{name}: invalid value {value!r}{detail}") from None
     raise ValueError(f"{name}: unsupported parameter kind {kind!r}")
@@ -294,6 +303,8 @@ class Model(ABC):
 
     @classmethod
     def from_config(cls, cfg: dict) -> Model:
+        """The model of a mapping of its parameters, those left out or empty (None, where it has
+        no meaning of its own) at their defaults."""
         cfg = dict(cfg)
         cfg.pop("type", None)
         fields = {f.name: f for f in dataclasses.fields(cls)}
@@ -305,29 +316,31 @@ class Model(ABC):
             )
         kwargs = {}
         for key, value in cfg.items():
+            annotation = str(fields[key].type)
+            if value is None and "None" not in annotation:
+                continue
             kind = fields[key].metadata.get("kind", "float")
+            number = isinstance(value, bool) or is_number(value)
+            if kind == "json" and number and "int" not in annotation and "float" not in annotation:
+                what = "a mapping" if "dict" in annotation else "a list"
+                raise ValueError(f"model.{key}: expected {what}, got {value!r}")
             kwargs[key] = _convert(kind, value, f"model.{key}")
-        missing = []
-        for name, f in fields.items():
-            absent = f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING
-            if name in kwargs:  # given as null, where the model needs a number or a law
-                absent = absent or f.metadata.get("kind") in ("distribution", "orientation")
-                absent = absent and kwargs[name] is None and "None" not in str(f.type)
-            if absent:
-                missing.append(name)
+        missing = [
+            name
+            for name, f in fields.items()
+            if name not in kwargs
+            and f.default is dataclasses.MISSING
+            and f.default_factory is dataclasses.MISSING
+        ]
         if missing:
             raise ValueError(f"model {cls.name}: missing parameters {missing}")
         try:
             return cls(**kwargs)
         except ValueError as exc:
             raise ValueError(f"model {cls.name}: {exc}") from None
-        except (TypeError, AttributeError, ArithmeticError, LookupError) as exc:
-            # the parameters that _convert leaves as they are: no value, nested lists
-            loose = [
-                k
-                for k, v in kwargs.items()
-                if v is None or fields[k].metadata.get("kind") == "json"
-            ]
+        except (TypeError, AttributeError, ArithmeticError, LookupError, RuntimeError) as exc:
+            # the parameters that _convert leaves as they are: nested lists
+            loose = [k for k in kwargs if fields[k].metadata.get("kind") == "json"]
             what = f"a wrong value of {' or '.join(loose)}" if loose else "a wrong value"
             raise ValueError(f"model {cls.name}: {what} ({exc})") from exc
 

@@ -50,7 +50,7 @@ import scipy.sparse.linalg as spla
 from scipy.sparse.csgraph import connected_components
 
 from morphogen._sparse import spd_lu
-from morphogen._utils import as_name, as_number, check_positive
+from morphogen._utils import as_name, as_number, check_keys, check_positive
 from morphogen.lattices.conditions import loads_of
 from morphogen.lattices.joints import (
     END_FRACTION,
@@ -88,9 +88,7 @@ def material_values(spec=None, units=None) -> tuple[float, float, float]:
 
         spec = from_reference(spec, units)
     if isinstance(spec, dict):
-        unknown = sorted(set(spec) - {"young", "poisson", "density", "name"})
-        if unknown:
-            raise ValueError(f"material: unknown keys {unknown} (young, poisson, density)")
+        check_keys("material", spec, {"young", "poisson", "density", "name"})
         young = spec.get("young")
         poisson = spec.get("poisson", 0.3)
         density = spec.get("density", 1.0)

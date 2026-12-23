@@ -38,7 +38,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from morphogen._jit import njit
-from morphogen._utils import as_number
+from morphogen._utils import as_number, check_keys
 from morphogen.homogenization.fe import _geometry, _point_gradients
 from morphogen.mesh.tetra import TetMesh
 from morphogen.stopping import checkpoint
@@ -120,10 +120,7 @@ class Magnetization:
             return spec
         if not isinstance(spec, dict):
             raise ValueError("magnetization: a mapping (susceptibility, saturation, law)")
-        allowed = {"susceptibility", "saturation", "law", "vacuum"}
-        unknown = sorted(set(spec) - allowed)
-        if unknown:
-            raise ValueError(f"magnetization: unknown keys {unknown}; allowed: {sorted(allowed)}")
+        check_keys("magnetization", spec, {"susceptibility", "saturation", "law", "vacuum"})
         if not {"susceptibility", "saturation"} <= set(spec):
             raise ValueError("magnetization: its susceptibility and its saturation")
         return cls(**spec)

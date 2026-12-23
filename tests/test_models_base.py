@@ -2,6 +2,8 @@
 
 import dataclasses
 import json
+import math
+import re
 
 import numpy as np
 import pytest
@@ -978,6 +980,57 @@ def test_a_parameter_that_is_none_is_read_again_as_none(name):
         config = other.to_config()
         assert model_from_config(json.loads(json.dumps(config))) == other, f.name
         assert (f.name in config) == (f.default is not None), f.name
+
+
+#: Wrong values of a parameter (each is right for some of them)
+WRONG = ("text", -1, 0.5, True, [], [1, 2], ["a", "b"], {}, {"a": 1}, [[1], {"b": 2}], math.nan,
+         math.inf)  # fmt: skip
+#: What the messages of Python say, which name no parameter
+OF_PYTHON = re.compile(
+    "object is not|has no attribute|unexpected keyword|not supported between|unhashable|ufunc|"
+    "could not convert|cannot convert|indices must|invalid literal|only size-1|inhomogeneous|"
+    "required positional|truth value|values to unpack|must be real|float64"
+)
+
+
+@pytest.mark.filterwarnings("ignore")
+@pytest.mark.parametrize("name", sorted(CONFIGS))
+def test_a_parameter_that_is_wrong_or_empty(name):
+    """A wrong value of a parameter is refused in the words of the model, or taken; one left
+    empty (``angle:`` in a file) has its default, or is asked for by its name."""
+    needs(name)
+
+    def read(config):
+        try:
+            return model_from_config(config)
+        except ValueError as exc:
+            assert not OF_PYTHON.search(str(exc)), str(exc)
+            return str(exc)
+
+    given, refused = {"type": name, **CONFIGS[name][0]}, 0
+    for f in dataclasses.fields(get_model(name)):
+        refused += sum(isinstance(read({**given, f.name: value}), str) for value in WRONG)
+        absent = {key: value for key, value in given.items() if key != f.name}
+        if "None" not in f.type:  # (else None is a value: the test above)
+            left_out, empty = read(absent), read({**absent, f.name: None})
+            asked = isinstance(left_out, str) and isinstance(empty, str) and f.name in empty
+            assert asked or left_out == empty, f.name
+    assert refused > 5
+
+
+def test_a_wrong_parameter_of_a_model_in_a_model():
+    """Its message gives its place: ``model.radius`` was that of the model outside."""
+    spheres = {"type": "boolean_spheres", "radius": 1.0, "volume_fraction": 0.1}
+    for models, message in (
+        ([spheres, {**spheres, "radius": "x"}],
+         r"^model\.models\[1\]: model\.radius: expected a number or a mapping .*, got 'x'$"),
+        ([spheres, {**spheres, "size": 1.0}], r"^model\.models\[1\]: .*unknown parameters"),
+        ([None, spheres], r"^model\.models\[0\]: expected a model .*, got None$"),
+        ([{"type": "nested_grains", "grains": spheres, "inner": {"radius": 1.0}}, spheres],
+         r"^model\.models\[0\]: model\.inner: expected a model .*, got {'radius': 1\.0}$"),
+    ):  # fmt: skip
+        with pytest.raises(ValueError, match=message):
+            model_from_config({"type": "hierarchy", "models": models})
 
 
 def test_a_list_of_numbers_takes_one_number():

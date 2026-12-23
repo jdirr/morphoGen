@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import as_numbers
 from morphogen.config._checks import (
     ConfigError,
     _check_keys,
@@ -18,9 +19,10 @@ from morphogen.config._checks import (
     _list_of,
     _natural,
     _positive_int,
+    _switch,
     _unit_given,
+    _values,
 )
-from morphogen.config._files import _mfront_paths
 from morphogen.config._inelastic import (
     _beremin,
     _contact,
@@ -47,7 +49,7 @@ from morphogen.homogenization.apparent import (
     PHYSICS,
 )
 from morphogen.homogenization.core import Loading, boundary_condition
-from morphogen.homogenization.materials import materials_from_config
+from morphogen.homogenization.materials import files_from, materials_from_config
 from morphogen.homogenization.plane import PLANE_CONDITIONS
 from morphogen.homogenization.solvers import SOLVERS
 from morphogen.homogenization.xfem import LevelSetSample
@@ -117,7 +119,7 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
             "by level from the smallest) or 'auto'"
         )
     try:
-        raw = data["materials"] if base is None else _mfront_paths(data["materials"], base)
+        raw = data["materials"] if base is None else files_from(data["materials"], base)
         materials = materials_from_config(raw)
         record = materials_record(raw)
     except ValueError as exc:
@@ -193,7 +195,7 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
         nl["kinematics"] = str(nonlinear["kinematics"])
         if nl["kinematics"] not in ("small", "finite"):
             raise ConfigError("homogenization.nonlinear.kinematics: 'small' or 'finite' strains")
-    if "integration" in nonlinear:
+    if nonlinear.get("integration") is not None:
         nl["integration"] = _integration("homogenization.nonlinear.integration", nonlinear)
     if "tangent" in nonlinear:
         nl["tangent"] = str(nonlinear["tangent"])
@@ -315,7 +317,7 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
         solver=solver,
         tolerance=tol,
         max_iterations=maxiter,
-        fields=bool(data.get("fields", False)),
+        fields=_switch("homogenization.fields", data),
         loadings=loadings,
         paths=paths,
         nonlinear=nl,
@@ -330,7 +332,7 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
         fatigue=_fatigue(data.get("fatigue"), paths, materials),
         beremin=_beremin(data.get("beremin"), paths),
         plane=_plane_hypothesis(data.get("plane")),
-        misaligned=_misaligned(data.get("misaligned", False), props),
+        misaligned=_misaligned(_switch("homogenization.misaligned", data), props),
         sound=_sound(data.get("sound"), props, materials, units, domain_unit),
         strength=_strength(data.get("strength"), props, materials),
         collapse=_collapse(data.get("collapse"), props, materials),
@@ -399,8 +401,8 @@ def _levels(value, method: str) -> dict:
                           "yield_stress)")  # fmt: skip
     _check_keys("homogenization.levels", value,
                 {"shape", "depth", "buckling", "yield_stress"}, set())  # fmt: skip
-    out: dict = {}
-    if value.get("shape") is not None:
+    value, out = _values(value), {}
+    if "shape" in value:
         several = isinstance(value["shape"], (list, tuple))
         shapes = [_integer("homogenization.levels.shape", n)
                   for n in (value["shape"] if several else [value["shape"]])]  # fmt: skip
@@ -408,12 +410,10 @@ def _levels(value, method: str) -> dict:
             raise ConfigError("homogenization.levels.shape: 4 voxels or more along a cell "
                               "(one value, or one per level)")  # fmt: skip
         out["shape"] = shapes if several else shapes[0]
-    if value.get("depth") is not None:
+    if "depth" in value:
         out["depth"] = _natural("homogenization.levels.depth", value["depth"])
     if "buckling" in value:
-        if not isinstance(value["buckling"], bool):
-            raise ConfigError("homogenization.levels.buckling: true or false")
-        out["buckling"] = value["buckling"]
+        out["buckling"] = _switch("homogenization.levels.buckling", value)
     if "yield_stress" in value:
         stress = _float("homogenization.levels.yield_stress", value["yield_stress"])
         if not (np.isfinite(stress) and stress > 0.0) or not out.get("buckling"):
@@ -438,8 +438,8 @@ def _applied_fields(value, properties) -> list | None:
         raise ConfigError(f"homogenization.applied_fields: those of the properties {asked} "
                           "(magnitudes along x, or vectors)")  # fmt: skip
     try:
-        fields = np.asarray(value, dtype=float)
-    except (TypeError, ValueError):
+        fields = as_numbers(value, "homogenization.applied_fields")
+    except ValueError:
         fields = np.full(1, np.nan)
     if fields.ndim == 0:
         fields = fields[None]
@@ -473,14 +473,10 @@ def _specimen(value, properties) -> str:
     return str(value)
 
 
-def _misaligned(value, properties) -> bool:
+def _misaligned(value: bool, properties) -> bool:
     """Whether the stiffness and the transport tensors of the ply of misaligned fibres are
-    computed from those of its section (``homogenization.misaligned``)."""
-    if not isinstance(value, bool):
-        raise ConfigError(
-            "homogenization.misaligned: true or false (the stiffness of a ply of misaligned "
-            "fibres from that of its section, turned along the segments of its fibres)"
-        )
+    computed from those of its section (``homogenization.misaligned``), turned along the
+    segments of its fibres."""
     if value and not set(TENSOR_PROPERTIES) & set(properties):
         raise ConfigError(
             "homogenization.misaligned: from the stiffness or the transport tensors of the "

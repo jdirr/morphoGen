@@ -371,16 +371,17 @@ def _cell_size(model, cell_size) -> tuple[float, float, float]:
     return as_triplet(size, "cell_size", positive=True)
 
 
-def _library_capacity(spec, units) -> float | None:
-    """The heat capacity per unit volume of a material of the library named in a
-    configuration (its name, or a mapping of ``library``), in ``units``; None otherwise."""
+def _library_capacity(spec, units, library=None) -> float | None:
+    """The heat capacity per unit volume of a material of the ``library`` (by default that of
+    morphoGen) named in a configuration (its name, or a mapping of ``library``), in ``units``;
+    None otherwise."""
     from morphogen.library import entry
 
     name = as_name(spec.get("library") if isinstance(spec, dict) else spec)
     if name is None:
         return None
     try:
-        found = entry(name)
+        found = entry(name, library)
     except (KeyError, ValueError):
         return None
     return float(found.value("heat_capacity", units)) if found.has("heat_capacity") else None

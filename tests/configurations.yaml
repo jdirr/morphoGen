@@ -1,6 +1,578 @@
-# Configurations with the keys that no template has, for the tests that replace each of their
-# values or misspell each of their keys (test_config_cli.py): one that is good, for each kind of
-# file, and a key more than once when it depends on another (the kind of a pattern).
+# Configurations with the keys that no template has, for the tests of test_config_cli.py that
+# replace each of their values, or misspell each of their keys: with the templates, they give all
+# the keys that the program takes (test_every_key_is_tried). A key stands more than once when it
+# depends on another (the kind of a pattern). Their files are those of the fixture `folder`.
+
+# -- a microstructure (morphogen run) ------------------------------------------------------------
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0, origin: [1, 2, 3], periodic: true, unit: mm}
+voxels: {shape: 8}
+mesh: {size: 1.0, order: 2, curved: true, phases: solid, method: grid, gradation: 2.0,
+       sharp_edges: true, cells: whole}
+threads: 1
+version: 1.4.0
+homogenization:
+  method: fe
+  materials: {0: void, 1: {young: 1.0, poisson: 0.3}}
+  boundary_conditions: periodic
+  integration: bbar
+  max_iterations: 100
+  loadings: {pull: {strain: {"11": 0.01}, stress: {"22": 0.0}, temperature: 0.0, physics: elastic}}
+  paths: {press: {times: [0, 1], increments: 2, strain: {"11": [0, -0.1]}, temperature: [0, 10]}}
+  nonlinear:
+    max_iterations: 25
+    max_cuts: 10
+    tangent: full
+    scheme: fixed_point
+    acceleration: 5
+    contact: {friction: 0.3, stiffness: 2.0, tangential: 1.0, depth: 0.1, augmentations: 2,
+              tolerance: 1.0e-3, points: nodes}
+visualization:
+  size: [640, 480]
+  elevation: 25
+  azimuth: 30
+  dpi: 100
+  fps: 12
+  figures:
+    - {of: image, name: cut, kind: sections, axis: 0, phase: 1, cmap: gray, formats: [png]}
+    - {of: mesh, name: skin, kind: view, color: phase, axis: 1, formats: [png]}
+    - {of: press.periodic, name: field, kind: field, color: p, axis: 1, magnification: 2.0,
+       section: {axis: 2, fraction: 0.5}, part: total, cmap: gray, clim: [0, 1], formats: [png]}
+    - {of: pull.periodic, name: strain, kind: field, color: von_mises, axis: 1, magnification: 2.0,
+       section: {axis: 2, fraction: 0.5}, part: fluctuation, cmap: gray, clim: [0, 1],
+       formats: [png]}
+  videos:
+    - {of: image, name: slices, kind: sections, axis: 0, phase: 1, cmap: gray, formats: [gif],
+       frames: 4, mode: once, repeat: 2, fps: 6}
+    - {of: mesh, name: mesh, kind: turntable, color: none, axis: 1, formats: [gif], frames: 4,
+       mode: once, repeat: 2, fps: 6}
+    - {of: press.periodic, name: path, kind: field, color: p, axis: 1, magnification: 2.0,
+       section: [2, 0.5], part: total, cmap: gray, clim: [0, 1], formats: [gif], frames: 4,
+       mode: once, repeat: 2, fps: 6}
+    - {of: pull.periodic, name: load, kind: field, color: von_mises, axis: 1, magnification: 2.0,
+       section: [2, 0.5], part: total, cmap: gray, clim: [0, 1], formats: [gif], frames: 4,
+       mode: once, repeat: 2, fps: 6, wave: sine}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+mesh: {size: 1.0}
+homogenization:
+  method: fe
+  materials: {0: {young: 1.0, poisson: 0.3}, 1: {young: 10.0, poisson: 0.2}}
+  properties: []
+  paths: {tension: {times: [0, 1], increments: 2, strain: {"11": [0, 0.01]}}}
+  nonlinear:
+    interfaces: {law: bilinear, normal_strength: 30.0, shear_strength: 20.0, mode_I: 0.05,
+                 mode_II: 0.1, eta: 1.5, stiffness: 1.0e+4, friction: 0.3, viscosity: 0.02,
+                 slip: 1.0e-4}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+mesh: {size: 1.0}
+homogenization:
+  method: fe
+  materials: {0: {young: 1.0, poisson: 0.3}, 1: {young: 10.0, poisson: 0.2}}
+  paths: {tension: {times: [0, 1], increments: 2, strain: {"11": [0, 0.01]}}}
+  nonlinear:
+    interfaces: {faces: [[0, 1]], law: contact, stiffness: 1.0e+4, friction: 0.3,
+                 tangential: 1.0e+3}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+mesh: {size: 1.0}
+homogenization:
+  method: fe
+  materials: {0: {young: 1.0, poisson: 0.3}, 1: {young: 10.0, poisson: 0.2}}
+  paths: {tension: {times: [0, 1], increments: 2, strain: {"11": [0, 0.01]}}}
+  nonlinear:
+    interfaces: {law: exponential, strength: 30.0, energy: 0.05, beta: 1.0, penalty: 100.0}
+---
+model: {type: voronoi, n_cells: 4, crystal_orientations: true}
+domain: {size: 1.0}
+voxels: {shape: 8}
+mesh: {size: 0.3, grains: true, cells: box}
+homogenization:
+  method: fe
+  materials: {1: {cubic: [168.4, 121.4, 75.4]}}
+  paths: {tension: {times: [0, 1], increments: 2, strain: {"11": [0, 0.01]}}}
+  nonlinear:
+    microdamage: {tolerance: 1.0e-3, passes: 200, acceleration: true}
+    interfaces:
+      faces: grains
+      laws: {1-1: {law: exponential, strength: 30.0, energy: 0.05, beta: 1.0, penalty: 100.0,
+                   friction: 0.3}}
+visualization:
+  figures: [{of: labels, name: cells, kind: sections, axis: 1, formats: [svg]}]
+  videos: [{of: labels, name: turns, kind: orthoslices, axis: 0, formats: [gif], frames: 4,
+            mode: once, repeat: 2, fps: 6}]
+outputs:
+  damask: true
+  neper: true
+  mesh: [inp]
+  periodic_equations: true
+  database: runs.db
+  amitex: {fields: true, tolerance: 1.0e-4, elastic_only: true, processes: 2, library: liblaws.so}
+  code_aster: {physics: [elastic], conditions: periodic, mesh_format: aster, fields: true,
+               memory: 2048, time_limit: 3600, threads: 2}
+  openfoam: {kind: flow, phases: [1], axis: 0, lateral: cyclic, viscosity: 1.0e-3,
+             pressure_drop: 1.0, iterations: 100, tolerance: 1.0e-6, connected: true, dual: false,
+             sample: mesh, velocity: 0.1, convection: linear}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+voxels: {shape: 8}
+homogenization:
+  method: fft
+  materials:
+    0: {refractive_index: 1.5}
+    1: {refractive_index: [1.33, 0.1]}
+  properties: [refractive_index]
+  wavelengths: [0.6]
+  device: cpu
+diffusion:
+  phases:
+    0: {diffusivity: 1.0, solubility: 1.0, consumption: 0.1}
+    1: {diffusivity: 0.0, solubility: 1.0, consumption: 0.0}
+  times: [0.1, 0.2]
+  initial: 0.5
+  activity: {times: [0, 1], values: [0, 1]}
+printability: {measures: true, build: +z, min_wall: 0.5, min_hole: 0.5, overhang_angle: 40,
+               tolerance: 0.02, solid: 1, unit: mm, voxel_size: 0.5, max_voxels: 100000}
+outputs: {beams: true, openfoam: {kind: diffusion, diffusivity: 1.0, difference: 1.0}}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+voxels: {shape: 8}
+homogenization:
+  method: fft
+  materials:
+    0: {conductivity: 1.0, electrical_conductivity: 1.0, coupling: {seebeck: 1.0e-4}}
+    1: {conductivity: 2.0, electrical_conductivity: 5.0, coupling: {seebeck: 2.0e-4}}
+  properties: [thermoelectric]
+  loadings: {heat: {gradient: {"1": 1.0}, flux: {"2": 0.0}, physics: thermal}}
+  mean_temperature: 350.0
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+voxels: {shape: 8}
+homogenization:
+  method: fft
+  materials:
+    0: {young: 1.0, poisson: 0.3, permittivity: 1.0, permeability: 1.0, conductivity: 1.0}
+    1: {young: 10.0, poisson: 0.3, permittivity: 2.0, permeability: 2.0, conductivity: 1.0,
+        coupling: {piezoelectric: {e31: 1.0, e33: 2.0, e15: 0.5},
+                   piezomagnetic: {q31: 1.0, q33: 2.0, q15: 0.5}, magnetoelectric: 0.1,
+                   pyroelectric: [0, 0, 0.1]}}
+  properties: [magnetoelectroelastic]
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+mesh: {size: 1.0}
+homogenization:
+  method: fe
+  materials:
+    0: {permeability: 1.0}
+    1: {magnetization: {susceptibility: 5.0, saturation: 1.0, law: langevin, vacuum: 1.0}}
+  properties: [magnetization_curve]
+  applied_fields: [0.1, 1.0]
+---
+model: {type: voronoi, n_cells: 4, crystal_orientations: true}
+domain: {size: 1.0, unit: um}
+voxels: {shape: 8}
+homogenization:
+  method: fft
+  materials:
+    1: {ferromagnet: {saturation: 1.28e+6, exchange: 7.7e-12, anisotropy: 4.5e+6, law: uniaxial,
+                      magnetostriction: [1.0e-5, 1.0e-5]}}
+  properties: [hysteresis]
+  micromagnetics: {fields: [1.0e+6, 0.0], direction: [0, 0, 1], coupling: 0.5,
+                   demagnetizing: sphere, dipolar: true, length_unit: um, tolerance: 1.0e-4,
+                   max_iterations: 100, initial: random, seed: 1, keep: [1],
+                   stress: [0, 0, 0, 0, 0, 0], elastic: [160.0e+9, 0.3]}
+---
+# the laws of the materials (more phases than the image has)
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+voxels: {shape: 8}
+homogenization:
+  method: fft
+  materials:
+    0: {bulk: 100.0, shear: 50.0, density: 1.0,
+        porous_plasticity: {criterion: gurson, yield: 1.0, hardening: 0.1, porosity: 0.01, q1: 1.5,
+                            q2: 1.0, q3: 2.25, fc: 0.15, fF: 0.25, isotropic: [{Q: 1.0, b: 2.0}],
+                            nucleation: {type: gaussian, fN: 0.04, eN: 0.3, sN: 0.1}}}
+    1: {young: 200.0, poisson: 0.3, expansion: 1.0e-5,
+        flow_stress: {law: johnson_cook, A: 1.0, B: 0.5, n: 0.3, C: 0.01, m: 1.0, melting: 1700.0,
+                      room: 293.0, reference_rate: 1.0, temperature: 293.0, heat_capacity: 3.6e-3,
+                      taylor_quinney: 0.9, residual: 1.0e-6, failure: [0.1, 0.2, 1.5, 0.0, 0.0]}}
+    2: {young: 100.0, poisson: 0.3,
+        plasticity: {R0: 1.0, H: 0.1, norton: {K: 10.0, n: 5.0},
+                     hill: {"11": 1.0, "22": 1.0, "33": 1.2, "12": 1.0, "23": 1.0, "31": 1.0}},
+        damage: {law: kachanov, A: 5.0, r: 2.0, k: 3.0, alpha: 0.1, beta: 0.1, critical: 0.5,
+                 threshold: 0.0, closure: 1.0, residual: 1.0e-6, viscosity: 0.0}}
+    3: {bricks: {elasticity: {young: 100.0, poisson: 0.3},
+                 mechanisms: [{yield: 1.0, criterion: mises, flow: {norton: {K: 120, n: 6}},
+                               isotropic: [{voce: {Q: 80, b: 12}}],
+                               kinematic: [{armstrong_frederick: {C: 4.0e+4, D: 300, M: 1.0e+3,
+                                                                  m: 2.0}}]}],
+                 kelvin: [{young: 10.0, viscosity: 1.0, poisson: 0.3}]}}
+    4: {young: 100.0, poisson: 0.3,
+        viscoelasticity: {shear: [[0.2, 1.0]], bulk: [[0.1, 1.0]], wlf: [17.44, 51.6],
+                          reference_temperature: 293.0}}
+    5: {young: 100.0, poisson: 0.3,
+        viscoelasticity: {shear: [[0.2, 1.0]], arrhenius: 5.0e+3, reference_temperature: 293.0}}
+    6: {young: 100.0, poisson: 0.3,
+        porous_plasticity: {criterion: rousselier, R0: 1.0, H: 0.1, porosity: 0.01, sigma1: 1.0,
+                            D: 2.0, norton: {K: 10.0, n: 5.0}}}
+    7: {young: 100.0, poisson: 0.3,
+        porous_plasticity: {criterion: elliptic, yield: 1.0, porosity: 0.01, C: 1.5, F: 0.1,
+                            kinematic: [{C: 1.0, D: 10.0}]}}
+    8: {young: 100.0, poisson: 0.3,
+        porous_plasticity: {criterion: gurson, yield: 1.0, effective: [[0.0, 0.0], [0.1, 0.15]],
+                            hill: {"11": 1.0, "22": 1.0, "33": 1.2, "12": 1.0, "23": 1.0,
+                                   "31": 1.0}}}
+  paths: {tension: {times: [0, 1], increments: 2, strain: {"11": [0, 0.01]}}}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+voxels: {shape: 8}
+homogenization:
+  method: fft
+  materials: {0: {young: 1.0, poisson: 0.3}, 1: {young: 10.0, poisson: 0.3}}
+  fracture: {toughness: 0.1, length: 0.5, model: AT2, split: spectral, residual: 1.0e-6,
+             irreversibility: bound}
+  paths: {tension: {times: [0, 1], increments: 2, strain: {"11": [0, 0.01]}}}
+---
+model: {type: boolean_spheres, radius: 0.5, volume_fraction: 0.2}
+domain: {size: [4.0, 4.0, 1.0], unit: mm}
+mesh:
+  size: 0.5
+  plate:
+    - {thickness: 0.1, map: {0: 1, 1: 1}}
+    - {thickness: 1.0, divisions: 2}
+    - {thickness: 0.1, phase: 1}
+homogenization:
+  method: fe
+  materials:
+    0: {young: 1.0, poisson: 0.3, density: 1.0, expansion: 1.0e-5, conductivity: 1.0}
+    1: {young: 10.0, poisson: 0.2, density: 2.0, expansion: 2.0e-5, conductivity: 2.0}
+  properties: [plate_stiffness, plate_shear, plate_sound, plate_strength, plate_collapse,
+               plate_buckling, plate_panel]
+  sound: {length_unit: mm, modulus_unit: GPa, density_unit: 1000.0, loss: 0.01, limit: 78}
+  strength: {criterion: von_mises, strengths: {0: 0.1, 1: 0.276}}
+  collapse: {strengths: {0: 0.1, 1: 0.276}, resultants: [N11, M11], lines: 4,
+             panel: {size: [200, 200], edges: SSSS}}
+  buckling: {forces: [-1.0, 0.0, 0.0], path: [G, X, M, G], points: 4, modes: 2}
+  panel: {size: [200.0, 200.0], edges: SSSS, modes: 3, forces: [-1, 0, 0]}
+outputs: {shell_section: true}
+---
+model: {type: boolean_spheres, radius: 0.5, volume_fraction: 0.2}
+domain: {size: [4.0, 4.0, 1.0], unit: mm}
+mesh: {size: 0.5}
+homogenization:
+  method: fe
+  materials:
+    0: {young: 1.0, poisson: 0.3, expansion: 1.0e-5, swelling: 0.1}
+    1: {young: 10.0, poisson: 0.2, expansion: 2.0e-5, swelling: 0.2}
+  properties: [plate_buckling, plate_panel]
+  buckling: {temperature: 100.0, content: 0.1, held: plane}
+  panel: {size: [200.0, 200.0], temperature: 100.0, content: 0.1, held: plane}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0}
+mesh: {size: 1.0, plane: true, z: 2.0}
+---
+model:
+  type: hierarchy
+  models: [{type: strut_lattice, cell: octet, cell_size: 1.0, strut_radius: 0.1},
+           {type: strut_lattice, cell: cubic, cell_size: 1.0, strut_radius: 0.15}]
+  scales: 0.05
+  frames: members
+domain: {size: 1.0}
+homogenization:
+  method: levels
+  materials: {0: void, 1: {young: 1.0, poisson: 0.3}}
+  properties: [stiffness]
+  levels: {shape: [16, 16], depth: 1, buckling: true, yield_stress: 0.01}
+---
+model: {type: boolean_spheres, radius: 0.5, volume_fraction: 0.2}
+domain: {periodic: true}
+voxels: {voxel_size: 0.5}
+rve: {method: ensemble, sizes: [2, 4], realizations: [2, 1], properties: [volume_fraction],
+      relative_errors: [0.05], n_realizations: [1], gamma: 1.0, min_volume: 1.0,
+      max_volume: 100.0, bootstrap: 10, weights: n}
+---
+model: {type: boolean_spheres, radius: 0.5, volume_fraction: 0.2}
+voxels: {voxel_size: 0.5}
+rve: {method: windows, size: 4, window_sizes: [1, 2], properties: [volume_fraction], shifts: 2}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 8.0, periodic: false, unit: mm}
+voxels: {shape: 16}
+seed: 1
+realizations: 1
+printability: {process: mex, build: +z, min_wall: 0.5, min_hole: 0.5, overhang_angle: 40,
+               tolerance: 0.02, voxel_size: 0.5, max_voxels: 1000000, solid: 1, unit: mm,
+               checks: [size], fixes: [walls], strict: false}
+outputs:
+  directory: out
+  toolpath: {process: mex, kind: extrusion, layer: 0.2, hatch: 0.4, angle: 90, contours: 1,
+             offset: 0.1, perimeters: 2, infill: 0.5, resolution: 0.1, solid: [1],
+             profiles: {infill: {beadwidth: 0.4}}}
+---
+model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
+domain: {size: 4.0, unit: mm}
+voxels: {shape: 16}
+printability: {process: mex, measures: true, overhang: 40, strut_overhang: 40, min_strut: 0.3,
+               drain: 0.5, gap: 0.2, bridge: 5.0, slenderness: 20, hatch: 0.4, layer: 0.2,
+               spot: 0.4, build_volume: [200, 200, 200], supports: true, trapped: none,
+               carrier: none}
+---
+model:
+  type: coextrusion
+  stages: 1
+  elements: 85
+  fractions: [0.5, 0.2, 0.3]
+  diameter: 0.29
+domain: {size: [0.3, 0.3, 0.003], periodic: false}
+coextrusion:
+  materials: {units: GPa, 1: niobium_crystal, 2: copper_crystal}
+  textures: {1: [{direction: [1, 1, 0], share: 1.0, spread: 10}]}
+  conduction:
+    1: {bulk: 6.0 MS/m, free_path: 5 nm}
+    2: {bulk: 56.8 MS/m, free_path: 40 nm}
+  widths: {1: 0.005, 2: 0.001}
+  length_unit: mm
+  transverse_shear: gscs
+---
+model:
+  type: strand
+  layers: [{wires: 1, radius: 1.0}, {wires: 6, radius: 1.0, lay_length: 40.0}]
+domain: {size: [8.0, 8.0, 40.0]}
+strand_mechanics:
+  materials: {1: {young: 1.0}, 2: {young: 1.0, poisson: 0.3}}
+  contact_stiffness: 1.0
+
+# -- a design (morphogen optimize) ---------------------------------------------------------------
+---
+optimization:
+  design: voxels
+  objective: target_conductivity
+  target: [0.4, null]
+  target_error: relative
+  max_conductivity: [0.5, 0.5]
+  volume_fraction: 0.5
+  grid: [16, 16, 1]
+  cell_size: 1.0
+  material: {young: 1.0, poisson: 0.3, conductivity: 1.0}
+  method: mma
+  stiffness_floor: 1.0e-4
+  iterations: 2
+  tolerance: 0.01
+  symmetry: orthotropic
+outputs: {directory: out, geometry: [json]}
+version: 1.4.0
+threads: 1
+---
+optimization: {objective: bulk_modulus, volume_fraction: 0.5, grid: [16, 16, 1], method: beso,
+               evolution_rate: 0.02, iterations: 2, penalty: 3.0, move: 0.2,
+               material: {bulk: 1.0, shear: 0.5}}
+---
+optimization: {objective: poisson_ratio, volume_fraction: 0.5, grid: [16, 16, 1],
+               min_stiffness: 0.05, iterations: 2}
+---
+optimization: {design: units, start: fibres.json, objective: bulk_modulus, volume_fraction: 0.1,
+               grid: 8, initial: uniform, supersampling: 2, motion: true, travel: 0.3, step: 0.5,
+               turn: true, turn_limit: 45.0, iterations: 2}
+---
+optimization: {design: units, start: particles.json, objective: bulk_modulus, grid: 8,
+               motion: true, hard_core: 0.25, iterations: 2}
+---
+optimization: {design: units, start: grains.json, objective: bulk_modulus, volume_fraction: 0.5,
+               grid: 8, motion: true, size_limit: 2.0, weights: true, weight_limit: 0.5,
+               iterations: 2}
+---
+optimization:
+  design: intensity
+  model: {type: boolean_spheres, radius: 0.2, volume_fraction: 0.6}
+  realizations: 2
+  controls: 4
+  validation: 2
+  risk: cvar
+  alpha: 0.5
+  refresh: 5
+  objective: conductivity
+  volume_fraction: 0.3
+  grid: 8
+  iterations: 2
+
+# -- a lattice structure (morphogen lattice) -----------------------------------------------------
+---
+lattice:
+  cells: [4, 1, 1]
+  cell_size: 5.0
+  families: [{cell: cubic, curvature: 0.1, segments: 4}]
+  radius: 0.4
+  origin: [0, 0, 0]
+  gradients: [{property: radius, along: x, values: [1.0, 1.4]}]
+  remove: {box: [[0, 0, 0], [1, 1, 1]]}
+  random: {cv: 0.05, seed: 1}
+  perturb: {sigma: 0.02, seed: 2}
+  map: {cylindrical: {radius: 20, angle: 90}}
+  trim: {shape: cylinder, radius: 30, axis: x}
+material: {young: 1000, poisson: 0.3, density: 1.0}
+analysis:
+  rule: 1.0
+  factor: 1.5
+  fraction: 0.1
+  shear: 0.9
+  conditions:
+    - {type: pinned, where: {box: [[0, 0, 0], [0, 5, 5]]}}
+    - {type: force, where: {point: [20, 0, 0]}, value: [0, 0, -1]}
+    - {type: fixed, where: {sphere: {center: [0, 0, 0], radius: 1.0}}}
+optimization: {density: 0.2, bounds: [0.1, 1.0], maxiter: 2, tol: 0.001, move: 0.2, degree: 2}
+outputs: {directory: out}
+---
+lattice:
+  cells: [4, 2, 2]
+  cell_size: 5.0
+  families: [{struts: [[[0, 0, 0], [1, 1, 1]]], axis: 2}, {cell: bcc, reinforcement: xyz}]
+  radius: 0.4
+  gradients:
+    - {property: radius, along: x, profile: power, values: [1.0, 1.4], exponent: 2.0, families: [0]}
+    - {property: radius, along: y, profile: sigmoid, values: [1.0, 1.2], centre: 0.5, width: 0.1}
+    - {property: radius, along: radial, axis: z, center: [10, 5, 5], values: [1.0, 1.1]}
+  map: {cylindrical: {radius: 20, angle: 90, around: x, radial: y, axis: z, lower: [0, 0, 0],
+                      upper: [20, 10, 10], closed: false}}
+  trim: {shape: tube, radius: 30, inner_radius: 21, axis: z, center: [0, 0, 0], resolution: 32}
+material: {young: 1000, poisson: 0.3, density: 1.0, name: resin}
+analysis:
+  conditions:
+    - {type: fixed, name: clamp, where: {nodes: [0, 1]}}
+    - {type: displacement, where: {cells: [1]}, value: {x: 0.1}}
+    - {type: fixed, where: {cells: [2]}, components: [x, y]}
+    - {type: force, where: {cells: [3]}, value: [0, 0, -1], per_node: true}
+threads: 1
+version: 1.4.0
+---
+lattice: {cells: [4, 2, 1], cell_size: 1.0, families: [bcc, cubic], radius: 0.05,
+          random: {low: 0.04, high: 0.06, families: [bcc], seed: 1},
+          perturb: {sigma: 0.01, hold: none, seed: 2},
+          map: {surface: {height: "sin(x)", scale: 0.1, axis: z}}}
+analysis:
+  solver: decomposition
+  surrogate: {lower: 0.02, upper: 0.12, samples: 3, sampling: grid, interpolation: rbf, scale: log,
+              tolerance: 0.1}
+  conditions:
+    - {type: pinned, where: {plane: {x: min}}}
+    - {type: force, where: {plane: {x: max}}, value: [0, 0, -1]}
+optimization: {parameterization: graded, families: [bcc], axes: xy, degree: 1}
+outputs: {directory: out, vtu: true, structure: true, beams_3mf: true}
+---
+lattice: {cells: [4, 1, 1], cell_size: 1.0,
+          trim: {shape: box, lower: [0, 0, -1], upper: [3.5, 1, 2]}}
+analysis:
+  conditions:
+    - {type: pinned, where: {plane: {x: min}}}
+    - {type: force, where: {point: [3, 0, 0]}, value: [0, 0, -1]}
+optimization: {objective: displacement, where: {plane: {x: max}}, component: z, sense: min}
+---
+lattice: {cells: [4, 4, 4], cell_size: 1.0, trim: {shape: mesh, surface: body.stl, fit: true}}
+analysis:
+  conditions:
+    - {type: pinned, where: {plane: {x: min}}}
+    - {type: gravity, value: [0, 0, -1]}
+optimization: {objective: mechanism, where: {plane: {x: max}}, output: {plane: {x: max}},
+               output_component: x}
+
+# -- a part (morphogen structure) ----------------------------------------------------------------
+---
+structure:
+  part: {box: {size: [12, 3, 2], origin: [0, 0, 0]}, holes: [{center: [6, 1], radius: 0.5}]}
+  unit: millimeter
+  angle: 40
+  mesh: {size: 1.0, min_size: 0.1, curvature: 12, order: 1}
+  material:
+    architecture:
+      model: {type: tpms, surface: gyroid, cell_size: 5.0}
+      volume_fraction: 0.3
+      solid: {young: 1000, poisson: 0.3, conductivity: 2.0}
+      voxels: 8
+      cell_size: 5.0
+      tolerance: 1.0e-6
+      mesh_size: 1.0
+      seed: 1
+      thermal: true
+      capacity: 2.0
+    density: 1.0
+    rotation: {axis: [0, 0, 1], angle: 30}
+  conditions:
+    - {type: fixed, plane: {x: min}}
+    - {type: force, plane: {x: 12.0}, value: [0, 0, -1]}
+    - {type: pressure, faces: [1, 2], value: 3.0}
+    - {type: displacement, sphere: {center: [0, 0, 0], radius: 1}, value: {x: 0.1}}
+    - {type: traction, normal: [0, 0, 1], angle: 10, value: [0, 0, 1]}
+    - {type: gravity, value: [0, 0, -1]}
+  solver: {method: amg, tolerance: 1.0e-8}
+  local: {points: 3, candidates: 64, strength: 200}
+  fill: {shell: 0.1, resolution: 16}
+  thermal:
+    conditions:
+      - {type: temperature, plane: {x: min}, value: [[0, 20], [60, 100]]}
+      - {type: convection, plane: {x: max}, value: 0.025, ambient: 20}
+    reference: 20
+    transient: {duration: 60, steps: 10, initial: 20, save: 2, theta: 1.0}
+outputs: {directory: out}
+---
+structure:
+  part: {box: {size: [12, 3, 2]}}
+  unit: millimeter
+  file_unit: millimeter
+  integration: bbar
+  mesh: {size: 1.0, optimize: true}
+  material:
+    name: core
+    units: GPa
+    architecture:
+      model: {type: tpms, surface: gyroid, cell_size: 5.0, volume_fraction: 0.3}
+      materials: {0: void, 1: {young: 1000, poisson: 0.3}}
+      method: fe
+  conditions:
+    - {type: fixed, name: clamp, where: {box: [[0, 0, 0], [0, 3, 2]]}}
+    - {type: fixed, where: {point: [0, 0, 0]}}
+    - {type: fixed, where: {line: {plane: {x: min}}}}
+    - {type: fixed, where: {faces: [1], names: [top], normal: [0, 0, 1], angle: 10,
+                            sphere: {center: [0, 0, 0], radius: 1.0}}}
+    - {type: displacement, point: [12, 0, 0], components: [z], value: 0.1}
+    - {type: displacement, line: {plane: {x: max}, box: [[12, 0, 0], [12, 3, 0]]}, value: {z: 0.1}}
+    - {type: force, names: [top], value: [0, 0, -1]}
+    - {type: pressure, box: [[0, 0, 2], [12, 3, 2]], value: 1.0}
+  fill: {model: {type: tpms, surface: gyroid, cell_size: 1.0, volume_fraction: 0.3},
+         formats: [stl]}
+  thermal:
+    conditions:
+      - {type: temperature, name: cold, where: {plane: {x: min}}, value: 20}
+      - {type: temperature, point: [0, 0, 0], value: 20}
+      - {type: temperature, line: {plane: {x: max}}, value: 20}
+      - {type: flux, normal: [0, 0, 1], angle: 10, value: 1.0}
+      - {type: flux, box: [[0, 0, 0], [1, 3, 2]], value: 1.0}
+      - {type: flux, sphere: {center: [0, 0, 0], radius: 1.0}, value: 1.0}
+      - {type: flux, faces: [1], value: 1.0}
+      - {type: flux, names: [top], value: 1.0}
+    stresses: false
+outputs: {directory: out, name: beam, solvers: [calculix], run: [calculix]}
+threads: 1
+version: 1.4.0
+---
+structure:
+  part: {box: {size: [12, 3, 2]}}
+  materials:
+    1: {young: 1000, poisson: 0.3, density: 1.0, conductivity: 2.0, expansion: 1.0e-5,
+        capacity: 2.0, rotation: {euler: [1, 2, 3]}}
+  conditions: [{type: fixed, plane: {x: min}}]
+
+# -- a laser-treated sheet (morphogen laser) -----------------------------------------------------
 ---
 laser_sheet:
   layers: 1
@@ -52,6 +624,7 @@ laser_sheet:
   loading: {kind: bending, span: 20, deflection: 1.0, sections: 21}
 optimization:
   method: differential_evolution
+  objective: bending_load
   parameters: {pattern.count: [1, 3], pattern.period: [10, 20]}
   options: {popsize: 3, mutation: [0.5, 1.0], recombination: 0.7}
 cellular:
@@ -74,98 +647,70 @@ optimization:
 ---
 laser_sheet:
   material: annealed_ms1500
-  specimen: {length: 30, width: 5}
+  specimen: {length: 30, width: 5, clamped: false}
+  laser: {beam: {power: 150, speed: 10, radius: 0.5, profile: tophat, length: 2.0},
+          bottom: {power: 100, speed: 10, radius: 0.6, length: 2.0}}
+  pattern: {kind: straight, count: 1, angle: 10, spacing: 3.0, offset: 0.1, margin: 4.0,
+            alternate: false, rotation: 5, cover: true}
+  compare:
+    none: {kind: none, alternate: true, amplitude: 1, angle: 0, cell: 3, center: [15, 2],
+           clockwise: true, coefficients: [[1.0, 0.0]], count: 1, cover: true, margin: 4, offset: 0,
+           period: 10, phase: 0, pitch: 3, radius: 0, resolution: 24, rotation: 0, shape: sine,
+           spacing: 3, spacing2: 4, tracks: [], turns: 2}
+    corrugated: {kind: corrugated, count: 1, amplitude: 1.0, period: 10.0, phase: 0.1, shape: sine,
+                 spacing: 3.0, offset: 0.1, margin: 4.0, resolution: 12, alternate: false,
+                 rotation: 5, cover: true}
+    fourier: {kind: fourier, count: 1, period: 10.0, coefficients: [[1.0, 0.0]], phase: 0.1,
+              spacing: 3.0, offset: 0.1, margin: 4.0, resolution: 12, alternate: false,
+              rotation: 5, cover: true}
+    crossed: {kind: crossed, angle: 45, spacing: 3.0, spacing2: 4.0, offset: 0.1, margin: 4.0,
+              alternate: false, rotation: 5, cover: true}
+    honeycomb: {kind: honeycomb, cell: 3.0, angle: 5, offset: 0.1, margin: 4.0, alternate: false,
+                rotation: 5, cover: true}
+    spiral: {kind: spiral, center: [15, 2], radius: 0.5, pitch: 3.0, turns: 2, angle: 5,
+             clockwise: true, resolution: 0.4, margin: 4.0, rotation: 5, cover: true}
+    lines: {kind: polylines, tracks: [[[0, 1], [30, 1]]], rotation: 5, cover: true}
+  loading: {kind: tension, max_strain: 0.1, step: 0.004, max_step: 0.02, drop: 0.05, beyond: 0.02,
+            tol: 1.0e-5, max_iterations: 20, max_steps: 40, failure_margin: 0.1,
+            record_history: false}
 optimization:
   method: bayesian
   parameters: {beam.power: [140, 150]}
   evaluations: 3
   initial: 2
+threads: 1
+version: 1.4.0
+---
+laser_sheet:
+  material: annealed_ms1500
+  specimen: {length: 30, width: 5}
+  treatment: alloying
+  alloying: {kind: alloying, coating: 10.0, elements: {Ni: 60.0, Cr: 40.0}, efficiency: 0.6,
+             pressure: 1.0, faces: top}
+  loading: {kind: cell, vectors: [[15, 0], [0, 5]], tol: 1.0e-5, max_step: 0.02, drop: 0.05,
+            max_iterations: 20, record_history: false, free_shear: true}
+optimization:
+  method: nelder_mead
+  parameters: {beam.power: [140, 150]}
+  options: {xatol: 0.001, fatol: 0.001, maxfev: 9, maxiter: 5, adaptive: true, disp: false,
+            initial_simplex: [[0.2], [0.8]], return_all: false}
+cellular:
+  case: {kind: ct, width: 20.0, crack: 0.5, thickness: 1.0, element: 1.0, fine: 0.25, growth: 1.2,
+         region: [6, 18, -5, 5], max_disp: 1.0, refine: [8, 12, 1], propagate: false}
+  phases:
+    - {name: ferrite, law: {kind: voce, sigma0: 300, a: 300, b: 50, offset: 1.0e-4}, critical: 0.5}
+    - {name: martensite, law: {kind: voce, sigma0: 1300, a: 300, b: 50}, critical: 0.075}
 ---
 laser_sheet:
   material: annealed_ms1500
   specimen: {length: 30, width: 5}
 optimization:
-  method: nelder_mead
+  method: differential_evolution
   parameters: {beam.power: [140, 150]}
-  options: {xatol: 0.001, fatol: 0.001, maxfev: 9}
----
-lattice:
-  cells: [4, 1, 1]
-  cell_size: 5.0
-  families: [{cell: cubic, curvature: 0.1, segments: 4}]
-  radius: 0.4
-  origin: [0, 0, 0]
-  gradients: [{property: radius, along: x, values: [1.0, 1.4]}]
-  remove: {box: [[0, 0, 0], [1, 1, 1]]}
-  random: {cv: 0.05, seed: 1}
-  perturb: {sigma: 0.02, seed: 2}
-  map: {cylindrical: {radius: 20, angle: 90}}
-  trim: {shape: cylinder, radius: 30, axis: x}
-material: {young: 1000, poisson: 0.3, density: 1.0}
-analysis:
-  rule: 1.0
-  factor: 1.5
-  fraction: 0.1
-  shear: 0.9
-  conditions:
-    - {type: pinned, where: {box: [[0, 0, 0], [0, 5, 5]]}}
-    - {type: force, where: {point: [20, 0, 0]}, value: [0, 0, -1]}
-    - {type: fixed, where: {sphere: {center: [0, 0, 0], radius: 1.0}}}
-optimization: {density: 0.2, bounds: [0.1, 1.0], maxiter: 2, tol: 0.001, move: 0.2, degree: 2}
-outputs: {directory: out}
----
-lattice: {cells: [4, 1, 1], cell_size: 1.0, families: [cubic], radius: 0.05,
-          random: {low: 0.04, high: 0.06, seed: 1}, map: {surface: {height: "sin(x)", scale: 0.1}}}
-analysis:
-  solver: decomposition
-  surrogate: {lower: 0.02, upper: 0.12, samples: 3, tolerance: 0.1}
-  conditions:
-    - {type: pinned, where: {plane: {x: min}}}
-    - {type: force, where: {plane: {x: max}}, value: [0, 0, -1]}
----
-structure:
-  part: {box: {size: [12, 3, 2], origin: [0, 0, 0]}, holes: [{center: [6, 1], radius: 0.5}]}
-  unit: millimeter
-  angle: 40
-  mesh: {size: 1.0, min_size: 0.1, curvature: 12, order: 1}
-  material:
-    architecture:
-      model: {type: tpms, surface: gyroid, cell_size: 5.0}
-      volume_fraction: 0.3
-      solid: {young: 1000, poisson: 0.3, conductivity: 2.0}
-      voxels: 8
-      cell_size: 5.0
-      tolerance: 1.0e-6
-      mesh_size: 1.0
-      seed: 1
-      thermal: true
-      capacity: 2.0
-    density: 1.0
-    rotation: {axis: [0, 0, 1], angle: 30}
-  conditions:
-    - {type: fixed, plane: {x: min}}
-    - {type: force, plane: {x: 12.0}, value: [0, 0, -1]}
-    - {type: pressure, faces: [1, 2], value: 3.0}
-    - {type: displacement, sphere: {center: [0, 0, 0], radius: 1}, value: {x: 0.1}}
-    - {type: traction, normal: [0, 0, 1], angle: 10, value: [0, 0, 1]}
-    - {type: gravity, value: [0, 0, -1]}
-  solver: {method: amg, tolerance: 1.0e-8}
-  local: {points: 3, candidates: 64, strength: 200}
-  fill: {shell: 0.1, resolution: 16}
-  thermal:
-    conditions:
-      - {type: temperature, plane: {x: min}, value: [[0, 20], [60, 100]]}
-      - {type: convection, plane: {x: max}, value: 0.025, ambient: 20}
-    reference: 20
-    transient: {duration: 60, steps: 10, initial: 20, save: 2, theta: 1.0}
-outputs: {directory: out}
----
-structure:
-  part: {box: {size: [12, 3, 2]}}
-  materials:
-    1: {young: 1000, poisson: 0.3, density: 1.0, conductivity: 2.0, expansion: 1.0e-5,
-        capacity: 2.0, rotation: {euler: [1, 2, 3]}}
-  conditions: [{type: fixed, plane: {x: min}}]
+  options: {atol: 0.0, disp: false, strategy: best1bin, updating: immediate, vectorized: false,
+            workers: 1, x0: [145], popsize: 5}
+
+# -- a design against fracture (morphogen optimize) ----------------------------------------------
 ---
 fracture_design:
   grid: [8, 8]
@@ -173,9 +718,11 @@ fracture_design:
   direction: 30
   width: 1.0
   local_volume: [3, 0.4]
-  solid: {young: 210, poisson: 0.3, toughness: 8.0e-4, strength: 0.32, length: 0.078}
+  solid: {young: 210, poisson: 0.3, toughness: 8.0e-4, strength: 0.32, length: 0.078, plane: stress,
+          residual: 1.0e-9, young_floor: 1.0e-9, toughness_floor: 0.05, strength_floor: 0.02,
+          exponent: 3.0}
   disorder: {correlation_length: 0.15, strength_cov: 0.25, toughness_cov: 0.25,
-             cross_correlation: 0.75}
+             cross_correlation: 0.75, energy_fraction: 0.95}
   batch: 1
   alpha: 0.5
   move: 0.012
@@ -189,22 +736,12 @@ fracture_design:
   dip: 0.5
   temperature: 0.05
   filter_radius: 2.5
+  smooth_gradient: false
+  checkpoint: true
   iterations: 1
   path: {strain: 0.02, steps: 2, sweeps: 1}
   certify: {realizations: 1, steps: 2, sweeps: 1, directions: [0, 90], seed: 3, strain: 0.02}
 seed: 1
 jobs: 1
----
-model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
-domain: {size: 8.0, periodic: false, unit: mm}
-voxels: {shape: 16}
-seed: 1
-realizations: 1
-printability: {process: mex, build: +z, min_wall: 0.5, min_hole: 0.5, overhang_angle: 40,
-               tolerance: 0.02, voxel_size: 0.5, max_voxels: 1000000, solid: 1, unit: mm,
-               checks: [size], fixes: [walls], strict: false}
-outputs:
-  directory: out
-  toolpath: {process: mex, kind: extrusion, layer: 0.2, hatch: 0.4, angle: 90, contours: 1,
-             offset: 0.1, perimeters: 2, infill: 0.5, resolution: 0.1, solid: [1],
-             profiles: {infill: {beadwidth: 0.4}}}
+threads: 1
+version: 1.4.0

@@ -699,7 +699,7 @@ def test_homogenize_follows_the_paths_with_the_contact_of_the_walls(tmp_path):
     assert nodes["press.periodic"].series["contact_area"][-1] == pytest.approx(4.0)
     for bad, match in [
         ({"contact": {"points": "edges"}}, "contact points among"),
-        ({"contact": {"mu": 0.1}}, "unknown options"),
+        ({"contact": {"mu": 0.1}}, "unknown keys"),
         ({"contact": 0.3}, "True or a mapping"),
         ({"contact": {"friction": -1.0}}, "friction"),
     ]:

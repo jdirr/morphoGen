@@ -6,6 +6,7 @@ compliance and the effective stiffness of periodic cells."""
 import numpy as np
 import pytest
 
+from morphogen._utils import is_list
 from morphogen.homogenization.frames import (
     SpaceFrame,
     _rigid_ends,
@@ -82,6 +83,10 @@ def test_selections_and_conditions():
     assert len(both.select(s)) == 3
     assert components_of("xyz") == (0, 1, 2) and components_of("rz") == (5,)
     assert components_of(["x", "ry"]) == (0, 4)
+    for several in (("x", "ry"), np.array(["x", "ry"]), {"ry", "x"}, iter(["x", "ry"])):
+        assert sorted(components_of(several)) == [0, 4]  # (from Python, whatever holds them)
+    for one in ({"x": "ry"}, 3, None):
+        assert not is_list(one)
     loads = loads_of(
         [
             {"type": "fixed", "where": {"plane": {"z": "min"}}, "components": "xyz"},
@@ -90,6 +95,18 @@ def test_selections_and_conditions():
     )
     assert loads[0].prescribed() == {0: 0.0, 1: 0.0, 2: 0.0}
     assert loads_of(loads[1].to_dict())[0] == loads[1]
+    assert loads_of(loads[1]) == [loads[1]] and loads_of(None) == []  # (one alone, or none)
+    for axis in ("z", "Z", 2, "2", 2.0):
+        assert np.array_equal(NodeSelection.from_config({"plane": {axis: "min"}}).select(s),
+                              bottom.select(s))  # fmt: skip
+    where = {"plane": {"z": "min"}}
+    for wrong, message in (({"type": "fixed", "components": 3}, "components: names of x, y"),
+                           ({"type": "displacement", "value": {"x": True}},
+                            "displacement.x: expected a number, got True"),
+                           ({"type": "displacement", "value": ["a", 0, 0]},
+                            "displacement: expected numbers")):  # fmt: skip
+        with pytest.raises(ValueError, match=message):
+            loads_of({"where": where, **wrong})
     with pytest.raises(ValueError, match="unknown keys"):
         NodeSelection.from_config({"plane": {"z": "min"}, "edge": 1})
     with pytest.raises(ValueError, match="three"):

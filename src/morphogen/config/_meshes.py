@@ -13,6 +13,7 @@ from morphogen.config._checks import (
     _natural,
     _positive_float,
     _positive_int,
+    _switch,
 )
 from morphogen.config._specs import (
     DEFAULT_ELEMENTS_PER_EDGE,
@@ -73,15 +74,11 @@ def _mesh(data) -> MeshSpec:
         "plate",
     }
     _check_keys("mesh", data, allowed, {"size"})
-    sharp_edges = data.get("sharp_edges")
-    if sharp_edges is not None and not isinstance(sharp_edges, bool):
-        raise ConfigError(
-            "mesh.sharp_edges: true (the mesh follows the sharp edges of the phases: the "
-            "default of the structures that give their smooth pieces) or false (rounded)"
-        )
-    grains = data.get("grains")
-    if grains is not None and not isinstance(grains, bool):
-        raise ConfigError("mesh.grains: true (one subdomain per grain of a tessellation) or false")
+    # by default, those of the structure: its sharp edges followed when it gives its smooth
+    # pieces, a subdomain per grain of a tessellation, the edges of 10-node elements curved
+    sharp_edges, grains, curved = (
+        _switch(f"mesh.{key}", data, None) for key in ("sharp_edges", "grains", "curved")
+    )
     min_feature = data.get("min_feature")
     if min_feature is not None:
         min_feature = _float("mesh.min_feature", min_feature)
@@ -92,12 +89,6 @@ def _mesh(data) -> MeshSpec:
         raise ConfigError(
             "mesh.order: 1 (4-node tetrahedra) or 2 (10-node tetrahedra; the default of "
             "the meshes analysed by finite elements)"
-        )
-    curved = data.get("curved")
-    if curved is not None and not isinstance(curved, bool):
-        raise ConfigError(
-            "mesh.curved: true (10-node elements whose edges follow the interfaces, the "
-            "default) or false (straight edges)"
         )
     if curved and order == 1:
         raise ConfigError("mesh.curved: the edges of 10-node elements (mesh.order: 2)")
@@ -125,7 +116,9 @@ def _mesh(data) -> MeshSpec:
     plane = data.get("plane", "auto")
     if plane == "auto":
         plane = None
-    elif not isinstance(plane, bool):
+    elif plane in (True, False):  # (1 or 0)
+        plane = bool(plane)
+    else:
         raise ConfigError(
             "mesh.plane: true (triangles of the plane: the columnar grains of a tessellation "
             "of coplanar germs, the section of any structure at mesh.z), false (tetrahedra) "

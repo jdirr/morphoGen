@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from morphogen._utils import as_axis, check_keys
 from morphogen.units import known_unit, length_unit
 
 #: The units of mass, length and time that the Starter of Radioss names (``/BEGIN``),
@@ -238,9 +239,7 @@ class JohnsonCook:
         spec = {aliases.get(k, k): v for k, v in spec.items()}
         known = {"a", "b", "n", "c", "rate", "max_stress", "m", "melting", "room",
                  "heat_capacity"}  # fmt: skip
-        unknown = sorted(set(spec) - known)
-        if unknown:
-            raise ValueError(f"johnson_cook: unknown keys {unknown}")
+        check_keys("johnson_cook", spec, known)
         if "a" not in spec:
             raise ValueError("johnson_cook: a, the yield stress")
         return cls(**spec)
@@ -460,18 +459,6 @@ def explicit_materials(
 # -- loading -------------------------------------------------------------------------------
 
 
-def _axis(value, name: str = "axis") -> int:
-    if isinstance(value, str) and value.lower() in AXES:
-        return AXES.index(value.lower())
-    try:
-        axis = int(value)
-    except (TypeError, ValueError):
-        raise ValueError(f"{name}: x, y, z (or 0, 1, 2), got {value!r}") from None
-    if axis not in (0, 1, 2):
-        raise ValueError(f"{name}: x, y, z (or 0, 1, 2), got {value!r}")
-    return axis
-
-
 @dataclass(frozen=True)
 class ExplicitLoading:
     """The loading of a morphology in an explicit dynamic simulation.
@@ -508,10 +495,10 @@ class ExplicitLoading:
     def __post_init__(self) -> None:
         if self.kind not in LOADINGS:
             raise ValueError(f"loading: one of {', '.join(LOADINGS)}, got {self.kind!r}")
-        object.__setattr__(self, "axis", _axis(self.axis))
+        object.__setattr__(self, "axis", as_axis(self.axis))
         shear = self.shear_axis
         if self.kind == "shear":
-            shear = (self.axis + 1) % 3 if shear is None else _axis(shear, "shear_axis")
+            shear = (self.axis + 1) % 3 if shear is None else as_axis(shear, "shear_axis")
             if shear == self.axis:
                 raise ValueError("shear_axis: another axis than the normal of the faces")
         object.__setattr__(self, "shear_axis", shear)
@@ -638,9 +625,7 @@ class ExplicitLoading:
             "contact",
             "friction",
         }
-        unknown = sorted(set(spec) - known)
-        if unknown:
-            raise ValueError(f"loading: unknown keys {unknown} (known: {', '.join(sorted(known))})")
+        check_keys("loading", spec, known)
         return cls(**spec)
 
 

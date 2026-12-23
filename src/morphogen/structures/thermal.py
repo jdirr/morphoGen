@@ -66,7 +66,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from morphogen import stopping
-from morphogen._utils import as_numbers
+from morphogen._utils import as_numbers, check_keys
 from morphogen.structures.conditions import SELECTION_KEYS, Selection
 
 #: The kinds of thermal conditions
@@ -179,17 +179,14 @@ class ThermalCondition:
             return spec
         if not isinstance(spec, dict):
             raise ValueError(f"conditions[{index}]: a mapping with its type")
-        spec = dict(spec)
-        kind = spec.pop("type", None)
+        kind = spec.get("type")
         if kind is None:
             raise ValueError(f"conditions[{index}]: its type ({', '.join(KINDS)})")
-        name = str(spec.pop("name", "") or f"{kind}_{index + 1}")
-        value = spec.pop("value", None)
-        ambient = spec.pop("ambient", 0.0)
-        where = spec.pop("where", None)
-        selection_keys = {k: spec.pop(k) for k in list(spec) if k in SELECTION_KEYS}
-        if spec:
-            raise ValueError(f"conditions[{index}]: unknown keys {sorted(spec)}")
+        check_keys(f"conditions[{index}]", spec,
+                   ("type", "name", "value", "ambient", "where", *SELECTION_KEYS))  # fmt: skip
+        name = str(spec.get("name") or f"{kind}_{index + 1}")
+        value, where, ambient = spec.get("value"), spec.get("where"), spec.get("ambient", 0.0)
+        selection_keys = {k: spec[k] for k in spec if k in SELECTION_KEYS}
         if where is not None and selection_keys:
             raise ValueError(f"conditions[{index}]: the selection in where, or beside it")
         if where is None and selection_keys:

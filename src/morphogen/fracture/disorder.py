@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_number
+from morphogen._utils import as_number, check_keys
 from morphogen.seeding import SeedLike, make_rng
 
 
@@ -71,10 +71,7 @@ class Disorder:
             return cls()
         if not isinstance(spec, dict):
             raise ValueError("disorder: a mapping of correlation_length, strength_cov, ...")
-        known = set(cls.__dataclass_fields__)
-        unknown = set(spec) - known
-        if unknown:
-            raise ValueError(f"disorder: unknown keys {sorted(unknown)} (known: {sorted(known)})")
+        check_keys("disorder", spec, cls.__dataclass_fields__)
         return cls(**{k: as_number(v, k) for k, v in spec.items()})
 
     @property

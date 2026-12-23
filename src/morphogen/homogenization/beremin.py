@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_number
+from morphogen._utils import as_number, is_number
 from morphogen.homogenization.crystal import CLEAVAGE, OPENING, cleavage_systems
 from morphogen.orientations import euler_to_matrix
 
@@ -128,7 +128,7 @@ class Beremin:
     def __post_init__(self) -> None:
         for name in ("modulus", "scale", "volume"):
             value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not value > 0:
+            if not is_number(value) or not value > 0:
                 raise ValueError(f"beremin: {name}, a positive number, got {value!r}")
             object.__setattr__(self, name, float(value))
         if self.modulus < 1.0:

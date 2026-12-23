@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from morphogen._utils import as_numbers
 from morphogen.config._checks import (
     LENGTH_UNITS,
     STRESS_UNITS,
@@ -87,6 +88,17 @@ def _buckling(value, properties, materials) -> dict | None:
             **changes, "held": held}  # fmt: skip
 
 
+def _size(where: str, value) -> list[float]:
+    """The edges a and b of a rectangular panel."""
+    try:
+        size = as_numbers(value, where).reshape(-1)
+    except ValueError:
+        size = np.empty(0)
+    if size.size != 2 or not np.all(size > 0.0) or not np.all(np.isfinite(size)):
+        raise ConfigError(f"{where}: the edges a and b of the panel, positive")
+    return size.tolist()
+
+
 def _panel(value, properties, materials) -> dict | None:
     """``homogenization.panel``: the rectangular panel of the property 'plate_panel', its
     ``size`` (its edges a and b), its ``edges`` (four letters among S, C, F of the edges x =
@@ -103,12 +115,7 @@ def _panel(value, properties, materials) -> dict | None:
     data = _mapping("homogenization.panel", value)
     _check_keys("homogenization.panel", data, {"size", "edges", "forces", "temperature",
                                                "content", "held", "modes"})  # fmt: skip
-    try:
-        size = np.asarray(data.get("size"), dtype=float).reshape(-1)
-    except (TypeError, ValueError):
-        size = np.empty(0)
-    if size.size != 2 or not np.all(size > 0.0) or not np.all(np.isfinite(size)):
-        raise ConfigError("homogenization.panel.size: the edges a and b of the panel, positive")
+    size = _size("homogenization.panel.size", data.get("size"))
     edges = str(data.get("edges", "SSSS")).upper()
     if len(edges) != 4 or any(c not in "SCF" for c in edges):
         raise ConfigError("homogenization.panel.edges: four letters among S, C, F (the edges "
@@ -116,7 +123,7 @@ def _panel(value, properties, materials) -> dict | None:
     if not supports(edges):
         raise ConfigError("homogenization.panel.edges: supports that hold the panel (a clamped "
                           "edge, or two simply supported)")  # fmt: skip
-    out = {"size": size.tolist(), "edges": edges}
+    out = {"size": size, "edges": edges}
     for key, attribute in (("temperature", "expands"), ("content", "swelling")):
         if data.get(key) is None:
             continue
@@ -213,19 +220,13 @@ def _collapse(value, properties, materials) -> dict | None:
         if not isinstance(given, dict):
             raise ConfigError("homogenization.collapse.panel: a mapping {size, edges}")
         _check_keys("homogenization.collapse.panel", given, {"size", "edges"})
-        try:
-            size = np.asarray(given.get("size"), dtype=float).reshape(-1)
-        except (TypeError, ValueError):
-            size = np.empty(0)
-        if size.size != 2 or not np.all(size > 0.0) or not np.all(np.isfinite(size)):
-            raise ConfigError("homogenization.collapse.panel.size: the edges a and b of the "
-                              "panel, positive")  # fmt: skip
+        size = _size("homogenization.collapse.panel.size", given.get("size"))
         edges = str(given.get("edges", "SSSS")).upper()
         if len(edges) != 4 or any(c not in "SCF" for c in edges) or not supports(edges):
             raise ConfigError("homogenization.collapse.panel.edges: four letters among S, C, F "
                               "(the edges x = 0, y = 0, x = a, y = b) that hold the panel (a "
                               "clamped edge, or two simply supported)")  # fmt: skip
-        panel = {"size": size.tolist(), "edges": edges}
+        panel = {"size": size, "edges": edges}
     lines = data.get("lines", 8 if panel else None)
     if lines is not None:
         lines = _integer("homogenization.collapse.lines", lines)
@@ -238,7 +239,7 @@ def _collapse(value, properties, materials) -> dict | None:
     if isinstance(resultants, str):
         resultants = [resultants]
     if (not isinstance(resultants, list | tuple) or not resultants
-            or not set(resultants) <= set(COLLAPSE_RESULTANTS)
+            or any(r not in COLLAPSE_RESULTANTS for r in resultants)
             or len(set(resultants)) != len(resultants)):  # fmt: skip
         raise ConfigError(
             f"homogenization.collapse.resultants: some of {list(COLLAPSE_RESULTANTS)}"
@@ -284,8 +285,8 @@ def _sound(value, properties, materials, units=None, domain_unit: str = "") -> d
     _check_keys("homogenization.sound", data,
                 {"length_unit", "modulus_unit", "density_unit", "loss", "limit"})  # fmt: skip
     try:
-        loss = np.atleast_1d(np.asarray(data.get("loss", 0.01), dtype=float))
-    except (TypeError, ValueError):
+        loss = np.atleast_1d(as_numbers(data.get("loss", 0.01), "loss"))
+    except ValueError:
         loss = np.empty(0)
     if loss.size not in (1, 2) or not np.all(loss >= 0.0):
         raise ConfigError("homogenization.sound.loss: a factor, or two (bending, shear)")

@@ -60,6 +60,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import check_keys
+
 #: The bin of the angles of a law of misalignment (degrees)
 ANGLE_STEP = 0.01
 #: The share of the law of angles beyond which the grid of angles must not stop
@@ -192,10 +194,7 @@ class ShearLaw:
     def from_config(cls, config) -> ShearLaw:
         if isinstance(config, ShearLaw):
             return config
-        known = {"G", "tau_y", "n", "source"}
-        unknown = set(config) - known
-        if unknown:
-            raise ValueError(f"shear law: unknown keys {sorted(unknown)}")
+        check_keys("shear law", config, {"G", "tau_y", "n", "source"})
         return cls(**config)
 
 

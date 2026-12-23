@@ -24,7 +24,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen import theory
-from morphogen._utils import check_fraction, check_positive
+from morphogen._utils import as_integer, check_fraction, check_positive, is_list
 from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
@@ -963,10 +963,11 @@ class FractalSponge(Model):
             if self.subdivisions != 3:
                 raise ValueError("the named patterns divide the cube in 3 x 3 x 3")
         else:
-            cubes = {tuple(int(v) for v in c) for c in self.kept}
             k = self.subdivisions
+            cubes = [c if is_list(c) else (c,) for c in self.kept]
+            cubes = [tuple(as_integer(v, "kept") for v in c) for c in cubes]
             if not cubes or any(len(c) != 3 or not all(0 <= v < k for v in c) for c in cubes):
-                raise ValueError(f"kept: sub-cube indices [i, j, k] from 0 to {k - 1}")
+                raise ValueError(f"kept: a list of sub-cubes, [i, j, k] from 0 to {k - 1}")
 
     @property
     def cubes(self) -> list[tuple]:

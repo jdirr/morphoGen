@@ -266,6 +266,16 @@ def test_plies_of_every_kind():
     assert metal.kind == "metal" and metal.Xt == 880e6 and metal.criterion == "von_mises"
     assert Ply.from_config(GLASS.to_config()) == GLASS
     assert Ply.from_config({"catalog": "t700s_epoxy", "thickness": 0.3e-3}).thickness == 0.3e-3
+    empty = {"catalog": "t700s_epoxy", "thickness": None, "Xt": None}  # (as if not given)
+    assert Ply.from_config(empty) == plies["t700s_epoxy"]
+    for wrong, message in (({"thicknes": 1e-3}, r"ply: unknown keys \['thicknes'\]"),
+                           ({"thickness": "thin"}, "ply.thickness: expected a number"),
+                           ({"thickness": True}, "ply.thickness: expected a number")):  # fmt: skip
+        for given in ({"catalog": "t700s_epoxy"}, GLASS.to_config()):
+            with pytest.raises(ValueError, match=message):
+                Ply.from_config({**given, **wrong})
+    with pytest.raises(ValueError, match=r"ply: E1, E2.* missing"):
+        Ply.from_config({"thickness": 1e-3, "E1": None})
     with pytest.raises(ValueError, match="ply: one of"):
         catalog("unobtainium")
     ud = Ply.from_constituents("carbon_t700s", "epoxy_3501_6", 0.6, 0.15e-3)

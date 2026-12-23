@@ -31,7 +31,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_numbers, read_options
+from morphogen._utils import as_axis, as_numbers, is_list, read_options
 from morphogen.models.graded import PROFILES as _GRADED_PROFILES
 from morphogen.models.graded import profile_values
 
@@ -41,17 +41,11 @@ PROPERTIES = ("radius", "cell_size", "material")
 PROFILES = (*_GRADED_PROFILES, "parabolic", "sine")
 #: The coordinates of a gradient
 ALONG = ("x", "y", "z", "radial")
-_AXES = {"x": 0, "y": 1, "z": 2}
 
 
 def axis_index(name) -> int:
     """The index of an axis given as ``x``, ``y``, ``z`` or 0, 1, 2."""
-    key = str(name).lower()
-    if key in ("0", "1", "2"):
-        return int(key)
-    if key not in _AXES:
-        raise ValueError(f"axis: x, y or z, got {name!r}")
-    return _AXES[key]
+    return as_axis(name)
 
 
 @dataclass(frozen=True)
@@ -109,7 +103,7 @@ class Gradient:
             object.__setattr__(self, "center", c)
         if self.families is not None:
             fam = self.families
-            fam = (fam,) if isinstance(fam, (str, int)) else tuple(fam)
+            fam = tuple(fam) if is_list(fam) else (fam,)
             object.__setattr__(self, "families", fam)
 
     @classmethod
@@ -144,7 +138,7 @@ class Gradient:
         p = np.asarray(centres, dtype=float).reshape(-1, 3)
         lo, hi = np.asarray(lower, dtype=float), np.asarray(upper, dtype=float)
         if self.along != "radial":
-            a = _AXES[self.along]
+            a = as_axis(self.along)
             return (p[:, a] - lo[a]) / max(hi[a] - lo[a], 1e-300)
         a = axis_index(self.axis)
         c = 0.5 * (lo + hi) if self.center is None else np.asarray(self.center)

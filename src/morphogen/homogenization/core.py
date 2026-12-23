@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_number
+from morphogen._utils import as_number, check_keys
 from morphogen.homogenization.elements import tensor_to_voigt
 from morphogen.homogenization.materials import TRANSPORT
 from morphogen.homogenization.solvers import SolveInfo
@@ -196,9 +196,8 @@ class Loading:
             return spec
         if not isinstance(spec, dict):
             raise ValueError(f"a loading is a mapping, got {spec!r}")
-        unknown = set(spec) - {"strain", "stress", "gradient", "flux", "temperature", "physics"}
-        if unknown:
-            raise ValueError(f"loading: unknown keys {sorted(unknown)}")
+        check_keys("loading", spec,
+                   {"strain", "stress", "gradient", "flux", "temperature", "physics"})  # fmt: skip
         physics = spec.get("physics")
         elastic = not ({"gradient", "flux"} & set(spec)) and physics in (None, "elastic")
         if not elastic and ({"strain", "stress"} & set(spec)):

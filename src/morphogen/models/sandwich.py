@@ -84,7 +84,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_integer
+from morphogen._utils import as_integer, check_keys, is_list
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import (
@@ -186,15 +186,10 @@ def _spec(i: int, layer) -> dict:
         if kind not in FABRICS:
             raise ValueError(f"{where}.fabric: one of {', '.join(FABRICS)}, got {kind!r}")
     extra = {k: v for k, v in layer.items() if k not in KEYS}
-    if extra and kind not in FABRICS:
-        raise ValueError(f"{where}: unknown keys {sorted(extra)}; a layer takes "
-                         f"{', '.join(KEYS)}")  # fmt: skip
     if extra:
-        names = [f.name for f in dataclasses.fields(get_model(FABRICS[kind]))]
-        unknown = sorted(set(extra) - set(names))
-        if unknown:
-            raise ValueError(f"{where}: unknown keys {unknown}; a layer of {kind} takes "
-                             f"{', '.join((*KEYS, *names))}")  # fmt: skip
+        fabric = FABRICS.get(kind)
+        names = [f.name for f in dataclasses.fields(get_model(fabric))] if fabric else []
+        check_keys(f"{where} ({kind})", layer, (*KEYS, *names))
     if "thickness" not in layer:
         raise ValueError(f"{where}: its thickness")
     out = {"kind": kind, "thickness": _number(layer["thickness"], f"{where}.thickness"),
@@ -216,7 +211,7 @@ def _spec(i: int, layer) -> dict:
         if not joint < size:
             raise ValueError(f"{where}: joints narrower than the tile size")
         offset = layer.get("offset", (0.0, 0.0))
-        if np.ndim(offset) != 1 or len(offset) != 2:
+        if not is_list(offset) or len(offset := list(offset)) != 2:
             raise ValueError(f"{where}.offset: two lengths in the plane, got {offset!r}")
         out.update(tiling=tiling, tile_size=size, joint=joint,
                    offset=tuple(_finite(v, f"{where}.offset") for v in offset))  # fmt: skip

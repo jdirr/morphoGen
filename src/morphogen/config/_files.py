@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from morphogen._utils import read_yaml
-from morphogen.config._checks import ConfigError, _items, _mapping
+from morphogen.config._checks import ConfigError
 from morphogen.models.base import get_model
 
 #: The kinds of configuration files: the section that tells each of them, what the file
@@ -91,45 +91,6 @@ def _read_source(source, base_dir, kind: str) -> tuple[dict, Path]:
         data, base = dict(source), Path.cwd()
     _check_kind(data, kind)
     return data, base if base_dir is None else Path(base_dir)
-
-
-def _mfront_paths(materials, base: Path):
-    """The materials with the sources and libraries of their MFront behaviours, their Z-mat
-    files and the files of their learned laws, relative to the directory of the
-    configuration file."""
-    if not isinstance(materials, dict):
-        return materials
-    out = {}
-    for key, spec in materials.items():
-        if key == "libraries":  # files of materials of one's own (morphogen.library)
-            files = _items("materials.libraries", spec or [], "a list of files")
-            out[key] = [f if Path(str(f)).is_absolute() else str(base / str(f)) for f in files]
-            continue
-        if key == "units":
-            out[key] = spec
-            continue
-        zm = spec.get("zmat") if isinstance(spec, dict) else None
-        if zm is not None:  # Z-mat files relative to the configuration
-            zm = {"file": zm} if isinstance(zm, str) else _mapping(f"materials.{key}.zmat", zm)
-            if "file" in zm and not Path(str(zm["file"])).is_absolute():
-                zm["file"] = str(base / str(zm["file"]))
-            spec = {**spec, "zmat": zm}
-        mf = spec.get("mfront") if isinstance(spec, dict) else None
-        if isinstance(mf, str):
-            mf = {"source" if mf.endswith(".mfront") else "library": mf}
-        if isinstance(mf, dict):
-            mf = dict(mf)
-            for name in ("source", "library"):
-                if name in mf and not Path(str(mf[name])).is_absolute():
-                    mf[name] = str(base / str(mf[name]))
-            spec = {**spec, "mfront": mf}
-        ln = spec.get("learned") if isinstance(spec, dict) else None
-        model = ln.get("model") if isinstance(ln, dict) else ln
-        if isinstance(model, str) and not Path(model).is_absolute():  # a learned law's file
-            model = str(base / model)
-            spec = {**spec, "learned": {**ln, "model": model} if isinstance(ln, dict) else model}
-        out[key] = spec
-    return out
 
 
 def _model_paths(model, base: Path):

@@ -612,7 +612,7 @@ def test_homogenize_follows_the_paths_with_the_interfaces(tmp_path):
         ({"interfaces": {"mode_I": 0.1}}, "needs 'normal_strength'"),
         ({"interfaces": {"law": "linear"}}, "the law is one of"),
         ({"interfaces": {**spec, "beta": 2.0}}, "unknown parameters"),
-        ({"interfaces": {**spec, "area": 2.0}}, "unknown options"),
+        ({"interfaces": {**spec, "area": 2.0}}, "unknown keys"),
         ({"interfaces": 0.3}, "a mapping"),
         ({"interfaces": {**spec, "viscosity": -1.0}}, "viscosity"),
         ({"interfaces": {**spec, "slip": -1.0}}, "elastic slip"),

@@ -83,6 +83,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 import numpy as np
 
+from morphogen._utils import check_keys
 from morphogen.image import VoxelImage
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.units import known_unit, length_unit, unit_of
@@ -370,9 +371,7 @@ def _lattice(beams) -> dict:
 
 
 def _lattice_mapping(data: Mapping) -> dict:
-    unknown = sorted(set(data) - {"vertices", "beams", "radii", "balls", "cap", "clip"})
-    if unknown:
-        raise ValueError(f"beams: unknown keys {unknown}")
+    check_keys("beams", data, {"vertices", "beams", "radii", "balls", "cap", "clip"})
     vertices = _finite(data["vertices"], "beam vertices").reshape(-1, 3)
     pairs = np.asarray(data["beams"]).reshape(-1, 2)
     if pairs.dtype.kind not in "iu":
@@ -420,9 +419,7 @@ def _slices(slices) -> tuple[float, list[tuple[float, list[np.ndarray]]]]:
     without its closing point and its repeated points, those of fewer than three points
     left out."""
     if isinstance(slices, Mapping):
-        unknown = sorted(set(slices) - {"zbottom", "slices"})
-        if unknown:
-            raise ValueError(f"slices: unknown keys {unknown}")
+        check_keys("slices", slices, {"zbottom", "slices"})
         zbottom, layers = float(slices.get("zbottom", 0.0)), slices["slices"]
     else:
         zbottom, layers = 0.0, slices

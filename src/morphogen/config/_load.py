@@ -153,7 +153,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     if printability is not None and printability.get("process") is None and voxels is None:
         raise ConfigError("printability: give the voxel grid (voxels section), or a process")
     strand = _strand_mechanics(data.get("strand_mechanics"), model)
-    coextrusion = _coextrusion(data.get("coextrusion"), model, domain)
+    coextrusion = _coextrusion(data.get("coextrusion"), model, domain, base)
     outputs = _outputs(data.get("outputs") or {}, base, domain_unit)
     _one_unit(outputs, printability, domain)
     from morphogen.morphology.measures import EXACT_MEASURES

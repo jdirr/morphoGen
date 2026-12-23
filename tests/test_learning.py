@@ -1271,17 +1271,17 @@ def test_learned_laws_elsewhere(plastic_data):
     """A learned law where the other inelastic behaviours go: the point bulk of the crack
     solvers, files relative to the configuration, the MFront exports (its source:
     test_learning_mfront.py)."""
-    from morphogen.config._files import _mfront_paths
     from morphogen.fracture.bulk import nonlinear_materials
+    from morphogen.homogenization.materials import files_from
     from morphogen.io.mfront import mfront_source
 
     model = FeedForward(hidden=(4,))
     train(model, plastic_data, epochs=1)
     material = learned_material(model, **ELASTIC)
     assert nonlinear_materials({0: Material(**ELASTIC), 1: material}, np.array([0, 1]))
-    paths = _mfront_paths({0: {**ELASTIC, "learned": "law.npz"},
-                           1: {**ELASTIC, "learned": {"model": "law.npz"}}},
-                          Path("conf"))  # fmt: skip
+    paths = files_from({0: {**ELASTIC, "learned": "law.npz"},
+                        1: {**ELASTIC, "learned": {"model": "law.npz"}}},
+                       Path("conf"))  # fmt: skip
     assert paths[0]["learned"] == str(Path("conf") / "law.npz")
     assert paths[1]["learned"] == {"model": str(Path("conf") / "law.npz")}
     assert "@Behaviour Learned;" in mfront_source(material, "Learned")
@@ -1343,6 +1343,7 @@ def test_cli_learn(tmp_path, capsys):
         "model": {"kind": "feedforward", "hidden": [4]},
         "training": {"epochs": 20, "batch": 8},
         "paths": {"tension": "t=0,1 n=3 E11=0.002"},
+        "output": None,  # (left empty: that of the configuration)
     }}  # fmt: skip
     path = tmp_path / "law.yaml"
     path.write_text(json.dumps(config), encoding="utf-8")

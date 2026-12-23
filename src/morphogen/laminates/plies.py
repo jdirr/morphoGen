@@ -39,7 +39,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from morphogen._utils import as_number
+from morphogen._utils import as_number, check_keys, read_numbers, read_options
 
 #: The kinds of plies
 KINDS = ("ud", "fabric", "nonwoven", "woven_3d", "metal", "ceramic", "polymer", "foam")
@@ -476,19 +476,12 @@ class Ply:
             return catalog(config)
         if not isinstance(config, dict):
             raise ValueError(f"ply: a mapping, or the name of a ply of the catalog, got {config!r}")
-        config = dict(config)
-        if "catalog" in config:
-            base = catalog(config.pop("catalog"))
-            return replace(base, **config) if config else base
-        known = {"name", "kind", "thickness", "E1", "E2", "G12", "nu12", "G13", "G23",
-                 "density", "alpha1", "alpha2", "Xt", "Xc", "Yt", "Yc", "S", "criterion",
-                 "source", "cost"}  # fmt: skip
-        unknown = set(config) - known
-        if unknown:
-            raise ValueError(f"ply: unknown keys {sorted(unknown)}")
-        config.setdefault("name", "ply")
-        config.setdefault("kind", "ud")
-        return cls(**config)
+        check_keys("ply", config, {"catalog", *cls.__dataclass_fields__} - {"extra"})
+        given = {key: value for key, value in config.items() if value is not None}
+        if "catalog" in given:
+            base = catalog(given.pop("catalog"))
+            return replace(base, **read_numbers("ply", given, cls))
+        return cls(**read_options("ply", {"name": "ply", "kind": "ud", **given}, cls, "extra"))
 
 
 def _isotropic_stiffness(young: float, poisson: float) -> np.ndarray:
@@ -641,10 +634,9 @@ def catalog(name: str | None = None):
         _CATALOG = _catalog()
     if name is None:
         return dict(_CATALOG)
-    try:
-        return _CATALOG[name]
-    except KeyError:
-        raise ValueError(f"ply: one of {', '.join(_CATALOG)}, got {name!r}") from None
+    if not isinstance(name, str) or name not in _CATALOG:
+        raise ValueError(f"ply: one of {', '.join(_CATALOG)}, got {name!r}")
+    return _CATALOG[name]
 
 
 #: The names of the plies of the catalog

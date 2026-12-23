@@ -50,7 +50,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import as_integer, as_name, read_numbers
+from morphogen._utils import as_integer, as_name, as_switch, check_keys, read_numbers
 from morphogen.homogenization.paths import LoadingPath
 from morphogen.learning.behaviour import learned_material
 from morphogen.learning.data import Dataset, _partition_sizes, generate, random_paths, responder
@@ -93,9 +93,7 @@ def _section(cfg: dict, name: str, defaults: dict, *functions) -> dict:
     given = cfg.get(name) or {}
     if not isinstance(given, dict):
         raise ValueError(f"learning.{name}: a mapping")
-    unknown = sorted(set(given) - set(defaults))
-    if unknown:
-        raise ValueError(f"learning.{name}: unknown keys {unknown}; allowed {sorted(defaults)}")
+    check_keys(f"learning.{name}", given, defaults)
     for function in functions:
         given = _read(name, given, function)
     return {**defaults, **given}
@@ -107,8 +105,8 @@ def _model(cfg: dict) -> Model:
     kind = options.pop("kind")
     if kind not in KINDS:
         raise ValueError(f"learning.model.kind: one of {KINDS}, got {kind!r}")
-    if not isinstance(options["rate"], (bool, type(None))):
-        raise ValueError(f"learning.model.rate: true or false, got {options['rate']!r}")
+    if options["rate"] is not None:
+        options["rate"] = as_switch(options["rate"], "learning.model.rate")
     if kind not in ("recurrent", "standard"):
         options.pop("rate")
     if kind != "standard" and options["internal"] is not None:
@@ -127,22 +125,25 @@ def _named_paths(paths) -> dict[str, LoadingPath]:
 
 def source_of(cfg: dict, base=None, kinematics: str = "small") -> Callable:
     """The response to a path of the ``material`` (a material point) or of the ``sample``
-    (a voxel image, relative to ``base``) of ``materials`` (the FFT solver of the paths,
-    under the boundary condition ``bc``) of a configuration."""
+    (a voxel image) of ``materials`` (the FFT solver of the paths, under the boundary
+    condition ``bc``) of a configuration, their files taken from the folder ``base`` (by
+    default the current one)."""
+    from morphogen import io
+    from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
+    from morphogen.homogenization.materials import files_from, materials_from_config
+
+    base = Path() if base is None else Path(base)
     if ("material" in cfg) == ("sample" in cfg):
         raise ValueError("learning: give a material (a material point) or a sample (an image)")
     if "material" in cfg:
-        return responder(cfg["material"], kinematics)
-    from morphogen import io
-    from morphogen.homogenization import materials_from_config
-    from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
+        return responder(files_from({1: cfg["material"]}, base)[1], kinematics)
 
     if "materials" not in cfg:
         raise ValueError("learning.sample: give the materials of its phases")
-    sample = Path(cfg["sample"])
-    image = io.load_image(sample if base is None or sample.is_absolute() else Path(base) / sample)
-    problem = NonlinearFFTProblem(image, materials_from_config(cfg["materials"]),
-                                  cfg.get("bc", "periodic"), kinematics=kinematics)  # fmt: skip
+    image = io.load_image(base / cfg["sample"])
+    materials = materials_from_config(files_from(cfg["materials"], base))
+    problem = NonlinearFFTProblem(image, materials, cfg.get("bc", "periodic"),
+                                  kinematics=kinematics)  # fmt: skip
     return problem.run
 
 
@@ -227,9 +228,7 @@ def learn(
     cfg = config.get("learning", config) if isinstance(config, dict) else None
     if not isinstance(cfg, dict):
         raise ValueError("learning: a mapping")
-    unknown = sorted(set(cfg) - set(KEYS))
-    if unknown:
-        raise ValueError(f"learning: unknown keys {unknown}; allowed {sorted(KEYS)}")
+    check_keys("learning", cfg, KEYS)
     cfg = {k: v for k, v in cfg.items() if v is not None}  # (a key left empty: not given)
     base = None if base is None else Path(base)
     # everything is checked before the data are made: they may take hours

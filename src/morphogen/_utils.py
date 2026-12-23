@@ -6,8 +6,9 @@ import contextlib
 import functools
 import inspect
 import math
+import numbers
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 import numpy as np
 
@@ -33,6 +34,21 @@ def as_triplet(value, name: str, *, positive: bool = False, integer: bool = Fals
     return tuple(float(v) for v in arr)
 
 
+def is_number(value) -> bool:
+    """Whether ``value`` is a number, of Python or of NumPy (true is none, nor is a text)."""
+    if isinstance(value, np.ndarray) and value.ndim == 0:
+        value = value[()]
+    return isinstance(value, numbers.Real) and not isinstance(value, bool)
+
+
+def is_list(value) -> bool:
+    """Whether ``value`` holds several values, whatever they are: a list, a tuple, an array, from
+    Python any iterable (a text and a mapping are one value)."""
+    if isinstance(value, np.ndarray):
+        return value.ndim > 0
+    return isinstance(value, Iterable) and not isinstance(value, (str, bytes, Mapping))
+
+
 def as_number(value, name: str) -> float:
     """``value`` as a number, or a ``ValueError`` that names it (true is none)."""
     if not isinstance(value, bool):
@@ -54,6 +70,23 @@ def as_integer(value, name: str) -> int:
     return int(number)
 
 
+def as_axis(value, name: str = "axis") -> int:
+    """The index of an axis given as ``x``, ``y``, ``z`` or 0, 1, 2."""
+    key = str(int(value)) if is_number(value) and value in (0, 1, 2) else str(value).lower()
+    index = {"x": 0, "y": 1, "z": 2, "0": 0, "1": 1, "2": 2}.get(key)
+    if index is None:
+        raise ValueError(f"{name}: x, y or z (or 0, 1, 2), got {value!r}")
+    return index
+
+
+def as_switch(value, name: str) -> bool:
+    """``value`` as an option that is on or off: true or false, 1 or 0 (a text is none of them:
+    ``"no"`` is true for Python), or a ``ValueError`` that names it."""
+    if isinstance(value, (bool, np.bool_, int, np.integer)) and value in (0, 1):
+        return bool(value)
+    raise ValueError(f"{name}: true or false, got {value!r}")
+
+
 def as_name(value) -> str | None:
     """The text of a name, also of one that YAML reads as a number (``7162e57``); None if
     ``value`` is no name."""
@@ -73,6 +106,14 @@ def as_numbers(value, name: str, *, free: bool = False) -> np.ndarray:
         with contextlib.suppress(TypeError, ValueError, OverflowError):
             return np.asarray(value, dtype=float)
     raise ValueError(f"{name}: expected numbers, got {value!r}")
+
+
+def check_keys(where: str, given, allowed) -> None:
+    """The keys of a mapping are among those ``allowed`` (ValueError otherwise, which says which
+    are)."""
+    unknown = sorted(str(key) for key in given if key not in allowed)
+    if unknown:
+        raise ValueError(f"{where}: unknown keys {unknown}; allowed: {sorted(map(str, allowed))}")
 
 
 def _holds(value, kinds) -> bool:
@@ -146,11 +187,18 @@ class WrittenNumber(float):
         return type(self), (self.text,)
 
 
+#: The keys of a file whose value is a name, that of a file or of a material included, or
+#: several (``materials`` gives those of the phases, one by one)
+NAMING = frozenset(("database", "directory", "file", "files", "libraries", "library", "material",
+                    "name", "output", "sample", "save", "save_data", "title"))  # fmt: skip
+
+
 @functools.lru_cache(maxsize=1)
 def _yaml_classes() -> tuple[type, type]:
     """The loader and the dumper of PyYAML, which knows the numbers of YAML 1.1, with those of
     YAML 1.2: an exponent needs neither a point nor a sign (``2e-2``, ``70e9``, ``1.5e6``). Such
-    a number keeps its text, and is that text as the key of a mapping: a name."""
+    a number keeps its text, and is that text where it names something: as the key of a mapping,
+    under one of :data:`NAMING`, as the material of a phase."""
     import yaml
 
     number = "!number"
@@ -159,9 +207,15 @@ def _yaml_classes() -> tuple[type, type]:
     class Loader(yaml.SafeLoader):
         def flatten_mapping(self, node):
             super().flatten_mapping(node)
-            for key, _ in node.value:
-                if key.tag == number:
-                    key.tag = "tag:yaml.org,2002:str"
+            names = [key for key, _ in node.value]
+            for key, value in node.value:
+                if key.value == "materials" and isinstance(value, yaml.MappingNode):
+                    names += [name for phase, name in value.value if str(phase.value).isdigit()]
+                elif isinstance(key.value, str) and key.value in NAMING:
+                    names += value.value if isinstance(value, yaml.SequenceNode) else [value]
+            for name in names:
+                if name.tag == number:
+                    name.tag = "tag:yaml.org,2002:str"
 
     class Dumper(yaml.SafeDumper):
         pass
@@ -201,29 +255,32 @@ def keyword_names(function) -> list[str]:
 
 def read_numbers(where: str, values: dict, function, *others: str, limits=()) -> dict:
     """``values``, the arguments of ``function`` that a mapping gives, with those that are
-    numbers read as such: a text (``"0.02"``), an integer written ``2.0``. A ``ValueError``
-    names the first that is none (``where.name``), before the computations that come ahead of
-    the call. The numbers are the arguments of which the default is one, or that are annotated
-    so; one given as None has its default, if there is one, unless the annotation allows None,
-    which then has a meaning of its own (``fine: float | None = 0.25``). ``others``: the
-    arguments that may be something else; ``limits``: the integers that may be infinite, for no
-    limit."""
+    numbers read as such: a text (``"0.02"``), an integer written ``2.0``; and those that are on
+    or off (:func:`as_switch`). A ``ValueError`` names the first that is none (``where.name``),
+    before the computations that come ahead of the call. The numbers are the arguments that are
+    annotated so, or of which the default is one; one given as None has its default, if there is
+    one, unless the annotation allows None, which then has a meaning of its own
+    (``fine: float | None = 0.25``). ``others``: the arguments that may be something else;
+    ``limits``: the integers that may be infinite, for no limit."""
     out = dict(values)
-    kinds = {"int": int, "float": float}
+    kinds = {"int": int, "float": float, "bool": bool}
     for name, parameter in inspect.signature(function).parameters.items():
-        kind, annotation = type(parameter.default), str(parameter.annotation)
-        if kind not in (int, float):
-            kind = kinds.get(annotation.removesuffix(" | None"))
-        if name not in out or name in others or kind is None:
+        default = parameter.default
+        annotation = "" if parameter.annotation is parameter.empty else str(parameter.annotation)
+        kind = kinds.get(annotation.removesuffix(" | None"))
+        if kind is None and not (annotation and isinstance(default, bool)):  # (``bool | str``)
+            kind = type(default)
+        if name not in out or name in others or kind not in (int, float, bool):
             continue
         value, at = out[name], f"{where}.{name}"
-        free = annotation.endswith("| None") or parameter.default is None
-        if value is None and (free or parameter.default is not parameter.empty):
+        free = annotation.endswith("| None") or default is None
+        if value is None and (free or default is not parameter.empty):
             if not free:
                 del out[name]
             continue
-        if kind is int:
-            out[name] = (as_limit if name in limits else as_integer)(value, at)
+        if kind is not float:
+            read = as_switch if kind is bool else as_limit if name in limits else as_integer
+            out[name] = read(value, at)
             continue
         number = as_number(value, at)
         if isinstance(value, (str, WrittenNumber)):  # (a number stays as it is given)
@@ -239,9 +296,7 @@ def read_options(where: str, options, function, *left_out: str) -> dict:
         raise ValueError(f"{where}: a mapping of its options, got {options!r}")
     parameters = inspect.signature(function).parameters.values()
     needed = {p.name: p.default is p.empty for p in parameters if p.name not in left_out}
-    unknown = sorted(str(key) for key in options if key not in needed)
-    if unknown:
-        raise ValueError(f"{where}: unknown keys {unknown}; allowed {sorted(needed)}")
+    check_keys(where, options, needed)
     out = read_numbers(where, options, function)
     missing = [name for name in needed if needed[name] and out.get(name) is None]
     if missing:

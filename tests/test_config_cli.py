@@ -1,5 +1,6 @@
 """Configuration files, pipeline runs and the command-line interface."""
 
+import ast
 import contextlib
 import copy
 import dataclasses
@@ -19,9 +20,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import yaml
+from scipy.spatial import cKDTree
 
 import morphogen as mg
-from morphogen import cli, pipeline
+from morphogen import cli, io, pipeline
 from morphogen._utils import read_yaml, write_yaml
 from morphogen.cli.catalog import read_templates
 from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config, read_config_file
@@ -29,9 +31,11 @@ from morphogen.laser import load_laser_config
 from morphogen.laser.design import Parameter, SheetCase
 from morphogen.laser.structures import case_from_config
 from morphogen.lattices.run import load_lattice_config
+from morphogen.learning.run import source_of
+from morphogen.mesh.surface import SurfaceMesh
 from morphogen.optimization import OBJECTIVES, load_optimization_config
 from morphogen.optimization.fracture import load_fracture_config
-from morphogen.structures.run import load_structure_config
+from morphogen.structures.run import _architecture, load_structure_config
 
 #: The loader of each kind of configuration file of the templates, and what it must give
 LOADERS = {
@@ -48,6 +52,31 @@ LOADERS = {
     ),
     "structure": (load_structure_config, lambda cfg: cfg.conditions),
 }
+
+
+@pytest.fixture(scope="session")
+def folder(tmp_path_factory):
+    """A folder with the files that the configurations name: arrangements of spheres, of fibres
+    and of grains, an image, a surface, a library of materials."""
+    folder = tmp_path_factory.mktemp("study")
+    for name, model in (
+        ("particles", {"type": "hardcore_spheres", "radius": 0.1, "volume_fraction": 0.1}),
+        ("fibres", {"type": "hardcore_fibers", "radius": 0.05, "length": 0.3,
+                    "volume_fraction": 0.02}),
+        ("grains", {"type": "voronoi", "n_cells": 8, "phase_fractions": [0.5, 0.5]}),
+    ):  # fmt: skip
+        micro = mg.model_from_config(model).generate(mg.Domain(1.0), seed=1)
+        io.save_microstructure(micro, folder / f"{name}.json")
+    np.save(folder / "image.npy", np.indices((4, 4, 4)).sum(axis=0) % 2)
+    corners = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], dtype=float)
+    faces = np.array([[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]])
+    io.write_stl(folder / "body.stl", SurfaceMesh(corners, faces))
+    resin = {"title": "my resin", "category": "polymer", "sources": ["mine"],
+             "young": "2.9 GPa", "poisson": 0.36, "density": "1200 kg/m^3",
+             "specific_heat": "1000 J/(kg K)"}  # fmt: skip
+    library = {"materials": {"my_resin": resin}, "sources": {"mine": "My measures, 2026."}}
+    (folder / "mine.yaml").write_text(yaml.safe_dump(library), encoding="utf-8")
+    return folder
 
 
 def _small(name: str, tmp_path) -> dict:
@@ -143,6 +172,14 @@ def _places(data, at=()):
         yield from _places(value, (*at, key))
 
 
+def _giving(kind, option, value=None):
+    """The first configuration of a kind that gives an ``option`` (``section.key``), and this
+    ``value`` of it, if any."""
+    place = tuple(option.split("."))
+    given = (data for _, data in _configurations(kind) if place in set(_places(data)))
+    return next(data for data in given if value in (None, _at(data, place)))
+
+
 def _each(kind, places=_places):
     """The configurations of a kind with each of their ``places``, once per key: not that of
     another file nor that of another item of a list (the keys of a model are its own)."""
@@ -167,7 +204,7 @@ def _at(data, place):
 
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")  # (of the infinite values that are read)
 @pytest.mark.parametrize("kind", LOADERS)
-def test_a_wrong_value_is_refused_by_name(kind, tmp_path):
+def test_a_wrong_value_is_refused_by_name(kind, folder):
     """Every key of every template, without a value, infinite, and given in turn one of the
     values of WRONG: a configuration, or a :class:`ConfigError` that names the key or its
     section. ``domain: 5`` or ``analysis: true`` ended in a TypeError of ``dict``."""
@@ -177,7 +214,7 @@ def test_a_wrong_value_is_refused_by_name(kind, tmp_path):
         for value in (next(turn), None, math.inf):
             where = f"{name}: {'.'.join(map(str, place))} = {value!r}"
             try:
-                load(_with(data, place, value), base_dir=tmp_path)
+                load(_with(data, place, value), base_dir=folder)
             except ConfigError as exc:
                 refused += 1
                 names = [str(key) for key in place if not isinstance(key, int)]
@@ -200,7 +237,7 @@ FREE_NAMES = {
 
 
 @pytest.mark.parametrize("kind", LOADERS)
-def test_a_misspelled_key_is_refused(kind, tmp_path):
+def test_a_misspelled_key_is_refused(kind, folder):
     """Every key of every template, misspelled in turn: the file is refused by a message that
     names it. The keys that the program passed over changed a study without a word (the span
     of the bending of a sheet, the axis of a hole), or stopped it once the first computations
@@ -217,12 +254,12 @@ def test_a_misspelled_key_is_refused(kind, tmp_path):
         parent.clear()
         parent.update(renamed)
         with pytest.raises(ConfigError, match=key):
-            load(wrong, base_dir=tmp_path)
+            load(wrong, base_dir=folder)
             pytest.fail(f"{name}: {'.'.join(map(str, place))} misspelled is accepted")
 
 
 @pytest.mark.parametrize("kind", LOADERS)
-def test_a_number_is_one_when_the_file_is_read(kind, tmp_path):
+def test_a_number_is_one_when_the_file_is_read(kind, folder):
     """Every number of every template replaced by a text, by a list of them, then by true:
     refused when the file is read. Some stopped the run once its longest computation was done:
     the steps of the certification of a design against fracture, the resolution of a filling;
@@ -232,16 +269,26 @@ def test_a_number_is_one_when_the_file_is_read(kind, tmp_path):
     for name, data, place in _each(kind, _numbers):
         if place[:-1] == ("model", "arguments"):  # (those of microgen)
             continue
-        free = not isinstance(place[-1], int) or {"constraints", "target"} & set(place)
+        bounds = {"constraints", "target", "max_conductivity"}
+        free = not isinstance(place[-1], int) or bounds & set(place)
         for value in ("many", [["many"]], True, *(() if free else (None,))):
             with pytest.raises(ConfigError):
-                load(_with(data, place, value), base_dir=tmp_path)
+                load(_with(data, place, value), base_dir=folder)
                 pytest.fail(f"{name}: {'.'.join(map(str, place))} = {value} is accepted")
+
+
+def _read_places(data):
+    """The places of a configuration whose values are read: not those of a pattern of laser
+    tracks of the kind ``none``, which has none."""
+    for place in _places(data):
+        holders = (_at(data, place[:n]) for n in range(1, len(place)))
+        if not any(isinstance(h, dict) and h.get("kind") == "none" for h in holders):
+            yield place
 
 
 def _numbers(data):
     """The paths of the numbers of a configuration."""
-    for place in _places(data):
+    for place in _read_places(data):
         if isinstance(_at(data, place), (int, float)) and not isinstance(_at(data, place), bool):
             yield place
 
@@ -309,7 +356,7 @@ def test_names_that_look_like_numbers(tmp_path):
 
 
 @pytest.mark.parametrize("kind", LOADERS)
-def test_a_number_written_otherwise(kind, tmp_path):
+def test_a_number_written_otherwise(kind, folder):
     """Numbers written with an exponent (``2e-2``, given as a text in the files of the studies) or
     with a point (``2.0`` for an integer): the configuration read is the same. It was read as
     given, and the run stopped where the number is used, or went on with a text. ``2.7`` is
@@ -320,14 +367,14 @@ def test_a_number_written_otherwise(kind, tmp_path):
         if place[:2] == ("optimization", "parameters") or place[:-1] == ("model", "arguments"):
             continue  # (a range between two integers holds integers; the arguments of microgen)
         if right[0] != name:
-            right = name, _read(load(data, base_dir=tmp_path))
+            right = name, _read(load(data, base_dir=folder))
         other = float(value)
         if not isinstance(value, int):
             text = _with_exponent(value)
             other = read_yaml(text) if kind in ("model", "optimization") else text
         where = f"{name}: {'.'.join(map(str, place))} = {other!r}"
         try:
-            read = _read(load(_with(data, place, other), base_dir=tmp_path))
+            read = _read(load(_with(data, place, other), base_dir=folder))
         except ConfigError as exc:
             pytest.fail(f"{where}: {exc}")
         if any(place[: len(p)] == p for p in MADE_AGAIN):
@@ -336,14 +383,14 @@ def test_a_number_written_otherwise(kind, tmp_path):
         count += 1
         if isinstance(value, int) and place[:2] not in (("lattice", "remove"), ("lattice", "trim")):
             with contextlib.suppress(ConfigError):
-                read = _read(load(_with(data, place, value + 0.7), base_dir=tmp_path))
+                read = _read(load(_with(data, place, value + 0.7), base_dir=folder))
                 assert read != right[1], f"{where}: {value + 0.7} is cut"
     assert count > 15
 
 
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")
 @pytest.mark.parametrize("kind", LOADERS)
-def test_false_leaves_out_an_optional_section(kind, tmp_path):
+def test_false_leaves_out_an_optional_section(kind, folder):
     """``false`` in place of a section that a configuration may lack: what is read is that of the
     file without it. Where it is refused, the message names the key: an entry that the author
     named (a loading path), a part of a law that holds nothing else."""
@@ -359,11 +406,11 @@ def test_false_leaves_out_an_optional_section(kind, tmp_path):
         absent = copy.deepcopy(data)
         del _at(absent, place[:-1])[place[-1]]
         try:
-            absent = _read(load(absent, base_dir=tmp_path))
+            absent = _read(load(absent, base_dir=folder))
         except ConfigError:  # (a section that is needed)
             continue
         try:
-            read = _read(load(_with(data, place, False), base_dir=tmp_path))
+            read = _read(load(_with(data, place, False), base_dir=folder))
         except ConfigError as exc:
             assert str(place[-1]) in str(exc), f"{name}: {place}"
             continue
@@ -371,6 +418,107 @@ def test_false_leaves_out_an_optional_section(kind, tmp_path):
         same.append(".".join(map(str, place)))
     # (fewer where an optional package is missing, that a template without the section needs)
     assert len(same) > {"model": 30, "optimization": 0}.get(kind, 2), same
+
+
+def _switches(data):
+    """The paths of the yes/no options of a configuration."""
+    return (place for place in _read_places(data) if isinstance(_at(data, place), bool))
+
+
+@pytest.mark.parametrize("kind", LOADERS)
+def test_a_switch_is_true_or_false(kind, folder):
+    """Every yes/no option given otherwise: refused by its name (0 and 1 are read). The text
+    ``"no"``, as another program or a form may write it, was true."""
+    load, count = LOADERS[kind][0], 0
+    for name, data, place in _each(kind, _switches):
+        if place[:-1] == ("model", "arguments"):  # (those of microgen)
+            continue
+        load(_with(data, place, int(_at(data, place))), base_dir=folder)
+        numbers = () if place[-1] in ("closure", "twin_detwinning") else (2, 0.5)  # (shares)
+        named = next(key for key in reversed(place) if isinstance(key, str))
+        for value in ("no", "false", [True], {"a": 1}, *numbers):
+            with pytest.raises(ConfigError, match=named):
+                load(_with(data, place, value), base_dir=folder)
+                pytest.fail(f"{name}: {'.'.join(map(str, place))} = {value!r} is accepted")
+        count += 1
+    assert count > {"optimization": 1, "fracture_design": 2, "structure": 2}.get(kind, 4)
+
+
+#: The keys that no configuration of these tests gives: functions, which a script gives, and the
+#: files of behaviours that other programs, or a learning, have made (tests of their own)
+NOT_TRIED = {"monitors", "until", "callback", "learned", "mfront"}
+
+
+def test_every_key_is_tried(folder):
+    """The keys that the program takes, section by section, as its message about an unknown one
+    lists them: the templates and ``configurations.yaml`` give them all, which the tests above
+    replace, misspell and leave empty in turn. The same list is the same section, wherever it
+    stands. (A key added to the program is to be added there.)"""
+    given, places = {}, {}
+    for kind, (load, _) in LOADERS.items():
+        for name, data in _configurations(kind):
+            for place in ((), *_places(data)):
+                section = _at(data, place)
+                if place[:1] == ("model",) or not isinstance(section, dict):
+                    continue  # (the parameters of the models: test_models_base.py)
+                wrong = {**section, "zzz": 1}
+                try:
+                    load(_with(data, place, wrong) if place else wrong, base_dir=folder)
+                except ConfigError as exc:
+                    found = re.search(r"unknown keys \['zzz'\]; allowed: (\[.*?\])", str(exc))
+                    if found:
+                        taken = frozenset(ast.literal_eval(found[1]))
+                        given.setdefault(taken, set()).update(map(str, section))
+                        places[taken] = f"{name}: {'.'.join(map(str, place))}"
+    missing = {places[taken]: sorted(taken - given[taken] - NOT_TRIED) for taken in given}
+    assert not {place: keys for place, keys in missing.items() if keys}
+    assert len(given) > 130
+
+
+#: The keys whose empty value has a meaning of its own (one variant per block, no laths, grains
+#: turned at random, no core), and one that draws another number each time it is not given
+MEAN_SOMETHING = {
+    ("model", "sub_block_width"),
+    ("model", "lath_width"),
+    ("model", "misorientation"),
+    ("model", "core"),
+    ("lattice", "random", "seed"),
+}
+
+
+def _given(value):
+    """What is read, without the keys that hold nothing: those that are not given."""
+    if isinstance(value, dict):
+        return {k: _given(v) for k, v in value.items() if v is not None}
+    return [_given(v) for v in value] if isinstance(value, list) else value
+
+
+@pytest.mark.parametrize("kind", LOADERS)
+def test_a_key_left_empty_is_not_given(kind, folder):
+    """Every key of every template left empty (``figures:``): what is read is that of the file
+    without it, or a message names it. Some were read as ``false`` or as an empty list: a laser
+    sheet lost its figures, its fields and its G-code, a surface its format, a box its period."""
+    load, same, meant = LOADERS[kind][0], 0, set()
+    for name, data, place in _each(kind):
+        if isinstance(place[-1], int):  # (the item of a list)
+            continue
+        where = f"{name}: {'.'.join(map(str, place))}"
+        try:
+            read = _given(_read(load(_with(data, place, None), base_dir=folder)))
+        except ConfigError:  # (test_a_wrong_value_is_refused_by_name reads the message)
+            continue
+        absent = copy.deepcopy(data)
+        del _at(absent, place[:-1])[place[-1]]
+        try:
+            absent = _given(_read(load(absent, base_dir=folder)))
+        except ConfigError as exc:
+            pytest.fail(f"{where} is needed, and accepted without a value: {exc}")
+        if read == absent:
+            same += 1
+        else:
+            assert place in MEAN_SOMETHING, where
+            meant.add(place)
+    assert same > 10 and meant == {place for place in MEAN_SOMETHING if place[0] == kind}
 
 
 #: A value that a file cannot have at a place of a template, and what its message holds
@@ -442,6 +590,51 @@ MESSAGES = (
      {"kind": "cracks", "fraction": 0.2, "thickness": 0.1, "normal": [0, 1]},
      "defects[0].normal: expected 3 components, got [0, 1]"),
     ("wire_rope", "outputs.surface.phases", [], "outputs.surface.phases: one phase or more"),
+    # what a run, or an optimization once its structure is analysed, stopped at
+    ("lattice_beam", "optimization.sense", "up", "optimization: sense: min or max"),
+    ("lattice_beam", "optimization.axes", "xw",
+     "optimization: axes: x, y or z (or 0, 1, 2), got 'w'"),
+    ("lattice_beam", "optimization.axes", "xx", "optimization: axes: distinct ones, got 'xx'"),
+    ("lattice_beam", "optimization.degree", -1, "optimization: degree: 0 or more, got -1"),
+    ("lattice_beam", "optimization.families", ["cubic", "fcc"],
+     "optimization: families: 'fcc' is not one of ['bcc', 'cubic']"),
+    ("lattice_beam", "optimization.families", [7],
+     "optimization: families: indices from 0 to 1, got 7"),
+    ("lattice_beam", "optimization.objective", "displacement",
+     "optimization: objective: the nodes of its 'where'"),
+    ("lattice_beam", "lattice.gradients",
+     {"property": "radius", "values": [1, 2], "families": True},
+     "lattice: families: True is not one of ['bcc', 'cubic']"),
+    ("lattice_beam", "lattice.remove", {"i": 3},
+     "lattice: cells: index ranges of i, j, k ({i: [0, 1]}), got {'i': 3}"),
+    ("lattice_beam", "lattice.remove", "all",
+     "lattice: cells: their mask, their indices or a box, got 'all'"),
+    ("lattice_beam", "lattice.remove", [0.5], "lattice: cells: expected an integer, got 0.5"),
+    ("lattice_beam", "lattice.trim", {"shape": "cylinder", "resolution": 2.5},
+     "lattice: trimmed.resolution: expected an integer, got 2.5"),
+    ("lattice_beam", "lattice.trim", {"shape": "mesh", "surface": "none.obj"},
+     "none.obj: no surface that can be read"),
+    ("laser_cells", "cellular.case", {"kind": "shear"},
+     "cellular: case: its kind, one of ['ct', 'l_plate', 'tension'], got 'shear'"),
+    ("laser_cells", "cellular.case", {"kind": "ct", "refine": [1]},
+     "cellular: case ct.refine: [x0, x1, y1], got [1]"),
+    ("laser_cells", "cellular.case", {"kind": "l_plate", "growth": 0.5},
+     "cellular: growth: that of the elements away from the fine ones, 1 or more"),
+    ("laser_cells", "cellular.case", {"kind": "tension", "specimen": {"widht": 2}},
+     "cellular: specimen: unknown keys ['widht']; allowed: ["),
+    ("homogenization_polycrystal", "homogenization.materials.libraries", {"a": 1},
+     "homogenization.materials.libraries: a file of materials, or a list of files, got {'a': 1}"),
+    ("homogenization_polycrystal", "homogenization.materials.1", {"zmat": 3},
+     "homogenization.materials[1]: zmat: the file of the material (a path, or {file: ...})"),
+    ("homogenization_polycrystal", "homogenization.materials.1",
+     {"young": 1.0, "poisson": 0.3, "learned": 3},
+     "homogenization.materials[1]: learned: the file of a model of morphogen.learning"),
+    ("structure_gyroid_beam", "structure.conditions.0", {"type": "fixed", "faces": True},
+     "structure.conditions[0] (fixed_1): selection.faces: expected an integer, got True"),
+    ("structure_gyroid_beam", "structure.conditions.0", {"type": "fixed", "plane": {"w": "min"}},
+     "structure.conditions[0] (fixed_1): axis: x, y or z (or 0, 1, 2), got 'w'"),
+    ("boolean_spheres", "mesh", {"size": 1.0, "sharp_edges": "no"},
+     "mesh.sharp_edges: true or false, got 'no'"),
 )  # fmt: skip
 
 
@@ -478,6 +671,9 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
     for solid in (1, np.array(1), [1], np.array([1])):
         data["printability"] = {"solid": solid}
         assert load_config(data).printability["solid"] == [1]
+    sizes = {"domain": {"size": np.float32(8.0)}, "voxels": {"shape": np.int64(8)}}
+    read = load_config({**data, **sizes})
+    assert (tuple(read.domain.lengths), read.voxels.shape) == ((8.0, 8.0, 8.0), 8)
     for seed in (2**53 + 1, str(2**53 + 1), np.int64(2**53 + 1)):  # (no float holds it)
         assert load_config({**data, "seed": seed}).seed == 2**53 + 1
 
@@ -508,27 +704,26 @@ def test_sections_left_out_and_limits_without_end(tmp_path):
             given = (without, *(_with(data, (*section, key), v) for v in (value, None)))
             first, *others = (_read(load(d, base_dir=tmp_path)) for d in given)
             assert others == [first, first], option
-    unlimited = {  # (of the methods of the laser, that of Nelder and Mead alone may have no end)
-        ("lattice", "lattice_beam"): ["optimization.density"],
-        ("laser_sheet", "configuration 0"): ["laser_sheet.loading.max_steps"],
-        ("laser_sheet", "configuration 4"): ["optimization.evaluations",
-                                             "optimization.options.maxfev"],
-        ("fracture_design", "optimize_fracture"): ["fracture_design.beta_patience"],
-        ("model", "configuration 10"): ["printability.max_voxels"],
-    }  # fmt: skip
-    for (kind, name), options in unlimited.items():
-        data, load = dict(_configurations(kind))[name], LOADERS[kind][0]
+    unlimited = [  # (of the methods of the laser, that of Nelder and Mead alone may have no end)
+        ("lattice", "optimization.density"),
+        ("laser_sheet", "laser_sheet.loading.max_steps"),
+        ("laser_sheet", "optimization.options.maxfev", "optimization.evaluations"),
+        ("fracture_design", "fracture_design.beta_patience"),
+        ("model", "printability.max_voxels"),
+    ]
+    for kind, *options in unlimited:
+        data, load = _giving(kind, options[0]), LOADERS[kind][0]
         for option in options:
             given = (data, _with(data, option.split("."), math.inf))
             some, more = (repr(_read(load(d, base_dir=tmp_path))).count("inf") for d in given)
             assert more == some + 1, option
-    genetic = dict(_configurations("laser_sheet"))["configuration 0"]
+    genetic = _giving("laser_sheet", "optimization.method", "genetic")
     with pytest.raises(ConfigError, match=r"optimization\.evaluations: expected an integer"):
         load_laser_config(_with(genetic, ("optimization", "evaluations"), math.inf))
     part = dict(_configurations("structure"))["structure_gyroid_beam"]
-    for value in (False, None):  # (the fields of the cells are computed without the key)
-        off = load_structure_config(_with(part, ("structure", "local"), value), base_dir=tmp_path)
-        assert off.local is None
+    for value, local in ((False, None), (None, {}), ({}, {})):  # (the fields of the cells)
+        read = load_structure_config(_with(part, ("structure", "local"), value), base_dir=tmp_path)
+        assert read.local == local
     cells = dict(_configurations("laser_sheet"))["laser_cells"]
     for value in (None, 0):  # (any width; by default, that of a spot of two cells)
         any_width = load_laser_config(_with(cells, ("cellular", "min_width"), value))
@@ -543,10 +738,53 @@ def test_sections_left_out_and_limits_without_end(tmp_path):
         assert len(SheetCase(specimen={"width": 5.0}, pattern=pattern).path().tracks) == tracks
 
 
+def test_the_files_that_a_section_names(folder, tmp_path, monkeypatch):
+    """They are those of the folder of the configuration, wherever the command is run from, also
+    those that the run reads after the file: the models and the libraries of an architecture, of
+    a filling, of a wire. Some were looked for in the current folder."""
+    monkeypatch.chdir(tmp_path)
+    image = {"type": "image", "file": "image.npy", "spacing": 0.25}
+    ours = {"units": "GPa", "libraries": ["mine.yaml"], 0: "my_resin", 1: "my_resin"}
+    part = {"part": {"box": 4.0}, "conditions": [{"type": "fixed", "plane": {"x": "min"}}]}
+
+    def structure(**sections):
+        return load_structure_config({"structure": {**part, **sections}}, base_dir=folder)
+
+    cell = {"model": image, "materials": ours, "cell_size": 1.0, "thermal": True}
+    cell = structure(material={"architecture": cell, "units": "MPa"}).material
+    arguments = _architecture(cell["architecture"], cell["units"])
+    assert set(arguments["model"].active_phases()) == {0, 1}
+    # in the units of the materials themselves (of the stresses alone), before those around them
+    assert arguments["materials"][1].young == pytest.approx(2.9)
+    assert arguments["capacity"] == pytest.approx({0: 1.2e6, 1: 1.2e6})
+    filled = structure(material={"young": 1.0, "poisson": 0.3}, fill={"model": image})
+    assert set(mg.model_from_config(filled.fill["model"]).active_phases()) == {0, 1}
+    cells = {"cells": [2, 2, 2]}
+    body = {**cells, "trim": {"shape": "mesh", "surface": "body.stl"}}
+    whole, trimmed = (load_lattice_config({"lattice": lattice}, base_dir=folder).structure
+                      for lattice in (cells, body))  # fmt: skip
+    assert 0 < trimmed.n_struts < whole.n_struts
+    wire = {"model": {"type": "coextrusion", "stages": 1, "elements": 85, "diameter": 0.29,
+                      "fractions": [0.5, 0.2, 0.3]},
+            "domain": {"size": [0.3, 0.3, 0.003], "periodic": False},
+            "coextrusion": {"materials": {"libraries": ["mine.yaml"],
+                                          **dict.fromkeys((1, 2, 3), "my_resin")}}}  # fmt: skip
+    sample = {"model": image, "domain": {"size": 1.0}, "homogenization": {"materials": ours}}
+    for data in (wire, sample):
+        load_config(data, base_dir=folder)
+        with pytest.raises(ConfigError, match=r"mine\.yaml"):
+            load_config(data)
+    # a sample and its materials, whose response is learned
+    learned = {"sample": "image.npy", "materials": ours}
+    assert callable(source_of(learned, folder))
+    with pytest.raises(OSError, match=r"image\.npy"):
+        source_of(learned)
+
+
 def test_parameters_of_a_sheet_that_hold_together(tmp_path):
     """The ranges of the width of a specimen and of that of its grips, each beyond the other
     width of the case, make specimens together; one alone is refused by its name."""
-    data = dict(_configurations("laser_sheet"))["configuration 0"]
+    data = _giving("laser_sheet", "optimization.method", "genetic")
     ranges = {"specimen.width": [14, 20], "specimen.grip_width": [24, 30]}
     both = _with(data, ("optimization", "parameters"), ranges)
     both["optimization"].pop("options")
@@ -576,10 +814,13 @@ MADE_AGAIN = {
     ("analysis", "conditions"),
     ("cellular", "case"),
     ("cellular", "phases"),
+    ("laser_sheet", "alloying"),
     ("optimization", "constraints"),
     ("optimization", "target"),
     ("material",),
     ("structure", "part"),
+    ("structure", "fill", "model"),
+    ("structure", "material", "architecture", "materials"),
     ("structure", "material", "architecture", "model"),
     ("structure", "material", "architecture", "solid"),
     ("structure", "material", "rotation"),
@@ -598,8 +839,8 @@ def _read(value):
         return {key: _read(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_read(item) for item in value]
-    if isinstance(value, np.ndarray):
-        return _read(value.tolist())
+    if isinstance(value, (np.ndarray, cKDTree)):
+        return _read(value.data.tolist() if isinstance(value, cKDTree) else value.tolist())
     if isinstance(value, float):  # (one written with an exponent too)
         return "nan" if math.isnan(value) else float(value)
     if type(value).__module__.startswith("morphogen.") and hasattr(value, "__dict__"):

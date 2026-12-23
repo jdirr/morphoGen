@@ -25,7 +25,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_integer, as_number, check_positive
+from morphogen._utils import as_integer, as_number, check_positive, is_list
 from morphogen.domain import Domain
 from morphogen.models.base import Model, model_from_config, param, register
 from morphogen.models.combination import Combined
@@ -164,17 +164,17 @@ class HierarchicalLattice(Model):
     @property
     def cells_per_generation(self) -> tuple[int, ...]:
         c = self.cells
-        if np.ndim(c) == 0:
-            return (as_integer(c, "cells"),) * self.generations
-        return tuple(as_integer(v, "cells") for v in c)
+        if is_list(c):
+            return tuple(as_integer(v, "cells") for v in c)
+        return (as_integer(c, "cells"),) * self.generations
 
     @property
     def radii(self) -> tuple[float, ...]:
         """Tube radius of each generation, from G down to 0."""
         r = self.tube_radius
-        if np.ndim(r) == 0:
-            return (as_number(r, "tube_radius"),) * (self.generations + 1)
-        return tuple(as_number(v, "tube_radius") for v in r)
+        if is_list(r):
+            return tuple(as_number(v, "tube_radius") for v in r)
+        return (as_number(r, "tube_radius"),) * (self.generations + 1)
 
     @property
     def edges(self) -> list[float]:

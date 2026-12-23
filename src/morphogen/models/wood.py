@@ -1223,7 +1223,9 @@ class WoodCells(Model):
         for name in ("middle_lamella", "s1_thickness", "s2_thickness", "s3_thickness"):
             check_positive(getattr(self, name), name, allow_zero=True)
         if self.layer_thicknesses.sum() <= 0:
-            raise ValueError("wood_cells: walls of positive thickness")
+            raise ValueError(
+                "s1_thickness, s2_thickness, s3_thickness: walls of positive thickness"
+            )
         for name in ("mfa", "s1_angle", "s3_angle"):
             if not -90.0 <= getattr(self, name) <= 90.0:
                 raise ValueError(f"{name}: an angle from -90 to 90 degrees")
@@ -1246,7 +1248,8 @@ class WoodCells(Model):
         deepest = float(self.layer_thicknesses @ np.array([1.0, thick, thick, thick]))
         smallest = self._cell(a_r * (min(1.0, self.latewood_size) if rings else 1.0), a_t)
         if deepest >= _inradius(smallest):
-            raise ValueError("wood_cells: walls thinner than the cells (a lumen remains)")
+            raise ValueError("cell_size: larger than the walls (middle_lamella, s1_thickness, "
+                             "s2_thickness, s3_thickness) are thick: a lumen is left")  # fmt: skip
         if not 0.0 <= self.ray_fraction < 0.5:
             raise ValueError("ray_fraction: from 0 (no rays) to 0.5")
         if self.ray_width < 1:

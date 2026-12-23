@@ -108,7 +108,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.special import erf
 
-from morphogen._utils import as_number
+from morphogen._utils import as_number, as_numbers, check_keys, read_numbers
 from morphogen.homogenization.materials import isotropic_matrix
 
 #: Hyperelastic models and their parameters (those in brackets have a default: the
@@ -256,15 +256,16 @@ class Viscoelasticity:
         if not self.shear and not self.bulk:
             raise ValueError("viscoelasticity: at least one term (shear or bulk)")
         if self.wlf is not None:
-            wlf = tuple(float(v) for v in self.wlf)
-            if len(wlf) != 2 or not wlf[1] > 0:
+            wlf = as_numbers(self.wlf, "viscoelasticity.wlf")
+            if wlf.shape != (2,) or not wlf[1] > 0:
                 raise ValueError("viscoelasticity.wlf: the constants (C1, C2), C2 positive")
-            object.__setattr__(self, "wlf", wlf)
+            object.__setattr__(self, "wlf", tuple(wlf.tolist()))
             if self.arrhenius is not None:
                 raise ValueError("viscoelasticity: wlf or arrhenius, not both")
         if self.arrhenius is not None:
-            object.__setattr__(self, "arrhenius", float(self.arrhenius))
-        t = float(self.reference_temperature)
+            energy = as_number(self.arrhenius, "viscoelasticity.arrhenius")
+            object.__setattr__(self, "arrhenius", energy)
+        t = as_number(self.reference_temperature, "viscoelasticity.reference_temperature")
         if not t > 0:
             raise ValueError("viscoelasticity.reference_temperature: an absolute temperature")
         object.__setattr__(self, "reference_temperature", t)
@@ -277,11 +278,9 @@ class Viscoelasticity:
             return spec
         if not isinstance(spec, dict):
             raise ValueError("viscoelasticity: a mapping (shear, bulk, wlf, arrhenius)")
-        names = {"shear", "bulk", "wlf", "arrhenius", "reference_temperature"}
-        unknown = sorted(set(spec) - names)
-        if unknown:
-            raise ValueError(f"viscoelasticity: unknown keys {unknown}; allowed: {sorted(names)}")
-        return cls(**spec)
+        check_keys("viscoelasticity", spec,
+                   {"shear", "bulk", "wlf", "arrhenius", "reference_temperature"})  # fmt: skip
+        return cls(**read_numbers("viscoelasticity", spec, cls))
 
     def to_config(self) -> dict:
         out: dict = {}
@@ -1287,11 +1286,8 @@ class Damage:
             return spec
         if not isinstance(spec, dict):
             raise ValueError("damage: a mapping of parameters")
-        names = set(cls.__dataclass_fields__)
-        unknown = sorted(set(spec) - names)
-        if unknown:
-            raise ValueError(f"damage: unknown keys {unknown}; allowed: {sorted(names)}")
-        return cls(**spec)
+        check_keys("damage", spec, cls.__dataclass_fields__)
+        return cls(**read_numbers("damage", spec, cls))
 
     def to_config(self) -> dict:
         defaults = Damage(threshold=1.0, ultimate=2.0)
@@ -1986,10 +1982,8 @@ def damage_from_config(spec):
         cls, kwargs = DuctileDamage, {"law": law, **values}
     else:
         raise ValueError(f"damage.law: mazars, or one of {DUCTILE_LAWS} with a plasticity")
-    unknown = sorted(set(values) - names)
-    if unknown:
-        raise ValueError(f"damage: unknown keys {unknown}; allowed: {sorted(names)}")
-    return cls(**kwargs)
+    check_keys("damage", values, names)
+    return cls(**read_numbers("damage", kwargs, cls))
 
 
 # -- the laws in the solvers -----------------------------------------------------------------

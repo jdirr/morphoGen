@@ -95,7 +95,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import as_name, to_jsonable
+from morphogen._utils import as_name, check_keys, to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import (
     _array,
@@ -103,16 +103,19 @@ from morphogen.config._checks import (
     _file,
     _float,
     _floats,
+    _folder,
     _given,
     _integer,
     _items,
     _list_of,
     _mapping,
+    _name,
     _numbers,
     _optional,
     _positive_float,
+    _switch,
 )
-from morphogen.config._files import _read_source
+from morphogen.config._files import _model_paths, _read_source
 
 #: The keys of the section ``structure`` and of its parts
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",
@@ -120,6 +123,9 @@ SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials"
 MESH = {"size", "order", "min_size", "curvature", "optimize"}
 #: The keys of a material beside its ``architecture``
 MATERIAL = {"architecture", "density", "rotation", "units", "name"}
+#: Those of a material given by its stiffness
+STIFFNESS = {"stiffness", "expansion", "conductivity", "capacity", "density", "rotation",
+             "units", "name"}  # fmt: skip
 ARCHITECTURE = {"model", "volume_fraction", "solid", "materials", "units", "cell_size",
                 "voxels", "method", "mesh_size", "seed", "tolerance", "thermal",
                 "capacity"}  # fmt: skip
@@ -187,6 +193,10 @@ def structure_material(spec):
     if isinstance(spec, EffectiveMaterial):
         return spec
     spec = dict(spec)
+    if "architecture" in spec:
+        check_keys("material (an architecture)", spec, MATERIAL)
+    elif "stiffness" in spec:
+        check_keys("material (a stiffness)", spec, STIFFNESS)
     rotation = spec.pop("rotation", None)
     rotation = rotation if _given(rotation) else None
     name = spec.pop("name", None)
@@ -194,8 +204,6 @@ def structure_material(spec):
     units = spec.pop("units", None)
     if "architecture" in spec:
         arch = spec.pop("architecture")
-        if spec:
-            raise ValueError(f"material: unknown keys {sorted(spec)} beside architecture")
         out = effective_material(**_architecture(arch, units), rotation=rotation, name=name)
         if density is not None:
             out.density = float(density)
@@ -204,8 +212,6 @@ def structure_material(spec):
     if "stiffness" in spec:
         stiffness = spec.pop("stiffness")
         thermal = {k: spec.pop(k) for k in ("expansion", "conductivity") if k in spec}
-        if spec:
-            raise ValueError(f"material: unknown keys {sorted(spec)} beside stiffness")
         return EffectiveMaterial(stiffness, rotation=rotation,
                                  density=density, name=name or "stiffness", capacity=capacity,
                                  **thermal)  # fmt: skip
@@ -224,39 +230,40 @@ def structure_material(spec):
 def _architecture(spec: dict, units=None) -> dict:
     """The arguments of :func:`~morphogen.structures.material.effective_material` of an
     ``architecture`` (see the module), its model and its materials made; ``units``: those of
-    the material that has it."""
+    the material that has it, unless the architecture, or its materials, give their own."""
     from morphogen import library as lib
     from morphogen.homogenization.materials import Material, materials_from_config
     from morphogen.structures.material import architecture_model
 
     arch = dict(spec)
     _check_keys("material.architecture", arch, ARCHITECTURE, {"model"})
-    chosen = lib.Units.parse(arch.pop("units", units))
     solid, materials = arch.pop("solid", None), arch.pop("materials", None)
     if (solid is None) == (materials is None):
         raise ValueError("material.architecture: solid (its phase 1) or materials")
+    phases, options = lib.split_options(materials)
+    given = (options.get("units"), arch.pop("units", None), units)
+    chosen = lib.Units.parse(next((names for names in given if names is not None), None))
     if arch.get("thermal") and arch.get("capacity") is None:
-        arch["capacity"] = _named_capacity(solid, materials, chosen)
+        named = {1: solid} if materials is None else phases
+        arch["capacity"] = _named_capacity(named, chosen, lib.options_library(options))
     if solid is not None:
         solid = Material.from_config(solid, units=chosen)
     else:
-        materials = materials_from_config({**dict(materials), "units": chosen})
+        materials = materials_from_config({**materials, "units": chosen})
     arch["model"] = architecture_model(arch["model"], arch.pop("volume_fraction", None))
     return {**arch, "solid": solid, "materials": materials}
 
 
-def _named_capacity(solid, materials, units):
-    """The heat capacity per unit volume of the materials of an architecture named in the
-    library (one value for its solid, a mapping of its phases), or None."""
+def _named_capacity(phases: dict, units, library) -> dict | None:
+    """The heat capacity per unit volume of the materials of an architecture (its ``phases``)
+    that are named in the ``library``, None when one is not known."""
     from morphogen.structures.material import _library_capacity
 
-    if solid is not None:
-        return _library_capacity(solid, units)
     values = {}
-    for phase, spec in dict(materials).items():
+    for phase, spec in phases.items():
         if spec == "void" or (isinstance(spec, dict) and spec.get("void")):
             continue
-        value = _library_capacity(spec, units)
+        value = _library_capacity(spec, units, library)
         if value is None:
             return None
         values[int(phase)] = value
@@ -276,6 +283,7 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     from morphogen.homogenization.fe import integration_of
     from morphogen.homogenization.solvers import METHODS
     from morphogen.io.cad import check_shape, mesh_cad, unit_name
+    from morphogen.models.base import model_from_config
     from morphogen.structures.conditions import Condition
     from morphogen.structures.exports import FIELD_FORMATS, SOLVERS
     from morphogen.structures.problem import StructuralProblem
@@ -306,14 +314,14 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         raise ConfigError("structure.mesh.order: 1 or 2")
     if mesh.get("size"):  # (0: its default)
         _positive_float("structure.mesh.size", mesh["size"])
-    if ("material" in sec) == ("materials" in sec):
+    if (sec.get("material") is None) == (sec.get("materials") is None):
         raise ConfigError("structure: material (all the solids) or materials (one per solid)")
     material = materials = None
-    if "material" in sec:
-        material = _checked_material(sec["material"], "structure.material")
+    if sec.get("material") is not None:
+        material = _checked_material(sec["material"], "structure.material", base)
     else:
         materials = {
-            str(k): _checked_material(v, f"structure.materials.{k}")
+            str(k): _checked_material(v, f"structure.materials.{k}", base)
             for k, v in _mapping("structure.materials", sec["materials"]).items()
         }
     conditions = _items("structure.conditions", sec.get("conditions") or [])
@@ -331,7 +339,8 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     solver = _numbers("structure.solver", solver, StructuralProblem.solve)
     if solver.get("method", "auto") not in METHODS:
         raise ConfigError(f"structure.solver.method: one of {', '.join(METHODS)}")
-    local = _optional("structure.local", sec.get("local", {}))
+    local = sec.get("local")
+    local = _optional("structure.local", {} if local is None else local)  # (false: none)
     if local is not None:
         _check_keys("structure.local", local, LOCAL)
         local = _numbers("structure.local", local, StructuralProblem.solve)
@@ -339,25 +348,36 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     if fill is not None:
         _check_keys("structure.fill", fill, FILL)
         fill = _numbers("structure.fill", fill, fill_part)
-        formats = fill.get("formats", "stl")
-        fill["formats"] = _list_of("structure.fill.formats", formats, FILL_FORMATS)
+        formats = _list_of("structure.fill.formats", fill.get("formats"), FILL_FORMATS, "stl")
+        fill["formats"] = formats
+        if fill.get("model") is None:
+            solids = [material] if materials is None else materials.values()
+            if not any("architecture" in spec for spec in solids):
+                raise ConfigError("structure.fill.model: the model that fills the part (its "
+                                  "material is not an architecture)")  # fmt: skip
+        else:
+            fill["model"] = _model_paths(_mapping("structure.fill.model", fill["model"]), base)
+            try:
+                model_from_config(fill["model"])
+            except (TypeError, ValueError, KeyError) as exc:
+                raise ConfigError(f"structure.fill.model: {exc}") from None
     try:
         integration = integration_of(sec.get("integration"))
     except ValueError as exc:
         raise ConfigError(f"structure.{exc}") from None
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
-    directory = _file("outputs.directory", out.get("directory", "morphogen_structure"), base)
-    fields = _list_of("outputs.fields", out.get("fields", "vtu") or [], FIELD_FORMATS)
-    solvers = _list_of("outputs.solvers", out.get("solvers") or [], SOLVERS)
-    runs = _list_of("outputs.run", out.get("run") or [], RUNS)
+    directory = _folder(out, "morphogen_structure", base)
+    fields = _list_of("outputs.fields", out.get("fields"), FIELD_FORMATS, "vtu")
+    solvers = _list_of("outputs.solvers", out.get("solvers"), SOLVERS)
+    runs = _list_of("outputs.run", out.get("run"), RUNS)
     return StructureConfig(part=part, **units,
                            angle=_float("structure.angle", sec.get("angle", 40.0)),
                            mesh=mesh, material=material,
                            materials=materials, conditions=conditions, solver=solver,
                            local=local, fill=fill, integration=integration,
                            directory=directory, fields=fields, solvers=solvers,
-                           name=str(out.get("name", "structure")), base=base,
+                           name=_name(out, "structure"), base=base,
                            source=data, run=runs, thermal=thermal)  # fmt: skip
 
 
@@ -392,7 +412,7 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
             raise ConfigError(f"{where}: a finite positive duration, one step or more")
         if not 0.5 <= transient.get("theta", 1.0) <= 1.0:
             raise ConfigError(f"{where}.theta: between 0.5 (Crank-Nicolson) and 1 (backward Euler)")
-    stresses = bool(spec.get("stresses", True))
+    stresses = _switch("structure.thermal.stresses", spec, True)
     reference = spec.get("reference")
     if reference is None and transient is not None:
         initial = transient.get("initial", 0.0)
@@ -405,13 +425,14 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
                           else _float("structure.thermal.reference", reference))}  # fmt: skip
 
 
-def _checked_material(spec, where: str) -> dict:
-    """A material, its numbers read; it is made as :func:`structure_material` does, but for
-    the computation of the cell of an architecture: its model, its materials and its edges
-    only."""
+def _checked_material(spec, where: str, base: Path) -> dict:
+    """A material, its numbers read and its files taken from the folder ``base``; it is made as
+    :func:`structure_material` does, but for the computation of the cell of an architecture:
+    its model, its materials and its edges only."""
+    from morphogen.homogenization.materials import files_from
     from morphogen.structures.material import _cell_size, effective_material, rotation_matrix
 
-    spec = _mapping(where, spec)
+    spec = files_from({where: _mapping(where, spec)}, base)[where]
     if not spec:
         raise ConfigError(f"{where}: its properties, or its architecture")
     if "architecture" not in spec:
@@ -428,6 +449,11 @@ def _checked_material(spec, where: str) -> dict:
     _check_keys(at, arch, ARCHITECTURE, {"model"})
     if ("solid" in arch) == ("materials" in arch):
         raise ConfigError(f"{at}: solid (its phase 1) or materials")
+    arch["model"] = _model_paths(arch["model"], base)
+    if "solid" in arch:
+        arch["solid"] = files_from({1: arch["solid"]}, base)[1]
+    else:
+        arch["materials"] = files_from(_mapping(f"{at}.materials", arch["materials"]), base)
     if arch.get("method", "fft") not in ("fft", "fe"):
         raise ConfigError(f"{at}.method: fft or fe")
     arch = _numbers(at, arch, effective_material, "seed")

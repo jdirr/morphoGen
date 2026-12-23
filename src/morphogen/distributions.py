@@ -28,7 +28,7 @@ from dataclasses import dataclass
 import numpy as np
 import scipy
 
-from morphogen._utils import as_number, as_numbers, check_positive
+from morphogen._utils import as_number, as_numbers, check_keys, check_positive, is_number
 
 #: Quantile at which unbounded distributions are truncated.
 TAIL_QUANTILE = 1.0 - 1e-9
@@ -685,7 +685,7 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
         return value
     if isinstance(value, bool):
         raise ValueError(f"{name}: expected a number or a distribution mapping, got {value!r}")
-    if isinstance(value, (int, float)):
+    if is_number(value):
         return Constant(float(value))
     if not isinstance(value, dict) or "type" not in value:
         raise ValueError(
@@ -712,10 +712,8 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
         raise ValueError(
             f"{name}: unknown distribution type {kind!r}; use one of {sorted(allowed)}"
         )
-    unknown = set(cfg) - allowed[kind]
+    check_keys(f"{name} ({kind} distribution)", cfg, allowed[kind])
     missing = allowed[kind] - set(cfg) - ({"low", "high"} if kind == "normal" else set())
-    if unknown:
-        raise ValueError(f"{name}: unknown keys {sorted(unknown)} for a {kind} distribution")
     if missing:
         raise ValueError(f"{name}: missing keys {sorted(missing)} for a {kind} distribution")
     try:

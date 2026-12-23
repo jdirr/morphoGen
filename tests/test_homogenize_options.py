@@ -160,7 +160,7 @@ def test_the_phase_field_takes_the_tolerance_or_says_what_it_does_not_take(broke
     with caplog.at_level(logging.WARNING, logger="morphogen"):
         assert broken(nonlinear={"max_cuts": 9, "newton_tol": 1e-3}, maxiter=50) == {}
     assert "the phase field has no option max_cuts, maxiter, newton_tol" in caplog.text
-    with pytest.raises(ValueError, match=r"unknown options.*'no_such_option'"):
+    with pytest.raises(ValueError, match=r"unknown keys.*'no_such_option'"):
         homogenize(_image(4, 1, 2), {0: STEEL[0], 1: STEEL[0]}, properties=(),
                    paths={"t": STRETCH}, nonlinear={"no_such_option": 1},
                    fracture={"toughness": 1e-3, "length": 0.5})  # fmt: skip

@@ -148,7 +148,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen._jit import njit
-from morphogen._utils import as_number, as_numbers
+from morphogen._utils import as_number, as_numbers, check_keys
 from morphogen.homogenization.tensors import symmetrize
 
 #: Criteria of the porous potentials
@@ -346,10 +346,13 @@ class PorousPlasticity:
             if any(v < 0 for _, v in self.C + self.F):
                 raise ValueError("elliptic: C and F >= 0")
         if self.nucleation is not None:
-            spec = dict(self.nucleation)
-            kind = str(spec.pop("type", "")).lower()
             needed = {"constant": ("A",), "gaussian": ("fN", "eN", "sN"),
                       "exponential": ("B", "e0")}  # fmt: skip
+            if not isinstance(self.nucleation, dict):
+                raise ValueError(f"nucleation: a mapping of its type {list(needed)} and its "
+                                 f"coefficients, got {self.nucleation!r}")  # fmt: skip
+            spec = {k: v for k, v in self.nucleation.items() if v is not None}
+            kind = str(spec.pop("type", "")).lower()
             if kind not in needed:
                 raise ValueError(f"nucleation: type {list(needed)}")
             threshold = as_number(spec.pop("yield", 0.0), "nucleation.yield")
@@ -450,11 +453,7 @@ class PorousPlasticity:
         allowed = {"criterion", "yield", "R0", "porosity", "hardening", "H", "isotropic",
                    "kinematic", "norton", "q1", "q2", "q3", "effective", "fc", "fF", "sigma1",
                    "D", "C", "F", "nucleation", "hill"}  # fmt: skip
-        unknown = sorted(set(spec) - allowed)
-        if unknown:
-            raise ValueError(
-                f"porous_plasticity: unknown keys {unknown}; allowed: {sorted(allowed)}"
-            )
+        check_keys("porous_plasticity", spec, allowed)
         if ("yield" in spec) == ("R0" in spec):
             raise ValueError("porous_plasticity: the yield stress of the matrix (yield, or R0)")
         if "criterion" not in spec:
@@ -467,7 +466,7 @@ class PorousPlasticity:
             k, n = (as_number(norton[key], f"porous_plasticity.norton.{key}") for key in "Kn")
         names = ("q1", "q2", "q3", "effective", "fc", "fF", "sigma1", "D", "C", "F", "nucleation",
                  "hill")  # fmt: skip
-        kwargs = {key: spec[key] for key in names if key in spec}
+        kwargs = {key: spec[key] for key in names if spec.get(key) is not None}
         yield_stress, porosity, hardening = (
             as_number(value, f"porous_plasticity.{key}")
             for key, value in (("yield", spec.get("yield", spec.get("R0"))),

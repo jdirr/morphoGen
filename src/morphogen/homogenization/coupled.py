@@ -66,7 +66,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import as_number, as_numbers, as_tensor
+from morphogen._utils import as_number, as_numbers, as_tensor, check_keys
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.elements import hex_element
@@ -201,7 +201,7 @@ class Coupling:
         set_(self, "magnetoelectric", alpha)
         set_(self, "seebeck", _second_order(self.seebeck, "seebeck", symmetric=True))
         if self.pyroelectric is not None:
-            p = np.asarray(self.pyroelectric, dtype=float)
+            p = as_numbers(self.pyroelectric, "pyroelectric")
             if p.shape != (3,) or not np.all(np.isfinite(p)):
                 raise ValueError("pyroelectric: three finite components")
             set_(self, "pyroelectric", tuple(float(v) for v in p))
@@ -215,9 +215,7 @@ class Coupling:
         if not isinstance(spec, dict):
             raise ValueError("coupling: a mapping of coupling coefficients")
         names = ("piezoelectric", "piezomagnetic", "magnetoelectric", "seebeck", "pyroelectric")
-        unknown = sorted(set(spec) - set(names))
-        if unknown:
-            raise ValueError(f"coupling: unknown keys {unknown}; allowed: {list(names)}")
+        check_keys("coupling", spec, names)
         values = dict(spec)
         for name in ("piezoelectric", "piezomagnetic"):
             value = values.get(name)

@@ -6,5 +6,6 @@ sheet, the parameters and the constraints of its optimization, the layers of a s
 model, the materials and the rotation of an architecture and the options of a toolpath
 (`outputs.toolpath`) stopped the run later, some after its first computations and by the traceback
 of a `TypeError`. The options of another method of optimization (`popsize` with `nelder_mead`)
-and the keys that the law of a material does not have are refused too. A test misspells every key
-of every template, and those that no template has (`tests/configurations.yaml`).
+and the keys that the law of a material does not have are refused too. Every refusal says which keys
+are allowed there. A test misspells every key of every template, and those that no template has
+(`tests/configurations.yaml`).

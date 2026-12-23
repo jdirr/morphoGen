@@ -61,7 +61,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen import units
-from morphogen._utils import as_number, as_numbers, as_triplet, check_positive
+from morphogen._utils import as_number, as_numbers, as_triplet, check_keys, check_positive
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.mesh.tetra import TET_FACES, TetMesh
 
@@ -1257,11 +1257,8 @@ def check_shape(spec: dict) -> tuple[str, dict, list[dict]]:
         if not isinstance(given, dict):
             raise ValueError(f"{where}: a mapping of {', '.join(sorted(needed | others))}, "
                              f"got {given!r}")  # fmt: skip
-        unknown = sorted(set(given) - needed - others)
+        check_keys(where, given, needed | others)
         missing = sorted(k for k in needed if given.get(k) is None)
-        if unknown:
-            raise ValueError(f"{where}: unknown keys {unknown}; allowed: "
-                             f"{sorted(needed | others)}")  # fmt: skip
         if missing:
             raise ValueError(f"{where}: missing keys {missing}")
         axis = str(given.get("axis", "z"))

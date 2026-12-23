@@ -59,7 +59,9 @@ replace those of morphoGen of the same names.
 
 from __future__ import annotations
 
-from morphogen._utils import as_name
+from pathlib import Path
+
+from morphogen._utils import as_name, as_switch
 from morphogen.library.entries import (
     BEHAVIOURS,
     CRYSTAL_CONSTANTS,
@@ -165,9 +167,8 @@ def from_reference(spec, units=None, library=None):
     if name is None:
         raise ValueError(f"library: the name of a material of the library, got {given!r}")
     behaviour = rest.pop("behaviour", None)
-    isotropic = rest.pop("isotropic", False)
-    if not isinstance(isotropic, bool):
-        raise ValueError("isotropic: true or false (a crystal as its Hill average)")
+    isotropic = rest.pop("isotropic", None)  # (a crystal as its Hill average)
+    isotropic = isotropic is not None and as_switch(isotropic, "isotropic")
     return lib[name].material(units, behaviour=behaviour, isotropic=isotropic, **rest)
 
 
@@ -248,11 +249,13 @@ def materials_record(spec, units=None, library=None) -> dict:
 
 
 def _paths(value) -> tuple:
+    """The files of the option ``libraries``: one, or a list of them."""
     if value is None:
         return ()
-    if isinstance(value, (list, tuple)):
-        return tuple(str(v) for v in value)
-    return (str(value),)
+    files = value if isinstance(value, (list, tuple)) else [value]
+    if not all(isinstance(file, Path) or as_name(file) for file in files):
+        raise ValueError(f"libraries: a file of materials, or a list of files, got {value!r}")
+    return tuple(str(file) for file in files)
 
 
 def options_library(options: dict, library=None):

@@ -32,7 +32,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_integer, as_number, as_numbers
+from morphogen._utils import (
+    as_axis,
+    as_integer,
+    as_number,
+    as_numbers,
+    as_switch,
+    check_keys,
+    is_list,
+)
 
 #: The degrees of freedom of a node
 COMPONENTS = ("x", "y", "z", "rx", "ry", "rz")
@@ -42,15 +50,6 @@ KINDS = ("fixed", "displacement", "force", "moment", "gravity")
 SELECTION_KEYS = ("plane", "box", "sphere", "point", "nodes", "cells")
 #: The tolerance of the plane selections, relative to the diagonal of the box of the nodes
 PLANE_TOLERANCE = 1e-6
-
-
-def _axis(name) -> int:
-    key = str(name).lower()
-    if key in ("0", "1", "2"):
-        return int(key)
-    if key not in ("x", "y", "z"):
-        raise ValueError(f"axis: x, y or z, got {name!r}")
-    return "xyz".index(key)
 
 
 def components_of(spec) -> tuple[int, ...]:
@@ -72,6 +71,8 @@ def components_of(spec) -> tuple[int, ...]:
             out.append(COMPONENTS.index(name))
             i += len(name)
         return tuple(sorted(set(out)))
+    if not is_list(spec):
+        raise ValueError(f"components: names of {', '.join(COMPONENTS)}, got {spec!r}")
     out = []
     for c in spec:
         name = str(c).lower()
@@ -98,9 +99,7 @@ class NodeSelection:
             return spec
         if not isinstance(spec, dict) or not spec:
             raise ValueError(f"a selection is a mapping of {', '.join(SELECTION_KEYS)}")
-        unknown = sorted(set(spec) - set(SELECTION_KEYS))
-        if unknown:
-            raise ValueError(f"selection: unknown keys {unknown}; allowed: {SELECTION_KEYS}")
+        check_keys("selection", spec, SELECTION_KEYS)
         out = {}
         if "plane" in spec:
             plane = spec["plane"]
@@ -110,7 +109,7 @@ class NodeSelection:
             if isinstance(value, str) and value.lower() not in ("min", "max"):
                 raise ValueError("selection.plane: a coordinate, min or max")
             value = value.lower() if isinstance(value, str) else as_number(value, "selection.plane")
-            out["plane"] = (_axis(axis), value)
+            out["plane"] = (as_axis(axis), value)
         if "box" in spec:
             box = as_numbers(spec["box"], "selection.box")
             if box.shape != (2, 3):
@@ -241,11 +240,11 @@ class Load:
                 name = str(key).lower()
                 if name not in COMPONENTS:
                     raise ValueError(f"displacement: components of {', '.join(COMPONENTS)}")
-                out[COMPONENTS.index(name)] = float(v)
+                out[COMPONENTS.index(name)] = as_number(v, f"displacement.{name}")
             if not out:
                 raise ValueError("displacement: at least one component")
             return out
-        v = np.asarray(self.value, dtype=float).reshape(-1)
+        v = as_numbers(self.value, "displacement").reshape(-1)
         if v.shape not in ((3,), (6,)) or not np.all(np.isfinite(v)):
             raise ValueError("displacement: a mapping of components, or 3 or 6 values")
         return {i: float(x) for i, x in enumerate(v)}
@@ -258,12 +257,8 @@ class Load:
             raise ValueError(
                 f"condition {index}: a mapping with its type ({', '.join(KINDS)}, pinned)"
             )
-        allowed = {"type", "where", "value", "components", "per_node", "name"}
-        unknown = sorted(set(spec) - allowed)
-        if unknown:
-            raise ValueError(
-                f"condition {index}: unknown keys {unknown}; allowed: {sorted(allowed)}"
-            )
+        check_keys(f"condition {index}", spec,
+                   {"type", "where", "value", "components", "per_node", "name"})  # fmt: skip
         kind = spec["type"]
         where = spec.get("where")
         components = spec.get("components", "all")
@@ -274,8 +269,8 @@ class Load:
             where=None if where is None else NodeSelection.from_config(where),
             value=spec.get("value"),
             components=components_of(components),
-            per_node=bool(spec.get("per_node", False)),
-            name=str(spec.get("name", "")),
+            per_node=as_switch(spec.get("per_node") or False, f"condition {index}: per_node"),
+            name=str(spec.get("name") or ""),
         )
 
     def to_dict(self) -> dict:

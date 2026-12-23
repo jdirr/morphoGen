@@ -39,6 +39,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import check_keys
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.units import known_unit, length_unit
 
@@ -222,9 +223,7 @@ def run_request(path, progress=_progress) -> dict:
     result_path = folder / "result.json"
     try:
         request = json.loads(path.read_text(encoding="utf-8"))
-        unknown = set(request) - REQUEST_KEYS
-        if unknown:
-            raise ValueError(f"request: unknown keys {sorted(unknown)}")
+        check_keys("request", request, REQUEST_KEYS)
         unit = known_unit(request.get("unit", "millimeter"), UNITS)
         if unit is None:
             raise ValueError(f"unit: one of {', '.join(UNITS)}, got {request['unit']!r}")

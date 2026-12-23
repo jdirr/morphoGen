@@ -44,7 +44,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_integer, as_number, as_numbers
+from morphogen._utils import (
+    as_axis,
+    as_integer,
+    as_number,
+    as_numbers,
+    check_keys,
+    is_list,
+)
 
 #: The kinds of conditions
 KINDS = ("fixed", "displacement", "pressure", "traction", "force", "gravity")
@@ -54,16 +61,6 @@ SELECTION_KEYS = ("faces", "names", "plane", "box", "sphere", "normal", "angle",
 LINE_KEYS = ("plane", "box")
 #: The tolerance of the plane selections, relative to the diagonal of the box of the part
 PLANE_TOLERANCE = 1e-6
-_AXES = {"x": 0, "y": 1, "z": 2}
-
-
-def _axis(name) -> int:
-    key = str(name).lower()
-    if key in ("0", "1", "2"):
-        return int(key)
-    if key not in _AXES:
-        raise ValueError(f"axis: x, y or z, got {name!r}")
-    return _AXES[key]
 
 
 def _plane(spec, where: str) -> dict:
@@ -71,7 +68,7 @@ def _plane(spec, where: str) -> dict:
     if not isinstance(spec, dict) or len(spec) != 1:
         raise ValueError(f"{where}: one coordinate, {{x: value}}, got {spec!r}")
     ((key, value),) = spec.items()
-    _axis(key)
+    as_axis(key)
     if not (value in ("min", "max") or np.isfinite(as_number(value, where))):
         raise ValueError(f"{where}: a coordinate, min or max")
     return {str(key).lower(): value if value in ("min", "max") else float(value)}
@@ -87,7 +84,7 @@ def _box(spec, where: str) -> tuple:
 def _on_plane(points: np.ndarray, plane: dict, lower, upper, tolerance: float) -> np.ndarray:
     """The mask of the points (... x 3) on a plane ``{x: value}`` of :func:`_plane`."""
     ((key, value),) = plane.items()
-    a = _axis(key)
+    a = as_axis(key)
     target = lower[a] if value == "min" else upper[a] if value == "max" else float(value)
     return np.abs(points[..., a] - target) <= tolerance
 
@@ -123,16 +120,16 @@ class Selection:
             return cls(faces=tuple(as_integer(v, "selection") for v in faces))
         if not isinstance(spec, dict):
             raise ValueError(f"a selection is a mapping of {', '.join(SELECTION_KEYS)}")
-        unknown = sorted(set(spec) - set(SELECTION_KEYS))
-        if unknown:
-            raise ValueError(f"selection: unknown keys {unknown}; allowed: {list(SELECTION_KEYS)}")
+        check_keys("selection", spec, SELECTION_KEYS)
         out = {}
         if spec.get("faces") is not None:
-            faces = spec["faces"] if np.ndim(spec["faces"]) else [spec["faces"]]
+            faces = spec["faces"] if is_list(spec["faces"]) else [spec["faces"]]
             out["faces"] = tuple(as_integer(v, "selection.faces") for v in faces)
         if spec.get("names") is not None:
-            names = spec["names"]
-            out["names"] = (names,) if isinstance(names, str) else tuple(str(n) for n in names)
+            names = spec["names"] if is_list(spec["names"]) else [spec["names"]]
+            if any(isinstance(n, bool) or not isinstance(n, (str, int)) for n in names):
+                raise ValueError(f"selection.names: expected names, got {spec['names']!r}")
+            out["names"] = tuple(str(n) for n in names)
         if spec.get("plane") is not None:
             out["plane"] = _plane(spec["plane"], "selection.plane")
         if spec.get("box") is not None:
@@ -303,7 +300,7 @@ class Condition:
             object.__setattr__(self, "value", None)
         elif self.kind == "displacement":
             if isinstance(value, dict):
-                values = {_axis(k): as_number(v, f"displacement.{k}") for k, v in value.items()}
+                values = {as_axis(k): as_number(v, f"displacement.{k}") for k, v in value.items()}
                 object.__setattr__(self, "components", tuple(sorted(values)))
                 object.__setattr__(self, "value", tuple(values[c] for c in sorted(values)))
             else:
@@ -346,17 +343,14 @@ class Condition:
             return spec
         if not isinstance(spec, dict):
             raise ValueError(f"conditions[{index}]: a mapping with its type")
-        spec = dict(spec)
-        kind = spec.pop("type", None)
+        kind = spec.get("type")
         if kind is None:
             raise ValueError(f"conditions[{index}]: its type ({', '.join(KINDS)})")
-        name = str(spec.pop("name", "") or f"{kind}_{index + 1}")
-        value = spec.pop("value", None)
-        components = spec.pop("components", None)
-        where = spec.pop("where", None)
-        selection_keys = {k: spec.pop(k) for k in list(spec) if k in SELECTION_KEYS}
-        if spec:
-            raise ValueError(f"conditions[{index}]: unknown keys {sorted(spec)}")
+        check_keys(f"conditions[{index}]", spec,
+                   ("type", "name", "value", "components", "where", *SELECTION_KEYS))  # fmt: skip
+        name = str(spec.get("name") or f"{kind}_{index + 1}")
+        value, components, where = (spec.get(k) for k in ("value", "components", "where"))
+        selection_keys = {k: spec[k] for k in spec if k in SELECTION_KEYS}
         if where is not None and selection_keys:
             raise ValueError(f"conditions[{index}]: the selection in where, or beside it")
         if where is None and selection_keys:
@@ -365,7 +359,8 @@ class Condition:
             selection = None if where is None else Selection.from_config(where)
             comps = (0, 1, 2)
             if components is not None:
-                comps = tuple(_axis(c) for c in np.atleast_1d(components))
+                components = components if is_list(components) else [components]
+                comps = tuple(as_axis(c, "components") for c in components)
             return cls(str(kind), value, selection, comps, name)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"conditions[{index}] ({name}): {exc}") from None
@@ -384,7 +379,7 @@ class Condition:
 def fixed(where, components="xyz", name: str = "") -> Condition:
     """The displacement held at zero on ``where`` (a :class:`Selection` or its mapping),
     its ``components`` (a string or a list of axes)."""
-    comps = tuple(_axis(c) for c in components)
+    comps = tuple(as_axis(c) for c in components)
     return Condition("fixed", None, Selection.from_config(where), comps, name)
 
 

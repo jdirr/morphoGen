@@ -62,6 +62,7 @@ import scipy.sparse as sp
 
 from morphogen import stopping
 from morphogen._jit import njit, prange
+from morphogen._utils import as_switch
 from morphogen.homogenization import dilatation
 from morphogen.homogenization import finite as fin
 from morphogen.homogenization.amg import (
@@ -1657,9 +1658,7 @@ class _PathSolver:
                 raise ValueError("microdamage: a positive number of passes")
             self.microdamage_passes = int(passes)
         if acceleration is not None:
-            if not isinstance(acceleration, bool):
-                raise ValueError("microdamage: acceleration, true or false")
-            self.microdamage_acceleration = acceleration
+            self.microdamage_acceleration = as_switch(acceleration, "microdamage.acceleration")
 
     def _smooth(self, elements, values, length) -> np.ndarray:
         """The solution of ``chi - length^2 lap chi = values`` at the ``elements`` (the

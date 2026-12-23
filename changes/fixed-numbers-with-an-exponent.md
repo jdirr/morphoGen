@@ -7,5 +7,5 @@ of the fibres of the template `fibre_bed_plane` was one of them. Where a value m
 limits of a printing process, the section `coextrusion`), such a number without one is in the units
 of the file, as every number: `350e6` was read in pascals and `8e-4` in metres, as texts with a unit
 are, and are now written `350 MPa` and `0.8 mm`. What names something stays as it is written: a
-loading path `1e-2`, an output `7162e57`, a folder `1e-3`, a material of a library, the files of
-`morphogen learn`.
+loading path `1e-2`, an output `7162e57`, a folder `1e-3`, a material or its library, the files of
+`morphogen learn`, in the records of a run (`run.json`, the database) as in the names of its files.

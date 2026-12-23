@@ -39,6 +39,7 @@ reads its cells there.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import math
@@ -50,7 +51,18 @@ import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-from morphogen._utils import as_integer, as_numbers, as_triplet, check_positive, read_numbers
+from morphogen._utils import (
+    as_axis,
+    as_integer,
+    as_numbers,
+    as_switch,
+    as_triplet,
+    check_keys,
+    check_positive,
+    is_list,
+    is_number,
+    read_numbers,
+)
 from morphogen.lattices.grading import Expression, Gradient, axis_index, gradients_of
 from morphogen.models.lattice import CELLS, CellSpec, unit_cell_struts
 from morphogen.seeding import SeedLike, make_rng
@@ -79,15 +91,17 @@ def family_spec(spec) -> CellSpec:
             raise ValueError(f"family: one of {', '.join(CELLS)} or a mapping, got {spec!r}")
         return CellSpec(spec)
     if isinstance(spec, dict):
-        allowed = set(CellSpec.__dataclass_fields__)
-        unknown = sorted(set(spec) - allowed)
-        if unknown:
-            raise ValueError(f"family: unknown keys {unknown}; allowed: {sorted(allowed)}")
-        out = dict(spec)
-        if "struts" in out:
-            out["struts"] = tuple(tuple(float(v) for v in np.ravel(s)) for s in out["struts"])
+        check_keys("family", spec, CellSpec.__dataclass_fields__)
+        out = {key: value for key, value in spec.items() if value is not None}
+        struts = out.get("struts", [])
+        if not is_list(struts):
+            raise ValueError(f"family.struts: a list of struts (two points each), got {struts!r}")
+        struts = [as_numbers(s, "family.struts").ravel().tolist() for s in struts]
+        if any(len(s) != 6 for s in struts):
+            raise ValueError("family.struts: two points each, their three coordinates in the cell")
+        out["struts"] = tuple(tuple(s) for s in struts)
         if "axis" in out:
-            out["axis"] = axis_index(out["axis"])
+            out["axis"] = as_axis(out["axis"], "family.axis")
         cell = CellSpec(**read_numbers("family", out, CellSpec))
         if cell.cell != "custom" and cell.cell not in CELLS:
             raise ValueError(f"family.cell: custom or one of {', '.join(CELLS)}")
@@ -108,6 +122,26 @@ def family_label(spec) -> str:
     if cell.cell == "custom":
         name += f"({len(cell.struts)})"
     return name
+
+
+def family_columns(families, chosen) -> list[int]:
+    """The indices among the ``families`` of those ``chosen`` by their indices or their names
+    (all by default)."""
+    if chosen is None:
+        return list(range(len(families)))
+    labels = [family_label(f) for f in families]
+    cols = []
+    for f in chosen if is_list(chosen) else (chosen,):
+        if is_number(f):
+            index = as_integer(f, "families")
+            if not 0 <= index < len(labels):
+                raise ValueError(f"families: indices from 0 to {len(labels) - 1}, got {f!r}")
+            cols.append(index)
+        elif f in labels:
+            cols.append(labels.index(f))
+        else:
+            raise ValueError(f"families: {f!r} is not one of {labels}")
+    return cols
 
 
 def family_to_config(spec):
@@ -468,12 +502,19 @@ class LatticeStructure:
             mask = np.ones(n, dtype=bool)
             for key, rng in which.items():
                 a = {"i": 0, "j": 1, "k": 2}.get(str(key).lower())
-                if a is None:
-                    raise ValueError("cells: index ranges i, j, k")
-                lo, hi = (int(v) for v in rng)
+                ends = [as_integer(v, f"cells.{key}") for v in rng] if is_list(rng) else []
+                if a is None or len(ends) != 2:
+                    raise ValueError(
+                        f"cells: index ranges of i, j, k ({{i: [0, 1]}}), got {which!r}"
+                    )
+                lo, hi = ends
                 mask &= (ijk[:, a] >= lo) & (ijk[:, a] <= hi)
         else:
-            arr = np.asarray(which)
+            arr = np.empty(0, dtype=object)
+            with contextlib.suppress(ValueError):  # (lists of several lengths)
+                arr = np.asarray(which)
+            if arr.dtype.kind not in "biuf":
+                raise ValueError(f"cells: their mask, their indices or a box, got {which!r}")
             if arr.dtype == bool:
                 mask = arr.reshape(-1)
             elif arr.shape == (2, 3) and arr.dtype.kind == "f":
@@ -481,7 +522,8 @@ class LatticeStructure:
                 mask = np.all((c >= arr[0]) & (c <= arr[1]), axis=1)
             else:
                 mask = np.zeros(n, dtype=bool)
-                idx = arr.astype(np.int64).reshape(-1)
+                idx = [as_integer(v, "cells") for v in arr.reshape(-1).tolist()]
+                idx = np.array(idx, dtype=np.int64)
                 if np.any((idx < 0) | (idx >= n)):
                     raise ValueError(f"cells: indices from 0 to {n - 1}")
                 mask[idx] = True
@@ -513,27 +555,11 @@ class LatticeStructure:
             return out._noted({"random_radii": {"cv": float(cv)}})
         if low is None or high is None or not 0 < float(low) <= float(high) < np.inf:
             raise ValueError("random_radii: 0 < low <= high, or cv")
-        cols = self._family_columns(families)
+        cols = family_columns(self.families, families)
         draw = rng.uniform(float(low), float(high), size=(self.n_cells, len(cols)))
         out.cell_radii = self.cell_radii.copy()
         out.cell_radii[:, cols] = draw
         return out._noted({"random_radii": {"low": float(low), "high": float(high)}})
-
-    def _family_columns(self, families) -> list[int]:
-        if families is None:
-            return list(range(self.n_families))
-        labels = [family_label(f) for f in self.families]
-        cols = []
-        for f in (families,) if isinstance(families, (str, int)) else families:
-            if isinstance(f, (int, np.integer)):
-                if not 0 <= int(f) < self.n_families:
-                    raise ValueError(f"families: indices from 0 to {self.n_families - 1}")
-                cols.append(int(f))
-            elif f in labels:
-                cols.append(labels.index(f))
-            else:
-                raise ValueError(f"families: {f!r} is not one of {labels}")
-        return cols
 
     def boundary_nodes(self, tol: float | None = None) -> np.ndarray:
         """The nodes on the outer faces of the grid of the cells (reference positions)."""
@@ -673,7 +699,8 @@ class LatticeStructure:
         if params.get("axis") is not None:
             params["axis"] = axis_index(params["axis"])
         domain = Domain(size=tuple(upper - lower), origin=tuple(lower), periodic=False)
-        fit = bool(params.pop("fit", True))
+        fit = params.pop("fit", None)
+        fit = True if fit is None else as_switch(fit, "trimmed.fit")
         if shape == "mesh":
             from morphogen.mesh.distance import fitted, read_surface
             from morphogen.mesh.surface import SurfaceMesh
@@ -693,12 +720,9 @@ class LatticeStructure:
         )
         if shape == "tube":
             params.setdefault("inner_radius", 0.5 * params["radius"])
-        unknown = sorted(
-            set(params) - {"axis", "radius", "inner_radius", "center", "surface", "resolution"}
-        )
-        if unknown:
-            raise ValueError(f"trimmed: unknown parameters {unknown}")
-        part = PartStructure(domain, None, shape, **params)
+        known = ("axis", "radius", "inner_radius", "center", "surface", "resolution")
+        check_keys("trimmed", params, known)
+        part = PartStructure(domain, None, shape, **read_numbers("trimmed", params, PartStructure))
         return part.shape_distance
 
     def largest_component(self) -> LatticeStructure:
@@ -886,7 +910,6 @@ def lattice_structure(
     if not fams:
         raise ValueError("families: at least one")
     grads = gradients_of(gradients)
-    labels = [family_label(f) for f in fams]
     # the widths of the cells
     edges = []
     for ax in range(3):
@@ -916,15 +939,7 @@ def lattice_structure(
         if g.property == "material":
             cell_material = np.rint(f).astype(np.int64)
             continue
-        cols = (
-            range(len(fams))
-            if g.families is None
-            else [
-                (int(x) if isinstance(x, (int, np.integer)) else labels.index(x))
-                for x in g.families
-            ]
-        )
-        for c in cols:
+        for c in family_columns(fams, g.families):
             cell_radii[:, c] *= f
     if materials and int(cell_material.max()) >= len(materials):
         raise ValueError(f"material: indices below the {len(materials)} materials")
@@ -1000,10 +1015,15 @@ def cylindrical(
     check_positive(radius, "radius")
     if closed is None:
         closed = abs(float(angle) - 360.0) < 1e-12
+    ends = {name: None if corner is None else as_numbers(corner, f"cylindrical.{name}")
+            for name, corner in (("lower", lower), ("upper", upper))}  # fmt: skip
+    for name, corner in ends.items():
+        if corner is not None and not (corner.shape == (3,) and np.all(np.isfinite(corner))):
+            raise ValueError(f"cylindrical.{name}: a corner of the block, three coordinates")
 
     def function(p):
-        lo = p.min(axis=0) if lower is None else np.asarray(lower, dtype=float)
-        hi = p.max(axis=0) if upper is None else np.asarray(upper, dtype=float)
+        lo = p.min(axis=0) if ends["lower"] is None else ends["lower"]
+        hi = p.max(axis=0) if ends["upper"] is None else ends["upper"]
         span = max(hi[a] - lo[a], 1e-300)
         theta = math.radians(float(angle)) * (p[:, a] - lo[a]) / span
         rho = float(radius) + (p[:, b] - lo[b])

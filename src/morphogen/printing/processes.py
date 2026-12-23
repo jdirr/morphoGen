@@ -41,7 +41,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from morphogen._utils import as_number, as_numbers, read_yaml
+from morphogen._utils import as_number, as_numbers, as_switch, check_keys, read_yaml
 from morphogen.library.units import quantity
 from morphogen.units import UNITS, length_unit  # noqa: F401 (UNITS: its name here)
 
@@ -50,6 +50,9 @@ DATA = Path(__file__).with_name("data") / "processes.yaml"
 #: The limits that are lengths (metres in a process, the unit of a part in reports).
 LENGTHS = ("layer", "min_wall", "min_strut", "min_hole", "drain", "bridge", "gap", "spot",
            "hatch")  # fmt: skip
+#: What a process limits, and what it needs (its other fields say what it is).
+SETTINGS = (*LENGTHS, "overhang", "strut_overhang", "slenderness", "build_volume", "supports",
+            "trapped", "carrier")  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -98,12 +101,9 @@ class Process:
     def replace(self, unit: str = "m", **changes) -> Process:
         """The process with other values: lengths with their units (``"0.3 mm"``), or
         numbers in ``unit``; the overhang in degrees; the build volume, three lengths."""
-        values = {}
-        for key, value in changes.items():
-            if key not in {f.name for f in dataclasses.fields(self)}:
-                raise ValueError(f"process: unknown limit {key!r}")
-            values[key] = _value(key, value, length_unit(unit))
-        return dataclasses.replace(self, **values)
+        check_keys("process", changes, self.__dataclass_fields__)
+        scale = length_unit(unit)
+        return dataclasses.replace(self, **{k: _value(k, v, scale) for k, v in changes.items()})
 
     def to_dict(self, unit: str = "m") -> dict:
         """The process as a mapping, its lengths in ``unit``."""
@@ -155,19 +155,14 @@ def _value(key: str, value, scale: float = 1.0):
     if key == "slenderness":
         return as_number(value, name)
     if key == "supports":
-        if not isinstance(value, bool):
-            raise ValueError("process: supports is true or false")
-        return value
+        return as_switch(value, name)
     if key in ("aliases", "sources"):
         return tuple(str(v) for v in value)
     return str(value)
 
 
 def _process(name: str, entry: dict) -> Process:
-    known = {f.name for f in dataclasses.fields(Process)}
-    unknown = sorted(set(entry) - known)
-    if unknown:
-        raise ValueError(f"process {name}: unknown keys {unknown}")
+    check_keys(f"process {name}", entry, Process.__dataclass_fields__)
     values = {k: _value(k, v) for k, v in entry.items()}
     return Process(name=name, **values)
 

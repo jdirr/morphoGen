@@ -20,12 +20,12 @@ def material_spec(args) -> dict:
     behaviours and the files of materials relative to it) and ``--material`` (on the
     command line), with the ``--units`` of the values of the library of materials and the
     files of materials of ``--material-library``."""
-    from morphogen.config._files import _mfront_paths
+    from morphogen.homogenization.materials import files_from
 
     spec = {}
     if args.materials:
         loaded = read_section(args.materials, "materials")
-        spec.update(_mfront_paths(loaded, Path(args.materials).parent))
+        spec.update(files_from(loaded, Path(args.materials).parent))
     for text in args.material or []:
         phase, value = parse_material(text)
         spec[phase] = value

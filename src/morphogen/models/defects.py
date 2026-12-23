@@ -43,7 +43,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_numbers, check_positive, read_numbers, unit_vector
+from morphogen._utils import as_numbers, check_keys, check_positive, read_numbers, unit_vector
 from morphogen.distributions import Constant, Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
@@ -113,9 +113,7 @@ class Population:
             if kind in ("pores", "precipitates")
             else {"fraction", "thickness", "normal", "angle"}
         )
-        unknown = sorted(set(cfg) - allowed)
-        if unknown:
-            raise ValueError(f"{name}: unknown keys {unknown} for {kind}")
+        check_keys(f"{name} ({kind})", cfg, allowed)
         if "diameter" in cfg:
             cfg["diameter"] = distribution_from_config(cfg["diameter"], f"{name}.diameter")
         if "normal" in cfg and cfg["normal"] is not None:

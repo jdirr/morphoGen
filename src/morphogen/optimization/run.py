@@ -70,13 +70,15 @@ from morphogen.config._checks import (
     _check_keys,
     _file,
     _float,
+    _folder,
     _list_of,
     _mapping,
+    _name,
     _natural,
     _numbers,
     _seed,
 )
-from morphogen.config._files import _read_source
+from morphogen.config._files import _model_paths, _read_source
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
 from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density
@@ -192,6 +194,7 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
     try:
         mat = Material.from_config(material) if material is not None else None
         if design == "intensity":
+            opt["model"] = _model_paths(opt.get("model"), base)
             validation, optimization = _intensity(opt, grid, seed, mat, micro)
         elif design == "units":
             if micro is None:
@@ -235,12 +238,12 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         "outputs", out, {"directory", "name", "image", "density", "geometry", "check_refinement"}
     )
     check = _natural("outputs.check_refinement", out.get("check_refinement", 2))
-    directory = _file("outputs.directory", out.get("directory", "morphogen_optimization"), base)
+    directory = _folder(out, "morphogen_optimization", base)
     return OptimizationConfig(
         optimization=optimization,
         seed=seed,
         directory=directory,
-        name=str(out.get("name", "cell")),
+        name=_name(out, "cell"),
         image=_list_of("outputs.image", out.get("image"), IMAGE_FORMATS),
         density=_list_of("outputs.density", out.get("density"), IMAGE_FORMATS),
         geometry=_list_of("outputs.geometry", out.get("geometry"), ("json",)),

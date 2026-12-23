@@ -69,8 +69,8 @@ from morphogen.config import ConfigError
 from morphogen.config._checks import (
     _array,
     _check_keys,
-    _file,
     _float,
+    _folder,
     _integer,
     _items,
     _limit,
@@ -79,6 +79,8 @@ from morphogen.config._checks import (
     _numbers,
     _optional,
     _seed,
+    _switch,
+    _values,
 )
 from morphogen.config._files import _read_source
 from morphogen.laser.design import (
@@ -199,7 +201,7 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
     seed = _seed(data) or 0
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, OUTPUTS)
-    directory = _file("outputs.directory", out.get("directory", "morphogen_laser"), base)
+    directory = _folder(out, "morphogen_laser", base)
     return LaserConfig(
         case=case,
         compare=compare,
@@ -207,9 +209,9 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         seed=seed,
         cellular=cel,
         directory=directory,
-        figures=bool(out.get("figures", True)),
-        fields=_list_of("outputs.fields", out.get("fields", "vti") or [], ("vti", "vtk", "npz")),
-        gcode=bool(out.get("gcode", True)),
+        figures=_switch("outputs.figures", out, True),
+        fields=_list_of("outputs.fields", out.get("fields"), ("vti", "vtk", "npz"), "vti"),
+        gcode=_switch("outputs.gcode", out, True),
         resolution=_float("outputs.resolution", out.get("resolution", 0.05)),
         source=data,
     )
@@ -239,7 +241,7 @@ def _checked_optimization(opt: dict, case: SheetCase) -> dict:
         alone = ((f".{name}", _refusal(case, {name: value})) for name, value in inside.items())
         name, error = next((found for found in alone if found[1] is not None), ("", error))
         raise ConfigError(f"optimization.parameters{name}: {error}")
-    opt["options"] = options = _mapping("optimization.options", opt.get("options"))
+    opt["options"] = options = _values(_mapping("optimization.options", opt.get("options")))
     for key in ("levels", "initial", "penalty"):  # (of `optimize` itself, also taken there)
         if key in options and key not in opt:
             opt[key] = options.pop(key)
@@ -258,8 +260,11 @@ def _checked_optimization(opt: dict, case: SheetCase) -> dict:
     _check_keys(f"optimization.options (of {method})", options, set(known))
     kinds = {int: _integer, as_limit: _limit, float: _float, list: _array}
     for name, value in options.items():
-        if known[name] in kinds and value is not None:
-            options[name] = kinds[known[name]](f"optimization.options.{name}", value)
+        where = f"optimization.options.{name}"
+        if known[name] is bool:
+            options[name] = _switch(where, options)
+        elif known[name] in kinds:
+            options[name] = kinds[known[name]](where, value)
     objective = opt.get("objective", "strength_ductility")
     limits, target = (_mapping(f"optimization.{k}", opt.get(k)) for k in ("constraints", "target"))
     try:
@@ -282,6 +287,8 @@ def _checked_cellular(cel: dict, case: SheetCase) -> dict:
     """The section ``cellular``, its numbers read: the cells, their phases and their symmetry
     are made once, as the design makes them."""
     _check_keys("cellular", cel, CELLULAR)
+    kept = ("min_width", "fracture_radius")  # (null, 0: any width; the radius of each point)
+    cel = {key: value for key, value in cel.items() if value is not None or key in kept}
     method = cel.get("method", "exchange")
     if method not in CELL_METHODS:
         raise ConfigError(f"cellular.method: one of {CELL_METHODS}")
@@ -297,10 +304,11 @@ def _checked_cellular(cel: dict, case: SheetCase) -> dict:
         for key in keys:
             if values.get(key) is not None:
                 values[key] = read(f"{section}.{key}", values[key])
-            elif key != "min_width":  # (its default; null, 0: any width)
+            elif key != "min_width":  # (its default)
                 values.pop(key, None)
-    if cel.get("fracture_radius"):  # (null, 0: that of each point)
+    if cel.get("fracture_radius"):
         cel["fracture_radius"] = _float("cellular.fracture_radius", cel["fracture_radius"])
+    cel["realize"] = _switch("cellular.realize", cel, True)
     cel["start"] = start
     cel["symmetry"] = _items("cellular.symmetry", cel.get("symmetry") or [])
     try:
@@ -361,7 +369,7 @@ def case_from_config(sec: dict) -> SheetCase:
         bottom=bottom,
         configuration=configuration,
         treatment=sec.get("treatment", "hardening"),
-        alloying=sec.get("alloying"),
+        alloying=_optional("laser_sheet.alloying", sec.get("alloying")),
         layers=_integer("laser_sheet.layers", sec.get("layers", 4)),
         pattern=pattern or {"kind": "straight", "count": 1},
         pause=_float("laser_sheet.laser.pause", laser.get("pause", 30.0)),

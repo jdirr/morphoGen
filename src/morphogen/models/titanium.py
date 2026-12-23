@@ -125,7 +125,7 @@ class Titanium(Model):
         if self.habit is not None:
             from morphogen.models.particles import family_directions
 
-            family_directions(self.habit)
+            family_directions(self.habit, "habit")
 
     def constituents(self) -> list[Constituent]:
         kind = self.microstructure

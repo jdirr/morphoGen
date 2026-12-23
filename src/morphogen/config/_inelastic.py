@@ -17,6 +17,8 @@ from morphogen.config._checks import (
     _integer,
     _natural,
     _positive_int,
+    _switch,
+    _values,
 )
 from morphogen.homogenization.apparent import (
     CONTACT_OPTIONS,
@@ -179,7 +181,8 @@ def _ntfa(raw, paths, base: Path | None) -> dict:
         }  # fmt: skip
     else:
         modes = _positive_int("homogenization.ntfa.modes", modes)
-    out = {"training": training, "modes": modes, "full_field": bool(raw.get("full_field", False))}
+    full_field = _switch("homogenization.ntfa.full_field", raw)
+    out = {"training": training, "modes": modes, "full_field": full_field}
     if raw.get("save"):
         save = Path(str(raw["save"]))
         out["save"] = str(save if base is None or save.is_absolute() else base / save)
@@ -210,7 +213,7 @@ def _microdamage(name: str, value) -> dict:
     if not isinstance(value, dict):
         raise ConfigError(f"{name}: a mapping (tolerance, passes, acceleration)")
     _check_keys(name, value, {"tolerance", "passes", "acceleration"}, set())
-    out = {}
+    value, out = _values(value), {}
     if "tolerance" in value:
         out["tolerance"] = _float(f"{name}.tolerance", value["tolerance"])
         if not 0.0 < out["tolerance"] < 1.0:
@@ -218,9 +221,7 @@ def _microdamage(name: str, value) -> dict:
     if "passes" in value:
         out["passes"] = _positive_int(f"{name}.passes", value["passes"])
     if "acceleration" in value:
-        if not isinstance(value["acceleration"], bool):
-            raise ConfigError(f"{name}.acceleration: true or false")
-        out["acceleration"] = value["acceleration"]
+        out["acceleration"] = _switch(f"{name}.acceleration", value)
     return out
 
 
@@ -293,7 +294,7 @@ def _interface_law(name: str, value, extra=()) -> dict:
     required = {"bilinear": ("normal_strength", "mode_I"), "exponential": pair,
                 "xu_needleman": pair, "trapezoidal": pair, "yang_thouless": pair,
                 "camacho_ortiz": pair}  # fmt: skip
-    missing = [key for key in required.get(law, ()) if key not in value]
+    missing = [key for key in required.get(law, ()) if value.get(key) is None]
     if missing:
         raise ConfigError(f"{name}: the law {law!r} needs {missing}")
     out = {"law": law}

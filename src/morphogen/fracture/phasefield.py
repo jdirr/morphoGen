@@ -63,7 +63,7 @@ import numpy as np
 
 from morphogen import stopping
 from morphogen._jit import njit, prange
-from morphogen._utils import as_integer, as_number
+from morphogen._utils import as_integer, as_number, read_options
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import _alone_when_crowded
 from morphogen.homogenization.anderson import Anderson
@@ -161,10 +161,7 @@ class PhaseField:
             return spec
         if not isinstance(spec, dict):
             raise ValueError("phase field: a mapping (toughness, length, model, split)")
-        unknown = sorted(set(spec) - set(cls.__dataclass_fields__))
-        if unknown:
-            raise ValueError(f"phase field: unknown keys {unknown}")
-        return cls(**spec)
+        return cls(**read_options("phase field", spec, cls))
 
     def of(self, phase: int) -> float | None:
         """The toughness of a phase (None: it does not break)."""

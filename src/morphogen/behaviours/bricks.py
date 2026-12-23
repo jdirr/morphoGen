@@ -40,7 +40,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers, read_options
+from morphogen._utils import as_number, as_numbers, check_keys, is_list, read_options
 from morphogen.behaviours import engine as eng
 
 # -- elasticities ----------------------------------------------------------------------
@@ -822,20 +822,21 @@ def mechanism_from_config(spec) -> Mechanism:
         return spec
     if not isinstance(spec, dict):
         raise ValueError(f"mechanism: a mapping, got {spec!r}")
-    allowed = {"yield", "criterion", "flow", "isotropic", "kinematic"}
-    unknown = set(spec) - allowed
-    if unknown:
-        raise ValueError(f"mechanism: unknown keys {sorted(unknown)}; allowed {sorted(allowed)}")
-    iso = spec.get("isotropic") or []
-    kin = spec.get("kinematic") or []
-    iso = [iso] if isinstance(iso, (str, dict)) else iso
-    kin = [kin] if isinstance(kin, (str, dict)) else kin
+    check_keys("mechanism", spec, {"yield", "criterion", "flow", "isotropic", "kinematic"})
+
+    def terms(kind: str) -> list:  # (one alone is a list of one)
+        given = spec.get(kind) or []
+        given = [given] if isinstance(given, (str, dict)) else given
+        if not is_list(given):
+            raise ValueError(f"mechanism.{kind}: a hardening, or a list of them, got {given!r}")
+        return given
+
     return Mechanism(
         yield_stress=_number(spec, "yield", "mechanism", 0.0),
         criterion=_brick_from_config(spec.get("criterion", "mises"), CRITERIA, "criterion"),
         flow=_brick_from_config(spec.get("flow", "plastic"), FLOWS, "flow"),
-        isotropic=tuple(_brick_from_config(t, ISOTROPIC, "isotropic") for t in iso),
-        kinematic=tuple(_brick_from_config(t, KINEMATIC, "kinematic") for t in kin),
+        isotropic=tuple(_brick_from_config(t, ISOTROPIC, "isotropic") for t in terms("isotropic")),
+        kinematic=tuple(_brick_from_config(t, KINEMATIC, "kinematic") for t in terms("kinematic")),
     )
 
 
@@ -872,10 +873,7 @@ def _branch_from_config(spec):
             raise ValueError(f"dashpot: viscosity and poisson, got {sorted(d)}")
         nu = None if d.get("poisson") is None else _number(d, "poisson", "dashpot")
         return Dashpot(_number(d, "viscosity", "dashpot"), nu)
-    allowed = {"elasticity", "mechanisms", "kelvin"}
-    unknown = set(spec) - allowed
-    if unknown:
-        raise ValueError(f"branch: unknown keys {sorted(unknown)}; allowed {sorted(allowed)}")
+    check_keys("branch", spec, {"elasticity", "mechanisms", "kelvin"})
     if "elasticity" not in spec:
         raise ValueError("branch: an elasticity (a chain) or a dashpot")
     return Chain(
@@ -962,12 +960,11 @@ class Behaviour:
         if "rheology" in spec:
             from morphogen.behaviours.rheology import behaviour
 
-            extra = set(spec) - {"rheology", "poisson", "expansion", "name"}
-            if extra:
-                raise ValueError(f"bricks: with a rheology, unknown keys {sorted(extra)}")
+            check_keys("bricks (with a rheology)", spec,
+                       {"rheology", "poisson", "expansion", "name"})  # fmt: skip
             out = behaviour(spec["rheology"], poisson=_number(spec, "poisson", "bricks", 0.3))
             return replace(out, expansion=_number(spec, "expansion", "bricks", 0.0),
-                           name=str(spec.get("name", out.name)))  # fmt: skip
+                           name=str(spec.get("name") or out.name))  # fmt: skip
         expansion = _number(spec, "expansion", "bricks", 0.0)
         spec.pop("expansion", None)
         name = str(spec.pop("name", ""))

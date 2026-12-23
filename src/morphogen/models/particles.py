@@ -897,14 +897,14 @@ def shape_spec(
     return ShapeSpec(name, K.POLYHEDRON, (*stretch, 0.0), name)
 
 
-def family_directions(family: str) -> np.ndarray:
+def family_directions(family: str, name: str = "family") -> np.ndarray:
     """The unit directions of a family of planes or directions of a cubic crystal (``"{111}"``,
     ``"<100>"``, ``"{112}"``...), one of each pair of opposite ones: the normals of the
     variants of a habit plane, the axes of the variants of needles (3 for {100}, 6 for {110},
-    4 for {111}, 12 for {112})."""
+    4 for {111}, 12 for {112}); ``name``: that of the option that gives it, for its message."""
     text = str(family).strip()
     if len(text) < 3 or text[0] not in "{<" or text[-1] not in "}>":
-        raise ValueError(f"family: '{{hkl}}' or '<uvw>' of a cubic crystal, got {family!r}")
+        raise ValueError(f"{name}: '{{hkl}}' or '<uvw>' of a cubic crystal, got {family!r}")
     body = text[1:-1].replace(",", " ").split()
     digits = (
         [int(x) for x in body]
@@ -914,7 +914,7 @@ def family_directions(family: str) -> np.ndarray:
         else None
     )
     if digits is None or not any(digits):
-        raise ValueError(f"family: three indices, e.g. {{111}} or <1 1 0>, got {family!r}")
+        raise ValueError(f"{name}: three indices, e.g. {{111}} or <1 1 0>, got {family!r}")
     out: list[np.ndarray] = []
     for v in _all_permutations([tuple(abs(x) for x in digits)]):
         u = np.asarray(v, dtype=float)

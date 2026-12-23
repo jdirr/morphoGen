@@ -33,13 +33,22 @@ sample``.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import as_number, as_numbers, as_tensor, check_positive
+from morphogen._utils import (
+    as_name,
+    as_number,
+    as_numbers,
+    as_tensor,
+    check_keys,
+    check_positive,
+)
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.porous import PorousPlasticity
@@ -194,9 +203,13 @@ def _index(value):
     """A complex refractive index ``n + i k``: a number, a pair ``(n, k)`` (the form of
     the configurations), or one of them per wavelength; kept as a complex number or a
     tuple of them."""
-    a = np.asarray(value)
+    a = np.empty(0, dtype=bool)
+    if not (isinstance(value, (list, tuple)) and any(isinstance(v, bool) for v in value)):
+        with contextlib.suppress(ValueError):  # (lists of several lengths)
+            a = np.asarray(value)
     if a.dtype.kind not in "iufc":
-        raise ValueError("refractive_index: n, (n, k), or a list of them per wavelength")
+        raise ValueError("refractive_index: n, (n, k), or a list of them per wavelength, "
+                         f"got {value!r}")  # fmt: skip
     if not np.iscomplexobj(a):
         if a.ndim == 2 and a.shape[1] == 2:  # pairs (n, k) per wavelength
             a = a[:, 0] + 1j * a[:, 1]
@@ -965,11 +978,11 @@ class Material:
                     "beside it: conductivity, density"
                 )
             options = spec["zmat"]
-            options = {"file": options} if isinstance(options, str) else dict(options)
-            known = {"file", "behaviour", "name", "native", "directory", "porosity"}
-            unknown = sorted(set(options) - known)
-            if unknown or "file" not in options:
-                raise ValueError("zmat: a path, or {file, behaviour, name, native, porosity}")
+            options = dict(options) if isinstance(options, dict) else {"file": as_name(options)}
+            check_keys("zmat", options, ("file", "behaviour", "name", "native", "directory",
+                                         "porosity"))  # fmt: skip
+            if not options.get("file"):
+                raise ValueError("zmat: the file of the material (a path, or {file: ...})")
             base = zmat_material(options.pop("file"), **options)
             values = {k: as_number(spec[k], k) for k in ("conductivity", "density") if k in spec}
             return dataclasses.replace(base, **values) if values else base
@@ -1026,11 +1039,7 @@ class Material:
             *TRANSPORT.values(),
         }
         crystal = {"cubic", "hexagonal", "stiffness"}
-        unknown = sorted(set(spec) - allowed - crystal)
-        if unknown:
-            raise ValueError(
-                f"material: unknown keys {unknown}; allowed: {sorted(allowed | crystal)}"
-            )
+        check_keys("material", spec, allowed | crystal)
         conductivity = spec.get("conductivity")
         kinds = [k for k in crystal if k in spec]
         if kinds:
@@ -1115,6 +1124,35 @@ def _without_value(spec: dict) -> list[str]:
     return out
 
 
+#: The files that a law of a material names: their keys in the mapping of the law
+_FILES = {"mfront": ("source", "library"), "zmat": ("file", "directory"), "learned": ("model",)}
+
+
+def files_from(materials, base):
+    """The ``materials`` of a configuration (phase -> material) with the files that they name
+    (the ``libraries`` of materials, the source or the library of an MFront behaviour, the file
+    of Z-mat, that of a learned law) taken from the folder ``base``."""
+    if not isinstance(materials, dict):
+        return materials
+
+    def found(name):
+        text = as_name(name)
+        return str(Path(base) / Path(text).expanduser()) if text else name
+
+    out = {}
+    for key, spec in materials.items():
+        if key == "libraries":
+            spec = [found(v) for v in spec] if isinstance(spec, (list, tuple)) else found(spec)
+        elif isinstance(spec, dict) and any(spec.get(law) is not None for law in _FILES):
+            spec = dict(spec)
+            for law in _FILES.keys() & spec.keys():
+                given = spec[law]
+                spec[law] = found(given) if not isinstance(given, dict) else {
+                    k: found(v) if k in _FILES[law] else v for k, v in given.items()}  # fmt: skip
+        out[key] = spec
+    return out
+
+
 def materials_from_config(spec, *, units=None, library=None) -> dict[int, Material]:
     """Phase -> material mapping from a configuration mapping (keys may be strings): each
     material as :meth:`Material.from_config` reads it, the materials of the library
@@ -1135,7 +1173,7 @@ def materials_from_config(spec, *, units=None, library=None) -> dict[int, Materi
         chosen = lib.Units.parse(units if units is not None else options.get("units"))
         found = lib.options_library(options, library)
     except ValueError as exc:
-        raise ValueError(f"materials.{exc}" if str(exc).startswith(("units", "library"))
+        raise ValueError(f"materials.{exc}" if str(exc).startswith(("units", "librar"))
                          else f"materials: {exc}") from None  # fmt: skip
     out = {}
     for key in phases:

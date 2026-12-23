@@ -63,7 +63,7 @@ import scipy.sparse as sp
 
 from morphogen import stopping
 from morphogen._sparse import spd_lu
-from morphogen._utils import as_number
+from morphogen._utils import as_number, check_keys
 
 log = logging.getLogger("morphogen")
 
@@ -215,10 +215,7 @@ class CohesiveSolid:
             return spec
         if not isinstance(spec, dict):
             raise ValueError("solid: a mapping of young, poisson, toughness, strength, length...")
-        known = set(cls.__dataclass_fields__)
-        unknown = set(spec) - known
-        if unknown:
-            raise ValueError(f"solid: unknown keys {sorted(unknown)} (known: {sorted(known)})")
+        check_keys("solid", spec, cls.__dataclass_fields__)
         return cls(**{k: (v if k == "plane" else as_number(v, k)) for k, v in spec.items()})
 
     @property

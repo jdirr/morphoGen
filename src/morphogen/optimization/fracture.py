@@ -619,14 +619,17 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     from morphogen.config import ConfigError
     from morphogen.config._checks import (
         _check_keys,
-        _file,
         _float,
         _floats,
+        _folder,
         _integer,
         _list_of,
         _mapping,
+        _name,
         _numbers,
         _optional,
+        _switch,
+        _values,
     )
     from morphogen.config._files import _read_source
     from morphogen.fracture.directions import fracture_rose
@@ -640,6 +643,7 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     )
     spec = _mapping("fracture_design", data["fracture_design"])
     _check_keys("fracture_design", spec, FRACTURE_SETTINGS, {"grid"})
+    spec = _values(spec)
     try:
         grid = np.asarray(spec.pop("grid"), dtype=float)
     except (TypeError, ValueError):
@@ -663,11 +667,10 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
         if "directions" in certify:
             angles = _floats("fracture_design.certify.directions", certify["directions"])
             certify["directions"] = angles
-    motifs = bool(spec.pop("motifs", False))
-    checkpoint = spec.pop("checkpoint", False)
-    if not isinstance(checkpoint, bool):
-        raise ConfigError("fracture_design.checkpoint: true or false")
-    if "local_volume" in spec and spec["local_volume"] is not None:
+    motifs = _switch("fracture_design.motifs", spec)
+    checkpoint = _switch("fracture_design.checkpoint", spec)
+    spec = {k: v for k, v in spec.items() if k not in ("motifs", "checkpoint")}
+    if "local_volume" in spec:
         spec["local_volume"] = tuple(_floats("fracture_design.local_volume", spec["local_volume"]))
         if len(spec["local_volume"]) != 2:
             raise ConfigError("fracture_design.local_volume: [radius in pixels, minimum fraction]")
@@ -680,11 +683,10 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     path = _numbers("fracture_design.path", path, optimize_fracture)
     settings = dict(shape=tuple(int(n) for n in grid), **spec, **path)
     for key, kind in (("solid", CohesiveSolid), ("disorder", Disorder)):
-        value = settings.get(key)
-        if key not in settings or (key == "disorder" and (value is None or value is False)):
+        if key not in settings or (key == "disorder" and settings[key] is False):  # (none)
             continue
         try:
-            settings[key] = kind.from_config(value)
+            settings[key] = kind.from_config(settings[key])
         except (TypeError, ValueError) as exc:
             raise ConfigError(f"fracture_design.{key}: {exc}") from None
     objective = settings.get("objective", "work")
@@ -699,8 +701,8 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     jobs = _positive_int("jobs", data.get("jobs", 1))
     out = _mapping("outputs", data.get("outputs"))
     _check_keys("outputs", out, {"directory", "name", "image", "density"})
-    directory = _file("outputs.directory", out.get("directory", "morphogen_fracture_design"), base)
-    name = str(out.get("name", "cell"))
+    directory = _folder(out, "morphogen_fracture_design", base)
+    name = _name(out, "cell")
     if checkpoint:  # a run stopped goes on from its state when started again
         settings.update(checkpoint=directory / f"{name}_checkpoint.npz", resume=True)
     return FractureDesignConfig(

@@ -547,7 +547,7 @@ def test_the_method_levels_in_runs(tmp_path):
                                                                   rel=1e-6)  # fmt: skip
     assert float(row["levels.buckling.yield_factor"]) == pytest.approx(found.yield_factor)
     # as the page of the configuration writes them: null for the default
-    written = {"shape": 32, "depth": None, "buckling": False}
+    written = {"shape": 32, "depth": None, "buckling": False, "yield_stress": None}
     options = {**spec["homogenization"], "levels": written}
     levels = load_config({**spec, "homogenization": options}).homogenization.levels
     assert levels["shape"] == 32 and levels.get("depth") is None

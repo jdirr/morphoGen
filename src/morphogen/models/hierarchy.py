@@ -74,7 +74,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import as_integer, as_number, as_numbers
+from morphogen._utils import as_integer, as_number, as_numbers, check_keys, is_list
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import raster
@@ -870,7 +870,7 @@ class Hierarchy(Model):
         for name in ("cells", "scales", "frames", "fills", "pores"):
             value = out.get(name)
             if value is not None and (isinstance(value, (str, int, float)) or (
-                    name != "cells" and np.ndim(value) == 0)):  # fmt: skip
+                    name != "cells" and not is_list(value))):  # fmt: skip
                 out[name] = (value,)
         return out
 
@@ -898,7 +898,7 @@ class Hierarchy(Model):
             if frame not in FRAMES:
                 raise ValueError(f"frames: each one of {FRAMES}, got {frame!r}")
         for scale in self.scales or ():
-            if not (math.isfinite(scale) and scale > 0):
+            if not 0 < as_number(scale, "scales") < math.inf:
                 raise ValueError(f"scales: positive values, got {scale!r}")
         for phase in tuple(self.fills or ()) + tuple(self.pores or ()):
             if not 0 <= phase <= 255:
@@ -949,10 +949,9 @@ class Hierarchy(Model):
             if not isinstance(spec, dict) or "model" not in spec or "fill" not in spec:
                 raise ValueError(f"branches[{i}]: a mapping with a 'model' and the 'fill' "
                                  "phase that it fills")  # fmt: skip
-            unknown = sorted(set(spec) - {"model", "fill", "level", "scale", "cell", "frame",
-                                          "pores", "phases"})  # fmt: skip
-            if unknown:
-                raise ValueError(f"branches[{i}]: unknown keys {unknown}")
+            check_keys(f"branches[{i}]", spec,
+                       {"model", "fill", "level", "scale", "cell", "frame", "pores",
+                        "phases"})  # fmt: skip
             at = as_integer(spec.get("level", 0), f"branches[{i}].level")
             fill = as_integer(spec["fill"], f"branches[{i}].fill")
             if not 0 <= at <= len(chain):

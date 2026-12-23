@@ -101,7 +101,7 @@ class TileAssembly(Model):
             raise ValueError("pipe_radius: in (0, 0.5)")
         check_fraction(self.open_probability, "open_probability")
         if self.degrees is not None and any(
-            d != int(d) or not 0 <= d <= 2 * self.dimension for d in self.degrees
+            not d.is_integer() or not 0 <= d <= 2 * self.dimension for d in self.degrees
         ):
             raise ValueError(f"degrees: integers from 0 to {2 * self.dimension}")
         check_positive(self.smoothing, "smoothing", allow_zero=True)

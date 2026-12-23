@@ -3162,6 +3162,7 @@ morphogen.homogenization.materials.TRANSPORT
 morphogen.homogenization.materials.TRANSPORT_LAWS
 morphogen.homogenization.materials.any_oriented(materials)
 morphogen.homogenization.materials.bulk_shear(young, poisson)
+morphogen.homogenization.materials.files_from(materials, base)
 morphogen.homogenization.materials.isotropic_matrix(lam, mu)
 morphogen.homogenization.materials.lame(young, poisson)
 morphogen.homogenization.materials.material_table(phase, materials, physics, *, grains=None, orientations=None)
@@ -5677,6 +5678,7 @@ morphogen.lattices.optimization.RadiusOptimization.relative_density(self, x)
 morphogen.lattices.optimization.RadiusOptimization.run(self, x0=None, *, method='mma', maxiter=50, tol=0.001, move=0.2, callback=None)
 morphogen.lattices.optimization.SOLVERS
 morphogen.lattices.optimization.bernstein(t, degree)
+morphogen.lattices.optimization.displacements_of(structure, objective='compliance', *, where=None, component='z', output=None, output_component='x', sense='min', solver='frame')
 morphogen.lattices.optimization.optimize_radii(structure, conditions, material=None, **options)
 morphogen.lattices.optimization.parameterization(structure, kind='cell', *, families=None, axes='x', degree=2)
 morphogen.lattices.reduced.BOX_MARGIN
@@ -5720,8 +5722,10 @@ morphogen.lattices.roughness.Roughness.height(self, coefficients, s, theta, leng
 morphogen.lattices.roughness.rough_image(structure, roughness, *, shape=96, voxel_size=None, periodic=False, seed=0, field='phase')
 morphogen.lattices.roughness.rough_stiffness(structure, material, roughness, *, units=None, shape=96, seeds=(0,), tol=1e-06)
 morphogen.lattices.run.ANALYSIS
+morphogen.lattices.run.GRADED
 morphogen.lattices.run.LATTICE
 morphogen.lattices.run.LatticeConfig(structure, material, units, analysis, conditions, optimization, homogenization, directory, outputs, source=<factory>)
+morphogen.lattices.run.OBJECTIVE
 morphogen.lattices.run.OPTIMIZATION
 morphogen.lattices.run.OUTPUTS
 morphogen.lattices.run.SOLVERS
@@ -5729,7 +5733,7 @@ morphogen.lattices.run.SURROGATE
 morphogen.lattices.run.TOP
 morphogen.lattices.run.load_lattice_config(source, *, base_dir=None)
 morphogen.lattices.run.run_lattice(cfg, *, log=None, progress=None, figure=None)
-morphogen.lattices.run.structure_from_config(sec)
+morphogen.lattices.run.structure_from_config(sec, base=None)
 morphogen.lattices.structure.BISECTIONS
 morphogen.lattices.structure.LatticeStructure(nodes, reference, struts, family, sharing, scatter, cell_radii, cell_material, present, edges, families, materials=(), metadata=<factory>)
 morphogen.lattices.structure.LatticeStructure.beams_3mf(self)
@@ -5778,6 +5782,7 @@ morphogen.lattices.structure.TRIM_MODES
 morphogen.lattices.structure.TRIM_SHAPES
 morphogen.lattices.structure.coordinates(x=None, y=None, z=None)
 morphogen.lattices.structure.cylindrical(radius, *, around='x', radial='y', axis='z', lower=None, upper=None, angle=360.0, closed=None)
+morphogen.lattices.structure.family_columns(families, chosen)
 morphogen.lattices.structure.family_label(spec)
 morphogen.lattices.structure.family_spec(spec)
 morphogen.lattices.structure.family_to_config(spec)
@@ -8355,7 +8360,7 @@ morphogen.models.particles.bounding_radius(code, params, table=None, poly=None)
 morphogen.models.particles.compress(bodies, box, target_box, *, axes=(True, True, True), rng, sweeps, min_squeeze=1e-06, patience=200)
 morphogen.models.particles.crystal_axes(euler)
 morphogen.models.particles.ellipsoid_area(a, b, c)
-morphogen.models.particles.family_directions(family)
+morphogen.models.particles.family_directions(family, name='family')
 morphogen.models.particles.hull_planes(vertices)
 morphogen.models.particles.inner_radius(code, params, table=None, poly=None)
 morphogen.models.particles.matrix_quaternions(R)
@@ -10352,6 +10357,7 @@ morphogen.printing.processes.Process.lengths(self, unit='m')
 morphogen.printing.processes.Process.replace(self, unit='m', **changes)
 morphogen.printing.processes.Process.strut_angle
 morphogen.printing.processes.Process.to_dict(self, unit='m')
+morphogen.printing.processes.SETTINGS
 morphogen.printing.processes.get_process(name, unit='m', **changes)
 morphogen.printing.processes.list_processes()
 morphogen.printing.processes.load_processes(path=None)
@@ -10770,6 +10776,7 @@ morphogen.structures.run.OUTPUTS
 morphogen.structures.run.RUNS
 morphogen.structures.run.SECTION
 morphogen.structures.run.SOLVER
+morphogen.structures.run.STIFFNESS
 morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>, thermal=None)
 morphogen.structures.run.THERMAL
 morphogen.structures.run.TRANSIENT

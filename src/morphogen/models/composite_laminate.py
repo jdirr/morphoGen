@@ -23,7 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from morphogen._utils import as_integer, as_number
+from morphogen._utils import as_integer, as_number, check_keys
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
 from morphogen.seeding import SeedLike, make_rng
@@ -72,9 +72,7 @@ class CompositeLaminate(Model):
                 item = {"ply": item}
             if not isinstance(item, dict) or "ply" not in item:
                 raise ValueError(f"plies[{i}]: a mapping with its 'ply'")
-            unknown = set(item) - {"ply", "angle", "count"}
-            if unknown:
-                raise ValueError(f"plies[{i}]: unknown keys {sorted(unknown)}")
+            check_keys(f"plies[{i}]", item, {"ply", "angle", "count"})
             count = as_integer(item.get("count", 1), f"plies[{i}].count")
             if count < 1:
                 raise ValueError(f"plies[{i}].count: at least 1")
