@@ -1424,6 +1424,7 @@ def build_report(
     bound_values: dict | None = None,
     group_by: str | None = None,
     plate: bool = False,
+    computed: bool = False,
 ) -> rve.StudyReport:
     """RVE report of results tables (wide ``rows``; long ``fe_rows`` from homogenization),
     with the mean stiffness and compliance per volume of each boundary condition whose
@@ -1431,7 +1432,9 @@ def build_report(
     tensor likewise): all of them when ``properties`` is None, else those it names
     (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...). ``plate``: the
     windows are those of plates of a fixed thickness (``mesh.plate``), their volumes the
-    areas of their squares (the statistics in dimension 2)."""
+    areas of their squares (the statistics in dimension 2). ``computed``: the rows are those
+    of a study of these properties, and a measure that has no value in any of them is told and
+    left out, where a name that a table lacks is an error."""
     if not rows and not fe_rows:
         raise ValueError("no results to analyse")
     wanted = list(properties) if properties is not None else None
@@ -1466,10 +1469,12 @@ def build_report(
             ]
             # a measure by the columns that it gives (percolates_x... of connectivity)
             columns = dict.fromkeys(c for row in rows for c in row)
-            held = {p: columns_of(p, columns) or [p] for p in morph}
-            for p in [p for p in held if p in MEASURES and held[p] == [p] and p not in columns]:
-                log.warning("%s: no realization has a value of it", held.pop(p)[0])
-            morph = list(dict.fromkeys(c for names in held.values() for c in names))
+            held = {p: columns_of(p, columns) for p in morph}
+            if computed:
+                for p in [p for p, names in held.items() if not names and p in MEASURES]:
+                    log.warning("%s: no realization has a value of it", p)
+                    del held[p]
+            morph = list(dict.fromkeys(c for p, names in held.items() for c in names or [p]))
         if morph is None or morph:
             try:
                 wide = rve.series_from_rows(rows, properties=morph, group_by=group_by)
@@ -1493,7 +1498,8 @@ def write_report(
 ) -> rve.StudyReport:
     """Write rve_report.json/.md/.tex (and plots) of a study."""
     theory = _theory(cfg, cfg.domain) if cfg is not None else None
-    if properties is None and cfg is not None and cfg.rve is not None:
+    computed = properties is None and cfg is not None and cfg.rve is not None
+    if computed:
         properties = cfg.rve.properties
     report = build_report(
         rows,
@@ -1504,6 +1510,7 @@ def write_report(
         count=_counter(cfg.model) if cfg is not None else None,
         bound_values=_bounds(rows, cfg.homogenization if cfg is not None else None),
         plate=cfg is not None and cfg.mesh is not None and cfg.mesh.plate is not None,
+        computed=computed,
     )
     rve_report.write(report, outdir)
     return report

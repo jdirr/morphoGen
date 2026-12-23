@@ -9,6 +9,7 @@ import morphogen as mg
 from morphogen import analysis
 from morphogen.analysis.measures import MEASURES, columns_of
 from morphogen.analysis.surface import DIRECTIONS_3, DIRECTIONS_13, crofton_weights
+from morphogen.morphology.measures import EXACT_MEASURES, measure_exact
 
 
 def _image(data, spacing=1.0, periodic=False):
@@ -188,6 +189,19 @@ def test_the_columns_of_each_measure(shape):
         assert columns_of(name, table) == columns, name
     assert columns_of("mean_neighbors", table) == ["mean_neighbors"]  # by its own name too
     assert columns_of("porosity", table) == []
+
+
+def test_the_columns_of_each_exact_measure():
+    """Those of the implicit geometry likewise, but for the deviations of their estimators."""
+    box = mg.Domain(size=8.0, periodic=True)
+    spheres = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(box, seed=1)
+    seeded = {"type": "seeded_laguerre", "diameter": 2.0, "aspect_ratio": 1.4, "flatness": 1.2}
+    grains = mg.model_from_config(seeded).generate(box, 1)
+    given = {name: list(measure_exact(grains if name == "exact_grains" else spheres, [name]))
+             for name in EXACT_MEASURES}  # fmt: skip
+    table = list(dict.fromkeys(column for columns in given.values() for column in columns))
+    for name, columns in given.items():
+        assert columns_of(name, table) == [c for c in columns if not c.endswith("_std")], name
 
 
 def test_the_measures_of_an_image_without_its_phase():

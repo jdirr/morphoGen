@@ -250,7 +250,8 @@ MEASURES: dict[str, Callable[..., dict[str, float]]] = {
 }
 
 
-#: The columns of the measures that do not give one of their own name (patterns of whole names)
+#: The columns of the measures that do not give one of their own name (patterns of whole names),
+#: those of the implicit geometry included (:data:`morphogen.morphology.measures.EXACT_MEASURES`)
 COLUMNS: dict[str, str] = {
     "phase_fractions": r"fraction_\d+",
     "connectivity": r"n_components|spanning_fraction|(percolates|wraps)_[xyz]",
@@ -270,6 +271,11 @@ COLUMNS: dict[str, str] = {
     "scattering": r"invariant|porod_surface|T|T_surface",
     "fibre_orientation": r"a2_\d|mean_direction_[xyz]|misalignment_(rms|median|p95)|tilt_sd_\d"
                          r"|orientation_voxels",
+    "exact_surface": r"exact_specific_surface",
+    "exact_chords": r"exact_mean_chord_\d",
+    "exact_minkowski": r"exact_(V|S|M|chi)_V",
+    "exact_grains": r"grains|grain_(diameter_(mean|cv)|(aspect_ratio|flatness)_median|fraction_\d+)"
+                    r"|seed_(axis_angle|(diameter|aspect_ratio|flatness)_(error|ks))",
 }  # fmt: skip
 
 

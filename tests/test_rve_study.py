@@ -363,23 +363,28 @@ def test_rve_study_of_measures_of_several_columns(tmp_path):
 
 
 def test_a_measure_that_no_realization_has(caplog):
-    """Its name is told and the others are reported; alone, there is nothing to report."""
+    """Of the study that computed it, its name is told and the others are reported; alone, there is
+    nothing to report. A table without the name asked for is a mistake, whose columns are told."""
     from morphogen import pipeline
     from morphogen.config import RVESpec
 
     rows = [{"size": s, "volume": s**3, "realization": k, "volume_fraction": 0.1 * k}
             for s in (2.0, 3.0) for k in range(4)]  # fmt: skip
     spec = RVESpec(bootstrap=0)
-    report = pipeline.build_report(rows, spec, ["anisotropy", "volume_fraction"])
+    report = pipeline.build_report(rows, spec, ["anisotropy", "volume_fraction"], computed=True)
     (one,) = report.analyses
     assert "anisotropy: no realization has a value of it" in caplog.text
     # the same variance at both sizes: neither RVE sizes nor an integral range (a division by zero)
     assert one.key == "volume_fraction" and one.fit.gamma == 0.0
     assert one.rve == [] and one.integral_range is None and one.point_variance > 0.0
     with pytest.raises(ValueError, match="no series to analyse for the properties"):
-        pipeline.build_report(rows, spec, ["anisotropy"])
-    with pytest.raises(ValueError, match=r"unknown result columns \['porosity'\]"):
-        pipeline.build_report(rows, spec, ["porosity"])
+        pipeline.build_report(rows, spec, ["anisotropy"], computed=True)
+    for absent in ("porosity", "anisotropy", "chords"):
+        told = rf"unknown result columns \['{absent}'\]; available: \['size', .*'volume_fraction'\]"
+        with pytest.raises(ValueError, match=told):
+            pipeline.build_report(rows, spec, [absent])
+        with pytest.raises(ValueError, match=told):  # beside one that it has too
+            pipeline.build_report(rows, spec, ["volume_fraction", absent])
 
 
 def _has_matplotlib() -> bool:
