@@ -30,7 +30,7 @@ import json
 import numpy as np
 
 from morphogen._utils import write_yaml
-from morphogen.gui.tools import Field, elastic_tables, tab, tool
+from morphogen.gui.tools import Field, elastic_tables, given, tab, tool
 
 tab(
     "lattices",
@@ -295,7 +295,7 @@ def lattice_structure_tool(p: dict, ctx) -> dict:
         opt = {"parameterization": p["parameterization"], "method": p["method"],
                "maxiter": int(p["maxiter"])}  # fmt: skip
         if p["parameterization"] == "graded":
-            opt.update(axes=p.get("axes") or "x", degree=int(p.get("degree") or 2))
+            opt.update(axes=p.get("axes") or "x", degree=int(given(p, "degree", 2)))
         if p.get("density") is not None:
             opt["density"] = float(p["density"])
         bounds = p.get("bounds") or []

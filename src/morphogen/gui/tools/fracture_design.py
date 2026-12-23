@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 
 from morphogen.analysis.motifs import MOTIFS
-from morphogen.gui.tools import Field, tool
+from morphogen.gui.tools import Field, given, tool
 
 OBJECTIVES = (
     ("work", "the work to break it (absorbed energy)"),
@@ -56,7 +56,7 @@ def _solid(p: dict, width: float, n: int):
     from morphogen.fracture.disorder import Disorder
     from morphogen.fracture.pfczm import CohesiveSolid
 
-    length = p.get("length") or 2.5 * width / n
+    length = given(p, "length", 2.5 * width / n)
     solid = CohesiveSolid(
         young=p["young"],
         poisson=p["poisson"],

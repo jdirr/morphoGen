@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from morphogen.gui.tools import Field, tool
+from morphogen.gui.tools import Field, given, tool
 
 COMPONENTS = (
     ("11", "tension along x"),
@@ -142,10 +142,10 @@ def phase_field(p: dict, ctx) -> dict:
         elastic = {k: m if m == "void" else {**m, **law} for k, m in elastic.items()}
     materials = materials_from_config(elastic)
     phases = sorted(elastic)
-    given = [float(g) for g in p["toughness"] or []]
-    if any(g < 0.0 for g in given) or len(given) > len(phases):
+    energies = [float(g) for g in p["toughness"] or []]
+    if any(g < 0.0 for g in energies) or len(energies) > len(phases):
         raise ValueError(f"toughness of the phases: at most one per phase ({phases}), positive")
-    toughness = {k: g for k, g in zip(phases, given, strict=False) if g > 0.0}
+    toughness = {k: g for k, g in zip(phases, energies, strict=False) if g > 0.0}
     breakable = [k for k in toughness if not materials[k].void]
     if not breakable:
         raise ValueError("toughness of the phases: one solid phase at least must break")
@@ -155,7 +155,7 @@ def phase_field(p: dict, ctx) -> dict:
         k = image.shape[2] // 2
         image = VoxelImage(np.asarray(image.data)[:, :, k : k + 1], image.spacing, periodic=True)
     h = float(image.spacing[0])
-    length = p["length"] or 2.0 * h
+    length = given(p, "length", 2.0 * h)
     if not length >= h:
         raise ValueError(f"regularization length: at least a voxel ({h:g})")
     fracture = PhaseField({k: toughness[k] for k in breakable}, length, model=p["model"],

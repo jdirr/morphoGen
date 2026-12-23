@@ -492,7 +492,7 @@ def _model(p: dict):
     hidden = p.get("hidden")
     if p["model"] in ("recurrent", "standard"):
         options["rate"] = bool(p.get("model_rate"))
-        if p["model"] == "standard" and p.get("internal"):
+        if p["model"] == "standard" and p.get("internal") is not None:
             options["internal"] = p["internal"]
         if hidden:
             if len(hidden) != 1:
@@ -580,7 +580,7 @@ def _configuration(p: dict, ctx, source, sample, options: dict, name: str, check
         model["rate"] = bool(p.get("model_rate"))
         if model["hidden"]:
             model["hidden"] = model["hidden"][0]
-    if p["model"] == "standard" and p.get("internal"):
+    if p["model"] == "standard" and p.get("internal") is not None:
         model["internal"] = p["internal"]
     if p.get("energy_strain"):
         model["strain"] = p["energy_strain"]

@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._utils import write_yaml
-from morphogen.gui.tools import Field, elastic_tables, tab, tool
+from morphogen.gui.tools import Field, elastic_tables, given, tab, tool
 from morphogen.gui.tools._mechanics import (
     BEHAVIOURS_FIELD,
     CLEAVAGE_PLANES,
@@ -187,7 +187,7 @@ def _beremin(p: dict) -> dict | None:
         out[key] = value
     if (p.get("beremin_stress") or "principal") != "principal":
         out["planes"] = p["beremin_stress"]
-        if p.get("c_over_a"):
+        if p.get("c_over_a") is not None:
             out["c_over_a"] = p["c_over_a"]
     if p.get("beremin_plastic") is not None:
         out["plastic"] = p["beremin_plastic"]
@@ -624,7 +624,7 @@ def loading_path(p: dict, ctx) -> dict:
     if weakest:
         data["homogenization"]["beremin"] = weakest
     if fe:
-        size = p["element_size"] or edge / 4
+        size = given(p, "element_size", edge / 4)
         if not edge / 200 <= size <= edge:
             raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
         data["mesh"] = {"size": size, "order": int(p["order"])}
@@ -1622,7 +1622,7 @@ def macroscopic_law(p: dict, ctx) -> dict:
     }
     edge = float(np.max(micro.domain.lengths))
     if fe:
-        size = p["element_size"] or edge / 4
+        size = given(p, "element_size", edge / 4)
         if not edge / 200 <= size <= edge:
             raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
         data["mesh"] = {"size": size, "order": int(p["order"])}
@@ -1870,11 +1870,11 @@ def linear_tensors(p: dict, ctx) -> dict:
         raise ValueError("tensors: at least one")
     elastic = _elastic(source, p.get("materials"))
     configs: dict = {}
-    for name, given in (
+    for name, values in (
         ("expansions", p.get("expansions")),
         ("conductivities", p.get("conductivities")),
     ):
-        if given and len(given) != len(elastic):
+        if values and len(values) != len(elastic):
             raise ValueError(f"{name} of the phases: one per phase ({len(elastic)})")
     # the materials of the library of the editor give theirs (morphogen.library)
     library = {key: all(m == "void" or key in m for m in elastic.values())
@@ -1936,7 +1936,7 @@ def linear_tensors(p: dict, ctx) -> dict:
         from morphogen.mesh.conforming import conforming_mesh
 
         edge = float(np.max(micro.domain.lengths))
-        size = p["element_size"] or edge / 8
+        size = given(p, "element_size", edge / 8)
         if not edge / 200 <= size <= edge:
             raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
         voids = {int(k) for k, m in materials.items() if m.void}  # the solid phases are meshed
@@ -1951,7 +1951,7 @@ def linear_tensors(p: dict, ctx) -> dict:
         if any_oriented(materials):
             raise ValueError("the section in its plane: isotropic phases (crystals: FE or FFT)")
         edge = float(np.max(micro.domain.lengths[:2]))
-        size = p["element_size"] or edge / 16
+        size = given(p, "element_size", edge / 16)
         if not edge / 400 <= size <= edge:
             raise ValueError(f"element size: between {edge / 400:g} and {edge:g}")
         voids = {int(k) for k, m in materials.items() if m.void}

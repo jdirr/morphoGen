@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from morphogen.gui.tools import Field, tab, tool
+from morphogen.gui.tools import Field, given, tab, tool
 
 tab(
     "contact",
@@ -70,7 +70,7 @@ def _sample(p: dict, ctx):
         raise ValueError("materials: every phase is a void")
     micro = p["source"]["micro"]
     lengths = np.asarray(micro.domain.lengths, dtype=float)
-    size = p.get("size") or float(lengths.min()) / 12.0
+    size = given(p, "size", float(lengths.min()) / 12.0)
     if not 0.0 < size <= 0.5 * float(lengths.min()):
         raise ValueError("element size: positive, at most half the smallest edge of the sample")
     order = int(p["order"])
@@ -323,8 +323,8 @@ def indentation_test(p: dict, ctx) -> dict:
     axis = int(p["axis"])
     edges = np.asarray(mesh.size, dtype=float)
     sphere = p["indenter"] == "sphere"
-    radius = (p.get("radius") or 0.25 * float(edges.min())) if sphere else None
-    depth = p.get("depth") or (0.01 * radius if sphere else edges[axis] / 40.0)
+    radius = (given(p, "radius", 0.25 * float(edges.min()))) if sphere else None
+    depth = given(p, "depth", 0.01 * radius if sphere else edges[axis] / 40.0)
     point = p.get("point") or None
     if point is not None and len(point) != 2:
         raise ValueError("point of the face: its two coordinates along the face")

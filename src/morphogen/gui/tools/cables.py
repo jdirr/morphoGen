@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from morphogen.gui.tools import Field, tab, tool
+from morphogen.gui.tools import Field, given, tab, tool
 
 tab(
     "cables",
@@ -199,7 +199,7 @@ def strand_mechanics(p: dict, ctx) -> dict:
         elements_per_lay=int(p["elements_per_lay"]),
         contact_stiffness=float(p["contact_stiffness"]),
         curvature=float(p["curvature"]) if bending else None,
-        steps=int(p.get("steps") or 5),
+        steps=int(given(p, "steps", 5)),
         cycle=bool(p.get("cycle")),
         progress=lambda f, text: ctx.progress(0.05 + 0.9 * f, text),
     )

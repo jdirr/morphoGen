@@ -998,16 +998,16 @@ def _crystal(p: dict) -> dict:
     }
     if p.get("interaction"):
         out["interaction"] = list(p["interaction"])
-    if p.get("c_over_a"):
+    if p.get("c_over_a") is not None:
         out["c_over_a"] = p["c_over_a"]
     twins = list(p.get("twins") or [])
     if twins:
-        own = {"tau0": p["twin_tau0"]} if p.get("twin_tau0") else {}
+        own = {} if p.get("twin_tau0") is None else {"tau0": p["twin_tau0"]}
         out["twins"] = {name: dict(own) for name in twins}
         if p.get("twin_saturation") not in (None, 1.0):
             out["twin_saturation"] = p["twin_saturation"]
         growth = p.get("twin_reorientation_growth")
-        if p.get("twin_reorientation"):
+        if p.get("twin_reorientation") is not None:
             turn = p["twin_reorientation"]
             out["twin_reorientation"] = (
                 turn if growth is None else {"threshold": turn, "growth": growth}
@@ -1170,14 +1170,14 @@ def _behaviour(p: dict, elastic: dict, folder: Path) -> dict:
             "viscosity": p.get("damage_viscosity") or 0.0,
             "split": p.get("damage_split") or "none",
         }
-        if p.get("fracture_energy"):
+        if p.get("fracture_energy") is not None:
             if not p.get("damage_length"):
                 raise ValueError(
                     "size of the elements of the band: that of the voxels or elements over "
                     "which the fracture energy is dissipated"
                 )
             law.update(fracture_energy=p["fracture_energy"], length=p["damage_length"])
-        elif p.get("ultimate"):
+        elif p.get("ultimate") is not None:
             law["ultimate"] = p["ultimate"]
         else:
             raise ValueError("damage: the ultimate strain of the softening, or a fracture energy")
@@ -1225,7 +1225,7 @@ def _coupled_damage(p: dict, law: str) -> dict:
             if len(weights) != 2:
                 raise ValueError("Hayhurst's weights: α and β")
             out.update(alpha=weights[0], beta=weights[1])
-    if p.get("critical_damage"):
+    if p.get("critical_damage") is not None:
         out["critical"] = p["critical_damage"]
     if p.get("coupled_viscosity"):
         out["viscosity"] = p["coupled_viscosity"]

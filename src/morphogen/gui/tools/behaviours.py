@@ -16,7 +16,7 @@ import json
 import math
 
 from morphogen._utils import read_yaml, write_yaml
-from morphogen.gui.tools import Field, tab, tool
+from morphogen.gui.tools import Field, given, tab, tool
 
 tab(
     "behaviours",
@@ -787,8 +787,8 @@ def _data(p: dict, ctx) -> tuple[list, str]:
         "kind": None if p.get("kind") in (None, "auto") else p["kind"],
         "rate": p.get("rate"),
         "component": p.get("component") or "11",
-        "scale_strain": p.get("scale_strain") or 1.0,
-        "scale_stress": p.get("scale_stress") or 1.0,
+        "scale_strain": given(p, "scale_strain", 1.0),
+        "scale_stress": given(p, "scale_stress", 1.0),
     }
     data = p.get("data") or "demo"
     if data == "files":

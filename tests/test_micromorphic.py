@@ -149,6 +149,12 @@ def test_boundary_layers_of_appendix_a():
     np.testing.assert_allclose(chi / chi[-1], 1 - np.exp(-x / length), atol=0.01)
     others = np.delete(problem.space.generalized(result.values)[line], CHI["chi22"] - 3, axis=1)
     assert np.abs(others).max() < 1e-3 * chi[-1]
+    for wrong in ({"steps": 0}, {"load": 0.0}):  # (a division by zero stopped them)
+        with pytest.raises(ValueError, match="a positive load and one step at least"):
+            problem.run([(start, [0, 1, 2], 0.0), (end, 1, 0.012)], **wrong)
+    for wrong in ({"young": 0.0}, {"poisson": 0.5}, {"yield_stress": 0.0}):
+        with pytest.raises(ValueError, match="Microfoam: positive"):
+            Microfoam(**{**BAR, **wrong})
 
     plastic = Microfoam(yield_stress=1.0, hardening=20.0, length=0.1, **BAR)
     tangent = E * 20.0 / (20.0 + 1.5 * E)

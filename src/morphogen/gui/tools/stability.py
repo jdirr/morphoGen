@@ -26,7 +26,7 @@ from math import lcm
 
 import numpy as np
 
-from morphogen.gui.tools import Field, tab, tool
+from morphogen.gui.tools import Field, given, tab, tool
 
 tab(
     "stability",
@@ -408,8 +408,8 @@ def frame_bifurcation(p: dict, ctx) -> dict:
     kind = p["lattice"]
     space = kind in SPACE_LATTICES
     dim = 3 if space else 2
-    n = int(p["cells"] or (1 if space else 2))
-    elements = int(p["elements"] or (2 if space else 4))
+    n = int(given(p, "cells", 1 if space else 2))
+    elements = int(given(p, "elements", 2 if space else 4))
     limit = 2 if space else 6
     if not 1 <= n <= limit:
         raise ValueError(f"cells: from 1 to {limit} for a {'space' if space else 'plane'} frame")
@@ -784,7 +784,7 @@ def _cell_sample(item: dict, p: dict, materials: dict, ctx) -> dict:
     out = {"cells": cells, "planar": planar, "origin": origin}
     two_phases = _has_two_phases(item)
     if kind in ("auto", "mirrored"):
-        h = p.get("element_size") or edge / (8 if planar else 6)
+        h = given(p, "element_size", edge / (8 if planar else 6))
         if not 0 < h <= edge:
             raise ValueError("element size: positive, at most the edge of the cell")
         body = _CellBody(micro, lower, size, 2 * h if planar else None)
@@ -821,7 +821,7 @@ def _cell_sample(item: dict, p: dict, materials: dict, ctx) -> dict:
                 f"planes {planes}",
             )
             return out
-    n = int(p.get("resolution") or 8)
+    n = int(given(p, "resolution", 8))
     n += n % 2
     if not 2 <= n <= 64:
         raise ValueError("voxels per edge: from 2 to 64")
@@ -1181,7 +1181,7 @@ def _holes(p: dict, ctx) -> dict:
     radius = float(np.sqrt(porosity / np.pi))
     out = {"cells": (2, 2, 1), "planar": True, "radius": radius}
     if p["mesh"] in ("auto", "mirrored"):
-        h = float(p["element_size"] or 0.12)
+        h = float(given(p, "element_size", 0.12))
         if not 0 < h <= 0.5:
             raise ValueError("element size: between 0 and 0.5 of the cell")
 
@@ -1201,7 +1201,7 @@ def _holes(p: dict, ctx) -> dict:
             "cell), mirrored with the diagonals of the square",
         )
         return out
-    n = int(p["resolution"] or 12)
+    n = int(given(p, "resolution", 12))
     n += n % 2
     if not 4 <= n <= 64:
         raise ValueError("voxels per edge: from 4 to 64")
@@ -1684,7 +1684,7 @@ def band_structure_tool(p: dict, ctx) -> dict:
     if p["mesh"] == "conforming":
         if not _has_two_phases(item):
             raise ValueError(_TWO_PHASES)
-        h = float(p["element_size"] or edge / 4)
+        h = float(given(p, "element_size", edge / 4))
         if not 0 < h <= edge:
             raise ValueError("element size: positive, at most the edge of the cell")
         ctx.progress(0.03, "conforming mesh (MMG)")
@@ -1693,7 +1693,7 @@ def band_structure_tool(p: dict, ctx) -> dict:
         mesh = conforming_mesh(body, size=h, phases=meshed, periodic=True)
         description = f"a conforming mesh of the level set of {origin} (elements of {h:.3g})"
     else:
-        n = int(p["resolution"] or 6)
+        n = int(given(p, "resolution", 6))
         if not 2 <= n <= 32:
             raise ValueError("voxels per edge: from 2 to 32")
         h = edge / n

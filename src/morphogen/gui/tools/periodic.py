@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from morphogen.gui.tools import Field, elastic_tables, tool
+from morphogen.gui.tools import Field, elastic_tables, given, tool
 from morphogen.gui.tools._mechanics import BEHAVIOURS_FIELD, CRYSTALS, _elastic, _extra
 
 
@@ -152,7 +152,7 @@ def periodic_element(p: dict, ctx) -> dict:
         from morphogen.mesh.periodic import whole_cell_mesh
 
         edge = float(np.max(micro.domain.lengths))
-        size = p.get("element_size") or edge / 8
+        size = given(p, "element_size", edge / 8)
         if not edge / 200 <= size <= edge:
             raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
         if periods is not None:  # the whole cells of the germs repeated by the lattice
@@ -165,7 +165,7 @@ def periodic_element(p: dict, ctx) -> dict:
         from morphogen.mesh.triangles import planar_tessellation, plane_mesh
 
         edge = float(np.max(micro.domain.lengths[:2]))
-        size = p.get("element_size") or edge / 16
+        size = given(p, "element_size", edge / 16)
         if not edge / 400 <= size <= edge:
             raise ValueError(f"element size: between {edge / 400:g} and {edge:g}")
         if whole and planar_tessellation(micro):

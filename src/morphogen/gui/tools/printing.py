@@ -94,7 +94,7 @@ def _model(p: dict) -> dict:
         spec["skins"] = skins
     if any(supports):
         spec["supports"] = supports
-    if p["shape"] == "tube" and p.get("inner_radius"):
+    if p["shape"] == "tube" and p.get("inner_radius") is not None:
         spec["inner_radius"] = float(p["inner_radius"])
     return spec
 

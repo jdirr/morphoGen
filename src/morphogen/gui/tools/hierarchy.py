@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from morphogen.gui.tools import Field, tool
+from morphogen.gui.tools import Field, given, tool
 
 #: The tensors that the levels pass up
 TENSORS = (
@@ -115,7 +115,7 @@ def hierarchy_levels(p: dict, ctx) -> dict:
     if "conductivity_tensor" in wanted and not conductivities:
         raise ValueError("conductivity tensor: give the conductivities of the phases")
     materials = _materials(micro, p.get("materials"), conductivities)
-    voxels = int(p.get("voxels") or 32)
+    voxels = int(given(p, "voxels", 32))
     if not 8 <= voxels <= 128:
         raise ValueError("voxels: from 8 to 128 along the cell of a level")
     depth = p.get("depth")

@@ -530,7 +530,7 @@ def waves(p: dict, ctx) -> dict:
     if not micro.domain.periodic:
         raise ValueError(f"{item['title']} is not periodic: the Bloch waves are those of a cell")
     light = (p["waves"] or "electromagnetic") == "electromagnetic"
-    n, coarsen = int(p["resolution"]), int(p["coarsen"] or 1) if light else 1
+    n, coarsen = int(p["resolution"]), int(given(p, "coarsen", 1)) if light else 1
     points, bands = int(p["points"]), int(p["bands"])
     if not (4 <= n <= 32 and 1 <= coarsen <= 6):
         raise ValueError("plane waves per edge: from 4 to 32; voxels per plane wave: from 1 to 6")
@@ -1151,7 +1151,7 @@ def magnetic_domains(p: dict, ctx) -> dict:
     stress = 1e6 * float(p.get("stress") or 0.0) * np.outer(direction, direction)
     elasticity = None
     if p.get("interaction") and magnet.magnetostrictive:
-        elasticity = ELASTICITY.get(p["magnet"]) or (1e9 * float(p.get("young") or 200.0), 0.3)
+        elasticity = ELASTICITY.get(p["magnet"]) or (1e9 * float(given(p, "young", 200.0)), 0.3)
     ctx.progress(0.1, "the hysteresis loop")
     # the states of the descending branch, and those of the loop back on small cells
     keep = range(len(fields)) if max(image.shape) <= 48 else range(steps + 1)

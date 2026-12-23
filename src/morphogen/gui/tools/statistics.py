@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.gui.tools import Field, Watcher, tab, tool
+from morphogen.gui.tools import Field, Watcher, given, tab, tool
 
 tab(
     "statistics",
@@ -171,7 +171,7 @@ def rve_size(p: dict, ctx) -> dict:
     model = _model_of(item)
     edge = _edge(item)
     periodic = bool(item["micro"].domain.periodic)  # that of the realizations
-    voxel = p["voxel_size"] or edge / 48
+    voxel = given(p, "voxel_size", edge / 48)
     spec: dict = {
         "relative_errors": p["relative_errors"],
         "n_realizations": p["n_realizations"],
@@ -185,7 +185,7 @@ def rve_size(p: dict, ctx) -> dict:
         spec.update(method="ensemble", sizes=sizes, realizations=reps)
         total = int(sum(reps))
     else:
-        size = p["size"] or 2 * edge
+        size = given(p, "size", 2 * edge)
         windows = p["window_sizes"] or [size / 8, size / 4, size / 2]
         spec.update(method="windows", size=size, window_sizes=windows)
         # the refusals of the API: a positive count, the shifts on a periodic realization
@@ -570,7 +570,7 @@ def stereology(p: dict, ctx) -> dict:
     if len(shape) != 2:
         raise ValueError("shape factors: two numbers, b/a and c/a")
     ctx.progress(0.85, "unfolding")
-    classes = p["classes"] if p["classes"] or len(sections) > 1 else max(2, p["bins"] // 2)
+    classes = given(p, "classes", None if len(sections) > 1 else max(2, p["bins"] // 2))
     unfolded = unfold_sections(sections, shape=shape, bins=p["bins"], classes=classes)
     fractions = unfolded.fractions()
     ctx.table(
@@ -699,14 +699,16 @@ def reconstruction(p: dict, ctx) -> dict:
     item = p["source"]
     micro = item["micro"]
     lengths = np.asarray(micro.domain.lengths, dtype=float)
+    if p["resolution"] < 2:
+        raise ValueError("cells per edge: two at least")
     cell = float(lengths.max()) / p["resolution"]
     method = p.get("method") or "annealing"
     spec = {"type": "reconstruction", "cell_size": cell, "lineal_path": p["lineal_path"],
             "method": method}  # fmt: skip
     if method == "annealing":
-        spec["sweeps"] = p.get("sweeps") or 60
+        spec["sweeps"] = given(p, "sweeps", 60)
     else:
-        spec["iterations"] = p.get("iterations") or 2000
+        spec["iterations"] = given(p, "iterations", 2000)
     planar = bool(item.get("planar"))
     if planar:
         spec["dimension"] = 2
@@ -1168,7 +1170,7 @@ def percolation(p: dict, ctx) -> dict:
         return generate(fraction, rng, *size)
 
     if p["directions"] != "none":
-        count = {"axes": 3, "lattice": 13}.get(p["directions"], p["count"] or 1)
+        count = {"axes": 3, "lattice": 13}.get(p["directions"], given(p, "count", 1))
         total *= max(int(count), 1)
         generate = family_from_config(config, name)
         return _anisotropy_outputs(family, p, name, ctx)

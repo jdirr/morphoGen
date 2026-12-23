@@ -68,6 +68,9 @@ def test_unfolding_of_exact_sections():
     assert u.errors[0] < 0.01
     with pytest.raises(ValueError, match="number of classes"):
         an.unfold_sections(spheres)
+    for classes in (0, 21):
+        with pytest.raises(ValueError, match="classes: from 1 to the 20 bins"):
+            an.unfold_sections(spheres, classes=classes)
     # turned ellipsoids 1 : 1.3 : 2 seen in three directions: one population, one scale
     rotation, shape = _rotation(4), (1.3, 2.0)
     sections = [_exact_sections(rng, sizes, shape, rotation, a, 300, box) for a in range(3)]

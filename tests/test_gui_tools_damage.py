@@ -94,6 +94,9 @@ def test_catalog_forms_and_specimens(tmp_path):
     assert np.flatnonzero((bar.labels == nd.WEAK).any(axis=(0, 2))).tolist() == [3, 4]
     with pytest.raises(ValueError, match="imperfection"):
         nd._specimen({**p, "specimen": "bar", "notch_depth": 0.0, "imperfection": 1.5})
+    for flat in ({"height": 0.0}, {"thickness": 0.0, "condition": "3d"}):  # (two voxels)
+        with pytest.raises(ValueError, match="height, thickness: positive"):
+            nd._specimen({**p, **flat})
     # only the solid joining both grips is kept (the rest would float)
     solid = np.zeros((4, 5, 1), bool)
     solid[1, :, 0] = True  # a column from y = 0 to the top

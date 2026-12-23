@@ -151,6 +151,11 @@ def test_hygromorph_bends_in_sequence():
     single = Multilayer([Layer(1e-3, 1e3, diffusivity=1e-12)], nodes_per_layer=100)
     c = single.moisture(times[:3], exposed="both")
     np.testing.assert_allclose(c.mean(axis=1), slab_uptake(times[:3], 1e-3, 1e-12), rtol=0.01)
+    # without a step, nothing would enter: neither the plate nor the image take it
+    with pytest.raises(ValueError, match="steps: one at least"):
+        single.moisture(times[:3], steps=0)
+    with pytest.raises(ValueError, match="steps: one at least"):
+        transient_diffusion(np.zeros((4, 1, 1), np.uint8), 1.0, [1.0], steps=0)
 
 
 def test_diffusion_in_configurations(tmp_path):

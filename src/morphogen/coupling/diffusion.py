@@ -168,6 +168,8 @@ def transient_diffusion(
     times = np.asarray(times, dtype=float)
     if np.any(np.diff(times) <= 0) or times[0] < 0:
         raise ValueError("times: increasing and non-negative")
+    if not steps >= 1:
+        raise ValueError(f"steps: one at least between two times, got {steps!r}")
     u = np.full(labels.size, float(initial))
     t = 0.0
     fields, uptake = [], []

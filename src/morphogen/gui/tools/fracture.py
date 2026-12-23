@@ -184,7 +184,7 @@ def _material(p: dict):
         return Material(young=young, poisson=poisson)
     r0 = p["yield_stress"] if p.get("yield_stress") is not None else young / 1000.0
     h = p["hardening"] if p.get("hardening") is not None else young / 20.0
-    k, n = p.get("viscosity"), p.get("exponent") or 5.0
+    k, n = p.get("viscosity"), given(p, "exponent", 5.0)
     if kind == "plastic":
         plasticity: dict = {"yield": r0, "hardening": h}
         if k:
@@ -587,16 +587,16 @@ def specimen(p: dict, *, morphology_bulk: bool = True, slab: bool = False) -> Sp
         names = {int(k): v for k, v in (item.get("phases") or {}).items()}
         if slab:
             depth = float(upper[2] - lower[2])
-            thickness = p.get("slab") or min(depth, float(upper[0] - lower[0]) / 16.0)
+            thickness = given(p, "slab", min(depth, float(upper[0] - lower[0]) / 16.0))
             if not 0 < thickness <= depth * (1 + 1e-12):
                 raise ValueError(f"slab: from 0 to the depth of the morphology ({depth:g})")
             middle = 0.5 * (lower[2] + upper[2])
             lower[2], upper[2] = middle - 0.5 * thickness, middle + 0.5 * thickness
     else:
         penny = kind == "penny"
-        dims = [p.get("width") or (4.0 if penny else 16.0),
-                p.get("height") or (4.0 if penny else 32.0),
-                p.get("thickness") or (4.0 if penny else 1.0)]  # fmt: skip
+        dims = [given(p, "width", 4.0 if penny else 16.0),
+                given(p, "height", 4.0 if penny else 32.0),
+                given(p, "thickness", 4.0 if penny else 1.0)]  # fmt: skip
         if min(dims) <= 0:
             raise ValueError("width, height, thickness: positive")
         lower, upper = np.zeros(3), np.asarray(dims, dtype=float)
@@ -1499,7 +1499,7 @@ def crack_growth(p: dict, ctx) -> dict:
         if spec.morphology:
             raise ValueError("porosity: a porous bulk, not the elastic phases of a morphology")
         raise ValueError("porosity: a porous bulk (behaviour: porous plasticity)")
-    increment = float(p.get("increment") or 1.5 * spec.size)
+    increment = float(given(p, "increment", 1.5 * spec.size))
     if not increment > 0:
         raise ValueError("increment: positive")
     mesh_of = _counting_distinct(spec.mesh_of, ctx, steps)
@@ -1508,7 +1508,9 @@ def crack_growth(p: dict, ctx) -> dict:
     values: dict = {"increment": increment, "element_size": spec.size}
     advances = None  # chosen by a toughness of the phases and of their interfaces
     if growth == "fixed":
-        paris = (float(p["paris_C"]), float(p["paris_m"])) if p.get("paris_C") else None
+        paris = None if p.get("paris_C") is None else (float(p["paris_C"]), float(p["paris_m"]))
+        if paris is not None and not paris[0] > 0:
+            raise ValueError("C of Paris' law: positive (blank: no cycles)")
         toughness = p.get("toughness")
         rule = _toughness_of(p, spec, toughness)
         if rule is not None and rule.uniform:  # one value for all the phases: as without
@@ -1748,14 +1750,14 @@ def _law(p: dict, young: float, size: float, beam: bool = False):
         return young / 2000.0 if beam else 4.0 * size * n**2 / young
 
     if p["law"] == "exponential":
-        sigma = p.get("strength") or strength
-        return Exponential(strength=sigma, energy=p.get("energy") or energy_of(sigma),
+        sigma = given(p, "strength", strength)
+        return Exponential(strength=sigma, energy=given(p, "energy", energy_of(sigma)),
                            beta=float(given(p, "beta", 1.0)))  # fmt: skip
-    n = p.get("normal_strength") or strength
-    s = p.get("shear_strength") or n
-    g1 = p.get("mode_I") or energy_of(n)
-    g2 = p.get("mode_II") or g1 * (s / n) ** 2
-    k = p.get("stiffness") or 100.0 * young / size
+    n = given(p, "normal_strength", strength)
+    s = given(p, "shear_strength", n)
+    g1 = given(p, "mode_I", energy_of(n))
+    g2 = given(p, "mode_II", g1 * (s / n) ** 2 if n else g1)  # (a strength of zero: refused below)
+    k = given(p, "stiffness", 100.0 * young / size)
     return Bilinear(k, n, s, g1, g2, float(given(p, "eta", 2.0)))  # fmt: skip
 
 
@@ -2106,6 +2108,8 @@ def cohesive_zones(p: dict, ctx) -> dict:
     from morphogen.fracture.lefm import without_voids
 
     kind = p["specimen"]
+    if not given(p, "element_size", 1.0) > 0:
+        raise ValueError("element size: positive")
     ctx.progress(0.02, "meshing")
     names: dict = {}
     if kind == "interfaces":
@@ -2115,7 +2119,7 @@ def cohesive_zones(p: dict, ctx) -> dict:
         micro = item["micro"]
         lower = np.asarray(micro.domain.lower, dtype=float)
         upper = np.asarray(micro.domain.upper, dtype=float)
-        size = float(p.get("element_size") or float(np.max(upper - lower)) / 10.0)
+        size = float(given(p, "element_size", float(np.max(upper - lower)) / 10.0))
         _size(size, size, "edge", float(np.prod(upper - lower)))
         grains = p["interfaces"] == "grains"
         mesh = _morphology_mesh(micro, size, grains)
@@ -2158,7 +2162,7 @@ def cohesive_zones(p: dict, ctx) -> dict:
     elif kind == "ligament":
         width, height = float(p["width"]), float(p["height"])
         lower, upper = np.zeros(3), np.array([width, height, float(p["thickness"])])
-        size = float(p.get("element_size") or 0.5)
+        size = float(given(p, "element_size", 0.5))
         mesh = _box_mesh(lower, upper, size, plane_y=0.5 * height)
         plane = 0.5 * height
         opened, faces = insert_interfaces(mesh, lambda c: np.abs(c[:, 1] - plane) < 1e-6 * size)
@@ -2175,7 +2179,7 @@ def cohesive_zones(p: dict, ctx) -> dict:
     else:
         length, width = float(p["beam_length"]), float(p["beam_width"])
         arm, precrack = float(p["arm"]), float(p["precrack"])
-        size = float(p.get("element_size") or 1.0)
+        size = float(given(p, "element_size", 1.0))
         opened, cohesive, sets = dcb_specimen(length, width, arm, precrack, size)
         lower, upper = np.zeros(3), np.array([length, width, 2 * arm])
         materials = {0: _material(p)}
@@ -2495,13 +2499,13 @@ def polycrystal_crack(p: dict, ctx) -> dict:
     upper = np.asarray(domain.upper, dtype=float).copy()
     width, height = float(upper[0] - lower[0]), float(upper[1] - lower[1])
     depth = float(upper[2] - lower[2])
-    thickness = p.get("thickness") or min(depth, width / 16.0)
+    thickness = given(p, "thickness", min(depth, width / 16.0))
     if not 0 < thickness <= depth * (1 + 1e-12):
         raise ValueError(f"thickness: from 0 to the depth of the polycrystal ({depth:g})")
     middle = 0.5 * (lower[2] + upper[2])
     lower[2], upper[2] = middle - 0.5 * thickness, middle + 0.5 * thickness
-    size = _size(p.get("element_size") or width / 20.0, 1.0, "edge", width * height * thickness)
-    a = float(p.get("length") or 0.3 * width)
+    size = _size(given(p, "element_size", width / 20.0), 1.0, "edge", width * height * thickness)
+    a = float(given(p, "length", 0.3 * width))
     y = lower[1] + 0.5 * height if p.get("position") is None else float(p["position"])
     angle = math.radians(p.get("angle") or 0.0)
     mouth = np.array([lower[0], y, lower[2]])
@@ -2514,7 +2518,7 @@ def polycrystal_crack(p: dict, ctx) -> dict:
     steps = int(p["steps"])
     if steps < 1:
         raise ValueError("steps: at least one advance")
-    increment = float(p.get("increment") or width / 8.0)
+    increment = float(given(p, "increment", width / 8.0))
     tol = 1e-9 * max(width, height)
 
     def pulled(m):  # the grips move by ±H/2 per unit of the load factor: the nominal strain
@@ -2534,7 +2538,9 @@ def polycrystal_crack(p: dict, ctx) -> dict:
     mesh_of = _counting_distinct(meshed, ctx, steps)
     options = {}
     if p["plasticity"] == "crystal":
-        options["duration"] = 1.0 / float(p.get("strain_rate") or 1.0)
+        if not (rate := float(given(p, "strain_rate", 1.0))) > 0:
+            raise ValueError("strain rate: positive")
+        options["duration"] = 1.0 / rate
     result = propagate_ductile(mesh_of, crack, material, pulled,
                                load_step=float(p["strain_step"]), increment=increment,
                                steps=steps, toughness=float(p["toughness"]),

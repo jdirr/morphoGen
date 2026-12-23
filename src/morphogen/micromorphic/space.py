@@ -263,6 +263,9 @@ class MixedProblem:
 
         A step that fails after ``max_cuts`` divisions raises a :class:`RuntimeError` whose
         attribute ``partial`` is the :class:`PathResult` of the steps before it."""
+        if not (steps >= 1 and load > 0):
+            raise ValueError(f"load, steps: a positive load and one step at least, got {load!r}, "
+                             f"{steps!r}")  # fmt: skip
         t0 = time.perf_counter()
         space = self.space
         dofs, values, sets = [], [], []

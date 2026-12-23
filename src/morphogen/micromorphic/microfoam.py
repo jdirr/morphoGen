@@ -129,6 +129,10 @@ class Microfoam:
     def __post_init__(self) -> None:
         if self.stiffness is None and (self.young is None or self.poisson is None):
             raise ValueError("Microfoam: a stiffness, or young and poisson")
+        if self.stiffness is None and not (self.young > 0 and -1 < self.poisson < 0.5):
+            raise ValueError("Microfoam: positive young, -1 < poisson < 0.5")
+        if not self.yield_stress > 0:
+            raise ValueError("Microfoam: positive yield_stress (infinite: elastic)")
         if len(self.voce) > 2:
             raise ValueError("Microfoam: at most two Voce terms")
         if len(self.H) != 6 or len(self.P) != 3:

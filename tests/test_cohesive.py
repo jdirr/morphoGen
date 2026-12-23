@@ -125,6 +125,8 @@ def test_debonding_of_a_bar(kinematics, tmp_path):
     mesh, inter, prescribed = _bar()
     law = Bilinear(1e5, 5.0, 5.0, 0.5, 0.5)
     problem = CohesiveProblem(mesh, inter, {0: STEEL, 1: STEEL}, law, kinematics=kinematics)
+    with pytest.raises(ValueError, match="steps: one at least"):
+        problem.run(prescribed, load=0.25, steps=0)
     res = problem.run(prescribed, load=0.25, steps=250, fields=True)
     load = res.reactions[:, 1, 2]
     assert load.max() == pytest.approx(5.0 * 4.0, rel=0.02)

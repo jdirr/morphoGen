@@ -177,6 +177,8 @@ class Multilayer:
         concentration is the solubility times it."""
         if exposed not in ("bottom", "top", "both"):
             raise ValueError('exposed: "bottom", "top" or "both"')
+        if not steps >= 1:
+            raise ValueError(f"steps: one at least between two times, got {steps!r}")
         d, s = self._prop("diffusivity"), self._prop("solubility")
         perm = d * s
         h = self.dz

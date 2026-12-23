@@ -238,12 +238,12 @@ def _materials(p: dict, item: dict) -> dict:
             "poisson": float(spec["poisson"]),
             "density": density if own is None else float(own) * 1e-12,
         }
-        if p.get("yield_stress"):
+        if p.get("yield_stress") is not None:
             material["plasticity"] = {
                 "yield": float(p["yield_stress"]),
                 "hardening": float(p.get("hardening") or 0.0),
             }
-        if p.get("failure_strain") and "plasticity" in material:
+        if p.get("failure_strain") is not None and "plasticity" in material:
             material["failure_strain"] = float(p["failure_strain"])
         out[q] = material
     extra = p.get("behaviours") or {}
@@ -279,7 +279,7 @@ def _materials(p: dict, item: dict) -> dict:
 def _loading(p: dict):
     from morphogen.dynamics import ExplicitLoading
 
-    duration = float(p["duration"]) * 1e-3 if p.get("duration") else None
+    duration = None if p.get("duration") is None else float(p["duration"]) * 1e-3
     return ExplicitLoading(
         kind=p["loading"],
         axis=p["axis"],
@@ -671,25 +671,25 @@ def radioss_test(p: dict, ctx) -> dict:
     loading = _loading(p)
     model = (item.get("model") or {}).get("type") or getattr(micro, "kind", "") or "morphology"
     folder = ctx.path("openradioss")
-    threads = int(p.get("threads") or THREADS)
-    step = float(p["time_step"]) * 1e-6 if p.get("time_step") else None
+    threads = int(given(p, "threads", THREADS))
+    step = None if p.get("time_step") is None else float(p["time_step"]) * 1e-6
     test = dynamics.explicit_test(
         micro,
         materials,
         loading,
         folder,
         mesh=p["mesh"],
-        resolution=int(p.get("resolution") or 24),
+        resolution=int(given(p, "resolution", 24)),
         element_size=p.get("element_size"),
         order=int(p.get("order") or 1),
         units=dynamics.UnitSystem("Mg", "mm", "s"),
         length_scale=length_unit(p["length_unit"]) / 1e-3,  # in mm
         name=p.get("name") or model,
-        frames=int(p.get("frames") or 40),
+        frames=int(given(p, "frames", 40)),
         time_step=step,
         run=bool(p["run"]),
         threads=threads,
-        mpi=int(p.get("mpi") or 1),
+        mpi=int(given(p, "mpi", 1)),
         installation=installation,
         progress=lambda f, message: ctx.progress(0.02 + 0.9 * f, message),
         phase_names={int(k): v for k, v in (item.get("phases") or {}).items()},

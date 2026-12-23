@@ -1,6 +1,9 @@
 """The tools of the interface: their catalog, the forms they parse, their jobs, and the
 tools of the tab Statistics (RVE sizes, measures, correlation functions)."""
 
+import ast
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -87,6 +90,35 @@ def test_a_zero_in_a_form_is_a_value():
     """An empty field has its default; a zero typed is taken, or refused, for what it is."""
     values = [tools.given({"beta": value}, "beta", 1.0) for value in (0.0, None, 2.5)]
     assert values == [0.0, 1.0, 2.5] and tools.given({}, "beta", 1.0) == 1.0
+
+
+def test_no_tool_reads_a_zero_as_an_empty_field():
+    """``p.get(name) or default`` takes the zero of a number for a field left empty: the tools read
+    their numbers by ``given``, unless zero is that default."""
+    tools.catalog()
+    kinds: dict[tuple, set] = {}
+    for tool in tools.TOOLS.values():
+        for field in tool.fields:
+            for module in (tool.run.__module__.rpartition(".")[2], None):
+                kinds.setdefault((module, field.name), set()).add(field.kind)
+
+    def field_of(node) -> str | None:  # p.get("name") or p["name"]
+        if isinstance(node, ast.Call) and node.args and ast.unparse(node.func) == "p.get":
+            node = node.args[0]
+        elif isinstance(node, ast.Subscript) and ast.unparse(node.value) == "p":
+            node = node.slice
+        return node.value if isinstance(node, ast.Constant) else None
+
+    found, numbers = [], {"float", "int"}
+    for path in Path(tools.__file__).parent.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+                (name, *_), default = map(field_of, node.values), node.values[-1]
+                kind = kinds.get((path.stem, name)) or kinds.get((None, name), set())
+                zero = isinstance(default, ast.Constant) and default.value == 0
+                if kind and kind <= numbers and not zero and field_of(default) is None:
+                    found.append(f"{path.name}:{node.lineno}: {ast.unparse(node)}")
+    assert not found
 
 
 def test_an_item_that_a_tool_can_do_without_can_be_left_out():
@@ -369,6 +401,9 @@ def test_table_fit_and_reconstruction(tmp_path):
                   session)  # fmt: skip
     job._run()
     assert "no column 'v'" in job.status()["error"]
+    job = ToolJob({"tool": "reconstruction", "params": {"source": key, "resolution": 0}}, session)
+    job._run()
+    assert "cells per edge: two at least" in job.status()["error"]
     rebuilt = _run(session, "reconstruction", {"source": key, "resolution": 20, "sweeps": 15})
     values = rebuilt["values"]
     assert values["fraction (reconstruction)"] == pytest.approx(

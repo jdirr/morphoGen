@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen.gui.tools import Field, tab, tool
+from morphogen.gui.tools import Field, given, tab, tool
 
 tab(
     "damage",
@@ -189,15 +189,18 @@ def _shaped(p: dict, kind: str) -> Specimen:
     if not (width > 0 and 1 <= n <= 400):
         raise ValueError("width: positive; voxels across the width: from 1 to 400")
     h = width / n
-    height = p["height"] or (width if kind == "notched_plate" else 2.0 * width)
-    ny = max(2, round(float(height) / h))
+    height = float(given(p, "height", width if kind == "notched_plate" else 2.0 * width))
+    thickness = float(given(p, "thickness", width / 4))
+    if not (height > 0 and thickness > 0):
+        raise ValueError("height, thickness: positive")
+    ny = max(2, round(height / h))
     condition = p["condition"]
     if condition != "3d":
         nz = 1
     elif kind == "bar":
         nz = n
     else:
-        nz = max(2, round(float(p["thickness"] or width / 4) / h))
+        nz = max(2, round(thickness / h))
     labels = np.zeros((n, ny, nz), np.uint8)
     xc = (np.arange(n) + 0.5) * h
     yc = (np.arange(ny) + 0.5) * h
@@ -986,7 +989,7 @@ def ductile(p: dict, ctx) -> dict:
 
     specimen = _specimen(p)
     h = float(min(specimen.spacing[:2]))
-    length = float(p["length"] or 2.0 * h)
+    length = float(given(p, "length", 2.0 * h))
     law = p["triaxiality"]
     parameters = tuple(p["triaxiality_parameters"] or ())
     if law == "johnson_cook" and not parameters:
@@ -1204,7 +1207,7 @@ def brittle(p: dict, ctx) -> dict:
 
     specimen = _specimen(p)
     h = float(min(specimen.spacing[:2]))
-    length = float(p["length"] or 2.0 * h)
+    length = float(given(p, "length", 2.0 * h))
     material = MicromorphicDamage(
         young=float(p["young"]),
         poisson=float(p["poisson"]),

@@ -1859,6 +1859,8 @@ class CohesiveProblem:
                 )
             if self.par[8] > 0.0 or viscosity > 0.0:
                 raise ValueError("control: laws without friction and no viscosity")
+        if not steps >= 1:
+            raise ValueError(f"steps: one at least, got {steps!r}")
         t0 = time.perf_counter()
         n = self.n_dofs
         dofs, values, sets = [], [], []

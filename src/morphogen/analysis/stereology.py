@@ -240,6 +240,8 @@ def unfold_sections(
     sections = [sections] if isinstance(sections, Sections) else list(sections)
     if classes is None and len(sections) < 2:
         raise ValueError("unfold_sections: give the number of classes for a single direction")
+    if classes is not None and not 1 <= classes <= bins:
+        raise ValueError(f"unfold_sections: classes: from 1 to the {bins} bins, got {classes!r}")
     p = saltykov_matrix(int(bins))
     measured, heights, scales = [], [], []
     for sec in sections:

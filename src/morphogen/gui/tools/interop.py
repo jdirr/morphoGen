@@ -48,7 +48,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.gui.tools import Field, elastic_tables, tab, tool
+from morphogen.gui.tools import Field, elastic_tables, given, tab, tool
 
 tab(
     "interop",
@@ -311,7 +311,7 @@ def _conforming(micro, p: dict, materials: dict | None = None):
     from morphogen.models.implicit import implicit_phases_of
 
     edge = _edge(micro)
-    size = p.get("element_size") or edge / 12
+    size = given(p, "element_size", edge / 12)
     if not edge / 200 <= size <= edge:
         raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
     voids = {q for q, m in (materials or {}).items() if m.void}
@@ -1867,7 +1867,7 @@ def zmat_export(p: dict, ctx) -> dict:
     item = p["behaviour"]
     name = (p["name"] or "").strip().removesuffix(".mat")
     stem = re.sub(r"[^\w-]", "_", name).strip("_") or "behaviour"  # one name, in the folder
-    digits = p["digits"] or None
+    digits = None if p["digits"] == 0 else p["digits"]
     text = zmat.write_zmat(item["material"], ctx.path(f"{stem}.mat"), title=item["title"],
                            digits=digits)  # fmt: skip
     (behaviour,) = zmat.read_zmat(text)

@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from morphogen.gui.tools import LENGTH_UNITS, Field, tool
+from morphogen.gui.tools import LENGTH_UNITS, Field, given, tool
 from morphogen.gui.tools._mechanics import BEHAVIOURS_FIELD, _elastic, _extra
 from morphogen.units import length_unit
 
@@ -354,9 +354,9 @@ def _plate_setup(p: dict, ctx):
     elastic = _elastic(source, p.get("materials"))
     expansions, swellings = p.get("expansions") or [], p.get("swellings") or []
     conductivities, densities = p.get("conductivities") or [], p.get("densities") or []
-    for name, given in (("thermal expansions", expansions), ("swellings", swellings),
-                        ("conductivities", conductivities), ("densities", densities)):  # fmt: skip
-        if given and len(given) != len(elastic):
+    for name, values in (("thermal expansions", expansions), ("swellings", swellings),
+                         ("conductivities", conductivities), ("densities", densities)):  # fmt: skip
+        if values and len(values) != len(elastic):
             raise ValueError(f"{name} of the phases: one per phase ({len(elastic)})")
     configs: dict = {}
     for index, (k, m) in enumerate(elastic.items()):
@@ -381,7 +381,7 @@ def _plate_setup(p: dict, ctx):
         from morphogen.viz.figures import mesh_figure
 
         edge = float(np.max(micro.domain.lengths[:2]))
-        size = p.get("element_size") or edge / 16
+        size = given(p, "element_size", edge / 16)
         if not edge / 400 <= size <= edge:
             raise ValueError(f"element size: between {edge / 400:g} and {edge:g}")
         skins = [float(t) for t in (p.get("skins") or [0.0, 0.0])]
@@ -395,8 +395,8 @@ def _plate_setup(p: dict, ctx):
         skin = materials[phase]
         if skin.young is not None and skin.poisson is not None and max(skins) > 0.0:
             faces = sum(skin.young * t**3 / (12.0 * (1.0 - skin.poisson**2)) for t in skins)
-        core = float(p.get("core") or micro.domain.lengths[2])
-        divisions = int(p.get("divisions") or 2)
+        core = float(given(p, "core", micro.domain.lengths[2]))
+        divisions = int(given(p, "divisions", 2))
         if not core > 0.0 or not 1 <= divisions <= 16:
             raise ValueError("the core: a positive height, from 1 to 16 layers of elements")
         options = MeshSpec(size=size, order=order).plane_kwargs(set())  # (the skins cover all)
@@ -423,7 +423,7 @@ def _plate_setup(p: dict, ctx):
         from morphogen.mesh.conforming import conforming_mesh
 
         edge = float(np.max(micro.domain.lengths))
-        size = p.get("element_size") or edge / 8
+        size = given(p, "element_size", edge / 8)
         if not edge / 200 <= size <= edge:
             raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
         voids = {int(k) for k, m in materials.items() if m.void}  # the solid phases are meshed
@@ -549,8 +549,8 @@ def plate_waves(p: dict, ctx) -> dict:
         prestress = {"resultants": [0.0, 0.0, 0.0] if held != "free" else forces,
                      "held": None if held == "free" else held, **changes}  # fmt: skip
     values.update(_waves(ctx, cell, materials, result, p.get("length_unit"),
-                         p.get("modulus_unit"), int(p.get("wave_bands") or 8),
-                         int(p.get("wave_points") or 4), prestress))  # fmt: skip
+                         p.get("modulus_unit"), int(given(p, "wave_bands", 8)),
+                         int(given(p, "wave_points", 4)), prestress))  # fmt: skip
     return {"values": values}
 
 
@@ -783,8 +783,8 @@ def plate_stability(p: dict, ctx) -> dict:
         forces = p.get("buckling_forces") or [-1.0, 0.0, 0.0]
         values.update(_buckling(ctx, cell, materials, result,
                                 [0.0, 0.0, 0.0] if held != "free" else forces,
-                                int(p.get("buckling_modes") or 3),
-                                int(p.get("buckling_points") or 4),
+                                int(given(p, "buckling_modes", 3)),
+                                int(given(p, "buckling_points", 4)),
                                 temperature=float(p.get("buckling_temperature") or 0.0),
                                 content=float(p.get("buckling_content") or 0.0),
                                 held=None if held == "free" else held))  # fmt: skip

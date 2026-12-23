@@ -106,6 +106,10 @@ def test_catalog_and_forms(tmp_path):
     assert "porous" in _error(session, "crack_growth", {"growth": "porosity"})
     assert "elastic bulk" in _error(session, "crack_growth", {"behaviour": "plastic"})
     assert "penny" in _error(session, "crack_factors", {"crack": "penny", "length": 3.0})
+    assert "Paris' law: positive" in _error(session, "crack_growth", {"paris_C": 0.0})
+    for kind in ("ligament", "dcb"):
+        wrong = _error(session, "cohesive_zones", {"specimen": kind, "element_size": 0.0})
+        assert "element size: positive" in wrong
     assert "polycrystal" in _error(session, "polycrystal_crack", {"source": _spheres(session)})
     assert "void" in _error(session, "crack_factors", {"bulk": "morphology",
                                                        "source": _spheres(session),
@@ -470,6 +474,8 @@ def test_polycrystal_crack_growth(tmp_path):
     session = api.Session(tmp_path)
     key = _polycrystal(session)
     params = {"source": key, "steps": 1, "length": 2.5, "increment": 1.0, "element_size": 0.7}
+    still = {**params, "plasticity": "crystal", "strain_rate": 0.0}
+    assert "strain rate: positive" in _error(session, "polycrystal_crack", still)
     result = _run(session, "polycrystal_crack", params)
     rows = _table(result, "the advances")
     assert len(rows) == 2 and all(r["J_tip"] >= 0.6 for r in rows)
