@@ -64,8 +64,7 @@ from morphogen._utils import check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import convex as K
-from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import function_of_voxels
+from morphogen.models.base import Model, VoxelFunctions, param, register, register_kind
 from morphogen.models.particles import Bodies, ParticleStructure, PolyhedronTable
 from morphogen.seeding import SeedLike, make_rng
 
@@ -392,7 +391,7 @@ def tile_centres(
 
 
 @register_kind
-class OsteomorphicLayer(Microstructure):
+class OsteomorphicLayer(VoxelFunctions):
     """Layers of blocks of curved contacts (see :mod:`morphogen.models.interlocking`): rows
     along x of blocks of ``length`` and ``width``, layers of ``thickness`` stacked along z
     from ``bottom``, the ends of the blocks the surfaces ``x = k L + A sin(π z / h) sin(2π y /
@@ -511,22 +510,6 @@ class OsteomorphicLayer(Microstructure):
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         return self.cell_phases[self.labels(grid=grid).data]
-
-    def phase_level_set(
-        self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
-    ) -> VoxelImage:
-        """The function of a phase on a grid: the signed distance of the voxels of the phase
-        to those of the other (the interfaces half a voxel from the centres on either side),
-        clipped to a band of four voxels."""
-        phase = int(phase)
-        if phase not in (0, 1):
-            raise ValueError(f"phase {phase}: the phases of this structure are [0, 1]")
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = function_of_voxels(self, phase, grid)
-        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
-
-    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     def contact_normals(self, n: int = 24) -> np.ndarray:
         """The outward normals of the two ends of a block on a grid of ``n x n`` points of each

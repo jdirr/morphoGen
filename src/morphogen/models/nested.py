@@ -852,39 +852,35 @@ class FractalStructure(Microstructure):
         return self._at_centres(grid, self.contains, np.uint8)
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        """The signed distance to the solid in the maximum norm (negative inside),
-        clipped to a band of four voxels and to the edge of the smallest cubes: the
-        solid is a union of such cubes, and the distance from a point to the nearest
-        cube of the other state among the 26 around its own is the largest of its
-        distances to the faces that separate them."""
+        """The function of :meth:`level_set_at` at the centres of the voxels, clipped to a band
+        of four voxels."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        k = self.subdivisions
-        h = self.cell_size / k**self.level
-        band = min(h, band_of(grid))
-        nx, ny, nz = grid.shape
-        out = np.empty(grid.shape, dtype=np.float32)
-        offsets = [o for o in np.ndindex(3, 3, 3) if o != (1, 1, 1)]
-        step = max(1, (1 << 18) // (nx * ny))
-        for k0 in range(0, nz, step):
-            k1 = min(nz, k0 + step)
-            pts = grid.center_points(k0, k1)
-            u = (pts - self.domain.lower) / h
-            cell = np.floor(u)
-            frac = u - cell
-            centre = (cell + 0.5) * h + self.domain.lower
-            own = self.contains(centre)
-            dist = np.full(len(pts), band)
-            for o in offsets:
-                shift = np.array(o, dtype=float) - 1.0
-                other = self.contains(centre + shift * h) != own
-                if not other.any():
-                    continue
-                # to the faces towards that cube, along the axes where it is shifted
-                gaps = np.where(shift > 0, 1.0 - frac, frac) * h
-                d = np.where(shift != 0, gaps, 0.0).max(axis=1)
-                dist = np.where(other, np.minimum(dist, d), dist)
-            out[:, :, k0:k1] = np.where(own, -dist, dist).reshape(nx, ny, k1 - k0)
-        return VoxelImage.from_grid(out, grid, name="level_set", metadata=self.image_metadata())
+        band = band_of(grid)
+        data = self._at_centres(grid, lambda p: self.level_set_at(p, band), np.float32, 1 << 18)
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+
+    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
+        """The signed distance of points to the solid in the maximum norm (negative inside),
+        clipped to ``reach`` and to the edge of the smallest cubes: the solid is a union of
+        such cubes, and the distance from a point to the nearest cube of the other state among
+        the 26 around its own is the largest of its distances to the faces that separate them."""
+        points = np.asarray(points, dtype=float).reshape(-1, 3)
+        h = self.cell_size / self.subdivisions**self.level
+        cell = np.floor((points - self.domain.lower) / h)
+        after = (points - self.domain.lower) / h - cell  # (from the lower faces of its cube)
+        centre = (cell + 0.5) * h + self.domain.lower
+        own = self.contains(centre)
+        dist = np.full(len(points), min(h, float(reach)))
+        for shift in np.ndindex(3, 3, 3):
+            shift = np.array(shift, dtype=float) - 1.0
+            if not shift.any():
+                continue
+            # to the faces towards that cube, along the axes where it is shifted
+            d = np.where(shift != 0, np.where(shift > 0, 1.0 - after, after) * h, 0.0).max(axis=1)
+            near = np.flatnonzero(d < dist)
+            other = near[self.contains(centre[near] + shift * h) != own[near]]
+            dist[other] = d[other]
+        return np.where(own, -dist, dist)
 
     def convex_pieces(self):
         """The structure as boxes of one phase each (the cubes of the finest level, merged

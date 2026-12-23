@@ -8,14 +8,13 @@ from __future__ import annotations
 import numpy as np
 
 from morphogen.domain import Domain, Grid
-from morphogen.image import VoxelImage
 from morphogen.kernels.meshes import surface_parity
-from morphogen.models.base import Microstructure, register_kind
-from morphogen.models.implicit import covers, function_of_voxels, images_on
+from morphogen.models.base import VoxelFunctions, register_kind
+from morphogen.models.implicit import covers, images_on
 
 
 @register_kind
-class MeshParticles(Microstructure):
+class MeshParticles(VoxelFunctions):
     """Phase 1 is the union of particles given by closed triangle surfaces (outward or
     inward, the parity of the crossings does not tell), phase 0 the rest; in a periodic
     domain a particle that crosses a face comes back through the opposite one.
@@ -66,11 +65,6 @@ class MeshParticles(Microstructure):
         if images is None:
             return [(s, 0.0) for s in self.surfaces]
         return [(self.surfaces[i], c - middle[i]) for i, c in zip(*images, strict=True)]
-
-    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = function_of_voxels(self, 1, grid)
-        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def summary(self) -> dict:
         return {"particles": len(self.surfaces)}

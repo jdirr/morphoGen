@@ -48,8 +48,7 @@ from morphogen.distributions import Constant, Distribution, distribution_from_co
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import convex as K
-from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import function_of_voxels
+from morphogen.models.base import Model, VoxelFunctions, param, register, register_kind
 from morphogen.models.particles import (
     POLYHEDRA,
     Bodies,
@@ -209,7 +208,7 @@ def nearest_faces(
 
 
 @register_kind
-class DefectivePolycrystal(Microstructure):
+class DefectivePolycrystal(VoxelFunctions):
     """A polycrystal (a tessellation) with particles (pores, precipitates), films and cracks
     on chosen boundaries (see :mod:`morphogen.models.defects`)."""
 
@@ -345,23 +344,6 @@ class DefectivePolycrystal(Microstructure):
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         return self.cell_phases[self.labels(grid=grid).data]
-
-    def phase_level_set(
-        self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
-    ) -> VoxelImage:
-        """The signed distances of the voxels of a phase to those of the others (half a voxel
-        at the interfaces), clipped to four voxels."""
-        phase = int(phase)
-        if phase not in self.implicit_phases():
-            raise ValueError(
-                f"phase {phase}: the phases of this structure are {self.implicit_phases()}"
-            )
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = function_of_voxels(self, phase, grid)
-        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
-
-    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        return self.phase_level_set(GRAIN, shape, voxel_size=voxel_size, grid=grid)
 
     def summary(self) -> dict:
         out = {

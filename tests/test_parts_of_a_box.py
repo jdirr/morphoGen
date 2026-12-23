@@ -142,3 +142,27 @@ def test_the_partial_volumes_of_a_part(model):
     for first, end in ((0, 0, 3), (15, 20, 4)), ((4, 0, 2), (11, 13, 9)), ((9, 0, 0), (15, 20, 9)):
         part = micro.voxelize(grid=grid.part(first, end), supersampling=2).data
         np.testing.assert_array_equal(part, whole[tuple(map(slice, first, end))])
+
+
+@pytest.mark.parametrize("model", [
+    {"type": "coating", "model": GYROID, "thickness": 0.6},
+    {**SPHERES, "anisotropy": [1, 1, 2, 30, 20, 0]},
+], ids=["coat", "turned"])  # fmt: skip
+def test_the_partial_volumes_of_a_plane_without_thickness(model, monkeypatch):
+    """The thickness of a plane is no resolution: cut in two voxels as the pixels are, that of a
+    mesh (1e-4 of the size of the box) had the layers around it made of voxels as thin (a minute
+    for 24 pixels)."""
+    micro, sizes = generate(model, periodic=model["type"] == "coating"), []
+    thin = mg.Domain((8.0, 8.0, 1e-3), origin=(0.0, 0.0, 3.0), periodic=False)
+    made = micro._phases_on
+    monkeypatch.setattr(micro, "_phases_on", lambda grid: sizes.append(grid.shape) or made(grid))
+    share = micro.voxelize(grid=mg.Grid(thin, (24, 24, 1)), supersampling=2)
+    assert sizes == [(48, 48, 1)] and share.name == "fraction"
+    fine = micro.voxelize(grid=mg.Grid(thin, (48, 48, 1))).data[..., 0] == 1
+    means = fine.reshape(24, 2, 24, 2).mean(axis=(1, 3))
+    np.testing.assert_array_equal(share.data[..., 0], means.astype(np.float32))
+    assert 0.0 < means.mean() < 1.0
+    # a thickness of the size of the voxels is cut as they are
+    thick = mg.Domain((8.0, 8.0, 0.25), origin=(0.0, 0.0, 3.0), periodic=False)
+    micro.voxelize(grid=mg.Grid(thick, (24, 24, 1)), supersampling=2)
+    assert (48, 48, 2) in sizes

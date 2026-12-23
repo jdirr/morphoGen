@@ -17,7 +17,7 @@ from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Spheres
 from test_models_base import CONFIGS, needs
-from test_nested import CELLS, CLUSTERS, IN_SPONGE, LEAVES
+from test_nested import CELLS, CLUSTERS, IN_SUPERPOSED, LEAVES
 
 #: Voxels along the edges of the images (a power of two: no centre on the faces of the cells
 #: of a lattice, where the rounding of the coordinates decides)
@@ -69,7 +69,7 @@ def _around(model: dict) -> dict[str, tuple[str, dict, bool]]:
     balls = {"type": "boolean_spheres", "radius": 0.6, "volume_fraction": 0.2}
     for operation in ("union", "intersection", "difference", "inclusions"):
         out[operation] = ("combination", {"operation": operation, "models": [model, balls]}, True)
-    return {f"{key}-{name}-{'sponge' if model is IN_SPONGE else 3}": case
+    return {f"{key}-{name}-{'superposed' if model is IN_SUPERPOSED else 3}": case
             for key, case in out.items()}  # fmt: skip
 
 
@@ -119,7 +119,7 @@ def _cases() -> dict[str, tuple[str, dict, bool]]:
     walls = {**CELLS, "phase_fractions": [0.0, 0.5, 0.5], "boundary_thickness": 0.4}
     out["voronoi-walls-3"] = ("voronoi", {k: v for k, v in walls.items() if k != "type"}, True)
     out["cox_spheres-3"] = ("cox_spheres", {k: v for k, v in CLUSTERS.items() if k != "type"}, True)
-    for model in (LEAVES, CELLS, CLUSTERS, IN_SPONGE):
+    for model in (LEAVES, CELLS, CLUSTERS, IN_SUPERPOSED):
         out |= _around(model)
     return out
 
@@ -171,22 +171,22 @@ IMAGES = {
     **dict.fromkeys(LAYERS, "the distance to its phase 1 is that of its voxels"),
 }
 #: The structures whose functions are those of the voxels of a grid: none at points
-GRIDS = {*IMAGES, "defective_polycrystal", "fractal_sponge", "hybrid_tokens",
+GRIDS = {*IMAGES, "defective_polycrystal", "hybrid_tokens",
          "interlocking-osteomorphic", "steel", "superposed_tessellation", "titanium",
          "transparent_dead_leaves", "wheat_endosperm", "widmanstatten",
-         *(case for case in CASES if case.endswith("-sponge"))}  # fmt: skip
+         *(case for case in CASES if case.endswith("-superposed"))}  # fmt: skip
 #: (a union, an intersection or a difference takes the phase 1 of its parts alone: spheres)
-GRIDS -= {f"{key}-cox_spheres-sponge" for key in ("union", "intersection", "difference")}
+GRIDS -= {f"{key}-cox_spheres-superposed" for key in ("union", "intersection", "difference")}
 #: Those without functions: the walls of the cells of a STIT started from others have none
 WITHOUT = {"stit_tessellation-voronoi", "stit_tessellation-dead_leaves"} | {
     f"mosaic-cells-{model}" for model in ("dead_leaves-3", "voronoi-3", "cox_spheres-3",
-                                          "cox_spheres-sponge")
+                                          "cox_spheres-superposed")
 }  # fmt: skip
 #: Those whose voxels take the phase of the nearest cell of a lattice, and whose functions are
 #: interpolated between its cells (three phases), as the voxels of two phases, not the labels; and
 #: those made of aggregates that have functions on grids only, turned or in the cells of a mosaic
 INTERPOLATED = {"geodesic_voronoi-3", "iterated_dead_leaves-3", "nucleation_growth-3-stretched",
-                "turned-cox_spheres-sponge", "mosaic-cox_spheres-sponge"}  # fmt: skip
+                "turned-cox_spheres-superposed", "mosaic-cox_spheres-superposed"}  # fmt: skip
 CELLS_OF_LATTICES = {"aggregation", "geodesic_voronoi", "iterated_dead_leaves", "nucleation_growth"}
 #: The labels that hold voxels of another phase than theirs: walls, organic matter, fat
 WALLS = {"chocolate", "crossed_lamellar", "prismatic_layer", "voronoi-walls-3"}

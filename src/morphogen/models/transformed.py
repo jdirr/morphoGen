@@ -50,9 +50,8 @@ from morphogen import variants as variant_tables
 from morphogen.distributions import Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.models.base import Microstructure, register_kind
+from morphogen.models.base import VoxelFunctions, register_kind
 from morphogen.models.grains import nearest_of_parent
-from morphogen.models.implicit import function_of_voxels
 from morphogen.models.particles import family_directions, small_rotations
 from morphogen.models.tessellation import Tessellation
 from morphogen.orientations import euler_to_matrix, matrix_to_euler, random_orientations
@@ -118,7 +117,7 @@ class Constituent:
 
 
 @register_kind
-class TransformedStructure(Microstructure):
+class TransformedStructure(VoxelFunctions):
     """Parent grains filled by the units of their transformation (see the module): the
     parents (a tessellation), the constituent of each, the units of the constituents
     (``tables``: arrays) and the phase and orientation of each label."""
@@ -311,24 +310,6 @@ class TransformedStructure(Microstructure):
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         return self.label_phase[self.labels(grid=grid).data]
-
-    def phase_level_set(
-        self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
-    ) -> VoxelImage:
-        """The function of a phase on a grid: the signed distance of the voxels of the phase
-        to those of the others (the interfaces half a voxel from the centres on either side),
-        clipped to a band of four voxels."""
-        phase = int(phase)
-        if phase not in self.implicit_phases():
-            raise ValueError(
-                f"phase {phase}: the phases of this structure are {self.implicit_phases()}"
-            )
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = function_of_voxels(self, phase, grid)
-        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
-
-    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     # -- description ----------------------------------------------------------------------
 

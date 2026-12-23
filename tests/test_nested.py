@@ -141,7 +141,10 @@ CLUSTERS = {
     "aggregates": {"type": "boolean_spheres", "radius": 1.6, "volume_fraction": 0.4},
 }  # fmt: skip
 #: The same in aggregates that have no functions at points
-IN_SPONGE = {**CLUSTERS, "aggregates": {"type": "fractal_sponge", "level": 1, "cell_size": 4.0}}
+MOSAICS = [{"type": "voronoi", "intensity": 0.05}, {"type": "voronoi", "intensity": 0.03}]
+IN_SUPERPOSED = {
+    **CLUSTERS, "aggregates": {"type": "superposed_tessellation", "components": MOSAICS},
+}  # fmt: skip
 
 
 @pytest.mark.parametrize("inner", [LEAVES, CELLS, CLUSTERS], ids=lambda c: c["type"])
@@ -223,10 +226,10 @@ def test_the_function_of_a_phase_takes_no_more_than_it_needs(monkeypatch):
     the other phases takes its own alone: neither those of the others (which made the cost of
     all the phases grow as the square of their number) nor what aggregates without functions
     at points do not have."""
-    micro = mg.models.model_from_config(IN_SPONGE).generate(mg.Domain.cube(8.0), seed=1)
-    sponge, asked = type(micro.aggregates), []
-    level_set = sponge.level_set
-    monkeypatch.setattr(sponge, "level_set", lambda *a, **k: asked.append(1) or level_set(*a, **k))
+    micro = mg.models.model_from_config(IN_SUPERPOSED).generate(mg.Domain.cube(8.0), seed=1)
+    kind, asked = type(micro.aggregates), []
+    level_set = kind.level_set
+    monkeypatch.setattr(kind, "level_set", lambda *a, **k: asked.append(1) or level_set(*a, **k))
     grid = mg.Grid.for_domain(micro.domain, shape=16)
     points = grid.center_points()
     for side, own in (("outside", 3), ("inside", 3), ("inside", 0)):

@@ -256,6 +256,28 @@ def test_turned_axes_are_exact(name, params, label_of):
         micro.phase_level_set(9, grid=grid)
 
 
+def test_a_plane_reads_a_coarser_image():
+    """Turned transparent leaves, whose function is that of grids alone, are read in an image of
+    their box: no finer than 256^3 for a plane, whatever its pixels (a section of 512 pixels
+    made one of 2 GB, in minutes), and as fine as the voxels for a volume."""
+    leaves = {"type": "transparent_dead_leaves", "radius": 1.0, "volume_fraction": 0.4}
+    micro = model_from_config({**leaves, "anisotropy": [1, 1, 2, 30, 20, 0]}).generate(
+        mg.Domain.cube(8.0, periodic=False), seed=1)  # fmt: skip
+    read, level_set = [], micro.inner.level_set
+
+    def recorded(shape=None, *, voxel_size=None, grid=None):
+        read.append(grid.whole)
+        return level_set(shape, voxel_size=voxel_size, grid=grid)
+
+    micro.inner.level_set = recorded
+    part = Grid(micro.domain, (400, 400, 400)).part((100, 100, 200), (180, 180, 201))
+    plane = Grid(part.domain, part.shape)  # (the same pixels, of a plane without a volume)
+    for grid in (part, plane):
+        assert np.ptp(micro.level_set(grid=grid).data) > 0.0
+    fine, coarse = (whole.n_voxels for whole in read)
+    assert fine > 400**3 and coarse == pytest.approx(256**3, rel=0.02)
+
+
 def test_isotropic_default_and_the_open_foam():
     domain = mg.Domain.cube(1.0, periodic=True)
     plain = mg.models.HardcoreSpheres(radius=0.08, volume_fraction=0.2)

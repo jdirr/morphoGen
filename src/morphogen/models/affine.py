@@ -53,7 +53,13 @@ from morphogen._utils import as_number, as_numbers
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
-from morphogen.models.implicit import band_of, phase_function, phases_of, sampled_spacing
+from morphogen.models.implicit import (
+    band_of,
+    fractions_on,
+    phase_function,
+    phases_of,
+    sampled_spacing,
+)
 from morphogen.orientations import euler_to_matrix
 
 #: Relative size of the off-diagonal entries of ``A`` below which its principal axes are
@@ -333,15 +339,14 @@ class AffineStructure(Microstructure):
         ss = int(supersampling)
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = grid if ss == 1 else grid.finer(ss)
-        h = self._spacing_inside(sampled_spacing(fine))
-        data = self._at_preimages(fine, lambda y: phases_of(self.inner, y, h), np.uint8)
-        name = "phase"
-        if ss > 1:
-            n = grid.shape
-            parts = (data == 1).reshape(n[0], ss, n[1], ss, n[2], ss)
-            data, name = parts.mean(axis=(1, 3, 5), dtype=np.float32), "fraction"
+        data = self._phases_on(grid) if ss == 1 else fractions_on(self._phases_on, grid, ss)
+        name = "phase" if ss == 1 else "fraction"
         return VoxelImage.from_grid(data, grid, name=name, metadata=self.image_metadata())
+
+    def _phases_on(self, grid: Grid) -> np.ndarray:
+        """With turned axes, the phases at the preimages of the centres of the voxels."""
+        h = self._spacing_inside(sampled_spacing(grid))
+        return self._at_preimages(grid, lambda y: phases_of(self.inner, y, h), np.uint8)
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Those of the inner realization, with turned axes at the preimages of the centres of
@@ -369,8 +374,11 @@ class AffineStructure(Microstructure):
 
     def _function(self, phase: int, grid: Grid) -> VoxelImage:
         """With turned axes, the function of a phase of the inner realization at the preimages
-        of the centres of the voxels, clipped to the band of the grid."""
+        of the centres of the voxels, clipped to the band of the grid. For the plane of a section
+        or of a mesh, one read in an image of the box is read in 256^3 voxels at most."""
         band, inside = band_of(grid), self._spacing_inside(sampled_spacing(grid))
+        if 1 in grid.whole.shape:
+            inside = max(inside, self.inner.domain.volume ** (1.0 / 3.0) / 256.0)
         function = phase_function(self.inner, phase, band, inside)
         data = self._at_preimages(grid, lambda y: np.clip(function(y), -band, band), np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())

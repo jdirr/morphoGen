@@ -15,7 +15,7 @@ import morphogen as mg
 from morphogen import analysis
 from morphogen.io.dem import particle_spheres, sphere_surfaces
 from morphogen.models import Laminate, PrimitiveUnion, model_from_config
-from morphogen.models.base import Microstructure
+from morphogen.models.base import Microstructure, VoxelFunctions
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.primitives import Spheres
 from morphogen.viz import sections as vs
@@ -25,9 +25,6 @@ from test_phases_at import CASES
 
 #: The structures that an option returns: stretched, a STIT in the cells of another, tilings
 RETURNED = [c for c in CASES if c not in CONFIGS and not c.endswith("-3")]
-#: Those whose functions are the distances between their voxels, the ones around a plane too
-BETWEEN_VOXELS = {"defective_polycrystal", "hybrid_tokens", "interlocking-osteomorphic", "steel",
-                  "titanium", "wheat_endosperm"}  # fmt: skip
 
 
 @functools.cache
@@ -139,12 +136,33 @@ def test_sections_are_the_slices_of_the_voxel_images(name, monkeypatch):
             sec = vs.section(micro, axis, fraction, res)
             assert sec.sampling == "plane"
             assert sec.index == vs.plane_index(micro.domain, axis, fraction, res)
+            # sampled on the plane: neither the volume nor the planes around
+            assert seen and all(g.shape[axis] == 1 for g in seen)
+            if isinstance(micro, VoxelFunctions) and refs[1] is not None:
+                # the distances between voxels are those between the pixels of the section
+                plane = vs.plane_grid(micro.domain, axis, fraction, res)
+                level = micro.level_set(grid=mg.Grid(plane.domain, plane.shape)).data
+                np.moveaxis(refs[1], axis, 0)[sec.index] = np.take(level, 0, axis)
             assert_section_is_slice(sec, refs, sec.index)
             assert sec.position == full.centers(axis)[sec.index]
-            # sampled on the plane, and as far as the band of the functions around it for the
-            # distances between voxels: never the volume
-            assert 1 <= max(g.shape[axis] for g in seen) <= (11 if name in BETWEEN_VOXELS else 1)
             seen.clear()
+
+
+@pytest.mark.parametrize("name", ["steel", "titanium", "wheat_endosperm"])
+def test_the_phases_of_a_section_are_computed_once_for_all_its_functions(name, monkeypatch):
+    """Steel, a dough and others have no functions but the distances between their voxels: those
+    of a section are between its pixels, whose phases are computed once more for all of them
+    (and not eleven planes, again for each phase)."""
+    micro = realization(name)
+    assert isinstance(micro, VoxelFunctions) and len(micro.implicit_phases()) >= 2
+    seen, voxelize = [], micro.voxelize
+    monkeypatch.setattr(
+        micro, "voxelize", lambda grid: seen.append(grid.shape) or voxelize(grid=grid)
+    )
+    sec = vs.section(micro, 2, 0.5, 40)
+    assert sec.coverages is not None and set(sec.coverages) == set(micro.implicit_phases())
+    np.testing.assert_allclose(sum(sec.coverages.values()), 1.0, atol=1e-6)
+    assert seen == [(40, 40, 1)] * 2  # (the image, and the functions of its phases)
 
 
 def test_sections_of_lattice_fields_on_their_lattice():

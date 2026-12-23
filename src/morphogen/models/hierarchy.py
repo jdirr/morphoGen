@@ -79,7 +79,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import raster
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import phases_of
+from morphogen.models.implicit import fractions_on, phases_of
 from morphogen.orientations import euler_to_matrix, orthonormal_basis
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -604,14 +604,13 @@ class HierarchicalStructure(Microstructure):
         ss = int(supersampling)
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = grid if ss == 1 else grid.finer(ss)
-        data = self._at_centres(fine, lambda p: self.phases_at(p, depth), np.uint8, _CHUNK)
-        meta = self.image_metadata()
-        if ss == 1:
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=meta)
-        nx, ny, nz = grid.shape
-        frac = (data == 1).reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(frac, grid, name="fraction", metadata=meta)
+
+        def phases_on(grid):
+            return self._at_centres(grid, lambda p: self.phases_at(p, depth), np.uint8, _CHUNK)
+
+        data = phases_on(grid) if ss == 1 else fractions_on(phases_on, grid, ss)
+        name = "phase" if ss == 1 else "fraction"
+        return VoxelImage.from_grid(data, grid, name=name, metadata=self.image_metadata())
 
     def frame_at(self, point, k: int) -> np.ndarray:
         """The axes of the cell of level ``k`` at a point of the domain, in the axes of the

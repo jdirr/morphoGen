@@ -21,7 +21,7 @@ from morphogen._version import __version__
 from morphogen.distributions import Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.models.implicit import phase_of_least
+from morphogen.models.implicit import fractions_on, function_of_voxels, phase_of_least
 from morphogen.orientations import OrientationDistribution, orientation_from_config
 from morphogen.seeding import SeedLike
 
@@ -448,10 +448,7 @@ class Microstructure(ABC):
         if ss == 1:
             data = self._phases_on(grid)
             return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        fine = grid.finer(ss)
-        inside = self._phases_on(fine) == 1
-        nx, ny, nz = (int(n) for n in grid.shape)
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
+        data = fractions_on(self._phases_on, grid, ss)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
@@ -731,3 +728,28 @@ class Microstructure(ABC):
         name = self.model.name if self.model is not None else self.kind
         info = ", ".join(f"{k}={v}" for k, v in self.summary().items())
         return f"<{type(self).__name__} {name} {info}>"
+
+
+class VoxelFunctions(Microstructure):
+    """A structure whose phases have no functions of their own (labels, counts, surfaces given by
+    their triangles): that of a phase on a grid is the signed distance of its voxels to those of
+    the other side, half a voxel at the interfaces, which are half-way between the centres, and
+    clipped to a band of four voxels (:func:`morphogen.models.implicit.function_of_voxels`)."""
+
+    def phase_level_set(
+        self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
+    ) -> VoxelImage:
+        """The signed distance of the voxels of a phase to those of the others."""
+        phase = int(phase)
+        phases = self.implicit_phases()
+        if phase not in phases:
+            raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        data = function_of_voxels(self, phase, grid)
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+
+    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        """The function of phase 1 (:meth:`phase_level_set`)."""
+        if 1 not in self.implicit_phases():
+            raise NotImplementedError(f"{type(self).__name__}: a structure without a phase 1")
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)

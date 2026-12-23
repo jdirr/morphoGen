@@ -75,8 +75,14 @@ from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.primary import GERMS, PROFILES, combine, combine_points
-from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import function_of_voxels
+from morphogen.models.base import (
+    Microstructure,
+    Model,
+    VoxelFunctions,
+    param,
+    register,
+    register_kind,
+)
 from morphogen.models.random_functions import (
     _PRIMARY_DOC,
     COMBINATIONS,
@@ -1007,7 +1013,7 @@ def _joint_draws(model: MultivariateFunction) -> np.ndarray:
 
 
 @register_kind
-class HybridTokensStructure(Microstructure):
+class HybridTokensStructure(VoxelFunctions):
     """Poisson spheres and vertical cylinders, tokens of value 1: phase 1 the points under
     one sphere and no cylinder, phase 2 under one cylinder and no sphere, phase 0 the
     others."""
@@ -1096,17 +1102,6 @@ class HybridTokensStructure(Microstructure):
 
     def implicit_phases(self) -> list[int]:
         return [0, 1, 2]
-
-    def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
-                        grid: Grid | None = None) -> VoxelImage:  # fmt: skip
-        """The signed distance to the phase on the voxels of the grid (negative inside; clipped
-        to four voxels): the phases are levels of counts, not of a continuous function."""
-        phase = int(phase)
-        if phase not in self.implicit_phases():
-            raise ValueError(f"phase {phase}: the phases of this structure are [0, 1, 2]")
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = function_of_voxels(self, phase, grid)
-        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def summary(self) -> dict:
         return {"n_spheres": len(self.sphere_radii), "n_cylinders": len(self.cylinder_radii)}

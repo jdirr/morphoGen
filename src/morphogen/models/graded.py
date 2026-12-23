@@ -81,7 +81,7 @@ from morphogen.models.base import (
     register,
     register_kind,
 )
-from morphogen.models.implicit import band_of, phases_of
+from morphogen.models.implicit import band_of, phases_of, point_functions
 from morphogen.models.planar import plane_axes
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -576,6 +576,8 @@ class GradedStructure(Microstructure):
         if what == "function":
             clip = band_of(grid)
         planes = grid.n_voxels * self.n_bands > _WHOLE and (what == "function" or not self.radial)
+        if planes and what == "function":  # (those between voxels look at the planes around)
+            planes = all(point_functions(band) for band in self.bands)
         if not planes or not self.pointwise:
             return self._chunk(grid, what, phase, clip, dtype).astype(dtype, copy=False)
         out = np.empty(grid.shape, dtype=dtype)

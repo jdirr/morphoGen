@@ -276,6 +276,17 @@ def band_of(grid: Grid) -> float:
     return BAND * float(sampled_spacing(grid).max())
 
 
+def fractions_on(phases_on, grid: Grid, times: int) -> np.ndarray:
+    """The fraction of phase 1 in each voxel of a grid (float32), from the phases
+    ``phases_on(grid)`` of its ``times**3`` parts. A plane thinner than a quarter of its pixels is
+    not cut along its thickness, which is no resolution (:func:`sampled_spacing`)."""
+    flat, h = np.equal(grid.whole.shape, 1), np.asarray(grid.spacing)
+    cuts = np.where(flat & (h <= 0.25 * sampled_spacing(grid).min()), 1, int(times))
+    inside = np.asarray(phases_on(grid.finer(cuts))) == 1
+    parts = inside.reshape(np.stack([grid.shape, cuts], axis=1).ravel())
+    return parts.mean(axis=(1, 3, 5), dtype=np.float32)
+
+
 def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float = math.inf):
     """The distance of the centres of the voxels of ``mask`` to the nearest centre outside it,
     exact up to ``band`` and at least ``band`` beyond (periodic: across the faces of the image
@@ -287,25 +298,32 @@ def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float = ma
     return distances_within(mask, spacing, band, periodic)
 
 
-def distance_of_voxels(micro, phase: int, grid: Grid, band: float) -> np.ndarray:
+def distance_of_voxels(micro, phase: int, grid: Grid, band: float, flat=False) -> np.ndarray:
     """The signed distance of the centres of the voxels of a grid to those of the other side of a
     phase of a structure (negative in the phase), less half a voxel (the interfaces are half-way),
     exact within ``band``. The voxels around a part of the box count too, and those across the
-    faces of a periodic box (:func:`phases_around`)."""
-    reach = band + 0.5 * float(sampled_spacing(grid).max())
-    phases, around = phases_around(micro, grid, reach)
+    faces of a periodic box (:func:`phases_around`); with ``flat``, those of the plane alone for a
+    grid one voxel thick. The phases of the grid last asked are kept, for the other functions."""
+    spacing = sampled_spacing(grid)
+    reach = band + 0.5 * float(spacing.max())
+    key, kept = (*grid_key(grid), band, flat), micro.__dict__.get("_kept_voxels")
+    if kept is None or kept[0] != key:
+        along = np.where(flat & np.equal(grid.whole.shape, 1), 0.0, reach)
+        micro._kept_voxels = kept = (key, *phases_around(micro, grid, along))
+    _, phases, around = kept
     inside, h = phases == phase, around.grid.spacing
     within = distance_outside(inside, h, around.wrap, reach)[around.part]
     beyond = distance_outside(~inside, h, around.wrap, reach)[around.part]
-    half = 0.5 * float(np.min(h))  # from voxel centres to the interface between them
+    half = 0.5 * float(spacing.min())  # from voxel centres to the interface between them
     return np.where(inside[around.part], half - within, beyond - half)
 
 
 def function_of_voxels(micro, phase: int, grid: Grid) -> np.ndarray:
     """The function of a phase of a structure that has none of its own: the distance between its
-    voxels (:func:`distance_of_voxels`), clipped to the band of the grid (float32)."""
+    voxels (:func:`distance_of_voxels`), those of the plane for a grid one voxel thick, clipped to
+    the band of the grid (float32)."""
     band = band_of(grid)
-    data = distance_of_voxels(micro, phase, grid, band)
+    data = distance_of_voxels(micro, phase, grid, band, flat=True)
     return np.clip(data, -band, band).astype(np.float32)
 
 
@@ -399,17 +417,18 @@ class Around(NamedTuple):
     wrap: bool
 
 
-def voxels_around(grid: Grid, domain: Domain, reach: float) -> Around:
+def voxels_around(grid: Grid, domain: Domain, reach) -> Around:
     """The voxels of a part of the box of a structure (a plane, a block) and those within ``reach``
-    of them: what the distances between voxels look at, which the part alone does not hold; none
-    beyond the faces of a window. A plane without the thickness of a voxel (that of a mesh of the
-    plane, an image of one voxel along an axis) is given the size of its voxels; a plane of the
-    voxels of a volume keeps theirs, whatever their shape. The grid itself, on the whole box."""
+    of them (one length, or one along each axis): what the distances between voxels look at, which
+    the part alone does not hold; none beyond the faces of a window. A plane without the thickness
+    of a voxel (that of a mesh of the plane, an image of one voxel along an axis) is given the size
+    of its voxels; a plane of the voxels of a volume keeps theirs, whatever their shape. The grid
+    itself, on the whole box."""
     whole, first, shape = grid.whole, np.asarray(grid.first), np.asarray(grid.shape)
     lengths = np.asarray(domain.lengths, dtype=float)
     h, flat = np.array(grid.spacing, dtype=float), np.equal(whole.shape, 1)
     wide = float(sampled_spacing(grid).min())
-    thin = flat & ((h <= 0.25 * wide) | (h >= 4.0 * wide))
+    thin = flat & ((h <= 0.25 * wide) | (h >= 4.0 * wide)) & (np.broadcast_to(reach, 3) > 0.0)
     if thin.any() and not flat.all():
         h[thin] = np.where(1.5 * wide < lengths, wide, lengths)[thin]  # (all of a thinner box)
         size = np.where(thin, h, whole.domain.lengths)
@@ -486,7 +505,7 @@ def in_the_box(values_of, grid: Grid, domain: Domain) -> np.ndarray:
     return out
 
 
-def phases_around(micro, grid: Grid, reach: float) -> tuple[np.ndarray, Around]:
+def phases_around(micro, grid: Grid, reach) -> tuple[np.ndarray, Around]:
     """The phases of a structure on the voxels of a grid and on those around it
     (:func:`voxels_around`): what the distances between voxels are computed from."""
     around = voxels_around(grid, micro.domain, reach)

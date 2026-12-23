@@ -383,7 +383,10 @@ Nothing is discretized. Every kind implements:
   written slab by slab and the layers of a toolpath are made of such parts. A block knows the
   grid that it is cut from (`grid.whole`, `grid.first`), whose size of voxels and centres it
   keeps to the last digit; a voxel whose centre lies on a boundary, to the rounding of the
-  coordinates, may still fall on either side of it;
+  coordinates, may still fall on either side of it. A grid lies in the box: beyond the faces
+  of a periodic one, many kinds show only the images of their objects that reach it
+  (`models.implicit.in_the_box` takes the voxels to their places in the box, and `phases_at`
+  the points);
 * `implicit_phases()` and `phase_level_set(phase, ...)`: an implicit function per phase
   on a grid, negative inside the phase and zero on its boundary; `level_set` is that of
   phase 1;
@@ -425,13 +428,13 @@ sections on their plane (`viz/sections.py`). A kind that looks at the voxels aro
 far (`_neighbourhood(grid)`), one made of other structures as far as they do
 (`neighbourhood_of`); one that says nothing makes its whole image, and its parts are cut from
 it. The kernels that wrap the objects over the faces of the box take their periodic images on
-a part of it (`models.implicit.images_on`). A kind without a distance of its own takes that
-between its voxels (`models.implicit.function_of_voxels`), to those around a part of the box
-and across the faces of a periodic one too (`phases_around`): the faces of a grid meet only
-where it is the whole box (`covers`). `tests/test_phases_at.py` holds every registered kind to
-this contract on coarse grids, planes and blocks included: name the case that makes the new one
-in its table `KINDS`, unless it has the name of its model. `tests/test_implicit.py` checks the
-implicit functions of every model on finer grids.
+a part of it (`models.implicit.images_on`). A kind without distances of its own subclasses
+`VoxelFunctions` instead: its functions are the distances between its voxels, those around a
+part of the box and across the faces of a periodic one included, and between the pixels of a
+plane made alone (`models.implicit.function_of_voxels`). `tests/test_phases_at.py` holds every
+registered kind to this contract on coarse grids, planes and blocks included: name the case
+that makes the new one in its table `KINDS`, unless it has the name of its model.
+`tests/test_implicit.py` checks the implicit functions of every model on finer grids.
 
 ### 3.4 Images
 

@@ -49,7 +49,10 @@ inclusions, tessellations whose cells have phases) have one implicit function pe
 (:meth:`~morphogen.models.base.Microstructure.phase_level_set`), each negative in its
 phase: the sections sampled on their plane keep the fraction of each phase in each pixel
 (:func:`phase_coverages`: the coverage of each function, scaled so that they sum to one),
-and their images blend the colours of the phases by them.
+and their images blend the colours of the phases by them. Where the functions are the
+distances between voxels (:class:`~morphogen.models.base.VoxelFunctions`: steel, a dough),
+those of a section are the distances between its pixels, not those of the volume, which look
+at the ten planes around it.
 
 :func:`level_set_measures` measures the volume fraction and the specific surface of
 phase 1 from the 3D level set at a modest resolution (the smoothed Heaviside and the
@@ -259,10 +262,14 @@ def _evaluate(
     of the one inside an affine structure (the grid being a slab of it), whose cells give the
     phases and labels as they are.
     With ``implicit``, the implicit functions of the phases of a structure of several
-    phases as well (by phase; None for the others)."""
+    phases as well (by phase; None for the others): on a grid of the plane alone for the
+    structures that compute each voxel from its centre, so that distances between voxels are
+    those between its pixels."""
 
     def take(image):
         return np.take(image.data, index, axis=axis)
+
+    sampled = Grid(grid.domain, grid.shape) if micro.pointwise else grid
 
     if cells is not None:
         field = _unstretched(micro)
@@ -272,11 +279,11 @@ def _evaluate(
     level = levels = None
     if has_level_set(micro):
         try:
-            level = take(micro.level_set(grid=grid)).astype(np.float32)
+            level = take(micro.level_set(grid=sampled)).astype(np.float32)
         except NotImplementedError:
             level = None
     elif implicit and cells is None:
-        levels = _phase_functions(micro, grid, take)
+        levels = _phase_functions(micro, sampled, take)
     labels = None
     if micro.has_labels:
         if cells is not None:
@@ -346,9 +353,9 @@ def _from_volume(micro, full: Grid, axis: int, index: int):
 def section(micro, axis: int = 2, fraction: float = 0.5, resolution: int = 512) -> Section:
     """The section of ``micro`` normal to ``axis`` at ``fraction`` of the domain, with
     ``resolution`` pixels along the longest edge of the plane: the slice of index
-    :func:`plane_index` of ``micro.voxelize(grid=volume_grid(...))`` (and of its level set
-    and labels), computed on the plane alone when the structure allows it (see the
-    module)."""
+    :func:`plane_index` of ``micro.voxelize(grid=volume_grid(...))`` (and of its labels and
+    level set, but for the distances between voxels), computed on the plane alone when the
+    structure allows it (see the module)."""
     axis, fraction = _axis(axis), _fraction(fraction)
     full = volume_grid(micro.domain, axis, resolution)
     index = plane_index(micro.domain, axis, fraction, resolution)
