@@ -89,11 +89,22 @@ ACCELERATION = 5
 WAIT = 1
 
 
-def _depth(value) -> int:
-    """The depth of an acceleration: an integer >= 0."""
-    if isinstance(value, bool) or int(value) != value or value < 0:
-        raise ValueError("acceleration: the depth of Anderson's acceleration, an integer >= 0")
-    return int(value)
+def staggered_options(staggered_tol=1e-3, max_staggered=200,
+                      acceleration=0) -> tuple[float, int, int]:  # fmt: skip
+    """The options of an alternate minimization, read: the change of the damage that ends it (0
+    for none), its iterations at most (one at least), the depth of its acceleration (0: none)."""
+    change = as_number(staggered_tol, "staggered_tol")
+    most = as_integer(max_staggered, "max_staggered")
+    depth = as_integer(acceleration, "acceleration")
+    if not (math.isfinite(change) and change >= 0.0):
+        raise ValueError(f"staggered_tol: a change of the damage, 0 or more, got {staggered_tol!r}")
+    if most < 1:
+        raise ValueError(f"max_staggered: the iterations of a step, 1 at least, got {most}")
+    if depth < 0:
+        raise ValueError(
+            f"acceleration: the depth of Anderson's acceleration, 0 or more, got {depth}"
+        )
+    return change, most, depth
 
 
 def damage_accelerator(depth: int, committed: np.ndarray, fixed=None) -> Anderson | None:
@@ -331,13 +342,14 @@ class PhaseFieldProblem:
                  staggered_tol: float = 1e-3, max_staggered: int = 200,
                  acceleration: int = ACCELERATION):  # fmt: skip
         self.fracture = PhaseField.from_config(fracture)
+        self.staggered_tol, self.max_staggered, self.acceleration = staggered_options(
+            staggered_tol, max_staggered, acceleration
+        )
         self.elastic = FFTElasticProblem(image, materials, tol=tol, grains=grains,
                                          orientations=orientations)  # fmt: skip
         p = self.elastic
         self.image, self.shape = image, image.shape
         self.tol = float(tol)
-        self.staggered_tol, self.max_staggered = float(staggered_tol), int(max_staggered)
-        self.acceleration = _depth(acceleration)
         frac = self.fracture
         h = float(max(image.spacing[d] for d in range(3) if image.shape[d] > 1))
         if frac.length < 1.5 * h:

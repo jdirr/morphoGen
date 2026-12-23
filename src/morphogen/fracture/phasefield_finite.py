@@ -53,10 +53,10 @@ from morphogen.fracture.phasefield import (
     PhaseField,
     PhaseFieldProblem,
     PhaseFieldResult,
-    _depth,
     _to_nodes,
     _to_voxels,
     damage_accelerator,
+    staggered_options,
 )
 from morphogen.homogenization import finite as fin
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem, _VoxelPaths
@@ -143,8 +143,9 @@ class FinitePhaseFieldProblem:
                  max_staggered: int = 200, acceleration: int = 0,
                  **nonlinear):  # fmt: skip
         fracture = PhaseField.from_config(fracture)
-        self.staggered_tol, self.max_staggered = float(staggered_tol), int(max_staggered)
-        self.acceleration = _depth(acceleration)
+        self.staggered_tol, self.max_staggered, self.acceleration = staggered_options(
+            staggered_tol, max_staggered, acceleration
+        )
         #: Anderson's acceleration of the alternate minimization of the step under way
         self._accelerator = None
         for name in ("kinematics", "device", "grains", "orientations"):

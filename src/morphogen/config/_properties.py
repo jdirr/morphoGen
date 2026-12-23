@@ -270,18 +270,26 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
     spectra["specimen"] = _specimen(data.get("specimen"), props)
     fracture = data.get("fracture") if _given(data.get("fracture")) else None
     if fracture is not None:
-        from morphogen.fracture.phasefield import PhaseField, PhaseFieldProblem
+        from morphogen.fracture.phasefield import (
+            PhaseField,
+            PhaseFieldProblem,
+            staggered_options,
+        )
 
         if not isinstance(fracture, dict):
             raise ConfigError("homogenization.fracture: a mapping (toughness, length, ...)")
         solver_keys = {"staggered_tol", "max_staggered", "tol", "acceleration"}
         options = {k: v for k, v in fracture.items() if k in solver_keys}
+        options = _numbers("homogenization.fracture", options, PhaseFieldProblem)
         fracture = {k: v for k, v in fracture.items() if k not in solver_keys}
+        if not 0.0 < options.get("tol", 1e-7) < 1.0:
+            raise ConfigError("homogenization.fracture.tol: a number in (0, 1)")
         try:
             PhaseField.from_config(fracture)
+            staggered_options(**{k: v for k, v in options.items() if k != "tol"})
         except (ValueError, TypeError) as exc:
             raise ConfigError(f"homogenization.fracture: {exc}") from None
-        fracture |= _numbers("homogenization.fracture", options, PhaseFieldProblem)
+        fracture |= options
         if not paths:
             raise ConfigError(
                 "homogenization.fracture: the loading paths along which the samples break "

@@ -67,7 +67,7 @@ from morphogen import stopping
 from morphogen._sparse import spd_lu
 from morphogen._utils import as_number, check_keys
 from morphogen.fracture.pfczm import SOFTENING, _bilinear, _omega, _pattern, _principal
-from morphogen.fracture.phasefield import damage_accelerator
+from morphogen.fracture.phasefield import damage_accelerator, staggered_options
 
 log = logging.getLogger("morphogen")
 
@@ -553,7 +553,7 @@ class _PixelSection:
         phasefield.damage_accelerator`)."""
         committed = d
         acc = damage_accelerator(acceleration, committed) if self.n_d else None
-        for it in range(1, int(max_staggered) + 1):  # noqa: B007
+        for it in range(1, max_staggered + 1):  # noqa: B007
             state = solve(d)
             if not self.n_d:
                 break
@@ -589,7 +589,7 @@ class _PixelSection:
         more breaks)."""
         committed = d
         load = float(guess)
-        for it in range(1, int(max_staggered) + 1):  # noqa: B007
+        for it in range(1, max_staggered + 1):  # noqa: B007
             unit = self._history(solve(d, 1.0)[-1])
 
             def damage_at(value, unit=unit):
@@ -839,6 +839,9 @@ class BendingSpecimen(_PixelSection):
             raise ValueError("deflection: a positive value")
         if steps < 1:
             raise ValueError("steps: at least 1")
+        staggered_tol, max_staggered, acceleration = staggered_options(
+            staggered_tol, max_staggered, acceleration
+        )
         if control is not None:
             from morphogen.fracture.control import DissipationControl
 

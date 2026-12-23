@@ -47,6 +47,7 @@ from scipy.spatial import cKDTree
 from morphogen import stopping
 from morphogen._sparse import spd_lu
 from morphogen.fracture.bending import _PixelSection
+from morphogen.fracture.phasefield import staggered_options
 
 #: The selections of a driven set of nodes by name (besides a mask of the nodes)
 FACES = ("top", "bottom", "left", "right")
@@ -335,6 +336,9 @@ class SectionSpecimen(_PixelSection):
             raise ValueError(f"motions: none for the driven sets {sorted(missing)}")
         if int(steps) < 1:
             raise ValueError("steps: at least 1")
+        staggered_tol, max_staggered, acceleration = staggered_options(
+            staggered_tol, max_staggered, acceleration
+        )
         keep = {int(k) for k in snapshots}
         if keep and not all(1 <= k <= int(steps) for k in keep):
             raise ValueError("snapshots: steps of the path, from 1 to steps")
