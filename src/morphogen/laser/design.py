@@ -805,6 +805,12 @@ def optimize(
     (:data:`METHOD_OPTIONS`)."""
     if method not in METHODS:
         raise ValueError(f"method: one of {METHODS}")
+    known = METHOD_OPTIONS[method]
+    if unknown := sorted(set(options) - set(known)):
+        raise ValueError(f"options {unknown}: {method} takes {', '.join(sorted(known)) or 'none'}")
+    # (Nelder-Mead's method may go on until it converges; those that draw designs need their number)
+    endless = method in ("nelder_mead", "grid")
+    evaluations = (as_limit if endless else as_integer)(evaluations, "evaluations")
     params = [Parameter.from_config(k, v) for k, v in dict(parameters).items()]
     if not params:
         raise ValueError("parameters: at least one")
@@ -990,9 +996,23 @@ def expected_improvement(mean, std, best: float) -> np.ndarray:
 
 
 def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
+    """The designs of the largest expected improvement, one after the other. Whole numbers alone,
+    with no more designs than ``evaluations``: each of them."""
+    whole = [p.integer for p in prob.parameters]
+    low, high = (np.array([getattr(p, end) for p in prob.parameters]) for end in ("low", "high"))
+    if all(whole):
+        values = [range(round(a), round(b) + 1) for a, b in zip(low, high, strict=True)]
+        if math.prod(map(len, values)) <= evaluations:
+            for design in itertools.product(*values):
+                prob((np.array(design) - low) / (high - low))
+            return
+
+    def designs(u):  # (the points of the unit box, those of the whole numbers that it rounds to)
+        return np.where(whole, (np.round(low + u * (high - low)) - low) / (high - low), u)
+
     initial = max(2, min(int(initial), evaluations))
     sampler = scipy.stats.qmc.LatinHypercube(d=d, **_seeded(scipy.stats.qmc.LatinHypercube, rng))
-    xs = list(sampler.random(initial))
+    xs = list(designs(sampler.random(initial)))
     ys = [prob(x) for x in xs]
     while len(prob.history) < evaluations:
         x_arr, y_arr = np.array(xs), np.array(ys)
@@ -1002,7 +1022,7 @@ def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
         cand = scipy.stats.qmc.Sobol(d=d, **_seeded(scipy.stats.qmc.Sobol, rng)).random(1024)
         xb = x_arr[ok][np.argmin(y_arr[ok])]
         local = np.clip(xb + rng.normal(0.0, 0.05, (256, d)), 0.0, 1.0)
-        cand = np.vstack([cand, local])
+        cand = designs(np.vstack([cand, local]))
         m, s = gp.predict(cand)
         ei = expected_improvement(m, s, best)
         # keep away from the evaluated designs (the cache would return them)
@@ -1013,6 +1033,6 @@ def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
         before = len(prob.history)
         ys.append(prob(x_new))
         if len(prob.history) == before:  # a cached design: a random one instead
-            x_new = rng.random(d)
+            x_new = designs(rng.random(d))
             xs.append(x_new)
             ys.append(prob(x_new))

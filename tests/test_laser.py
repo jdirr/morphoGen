@@ -670,6 +670,31 @@ def test_the_options_of_each_method(method, options, monkeypatch, tmp_path):
         data["optimization"]["options"] = {**options, wrong: 3}
         with pytest.raises(ConfigError, match=wrong):
             load_laser_config(data, base_dir=tmp_path)
+        with pytest.raises(ValueError, match=wrong):
+            optimize(config.case, {"beam.power": [100, 300]}, method=method, **{wrong: 3})
+
+
+@pytest.mark.parametrize(("ranges", "evaluations", "designs"), [
+    ({"pattern.count": [1.0, 8.0]}, 40, 8),
+    ({"pattern.count": {"low": 1, "high": 8}, "layers": [2, 4]}, 24, 24),
+    ({"pattern.count": [1, 8], "layers": [2, 7]}, 40, 40),
+    ({"pattern.count": [1, 8]}, 5, 5),
+])  # fmt: skip
+def test_the_bayesian_optimization_of_whole_numbers(ranges, evaluations, designs, monkeypatch):
+    """No design is evaluated twice, and where there are no more than ``evaluations`` it ends when
+    each has been: it looked for another one for ever."""
+    tried = []
+
+    def measured(case):
+        tried.append((case.pattern["count"], case.layers))
+        value = -((case.pattern["count"] - 3) ** 2) - 0.1 * (case.layers - 3) ** 2
+        return SimpleNamespace(measures={"yield_strength": value})
+
+    monkeypatch.setattr(SheetCase, "evaluate", measured)
+    case = SheetCase("dp1180", pattern={"kind": "straight", "count": 1})
+    found = optimize(case, ranges, objective="yield_strength", evaluations=evaluations, seed=0)
+    assert found.method == "bayesian" and found.evaluations == len(tried) == designs
+    assert len(set(tried)) == designs and found.values["pattern.count"] == 3
 
 
 def test_aisi430_fully_treated_as_measured():
