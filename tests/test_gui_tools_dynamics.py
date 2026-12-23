@@ -122,6 +122,22 @@ def test_inputs_without_running(session, tmp_path):
     assert "morphogen radioss run" in result["text"]
 
 
+def test_the_phase_of_a_behaviour_of_the_workspace(session):
+    """The phase 0 can take the behaviour: a zero typed is a value (it was read as the phase 1)."""
+    from morphogen.gui.tools import dynamics
+
+    s, key = session
+    _run(s, "brick_law", {"source": "preset", "preset": "chaboche", "tests": ["tension"]})
+    law = next(k for k, i in s.items.items() if i["kind"] == "behaviour")
+    solid = {"young": 1000.0, "poisson": 0.3}
+    for phase in ("0", "1", ""):
+        given = {"source": key, "materials": {"0": solid, "1": solid}, "kept": law,
+                 "kept_phase": phase}  # fmt: skip
+        params = tools.TOOLS["radioss_test"].parse(given, s)
+        materials = dynamics._materials(params, s.item(key, ("morphology",)))
+        assert [q for q, m in materials.items() if m.get("young") != 1000.0] == [int(phase or 1)]
+
+
 def test_errors(session):
     s, key = session
     assert "OpenRadioss not found" in _error(s, "radioss_test", {"source": key})

@@ -83,6 +83,12 @@ def test_conditions_of_the_fields_name_fields_before_them():
     assert later == []
 
 
+def test_a_zero_in_a_form_is_a_value():
+    """An empty field has its default; a zero typed is taken, or refused, for what it is."""
+    values = [tools.given({"beta": value}, "beta", 1.0) for value in (0.0, None, 2.5)]
+    assert values == [0.0, 1.0, 2.5] and tools.given({}, "beta", 1.0) == 1.0
+
+
 def test_an_item_that_a_tool_can_do_without_can_be_left_out():
     """A form opens on the first item of the workspace: a field that is always there and asks
     for none offers the choice of none (*Strand mechanics* took the first morphology for its

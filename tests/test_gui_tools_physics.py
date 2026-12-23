@@ -250,9 +250,9 @@ def test_the_magnetic_domains(tmp_path):
     saturation for independent grains, more when the exchange couples them); its loop,
     its domains; a grid too coarse is refused."""
     session = api.Session(tmp_path)
-    res = _run(session, "magnetic_domains", {"arrangement": "grains", "grains": 4,
-                                             "voxels": 10, "size": 20.0, "steps": 8,
-                                             "field": 8.0})  # fmt: skip
+    params = {"arrangement": "grains", "grains": 4, "voxels": 10, "size": 20.0, "steps": 8,
+              "field": 8.0}  # fmt: skip
+    res = _run(session, "magnetic_domains", params)
     values = res["values"]
     assert 0.0 < values["coercive field μ0Hc (T)"] < values["anisotropy field μ0HK (T)"]
     assert 0.4 < values["remanence Mr/Ms"] < 1.0
@@ -261,6 +261,12 @@ def test_the_magnetic_domains(tmp_path):
     assert {f["title"] for f in res["figures"]} >= {"the hysteresis loop"}
     _fails(session, "magnetic_domains", {"arrangement": "grains", "voxels": 4},
            "voxels per edge")  # fmt: skip
+    # no exchange between the grains: a zero typed is a value (it was read as an empty field, 1)
+    empty, alone = (
+        _run(session, "magnetic_domains", {**params, "coupling": given})["values"]
+        for given in ("", "0")
+    )
+    assert empty["remanence Mr/Ms"] == values["remanence Mr/Ms"] != alone["remanence Mr/Ms"]
 
 
 def test_the_magnetostriction_of_the_domains(tmp_path):

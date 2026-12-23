@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from morphogen.gui.tools import Field, tab, tool
+from morphogen.gui.tools import Field, given, tab, tool
 
 tab(
     "physics",
@@ -839,8 +839,8 @@ def _domain_reversal(p: dict, ctx, magnet) -> dict:
     from morphogen.homogenization.micromagnetics import Micromagnet, domain_colours
 
     top = float(p["field"]) / MU0
-    duration = float(p.get("duration") or 0.5) * 1e-9
-    damping = float(p.get("damping") or 0.1)
+    duration = float(given(p, "duration", 0.5)) * 1e-9
+    damping = float(given(p, "damping", 0.1))
     temperature = float(p.get("temperature") or 0.0)
     if not (top > 0 and 0.0 < duration <= 20e-9 and 0.0 < damping <= 2.0
             and temperature >= 0.0):  # fmt: skip
@@ -848,7 +848,7 @@ def _domain_reversal(p: dict, ctx, magnet) -> dict:
                          "(0, 2] and a temperature of zero or more")  # fmt: skip
     ctx.progress(0.05, "the voxels of the magnet")
     image, grains, orientations = _domain_cell(p)
-    coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
+    coupling = float(given(p, "coupling", 1.0)) if p["arrangement"] != "particles" else 1.0
     cell = Micromagnet(image, {1: magnet}, grains=grains, orientations=orientations,
                        coupling=coupling, demagnetizing=SHAPES[p["specimen"]])  # fmt: skip
     axis = np.asarray(DIRECTIONS[p["direction"]])
@@ -927,7 +927,7 @@ def _domain_forc(p: dict, ctx, magnet) -> dict:
                          "curves take steps² / 2 relaxations)")  # fmt: skip
     ctx.progress(0.05, "the voxels of the magnet")
     image, grains, orientations = _domain_cell(p)
-    coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
+    coupling = float(given(p, "coupling", 1.0)) if p["arrangement"] != "particles" else 1.0
     ctx.progress(0.1, "the reversal curves")
     curves = reversal_curves(image, {1: magnet}, top, steps, direction=DIRECTIONS[p["direction"]],
                              grains=grains, orientations=orientations, coupling=coupling,
@@ -1147,7 +1147,7 @@ def magnetic_domains(p: dict, ctx) -> dict:
                       "not resolved", stacklevel=2)  # fmt: skip
     direction = np.asarray(DIRECTIONS[p["direction"]], dtype=float)
     fields = loop_fields(top, steps, direction)
-    coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
+    coupling = float(given(p, "coupling", 1.0)) if p["arrangement"] != "particles" else 1.0
     stress = 1e6 * float(p.get("stress") or 0.0) * np.outer(direction, direction)
     elasticity = None
     if p.get("interaction") and magnet.magnetostrictive:

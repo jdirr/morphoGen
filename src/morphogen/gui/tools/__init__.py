@@ -335,6 +335,13 @@ def catalog() -> dict:
     return {"tabs": tabs, "tools": [t.to_dict() for t in tools], "library": editor_entries()}
 
 
+def given(p: dict, name: str, default):
+    """The value of a field of a form, or ``default`` for a field left empty. A zero is a value,
+    which the library takes or refuses (``p.get(name) or default`` reads it as an empty field)."""
+    value = p.get(name)
+    return default if value is None else value
+
+
 class Context:
     """What the run of a tool sees: the ``session`` (its workspace), the folder and key of
     its result, and the progress it reports (:meth:`progress`)."""

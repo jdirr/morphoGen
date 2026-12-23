@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.gui.tools import LENGTH_UNITS, Field, tab, tool
+from morphogen.gui.tools import LENGTH_UNITS, Field, given, tab, tool
 from morphogen.units import length_unit
 
 tab(
@@ -266,7 +266,7 @@ def _materials(p: dict, item: dict) -> dict:
                 value.pop("plasticity", None)
         out[q] = value
     if p.get("kept"):
-        q = int(p.get("kept_phase") or 1)
+        q = int(given(p, "kept_phase", 1))
         material = dict(p["kept"]["material"])
         material.pop("expansion", None)
         material.setdefault("density", density)
@@ -284,7 +284,7 @@ def _loading(p: dict):
         kind=p["loading"],
         axis=p["axis"],
         strain=float(p["strain"]),
-        strain_rate=float(p.get("strain_rate") or 1.0),
+        strain_rate=float(given(p, "strain_rate", 1.0)),
         shear_axis=p.get("shear_axis") if p["loading"] == "shear" else None,
         velocity=float(p.get("velocity") or 0.0) * 1e3,  # m/s in mm/s
         duration=duration,

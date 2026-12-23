@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.gui.tools import Field, elastic_tables
+from morphogen.gui.tools import Field, elastic_tables, given
 from morphogen.homogenization.behaviours import HILL_COMPONENTS
 
 #: The Voigt components of the loading paths (11, 22, 33, 23, 31, 12; engineering shears)
@@ -1190,7 +1190,7 @@ def _behaviour(p: dict, elastic: dict, folder: Path) -> dict:
                 "threshold": p["mazars_threshold"],
                 "tension": list(_two(p["mazars_tension"], "tension", "A_t", "B_t")),
                 "compression": list(_two(p["mazars_compression"], "compression", "A_c", "B_c")),
-                "beta": p.get("mazars_beta") or 1.0,
+                "beta": given(p, "mazars_beta", 1.0),
             },
         }
     if kind == "mfront":

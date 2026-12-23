@@ -29,7 +29,7 @@ from typing import Any
 
 import numpy as np
 
-from morphogen.gui.tools import Field, tab, tool
+from morphogen.gui.tools import Field, given, tab, tool
 
 tab(
     "fracture",
@@ -1750,13 +1750,13 @@ def _law(p: dict, young: float, size: float, beam: bool = False):
     if p["law"] == "exponential":
         sigma = p.get("strength") or strength
         return Exponential(strength=sigma, energy=p.get("energy") or energy_of(sigma),
-                           beta=float(p.get("beta") or 1.0))  # fmt: skip
+                           beta=float(given(p, "beta", 1.0)))  # fmt: skip
     n = p.get("normal_strength") or strength
     s = p.get("shear_strength") or n
     g1 = p.get("mode_I") or energy_of(n)
     g2 = p.get("mode_II") or g1 * (s / n) ** 2
     k = p.get("stiffness") or 100.0 * young / size
-    return Bilinear(k, n, s, g1, g2, float(p.get("eta") or 2.0))  # fmt: skip
+    return Bilinear(k, n, s, g1, g2, float(given(p, "eta", 2.0)))  # fmt: skip
 
 
 def _law_values(law) -> tuple[float, float, float]:

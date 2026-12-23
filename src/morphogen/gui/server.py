@@ -81,8 +81,12 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, data, code: int = 200):
-        body = json.dumps(to_jsonable(data)).encode("utf-8")
-        self._send(code, body, "application/json")
+        data = to_jsonable(data)
+        try:
+            text = json.dumps(data, allow_nan=False)
+        except ValueError:  # (NaN in an array: JSON has none, a browser would refuse the answer)
+            text = json.dumps(json.loads(json.dumps(data), parse_constant=str))
+        self._send(code, text.encode("utf-8"), "application/json")
 
     def _drain(self) -> None:
         """Read the body of a request that is refused, up to :data:`MAX_BODY`: a socket

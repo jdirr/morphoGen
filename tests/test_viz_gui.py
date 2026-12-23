@@ -411,6 +411,70 @@ process.stdout.write(JSON.stringify(sent.map((material) => {
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
+def test_a_form_whose_item_was_closed_takes_no_other():
+    """A run shown again whose item was closed since: its form is left without an item and says
+    so (it took the first other item of the workspace, with the materials of the run)."""
+    script = (
+        _page_functions("fillToolForm", "fillToolItems", "options", "takes")
+        + """
+const KIND = {morphology: "M"}, esc = (text) => text, toolVisibility = () => {};
+const it = (key) => ({key, kind: "morphology", title: key, traits: []});
+let WS = [it("a"), it("b")];
+const select = {
+  dataset: {items: "morphology", needs: ""}, options: [], value: "",
+  set innerHTML(html) {  // as a browser does: the first option is chosen
+    const found = [...html.matchAll(/value="([^"]*)">([^<]*)/g)];
+    this.options = found.map(([, value, text]) => ({value, text}));
+    this.value = this.options.length ? this.options[0].value : "";
+  },
+};
+const parts = {source: select, voxels: {value: ""}};
+const document = {getElementById: (id) => parts[id.split("-")[2]]};
+const currentTool = () => ({name: "tensors", fields: [{name: "voxels", kind: "int"},
+  {name: "source", kind: "item", items: ["morphology"], label: "morphology"}]});
+const $ = () => ({querySelector: () => ({hidden: false}),
+  querySelectorAll: (which) => which.startsWith("select") ? [select] : []});
+const shown = (source) => {
+  select.dataset.none = undefined;
+  fillToolItems("mechanics");
+  const lost = fillToolForm("mechanics", {source, voxels: 12}).map((f) => f.label);
+  return [select.value, select.options.map((o) => o.value), lost, parts.voxels.value];
+};
+const before = shown("b");
+WS = [it("a")];
+process.stdout.write(JSON.stringify([before, shown("b"), select.options[0].text]));
+"""
+    )
+    run = subprocess.run(
+        [shutil.which("node"), "-e", script],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    before, closed, told = json.loads(run.stdout)
+    assert before == ["b", ["a", "b"], [], "12"]
+    assert closed == ["", ["", "a"], ["morphology"], "12"]
+    assert told == "closed since this run: choose one"
+
+
+def test_the_answers_of_the_server_are_json():
+    """JSON has no NaN: a browser refused the whole answer that held one in an array."""
+    from morphogen.gui.server import Handler
+
+    sent = []
+
+    class Asked:
+        def _send(self, code, body, content_type):
+            sent.append(json.loads(body, parse_constant=pytest.fail))
+
+    values = {"a": np.array([1.0, np.nan]), "b": [np.inf, 2], "c": "NaN"}
+    Handler._json(Asked(), values)
+    Handler._json(Asked(), {"a": [1.5, None]})
+    assert sent == [{"a": [1.0, "NaN"], "b": ["inf", 2], "c": "NaN"}, {"a": [1.5, None]}]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
 def test_search_of_the_page():
     """The search of the header (the functions of the page, run by Node) finds every tool
     by its title and every model by its name, first; an option of a form (a strain

@@ -975,22 +975,29 @@ async function showResult(key) {  // the run of a tool: its tab, its tool, its f
   showTab(r.tab);
   $("tools-" + r.tab).value = r.tool;
   buildToolForm(r.tab);
-  fillToolForm(r.tab, r.params || {});
-  $("toolout-" + r.tab).innerHTML = toolResult(r.result);
+  const lost = fillToolForm(r.tab, r.params || {}).map((f) => f.label).join(", ");
+  $("toolout-" + r.tab).innerHTML = (lost ? `<p class="error">${esc(lost)}: closed since this run. Choose another item to run it again.</p>` : "") + toolResult(r.result);
   window.scrollTo({top: 0});
 }
-function fillToolForm(tab, params) {  // the values a form sent, written back in it
+function fillToolForm(tab, params) {  // the values a form sent, written back in it; returns the fields whose item was closed since
   const tool = currentTool(tab), el = (f) => document.getElementById(`tool-${tool.name}-${f.name}`);
-  const later = [];
+  const later = [], lost = [];
   for (const f of tool.fields) {
     const v = params[f.name], input = el(f);
     if (v === undefined || v === null || !input) continue;
     if (f.kind === "materials") later.push([f, v]);
     else if (f.kind === "bool") input.checked = Boolean(v);
     else if (f.kind === "choices" || f.kind === "items") {
-      for (const c of input.querySelectorAll("input")) c.checked = [].concat(v).includes(c.value);
+      const boxes = [...input.querySelectorAll("input")];
+      for (const c of boxes) c.checked = [].concat(v).includes(c.value);
+      if (f.kind === "items" && [].concat(v).some((k) => !boxes.some((c) => c.value === k))) lost.push(f);
     } else if (f.kind !== "item" || [...input.options].some((o) => o.value === v)) {
       input.value = typeof v === "object" ? JSON.stringify(v) : String(v);
+    } else {  // no other item takes its place unasked
+      lost.push(f);
+      if (!input.dataset.none) input.dataset.none = "closed since this run: choose one";
+      fillToolItems(tab);
+      input.value = "";
     }
     if (f.kind === "item" || f.kind === "choice") toolVisibility(tab);  // the fields they open
   }
@@ -1000,6 +1007,7 @@ function fillToolForm(tab, params) {  // the values a form sent, written back in
       if (v[row.dataset.phase] !== undefined) showMaterial(row, v[row.dataset.phase]);
     }
   }
+  return lost.filter((f) => !$("toolform-" + tab).querySelector(`.field[data-name="${f.name}"]`).hidden);
 }
 function sendTo(tab, key) {
   const select = {simulate: "sim-source", export: "exp-source", optimize: "opt-start"}[tab];
