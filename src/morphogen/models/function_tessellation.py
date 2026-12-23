@@ -71,7 +71,7 @@ from morphogen.kernels.flowers import (
 )
 from morphogen.kernels.primary import influence
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of
+from morphogen.models.implicit import band_of, grid_key
 from morphogen.orientations import Isotropic, OrientationDistribution
 from morphogen.seeding import SeedLike, make_rng
 
@@ -264,9 +264,7 @@ class InfluenceTessellation(Microstructure):
 
     def _zones(self, grid: Grid, margin: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
         """The least values and the zones of influence at the voxels (no watershed)."""
-        key = (grid.shape, tuple(np.asarray(grid.domain.lower, dtype=float)),
-               tuple(np.asarray(grid.spacing, dtype=float)))  # fmt: skip
-        cached = getattr(self, "_cache", None)
+        key, cached = grid_key(grid), getattr(self, "_cache", None)
         if cached is not None and cached[0] == key and cached[3] >= margin:
             return cached[1], cached[2]
         f = self.fine
@@ -295,9 +293,7 @@ class InfluenceTessellation(Microstructure):
         """The Euclidean distance from each voxel to the boundary of its class (Voronoi and
         Laguerre cells of the Euclidean metric: convex), at most twice the erosion."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        key = ("distance", grid.shape, tuple(np.asarray(grid.domain.lower, dtype=float)),
-               tuple(np.asarray(grid.spacing, dtype=float)))  # fmt: skip
-        cached = getattr(self, "_distance_cache", None)
+        key, cached = grid_key(grid), getattr(self, "_distance_cache", None)
         if cached is not None and cached[0] == key:
             return cached[1]
         _, label = self._evaluate(grid)

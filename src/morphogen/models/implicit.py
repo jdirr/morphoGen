@@ -310,13 +310,11 @@ def function_of_voxels(micro, phase: int, grid: Grid) -> np.ndarray:
 
 
 def grid_key(grid: Grid) -> tuple:
-    """A key of the points of a grid (for the caches of the functions of all the phases,
-    computed together)."""
-    return (
-        tuple(int(n) for n in grid.shape),
-        tuple(float(v) for v in grid.origin),
-        tuple(float(v) for v in grid.spacing),
-    )
+    """A key of the points of a grid and of its band, which are those of the whole that a block is
+    cut from (for the caches of the functions of all the phases, computed together)."""
+    whole = grid.whole
+    box = (*whole.origin.tolist(), *whole.spacing.tolist())
+    return (grid.shape, grid.first, whole.shape, *box)
 
 
 def union_level_set(micro, phases, grid: Grid) -> VoxelImage:

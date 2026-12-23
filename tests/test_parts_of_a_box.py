@@ -11,6 +11,7 @@ import morphogen as mg
 from morphogen import io
 from morphogen.mesh.conforming import node_level_set
 from morphogen.models import model_from_config
+from test_models_base import CONFIGS
 
 GYROID = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.2}
 SPHERES = {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.2}
@@ -106,6 +107,22 @@ def test_a_box_of_nanometres_in_metres(size, tmp_path):
     for model in ({"type": "dead_leaves", "radius": size / 8, "phase_fractions": [0.5, 0.5]},
                   {"type": "coating", "model": gyroid, "thickness": 0.06 * size}):  # fmt: skip
         image_and_files(generate(model, size), 20, tmp_path, (5, 19))
+
+
+@pytest.mark.parametrize("name", ["coextrusion", "osteons", "patchy_tiles"])
+def test_the_functions_kept_are_those_of_the_same_grid(name):
+    """A plane of flat voxels has their band, a grid one voxel thick at the same place that of its
+    pixels: the functions kept for the grid last asked are not those of the other one."""
+    params, periodic = CONFIGS[name]
+    micro = generate({"type": name, **params}, periodic=periodic)
+    grid = micro.grid(shape=(16, 16, 4))
+    phase = micro.implicit_phases()[-1]
+    whole = micro.phase_level_set(phase, grid=grid).data
+    plane = grid.plane(2, 1)
+    alone = micro.phase_level_set(phase, grid=mg.Grid(plane.domain, plane.shape)).data
+    kept = micro.phase_level_set(phase, grid=plane).data
+    np.testing.assert_allclose(kept, whole[:, :, 1:2], atol=1e-5)
+    assert np.abs(alone).max() < np.abs(kept).max()
 
 
 @pytest.mark.parametrize("model", [
