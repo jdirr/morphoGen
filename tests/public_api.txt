@@ -8345,6 +8345,7 @@ morphogen.models.particles.ParticleStructure.nearest(self, k=8)
 morphogen.models.particles.ParticleStructure.orientations
 morphogen.models.particles.ParticleStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.particles.ParticleStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.particles.ParticleStructure.phases_at(self, points, spacing=None)
 morphogen.models.particles.ParticleStructure.summary(self)
 morphogen.models.particles.ParticleStructure.volume_fraction(self)
 morphogen.models.particles.PolyhedronTable(vertices=<factory>, vstart=<factory>, vcount=<factory>, planes=<factory>, pstart=<factory>, pcount=<factory>, names=<factory>)

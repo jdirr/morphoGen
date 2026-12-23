@@ -1475,8 +1475,13 @@ class ParticleStructure(Microstructure):
         _, _, holder = self._point_values(points, 0.0)
         return np.where(holder >= 0, holder, self.n_bodies)
 
+    def phases_at(self, points, spacing: float | None = None) -> np.ndarray:
+        """The phase of each point (uint8): that of its label, where bodies of several phases enter
+        each other too."""
+        return self.cell_phases[self.label_of(self._in_box(points))]
+
     def contains(self, points) -> np.ndarray:
-        return self.cell_phases[self.label_of(points)] == 1
+        return self.phases_at(points) == 1
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The implicit functions of the phases at points (see the module): for the bodies of

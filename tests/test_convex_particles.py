@@ -338,6 +338,22 @@ def test_voxels_against_the_exact_volumes_and_functions():
     assert np.array_equal(back.labels(shape=32).data, s.labels(shape=32).data)
 
 
+def test_bodies_of_several_phases_that_enter_each_other():
+    """The phase of a point is that of its label, the last body that holds it, as in the voxels (it
+    was that of the least function, the body it is the deepest in)."""
+    box, points = mg.Domain.cube(4.0), mg.Grid(mg.Domain.cube(4.0), (32,) * 3).center_points()
+    first, second = (P.Bodies.single(np.array([[x, 2.0, 2.0]]), EYE[None], np.array([phase]),
+                                     K.SPHERE, np.array([[1.0, 1.0, 1.0, 0.0]]))
+                     for x, phase in ((1.7, 1), (2.4, 2)))  # fmt: skip
+    for bodies in ([first, second], [second, first]):
+        micro = P.ParticleStructure(box, P.Bodies.concatenate(bodies))
+        image, found = micro.voxelize(shape=32).data.ravel(), micro.phases_at(points)
+        np.testing.assert_array_equal(found, image)
+        np.testing.assert_array_equal(micro.contains(points), image == 1)
+        inside = np.linalg.norm(points - bodies[1].centers[0], axis=1) < 1.0
+        assert (found[inside] == bodies[1].phases[0]).all()
+
+
 def test_packing_by_growth_and_compression():
     """Equal spheres grown to 0.5 in a periodic box, and cubes compressed along one axis: no
     two overlap; the contacts of the spheres are pairs at the sum of their radii."""
