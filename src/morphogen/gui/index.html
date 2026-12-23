@@ -997,13 +997,7 @@ function fillToolForm(tab, params) {  // the values a form sent, written back in
   toolVisibility(tab);
   for (const [f, v] of later) {  // the phases of the item, once its editor is drawn
     for (const row of el(f).querySelectorAll(".mat")) {
-      const m = v[row.dataset.phase];
-      if (m === undefined) continue;
-      row.querySelector("[data-void]").checked = m === "void";
-      if (m !== "void") {
-        row.querySelector("[data-e]").value = m.young;
-        row.querySelector("[data-nu]").value = m.poisson;
-      }
+      if (v[row.dataset.phase] !== undefined) showMaterial(row, v[row.dataset.phase]);
     }
   }
 }
@@ -1421,6 +1415,15 @@ function materialOf(row) {  // the material of a phase of an editor: a void, a m
   const lib = row.querySelector("[data-lib]");
   if (lib && lib.value) return {library: lib.value};
   return {young: Number(row.querySelector("[data-e]").value), poisson: Number(row.querySelector("[data-nu]").value)};
+}
+function showMaterial(row, material) {  // the inverse of materialOf: a material written back in its row
+  const lib = row.querySelector("[data-lib]");
+  row.querySelector("[data-void]").checked = material === "void";
+  lib.value = material.library || "";
+  lib.onchange();  // E and ν: those of the library, fixed, or free for its own values
+  if (material === "void" || material.library) return;
+  row.querySelector("[data-e]").value = material.young;
+  row.querySelector("[data-nu]").value = material.poisson;
 }
 $("sim-source").onchange = simSource;
 function media(list) {  // the files of a result shown in the page; images given as data URLs as they are

@@ -753,8 +753,8 @@ def plate_stability(p: dict, ctx) -> dict:
     from morphogen.homogenization.plates import PlateProblem, plate_stiffness
 
     if not (p.get("buckling") or p.get("strength") or p.get("panel")):
-        raise ValueError("buckling and strength of the plate: its local buckling, its elastic "
-                         "limits (and its collapse) or its panel")  # fmt: skip
+        raise ValueError("plate buckling and strength: tick one at least of the local buckling, "
+                         "the elastic limits and the panel of the plate")  # fmt: skip
     cell, materials, values, _ = _plate_setup(p, ctx)
     ctx.progress(0.3, "solving")
     lines = None  # (the yield lines of the plate, with the collapse of its panel)

@@ -83,6 +83,17 @@ def test_conditions_of_the_fields_name_fields_before_them():
     assert later == []
 
 
+def test_an_item_that_a_tool_can_do_without_can_be_left_out():
+    """A form opens on the first item of the workspace: a field that is always there and asks
+    for none offers the choice of none (*Strand mechanics* took the first morphology for its
+    strand, and refused it)."""
+    tools.catalog()
+    for tool in tools.TOOLS.values():
+        for field in tool.fields:
+            if field.kind == "item" and not field.required and not field.when:
+                assert field.none, f"{tool.name}: {field.name} without its choice of none"
+
+
 def test_items_with_the_traits_the_tools_need(tmp_path):
     """The forms take the items that have the traits their fields need: an RVE study the
     realization of a model, a polycrystal crack a tessellation; the page is told them."""

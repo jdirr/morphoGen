@@ -378,6 +378,39 @@ process.stdout.write(JSON.stringify(tools.map((t) => t.fields.map((f) => {
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
+def test_the_materials_of_a_form_are_written_back():
+    """A run of the workspace shown again fills the form that gave it: the row of a phase says
+    the material that it sent, one of the library too, whose E and Poisson's ratio read
+    "undefined" and stopped the next run."""
+    script = (
+        _page_functions("modulusScale", "libraryRows", "materialOf", "showMaterial")
+        + """
+const CATALOG = {library: [{name: "e_glass", young: 74, poisson: 0.2}]};
+const part = () => ({value: "", checked: false, disabled: false});
+const parts = Object.fromEntries(["lib", "e", "nu", "void"].map((k) => [`[data-${k}]`, part()]));
+const row = {querySelector: (name) => parts[name]};
+libraryRows({querySelectorAll: () => [row]}, "MPa");
+const sent = [{library: "e_glass"}, {young: 3, poisson: 0.35}, "void", {library: "e_glass"}, "void",
+  {young: 0.5, poisson: 0}];
+process.stdout.write(JSON.stringify(sent.map((material) => {
+  showMaterial(row, material);
+  return [material, materialOf(row), parts["[data-e]"].value, parts["[data-e]"].disabled];
+})));
+"""
+    )
+    run = subprocess.run(
+        [shutil.which("node"), "-e", script],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    rows = json.loads(run.stdout)
+    assert [row[0] for row in rows] == [row[1] for row in rows]
+    assert rows[0][2:] == [74000, True] and rows[1][2:] == [3, False]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
 def test_search_of_the_page():
     """The search of the header (the functions of the page, run by Node) finds every tool
     by its title and every model by its name, first; an option of a form (a strain

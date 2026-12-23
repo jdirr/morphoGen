@@ -107,7 +107,8 @@ def _figure(res, curvature_unit: str = "1/length"):
             "source",
             "item",
             label="strand",
-            doc="a strand of the workspace (its layers and lay lengths); blank: the layers below",
+            none="none: the layers below",
+            doc="a strand of the workspace (its layers and lay lengths) in place of the layers",
         ),
         Field(
             "layers",
