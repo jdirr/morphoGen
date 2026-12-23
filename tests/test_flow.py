@@ -159,6 +159,20 @@ def test_flows_check_their_images():
         permeability_tensor(image, pores=0, axes=(0, 3))
     solid = mg.VoxelImage(np.ones((2, 2, 2), np.uint8), 1.0, periodic=True)
     assert stokes_flow(solid, [1, 0, 0], pores=0).steps == 0
+    # no wall holds the fluid back: its flow has no limit (it took all the steps, for a number)
+    with pytest.raises(ValueError, match="pores without walls"):
+        stokes_flow(solid, [1, 0, 0], pores=1)
+
+
+def test_a_flow_that_stops_before_its_tolerance_says_so(caplog):
+    with caplog.at_level("WARNING", logger="morphogen"):
+        stokes_flow(slit(), [1, 0, 0], pores=0, tol=1e-9)
+        assert not caplog.text
+        short = stokes_flow(slit(), [1, 0, 0], pores=0, tol=1e-9, max_steps=100)
+        assert short.steps == 100 and short.error > 1e-9
+        assert "flow: 100 steps leave an error of about" in caplog.text
+        stokes_flow(slit(), [1, 0, 0], pores=0, tol=1e-9, max_steps=1)
+        assert "flow: 50 steps are too few for a tolerance of 1e-09" in caplog.text
 
 
 def test_permeability_in_homogenize_and_configurations(tmp_path, capsys):

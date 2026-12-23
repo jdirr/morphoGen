@@ -269,6 +269,8 @@ def stokes_flow(
     t0 = time.perf_counter()
     if porosity == 0.0:
         return StokesFlow(g, np.zeros(3), 0.0, 0, 0.0)
+    if porosity == 1.0:
+        raise ValueError("pores without walls (no solid in the image): their flow is not bounded")
     nu = (relaxation - 0.5) / 3.0
     om_plus = 1.0 / relaxation
     om_minus = 1.0 / (0.5 + MAGIC / (relaxation - 0.5))
@@ -319,6 +321,10 @@ def stokes_flow(
                 break
             reached = error <= tol
         previous, change = mean, delta
+    if not error <= tol:
+        left = f"leave an error of about {error:.2g} on the mean velocity,"
+        log.warning("flow: %d steps %s for a tolerance of %g: more steps (max_steps)?", steps,
+                    left if np.isfinite(error) else "are too few", tol)  # fmt: skip
     velocity = velocity * (nu / scale) * h * h
     out = StokesFlow(g, velocity, porosity, steps, float(error), time.perf_counter() - t0)
     if fields:
