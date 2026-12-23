@@ -307,7 +307,7 @@ class NucleationGrowthModel(_LatticeModel):
         relabel = np.full(max(n, 1), -1, dtype=np.int32)
         relabel[present] = np.arange(len(present), dtype=np.int32)
         cell_labels = np.where(labels >= 0, relabel[np.maximum(labels, 0)], -1).astype(np.int32)
-        phases = np.where(labels >= 0, grain_phase[np.maximum(labels, 0)], 0).astype(np.uint8)
+        phases = np.append(grain_phase, np.uint8(0))[labels]  # (-1, in no grain: phase 0)
         field = threshold = None
         if (
             self.time is not None

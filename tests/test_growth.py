@@ -260,6 +260,20 @@ def test_nucleation_growth_checks(kwargs, message):
         NucleationGrowthModel(**kwargs)
 
 
+@pytest.mark.parametrize("extra", [
+    {}, {"time": 1.0}, {"phase_fractions": [0.5, 0.2, 0.3]}, {"coarsening_steps": 3},
+    {"crystal_orientations": True, "growth_shape": "cube"},
+])  # fmt: skip
+def test_growth_without_a_nucleus(extra):
+    """A box where no nucleus appears is not transformed: it is of phase 0, without a grain (the
+    generation stopped by an IndexError)."""
+    model = NucleationGrowthModel(nucleus_density=1e-9, cell_size=0.5, **extra)
+    micro = model.generate(mg.Domain.cube(4.0), seed=1)
+    assert micro.attributes["n_nuclei"] == 0 and not micro.voxelize(shape=8).data.any()
+    assert (micro.labels(shape=8).data == -1).all()
+    assert (micro.phase_level_set(0, shape=8).data < 0).all()
+
+
 # -- aggregation ---------------------------------------------------------------------------
 
 
