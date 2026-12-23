@@ -544,6 +544,24 @@ def _tool_realization(folder):
 TOOL_WINDOWS = {"method": "windows", "size": 4.0, "window_sizes": [1.0, 2.0], "voxel_size": 0.5}
 
 
+def test_measures_beside_the_windows(tmp_path):
+    """The section ``analysis`` measures the whole realization, in run.json: it was left out."""
+    config = {
+        "model": {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.3},
+        "domain": {"periodic": True},
+        "seed": 1,
+        "voxels": {"voxel_size": 0.25},
+        "analysis": ["phase_fractions", "connectivity"],
+        "rve": {"method": "windows", "size": 4, "window_sizes": [1, 2]},
+        "outputs": {"directory": str(tmp_path / "out")},
+    }
+    outdir = pipeline.run(load_config(config))
+    measures = json.loads((outdir / "run.json").read_text(encoding="utf-8"))["measures"]
+    assert measures["n_components"] >= 1 and measures["percolates_x"] in (0.0, 1.0)
+    rows = pipeline.read_rows(outdir / "results.csv")
+    assert measures["fraction_1"] == pytest.approx(rows[0]["mean"], rel=1e-12)
+
+
 def test_rve_tool_by_windows(tmp_path):
     """The RVE tool of the interface by the window method: the stiffness of the windows of
     one realization, the mean C of the largest windows and its compliance (S C = I)."""

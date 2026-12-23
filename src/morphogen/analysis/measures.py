@@ -7,10 +7,12 @@ columns.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Iterable, Mapping
 
 import numpy as np
 
+from morphogen._utils import as_phase
 from morphogen.analysis.anisotropy import covariance_minima, fabric_tensor
 from morphogen.analysis.basic import phase_fractions, volume_fraction
 from morphogen.analysis.cells import cell_neighbors, cell_volumes
@@ -35,7 +37,13 @@ def _volume_fraction(image: VoxelImage, labels=None) -> dict[str, float]:
 
 
 def _phase_fractions(image: VoxelImage, labels=None) -> dict[str, float]:
-    return {f"fraction_{k}": v for k, v in phase_fractions(image).items()}
+    """That of each phase of the image, and zero for a phase of its structure (the ``phases`` of its
+    metadata) that it does not have: such a realization counts in the mean of a study."""
+    names = image.metadata.get("phases") if isinstance(image, VoxelImage) else None
+    known = [as_phase(k) for k in names] if isinstance(names, Mapping) else []
+    absent = dict.fromkeys((k for k in known if k is not None), 0.0)
+    fractions = absent | phase_fractions(image)
+    return {f"fraction_{k}": fractions[k] for k in sorted(fractions)}
 
 
 def _specific_surface(image: VoxelImage, labels=None) -> dict[str, float]:
@@ -154,7 +162,14 @@ def _persistence(image: VoxelImage, labels=None) -> dict[str, float]:
         return {}
 
 
+def _of_one_phase(image: VoxelImage) -> bool:
+    """Whether the phase 1 is absent from the image, or alone in it."""
+    return np.count_nonzero(np.asarray(image.data) == 1) in (0, image.data.size)
+
+
 def _anisotropy(image: VoxelImage, labels=None) -> dict[str, float]:
+    if _of_one_phase(image):  # (no line leaves the phase: it has no mean intercept lengths)
+        return {}
     f = fabric_tensor(image, 1)
     out = {f"mil_{k + 1}": float(v) for k, v in enumerate(f.principal)}
     out["degree_of_anisotropy"] = f.degree
@@ -166,6 +181,8 @@ def _scattering(image: VoxelImage, labels=None) -> dict[str, float]:
     the T parameter (Fratzl 2003), from the curve and from the measures of the image."""
     from morphogen.analysis.scattering import scattering
 
+    if _of_one_phase(image):  # (nothing scatters)
+        return {"invariant": 0.0, "porod_surface": 0.0}
     s = scattering(image, 1)
     return {"invariant": s.invariant, "porod_surface": s.porod_surface, "T": s.T,
             "T_surface": s.T_surface}  # fmt: skip
@@ -231,6 +248,35 @@ MEASURES: dict[str, Callable[..., dict[str, float]]] = {
     "scattering": _scattering,
     "fibre_orientation": _fibre_orientation,
 }
+
+
+#: The columns of the measures that do not give one of their own name (patterns of whole names)
+COLUMNS: dict[str, str] = {
+    "phase_fractions": r"fraction_\d+",
+    "connectivity": r"n_components|spanning_fraction|(percolates|wraps)_[xyz]",
+    "directional_percolation": r"(percolates|tortuosity)_[-01]+",
+    "fractal_dimension": r"box_dimension",
+    "cells": r"n_cells_present|(mean_)?cell_volume(_cv2)?|mean_neighbors|boundary_density",
+    "chords": r"mean_chord_\d",
+    "thickness": r"mean_(thickness|pore_size)|granulometry_radius_\d",
+    "euler": r"euler_density_\d",
+    "tortuosity": r"tortuosity_[xyz]",
+    "particles": r"particle_(density|mean_radius|radius_cv)",
+    "minkowski": r"(V|S|M|chi)_V",
+    "betti": r"betti_\d|connectivity_density",
+    "persistence": r"persistence_(density|mean|max|entropy)_\d",
+    "anisotropy": r"mil_\d|degree_of_anisotropy",
+    "covariance_minima": r"covariance_minimum_[xyz]",
+    "scattering": r"invariant|porod_surface|T|T_surface",
+    "fibre_orientation": r"a2_\d|mean_direction_[xyz]|misalignment_(rms|median|p95)|tilt_sd_\d"
+                         r"|orientation_voxels",
+}  # fmt: skip
+
+
+def columns_of(name: str, columns: Iterable[str]) -> list[str]:
+    """The columns, among those of a table, that hold the measure ``name``: the one of its name, or
+    all that it gives (``mean_neighbors``, ``mean_cell_volume``... for ``cells``)."""
+    return [c for c in columns if c == name or re.fullmatch(COLUMNS.get(name, "(?!)"), c)]
 
 
 def measure(image: VoxelImage, names, labels: VoxelImage | None = None) -> dict[str, float]:

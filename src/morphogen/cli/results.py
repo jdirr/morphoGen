@@ -117,7 +117,7 @@ def cmd_ashby(args) -> int:
 
 def fit_options(p) -> None:
     p.add_argument("results", nargs="+", help="results CSV files or directories (results*.csv)")
-    p.add_argument("--property", nargs="+", help="columns to analyse (default: all measures)")
+    p.add_argument("--property", nargs="+", help="columns, or measures, to analyse (default: all)")
     p.add_argument("--volume-column", default="volume", help="column holding the sample volume")
     p.add_argument("--eps", nargs="+", type=float, default=[0.01, 0.05], help="relative errors")
     p.add_argument("--n", nargs="+", type=int, default=[1, 10], help="numbers of realizations")

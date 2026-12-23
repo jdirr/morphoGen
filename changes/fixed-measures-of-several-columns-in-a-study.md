@@ -1,0 +1,9 @@
+Measures in the studies: `rve.properties` and `morphogen fit --property` take the name of a measure for
+all the columns that it gives (`connectivity`: `percolates_x`, `spanning_fraction`...; `cells`:
+`mean_neighbors`...). The pages said so, but the whole study ran, then stopped at its report (*unknown
+result columns*), for all of them but `volume_fraction` and `specific_surface`. The measures of
+`analysis` beside `rve` are in the table of the study (in `run.json` for the windows): they were
+computed nowhere, without a word. A realization that does not have a phase counts for a zero fraction
+of it, in the tables and in the means, where its cell was empty and the mean that of the others.
+`anisotropy` and `scattering` no longer stop a study at a realization without the phase 1, nor its
+report two sizes of the same variance (a division by zero).

@@ -308,6 +308,61 @@ def test_rve_study_of_loading_paths(tmp_path):
     assert cli.main(["fit", str(outdir), "--bootstrap", "0"]) == 0
 
 
+def test_rve_study_of_measures_of_several_columns(tmp_path):
+    """``rve.properties`` names a measure for all the columns that it gives (the whole study ran,
+    then stopped at its report), and a realization without a phase counts for a zero fraction of it
+    (the mean was that of the others, four times too large here)."""
+    from morphogen import cli, pipeline
+    from morphogen.config import load_config
+
+    cfg = {
+        "model": {"type": "boolean_spheres", "radius": 0.5, "intensity": 0.008},
+        "domain": {"periodic": True},
+        "seed": 4,
+        "voxels": {"voxel_size": 0.25},
+        "rve": {"sizes": [3, 5], "realizations": [12, 8], "bootstrap": 0,
+                "properties": ["phase_fractions", "volume_fraction", "chords"]},
+        "analysis": ["connectivity"],
+        "outputs": {"directory": str(tmp_path / "out")},
+    }  # fmt: skip
+    outdir = pipeline.run(load_config(cfg))
+    rows = pipeline.read_rows(outdir / "results.csv")
+    assert 0.0 in [row["fraction_1"] for row in rows]
+    report = json.loads((outdir / "rve_report.json").read_text(encoding="utf-8"))["properties"]
+    assert set(report) >= {"fraction_0", "fraction_1", "volume_fraction", "mean_chord_0"}
+    # the measures of the section analysis are in the table, and not analysed (they were nowhere)
+    assert {"n_components", "percolates_x"} <= set(rows[0]) and "n_components" not in report
+    means = {k: [s["mean"] for s in report[k]["statistics"]] for k in report}
+    assert means["fraction_1"] == pytest.approx(means["volume_fraction"], rel=1e-12)
+    small = [row["fraction_1"] for row in rows if row["size"] == 3.0]
+    assert means["fraction_1"][0] == pytest.approx(sum(small) / 12, rel=1e-12)
+    # and by the command line
+    assert cli.main(["fit", str(outdir), "--property", "phase_fractions", "--bootstrap", "0",
+                     "-o", str(tmp_path / "fit")]) == 0  # fmt: skip
+    fitted = json.loads((tmp_path / "fit" / "rve_report.json").read_text(encoding="utf-8"))
+    assert list(fitted["properties"]) == ["fraction_0", "fraction_1"]
+
+
+def test_a_measure_that_no_realization_has(caplog):
+    """Its name is told and the others are reported; alone, there is nothing to report."""
+    from morphogen import pipeline
+    from morphogen.config import RVESpec
+
+    rows = [{"size": s, "volume": s**3, "realization": k, "volume_fraction": 0.1 * k}
+            for s in (2.0, 3.0) for k in range(4)]  # fmt: skip
+    spec = RVESpec(bootstrap=0)
+    report = pipeline.build_report(rows, spec, ["anisotropy", "volume_fraction"])
+    (one,) = report.analyses
+    assert "anisotropy: no realization has a value of it" in caplog.text
+    # the same variance at both sizes: neither RVE sizes nor an integral range (a division by zero)
+    assert one.key == "volume_fraction" and one.fit.gamma == 0.0
+    assert one.rve == [] and one.integral_range is None and one.point_variance > 0.0
+    with pytest.raises(ValueError, match="no series to analyse for the properties"):
+        pipeline.build_report(rows, spec, ["anisotropy"])
+    with pytest.raises(ValueError, match=r"unknown result columns \['porosity'\]"):
+        pipeline.build_report(rows, spec, ["porosity"])
+
+
 def _has_matplotlib() -> bool:
     try:
         import matplotlib  # noqa: F401

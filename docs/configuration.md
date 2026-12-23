@@ -120,7 +120,8 @@ analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cel
                        # probes), exact_chords, exact_minkowski (the four densities of a
                        # union of spheres exactly: exact_V_V, exact_S_V, exact_M_V, exact_chi_V),
                        # exact_grains (the grains of a tessellation on its exact cells; the
-                       # grains of seeds against their seeds)
+                       # grains of seeds against their seeds); beside rve, columns of the
+                       # table of the study (windows: the measures of run.json)
 printability:          # the checks of additive manufacturing of every realization, on its
   build: +z            # voxels (needs the voxels section): the direction of the build
   min_wall: 0.3        # the thinnest wall the process builds; min_hole: the narrowest
@@ -501,7 +502,8 @@ rve:                   # turns the run into an RVE study
   size: 100.0          # windows: edge of the single realization
   window_sizes: [5, 10, 20]
   shifts: 1            # windows: tilings per axis, shifted around the periodic realization
-  properties: [volume_fraction, bulk_modulus.kubc, conductivity]   # measures, <prop>.<bc>,
+  properties: [volume_fraction, bulk_modulus.kubc, conductivity]   # measures (each by all the
+               # columns that it gives: percolates_x... of connectivity), <prop>.<bc>,
                # quantities of the paths: <path>.<quantity>[@<time>][.<bc>], tension.S11@5,
                # tension.strength, tension.work (and .fracture_energy with a fracture);
                # named results: <property>.<result>[.<bc>], piezoelectric.e33,

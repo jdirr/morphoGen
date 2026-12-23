@@ -494,7 +494,7 @@ def _analysis(series, stats, options, count, theory, resample) -> SeriesAnalysis
     pv = ir = None
     if series.property == "volume_fraction" and fit is not None and 0 < reference < 1:
         pv = point_variance(reference)
-        ir = fit.integral_range(pv)
+        ir = fit.integral_range(pv) if fit.gamma > 0 else None  # (else the variance does not fall)
     return SeriesAnalysis(
         series=series,
         stats=stats,

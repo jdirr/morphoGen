@@ -43,7 +43,8 @@ Outputs of a run (in ``outputs.directory``):
   (:mod:`morphogen.rve.windows`: the homogenization computing ``stiffness`` or
   ``conductivity_tensor`` by FFT), the components of their mean ``<tensor>.periodic.C11``
   ..., of its inverse ``S11`` ... and their standard deviations ``C11_std`` ...; ``run.json``
-  holds the apparent tensors of the whole realization (``apparent``). With ``rve.shifts``
+  holds the apparent tensors of the whole realization (``apparent``) and what the other
+  sections compute of it (``measures``: ``analysis``, ``diffusion``...). With ``rve.shifts``
   (> 1), the tilings shifted around the periodic realization (:mod:`morphogen.rve.scaling`)
   add the column ``tilings`` after ``n``, then the windows of one tiling: the means over all
   the windows, the variances pooled within the tilings, from the same solutions.
@@ -65,7 +66,7 @@ from morphogen import io, parallel, rve, settings
 from morphogen._utils import ending_in, to_jsonable
 from morphogen._version import __version__
 from morphogen.analysis.basic import phase_fractions
-from morphogen.analysis.measures import measure
+from morphogen.analysis.measures import MEASURES, columns_of, measure
 from morphogen.config import (
     HomogenizationSpec,
     RunConfig,
@@ -444,9 +445,11 @@ def _homogenize(
         fractions = sample.phase_fractions()
     else:
         fractions = phase_fractions(sample)
-    for phase, fraction in fractions.items():
-        values.setdefault(f"fraction_{phase}", fraction)
     present = {p: f for p, f in fractions.items() if p in spec.materials}
+    if abs(sum(fractions.values()) - 1.0) < 1e-9:  # (zero for a phase that the sample has not)
+        fractions = dict.fromkeys(spec.materials, 0.0) | fractions
+    for phase in sorted(fractions):
+        values.setdefault(f"fraction_{phase}", fractions[phase])
     values.update(normalized_values(values, present, spec.materials))
     return values, rows, results
 
@@ -1303,7 +1306,8 @@ def run_windows(cfg: RunConfig, outdir: Path) -> None:
     t0 = time.time()
     domain, seed = parallel.realization(cfg)
     micro = cfg.model.generate(domain, seed)
-    _process(micro, cfg, f"{cfg.outputs.name}_L{spec.size:g}", outdir, [], homogenize=False)
+    stem = f"{cfg.outputs.name}_L{spec.size:g}"
+    values, _ = _process(micro, cfg, stem, outdir, cfg.analysis, homogenize=False)
     image = micro.voxelize(**cfg.voxels.kwargs())
     h = float(np.mean(image.spacing))
     edges = sorted({max(1, round(w / h)) for w in spec.window_sizes})
@@ -1331,6 +1335,8 @@ def run_windows(cfg: RunConfig, outdir: Path) -> None:
     extra = {"task": {"id": 0, "n": 1}, "elapsed_s": time.time() - t0}
     if apparent:  # of the whole realization, from its mean stresses (fluxes)
         extra["apparent"] = apparent
+    if values:
+        extra["measures"] = values
     _write_manifest(outdir, _manifest(cfg, extra))
     report = rve.StudyReport(analyses, {}, options, method="windows", tensors=tensors)
     rve_report.write(report, outdir)
@@ -1456,6 +1462,12 @@ def build_report(
                 for p in wanted
                 if p not in fe_names and not any(n.startswith(p + ".") for n in fe_names)
             ]
+            # a measure by the columns that it gives (percolates_x... of connectivity)
+            columns = dict.fromkeys(c for row in rows for c in row)
+            held = {p: columns_of(p, columns) or [p] for p in morph}
+            for p in [p for p in held if p in MEASURES and held[p] == [p] and p not in columns]:
+                log.warning("%s: no realization has a value of it", held.pop(p)[0])
+            morph = list(dict.fromkeys(c for names in held.values() for c in names))
         if morph is None or morph:
             try:
                 wide = rve.series_from_rows(rows, properties=morph, group_by=group_by)

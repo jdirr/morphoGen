@@ -203,7 +203,9 @@ def realize(cfg, item: Item, outdir) -> dict:
 
     t0 = time.time()
     micro = cfg.model.generate(*realization(cfg, item))
-    measures = cfg.analysis if cfg.rve is None else cfg.rve.properties
+    # (a study analyses its properties; the other measures asked for are columns of its table)
+    asked = [] if cfg.rve is None else cfg.rve.properties
+    measures = list(dict.fromkeys([*asked, *cfg.analysis]))
     values, fe = _process(micro, cfg, item.stem, Path(outdir), measures, item.index)
     if cfg.rve is None:
         row = {**item.ident, "seed": cfg.seed if cfg.seed is not None else "", **micro.summary()}

@@ -7,6 +7,7 @@ import pytest
 
 import morphogen as mg
 from morphogen import analysis
+from morphogen.analysis.measures import MEASURES, columns_of
 from morphogen.analysis.surface import DIRECTIONS_3, DIRECTIONS_13, crofton_weights
 
 
@@ -168,3 +169,41 @@ def test_measure_registry():
         analysis.measure(img, ["porosity"])
     with pytest.raises(ValueError, match="tessellation"):
         analysis.measure(img, ["cells"])
+
+
+@pytest.mark.parametrize("shape", [(16, 16, 16), (24, 24, 1)])
+def test_the_columns_of_each_measure(shape):
+    """Each measure gives the columns that its patterns say, and those of no other one."""
+    grid = mg.Grid(mg.Domain(size=(4.0, 4.0, 4.0 * shape[2] / shape[0]), periodic=True), shape)
+    voronoi = {"type": "voronoi", "n_cells": 20, "phase_fractions": [0.5, 0.5]}
+    micro = mg.model_from_config(voronoi).generate(mg.Domain(size=4.0, periodic=True), 1)
+    image, labels = micro.voxelize(grid=grid), micro.labels(grid=grid)
+    given = {name: list(analysis.measure(image, [name], labels)) for name in MEASURES}
+    fibres = mg.models.LongFibers(radius=0.3, volume_fraction=0.4)  # (a covariance with a minimum)
+    hole = fibres.generate(mg.Domain(size=4.0, periodic=True), 1).voxelize(grid=grid)
+    given["covariance_minima"] = list(analysis.measure(hole, ["covariance_minima"]))
+    assert all(given.values())
+    table = list(dict.fromkeys(column for columns in given.values() for column in columns))
+    for name, columns in given.items():
+        assert columns_of(name, table) == columns, name
+    assert columns_of("mean_neighbors", table) == ["mean_neighbors"]  # by its own name too
+    assert columns_of("porosity", table) == []
+
+
+def test_the_measures_of_an_image_without_its_phase():
+    """A realization without inclusions counts for what is zero in it, and has no value for what is
+    not defined: none of the measures of phase 1 stops the study for it (two did)."""
+    rare = mg.models.BooleanSpheres(radius=0.3, intensity=1e-9)
+    empty = rare.generate(mg.Domain.cube(4.0, periodic=True), seed=1).voxelize(shape=16)
+    assert not empty.data.any()
+    names = [name for name in MEASURES if name != "cells"]
+    out = analysis.measure(empty, names)
+    assert out["fraction_1"] == out["volume_fraction"] == out["invariant"] == out["S_V"] == 0.0
+    assert out["fraction_0"] == 1.0 and not {"mil_1", "T", "mean_thickness"} & set(out)
+    # an image that does not say its phases has those that are in it
+    alone = analysis.measure(_image(empty.data), ["phase_fractions"])
+    assert alone == {"fraction_0": 1.0}
+    # a mistake is still one: four directions of lines alone in an image without thickness
+    flat = _image(np.indices((8, 8, 1)).sum(axis=0) // 2 % 2)
+    with pytest.raises(ValueError, match="crosses too few lines"):
+        analysis.measure(flat, ["anisotropy"])
