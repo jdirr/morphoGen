@@ -14,6 +14,10 @@ them in the order of the list:
   functions drawn is ``x -> min(max(x, lo), hi)`` until ``lo`` reaches ``hi``, when the value
   no longer depends on what came before;
 * ``SUM``: the sum (dilution functions).
+
+In a periodic box, each function comes with its images. The nearest one to a voxel gives the
+greatest value there: it stands for them all, but in a sum, where each of them counts (a function
+wider than the box covers a voxel by several images).
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ import math
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen.kernels.leaves import images_within
 
 #: Profiles ``f(u)`` of the primary functions on ``0 <= u = d / R <= 1``: ``power`` ``1 -
 #: u^alpha`` (cones for ``alpha = 1``, paraboloids for 2), ``sphere`` ``sqrt(1 - u^2)``,
@@ -51,14 +56,15 @@ def profile(code, alpha, u):
 
 
 @njit(cache=True)
-def _span(a, c, r, lower, spacing, n, period, periodic, idx, off):
+def _span(a, c, r, lower, spacing, n, period, periodic, every, idx, off):
     """The voxels of the axis ``a`` of a grid whose centres are within ``r`` of the
     coordinate ``c``, of its nearest image if ``periodic`` (images ``period[a]`` apart; all
     the voxels when ``2 r`` exceeds it): their indices and offsets ``x - c`` in ``idx[a]`` and
-    ``off[a]``, each voxel once; returns their number. Any grid: the box, or a part of it."""
+    ``off[a]``, each voxel once; returns their number. ``every``: of all the images, a voxel once
+    for each that is within ``r`` of it. Any grid: the box, or a part of it."""
     h = spacing[a]
     cnt = 0
-    if periodic and 2.0 * r >= period[a]:
+    if periodic and 2.0 * r >= period[a] and not every:
         length = period[a]
         for i in range(n):
             d = lower[a] + (i + 0.5) * h - c
@@ -69,7 +75,7 @@ def _span(a, c, r, lower, spacing, n, period, periodic, idx, off):
     m0 = 0
     m1 = 0
     length = 0.0
-    if periodic:  # the images whose interval meets the grid, disjoint (2 r < period)
+    if periodic:  # the images whose interval meets the grid (disjoint where 2 r < period)
         length = period[a]
         m0 = math.ceil((lower[a] - r - c) / length)
         m1 = math.floor((lower[a] + n * h + r - c) / length)
@@ -89,7 +95,7 @@ def combine(mode, kind, centers, directions, radii, heights, deposits, code, alp
             lower, spacing, shape, period, periodic, z, lo, hi, label):  # fmt: skip
     """Combine the primary functions (in their order) into the field ``z`` at the centres of
     the voxels of a grid (``lower``, ``spacing``, ``shape``: the box or any part of it;
-    ``periodic`` for germs that are points, the nearest of their images ``period`` apart).
+    ``periodic`` for germs that are points, with their images ``period`` apart).
     ``kind``: 0 points (``centers``), 1 lines and 2 planes (through ``centers``, along or
     normal to the unit ``directions``). ``mode``: :data:`SUP`, :data:`FIRST`,
     :data:`ALTERNATE` (``deposits``: whether each function is a deposit; ``lo`` and ``hi``
@@ -99,6 +105,7 @@ def combine(mode, kind, centers, directions, radii, heights, deposits, code, alp
     n = np.array([shape[0], shape[1], shape[2]], dtype=np.int64)
     settling = mode == FIRST or mode == ALTERNATE
     wrap = periodic and kind == 0
+    every = wrap and mode == SUM
     left = 0
     if settling:
         for i in range(n[0]):
@@ -106,8 +113,11 @@ def combine(mode, kind, centers, directions, radii, heights, deposits, code, alp
                 for k in range(n[2]):
                     if label[i, j, k] < 0:
                         left += 1
-    idx = np.empty((3, max(n[0], n[1], n[2])), dtype=np.int64)
-    off = np.empty((3, max(n[0], n[1], n[2])))
+    size = max(n[0], n[1], n[2])
+    if every and len(radii):  # a voxel for each image near it
+        size = max(size, int(2.0 * radii.max() / min(spacing[0], spacing[1], spacing[2])) + 2)
+    idx = np.empty((3, size), dtype=np.int64)
+    off = np.empty((3, size))
     cnt = np.empty(3, dtype=np.int64)
     for s in range(len(radii)):
         if settling and left == 0:
@@ -117,8 +127,8 @@ def combine(mode, kind, centers, directions, radii, heights, deposits, code, alp
         deposit = deposits[s]
         for a in range(3):
             if kind == 0:
-                cnt[a] = _span(a, centers[s, a], r, lower, spacing, n[a], period, wrap, idx,
-                               off)  # fmt: skip
+                cnt[a] = _span(a, centers[s, a], r, lower, spacing, n[a], period, wrap, every,
+                               idx, off)  # fmt: skip
             else:
                 for i in range(n[a]):
                     idx[a, i] = i
@@ -187,7 +197,7 @@ def combine(mode, kind, centers, directions, radii, heights, deposits, code, alp
 def combine_points(mode, kind, centers, directions, radii, heights, deposits, code, alpha, top,
                    points, lengths, periodic, z, lo, hi, label):  # fmt: skip
     """:func:`combine` at points (rows of ``points``); ``lengths``: the edges of a periodic
-    box (germs that are points: the nearest image)."""
+    box (germs that are points)."""
     settling = mode == FIRST or mode == ALTERNATE
     wrap = periodic and kind == 0
     for p in range(len(points)):
@@ -197,6 +207,19 @@ def combine_points(mode, kind, centers, directions, radii, heights, deposits, co
             dx = points[p, 0] - centers[s, 0]
             dy = points[p, 1] - centers[s, 1]
             dz = points[p, 2] - centers[s, 2]
+            if wrap and mode == SUM:
+                r = radii[s]
+                first, last = images_within(dx, lengths[0], r, True)
+                for i in range(first, last + 1):
+                    first_j, last_j = images_within(dy, lengths[1], r, True)
+                    for j in range(first_j, last_j + 1):
+                        first_k, last_k = images_within(dz, lengths[2], r, True)
+                        for k in range(first_k, last_k + 1):
+                            d = math.sqrt((dx + i * lengths[0]) ** 2 + (dy + j * lengths[1]) ** 2
+                                          + (dz + k * lengths[2]) ** 2)  # fmt: skip
+                            if d <= r:
+                                z[p] += heights[s] * profile(code, alpha, d / r)
+                continue
             if wrap:
                 dx -= lengths[0] * math.floor(dx / lengths[0] + 0.5)
                 dy -= lengths[1] * math.floor(dy / lengths[1] + 0.5)

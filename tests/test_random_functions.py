@@ -300,6 +300,34 @@ def test_alternate_function_against_its_laws():
     assert np.mean(biv, axis=0) == pytest.approx(expected, abs=0.008)
 
 
+@pytest.mark.parametrize("size", [(6.0, 6.0, 0.7), (1.3, 5.0, 5.0), (1.5, 1.5, 1.5)])
+def test_sums_of_functions_wider_than_their_periodic_box(size):
+    """Every image of a function counts in a sum, several of one wider than the box over a same
+    point: the nearest one alone was added, and the mean of the function (3.0) fell with the
+    thickness of the box (to 1.1 in one of a quarter of the diameter of the grains)."""
+    lengths = np.array(size)
+    model = DilutionFunction(radius=1.0, height=1.0, primary="cylinder", coverage=3.0,
+                             thresholds=[0.5, 1.5])  # fmt: skip
+    mean, expected = 0.0, 0.0
+    for seed in range(4):
+        micro = model.generate(mg.Domain(size, periodic=True), seed=seed)
+        grid = micro.grid(voxel_size=0.13)
+        points = grid.center_points()
+        far = np.ceil(1.0 / lengths + 0.5).astype(int)
+        count = np.zeros(len(points))
+        for shift in np.ndindex(*(2 * far + 1)):
+            away = points[:, None] - micro.centers + (np.asarray(shift) - far) * lengths
+            count += ((away**2).sum(axis=-1) <= 1.0).sum(axis=1)
+        field = micro.field(grid=grid).data
+        np.testing.assert_array_equal(field.ravel(), count)
+        np.testing.assert_array_equal(micro.values_at(points), count)
+        part = micro.field(grid=grid.part((1, 2, 1), (4, 5, 3))).data
+        np.testing.assert_array_equal(part, field[1:4, 2:5, 1:3])
+        mean += count.mean()
+        expected += 4.0 * math.pi / 3.0 * micro.n_functions / np.prod(lengths)
+    assert mean == pytest.approx(expected, rel=0.02)
+
+
 @pytest.mark.slow
 def test_dilution_function_against_its_laws():
     """The mean and the covariance (15.8, 15.10) of Gaussian bumps; the number of grains

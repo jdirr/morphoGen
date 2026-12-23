@@ -76,7 +76,8 @@ law. The implicit function of a phase is `max(t_{k−1} − Z, Z − t_k)`, scal
   A default `top` at the mean height of the deposits lets the pits reach the deposits. A
   stall is reported.
 - One kernel combines the functions in their order on any grid of the box, periodic or not.
-  The nearest image of each germ is taken.
+  The nearest image of each germ is taken, which gives the greatest value; a sum (dilution
+  functions) adds all those that cover the point, several of a function wider than the box.
 
 **Checked** (`tests/test_random_functions.py`, `examples/random_functions.py`):
 - the lens against (14.58) (1e-12);
