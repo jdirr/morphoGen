@@ -13,7 +13,13 @@ import numpy as np
 import pytest
 
 import morphogen as mg
-from morphogen.fracture import PhaseField, PhaseFieldProblem, PhaseFieldResult, phase_field_fracture
+from morphogen.fracture import (
+    FinitePhaseFieldProblem,
+    PhaseField,
+    PhaseFieldProblem,
+    PhaseFieldResult,
+    phase_field_fracture,
+)
 from morphogen.homogenization import VOID, Material, homogenize
 
 E, NU, GC = 100.0, 0.25, 0.01
@@ -300,6 +306,10 @@ def test_fracture_in_homogenize_and_configurations(tmp_path):
     assert told(**empty) == cfg.homogenization.fracture
     with pytest.raises(ConfigError, match=r"fracture\.max_staggered: expected an integer"):
         told(max_staggered="many")
+    for problem in (PhaseFieldProblem, FinitePhaseFieldProblem):  # (true was a tolerance of 1)
+        for tol in (True, 0, 1, 2.0, -1e-3, np.nan, "small"):
+            with pytest.raises(ValueError, match=r"^tol: "):
+                problem(bar(4), {0: STEEL}, PhaseField(GC, 0.5), tol=tol)
     outdir = pipeline.run(cfg)
     report = json.loads((outdir / "rve_report.json").read_text(encoding="utf-8"))
     for name in ("pull.strength.periodic", "pull.work.periodic", "pull.fracture_energy.periodic"):

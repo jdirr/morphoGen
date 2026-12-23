@@ -345,11 +345,13 @@ class PhaseFieldProblem:
         self.staggered_tol, self.max_staggered, self.acceleration = staggered_options(
             staggered_tol, max_staggered, acceleration
         )
-        self.elastic = FFTElasticProblem(image, materials, tol=tol, grains=grains,
+        self.tol = as_number(tol, "tol")
+        if not 0.0 < self.tol < 1.0:
+            raise ValueError(f"tol: a relative residual, between 0 and 1, got {tol!r}")
+        self.elastic = FFTElasticProblem(image, materials, tol=self.tol, grains=grains,
                                          orientations=orientations)  # fmt: skip
         p = self.elastic
         self.image, self.shape = image, image.shape
-        self.tol = float(tol)
         frac = self.fracture
         h = float(max(image.spacing[d] for d in range(3) if image.shape[d] > 1))
         if frac.length < 1.5 * h:

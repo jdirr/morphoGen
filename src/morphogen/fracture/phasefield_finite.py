@@ -158,7 +158,7 @@ class FinitePhaseFieldProblem:
         self.damage = PhaseFieldProblem(image, materials, fracture, initial=initial, tol=tol)
         self.fracture = fracture
         self.image, self.shape = image, image.shape
-        self.paths = _DegradedFFTProblem(image, materials, self, tol=tol, **nonlinear)
+        self.paths = _DegradedFFTProblem(image, materials, self, tol=self.damage.tol, **nonlinear)
         self.materials = materials
         self._energies = self._energy_laws()
         #: the damage and the history of the last converged step, the alternate
