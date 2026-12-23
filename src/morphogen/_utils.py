@@ -8,6 +8,7 @@ import decimal
 import fractions
 import functools
 import inspect
+import json
 import math
 import numbers
 import os
@@ -441,30 +442,36 @@ def as_tensor(
     return t
 
 
-def to_jsonable(value):
-    """Convert numpy scalars/arrays (recursively) to plain Python types."""
+def to_jsonable(value, *, infinite=str):
+    """A value as JSON has them, with what it holds: the keys as texts; arrays, tuples, ranges and
+    sets (in their order) as lists; the numbers of NumPy, a fraction or a decimal as those of
+    Python; a path or a date as a text; an object made from a configuration, a material or its law,
+    as that one (its ``to_config``). A number that is not finite is a text (``infinite``: what is
+    made of it), but in an array, whose numbers stay as they are."""
     if isinstance(value, dict):
-        return {str(k): to_jsonable(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [to_jsonable(v) for v in value]
+        return {str(k): to_jsonable(v, infinite=infinite) for k, v in value.items()}
+    if isinstance(value, (set, frozenset)):
+        value = in_order(value)
+    if isinstance(value, (list, tuple, range)):
+        return [to_jsonable(v, infinite=infinite) for v in value]
     if isinstance(value, np.ndarray):
         return value.tolist()
     if isinstance(value, np.generic):
         return value.item()
     if isinstance(value, float) and not math.isfinite(value):
-        return str(value)
+        return infinite(value)
     if isinstance(value, os.PathLike):  # (a folder, a file given from Python)
         return os.fspath(value)
     if isinstance(value, (datetime.date, datetime.time)):
         return str(value)
+    if isinstance(value, (fractions.Fraction, decimal.Decimal)):
+        return float(value)
+    if hasattr(value, "to_config") and not isinstance(value, type):
+        return to_jsonable(value.to_config(), infinite=infinite)
     return value
 
 
-def json_default(value):
-    """What ``json.dumps(default=json_default)`` writes of a value that JSON has not: an array, a
-    number of NumPy, a path or a date as :func:`to_jsonable` converts them (TypeError for others).
-    A number that is not finite stays one (``NaN``), as :func:`json.loads` reads it back."""
-    plain = to_jsonable(value)
-    if plain is value:
-        raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
-    return plain
+def json_text(value) -> str:
+    """The text of JSON of a value (:func:`to_jsonable`; TypeError for what has none), in which a
+    number that is not finite stays one (``NaN``), as :func:`json.loads` reads it back."""
+    return json.dumps(to_jsonable(value, infinite=float))

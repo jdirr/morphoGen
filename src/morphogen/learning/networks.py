@@ -51,7 +51,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._jit import njit
-from morphogen._utils import as_integer, ending_in, json_default
+from morphogen._utils import as_integer, ending_in, json_text
 from morphogen.learning.data import Dataset, Scales
 from morphogen.learning.logarithmic import _measures, _pullback
 
@@ -226,7 +226,7 @@ class Model:
         if not self.ready:
             raise ValueError(f"{self.kind} model: not trained, nothing to save")
         path = ending_in(path, ".npz")
-        meta = json.dumps(self.to_dict(), default=json_default)
+        meta = json_text(self.to_dict())
         np.savez(path, metadata=np.array(meta), **{f"param_{k}": v for k, v in self.params.items()})
         self.path = path
         return path

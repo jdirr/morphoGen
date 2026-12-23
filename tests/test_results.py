@@ -1,12 +1,16 @@
 """Database of the configurations tested and their results, filters and Ashby charts."""
 
+import datetime
 import json
+from fractions import Fraction
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from morphogen import cli, pipeline
 from morphogen.config import load_config
+from morphogen.homogenization.materials import Material
 from morphogen.results import (
     OTHER,
     ResultsDatabase,
@@ -119,6 +123,44 @@ def test_database_of_a_study_of_several_sizes(tmp_path):
         assert [r["x"] for r in db.records(["run_name == split"])] == [0.0, 1.0, 2.0]
 
 
+def test_values_given_from_python():
+    """A configuration and rows made in Python hold values that JSON has not: a path, an array, a
+    set, a number of NumPy, a fraction, a date, a material. Those of a mapping or a set stopped the
+    writing of the run."""
+    day, steel = datetime.date(2026, 12, 23), {"young": 200.0, "poisson": 0.3}
+    config = {
+        "model": {"file": Path("grains.npy"), "phases": {2, 1}, "share": Fraction(1, 4)},
+        "domain": {"size": np.array([4, 4, 2])},
+        "homogenization": {"materials": {np.int64(0): "void", 1: Material(**steel)}},
+    }
+    row = {"realization": np.int64(0), "x": np.float32(0.5), "y": np.nan, "z": np.inf, "day": day}
+    with ResultsDatabase(":memory:") as db:
+        assert db.add_records([row], name=day, path=Path("runs/a"), config=config) == 1
+        assert [(r["name"], r["path"]) for r in db.runs()] == [("2026-12-23", str(Path("runs/a")))]
+        record = db.records(["x == 0.5", "model.phases == [1, 2]", "domain.size == [4, 4, 2]"])[0]
+        assert record["model.file"] == "grains.npy" and record["model.share"] == 0.25
+        assert record["homogenization.materials.0"] == "void"
+        assert record["homogenization.materials.1.young"] == 200.0
+        assert record["day"] == "2026-12-23" and np.isnan(record["y"]) and record["z"] == np.inf
+        # the same path, as a text: the run is replaced
+        db.add_records([row], name="again", path=str(Path("runs/a")))
+        assert [r["name"] for r in db.runs()] == ["again"] and db.remove(Path("runs/a")) == 1
+
+
+def test_runs_named_like_numbers():
+    """``remove`` takes the path or the name of a run, then its id; it took the number for the id of
+    another run. A text that is both is refused, a whole number is an id."""
+    with ResultsDatabase(":memory:") as db:
+        for name in ("steel", "1", "2026", "007", "steel"):
+            db.add_records([{"realization": 0}], name=name, path=f"{name}/{len(db.runs())}")
+        with pytest.raises(ValueError, match="1 is the id of the run 'steel' and the name of the "
+                                             "run 2: give the path"):  # fmt: skip
+            db.remove("1")
+        assert [db.remove(run) for run in ("2026", "007", 7, "7", "1/1")] == [1, 1, 0, 0, 1]
+        assert [r["name"] for r in db.runs()] == ["steel", "steel"]
+        assert db.remove("1") == 1 and db.remove("steel") == 1 and not db.runs()
+
+
 def synthetic(n_families=4, per=5, seed=0):
     rng = np.random.default_rng(seed)
     records = []
@@ -187,6 +229,11 @@ def test_cli_database_and_chart(tmp_path, capsys):
     assert cli.main(["db", "list", "--db", str(db), "--json"]) == 0
     listing = json.loads(capsys.readouterr().out)
     assert listing["records"] == 1 and listing["runs"][0]["name"] == "octet"
+    for cell, count in (("octet", 1), ("kelvin", 0)):  # (the runs that hold such a record)
+        args = ["db", "list", "--db", str(db), "--json", "--where", f"model.cell == {cell}"]
+        assert cli.main(args) == 0
+        listing = json.loads(capsys.readouterr().out)
+        assert listing["records"] == len(listing["runs"]) == count
     assert cli.main(["db", "keys", "--db", str(db), "--where", "model.cell == octet"]) == 0
     assert "solid_fraction" in capsys.readouterr().out
     out = tmp_path / "all.csv"

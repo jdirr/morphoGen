@@ -56,7 +56,8 @@ def cmd_db(args) -> int:
                     kind = "number" if v["numeric"] else "text"
                     print(f"{k:60s} {v['count']:7d}  {kind}")
             return 0
-        runs = db.runs()
+        held = {r["run"] for r in records}
+        runs = [r for r in db.runs() if not args.where or r["id"] in held]
         if args.json:
             print(json.dumps({"runs": runs, "records": len(records)}, indent=2))
             return 0

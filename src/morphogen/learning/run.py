@@ -56,7 +56,7 @@ from morphogen._utils import (
     as_name,
     as_switch,
     check_keys,
-    json_default,
+    json_text,
     read_numbers,
 )
 from morphogen.homogenization.paths import LoadingPath
@@ -233,8 +233,6 @@ def learn(
     :func:`~morphogen.learning.trust.break_even`) and of the files written (relative to
     ``base``). The domain, the band and the errors of the test paths go to the metadata
     of the model. ``callback``: that of :func:`~morphogen.learning.training.train`."""
-    from morphogen.homogenization.materials import Material
-
     cfg = config.get("learning", config) if isinstance(config, dict) else None
     if not isinstance(cfg, dict):
         raise ValueError("learning: a mapping")
@@ -266,10 +264,9 @@ def learn(
     _partition_sizes(count, **fractions)
     paths = random_paths(count, **data_opts)
     source = source_of(cfg, base, kinematics)
-    given = cfg.get("material") or {"sample": str(cfg["sample"])}
-    info = {"source": given.to_config() if isinstance(given, Material) else given,
+    info = {"source": cfg.get("material") or {"sample": str(cfg["sample"])},
             "kinematics": kinematics, "paths": {"count": count, **data_opts}}  # fmt: skip
-    info = json.loads(json.dumps(info, default=json_default))  # (as the files keep it)
+    info = json.loads(json_text(info))  # (as the files keep it)
     started = time.perf_counter()
     data = generate(source, paths, kinematics=kinematics, info=info)
     solve = (time.perf_counter() - started) / data.n_paths

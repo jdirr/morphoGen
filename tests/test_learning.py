@@ -6,6 +6,8 @@ and on voxels, reproducibility, files and the command line."""
 
 import copy
 import json
+from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -1342,19 +1344,28 @@ def test_a_configuration_is_checked_before_its_data(monkeypatch):
 
 
 def test_values_given_from_python(tmp_path):
-    """A material with an array, a number of NumPy or a path, or made already: the model and its
-    data are written with them. The training was over, and lost, when they were refused."""
-    config = {"data": {"paths": 4, "segments": 1, "increments": 1, "components": np.array([0, 5])},
+    """A material with an array, a number of NumPy, a law or a path, or made already, the options
+    of the data as an array, a set, a range, a fraction or a decimal: the model and its data are
+    written with them. The training was over, and lost, when they were refused."""
+    config = {"data": {"paths": 4, "segments": 1, "increments": 1},
               "model": {"hidden": 2}, "training": {"epochs": 1},
               "output": tmp_path / "law.npz", "save_data": tmp_path / "data.npz"}  # fmt: skip
     made, learned = Material(**ELASTIC), tmp_path / "given.npz"
     stiffness = made.matrix("elastic")
     numbers = {key: np.float32(value) for key, value in ELASTIC.items()}
-    for material in ({"stiffness": stiffness}, made, {**numbers, "learned": learned}):
-        learn({"material": material, **config})
-        source = load_model(tmp_path / "law.npz").metadata["data"]["source"]
-        assert Dataset.load(tmp_path / "data.npz").info["source"] == source
-        read = Material.from_config(source).matrix("elastic")
+    flow = {**ELASTIC, "plasticity": Material.from_config(PLASTIC).plasticity}
+    given = (({"stiffness": stiffness}, {"components": np.array([0, 5])}),
+             (made, {"components": {5, 0}, "amplitude": Fraction(1, 100)}),
+             (flow, {"components": range(0, 6, 5), "amplitude": Decimal("0.01")}),
+             ({**numbers, "learned": learned}, {"components": (0, np.int64(5))}))  # fmt: skip
+    for material, options in given:
+        learn({"material": material, **config, "data": {**config["data"], **options}})
+        kept = load_model(tmp_path / "law.npz").metadata["data"]
+        assert Dataset.load(tmp_path / "data.npz").info["source"] == kept["source"]
+        assert kept["paths"]["components"] == [0, 5]
+        assert kept["paths"].get("amplitude", 0.01) == 0.01
+        assert (kept["source"].get("plasticity") == PLASTIC["plasticity"]) == (material is flow)
+        read = Material.from_config(kept["source"]).matrix("elastic")
         np.testing.assert_allclose(read, stiffness, rtol=1e-6, atol=1e-6 * stiffness.max())
         (tmp_path / "law.npz").replace(learned)
 

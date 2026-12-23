@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import WrittenNumber, json_default
+from morphogen._utils import WrittenNumber, json_text
 
 #: Runs and their realizations; a record is the JSON of the flattened configuration
 #: merged with the row of results of one realization. The column ``realization`` is the number
@@ -66,7 +66,7 @@ def flatten(data: dict, prefix: str = "") -> dict:
         if isinstance(value, dict):
             out.update(flatten(value, name + "."))
         elif isinstance(value, (list, tuple)):
-            out[name] = json.dumps(value, default=json_default)
+            out[name] = json_text(value)
         else:
             out[name] = value
     return out
@@ -186,16 +186,15 @@ class ResultsDatabase:
         """Add the rows of a run (one per realization, of each size of an RVE study) with
         its configuration; a run of the same ``path`` (default: the name) is replaced. Returns
         the number of records."""
-        config, name = config or {}, str(name)
+        config, name = json.loads(json_text(config or {})), str(name)
         base = flatten({k: v for k, v in config.items() if k not in _SKIPPED})
-        key = path or f"name:{name}"
+        key = str(path) if path else f"name:{name}"
         with self.connection:
             self.connection.execute("DELETE FROM runs WHERE path = ?", (key,))
             cur = self.connection.execute(
                 "INSERT INTO runs (path, name, added, config, version) VALUES (?, ?, ?, ?, ?)",
-                (key, name, time.strftime("%Y-%m-%d %H:%M:%S"),
-                 json.dumps(config, default=json_default), version),
-            )  # fmt: skip
+                (key, name, time.strftime("%Y-%m-%d %H:%M:%S"), json.dumps(config), version),
+            )
             run = cur.lastrowid
             records = {}
             for i, row in enumerate(rows):
@@ -203,25 +202,28 @@ class ResultsDatabase:
                 records[of] = {"run": run, "run_name": name, **base, **row}
             self.connection.executemany(
                 "INSERT INTO samples (run, realization, data) VALUES (?, ?, ?)",
-                [
-                    (run, k, json.dumps(records[of], default=json_default))
-                    for k, of in enumerate(sorted(records))
-                ],
+                [(run, k, json_text(records[of])) for k, of in enumerate(sorted(records))],
             )
         return len(records)
 
     def remove(self, run) -> int:
-        """Remove a run (its id, path or name); returns the number of runs removed."""
+        """Remove a run (its id, path or name); returns the number of runs removed. A text that is
+        the id of a run and the name of another is refused."""
+        runs = {r["id"]: r for r in self.runs()}
+        text = str(run)
+        places = {text, str(Path(text).resolve())}
+        found = [] if isinstance(run, int) else [
+            k for k, r in runs.items() if r["path"] in places or r["name"] == text]  # fmt: skip
+        numbered = int(run) if isinstance(run, int) or text.isdecimal() else None
+        if numbered in runs and numbered not in found:
+            if found:
+                raise ValueError(f"{text} is the id of the run {runs[numbered]['name']!r} and the "
+                                 f"name of the run {found[0]}: give the path of the one to "
+                                 f"remove")  # fmt: skip
+            found = [numbered]
         with self.connection:
-            if isinstance(run, int) or str(run).isdigit():
-                cur = self.connection.execute("DELETE FROM runs WHERE id = ?", (int(run),))
-            else:
-                text = str(run)
-                resolved = str(Path(text).resolve())
-                cur = self.connection.execute(
-                    "DELETE FROM runs WHERE path IN (?, ?) OR name = ?", (text, resolved, text)
-                )
-        return cur.rowcount
+            self.connection.executemany("DELETE FROM runs WHERE id = ?", [(k,) for k in found])
+        return len(found)
 
     def runs(self) -> list[dict]:
         """Runs: id, name, path, date added, version and number of records."""
