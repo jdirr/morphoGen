@@ -458,6 +458,49 @@ process.stdout.write(JSON.stringify([before, shown("b"), select.options[0].text]
     assert told == "closed since this run: choose one"
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
+def test_a_run_shown_again_keeps_its_materials_for_another_item():
+    """The materials of a run whose morphology was closed are those of the form once another is
+    chosen (they were the values by default, without a word); a new form has the latter."""
+    script = (
+        _page_functions("fillToolForm", "materialsEditor", "runMaterials")
+        + """
+const esc = (text) => text, libraryOptions = () => "", libraryNote = () => "";
+const libraryRows = () => {};
+const item = (key) => ({kept: {phases: {0: "matrix", 1: "spheres"}}, three: {}})[key];
+const showMaterial = (row, material) => { row.material = material; };
+const editor = () => ({
+  dataset: {}, rows: [], querySelectorAll() { return this.rows; },
+  set innerHTML(html) {
+    const phases = [...html.matchAll(/data-phase="([^"]*)"/g)].map(([, phase]) => phase);
+    this.rows = phases.map((phase) => ({dataset: {phase}, material: null}));
+  },
+});
+let shown = editor();
+const document = {getElementById: () => shown}, toolVisibility = () => {}, $ = () => null;
+const currentTool = () => ({name: "tensors", fields: [{name: "materials", kind: "materials"}]});
+const drawn = (key) => {
+  materialsEditor(shown, key);
+  return shown.rows.map((row) => row.material);
+};
+fillToolForm("mechanics", {materials: {0: {young: 3000}, 1: "void", 2: {young: 5}}});
+const found = [drawn("closed"), drawn("kept"), drawn("three")];
+shown = editor();
+process.stdout.write(JSON.stringify([...found, drawn("kept")]));
+"""
+    )
+    run = subprocess.run(
+        [shutil.which("node"), "-e", script],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    closed, kept, three, fresh = json.loads(run.stdout)
+    assert closed == [] and kept == three == [{"young": 3000}, "void"]
+    assert fresh == [None, None]
+
+
 def test_the_answers_of_the_server_are_json():
     """JSON has no NaN: a browser refused the whole answer that held one in an array."""
     from morphogen.gui.server import Handler

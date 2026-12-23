@@ -1002,10 +1002,9 @@ function fillToolForm(tab, params) {  // the values a form sent, written back in
     if (f.kind === "item" || f.kind === "choice") toolVisibility(tab);  // the fields they open
   }
   toolVisibility(tab);
-  for (const [f, v] of later) {  // the phases of the item, once its editor is drawn
-    for (const row of el(f).querySelectorAll(".mat")) {
-      if (v[row.dataset.phase] !== undefined) showMaterial(row, v[row.dataset.phase]);
-    }
+  for (const [f, v] of later) {  // once the phases of the item are drawn
+    el(f).run = v;
+    runMaterials(el(f));
   }
   return lost.filter((f) => !$("toolform-" + tab).querySelector(`.field[data-name="${f.name}"]`).hidden);
 }
@@ -1873,6 +1872,12 @@ function materialsEditor(el, key, given, unit) {  // given: the material of the 
       <div><label>&nbsp;</label><label><input type="checkbox" data-void ${name === "void" ? "checked" : ""}>void</label></div>
     </div>`).join("") + libraryNote(unit);
   libraryRows(el, unit);
+  runMaterials(el);
+}
+function runMaterials(el) {  // the materials of the run shown again (el.run), for its item and for any chosen after it
+  for (const row of el.querySelectorAll(".mat")) {
+    if (el.run && el.run[row.dataset.phase] !== undefined) showMaterial(row, el.run[row.dataset.phase]);
+  }
 }
 function fillToolItems(tab) {  // the items each field takes: their kinds, with the traits it needs
   for (const sel of $("toolform-" + tab).querySelectorAll("select[data-items]")) {
