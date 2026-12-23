@@ -531,7 +531,8 @@ def plot(report: StudyReport, outdir: Path) -> list[Path]:
         fig.savefig(path, dpi=130)
         plt.close(fig)
         files.append(path)
-        fits = [a for a in group if a.fit is not None and a.reference_mean != 0]
+        # (no size for a variance that does not decrease with the volume)
+        fits = [a for a in group if a.fit is not None and a.fit.gamma > 0 and a.reference_mean != 0]
         if fits:
             fig, ax = plt.subplots(figsize=(5.5, 4))
             eps = np.geomspace(0.005, 0.2, 40)

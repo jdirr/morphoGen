@@ -159,10 +159,12 @@ class ScalingLaw:
         return 2.0 * np.sqrt(self.variance(volume) / np.asarray(n, dtype=float)) / abs(mean)
 
     def rve_volume(self, eps_rel, mean: float, n=1) -> np.ndarray:
-        """Volume for which n realizations give the mean within ``eps_rel`` (relative)."""
+        """Volume for which n realizations give the mean within ``eps_rel`` (relative): NaN when
+        the variance does not decrease with the volume (``gamma <= 0``)."""
         eps = np.asarray(eps_rel, dtype=float)
         n = np.asarray(n, dtype=float)
-        return (4.0 * self.K / (eps**2 * mean**2 * n)) ** (1.0 / self.gamma)
+        with np.errstate(over="ignore"):
+            return (4.0 * self.K / (eps**2 * mean**2 * n)) ** self._inverse
 
     def realizations(self, volume, eps_rel, mean: float) -> np.ndarray:
         """Number of realizations of the given volume needed for ``eps_rel``."""
@@ -170,8 +172,13 @@ class ScalingLaw:
         return 4.0 * self.variance(volume) / (eps**2 * mean**2)
 
     def integral_range(self, point_var: float) -> float:
-        """A3* = (K / D_Z^2)^(1/gamma) (the integral range A3 when gamma = 1)."""
-        return (self.K / point_var) ** (1.0 / self.gamma)
+        """A3* = (K / D_Z^2)^(1/gamma) (the integral range A3 when gamma = 1; NaN for
+        ``gamma <= 0``)."""
+        return (self.K / point_var) ** self._inverse
+
+    @property
+    def _inverse(self) -> float:
+        return 1.0 / self.gamma if self.gamma > 0 else math.nan
 
     def to_dict(self) -> dict:
         return {

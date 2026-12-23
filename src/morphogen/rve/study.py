@@ -338,21 +338,13 @@ def _fit(stats, gamma, volume_range, weights) -> ScalingLaw | None:
     )
 
 
-def _rve_volume(fit, eps, mean, n) -> float:
-    """V_RVE, or NaN when the variance does not decrease with the volume (gamma <= 0)."""
-    if not fit.gamma > 0:
-        return math.nan
-    with np.errstate(over="ignore"):
-        return float(fit.rve_volume(eps, mean, n))
-
-
 def _rve_rows(fit, mean, eps, n, count, dimension: int = 3) -> list[dict]:
     """The RVE volume and its edge (of a cube, or of a square in ``dimension`` 2) for each
     pair (eps, n), with the count of objects that it holds."""
     rows = []
     for e in eps:
         for k in n:
-            vol = _rve_volume(fit, e, mean, k)
+            vol = float(fit.rve_volume(e, mean, k))
             edge = vol ** (1.0 / dimension)
             row = {"eps_rel": float(e), "n": int(k), "volume": vol, "edge": edge}
             if count is not None and math.isfinite(vol):
@@ -384,7 +376,7 @@ def _bootstrap(series, stats, options, gamma, volume_range, weights) -> dict | N
         ks.append(fit.K)
         volumes.append(
             [
-                _rve_volume(fit, e, means[largest], k)
+                float(fit.rve_volume(e, means[largest], k))
                 for e in options.relative_errors
                 for k in options.n_realizations
             ]

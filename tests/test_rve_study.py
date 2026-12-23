@@ -127,6 +127,25 @@ def test_analysis_recovers_the_scaling_law():
     assert needed[100.0**3] < needed[20.0**3]
 
 
+@pytest.mark.parametrize("spread", [1.0, 1.5])
+def test_a_variance_that_does_not_decrease_with_the_volume(tmp_path, spread):
+    """Two sizes of the same variance (all their realizations percolate but one), or of a larger
+    one: no size of an RVE, in the tables, in the figures or from the law itself."""
+    values = np.array([0.7, 1.3, 0.85, 1.15])
+    rows = [{"volume": edge**3, "bulk_modulus.kubc": 1.0 + scale * (v - 1.0)}
+            for edge, scale in ((4.0, 1.0), (8.0, spread)) for v in values]  # fmt: skip
+    study = rve.analyze_study(rve.series_from_rows(rows), rve.StudyOptions(bootstrap=50))
+    a = study["bulk_modulus.kubc"]
+    assert a.fit.gamma <= 0 and not a.rve
+    assert np.isnan(a.fit.rve_volume([0.01, 0.05], 1.0)).all()
+    assert math.isnan(a.fit.integral_range(1.0))
+    assert math.isnan(rve.rve_table(a.fit, 1.0)[0]["edge"])
+    names = {f.name for f in rve_report.write(study, tmp_path)}
+    assert {"rve_report.json", "rve_report.md"} <= names
+    if _has_matplotlib():
+        assert "rve_bulk_modulus_mean.png" in names and "rve_bulk_modulus_size.png" not in names
+
+
 def test_isotropy_of_the_mean_response():
     rng = np.random.default_rng(3)
     n = 20
