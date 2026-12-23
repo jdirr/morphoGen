@@ -72,7 +72,7 @@ log = logging.getLogger("morphogen")
 def _half_plane(laws) -> float:
     """The angle ``theta`` whose phase ``exp(i theta)`` centres the eigenvalues of complex
     symmetric laws about the positive real axis."""
-    values = np.concatenate([np.linalg.eigvals(law) for law in laws])
+    values = np.concatenate([np.linalg.eigvals(law) for law in laws] or [np.empty(0)])
     values = values[np.abs(values) > 0]
     if not values.size:
         return 0.0
@@ -178,15 +178,18 @@ class HarmonicResponse:
         return (d - o + 3.0 * s) / 15.0
 
     def young(self, axis: int = 0) -> np.ndarray:
-        """The complex Young's moduli along an axis: ``1 / S*_ii`` of the compliances."""
+        """The complex Young's moduli along an axis: ``1 / S*_ii`` of the compliances (zero where
+        nothing bears a stress along it: in a sample without material)."""
         self._need("stiffness")
-        return np.array([1.0 / np.linalg.inv(c)[axis, axis] for c in self.tensors])
+        return np.array([1.0 / np.linalg.inv(c)[axis, axis] if c.any() else 0.0j
+                         for c in self.tensors])  # fmt: skip
 
     @staticmethod
     def loss_factor(modulus) -> np.ndarray:
-        """``tan delta``: the loss over the storage of complex moduli."""
+        """``tan delta``: the loss over the storage of complex moduli (NaN for a zero one)."""
         modulus = np.asarray(modulus)
-        return modulus.imag / modulus.real
+        with np.errstate(invalid="ignore"):
+            return modulus.imag / modulus.real
 
     # -- transport ---------------------------------------------------------------------
 
@@ -253,7 +256,7 @@ class HarmonicResponse:
                                     ("young", self.young()[i])):  # fmt: skip
                     out[f"{name}_storage_{k}"] = float(value.real)
                     out[f"{name}_loss_{k}"] = float(value.imag)
-                out[f"shear_tan_delta_{k}"] = float(self.shear[i].imag / self.shear[i].real)
+                out[f"shear_tan_delta_{k}"] = float(self.loss_factor(self.shear[i]))
             elif self.kind == "conductivity":
                 out[f"conductivity_{k}"] = float(np.trace(self.conductivity[i]) / 3.0)
                 out[f"permittivity_{k}"] = float(np.trace(self.permittivity[i]) / 3.0)
@@ -298,6 +301,13 @@ def _frequencies(values, name: str = "frequencies") -> np.ndarray:
     if f.ndim != 1 or not f.size or np.any(~np.isfinite(f)) or np.any(f <= 0):
         raise ValueError(f"{name}: positive values")
     return f
+
+
+def _nothing(kind: str, frequencies: np.ndarray) -> HarmonicResponse:
+    """The response of a sample without material: zero at each frequency."""
+    n, size = len(frequencies), 6 if kind == "stiffness" else 3
+    return HarmonicResponse(kind, frequencies, np.zeros((n, size, size), dtype=complex),
+                            np.zeros(n, dtype=int))  # fmt: skip
 
 
 def _image(image) -> np.ndarray:
@@ -413,6 +423,8 @@ def complex_conductivity(image: VoxelImage | TetMesh, materials: dict[int, Mater
     dispersion of Maxwell, Wagner and Sillars)."""
     freqs = _frequencies(frequencies)
     if isinstance(image, TetMesh):
+        if all(p in materials and materials[p].void for p in np.unique(image.phase).tolist()):
+            return _nothing("conductivity", freqs)
         problem, mat, parts = _mesh_transport(image, materials, ("electrical", "dielectric"),
                                               solver, tol, maxiter)  # fmt: skip
         tensors = np.zeros((freqs.size, 3, 3), dtype=complex)
@@ -601,8 +613,8 @@ def _mesh_stiffness(mesh: TetMesh, materials, freqs, dtemp, tol, maxiter, solver
 
     problem = FEElasticProblem(mesh, materials, "periodic", solver=solver, tol=tol,
                                maxiter=maxiter, integration=integration)  # fmt: skip
-    if problem.empty:
-        raise ValueError("dynamic stiffness: no material carries the mesh")
+    if problem.empty:  # (a sample without material)
+        return _nothing("stiffness", freqs)
     viscous = viscous_rows(problem, materials)
     if not viscous:
         log.info("dynamic stiffness: no viscoelastic phase, the stiffness is real")

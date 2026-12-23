@@ -985,8 +985,12 @@ def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
     out: dict = {"tensor": law}
     if coupling == "thermoelectric":
         sigma = law[:3, :3]
-        s = np.linalg.solve(sigma, law[:3, 3:])
-        k = temperature * (law[3:, 3:] - law[3:, :3] @ s)
+        if np.linalg.matrix_rank(sigma) == 3:
+            s = np.linalg.solve(sigma, law[:3, 3:])
+            k = temperature * (law[3:, 3:] - law[3:, :3] @ s)
+        else:  # (no coefficient of Seebeck where nothing conducts: a sample without material)
+            s = np.full((3, 3), np.nan)
+            k = temperature * (law[3:, 3:] - law[3:, :3] @ np.linalg.pinv(sigma) @ law[:3, 3:])
         out.update(electrical_conductivity=sigma, seebeck=s, conductivity=0.5 * (k + k.T))
         for i in range(3):
             pf = float(sigma[i, i] * s[i, i] ** 2)

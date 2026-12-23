@@ -2001,7 +2001,8 @@ def linear_tensors(p: dict, ctx) -> dict:
             ctx.figure(_young_figure(tensor), "young_modulus", "directional Young's modulus")
     if p["method"] == "plane" and sample.n_elements:
         values.update(_misaligned_ply(ctx, micro, results, wanted, bc))
-    limits = bounds({k: v for k, v in fractions.items() if k in materials}, materials)
+    present = {k: v for k, v in fractions.items() if k in materials}
+    limits = bounds(present, materials) if any(present.values()) else {}
     rows = [{"property": prop, **values_} for prop, values_ in limits.items()]
     if rows:
         ctx.table(rows, "bounds", "bounds of the phase fractions")

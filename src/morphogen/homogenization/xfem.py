@@ -387,13 +387,14 @@ class _XFEMProblem(MacroscopicLoadings):
         laws = {1.0: self._law(self.materials[s.outside]),
                 -1.0: self._law(self.materials[s.inside])}  # fmt: skip
         self.laws = laws
-        self.empty = all(law is None for law in laws.values())
         whole = neg % 4 == 0
         cut = np.flatnonzero(~whole)
         both = laws[1.0] is not None and laws[-1.0] is not None
         #: the uncut elements that carry a material: corners, nodes on the torus, side
         side = np.where(neg[whole] == 4, -1.0, 1.0)
         keep = np.where(side < 0, laws[-1.0] is not None, laws[1.0] is not None)
+        nothing = all(law is None for law in laws.values())
+        self.empty = nothing or not (keep.any() or cut.size)  # (a void alone fills the cell)
         self.el_x, self.el_nodes, self.el_side = x[whole][keep], torus[whole][keep], side[keep]
         self.el_grads, self.el_volume = _gradients(self.el_x)
         #: the cut elements: enriched between two materials, their solid part otherwise
@@ -419,12 +420,11 @@ class _XFEMProblem(MacroscopicLoadings):
         standard functions, then of the enriched ones."""
         nd = self.nd
         comp = np.arange(nd)
-        std = (nd * nodes[:, :, None] + comp).reshape(len(nodes), -1)
+        shape = (len(nodes), 4 * nd)  # (no uncut element carries a solid thinner than the cells)
+        std = (nd * nodes[:, :, None] + comp).reshape(shape)
         if not enriched:
             return std
-        enr = (nd * (self.n_nodes + self.enr_index[nodes])[:, :, None] + comp).reshape(
-            len(nodes), -1
-        )
+        enr = (nd * (self.n_nodes + self.enr_index[nodes])[:, :, None] + comp).reshape(shape)
         return np.concatenate([std, enr], axis=1)
 
     def _cut_weights(self, sl: slice) -> dict:

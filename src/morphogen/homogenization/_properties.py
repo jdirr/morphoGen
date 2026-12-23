@@ -108,7 +108,7 @@ from morphogen.homogenization.poroelastic import (
 )
 from morphogen.homogenization.postprocess import (
     anisotropy,
-    compliance,
+    compliance_or_nan,
     engineering_constants,
     matrix_entries,
 )
@@ -184,6 +184,18 @@ class Run:
             self._problems[physics] = apparent.make_problem(self.sample, self.materials, physics,
                                                             self.bc, **options)  # fmt: skip
         return self._problems[physics]
+
+    @cached_property
+    def without_material(self) -> bool:
+        """Whether void alone fills the sample (a realization without inclusions in a void matrix,
+        among those of a study)."""
+        phases = getattr(
+            self.sample, "data" if isinstance(self.sample, VoxelImage) else "phase", ()
+        )
+        present = np.unique(phases)
+        return bool(len(present)) and all(
+            int(p) in self.materials and self.materials[int(p)].void for p in present
+        )
 
     @property
     def crystals(self) -> dict:
@@ -292,12 +304,20 @@ class Property:
 
 def compute(run: Run, asked: Iterable[Property]) -> dict:
     """The results ``<property>.<bc>`` of the properties ``asked`` that take the boundary
-    condition of the run."""
+    condition of the run. What a property does not have for a sample without material is NaN, so
+    that one realization without inclusions does not stop a study."""
     out = {}
     for entry in asked:
         checkpoint()  # each property a stop of morphogen.stopping
         if run.bc in entry.conditions:
-            out[f"{entry.name}.{run.bc}"] = entry.compute(run)
+            try:
+                result = entry.compute(run)
+            except (ValueError, np.linalg.LinAlgError) as exc:
+                if not run.without_material:
+                    raise
+                log.warning("%s of a sample without material: %s", entry.name, exc)
+                result = dict.fromkeys(entry.entry_names(run), float("nan"))
+            out[f"{entry.name}.{run.bc}"] = result
         elif entry.conditions != PERIODIC:  # (a periodic cell: once, whatever the others)
             log.info("%s skipped for %s boundary conditions", entry.name, run.bc)
     return out
@@ -315,18 +335,17 @@ def _shear_modulus(run: Run):
 
 
 def _stiffness(run: Run) -> dict:
-    """The stiffness and what is read in it: NaN for the compliance, the engineering constants
-    and the anisotropy of one without an inverse (a sample without material: a dilute
-    realization among those of a study)."""
+    """The stiffness and what is read in it. One without an inverse (the layers of a solid
+    separated by void; a sample without material, a dilute realization among those of a study)
+    has a compliance of NaN, and moduli of zero for the stresses that it does not bear."""
     tensor, _ = apparent.stiffness_tensor(run.problem("elastic"))
     k, mu = apparent.isotropic_projection(tensor)
-    try:
-        inverse, read = compliance(tensor), {**engineering_constants(tensor), **anisotropy(tensor)}
-    except np.linalg.LinAlgError:
-        names = (*engineering_constants(np.eye(6)), *anisotropy(np.eye(6)))
-        inverse, read = np.full_like(tensor, np.nan), dict.fromkeys(names, float("nan"))
-    return {"tensor": tensor, "compliance": inverse, "bulk_modulus": k, "shear_modulus": mu,
-            "isotropy_errors": apparent.isotropy_errors(tensor), **read}  # fmt: skip
+    # (what a solver leaves in the directions where only void is, beside the others)
+    least = {"round_off": 1e-12} if any(m.void for m in run.materials.values()) else {}
+    return {"tensor": tensor, "compliance": compliance_or_nan(tensor, **least),
+            "bulk_modulus": k, "shear_modulus": mu,
+            "isotropy_errors": apparent.isotropy_errors(tensor),
+            **engineering_constants(tensor, **least), **anisotropy(tensor, **least)}  # fmt: skip
 
 
 def _matrices(result: dict) -> dict[str, float]:
@@ -505,7 +524,14 @@ def _check_flow(entry: Property, sample, conditions: list[str]) -> None:
 
 def _hydraulic_permeability(run: Run) -> dict:
     """By the finite elements of Taylor and Hood in the pores of a mesh, or the lattice
-    Boltzmann method in those of an image."""
+    Boltzmann method in those of an image; infinite in a sample without any solid."""
+    if run.without_material:
+        log.warning("hydraulic_permeability: no solid holds the fluid of this sample back")
+        tensor = np.diag(np.full(3, np.inf))
+        entries = {
+            f"k{n}": float(tensor[a, b]) for (a, b), n in zip(VOIGT, VOIGT_NAMES, strict=True)
+        }
+        return {"tensor": tensor, "mean": float("inf"), "porosity": 1.0, **entries}
     if isinstance(run.sample, TriMesh):
         return plane_permeability(run.sample, run.materials, fields=run.fields)
     if isinstance(run.sample, TetMesh):

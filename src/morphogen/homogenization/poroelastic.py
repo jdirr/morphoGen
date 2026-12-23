@@ -47,6 +47,7 @@ import numpy as np
 from morphogen.homogenization.core import VOIGT_NAMES, Loading
 from morphogen.homogenization.elements import VOIGT, voigt_to_tensor
 from morphogen.homogenization.materials import Material
+from morphogen.homogenization.postprocess import anisotropy, borne_compliance, compliance_or_nan
 
 __all__ = [
     "POROELASTIC_ENTRIES",
@@ -148,11 +149,12 @@ def undrained(stiffness, biot, biot_modulus: float, porosity: float, fluid_bulk:
         skempton = np.zeros((3, 3))
     else:
         cu = c + storage * np.outer(vec, vec)
-        skempton = 3.0 * storage * voigt_to_tensor(np.linalg.solve(cu, vec), strain=True)
+        compliance, _ = borne_compliance(cu, round_off=1e-12)
+        skempton = 3.0 * storage * voigt_to_tensor(compliance @ vec, strain=True)
     out = {
         "storage_modulus": float(storage),
         "undrained_stiffness": cu,
-        "undrained_bulk_modulus": float(1.0 / np.linalg.inv(cu)[:3, :3].sum()),
+        "undrained_bulk_modulus": anisotropy(cu, round_off=1e-12)["bulk_reuss"],
         "skempton": skempton,
         "skempton_coefficient": float(np.trace(skempton) / 3.0),
     }
@@ -196,15 +198,14 @@ def poroelastic_tensors(sample, materials: dict[int, Material], bc: str = "perio
         raise ValueError("poroelasticity: the sample has no pore")
     # the volume gained by the pores is that lost by the solid (no macroscopic strain)
     gained = -sum(p.fraction * float(np.sum(p.mean["strain"][:3])) for p in sol.phases)
-    compliance = np.linalg.inv(drained)
     out = {
         "tensor": drained,
-        "compliance": compliance,
+        "compliance": compliance_or_nan(drained, round_off=1e-12),
         "biot": biot,
         "porosity": porosity,
         "biot_coefficient": float(np.trace(biot) / 3.0),
         "biot_modulus": float(1.0 / gained) if gained > 0.0 else float("inf"),
-        "bulk_modulus": float(1.0 / compliance[:3, :3].sum()),
+        "bulk_modulus": anisotropy(drained, round_off=1e-12)["bulk_reuss"],
     }
     out.update({f"b{n}": float(biot[i, j]) for (i, j), n in zip(VOIGT, VOIGT_NAMES, strict=True)})
     if fluid_bulk is not None:

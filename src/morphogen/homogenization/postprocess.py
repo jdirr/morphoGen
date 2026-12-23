@@ -60,16 +60,36 @@ PLANE_NOTATION = "Voigt, order 11 22 12, engineering shear; S = C^-1 in the same
 #: The smallest eigenvalue of a stiffness, relative to its largest, at or below which the
 #: stiffness is singular to round-off (a direction without stiffness, as across layers of
 #: void, at 1e-17 of the rest), or not positive definite: it has no compliance
-_ROUND_OFF = 10.0 * np.finfo(float).eps
+_ROUND_OFF = 10.0 * float(np.finfo(float).eps)
 
 
-def compliance(stiffness) -> np.ndarray:
+def borne_compliance(stiffness, *,
+                     round_off: float = _ROUND_OFF) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """The compliance of a Voigt stiffness for the stresses that it bears, and the strains (the
+    columns of a matrix) that it leaves free of any stress: the inverse, and none, for a stiffness
+    that has one (:func:`compliance`); those of its eigenvalues at or below ``round_off`` times the
+    largest for another (across layers of void; all of them in a sample without material)."""
+    c = np.asarray(stiffness, dtype=float)
+    if np.all(np.isfinite(c)):
+        w, v = np.linalg.eigh(0.5 * (c + c.T))
+        free = ~(w > round_off * w[-1])
+        if free.any():
+            return (v[:, ~free] / w[~free]) @ v[:, ~free].T, v[:, free]
+    return np.linalg.inv(c), np.empty((len(c), 0))
+
+
+def _bears(stress, free: np.ndarray) -> np.ndarray:
+    """Whether each stress (a row) is borne: no ``free`` strain works with it."""
+    return np.sum((np.asarray(stress, dtype=float) @ free) ** 2, axis=-1) < 1e-16
+
+
+def compliance(stiffness, *, round_off: float = _ROUND_OFF) -> np.ndarray:
     """The compliance ``S = C^-1`` of a Voigt stiffness (6 x 6, order 11 22 33 23 31 12; 3
     x 3, order 11 22 12, for plane problems; engineering shears), in the same notation:
     ``S_11 = 1/E_1``, ``S_12 = -nu_12/E_1``, ``S_44 = 1/G_23`` (see the module). A
-    stiffness singular to round-off (its smallest eigenvalue within 10 machine epsilons of
-    its largest, or negative: a direction without stiffness, as across layers of void) has
-    none: NaN, not the inverse of its round-off; an exactly singular one raises
+    stiffness singular to round-off (its smallest eigenvalue within ``round_off``, by default 10
+    machine epsilons, of its largest, or negative: a direction without stiffness, as across layers
+    of void) has none: NaN, not the inverse of its round-off; an exactly singular one raises
     :class:`numpy.linalg.LinAlgError`; one only badly scaled keeps its inverse (a design
     stiff along its fibres, 3, whose plane is as stiff as its void, 1e-12: 1e-14)."""
     c = np.asarray(stiffness, dtype=float)
@@ -78,9 +98,18 @@ def compliance(stiffness) -> np.ndarray:
     s = np.linalg.inv(c)
     if np.all(np.isfinite(c)):
         w = np.linalg.eigvalsh(0.5 * (c + c.T))
-        if not w[0] > _ROUND_OFF * w[-1]:
+        if not w[0] > round_off * w[-1]:
             return np.full_like(c, np.nan)
     return s
+
+
+def compliance_or_nan(stiffness, *, round_off: float = _ROUND_OFF) -> np.ndarray:
+    """:func:`compliance`, NaN too for a stiffness exactly singular (that of a sample without
+    material, a dilute realization among those of a study)."""
+    try:
+        return compliance(stiffness, round_off=round_off)
+    except np.linalg.LinAlgError:
+        return np.full(np.shape(stiffness), np.nan)
 
 
 def notation(stiffness) -> str:
@@ -98,18 +127,23 @@ def matrix_entries(matrix, prefix: str) -> dict[str, float]:
     return {f"{prefix}{i + 1}{j + 1}": float(m[i, j]) for i in range(n) for j in range(i, n)}
 
 
-def engineering_constants(stiffness) -> dict[str, float]:
+def engineering_constants(stiffness, *, round_off: float = _ROUND_OFF) -> dict[str, float]:
     """Young's moduli ``E1, E2, E3``, Poisson's ratios ``nu_ij`` (contraction along
     ``j`` under a stress along ``i``: ``-S_ij / S_ii``) and shear moduli ``G23, G31,
-    G12`` of a Voigt stiffness (order 11 22 33 23 31 12, engineering shears)."""
-    s = np.linalg.inv(np.asarray(stiffness, dtype=float))
-    out = {f"E{i + 1}": float(1.0 / s[i, i]) for i in range(3)}
+    G12`` of a Voigt stiffness (order 11 22 33 23 31 12, engineering shears). Of a stiffness
+    without an inverse (:func:`compliance`; the layers of a solid separated by void), the modulus
+    of a stress that it does not bear is zero, and a ratio with such a direction is NaN: nothing
+    holds the strain across the layers."""
+    s, free = borne_compliance(stiffness, round_off=round_off)
+    borne = _bears(np.eye(6), free)
+    out = {f"E{i + 1}": float(1.0 / s[i, i]) if borne[i] else 0.0 for i in range(3)}
     for i in range(3):
         for j in range(3):
             if i != j:
-                out[f"nu{i + 1}{j + 1}"] = float(-s[i, j] / s[i, i])
+                known = borne[i] and borne[j]
+                out[f"nu{i + 1}{j + 1}"] = float(-s[i, j] / s[i, i]) if known else float("nan")
     for k, name in zip((3, 4, 5), ("G23", "G31", "G12"), strict=True):
-        out[name] = float(1.0 / s[k, k])
+        out[name] = float(1.0 / s[k, k]) if borne[k] else 0.0
     return out
 
 
@@ -172,18 +206,23 @@ def spatial_modulus(stiffness, directions) -> np.ndarray:
     return 1.0 / np.einsum("mi,ij,mj->m", v, s, v)
 
 
-def anisotropy(stiffness) -> dict[str, float]:
+def anisotropy(stiffness, *, round_off: float = _ROUND_OFF) -> dict[str, float]:
     """Voigt and Reuss bulk and shear moduli of a Voigt stiffness, the universal
     anisotropy index ``A_U = 5 G_V / G_R + K_V / K_R - 6`` (Ranganathan & Ostoja-
     Starzewski 2008, zero for isotropy), the Zener ratio ``2 C44 / (C11 - C12)`` of its
     mean cubic part (1 for isotropy) and the relative distance to the nearest isotropic
-    stiffness (its Voigt average, in the Mandel norm)."""
+    stiffness (its Voigt average, in the Mandel norm). Of a stiffness without an inverse
+    (:func:`compliance`), a Reuss modulus is zero, and the index infinite, when a stress of its kind
+    is not borne; NaN for what a stiffness of zero does not have."""
     c = np.asarray(stiffness, dtype=float)
-    s = np.linalg.inv(c)
+    s, free = borne_compliance(c, round_off=round_off)
     a, b, d = np.trace(c[:3, :3]), c[0, 1] + c[0, 2] + c[1, 2], np.trace(c[3:, 3:])
     kv, gv = (a + 2.0 * b) / 9.0, (a - b + 3.0 * d) / 15.0
     a, b, d = np.trace(s[:3, :3]), s[0, 1] + s[0, 2] + s[1, 2], np.trace(s[3:, 3:])
-    kr, gr = 1.0 / (a + 2.0 * b), 15.0 / (4.0 * a - 4.0 * b + 3.0 * d)
+    pressure = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
+    shears = np.eye(6) - np.outer(pressure, pressure) / 3.0
+    kr = 1.0 / (a + 2.0 * b) if _bears(pressure, free) else 0.0
+    gr = 15.0 / (4.0 * a - 4.0 * b + 3.0 * d) if _bears(shears, free).all() else 0.0
     c11 = np.trace(c[:3, :3]) / 3.0
     c12 = (c[0, 1] + c[0, 2] + c[1, 2]) / 3.0
     c44 = np.trace(c[3:, 3:]) / 3.0
@@ -192,14 +231,17 @@ def anisotropy(stiffness) -> dict[str, float]:
     iso[[0, 1, 2], [0, 1, 2]] += 2.0 * gv
     iso[[3, 4, 5], [3, 4, 5]] = gv
     mandel = _W[:, None] * _W[None, :]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        universal = 5.0 * np.divide(gv, gr) + np.divide(kv, kr) - 6.0
+        distance = np.linalg.norm((c - iso) * mandel) / np.linalg.norm(c * mandel)
     return {
         "bulk_voigt": float(kv),
         "bulk_reuss": float(kr),
         "shear_voigt": float(gv),
         "shear_reuss": float(gr),
-        "universal_anisotropy": float(5.0 * gv / gr + kv / kr - 6.0),
+        "universal_anisotropy": float(universal),
         "zener_ratio": float(2.0 * c44 / (c11 - c12)) if c11 != c12 else float("nan"),
-        "isotropy_distance": float(np.linalg.norm((c - iso) * mandel) / np.linalg.norm(c * mandel)),
+        "isotropy_distance": float(distance),
     }
 
 

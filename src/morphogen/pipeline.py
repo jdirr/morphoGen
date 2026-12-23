@@ -334,6 +334,8 @@ def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:
     of porous media) takes the rest of the box, several what the mesher found of each."""
     fractions = mesh.phase_fractions()
     absent = [p for p in materials if p not in fractions]
+    if not fractions:  # (nothing to mesh: the void takes the whole box)
+        absent = [p for p in absent if getattr(materials[p], "void", False)]
     if len(absent) == 1:
         fractions[absent[0]] = max(0.0, 1.0 - sum(fractions.values()))
     else:

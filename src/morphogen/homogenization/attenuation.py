@@ -118,7 +118,8 @@ def _modes(gamma: np.ndarray, n: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 def _wavenumbers(frequencies: np.ndarray, density: float, moduli: np.ndarray) -> np.ndarray:
     omega = np.asarray(frequencies, dtype=float).reshape((-1,) + (1,) * (moduli.ndim - 1))
-    return omega * np.sqrt(density / np.asarray(moduli, dtype=complex))
+    with np.errstate(invalid="ignore"):  # (the moduli of a sample that carries no wave are NaN)
+        return omega * np.sqrt(density / np.asarray(moduli, dtype=complex))
 
 
 def _inverse_quality(moduli: np.ndarray) -> np.ndarray:
@@ -284,7 +285,8 @@ def plane_waves(stiffness, density: float, frequencies=None, directions=None) ->
 
 def mean_density(sample, materials: dict[int, Material]) -> float:
     """The mean density ``<rho>`` of a voxel image or of the mesh of a cell over its whole
-    volume (pores weigh nothing), from the densities of its solid phases."""
+    volume (pores weigh nothing: zero for a sample without material), from the densities of its
+    solid phases."""
     from morphogen.analysis import phase_fractions
     from morphogen.homogenization.postprocess import effective_density
 
@@ -298,6 +300,8 @@ def mean_density(sample, materials: dict[int, Material]) -> float:
         }
     else:
         raise ValueError("mean density: a voxel image or a tetrahedral mesh")
+    if all(p in materials and materials[p].void for p in fractions):
+        return 0.0
     density = effective_density(fractions, materials)
     if density is None or not density > 0.0:
         raise ValueError("waves: give the density of each solid phase (Material(density=...))")
@@ -332,6 +336,10 @@ def wave_attenuation(
     response = dynamic_stiffness(sample, materials, frequencies, dtemp=dtemp, grains=grains,
                                  orientations=orientations, tol=tol, maxiter=maxiter,
                                  solver=solver, integration=integration)  # fmt: skip
+    if density == 0.0:  # (a sample without material carries no wave)
+        shape = (len(response.frequencies), len(_directions(directions)), 3)
+        none = [np.full(s, complex(np.nan, np.nan)) for s in (shape, (*shape, 3), (shape[0], 2))]
+        return WaveAttenuation(response.frequencies, _directions(directions), 0.0, *none)
     return plane_waves(response, density, directions=directions)
 
 

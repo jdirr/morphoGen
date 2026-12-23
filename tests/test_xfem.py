@@ -213,6 +213,22 @@ def test_voids_and_insulators_are_integrated_on_their_solid_side():
     assert empty.empty and not empty.solve(Loading.strain(np.eye(3))).stress.any()
 
 
+def test_a_cell_that_the_void_fills():
+    """A realization without inclusions in a void matrix, the material of its inclusions given:
+    nothing carries it, its stiffness and its conductivity are zero (it stopped on an error)."""
+    mats = {0: VOID, 1: Material(young=1.0, poisson=0.3, conductivity=1.0)}
+    cube = mg.Domain.cube(1.0, periodic=True)
+    absent = LevelSetSample.of(ImplicitBody(cube, lambda points: np.ones(len(points))), 6)
+    assert absent.phase_fractions()[0] == 1.0
+    problem = XFEMElasticProblem(absent, mats)
+    assert problem.empty and not stiffness_tensor(problem)[0].any()
+    assert not conductivity_tensor(make_problem(absent, mats, "thermal"))[0].any()
+    # a sheet thinner than the cells, that cut elements alone carry
+    sheet = LevelSetSample.of(ImplicitBody(cube, lambda x: np.abs(x[:, 0] - 0.5) - 0.02), 6)
+    c, _ = stiffness_tensor(XFEMElasticProblem(sheet, mats))
+    assert c[1, 1] == pytest.approx(0.04 / (1 - 0.3**2), rel=1e-6) and abs(c[0, 0]) < 1e-9
+
+
 def test_loading_paths_on_cut_elements():
     """Viscoelastic layers oblique to the grid, sheared in their plane: in parallel with
     the elastic ones, the mean of their relaxations (to round-off); a homogeneous sample

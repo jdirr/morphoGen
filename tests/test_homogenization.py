@@ -38,11 +38,13 @@ from morphogen.homogenization.bounds import (
 from morphogen.homogenization.elements import isotropic_stiffness, tensor_to_voigt, voigt_to_tensor
 from morphogen.homogenization.fe import assemble, linear_interpolation, periodic_map
 from morphogen.homogenization.materials import bulk_shear, isotropic_matrix, lame, young_poisson
+from morphogen.mesh.conforming import has_mmg
 from morphogen.mesh.tetra import TetMesh
 
 SOFT = Material(young=1.0, poisson=0.2, conductivity=1.0)
 STIFF = Material(young=20.0, poisson=0.35, conductivity=30.0)
 MATS = {0: SOFT, 1: STIFF}
+needs_mmg = pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
 
 
 def random_phases(seed, fraction=0.4):
@@ -415,35 +417,121 @@ def test_samples_without_load_carrying_material():
 
 @pytest.mark.filterwarnings("error::RuntimeWarning")
 def test_the_stiffness_of_a_sample_without_material():
-    """Zero, and NaN for what its compliance gives, which it has not: one realization without
+    """Zero, like its moduli, and NaN for its compliance and its ratios: one realization without
     inclusions in a void matrix stopped a whole study (``Singular matrix``)."""
     image = mg.VoxelImage(np.zeros((4, 4, 4), np.uint8), 0.25, periodic=True)
     for sample, bc in ((image, "periodic"), (box_mesh((2, 2, 2)), "kubc")):
         res = homogenize(sample, {0: VOID, 1: STIFF}, bcs=[bc], properties=["stiffness"])
         res = res[f"stiffness.{bc}"]
         assert not res["tensor"].any() and res["bulk_modulus"] == res["shear_modulus"] == 0.0
-        assert np.isnan(res["compliance"]).all() and np.isnan(res["E1"]) and np.isnan(res["nu12"])
+        assert np.isnan(res["compliance"]).all() and np.isnan(res["nu12"])
+        assert res["E1"] == res["G23"] == res["bulk_reuss"] == res["shear_voigt"] == 0.0
         solid = homogenize(sample, {0: STIFF}, bcs=[bc], properties=["stiffness"])
         assert list(res) == list(solid[f"stiffness.{bc}"])  # (the same columns of a table)
 
 
-def test_a_study_with_a_realization_without_material(tmp_path):
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize(
+    ("name", "entries"),
+    [
+        ("thermal_expansion", {"A11": 0.0, "mean": 0.0}),
+        ("poroelastic", {"biot_coefficient": 1.0, "bulk_modulus": 0.0, "porosity": 1.0}),
+        ("piezoelectric", {"e33": 0.0}),
+        ("thermoelectric", {"seebeck": np.nan, "conductivity": 0.0}),
+        ("dynamic_stiffness", {"bulk_storage_1": 0.0, "shear_tan_delta_1": np.nan}),
+        ("complex_conductivity", {"conductivity": 0.0}),
+        ("wave_attenuation", {"velocity": np.nan, "density": 0.0}),
+        ("refractive_index", {"index_1": np.nan}),
+        ("hydraulic_permeability", {"k11": np.inf, "k12": 0.0, "porosity": 1.0}),
+        ("acoustic", {"tortuosity": np.nan}),
+    ],
+)
+def test_the_other_properties_of_a_sample_without_material(name, entries, caplog):
+    """Zero, infinite for the flow that no wall holds back, or NaN, with a warning, for what has no
+    limit: never an error, that would stop the study for one of its realizations."""
+    filled = Material(young=200.0, poisson=0.3, density=1.0, expansion=1e-5, permittivity=2.0,
+                      electrical_conductivity=1.0, conductivity=50.0)  # fmt: skip
+    frequencies = {"frequencies": [1.0]}
+    options = {"dynamic_stiffness": frequencies, "wave_attenuation": frequencies,
+               "complex_conductivity": frequencies,
+               "refractive_index": {"wavelengths": [500.0]}}  # fmt: skip
+    image = mg.VoxelImage(np.zeros((4, 4, 4), np.uint8), 0.25, periodic=True)
+    with caplog.at_level(logging.WARNING, logger="morphogen"):
+        res = homogenize(image, {0: VOID, 1: filled}, properties=[name], **options.get(name, {}))
+    res = res[f"{name}.periodic"]
+    for key, value in entries.items():
+        given = np.asarray(res[key] if isinstance(res, dict) else getattr(res, key))
+        np.testing.assert_array_equal(given, np.full(given.shape, value), err_msg=key)
+    told = "sample without material" in caplog.text or "no solid holds the fluid" in caplog.text
+    assert told == (name in ("refractive_index", "hydraulic_permeability", "acoustic"))
+
+
+def test_a_mistake_is_still_told_for_a_sample_with_material():
+    """What stops the property of a sample with material is an error, not a NaN."""
+    image = mg.VoxelImage(np.zeros((4, 4, 4), np.uint8), 0.25, periodic=True)
+    with pytest.raises(ValueError, match="refractive"):
+        homogenize(image, {0: STIFF}, properties=["refractive_index"], wavelengths=[500.0])
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("axis", [0, 1, 2])
+def test_the_constants_of_layers_in_a_void(axis):
+    """Layers of a solid (3 of 8) separated by a void, across each axis: in their plane the Young's
+    moduli and the shear modulus of the solid times its fraction and its Poisson's ratio; across
+    them nothing is borne: moduli of zero, and no ratio, instead of quotients of round-off."""
+    n, m, others = 8, 3, [k for k in range(3) if k != axis]
+    data = np.zeros((n, n, n), np.uint8)
+    data[tuple(slice(0, m) if k == axis else slice(None) for k in range(3))] = 1
+    layers = homogenize(mg.VoxelImage(data, 1.0, periodic=True), {0: VOID, 1: STIFF},
+                        properties=["stiffness"], tol=1e-8)["stiffness.periodic"]  # fmt: skip
+    a, b = others
+    assert np.isnan(layers["compliance"]).all() and layers["bulk_reuss"] == 0.0
+    assert layers["universal_anisotropy"] == np.inf
+    for k in others:
+        assert layers[f"E{k + 1}"] == pytest.approx(STIFF.young * m / n, rel=1e-6)
+        assert np.isnan(layers[f"nu{k + 1}{axis + 1}"]) and np.isnan(layers[f"nu{axis + 1}{k + 1}"])
+    assert layers[f"nu{a + 1}{b + 1}"] == pytest.approx(STIFF.poisson, rel=1e-6)
+    assert layers[f"E{axis + 1}"] == 0.0
+    shears = {frozenset((1, 2)): "G23", frozenset((0, 2)): "G31", frozenset((0, 1)): "G12"}
+    for pair, name in shears.items():
+        bears = STIFF.young / (2 + 2 * STIFF.poisson) * m / n if pair == {a, b} else 0.0
+        assert layers[name] == pytest.approx(bears, rel=1e-6)
+
+
+@pytest.mark.parametrize(
+    "sample",
+    [
+        {"voxels": {"shape": 8}},
+        {"voxels": {"shape": 8}, "homogenization": {"method": "xfem"}},
+        pytest.param({"mesh": {"size": 0.5}, "homogenization": {"method": "fe"}}, marks=needs_mmg),
+        pytest.param({"mesh": {"size": 0.3, "plane": True}, "homogenization": {"method": "fe"},
+                      "model": {"type": "boolean_spheres", "radius": 0.5, "intensity": 0.01}},
+                     marks=needs_mmg),
+    ],
+    ids=["voxels", "xfem", "mesh", "plane"],
+)  # fmt: skip
+def test_a_study_with_a_realization_without_material(sample, tmp_path):
+    """Its row is that of a box that the void fills; the others are what they are by themselves."""
+    solid = {"young": 10.0, "poisson": 0.2, "conductivity": 1.0}
     cfg = {
         "model": {"type": "boolean_spheres", "radius": 0.5, "intensity": 0.002},
         "domain": {"size": 5.0, "periodic": True},
         "seed": 4,
         "realizations": 3,
-        "voxels": {"shape": 8},
-        "homogenization": {
-            "properties": ["stiffness"],
-            "materials": {0: "void", 1: {"young": 10.0, "poisson": 0.2}},
-        },
+        **sample,
+        "homogenization": {"properties": ["stiffness", "conductivity_tensor"],
+                           "materials": {0: "void", 1: solid}, **sample.get("homogenization", {})},
         "outputs": {"directory": str(tmp_path)},
-    }
+    }  # fmt: skip
     rows = pipeline.read_rows(pipeline.run(load_config(cfg)) / "results.csv")
     assert len(rows) == 3
-    fractions = [float(row["fraction_1"] or 0.0) for row in rows]
+    fractions = [row["fraction_1"] for row in rows]
     assert min(fractions) == 0.0 < max(fractions)
+    for row, fraction in zip(rows, fractions, strict=True):
+        if fraction == 0.0:
+            assert row["fraction_0"] == 1.0
+            assert row["stiffness.periodic.C11"] == row["stiffness.periodic.E1"] == 0.0
+            assert row["conductivity_tensor.periodic.C11"] == 0.0
 
 
 def test_periodic_conditions_on_non_matching_faces(caplog):

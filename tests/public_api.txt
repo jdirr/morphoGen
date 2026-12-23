@@ -3544,12 +3544,14 @@ morphogen.homogenization.postprocess.NOTATION
 morphogen.homogenization.postprocess.PLANE_NOTATION
 morphogen.homogenization.postprocess.PLANE_ORDER
 morphogen.homogenization.postprocess.VOIGT_ORDER
-morphogen.homogenization.postprocess.anisotropy(stiffness)
-morphogen.homogenization.postprocess.compliance(stiffness)
+morphogen.homogenization.postprocess.anisotropy(stiffness, *, round_off=2.220446049250313e-15)
+morphogen.homogenization.postprocess.borne_compliance(stiffness, *, round_off=2.220446049250313e-15)
+morphogen.homogenization.postprocess.compliance(stiffness, *, round_off=2.220446049250313e-15)
+morphogen.homogenization.postprocess.compliance_or_nan(stiffness, *, round_off=2.220446049250313e-15)
 morphogen.homogenization.postprocess.cubic_log_anisotropy(stiffness, axes=None)
 morphogen.homogenization.postprocess.directional_modulus(stiffness, angles, *, plane=(0, 1), plane_strain=True)
 morphogen.homogenization.postprocess.effective_density(fractions, materials)
-morphogen.homogenization.postprocess.engineering_constants(stiffness)
+morphogen.homogenization.postprocess.engineering_constants(stiffness, *, round_off=2.220446049250313e-15)
 morphogen.homogenization.postprocess.log_anisotropy(stiffness)
 morphogen.homogenization.postprocess.matrix_entries(matrix, prefix)
 morphogen.homogenization.postprocess.normalized_values(values, fractions, materials)
