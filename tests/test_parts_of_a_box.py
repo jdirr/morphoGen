@@ -65,18 +65,17 @@ def test_the_coat_of_flat_and_of_long_voxels(shape, periodic, tmp_path):
         for index in (0, shape[axis] // 2):
             plane = micro.voxelize(grid=grid.plane(axis, index)).data
             np.testing.assert_array_equal(plane, np.take(whole, [index], axis))
-    # against the distances to the cubes that the voxels of three periods are made of
-    inner, cube = whole == 1, float(np.min(grid.spacing))
-    around = np.pad(inner, [(n, n) for n in shape], mode="wrap") if periodic else inner
-    cubes = np.rint(grid.spacing / cube).astype(int)
-    for axis in range(3):
-        around = np.repeat(around, cubes[axis], axis)
-    distance = ndimage.distance_transform_edt(~around, sampling=cube)
-    distance = distance[tuple(slice(n // 2, None, n) for n in cubes)]  # at the centres
-    if periodic:
-        distance = distance[tuple(slice(n, 2 * n) for n in shape)]
-    coat = ~inner & (distance - 0.5 * cube <= 0.6)
-    assert np.mean((whole == 2) != coat) < 1e-3 and coat.mean() > 0.1
+    # against the nearest centre in three periods (of two as far, the one that is the fewest voxels
+    # away), less the half of a voxel along the line to it
+    inner, mode = whole == 1, "wrap" if periodic else "constant"
+    around = np.pad(inner, [(n, n) for n in shape], mode=mode)
+    sampling = np.sqrt(grid.spacing**2 + 1e-8)
+    nearest = ndimage.distance_transform_edt(~around, sampling, False, True)
+    steps = np.moveaxis(nearest - np.indices(around.shape), 0, -1)
+    length, voxels = (np.linalg.norm(n, axis=-1) for n in (steps * grid.spacing, steps))
+    coat = ~around & (length * (1.0 - 0.5 / np.maximum(voxels, 1.0)) <= 0.6)
+    np.testing.assert_array_equal(whole == 2, coat[tuple(slice(n, 2 * n) for n in shape)])
+    assert np.mean(whole == 2) > 0.1
 
 
 @pytest.mark.parametrize("side", ["outside", "inside"])

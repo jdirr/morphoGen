@@ -291,16 +291,16 @@ def fractions_on(phases_on, grid: Grid, times: int) -> np.ndarray:
     return parts.mean(axis=(1, 3, 5), dtype=np.float32)
 
 
-def distance_outside(mask: np.ndarray, spacing, periodic: bool, band=math.inf, cube=math.inf):
-    """The distance of the centres of the voxels of ``mask`` to the nearest centre outside it,
-    exact up to ``band`` and at least ``band`` beyond (periodic: across the faces of the image
-    too; inf where the mask is the whole of it); ``cube``: that of the nearest of the cubes of this
-    edge that the voxels longer than it are made of."""
+def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float) -> np.ndarray:
+    """The distance of the centres of the voxels of ``mask`` to the interface with what is outside
+    it, half a voxel before the nearest centre there (:mod:`morphogen.kernels.distance`), exact up
+    to ``band`` and at least ``band`` beyond (periodic: across the faces of the image too; inf where
+    the mask is the whole of it)."""
     if not mask.any():
         return np.zeros(mask.shape)
     if mask.all():
         return np.full(mask.shape, np.inf)
-    return distances_within(mask, spacing, band, periodic, cube)
+    return distances_within(mask, spacing, band, periodic)
 
 
 #: The phases of the voxels of the structures whose functions are asked together (None: alone)
@@ -324,25 +324,23 @@ def phases_kept():
 
 
 def distance_of_voxels(micro, phase: int, grid: Grid, band: float, flat=False) -> np.ndarray:
-    """The signed distance of the centres of the voxels of a grid to those of the other side of a
-    phase of a structure (negative in the phase), less half a voxel (the interfaces are half-way,
-    along the longest sides of the voxels too), exact within ``band``. The voxels around a part of
-    the box count too, and those across the faces of a periodic box (:func:`phases_around`); with
-    ``flat``, those of the plane alone for a grid one voxel thick."""
-    spacing = sampled_spacing(grid)
-    reach, cube = band + 0.5 * float(spacing.max()), float(spacing.min())
+    """The signed distance of the centres of the voxels of a grid to the boundary of a phase of a
+    structure (negative in the phase), half a voxel before those of the other side
+    (:func:`distance_outside`), exact within ``band``. The voxels around a part of the box count
+    too, and those across the faces of a periodic box (:func:`phases_around`); with ``flat``, those
+    of the plane alone for a grid one voxel thick."""
     key, kept = (*grid_key(grid), flat), _KEPT.get()
     found = None if kept is None else kept.get((id(micro), band))  # (of the grid last asked)
     if found is None or found[0] != key:
+        reach = band + 0.5 * float(sampled_spacing(grid).max())
         along = np.where(flat & np.equal(grid.whole.shape, 1), 0.0, reach)
         found = (key, *phases_around(micro, grid, along), micro)
         if kept is not None:
             kept[id(micro), band] = found
     _, phases, around, _ = found
     inside, h = phases == phase, around.grid.spacing
-    within = distance_outside(inside, h, around.wrap, reach, cube)[around.part]
-    beyond = distance_outside(~inside, h, around.wrap, reach, cube)[around.part]
-    return np.where(inside[around.part], 0.5 * cube - within, beyond - 0.5 * cube)
+    within = distance_outside(inside, h, around.wrap, band)[around.part]
+    return distance_outside(~inside, h, around.wrap, band)[around.part] - within
 
 
 def function_of_voxels(micro, phase: int, grid: Grid) -> np.ndarray:

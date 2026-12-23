@@ -229,48 +229,48 @@ def test_cells_of_several_phases_against_their_planes():
     assert np.all(single.phase_level_set(1, grid=grid).data < 0)
 
 
-def test_distances_between_voxels_within_a_band(rng):
-    """The distances up to a band against those of the whole transform of SciPy, on boxes of any
-    shape with voxels of any edges; those beyond the band are at least as long as it; across the
+def test_distances_between_cubes_within_a_band(rng):
+    """The distances up to a band against those of the whole transform of SciPy, less half an
+    edge, on boxes of any shape; those beyond the band are at least as long as it; across the
     faces of a periodic box as in a tiling of it."""
     for _ in range(25):
-        shape, h = tuple(int(n) for n in rng.integers(1, 14, 3)), rng.uniform(0.05, 0.3, 3)
+        shape, h = tuple(int(n) for n in rng.integers(1, 14, 3)), float(rng.uniform(0.05, 0.3))
         inside = rng.random(shape) < rng.choice([0.5, 0.95, 0.995])
         if inside.all():
             continue
         for wrap in (False, True):
             tiled = np.tile(inside, (3, 3, 3)) if wrap else inside
-            whole = ndimage.distance_transform_edt(tiled, sampling=h)
+            whole = np.maximum(ndimage.distance_transform_edt(tiled, sampling=h) - 0.5 * h, 0.0)
             if wrap:
                 whole = whole[tuple(slice(n, 2 * n) for n in shape)]
             for band in (0.0, 0.25, 0.9, np.inf):
-                found, near = distances_within(inside, h, band, wrap), whole <= band
-                np.testing.assert_allclose(found[near], whole[near], rtol=1e-14)
+                found, near = distances_within(inside, [h] * 3, band, wrap), whole <= band
+                np.testing.assert_allclose(found[near], whole[near], rtol=1e-13)
                 assert (found[~near] >= band).all()
 
 
-def test_distances_to_the_cubes_of_long_voxels(rng):
-    """The distances to the nearest of the cubes that the voxels longer than wide are made of,
-    against those to every voxel outside; those of cubes are the distances between centres."""
-    for _ in range(20):
+def test_distances_between_voxels_longer_than_wide(rng):
+    """Half a voxel is counted along the line to the nearest centre outside, found here among all of
+    them (of two as far, the one that is the fewest voxels away), on boxes of any shape."""
+    for n in range(40):
         shape, h = tuple(int(n) for n in rng.integers(1, 9, 3)), rng.uniform(0.05, 0.4, 3)
-        inside, cube = rng.random(shape) < rng.choice([0.5, 0.9, 0.99]), float(h.min())
+        if n % 2:  # (many centres as far as one another)
+            h = 0.1 * rng.integers(1, 5, 3)
+        inside = rng.random(shape) < rng.choice([0.5, 0.9, 0.99])
         if inside.all() or not inside.any():
             continue
         for wrap in (False, True):
-            away = np.argwhere(inside)[:, None] - np.argwhere(~inside)[None]
-            away = np.minimum(np.abs(away), shape - np.abs(away)) if wrap else np.abs(away)
-            away = np.maximum(away * h - 0.5 * (h - cube), 0.0)
+            steps = np.abs(np.argwhere(inside)[:, None] - np.argwhere(~inside)[None])
+            steps = np.minimum(steps, shape - steps) if wrap else steps
+            squares, voxels = ((n**2).sum(axis=-1) for n in (steps * h, steps))
+            nearest = np.argmin(squares + 1e-9 * voxels, axis=1)[:, None]
+            squares, voxels = (np.take_along_axis(n, nearest, 1)[:, 0] for n in (squares, voxels))
             whole = np.zeros(shape)
-            whole[inside] = np.sqrt((away**2).sum(axis=-1)).min(axis=1)
+            whole[inside] = np.sqrt(squares) * (1.0 - 0.5 / np.sqrt(voxels))
             for band in (0.0, 0.25, 0.9, np.inf):
-                found, near = distances_within(inside, h, band, wrap, cube), whole <= band
+                found, near = distances_within(inside, h, band, wrap), whole <= band
                 np.testing.assert_allclose(found[near], whole[near], rtol=1e-12)
                 assert (found[~near] >= band).all()
-            np.testing.assert_array_equal(
-                distances_within(inside, [0.1] * 3, 0.5, wrap, 0.1),
-                distances_within(inside, [0.1] * 3, 0.5, wrap),
-            )
 
 
 def test_the_band_of_a_few_voxels():
