@@ -69,6 +69,7 @@ from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.leaves import cover_of_points, cover_of_voxels, levels_of_points
+from morphogen.kernels.periodic import points_by_cells
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.implicit import images_in_turn
@@ -206,21 +207,14 @@ class DeadLeaves(Microstructure):
 
     def _by_cells(self, points: np.ndarray) -> tuple:
         """What the kernels of points take first: the points in the box and by cells (of
-        half a radius, and no more cells than points), and the leaves."""
-        p = self._local(points)
-        low, span = np.zeros(3), self.domain.lengths
-        if not self.domain.periodic:
-            low, span = p.min(axis=0), np.ptp(p, axis=0)
-        side = max(0.5 * float(self.radii.mean()), float(span.max()) / np.cbrt(len(p)))
-        shape = np.maximum(np.ceil(span / side), 1).astype(np.int64)
-        size = np.where(span > 0.0, span, 1.0) / shape
-        cell = np.minimum(((p - low) / size).astype(np.int64), shape - 1)
-        cell = (cell[:, 0] * shape[1] + cell[:, 1]) * shape[2] + cell[:, 2]
-        first = np.cumsum(np.bincount(cell + 1, minlength=int(np.prod(shape)) + 1))
+        half a radius), and the leaves."""
+        p, periodic = self._local(points), self.domain.periodic
+        cells = points_by_cells(p, np.zeros(3), self.domain.lengths, periodic,
+                                0.5 * float(self.radii.mean()))  # fmt: skip
         sphere = self.axes is None
-        return (p, (low, size, shape, np.argsort(cell), first), self._centres_tree().data,
-                self.radii, _NO_AXES if sphere else self.axes, 1.0 if sphere else self.aspect,
-                self.domain.periodic)  # fmt: skip
+        return (p, cells, self._centres_tree().data, self.radii,
+                _NO_AXES if sphere else self.axes, 1.0 if sphere else self.aspect,
+                periodic)  # fmt: skip
 
     def leaf_of(self, points) -> np.ndarray:
         """Visible cell at each point: its leaf, or the background (``n_leaves``)."""

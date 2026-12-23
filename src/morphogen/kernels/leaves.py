@@ -10,7 +10,7 @@ import math
 import numpy as np
 
 from morphogen._jit import njit
-from morphogen.kernels.periodic import images_within
+from morphogen.kernels.periodic import cells_near, images_within
 
 
 @njit(cache=True, inline="always")
@@ -88,20 +88,6 @@ def cover_of_voxels(centers, radii, axes, aspect, numbers, rank, lower, spacing,
 
 
 @njit(cache=True, inline="always")
-def _cells_near(center, reach, origin, size, shape, periodic, lo, hi):
-    """The cells ``lo[a]`` to ``hi[a]`` along each axis ``a`` that hold what is within
-    ``reach`` of ``center`` (in a periodic box: modulo ``shape[a]``, each cell once)."""
-    for a in range(3):
-        lo[a] = math.floor((center[a] - origin[a] - reach) / size[a] - 1e-9)
-        hi[a] = math.floor((center[a] - origin[a] + reach) / size[a] + 1e-9)
-        if not periodic:
-            lo[a] = max(lo[a], 0)
-            hi[a] = min(hi[a], shape[a] - 1)
-        elif hi[a] - lo[a] >= shape[a]:
-            hi[a] = lo[a] + shape[a] - 1
-
-
-@njit(cache=True, inline="always")
 def _from_sphere(point, center, size, shape, periodic):
     """The square of the distance of a point to the centre of a sphere (nearest image)."""
     d2 = 0.0
@@ -141,9 +127,8 @@ def _from_spheroid(point, center, axis, r2, c2, reach, size, shape, periodic):
 def cover_of_points(points, cells, centers, radii, axes, aspect, periodic, rank, out):
     """Give each point of ``out`` the index of the ``rank``-th leaf containing it (the last
     one if fewer do; left as it is where none does). The leaves are those of
-    :func:`cover_of_voxels`; ``cells``: the points by the cells of a grid (its origin, the sides
-    and the numbers of its cells, the points in their order and the first one of each cell
-    in it), that of the whole box if it is periodic."""
+    :func:`cover_of_voxels`; ``cells``: the points by the cells of a grid
+    (:func:`~morphogen.kernels.periodic.points_by_cells`)."""
     origin, size, shape, inside, first = cells
     sphere = aspect == 1.0
     count = np.zeros(len(points), dtype=np.int64)
@@ -156,7 +141,7 @@ def cover_of_points(points, cells, centers, radii, axes, aspect, periodic, rank,
         r2 = radii[s] ** 2
         c2 = aspect**2 * r2
         reach = radii[s] * max(1.0, aspect)
-        _cells_near(centers[s], reach, origin, size, shape, periodic, lo, hi)
+        cells_near(centers[s], reach, origin, size, shape, periodic, lo, hi)
         for i in range(lo[0], hi[0] + 1):
             for j in range(lo[1], hi[1] + 1):
                 for k in range(lo[2], hi[2] + 1):
@@ -200,7 +185,7 @@ def levels_of_points(points, cells, centers, radii, axes, aspect, periodic, phas
             break
         r = radii[s]
         near = (r if sphere else longest) + reach
-        _cells_near(centers[s], near, origin, size, shape, periodic, lo, hi)
+        cells_near(centers[s], near, origin, size, shape, periodic, lo, hi)
         for i in range(lo[0], hi[0] + 1):
             for j in range(lo[1], hi[1] + 1):
                 for k in range(lo[2], hi[2] + 1):

@@ -276,6 +276,8 @@ def test_the_contract_of_every_structure(case):
     if has_labels:
         labels = whole.ravel()
         assert labels.max() < len(micro.label_phases)
+        if hasattr(micro, "label_of"):  # (that of the last body where several overlap)
+            np.testing.assert_array_equal(micro.label_of(points), labels)
         if case not in WALLS and name not in CELLS_OF_LATTICES:
             own = labels >= 0
             np.testing.assert_array_equal(np.asarray(micro.label_phases)[labels[own]], phase[own])

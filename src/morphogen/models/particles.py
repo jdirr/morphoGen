@@ -39,6 +39,7 @@ from morphogen._utils import as_number
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import convex as K
+from morphogen.kernels.periodic import points_by_cells
 from morphogen.models.base import Microstructure, register_kind
 from morphogen.orientations import euler_to_matrix, matrix_to_euler
 
@@ -1437,123 +1438,36 @@ class ParticleStructure(Microstructure):
             )
         return self._prims
 
-    def _candidates(self, pts: np.ndarray, reach: float):
-        """The primitives whose functions may fall below ``reach`` at each point (CSR): within
-        ``min(r (1 + reach / r_in), r_out + reach)`` of their centres (see
-        :func:`morphogen.kernels.convex.function_grid`), with the periodic shifts that bring
-        them nearest."""
-        n = len(pts)
-        centres, _, _, prad, pin, pout = self._primitives()
-        if not len(centres):
-            return np.zeros(n + 1, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros((0, 3))
-        radii = np.minimum(prad * (1.0 + float(reach) / pin), pout + float(reach))
-        rmax = float(radii.max())
-        periodic = bool(self.domain.periodic)
-        lower = np.asarray(self.domain.lower, dtype=float)
-        lengths = np.asarray(self.domain.lengths, dtype=float)
-        if periodic:
-            c = np.mod(centres - lower, lengths)
-            q = np.mod(pts - lower, lengths)
-            c[c >= lengths] = 0.0
-            q[q >= lengths] = 0.0
-            if rmax >= 0.5 * float(lengths.min()):  # long primitives: every image of each
-                return self._all_images(pts, radii)
-            tree = cKDTree(c, boxsize=lengths)
-        else:
-            q = pts
-            tree = cKDTree(centres)
-        lists = tree.query_ball_point(q, rmax, return_sorted=False)
-        counts = np.fromiter((len(x) for x in lists), dtype=np.int64, count=n)
-        prim = (
-            np.fromiter(
-                itertools.chain.from_iterable(lists), dtype=np.int64, count=int(counts.sum())
-            )
-            if counts.sum()
-            else np.zeros(0, dtype=np.int64)
-        )
-        owner = np.repeat(np.arange(n), counts)
-        shift = self._shift_of(centres[prim], pts[owner]) if len(prim) else np.zeros((0, 3))
-        keep = (
-            np.linalg.norm(shift + centres[prim] - pts[owner], axis=1) <= radii[prim]
-            if len(prim)
-            else np.zeros(0, dtype=bool)
-        )
-        prim, owner, shift = prim[keep], owner[keep], shift[keep]
-        counts = np.bincount(owner, minlength=n)
-        ptr = np.concatenate([[0], np.cumsum(counts)])
-        return ptr, prim, np.ascontiguousarray(shift)
-
-    def _all_images(self, pts, radii):
-        """The candidates of primitives as long as half the box: each of their periodic
-        images that comes within their radius of the point (a tree of the images of the
-        primitives over the shifts that can bring them within reach of the box)."""
-        centres = self._primitives()[0]
-        lengths = np.asarray(self.domain.lengths, dtype=float)
-        lower = np.asarray(self.domain.lower, dtype=float)
-        rmax = float(radii.max())
-        # images within rmax of the box, for points within rmax of it
-        span = np.maximum(np.max(np.abs(pts - lower - 0.5 * lengths), axis=0), 0.5 * lengths)
-        m = np.ceil((span + 0.5 * lengths + rmax) / lengths).astype(int)
-        shifts = (
-            np.stack(
-                np.meshgrid(*[np.arange(-k, k + 1) for k in m], indexing="ij"), axis=-1
-            ).reshape(-1, 3)
-            * lengths
-        )
-        n_p = len(centres)
-        images = (centres[None, :, :] + shifts[:, None, :]).reshape(-1, 3)
-        tree = cKDTree(images)
-        lists = tree.query_ball_point(pts, rmax, return_sorted=False)
-        counts = np.fromiter((len(x) for x in lists), dtype=np.int64, count=len(pts))
-        total = int(counts.sum())
-        image = (
-            np.fromiter(itertools.chain.from_iterable(lists), dtype=np.int64, count=total)
-            if total
-            else np.zeros(0, dtype=np.int64)
-        )
-        owner = np.repeat(np.arange(len(pts)), counts)
-        prim = image % n_p
-        shift = shifts[image // n_p]
-        keep = np.linalg.norm(images[image] - pts[owner], axis=1) <= radii[prim]
-        prim, owner, shift = prim[keep], owner[keep], shift[keep]
-        counts = np.bincount(owner, minlength=len(pts))
-        return (
-            np.concatenate([[0], np.cumsum(counts)]),
-            prim.astype(np.int64),
-            np.ascontiguousarray(shift),
-        )
-
-    def _shift_of(self, centres, points) -> np.ndarray:
-        if not self.domain.periodic:
-            return np.zeros_like(centres)
-        lengths = np.asarray(self.domain.lengths, dtype=float)
-        return -lengths * np.round((centres - points) / lengths)
-
     def _point_values(self, points, reach: float):
-        pts = np.ascontiguousarray(np.asarray(points, dtype=float).reshape(-1, 3))
-        b = self.bodies
-        bphases = sorted({int(p) for p in b.phases})
-        index = {p: k for k, p in enumerate(bphases)}
-        out = np.full((len(pts), len(bphases) + 1), np.inf)
-        ptr, prim, shift = self._candidates(pts, reach)
-        holder = np.full(len(pts), -1, dtype=np.int64)
-        if len(prim):
-            centres, axes, owner, _, _, _ = self._primitives()
-            holder = K.functions_at_primitives(
-                pts,
-                ptr,
-                prim,
-                shift,
-                centres,
-                axes,
-                owner,
-                np.array([index[int(p)] for p in b.phases], dtype=np.int64),
-                b.codes,
-                b.params,
-                b.poly,
-                out,
-                *b.table.kernel_args(),
-            )
+        """The smallest function of the bodies of each phase at points, of all in the last column
+        (wherever it is below ``reach``), the column of each phase, and the body that holds each
+        point (-1: none)."""
+        pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
+        b, domain, reach = self.bodies, self.domain, float(reach)
+        index = {int(p): k for k, p in enumerate(np.unique(b.phases))}
+        out = np.full((len(pts), len(index) + 1), np.inf)
+        if not len(pts) or not b.n_primitives:
+            return out, index, np.full(len(pts), -1, dtype=np.int64)
+        *placed, radii, inner, outer = self._primitives()
+        near = np.minimum(radii * (1.0 + reach / inner), outer + reach)
+        periodic, lengths = bool(domain.periodic), np.asarray(domain.lengths, dtype=float)
+        holder = K.functions_at_points(
+            pts,
+            points_by_cells(pts, domain.lower, lengths, periodic, 0.5 * float(near.mean())),
+            lengths,
+            periodic,
+            reach,
+            *placed,
+            radii,
+            inner,
+            outer,
+            np.array([index[int(p)] for p in b.phases], dtype=np.int64),
+            b.codes,
+            b.params,
+            b.poly,
+            out,
+            *b.table.kernel_args(),
+        )
         return out, index, holder
 
     def label_of(self, points) -> np.ndarray:

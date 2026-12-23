@@ -53,6 +53,7 @@ import math
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen.kernels.periodic import cells_near, images_within
 
 SPHERE = 0
 ELLIPSOID = 1
@@ -1773,6 +1774,14 @@ def rasterize(
                                         labels[i, j, k] = b
 
 
+@njit(cache=True, inline="always")
+def _above(d, r, r_in, r_out, value):
+    """Whether the function of a primitive is above ``value`` for sure (and positive) at a distance
+    ``d`` of its centre (its radii as in :func:`function_grid`)."""
+    least = max(r_in * (d / r - 1.0), d - r_out)
+    return least > 0.0 and least >= value
+
+
 @njit(cache=True)
 def function_grid(
     bpos,
@@ -1846,6 +1855,10 @@ def function_grid(
                                 y = origin[1] + (j + 0.5) * spacing[1]
                                 for k in range(k0, k1 + 1):
                                     z = origin[2] + (k + 0.5) * spacing[2]
+                                    d = math.sqrt((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2)
+                                    if d > r or _above(d, prad[p], pin[p], pout[p],
+                                                       out[ph, i, j, k]):  # fmt: skip
+                                        continue
                                     f = world_function(
                                         pcode[p],
                                         ppar[p],
@@ -1871,104 +1884,50 @@ def function_grid(
 
 
 @njit(cache=True)
-def functions_at(
-    points,
-    cand_ptr,
-    cand_body,
-    cand_shift,
-    bpos,
-    brot,
-    bphase,
-    start,
-    count,
-    poff,
-    prot,
-    pcode,
-    ppar,
-    ppoly,
-    out,
-    verts,
-    vstart,
-    vcount,
-    planes,
-    pstart,
-    pcount,
-):
-    """The smallest implicit function of the candidate bodies of each phase at points
-    (``out[point, phase]``, initialized by the caller; the last column: of all the bodies),
-    the candidates of point ``i`` being ``cand_body[cand_ptr[i]:cand_ptr[i + 1]]``, each at
-    the periodic shift ``cand_shift``. Returns the body holding each point (-1: none; the
-    last of the candidates that holds it)."""
-    Rw = np.empty((3, 3))
-    cw = np.empty(3)
+def functions_at_points(points, cells, lengths, periodic, reach, pc, pR, pbody, prad, pin, pout,
+                        bphase, pcode, ppar, ppoly, out, verts, vstart, vcount, planes, pstart,
+                        pcount):  # fmt: skip
+    """The smallest implicit function of the bodies of each phase at points (``out[point,
+    phase]``, initialized by the caller; the last column: of all the bodies), wherever it is below
+    ``reach``: that of :func:`function_grid`, from the centres ``pc``, the axes ``pR``, the bodies
+    ``pbody`` and the radii of the primitives, each with its periodic images, ``lengths`` apart.
+    ``cells``: the points by the cells of a grid
+    (:func:`~morphogen.kernels.periodic.points_by_cells`). Returns the body that holds each point
+    (-1: none), the last of them as in :func:`rasterize`."""
+    origin, size, shape, inside, first = cells
     last = out.shape[1] - 1
-    holder = np.full(points.shape[0], -1, dtype=np.int64)
-    for i in range(points.shape[0]):
-        for t in range(cand_ptr[i], cand_ptr[i + 1]):
-            b = cand_body[t]
-            ph = bphase[b]
-            for p in range(start[b], start[b] + count[b]):
-                for k in range(3):
-                    cw[k] = (
-                        bpos[b, k]
-                        + cand_shift[t, k]
-                        + brot[b, k, 0] * poff[p, 0]
-                        + brot[b, k, 1] * poff[p, 1]
-                        + brot[b, k, 2] * poff[p, 2]
-                    )
-                _compose(brot[b], prot[p], Rw)
-                f = world_function(
-                    pcode[p],
-                    ppar[p],
-                    ppoly[p],
-                    cw[0],
-                    cw[1],
-                    cw[2],
-                    Rw,
-                    points[i, 0],
-                    points[i, 1],
-                    points[i, 2],
-                    verts,
-                    vstart,
-                    vcount,
-                    planes,
-                    pstart,
-                    pcount,
-                )
-                if f < out[i, ph]:
-                    out[i, ph] = f
-                if f < out[i, last]:
-                    out[i, last] = f
-                if f <= 0.0:
-                    holder[i] = b
-    return holder
-
-
-@njit(cache=True)
-def functions_at_primitives(points, cand_ptr, cand_prim, cand_shift, pc, pR, pbody, bphase,
-                            pcode, ppar, ppoly, out, verts, vstart, vcount, planes, pstart,
-                            pcount):  # fmt: skip
-    """As :func:`functions_at`, with candidate primitives (their world centres ``pc`` and axes
-    ``pR``, their bodies ``pbody``) rather than whole bodies: the clumps of many primitives
-    (dendrites) need only those near each point. Returns the body holding each point (-1:
-    none)."""
-    last = out.shape[1] - 1
-    holder = np.full(points.shape[0], -1, dtype=np.int64)
-    for i in range(points.shape[0]):
-        for t in range(cand_ptr[i], cand_ptr[i + 1]):
-            p = cand_prim[t]
-            b = pbody[p]
-            ph = bphase[b]
-            f = world_function(pcode[p], ppar[p], ppoly[p], pc[p, 0] + cand_shift[t, 0],
-                               pc[p, 1] + cand_shift[t, 1], pc[p, 2] + cand_shift[t, 2], pR[p],
-                               points[i, 0], points[i, 1], points[i, 2], verts, vstart, vcount,
-                               planes, pstart, pcount)  # fmt: skip
-            if f < out[i, ph]:
-                out[i, ph] = f
-            if f < out[i, last]:
-                out[i, last] = f
-            if f <= 0.0:
-                holder[i] = b
+    holder = np.full(len(points), -1, dtype=np.int64)
+    lo = np.empty(3, dtype=np.int64)
+    hi = np.empty(3, dtype=np.int64)
+    for p in range(len(pc)):
+        ph = bphase[pbody[p]]
+        r = min(prad[p] * (1.0 + reach / pin[p]), pout[p] + reach)
+        cells_near(pc[p], r, origin, size, shape, periodic, lo, hi)
+        for i in range(lo[0], hi[0] + 1):
+            for j in range(lo[1], hi[1] + 1):
+                for k in range(lo[2], hi[2] + 1):
+                    c = (i % shape[0] * shape[1] + j % shape[1]) * shape[2] + k % shape[2]
+                    for q in inside[first[c] : first[c + 1]]:
+                        x, y, z = points[q, 0], points[q, 1], points[q, 2]
+                        f0, l0 = images_within(pc[p, 0] - x, lengths[0], r, periodic)
+                        f1, l1 = images_within(pc[p, 1] - y, lengths[1], r, periodic)
+                        f2, l2 = images_within(pc[p, 2] - z, lengths[2], r, periodic)
+                        for m0 in range(f0, l0 + 1):
+                            cx = pc[p, 0] + m0 * lengths[0]
+                            for m1 in range(f1, l1 + 1):
+                                cy = pc[p, 1] + m1 * lengths[1]
+                                for m2 in range(f2, l2 + 1):
+                                    cz = pc[p, 2] + m2 * lengths[2]
+                                    d = math.sqrt((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2)
+                                    if d > r or _above(d, prad[p], pin[p], pout[p], out[q, ph]):
+                                        continue
+                                    f = world_function(pcode[p], ppar[p], ppoly[p], cx, cy, cz,
+                                                       pR[p], x, y, z, verts, vstart, vcount,
+                                                       planes, pstart, pcount)  # fmt: skip
+                                    out[q, ph] = min(out[q, ph], f)
+                                    out[q, last] = min(out[q, last], f)
+                                    if f <= 0.0:
+                                        holder[q] = pbody[p]
     return holder
 
 
