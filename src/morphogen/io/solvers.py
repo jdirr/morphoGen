@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import ending_in
 from morphogen._version import __version__
 from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
@@ -316,7 +317,7 @@ def write_damask(
     names = {int(p): f"phase_{int(p)}" for p in np.unique(phases[used])}
     names.update({int(k): str(v) for k, v in (phase_names or {}).items()})
     grid = grains.with_data(inverse.reshape(labels.shape).astype(np.int32), name="material")
-    vti = write_vti(stem.with_suffix(".vti"), [grid])
+    vti = write_vti(ending_in(stem, ".vti"), [grid])
     quats = euler_to_quaternion(orientations[used])
     lines = [
         f"# morphoGen {__version__}: DAMASK material configuration ({len(used)} grains)",

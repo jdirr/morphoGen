@@ -360,6 +360,16 @@ def test_names_that_look_like_numbers(tmp_path):
         data = read_yaml(named % (name, name))
         assert data["outputs"] == {"name": name, "directory": name}
         assert read_yaml(write_yaml(data)) == yaml.safe_load(yaml.safe_dump(data)) == data
+    # a name and a number of one anchor; the names that are keys, those of a library, a file
+    assert read_yaml("{name: &v 1.10, size: *v, paths: {010: *v}}") == {
+        "name": "1.10", "size": 1.1, "paths": {"010": 1.1}}  # fmt: skip
+    assert read_yaml("{size: &v 1e-1, name: *v, files: [*v, 2.50]}") == {
+        "size": 0.1, "name": "1e-1", "files": ["1e-1", "2.50"]}  # fmt: skip
+    assert list(read_yaml("compare: {1.1: {}, 1.10: {}}")["compare"]) == ["1.1", "1.10"]
+    materials = read_yaml("{base: &b {0: 1.4310}, materials: {<<: *b, 1: 7075, units: MPa}}")
+    assert materials["materials"] == {0: "1.4310", 1: "7075", "units": "MPa"}
+    held = {"aliases": ["1.4310"], "ntfa": {"save": "1.10", "modes": 2}}
+    assert read_yaml("{aliases: [1.4310], ntfa: {save: 1.10, modes: 2}}") == held
     # a date and a path given from Python, or by TOML
     day, model = datetime.date(2026, 12, 23), {"type": "boolean_spheres", "radius": 1.0,
                                                "volume_fraction": 0.2}  # fmt: skip

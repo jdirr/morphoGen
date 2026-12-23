@@ -532,8 +532,9 @@ def test_slot_closes_on_itself(friction, tmp_path):
     walls = (np.abs(x[:, 2] - 1.0) < 1e-9) | (np.abs(x[:, 2] - 1.25) < 1e-9)
     middle = walls & (np.abs(x[:, 0] - 2.0) < 0.6)
     assert pressure[middle].min() > 0 and not pressure[~walls].any()
-    path = problem.write(tmp_path / "slot", res)
-    assert b"contact_pressure" in path.read_bytes() and len(res.fields) == len(res.loads)
+    path = problem.write(tmp_path / "slot_0.25", res)
+    assert path.name == "slot_0.25.vtu" and b"contact_pressure" in path.read_bytes()
+    assert len(res.fields) == len(res.loads)
     row = res.rows()[-1]
     assert row["area_pair1"] == res.area[-1, 0] and "work_friction" in row and "R4z" in row
 

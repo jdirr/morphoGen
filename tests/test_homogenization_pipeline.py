@@ -498,6 +498,22 @@ def test_polycrystal_runs(tmp_path):
     assert ", MATERIAL=PHASE_1, ORIENTATION=ORI_" in inp
 
 
+def test_the_files_of_a_run_named_by_a_version(tmp_path):
+    """``1.10`` as ``v110``: what follows the dot of a name was taken for the suffix of a file,
+    and the fields of every case of every realization were written in one file, ``1.vti``, as the
+    grids of DAMASK were."""
+    written = {}
+    for name in ("v110", "1.10"):
+        data = polycrystal_config(tmp_path, voxels={"shape": 6}, realizations=2)
+        data["homogenization"] |= {"method": "fft", "fields": True}
+        data["outputs"] = {"directory": str(tmp_path / name), "name": name, "damask": True}
+        files = pipeline.run(load_config(data)).iterdir()
+        written[name] = {path.name.removeprefix(name) for path in files}
+    assert written["1.10"] == written["v110"]
+    fields = {f"_{k:04d}_bulk_modulus_periodic.vti" for k in range(2)}
+    assert {*fields, "_0000_damask.vti", "_0001_damask.vti"} <= written["1.10"]
+
+
 def test_cli_homogenize_polycrystal(tmp_path, capsys):
     tess = mg.models.Voronoi(n_cells=10, crystal_orientations=True).generate(
         mg.Domain.cube(1.0, periodic=True), seed=4

@@ -534,9 +534,11 @@ microstructure, of the scatter of a lattice or of the architecture of a part is 
 `false` is not the default: it puts off an optional section, and `fields: false` writes no field
 where `fields:` writes the usual ones. A number may have an exponent (`2e-2`), a whole number be
 written `64.0`, and `.inf` is no limit where a limit is expected; what names something (the name of
-a run, a file, a material) is a text, whatever it looks like (`2026`, `7162e57`, `1.10`,
-`2026-12-23`), but for `yes`, `no`, `on` and `off`, which YAML reads as true and false: put them
-between quotes. The files that a section names are those of the folder of the configuration.
+a run, a file, a material, a key of `paths`, `loadings` or `compare`) is a text, whatever it looks
+like (`2026`, `7162e57`, `1.10`, `2026-12-23`), but for `yes`, `no`, `on` and `off`, which YAML reads
+as true and false: put them between quotes. In the files `.json` and `.toml` every name stands
+between quotes: without them `1.10` is the number 1.1. The files that a section names are those of
+the folder of the configuration.
 
 **The unit of the lengths.** morphoGen imposes none: the lengths of a configuration are all
 in the unit of its domain, which `domain.unit` names: `m`, `dm`, `cm`, `mm`, `um`, `nm`,

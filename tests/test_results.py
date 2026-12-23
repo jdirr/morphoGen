@@ -39,6 +39,12 @@ def test_flatten_and_conditions():
     assert matches(record, ["model.type not in voronoi", "missing not in 1"])
     with pytest.raises(ValueError, match="key OP value"):
         parse_condition("solid_fraction")
+    # a run is named by a text, whatever it looks like
+    named = {"run_name": "1.10", "n": 2026}
+    for condition in ("run_name == 1.10", "run_name == '1.10'", "run_name in 7, 1.10",
+                      "run_name ~ 1.1*", "run_name != 1.1", "n == 2026.0", "n ~ 2026"):  # fmt: skip
+        assert matches(named, [condition]), condition
+    assert not matches(named, ["run_name == 1.1"])
 
 
 def lattice_run(tmp_path, name, cell, fraction, database):

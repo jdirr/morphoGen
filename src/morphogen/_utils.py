@@ -11,6 +11,7 @@ import numbers
 import os
 import re
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 
 import numpy as np
 
@@ -93,6 +94,13 @@ def as_name(value) -> str | None:
     """The text of a name, also of one that YAML reads as a number (``7162e57``); None if
     ``value`` is no name."""
     return str(value) if isinstance(value, (str, WrittenNumber)) else None
+
+
+def ending_in(path, suffix: str) -> Path:
+    """``path`` with a ``suffix``, added to it unless it ends in it already: what follows the last
+    dot of the name of a run (``steel_1.10``) is no suffix, that another would replace."""
+    path = Path(path)
+    return path if path.suffix == suffix else path.with_name(path.name + suffix)
 
 
 def as_limit(value, name: str) -> float:
@@ -191,10 +199,15 @@ class WrittenNumber(float):
         return type(self), (self.text,)
 
 
-#: The keys of a file whose value is a name, that of a file or of a material included, or
-#: several (``materials`` gives those of the phases, one by one)
-NAMING = frozenset(("database", "directory", "file", "files", "libraries", "library", "material",
-                    "name", "output", "sample", "save_data", "title"))  # fmt: skip
+#: The keys of a file whose value is a name, that of a file, of a material or of a loading path
+#: included, or several
+NAMING = frozenset(("alias", "aliases", "database", "directory", "file", "files", "libraries",
+                    "library", "material", "name", "output", "path", "sample", "save_data",
+                    "title"))  # fmt: skip
+
+#: The keys of a file whose value is a mapping by names; ``materials`` is one by names or by
+#: phases (whole numbers), and what it gives to them may be a name too
+NAMED = frozenset(("compare", "loadings", "materials", "paths"))
 
 
 @functools.lru_cache(maxsize=1)
@@ -202,26 +215,47 @@ def _yaml_classes() -> tuple[type, type]:
     """The loader and the dumper of PyYAML, which knows the numbers of YAML 1.1, with those of
     YAML 1.2: an exponent needs neither a point nor a sign (``2e-2``, ``70e9``, ``1.5e6``). Such
     a number keeps its text, and is that text as the key of a mapping. What names something
-    (under one of :data:`NAMING`, the material of a phase) is its text, whatever it looks like:
-    a number (``1.10``, ``007``), a date (``2026-12-23``), a time (``12:30``)."""
+    (under one of :data:`NAMING`, a key of one of :data:`NAMED`, the material of a phase, the file
+    of ``ntfa.save``) is its text, whatever it looks like: a number (``1.10``, ``007``), a date
+    (``2026-12-23``), a time (``12:30``)."""
     import yaml
 
     number, of_yaml = "!number", "tag:yaml.org,2002:"
     others = {number, *(of_yaml + kind for kind in ("int", "float", "timestamp"))}
     written = re.compile(r"[-+]?(?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)[eE][-+]?[0-9]+$")
 
+    def text(node):
+        # (a new node: that of an anchor stands for a number too, where another key refers to it)
+        if node.tag not in others:
+            return node
+        return yaml.ScalarNode(of_yaml + "str", node.value, node.start_mark, node.end_mark)
+
     class Loader(yaml.SafeLoader):
         def flatten_mapping(self, node):
             super().flatten_mapping(node)
-            names = [key for key, _ in node.value if key.tag == number]
-            for key, value in node.value:
-                if key.value == "materials" and isinstance(value, yaml.MappingNode):
-                    names += [name for phase, name in value.value if str(phase.value).isdigit()]
-                elif isinstance(key.value, str) and key.value in NAMING:
-                    names += value.value if isinstance(value, yaml.SequenceNode) else [value]
-            for name in names:
-                if name.tag in others:
-                    name.tag = of_yaml + "str"
+            node.value = [(text(key) if key.tag == number else key, self._names(key.value, value))
+                          for key, value in node.value]  # fmt: skip
+
+        def _names(self, key, node):
+            """The value of a key, with the names that it holds as texts."""
+            held = node.value
+            if isinstance(node, yaml.MappingNode) and key in (*NAMED, "ntfa"):
+                self.flatten_mapping(node)
+                if key == "ntfa":
+                    held = [(k, text(v) if k.value == "save" else v) for k, v in node.value]
+                elif key == "materials":
+                    held = [(k if str(k.value).isdigit() else text(k), text(v))
+                            for k, v in node.value]  # fmt: skip
+                else:
+                    held = [(text(k), v) for k, v in node.value]
+            elif isinstance(key, str) and key in NAMING:
+                if isinstance(node, yaml.ScalarNode):
+                    return text(node)
+                if isinstance(node, yaml.SequenceNode):
+                    held = [text(v) for v in node.value]
+            if held is node.value:
+                return node
+            return type(node)(node.tag, held, node.start_mark, node.end_mark, node.flow_style)
 
     class Dumper(yaml.SafeDumper):
         pass

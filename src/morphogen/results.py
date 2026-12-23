@@ -30,6 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import WrittenNumber
+
 #: Runs and their realizations; a record is the JSON of the flattened configuration
 #: merged with the row of results of one realization. The column ``realization`` is the number
 #: of the record in its run (an RVE study numbers its realizations from 0 at each size).
@@ -71,13 +73,14 @@ def flatten(data: dict, prefix: str = "") -> dict:
 
 
 def _value(text: str):
-    """A condition's value: a number, a boolean, or a string."""
+    """A condition's value: a number (that keeps its text: a run may be named ``2026``), a
+    boolean, or a string."""
     t = text.strip().strip("'\"")
     low = t.lower()
     if low in ("true", "false"):
         return low == "true"
     try:
-        return float(t)
+        return WrittenNumber(t)
     except ValueError:
         return t
 

@@ -2102,14 +2102,13 @@ class CohesiveProblem:
         the damage of their points and its mean, and with a law that rubs the mean slip of
         their points and the energy that friction dissipated per unit area); returns both
         paths."""
-        from pathlib import Path
-
+        from morphogen._utils import ending_in
         from morphogen.io.meshes import write_vtu_tet
         from morphogen.io.vtk import write_vtu
 
-        path = Path(path)
+        path = ending_in(path, ".vtu")
         u = result.fields[step] if result.fields else result.displacement
-        bulk = write_vtu_tet(path.with_suffix(".vtu"), self.mesh, point_data={"displacement": u})
+        bulk = write_vtu_tet(path, self.mesh, point_data={"displacement": u})
         # wedges of the corners (the mid-edge nodes of faces of six nodes are left out)
         cells = np.hstack([self.interfaces.minus[:, :3], self.interfaces.plus[:, :3]])
         data = {"damage": result.damage @ self.interfaces.weights, "damage_points": result.damage}

@@ -138,8 +138,9 @@ def test_debonding_of_a_bar(kinematics, tmp_path):
         and "R2z" in rows[-1]
         and rows[-1]["cracked_area"] == pytest.approx(4.0)
     )
-    bulk, wedges = problem.write(tmp_path / "bar", res)
+    bulk, wedges = problem.write(tmp_path / "bar_0.5", res)
     assert bulk.stat().st_size > 1000 and b"damage" in wedges.read_bytes()
+    assert (bulk.name, wedges.name) == ("bar_0.5.vtu", "bar_0.5_interfaces.vtu")
 
 
 def test_frame_indifference_in_finite_strains():

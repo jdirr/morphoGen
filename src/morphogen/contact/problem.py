@@ -560,15 +560,14 @@ class ContactProblem(CohesiveProblem):
         """The body (``<path>.vtu``: the displacement of ``step`` with ``fields``, else the
         final one, and at the end the pressure of the contacts at the nodes); returns the
         path."""
-        from pathlib import Path
-
+        from morphogen._utils import ending_in
         from morphogen.io.meshes import write_vtu_tet
 
         u = result.fields[step] if result.fields else result.displacement
         data = {"displacement": u}
         if not result.fields or step in (-1, len(result.fields) - 1):
             data["contact_pressure"] = self.nodal_pressure()
-        return write_vtu_tet(Path(path).with_suffix(".vtu"), self.mesh, point_data=data)
+        return write_vtu_tet(ending_in(path, ".vtu"), self.mesh, point_data=data)
 
 
 def _stiffness(material) -> float:

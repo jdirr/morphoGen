@@ -62,7 +62,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen import io, parallel, rve, settings
-from morphogen._utils import to_jsonable
+from morphogen._utils import ending_in, to_jsonable
 from morphogen._version import __version__
 from morphogen.analysis.basic import phase_fractions
 from morphogen.analysis.measures import measure
@@ -285,9 +285,9 @@ def _write_fields(result: Apparent, path_stem: Path) -> Path:
             nodal["temperature"] = fields["temperature"]
         cell = {k: np.asarray(v, dtype=np.float32) for k, v in arrays.items()}
         write = io.write_vtu_tri if isinstance(support, TriMesh) else io.write_vtu_tet
-        return write(path_stem.with_suffix(".vtu"), support, cell, nodal)
+        return write(ending_in(path_stem, ".vtu"), support, cell, nodal)
     images = [support.with_data(np.asarray(v, dtype=np.float32), name=k) for k, v in arrays.items()]
-    return io.write_vti(path_stem.with_suffix(".vti"), images)
+    return io.write_vti(ending_in(path_stem, ".vti"), images)
 
 
 def _write_flow(pores: TriMesh | TetMesh, velocity: np.ndarray, path_stem: Path) -> Path:
@@ -295,7 +295,7 @@ def _write_flow(pores: TriMesh | TetMesh, velocity: np.ndarray, path_stem: Path)
     nodes of the triangles or the tetrahedra of the pores: ``.vtu``."""
     nodal = {f"velocity_{axis}": velocity[k] for k, axis in enumerate("xyz")}
     write = io.write_vtu_tri if isinstance(pores, TriMesh) else io.write_vtu_tet
-    return write(path_stem.with_suffix(".vtu"), pores, {}, nodal)
+    return write(ending_in(path_stem, ".vtu"), pores, {}, nodal)
 
 
 def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = False) -> None:
@@ -306,11 +306,11 @@ def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = Fal
     rows = res.pop("rows", [])
     states, kept = res.pop("states", []), res.pop("kept", [])
     distribution = res.pop("distribution", None)
-    write_rows(path_stem.with_suffix(".csv"), rows)
+    write_rows(ending_in(path_stem, ".csv"), rows)
     for fmt in tables:
-        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+        write_table(ending_in(path_stem, f".{fmt}"), rows)
     log.info("the hysteresis loop: %s (coercive field %.5g A/m, remanence %.4g)",
-             path_stem.with_suffix(".csv").name, res["coercivity"], res["remanence"])  # fmt: skip
+             f"{path_stem.name}.csv", res["coercivity"], res["remanence"])  # fmt: skip
     if distribution is not None:  # (first-order reversal curves: their FORC distribution)
         target = Path(f"{path_stem}_distribution.csv")
         write_rows(target, distribution)
