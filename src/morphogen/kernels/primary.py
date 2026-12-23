@@ -114,8 +114,9 @@ def combine(mode, kind, centers, directions, radii, heights, deposits, code, alp
                     if label[i, j, k] < 0:
                         left += 1
     size = max(n[0], n[1], n[2])
-    if every and len(radii):  # a voxel for each image near it
-        size = max(size, int(2.0 * radii.max() / min(spacing[0], spacing[1], spacing[2])) + 2)
+    if every and len(radii):  # each voxel for each of the images within reach of it
+        for a in range(3):
+            size = max(size, n[a] * (int(2.0 * radii.max() / period[a]) + 2))
     idx = np.empty((3, size), dtype=np.int64)
     off = np.empty((3, size))
     cnt = np.empty(3, dtype=np.int64)

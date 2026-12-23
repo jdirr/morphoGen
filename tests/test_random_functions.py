@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.mesh.surface import node_grid
 from morphogen.models import (
     AlternateFunction,
     BooleanFunction,
@@ -323,6 +324,10 @@ def test_sums_of_functions_wider_than_their_periodic_box(size):
         np.testing.assert_array_equal(micro.values_at(points), count)
         part = micro.field(grid=grid.part((1, 2, 1), (4, 5, 3))).data
         np.testing.assert_array_equal(part, field[1:4, 2:5, 1:3])
+        # the nodes of the meshes (one more along each axis), voxels beyond the faces
+        for wider in (node_grid(grid), grid.part((-3, -2, -1), np.add(grid.shape, 2))):
+            at = micro.values_at(wider.center_points())
+            np.testing.assert_array_equal(micro.field(grid=wider).data.ravel(), at)
         mean += count.mean()
         expected += 4.0 * math.pi / 3.0 * micro.n_functions / np.prod(lengths)
     assert mean == pytest.approx(expected, rel=0.02)
