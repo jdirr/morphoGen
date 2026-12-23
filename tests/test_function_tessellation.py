@@ -90,6 +90,37 @@ def test_cells_and_functions_are_those_of_every_germ_and_image(params):
         assert np.all((found < 0) == (true < 0))
 
 
+@pytest.mark.parametrize("mode", ["germs", "composite"])
+def test_fine_germs_without_a_cell(mode):
+    """Two scales in a box that no coarse germ falls in: the fine ones have no class to be given
+    to, and the image is of the phases that the structure announces."""
+    for reach, phase in ((None, 0), (0.6, 3)):
+        model = FunctionTessellation(n_cells=1, fine_intensity=5.0, two_scale=mode, reach=reach,
+                                     phase_fractions=(0.4, 0.3, 0.3))  # fmt: skip
+        drawn = (model.generate(mg.Domain.cube(1.0), seed=seed) for seed in range(60))
+        micro = next(m for m in drawn if not m.n_cells and len(m.fine["centers"]))
+        assert micro.implicit_phases() == [phase]
+        assert np.unique(micro.voxelize(shape=4).data).tolist() == [phase]
+        assert (micro.phase_level_set(phase, shape=4).data < 0).all()
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"roughness": 0.5, "modes": 3},
+        {"aspect_ratio": 0.3},
+        {"aspect_ratio": 2.5, "growth": "laguerre", "radius": UNIFORM},
+    ],
+)
+def test_the_cell_of_a_fine_germ_through_the_faces(params):
+    """Two scales: a fine germ is given to the cell of the least function over every image of the
+    germs, not over their nearest alone: that of a stretched or rough metric may be farther."""
+    model = FunctionTessellation(n_cells=20, fine_intensity=30.0, two_scale="germs", **params)
+    micro = model.generate(mg.Domain((3.0, 3.0, 1.0)), seed=1)
+    z = _values_of_germs(micro, vars(micro), micro.fine["centers"])
+    np.testing.assert_array_equal(micro.fine["owner"], z.argmin(axis=0))
+
+
 @pytest.mark.parametrize("growth", [{}, {"growth": "laguerre", "radius": 0.5}])
 def test_voxels_larger_than_the_cells(growth, monkeypatch):
     """The functions on voxels much longer than wide are exact as far as twice the mean size of a

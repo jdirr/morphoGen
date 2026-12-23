@@ -27,6 +27,7 @@ import math
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen.kernels.periodic import images_within
 
 
 @njit(cache=True, inline="always")
@@ -199,12 +200,20 @@ def boundary_distance(centers, weights, label, reach, lower, spacing, shape, per
 @njit(cache=True)
 def least_at(growth, points, centers, axes, aspects, frames, rough, modes, times, weights,
              period, periodic, out_value, out_index):  # fmt: skip
-    """The least primary function of the germs at each point and its germ (every germ, at
-    its nearest periodic image if ``periodic``): the zone of influence of each point."""
+    """The least primary function of the germs at each point and its germ (every germ, with all
+    its periodic images if ``periodic``): the zone of influence of each point."""
+    n = centers.shape[0]
+    # a germ takes a value below ``z`` within ``extent`` times the radius of ``z`` in its metric
+    # only; that of its images nearest to the point is the least if the metric is Euclidean
+    extent = np.empty(n)
+    for s in range(n):
+        q = aspects[s]
+        extent[s] = (1.0 + rough) / min(q ** (1.0 / 3.0), q ** (-2.0 / 3.0)) * (1.0 + 1e-9)
+    half = 0.5 * min(period[0], period[1], period[2]) if periodic else np.inf
     for p in range(points.shape[0]):
         best = np.inf
         arg = -1
-        for s in range(centers.shape[0]):
+        for s in range(n):
             vx = points[p, 0] - centers[s, 0]
             vy = points[p, 1] - centers[s, 1]
             vz = points[p, 2] - centers[s, 2]
@@ -217,6 +226,27 @@ def least_at(growth, points, centers, axes, aspects, frames, rough, modes, times
             if z < best:
                 best = z
                 arg = s
+        for s in range(n):
+            if not periodic or (rough == 0.0 and aspects[s] == 1.0):
+                continue
+            far = extent[s] * level_radius(growth, best, times[s], weights[s])
+            if far < half:  # (no image but the nearest)
+                continue
+            x = points[p, 0] - centers[s, 0]
+            y = points[p, 1] - centers[s, 1]
+            z = points[p, 2] - centers[s, 2]
+            first_i, last_i = images_within(x, period[0], far, True)
+            first_j, last_j = images_within(y, period[1], far, True)
+            first_k, last_k = images_within(z, period[2], far, True)
+            for i in range(first_i, last_i + 1):
+                for j in range(first_j, last_j + 1):
+                    for k in range(first_k, last_k + 1):
+                        d = metric(x + i * period[0], y + j * period[1], z + k * period[2],
+                                   axes[s], aspects[s], frames[s], rough, modes)  # fmt: skip
+                        v = value(growth, d, times[s], weights[s])
+                        if v < best:
+                            best = v
+                            arg = s
         out_value[p] = best
         out_index[p] = arg
 

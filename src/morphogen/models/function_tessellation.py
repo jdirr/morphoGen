@@ -262,8 +262,8 @@ class InfluenceTessellation(Microstructure):
         best, label = self._influence(grid, self.centers, self.axes, self.aspects, self.frames,
                                       self.times, self.weights, self.cell_phases,
                                       margin)  # fmt: skip
-        if f is not None and len(f["centers"]):
-            phases = self.cell_phases[f["owner"]] if self.n_cells else f["owner"] * 0
+        if f is not None and len(f["centers"]) and self.n_cells:  # (a class to be given to)
+            phases = self.cell_phases[f["owner"]]
             fine_best, fine_label = self._influence(grid, f["centers"], f["axes"],
                                                     f["aspects"], f["frames"], f["times"],
                                                     f["weights"], phases, margin)  # fmt: skip
