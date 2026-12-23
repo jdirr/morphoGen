@@ -75,9 +75,11 @@ from morphogen.config._checks import (
     _numbers,
     _optional,
     _switch,
+    _threads,
     _values,
 )
 from morphogen.config._files import _read_source
+from morphogen.settings import set_num_threads
 from morphogen.units import known_unit
 
 TOP = {
@@ -148,6 +150,8 @@ class LatticeConfig:
     directory: Path
     outputs: dict
     source: dict = field(default_factory=dict)
+    #: The number of threads (None: that of the program)
+    threads: int | None = None
 
 
 def structure_from_config(sec: dict, base: Path | None = None):
@@ -320,6 +324,7 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
             "figures": _switch("outputs.figures", out, True),
         },
         source=data,
+        threads=_threads(data),
     )
 
 
@@ -384,6 +389,8 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
     from morphogen.lattices.decomposition import decompose
     from morphogen.lattices.optimization import RadiusOptimization
 
+    if cfg.threads is not None:
+        set_num_threads(cfg.threads)
     say = log or (lambda *a: None)
     step = progress or (lambda *a: None)
     out = cfg.directory

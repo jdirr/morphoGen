@@ -77,12 +77,14 @@ from morphogen.config._checks import (
     _natural,
     _numbers,
     _seed,
+    _threads,
 )
 from morphogen.config._files import _model_paths, _read_source
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
 from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density
 from morphogen.optimization.units import UnitDesign, UnitOptimization
+from morphogen.settings import set_num_threads
 
 #: The formats of the images of a design: those that :func:`morphogen.io.save_image` writes
 IMAGE_FORMATS = (*io.IMAGE_FORMATS, "tiff")
@@ -153,6 +155,8 @@ class OptimizationConfig:
     check_refinement: int = 2
     #: The realizations that a design of intensity never saw, checked at the end
     validation: int = 0
+    #: The number of threads (None: that of the program)
+    threads: int | None = None
 
 
 def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
@@ -250,6 +254,7 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
         source=data,
         check_refinement=check,
         validation=validation,
+        threads=_threads(data),
     )
 
 
@@ -372,6 +377,8 @@ def run_optimization(cfg: OptimizationConfig, callback=None) -> tuple[CellDesign
     """The topology optimization of a configuration: the optimized cell (checked on a refined grid
     with ``check_refinement``) and the folder of its results; ``callback`` follows the
     iterations."""
+    if cfg.threads is not None:
+        set_num_threads(cfg.threads)
     t0 = time.time()
     design = cfg.optimization.run(np.random.default_rng(cfg.seed), callback=callback)
     if isinstance(design, IntensityDesign) and cfg.validation > 0:

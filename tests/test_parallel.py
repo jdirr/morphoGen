@@ -171,6 +171,45 @@ def test_a_merged_run_leaves_what_the_run_at_once_does(kind, tmp_path):
     assert found == {str(once.resolve()), str(split.resolve())}
 
 
+def test_a_study_whose_names_look_like_numbers(tmp_path):
+    """``1e5`` for a material, ``2e-2`` for a run and ``1e3`` for its database, without quotes:
+    the texts that the author wrote, for the run, its manifest, its database and its merging."""
+    folder = tmp_path / "study"
+    data = json.loads(beside_its_library(folder).read_text(encoding="utf-8"))
+    library = folder / "ours.yaml"
+    library.write_text(library.read_text(encoding="utf-8").replace('"my_steel"', "1e5"))
+    data["homogenization"]["materials"]["1"] = "a steel"
+    data["outputs"] = {"directory": "out", "name": "a run", "database": "a database"}
+    text = json.dumps(data)
+    for name, number in (("a steel", "1e5"), ("a run", "2e-2"), ("a database", "1e3")):
+        text = text.replace(f'"{name}"', number)
+    config = folder / "names.yaml"
+    config.write_text(text, encoding="utf-8")
+    once, split = run_in(config, tmp_path / "once"), run_in(config, tmp_path / "split", 2)
+    rows = [pipeline.read_rows(parallel.merge(split) / "results.csv"),
+            pipeline.read_rows(once / "results.csv")]  # fmt: skip
+    same_rows(*rows)
+    assert len(rows[0]) == 3 and rows[0][0]["bulk_modulus.periodic"] > 1.0
+    for out in (once, split):
+        manifest = json.loads((out / "run.json").read_text(encoding="utf-8"))["config"]
+        assert manifest["homogenization"]["materials"]["1"] == "1e5"
+        assert (manifest["outputs"]["name"], manifest["outputs"]["database"]) == ("2e-2", "1e3")
+        assert parallel.status(out)["done"] == 3 and (out / "records" / "2e-2_0000.json").is_file()
+    with ResultsDatabase(folder / "1e3") as database:
+        assert len(database.runs()) == 2
+
+
+def test_the_threads_that_the_processes_share(monkeypatch):
+    """Those given, else those set for the program (:func:`morphogen.set_num_threads`, which was
+    passed over), else the cores."""
+    monkeypatch.setattr("morphogen.settings._threads", 6)
+    assert [parallel.threads_per_job(jobs) for jobs in (1, 2, 4, 8)] == [6, 3, 1, 1]
+    assert parallel.threads_per_job(2, 4) == 2
+    monkeypatch.setattr("morphogen.settings._threads", None)
+    monkeypatch.setattr("os.cpu_count", lambda: 12)
+    assert parallel.threads_per_job(4) == 3
+
+
 def test_the_state_of_a_run_that_is_stopped(tmp_path, monkeypatch):
     """By the time limit of a cluster: the run has its manifest from the start, which gives
     what is missing, without the configuration to load."""

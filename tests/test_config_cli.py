@@ -635,6 +635,7 @@ MESSAGES = (
      "structure.conditions[0] (fixed_1): axis: x, y or z (or 0, 1, 2), got 'w'"),
     ("boolean_spheres", "mesh", {"size": 1.0, "sharp_edges": "no"},
      "mesh.sharp_edges: true or false, got 'no'"),
+    ("lattice_beam", "threads", "many", "threads: expected a positive integer, got 'many'"),
 )  # fmt: skip
 
 
@@ -736,6 +737,41 @@ def test_sections_left_out_and_limits_without_end(tmp_path):
     for kind, tracks in (("straight", 2), ("corrugated", 1)):
         pattern = {"kind": kind, "count": None, "spacing": 2.0}
         assert len(SheetCase(specimen={"width": 5.0}, pattern=pattern).path().tracks) == tracks
+
+
+#: The command that runs each kind of file, and where its run takes the threads
+RUNS = {
+    "model": ("run", "pipeline.settings"),
+    "laser_sheet": ("laser", "laser.run"),
+    "lattice": ("lattice", "lattices.run"),
+    "fracture_design": ("optimize", "optimization.fracture"),
+    "optimization": ("optimize", "optimization.run"),
+    "structure": ("structure", "structures.run"),
+}
+
+
+@pytest.mark.parametrize("kind", LOADERS)
+def test_the_threads_of_a_run(kind, tmp_path, monkeypatch):
+    """The key ``threads`` of every kind of file gives those of its run, before any computation
+    (the files of the microstructures alone had them: the others accepted the key and passed over
+    it), and the option of the command goes before the key."""
+
+    class Started(Exception):
+        """The run of a file, which has the number of its threads and stops there."""
+
+    def start(threads):
+        raise Started(threads)
+
+    command, module = RUNS[kind]
+    path = tmp_path / "study.yaml"
+    path.write_text(yaml.safe_dump({**next(_configurations(kind))[1], "threads": 3}))
+    call = [command, str(path), "-o", str(tmp_path / "out")]
+    monkeypatch.setattr("morphogen.settings.set_num_threads", lambda threads: None)
+    monkeypatch.setattr(f"morphogen.{module}.set_num_threads", start)
+    with pytest.raises(Started, match="3"):
+        cli.main(call)
+    with pytest.raises(Started, match="2"):
+        cli.main([*call, "--threads", "2"])
 
 
 def test_the_files_that_a_section_names(folder, tmp_path, monkeypatch):

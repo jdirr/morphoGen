@@ -13,6 +13,7 @@ from morphogen.config._checks import (
     _mapping,
     _positive_int,
     _seed,
+    _threads,
     _unit_given,
 )
 from morphogen.config._exports import _outputs
@@ -305,9 +306,6 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         )
     if rve is not None and voxels is not None and voxels.voxel_size is None:
         raise ConfigError("voxels: RVE studies need 'voxel_size' (same resolution at all sizes)")
-    threads = data.get("threads")
-    if threads is not None:
-        threads = _positive_int("threads", threads)
     cfg = RunConfig(
         model=model,
         domain=domain,
@@ -321,7 +319,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         homogenization=homog,
         diffusion=diffusion,
         visualization=viz,
-        threads=threads,
+        threads=_threads(data),
         source=data,
         printability=printability,
         strand_mechanics=strand,

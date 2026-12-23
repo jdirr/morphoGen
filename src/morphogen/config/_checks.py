@@ -179,6 +179,11 @@ def _seed(data: dict) -> int | None:
     return None if data.get("seed") is None else _natural("seed", data["seed"])
 
 
+def _threads(data: dict) -> int | None:
+    """The number of ``threads`` of a run, None without one (that of the program)."""
+    return None if data.get("threads") is None else _positive_int("threads", data["threads"])
+
+
 def _file(section: str, value, base: Path) -> Path:
     """A file or a folder, given from the folder ``base`` of the configuration (its name may be
     a number: ``2026``)."""

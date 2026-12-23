@@ -28,7 +28,8 @@ from <https://github.com/MmgTools/mmg> and set the environment variable
 works: the FFT solver, the extended finite elements, the phase field.
 
 **How many threads does it use?** All the cores by default; `--threads N` on the command
-line, or the environment variable `NUMBA_NUM_THREADS`, sets their number. A run with `-j
+line, `threads: N` in a configuration file, or the environment variable
+`NUMBA_NUM_THREADS`, sets their number. A run with `-j
 8` shares them between its 8 processes. `morphogen info` shows the number in use.
 
 **Does the graphical interface send my data anywhere?** No. `morphogen gui` starts a

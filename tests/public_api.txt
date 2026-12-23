@@ -5338,7 +5338,7 @@ morphogen.laser.process.TreatmentResult.volume_fraction(self)
 morphogen.laser.run.CELLULAR
 morphogen.laser.run.CELL_METHODS
 morphogen.laser.run.CELL_START
-morphogen.laser.run.LaserConfig(case, compare, optimization, seed, cellular, directory, figures, fields, gcode, resolution, source=<factory>)
+morphogen.laser.run.LaserConfig(case, compare, optimization, seed, cellular, directory, figures, fields, gcode, resolution, source=<factory>, threads=None)
 morphogen.laser.run.OPTIMIZATION
 morphogen.laser.run.OUTPUTS
 morphogen.laser.run.SECTION
@@ -5724,7 +5724,7 @@ morphogen.lattices.roughness.rough_stiffness(structure, material, roughness, *, 
 morphogen.lattices.run.ANALYSIS
 morphogen.lattices.run.GRADED
 morphogen.lattices.run.LATTICE
-morphogen.lattices.run.LatticeConfig(structure, material, units, analysis, conditions, optimization, homogenization, directory, outputs, source=<factory>)
+morphogen.lattices.run.LatticeConfig(structure, material, units, analysis, conditions, optimization, homogenization, directory, outputs, source=<factory>, threads=None)
 morphogen.lattices.run.OBJECTIVE
 morphogen.lattices.run.OPTIMIZATION
 morphogen.lattices.run.OUTPUTS
@@ -10066,7 +10066,7 @@ morphogen.optimization.fracture.FractureDesign(density, design, history=<factory
 morphogen.optimization.fracture.FractureDesign.binary(self, threshold=None)
 morphogen.optimization.fracture.FractureDesign.solid_fraction
 morphogen.optimization.fracture.FractureDesign.summary(self)
-morphogen.optimization.fracture.FractureDesignConfig(settings, certify, motifs, seed, jobs, directory, name, image, density, source)
+morphogen.optimization.fracture.FractureDesignConfig(settings, certify, motifs, seed, jobs, directory, name, image, density, source, threads=None)
 morphogen.optimization.fracture.IMAGE_FORMATS
 morphogen.optimization.fracture.XMIN
 morphogen.optimization.fracture.cvar(values, alpha=0.5, *, worst='low')
@@ -10116,7 +10116,7 @@ morphogen.optimization.morphing.hat_filter(shape, radius)
 morphogen.optimization.run.DESIGNS
 morphogen.optimization.run.IMAGE_FORMATS
 morphogen.optimization.run.INTENSITY_SETTINGS
-morphogen.optimization.run.OptimizationConfig(optimization, seed, directory, name, image, density, geometry, source, check_refinement=2, validation=0)
+morphogen.optimization.run.OptimizationConfig(optimization, seed, directory, name, image, density, geometry, source, check_refinement=2, validation=0, threads=None)
 morphogen.optimization.run.SETTINGS
 morphogen.optimization.run.UNIT_SETTINGS
 morphogen.optimization.run.load_optimization_config(source, *, base_dir=None)
@@ -10777,7 +10777,7 @@ morphogen.structures.run.RUNS
 morphogen.structures.run.SECTION
 morphogen.structures.run.SOLVER
 morphogen.structures.run.STIFFNESS
-morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>, thermal=None)
+morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>, thermal=None, threads=None)
 morphogen.structures.run.THERMAL
 morphogen.structures.run.TRANSIENT
 morphogen.structures.run.fill_part(body, infill, *, shell=0.0, resolution=128, formats=('stl',), directory='.', name='filled')

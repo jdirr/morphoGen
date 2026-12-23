@@ -114,8 +114,10 @@ from morphogen.config._checks import (
     _optional,
     _positive_float,
     _switch,
+    _threads,
 )
 from morphogen.config._files import _model_paths, _read_source
+from morphogen.settings import set_num_threads
 
 #: The keys of the section ``structure`` and of its parts
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",
@@ -166,6 +168,8 @@ class StructureConfig:
     run: list = field(default_factory=list)
     source: dict = field(default_factory=dict)
     thermal: dict | None = None
+    #: The number of threads (None: that of the program)
+    threads: int | None = None
 
 
 def _library_strength(spec, units) -> float | None:
@@ -378,7 +382,8 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
                            local=local, fill=fill, integration=integration,
                            directory=directory, fields=fields, solvers=solvers,
                            name=_name(out, "structure"), base=base,
-                           source=data, run=runs, thermal=thermal)  # fmt: skip
+                           source=data, run=runs, thermal=thermal,
+                           threads=_threads(data))  # fmt: skip
 
 
 def _thermal_config(spec, stressed: bool) -> dict | None:
@@ -540,6 +545,8 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
     )
     from morphogen.structures.problem import StructuralProblem
 
+    if cfg.threads is not None:
+        set_num_threads(cfg.threads)
     say = log or (lambda *args: None)
     if "calculix" in cfg.run:
         from morphogen.io.calculix import ccx_executable

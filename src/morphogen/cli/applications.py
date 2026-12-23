@@ -17,6 +17,7 @@ def laser_options(p) -> None:
     p.add_argument("--seed", type=int, help="seed of the optimization")
     p.add_argument("--evaluations", type=int, help="evaluations of the optimization")
     p.add_argument("--no-optimization", action="store_true", help="evaluate the designs only")
+    p.add_argument("--threads", type=int, help="number of threads")
     p.add_argument("--json", action="store_true", help="print the summary as JSON")
     p.set_defaults(func=cmd_laser)
 
@@ -35,6 +36,8 @@ def cmd_laser(args) -> int:
         cfg.optimization["evaluations"] = args.evaluations
     if args.no_optimization:
         cfg.optimization = None
+    if args.threads is not None:
+        cfg.threads = args.threads
 
     def progress(row):
         log.info(
@@ -73,6 +76,7 @@ def lattice_options(p) -> None:
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
     p.add_argument("--iterations", type=int, help="iterations of the optimization")
     p.add_argument("--no-optimization", action="store_true", help="analyse the structure only")
+    p.add_argument("--threads", type=int, help="number of threads")
     p.add_argument("--json", action="store_true", help="print the summary as JSON")
     p.set_defaults(func=cmd_lattice)
 
@@ -89,6 +93,8 @@ def cmd_lattice(args) -> int:
         cfg.optimization = None
     if args.iterations is not None and cfg.optimization is not None:
         cfg.optimization["maxiter"] = args.iterations
+    if args.threads is not None:
+        cfg.threads = args.threads
     summary, outdir = run_lattice(cfg, log=log.info)
     if args.json:
         print(json.dumps(to_jsonable(summary), indent=2))
@@ -144,6 +150,8 @@ def cmd_structure(args) -> int:
     cfg = load_structure_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
+    if args.threads is not None:
+        cfg.threads = args.threads
     summary, outdir = run_structure(cfg, log=log.info)
     if args.json:
         print(json.dumps(to_jsonable(summary), indent=2))

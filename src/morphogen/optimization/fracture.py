@@ -46,12 +46,13 @@ import numpy as np
 
 from morphogen import io
 from morphogen.automata.lattice import kernel_sum, offsets
-from morphogen.config._checks import _positive_int, _seed
+from morphogen.config._checks import _positive_int, _seed, _threads
 from morphogen.fracture.disorder import Disorder
 from morphogen.fracture.pfczm import OBJECTIVES, CohesiveSolid, FractureCell, path_gradient
 from morphogen.optimization.filters import DensityFilter, heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA
 from morphogen.seeding import SeedLike, make_rng
+from morphogen.settings import set_num_threads
 
 log = logging.getLogger("morphogen")
 
@@ -603,6 +604,8 @@ class FractureDesignConfig:
     image: list
     density: list
     source: dict
+    #: The number of threads (None: that of the program)
+    threads: int | None = None
 
 
 def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
@@ -716,6 +719,7 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
         image=_list_of("outputs.image", out.get("image"), IMAGE_FORMATS),
         density=_list_of("outputs.density", out.get("density"), IMAGE_FORMATS),
         source=data,
+        threads=_threads(data),
     )
 
 
@@ -730,6 +734,8 @@ def run_fracture_design(cfg: FractureDesignConfig, callback=None):
     from morphogen._utils import to_jsonable
     from morphogen.image import VoxelImage
 
+    if cfg.threads is not None:
+        set_num_threads(cfg.threads)
     if cfg.settings.get("checkpoint") is not None:
         cfg.directory.mkdir(parents=True, exist_ok=True)
     design = optimize_fracture(seed=cfg.seed, jobs=cfg.jobs, callback=callback, **cfg.settings)

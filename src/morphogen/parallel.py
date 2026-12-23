@@ -237,8 +237,13 @@ def _worker(cfg, item: Item, outdir, mark: str) -> dict:
 
 
 def threads_per_job(jobs: int, threads: int | None = None) -> int:
-    """Threads of each of ``jobs`` processes sharing ``threads`` (default: the cores)."""
-    total = threads if threads is not None else (os.cpu_count() or 1)
+    """Threads of each of ``jobs`` processes sharing ``threads`` (default: those set by
+    :func:`morphogen.settings.set_num_threads`, or the cores)."""
+    from morphogen import settings
+
+    if threads is None:
+        threads = settings.workers()
+    total = threads if threads > 0 else (os.cpu_count() or 1)
     return max(1, int(total) // max(1, int(jobs)))
 
 

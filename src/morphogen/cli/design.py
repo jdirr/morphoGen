@@ -139,6 +139,8 @@ def cmd_fracture_design(args) -> int:
     cfg = load_fracture_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
+    if args.threads is not None:
+        cfg.threads = args.threads
     if args.seed is not None:
         cfg.seed = args.seed
 
@@ -196,6 +198,8 @@ def cmd_optimize(args) -> int:
     cfg = load_optimization_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
+    if args.threads is not None:
+        cfg.threads = args.threads
     if args.seed is not None:
         cfg.seed = args.seed
 

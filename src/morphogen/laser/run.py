@@ -80,6 +80,7 @@ from morphogen.config._checks import (
     _optional,
     _seed,
     _switch,
+    _threads,
     _values,
 )
 from morphogen.config._files import _read_source
@@ -96,6 +97,7 @@ from morphogen.laser.heat import Beam
 from morphogen.laser.materials import SheetMaterial
 from morphogen.laser.patterns import check_pattern
 from morphogen.laser.specimen import Specimen
+from morphogen.settings import set_num_threads
 
 SECTION = {
     "directions",
@@ -166,6 +168,8 @@ class LaserConfig:
     gcode: bool
     resolution: float
     source: dict = field(default_factory=dict)
+    #: The number of threads (None: that of the program)
+    threads: int | None = None
 
 
 def load_laser_config(source, *, base_dir=None) -> LaserConfig:
@@ -214,6 +218,7 @@ def load_laser_config(source, *, base_dir=None) -> LaserConfig:
         gcode=_switch("outputs.gcode", out, True),
         resolution=_float("outputs.resolution", out.get("resolution", 0.05)),
         source=data,
+        threads=_threads(data),
     )
 
 
@@ -472,6 +477,8 @@ def run_cellular(cel: dict, case: SheetCase, *, log=None):
 def run_laser(cfg: LaserConfig, *, callback=None, log=None) -> tuple[dict, Path]:
     """Evaluate the designs of a configuration, optimize when asked, write the results;
     returns the summary and the folder."""
+    if cfg.threads is not None:
+        set_num_threads(cfg.threads)
     t0 = time.perf_counter()
     say = log or (lambda *a: None)
     designs = {}
