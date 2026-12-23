@@ -8,6 +8,10 @@ copy, would leave the caches of its callers as they are, and them the old code r
 without a message. The keys of the caches of :func:`njit` hold in addition the code of the
 kernels that are compiled in, through all the modules, and the values of the constants: where
 one of them changes, the kernel is compiled again.
+
+A kernel does not look whether an index is in its array: it reads and writes beyond it in
+silence. With the variable ``NUMBA_BOUNDSCHECK=1`` of the environment, all of them look (an
+IndexError; from a parallel loop, a SystemError), slower, and from caches of their own.
 """
 
 from __future__ import annotations
@@ -46,7 +50,8 @@ class _KernelCache(FunctionCache):
     """The cache of a kernel, whose keys hold a digest of what is compiled into it."""
 
     def _index_key(self, sig, codegen):
-        return (*super()._index_key(sig, codegen), compiled_in(self._py_func))
+        checked = bool(numba.config.BOUNDSCHECK)  # (a variable of the environment)
+        return (*super()._index_key(sig, codegen), compiled_in(self._py_func), checked)
 
 
 def compiled_in(function) -> str:

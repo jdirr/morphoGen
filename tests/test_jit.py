@@ -44,6 +44,19 @@ def kernel(x):
 
 print(kernel(1.0), sum(kernel.stats.cache_misses.values()))
 """
+BEYOND = """\
+import numpy as np
+from morphogen._jit import njit
+
+
+@njit(cache=True)
+def entry(a, i):
+    return a[i]
+
+
+entry(np.zeros(8)[:4], 5)
+print(sum(entry.stats.cache_misses.values()))
+"""
 
 
 def test_a_kernel_is_compiled_again_when_those_that_it_calls_change(tmp_path):
@@ -75,6 +88,25 @@ def test_a_kernel_is_compiled_again_when_those_that_it_calls_change(tmp_path):
     assert run(least="9.0") == (9.0, True)
     assert run(entry="1.5") == (5.5, True)
     assert run() == (4.0, False)  # as it was: compiled already
+
+
+def test_the_bounds_of_the_arrays_are_checked_where_asked(tmp_path):
+    """``NUMBA_BOUNDSCHECK=1``: an index out of an array stops a kernel that reads beyond it in
+    silence otherwise, though it was compiled without looking before."""
+    (tmp_path / "morphogen_beyond.py").write_text(BEYOND)
+    paths = [str(tmp_path), str(Path(morphogen.__file__).parents[1]), *sys.path]
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in paths if p)}
+    for name in ("NUMBA_CACHE_DIR", "NUMBA_BOUNDSCHECK"):
+        env.pop(name, None)
+
+    def run(**variables):
+        return subprocess.run([sys.executable, "-m", "morphogen_beyond"], env=env | variables,
+                              capture_output=True, text=True)  # fmt: skip
+
+    assert run().stdout.split() == ["1"] and run().stdout.split() == ["0"]
+    checked = run(NUMBA_BOUNDSCHECK="1")
+    assert checked.returncode == 1 and "IndexError: index is out of bounds" in checked.stderr
+    assert run().stdout.split() == ["0"]
 
 
 def test_the_digest_of_a_kernel_holds_the_constants_and_the_options():

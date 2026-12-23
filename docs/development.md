@@ -34,7 +34,10 @@ twins where MGIS and MFront are installed. A weekly workflow
 (`.github/workflows/programs.yml`) installs what the others lack: MFront, Code_Aster,
 CalculiX and OpenSG; VTK, GUDHI, JAX, TomoJAX, Microgen, lib3mf and OpenCascade; FEniCSx.
 It also runs every template of the gallery to its end, at a small size
-(`MORPHOGEN_TEMPLATES=1 python -m pytest -n auto --dist worksteal tests/test_templates.py`).
+(`MORPHOGEN_TEMPLATES=1 python -m pytest -n auto --dist worksteal tests/test_templates.py`),
+and the quick tests with each index of the compiled kernels checked: a kernel that reads or
+writes beyond an array does so in silence, and stops with `NUMBA_BOUNDSCHECK=1` in the
+environment, for the tests of a new one too.
 No workflow has a GPU, Blender, ParaView or OpenFOAM: these tests run by hand.
 Continuous integration runs the tests on Linux, Windows and macOS
 (`.github/workflows/ci.yml`), in parts side by side (`--shard`, `tests/conftest.py`), and
