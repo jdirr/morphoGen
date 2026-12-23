@@ -16,9 +16,9 @@ from morphogen._jit import njit, prange
 
 
 @njit(parallel=True, cache=True)
-def _squares_along_first(mask, h, wrap, out):
+def _squares_along_first(mask, h, nearer, wrap, out):
     """The squares of the distances of the voxels of ``mask`` to the nearest ones outside it
-    along the first axis (0 outside, inf where it holds the whole line)."""
+    along the first axis, less ``nearer`` (0 outside, inf where it holds the whole line)."""
     nx, ny, nz = mask.shape
     for j in prange(ny):
         for way in (1, -1):  # (steps since a voxel outside, from one end then from the other)
@@ -37,7 +37,7 @@ def _squares_along_first(mask, h, wrap, out):
         for i in range(nx):
             row = out[i, j]
             for k in range(nz):
-                row[k] = (row[k] * h) * (row[k] * h)
+                row[k] = max(row[k] * h - nearer, 0.0) ** 2
 
 
 @njit(parallel=True, cache=True)
@@ -90,19 +90,21 @@ def _roots_along_third(out, squares, wrap):
                 row[k] = math.sqrt(row[k])
 
 
-def distances_within(mask: np.ndarray, spacing, band: float, wrap: bool) -> np.ndarray:
+def distances_within(mask: np.ndarray, spacing, band: float, wrap: bool, cube=np.inf):
     """The distances of the centres of the voxels of ``mask`` to the nearest centre outside it
     (float64; 0 outside it), exact up to ``band`` and at least ``band`` beyond, inf where nothing
-    is near; ``wrap``: across the faces of the image too."""
+    is near; ``wrap``: across the faces of the image too. ``cube``: the edge of the cubes that a
+    voxel longer than it is made of, the nearest of which counts, instead of its centre."""
     h = [float(s) for s in spacing]
+    nearer = [max(0.5 * (s - cube), 0.0) for s in h]
     squares = []
-    for n, s in zip(mask.shape, h, strict=True):
+    for n, s, less in zip(mask.shape, h, nearer, strict=True):
         reach = n // 2 if wrap else n - 1  # (the nearest image of each voxel)
-        if band < reach * s:
-            reach = min(reach, math.floor(band / s) + 1)
-        squares.append((np.arange(reach + 1) * s) ** 2)
+        if band + less < reach * s:
+            reach = min(reach, math.floor((band + less) / s) + 1)
+        squares.append(np.maximum(np.arange(reach + 1) * s - less, 0.0) ** 2)
     out = np.empty(mask.shape)
-    _squares_along_first(mask, h[0], wrap, out)
+    _squares_along_first(mask, h[0], nearer[0], wrap, out)
     _least_along_second(out, squares[1], wrap)
     _roots_along_third(out, squares[2], wrap)
     return out

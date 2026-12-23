@@ -22,10 +22,11 @@ for these families, by the shares of the voxels found in the cases tried:
 The distances between voxels, which are the functions of the structures without any of their own, were
 wrapped over the faces of a part too, and those of the superposed tessellations stopped at the faces of
 a periodic box, half a voxel off. The functions of the particles given by a surface are clipped to four
-voxels, as all the others. The mesh of a plane (`plane_mesh`) and the image of one voxel along an axis
+voxels, as all the others. The mesh of a plane (`plane_mesh`) and the image of one voxel through the box
 measured the coat of a gyroid in the plane, and lacked a third of it, as did those of a sheet thinner
-than its pixels. One thing is left to the rounding of the coordinates: a voxel whose centre lies just on
-a boundary may fall on either side of it.
+than its pixels: they are now those of the middle plane of cubes of the size of the pixels. One thing is
+left to the rounding of the coordinates: a voxel whose centre lies just on a boundary may fall on either
+side of it.
 
 The sections of the coated structures are now made on their plane too, from the voxels around it
 instead of a coarser image of the volume: that of 512 pixels through a coated gyroid is exact, in 3.4 s

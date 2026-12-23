@@ -415,8 +415,7 @@ class CoatedStructure(Microstructure):
         inner = self.inner._neighbourhood(grid)
         if self.pointwise or inner is None:
             return inner
-        reach = self.thickness + 0.5 * float(sampled_spacing(grid).min())
-        return inner + np.ceil(reach / np.asarray(grid.spacing)).astype(int)
+        return inner + np.ceil(self.thickness / np.asarray(grid.spacing) + 0.5).astype(int)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         if self.bores is not None:  # union of the members minus the union of their bores
@@ -443,17 +442,18 @@ class CoatedStructure(Microstructure):
             return phases, dist <= t if outside else dist < -t
         spacing = sampled_spacing(grid)
         phases, around = phases_around(self.inner, grid, t + 0.5 * float(spacing.max()))
-        return phases[around.part], self._layer_in(phases == 1, around, 0.5 * float(spacing.min()))
+        return phases[around.part], self._layer_in(phases == 1, around, float(spacing.min()))
 
-    def _layer_in(self, solid: np.ndarray, around: Around, half: float) -> np.ndarray:
+    def _layer_in(self, solid: np.ndarray, around: Around, cube: float) -> np.ndarray:
         """Whether each voxel of the part of a grid ``around`` it is as near to the phase 1 of
         the structure (the voxels ``solid`` of this grid) as the layer, as deep in it as the
-        core: the distance between the centres of voxels, less ``half`` a voxel. By slabs, so
-        that a fine image takes little more memory than its own."""
+        core: the distance between the centres of voxels (of the cubes of edge ``cube`` that they
+        are made of), less half a voxel. By slabs, so that a fine image takes little more memory
+        than its own."""
         h, t, outside = around.grid.spacing, self.thickness, self.side == "outside"
         part = around.part
-        band = t + 2.0 * half  # (what is farther is not in the layer)
-        reach = np.minimum(np.ceil((t + half) / h).astype(int) + 1, solid.shape)
+        band = t + cube  # (what is farther is not in the layer)
+        reach = np.minimum(np.ceil(t / h + 0.5).astype(int) + 1, solid.shape)
 
         def near(a: int, first: int, end: int) -> tuple[np.ndarray, slice]:
             """The voxels of an axis within reach of some, and the place of these in them."""
@@ -471,8 +471,8 @@ class CoatedStructure(Microstructure):
             slab = near(0, start, min(start + step, part[0].stop))
             voxels, middle = zip(slab, *others, strict=True)
             mask = solid[np.ix_(*voxels)]
-            depth = distance_outside(~mask if outside else mask, h, False, band)[middle] - half
-            layers.append(depth <= t if outside else depth > t)
+            far = distance_outside(~mask if outside else mask, h, False, band, cube)[middle]
+            layers.append(far - 0.5 * cube <= t if outside else far - 0.5 * cube > t)
         return np.concatenate(layers)
 
     def _lookup(self, grid: Grid) -> np.ndarray:

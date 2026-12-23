@@ -204,13 +204,14 @@ def signed_distance(
     from the interface; a phase image from its indicator smoothed over a voxel (Gaussian),
     then the same."""
     from morphogen.models.base import Microstructure
+    from morphogen.models.implicit import sampled_spacing
 
     far = None
     if isinstance(obj, Microstructure):
         if shape is None and voxel_size is None:
             shape = 64
         grid = obj.grid(shape, voxel_size=voxel_size)
-        reach = 12.0 * float(grid.spacing.max()) if reach is None else float(reach)
+        reach = 12.0 * float(sampled_spacing(grid).max()) if reach is None else float(reach)
         phi = _implicit_on_grid(obj, phase, grid, reach)
         if phi is not None:  # beyond the reach: far from the interface
             far = np.abs(phi) >= (1.0 - 1e-9) * reach

@@ -54,7 +54,7 @@ def test_thick_slabs_of_a_periodic_field(model, tmp_path):
 
 
 @pytest.mark.parametrize("periodic", [True, False])
-@pytest.mark.parametrize("shape", [(20, 20, 5), (24, 24, 4), (8, 8, 40)])
+@pytest.mark.parametrize("shape", [(25, 25, 5), (28, 28, 4), (8, 8, 40)])
 def test_the_coat_of_flat_and_of_long_voxels(shape, periodic, tmp_path):
     """A plane of an image has the thickness of its voxels, be it four times their width or a
     quarter of it: it was taken for a plane without any, and given another."""
@@ -65,13 +65,17 @@ def test_the_coat_of_flat_and_of_long_voxels(shape, periodic, tmp_path):
         for index in (0, shape[axis] // 2):
             plane = micro.voxelize(grid=grid.plane(axis, index)).data
             np.testing.assert_array_equal(plane, np.take(whole, [index], axis))
-    # against the distances between the voxels of three periods
-    inner = whole == 1
+    # against the distances to the cubes that the voxels of three periods are made of
+    inner, cube = whole == 1, float(np.min(grid.spacing))
     around = np.pad(inner, [(n, n) for n in shape], mode="wrap") if periodic else inner
-    distance = ndimage.distance_transform_edt(~around, sampling=grid.spacing)
+    cubes = np.rint(grid.spacing / cube).astype(int)
+    for axis in range(3):
+        around = np.repeat(around, cubes[axis], axis)
+    distance = ndimage.distance_transform_edt(~around, sampling=cube)
+    distance = distance[tuple(slice(n // 2, None, n) for n in cubes)]  # at the centres
     if periodic:
         distance = distance[tuple(slice(n, 2 * n) for n in shape)]
-    coat = ~inner & (distance - 0.5 * float(np.min(grid.spacing)) <= 0.6)
+    coat = ~inner & (distance - 0.5 * cube <= 0.6)
     assert np.mean((whole == 2) != coat) < 1e-3 and coat.mean() > 0.1
 
 
@@ -96,6 +100,29 @@ def test_the_layer_of_a_sheet_thinner_than_its_pixels(thickness, side):
     near, own = distance[20:40, 20:40] <= 0.7, inner[20:40, 20:40]
     layer = near & ~own if side == "outside" else ~near & own
     np.testing.assert_array_equal(image[:, :, 0] == 2, layer)
+
+
+@pytest.mark.parametrize("side", ["outside", "inside"])
+@pytest.mark.parametrize("pixels", [3, 5])
+def test_the_layer_of_one_voxel_through_a_thicker_sheet(pixels, side):
+    """An image of one voxel through a box of a few pixels is the middle plane of that of cubes
+    of the size of the pixels: the layer was measured in the plane alone as long as this voxel was
+    not four times as long as the pixels (up to 11 % of the pixels were wrong)."""
+    cells = {"type": "voronoi", "n_cells": 40, "phase_fractions": [0.6, 0.4]}
+    model = {"type": "coating", "model": cells, "thickness": 0.7, "side": side}
+    if side == "inside":
+        model["core_phase"] = 2
+    for periodic in (True, False):
+        box = mg.Domain((8.0, 8.0, 0.4 * pixels), periodic=periodic)
+        micro = model_from_config(model).generate(box, seed=3)
+        cubes, one = micro.grid(shape=(20, 20, pixels)), micro.grid(shape=(20, 20, 1))
+        middle, image = pixels // 2, micro.voxelize(grid=one).data
+        np.testing.assert_array_equal(image[..., 0], micro.voxelize(grid=cubes).data[..., middle])
+        for k in micro.implicit_phases():
+            function = micro.phase_level_set(k, grid=one).data
+            np.testing.assert_array_equal(function < 0, image == k)
+            whole = micro.phase_level_set(k, grid=cubes).data
+            np.testing.assert_allclose(function[..., 0], whole[..., middle], atol=1e-5)
 
 
 @pytest.mark.parametrize("inner", [

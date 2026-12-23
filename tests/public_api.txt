@@ -7791,7 +7791,7 @@ morphogen.models.implicit.BAND
 morphogen.models.implicit.band_of(grid)
 morphogen.models.implicit.covers(grid, domain)
 morphogen.models.implicit.distance_of_voxels(micro, phase, grid, band, flat=False)
-morphogen.models.implicit.distance_outside(mask, spacing, periodic, band=inf)
+morphogen.models.implicit.distance_outside(mask, spacing, periodic, band=inf, cube=inf)
 morphogen.models.implicit.fractions_on(phases_on, grid, times)
 morphogen.models.implicit.function_of_union(functions, phases)
 morphogen.models.implicit.function_of_voxels(micro, phase, grid)

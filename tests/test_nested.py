@@ -248,6 +248,33 @@ def test_the_function_of_a_phase_takes_no_more_than_it_needs(monkeypatch):
             coat.phase_level_sets_at(points)
 
 
+@pytest.mark.parametrize("model", [
+    {"type": "voronoi", "n_cells": 30, "phase_fractions": [0.7, 0.3]},
+    {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.2},
+], ids=lambda model: model["type"])  # fmt: skip
+def test_a_coat_in_voxels_longer_than_wide(model):
+    """The coat of a structure known by its voxels has its thickness whatever their shape: the
+    interface between two voxels is half-way between them along their longest side too (half the
+    shortest one was taken off: a coat thinner than the longest side lost up to three quarters)."""
+    micro = mg.models.model_from_config({"type": "coating", "model": model, "thickness": 0.3})
+    micro = micro.generate(mg.Domain.cube(8.0), seed=1)
+    shares = {}
+    for shape in ((20, 20, 20), (20, 20, 40), (80, 20, 20), (40, 40, 20)):
+        image, h = micro.voxelize(shape=shape).data, 8.0 / np.array(shape)
+        inner, coat = image == 1, np.zeros(shape, dtype=bool)
+        reach = np.ceil(0.3 / h + 0.5).astype(int)
+        for step in np.ndindex(*(2 * reach + 1)):  # the voxels around each: their nearest cubes
+            away = np.maximum(np.abs(step - reach) * h - 0.5 * (h - h.min()), 0.0)
+            if np.linalg.norm(away) - 0.5 * h.min() <= 0.3:
+                coat |= np.roll(inner, step - reach, axis=(0, 1, 2))
+        np.testing.assert_array_equal(image == 2, coat & ~inner)
+        for k in (0, 1, 2):
+            np.testing.assert_array_equal(micro.phase_level_set(k, shape).data < 0, image == k)
+        shares[shape] = np.mean(image == 2)
+    fine = np.mean(micro.voxelize(shape=80).data == 2)
+    assert all(share == pytest.approx(fine, rel=0.3) for share in shares.values())
+
+
 @pytest.mark.parametrize("periodic", [True, False])
 @pytest.mark.parametrize("side", ["outside", "inside"])
 def test_the_layer_around_points_is_made_alone(side, periodic, monkeypatch):

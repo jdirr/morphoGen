@@ -19,7 +19,7 @@ from morphogen.mesh.conforming import (
 from morphogen.mesh.tetra import tet_volumes
 from morphogen.models import model_from_config
 from morphogen.models.deadleaves import DeadLeaves
-from morphogen.models.implicit import point_functions
+from morphogen.models.implicit import band_of, point_functions
 from morphogen.models.nested import CoatedStructure, FractalStructure
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.transparent import TransparentDeadLeaves
@@ -247,6 +247,40 @@ def test_distances_between_voxels_within_a_band(rng):
                 found, near = distances_within(inside, h, band, wrap), whole <= band
                 np.testing.assert_allclose(found[near], whole[near], rtol=1e-14)
                 assert (found[~near] >= band).all()
+
+
+def test_distances_to_the_cubes_of_long_voxels(rng):
+    """The distances to the nearest of the cubes that the voxels longer than wide are made of,
+    against those to every voxel outside; those of cubes are the distances between centres."""
+    for _ in range(20):
+        shape, h = tuple(int(n) for n in rng.integers(1, 9, 3)), rng.uniform(0.05, 0.4, 3)
+        inside, cube = rng.random(shape) < rng.choice([0.5, 0.9, 0.99]), float(h.min())
+        if inside.all() or not inside.any():
+            continue
+        for wrap in (False, True):
+            away = np.argwhere(inside)[:, None] - np.argwhere(~inside)[None]
+            away = np.minimum(np.abs(away), shape - np.abs(away)) if wrap else np.abs(away)
+            away = np.maximum(away * h - 0.5 * (h - cube), 0.0)
+            whole = np.zeros(shape)
+            whole[inside] = np.sqrt((away**2).sum(axis=-1)).min(axis=1)
+            for band in (0.0, 0.25, 0.9, np.inf):
+                found, near = distances_within(inside, h, band, wrap, cube), whole <= band
+                np.testing.assert_allclose(found[near], whole[near], rtol=1e-12)
+                assert (found[~near] >= band).all()
+            np.testing.assert_array_equal(
+                distances_within(inside, [0.1] * 3, 0.5, wrap, 0.1),
+                distances_within(inside, [0.1] * 3, 0.5, wrap),
+            )
+
+
+def test_the_band_of_a_few_voxels():
+    """Four of the longest sides of the voxels, those of the volume for a section of it, and no
+    more than the box: the function of a single voxel looked four boxes away (9 s for polyhedra)."""
+    grid = mg.Grid.for_domain(mg.Domain((8.0, 8.0, 2.0)), (32, 16, 16))
+    assert band_of(grid) == band_of(grid.plane(0, 3)) == 2.0
+    assert band_of(mg.Grid.for_domain(grid.domain, (32, 32, 1))) == 1.0
+    for shape in ((1, 1, 1), (2, 1, 1), (3, 2, 2)):
+        assert band_of(mg.Grid.for_domain(grid.domain, shape)) == 8.0
 
 
 def test_leaves_against_their_spheres():
