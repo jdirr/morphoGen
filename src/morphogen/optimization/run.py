@@ -78,6 +78,7 @@ from morphogen.config._checks import (
     _numbers,
     _seed,
     _threads,
+    _values,
 )
 from morphogen.config._files import _model_paths, _read_source
 from morphogen.homogenization.materials import Material
@@ -171,6 +172,7 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
     seed = _seed(data)
     opt = _mapping("optimization", data["optimization"])
     _check_keys("optimization", opt, SETTINGS, {"grid"})
+    opt = _values(opt)
     grid = opt.pop("grid")
     try:
         grid = as_triplet(grid, "optimization.grid", positive=True, integer=True)

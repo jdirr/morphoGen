@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
 import functools
 import inspect
 import math
 import numbers
+import os
 import re
 from collections.abc import Iterable, Mapping
 
@@ -190,32 +192,34 @@ class WrittenNumber(float):
 #: The keys of a file whose value is a name, that of a file or of a material included, or
 #: several (``materials`` gives those of the phases, one by one)
 NAMING = frozenset(("database", "directory", "file", "files", "libraries", "library", "material",
-                    "name", "output", "sample", "save", "save_data", "title"))  # fmt: skip
+                    "name", "output", "sample", "save_data", "title"))  # fmt: skip
 
 
 @functools.lru_cache(maxsize=1)
 def _yaml_classes() -> tuple[type, type]:
     """The loader and the dumper of PyYAML, which knows the numbers of YAML 1.1, with those of
     YAML 1.2: an exponent needs neither a point nor a sign (``2e-2``, ``70e9``, ``1.5e6``). Such
-    a number keeps its text, and is that text where it names something: as the key of a mapping,
-    under one of :data:`NAMING`, as the material of a phase."""
+    a number keeps its text, and is that text as the key of a mapping. What names something
+    (under one of :data:`NAMING`, the material of a phase) is its text, whatever it looks like:
+    a number (``1.10``, ``007``), a date (``2026-12-23``), a time (``12:30``)."""
     import yaml
 
-    number = "!number"
+    number, of_yaml = "!number", "tag:yaml.org,2002:"
+    others = {number, *(of_yaml + kind for kind in ("int", "float", "timestamp"))}
     written = re.compile(r"[-+]?(?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)[eE][-+]?[0-9]+$")
 
     class Loader(yaml.SafeLoader):
         def flatten_mapping(self, node):
             super().flatten_mapping(node)
-            names = [key for key, _ in node.value]
+            names = [key for key, _ in node.value if key.tag == number]
             for key, value in node.value:
                 if key.value == "materials" and isinstance(value, yaml.MappingNode):
                     names += [name for phase, name in value.value if str(phase.value).isdigit()]
                 elif isinstance(key.value, str) and key.value in NAMING:
                     names += value.value if isinstance(value, yaml.SequenceNode) else [value]
             for name in names:
-                if name.tag == number:
-                    name.tag = "tag:yaml.org,2002:str"
+                if name.tag in others:
+                    name.tag = of_yaml + "str"
 
     class Dumper(yaml.SafeDumper):
         pass
@@ -258,9 +262,9 @@ def read_numbers(where: str, values: dict, function, *others: str, limits=()) ->
     numbers read as such: a text (``"0.02"``), an integer written ``2.0``; and those that are on
     or off (:func:`as_switch`). A ``ValueError`` names the first that is none (``where.name``),
     before the computations that come ahead of the call. The numbers are the arguments that are
-    annotated so, or of which the default is one; one given as None has its default, if there is
-    one, unless the annotation allows None, which then has a meaning of its own
-    (``fine: float | None = 0.25``). ``others``: the arguments that may be something else;
+    annotated so, or of which the default is one. An argument of any type given as None has its
+    default, if there is one, unless the annotation allows None, which then has a meaning of its
+    own (``fine: float | None = 0.25``). ``others``: the arguments that may be something else;
     ``limits``: the integers that may be infinite, for no limit."""
     out = dict(values)
     kinds = {"int": int, "float": float, "bool": bool}
@@ -270,13 +274,14 @@ def read_numbers(where: str, values: dict, function, *others: str, limits=()) ->
         kind = kinds.get(annotation.removesuffix(" | None"))
         if kind is None and not (annotation and isinstance(default, bool)):  # (``bool | str``)
             kind = type(default)
-        if name not in out or name in others or kind not in (int, float, bool):
+        if name not in out:
             continue
         value, at = out[name], f"{where}.{name}"
-        free = annotation.endswith("| None") or default is None
-        if value is None and (free or default is not parameter.empty):
-            if not free:
+        if value is None and default is not parameter.empty:
+            if not (annotation.endswith("| None") or default is None or name in others):
                 del out[name]
+            continue
+        if name in others or kind not in (int, float, bool):
             continue
         if kind is not float:
             read = as_switch if kind is bool else as_limit if name in limits else as_integer
@@ -357,5 +362,9 @@ def to_jsonable(value):
     if isinstance(value, np.generic):
         return value.item()
     if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, os.PathLike):  # (a folder, a file given from Python)
+        return os.fspath(value)
+    if isinstance(value, (datetime.date, datetime.time)):
         return str(value)
     return value

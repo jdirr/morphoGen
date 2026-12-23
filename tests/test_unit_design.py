@@ -308,6 +308,11 @@ def test_unit_design_from_a_configuration(tmp_path, capsys):
         )  # fmt: skip
     assert grains.optimization.units.noun == "grains"
     assert grains.optimization.motion and grains.optimization.size_limit == 1.5
+    start = {"start": "cox.json", "grid": [20, 20, 20], "volume_fraction": None, "method": None}
+    for design in ("units", "voxels"):  # (left empty: that of the start)
+        read = load_optimization_config({"optimization": {**start, "design": design}},
+                                        base_dir=tmp_path).optimization  # fmt: skip
+        assert 0.0 < read.volume_fraction < 1.0
     with pytest.warns(UserWarning, match="all of one phase"):
         weighing = load_optimization_config(
             {"optimization": {"design": "units", "start": "grains.json", "grid": [16, 16, 16],

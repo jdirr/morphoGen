@@ -1249,7 +1249,7 @@ class WoodCells(Model):
         smallest = self._cell(a_r * (min(1.0, self.latewood_size) if rings else 1.0), a_t)
         if deepest >= _inradius(smallest):
             raise ValueError("cell_size: larger than the walls (middle_lamella, s1_thickness, "
-                             "s2_thickness, s3_thickness) are thick: a lumen is left")  # fmt: skip
+                             "s2_thickness, s3_thickness), so that a lumen remains")  # fmt: skip
         if not 0.0 <= self.ray_fraction < 0.5:
             raise ValueError("ray_fraction: from 0 (no rays) to 0.5")
         if self.ray_width < 1:

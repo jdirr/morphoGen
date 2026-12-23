@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
 import logging
 import math
 import os
@@ -184,14 +185,21 @@ def _threads(data: dict) -> int | None:
     return None if data.get("threads") is None else _positive_int("threads", data["threads"])
 
 
+def _named(value) -> str | None:
+    """The text of a name or of a path, None for what is none: JSON, TOML and Python may give a
+    number (``2026``) or a date, which are texts in YAML."""
+    if isinstance(value, (str, os.PathLike)):
+        return os.fspath(value)
+    dated = isinstance(value, (datetime.date, datetime.time))
+    return str(value) if dated or is_number(value) else None
+
+
 def _file(section: str, value, base: Path) -> Path:
-    """A file or a folder, given from the folder ``base`` of the configuration (its name may be
-    a number: ``2026``)."""
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        value = str(value)
-    if not isinstance(value, (str, os.PathLike)):
+    """A file or a folder, given from the folder ``base`` of the configuration."""
+    name = _named(value)
+    if name is None:
         raise ConfigError(f"{section}: expected a path, got {value!r}")
-    return base / value
+    return base / name
 
 
 def _folder(outputs: dict, default: str, base: Path) -> Path:
@@ -201,14 +209,12 @@ def _folder(outputs: dict, default: str, base: Path) -> Path:
 
 
 def _name(outputs: dict, default: str) -> str:
-    """The name of the files of the section ``outputs``, ``default`` where none is given (it may
-    be a number: ``2026``)."""
+    """The name of the files of the section ``outputs``, ``default`` where none is given."""
     given = outputs.get("name")
-    if given is None:
-        return default
-    if not isinstance(given, str) and not is_number(given):
+    name = default if given is None else _named(given)
+    if name is None:
         raise ConfigError(f"outputs.name: expected a name, got {given!r}")
-    return str(given)
+    return name
 
 
 def _positive_float(section: str, value, *, optional: bool = False) -> float | None:

@@ -1358,3 +1358,25 @@ def test_cli_learn(tmp_path, capsys):
     path.write_text(json.dumps({"learning": {"material": ELASTIC, "model": {"size": 3}}}))
     assert cli.main(["learn", str(path)]) != 0
     assert "learning.model: unknown keys ['size']" in capsys.readouterr().err
+
+
+def test_the_threads_of_a_file_of_learning(tmp_path, monkeypatch, capsys):
+    """The keys beside the section ``learning``: ``threads``, those of the run, after the option
+    of the command; any other is refused. They were passed over without a word."""
+    calls = []
+    monkeypatch.setattr("morphogen.settings.set_num_threads", calls.append)
+
+    def learn(cfg, **options):
+        assert set(cfg) == {"material", "output"}
+        raise ValueError(f"with {calls[-1]} threads")
+
+    monkeypatch.setattr("morphogen.learning.learn", learn)
+    path, section = tmp_path / "law.yaml", {"material": ELASTIC}
+    for keys in ({"learning": section}, section):  # (the section, or its keys alone)
+        path.write_text(json.dumps({**keys, "threads": 3, "version": 1}), encoding="utf-8")
+        for options, count in (([], 3), (["--threads", "2"], 2)):
+            assert cli.main(["learn", str(path), *options]) == 2
+            assert f"with {count} threads" in capsys.readouterr().err
+    path.write_text(json.dumps({"learning": section, "sead": 7}), encoding="utf-8")
+    assert cli.main(["learn", str(path)]) == 2
+    assert "configuration: unknown keys ['sead']; allowed: ['learning'" in capsys.readouterr().err

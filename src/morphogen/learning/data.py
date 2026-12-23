@@ -49,7 +49,7 @@ def random_paths(
     volumetric: float = 0.2,
     kind: str = "walk",
     components=None,
-    free=False,
+    free: bool | list = False,
     rate: float | None = None,
     seed: int = 0,
 ) -> list[LoadingPath]:

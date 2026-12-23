@@ -612,9 +612,7 @@ def test_names_that_a_case_does_not_have():
     """The options of a test, the parameters of a pattern and the dotted names of a case are
     refused when they do not exist, before any computation: a misspelled ``span`` was the
     default one, a misspelled constraint stopped an optimization after an evaluation."""
-    with pytest.raises(
-        ValueError, match=r"loading bending: unknown keys \['spam'\]; it takes span"
-    ):
+    with pytest.raises(ValueError, match=r"loading bending: unknown keys \['spam'\].*'span'"):
         SheetCase(loading={"kind": "bending", "spam": 20.0})
     with pytest.raises(ValueError, match="loading tension: unknown keys"):
         SheetCase(loading={"keep_fields": True})

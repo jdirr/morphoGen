@@ -58,7 +58,7 @@ def _toolpath(value) -> dict | None:
 
     known = {"process", *keyword_names(toolpath)} - {"unit"}
     _check_keys("outputs.toolpath", value, known)
-    out = _numbers("outputs.toolpath", value, toolpath)
+    out = _numbers("outputs.toolpath", _values(value), toolpath)
     if "solid" in out:
         out["solid"] = _solid("outputs.toolpath.solid", out["solid"])
     if out.get("kind") is not None and str(out["kind"]) not in KINDS:

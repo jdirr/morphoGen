@@ -60,6 +60,7 @@ def learn_options(p) -> None:
     p.add_argument("--epochs", type=int, help="epochs of the training")
     p.add_argument("--paths", type=int, help="random paths of the data")
     p.add_argument("--seed", type=int, help="seed of the paths, of the model and of the training")
+    p.add_argument("--threads", type=int, help="number of threads")
     p.add_argument("--json", action="store_true", help="print the summary as JSON")
     p.set_defaults(func=cmd_learn)
 
@@ -67,8 +68,9 @@ def learn_options(p) -> None:
 def cmd_learn(args) -> int:
     """A behaviour learned from data (:mod:`morphogen.learning`) of a configuration file:
     the data, the training, the errors, the file of the model."""
+    from morphogen import settings
     from morphogen.config import read_config_file
-    from morphogen.config._checks import _mapping
+    from morphogen.config._checks import _check_keys, _mapping, _threads
     from morphogen.config._files import _check_kind
     from morphogen.learning import learn
 
@@ -78,6 +80,14 @@ def cmd_learn(args) -> int:
     model = cfg.get("model")
     if not isinstance(model, dict) or "type" in model:  # the model learned has a kind, no type
         _check_kind(loaded, "learning")
+    beside = {"threads", "version"}  # the keys of the file, beside its section or among its keys
+    if "learning" in loaded:
+        _check_keys("configuration", loaded, {"learning", *beside})
+    else:
+        cfg = {key: value for key, value in cfg.items() if key not in beside}
+    threads = _threads(loaded) if args.threads is None else args.threads
+    if threads is not None:
+        settings.set_num_threads(threads)
     # the files of the command line from the current directory, those of the file from it
     for key, value in (("output", args.output), ("save_data", args.data)):
         if value is not None:

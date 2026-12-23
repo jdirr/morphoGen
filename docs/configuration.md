@@ -528,12 +528,15 @@ Crystals are turned by the orientations of the grains of tessellations
 `morphogen template` lists the example configurations shipped with the package.
 
 **The values.** A key left empty (`null`) has its default, as if it were not there, or is refused
-by its name where a value is needed; the few that mean something else when they are empty say so
-(`null: random` for the direction of a texture). `false` is not the default: it puts off an optional
-section, and `fields: false` writes no field where `fields:` writes the usual ones. A number may
-have an exponent (`2e-2`), a whole number be written `64.0`, and `.inf` is no limit where a limit is
-expected; what names something (the name of a run, a file, a material) is a text, whatever it looks
-like (`2026`, `7162e57`). The files that a section names are those of the folder of the configuration.
+by its name (then give its value, or leave the key out). The few that mean something else when they
+are empty say so (`null: random` for the direction of a texture); an empty `seed` of a
+microstructure, of the scatter of a lattice or of the architecture of a part is drawn at each run.
+`false` is not the default: it puts off an optional section, and `fields: false` writes no field
+where `fields:` writes the usual ones. A number may have an exponent (`2e-2`), a whole number be
+written `64.0`, and `.inf` is no limit where a limit is expected; what names something (the name of
+a run, a file, a material) is a text, whatever it looks like (`2026`, `7162e57`, `1.10`,
+`2026-12-23`), but for `yes`, `no`, `on` and `off`, which YAML reads as true and false: put them
+between quotes. The files that a section names are those of the folder of the configuration.
 
 **The unit of the lengths.** morphoGen imposes none: the lengths of a configuration are all
 in the unit of its domain, which `domain.unit` names: `m`, `dm`, `cm`, `mm`, `um`, `nm`,
@@ -711,11 +714,11 @@ The template `lattice_beam` is a beam of hybrid cells in three-point bending, it
 cell by cell.
 
 Behaviours learned from data have theirs too (`morphogen learn`,
-[behaviours.md](behaviours.md#reduced-and-learned-models)): a `learning` section, or the
-file itself, with the `material` of a material point, or a voxel image (`sample`, the
-`materials` of its phases and the condition `bc`, periodic by default); the `kinematics`;
-the `data`, the options of the random paths (`paths`, `segments`, `increments`,
-`amplitude`, `volumetric`, `kind`, `components`, `free`, `rate`, `seed`) and the
+[behaviours.md](behaviours.md#reduced-and-learned-models)): a `learning` section, with
+`threads` beside it, or the file itself, with the `material` of a material point, or a voxel
+image (`sample`, the `materials` of its phases and the condition `bc`, periodic by default);
+the `kinematics`; the `data`, the options of the random paths (`paths`, `segments`,
+`increments`, `amplitude`, `volumetric`, `kind`, `components`, `free`, `rate`, `seed`) and the
 fractions of the paths held out of the training: `validation` (0.25: the paths of its
 early stopping), `test` (0: paths that neither the training nor its early stopping see,
 for unbiased errors) and `calibration` (0: the paths of the conformal band); the `model`
@@ -791,7 +794,7 @@ learning:
 | `morphogen laser CONFIG [-o DIR] [--seed S] [--threads T] [--evaluations N] [--no-optimization] [--json]` | laser-architectured sheet: the treatment of its pattern, its tensile test, the reference patterns and the optimization of the laser path |
 | `morphogen lattice CONFIG [-o DIR] [--threads T] [--iterations N] [--no-optimization] [--json]` | lattice structure of struts (a section `lattice`): its frame of beams with stiffened joints, solved whole or cell by cell, the optimization of its radii and the stiffness of its periodic cell ([lattice structures](lattices.md)) |
 | `morphogen alloy ALLOY [--config DIR] [--homogenize] [--shape N] [--seed S] [--json FILE]` | the scales of an alloy described by a tool of alloy design (`.json`, `.yaml`: its phases, fractions, radii and elastic constants; `morphogen.interop.alloys`): the configuration of each scale for `morphogen run`, and their effective elasticity by FFT beside the modulus predicted |
-| `morphogen learn CONFIG [-o MODEL] [--data FILE] [--model feedforward\|potential\|recurrent\|standard] [--epochs N] [--paths N] [--seed S] [--json]` | a behaviour learned from data: random paths of a material point (`material`) or of a voxel image (`sample`, `materials`), a network trained and saved (`.npz`), its errors on the validation paths, on the test paths held out of the training and on named `paths` that the learned law runs at a material point, the conformal band of its stresses from the calibration paths, and the number of new paths beyond which it costs less than the behaviour it learned |
+| `morphogen learn CONFIG [-o MODEL] [--data FILE] [--model feedforward\|potential\|recurrent\|standard] [--epochs N] [--paths N] [--seed S] [--threads T] [--json]` | a behaviour learned from data: random paths of a material point (`material`) or of a voxel image (`sample`, `materials`), a network trained and saved (`.npz`), its errors on the validation paths, on the test paths held out of the training and on named `paths` that the learned law runs at a material point, the conformal band of its stresses from the calibration paths, and the number of new paths beyond which it costs less than the behaviour it learned |
 | `morphogen fit-rule IMAGE [--neighbourhood N] [--steps S] [--lattice L] [--tiling T] [--population P] [--generations G] [-o CONFIG] [--json]` | automaton rule whose structures match an image, on the grid or the cells of a tiling `T`; writes the configuration that generates them |
 | `morphogen view FILE [--shape N] [--labels] [--tile T] [--surface] [--history] [--kinetics] [--animate GIF --frames F] [-o PNG]` | figures of a geometry, configuration or image; animation of the formation of a structure |
 | `morphogen export INPUT OUTPUT [--kind K] [--field F] [--displacement U] [--magnification M] [--wave ramp\|sine] [--section AXIS FRACTION] [--frames N] [--fps F] [--mode once\|loop\|bounce] [--repeat R] [--cmap C] [--clim LO HI] [--size W [H]] [--shape N] [--format frames]` | an image, a mesh with its arrays (`.vtu`), a geometry or a table to another format (by the suffix), a figure or a video |

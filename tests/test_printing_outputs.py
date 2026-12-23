@@ -219,8 +219,15 @@ def test_section_printability():
     cfg = load_config({**base, "printability": {"process": "fff", "build": "x",
                                                 "bridge": "5 mm"}})  # fmt: skip
     assert cfg.printability["build"] == "+x" and cfg.printability["limits"] == {"bridge": "5 mm"}
+    # a key left empty has its default: an empty limit is that of the process, and was none
+    empty = dict.fromkeys(("overhang", "supports", "gap", "min_wall", "checks", "max_voxels"))
+    given = {"process": "fff", "build": "x", "bridge": "5 mm", **empty}
+    assert load_config({**base, "printability": given}).printability == cfg.printability
+    given = {"model": base["model"], "domain": base["domain"], "printability": {"solid": 1},
+             "voxels": {"voxel_size": 0.2}, "outputs": {"toolpath": {"solid": None}}}  # fmt: skip
+    assert "solid" not in load_config(given).outputs.toolpath  # (that of the printability)
     for bad, message in (({"process": "welding"}, "process"),
-                         ({"process": "lpbf", "colour": 1}, "limit"),
+                         ({"process": "lpbf", "colour": 1}, "colour.*min_strut"),
                          ({"process": "lpbf", "fixes": ["paint"]}, "fixes"),
                          ({"process": "lpbf", "build": "up"}, "build"),
                          ({"fixes": ["walls"]}, "fixes")):  # fmt: skip

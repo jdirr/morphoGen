@@ -27,6 +27,7 @@ from morphogen.config._checks import (
     _switch,
     _unit,
     _unit_given,
+    _values,
 )
 from morphogen.config._specs import COEXTRUSION_KEYS, PRINTABILITY_OPTIONS, DiffusionSpec
 from morphogen.domain import Domain
@@ -110,9 +111,10 @@ def _printability(data) -> dict | None:
         raise ConfigError("printability: true, the name of a process, or a mapping of its options")
     from morphogen.analysis.printability import CHECKS, FIXES, build_direction
 
-    out = {k: v for k, v in data.items() if k in PRINTABILITY_OPTIONS}
-    limits = {k: v for k, v in data.items() if k not in PRINTABILITY_OPTIONS}
-    if out.get("process") is None:
+    given = _values(data)  # (a limit left empty is that of the process, not none)
+    out = {k: v for k, v in given.items() if k in PRINTABILITY_OPTIONS}
+    limits = {k: v for k, v in given.items() if k not in PRINTABILITY_OPTIONS}
+    if "process" not in out:
         measures_only = set(PRINTABILITY_OPTIONS) - {"process", "fixes", "strict", "checks"}
         _check_keys("printability", data, measures_only)
     else:
@@ -130,23 +132,23 @@ def _printability(data) -> dict | None:
         out["process"] = str(out["process"])
         out["limits"] = limits
         for key, known in (("fixes", FIXES), ("checks", CHECKS)):
-            if out.get(key) is not None:
+            if key in out:
                 out[key] = _list_of(f"printability.{key}", out[key], known)
     try:
         out["build"] = build_direction(out.get("build", "+z"))
     except ValueError as exc:
         raise ConfigError(f"printability.{exc}") from None
     for key in ("min_wall", "min_hole"):
-        if out.get(key) is not None:
+        if key in out:
             out[key] = _positive_float(f"printability.{key}", out[key])
-    if out.get("voxel_size") is not None:  # (one, or that of each axis)
+    if "voxel_size" in out:  # (one, or that of each axis)
         out["voxel_size"] = _array("printability.voxel_size", out["voxel_size"])
-    if out.get("max_voxels") is not None:
+    if "max_voxels" in out:
         out["max_voxels"] = _limit("printability.max_voxels", out["max_voxels"])
     if "solid" in out:
         out["solid"] = _solid("printability.solid", out["solid"])
     for key in ("strict", "measures"):
-        if out.get(key) is not None:
+        if key in out:
             out[key] = _switch(f"printability.{key}", out)
     angle = _float("printability.overhang_angle", out.get("overhang_angle", 45.0))
     if not 0.0 < angle < 90.0:

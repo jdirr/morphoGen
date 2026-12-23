@@ -175,6 +175,8 @@ class LaserConfig:
 def load_laser_config(source, *, base_dir=None) -> LaserConfig:
     """Validate a configuration (file path or mapping)."""
     data, base = _read_source(source, base_dir, "laser_sheet")
+    if "laser_sheet" in data:  # (left empty: a case of the defaults alone)
+        data["laser_sheet"] = _mapping("laser_sheet", data["laser_sheet"])
     _check_keys(
         "configuration",
         data,

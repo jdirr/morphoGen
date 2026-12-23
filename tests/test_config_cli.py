@@ -4,6 +4,7 @@ import ast
 import contextlib
 import copy
 import dataclasses
+import datetime
 import errno
 import itertools
 import json
@@ -325,8 +326,9 @@ def test_numbers_with_an_exponent(tmp_path):
 
 def test_names_that_look_like_numbers(tmp_path):
     """A name written ``1e-2`` or ``7162e57`` (a rate, the number of a commit) stays that text
-    where it names something: the paths of a loading, the files and the folder of a run. What a
-    file holds is written and read again, by every writer of PyYAML, JSON and pickle too."""
+    where it names something: the paths of a loading, the files and the folder of a run; so do
+    ``1.10`` (a version, which was cut to ``1.1``), ``007``, a date and a time. What a file holds
+    is written and read again, by every writer of PyYAML, JSON and pickle too."""
     config = """
     model: {type: boolean_spheres, radius: 1.0, volume_fraction: 0.2}
     domain: {size: 4e0}
@@ -353,6 +355,19 @@ def test_names_that_look_like_numbers(tmp_path):
             assert again["homogenization"]["paths"] == data["homogenization"]["paths"]
             assert again["domain"] == {"size": 4.0}
         assert str(read_yaml(write_yaml(data))["outputs"]["name"]) == "7162e57"
+    named = "{model: {type: poisson_fibers}, domain: {size: 1}, outputs: {name: %s, directory: %s}}"
+    for name in ("1.10", "007", "0x10", "1_000", "12:30", "2026-12-23", "2026-12-23 10:00:00"):
+        data = read_yaml(named % (name, name))
+        assert data["outputs"] == {"name": name, "directory": name}
+        assert read_yaml(write_yaml(data)) == yaml.safe_load(yaml.safe_dump(data)) == data
+    # a date and a path given from Python, or by TOML
+    day, model = datetime.date(2026, 12, 23), {"type": "boolean_spheres", "radius": 1.0,
+                                               "volume_fraction": 0.2}  # fmt: skip
+    data = {"model": model, "domain": {"size": 4.0}, "outputs": {"name": day, "directory": day}}
+    for folder in (day, Path("2026-12-23")):
+        data["outputs"]["directory"] = folder
+        read = load_config(data, base_dir=tmp_path).outputs
+        assert (read.name, read.directory) == ("2026-12-23", tmp_path / "2026-12-23")
 
 
 @pytest.mark.parametrize("kind", LOADERS)
@@ -721,6 +736,8 @@ def test_sections_left_out_and_limits_without_end(tmp_path):
     genetic = _giving("laser_sheet", "optimization.method", "genetic")
     with pytest.raises(ConfigError, match=r"optimization\.evaluations: expected an integer"):
         load_laser_config(_with(genetic, ("optimization", "evaluations"), math.inf))
+    first, second = (load_laser_config({"laser_sheet": given}) for given in ({}, None))
+    assert _read(second) == _read(first)  # (every key of this section has a default)
     part = dict(_configurations("structure"))["structure_gyroid_beam"]
     for value, local in ((False, None), (None, {}), ({}, {})):  # (the fields of the cells)
         read = load_structure_config(_with(part, ("structure", "local"), value), base_dir=tmp_path)

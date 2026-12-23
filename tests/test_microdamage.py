@@ -751,7 +751,7 @@ def test_options_of_the_microdamage():
     problem.microdamage_options(passes=2, acceleration=False)
     assert (problem.microdamage_passes, problem.microdamage_acceleration) == (2, False)
     for bad in ({"tolerance": 0.0}, {"tolerance": 1.5}, {"passes": 0}, {"passes": 2.5},
-                {"acceleration": 1}):  # fmt: skip
+                {"acceleration": "no"}):  # fmt: skip
         with pytest.raises(ValueError, match="microdamage"):
             problem.microdamage_options(**bad)
     # two passes a step: the steps of the softening branch are kept before they settle
