@@ -7,6 +7,8 @@ import pytest
 
 import morphogen as mg
 from helpers import backus, box_mesh
+from morphogen import pipeline
+from morphogen.config import load_config
 from morphogen.homogenization import (
     VOID,
     FEElasticProblem,
@@ -409,6 +411,39 @@ def test_samples_without_load_carrying_material():
         for key, r in res.items():
             assert r.value == 0.0 and r.energy == 0.0, key
             assert r.solution.info.n_dofs == 0 and np.isnan(r.isotropy)
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_the_stiffness_of_a_sample_without_material():
+    """Zero, and NaN for what its compliance gives, which it has not: one realization without
+    inclusions in a void matrix stopped a whole study (``Singular matrix``)."""
+    image = mg.VoxelImage(np.zeros((4, 4, 4), np.uint8), 0.25, periodic=True)
+    for sample, bc in ((image, "periodic"), (box_mesh((2, 2, 2)), "kubc")):
+        res = homogenize(sample, {0: VOID, 1: STIFF}, bcs=[bc], properties=["stiffness"])
+        res = res[f"stiffness.{bc}"]
+        assert not res["tensor"].any() and res["bulk_modulus"] == res["shear_modulus"] == 0.0
+        assert np.isnan(res["compliance"]).all() and np.isnan(res["E1"]) and np.isnan(res["nu12"])
+        solid = homogenize(sample, {0: STIFF}, bcs=[bc], properties=["stiffness"])
+        assert list(res) == list(solid[f"stiffness.{bc}"])  # (the same columns of a table)
+
+
+def test_a_study_with_a_realization_without_material(tmp_path):
+    cfg = {
+        "model": {"type": "boolean_spheres", "radius": 0.5, "intensity": 0.002},
+        "domain": {"size": 5.0, "periodic": True},
+        "seed": 4,
+        "realizations": 3,
+        "voxels": {"shape": 8},
+        "homogenization": {
+            "properties": ["stiffness"],
+            "materials": {0: "void", 1: {"young": 10.0, "poisson": 0.2}},
+        },
+        "outputs": {"directory": str(tmp_path)},
+    }
+    rows = pipeline.read_rows(pipeline.run(load_config(cfg)) / "results.csv")
+    assert len(rows) == 3
+    fractions = [float(row["fraction_1"] or 0.0) for row in rows]
+    assert min(fractions) == 0.0 < max(fractions)
 
 
 def test_periodic_conditions_on_non_matching_faces(caplog):

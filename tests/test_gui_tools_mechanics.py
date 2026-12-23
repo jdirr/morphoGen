@@ -20,6 +20,8 @@ from morphogen.homogenization.acoustics import band_loss, panel_transmission, we
 from morphogen.io import read_abaqus_section
 from morphogen.mesh.conforming import conforming_mesh, has_mmg
 from morphogen.models.base import model_from_config
+from morphogen.models.union import PrimitiveUnion
+from morphogen.primitives import Spheres
 from morphogen.seeding import derive_seed
 from morphogen.viz.video import vtk_can_render
 
@@ -1266,6 +1268,16 @@ def test_linear_tensors_of_a_section(tmp_path):
     out = _run(session, "tensors", params)
     assert not any(t["title"].startswith("the misaligned ply") for t in out["tables"])
     assert out["values"]["triangles"] > 10
+    # a plane between the spheres of a void matrix: nothing to mesh, nor to draw
+    micro = PrimitiveUnion(Domain.cube(4.0, periodic=True), Spheres([[1.0, 1.0, 0.5]], [0.4]))
+    key, _ = session.folder()
+    session.add(key, "morphology", "a sphere", micro=micro, seed=1, model=None,
+                domain={"size": [4.0] * 3, "periodic": True},
+                phases={"0": "matrix", "1": "spheres"})  # fmt: skip
+    porous = {"0": "void", "1": {"young": E, "poisson": NU}}
+    out = _run(session, "tensors", {**params, "source": key, "materials": porous})
+    assert out["values"]["triangles"] == out["values"]["stiffness.bulk_modulus"] == 0
+    assert not out["figures"]
 
 
 @pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")

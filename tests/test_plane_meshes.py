@@ -1035,6 +1035,21 @@ def test_exact_discs_of_fibres():
 
 
 @needs_mmg2d
+@pytest.mark.parametrize("radius", [0.3, 0.4, 0.45, 0.65, 0.95])
+def test_a_sphere_that_touches_the_plane_of_a_section(radius):
+    """A sphere placed at a round number above the plane touches it: the rounding of its radius
+    gave it a disc of a hundred-millionth of the box, which stopped the mesher."""
+    crossing, box = ([1.0, 1.0, 2.0], 0.5), mg.Domain.cube(4.0, periodic=True)
+    alone = plane_mesh(PrimitiveUnion(box, Spheres(np.array([crossing[0]]), np.array([0.5]))),
+                       size=0.4)  # fmt: skip
+    for z in (2.0 + radius, 2.0 - radius):
+        spheres = Spheres(np.array([crossing[0], [3.0, 3.0, z]]), np.array([0.5, radius]))
+        mesh = plane_mesh(PrimitiveUnion(box, spheres), size=0.4)
+        np.testing.assert_array_equal(mesh.elements, alone.elements)
+        np.testing.assert_array_equal(mesh.nodes, alone.nodes)
+
+
+@needs_mmg2d
 def test_exact_discs_of_spheres_and_what_they_leave():
     """The section of hardcore spheres in a plane: discs of the radii of their cuts, meshed
     exactly (2e-6 of their area at the size 0.04); two fibres that meet, by the union of

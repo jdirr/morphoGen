@@ -403,10 +403,12 @@ def isotropy_errors(stiffness) -> dict[str, float]:
     """
     c = np.asarray(stiffness, dtype=float)
 
+    def ratio(part, whole):  # (NaN for a sample without material)
+        return float(part / whole) if whole != 0 else float("nan")
+
     def spread(values):
         v = np.asarray(values)
-        m = v.mean()
-        return float(np.max(np.abs(v - m)) / abs(m)) if m != 0 else float("nan")
+        return ratio(np.max(np.abs(v - v.mean())), abs(v.mean()))
 
     diag = [c[0, 0], c[1, 1], c[2, 2]]
     coup = [c[0, 1], c[0, 2], c[1, 2]]
@@ -418,8 +420,8 @@ def isotropy_errors(stiffness) -> dict[str, float]:
         "normal": spread(diag),
         "coupling": spread(coup),
         "shear": spread(shear),
-        "cauchy": float(abs(np.mean(shear) - (np.mean(diag) - np.mean(coup)) / 2) / np.mean(shear)),
-        "other": float(np.max(np.abs(c[mask])) / np.mean(diag)),
+        "cauchy": ratio(abs(np.mean(shear) - (np.mean(diag) - np.mean(coup)) / 2), np.mean(shear)),
+        "other": ratio(np.max(np.abs(c[mask])), np.mean(diag)),
     }
 
 

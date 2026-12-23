@@ -1486,7 +1486,8 @@ def disc_sections(micro, z: float | None = None):
     straight fibres along ``z`` of :class:`~morphogen.models.long_fibers.LongFibers`) in the
     plane ``z`` (default: the middle of its box), the periodic images along ``z`` taken:
     their centres ``(n, 2)`` and radii, the concentric discs of the segments of a fibre
-    merged; None for another structure, or for segments that are not along ``z``, whose
+    merged, those of less than a millionth of the box left out (a sphere that only touches the
+    plane); None for another structure, or for segments that are not along ``z``, whose
     sections are not discs."""
     from morphogen.models.union import is_union
 
@@ -1517,7 +1518,9 @@ def disc_sections(micro, z: float | None = None):
             centres.append(a[cut, :2])
             radii.append(np.sqrt(np.maximum(r[cut] ** 2 - d[cut] ** 2, 0.0)))
     centres, radii = np.concatenate(centres), np.concatenate(radii)
-    keep = radii > 0.0
+    # (a sphere that only touches the plane: the rounding of its radius gives it a disc of a
+    # hundred-millionth of the box, which stops the mesher)
+    keep = radii > 1e-6 * float(domain.lengths.max())
     centres, radii = centres[keep], radii[keep]
     if not len(radii):
         return centres, radii

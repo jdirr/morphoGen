@@ -315,11 +315,18 @@ def _shear_modulus(run: Run):
 
 
 def _stiffness(run: Run) -> dict:
+    """The stiffness and what is read in it: NaN for the compliance, the engineering constants
+    and the anisotropy of one without an inverse (a sample without material: a dilute
+    realization among those of a study)."""
     tensor, _ = apparent.stiffness_tensor(run.problem("elastic"))
     k, mu = apparent.isotropic_projection(tensor)
-    return {"tensor": tensor, "compliance": compliance(tensor), "bulk_modulus": k,
-            "shear_modulus": mu, "isotropy_errors": apparent.isotropy_errors(tensor),
-            **engineering_constants(tensor), **anisotropy(tensor)}  # fmt: skip
+    try:
+        inverse, read = compliance(tensor), {**engineering_constants(tensor), **anisotropy(tensor)}
+    except np.linalg.LinAlgError:
+        names = (*engineering_constants(np.eye(6)), *anisotropy(np.eye(6)))
+        inverse, read = np.full_like(tensor, np.nan), dict.fromkeys(names, float("nan"))
+    return {"tensor": tensor, "compliance": inverse, "bulk_modulus": k, "shear_modulus": mu,
+            "isotropy_errors": apparent.isotropy_errors(tensor), **read}  # fmt: skip
 
 
 def _matrices(result: dict) -> dict[str, float]:

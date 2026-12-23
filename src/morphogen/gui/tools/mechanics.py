@@ -1965,8 +1965,9 @@ def linear_tensors(p: dict, ctx) -> dict:
         extra_args = {"plane": "generalized"}
         from morphogen.viz.figures import mesh_figure
 
-        title = f"the section, {sample.metadata.get('mesher', 'triangles')}"
-        ctx.figure(mesh_figure(sample, title=title), "section", "the mesh of the section")
+        if sample.n_elements:  # (a plane that crosses the void phase alone has no mesh)
+            title = f"the section, {sample.metadata.get('mesher', 'triangles')}"
+            ctx.figure(mesh_figure(sample, title=title), "section", "the mesh of the section")
     else:
         n = p["voxels"]
         if not 4 <= n <= 256:
@@ -1987,7 +1988,7 @@ def linear_tensors(p: dict, ctx) -> dict:
         res = results[f"{name}.{bc}"]
         tensor = np.asarray(res["tensor"])
         if name == "stiffness":  # with its compliance S = C⁻¹, in the same notation
-            elastic_tables(ctx, tensor, f"({bc})")
+            elastic_tables(ctx, tensor, f"({bc})", compliance=res["compliance"])
         else:
             labels = ("1", "2", "3")
             rows = [
@@ -1996,9 +1997,9 @@ def linear_tensors(p: dict, ctx) -> dict:
             ]
             ctx.table(rows, name, f"{name.replace('_', ' ')} ({bc})")
         values.update({f"{name}.{k}": v for k, v in res.items() if isinstance(v, float)})
-        if name == "stiffness":
+        if name == "stiffness" and np.isfinite(res["compliance"]).all():
             ctx.figure(_young_figure(tensor), "young_modulus", "directional Young's modulus")
-    if p["method"] == "plane":
+    if p["method"] == "plane" and sample.n_elements:
         values.update(_misaligned_ply(ctx, micro, results, wanted, bc))
     limits = bounds({k: v for k, v in fractions.items() if k in materials}, materials)
     rows = [{"property": prop, **values_} for prop, values_ in limits.items()]
