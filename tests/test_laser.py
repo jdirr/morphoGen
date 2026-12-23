@@ -664,6 +664,7 @@ def test_the_options_of_each_method(method, options, monkeypatch, tmp_path):
     given = {k: v for k, v in config.optimization.items() if k != "check_element"}
     found = optimize(config.case, given.pop("parameters"), **given.pop("options"), **given, seed=1)
     assert found.evaluations >= 4 and found.objective > -60.0
+    assert found.evaluations <= 12 or method == "grid"  # (whatever the options say)
     for wrong in ("poopsize", "integrality", "workers", "vectorized"):
         data["optimization"]["options"] = {**options, wrong: 3}
         with pytest.raises(ConfigError, match=wrong):
@@ -730,6 +731,9 @@ def test_a_small_budget_of_evaluations(method, monkeypatch, tmp_path):
         found = optimize(case, ranges, evaluations=evaluations, **options)
         assert found.evaluations == evaluations == len(found.history)
         assert found.objective == max(design["objective"] for design in found.history)
+    if method == "nelder_mead":  # (its own option counts too, where it is smaller)
+        for own, tried in ((100, 5), (4, 4)):
+            assert optimize(case, ranges, evaluations=5, maxfev=own, **options).evaluations == tried
     with pytest.raises(ValueError, match="evaluations: one at least"):
         optimize(case, ranges, evaluations=0, **options)
     data = {"laser_sheet": {}, "optimization": {**options, "parameters": ranges, "evaluations": 0}}

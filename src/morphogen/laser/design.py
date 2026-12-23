@@ -921,12 +921,13 @@ def _search(prob: _Problem, method: str, evaluations, initial, levels, seed, opt
             return prob(out) + 10.0 * float(np.sum((u - out) ** 2))
 
         simplex = np.vstack([x0, x0 + np.diag(step)])
+        limits = [n for n in (evaluations, options.pop("maxfev", None)) if n is not None]
         sopt.minimize(
             boxed,
             x0,
             method="Nelder-Mead",
             options={
-                "maxfev": evaluations,
+                "maxfev": min(limits, default=None),
                 "initial_simplex": simplex,
                 "xatol": 1e-3,
                 "fatol": 1e-6,

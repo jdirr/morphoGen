@@ -346,6 +346,12 @@ def test_a_target_is_a_symmetric_tensor():
     for given in ([[0.3, 0.05], [None, 0.3]], [[0.3, None], [0.05, 0.3]]):  # (on one side too)
         target = cell(given, objective="target_conductivity").target
         np.testing.assert_array_equal(target[:2, :2], [[0.3, 0.05], [0.05, 0.3]])
+    # the round-off of the conductivity of another cell is not aimed at; an entry is
+    near = np.array([[0.2, 1e-17], [1e-17, 0.2 + 1e-10]])
+    for symmetry in ("none", "orthotropic", "cubic"):
+        assert cell(near, objective="target_conductivity", symmetry=symmetry).reachable
+    with pytest.raises(ValueError, match="need the symmetry 'none'"):
+        cell(near + 1e-3, objective="target_conductivity", symmetry="orthotropic")
 
 
 def test_conductivity_bounds():

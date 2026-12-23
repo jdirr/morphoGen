@@ -12,8 +12,9 @@ evaluates every design where there are no more of them than `evaluations`; it lo
 for ever (`[1, 8]` and 40 evaluations). The method of Nelder and Mead starts from designs that differ
 by a whole number at least: from 1 to 3 tracks, it tried 2 alone and gave it as the best.
 
-No method evaluates more designs than `evaluations`, which is one at least: with a budget of three,
-the genetic algorithm evaluated 11 and the differential evolution 24. An endless number (`.inf`) lets
+No method that draws its designs evaluates more of them than `evaluations`, which is one at least:
+with a budget of three, the genetic algorithm evaluated 11 and the differential evolution 24, and the
+method of Nelder and Mead as many as its own option `maxfev` said. An endless number (`.inf`) lets
 the method of Nelder and Mead go on until it converges; the others refuse it (the genetic algorithm
 stopped at its first generation, the Bayesian optimization never did). The options `workers` and
 `vectorized` of the differential evolution, which stopped it by an error, are refused by name.

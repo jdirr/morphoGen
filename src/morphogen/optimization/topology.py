@@ -510,18 +510,21 @@ class CellOptimization:
         block[:] = np.where(np.isfinite(block), block, block.T)  # (one side is enough)
         diagonal = np.diag(block)
         given = diagonal[np.isfinite(diagonal)]
+        # (below it, the round-off of the conductivity of another cell)
+        small = 1e-6 * float(np.abs(block[np.isfinite(block)]).max(initial=0.0))
         if np.any(given <= 0) or np.any(given > k * (1 + 1e-12)):
             raise ValueError(
                 f"target: conductivities along the axes in (0, {k:g}], the conductivity of "
                 "the solid (no cell of it conducts more)"
             )
-        if self.symmetry == "cubic" and given.size > 1 and np.ptp(given) > 1e-12 * k:
+        if self.symmetry == "cubic" and given.size > 1 and np.ptp(given) > small:
             raise ValueError(
                 "target: conductivities that differ along the axes need the symmetry "
                 "'orthotropic' or 'none' (cubic or square symmetry makes them equal)"
             )
         off = block[~np.eye(d, dtype=bool)]
-        if self.symmetry != "none" and np.any(np.isfinite(off) & (off != 0)):
+        coupled = bool(np.any(np.isfinite(off) & (np.abs(off) > small)))
+        if self.symmetry != "none" and coupled:
             raise ValueError(
                 "target: off-diagonal conductivities need the symmetry 'none' (the mirror "
                 "planes of the orthotropic and cubic symmetries make them zero)"
@@ -529,7 +532,7 @@ class CellOptimization:
         principal = None  # the principal conductivities of the target, to check them
         if np.all(np.isfinite(block)):
             principal = np.linalg.eigvalsh(block)
-        elif np.all(np.isfinite(diagonal)) and not np.any(np.isfinite(off) & (off != 0)):
+        elif np.all(np.isfinite(diagonal)) and not coupled:
             # free off-diagonal entries: the diagonal of a tensor obeys the bounds that its
             # principal values obey (they are convex, the diagonal majorized: Schur-Horn)
             principal = diagonal
