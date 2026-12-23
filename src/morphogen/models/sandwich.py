@@ -190,6 +190,7 @@ def _spec(i: int, layer) -> dict:
         fabric = FABRICS.get(kind)
         names = [f.name for f in dataclasses.fields(get_model(fabric))] if fabric else []
         check_keys(f"{where} ({kind})", layer, (*KEYS, *names))
+        extra = {k: v for k, v in extra.items() if v is not None}  # (empty: that of the fabric)
     if "thickness" not in layer:
         raise ValueError(f"{where}: its thickness")
     out = {"kind": kind, "thickness": _number(layer["thickness"], f"{where}.thickness"),

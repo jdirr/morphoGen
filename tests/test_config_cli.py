@@ -36,7 +36,7 @@ from morphogen.learning.run import source_of
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.optimization import OBJECTIVES, load_optimization_config
 from morphogen.optimization.fracture import load_fracture_config
-from morphogen.structures.run import _architecture, load_structure_config
+from morphogen.structures.run import _architecture, _material_strength, load_structure_config
 
 #: The loader of each kind of configuration file of the templates, and what it must give
 LOADERS = {
@@ -478,10 +478,13 @@ def test_every_key_is_tried(folder):
     """The keys that the program takes, section by section, as its message about an unknown one
     lists them: the templates and ``configurations.yaml`` give them all, which the tests above
     replace, misspell and leave empty in turn. The same list is the same section, wherever it
-    stands. (A key added to the program is to be added there.)"""
-    given, places = {}, {}
+    stands. (A key added to the program is to be added there.) A key that a section does not
+    give, written without a value (``box:`` beside the ``plane`` of a selection), changes nothing,
+    or a message names it."""
+    given, places, empty = {}, {}, 0
     for kind, (load, _) in LOADERS.items():
         for name, data in _configurations(kind):
+            right = _given(_read(load(data, base_dir=folder)))
             for place in ((), *_places(data)):
                 section = _at(data, place)
                 if place[:1] == ("model",) or not isinstance(section, dict):
@@ -491,14 +494,24 @@ def test_every_key_is_tried(folder):
                     load(_with(data, place, wrong) if place else wrong, base_dir=folder)
                 except ConfigError as exc:
                     found = re.search(r"unknown keys \['zzz'\]; allowed: (\[.*?\])", str(exc))
-                    if found:
-                        taken = frozenset(ast.literal_eval(found[1]))
-                        given.setdefault(taken, set()).update(map(str, section))
-                        places[taken] = f"{name}: {'.'.join(map(str, place))}"
+                    if not found:
+                        continue
+                    taken = frozenset(ast.literal_eval(found[1]))
+                    others = () if taken in given else taken - {str(key) for key in section}
+                    given.setdefault(taken, set()).update(map(str, section))
+                    places[taken] = where = f"{name}: {'.'.join(map(str, place))}"
+                    for key in sorted(others):
+                        try:
+                            read = load(_with(data, (*place, key), None), base_dir=folder)
+                        except ConfigError as refused:
+                            assert key in str(refused), where
+                            continue
+                        assert _given(_read(read)) == right, f"{where}.{key}"
+                        empty += 1
     missing = {places[taken]: sorted(taken - given[taken] - NOT_TRIED) for taken in given}
     missing = {place: keys for place, keys in missing.items() if keys}
     assert not missing, "keys that no template gives: give them in tests/configurations.yaml"
-    assert len(given) > 130
+    assert len(given) > 130 and empty > 400
 
 
 #: The keys whose empty value has a meaning of its own (one variant per block, no laths, grains
@@ -818,6 +831,11 @@ def test_the_files_that_a_section_names(folder, tmp_path, monkeypatch):
     cell = structure(material={"architecture": cell, "units": "MPa"}).material
     arguments = _architecture(cell["architecture"], cell["units"])
     assert set(arguments["model"].active_phases()) == {0, 1}
+    # the strength of its solid, for the safety factor, in the same units as its stiffness
+    solid = {"architecture": {"model": image, "solid": "stainless_316l"}, "units": "MPa mm"}
+    for units in ({}, {"units": None}, {"units": "MPa mm"}):
+        given = {**solid, "architecture": {**solid["architecture"], **units}}
+        assert _material_strength(given) == pytest.approx(170.0)
     # in the units of the materials themselves (of the stresses alone), before those around them
     assert arguments["materials"][1].young == pytest.approx(2.9)
     assert arguments["capacity"] == pytest.approx({0: 1.2e6, 1: 1.2e6})

@@ -101,6 +101,13 @@ def test_lay_angles_and_periods():
         layers_from_config([{"wires": 6}])
     with pytest.raises(ValueError, match="unknown keys"):
         layers_from_config([{"wires": 1, "radius": 1, "pitch": 3}])
+    # a key left empty is not given, a wrong value is named
+    layer = {"wires": 6, "radius": 1, "lay_angle": 10}
+    empty = dict.fromkeys(("diameter", "lay_length", "direction", "offset", "phase"))
+    assert layers_from_config([{**empty, **layer}]) == layers_from_config([layer])
+    for key, value in (("offset", "a"), ("helix_radius", "a"), ("phase", 1.5)):
+        with pytest.raises(ValueError, match=rf"layers\[0\].{key}: expected"):
+            layers_from_config([{**layer, key: value}])
 
 
 def test_distances_and_fractions():

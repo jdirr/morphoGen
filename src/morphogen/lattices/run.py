@@ -161,6 +161,7 @@ def structure_from_config(sec: dict, base: Path | None = None):
     from morphogen.mesh.surface import SurfaceMesh
 
     _check_keys("lattice", sec, LATTICE, {"cells"})
+    sec = {key: value for key, value in sec.items() if value is not None or key == "cells"}
     s = lattice_structure(
         sec["cells"],
         sec.get("cell_size", 1.0),
@@ -191,10 +192,11 @@ def structure_from_config(sec: dict, base: Path | None = None):
         ((kind, spec),) = m.items()
         s = s.mapped(maps[kind](**read_options(f"map.{kind}", spec, maps[kind])))
     if (t := _optional("lattice.trim", sec.get("trim"))) is not None:
+        t = {key: value for key, value in t.items() if value is not None}
         for key in ("radius", "inner_radius", "center", "lower", "upper"):
-            if t.get(key) is not None:
+            if key in t:
                 t[key] = _array(f"lattice.trim.{key}", t[key])
-        if t.get("surface") is not None and not isinstance(t["surface"], SurfaceMesh):
+        if "surface" in t and not isinstance(t["surface"], SurfaceMesh):
             t["surface"] = _file("lattice.trim.surface", t["surface"], base or Path())
         s = s.trimmed(t.pop("shape", "box"), **t)
     return s

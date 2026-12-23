@@ -186,7 +186,7 @@ class ThermalCondition:
                    ("type", "name", "value", "ambient", "where", *SELECTION_KEYS))  # fmt: skip
         name = str(spec.get("name") or f"{kind}_{index + 1}")
         value, where, ambient = spec.get("value"), spec.get("where"), spec.get("ambient", 0.0)
-        selection_keys = {k: spec[k] for k in spec if k in SELECTION_KEYS}
+        selection_keys = {k: spec[k] for k in SELECTION_KEYS if spec.get(k) is not None}
         if where is not None and selection_keys:
             raise ValueError(f"conditions[{index}]: the selection in where, or beside it")
         if where is None and selection_keys:

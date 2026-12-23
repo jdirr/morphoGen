@@ -14,6 +14,7 @@ import morphogen as mg
 from morphogen.models.granular import (
     DENSEST,
     MRJ,
+    grain_shapes,
     jack_volume,
     tetrapod_volume,
 )
@@ -123,3 +124,9 @@ def test_mixtures_windows_and_errors():
         mg.models.Granular(shape="jack", arm_ratio=0.8)
     with pytest.raises(ValueError, match="unknown keys"):
         mg.models.Granular(mixture=[{"shape": "cube", "colour": "red"}])
+    with pytest.raises(ValueError, match=r"mixture\[0\].arm_ratio: expected a number"):
+        mg.models.Granular(mixture=[{"shape": "jack", "arm_ratio": "thick"}])
+    empty = dict.fromkeys(("share", "aspect_ratio", "axes", "exponent", "arm_ratio"))
+    shapes = [grain_shapes(mg.models.Granular(mixture=[{"shape": "jack", **more}], arm_ratio=0.3))
+              for more in ({}, empty)]  # fmt: skip
+    assert shapes[0] == shapes[1] and shapes[0][0][0].arm_ratio == 0.3

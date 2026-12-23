@@ -279,7 +279,8 @@ def _material_strength(spec) -> float | None:
     if not isinstance(spec, dict) or "architecture" not in spec:
         return None
     arch = spec["architecture"]
-    return _library_strength(arch.get("solid"), arch.get("units", spec.get("units")))
+    units = spec.get("units") if arch.get("units") is None else arch["units"]
+    return _library_strength(arch.get("solid"), units)
 
 
 def load_structure_config(source, *, base_dir=None) -> StructureConfig:

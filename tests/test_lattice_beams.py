@@ -27,7 +27,7 @@ from morphogen.lattices import (
     moment,
     pinned,
 )
-from morphogen.lattices.conditions import NodeSelection, components_of, loads_of
+from morphogen.lattices.conditions import Load, NodeSelection, components_of, loads_of
 from morphogen.models.lattice import CellSpec
 
 STEEL = {"young": 200.0, "poisson": 0.3, "density": 8.0e-6}
@@ -178,8 +178,11 @@ def test_gravity_and_the_reactions_of_a_pinned_slab():
     np.testing.assert_allclose(
         result.supports()[0]["force"], [0, 0, 9.81 * weight], rtol=1e-10, atol=1e-12 * weight
     )
-    # pins: the rotations free
+    # pins: the rotations free, also where the components are left empty
     assert np.abs(result.rotations[result.prescribed.reshape(-1, 6)[:, 0]]).max() > 0
+    spec = {"type": "pinned", "where": {"plane": {"z": "min"}}}
+    for more in ({}, {"components": None}):
+        assert Load.from_config({**spec, **more}).components == (0, 1, 2)
 
 
 def test_mechanisms_and_bad_conditions_are_refused():

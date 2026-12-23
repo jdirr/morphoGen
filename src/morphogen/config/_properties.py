@@ -18,6 +18,7 @@ from morphogen.config._checks import (
     _items,
     _list_of,
     _natural,
+    _numbers,
     _positive_int,
     _switch,
     _unit_given,
@@ -269,21 +270,23 @@ def _homogenization(data, base: Path | None = None, domain_unit: str = "") -> Ho
     spectra["specimen"] = _specimen(data.get("specimen"), props)
     fracture = data.get("fracture") if _given(data.get("fracture")) else None
     if fracture is not None:
-        from morphogen.fracture.phasefield import PhaseField
+        from morphogen.fracture.phasefield import PhaseField, PhaseFieldProblem
 
         if not isinstance(fracture, dict):
             raise ConfigError("homogenization.fracture: a mapping (toughness, length, ...)")
         solver_keys = {"staggered_tol", "max_staggered", "tol", "acceleration"}
+        options = {k: v for k, v in fracture.items() if k in solver_keys}
+        fracture = {k: v for k, v in fracture.items() if k not in solver_keys}
         try:
-            PhaseField.from_config({k: v for k, v in fracture.items() if k not in solver_keys})
+            PhaseField.from_config(fracture)
         except (ValueError, TypeError) as exc:
             raise ConfigError(f"homogenization.fracture: {exc}") from None
+        fracture |= _numbers("homogenization.fracture", options, PhaseFieldProblem)
         if not paths:
             raise ConfigError(
                 "homogenization.fracture: the loading paths along which the samples break "
                 "(homogenization.paths)"
             )
-        fracture = dict(fracture)
     fluid = data.get("fluid_bulk_modulus")
     if fluid is not None:
         fluid = _float("homogenization.fluid_bulk_modulus", fluid)

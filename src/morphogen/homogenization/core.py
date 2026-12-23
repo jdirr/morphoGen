@@ -198,6 +198,7 @@ class Loading:
             raise ValueError(f"a loading is a mapping, got {spec!r}")
         check_keys("loading", spec,
                    {"strain", "stress", "gradient", "flux", "temperature", "physics"})  # fmt: skip
+        spec = {key: value for key, value in spec.items() if value is not None}
         physics = spec.get("physics")
         elastic = not ({"gradient", "flux"} & set(spec)) and physics in (None, "elastic")
         if not elastic and ({"strain", "stress"} & set(spec)):

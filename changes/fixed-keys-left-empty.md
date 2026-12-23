@@ -6,6 +6,8 @@ the formats of the surfaces. A limit of the process left empty in `printability`
 limit at all, without a word; `shear:` left the beams of a lattice without their shear. Others stopped
 the run by a `TypeError`: a parameter of a model that has a default (`cell_size:`), `checks:` of
 `printability`, the options of the solvers of other codes and of the surrogate of a lattice, `name:`
-and `directory:` of the outputs, which named the files `None`. An option that is on or off takes
+and `directory:` of the outputs, which named the files `None`; or were refused without their name:
+the keys of a selection of nodes, of a loading, of a layer of a strand, `components:` of a support, the
+options of the solver of the phase field. An option that is on or off takes
 `true` or `false` (or 1 or 0) in every section, and nothing else: `gcode: 'no'` meant yes, and
 `sharp_edges: 1` was refused.

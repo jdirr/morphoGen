@@ -54,7 +54,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_number, check_keys
+from morphogen._utils import as_integer, as_number, check_keys
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import strand as kernel
@@ -126,6 +126,7 @@ def layers_from_config(spec) -> list[Layer]:
         if not isinstance(item, dict):
             raise ValueError(f"layers[{k}]: a mapping of wires, radius, lay_length...")
         check_keys(f"layers[{k}]", item, _LAYER_KEYS)
+        item = {key: value for key, value in item.items() if value is not None}
         wires = item.get("wires", 1)
         number = as_number(wires, f"layers[{k}].wires")
         if isinstance(wires, bool) or not number.is_integer() or number < 1:
@@ -159,16 +160,17 @@ def layers_from_config(spec) -> list[Layer]:
             lay = math.inf if deg == 0.0 else lay
         helix = item.get("helix_radius")
         if helix is not None:
-            helix = float(helix)
+            helix = as_number(helix, f"layers[{k}].helix_radius")
             if helix < 0.0:
                 raise ValueError(f"layers[{k}].helix_radius: zero or positive")
         phase = item.get("phase")
         if phase is not None:
-            if isinstance(phase, bool) or int(phase) != phase or not 1 <= int(phase) <= 255:
+            phase = as_integer(phase, f"layers[{k}].phase")
+            if not 1 <= phase <= 255:
                 raise ValueError(f"layers[{k}].phase: a whole number from 1 to 255")
-            phase = int(phase)
-        out.append(Layer(int(wires), radius, lay, int(direction), helix,
-                         math.radians(float(item.get("offset", 0.0))), phase, angle))  # fmt: skip
+        offset = as_number(item.get("offset", 0.0), f"layers[{k}].offset")
+        out.append(Layer(int(wires), radius, lay, int(direction), helix, math.radians(offset),
+                         phase, angle))  # fmt: skip
     return out
 
 

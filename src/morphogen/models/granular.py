@@ -237,6 +237,7 @@ def grain_shapes(model) -> list[tuple[GrainShape, float]]:
             raise ValueError(f"mixture[{k}]: a mapping with its shape, got {cfg!r}") from None
         check_keys(f"mixture[{k}]", cfg,
                    {"shape", "share", "aspect_ratio", "axes", "exponent", "arm_ratio"})  # fmt: skip
+        cfg = {key: value for key, value in cfg.items() if value is not None}
         if "shape" not in cfg:
             raise ValueError(f"mixture[{k}]: give its shape")
         axes = cfg.get("axes")
@@ -247,7 +248,7 @@ def grain_shapes(model) -> list[tuple[GrainShape, float]]:
                     cfg.get("aspect_ratio"),
                     None if axes is None else tuple(float(v) for v in axes),
                     cfg.get("exponent"),
-                    float(cfg.get("arm_ratio", model.arm_ratio)),
+                    as_number(cfg.get("arm_ratio", model.arm_ratio), f"mixture[{k}].arm_ratio"),
                 ),
                 as_number(cfg.get("share", 1.0), f"mixture[{k}].share"),
             )

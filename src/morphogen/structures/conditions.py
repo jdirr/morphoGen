@@ -162,9 +162,10 @@ class Selection:
             out["point"] = tuple(point.tolist())
         if spec.get("line") is not None:
             line = spec["line"]
-            if not isinstance(line, dict) or not line or set(line) - set(LINE_KEYS):
+            if not isinstance(line, dict) or not line:
                 raise ValueError("selection.line: a mapping of plane and box (the nodes "
                                  "of the faces on them)")  # fmt: skip
+            check_keys("selection.line", line, LINE_KEYS)
             out["line"] = {}
             if line.get("plane") is not None:
                 out["line"]["plane"] = _plane(line["plane"], "selection.line.plane")
@@ -350,7 +351,7 @@ class Condition:
                    ("type", "name", "value", "components", "where", *SELECTION_KEYS))  # fmt: skip
         name = str(spec.get("name") or f"{kind}_{index + 1}")
         value, components, where = (spec.get(k) for k in ("value", "components", "where"))
-        selection_keys = {k: spec[k] for k in spec if k in SELECTION_KEYS}
+        selection_keys = {k: spec[k] for k in SELECTION_KEYS if spec.get(k) is not None}
         if where is not None and selection_keys:
             raise ValueError(f"conditions[{index}]: the selection in where, or beside it")
         if where is None and selection_keys:

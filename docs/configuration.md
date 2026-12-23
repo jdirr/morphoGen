@@ -725,7 +725,8 @@ fractions of the paths held out of the training: `validation` (0.25: the paths o
 early stopping), `test` (0: paths that neither the training nor its early stopping see,
 for unbiased errors) and `calibration` (0: the paths of the conformal band); the `model`
 (`kind`, `hidden`, `rate`, `internal`, `strain`, `seed`); the `training` (`epochs`,
-`batch`, `learning_rate`, `final`, `patience`, `clip`, `rotate`, `seed`); `trust`, the
+`batch`, `learning_rate`, `final`, `patience`, `clip`, `rotate`, `seed`; an empty `clip` leaves
+the gradients whole, where `clip` left out bounds their norm to 1); `trust`, the
 `level` of the conformal band (0.9: at least 9 calibration paths for a finite band); named
 `paths` that the learned law runs at a material point against the reference; `output`
 (the model, `.npz`) and `save_data` (the data). The fractions, of a sum below 1, round to

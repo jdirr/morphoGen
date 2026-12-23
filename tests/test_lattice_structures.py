@@ -163,6 +163,11 @@ def test_trimmed_by_a_sphere_cuts_the_struts_at_its_surface():
     slab = s.trimmed(lambda p: p[:, 2] - 1.5)
     assert slab.nodes[:, 2].max() == pytest.approx(1.5)
     assert cut.metadata["history"][-1]["trimmed"] == "sphere"
+    # what is left empty is not given (an empty radius was zero: no strut was left)
+    for shape in ("sphere", "cylinder", "tube", "box"):
+        keys = ("radius", "inner_radius", "center", "axis", "lower", "upper", "fit")
+        empty = s.trimmed(shape, **dict.fromkeys(keys))
+        np.testing.assert_array_equal(empty.nodes, s.trimmed(shape).nodes)
 
 
 def test_largest_component_and_merging():

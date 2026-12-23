@@ -289,6 +289,17 @@ def test_fracture_in_homogenize_and_configurations(tmp_path):
     }  # fmt: skip
     cfg = load_config(data)
     assert cfg.homogenization.fracture["model"] == "AT1"
+
+    # the options of the solver: left empty, the default; a wrong one is told by its name
+    def told(**options):
+        breaks = {**data["homogenization"]["fracture"], **options}
+        cell = {**data["homogenization"], "fracture": breaks}
+        return load_config({**data, "homogenization": cell}).homogenization.fracture
+
+    empty = dict.fromkeys(("tol", "staggered_tol", "max_staggered", "acceleration"))
+    assert told(**empty) == cfg.homogenization.fracture
+    with pytest.raises(ConfigError, match=r"fracture\.max_staggered: expected an integer"):
+        told(max_staggered="many")
     outdir = pipeline.run(cfg)
     report = json.loads((outdir / "rve_report.json").read_text(encoding="utf-8"))
     for name in ("pull.strength.periodic", "pull.work.periodic", "pull.fracture_energy.periodic"):

@@ -261,9 +261,9 @@ class Load:
                    {"type", "where", "value", "components", "per_node", "name"})  # fmt: skip
         kind = spec["type"]
         where = spec.get("where")
-        components = spec.get("components", "all")
+        components = spec.get("components")
         if kind == "pinned":  # the translations held, the rotations free
-            kind, components = "fixed", spec.get("components", "xyz")
+            kind, components = "fixed", "xyz" if components is None else components
         return cls(
             kind=kind,
             where=None if where is None else NodeSelection.from_config(where),

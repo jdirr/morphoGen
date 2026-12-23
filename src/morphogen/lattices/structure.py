@@ -691,16 +691,16 @@ class LatticeStructure:
         from morphogen.domain import Domain
         from morphogen.models.part import PartStructure
 
+        params = {k: v for k, v in params.items() if v is not None}  # (None: not given)
         if shape == "box" and ("lower" in params or "upper" in params):
             lower = np.asarray(params.pop("lower", self.lower), dtype=float)
             upper = np.asarray(params.pop("upper", self.upper), dtype=float)
         else:
             lower, upper = self.lower, self.upper
-        if params.get("axis") is not None:
+        if "axis" in params:
             params["axis"] = axis_index(params["axis"])
         domain = Domain(size=tuple(upper - lower), origin=tuple(lower), periodic=False)
-        fit = params.pop("fit", None)
-        fit = True if fit is None else as_switch(fit, "trimmed.fit")
+        fit = as_switch(params.pop("fit", True), "trimmed.fit")
         if shape == "mesh":
             from morphogen.mesh.distance import fitted, read_surface
             from morphogen.mesh.surface import SurfaceMesh

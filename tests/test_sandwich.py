@@ -136,6 +136,11 @@ def test_fibrous_layers_felt_mat_and_weaves():
     assert mat["orientation"] == {"type": "planar", "normal": [1.0, 0.0, 0.0]}
     assert fabric_config("woven", 1, 1.0)["weave"] == "plain"
     assert fabric_config("woven_3d", 1, 1.0, weave="layer_to_layer")["weave"] == "layer_to_layer"
+    # a key left empty is that of the fabric, not that of the model of its fibres
+    empty = ({"length": None, "orientation": None}, {"orientation": None}, {}, {"weave": None})
+    again = Sandwich(layers=[a | b for a, b in zip(layers, empty, strict=True)])
+    again = again.generate(domain, seed=2).voxelize(voxel_size=0.1)
+    np.testing.assert_array_equal(again.data, img.data)
 
 
 def test_the_phases_of_a_model_mapped_to_the_sandwich():
