@@ -538,11 +538,12 @@ class CellOptimization:
             principal = diagonal
         if principal is not None:
             # (the void of a cell conducts nothing, that of the optimization a little: any smaller
-            # conductivity is within reach, down to zero across layers, and the upper bound decides)
+            # conductivity is within reach, down to zero across layers, and the upper bound decides;
+            # none is negative)
             f, low = self.volume_fraction, self.eps * k
             across = 1.0 / (f / k + (1.0 - f) / low)
             _, upper = conductivity_bounds(np.maximum(principal, across), f, low, k)
-            self.reachable = bool(upper <= 1e-9)
+            self.reachable = bool(upper <= 1e-9 and principal.min() >= -small)
             if not self.reachable:
                 import warnings
 
@@ -648,13 +649,16 @@ class CellOptimization:
         """The weight of the square of the error of each entry of the target: ``1 / sum
         T_ij^2`` for absolute misfits, ``1 / (n S_ij^2)`` for relative ones (``n`` the
         entries targeted, ``S_ij = sqrt(T_ii T_jj)``, or the mean of the diagonal targets
-        where one of the two is free, or no more than what the void of the optimization has)."""
+        where one of the two is free, or zero to round-off; for conductivities, across layers of
+        void, zero is what the void of the optimization conducts)."""
         t = self.target
         mask = np.isfinite(t)
         if self.target_error == "absolute":
             return np.full(t.shape, 1.0 / (float(np.sum(t[mask] ** 2)) or 1.0))
-        diagonal = np.abs(np.diag(t))
-        given = np.isfinite(diagonal) & (diagonal > self.eps * self._scale)
+        diagonal, zero = np.abs(np.diag(t)), 1e-6 * float(np.abs(t[mask]).max(initial=0.0))
+        if self.objective == "target_conductivity":
+            zero = max(zero, self.eps * self._scale)
+        given = np.isfinite(diagonal) & (diagonal > zero)
         fallback = float(diagonal[given].mean()) if given.any() else 1.0
         d = np.where(given, diagonal, fallback)
         scale2 = np.outer(d, d)  # S_ij^2 = T_ii T_jj

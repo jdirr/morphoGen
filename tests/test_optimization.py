@@ -434,6 +434,26 @@ def test_maximum_conductivities():
         CellOptimization((8, 8, 1), 0.4, objective="conductivity", max_conductivity=[None, 0.1])
 
 
+def test_relative_errors_of_soft_targets():
+    """A soft entry of a stiffness counts as much as the stiff ones, below the stiffness that the
+    void of the optimization has too (1e-3): the shear of thin walls, the stiffness across them.
+    Round-off is no scale: a target of zero, or of 1e-17, has that of the others."""
+    target = np.full((6, 6), np.nan)
+    target[0, 0], target[1, 1], target[5, 5] = 0.1, 8e-4, 9e-4
+    opt = CellOptimization((8, 8, 1), 0.2, objective="target", target=target,
+                           symmetry="orthotropic", target_error="relative")  # fmt: skip
+    weights = opt._target_weights()
+    for i in (0, 1, 5):
+        assert weights[i, i] == pytest.approx(1.0 / (3 * target[i, i] ** 2))
+    for objective, block in (("target", 6), ("target_conductivity", 2)):
+        for soft in (0.0, 1e-17):
+            target = np.full((block, block), np.nan)
+            target[0, 0], target[1, 1] = 0.1, soft
+            opt = CellOptimization((8, 8, 1), 0.2, objective=objective, target=target,
+                                   symmetry="orthotropic", target_error="relative")  # fmt: skip
+            assert opt._target_weights()[1, 1] == pytest.approx(1.0 / (2 * 0.1**2))
+
+
 def test_target_conductivity():
     """Anisotropic conductors: the thresholded designs reach the conductivities asked along
     the axes, also on a grid twice as fine; the targets that a symmetry forbids, that no
@@ -523,6 +543,9 @@ def test_the_target_of_layers(target_error):
         layers = CellOptimization((16, 16, 1), 0.5, target=[[0.5, 0.0], [0.0, across]], **options)
         assert layers.reachable
         assert np.all(np.isfinite(layers._target_weights()))
+    with pytest.warns(UserWarning, match="no cell of the solid and the void"):  # (not positive)
+        beyond = CellOptimization((16, 16, 1), 0.5, target=[[0.1, 0.3], [0.3, 0.1]], **options)
+    assert not beyond.reachable
     with pytest.raises(ValueError, match=r"in \[0, 1\], the conductivity of"):
         CellOptimization((16, 16, 1), 0.5, target=[0.5, -0.1], **options)
     with pytest.warns(UserWarning, match="no cell of the solid and the void"):
