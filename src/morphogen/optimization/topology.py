@@ -357,7 +357,7 @@ class CellOptimization:
             if initial not in INITIAL:
                 raise ValueError(f"initial: one of {INITIAL}, or densities of the cell")
         else:  # the densities of a microstructure (initial_density)
-            initial = as_numbers(initial, "initial")
+            initial = as_numbers(initial, "initial", mask=True)  # (true: solid)
             if initial.shape != self.shape:
                 raise ValueError(f"initial: densities of the shape of the cell {self.shape}")
             if not np.all(np.isfinite(initial)) or initial.min() < 0.0 or initial.max() > 1.0:
@@ -464,9 +464,12 @@ class CellOptimization:
         if np.any(np.abs(tensor[both] - tensor.T[both]) > 1e-3 * largest):
             raise ValueError("target: a symmetric tensor (the stiffness is symmetric)")
         tensor = np.where(given, tensor, tensor.T)
-        i, j = np.nonzero(np.triu(np.isfinite(tensor) & (tensor != 0)))
-        # one voxel thick, a cell is its own mirror: it couples no shear across it to the rest
-        flat = self.planar & (np.isin(i, (3, 4)) != np.isin(j, (3, 4)))
+        # (the entries aimed at, not the round-off of the stiffness of another cell)
+        i, j = np.nonzero(np.triu(np.isfinite(tensor) & (np.abs(tensor) > 1e-6 * largest)))
+        flat = np.zeros(len(i), dtype=bool)
+        for across, n in zip(((4, 5), (3, 5), (3, 4)), self.shape, strict=True):
+            # one voxel thick, a cell is its own mirror: it couples no shear across it to the rest
+            flat |= (n == 1) & (np.isin(i, across) != np.isin(j, across))
         mirrored = (self.symmetry != "none") & (i != j) & (j > 2) & ~flat
         for zero, why in (
             (flat, "a planar cell has {} zero whatever the design"),
@@ -504,6 +507,7 @@ class CellOptimization:
         both = np.isfinite(block) & np.isfinite(block.T)
         if not np.allclose(block[both], block.T[both]):
             raise ValueError("target: a symmetric tensor (the conductivity is symmetric)")
+        block[:] = np.where(np.isfinite(block), block, block.T)  # (one side is enough)
         diagonal = np.diag(block)
         given = diagonal[np.isfinite(diagonal)]
         if np.any(given <= 0) or np.any(given > k * (1 + 1e-12)):

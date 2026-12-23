@@ -261,6 +261,8 @@ def _checked_optimization(opt: dict, case: SheetCase) -> dict:
     # (Nelder-Mead's method may go on until it converges; those that draw designs need their number)
     endless = ["evaluations"] if method in ("nelder_mead", "grid") else []
     opt = _numbers("optimization", opt, optimize, *(["levels"] if several else []), limits=endless)
+    if method != "grid" and opt.get("evaluations", 1) < 1:
+        raise ConfigError("optimization.evaluations: one at least")
     if opt.get("check_element"):
         opt["check_element"] = _float("optimization.check_element", opt["check_element"])
     known = METHOD_OPTIONS[method]

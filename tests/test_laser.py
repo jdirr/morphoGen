@@ -639,15 +639,15 @@ def test_names_that_a_case_does_not_have():
         ("bayesian", {"initial": 5, "penalty": 10}),
         ("genetic", {"population": 4.0}),
         ("differential_evolution", {"popsize": 3, "mutation": [0.5, 1.0], "strategy": "rand1bin"}),
-        ("differential_evolution", {"popsize": 3, "vectorized": False, "x0": [0.5, 0.5]}),
+        ("differential_evolution", {"popsize": 3, "updating": "deferred", "x0": [0.5, 0.5]}),
         ("nelder_mead", {"maxfev": math.inf, "adaptive": True}),
         ("nelder_mead", {"maxiter": 3, "initial_simplex": [[0, 0], [1, 0], [0, 1]]}),
     ],
 )
 def test_the_options_of_each_method(method, options, monkeypatch, tmp_path):
     """The options that each method of the design of a sheet had, those of SciPy's functions
-    included, are read in a file and reach it; another one is refused by name, and that which
-    would leave the two ends of each range (the integers are said by the parameters)."""
+    included, are read in a file and reach it; another one is refused by name, and those which
+    cannot work here: the integers are said by the parameters, the designs evaluated one by one."""
 
     def measured(case):
         value = -abs(case.beam.power - 215.0) - abs(case.beam.speed - 12.0)
@@ -664,7 +664,7 @@ def test_the_options_of_each_method(method, options, monkeypatch, tmp_path):
     given = {k: v for k, v in config.optimization.items() if k != "check_element"}
     found = optimize(config.case, given.pop("parameters"), **given.pop("options"), **given, seed=1)
     assert found.evaluations >= 4 and found.objective > -60.0
-    for wrong in ("poopsize", "integrality"):
+    for wrong in ("poopsize", "integrality", "workers", "vectorized"):
         data["optimization"]["options"] = {**options, wrong: 3}
         with pytest.raises(ConfigError, match=wrong):
             load_laser_config(data, base_dir=tmp_path)
@@ -712,6 +712,49 @@ def test_the_number_of_evaluations_left_out(monkeypatch):
     for method in ("bayesian", "genetic", "differential_evolution"):
         with pytest.raises(ValueError, match="evaluations: expected an integer"):
             optimize(case, {"beam.power": [100.0, 300.0]}, method=method, **options)
+
+
+@pytest.mark.parametrize("method", ["bayesian", "genetic", "differential_evolution", "nelder_mead"])
+def test_a_small_budget_of_evaluations(method, monkeypatch, tmp_path):
+    """No method evaluates more designs than ``evaluations``: a trial of one or of three was two
+    whole generations of the genetic algorithm (11 designs) or of the differential evolution."""
+
+    def measured(case):
+        return SimpleNamespace(measures={"yield_strength": -abs(case.beam.power - 215.0)})
+
+    monkeypatch.setattr(SheetCase, "evaluate", measured)
+    ranges = {"beam.power": [100.0, 300.0], "beam.speed": [8.0, 14.0]}
+    case = SheetCase("dp1180", pattern={"kind": "straight", "count": 1})
+    options = {"method": method, "objective": "yield_strength"}
+    for evaluations in (1, 3, 9):
+        found = optimize(case, ranges, evaluations=evaluations, **options)
+        assert found.evaluations == evaluations == len(found.history)
+        assert found.objective == max(design["objective"] for design in found.history)
+    with pytest.raises(ValueError, match="evaluations: one at least"):
+        optimize(case, ranges, evaluations=0, **options)
+    data = {"laser_sheet": {}, "optimization": {**options, "parameters": ranges, "evaluations": 0}}
+    with pytest.raises(ConfigError, match=r"optimization\.evaluations: one at least"):
+        load_laser_config(data, base_dir=tmp_path)
+
+
+@pytest.mark.parametrize("last", [2, 3, 4, 5, 8])
+def test_nelder_and_mead_on_whole_numbers(last, monkeypatch):
+    """The first designs of the method differ by a whole number at least: a quarter of the range
+    from 1 to 3 tracks was the design of the middle again, the only one tried."""
+    ranges = {"pattern.count": [1, last], "beam.power": [100.0, 300.0]}
+    case = SheetCase("dp1180", pattern={"kind": "straight", "count": 1})
+    for best in range(1, last + 1):
+
+        def measured(case, best=best):
+            value = -((case.pattern["count"] - best) ** 2) - ((case.beam.power - 215.0) / 100) ** 2
+            return SimpleNamespace(measures={"yield_strength": value})
+
+        monkeypatch.setattr(SheetCase, "evaluate", measured)
+        options = {"method": "nelder_mead", "objective": "yield_strength", "evaluations": 60}
+        alone = optimize(case, {"pattern.count": [1, last]}, **options)
+        both = optimize(case, ranges, **options)
+        assert alone.values["pattern.count"] == both.values["pattern.count"] == best
+        assert both.values["beam.power"] == pytest.approx(215.0, abs=1.0)
 
 
 @pytest.mark.parametrize(("options", "names", "message"), [

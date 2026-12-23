@@ -310,6 +310,12 @@ def test_a_target_is_a_symmetric_tensor():
     listed = [[None if np.isnan(v) else float(v) for v in row] for row in scattered]
     for given in (whole, scattered, listed, scattered.ravel()):
         np.testing.assert_array_equal(cell(given).target, whole)
+    # the stiffness of another cell: its round-off is no entry that is aimed at
+    computed = np.where(np.isfinite(whole), whole, 3e-17)
+    computed[1, 5] = computed[5, 1] = -2e-17
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cell(computed, "orthotropic")
     # one voxel thick, a cell is its own mirror: no shear across it with the rest
     whole[0, 4] = 0.02
     with pytest.warns(UserWarning, match="a planar cell has C15 zero whatever the design"):
@@ -318,6 +324,16 @@ def test_a_target_is_a_symmetric_tensor():
         cell(whole, "orthotropic")
     assert ["planar" in str(w.message) for w in told] == [True, False]
     assert "make C26 zero" in str(told[1].message)
+    every, free = np.full((6, 6), 0.02), np.random.default_rng(0).uniform(0.1, 1.0, 36)
+    for shape, zero in (((1, 6, 6), "C15, C16, C25, C26, C35, C36, C45, C46"),
+                        ((6, 1, 6), "C14, C16, C24, C26, C34, C36, C45, C56"),
+                        ((6, 6, 1), "C14, C15, C24, C25, C34, C35, C46, C56")):  # fmt: skip
+        with pytest.warns(UserWarning, match=f"a planar cell has {zero} zero"):
+            CellOptimization(shape, 0.4, objective="target", target=every, symmetry="none")
+        tensor, _ = PeriodicCell(shape, (1.0,) * 3, tol=1e-9).solve(free.reshape(shape))
+        found = [f"C{i + 1}{j + 1}" for i in range(6) for j in range(i, 6)
+                 if abs(tensor[i, j]) < 1e-7 * tensor[0, 0]]  # fmt: skip
+        assert ", ".join(found) == zero
     for wrong, message in (([0.3, 0.05], "a stiffness of 6 x 6 entries"),
                            (np.ones((3, 3)), "a stiffness of 6 x 6 entries"),
                            ("stiff", "target: expected numbers, got 'stiff'"),
@@ -327,6 +343,9 @@ def test_a_target_is_a_symmetric_tensor():
     with pytest.raises(ValueError, match="one conductivity at least"):
         cell([None, None], objective="target_conductivity")
     assert cell([None, None], objective="target_conductivity", max_conductivity=[None, 0.05])
+    for given in ([[0.3, 0.05], [None, 0.3]], [[0.3, None], [0.05, 0.3]]):  # (on one side too)
+        target = cell(given, objective="target_conductivity").target
+        np.testing.assert_array_equal(target[:2, :2], [[0.3, 0.05], [0.05, 0.3]])
 
 
 def test_conductivity_bounds():
@@ -558,6 +577,12 @@ def test_optimization_from_a_microstructure():
         CellOptimization((20, 20, 1), 0.3, initial=np.ones((8, 8, 1)))
     with pytest.raises(ValueError, match=r"in \[0, 1\]"):
         CellOptimization((20, 20, 1), 0.3, initial=2.0 * plane)
+    solid = plane > 0.5  # (what is solid, in an array or in lists)
+    for given in (solid, solid.tolist()):
+        run = CellOptimization((20, 20, 1), 0.3, initial=given, symmetry="none")
+        np.testing.assert_array_equal(run.initial_design(None), solid)
+    with pytest.raises(ValueError, match="initial: expected numbers"):
+        CellOptimization((2, 1, 1), 0.3, initial=[[[True]], [[None]]])
 
 
 def test_optimization_from_a_phase_of_several():

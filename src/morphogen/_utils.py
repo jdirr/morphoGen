@@ -101,10 +101,12 @@ def as_limit(value, name: str) -> float:
     return math.inf if _number(value) == math.inf else as_integer(value, name)
 
 
-def as_numbers(value, name: str, *, free: bool = False) -> np.ndarray:
+def as_numbers(value, name: str, *, free: bool = False, mask: bool = False) -> np.ndarray:
     """``value`` as an array of numbers, or a ``ValueError`` that names it (true is none, nor
-    None in a list; ``free``: None is a value that is not set, nan in the array)."""
-    if not _holds(value, bool if free else (bool, type(None))):
+    None in a list; ``free``: None is a value that is not set, nan in the array; ``mask``: true
+    and false are 1 and 0)."""
+    refused = (() if mask else (bool,)) + (() if free else (type(None),))
+    if not _holds(value, refused):
         with contextlib.suppress(TypeError, ValueError, OverflowError):
             return np.asarray(value, dtype=float)
     raise ValueError(f"{name}: expected numbers, got {value!r}")

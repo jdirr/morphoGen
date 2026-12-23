@@ -707,8 +707,7 @@ laser_sheet:
 optimization:
   method: differential_evolution
   parameters: {beam.power: [140, 150]}
-  options: {atol: 0.0, disp: false, strategy: best1bin, updating: immediate, vectorized: false,
-            workers: 1, x0: [145], popsize: 5}
+  options: {atol: 0.0, disp: false, strategy: best1bin, updating: immediate, x0: [145], popsize: 5}
 
 # -- a design against fracture (morphogen optimize) ----------------------------------------------
 ---

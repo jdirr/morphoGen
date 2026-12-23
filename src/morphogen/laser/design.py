@@ -36,6 +36,7 @@ the costly finite element evaluations.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import itertools
 import math
@@ -147,7 +148,8 @@ METHODS = ("grid", "nelder_mead", "differential_evolution", "genetic", "bayesian
 #: those of SciPy's functions that :func:`optimize` does not set, or sets to values of its own
 #: that they replace; the numbers by their type, or by ``as_limit`` for those that may be infinite.
 #: Not the ``integrality`` of differential_evolution: it would round the coordinates of the unit
-#: box, to the two ends of each range (``[low, high, true]`` says that a parameter is an integer)
+#: box, to the two ends of each range (``[low, high, true]`` says that a parameter is an integer);
+#: nor ``workers`` and ``vectorized``: the designs are evaluated here, one after the other
 METHOD_OPTIONS = {
     "grid": {},
     "nelder_mead": {
@@ -168,8 +170,6 @@ METHOD_OPTIONS = {
         "atol": float,
         "updating": str,
         "x0": list,
-        "workers": int,
-        "vectorized": bool,
         "disp": bool,
     },
     "genetic": {"population": int},
@@ -719,8 +719,15 @@ def _check_measure(case: SheetCase, what: str, name: str) -> None:
     raise ValueError(f"{what}: {needed} (directions: {given})")
 
 
+class _Spent(Exception):
+    """The designs that a search may evaluate have been."""
+
+
 class _Problem:
-    """The penalized cost of normalized designs, with a cache of the evaluations."""
+    """The penalized cost of normalized designs, with a cache of the evaluations; ``budget``: how
+    many there may be (None: any number), :class:`_Spent` at the next one."""
+
+    budget: int | None = None
 
     def __init__(self, case, parameters, objective, constraints, target, penalty, callback):
         self.case = case
@@ -775,6 +782,8 @@ class _Problem:
         key = tuple(round(v, 9) if isinstance(v, float) else v for v in vals.values())
         if key in self.cache:
             return self.cache[key]
+        if self.budget is not None and len(self.history) >= self.budget:
+            raise _Spent
         case = self.case.with_values(vals)
         try:
             res = case.evaluate()
@@ -828,8 +837,8 @@ def optimize(
     dotted names to ``[low, high]`` (two integers, or ``[low, high, true]``, for integers) or
     :class:`Parameter` s; ``constraints``: a mapping of measures to ``[low, high]``
     (None for no bound); ``target``: the target measures of the objective ``target``;
-    ``evaluations``: the budget of evaluations (``grid``: ``levels`` per parameter
-    instead); ``initial``: the first designs of the Bayesian optimization (Latin
+    ``evaluations``: the budget of evaluations, never exceeded (``grid``: ``levels`` per
+    parameter instead); ``initial``: the first designs of the Bayesian optimization (Latin
     hypercube; default 2 d + 2); ``options``: those of the method
     (:data:`METHOD_OPTIONS`)."""
     if method not in METHODS:
@@ -839,17 +848,51 @@ def optimize(
         raise ValueError(f"options {unknown}: {method} takes {', '.join(sorted(known)) or 'none'}")
     # (Nelder-Mead's method may go on until it converges, a grid has its levels: those that draw
     # designs need their number)
-    if method not in ("nelder_mead", "grid"):
+    draws = method not in ("nelder_mead", "grid")
+    if draws:
         evaluations = as_integer(evaluations, "evaluations")
     elif evaluations is not None:
         evaluations = as_limit(evaluations, "evaluations")
+    if method != "grid" and evaluations is not None and evaluations < 1:
+        raise ValueError("evaluations: one at least")
     params = [Parameter.from_config(k, v) for k, v in dict(parameters).items()]
     if not params:
         raise ValueError("parameters: at least one")
     prob = _Problem(case, params, objective, constraints, target, penalty, callback)
-    rng = np.random.default_rng(seed)
-    d = len(params)
+    prob.budget = evaluations if draws else None
     t0 = time.perf_counter()
+    with contextlib.suppress(_Spent):
+        _search(prob, method, evaluations, initial, levels, seed, options)
+    hist = prob.history
+    if not hist:
+        raise RuntimeError("no evaluation")
+    feasible = [h for h in hist if h["feasible"]]
+    pool = feasible or hist
+    best = min(pool, key=lambda h: h["cost"])
+    values = {p.name: best[p.name] for p in params}
+    key = tuple(round(v, 9) if isinstance(v, float) else v for v in values.values())
+    return OptimizationResult(
+        values=values,
+        result=prob.results.get(key),
+        objective=best["objective"],
+        feasible=bool(best["feasible"]),
+        history=hist,
+        method=method,
+        evaluations=len(hist),
+        time_s=time.perf_counter() - t0,
+        settings={
+            "objective": objective,
+            "constraints": prob.constraints,
+            "target": prob.target,
+            "parameters": {p.name: [p.low, p.high, p.integer] for p in params},
+        },
+    )
+
+
+def _search(prob: _Problem, method: str, evaluations, initial, levels, seed, options) -> None:
+    """The designs that a method tries, kept by the problem (:func:`optimize`)."""
+    params, rng = prob.parameters, np.random.default_rng(seed)
+    d = len(params)
     if method == "grid":
         lv = [levels] * d if np.ndim(levels) == 0 else list(levels)
         axes = []
@@ -867,13 +910,17 @@ def optimize(
         for u in itertools.product(*axes):
             prob(np.array(u))
     elif method == "nelder_mead":
-        x0 = np.full(d, 0.5)
+        x0, step = np.full(d, 0.5), np.full(d, 0.25)
+        for i, p in enumerate(params):
+            if p.integer:  # (points of one design would end the search there)
+                span = p.high - p.low
+                x0[i], step[i] = span // 2 / span, math.ceil(span / 4) / span
 
         def boxed(u):
             out = np.clip(u, 0.0, 1.0)
             return prob(out) + 10.0 * float(np.sum((u - out) ** 2))
 
-        simplex = np.vstack([x0] + [x0 + 0.25 * np.eye(d)[i] for i in range(d)])
+        simplex = np.vstack([x0, x0 + np.diag(step)])
         sopt.minimize(
             boxed,
             x0,
@@ -926,30 +973,6 @@ def optimize(
         )
     else:
         _bayesian(prob, d, evaluations, initial if initial is not None else 2 * d + 2, rng)
-    hist = prob.history
-    if not hist:
-        raise RuntimeError("no evaluation")
-    feasible = [h for h in hist if h["feasible"]]
-    pool = feasible or hist
-    best = min(pool, key=lambda h: h["cost"])
-    values = {p.name: best[p.name] for p in params}
-    key = tuple(round(v, 9) if isinstance(v, float) else v for v in values.values())
-    return OptimizationResult(
-        values=values,
-        result=prob.results.get(key),
-        objective=best["objective"],
-        feasible=bool(best["feasible"]),
-        history=hist,
-        method=method,
-        evaluations=len(hist),
-        time_s=time.perf_counter() - t0,
-        settings={
-            "objective": objective,
-            "constraints": prob.constraints,
-            "target": prob.target,
-            "parameters": {p.name: [p.low, p.high, p.integer] for p in params},
-        },
-    )
 
 
 # -- Bayesian optimization ----------------------------------------------------------------

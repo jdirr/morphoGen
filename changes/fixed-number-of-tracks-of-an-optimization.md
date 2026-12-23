@@ -9,6 +9,11 @@ targets and the objective that the test of the sheet does not measure (the load 
 tension, `yield_strength_90` without this direction) are refused when the file is read, and no
 longer at the end of the first evaluation. The Bayesian optimization of whole numbers alone
 evaluates every design where there are no more of them than `evaluations`; it looked for another one
-for ever (`[1, 8]` and 40 evaluations). An endless number of `evaluations` (`.inf`) lets the method
-of Nelder and Mead go on until it converges; the methods that draw as many designs refuse it (the
-genetic algorithm stopped at its first generation, the Bayesian optimization never did).
+for ever (`[1, 8]` and 40 evaluations). The method of Nelder and Mead starts from designs that differ
+by a whole number at least: from 1 to 3 tracks, it tried 2 alone and gave it as the best.
+
+No method evaluates more designs than `evaluations`, which is one at least: with a budget of three,
+the genetic algorithm evaluated 11 and the differential evolution 24. An endless number (`.inf`) lets
+the method of Nelder and Mead go on until it converges; the others refuse it (the genetic algorithm
+stopped at its first generation, the Bayesian optimization never did). The options `workers` and
+`vectorized` of the differential evolution, which stopped it by an error, are refused by name.

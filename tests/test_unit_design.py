@@ -229,6 +229,9 @@ def test_grains_kept_whole():
     mixed = Tessellation(BOX, micro.germs, cell_phases=np.arange(40) % 3 == 0)
     start = UnitOptimization(mixed, (16, 16, 16)).initial_presence(None)
     np.testing.assert_array_equal(start, np.arange(40) % 3 == 0)
+    # the units that are there, as the list of a JSON file (``design.kept``) gives them
+    listed = UnitOptimization(mixed, (16, 16, 16), initial=(np.arange(40) % 2 == 0).tolist())
+    np.testing.assert_array_equal(listed.initial_presence(None), np.arange(40) % 2 == 0)
 
 
 def test_unit_design_settings():

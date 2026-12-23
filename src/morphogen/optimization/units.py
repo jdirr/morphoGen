@@ -1449,7 +1449,7 @@ class UnitOptimization(CellOptimization):
                 )
                 initial = "random"
         else:
-            initial = as_numbers(initial, "initial")
+            initial = as_numbers(initial, "initial", mask=True)  # (true: the unit is there)
             if initial.shape != (unit_set.n,):
                 raise ValueError(f"initial: the presences of the {unit_set.n} units")
             if not np.all(np.isfinite(initial)) or initial.min() < 0 or initial.max() > 1:
