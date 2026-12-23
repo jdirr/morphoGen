@@ -14,7 +14,7 @@ import pytest
 
 import morphogen as mg
 from helpers import backus
-from morphogen.homogenization import Material, bounds, homogenize, make_problem
+from morphogen.homogenization import VOID, Material, bounds, homogenize, make_problem
 from morphogen.homogenization.apparent import COUPLED, conductivity_tensor, stiffness_tensor
 from morphogen.homogenization.coupled import (
     COUPLINGS,
@@ -331,6 +331,41 @@ def test_thermoelectric_composites():
     assert np.allclose(own["conductivity"], 1.2 * np.eye(3), rtol=1e-12)
     with pytest.raises(ValueError, match="temperature"):
         coupled_law(a, "thermoelectric", temperature=0.0)
+
+
+def test_what_rods_and_films_in_a_void_give():
+    """Per unit of stress or of current, only what they bear: rods of a ceramic have its ``d33``,
+    its ``k33`` and its expansion along them, whatever their shape; films of a thermoelectric have
+    its Seebeck coefficient and its figure of merit in their plane (NaN by the round-off of some
+    grids); no value for the others."""
+    ceramic, own = dataclasses.replace(BATIO3, expansion=1e-5), None
+    i, j, _ = np.indices((8, 8, 2))
+    for solid in (i >= 0, (i - 3.5) ** 2 + (j - 3.5) ** 2 < 8.0, (i < 3) & (j < 4)):
+        image = mg.VoxelImage(solid.astype(np.uint8), 1.0, periodic=True)
+        out = coupled_tensors(image, {0: VOID, 1: ceramic}, "piezoelectric")
+        own = own or out
+        for name in ("d33", "k33"):
+            assert out[name] == pytest.approx(own[name], rel=1e-6)
+        assert out["thermal_expansion"][2, 2] == pytest.approx(1e-5, rel=1e-6)
+        fraction = solid.mean()
+        assert out["compliance"][2, 2] == pytest.approx(own["compliance"][2, 2] / fraction)
+        if fraction < 1.0:  # (free of being clamped by their sides, thick or not)
+            assert out["k_t"] == pytest.approx(own["k33"], rel=1e-6)
+            assert np.isnan([out["d31"], out["d15"], out["d_h"]]).all()
+            assert np.isnan(out["compliance"][:2]).all() and np.isnan(out["d"][:, 3:]).all()
+            assert np.isnan(np.diag(out["thermal_expansion"])[:2]).all()
+    t0, solid = 300.0, Material(electrical_conductivity=5e4, conductivity=1.2,
+                                coupling={"seebeck": 2.1e-4})  # fmt: skip
+    for shape in ((10, 10, 10), (4, 4, 16)):
+        for m in range(1, shape[2]):
+            data = np.zeros(shape, np.uint8)
+            data[..., :m] = 1
+            out = coupled_tensors(mg.VoxelImage(data, 1.0, periodic=True), {0: VOID, 1: solid},
+                                  "thermoelectric", temperature=t0)  # fmt: skip
+            np.testing.assert_allclose(np.diag(out["seebeck"])[:2], 2.1e-4, rtol=1e-6)
+            merit = 5e4 * 2.1e-4**2 * t0 / 1.2
+            np.testing.assert_allclose([out["zt1"], out["zt2"], out["zt3"]],
+                                       [merit, merit, np.nan], rtol=1e-6)  # fmt: skip
 
 
 def test_crystals_turned_by_their_grains():

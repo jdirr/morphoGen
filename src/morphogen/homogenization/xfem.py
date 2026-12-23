@@ -352,6 +352,10 @@ class _XFEMProblem(MacroscopicLoadings):
 
     # -- set-up ------------------------------------------------------------------------
 
+    @property
+    def matrices(self) -> np.ndarray:
+        return np.array([law[0] for law in self.laws.values() if law is not None])
+
     def _law(self, material: Material):
         """The matrix (stiffness or conductivity) and the thermal strain of a phase; None
         for a phase that carries nothing."""
@@ -474,10 +478,12 @@ class _XFEMProblem(MacroscopicLoadings):
         # the unknowns that carry something: not those of the nodes in the voids
         active = diag > 1e-14 * diag.max()
         self._regularization = 0.0
-        if any(law is None for law in self.laws.values()):
+        self.has_voids = any(law is None for law in self.laws.values())
+        if self.has_voids:
             # parts of the solid that nothing holds (cut off by the voids) move freely: a
             # small stiffness keeps the system definite without loading the others
-            self._regularization = 1e-10 * float(diag.mean())
+            self.regularization = 1e-10
+            self._regularization = self.regularization * float(diag.mean())
             shift = sp.diags(np.where(active, self._regularization, 0.0))
             self.matrix = (self.matrix + shift).tocsr()
         #: one node held against the translations of the periodic fluctuation

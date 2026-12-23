@@ -69,9 +69,11 @@ from morphogen._jit import njit, prange
 from morphogen._utils import as_number, as_numbers, as_tensor, check_keys
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import _alone_when_crowded
+from morphogen.homogenization.core import VOID_ROUND_OFF, law_errors
 from morphogen.homogenization.elements import hex_element
 from morphogen.homogenization.fft import FourierPreconditioner, reference_moduli
 from morphogen.homogenization.materials import Material
+from morphogen.homogenization.postprocess import unit_strains
 from morphogen.homogenization.solvers import NEGLIGIBLE, SolveInfo, conjugate_gradient, minres
 from morphogen.image import VoxelImage
 from morphogen.stopping import checkpoint
@@ -866,12 +868,18 @@ class CoupledProblem:
     def tensor(self) -> np.ndarray:
         """The effective law ``L*`` (nz x nz): the mean fluxes of the unit gradients,
         symmetrized (it is symmetric to the tolerance of the solver)."""
-        law = np.zeros((self.nz, self.nz))
-        for j in range(self.nz):
-            unit = np.zeros(self.nz)
-            unit[j] = 1.0
-            law[:, j] = self.solve(unit).flux
+        law = np.column_stack([self.solve(unit).flux for unit in np.eye(self.nz)])
         return 0.5 * (law + law.T)
+
+    def errors(self) -> float:
+        """The largest stiffness (conductivity...: the block of the first field) of :meth:`tensor`
+        that may be an error, in a gradient that nothing holds
+        (:func:`~morphogen.homogenization.core.law_errors`); zero without voids."""
+        if self.empty or self.mat.min() >= 0:
+            return 0.0
+        first = _slices(self.layout)[0][1]
+        law = np.column_stack([self.solve(unit).flux[first] for unit in np.eye(self.nz)[first]])
+        return law_errors(law, VOID_ROUND_OFF * float(np.abs(self.laws[:, first, first]).max()))
 
     def eigen_flux(self) -> np.ndarray:
         """The effective thermal flux ``lambda*`` of ``S = L* Z - lambda* dT``: minus the
@@ -958,7 +966,7 @@ def _oriented(m: Material) -> bool:
 # -- the tensors of a coupling ---------------------------------------------------------------
 
 
-def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
+def split_law(law, coupling: str, *, temperature: float = 300.0, round_off: float = 0.0) -> dict:
     """The tensors of a law ``L`` of a coupling (:data:`COUPLINGS`; see the module), with
     the constants derived from them.
 
@@ -978,6 +986,11 @@ def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
     ``conductivity`` (thermal, at zero current) and, along each axis, the power factor
     ``sigma s^2`` and the figure of merit ``ZT = sigma s^2 T0 / k`` (``power_factor1``,
     ``zt1``...).
+
+    Rods, films or grains of a solid that void separates bear some stresses only, and conduct along
+    some directions: what the strains or the fields along the others would give is NaN (``d31`` of
+    rods along 3, whose ``d33`` is that of their solid); ``round_off``: that of
+    :func:`~morphogen.homogenization.postprocess.free_strains`.
     """
     law = np.asarray(law, dtype=float)
     if coupling not in COUPLINGS:
@@ -985,12 +998,10 @@ def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
     out: dict = {"tensor": law}
     if coupling == "thermoelectric":
         sigma = law[:3, :3]
-        if np.linalg.matrix_rank(sigma) == 3:
-            s = np.linalg.solve(sigma, law[:3, 3:])
-            k = temperature * (law[3:, 3:] - law[3:, :3] @ s)
-        else:  # (no coefficient of Seebeck where nothing conducts: a sample without material)
-            s = np.full((3, 3), np.nan)
-            k = temperature * (law[3:, 3:] - law[3:, :3] @ np.linalg.pinv(sigma) @ law[:3, 3:])
+        resistivity, borne = unit_strains(sigma, round_off=round_off)
+        s = resistivity @ law[:3, 3:]
+        k = temperature * (law[3:, 3:] - law[3:, :3] @ s)
+        s[~borne] = np.nan  # (no field along a direction that carries no current)
         out.update(electrical_conductivity=sigma, seebeck=s, conductivity=0.5 * (k + k.T))
         for i in range(3):
             pf = float(sigma[i, i] * s[i, i] ** 2)
@@ -1003,9 +1014,9 @@ def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
         return out
     c = law[:6, :6]
     out["stiffness"] = c
-    comp = np.linalg.inv(c) if np.linalg.matrix_rank(c) == 6 else None
-    if comp is not None:
-        out["compliance"] = comp
+    comp, borne = unit_strains(c, round_off=round_off)
+    if borne.any():
+        out["compliance"] = np.where(borne & borne[:, None], comp, np.nan)
     blocks = []
     if coupling in ("piezoelectric", "magnetoelectroelastic"):
         blocks.append(("piezoelectric", "permittivity", "e", "d", slice(6, 9)))
@@ -1018,10 +1029,11 @@ def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
         out[name], out[susceptibility] = e, kappa
         for key, (i, j) in (("31", (2, 0)), ("33", (2, 2)), ("15", (0, 4))):
             out[f"{e_name}{key}"] = float(e[i, j])
-        if comp is None:
+        if not borne.any():
             continue
         d = e @ comp
         stress_free = kappa + d @ e.T
+        d[:, ~borne] = np.nan
         out[d_name], out[f"{susceptibility}_stress"] = d, stress_free
         for key, (i, j) in (("31", (2, 0)), ("33", (2, 2)), ("15", (0, 4))):
             out[f"{d_name}{key}"] = float(d[i, j])
@@ -1032,7 +1044,8 @@ def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
             out["g_h"] = float(dh / stress_free[2, 2])
             out["k33"] = float(abs(d[2, 2]) / np.sqrt(comp[2, 2] * stress_free[2, 2]))
             stiffened = c[2, 2] + e[2, 2] ** 2 / kappa[2, 2]
-            out["k_t"] = float(abs(e[2, 2]) / np.sqrt(stiffened * kappa[2, 2]))
+            thickness = abs(e[2, 2]) / np.sqrt(stiffened * kappa[2, 2]) if borne[2] else np.nan
+            out["k_t"] = float(thickness)
     if coupling == "magnetoelectroelastic":
         alpha = -law[6:9, 9:12]
         out["magnetoelectric"] = alpha
@@ -1055,7 +1068,7 @@ def coupled_tensors(image: VoxelImage, materials: dict[int, Material], coupling:
                               orientations=orientations, temperature=temperature, tol=tol,
                               maxiter=maxiter)  # fmt: skip
     law = problem.tensor()
-    out = split_law(law, coupling, temperature=temperature)
+    out = split_law(law, coupling, temperature=temperature, round_off=problem.errors())
     if thermal is None:
         thermal = bool(np.any(problem.eigen))
     if thermal and COUPLINGS[coupling][0] == "displacement":
@@ -1064,7 +1077,9 @@ def coupled_tensors(image: VoxelImage, materials: dict[int, Material], coupling:
         lam = problem.eigen_flux()
         out["thermal_stress"] = lam[:6]
         if "compliance" in out:
-            out["thermal_expansion"] = voigt_to_tensor(out["compliance"] @ lam[:6], strain=True)
+            comp, borne = unit_strains(law[:6, :6], round_off=problem.errors())
+            strain = np.where(borne, comp @ lam[:6], np.nan)
+            out["thermal_expansion"] = voigt_to_tensor(strain, strain=True)
         if coupling in ("piezoelectric", "magnetoelectroelastic"):
             out["pyroelectric"] = -lam[6:9]
     infos = [info for _, info in problem._units.values()]

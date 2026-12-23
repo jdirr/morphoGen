@@ -690,10 +690,10 @@ def _inverses(c: np.ndarray) -> np.ndarray:
     NaN for the singular ones, exactly or to round-off (the guard of
     :func:`morphogen.homogenization.postprocess.compliance`: its symmetric part not positive
     definite beyond round-off; a window within a pore)."""
-    from morphogen.homogenization.postprocess import _ROUND_OFF as singular
+    from morphogen.homogenization.postprocess import ROUND_OFF
 
     w = np.linalg.eigvalsh(0.5 * (c + np.swapaxes(c, 1, 2)))
-    regular = w[:, 0] > singular * w[:, -1]  # so invertible
+    regular = w[:, 0] > ROUND_OFF * w[:, -1]  # so invertible
     s = np.full_like(c, np.nan)
     if regular.any():
         s[regular] = np.linalg.inv(c[regular])

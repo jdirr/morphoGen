@@ -25,10 +25,13 @@ from morphogen.homogenization.postprocess import (
     NOTATION,
     PLANE_NOTATION,
     anisotropy,
+    bears,
+    borne_compliance,
     compliance,
     directional_modulus,
     effective_density,
     engineering_constants,
+    free_strains,
     matrix_entries,
     normalized_values,
     notation,
@@ -302,6 +305,42 @@ def test_directional_modulus():
     for bad in ({"stiffness": np.eye(4)}, {"plane": (1, 1)}):
         with pytest.raises(ValueError):
             directional_modulus(bad.get("stiffness", c), angles, plane=bad.get("plane", (0, 1)))
+
+
+def test_what_a_stiffness_with_free_strains_bears():
+    """Layers of a solid that void separates: the stresses of their plane have the compliance of the
+    solid, the others are not borne, with errors of any size in the stiffness."""
+    solid = isotropic_matrix(*lame(70.0, 0.25))
+    held, stresses = [0, 1, 5], np.eye(6)
+    across = np.setdiff1d(np.arange(6), held)
+    plane = solid[np.ix_(held, held)] - solid[np.ix_(held, across)] @ np.linalg.solve(
+        solid[np.ix_(across, across)], solid[np.ix_(across, held)])  # fmt: skip
+    layers = np.zeros((6, 6))
+    layers[np.ix_(held, held)] = plane
+    rng = np.random.default_rng(0)
+    for size in (0.0, 1e-15, 1e-9, 1e-6, 1e-4):
+        errors = np.tril(rng.normal(size=(6, 6)), -1)  # (those of conjugate gradients)
+        c = layers + size * 70.0 * (errors + errors.T)
+        assert free_strains(c).shape == (6, 3)
+        np.testing.assert_array_equal(bears(c, stresses), np.isin(np.arange(6), held))
+        assert not bears(c, stresses[0] + 0.5 * stresses[2])
+        s = borne_compliance(c)
+        np.testing.assert_allclose(s[np.ix_(held, held)], np.linalg.inv(plane), rtol=1e-2,
+                                   atol=1e-5)  # fmt: skip
+        young = spatial_modulus(c, [[1, 0, 0], [1, 1, 0], [1, 0, 1], [0, 0, 1]])
+        np.testing.assert_allclose(young, [70.0, 70.0, 0.0, 0.0], rtol=1e-2)
+        young = directional_modulus(c, [0.0, 0.7, 0.5 * math.pi], plane=(0, 2))
+        np.testing.assert_allclose(young, [plane[0, 0], 0.0, 0.0], rtol=1e-2)
+    # an error of a known size, of one sign: that of a regularized matrix
+    c = layers + 1e-7 * np.eye(6)
+    assert free_strains(c).size == 0 and bears(c, stresses).all()
+    assert free_strains(c, round_off=1e-6).shape == (6, 3)
+    np.testing.assert_array_equal(bears(c, stresses, round_off=1e-6), np.isin(np.arange(6), held))
+    # and a stiffness that has an inverse bears everything, its compliance unchanged
+    scale = np.diag([1.0, 1.0, 1e-6, 1.0, 1.0, 1.0])
+    for c in (solid, scale @ solid @ scale):
+        assert free_strains(c).shape == (6, 0) and bears(c, stresses).all()
+        np.testing.assert_array_equal(borne_compliance(c), np.linalg.inv(c))
 
 
 def test_spatial_modulus():

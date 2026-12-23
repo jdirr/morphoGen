@@ -82,6 +82,13 @@ and `notation` beside the stiffness), and the tools of the interface show both a
 with their .csv. TFEL (MFront) and Abaqus order their shears 12, 13, 23: morphoGen's
 `C44` (plane 23) is their `C66`.
 
+Layers, fibres or grains that void separates bear some stresses only. The modulus of a stress
+that they do not bear is zero, and what then has no value is NaN: the compliance, the ratios,
+the expansion, the swelling and the constants of the couplings along it, and the strains of a
+loading by such a stress (with a warning). What they bear keeps its value: the modulus of
+fibres along them, the `d33` of piezoelectric rods, the figure of merit of films in their
+plane. A sample without any material has a stiffness of zero.
+
 ## Polycrystals
 
 Crystals have a cubic, hexagonal or any stiffness and conductivity, turned by the

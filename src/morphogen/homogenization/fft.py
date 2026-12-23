@@ -187,6 +187,7 @@ class _FFTProblem(MacroscopicLoadings):
         self.mat = np.ascontiguousarray(self.table.mat)
         self.stat = np.ascontiguousarray(self.table.stat)
         self.active = self.mat >= 0
+        self.has_voids = not self.active.all()
         self.empty = not np.any(self.active) or not np.any(self.table.matrices)
         if self.empty:
             log.warning("no load-carrying material in the sample: its apparent properties are zero")

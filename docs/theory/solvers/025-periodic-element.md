@@ -17,7 +17,9 @@ prescribed,
 
 $$x_U = M_{UU}^{-1}\left(\text{dual}_U - M_{UP}\,x_P - r_U\,\Delta T\right),$$
 
-and the field is the sum of the unit fields weighted by $x$ and $\Delta T$. The unit
+and the field is the sum of the unit fields weighted by $x$ and $\Delta T$. Where void
+separates parts of the sample, $M_{UU}$ is singular: the strains that nothing holds are zero,
+and a prescribed stress that would work with them is not borne (§11). The unit
 solutions are cached by the problem: after the six (three in conduction) solutions of
 the apparent tensor, any loading costs no further solve. This is exact for linear
 behaviours, keeps the linear systems and their solvers (algebraic multigrid, FFT)

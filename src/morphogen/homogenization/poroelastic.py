@@ -129,14 +129,16 @@ def swelling_tensor(sample, materials: dict[int, Material], bc: str = "periodic"
     return thermal_expansion(_problem(sample, swelling_materials(materials), bc, options))
 
 
-def undrained(stiffness, biot, biot_modulus: float, porosity: float, fluid_bulk: float) -> dict:
+def undrained(stiffness, biot, biot_modulus: float, porosity: float, fluid_bulk: float, *,
+              round_off: float = 0.0) -> dict:  # fmt: skip
     """The response of a saturated porous medium whose fluid, of bulk modulus
     ``fluid_bulk``, cannot drain (Gassmann): ``storage_modulus`` ``M`` (``1 / M = 1 / N +
     phi_0 / K_f``), ``undrained_stiffness`` ``C_u = C_d + M b (x) b`` (Voigt),
     ``undrained_bulk_modulus`` (``1 / (1 : S_u : 1)``), ``skempton`` (the 3 x 3 tensor ``B
     = 3 M S_u : b``: a macroscopic stress raises the pressure by ``-B : Sigma / 3``) and
     ``skempton_coefficient`` (its mean), from the drained ``stiffness`` (6 x 6), the tensor
-    (3 x 3) and the modulus of Biot and the porosity."""
+    (3 x 3) and the modulus of Biot and the porosity; ``round_off``: the errors of this stiffness
+    (:func:`~morphogen.homogenization.postprocess.free_strains`)."""
     if not fluid_bulk > 0.0:
         raise ValueError("fluid_bulk: a positive bulk modulus")
     c = np.asarray(stiffness, dtype=float)
@@ -149,12 +151,12 @@ def undrained(stiffness, biot, biot_modulus: float, porosity: float, fluid_bulk:
         skempton = np.zeros((3, 3))
     else:
         cu = c + storage * np.outer(vec, vec)
-        compliance, _ = borne_compliance(cu, round_off=1e-12)
+        compliance = borne_compliance(cu, round_off=round_off)
         skempton = 3.0 * storage * voigt_to_tensor(compliance @ vec, strain=True)
     out = {
         "storage_modulus": float(storage),
         "undrained_stiffness": cu,
-        "undrained_bulk_modulus": anisotropy(cu, round_off=1e-12)["bulk_reuss"],
+        "undrained_bulk_modulus": anisotropy(cu, round_off=round_off)["bulk_reuss"],
         "skempton": skempton,
         "skempton_coefficient": float(np.trace(skempton) / 3.0),
     }
@@ -200,14 +202,15 @@ def poroelastic_tensors(sample, materials: dict[int, Material], bc: str = "perio
     gained = -sum(p.fraction * float(np.sum(p.mean["strain"][:3])) for p in sol.phases)
     out = {
         "tensor": drained,
-        "compliance": compliance_or_nan(drained, round_off=1e-12),
+        "compliance": compliance_or_nan(drained, round_off=problem.errors()),
         "biot": biot,
         "porosity": porosity,
         "biot_coefficient": float(np.trace(biot) / 3.0),
         "biot_modulus": float(1.0 / gained) if gained > 0.0 else float("inf"),
-        "bulk_modulus": anisotropy(drained, round_off=1e-12)["bulk_reuss"],
+        "bulk_modulus": anisotropy(drained, round_off=problem.errors())["bulk_reuss"],
     }
     out.update({f"b{n}": float(biot[i, j]) for (i, j), n in zip(VOIGT, VOIGT_NAMES, strict=True)})
     if fluid_bulk is not None:
-        out.update(undrained(drained, biot, out["biot_modulus"], porosity, float(fluid_bulk)))
+        out.update(undrained(drained, biot, out["biot_modulus"], porosity, float(fluid_bulk),
+                             round_off=problem.errors()))  # fmt: skip
     return out

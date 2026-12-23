@@ -1,5 +1,6 @@
 """Finite elements on tetrahedral meshes: exact cases, bounds, voids, solvers."""
 
+import dataclasses
 import logging
 
 import numpy as np
@@ -38,8 +39,10 @@ from morphogen.homogenization.bounds import (
 from morphogen.homogenization.elements import isotropic_stiffness, tensor_to_voigt, voigt_to_tensor
 from morphogen.homogenization.fe import assemble, linear_interpolation, periodic_map
 from morphogen.homogenization.materials import bulk_shear, isotropic_matrix, lame, young_poisson
+from morphogen.homogenization.xfem import LevelSetSample
 from morphogen.mesh.conforming import has_mmg
 from morphogen.mesh.tetra import TetMesh
+from morphogen.mesh.triangles import rectangle_mesh
 
 SOFT = Material(young=1.0, poisson=0.2, conductivity=1.0)
 STIFF = Material(young=20.0, poisson=0.35, conductivity=30.0)
@@ -434,7 +437,7 @@ def test_the_stiffness_of_a_sample_without_material():
 @pytest.mark.parametrize(
     ("name", "entries"),
     [
-        ("thermal_expansion", {"A11": 0.0, "mean": 0.0}),
+        ("thermal_expansion", {"A11": np.nan, "mean": np.nan}),
         ("poroelastic", {"biot_coefficient": 1.0, "bulk_modulus": 0.0, "porosity": 1.0}),
         ("piezoelectric", {"e33": 0.0}),
         ("thermoelectric", {"seebeck": np.nan, "conductivity": 0.0}),
@@ -496,6 +499,106 @@ def test_the_constants_of_layers_in_a_void(axis):
     for pair, name in shears.items():
         bears = STIFF.young / (2 + 2 * STIFF.poisson) * m / n if pair == {a, b} else 0.0
         assert layers[name] == pytest.approx(bears, rel=1e-6)
+
+
+def layers_across_y(kind: str):
+    """Layers of the phase 1 between y = 0.25 and 0.625 of a unit box, by voxels, a mesh in space or
+    in the plane, or a cut grid."""
+    n = 8
+    y = (np.arange(n) + 0.5) / n
+    if kind == "voxels":
+        solid = np.broadcast_to((np.abs(y - 0.4375) < 0.1875)[None, :, None], (n, n, n))
+        return mg.VoxelImage(solid.astype(np.uint8), 1.0 / n, periodic=True)
+    if kind == "cut grid":  # (its nodes at the corners of the voxels: the layers half a voxel on)
+        level = np.abs(y - 0.4375) - 0.1875
+        return LevelSetSample(np.broadcast_to(level[None, :, None], (n, n, n)).copy())
+    if kind == "mesh":
+        return box_mesh((n, n, n), upper=(1.0, 1.0, 1.0),
+                        phase=lambda c: np.abs(c[:, 1] - 0.4375) < 0.1875)  # fmt: skip
+    mesh = rectangle_mesh(shape=(6 * n, 6 * n))
+    mesh.phase[:] = np.abs(mesh.nodes[mesh.elements].mean(axis=1)[:, 1] - 0.4375) < 0.1875
+    return mesh
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("kind", ["voxels", "mesh", "plane mesh", "cut grid"])
+def test_what_layers_in_a_void_bear_by_every_solver(kind, caplog):
+    """What the regularized matrix of finite elements gives to a strain that nothing holds, which
+    grows with the size of the mesh, is no stiffness: its moduli are zero, its ratios and its
+    expansion have no value, nor the strain of a stress across the layers."""
+    solid, fraction = dataclasses.replace(STIFF, expansion=1e-5), 0.375
+    run = {"properties": ["stiffness", "thermal_expansion"], "bcs": ["periodic"],
+           "loadings": {"along": Loading.stress([1.0, 0, 0, 0, 0, 0]),
+                        "across": Loading.stress([0, 1.0, 0, 0, 0, 0])}}  # fmt: skip
+    with caplog.at_level(logging.WARNING, logger="morphogen"):
+        res = homogenize(layers_across_y(kind), {0: VOID, 1: solid}, **run)
+    assert "does not bear the stress" in caplog.text
+    law, expansion = res["stiffness.periodic"], res["thermal_expansion.periodic"]["tensor"]
+    assert law["E2"] == law["G23"] == law["G12"] == law["bulk_reuss"] == 0.0
+    assert np.isnan([law["nu12"], law["nu21"], law["nu32"], law["nu23"]]).all()
+    assert np.isnan(law["compliance"]).all() and law["universal_anisotropy"] == np.inf
+    held = {"E1": STIFF.young, "E3": STIFF.young, "G31": STIFF.young / (2 + 2 * STIFF.poisson)}
+    for name, value in held.items():
+        assert law[name] == pytest.approx(fraction * value, rel=1e-6), name
+    assert law["nu13"] == pytest.approx(STIFF.poisson, rel=1e-6)
+    np.testing.assert_allclose(expansion[[0, 2], [0, 2]], 1e-5, rtol=1e-6)
+    np.testing.assert_allclose(expansion[0, 2], 0.0, atol=1e-11)
+    assert np.isnan(expansion[1]).all() and np.isnan(expansion[:, 1]).all()
+    along, across = (res[f"{name}.periodic"].solution for name in run["loadings"])
+    strain = np.array([1.0, 0.0, -STIFF.poisson]) / (fraction * STIFF.young)
+    np.testing.assert_allclose(np.diag(along.strain), strain, rtol=1e-6, atol=1e-9)
+    assert np.isnan(across.strain).all()
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("tol", [1e-8, 1e-6, 1e-4])
+def test_what_rough_layers_and_bent_fibres_bear_at_any_tolerance(tol):
+    """The strains that nothing holds are known to the tolerance of the solver: the moduli of the
+    stresses that rough layers and bent fibres bear are those at a fine one, and not zero; the
+    others are zero; a fluid in their pores bears a pressure, wherever they are free."""
+    n, solid = 12, dataclasses.replace(STIFF, expansion=1e-5)
+    i, j, k = np.indices((n, n, n))
+    rng = np.random.default_rng(3)
+    low, high = rng.integers(1, 3, (n, n, 1)), rng.integers(5, 9, (n, n, 1))
+    x, y = (5.5 + np.rint(1.5 * np.sin(2 * np.pi * (k / n + rng.random()))) for _ in range(2))
+    samples = {(0, 1, 5): (k >= low) & (k < high), (2,): (i - x) ** 2 + (j - y) ** 2 < 8.0}
+    names = np.array(["E1", "E2", "E3", "G23", "G31", "G12"])
+    for borne, data in samples.items():
+        image = mg.VoxelImage(data.astype(np.uint8), 1.0, periodic=True)
+        run = {"properties": ["stiffness", "thermal_expansion", "poroelastic"],
+               "fluid_bulk_modulus": 2.2}  # fmt: skip
+        res, fine = (homogenize(image, {0: VOID, 1: solid}, tol=t, **run) for t in (tol, 1e-10))
+        law, exact = (r["stiffness.periodic"] for r in (res, fine))
+        for a, name in enumerate(names):
+            assert (law[name] > 0.0) == (a in borne), name
+            assert law[name] == pytest.approx(exact[name], rel=1e-3), name
+        entries = res["thermal_expansion.periodic"]
+        for a, name in enumerate(("A11", "A22", "A33", "A23", "A31", "A12")):
+            free = 1e-5 if a < 3 else 0.0
+            assert entries[name] == pytest.approx(free if a in borne else np.nan, abs=1e-8,
+                                                  nan_ok=True), name  # fmt: skip
+        wet, exact = res["poroelastic.periodic"], fine["poroelastic.periodic"]
+        assert wet["bulk_modulus"] == 0.0
+        assert wet["skempton_coefficient"] == pytest.approx(1.0, rel=1e-3)
+        assert wet["undrained_bulk_modulus"] == pytest.approx(exact["undrained_bulk_modulus"],
+                                                              rel=1e-3)  # fmt: skip
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("tol", [1e-8, 1e-3])
+def test_grains_that_nothing_links_bear_nothing(tol):
+    """The largest eigenvalue of their stiffness is an error of the solver too."""
+    n = 12
+    x = np.stack(np.indices((n, n, n)), axis=-1) + 0.5
+    data = ((x - [4.0, 6.0, 5.0]) ** 2).sum(-1) < 6.0
+    data |= ((x - [9.0, 8.0, 8.0]) ** 2).sum(-1) < 4.0
+    solid = dataclasses.replace(STIFF, expansion=1e-5)
+    res = homogenize(mg.VoxelImage(data.astype(np.uint8), 1.0, periodic=True), {0: VOID, 1: solid},
+                     properties=["stiffness", "thermal_expansion"], tol=tol)  # fmt: skip
+    law = res["stiffness.periodic"]
+    assert not any(law[k] for k in ("E1", "E2", "E3", "G23", "G31", "G12", "bulk_reuss"))
+    assert np.isnan(law["compliance"]).all() and np.isnan(law["nu12"])
+    assert np.isnan(res["thermal_expansion.periodic"]["tensor"]).all()
 
 
 @pytest.mark.parametrize(

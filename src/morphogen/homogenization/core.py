@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 import time
 from dataclasses import dataclass, field
 
@@ -11,7 +12,10 @@ import numpy as np
 from morphogen._utils import as_number, check_keys
 from morphogen.homogenization.elements import tensor_to_voigt
 from morphogen.homogenization.materials import TRANSPORT
+from morphogen.homogenization.postprocess import bears, borne_compliance, free_strains
 from morphogen.homogenization.solvers import SolveInfo
+
+log = logging.getLogger("morphogen")
 
 BOUNDARY_CONDITIONS = ("kubc", "subc", "mixed", "periodic", "antipodal")
 _ALIASES = {
@@ -299,6 +303,44 @@ def _components(spec, names, what: str) -> list:
     return [_component(v, what) for v in values]
 
 
+#: The stiffness that round-off leaves to a strain that nothing holds, relative to the materials
+VOID_ROUND_OFF = 1e-12
+
+
+def solver_round_off(laws: np.ndarray, regularization: float = 0.0, mesh=None,
+                     volume: float = 1.0) -> float:  # fmt: skip
+    """The largest stiffness (conductivity) that a solver without any other error gives to a strain
+    (gradient) that nothing holds, between parts that void separates: 1e-12 of the ``laws`` of the
+    materials or, with a relative shift of the diagonal of its matrix (``regularization``), that of
+    free motions as long as its ``mesh``, of ``volume`` (an area in the plane)."""
+    relative = VOID_ROUND_OFF
+    if regularization:
+        n, dim = mesh.nodes.shape
+        length = float(np.ptp(mesh.nodes, axis=0).max())
+        relative = max(relative, 3.0 * regularization * length**2 * (n / volume) ** (2.0 / dim))
+    return relative * float(np.abs(laws).max())
+
+
+def law_errors(law: np.ndarray, round_off: float) -> float:
+    """The largest stiffness, of a law as its solver gives it, that may be an error in a strain that
+    nothing holds (:func:`~morphogen.homogenization.postprocess.free_strains`): ``round_off``, or
+    what the asymmetry of the law, which no material has, tells."""
+    return max(round_off, 2.0 * float(np.linalg.norm(law - law.T, 2)))
+
+
+def condensed(law: np.ndarray, load: np.ndarray, prescribed: np.ndarray,
+              round_off: float) -> np.ndarray | None:  # fmt: skip
+    """``x`` of ``law x = load``, the macroscopic strains (gradients) under ``prescribed`` stresses
+    (fluxes). Those that nothing holds, between layers that void separates, are zero; None for a
+    stress that the sample does not bear."""
+    sign = -1.0 if np.trace(law) < 0.0 else 1.0  # (the flux goes down the gradient)
+    if not free_strains(sign * law, round_off=round_off).size:
+        return np.linalg.solve(law, load)
+    if prescribed.any() and not bears(sign * law, prescribed, round_off=round_off):
+        return None
+    return borne_compliance(sign * law, round_off=round_off) @ (sign * load)
+
+
 def superpose(problem, loading: Loading) -> tuple[np.ndarray, np.ndarray, SolveInfo]:
     """Solution of a loading that mixes the components a boundary condition prescribes
     (``problem.native``: strains, or stresses for static conditions) with their duals.
@@ -309,8 +351,8 @@ def superpose(problem, loading: Loading) -> tuple[np.ndarray, np.ndarray, SolveI
     responses to unit native loadings (``problem._unit(j)``, cached) and to a unit change
     of temperature give the matrix ``M`` (the apparent stiffness, or compliance) and the
     vector ``r`` of ``dual = M x + r dT``; the unknown components of ``x`` solve the
-    prescribed rows, and the field is the sum of the unit fields. Returns ``x``, the field
-    and the work done."""
+    prescribed rows (:func:`condensed`), and the field is the sum of the unit fields. Returns
+    ``x``, the field and the work done."""
     n = len(loading.value)
     native = problem.native_mask(loading)
     values = loading.array
@@ -328,7 +370,13 @@ def superpose(problem, loading: Loading) -> tuple[np.ndarray, np.ndarray, SolveI
         r = thermal[1]
     if unknown.any():
         rhs = values[unknown] - m[np.ix_(unknown, native)] @ x[native] - r[unknown] * dt
-        x[unknown] = np.linalg.solve(m[np.ix_(unknown, unknown)], rhs)
+        law = m[np.ix_(unknown, unknown)]
+        x_unknown = condensed(law, rhs, values[unknown], problem.errors(law))
+        if x_unknown is None:
+            log.warning("the sample does not bear the stress (or the flux) of the loading: parts "
+                        "that void separates; its strains are NaN")  # fmt: skip
+            x_unknown = np.nan
+        x[unknown] = x_unknown
     parts = [(x[j], units[j][0]) for j in units if x[j] != 0]
     if thermal is not None:
         parts.append((dt, thermal[0]))
@@ -414,6 +462,23 @@ class MacroscopicLoadings:
 
     physics = ""
     bc = ""
+    #: whether parts of the sample carry nothing, and the shift of the diagonal of the matrix of
+    #: finite elements that they make singular, relative to its mean
+    has_voids = False
+    regularization = 0.0
+
+    @property
+    def round_off(self) -> float:
+        """The stiffness that round-off or the regularized matrix of finite elements gives to a
+        strain that nothing holds (:func:`solver_round_off`)."""
+        return solver_round_off(self.matrices, self.regularization,
+                                self.mesh if self.regularization else None,
+                                self.box_volume)  # fmt: skip
+
+    @property
+    def matrices(self) -> np.ndarray:
+        """The laws of its materials."""
+        return self.table.matrices
 
     @property
     def native(self) -> str:
@@ -443,6 +508,20 @@ class MacroscopicLoadings:
             state, info = self._field(x, dt)
             self._units[j] = (state, self._dual(state, x, dt), info)
         return self._units[j]
+
+    def law(self) -> np.ndarray:
+        """The dual responses to the unit native loadings, cached, in columns: an apparent
+        stiffness for strains (a compliance for stresses, minus a conductivity for gradients)."""
+        return np.column_stack([self._unit(j)[1] for j in range(6 if self.physics == "elastic"
+                                                                else 3)])  # fmt: skip
+
+    def errors(self, law: np.ndarray | None = None) -> float:
+        """The largest stiffness of :meth:`law` (of a block of it) that may be an error, in a strain
+        that nothing holds (:func:`law_errors`); zero for a sample without voids, which holds every
+        strain, or without material, whose stiffness is zero."""
+        if self.empty or not self.has_voids:
+            return 0.0
+        return law_errors(self.law() if law is None else law, self.round_off)
 
     def solve(self, loading: Loading, *, fields: bool = False) -> Solution:
         """Solve for a macroscopic loading: what the boundary condition prescribes

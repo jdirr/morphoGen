@@ -63,6 +63,26 @@ def test_complex_stiffness_of_viscoelastic_layers():
     assert r.young(2).shape == (3,) and np.all(r.young(2).imag > 0)
 
 
+@pytest.mark.parametrize("kind", ["voxels", "mesh"])
+def test_viscoelastic_layers_that_void_separates(kind):
+    """Their Young's modulus is that of the solid along them and zero across: what the solvers
+    leave there is no modulus."""
+    if kind == "voxels":  # (rough: the errors of the iterative solver)
+        rng = np.random.default_rng(1)
+        low, high = rng.integers(1, 3, (8, 8, 1)), rng.integers(4, 7, (8, 8, 1))
+        k = np.arange(8)
+        sample = mg.VoxelImage(((k >= low) & (k < high)).astype(np.uint8), 1.0, periodic=True)
+    else:
+        sample = box_mesh((6, 6, 6), upper=(1.0, 1.0, 1.0), phase=lambda c: c[:, 2] < 0.5)
+    omega = np.array([1e-2, 1.0, 1e2])
+    r = dynamic_stiffness(sample, {0: Material(void=True), 1: VISCO}, omega, tol=1e-6)
+    assert not r.young(2).any()
+    assert np.all(r.young(0).real > 0.1) and np.all(r.young(0).imag > 0)
+    if kind == "mesh":
+        own = [1.0 / np.linalg.inv(complex_stiffness(VISCO, w))[0, 0] for w in omega]
+        assert np.allclose(r.young(0), 0.5 * np.array(own), rtol=1e-6)
+
+
 def test_static_and_instantaneous_limits_of_the_frequencies():
     """At rest the relaxed moduli, at high frequencies the instantaneous ones: the real
     stiffnesses of the elastic problems."""

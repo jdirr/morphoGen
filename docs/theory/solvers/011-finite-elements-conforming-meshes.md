@@ -101,6 +101,15 @@ removed. Clusters held only by mixed or periodic conditions may keep rigid motio
 shift of $10^{-12}$ times the mean diagonal makes the system definite without changing
 strains or stresses. A sample without load-carrying material has zero properties.
 
+Layers, fibres or grains that void separates leave macroscopic strains free of any stress.
+What a solver gives to such a strain is an error: the stiffness of the shift, of the order of
+$10^{-12}\,(L/h)^2$ times that of the material ($L$ the length of the sample, $h$ that of an
+element), or the tolerance of an iterative solver, whose errors have both signs and leave the
+apparent stiffness slightly unsymmetric. The eigenvalues of the apparent stiffness below these
+errors (three times the first, four times its most negative eigenvalue, twice its asymmetry)
+are taken as zero: the modulus of a stress that works with such a strain is zero, and the
+strain along it has no value.
+
 **Linear solvers** (`homogenization.solvers`, `homogenization.amg`). Small systems
 (up to 6 000 unknowns) are factorized. Larger ones are solved by conjugate gradients
 preconditioned by smoothed-aggregation algebraic multigrid (Vaněk, Mandel & Brezina

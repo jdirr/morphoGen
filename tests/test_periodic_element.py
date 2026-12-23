@@ -30,7 +30,7 @@ from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProb
 from morphogen.mesh.conforming import has_mmg
 from morphogen.mesh.periodic import mesh_links, random_germs, whole_cell_mesh
 from morphogen.mesh.tetra import TetMesh
-from morphogen.mesh.triangles import TriMesh, background_triangulation
+from morphogen.mesh.triangles import TriMesh, background_triangulation, rectangle_mesh
 
 TWO = {
     0: Material(young=200e3, poisson=0.3, conductivity=50.0, expansion=1e-5),
@@ -214,6 +214,42 @@ def test_a_homogeneous_cell_is_exact():
     assert np.allclose(law.tensors()["thermal_expansion"], [1e-5] * 3 + [0] * 3, atol=1e-18)
     sol = el.solve("S11=100 dT=10", fields=True)
     assert np.abs(sol.fields["fluctuation"]).max() < 1e-12
+
+
+@pytest.mark.parametrize("dim", [2, 3])
+def test_a_cell_of_layers_that_void_separates(dim):
+    """The regularized matrix holds the layers together by a stiffness that is no material's: their
+    law has no strain along the stresses that they do not bear, whose loading is refused; a stress
+    along them strains them as their solid, whatever nothing holds left at zero."""
+    solid = {0: Material(void=True), 1: TWO[0]}
+    if dim == 3:
+        mesh = box_mesh((4, 8, 4), upper=(1.0, 1.0, 1.0),
+                        phase=lambda c: np.abs(c[:, 1] - 0.5) < 0.25)  # fmt: skip
+    else:
+        mesh = rectangle_mesh(shape=(12, 12))
+        mesh.phase[:] = np.abs(mesh.nodes[mesh.elements].mean(axis=1)[:, 1] - 0.5) < 0.25
+    el = PeriodicElement(mesh, solid, plane="generalized" if dim == 2 else None)
+    law = el.effective()
+    tensors, held = law.tensors(), [0, 2, 4]  # (11, 33, 31: the plane of the layers)
+    free = [1, 3, 5]
+    e, nu = 200e3, 0.3
+    compliance = np.array([[1.0, -nu, 0.0], [-nu, 1.0, 0.0], [0.0, 0.0, 2 + 2 * nu]]) / (0.5 * e)
+    assert np.allclose(tensors["compliance"][np.ix_(held, held)], compliance, rtol=1e-8, atol=1e-13)
+    assert np.isnan(tensors["compliance"][free]).all()
+    assert np.allclose(tensors["thermal_expansion"][held], [1e-5, 1e-5, 0.0], atol=1e-13)
+    assert np.isnan(tensors["thermal_expansion"][free]).all()
+    along = el.solve("S11=100 dT=10")
+    assert along["E11"] == pytest.approx(100 * compliance[0, 0] + 1e-4, rel=1e-8)
+    assert along["E33"] == pytest.approx(100 * compliance[1, 0] + 1e-4, rel=1e-8)
+    assert abs(along["E22"]) < 1e-9 and abs(along["E12"]) < 1e-9
+    for name in ("S22=1", "S11=100 S12=1"):
+        with pytest.raises(ValueError, match="cannot be carried"):
+            el.solve(name)
+    # the conduction of the same cell
+    el = PeriodicElement(mesh, solid, physics="thermal", plane="strain" if dim == 2 else None)
+    assert el.solve("Q1=-25")["G1"] == pytest.approx(1.0, rel=1e-8)
+    with pytest.raises(ValueError, match="cannot be carried"):
+        el.solve("Q2=-25")
 
 
 @pytest.mark.parametrize("order", [1, 2])

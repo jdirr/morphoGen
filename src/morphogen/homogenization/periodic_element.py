@@ -81,6 +81,7 @@ steps divided where it does not converge.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import time
@@ -93,8 +94,10 @@ from scipy.sparse.csgraph import connected_components
 
 from morphogen._jit import njit
 from morphogen._utils import as_number
+from morphogen.homogenization.core import condensed, law_errors, solver_round_off
 from morphogen.homogenization.coupled import COUPLINGS, coupled_entries, coupled_law, split_law
 from morphogen.homogenization.materials import Material, material_table, transport_physics
+from morphogen.homogenization.postprocess import unit_strains
 from morphogen.homogenization.solvers import LinearSolver, choose_method
 from morphogen.mesh.periodic import (
     PeriodicLinks,
@@ -530,7 +533,9 @@ class EffectiveLaw:
     macroscopic degrees of freedom (``names``, their fluxes ``duals``; generalized
     fluxes ``S``, the physical ones ``factors * S``), with ``matrix`` ``L*`` and
     ``eigen`` ``lambda*``. :meth:`tensors` gives the tensors of the physics, as
-    :func:`~morphogen.homogenization.coupled.split_law` does for the couplings."""
+    :func:`~morphogen.homogenization.coupled.split_law` does for the couplings; ``round_off``:
+    the stiffness that may be an error, in a strain that nothing holds
+    (:func:`~morphogen.homogenization.postprocess.free_strains`)."""
 
     physics: str
     plane: str | None
@@ -541,6 +546,7 @@ class EffectiveLaw:
     eigen: np.ndarray
     temperature: float = 300.0
     info: dict = field(default_factory=dict)
+    round_off: float = 0.0
 
     def tensors(self) -> dict:
         """The tensors of the law: ``stiffness`` and ``compliance``, ``thermal_stress``
@@ -549,19 +555,23 @@ class EffectiveLaw:
         ``conductivity`` (a transport phenomenon: ``Q = -K G``); those of
         :func:`~morphogen.homogenization.coupled.split_law` for a coupling whose six
         strain and three gradient components are all macroscopic (in space, or in
-        generalized plane strain), the law ``tensor`` otherwise."""
+        generalized plane strain), the law ``tensor`` otherwise. NaN for the strains along the
+        stresses that the cell does not bear (across layers that void separates)."""
         if self.physics == "elastic":
             c = self.matrix
             out = {"stiffness": c, "thermal_stress": self.eigen}
-            if np.linalg.matrix_rank(c) == len(c):
-                comp = np.linalg.inv(c)
-                out.update(compliance=0.5 * (comp + comp.T), thermal_expansion=comp @ self.eigen)
+            comp, borne = unit_strains(c, round_off=self.round_off)
+            if borne.any():
+                comp_s = np.where(borne & borne[:, None], 0.5 * (comp + comp.T), np.nan)
+                expansion = np.where(borne, comp @ self.eigen, np.nan)
+                out.update(compliance=comp_s, thermal_expansion=expansion)
             return out
         if self.physics not in COUPLINGS:
             return {"conductivity": self.matrix}
         nz = sum(_SIZES[f][1] for f in COUPLINGS[self.physics])
         if len(self.names) == nz:
-            return split_law(self.matrix, self.physics, temperature=self.temperature)
+            return split_law(self.matrix, self.physics, temperature=self.temperature,
+                             round_off=self.round_off)  # fmt: skip
         return {"tensor": self.matrix}
 
     def entries(self) -> dict[str, float]:
@@ -956,7 +966,7 @@ class PeriodicElement:
     def _condensation(self):
         """The fluctuations of the unit macroscopic components and of the unit change of
         temperature, and the effective law (the exact condensation of the element on its
-        macroscopic degrees of freedom)."""
+        macroscopic degrees of freedom), with the stiffness that may be an error in it."""
         if self._influence is not None:
             return self._influence
         t0 = time.perf_counter()
@@ -978,6 +988,13 @@ class PeriodicElement:
         coupling = k_we[self.free].T
         law = (k_ee - coupling @ x[:, :-1]) / self.volume
         eigen = (f_e - coupling @ x[:, -1]) / self.volume
+        first = np.array([self.layout.row_field[i] == 0 for i in self.layout.active])
+        block = np.ix_(first, first)  # (the stiffness of a coupled law)
+        round_off = 0.0
+        if self.has_voids:
+            round_off = law_errors(law[block], solver_round_off(
+                self.laws[:, first][:, :, first], self.regularization, self.mesh,
+                self.volume))  # fmt: skip
         info = {
             "solver": self._solver.method,
             "n_dofs": int(self.n_free),
@@ -993,18 +1010,19 @@ class PeriodicElement:
             "floating_fraction": self.floating_fraction,
             "volume": self.volume,
         }
-        self._influence = (x[:, :-1], x[:, -1], 0.5 * (law + law.T), eigen, info)
+        self._influence = (x[:, :-1], x[:, -1], 0.5 * (law + law.T), eigen, round_off, info)
         return self._influence
 
     # -- the linear problems ------------------------------------------------------------
 
     def effective(self) -> EffectiveLaw:
         """The effective law of the cell on its macroscopic degrees of freedom."""
-        _, _, law, eigen, info = self._condensation()
+        _, _, law, eigen, round_off, info = self._condensation()
         lay = self.layout
         factors = tuple(lay.factors[i] for i in lay.active)
         return EffectiveLaw(self.physics, self.plane, lay.active_names, lay.active_duals,
-                            factors, law, eigen, self.temperature, dict(info))  # fmt: skip
+                            factors, law, eigen, self.temperature, dict(info),
+                            round_off)  # fmt: skip
 
     def parse(self, loading=None, **values) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
         """The prescriptions of a loading: a text ``"E11=0.01 S22=0 dT=10"``, a mapping
@@ -1070,21 +1088,30 @@ class PeriodicElement:
                     "solve_s": round(time.perf_counter() - t0, 4),
                     "volume": self.volume}  # fmt: skip
         else:
-            x, x_t, law, eigen, info = self._condensation()
+            x, x_t, law, eigen, round_off, info = self._condensation()
             info = dict(info)
             m = gradient.copy()
             u = ~controls
             if u.any():
                 rhs = flux[u] + eigen[u] * dt - law[np.ix_(u, controls)] @ gradient[controls]
-                try:
-                    m[u] = np.linalg.solve(law[np.ix_(u, u)], rhs)
-                except np.linalg.LinAlgError:
-                    raise ValueError(
-                        "the prescribed fluxes cannot be carried: the effective law is "
-                        "singular on the free components (a phase that does not percolate)"
-                    ) from None
+                m[u] = self._free_gradients(law[np.ix_(u, u)], rhs, flux[u], round_off)
             w_free = x_t * dt - x @ m
         return self._response(m, w_free, dt, controls, info, fields)
+
+    def _free_gradients(self, law, load, flux, round_off: float) -> np.ndarray:
+        """The macroscopic gradients whose fluxes ``flux`` are prescribed (``law x = load``); those
+        that nothing holds, between layers that void separates, are zero."""
+        free = None
+        if len(self.layout.fields) == 1:
+            free = condensed(law, load, flux, round_off)
+        else:  # (a coupled law is not definite)
+            with contextlib.suppress(np.linalg.LinAlgError):
+                free = np.linalg.solve(law, load)
+        if free is None:
+            raise ValueError("the prescribed fluxes cannot be carried: the effective law is "
+                             "singular on the free components (a phase that does not percolate, "
+                             "or parts that void separates)")  # fmt: skip
+        return free
 
     def bordered_system(self, controls) -> sp.csr_matrix:
         """The bordered matrix of the element on its unknowns: the free fluctuations and

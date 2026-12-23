@@ -62,6 +62,7 @@ from morphogen.homogenization.materials import (
     isotropic_matrix,
     material_table,
 )
+from morphogen.homogenization.postprocess import bears
 from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
 from morphogen.stopping import checkpoint
@@ -137,12 +138,14 @@ class HarmonicResponse:
     complex symmetric; 6 x 6 in the Voigt order 11 22 33 23 31 12 with engineering shears
     for a stiffness, 3 x 3 for a transport), the ``kind`` of the law (``"stiffness"``,
     ``"conductivity"`` or ``"permittivity"``) and the iterations of the solver at each
-    frequency."""
+    frequency; ``round_off``: the stiffness that it may give to a strain that nothing holds
+    (:func:`~morphogen.homogenization.postprocess.free_strains`)."""
 
     kind: str
     frequencies: np.ndarray
     tensors: np.ndarray
     iterations: np.ndarray
+    round_off: float = 0.0
 
     @property
     def storage(self) -> np.ndarray:
@@ -179,9 +182,11 @@ class HarmonicResponse:
 
     def young(self, axis: int = 0) -> np.ndarray:
         """The complex Young's moduli along an axis: ``1 / S*_ii`` of the compliances (zero where
-        nothing bears a stress along it: in a sample without material)."""
+        nothing bears a stress along it: across layers that void separates, without material)."""
         self._need("stiffness")
-        return np.array([1.0 / np.linalg.inv(c)[axis, axis] if c.any() else 0.0j
+        stress = np.eye(6)[axis]
+        return np.array([1.0 / np.linalg.inv(c)[axis, axis]
+                         if bears(c.real, stress, round_off=self.round_off) else 0.0j
                          for c in self.tensors])  # fmt: skip
 
     @staticmethod
@@ -348,7 +353,7 @@ def dynamic_stiffness(image: VoxelImage | TetMesh, materials: dict[int, Material
         viscous[p] = (rows[rows >= 0], m)
     if not viscous:
         log.info("dynamic stiffness: no viscoelastic phase, the stiffness is real")
-    tensors = np.zeros((freqs.size, 6, 6), dtype=complex)
+    tensors, errors = np.zeros((freqs.size, 6, 6), dtype=complex), 0.0
     iterations = np.zeros(freqs.size, dtype=int)
     for i, omega in enumerate(freqs):
         laws = table.matrices.astype(complex)
@@ -359,7 +364,8 @@ def dynamic_stiffness(image: VoxelImage | TetMesh, materials: dict[int, Material
         tensors[i], problem = harmonic_tensor(image, laws, table.mat, ("displacement",),
                                               tol=tol, maxiter=maxiter)  # fmt: skip
         iterations[i] = problem.iterations
-    return HarmonicResponse("stiffness", freqs, tensors, iterations)
+        errors = max(errors, problem.errors())
+    return HarmonicResponse("stiffness", freqs, tensors, iterations, errors)
 
 
 def _transport_laws(image, materials, physics, grains, orientations):
@@ -623,7 +629,8 @@ def _mesh_stiffness(mesh: TetMesh, materials, freqs, dtemp, tol, maxiter, solver
     for i, omega in enumerate(freqs):
         laws = complex_laws(problem.table.matrices, viscous, omega, dtemp)
         tensors[i], iterations[i] = _mesh_tensor(problem, problem.mat, laws)
-    return HarmonicResponse("stiffness", freqs, tensors, iterations)
+    errors = problem.round_off if problem.has_voids else 0.0
+    return HarmonicResponse("stiffness", freqs, tensors, iterations, errors)
 
 
 def viscous_rows(problem, materials: dict[int, Material]) -> list:

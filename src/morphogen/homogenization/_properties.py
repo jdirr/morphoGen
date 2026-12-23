@@ -338,10 +338,10 @@ def _stiffness(run: Run) -> dict:
     """The stiffness and what is read in it. One without an inverse (the layers of a solid
     separated by void; a sample without material, a dilute realization among those of a study)
     has a compliance of NaN, and moduli of zero for the stresses that it does not bear."""
-    tensor, _ = apparent.stiffness_tensor(run.problem("elastic"))
+    problem = run.problem("elastic")
+    tensor, _ = apparent.stiffness_tensor(problem)
     k, mu = apparent.isotropic_projection(tensor)
-    # (what a solver leaves in the directions where only void is, beside the others)
-    least = {"round_off": 1e-12} if any(m.void for m in run.materials.values()) else {}
+    least = {"round_off": problem.errors()}
     return {"tensor": tensor, "compliance": compliance_or_nan(tensor, **least),
             "bulk_modulus": k, "shear_modulus": mu,
             "isotropy_errors": apparent.isotropy_errors(tensor),

@@ -2611,20 +2611,29 @@ morphogen.homogenization.core.Loading.stress(cls, value, *, temperature=0.0)
 morphogen.homogenization.core.Loading.to_dict(self)
 morphogen.homogenization.core.Loading.uniaxial(cls, axis, *, strain=None, stress=None, temperature=0.0)
 morphogen.homogenization.core.MacroscopicLoadings()
+morphogen.homogenization.core.MacroscopicLoadings.errors(self, law=None)
+morphogen.homogenization.core.MacroscopicLoadings.law(self)
+morphogen.homogenization.core.MacroscopicLoadings.matrices
 morphogen.homogenization.core.MacroscopicLoadings.native
 morphogen.homogenization.core.MacroscopicLoadings.native_mask(self, loading)
+morphogen.homogenization.core.MacroscopicLoadings.round_off
 morphogen.homogenization.core.MacroscopicLoadings.solve(self, loading, *, fields=False)
 morphogen.homogenization.core.PhaseStatistics(phase, fraction, mean, std)
 morphogen.homogenization.core.PhaseStatistics.to_dict(self)
 morphogen.homogenization.core.Solution(physics, bc, loading, strain, stress, energy, material_fraction, phases, info, fields=None, support=None)
 morphogen.homogenization.core.Solution.to_dict(self)
 morphogen.homogenization.core.VECTOR_NAMES
+morphogen.homogenization.core.VOID_ROUND_OFF
 morphogen.homogenization.core.VOIGT_NAMES
 morphogen.homogenization.core.boundary_condition(name)
+morphogen.homogenization.core.condensed(law, load, prescribed, round_off)
+morphogen.homogenization.core.law_errors(law, round_off)
+morphogen.homogenization.core.solver_round_off(laws, regularization=0.0, mesh=None, volume=1.0)
 morphogen.homogenization.core.superpose(problem, loading)
 morphogen.homogenization.coupled.COUPLINGS
 morphogen.homogenization.coupled.CoupledProblem(image, laws, layout, mat, *, eigen=None, stat=None, tol=1e-08, maxiter=None, pairs=False)
 morphogen.homogenization.coupled.CoupledProblem.eigen_flux(self)
+morphogen.homogenization.coupled.CoupledProblem.errors(self)
 morphogen.homogenization.coupled.CoupledProblem.iterations
 morphogen.homogenization.coupled.CoupledProblem.solve(self, gradient, *, temperature=0.0, fields=False)
 morphogen.homogenization.coupled.CoupledProblem.tensor(self)
@@ -2646,7 +2655,7 @@ morphogen.homogenization.coupled.laminate(laws, fractions, layout, eigen=None)
 morphogen.homogenization.coupled.layout_sizes(layout)
 morphogen.homogenization.coupled.poled_ceramic(e31, e33, e15)
 morphogen.homogenization.coupled.rotate_piezo(e, euler)
-morphogen.homogenization.coupled.split_law(law, coupling, *, temperature=300.0)
+morphogen.homogenization.coupled.split_law(law, coupling, *, temperature=300.0, round_off=0.0)
 morphogen.homogenization.critical_distance.CriticalDistance(length, method='point')
 morphogen.homogenization.critical_distance.CriticalDistance.along(self, field, start, direction, *, samples=32)
 morphogen.homogenization.critical_distance.CriticalDistance.reach
@@ -2972,7 +2981,7 @@ morphogen.homogenization.guaranteed.SIDES
 morphogen.homogenization.guaranteed.conductivity_bounds(conductivity, spacing=None, *, refine=1, tol=1e-08, maxiter=None, side='both')
 morphogen.homogenization.guaranteed.guaranteed_conductivity(sample, materials, *, factor=1, physics='thermal', shape=None, voxel_size=None, grains=None, orientations=None, refine=1, tol=1e-08, maxiter=None)
 morphogen.homogenization.guaranteed.inner_outer(phases, conductivities, factor, *, physics='thermal')
-morphogen.homogenization.harmonic.HarmonicResponse(kind, frequencies, tensors, iterations)
+morphogen.homogenization.harmonic.HarmonicResponse(kind, frequencies, tensors, iterations, round_off=0.0)
 morphogen.homogenization.harmonic.HarmonicResponse.absorption
 morphogen.homogenization.harmonic.HarmonicResponse.bulk
 morphogen.homogenization.harmonic.HarmonicResponse.conductivity
@@ -3362,7 +3371,7 @@ morphogen.homogenization.paths.PathResult.strength(self, component=None, upto=No
 morphogen.homogenization.paths.PathResult.texture(self, time=None)
 morphogen.homogenization.paths.PathResult.value(self, name, time=None)
 morphogen.homogenization.paths.PathResult.work(self, upto=None)
-morphogen.homogenization.periodic_element.EffectiveLaw(physics, plane, names, duals, factors, matrix, eigen, temperature=300.0, info=<factory>)
+morphogen.homogenization.periodic_element.EffectiveLaw(physics, plane, names, duals, factors, matrix, eigen, temperature=300.0, info=<factory>, round_off=0.0)
 morphogen.homogenization.periodic_element.EffectiveLaw.entries(self)
 morphogen.homogenization.periodic_element.EffectiveLaw.tensors(self)
 morphogen.homogenization.periodic_element.EffectiveLaw.to_dict(self)
@@ -3501,7 +3510,7 @@ morphogen.homogenization.poroelastic.poroelastic_tensors(sample, materials, bc='
 morphogen.homogenization.poroelastic.pressure_materials(materials)
 morphogen.homogenization.poroelastic.swelling_materials(materials)
 morphogen.homogenization.poroelastic.swelling_tensor(sample, materials, bc='periodic', **options)
-morphogen.homogenization.poroelastic.undrained(stiffness, biot, biot_modulus, porosity, fluid_bulk)
+morphogen.homogenization.poroelastic.undrained(stiffness, biot, biot_modulus, porosity, fluid_bulk, *, round_off=0.0)
 morphogen.homogenization.porous.CRITERIA
 morphogen.homogenization.porous.ELLIPTIC
 morphogen.homogenization.porous.GURSON
@@ -3544,15 +3553,18 @@ morphogen.homogenization.porous.state_width(n_kinematic=0)
 morphogen.homogenization.postprocess.NOTATION
 morphogen.homogenization.postprocess.PLANE_NOTATION
 morphogen.homogenization.postprocess.PLANE_ORDER
+morphogen.homogenization.postprocess.ROUND_OFF
 morphogen.homogenization.postprocess.VOIGT_ORDER
-morphogen.homogenization.postprocess.anisotropy(stiffness, *, round_off=2.220446049250313e-15)
-morphogen.homogenization.postprocess.borne_compliance(stiffness, *, round_off=2.220446049250313e-15)
-morphogen.homogenization.postprocess.compliance(stiffness, *, round_off=2.220446049250313e-15)
-morphogen.homogenization.postprocess.compliance_or_nan(stiffness, *, round_off=2.220446049250313e-15)
+morphogen.homogenization.postprocess.anisotropy(stiffness, *, round_off=0.0)
+morphogen.homogenization.postprocess.bears(law, stresses, *, round_off=0.0)
+morphogen.homogenization.postprocess.borne_compliance(law, *, round_off=0.0)
+morphogen.homogenization.postprocess.compliance(stiffness, *, round_off=0.0)
+morphogen.homogenization.postprocess.compliance_or_nan(stiffness, *, round_off=0.0)
 morphogen.homogenization.postprocess.cubic_log_anisotropy(stiffness, axes=None)
 morphogen.homogenization.postprocess.directional_modulus(stiffness, angles, *, plane=(0, 1), plane_strain=True)
 morphogen.homogenization.postprocess.effective_density(fractions, materials)
-morphogen.homogenization.postprocess.engineering_constants(stiffness, *, round_off=2.220446049250313e-15)
+morphogen.homogenization.postprocess.engineering_constants(stiffness, *, round_off=0.0)
+morphogen.homogenization.postprocess.free_strains(law, *, round_off=0.0)
 morphogen.homogenization.postprocess.log_anisotropy(stiffness)
 morphogen.homogenization.postprocess.matrix_entries(matrix, prefix)
 morphogen.homogenization.postprocess.normalized_values(values, fractions, materials)
@@ -3560,6 +3572,7 @@ morphogen.homogenization.postprocess.notation(stiffness)
 morphogen.homogenization.postprocess.solid_fraction(fractions, materials)
 morphogen.homogenization.postprocess.spatial_modulus(stiffness, directions)
 morphogen.homogenization.postprocess.sphere_directions(count=2000)
+morphogen.homogenization.postprocess.unit_strains(law, *, round_off=0.0)
 morphogen.homogenization.sn_curves.CHARACTERISTIC
 morphogen.homogenization.sn_curves.E739(intercept, slope, scatter, count, levels, replication, confidence, intercept_interval, slope_interval, linearity, limit, mean, squares)
 morphogen.homogenization.sn_curves.E739.band(self, stress)

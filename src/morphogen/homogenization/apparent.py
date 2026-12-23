@@ -60,6 +60,7 @@ from morphogen.homogenization.materials import TRANSPORT, Material, transport_ph
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.plane import PLANES, PlaneElasticProblem, PlaneThermalProblem
+from morphogen.homogenization.postprocess import bears
 from morphogen.homogenization.xfem import (
     LevelSetSample,
     NonlinearXFEMProblem,
@@ -350,11 +351,20 @@ def stiffness_tensor(problem) -> tuple[np.ndarray, list[Solution]]:
 
 def thermal_expansion(problem) -> tuple[np.ndarray, Solution]:
     """Apparent thermal expansion tensor (3 x 3): the macroscopic strain of a unit change
-    of temperature under zero macroscopic stress (``E = S : Sigma + A dT``)."""
+    of temperature under zero macroscopic stress (``E = S : Sigma + A dT``). NaN for the strains
+    that nothing holds: across layers that void separates, all of them without material."""
     if problem.bc == "mixed":
         raise ValueError("the thermal expansion is defined for kubc, periodic or subc")
     sol = problem.solve(Loading.stress(np.zeros(6), temperature=1.0))
-    return 0.5 * (sol.strain + sol.strain.T), sol
+    expansion = 0.5 * (sol.strain + sol.strain.T)
+    if problem.empty:
+        expansion[:] = np.nan
+    elif problem.has_voids:
+        borne = bears(problem.law(), np.eye(6), round_off=problem.errors())
+        for (i, j), held in zip(VOIGT, borne, strict=True):
+            if not held:
+                expansion[i, j] = expansion[j, i] = np.nan
+    return expansion, sol
 
 
 def conductivity_tensor(problem) -> tuple[np.ndarray, list[Solution]]:
