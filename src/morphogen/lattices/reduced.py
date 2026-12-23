@@ -42,6 +42,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import is_list
 from morphogen.lattices.analysis import (
     BeamModel,
     material_values,
@@ -237,10 +238,7 @@ class UnitCell:
         factor: float = PENALTY_FACTOR,
         fraction: float = END_FRACTION,
     ):
-        families = tuple(
-            family_spec(f)
-            for f in (families if isinstance(families, (list, tuple)) else [families])
-        )
+        families = tuple(family_spec(f) for f in (families if is_list(families) else [families]))
         if joints not in JOINTS:
             raise ValueError(f"joints: one of {', '.join(JOINTS)}")
         s = lattice_structure((1, 1, 1), 1.0, families, 0.05)

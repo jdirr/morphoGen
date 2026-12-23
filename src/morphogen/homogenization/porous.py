@@ -148,7 +148,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen._jit import njit
-from morphogen._utils import as_number, as_numbers, check_keys
+from morphogen._utils import as_number, as_numbers, check_keys, is_list
 from morphogen.homogenization.tensors import symmetrize
 
 #: Criteria of the porous potentials
@@ -207,7 +207,7 @@ def _table(value, name: str) -> tuple[tuple[float, float], ...]:
     piecewise linear function, extrapolated linearly), at most :data:`MAX_TABLE`."""
     if value is None:
         return ()
-    if not isinstance(value, (list, tuple)) and np.ndim(value) == 0:
+    if not is_list(value):
         return ((0.0, as_number(value, name)),)
     pairs = [tuple(np.ravel(as_numbers(item, name)).tolist()) for item in value]
     if not 1 <= len(pairs) <= MAX_TABLE or any(len(p) != 2 for p in pairs):
@@ -322,7 +322,8 @@ class PorousPlasticity:
             object.__setattr__(self, "q1", q1)
             object.__setattr__(self, "q2", q2)
             object.__setattr__(self, "q3", q3)
-            effective = _table(self.effective or None, "gurson.effective")
+            effective = tuple(self.effective) if is_list(self.effective) else self.effective
+            effective = _table(effective or None, "gurson.effective")
             if self.fc is not None or self.fF is not None:
                 if effective:
                     raise ValueError("gurson: give the effective porosity or fc and fF, not both")

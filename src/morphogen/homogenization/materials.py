@@ -45,6 +45,7 @@ from morphogen._utils import (
     as_name,
     as_number,
     as_numbers,
+    as_phase,
     as_tensor,
     check_keys,
     check_positive,
@@ -1177,15 +1178,13 @@ def materials_from_config(spec, *, units=None, library=None) -> dict[int, Materi
                          else f"materials: {exc}") from None  # fmt: skip
     out = {}
     for key in phases:
-        try:
-            int(key)
-        except (TypeError, ValueError):
+        if as_phase(key) is None:
             raise ValueError(
                 f"materials: phase keys must be integers (or units, libraries), got {key!r}"
-            ) from None
+            )
     lib.check_units(phases, units is not None or "units" in options)
     for key, value in phases.items():
-        phase = int(key)
+        phase = as_phase(key)
         try:
             out[phase] = Material.from_config(value, units=chosen, library=found)
         except (TypeError, ValueError) as exc:

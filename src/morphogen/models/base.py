@@ -16,7 +16,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
-from morphogen._utils import as_number, as_switch, is_number, to_jsonable
+from morphogen._utils import as_number, as_switch, is_list, is_number, to_jsonable, with_lists
 from morphogen._version import __version__
 from morphogen.distributions import Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
@@ -87,15 +87,15 @@ def _convert(kind: str, value: Any, name: str):
     if value is None:
         return None
     if kind == "models":
-        if not isinstance(value, (list, tuple)):
+        if not is_list(value):
             raise ValueError(f"{name}: expected a list of models")
         return tuple(_nested(v, f"{name}[{k}]") for k, v in enumerate(value))
     if kind == "json":  # nested lists of numbers or strings, kept as tuples
 
         def frozen(v):
-            return tuple(frozen(x) for x in v) if isinstance(v, (list, tuple)) else v
+            return tuple(frozen(x) for x in v) if isinstance(v, list) else v
 
-        return frozen(value)
+        return frozen(with_lists(value)) if is_list(value) else value
     if kind == "model":
         return _nested(value, name)
     if kind == "distributions":

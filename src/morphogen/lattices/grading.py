@@ -155,7 +155,7 @@ def gradients_of(specs) -> tuple[Gradient, ...]:
         return ()
     if isinstance(specs, (Gradient, dict)):
         specs = [specs]
-    if not isinstance(specs, (list, tuple)):
+    if not is_list(specs):
         raise ValueError(f"gradients: a gradient, or a list of them, got {specs!r}")
     return tuple(Gradient.from_config(s) for s in specs)
 

@@ -50,7 +50,7 @@ import scipy.sparse.linalg as spla
 from scipy.sparse.csgraph import connected_components
 
 from morphogen._sparse import spd_lu
-from morphogen._utils import as_name, as_number, check_keys, check_positive
+from morphogen._utils import as_name, as_number, check_keys, check_positive, is_list
 from morphogen.lattices.conditions import loads_of
 from morphogen.lattices.joints import (
     END_FRACTION,
@@ -111,7 +111,7 @@ def strut_materials(indices, materials=(), material=None, units=None):
     else the ``materials`` of the structure, else :data:`DEFAULT_MATERIAL`."""
     indices = np.asarray(indices, dtype=np.int64)
     if material is not None:
-        table = material if isinstance(material, (list, tuple)) else [material]
+        table = list(material) if is_list(material) else [material]
     elif materials:
         table = list(materials)
     else:

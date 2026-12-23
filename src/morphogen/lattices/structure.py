@@ -904,9 +904,7 @@ def lattice_structure(
     n = as_triplet(cells, "cells", positive=True, integer=True)
     a = as_triplet(cell_size, "cell_size", positive=True)
     o = np.asarray(as_triplet(origin, "origin"), dtype=float)
-    fams = tuple(
-        family_spec(f) for f in (families if isinstance(families, (list, tuple)) else [families])
-    )
+    fams = tuple(family_spec(f) for f in (families if is_list(families) else [families]))
     if not fams:
         raise ValueError("families: at least one")
     grads = gradients_of(gradients)

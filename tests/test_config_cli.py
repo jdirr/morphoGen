@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -25,7 +26,7 @@ from scipy.spatial import cKDTree
 
 import morphogen as mg
 from morphogen import cli, io, pipeline
-from morphogen._utils import read_yaml, write_yaml
+from morphogen._utils import read_yaml, with_lists, write_yaml
 from morphogen.cli.catalog import read_templates
 from morphogen.config import FILE_KINDS, ConfigError, file_kind, load_config, read_config_file
 from morphogen.laser import load_laser_config
@@ -368,8 +369,22 @@ def test_names_that_look_like_numbers(tmp_path):
     assert list(read_yaml("compare: {1.1: {}, 1.10: {}}")["compare"]) == ["1.1", "1.10"]
     materials = read_yaml("{base: &b {0: 1.4310}, materials: {<<: *b, 1: 7075, units: MPa}}")
     assert materials["materials"] == {0: "1.4310", 1: "7075", "units": "MPa"}
-    held = {"aliases": ["1.4310"], "ntfa": {"save": "1.10", "modes": 2}}
-    assert read_yaml("{aliases: [1.4310], ntfa: {save: 1.10, modes: 2}}") == held
+    held = {"aliases": ["1.4310"], "ntfa": {"save": "1.10", "modes": 2, "training": {"1.0": 1}}}
+    given = "{aliases: [1.4310], ntfa: {save: 1.10, modes: 2, training: {1.0: 1}}}"
+    assert read_yaml(given) == held
+    # a word that names a material or a source in one mapping, a number elsewhere
+    assert read_yaml("{architecture: {solid: 1.4310}, unidirectional: {fibre: 7075, matrix: 1.10}, "
+                     "printability: {solid: 1}, where: {names: [007, 2026]}, sources: [1.10], "
+                     "lattice: {matrix: 1.5}}") == {
+        "architecture": {"solid": "1.4310"}, "unidirectional": {"fibre": "7075", "matrix": "1.10"},
+        "printability": {"solid": 1}, "where": {"names": ["007", "2026"]}, "sources": ["1.10"],
+        "lattice": {"matrix": 1.5}}  # fmt: skip
+    # the phases, however their numbers are written
+    for zero, one in (("0.0", "1.0"), ("0.", "1."), ("0x0", "0x1"), ("00", "01"), ("'0'", "1e0")):
+        text = (config % "out").replace("{0: {", f"{{{zero}: {{").replace(" 1: {", f" {one}: {{")
+        (tmp_path / "run.yaml").write_text(text)
+        materials = load_config(tmp_path / "run.yaml").homogenization.materials
+        assert {k: m.young for k, m in materials.items()} == {0: 70e9, 1: 1e9}, (zero, one)
     # a date and a path given from Python, or by TOML
     day, model = datetime.date(2026, 12, 23), {"type": "boolean_spheres", "radius": 1.0,
                                                "volume_fraction": 0.2}  # fmt: skip
@@ -411,6 +426,32 @@ def test_a_number_written_otherwise(kind, folder):
                 read = _read(load(_with(data, place, value + 0.7), base_dir=folder))
                 assert read != right[1], f"{where}: {value + 0.7} is cut"
     assert count > 15
+
+
+@pytest.mark.parametrize("kind", LOADERS)
+def test_a_list_given_from_python(kind, folder):
+    """Every list of every template given as a tuple and as an array of NumPy: what is read is that
+    of the file. Some sections refused the one or the other, or stopped at the truth of an array."""
+    load, count, right = LOADERS[kind][0], 0, (None, None)
+    for name, data, place in _each(kind):
+        value = _at(data, place)
+        if not isinstance(value, list) or not value:
+            continue
+        if right[0] != name:
+            right = name, _read(load(data, base_dir=folder))
+        forms = [tuple(value)]
+        with contextlib.suppress(ValueError):  # (lists of several lengths)
+            if np.array(value).tolist() == value:
+                forms.append(np.array(value))
+        for given in forms:
+            where = f"{name}: {'.'.join(map(str, place))} = {given!r}"
+            try:
+                read = _read(load(_with(data, place, given), base_dir=folder))
+            except ConfigError as exc:
+                pytest.fail(f"{where}: {exc}")
+            assert read == right[1] or any(place[: len(p)] == p for p in MADE_AGAIN), where
+            count += 1
+    assert count > 9
 
 
 @pytest.mark.filterwarnings("ignore::RuntimeWarning")
@@ -560,6 +601,20 @@ def test_a_key_left_empty_is_not_given(kind, folder):
     assert same > 10 and meant == {place for place in MEAN_SOMETHING if place[0] == kind}
 
 
+def test_a_key_left_empty_beside_the_laws_of_the_interfaces(folder):
+    """``laws``, by pair of phases, takes no law beside it: a key left empty there is none."""
+    load, _ = LOADERS["model"]
+    data = next(data for name, data, _ in _each("model") if name == "homogenization_debonding")
+    interfaces = {"laws": {"0-1": {"normal_strength": 30.0, "mode_I": 0.05}}}
+    place = ("homogenization", "nonlinear", "interfaces")
+    alone = load(_with(data, place, interfaces), base_dir=folder).homogenization.nonlinear
+    for key in ("normal_strength", "mode_I", "friction", "viscosity", "faces"):
+        given = load(_with(data, place, {**interfaces, key: None}), base_dir=folder)
+        assert given.homogenization.nonlinear == alone, key
+    with pytest.raises(ConfigError, match="'laws', a mapping of pairs of phases"):
+        load(_with(data, place, {**interfaces, "mode_I": 0.1}), base_dir=folder)
+
+
 #: A value that a file cannot have at a place of a template, and what its message holds
 MESSAGES = (
     ("laser_bending", "laser_sheet.material", 5,
@@ -672,6 +727,8 @@ MESSAGES = (
      "structure.conditions[0] (fixed_1): selection.faces: expected an integer, got True"),
     ("structure_gyroid_beam", "structure.conditions.0", {"type": "fixed", "plane": {"w": "min"}},
      "structure.conditions[0] (fixed_1): axis: x, y or z (or 0, 1, 2), got 'w'"),
+    ("structure_gyroid_beam", "structure.conditions.1.value", None,
+     "structure.conditions[1] (load): force: its value"),
     ("boolean_spheres", "mesh", {"size": 1.0, "sharp_edges": "no"},
      "mesh.sharp_edges: true or false, got 'no'"),
     ("lattice_beam", "threads", "many", "threads: expected a positive integer, got 'many'"),
@@ -711,11 +768,21 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
     for solid in (1, np.array(1), [1], np.array([1])):
         data["printability"] = {"solid": solid}
         assert load_config(data).printability["solid"] == [1]
-    sizes = {"domain": {"size": np.float32(8.0)}, "voxels": {"shape": np.int64(8)}}
-    read = load_config({**data, **sizes})
-    assert (tuple(read.domain.lengths), read.voxels.shape) == ((8.0, 8.0, 8.0), 8)
+    for number in (np.float32, Decimal, Fraction):
+        model = {**data["model"], "radius": number(0.5)}
+        sizes = {"domain": {"size": number(8.0)}, "voxels": {"shape": np.int64(8)}}
+        read = load_config({**data, **sizes, "model": model})
+        assert (tuple(read.domain.lengths), read.voxels.shape) == ((8.0, 8.0, 8.0), 8)
+        assert read.model.to_config()["radius"] == 0.5
     for seed in (2**53 + 1, str(2**53 + 1), np.int64(2**53 + 1)):  # (no float holds it)
         assert load_config({**data, "seed": seed}).seed == 2**53 + 1
+    # the lists of any other sort, once at the entrance; what else is given stays as it is
+    names = ["volume_fraction", "connectivity"]
+    for given in ({*names}, frozenset(names), dict.fromkeys(names).keys(), iter(names)):
+        assert sorted(load_config({**data, "analysis": given}).analysis) == sorted(names)
+    path, held = Path("a.npz"), object()
+    assert with_lists({np.int64(1): (range(2), {3, 1}, path), "b": [np.float32(0.5), held]}) == {
+        1: [[0, 1], [1, 3], path], "b": [0.5, held]}  # fmt: skip
 
 
 def _without_false(value):

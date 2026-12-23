@@ -313,6 +313,7 @@ def _interfaces(name: str, value) -> dict:
     if not isinstance(value, dict):
         raise ConfigError(f"{name}: a mapping of the law of the interfaces and its options")
     _check_keys(name, value, set(INTERFACE_OPTIONS), set())
+    value = _values(value)
     if "laws" in value:
         foreign = sorted(set(value) - {"laws", *_CELL_OPTIONS})
         laws = value["laws"]

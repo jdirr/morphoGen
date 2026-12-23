@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import contextlib
 import datetime
+import decimal
+import fractions
 import functools
 import inspect
 import math
 import numbers
 import os
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, KeysView, Mapping, ValuesView
 from pathlib import Path
 
 import numpy as np
@@ -50,6 +52,35 @@ def is_list(value) -> bool:
     if isinstance(value, np.ndarray):
         return value.ndim > 0
     return isinstance(value, Iterable) and not isinstance(value, (str, bytes, Mapping))
+
+
+def in_order(values) -> list:
+    """The values of a set in their order (that of their texts, for want of one between them)."""
+    try:
+        return sorted(values)
+    except TypeError:
+        return sorted(values, key=str)
+
+
+def with_lists(value):
+    """What is given from Python as a file would give it: the lists of any sort (a tuple, an array,
+    a range, a set in its order, an iterator), with what they hold and what the mappings hold, as
+    lists; the numbers of NumPy, a decimal or a fraction as those of Python. Anything else stays as
+    it is."""
+    if isinstance(value, Mapping):
+        return {with_lists(k) if isinstance(k, np.generic) else k: with_lists(v)
+                for k, v in value.items()}  # fmt: skip
+    if isinstance(value, (decimal.Decimal, fractions.Fraction)):
+        return float(value)
+    if isinstance(value, (np.ndarray, np.generic)):
+        value = value.tolist()
+    elif isinstance(value, (set, frozenset)):
+        value = in_order(value)
+    elif isinstance(value, (tuple, range, Iterator, KeysView, ValuesView)):
+        value = list(value)
+    if isinstance(value, list):
+        return [v if type(v) in (int, float, str) else with_lists(v) for v in value]
+    return value
 
 
 def as_number(value, name: str) -> float:
@@ -94,6 +125,17 @@ def as_name(value) -> str | None:
     """The text of a name, also of one that YAML reads as a number (``7162e57``); None if
     ``value`` is no name."""
     return str(value) if isinstance(value, (str, WrittenNumber)) else None
+
+
+def as_phase(key) -> int | None:
+    """The number of a phase that a key gives: a whole number, a text of one (``"1"``, ``1.0``,
+    ``0x1``); None if it is none."""
+    if isinstance(key, str):
+        for read in (int, lambda text: int(text, 0)):
+            with contextlib.suppress(ValueError):
+                return read(key)
+    number = _number(key)
+    return int(number) if number.is_integer() else None
 
 
 def ending_in(path, suffix: str) -> Path:
@@ -202,12 +244,16 @@ class WrittenNumber(float):
 #: The keys of a file whose value is a name, that of a file, of a material or of a loading path
 #: included, or several
 NAMING = frozenset(("alias", "aliases", "database", "directory", "file", "files", "libraries",
-                    "library", "material", "name", "output", "path", "sample", "save_data",
-                    "title"))  # fmt: skip
+                    "library", "material", "name", "names", "output", "path", "sample",
+                    "save_data", "sources", "title"))  # fmt: skip
 
 #: The keys of a file whose value is a mapping by names; ``materials`` is one by names or by
 #: phases (whole numbers), and what it gives to them may be a name too
-NAMED = frozenset(("compare", "loadings", "materials", "paths"))
+NAMED = frozenset(("compare", "loadings", "materials", "paths", "sources"))
+
+#: What names something in the mapping of one key only, the word being a number elsewhere
+NAMING_IN = {"architecture": ("solid",), "ntfa": ("save", "training"),
+             "unidirectional": ("fibre", "matrix")}  # fmt: skip
 
 
 @functools.lru_cache(maxsize=1)
@@ -215,14 +261,15 @@ def _yaml_classes() -> tuple[type, type]:
     """The loader and the dumper of PyYAML, which knows the numbers of YAML 1.1, with those of
     YAML 1.2: an exponent needs neither a point nor a sign (``2e-2``, ``70e9``, ``1.5e6``). Such
     a number keeps its text, and is that text as the key of a mapping. What names something
-    (under one of :data:`NAMING`, a key of one of :data:`NAMED`, the material of a phase, the file
-    of ``ntfa.save``) is its text, whatever it looks like: a number (``1.10``, ``007``), a date
+    (under one of :data:`NAMING` or :data:`NAMING_IN`, a key of one of :data:`NAMED`, the material
+    of a phase) is its text, whatever it looks like: a number (``1.10``, ``007``), a date
     (``2026-12-23``), a time (``12:30``)."""
     import yaml
 
     number, of_yaml = "!number", "tag:yaml.org,2002:"
     others = {number, *(of_yaml + kind for kind in ("int", "float", "timestamp"))}
     written = re.compile(r"[-+]?(?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)[eE][-+]?[0-9]+$")
+    phase = re.compile(r"(?:0|[1-9][0-9]*)$")
 
     def text(node):
         # (a new node: that of an anchor stands for a number too, where another key refers to it)
@@ -230,32 +277,39 @@ def _yaml_classes() -> tuple[type, type]:
             return node
         return yaml.ScalarNode(of_yaml + "str", node.value, node.start_mark, node.end_mark)
 
+    def holding(node, held):
+        return type(node)(node.tag, held, node.start_mark, node.end_mark, node.flow_style)
+
     class Loader(yaml.SafeLoader):
         def flatten_mapping(self, node):
             super().flatten_mapping(node)
             node.value = [(text(key) if key.tag == number else key, self._names(key.value, value))
                           for key, value in node.value]  # fmt: skip
 
+        def _texts(self, node):
+            """A name, the names of a list or the keys of a mapping by names, as texts."""
+            if isinstance(node, yaml.ScalarNode):
+                return text(node)
+            if isinstance(node, yaml.SequenceNode):
+                return holding(node, [text(v) for v in node.value])
+            self.flatten_mapping(node)
+            return holding(node, [(text(k), v) for k, v in node.value])
+
         def _names(self, key, node):
             """The value of a key, with the names that it holds as texts."""
-            held = node.value
-            if isinstance(node, yaml.MappingNode) and key in (*NAMED, "ntfa"):
-                self.flatten_mapping(node)
-                if key == "ntfa":
-                    held = [(k, text(v) if k.value == "save" else v) for k, v in node.value]
-                elif key == "materials":
-                    held = [(k if str(k.value).isdigit() else text(k), text(v))
-                            for k, v in node.value]  # fmt: skip
-                else:
-                    held = [(text(k), v) for k, v in node.value]
-            elif isinstance(key, str) and key in NAMING:
-                if isinstance(node, yaml.ScalarNode):
-                    return text(node)
-                if isinstance(node, yaml.SequenceNode):
-                    held = [text(v) for v in node.value]
-            if held is node.value:
+            if not isinstance(key, str):
                 return node
-            return type(node)(node.tag, held, node.start_mark, node.end_mark, node.flow_style)
+            if not isinstance(node, yaml.MappingNode):
+                return self._texts(node) if key in NAMING else node
+            if key in NAMING_IN:
+                self.flatten_mapping(node)
+                return holding(node, [(k, self._texts(v) if k.value in NAMING_IN[key] else v)
+                                      for k, v in node.value])  # fmt: skip
+            if key == "materials":  # (a phase stays a number)
+                self.flatten_mapping(node)
+                return holding(node, [(k if phase.match(str(k.value)) else text(k), text(v))
+                                      for k, v in node.value])  # fmt: skip
+            return self._texts(node) if key in NAMED else node
 
     class Dumper(yaml.SafeDumper):
         pass
@@ -324,7 +378,7 @@ def read_numbers(where: str, values: dict, function, *others: str, limits=()) ->
             out[name] = read(value, at)
             continue
         number = as_number(value, at)
-        if isinstance(value, (str, WrittenNumber)):  # (a number stays as it is given)
+        if isinstance(value, WrittenNumber) or not is_number(value):  # (a number stays as given)
             out[name] = number
     return out
 

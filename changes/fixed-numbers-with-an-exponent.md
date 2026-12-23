@@ -11,4 +11,5 @@ loading path `1e-2`, an output `7162e57`, a folder `1e-3`, a material or its lib
 `morphogen learn`, in the records of a run (`run.json`, the database) as in the names of its files;
 so do a version, a number or a date that name a run, a file, a material or a variant (`1.10`, whose
 files were those of `1.1`, `007`, `2026-12-23`), a name that is a key too: `1.1` and `1.10` under
-`compare:` were one variant of a laser sheet.
+`compare:` were one variant of a laser sheet. The phases of `materials` stay numbers, however they are
+written (`1`, `1.0`, `0x1`).

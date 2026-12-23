@@ -580,7 +580,7 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
         for k, spec in cfg.materials.items():
             if "architecture" in spec:
                 say(f"homogenizing the architecture of {k}")
-            materials[int(k) if str(k).isdigit() else k] = structure_material(spec)
+            materials[str(k)] = structure_material(spec)  # (by name first, then by index)
     files: dict = {}
     summary = {"morphogen": __version__, "part": body.summary(), "mesh": mesh.summary()}
     heat = None

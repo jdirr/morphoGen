@@ -115,7 +115,7 @@ class Selection:
         list of numbers is a list of faces)."""
         if isinstance(spec, Selection):
             return spec
-        faces = spec if isinstance(spec, (list, tuple)) else [spec]
+        faces = list(spec) if is_list(spec) else [spec]
         if all(isinstance(v, (int, np.integer)) for v in faces):
             return cls(faces=tuple(as_integer(v, "selection") for v in faces))
         if not isinstance(spec, dict):
@@ -297,6 +297,8 @@ class Condition:
             raise ValueError("components: among x, y and z")
         object.__setattr__(self, "components", comps)
         value = self.value
+        if value is None and self.kind != "fixed":
+            raise ValueError(f"{self.kind}: its value")
         if self.kind == "fixed":
             object.__setattr__(self, "value", None)
         elif self.kind == "displacement":

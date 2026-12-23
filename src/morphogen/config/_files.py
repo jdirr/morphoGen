@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from morphogen._utils import read_yaml
+from morphogen._utils import read_yaml, with_lists
 from morphogen.config._checks import ConfigError
 from morphogen.models.base import get_model
 
@@ -81,14 +81,14 @@ def read_config_file(path) -> dict:
 
 def _read_source(source, base_dir, kind: str) -> tuple[dict, Path]:
     """The mapping of a configuration of a kind of :data:`FILE_KINDS`, given as a file or as
-    a mapping, and the folder of its relative paths: ``base_dir``, or by default that of the
-    file (the current one for a mapping)."""
+    a mapping (its lists of any sort as those of a file), and the folder of its relative paths:
+    ``base_dir``, or by default that of the file (the current one for a mapping)."""
     if isinstance(source, (str, Path)):
         if Path(source).suffix.lower() not in SUFFIXES:
             raise ConfigError(f"{source}: configuration files must be .yaml, .yml, .json or .toml")
         data, base = read_config_file(source), Path(source).parent
     else:
-        data, base = dict(source), Path.cwd()
+        data, base = with_lists(dict(source)), Path.cwd()
     _check_kind(data, kind)
     return data, base if base_dir is None else Path(base_dir)
 

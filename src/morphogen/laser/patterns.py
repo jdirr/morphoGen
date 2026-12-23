@@ -48,7 +48,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import as_numbers, check_keys, keyword_names, read_numbers
+from morphogen._utils import as_numbers, check_keys, is_list, keyword_names, read_numbers
 from morphogen.laser.heat import Beam
 
 
@@ -779,7 +779,7 @@ def check_pattern(pattern: dict) -> dict:
     out = read_numbers(where, pattern, make_pattern)  # (its rotation)
     if kind == "polylines":
         tracks = out.get("tracks")
-        if not isinstance(tracks, (list, tuple, np.ndarray)):
+        if not is_list(tracks):
             raise ValueError(f"{where}.tracks: a list of tracks, each the list of its points")
         out["tracks"] = [_pairs(track, f"{where}.tracks") for track in tracks]
         if any(np.size(track) < 4 for track in out["tracks"]):

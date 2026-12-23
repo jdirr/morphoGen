@@ -7,6 +7,7 @@ the exports; the configuration files and the parts filled with an architecture."
 
 import json
 import math
+import re
 
 import numpy as np
 import pytest
@@ -404,6 +405,51 @@ def test_template_run_from_the_command_line(tmp_path, capsys):
     assert (tmp_path / "out" / "filled.stl").is_file()
     assert cli.main(["structure", str(path)]) == 0
     assert "safety factor" in capsys.readouterr().out
+
+
+def _two_solids(path, names) -> None:
+    """The STEP file of two boxes side by side, of 2 and 1 mm, with the names of their products."""
+    gmsh.initialize(readConfigFiles=False, interruptible=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.add("two")
+        gmsh.model.occ.addBox(0, 0, 0, 2, 1, 1)
+        gmsh.model.occ.addBox(2, 0, 0, 1, 1, 1)
+        gmsh.model.occ.synchronize()
+        gmsh.option.setString("Geometry.OCCTargetUnit", "MM")
+        gmsh.write(str(path))
+    finally:
+        gmsh.finalize()
+    text = path.read_text(encoding="latin-1")
+    product = r"PRODUCT\('Open CASCADE STEP translator [\d.]+ \d+\.\d+',\s*'[^']*'"  # (2.1, 2.2)
+    for name in names:
+        text = re.sub(product, f"PRODUCT('{name}','{name}'", text, count=1)
+    path.write_text(text, encoding="latin-1")
+
+
+@pytest.mark.parametrize(
+    "names", [("left", "right"), ("1", "0"), ("2026", "2027"), ("1.10", "007")]
+)
+def test_each_solid_has_the_material_of_its_name(names, tmp_path):
+    """A name written like a number is that name: the solids named 1 and 0 took the materials of
+    each other, by their numbers in the file, and those named by a year found none."""
+    from morphogen.structures.run import load_structure_config, run_structure
+
+    _two_solids(tmp_path / "part.step", names)
+    young = dict(zip(names, (1000.0, 9000.0), strict=True))
+    (tmp_path / "part.yaml").write_text(
+        "structure:\n  part: part.step\n  mesh: {size: 0.7}\n  materials:\n"
+        + "".join(f"    {n}: {{young: {e}, poisson: 0.3}}\n" for n, e in young.items())
+        + "  conditions:\n"
+        "    - {type: fixed, where: {plane: {x: min}}}\n"
+        "    - {type: force, where: {plane: {x: max}}, value: [1, 0, 0]}\n"
+        "outputs: {directory: out, fields: false}\n",
+        encoding="utf-8",
+    )
+    run_structure(load_structure_config(tmp_path / "part.yaml"))
+    data = json.loads((tmp_path / "out" / "structure.json").read_text(encoding="utf-8"))
+    given = [m["engineering"]["E1"] for m in data["materials"]]
+    assert given == pytest.approx([1000.0, 9000.0])  # (that of 2 mm first)
 
 
 def test_fill_fraction_against_its_target(steps):
