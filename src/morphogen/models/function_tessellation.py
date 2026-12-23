@@ -155,10 +155,13 @@ class InfluenceTessellation(Microstructure):
 
     def _nearest_bound(self, grid: Grid, centers) -> float:
         """A bound of the Euclidean distance from any voxel of the grid to its nearest germ
-        (from a grid of at most 48 points a side, plus half the diagonal of its cells)."""
+        (from a grid of at most 48 points a side, plus half the diagonal of its cells, along the
+        axes that it has fewer points on)."""
         coarse = Grid(grid.domain, tuple(min(int(n), 48) for n in grid.shape))
         pts = coarse.center_points()
-        margin = 0.5 * float(np.linalg.norm(coarse.spacing))
+        fewer = np.less(coarse.shape, grid.shape)
+        margin = 0.5 * float(np.linalg.norm(coarse.spacing[fewer]))
+        margin += 1e-9 * float(np.max(self.domain.lengths))
         if self.domain.periodic:
             lengths = np.asarray(self.domain.lengths, dtype=float)
             tree = cKDTree(np.mod(centers - self.domain.lower, lengths), boxsize=lengths)
@@ -278,7 +281,10 @@ class InfluenceTessellation(Microstructure):
                            grid: Grid | None = None) -> np.ndarray:  # fmt: skip
         """The Euclidean distance from each voxel to the boundary of its class (Voronoi and
         Laguerre cells of the Euclidean metric: convex), at most twice the erosion."""
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        return self._distances(self.grid(shape, voxel_size=voxel_size, grid=grid)).copy()
+
+    def _distances(self, grid: Grid) -> np.ndarray:
+        """The distances of :meth:`boundary_distances`, kept for the last grid."""
         key, cached = grid_key(grid), getattr(self, "_distance_cache", None)
         if cached is not None and cached[0] == key:
             return cached[1]
@@ -310,7 +316,7 @@ class InfluenceTessellation(Microstructure):
         if self.reach is not None:
             out |= best[-1] > self.reach
         if self.erosion is not None:
-            out |= self.boundary_distances(grid=grid) < self.erosion
+            out |= self._distances(grid) < self.erosion
         return out
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
@@ -334,14 +340,22 @@ class InfluenceTessellation(Microstructure):
         return self._phase_image(best, label, grid)
 
     def implicit_phases(self) -> list[int]:
+        """Those of the cells, and of the points of none; in a box without a germ, 0 alone, or
+        that of the points beyond the reach."""
+        if not self.n_cells:
+            return [0 if self.reach is None else self.boundary_phase]
         phases = set(range(self.n_phases)) & set(np.unique(self.cell_phases).tolist())
         if self.has_boundary:
             phases.add(self.boundary_phase)
-        return sorted(phases) if phases else [0]
+        return sorted(phases)
 
     def _cell_size(self) -> float:
-        """The edge of a cube of the mean volume of a cell."""
-        return (self.domain.volume / max(self.n_cells, 1)) ** (1.0 / 3.0)
+        """The edge of a cube of the mean volume of a cell, in the box of the germs (those of a
+        window stand around it too); in a box thinner than its cells, the edge of a square of
+        their mean area, or their mean length in one long along an axis alone."""
+        box = np.sort(np.maximum(self.domain.lengths, np.ptp(self.centers, axis=0)))[::-1]
+        sizes = [float(np.prod(box[:d]) / self.n_cells) ** (1.0 / d) for d in (1, 2, 3)]
+        return next(sizes[k] for k in (2, 1, 0) if k == 0 or box[k] >= sizes[k])
 
     def _scale(self) -> float:
         laguerre = self.growth == "laguerre"  # (a difference of squared distances)
@@ -352,18 +366,18 @@ class InfluenceTessellation(Microstructure):
         """Half the least value of the germs of the phase minus that of the others (negative
         in its cells, zero on their boundaries), and with a reach, ``reach - Z`` for the points
         not reached (a phase of their own, or merged into that of some cells); exact within the
-        band of the grid (four voxels, or the mean size of a cell where that is less), at least
-        that beyond."""
+        band of the grid (four voxels, or twice the mean size of a cell where that is less),
+        clipped to it beyond."""
         phase = int(phase)
         phases = self.implicit_phases()
         if phase not in phases:
             raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        if not self.n_cells:  # (no germ in the box: all of it is phase 0)
+        if not self.n_cells:  # (no germ in the box: all of it is one phase)
             data = np.full(grid.shape, -band_of(grid), dtype=np.float32)
             return VoxelImage.from_grid(data, grid, name="level_set",
                                         metadata=self.image_metadata())  # fmt: skip
-        band = min(band_of(grid), self._cell_size())  # (voxels larger than the cells)
+        band = min(band_of(grid), 2.0 * self._cell_size())  # (voxels larger than the cells)
         best, _ = self._evaluate(grid, band / self._scale())
         inf = np.full(grid.shape, np.inf)
         data = inf
@@ -378,12 +392,12 @@ class InfluenceTessellation(Microstructure):
             data = np.minimum(data, self.reach - best[-1])
         data = data * self._scale()
         if self.erosion is not None:  # lengths: the distance to the boundary of the class
-            dist = self.boundary_distances(grid=grid)
+            dist = self._distances(grid)
             if phase < self.n_phases:
                 data = np.maximum(data, self.erosion - dist)
             if phase == self.boundary_phase:
                 data = np.minimum(data, dist - self.erosion)
-        data = np.nan_to_num(data, nan=1e3, posinf=1e3, neginf=-1e3)
+        data = np.clip(np.nan_to_num(data, nan=band), -band, band)
         return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
                                     metadata=self.image_metadata())  # fmt: skip
 

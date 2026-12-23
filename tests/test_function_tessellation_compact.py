@@ -95,6 +95,8 @@ def test_the_distance_to_the_boundary_of_a_cell():
         micro = model.generate(mg.Domain.cube(16.0, periodic=True), seed=2)
         grid = micro.grid((24, 24, 24))
         dist = micro.boundary_distances(grid=grid).reshape(-1)
+        micro.boundary_distances(grid=grid)[:] = 0.0  # (an array of its own at each call)
+        assert np.array_equal(micro.boundary_distances(grid=grid).reshape(-1), dist)
         _, label = micro._evaluate(grid)
         pts = grid.center_points().reshape(-1, 3)
         c, w = micro.centers, micro.weights

@@ -7,11 +7,13 @@ import math
 
 import numpy as np
 import pytest
+from scipy.spatial import cKDTree
 
 import morphogen as mg
 from morphogen.models.function_tessellation import FunctionTessellation, modulation_moments
 from morphogen.models.random_functions import _ball_lens
 from morphogen.models.tessellation import Tessellation, Voronoi
+from morphogen.viz.sections import section, volume_grid
 
 UNIFORM = {"type": "uniform", "low": 0.2, "high": 1.0}
 
@@ -76,7 +78,7 @@ def test_cells_and_functions_are_those_of_every_germ_and_image(params):
     label = np.where(least > reach, micro.n_cells, owner[z.argmin(axis=0)])
     assert np.array_equal(micro.labels(grid=grid).data.reshape(-1), label)
     assert np.allclose(micro.function_values(grid=grid).data.reshape(-1), least, atol=1e-5)
-    band = min(4.0 * float(grid.spacing.max()), micro._cell_size())
+    band = min(4.0 * float(grid.spacing.max()), 2.0 * micro._cell_size())
     for phase in range(3):
         mine = micro.cell_phases[owner] == phase
         own = z[mine].min(axis=0)
@@ -90,9 +92,9 @@ def test_cells_and_functions_are_those_of_every_germ_and_image(params):
 
 @pytest.mark.parametrize("growth", [{}, {"growth": "laguerre", "radius": 0.5}])
 def test_voxels_larger_than_the_cells(growth, monkeypatch):
-    """The functions on voxels much longer than wide are exact as far as the mean size of a cell
-    from the interfaces, and no farther: every germ of the box and its images counted for each
-    voxel within four of their lengths."""
+    """The functions on voxels much longer than wide are exact as far as twice the mean size of a
+    cell from the interfaces, and no farther: every germ of the box and its images counted for
+    each voxel within four of their lengths."""
     model = FunctionTessellation(n_cells=200, phase_fractions=(0.6, 0.4), **growth)
     micro = model.generate(mg.Domain.cube(8.0), seed=2)
     grid, size = micro.grid(shape=(32, 32, 3)), (512.0 / micro.n_cells) ** (1.0 / 3.0)
@@ -103,10 +105,49 @@ def test_voxels_larger_than_the_cells(growth, monkeypatch):
     z = _values_of_germs(micro, vars(micro), grid.center_points())
     own = micro.cell_phases == 1
     true = (z[own].min(axis=0) - z[~own].min(axis=0)) * micro._scale()
-    found, near = micro.phase_level_set(1, grid=grid).data.reshape(-1), abs(true) < size
-    assert margins == [pytest.approx(size / micro._scale())]
-    assert near.mean() > 0.9 and np.allclose(found[near], true[near], atol=1e-5)
-    assert np.all((found < 0) == (true < 0)) and np.all(np.abs(found[~near]) > 0.999 * size)
+    found = micro.phase_level_set(1, grid=grid).data.reshape(-1)
+    assert margins == [pytest.approx(2.0 * size / micro._scale())]
+    np.testing.assert_allclose(found, np.clip(true, -2.0 * size, 2.0 * size), atol=1e-5)
+
+
+@pytest.mark.parametrize(("box", "size"), [
+    ({"size": 8.0}, (512.0 / 40) ** (1 / 3)),
+    ({"size": 8.0, "periodic": False}, (512.0 / 40) ** (1 / 3)),
+    ({"size": (8.0, 8.0, 0.1)}, (64.0 / 40) ** 0.5),
+    ({"size": (8.0, 0.1, 0.1)}, 8.0 / 40),
+])  # fmt: skip
+def test_the_functions_have_no_jump(box, size):
+    """They vary by no more than the distance between two voxels, at the end of their band too:
+    their jump to 1000 there drew around the cells, in the sections, lines of the colours of the
+    phases of others. The band is not that of cells flattened in a sheet, or counted with those
+    around a window."""
+    model = FunctionTessellation(n_cells=40, phase_fractions=(0.4, 0.3, 0.3))
+    micro = model.generate(mg.Domain(**box), seed=1)
+    assert micro._cell_size() == pytest.approx(size, rel=0.25)
+    for n in (16, 64):
+        grid = volume_grid(micro.domain, 2, n).plane(2, 0)
+        for phase in range(3):
+            f = micro.phase_level_set(phase, grid=grid).data[..., 0]
+            for axis in (0, 1):
+                step = np.abs(np.diff(f, axis=axis))
+                assert np.all(step <= 1.0001 * grid.spacing[axis])
+        covers = section(micro, 2, 0.5, n).coverages
+        own = np.choose(section(micro, 2, 0.5, n).phase, [covers[k] for k in range(3)])
+        assert own.min() > 0.3
+
+
+@pytest.mark.parametrize("shape", [(40, 40, 1), (256, 256, 1), (20, 30, 25)])
+def test_the_search_goes_no_farther_than_the_germs(shape):
+    """How far the germs of a grid are searched: the farthest that the nearest one of a voxel is,
+    and half the diagonal of the coarse cells that stand for the voxels of a fine grid, in its
+    plane alone (that of the thickness of the box made an image of one voxel through it take 70 to
+    190 times longer)."""
+    micro = FunctionTessellation(n_cells=1000).generate(mg.Domain.cube(8.0), seed=1)
+    grid = micro.grid(shape=shape)
+    farthest = cKDTree(micro.centers, boxsize=8.0).query(grid.center_points())[0].max()
+    margin = 0.5 * 8.0 / 48 * np.sqrt(2.0) if max(shape) > 48 else 0.0
+    bound = micro._nearest_bound(grid, micro.centers)
+    assert farthest <= bound <= farthest + 2.0 * margin + 1e-6
 
 
 def test_a_box_without_a_germ():
@@ -117,6 +158,10 @@ def test_a_box_without_a_germ():
     assert micro.n_cells == 0 and micro.implicit_phases() == [0]
     assert not micro.voxelize(shape=(8, 7, 1)).data.any()
     assert np.all(micro.phase_level_set(0, shape=(8, 7, 1)).data < 0)
+    beyond = FunctionTessellation(intensity=0.05, reach=0.5).generate(sheet, seed=0)
+    assert beyond.n_cells == 0 and beyond.implicit_phases() == [beyond.boundary_phase]
+    assert np.all(beyond.voxelize(shape=(8, 7, 1)).data == beyond.boundary_phase)
+    assert np.all(beyond.phase_level_set(beyond.boundary_phase, shape=(8, 7, 1)).data < 0)
     voronoi = Voronoi(intensity=0.05).generate(sheet, seed=0)
     with pytest.raises(ValueError, match="no germ fell in the box"):
         voronoi.voxelize(shape=(8, 7, 1))
