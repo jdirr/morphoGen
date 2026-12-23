@@ -202,7 +202,7 @@ units in place, moving, moving apart or turning, the grains within bounds of the
 weighing too, and the voxels](_static/unit_designs.png)
 
 In a configuration file, `design: units` with `start: micro.json` (a realization saved by
-`morphogen generate`), and `motion: true`; in the interface, the choice *Design* of the tab
+`morphogen run`), and `motion: true`; in the interface, the choice *Design* of the tab
 Topology optimization, offered for the morphologies of units, and *the units move too*.
 
 ### Designs of the intensity of random models

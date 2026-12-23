@@ -70,8 +70,8 @@ from morphogen.gui.tools import Field, tool
             "increment",
             "float",
             unit="length",
-            doc="the advance of the fastest point at each step (blank: 0.3 of the smallest "
-            "semi-axis; four elements of the front at least)",
+            doc="the advance of the fastest point at each step: three elements of the front at "
+            "least (blank: 0.3 of the smallest semi-axis, or these three elements if longer)",
         ),
         Field(
             "exponent",
@@ -123,8 +123,8 @@ def front_growth(p: dict, ctx) -> dict:
     stations, steps = int(p["stations"]), int(p["steps"])
     if not (4 <= stations <= 48 and 0 <= steps <= 12):
         raise ValueError("stations: from 4 to 48; steps: from 0 to 12")
-    increment = 0.3 * b if p["increment"] is None else float(p["increment"])
-    if increment < 3.0 * front:
+    increment = max(0.3 * b, 3.0 * front) if p["increment"] is None else float(p["increment"])
+    if increment < 3.0 * front * (1.0 - 1e-9):
         raise ValueError(
             f"increment: at least three elements of the front ({3 * front:.3g}), in which the "
             "factors of the kinked front are taken"

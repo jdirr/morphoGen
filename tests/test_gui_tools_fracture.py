@@ -547,6 +547,23 @@ def test_phase_field_fracture_of_a_morphology(tmp_path):
     )
 
 
+@mmg
+def test_the_form_of_a_crack_front_as_it_opens(tmp_path, monkeypatch):
+    """The blank increment is long enough for the front that a blank size gives: the tool
+    refused its own form. Three elements of the front are enough, whatever their rounding."""
+    asked = []
+
+    def grown(*args, increment, **options):
+        asked.append(increment)
+        raise ValueError("a crack to grow")
+
+    monkeypatch.setattr("morphogen.fracture.surface.propagate_front", grown)
+    session = api.Session(tmp_path)
+    for params in ({}, {"minor": 0.8, "front_size": 0.05}, {"front_size": 0.1, "increment": 0.3}):
+        assert "a crack to grow" in _error(session, "front_growth", params)
+    assert asked == pytest.approx([0.375, 0.24, 0.3])
+
+
 @pytest.mark.slow
 @mmg
 def test_growth_of_a_crack_front_in_3d(tmp_path):

@@ -2,7 +2,7 @@
 # probability of keeping a sphere, a field of 4 nodes along each axis, trained on four
 # realizations of the model at once for the largest mean k_x at a mean volume of 30 %, then
 # checked on four realizations that it never saw. The design is a random model (thinned:
-# an inhomogeneous Boolean model), written as a configuration of morphogen generate
+# an inhomogeneous Boolean model), written as a configuration of morphogen run
 # (<name>_model.json), whose realizations conduct along x about 1.7 times as much as the
 # Boolean model thinned uniformly to the same volume; about a minute.
 optimization:

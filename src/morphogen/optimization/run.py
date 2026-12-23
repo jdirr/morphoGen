@@ -44,7 +44,7 @@ axis; ``risk: cvar`` makes it for the mean of the worst ``alpha`` of the realiza
 conditional value at risk) rather than for their mean; ``refresh: 1`` draws a new batch of
 realizations every iteration (every ``refresh`` iterations); ``validation`` realizations it
 never saw are checked at the end (8 by default). The
-random model designed is written as a configuration of ``morphogen generate``
+random model designed is written as a configuration of ``morphogen run``
 (``<name>_model.json``: the model ``thinned``), the retention field with the densities.
 
 Results: ``optimization.json`` (settings, homogenized tensors of the density and of the

@@ -206,7 +206,10 @@ class Field:
         if kind == "json":
             import json
 
-            return json.loads(value) if isinstance(value, str) else value
+            try:
+                return json.loads(value) if isinstance(value, str) else value
+            except ValueError as exc:
+                raise ValueError(f"{name}: expected JSON, got {value!r} ({exc})") from None
         if kind == "materials":
             from morphogen.gui.api import _materials
 

@@ -11,6 +11,6 @@ units of a model kept with the probability of a field at their centres: for Pois
 germs, an inhomogeneous Boolean model), which draws the realizations that trained it from
 the same seeds and new ones at will. In configuration files (`design: intensity`,
 `model`, `realizations`, `controls`, `validation`; the model designed written for
-`morphogen generate`) and in the interface (*the intensity of its model*, for the
+`morphogen run`) and in the interface (*the intensity of its model*, for the
 realizations of a model of units). `UnitSet.anchors` (the centres of the units);
 `UnitSet.realize` records the model and seed of a realization.

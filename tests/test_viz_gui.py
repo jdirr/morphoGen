@@ -16,7 +16,7 @@ import yaml
 import morphogen as mg
 from morphogen import cli
 from morphogen.cli.catalog import read_templates
-from morphogen.gui import api
+from morphogen.gui import api, tools
 from morphogen.gui.server import GuiServer
 from morphogen.models.base import FAMILIES
 from morphogen.viz import decode_png, encode_png, slice_of, to_rgb
@@ -105,6 +105,8 @@ def test_figures_and_view_command(tmp_path, capsys):
     figures.slices_figure(grains, labels=True).savefig(tmp_path / "l.png")
     with pytest.raises(ValueError, match="kinetics"):
         figures.kinetics_figure(micro)
+    with pytest.raises(ValueError, match="no transformation kinetics"):  # (no attributes)
+        figures.kinetics_figure(micro.voxelize(8))
     # Avrami's law of a plane growth in the box asked for: its thickness counts
     model = mg.models.NucleationGrowthModel(nucleus_density=0.01, time=3.0, dimension=2)
     plane = model.generate(mg.Domain((12.0, 12.0, 1.0)), seed=1)
@@ -333,6 +335,46 @@ def _page_functions(*names: str) -> str:
     return "\n".join(
         re.search(rf"^function {name}\(.*?^}}", page, re.M | re.S).group(0) for name in names
     )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
+def test_the_forms_of_the_tools_open_with_their_defaults():
+    """The text that the page writes in each field of a tool (its own function, run by Node) is
+    read by the server as the default of the field: a list of a JSON field ("bcc, cubic", the
+    families of a lattice) was refused, and four tools did not run with their form as it opens."""
+    script = (
+        _page_functions("esc", "fieldHtml")
+        + """
+const tools = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<")
+  .replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+process.stdout.write(JSON.stringify(tools.map((t) => t.fields.map((f) => {
+  const html = fieldHtml(t, f);
+  const area = /<textarea[^>]*>([^]*?)<\\/textarea>/.exec(html);
+  const text = area || /<input id="[^"]*" value="([^"]*)"/.exec(html);
+  return text && unescape(text[1]);
+}))));
+"""
+    )
+    tools.catalog()
+    run = subprocess.run(
+        [shutil.which("node"), "-e", script],
+        input=json.dumps([tool.to_dict() for tool in tools.TOOLS.values()]),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    written = 0
+    for tool, texts in zip(tools.TOOLS.values(), json.loads(run.stdout), strict=True):
+        for field, text in zip(tool.fields, texts, strict=True):
+            if text and not field.required:
+                value = field.parse(text, None)
+                written += field.kind == "json"
+                assert value == field.parse(None, None), (tool.name, field.name, text)
+    assert written >= 10
+    with pytest.raises(ValueError, match="families: expected JSON, got 'bcc, cubic'"):
+        tools.Field("families", "json").parse("bcc, cubic", None)
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")

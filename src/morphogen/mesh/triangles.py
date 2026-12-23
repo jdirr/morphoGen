@@ -1831,7 +1831,7 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     else:
         centres, layers, bands = discs
     centres = np.asarray(centres, dtype=float).reshape(-1, 2)
-    layers = np.asarray(layers, dtype=float).reshape(len(centres), -1)
+    layers = np.asarray(layers, dtype=float).reshape(len(centres), -1 if len(centres) else 1)
     bands = np.asarray(bands, dtype=np.int64)
     tol = 1e-9 * float(lengths.max())
     # 1. the discs that reach the box, and their images across a periodic box

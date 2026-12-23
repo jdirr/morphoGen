@@ -229,7 +229,7 @@ def test_intensity_settings():
 
 def test_intensity_configuration(tmp_path):
     """A design of intensity from a configuration file: the model designed written for
-    ``morphogen generate``, the realizations it never saw checked at the end."""
+    ``morphogen run``, the realizations it never saw checked at the end."""
     cfg = load_optimization_config(
         {"optimization": {"design": "intensity", "model": BASE, "grid": 16,
                           "volume_fraction": 0.3, "objective": "conductivity",

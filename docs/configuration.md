@@ -908,7 +908,7 @@ values at `controls` nodes along each axis are optimized for the mean of the obj
 the realizations, the volume fraction bounding their mean volume and `max_conductivity`
 every one of them. The seeds of the realizations derive from `seed`. The design is the
 model `thinned` (the model thinned by the field; for a Boolean model, an inhomogeneous
-Boolean model), written as a configuration of `morphogen generate`, `<name>_model.json`,
+Boolean model), written as a configuration of `morphogen run`, `<name>_model.json`,
 whose seeds draw new realizations at will; `validation` realizations that it never saw are
 checked at the end, their tensors and volumes in `optimization.json` (`validation`, beside
 those of the realizations that trained it, `training`). With `risk: cvar` the design is
@@ -923,9 +923,9 @@ saw come closer to those that trained it, for the mean and for the worst alike.
 
 An optimization directory contains `<name>.json` (the design as a `LatticeField`, the
 units kept by a design of units, or the first realization that trained a design of
-intensity, with `<name>_model.json`, the model designed, and `<name>_retention.vti`, its
-field on the grid),
-`<name>.vti` (thresholded design), `<name>_density.vti`, `history.csv` (objective,
+intensity, with `<name>_model.json`, the model designed), `<name>.vti` (thresholded design),
+`<name>_density.vti` (its density, and for a design of intensity `<name>_retention.vti`, the
+field on the grid: where `outputs.density` is given), `history.csv` (objective,
 volume, change, projection sharpness, solver iterations per iteration) and
 `optimization.json` (settings, homogenized tensors of the density and thresholded
 designs, `tensor` and `binary_tensor`, their compliances `compliance` and

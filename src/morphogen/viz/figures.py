@@ -313,7 +313,7 @@ def history_figure(history: dict, keys=None, *, title: str | None = None):
 def kinetics_figure(micro, domain=None):
     """Transformed fraction against time of a nucleation-growth structure, with the
     Avrami law in the box ``domain`` (by default that of the structure)."""
-    k = micro.attributes.get("kinetics")
+    k = (getattr(micro, "attributes", None) or {}).get("kinetics")
     if k is None:
         raise ValueError("this structure has no transformation kinetics")
     fig = _figure(5.0, 3.2)

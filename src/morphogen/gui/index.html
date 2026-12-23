@@ -1685,8 +1685,10 @@ function fieldHtml(tool, f) {
   const unit = f.unit ? ` [${esc(f.unit)}]` : "";
   // the documentation on one line, all of it on hover
   const label = `${esc(f.label)}${f.required ? " *" : ""}<small class="fdoc" title="${esc(f.doc)}">${unit}${f.doc ? " — " + esc(f.doc) : ""}</small>`;
+  // the text of the default, as the field is read: a list of numbers by its commas, JSON by JSON
+  const list = Array.isArray(f.default) && (f.kind !== "json" || !f.default.length);
   const def = f.default === null || f.default === undefined ? "" :
-    (Array.isArray(f.default) ? f.default.join(", ") : (typeof f.default === "object" ? JSON.stringify(f.default) : f.default));
+    (list ? f.default.join(", ") : (typeof f.default === "object" ? JSON.stringify(f.default) : f.default));
   if (f.kind === "bool") {
     return `<label title="${esc(f.doc)}"><input type="checkbox" id="${id}" ${f.default ? "checked" : ""}>${esc(f.label)}</label>`;
   }

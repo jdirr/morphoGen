@@ -28,6 +28,7 @@ from morphogen.mesh.triangles import (
     SIDE_REFS,
     TriMesh,
     _cut_triangles,
+    _signed_areas,
     background_triangulation,
     disc_layers,
     disc_mesh,
@@ -1127,6 +1128,19 @@ def _grid_fraction(centres: np.ndarray, radii: np.ndarray, n: int = 4000) -> flo
         mask = ((i + 0.5) * h - x)[:, None] ** 2 + ((j + 0.5) * h - y)[None, :] ** 2 < r * r
         inside[np.ix_(i % n, j % n)] |= mask
     return float(inside.mean())
+
+
+@needs_mmg2d
+@pytest.mark.parametrize("order", [1, 2])
+def test_a_section_that_crosses_no_sphere(order):
+    """The section of a dilute structure between its spheres is all matrix: a mesh of one phase
+    (it stopped by an error of the reshaping of an empty array)."""
+    micro = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.08).generate(
+        mg.Domain.cube(4.0, periodic=True), seed=0)  # fmt: skip
+    mesh = plane_mesh(micro, size=1.0, order=order)
+    assert mesh.phase_fractions() == {0: 1.0} and mesh.periodic and len(mesh.elements) > 20
+    areas = _signed_areas(mesh.nodes, mesh.elements[:, :3])
+    assert areas.min() > 0 and areas.sum() == pytest.approx(16.0, rel=1e-12)
 
 
 @needs_mmg2d
