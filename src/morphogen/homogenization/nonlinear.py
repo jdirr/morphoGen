@@ -184,6 +184,11 @@ _ROUND_OFF = 1e3 * float(np.finfo(float).eps)
 #: the stiffness, which does not vanish with ``H``: what is left of the stress of a point
 #: brought back to no strain after a plastic history (ten times the machine epsilon)
 _ROUND_OFF_UNIT = 10.0 * float(np.finfo(float).eps)
+#: The share of the stresses of a material point to within which they must be known (the
+#: machine epsilon of its stiffness times its strain). A point that its stress draws beyond
+#: what its material bears, a perfectly plastic metal beyond its yield, is strained without
+#: end, until any stress is within the round-off of its own: this is no solution
+_KNOWN = 1e-6
 #: The share of the largest scales of the residuals reached along a path that the scales
 #: of a state keep: an unloaded state (an elastic cell brought back to zero strain) has no
 #: force of its own with which to compare its residuals
@@ -1264,9 +1269,13 @@ class _Steps:
 
 #: Halvings of the Newton corrections in the line search
 _MAX_HALVINGS = 6
+#: Those of a material point alone, whose evaluations cost next to nothing: where its loading
+#: turns back, the first correction is that of the plastic tangent, too long by the ratio of
+#: the elastic modulus to the hardening
+_POINT_HALVINGS = 30
 
 
-def _line_search(evaluate, x, unknown, dx, merit0: float, merit):
+def _line_search(evaluate, x, unknown, dx, merit0: float, merit, halvings: int = _MAX_HALVINGS):
     """Backtracking line search along the Newton correction ``dx`` of the components
     ``unknown`` of ``x``: the first of the steps 1, 1/2, ... that decreases the merit
     (Armijo), or the shortest one if it decreases it at all. Returns the new point and its
@@ -1281,13 +1290,13 @@ def _line_search(evaluate, x, unknown, dx, merit0: float, merit):
     iteration, which the short steps that decrease the residual would let change its set
     only little by little); the bound keeps the iteration from cycling."""
     t = 1.0
-    for k in range(_MAX_HALVINGS + 1):
+    for k in range(halvings + 1):
         x_t = x.copy()
         x_t[unknown] += t * dx
         out = evaluate(x_t)
         if out is not None:
             m = merit(out)
-            if m <= (1.0 - 1e-4 * t) * merit0 or (k == _MAX_HALVINGS and m < merit0):
+            if m <= (1.0 - 1e-4 * t) * merit0 or (k == halvings and m < merit0):
                 return x_t, out
         t *= 0.5
     return x, None
@@ -1438,7 +1447,9 @@ def simulate_point(
     (``"auto"``) the exact tangents of the laws that are not symmetric (those of the learned
     laws and of the MFront behaviours too) and the symmetrized ones of the others (which
     only lose their round-off); ``"symmetric"`` symmetrizes them all, ``"full"`` keeps them
-    all exact."""
+    all exact. A stress that no strain gives (beyond the yield of a perfectly plastic
+    material, or the saturation of its hardening) ends the path with a
+    :class:`RuntimeError`, which says when."""
     if tangent not in TANGENTS:
         raise ValueError(f"tangent: one of {TANGENTS}, got {tangent!r}")
     path = LoadingPath.from_spec(path)
@@ -1460,6 +1471,7 @@ def simulate_point(
     stress, tangents = np.zeros((1, nc)), np.zeros((1, nc, nc))
     unknown = np.flatnonzero(~path.strain_controlled)
     controls = path.strain_controlled
+    largest = float(np.abs(np.asarray(path.values)[:, unknown]).max(initial=0.0))
     strain = np.zeros(6)
     rec = {"t": [path.times[0]], "e": [strain.copy()], "s": [np.zeros(6)], "T": [0.0], "p": [0.0]}
     rec.update({"cauchy": [np.zeros(6)], "full": [np.zeros(nc)]})
@@ -1526,7 +1538,10 @@ def simulate_point(
             floor = _ROUND_OFF * stiff * float(np.abs(e).max())
             if finite:
                 floor += _ROUND_OFF_UNIT * stiff
-            if np.all(np.abs(r) <= max(tol * scale, floor) + 1e-300):
+            known = _KNOWN * (float(np.abs(s6).max()) + largest + _KNOWN * stiff)
+            if floor > 1e3 * known:  # drawn without end: its stresses are lost in the round-off
+                break
+            if np.all(np.abs(r) <= max(tol * scale, min(floor, known)) + 1e-300):
                 ok = True
                 break
             try:
@@ -1534,7 +1549,8 @@ def simulate_point(
             except np.linalg.LinAlgError:  # (a singular tangent: no solution from there)
                 break
             trial = partial(evaluate, dt=dt, temp=temp, values=values, guess=1, ratio=1.0)
-            e, res = _line_search(trial, e, unknown, de, float(r @ r), _point_merit)
+            e, res = _line_search(trial, e, unknown, de, float(r @ r), _point_merit,
+                                  _POINT_HALVINGS)  # fmt: skip
         if not ok:
             steps.reject()
             history = None

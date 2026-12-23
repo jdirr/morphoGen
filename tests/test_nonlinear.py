@@ -130,6 +130,62 @@ def test_material_point():
     assert errors[1] < 0.15 * errors[0]
 
 
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_stresses_that_no_strain_gives(kinematics):
+    """A point drawn by its stress beyond what its material bears: its path ends there, and says
+    when. (Its strain grew until any stress was within the round-off of its own: a path in two
+    was given a strain of 1e10 with another stress than the one prescribed.)"""
+    perfect = plastic(yield_stress=200.0)
+    saturated = plastic(yield_stress=80.0, isotropic=[(320.0, 56.0)])
+    kinematic = plastic(yield_stress=70.0, kinematic=[(25990.0, 113.0)])  # 70 + 230 MPa
+    for material, limit in ((perfect, 200.0), (saturated, 400.0), (kinematic, 300.0)):
+        for component, share in ((0, 1.0), (5, 3**-0.5)):
+            for factor in (1.02, 1.5):
+                for n in (1, 7):
+                    path = LoadingPath.uniaxial(component, times=[0, 1], increments=n,
+                                                stress=factor * share * limit)  # fmt: skip
+                    with pytest.raises(RuntimeError, match="no convergence at time") as failure:
+                        simulate_point(material, path, kinematics=kinematics)
+                    time = float(str(failure.value).split("at time ")[1].split()[0])
+                    if material is perfect and kinematics == "small":
+                        assert time == pytest.approx(1 / factor, abs=1e-3)
+                    assert time < 1 / factor + 0.2
+    # below its limit, a point goes on
+    path = LoadingPath.uniaxial(0, times=[0, 1], stress=199.0, increments=3)
+    assert simulate_point(perfect, path, kinematics=kinematics).stress[-1, 0] == pytest.approx(199)
+
+
+def test_corners_with_little_hardening():
+    """Loadings by the stress that turn back, with a hardening of 1/100 to 1e-6 of the modulus: the
+    first correction, that of the plastic tangent, is as many times too long. Near its
+    saturation, a law heated and drawn along all its components ended there, or went on with
+    strains of 1e11."""
+    for ratio in (1e-2, 1e-3, 1e-4, 1e-5, 1e-6):
+        for n in (1, 2, 3, 6):
+            material = plastic(yield_stress=200.0, hardening=ratio * E)
+            path = LoadingPath.uniaxial(0, times=[0, 1, 2, 3], stress=[0, 210.0, 0.0, -220.0],
+                                        increments=n)  # fmt: skip
+            res = simulate_point(material, path)
+            first, second = np.interp([1, 2], res.times, res.strain[:, 0])
+            assert first - 210 / E == pytest.approx(second) == pytest.approx(10 / (ratio * E))
+            assert res.plastic[-1] == pytest.approx(20 / (ratio * E))
+    voce = Plasticity(yield_stress=200.0, isotropic=[(200.0, 1.5)])
+    material = Material(young=E, poisson=NU, expansion=1e-5, plasticity=voce)
+    stress = np.array([-210.0, -34.0, -144.0, -162.0, -48.0, -96.0])
+    normal, double = np.array([1, 1, 1, 0, 0, 0]), np.array([1, 1, 1, 2, 2, 2])
+    deviator = stress - stress[:3].mean() * normal
+    mises = np.sqrt(1.5 * deviator @ (double * deviator))
+    p = -np.log(1 - (mises - 200) / 200) / 1.5
+    strain = (1 + NU) / E * double * stress - NU / E * stress[:3].sum() * normal
+    strain += 1.5 * p / mises * double * deviator + 1e-5 * 100 * normal
+    for n in (1, 2, 5, 10):
+        path = LoadingPath((0, 1, 2), (np.zeros(6), stress, stress / 2), (False,) * 6,
+                           (0, 100, 0), (n,))  # fmt: skip
+        res = simulate_point(material, path)
+        top = [np.interp(1, res.times, res.strain[:, c]) for c in range(6)]
+        assert np.allclose(top, strain, rtol=1e-6, atol=0) and res.plastic[-1] == pytest.approx(p)
+
+
 def test_consistent_tangent():
     """The tangent of the implicit update against finite differences (symmetric part)."""
     m = plastic(yield_stress=200.0, hardening=500.0, isotropic=[(100.0, 20.0)],

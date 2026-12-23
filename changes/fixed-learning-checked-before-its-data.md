@@ -6,5 +6,4 @@ model was true, a negative `clip` climbed the gradient. `components: [11, 12]` n
 The files (`output`, `save_data`) are written before the named paths are followed, and a path that
 the learned law cannot follow has gaps without limit and tells why, where it ended the command
 (`Singular matrix`) and its training was lost. The expansion of the reference material goes to the
-learned law in these paths, whose changes of temperature it did not follow. A material point whose
-tangent is singular divides its step, then says at which time it does not converge.
+learned law in these paths, whose changes of temperature it did not follow.

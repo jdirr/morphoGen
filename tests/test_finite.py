@@ -40,6 +40,11 @@ def test_eigen_and_divided_differences():
             exact = -0.25 / (1 + (x + y + z) / 3) ** 2
         assert log_divided2(x, y, z) == pytest.approx(exact, rel=1e-6)
         assert log_divided2(z, x, y) == pytest.approx(log_divided2(x, y, z), rel=1e-12)
+    # two eigenvalues lost below the round-off of the third (a trial strain gone far)
+    x, z = -0.99988510560296906, 2.0057778615657875e13
+    exact = (0.5 * np.log((1 + z) / (1 + x)) / (z - x) - 0.5 / (1 + x)) / (z - x)
+    for order in ((x, x, z), (x, z, x), (z, x, x)):
+        assert log_divided2(*order) == pytest.approx(exact, rel=1e-12)
 
 
 def _point(material, grad, old=None, dt=0.5):

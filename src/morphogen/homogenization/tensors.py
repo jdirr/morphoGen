@@ -223,7 +223,7 @@ def log_divided2(x, y, z):
     its arguments; a Taylor series about their mean when they are close."""
     lo = min(x, min(y, z))
     hi = max(x, max(y, z))
-    mid = x + y + z - lo - hi
+    mid = max(min(x, y), min(max(x, y), z))  # (their sum less the others loses it below hi)
     m = 1.0 + (x + y + z) / 3.0
     if hi - lo <= 1e-4 * m:
         d0 = 1.0 + x - m
