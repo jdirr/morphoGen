@@ -301,6 +301,29 @@ def test_a_target_is_a_symmetric_tensor():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         cell(target)
+    # each entry given on a side of its own, among others: the tensor given whole
+    entries = {(0, 0): 0.3, (0, 1): 0.05, (1, 1): 0.3, (1, 5): 0.01, (5, 5): 0.1}
+    whole, scattered = np.full((6, 6), np.nan), np.full((6, 6), np.nan)
+    for k, ((i, j), value) in enumerate(entries.items()):
+        whole[i, j] = whole[j, i] = value
+        scattered[(j, i) if k % 2 else (i, j)] = value
+    listed = [[None if np.isnan(v) else float(v) for v in row] for row in scattered]
+    for given in (whole, scattered, listed, scattered.ravel()):
+        np.testing.assert_array_equal(cell(given).target, whole)
+    # one voxel thick, a cell is its own mirror: no shear across it with the rest
+    whole[0, 4] = 0.02
+    with pytest.warns(UserWarning, match="a planar cell has C15 zero whatever the design"):
+        cell(whole)
+    with pytest.warns(UserWarning) as told:
+        cell(whole, "orthotropic")
+    assert ["planar" in str(w.message) for w in told] == [True, False]
+    assert "make C26 zero" in str(told[1].message)
+    for wrong, message in (([0.3, 0.05], "a stiffness of 6 x 6 entries"),
+                           (np.ones((3, 3)), "a stiffness of 6 x 6 entries"),
+                           ("stiff", "target: expected numbers, got 'stiff'"),
+                           ([[0.3, "x"]], "target: expected numbers")):  # fmt: skip
+        with pytest.raises(ValueError, match=message):
+            cell(wrong)
     with pytest.raises(ValueError, match="one conductivity at least"):
         cell([None, None], objective="target_conductivity")
     assert cell([None, None], objective="target_conductivity", max_conductivity=[None, 0.05])

@@ -357,7 +357,7 @@ class CellOptimization:
             if initial not in INITIAL:
                 raise ValueError(f"initial: one of {INITIAL}, or densities of the cell")
         else:  # the densities of a microstructure (initial_density)
-            initial = np.asarray(initial, dtype=float)
+            initial = as_numbers(initial, "initial")
             if initial.shape != self.shape:
                 raise ValueError(f"initial: densities of the shape of the cell {self.shape}")
             if not np.all(np.isfinite(initial)) or initial.min() < 0.0 or initial.max() > 1.0:
@@ -449,29 +449,35 @@ class CellOptimization:
 
     def _stiffness_target(self, target) -> np.ndarray:
         """The target of ``target`` as a 6 x 6 tensor, NaN where it is free: an entry beside the
-        diagonal may be given on both sides of it or on one. The entries that the mirror planes
-        of the symmetry of the design make zero are told."""
+        diagonal may be given on both sides of it or on one, which is the same. The entries that
+        the mirror planes of the design make zero are told."""
         if target is None:
             raise ValueError("the target objective needs a target tensor (6 x 6)")
-        tensor = np.asarray(target, dtype=float).reshape(6, 6)
+        tensor = as_numbers(target, "target", free=True)
+        if tensor.size != 36:
+            raise ValueError(f"target: a stiffness of 6 x 6 entries (None: free), got {target!r}")
+        tensor = tensor.reshape(6, 6)
         given = np.isfinite(tensor)
         if not given.any():
             raise ValueError("target: one entry at least of the 6 x 6 stiffness (None: free)")
         both, largest = given & given.T, float(np.abs(tensor[given]).max())
         if np.any(np.abs(tensor[both] - tensor.T[both]) > 1e-3 * largest):
             raise ValueError("target: a symmetric tensor (the stiffness is symmetric)")
-        i, j = np.nonzero(given & (tensor != 0))
-        beside = (i != j) & ((i > 2) | (j > 2))
-        if self.symmetry != "none" and beside.any():
-            import warnings
+        tensor = np.where(given, tensor, tensor.T)
+        i, j = np.nonzero(np.triu(np.isfinite(tensor) & (tensor != 0)))
+        # one voxel thick, a cell is its own mirror: it couples no shear across it to the rest
+        flat = self.planar & (np.isin(i, (3, 4)) != np.isin(j, (3, 4)))
+        mirrored = (self.symmetry != "none") & (i != j) & (j > 2) & ~flat
+        for zero, why in (
+            (flat, "a planar cell has {} zero whatever the design"),
+            (mirrored, f"the mirror planes of the {self.symmetry} symmetry make {{}} zero whatever "
+                       "the design (symmetry: none, to aim at them)"),
+        ):  # fmt: skip
+            if np.any(zero):
+                import warnings
 
-            pairs = zip(i[beside] + 1, j[beside] + 1, strict=True)
-            names = sorted({f"C{min(pair)}{max(pair)}" for pair in pairs})
-            warnings.warn(
-                f"target: the mirror planes of the {self.symmetry} symmetry make "
-                f"{', '.join(names)} zero whatever the design (symmetry: none, to aim at them)",
-                stacklevel=3,
-            )
+                names = (f"C{a}{b}" for a, b in zip(i[zero] + 1, j[zero] + 1, strict=True))
+                warnings.warn(f"target: {why.format(', '.join(names))}", stacklevel=3)
         return tensor
 
     def _conductivity_target(self, target) -> np.ndarray:

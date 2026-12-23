@@ -82,6 +82,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from morphogen._jit import njit
+from morphogen._utils import as_numbers
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA
@@ -1448,7 +1449,7 @@ class UnitOptimization(CellOptimization):
                 )
                 initial = "random"
         else:
-            initial = np.asarray(initial, dtype=float)
+            initial = as_numbers(initial, "initial")
             if initial.shape != (unit_set.n,):
                 raise ValueError(f"initial: the presences of the {unit_set.n} units")
             if not np.all(np.isfinite(initial)) or initial.min() < 0 or initial.max() > 1:
