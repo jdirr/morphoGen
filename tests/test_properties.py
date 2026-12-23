@@ -271,6 +271,16 @@ def test_mixed_conditions_alone_give_no_tensor(name):
     assert load_config(configuration(name, TetMesh, ["mixed", "kubc"]))
 
 
+@pytest.mark.parametrize("conditions", ["kubc", "subc", "mixed", "antipodal"])
+@pytest.mark.parametrize("kind", [mg.VoxelImage, LevelSetSample], ids=label)
+def test_voxels_and_level_sets_are_periodic(kind, conditions):
+    """The other conditions are those of finite elements: this is told, not that a property
+    needs other conditions, whether they are asked for alone or beside the periodic ones."""
+    for asked in ([conditions], ["periodic", conditions]):
+        with pytest.raises(ConfigError, match=f"{conditions}.* need"):
+            load_config(configuration("stiffness", kind, asked))
+
+
 def configuration(name: str, kind: type, conditions=("periodic",)) -> dict:
     """A configuration that asks for a property of samples of this kind."""
     plate = {"order": 2, "plate": [{"thickness": 0.1}]} if name in PLATES else {}

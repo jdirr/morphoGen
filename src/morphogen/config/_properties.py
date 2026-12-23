@@ -48,6 +48,7 @@ from morphogen.homogenization.apparent import (
 )
 from morphogen.homogenization.core import Loading, boundary_condition
 from morphogen.homogenization.materials import materials_from_config
+from morphogen.homogenization.plane import PLANE_CONDITIONS
 from morphogen.homogenization.solvers import SOLVERS
 from morphogen.homogenization.xfem import LevelSetSample
 from morphogen.image import VoxelImage
@@ -399,7 +400,7 @@ def _levels(value, method: str) -> dict:
     _check_keys("homogenization.levels", value,
                 {"shape", "depth", "buckling", "yield_stress"}, set())  # fmt: skip
     out: dict = {}
-    if "shape" in value:
+    if value.get("shape") is not None:
         several = isinstance(value["shape"], (list, tuple))
         shapes = [_integer("homogenization.levels.shape", n)
                   for n in (value["shape"] if several else [value["shape"]])]  # fmt: skip
@@ -407,7 +408,7 @@ def _levels(value, method: str) -> dict:
             raise ConfigError("homogenization.levels.shape: 4 voxels or more along a cell "
                               "(one value, or one per level)")  # fmt: skip
         out["shape"] = shapes if several else shapes[0]
-    if "depth" in value:
+    if value.get("depth") is not None:
         out["depth"] = _natural("homogenization.levels.depth", value["depth"])
     if "buckling" in value:
         if not isinstance(value["buckling"], bool):
@@ -554,8 +555,8 @@ def _check_levels(homog: HomogenizationSpec, model, domain: Domain) -> None:
 
 
 def _check_samples(homog: HomogenizationSpec, plane: bool) -> None:
-    """Refuse the properties that the samples of the method, or the boundary conditions, do
-    not give (``plane``: the meshes are those of the plane)."""
+    """Refuse the properties that the samples of the method do not give, and the boundary
+    conditions that the meshes of the plane do not take (``plane``: the meshes are those)."""
     kind, named = {
         "fft": (VoxelImage, "voxel images (method: fft)"),
         "xfem": (LevelSetSample, "level sets (method: xfem)"),
@@ -565,10 +566,15 @@ def _check_samples(homog: HomogenizationSpec, plane: bool) -> None:
     other = [p for p in homog.properties if kind not in TABLE[p].samples]
     if other:
         raise ConfigError(f"homogenization.properties: {other}: not computed on {named}")
-    for entry in (TABLE[p] for p in homog.properties):
-        if not entry.given(homog.boundary_conditions):
-            raise ConfigError(f"homogenization.properties: {entry.name}: computed under "
-                              f"{entry.conditions_in_words} (boundary_conditions)")  # fmt: skip
+    if kind is TriMesh:
+        other = [bc for bc in homog.boundary_conditions if bc not in PLANE_CONDITIONS]
+        if not (homog.properties or homog.loadings):  # (the loading paths skip these)
+            other = [bc for bc in other if bc != "antipodal"]
+        if other:
+            raise ConfigError(
+                f"mesh.plane: the meshes of the plane do not take the {', '.join(other)} "
+                f"conditions, but {', '.join(PLANE_CONDITIONS)} (mesh.plane: false for tetrahedra)"
+            )
 
 
 def _check_method(
@@ -753,4 +759,8 @@ def _check_method(
             )
         if homog.ntfa:
             raise ConfigError("homogenization.ntfa: a reduced model of voxel images (method: fft)")
+    for entry in (TABLE[p] for p in homog.properties):  # (among the conditions of the samples)
+        if not entry.given(homog.boundary_conditions):
+            raise ConfigError(f"homogenization.properties: {entry.name}: computed under "
+                              f"{entry.conditions_in_words} (boundary_conditions)")  # fmt: skip
     return mesh

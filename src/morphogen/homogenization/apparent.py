@@ -598,8 +598,9 @@ def homogenize(
     notation: Voigt order 11 22 33 23 31 12 with engineering shears,
     :data:`morphogen.homogenization.postprocess.NOTATION`), its engineering constants and
     anisotropy indices. A condition that a property does not take is skipped with a message
-    (a tensor under ``mixed``); a property of a periodic cell, as the harmonic ones and
-    those of a plate, is refused without the ``periodic`` conditions. ``loadings`` (name ->
+    (a tensor under ``mixed``, beside others); a property that none of the conditions gives is
+    refused: a tensor under ``mixed`` alone, or a property of a periodic cell, as the harmonic
+    ones and those of a plate, without the ``periodic`` conditions. ``loadings`` (name ->
     :class:`Loading`, or a mapping for :meth:`Loading.from_spec`) are solved too:
     ``"<name>.<bc>"`` -> :class:`Response`. Problems sharing a boundary condition reuse the
     assembled system and the unit solutions. With ``fields``, the solutions keep the element

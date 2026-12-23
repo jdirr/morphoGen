@@ -596,6 +596,12 @@ def test_configurations_of_the_plane(tmp_path):
     with pytest.raises(ConfigError, match=r"homogenization\.plane: the elastic problems"):
         load_config({**_plane_config(tmp_path, homogenization__plane="strain"),
                      "mesh": {"size": 0.25, "plane": False}}, base_dir=tmp_path)  # fmt: skip
+    # the conditions of the meshes of the plane, whatever is computed
+    for conditions in ("mixed", ["periodic", "antipodal"]):
+        for asked in ({"properties": ["bulk_modulus"]}, {"properties": ["conductivity"]}):
+            homog = {**base["homogenization"], **asked, "boundary_conditions": conditions}
+            with pytest.raises(ConfigError, match="the meshes of the plane do not take the"):
+                load_config({**base, "homogenization": homog}, base_dir=tmp_path)
     with pytest.raises(ConfigError, match=r"do not take outputs\.code_aster"):
         outputs = {**base["outputs"], "code_aster": True}
         load_config({**base, "mesh": {"size": 0.25, "plane": True}, "outputs": outputs},

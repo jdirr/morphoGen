@@ -225,8 +225,6 @@ def _check_plane(mesh: MeshSpec, homog, outputs, viz) -> None:
         reasons.append("the reduced models")
     if homog is not None and {"contact", "interfaces"} & set(homog.nonlinear):
         reasons.append("the contacts and the interfaces")
-    if homog is not None and "mixed" in homog.boundary_conditions:
-        reasons.append("the mixed conditions")
     if viz is not None and viz.videos and any(v.of != "image" and v.of != "labels"
                                               for v in viz.videos):  # fmt: skip
         reasons.append("the videos of the mesh and of its fields")

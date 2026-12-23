@@ -231,7 +231,9 @@ homogenization:        # apparent properties of every realization
                        # plasticity: damage: {law: lemaitre, S, s, threshold, closure}
                        # or {law: kachanov, A, r, k, alpha, beta} (and critical,
                        # viscosity: the damage of the effective stress)
-  boundary_conditions: [kubc, mixed, periodic, subc]   # aliases: utg, mbc/mtbc, pbc, uhf
+  boundary_conditions: [kubc, mixed, periodic, subc]   # aliases: utg, mbc/mtbc, pbc, uhf;
+                       # the meshes of the plane do not take mixed, the voxels (method: fft)
+                       # and the level sets (method: xfem) take periodic alone
   plane: generalized   # the meshes of the plane: generalized (generalized plane strain:
                        # the anti-plane fluctuation free, the stiffness of the structure in
                        # space; the default) | strain (plane strain); kubc, periodic, subc;
