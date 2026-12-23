@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.models import concrete, model_from_config
 from morphogen.models import geodesic as G
-from morphogen.models import model_from_config
 from morphogen.models.concrete import Concrete, inradius
 from morphogen.models.hierarchical_mosaic import HierarchicalMosaic
 from morphogen.models.poisson_mosaic import opening_survival
@@ -307,3 +307,20 @@ def test_concrete_of_poisson_polyhedra():
     assert model.granulometry(np.array([0.35, 0.6])) == pytest.approx([0.41, 0.58])
     with pytest.raises(ValueError, match="shares"):
         Concrete(shares=(0.5, 0.5))
+
+
+@pytest.mark.parametrize(("radius", "told"), [
+    (0.8, r"5000 of the 5000 polyhedra of class 1 are larger than a quarter of the shortest side "
+          r"of the periodic box \(3\); lengthen it"),
+    (0.3, "class 1 yields too few polyhedra between its sieves"),
+])  # fmt: skip
+def test_a_concrete_that_its_box_or_its_sieves_refuse(monkeypatch, radius, told):
+    """It says so once the pace of its draws shows that they would not do (it drew 200,000
+    polyhedra, for ten minutes or more, then named the sieves whatever the reason)."""
+    ball = np.array([[x, y, z] for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)])
+    monkeypatch.setattr(concrete, "typical_poisson_polyhedron", lambda rng, lam: radius * ball)
+    monkeypatch.setattr(concrete, "_inradius", lambda v, unit: (np.zeros(3), float(v.max())))
+    model = Concrete(volume_fraction=0.1, chord_intensities=(1.4, 0.9), shares=(0.0, 1.0),
+                     sieves=(0.45,))  # fmt: skip
+    with pytest.raises(ValueError, match=told):
+        model.generate(mg.Domain((8.0, 8.0, 3.0), periodic=True), seed=1)

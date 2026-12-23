@@ -129,21 +129,30 @@ class Concrete(Model):
         return s[i], s[i + 1]
 
     def _draw(self, rng, i: int, volume: float, largest: float) -> list:
-        polys, total, tries = [], 0.0, 0
+        """The polyhedra of class ``i``, of this ``volume`` in all, none with a vertex farther than
+        ``largest`` from the centre of its ball."""
+        polys, total, tries, larger = [], 0.0, 0, 0
         lo, hi = self.bounds(i)
         lam = float(self.chord_intensities[i])
         unit = unit_scale(1.0 / lam)
         while total < volume:
-            tries += 1
-            if tries > 200_000:
+            if tries and tries % 5000 == 0 and total * 200_000 < tries * volume:  # (at this pace)
+                if larger > len(polys):
+                    raise ValueError(
+                        f"concrete: {larger} of the {larger + len(polys)} polyhedra of class {i} "
+                        "are larger than a quarter of the shortest side of the periodic box "
+                        f"({4.0 * largest:g}); lengthen it or raise the chord intensity"
+                    )
                 raise ValueError(f"concrete: class {i} yields too few polyhedra between its "
                                  "sieves; widen them or change its chord intensity")  # fmt: skip
+            tries += 1
             p = typical_poisson_polyhedron(rng, lam)
             centre, rho = _inradius(p, unit)
             if not lo <= rho < hi:
                 continue
             p = p - centre
             if float(np.max(np.linalg.norm(p, axis=1))) > largest:
+                larger += 1
                 continue
             polys.append(p)
             total += float(ConvexHull(p).volume)
