@@ -160,7 +160,9 @@ def phase_surfaces(micro, phases, grid: Grid) -> dict[int, SurfaceMesh]:
     """The closed surfaces of phases of a realization that tile the box of ``grid``: the
     implicit function of each phase at the nodes of the grid (:func:`node_grid`), meshed
     with ``caps="centres"``. Adjacent phases share their interfaces, their caps tile the
-    faces of the box, and their volumes add up to its volume."""
+    faces of the box, and their volumes add up to its volume, but for thin gaps along the lines
+    where three grains or more meet (1 to 5 % of the box in coarse voxels, four times less in
+    voxels half as wide)."""
     from morphogen.models.implicit import phases_kept
 
     nodes = node_grid(grid)

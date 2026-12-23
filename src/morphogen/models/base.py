@@ -393,7 +393,8 @@ def neighbourhood_of(members, grid: Grid) -> np.ndarray | None:
 
 
 class Microstructure(ABC):
-    """One realization of a model in a domain."""
+    """One realization of a model in a domain. Its arrays are not to be changed in place, as several
+    kinds keep what they computed from them: build another structure (:meth:`from_dict`)."""
 
     kind: ClassVar[str] = ""
     #: Whether each voxel is computed from its centre alone, whatever the grid: a plane of
