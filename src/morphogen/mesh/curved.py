@@ -406,6 +406,8 @@ def curved_mesh(
         its nodes and integration points) and that of its straight tetrahedron; the
         most bent edge of an element below it is straightened by half, until it holds.
     """
+    from morphogen.models.implicit import phases_kept
+
     quad = mesh.straight() if mesh.order == 2 else mesh.quadratic()
     if quad.whole or quad.n_elements == 0:
         return quad
@@ -446,7 +448,8 @@ def curved_mesh(
     spacing = float(sampling) if sampling else size / SAMPLES_PER_ELEMENT
     spacing = max(spacing, float(lengths.max()) / MAX_SAMPLES)
     used = np.unique(pairs[np.isin(faces, np.flatnonzero(movable)).any(axis=1)])
-    implicit = _Implicit(micro, spacing, axes, [int(k) for k in used if k >= 0], size)
+    with phases_kept():
+        implicit = _Implicit(micro, spacing, axes, [int(k) for k in used if k >= 0], size)
 
     nodes = quad.nodes.copy()
     edges = quad.elements[:, TET_EDGES].reshape(-1, 2)
@@ -754,6 +757,8 @@ def curved_triangles(
     counts the nodes of the interfaces and those that lie on their curves in the end
     (``nodes``), and gives the largest departure of a middle node from the middle of its
     edge; the nodes where three phases meet stay where they are."""
+    from morphogen.models.implicit import phases_kept
+
     quad = mesh.straight() if mesh.order == 2 else mesh.quadratic()
     if quad.n_elements == 0:
         return quad
@@ -797,8 +802,9 @@ def curved_triangles(
     spacing = max(spacing, float(lengths[:2].max()) / MAX_PLANE_SAMPLES)
     used = np.unique(pairs[np.isin(edges, np.flatnonzero(movable)).any(axis=1)])
     axes = (bool(quad.periodic), bool(quad.periodic))
-    implicit = _PlaneImplicit(micro, spacing, axes, [int(k) for k in used if k >= 0], size,
-                              quad.z)  # fmt: skip
+    with phases_kept():
+        implicit = _PlaneImplicit(micro, spacing, axes, [int(k) for k in used if k >= 0], size,
+                                  quad.z)  # fmt: skip
     nodes = np.column_stack([quad.nodes, np.full(n, quad.z)])
     all_edges = ends.reshape(-1, 2)
 

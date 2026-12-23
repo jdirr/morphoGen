@@ -398,6 +398,7 @@ def phase_surfaces(micro, phases=None, *, size: float | None = None, shape=64,
     from morphogen.mesh import conforming_mesh, exact_route
     from morphogen.mesh._phases import phases_to_mesh
     from morphogen.mesh.surface import surface_mesh
+    from morphogen.models.implicit import phases_kept
 
     if surfaces not in ("mesh", "implicit"):
         raise ValueError("surfaces: 'mesh' (a conforming mesh) or 'implicit' (marching cubes)")
@@ -423,7 +424,8 @@ def phase_surfaces(micro, phases=None, *, size: float | None = None, shape=64,
                     raise ValueError(f"phases: the phase {p} is not in the conforming mesh")
                 out[p] = _boundary(np.asarray(mesh.nodes, float), mesh.elements[inside])
             return out, exact_route(micro) or "grid"
-    out = {p: surface_mesh(micro.phase_level_set(p, shape), closed=True) for p in chosen}
+    with phases_kept():
+        out = {p: surface_mesh(micro.phase_level_set(p, shape), closed=True) for p in chosen}
     return out, "marching cubes"
 
 

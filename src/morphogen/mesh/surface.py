@@ -161,9 +161,12 @@ def phase_surfaces(micro, phases, grid: Grid) -> dict[int, SurfaceMesh]:
     implicit function of each phase at the nodes of the grid (:func:`node_grid`), meshed
     with ``caps="centres"``. Adjacent phases share their interfaces, their caps tile the
     faces of the box, and their volumes add up to its volume."""
+    from morphogen.models.implicit import phases_kept
+
     nodes = node_grid(grid)
     phases = [int(k) for k in phases]
-    fields = {k: micro.phase_level_set(k, grid=nodes) for k in phases}
+    with phases_kept():
+        fields = {k: micro.phase_level_set(k, grid=nodes) for k in phases}
     # the nodes on an interface (a function exactly zero: the faces of a part, the planes
     # of a cut) go to one phase, the one most inside: complementary bodies keep them once
     stack = np.stack([np.asarray(fields[k].data, dtype=np.float32) for k in phases])

@@ -11,7 +11,9 @@ import morphogen as mg
 from morphogen import io
 from morphogen.io.dem import particle_spheres, sphere_surfaces
 from morphogen.mesh.conforming import node_level_set
+from morphogen.mesh.surface import SurfaceMesh
 from morphogen.models import PrimitiveUnion, model_from_config
+from morphogen.models.implicit import implicit_functions, phases_kept
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.primitives import Spheres
 from test_models_base import CONFIGS
@@ -151,25 +153,71 @@ def test_the_functions_kept_are_those_of_the_same_grid(name):
     assert np.abs(alone).max() < np.abs(kept).max()
 
 
-def test_the_phases_kept_are_those_of_the_structure_as_it_is():
-    """The distances between voxels keep the phases of the grid last asked, for the functions of
-    the other phases: not after a change of the structure, of an attribute or of a list."""
+def _turn_a_phase(steel):
+    steel.label_phase = np.where(np.asarray(steel.label_phase) == 1, 2, 1)
+
+
+def _turn_a_phase_in_place(steel):
+    steel.label_phase[:] = np.where(np.asarray(steel.label_phase) == 1, 2, 1)
+
+
+def _add_a_particle(particles):
+    ball = particles.surfaces[0]
+    particles.surfaces.append(SurfaceMesh(ball.vertices - 3.0, ball.faces))
+
+
+def _move_a_particle(particles):
+    particles.surfaces[0].vertices[:] -= 2.0
+
+
+def _turn_the_cells_under_a_coat(coat):
+    coat.inner.cell_phases[:] = 1 - coat.inner.cell_phases
+
+
+@pytest.mark.parametrize("change", [
+    _turn_a_phase, _turn_a_phase_in_place, _add_a_particle, _move_a_particle,
+    _turn_the_cells_under_a_coat,
+])  # fmt: skip
+def test_the_functions_are_those_of_the_structure_as_it_is(change):
+    """The distances between voxels are those of the structure when they are asked, after a change
+    of an array in place, of a list or of the structure inside another too."""
+    if change in (_turn_a_phase, _turn_a_phase_in_place):
+        params, periodic = CONFIGS["steel"]
+        micro = generate({"type": "steel", **params}, periodic=periodic)
+    elif change is _turn_the_cells_under_a_coat:
+        cells = {"type": "voronoi", "n_cells": 30, "phase_fractions": [0.6, 0.4]}
+        micro = generate({"type": "coating", "model": cells, "thickness": 0.5})
+    else:
+        ball = PrimitiveUnion(mg.Domain.cube(8.0), Spheres(np.full((1, 3), 5.0), np.array([1.5])))
+        particles = sphere_surfaces(particle_spheres(ball), level=1)
+        micro = MeshParticles(mg.Domain.cube(8.0), particles)
+    grid = micro.grid(shape=16)
+    before = micro.phase_level_set(1, grid=grid).data
+    change(micro)
+    after, image = micro.phase_level_set(1, grid=grid).data, micro.voxelize(grid=grid).data
+    np.testing.assert_array_equal(after < 0, image == 1)
+    assert np.any((before < 0) != (after < 0))
+
+
+def test_the_phases_are_computed_once_for_functions_asked_together(monkeypatch):
+    """The functions of steel are distances between its voxels: their phases are computed once for
+    those of all its phases (:func:`implicit_functions`), again for another grid."""
     params, periodic = CONFIGS["steel"]
-    steel = generate({"type": "steel", **params}, periodic=periodic)
-    centres, radii = np.array([[5.0, 5.0, 5.0], [2.0, 2.0, 2.0]]), np.array([1.5, 1.0])
-    balls = PrimitiveUnion(mg.Domain.cube(8.0), Spheres(centres, radii))
-    first, second = sphere_surfaces(particle_spheres(balls), level=1)
-    particles = MeshParticles(mg.Domain.cube(8.0), [first])
-    for micro in (steel, particles):
-        grid = micro.grid(shape=16)
-        before = micro.phase_level_set(1, grid=grid).data
-        if micro is steel:
-            steel.label_phase = np.where(np.asarray(steel.label_phase) == 1, 2, 1)
-        else:
-            particles.surfaces.append(second)
-        after, image = micro.phase_level_set(1, grid=grid).data, micro.voxelize(grid=grid).data
-        np.testing.assert_array_equal(after < 0, image == 1)
-        assert np.any((before < 0) != (after < 0))
+    steel, seen = generate({"type": "steel", **params}, periodic=periodic), []
+    voxelize = steel.voxelize
+    monkeypatch.setattr(
+        steel, "voxelize", lambda grid: seen.append(grid.shape) or voxelize(grid=grid)
+    )
+    alone = {k: steel.phase_level_set(k, shape=16).data for k in steel.implicit_phases()}
+    assert len(seen) == len(alone) > 1
+    seen.clear()
+    for name, image in implicit_functions(steel, 16):
+        np.testing.assert_array_equal(image.data, alone[int(name.removeprefix("_phase"))])
+    assert seen == [(16, 16, 16)]
+    with phases_kept():
+        for shape in (16, 12, 12):
+            steel.phase_level_set(1, shape=shape)
+    assert seen[1:] == [(16, 16, 16), (12, 12, 12)]
 
 
 @pytest.mark.parametrize("model", [

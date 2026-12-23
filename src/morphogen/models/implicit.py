@@ -45,6 +45,8 @@ import dataclasses
 import inspect
 import itertools
 import math
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import NamedTuple
 
 import numpy as np
@@ -298,16 +300,24 @@ def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float = ma
     return distances_within(mask, spacing, band, periodic)
 
 
-def _made_of(micro) -> list[tuple[object, int]]:
-    """The public attributes of a structure, and the lengths of its lists: what tells that one
-    of them was replaced, or a list made longer, since the phases of a grid were kept."""
-    public = (v for k, v in vars(micro).items() if not k.startswith("_"))
-    return [(v, len(v) if isinstance(v, list) else 0) for v in public]
+#: The phases of the voxels of the structures whose functions are asked together (None: alone)
+_KEPT: ContextVar[dict | None] = ContextVar("phases_kept", default=None)
 
 
-def _same(a: list, b: list) -> bool:
-    """Whether two lists of :func:`_made_of` hold the same objects."""
-    return len(a) == len(b) and all(x is y and n == m for (x, n), (y, m) in zip(a, b, strict=True))
+@contextmanager
+def phases_kept():
+    """While the functions of several phases of a structure are asked, one after the other on the
+    same grid: the phases of its voxels, whose distances make those of the structures that have
+    none of their own (:func:`distance_of_voxels`), are computed once. Nothing is kept beyond, so
+    that a structure can be changed."""
+    if _KEPT.get() is not None:
+        yield
+        return
+    token = _KEPT.set({})
+    try:
+        yield
+    finally:
+        _KEPT.reset(token)
 
 
 def distance_of_voxels(micro, phase: int, grid: Grid, band: float, flat=False) -> np.ndarray:
@@ -315,15 +325,17 @@ def distance_of_voxels(micro, phase: int, grid: Grid, band: float, flat=False) -
     phase of a structure (negative in the phase), less half a voxel (the interfaces are half-way),
     exact within ``band``. The voxels around a part of the box count too, and those across the
     faces of a periodic box (:func:`phases_around`); with ``flat``, those of the plane alone for a
-    grid one voxel thick. The phases of the grid last asked are kept, for the other functions."""
+    grid one voxel thick."""
     spacing = sampled_spacing(grid)
     reach = band + 0.5 * float(spacing.max())
-    key, made_of = (*grid_key(grid), band, flat), _made_of(micro)
-    kept = micro.__dict__.get("_kept_voxels")
-    if kept is None or kept[0] != key or not _same(kept[1], made_of):
+    key, kept = (*grid_key(grid), flat), _KEPT.get()
+    found = None if kept is None else kept.get((id(micro), band))  # (of the grid last asked)
+    if found is None or found[0] != key:
         along = np.where(flat & np.equal(grid.whole.shape, 1), 0.0, reach)
-        micro._kept_voxels = kept = (key, made_of, *phases_around(micro, grid, along))
-    _, _, phases, around = kept
+        found = (key, *phases_around(micro, grid, along), micro)
+        if kept is not None:
+            kept[id(micro), band] = found
+    _, phases, around, _ = found
     inside, h = phases == phase, around.grid.spacing
     within = distance_outside(inside, h, around.wrap, reach)[around.part]
     beyond = distance_outside(~inside, h, around.wrap, reach)[around.part]
@@ -355,7 +367,8 @@ def union_level_set(micro, phases, grid: Grid) -> VoxelImage:
         k = int(phases[0])
         return micro.level_set(grid=grid) if k == 1 else micro.phase_level_set(k, grid=grid)
     others = [k for k in micro.implicit_phases() if k not in phases]
-    fields = {k: micro.phase_level_set(k, grid=grid) for k in others}
+    with phases_kept():
+        fields = {k: micro.phase_level_set(k, grid=grid) for k in others}
     values = function_of_union({k: field.data for k, field in fields.items()}, phases)
     return fields[others[0]].with_data(values)
 
@@ -371,7 +384,8 @@ def implicit_functions(
     phases = micro.implicit_phases()
     if phases == [0, 1]:
         return [("", micro.level_set(**where))]
-    return [(f"_phase{k}", micro.phase_level_set(k, **where)) for k in phases]
+    with phases_kept():
+        return [(f"_phase{k}", micro.phase_level_set(k, **where)) for k in phases]
 
 
 def lattice_boxes(centre, reach: float, grid: Grid, lengths=None, axes=(0, 1, 2)):

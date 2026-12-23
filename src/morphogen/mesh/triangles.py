@@ -619,6 +619,7 @@ def section_mesh(micro, *, size: float, min_size: float | None = None,
     (:func:`~morphogen.mesh.curved.curved_triangles`), by default; ``curved`` false keeps
     the straight edges of the mesher, their middle nodes at their middles."""
     from morphogen.mesh.conforming import _snap_level_set, mmg_executable, phase_cuts
+    from morphogen.models.implicit import phases_kept
 
     domain: Domain = micro.domain
     size = float(size)
@@ -643,8 +644,9 @@ def section_mesh(micro, *, size: float, min_size: float | None = None,
         folder = Path(tmp)
         if several:
             sampled = {}
-            for k in present:
-                sampled[k], shape = plane_level_set(micro, spacing, z, k)
+            with phases_kept():
+                for k in present:
+                    sampled[k], shape = plane_level_set(micro, spacing, z, k)
             fields, rest = phase_cuts(sampled, spacing)
         else:
             values, shape = plane_level_set(micro, spacing, z)

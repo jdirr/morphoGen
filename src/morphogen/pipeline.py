@@ -103,7 +103,7 @@ from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh, plane_mesh
 from morphogen.mesh.voxel import voxel_mesh
 from morphogen.models.base import Microstructure, Model
-from morphogen.models.implicit import implicit_functions
+from morphogen.models.implicit import implicit_functions, phases_kept
 from morphogen.rve import report as rve_report
 from morphogen.rve.study import TENSOR_PROPERTIES
 from morphogen.stopping import checkpoint
@@ -1110,7 +1110,8 @@ def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, v
                  f"phase {k}" for k in chosen}  # fmt: skip
     elif several:  # the surface of each phase but the last (that of the others together)
         chosen = micro.implicit_phases()[:-1]
-        bodies = {k: surface_mesh(micro.phase_level_set(k, grid=grid)) for k in chosen}
+        with phases_kept():
+            bodies = {k: surface_mesh(micro.phase_level_set(k, grid=grid)) for k in chosen}
         names = {k: f"phase {k}" for k in chosen}
     else:
         try:

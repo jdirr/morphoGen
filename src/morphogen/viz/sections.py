@@ -68,6 +68,7 @@ import numpy as np
 
 from morphogen.domain import Domain, Grid
 from morphogen.models.affine import AffineStructure
+from morphogen.models.implicit import phases_kept
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.planar import plane_axes
 from morphogen.viz.png import PALETTE, label_colors
@@ -300,10 +301,13 @@ def _phase_functions(micro, grid: Grid, take) -> dict[int, np.ndarray] | None:
     phases = getattr(micro, "implicit_phases", lambda: [0, 1])()
     if phases == [0, 1] or len(phases) > MAX_PHASES:
         return None
+
+    def function(phase: int) -> np.ndarray:
+        return take(micro.phase_level_set(phase, grid=grid)).astype(np.float32)
+
     try:
-        return {
-            int(k): take(micro.phase_level_set(k, grid=grid)).astype(np.float32) for k in phases
-        }
+        with phases_kept():
+            return {int(k): function(k) for k in phases}
     except NotImplementedError:
         return None
 

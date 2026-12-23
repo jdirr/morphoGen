@@ -529,6 +529,7 @@ def conforming_mesh(
             "phases: 'all', 'solid' (phase 1), 'matrix' (phase 0) or the phases to keep"
         )
     from morphogen.mesh.triangles import lattice_map
+    from morphogen.models.implicit import phases_kept
     from morphogen.models.tessellation import Tessellation
 
     if lattice_map(micro) and grains is not False:  # its grains: the map by its pixels
@@ -684,8 +685,9 @@ def conforming_mesh(
         # A phase is where its function is the smallest of all: the same set where the
         # functions are resolved (one of them negative), and still a partition where they
         # are not (thin layers, the lines where three phases meet)
-        fields, last = phase_cuts({k: node_level_set(micro, spacing, k)[0] for k in present},
-                                  spacing)  # fmt: skip
+        with phases_kept():
+            sampled = {k: node_level_set(micro, spacing, k)[0] for k in present}
+        fields, last = phase_cuts(sampled, spacing)
         fields = [(k, _matched(_snap_level_set(f, SNAP), axes)) for k, f in fields]
         t_bg = time.perf_counter() - t0
         t1 = time.perf_counter()
