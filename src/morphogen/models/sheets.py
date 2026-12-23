@@ -52,6 +52,7 @@ from morphogen.distributions import Constant, Distribution, Uniform
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.seeding import SeedLike, make_rng
 
 #: The primary functions of the indentations (exercise 15.12.4).
@@ -224,7 +225,7 @@ class SheetSurface(Microstructure):
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(grid.spacing.max())
+        band = band_of(grid)
         xy, cz = self._columns(grid)
         nx, ny = grid.shape[0], grid.shape[1]
         s = self.height_at(xy).reshape(nx, ny)

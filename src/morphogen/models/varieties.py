@@ -75,6 +75,7 @@ from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.models.union import PrimitiveUnion
 from morphogen.orientations import orthonormal_basis, uniform_unit_vectors
 from morphogen.primitives import Segments, Spheres
@@ -180,7 +181,7 @@ class SlabUnion(Microstructure):
         """The signed distance to the union (negative inside), exact outside the slabs,
         clipped to ``[-band, band]`` (default: 4 voxels)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(grid.spacing.max()) if band is None else float(band)
+        band = band_of(grid) if band is None else float(band)
         data = np.clip(self._distance_on(grid), -band, band).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

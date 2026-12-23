@@ -54,6 +54,7 @@ from morphogen._utils import check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.models.planar import (
     PlanarCells,
     axis_centres,
@@ -372,7 +373,7 @@ class PrismaticCells(Microstructure):
         """Distance to the sides of the cells minus half their walls: negative in the
         walls, the signed distance to them near their faces."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        reach = self._reach + 4.0 * float(np.max(grid.spacing))
+        reach = self._reach + band_of(grid)
         far = np.float32(np.max(self.domain.lengths))
         data = np.minimum(self._space_field(grid, reach), far).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())

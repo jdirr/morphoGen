@@ -50,6 +50,7 @@ from morphogen._jit import njit, prange
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.orientations import uniform_unit_vectors
 
 #: Label of the faces of the voids on the boundary of the box (plates: their index)
@@ -1365,7 +1366,7 @@ class _Network3D(Microstructure):
         and four voxels of them."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         thick = float(self.thicknesses.max()) if self.n_ligaments else 0.0
-        reach = 0.5 * thick + 4.0 * float(np.max(grid.spacing))
+        reach = 0.5 * thick + band_of(grid)
         data = _slabs(grid, 1, lambda p: self.field(p, reach).astype(np.float32), np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

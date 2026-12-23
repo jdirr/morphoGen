@@ -415,8 +415,8 @@ class CoatedStructure(Microstructure):
         inner = self.inner._neighbourhood(grid)
         if self.pointwise or inner is None:
             return inner
-        h = np.asarray(grid.spacing, dtype=float)
-        return inner + np.ceil((self.thickness + 0.5 * h.min()) / h).astype(int)
+        reach = self.thickness + 0.5 * float(sampled_spacing(grid).min())
+        return inner + np.ceil(reach / np.asarray(grid.spacing)).astype(int)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         if self.bores is not None:  # union of the members minus the union of their bores
@@ -439,19 +439,19 @@ class CoatedStructure(Microstructure):
         t, outside = self.thickness, self.side == "outside"
         if phase_1_is_union(self.inner):
             phases = self.inner.voxelize(grid=grid).data
-            dist = _signed_distance(self.inner, grid, t + 2.0 * float(max(grid.spacing)))
+            dist = _signed_distance(self.inner, grid, t + 0.5 * band_of(grid))
             return phases, dist <= t if outside else dist < -t
-        reach = t + 0.5 * float(sampled_spacing(grid).max())
-        phases, around = phases_around(self.inner, grid, reach)
-        return phases[around.part], self._layer_in(phases == 1, around)
+        spacing = sampled_spacing(grid)
+        phases, around = phases_around(self.inner, grid, t + 0.5 * float(spacing.max()))
+        return phases[around.part], self._layer_in(phases == 1, around, 0.5 * float(spacing.min()))
 
-    def _layer_in(self, solid: np.ndarray, around: Around) -> np.ndarray:
+    def _layer_in(self, solid: np.ndarray, around: Around, half: float) -> np.ndarray:
         """Whether each voxel of the part of a grid ``around`` it is as near to the phase 1 of
         the structure (the voxels ``solid`` of this grid) as the layer, as deep in it as the
-        core: the distance between the centres of voxels, less half a voxel. By slabs, so that a
-        fine image takes little more memory than its own."""
+        core: the distance between the centres of voxels, less ``half`` a voxel. By slabs, so
+        that a fine image takes little more memory than its own."""
         h, t, outside = around.grid.spacing, self.thickness, self.side == "outside"
-        half, part = 0.5 * float(np.min(h)), around.part
+        part = around.part
         band = t + 2.0 * half  # (what is farther is not in the layer)
         reach = np.minimum(np.ceil((t + half) / h).astype(int) + 1, solid.shape)
 

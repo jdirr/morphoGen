@@ -857,7 +857,7 @@ class TextileStructure(Microstructure):
         if phase not in phases:
             raise ValueError(f"phase {phase}: the phases of this textile are {phases}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._grid_functions(grid)[phase]
+        data = self._grid_functions(grid)[phase].copy()  # (its own: the structure keeps it)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

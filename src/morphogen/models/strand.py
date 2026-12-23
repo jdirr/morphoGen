@@ -59,6 +59,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import strand as kernel
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 
 #: The directions of lay: right-handed (Z) and left-handed (S) helices
 DIRECTIONS = {"Z": 1, "S": -1}
@@ -1118,8 +1119,8 @@ class StrandStructure(Microstructure):
         return VoxelImage.from_grid(label, grid, name="labels", metadata=self.image_metadata())
 
     def _grid_functions(self, grid: Grid) -> dict[int, np.ndarray]:
-        band = 4.0 * float(np.max(grid.spacing)) + 2.0 * max(
-            (layer.radius for layer in self.geometry.layers), default=0.0)  # fmt: skip
+        widest = max((layer.radius for layer in self.geometry.layers), default=0.0)
+        band = band_of(grid) + 2.0 * widest
         depth = self._grid(grid, band, depth=True)[2].astype(float)
         return self._combined(depth, self.implicit_phases())
 

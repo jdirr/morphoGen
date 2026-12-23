@@ -271,11 +271,18 @@ def _evaluate(
 
     sampled = Grid(grid.domain, grid.shape) if micro.pointwise else grid
 
+    labels = None  # (just after the phases: the structures keep what they computed for a grid)
     if cells is not None:
         field = _unstretched(micro)
         phase = np.take(field.phases, cells, axis=axis)
+        if micro.has_labels:
+            labels = np.take(field.cell_labels, cells, axis=axis)
     else:
         phase = take(micro.voxelize(grid=grid))
+        if micro.has_labels:
+            labels = take(micro.labels(grid=grid))
+    if labels is not None:
+        labels = labels.astype(np.int32, copy=False)
     level = levels = None
     if has_level_set(micro):
         try:
@@ -284,13 +291,6 @@ def _evaluate(
             level = None
     elif implicit and cells is None:
         levels = _phase_functions(micro, sampled, take)
-    labels = None
-    if micro.has_labels:
-        if cells is not None:
-            labels = np.take(field.cell_labels, cells, axis=axis)
-        else:
-            labels = take(micro.labels(grid=grid))
-        labels = labels.astype(np.int32, copy=False)
     return phase.astype(np.uint8, copy=False), level, labels, levels
 
 

@@ -254,6 +254,17 @@ def test_the_contract_of_every_structure(case):
         if has_labels:
             np.testing.assert_array_equal(micro.labels(grid=part).data, whole[cut])
     assert micro._neighbourhood(grid) is not None
+    # an image one voxel through the box: the middle plane of a volume of the same pixels, but
+    # for the distances between voxels, which are those between its pixels
+    if not {case, name} & GRIDS:
+        plane, volume = micro.grid(shape=(N, N, 1)), micro.grid(shape=(N, N, N + 1))
+        middle = (slice(None), slice(None), slice(N // 2, N // 2 + 1))
+        np.testing.assert_array_equal(micro.voxelize(grid=plane).data,
+                                      micro.voxelize(grid=volume).data[middle])  # fmt: skip
+        for k in phases if case not in WITHOUT else ():
+            alone = micro.phase_level_set(k, grid=plane).data
+            within = micro.phase_level_set(k, grid=volume).data[middle]
+            np.testing.assert_allclose(alone, within, rtol=0, atol=1e-4 * 8.0 / N, err_msg=str(k))
     long = micro.grid(shape=LONG)
     data = micro.voxelize(grid=long).data
     for first, end in SLABS:
@@ -284,7 +295,11 @@ def test_the_contract_of_every_structure(case):
                 alone = np.clip(micro.level_set_at(points, reach), -reach, reach)
                 np.testing.assert_allclose(alone, np.clip(at[1], -reach, reach), atol=1e-9)
     for k in phases:
-        level = np.asarray(micro.phase_level_set(k, grid=grid).data, dtype=float)
+        given = micro.phase_level_set(k, grid=grid).data
+        level = np.array(given, dtype=float)
+        if given.flags.writeable:  # what its user makes of it does not change the structure
+            given[...] = 7.0
+        np.testing.assert_array_equal(micro.phase_level_set(k, grid=grid).data, level)
         sure = np.abs(level) > 1e-6  # (a centre on an interface is of either side)
         if case not in INTERPOLATED:
             np.testing.assert_array_equal((level < 0)[sure], (image.data == k)[sure])

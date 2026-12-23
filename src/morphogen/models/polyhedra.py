@@ -52,6 +52,7 @@ from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.orientations import euler_to_matrix, random_orientations, uniform_unit_vectors
 from morphogen.seeding import SeedLike, make_rng
 
@@ -203,7 +204,7 @@ class PolyhedronUnion(Microstructure):
         return np.clip(out, -band, band)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        band = float(grid.spacing.max())  # the sign only: the grains and a voxel around
+        band = 1e-6 * float(self.domain.lengths.max())  # the sign only, as at points
         return (self._field_on(grid, band) <= 0.0).astype(np.uint8)
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
@@ -211,7 +212,7 @@ class PolyhedronUnion(Microstructure):
         nearest face plane of a grain (the distance itself outside a grain near a face; near
         its corners, at least the distance to its circumscribed ball)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(grid.spacing.max())
+        band = band_of(grid)
         data = self._field_on(grid, band).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

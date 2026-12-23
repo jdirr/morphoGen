@@ -9,8 +9,11 @@ from scipy import ndimage
 
 import morphogen as mg
 from morphogen import io
+from morphogen.io.dem import particle_spheres, sphere_surfaces
 from morphogen.mesh.conforming import node_level_set
-from morphogen.models import model_from_config
+from morphogen.models import PrimitiveUnion, model_from_config
+from morphogen.models.mesh_particles import MeshParticles
+from morphogen.primitives import Spheres
 from test_models_base import CONFIGS
 
 GYROID = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.2}
@@ -70,6 +73,29 @@ def test_the_coat_of_flat_and_of_long_voxels(shape, periodic, tmp_path):
     assert np.mean((whole == 2) != coat) < 1e-3 and coat.mean() > 0.1
 
 
+@pytest.mark.parametrize("side", ["outside", "inside"])
+@pytest.mark.parametrize("thickness", [0.4, 0.2, 0.05])
+def test_the_layer_of_a_sheet_thinner_than_its_pixels(thickness, side):
+    """The thickness of a slab of one voxel is no resolution: the layer in its image is that of
+    its function, measured between the pixels (half of the thickness was taken off, instead of
+    half a pixel, and the coat was too thin by a third)."""
+    cells = {"type": "voronoi", "n_cells": 12, "phase_fractions": [0.6, 0.4]}
+    model = {"type": "coating", "model": cells, "thickness": 0.7, "side": side}
+    if side == "inside":  # (the layer is what is deeper than the thickness: the core)
+        model["core_phase"] = 2
+    box = mg.Domain((8.0, 8.0, thickness), periodic=True)
+    micro = model_from_config(model).generate(box, seed=3)
+    grid = micro.grid(shape=(20, 20, 1))
+    image = micro.voxelize(grid=grid).data
+    for k in micro.implicit_phases():
+        np.testing.assert_array_equal(micro.phase_level_set(k, grid=grid).data < 0, image == k)
+    inner = np.tile(micro.inner.voxelize(grid=grid).data[:, :, 0] == 1, (3, 3))
+    distance = ndimage.distance_transform_edt(inner == (side == "inside"), sampling=0.4) - 0.2
+    near, own = distance[20:40, 20:40] <= 0.7, inner[20:40, 20:40]
+    layer = near & ~own if side == "outside" else ~near & own
+    np.testing.assert_array_equal(image[:, :, 0] == 2, layer)
+
+
 @pytest.mark.parametrize("inner", [
     {"type": "random_laminate", "thickness": 0.5, "spacing": 1.0},
     {"type": "combination", "operation": "union", "models": [SPHERES, GYROID]},
@@ -123,6 +149,27 @@ def test_the_functions_kept_are_those_of_the_same_grid(name):
     kept = micro.phase_level_set(phase, grid=plane).data
     np.testing.assert_allclose(kept, whole[:, :, 1:2], atol=1e-5)
     assert np.abs(alone).max() < np.abs(kept).max()
+
+
+def test_the_phases_kept_are_those_of_the_structure_as_it_is():
+    """The distances between voxels keep the phases of the grid last asked, for the functions of
+    the other phases: not after a change of the structure, of an attribute or of a list."""
+    params, periodic = CONFIGS["steel"]
+    steel = generate({"type": "steel", **params}, periodic=periodic)
+    centres, radii = np.array([[5.0, 5.0, 5.0], [2.0, 2.0, 2.0]]), np.array([1.5, 1.0])
+    balls = PrimitiveUnion(mg.Domain.cube(8.0), Spheres(centres, radii))
+    first, second = sphere_surfaces(particle_spheres(balls), level=1)
+    particles = MeshParticles(mg.Domain.cube(8.0), [first])
+    for micro in (steel, particles):
+        grid = micro.grid(shape=16)
+        before = micro.phase_level_set(1, grid=grid).data
+        if micro is steel:
+            steel.label_phase = np.where(np.asarray(steel.label_phase) == 1, 2, 1)
+        else:
+            particles.surfaces.append(second)
+        after, image = micro.phase_level_set(1, grid=grid).data, micro.voxelize(grid=grid).data
+        np.testing.assert_array_equal(after < 0, image == 1)
+        assert np.any((before < 0) != (after < 0))
 
 
 @pytest.mark.parametrize("model", [

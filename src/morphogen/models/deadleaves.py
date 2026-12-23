@@ -348,7 +348,7 @@ class DeadLeaves(Microstructure):
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        data = self._implicit(grid)[phase]
+        data = self._implicit(grid)[phase].copy()  # (its own: the structure keeps it)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

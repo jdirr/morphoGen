@@ -38,6 +38,7 @@ from morphogen._utils import check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.models.planar import (
     PlanarCells,
     axis_centres,
@@ -143,7 +144,7 @@ class NacreStructure(Microstructure):
         pts, shape2 = pixel_centres(grid, self.axes)
         z = axis_centres(grid, self.axis)
         j0, _ = self._slab(z)
-        reach = 0.5 * self.gap + 4.0 * float(np.max(grid.spacing))
+        reach = 0.5 * self.gap + band_of(grid)
         far = np.float32(np.max(self.domain.lengths))
         out = np.full((len(z), *shape2), far, dtype=np.float32)
         planes: dict[int, np.ndarray] = {}

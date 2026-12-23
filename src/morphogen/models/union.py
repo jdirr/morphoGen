@@ -8,6 +8,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.union import UnionAccelerator
 from morphogen.models.base import Microstructure, register_kind
+from morphogen.models.implicit import band_of, sampled_spacing
 from morphogen.primitives import Segments, Spheres, restricted_to_box, with_periodic_images
 
 
@@ -74,7 +75,7 @@ class PrimitiveUnion(Microstructure):
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        acc = self._accelerator(0.0, 2.0 * float(grid.spacing.max()))
+        acc = self._accelerator(0.0, 2.0 * float(sampled_spacing(grid).max()))
         counts = acc.count(grid.origin, grid.spacing, grid.shape, supersampling)
         if supersampling == 1:
             return VoxelImage.from_grid(counts, grid, name="phase", metadata=self.image_metadata())
@@ -87,8 +88,8 @@ class PrimitiveUnion(Microstructure):
         """Signed distance to the union (negative inside), exact outside the grains and
         clipped to ``[-band, band]`` (default: 4 voxels)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(grid.spacing.max()) if band is None else float(band)
-        acc = self._accelerator(band, 2.0 * float(grid.spacing.max()))
+        band = band_of(grid) if band is None else float(band)
+        acc = self._accelerator(band, 2.0 * float(sampled_spacing(grid).max()))
         data = acc.distance(grid.origin, grid.spacing, grid.shape)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

@@ -49,6 +49,7 @@ from morphogen.image import VoxelImage
 from morphogen.kernels.sequential import sequential_states
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.deadleaves import DeadLeaves
+from morphogen.models.implicit import band_of
 from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Spheres
 from morphogen.seeding import SeedLike, make_rng
@@ -730,7 +731,7 @@ class ComponentSets(Microstructure):
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(grid.spacing.max())
+        band = band_of(grid)
         data = self.phase_level_sets_at(self._points(grid), band)[phase].reshape(grid.shape)
         return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
                                     metadata=self.image_metadata())  # fmt: skip

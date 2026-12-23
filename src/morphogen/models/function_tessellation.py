@@ -339,24 +339,32 @@ class InfluenceTessellation(Microstructure):
             phases.add(self.boundary_phase)
         return sorted(phases) if phases else [0]
 
+    def _cell_size(self) -> float:
+        """The edge of a cube of the mean volume of a cell."""
+        return (self.domain.volume / max(self.n_cells, 1)) ** (1.0 / 3.0)
+
     def _scale(self) -> float:
-        if self.growth == "laguerre":  # a difference of squared distances
-            spacing = (self.domain.volume / max(self.n_cells, 1)) ** (1.0 / 3.0)
-            return 0.5 / spacing
-        return 0.5
+        laguerre = self.growth == "laguerre"  # (a difference of squared distances)
+        return 0.5 / self._cell_size() if laguerre else 0.5
 
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
                         grid: Grid | None = None) -> VoxelImage:  # fmt: skip
         """Half the least value of the germs of the phase minus that of the others (negative
         in its cells, zero on their boundaries), and with a reach, ``reach - Z`` for the points
         not reached (a phase of their own, or merged into that of some cells); exact within the
-        band of the grid (four voxels), at least that beyond."""
+        band of the grid (four voxels, or the mean size of a cell where that is less), at least
+        that beyond."""
         phase = int(phase)
         phases = self.implicit_phases()
         if phase not in phases:
             raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        best, _ = self._evaluate(grid, band_of(grid) / self._scale())
+        if not self.n_cells:  # (no germ in the box: all of it is phase 0)
+            data = np.full(grid.shape, -band_of(grid), dtype=np.float32)
+            return VoxelImage.from_grid(data, grid, name="level_set",
+                                        metadata=self.image_metadata())  # fmt: skip
+        band = min(band_of(grid), self._cell_size())  # (voxels larger than the cells)
+        best, _ = self._evaluate(grid, band / self._scale())
         inf = np.full(grid.shape, np.inf)
         data = inf
         if phase < self.n_phases:  # cells of the phase

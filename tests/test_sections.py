@@ -165,6 +165,17 @@ def test_the_phases_of_a_section_are_computed_once_for_all_its_functions(name, m
     assert seen == [(40, 40, 1)] * 2  # (the image, and the functions of its phases)
 
 
+def test_the_labels_of_a_section_come_with_its_phases(monkeypatch):
+    """What a structure computed for the phases of a grid gives its labels too: they are asked
+    before its functions, of another grid."""
+    model = model_from_config({"type": "function_tessellation", "n_cells": 40, "erosion": 0.2})
+    micro = model.generate(mg.Domain.cube(8.0), seed=2)
+    seen, influence = [], micro._influence
+    monkeypatch.setattr(micro, "_influence", lambda *args: seen.append(1) or influence(*args))
+    sec = vs.section(micro, 2, 0.5, 40)
+    assert sec.labels is not None and set(sec.coverages) == {0, 1, 2} and len(seen) <= 2
+
+
 def test_sections_of_lattice_fields_on_their_lattice():
     micro = realization("cellular_automaton")
     res = micro.shape[0]

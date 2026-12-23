@@ -11,7 +11,7 @@ import pytest
 import morphogen as mg
 from morphogen.models.function_tessellation import FunctionTessellation, modulation_moments
 from morphogen.models.random_functions import _ball_lens
-from morphogen.models.tessellation import Tessellation
+from morphogen.models.tessellation import Tessellation, Voronoi
 
 UNIFORM = {"type": "uniform", "low": 0.2, "high": 1.0}
 
@@ -76,7 +76,7 @@ def test_cells_and_functions_are_those_of_every_germ_and_image(params):
     label = np.where(least > reach, micro.n_cells, owner[z.argmin(axis=0)])
     assert np.array_equal(micro.labels(grid=grid).data.reshape(-1), label)
     assert np.allclose(micro.function_values(grid=grid).data.reshape(-1), least, atol=1e-5)
-    band = 4.0 * float(grid.spacing.max())
+    band = min(4.0 * float(grid.spacing.max()), micro._cell_size())
     for phase in range(3):
         mine = micro.cell_phases[owner] == phase
         own = z[mine].min(axis=0)
@@ -86,6 +86,40 @@ def test_cells_and_functions_are_those_of_every_germ_and_image(params):
         assert np.allclose(found[near], true[near], atol=1e-5)
         assert np.all(np.abs(found[~near]) > 0.999 * band)
         assert np.all((found < 0) == (true < 0))
+
+
+@pytest.mark.parametrize("growth", [{}, {"growth": "laguerre", "radius": 0.5}])
+def test_voxels_larger_than_the_cells(growth, monkeypatch):
+    """The functions on voxels much longer than wide are exact as far as the mean size of a cell
+    from the interfaces, and no farther: every germ of the box and its images counted for each
+    voxel within four of their lengths."""
+    model = FunctionTessellation(n_cells=200, phase_fractions=(0.6, 0.4), **growth)
+    micro = model.generate(mg.Domain.cube(8.0), seed=2)
+    grid, size = micro.grid(shape=(32, 32, 3)), (512.0 / micro.n_cells) ** (1.0 / 3.0)
+    margins, influence = [], micro._influence
+    monkeypatch.setattr(
+        micro, "_influence", lambda *args: margins.append(args[-1]) or influence(*args)
+    )
+    z = _values_of_germs(micro, vars(micro), grid.center_points())
+    own = micro.cell_phases == 1
+    true = (z[own].min(axis=0) - z[~own].min(axis=0)) * micro._scale()
+    found, near = micro.phase_level_set(1, grid=grid).data.reshape(-1), abs(true) < size
+    assert margins == [pytest.approx(size / micro._scale())]
+    assert near.mean() > 0.9 and np.allclose(found[near], true[near], atol=1e-5)
+    assert np.all((found < 0) == (true < 0)) and np.all(np.abs(found[~near]) > 0.999 * size)
+
+
+def test_a_box_without_a_germ():
+    """A small box may hold no germ: phase 0 everywhere, in the image and by its function (which
+    said the contrary); a tessellation has no cell then, and says so."""
+    sheet = mg.Domain((8.0, 7.0, 0.1), periodic=True)
+    micro = FunctionTessellation(intensity=0.05).generate(sheet, seed=0)
+    assert micro.n_cells == 0 and micro.implicit_phases() == [0]
+    assert not micro.voxelize(shape=(8, 7, 1)).data.any()
+    assert np.all(micro.phase_level_set(0, shape=(8, 7, 1)).data < 0)
+    voronoi = Voronoi(intensity=0.05).generate(sheet, seed=0)
+    with pytest.raises(ValueError, match="no germ fell in the box"):
+        voronoi.voxelize(shape=(8, 7, 1))
 
 
 def test_same_class_probability_of_the_poisson_voronoi_tessellation():

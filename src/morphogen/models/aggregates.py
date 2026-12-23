@@ -50,6 +50,7 @@ from morphogen.models.base import (
     register,
     register_kind,
 )
+from morphogen.models.implicit import band_of
 from morphogen.seeding import SeedLike, make_rng
 
 CONSTRUCTIONS = ("cut", "germs")
@@ -205,7 +206,7 @@ class AggregateUnion(Microstructure):
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(grid.spacing.max())
+        band = band_of(grid)
         data = self.level_set_at(self._grid_points(grid), band).reshape(grid.shape)
         return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
                                     metadata=self.image_metadata())  # fmt: skip

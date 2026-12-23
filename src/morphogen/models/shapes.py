@@ -32,6 +32,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import shapes as K
 from morphogen.models.base import Microstructure, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.models.planar import plane_axes
 
 #: Points per evaluation (bounds the memory of large grids)
@@ -510,7 +511,7 @@ class ShapeStructure(Microstructure):
         """The implicit function of the solid at the centres of the voxels, clipped to
         ``[-band, band]`` (default: 4 voxels)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(grid.spacing.max()) if band is None else float(band)
+        band = band_of(grid) if band is None else float(band)
         data = self._on_grid(grid, self._reach(band)).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

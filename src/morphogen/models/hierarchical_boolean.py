@@ -33,6 +33,7 @@ from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.models.superposition import SuperposedTessellation, _mix, cell_identity
 from morphogen.seeding import SeedLike, make_rng
 
@@ -138,7 +139,7 @@ class CellBooleanStructure(Microstructure):
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(grid.spacing.max())
+        band = band_of(grid)
         data = self.level_set_at(self._grid_points(grid), band).reshape(grid.shape)
         return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
                                     metadata=self.image_metadata())  # fmt: skip

@@ -298,6 +298,18 @@ def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float = ma
     return distances_within(mask, spacing, band, periodic)
 
 
+def _made_of(micro) -> list[tuple[object, int]]:
+    """The public attributes of a structure, and the lengths of its lists: what tells that one
+    of them was replaced, or a list made longer, since the phases of a grid were kept."""
+    public = (v for k, v in vars(micro).items() if not k.startswith("_"))
+    return [(v, len(v) if isinstance(v, list) else 0) for v in public]
+
+
+def _same(a: list, b: list) -> bool:
+    """Whether two lists of :func:`_made_of` hold the same objects."""
+    return len(a) == len(b) and all(x is y and n == m for (x, n), (y, m) in zip(a, b, strict=True))
+
+
 def distance_of_voxels(micro, phase: int, grid: Grid, band: float, flat=False) -> np.ndarray:
     """The signed distance of the centres of the voxels of a grid to those of the other side of a
     phase of a structure (negative in the phase), less half a voxel (the interfaces are half-way),
@@ -306,11 +318,12 @@ def distance_of_voxels(micro, phase: int, grid: Grid, band: float, flat=False) -
     grid one voxel thick. The phases of the grid last asked are kept, for the other functions."""
     spacing = sampled_spacing(grid)
     reach = band + 0.5 * float(spacing.max())
-    key, kept = (*grid_key(grid), band, flat), micro.__dict__.get("_kept_voxels")
-    if kept is None or kept[0] != key:
+    key, made_of = (*grid_key(grid), band, flat), _made_of(micro)
+    kept = micro.__dict__.get("_kept_voxels")
+    if kept is None or kept[0] != key or not _same(kept[1], made_of):
         along = np.where(flat & np.equal(grid.whole.shape, 1), 0.0, reach)
-        micro._kept_voxels = kept = (key, *phases_around(micro, grid, along))
-    _, phases, around = kept
+        micro._kept_voxels = kept = (key, made_of, *phases_around(micro, grid, along))
+    _, _, phases, around = kept
     inside, h = phases == phase, around.grid.spacing
     within = distance_outside(inside, h, around.wrap, reach)[around.part]
     beyond = distance_outside(~inside, h, around.wrap, reach)[around.part]

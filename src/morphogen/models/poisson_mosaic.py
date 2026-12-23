@@ -91,6 +91,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import hyperplanes as _kernels
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.orientations import Isotropic, OrientationDistribution, half_sphere
 from morphogen.seeding import SeedLike, make_rng
 
@@ -803,7 +804,7 @@ class PoissonMosaicStructure(Microstructure):
         if phase not in phases:
             raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        band = 4.0 * float(np.max(grid.spacing))
+        band = band_of(grid)
         data = self._functions_on(grid, band)[phase].astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

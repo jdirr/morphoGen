@@ -79,7 +79,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import raster
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import fractions_on, phases_of
+from morphogen.models.implicit import band_of, fractions_on, phases_of, sampled_spacing
 from morphogen.orientations import euler_to_matrix, orthonormal_basis
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -506,11 +506,13 @@ class HierarchicalStructure(Microstructure):
     def _depth_of(self, grid: Grid, depth: int | None) -> int:
         if depth is not None:
             return max(0, min(int(depth), self.depth))
-        resolved = self.resolved_depth(float(grid.spacing.max()))
+        spacing = float(sampled_spacing(grid).max())
+        resolved = self.resolved_depth(spacing)
         if resolved < self.depth:
-            log.info("hierarchy: the levels below %d are finer than the voxels (%.4g): their "
-                     "phase is the one they fill (depth: %d)", resolved,
-                     float(grid.spacing.max()), resolved)  # fmt: skip
+            log.info(
+                "hierarchy: the levels below %d are finer than the voxels (%.4g): their "
+                "phase is the one they fill (depth: %d)", resolved, spacing, resolved,
+            )  # fmt: skip
         return resolved
 
     # -- the phases at points -------------------------------------------------------------
@@ -744,7 +746,7 @@ class HierarchicalStructure(Microstructure):
         the voxel image of the grid by default)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         depth = self._depth_of(grid, depth)
-        band = 4.0 * float(grid.spacing.max())
+        band = band_of(grid)
         data = self._at_centres(
             grid, lambda p: self.level_set_at(p, band, depth), np.float32, _CHUNK
         )

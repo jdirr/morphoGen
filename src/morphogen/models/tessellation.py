@@ -36,6 +36,7 @@ from morphogen.models.hardcore import (
     grown_packing,
     pushed_packing,
 )
+from morphogen.models.implicit import band_of
 from morphogen.orientations import (
     OrientationDistribution,
     fibre_orientations,
@@ -285,6 +286,9 @@ class Tessellation(Microstructure):
     def cell_of(self, points) -> np.ndarray:
         """Label (germ index) of the cell containing each point."""
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
+        if not self.n_cells:
+            raise ValueError("a tessellation without a cell: no germ fell in the box (take a "
+                             "larger one, a higher intensity, or n_cells)")  # fmt: skip
         tree = self._get_tree()
         labels = np.empty(len(pts), dtype=np.int64)
         worst = 0.0
@@ -386,7 +390,7 @@ class Tessellation(Microstructure):
         ):
             grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
             half = 0.5 * self.boundary_thickness
-            reach = half + 4.0 * float(np.max(grid.spacing))  # exact around the interface
+            reach = half + band_of(grid)  # exact around the interface
             data = (half - self._boundary_image(grid, reach)).astype(np.float32)
             return VoxelImage.from_grid(
                 data, grid, name="level_set", metadata=self.image_metadata()
@@ -426,8 +430,6 @@ class Tessellation(Microstructure):
         phases = self.implicit_phases()
         if phase not in phases:
             raise ValueError(f"phase {phase}: the phases of this tessellation are {phases}")
-        from morphogen.models.implicit import band_of
-
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
         trees = self._phase_trees()

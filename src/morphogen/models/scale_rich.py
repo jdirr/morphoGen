@@ -71,6 +71,7 @@ from morphogen._utils import check_fraction, check_positive, exactly_one
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.models.planar import pixel_centres, plane_axes
 from morphogen.models.scale_rich_3d import (
     AREA_CONSTANT,
@@ -815,7 +816,7 @@ class ScaleRichStructure(Microstructure):
         half thickness and four voxels of them."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         thick = float(self.thicknesses.max()) if self.n_ligaments else 0.0
-        reach = 0.5 * thick + 4.0 * float(np.max(grid.spacing))
+        reach = 0.5 * thick + band_of(grid)
         data = self._extruded(self._image(grid, reach), grid)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
