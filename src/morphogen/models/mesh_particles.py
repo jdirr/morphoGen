@@ -63,13 +63,13 @@ class MeshParticles(VoxelFunctions):
     def _particles_on(self, grid: Grid):
         """The particles, each with the shift of those of its images that come to a part of a
         periodic box (none on the whole box, where the indices wrap)."""
+        if covers(grid, self.domain):
+            return [(s, 0.0) for s in self.surfaces]
         low = np.array([s.vertices.min(axis=0) for s in self.surfaces]).reshape(-1, 3)
         high = np.array([s.vertices.max(axis=0) for s in self.surfaces]).reshape(-1, 3)
         middle, reach = 0.5 * (low + high), 0.5 * np.linalg.norm(high - low, axis=1)
-        images = images_on(middle, reach, grid, self.domain)
-        if images is None:
-            return [(s, 0.0) for s in self.surfaces]
-        return [(self.surfaces[i], c - middle[i]) for i, c in zip(*images, strict=True)]
+        images = zip(*images_on(middle, reach, grid, self.domain), strict=True)
+        return [(self.surfaces[i], place - middle[i]) for i, place in images]
 
     def summary(self) -> dict:
         return {"particles": len(self.surfaces)}

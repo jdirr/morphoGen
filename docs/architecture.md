@@ -428,18 +428,19 @@ decorate it with `@register_kind`. Implement `_phases_on`, `_geometry` and
 sections on their plane (`viz/sections.py`). A kind that looks at the voxels around says how
 far (`_neighbourhood(grid)`), one made of other structures as far as they do
 (`neighbourhood_of`); one that says nothing makes its whole image, and its parts are cut from
-it. The kernels that wrap the objects over the faces of the box take their periodic images on
-a part of it (`models.implicit.images_on`). A kind without distances of its own subclasses
-`VoxelFunctions` instead: its functions are the distances between its voxels, those around a
-part of the box and across the faces of a periodic one included, and between the pixels of a
-plane made alone (`models.implicit.function_of_voxels`). `tests/test_phases_at.py` holds every
-registered kind to this contract on coarse grids, planes and blocks included: name the case
-that makes the new one in its table `KINDS`, unless it has the name of its model, and in
-`GRIDS` too when its functions are those of its voxels (in `IMAGES`, when it has no `contains`
-either). The band of the functions is that of the grid, `models.implicit.band_of(grid)`: four
-times its largest spacing, but for the thickness of an image one voxel through the box, which
-resolves nothing. `tests/test_implicit.py` checks the implicit functions of every model on finer
-grids.
+it. A kernel that puts objects on the voxels takes the list of them that come to the
+grid, with every periodic image (`models.implicit.images_on`): the same for the box and
+a part of it. A kind without distances of its own subclasses `VoxelFunctions` instead:
+its functions are the distances between its voxels, those around a part of the box and
+across the faces of a periodic one included, and between the pixels of a plane made
+alone (`models.implicit.function_of_voxels`). `tests/test_phases_at.py` holds every
+registered kind to this contract on coarse grids, planes and blocks included: name the
+case that makes the new one in its table `KINDS`, unless it has the name of its model,
+and in `GRIDS` too when its functions are those of its voxels (in `IMAGES`, when it has
+no `contains` either). The band of the functions is that of the grid,
+`models.implicit.band_of(grid)`: four times its largest spacing, but for the thickness
+of an image one voxel through the box, which resolves nothing. `tests/test_implicit.py`
+checks the implicit functions of every model on finer grids.
 
 ### 3.4 Images
 

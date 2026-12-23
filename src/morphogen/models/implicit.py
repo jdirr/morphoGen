@@ -389,12 +389,13 @@ def implicit_functions(
         return [(f"_phase{k}", micro.phase_level_set(k, **where)) for k in phases]
 
 
-def lattice_boxes(centre, reach: float, grid: Grid, lengths=None, axes=(0, 1, 2)):
+def lattice_boxes(centre, reach: float, grid: Grid, lengths=None, axes=(0, 1, 2), once=False):
     """The points of a grid within ``reach`` of ``centre`` along each of ``axes`` (a box
     around it), for the centre and, with the ``lengths`` of a periodic box, for each of
     its periodic images that comes that close to the grid: yields the slices of the points
     along the axes and their coordinates from the image of the centre (one array per axis,
-    to broadcast)."""
+    to broadcast). With ``once``, each point is that of its nearest image alone (they overlap
+    where the box is not twice as long as ``reach``)."""
     ranges = []
     for a, c in zip(axes, centre, strict=True):
         h = float(grid.spacing[a])
@@ -406,10 +407,12 @@ def lattice_boxes(centre, reach: float, grid: Grid, lengths=None, axes=(0, 1, 2)
             first = math.floor((x0 - reach - c) / period)
             last = math.ceil((x0 + (n - 1) * h + reach - c) / period)
             images = [m * period for m in range(first, last + 1)]
-        along = []
+        along, half = [], math.inf if lengths is None or not once else 0.5 * period
         for shift in images:
-            lo = max(0, math.ceil((c + shift - reach - x0) / h - 1e-9))
+            lo = max(0, math.ceil((c + shift - min(reach, half) - x0) / h - 1e-9))
             hi = min(n - 1, math.floor((c + shift + reach - x0) / h + 1e-9))
+            if reach >= half:  # (up to the first point of the next image)
+                hi = min(hi, math.ceil((c + shift + half - x0) / h - 1e-9) - 1)
             if hi >= lo:
                 along.append((slice(lo, hi + 1), x0 + np.arange(lo, hi + 1) * h - (c + shift)))
         if not along:
@@ -542,20 +545,20 @@ def phases_around(micro, grid: Grid, reach) -> tuple[np.ndarray, Around]:
     return phases, around
 
 
-def images_on(centers, reach, grid: Grid, domain: Domain) -> tuple[np.ndarray, np.ndarray] | None:
-    """The objects of a periodic domain that come to the box of a grid, and their periodic images,
-    for the kernels that put the objects on the voxels: which object each is (in their order) and
-    its centre, ``reach`` being how far each object extends from its centre. None where a kernel
-    finds them all: in a window, and on the whole box, whose faces it wraps."""
+def images_on(centers, reach, grid: Grid, domain: Domain) -> tuple[np.ndarray, np.ndarray]:
+    """The objects of a domain that come to the box of a grid, each periodic image of those of a
+    periodic one, for the kernels that put them on the voxels: which object each is (in their
+    order, the images of one after the other) and its centre, ``reach`` being how far each object
+    extends from its centre."""
     lengths = np.asarray(domain.lengths, dtype=float)
-    if not domain.periodic or covers(grid, domain):
-        return None
     centers = np.asarray(centers, dtype=float).reshape(-1, 3)
     reach = np.broadcast_to(np.asarray(reach, dtype=float), len(centers))
     low, high = grid.domain.lower, grid.domain.upper
     ahead, behind = low - reach[:, None] - centers, high + reach[:, None] - centers
     first = np.ceil(ahead.min(axis=0, initial=0.0) / lengths).astype(int)
     last = np.floor(behind.max(axis=0, initial=0.0) / lengths).astype(int)
+    if not domain.periodic:
+        first = last = np.zeros(3, dtype=int)
     periods = [np.arange(a, b + 1) for a, b in zip(first, last, strict=True)]
     shifts = np.stack(np.meshgrid(*periods, indexing="ij"), axis=-1).reshape(-1, 3) * lengths
     kept, places = [], []

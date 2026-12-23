@@ -7803,7 +7803,7 @@ morphogen.models.implicit.implicit_functions(micro, shape=None, *, voxel_size=No
 morphogen.models.implicit.implicit_phases_of(micro)
 morphogen.models.implicit.in_phase_1(micro, points, spacing=None)
 morphogen.models.implicit.in_the_box(values_of, grid, domain)
-morphogen.models.implicit.lattice_boxes(centre, reach, grid, lengths=None, axes=(0, 1, 2))
+morphogen.models.implicit.lattice_boxes(centre, reach, grid, lengths=None, axes=(0, 1, 2), once=False)
 morphogen.models.implicit.ordered_cover(shape, band, objects, n_parts)
 morphogen.models.implicit.phase_function(micro, phase, reach, spacing)
 morphogen.models.implicit.phase_of_least(functions)

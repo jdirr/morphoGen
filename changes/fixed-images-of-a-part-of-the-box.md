@@ -10,7 +10,10 @@ for these families, by the shares of the voxels found in the cases tried:
   their highest mode: 27 to 56 % of the voxels of files by slabs of 32 or 48 layers, and the wrong
   side of the interfaces at 11 % of the nodes of a grid of 40 cells;
 - the periodic dead leaves and transparent dead leaves were wrapped over the faces of the part instead
-  of those of the box: 25 to 41 % of the voxels of a file of 64 layers;
+  of those of the box: 25 to 41 % of the voxels of a file of 64 layers (where every leaf counts, as for
+  the transparent ones, a leaf wider than its box covers a voxel once, in a part too). The spheroids
+  wider than their box were cut in the image of the whole: the nearest of their images along each axis
+  was alone there, and 8 to 14 % of the voxels showed another leaf (up to 27 % at rank 2);
 - the coatings and the shells of anything but spheres and fibres stopped their distances at these
   faces: 1 to 9 % of the voxels by slabs of 8 layers, 11 to 62 % layer by layer;
 - the particles given by a surface that reach across were cut there;

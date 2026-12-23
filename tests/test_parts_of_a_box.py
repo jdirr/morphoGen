@@ -125,6 +125,80 @@ def test_the_layer_of_one_voxel_through_a_thicker_sheet(pixels, side):
             np.testing.assert_allclose(function[..., 0], whole[..., middle], atol=1e-5)
 
 
+LEAVES = {"type": "dead_leaves", "radius": 1.2, "phase_fractions": [0.5, 0.5]}
+SPHEROIDS = {**LEAVES, "shape": "spheroid", "aspect_ratio": 2.0}
+
+
+@pytest.mark.parametrize("model", [
+    {"type": "transparent_dead_leaves", "radius": 1.2, "transparency": 0.4,
+     "volume_fraction": 0.4},
+    {**LEAVES, "rank": 2}, LEAVES, SPHEROIDS, {**SPHEROIDS, "rank": 2},
+], ids=["transparent", "second", "first", "spheroids", "second-spheroids"])  # fmt: skip
+@pytest.mark.parametrize("thickness", [2.0, 1.0, 0.5])
+def test_leaves_wider_than_the_thickness_of_a_periodic_box(model, thickness, tmp_path):
+    """Where every leaf counts (transparent ones, the second ones from the top), a leaf that is
+    wider than its box is thick covers a voxel once, as in the whole image: once for each of its
+    periodic images in a part (up to 42 % of the voxels of a block, 39 % of a section)."""
+    box = mg.Domain((8.0, 8.0, thickness), periodic=True)
+    micro = model_from_config(model).generate(box, seed=1)
+    shape = (32, 32, 6)
+    whole, grid = image_and_files(micro, shape, tmp_path, (1, 4)), micro.grid(shape=shape)
+    assert 0.2 < np.mean(whole) < 0.8
+    for first, end in ((0, 0, 2), (32, 32, 3)), ((3, 5, 1), (20, 9, 6)):
+        block = tuple(map(slice, first, end))
+        part = grid.part(first, end)
+        np.testing.assert_array_equal(micro.voxelize(grid=part).data, whole[block])
+        if "rank" not in model:  # (the second leaves are known by voxels alone)
+            function = micro.level_set(grid=grid).data
+            np.testing.assert_array_equal(function < 0, whole == 1)
+            np.testing.assert_allclose(micro.level_set(grid=part).data, function[block], atol=1e-5)
+
+
+@pytest.mark.parametrize("aspect", [1.0, 2.5, 0.4])
+@pytest.mark.parametrize("rank", [1, 2])
+@pytest.mark.parametrize("size", [(6.0, 6.0, 1.0), (2.0, 6.0, 6.0), (3.0, 3.0, 3.0)])
+def test_every_image_of_a_leaf_covers(size, rank, aspect):
+    """A spheroid wider than its periodic box covers a point by any of its images: the nearest one
+    along each axis was alone in the image of the whole box and at points, and cut the leaves (in
+    up to 14 % of the voxels, 27 % where the second leaf counts)."""
+    shape = {} if aspect == 1.0 else {"shape": "spheroid", "aspect_ratio": aspect}
+    model = {"type": "dead_leaves", "radius": 1.0, "phase_fractions": [0.5, 0.5], **shape}
+    micro = model_from_config({**model, "rank": rank})
+    micro = micro.generate(mg.Domain(size, periodic=True), seed=2)
+    grid = micro.grid(voxel_size=0.33)
+    points, lengths = grid.center_points(), np.array(size)
+    around = np.ceil(2.5 / lengths + 0.5).astype(int)
+    shifts = (np.stack(np.unravel_index(range(np.prod(2 * around + 1)), 2 * around + 1), axis=1)
+              - around) * lengths  # fmt: skip
+    count, seen = np.zeros(len(points), dtype=int), np.full(len(points), -1)
+    for leaf, (centre, radius) in enumerate(zip(micro.centers, micro.radii, strict=True)):
+        away = points[:, None] - centre - shifts[None]
+        square = (away**2).sum(axis=-1) / radius**2
+        if aspect != 1.0:
+            along = (away @ micro.axes[leaf]) ** 2 / radius**2
+            square += along * (1.0 / aspect**2 - 1.0)
+        covered = (square <= 1.0).any(axis=1)
+        count += covered
+        seen[covered & (count == rank) & (seen < 0)] = leaf
+    assert (seen >= 0).all()
+    np.testing.assert_array_equal(micro.labels(grid=grid).data.ravel(), seen)
+    np.testing.assert_array_equal(micro.leaf_of(points), seen)
+    plane = micro.labels(grid=grid.plane(1, 2)).data
+    np.testing.assert_array_equal(plane[:, 0], seen.reshape(grid.shape)[:, 2])
+    if rank == 1:  # the functions of the phases: on the grid, in a plane, at points
+        at = micro.phase_level_sets_at(points, 0.5)
+        for k in micro.implicit_phases():
+            whole = micro.phase_level_set(k, grid=grid).data
+            np.testing.assert_array_equal(
+                whole < 0, micro.leaf_phases[seen].reshape(grid.shape) == k
+            )
+            part = micro.phase_level_set(k, grid=grid.plane(1, 2)).data
+            np.testing.assert_allclose(part[:, 0], whole[:, 2], atol=1e-5)
+            np.testing.assert_array_equal(at[k] < 0, whole.ravel() < 0)
+            if aspect == 1.0:
+                np.testing.assert_allclose(at[k], np.clip(whole.ravel(), -0.5, 0.5), atol=1e-5)
+
+
 @pytest.mark.parametrize("inner", [
     {"type": "random_laminate", "thickness": 0.5, "spacing": 1.0},
     {"type": "combination", "operation": "union", "models": [SPHERES, GYROID]},

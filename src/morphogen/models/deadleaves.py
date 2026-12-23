@@ -68,7 +68,7 @@ from morphogen._utils import check_positive
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.kernels.leaves import cover_of_points, first_cover, levels_of_points, mth_cover
+from morphogen.kernels.leaves import cover_of_points, cover_of_voxels, levels_of_points
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.implicit import images_on
@@ -85,50 +85,31 @@ SHAPES = ("sphere", "spheroid")
 _NO_AXES = np.zeros((1, 3))
 
 
-def _cover_rank(centers, radii, axes, aspect, rank: int, grid: Grid, periodic: bool, state=None,
-                first: int = 0):  # fmt: skip
-    """Labels of the ``rank``-th leaves covering the voxel centres of a grid (-1: none yet),
-    with the counts of the leaves found and the latest of them (``state``: the three arrays
-    of an earlier call)."""
+def _cover(centers, radii, axes, aspect, grid: Grid, domain: Domain, rank: int = 1, state=None,
+           first: int = 0):  # fmt: skip
+    """The leaves of a domain on the voxels of a grid (:func:`cover_of_voxels`), through the faces
+    of a periodic one: the ``rank``-th of those over each voxel centre (-1: none), the number found
+    and the latest of them (both empty for the rank 1), then the number of voxels that have none.
+    ``state``: the three arrays that leaves lying on these ones left; ``first``: the number of
+    the first leaf."""
     if state is None:
-        state = (np.full(grid.shape, -1, dtype=np.int32), np.zeros(grid.shape, dtype=np.int32),
-                 np.full(grid.shape, -1, dtype=np.int32))  # fmt: skip
-    out, count, last = state
-    left = mth_cover(
-        np.ascontiguousarray(centers, dtype=float),
-        np.ascontiguousarray(radii, dtype=float),
-        _NO_AXES if axes is None else np.ascontiguousarray(axes, dtype=float),
+        kept = grid.shape if rank > 1 else (0, 0, 0)
+        state = (np.full(grid.shape, -1, dtype=np.int32), np.zeros(kept, dtype=np.int32),
+                 np.full(kept, -1, dtype=np.int32))  # fmt: skip
+    radii = np.asarray(radii, dtype=float)
+    leaf, places = images_on(centers, radii * max(1.0, float(aspect)), grid, domain)
+    left = cover_of_voxels(
+        np.ascontiguousarray(places),
+        np.ascontiguousarray(radii[leaf]),
+        _NO_AXES if axes is None else np.ascontiguousarray(axes[leaf], dtype=float),
         float(aspect),
+        first + leaf,
         int(rank),
-        first,
         np.asarray(grid.domain.lower, dtype=float),
         np.asarray(grid.spacing, dtype=float),
-        np.asarray(grid.shape, dtype=np.int64),
-        periodic,
-        out,
-        count,
-        last,
+        *state,
     )
     return state, left
-
-
-def _cover(centers, radii, axes, aspect, grid: Grid, periodic: bool, out=None, first: int = 0):
-    """Labels of the first leaves covering the voxel centres of a grid (-1: none)."""
-    if out is None:
-        out = np.full(grid.shape, -1, dtype=np.int32)
-    left = first_cover(
-        np.ascontiguousarray(centers, dtype=float),
-        np.ascontiguousarray(radii, dtype=float),
-        _NO_AXES if axes is None else np.ascontiguousarray(axes, dtype=float),
-        float(aspect),
-        first,
-        np.asarray(grid.domain.lower, dtype=float),
-        np.asarray(grid.spacing, dtype=float),
-        np.asarray(grid.shape, dtype=np.int64),
-        periodic,
-        out,
-    )
-    return out, left
 
 
 @register_kind
@@ -208,26 +189,13 @@ class DeadLeaves(Microstructure):
         Of rank ``m``: the ``m``-th leaf covering each voxel (a voxel short of ``m`` leaves
         takes the last that covers it)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        leaves = (self.centers, self.radii, self.axes, self.aspect)
-        reach = self.radii * max(1.0, self.aspect)
-        images = images_on(self.centers, reach, grid, self.domain)
-        if images is not None:  # a part of a periodic box
-            leaf, centers = images
-            axes = None if self.axes is None else self.axes[leaf]
-            leaves = (centers, self.radii[leaf], axes, self.aspect)
-        wrap = self.domain.periodic and images is None
-        if self.rank > 1:
-            (out, count, last), left = _cover_rank(*leaves, self.rank, grid, wrap)
-            if left and self.background is None:  # complete coverage: the edges of the box
-                short = (out < 0) & (count > 0)
-                out[short] = last[short]
-        else:
-            out, left = _cover(*leaves, grid, wrap)
-        if images is not None:
-            covered = out >= 0
-            out[covered] = leaf[out[covered]]
-        if np.any(out < 0):
-            missing = out < 0
+        (out, count, last), left = _cover(self.centers, self.radii, self.axes, self.aspect, grid,
+                                          self.domain, self.rank)  # fmt: skip
+        if left and self.rank > 1 and self.background is None:  # (the edges of a window)
+            short = (out < 0) & (count > 0)
+            out[short] = last[short]
+        missing = out < 0
+        if left and np.any(missing):
             out[missing] = self._uncovered(grid.center_points()[missing.ravel()])
         return VoxelImage.from_grid(out, grid, name="cell", metadata=self.image_metadata())
 
@@ -304,11 +272,30 @@ class DeadLeaves(Microstructure):
         lengths = self.domain.lengths if self.domain.periodic else None
         stretch = max(1.0, self.aspect)
 
+        sphere = self.axes is None or self.aspect == 1.0
+
+        def functions_of(i: int):
+            """The function of a leaf in each box of points near it: of a sphere, that of the
+            nearest of its periodic images; of a spheroid as wide as the box, the least of
+            those of all its images."""
+            reach = self.radii[i] * stretch + band
+            boxes = [(s, self._leaf_function(i, *offsets).astype(np.float32)) for s, offsets in
+                     lattice_boxes(self.centers[i], reach, grid, lengths, once=sphere)]  # fmt: skip
+            if sphere or lengths is None or 2.0 * self.radii[i] * stretch < np.min(lengths):
+                yield from boxes
+            elif boxes:
+                first = [min(s[a].start for s, _ in boxes) for a in range(3)]
+                end = [max(s[a].stop for s, _ in boxes) for a in range(3)]
+                least = np.full(np.subtract(end, first), np.inf, dtype=np.float32)
+                for s, f in boxes:
+                    view = least[tuple(slice(b.start - n, b.stop - n) for b, n in
+                                       zip(s, first, strict=True))]  # fmt: skip
+                    np.minimum(view, f, out=view)
+                yield tuple(map(slice, first, end)), least
+
         def objects():
             for i in range(self.n_leaves):
-                reach = self.radii[i] * stretch + band
-                for slices, offsets in lattice_boxes(self.centers[i], reach, grid, lengths):
-                    f = self._leaf_function(i, *offsets).astype(np.float32)
+                for slices, f in functions_of(i):
                     parts = [None] * len(phases)
                     parts[index[int(self.leaf_phases[i])]] = f
                     yield slices, f, parts
@@ -613,20 +600,14 @@ class DeadLeavesModel(Model):
             # semi-axis) are covered, then a third more
             step = min(law.median() for law in laws) * min(1.0, aspect) / 3.0
             shape = tuple(int(np.clip(math.ceil(s / step), 8, 128)) for s in domain.lengths)
-            check = Grid(domain, shape)
-            cover = np.full(shape, -1, dtype=np.int32)
-            state = None
+            check, state = Grid(domain, shape), None
             batch = max(64, int(0.5 * self.rank * window.volume / mean_volume))
-            n, left = 0, cover.size
+            n, left = 0, check.n_voxels
             while left:
                 c, r, ph = self._draw(rng, window, batch)
                 u = self.orientation.sample(rng, batch) if spheroid else None
                 c, r, ph, u = thin(c, r, ph, u)
-                if self.rank > 1:  # m leaves over every centre of the check grid
-                    state, left = _cover_rank(c, r, u, aspect, self.rank, check, periodic,
-                                              state, n)  # fmt: skip
-                else:
-                    cover, left = _cover(c, r, u, aspect, check, periodic, cover, n)
+                state, left = _cover(c, r, u, aspect, check, domain, self.rank, state, n)
                 centers.append(c)
                 radii.append(r)
                 phases.append(ph)

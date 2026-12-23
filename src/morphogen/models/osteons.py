@@ -214,7 +214,8 @@ class OsteonStructure(Microstructure):
                 radius = self.radii[i]
                 canal, cement = self.canal_ratio * radius, radius - self.cement
                 reach = radius + band
-                for slices, (du, dv) in lattice_boxes(self.centres[i], reach, grid, lengths, axes):
+                for slices, (du, dv) in lattice_boxes(self.centres[i], reach, grid, lengths, axes,
+                                                      once=True):  # fmt: skip
                     r = np.hypot(du, dv).astype(np.float32)
                     parts = [None] * 4
                     parts[LAMELLAR] = np.maximum(canal - r, r - cement)

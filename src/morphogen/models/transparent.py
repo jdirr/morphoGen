@@ -50,23 +50,29 @@ from morphogen.seeding import SeedLike, make_rng
 VALUES = ("uniform", "bernoulli")
 
 
-def _field(centers, radii, values, alpha, grid: Grid, periodic: bool, mean: float, z=None, w=None,
+def _field(centers, radii, values, alpha, grid: Grid, domain: Domain, z=None, w=None,
            tol: float = 0.0):  # fmt: skip
-    """The field of the leaves at the voxel centres of a grid (and the weights left)."""
+    """The field of the leaves of a domain at the voxel centres of a grid
+    (:func:`transparent_cover`), through the faces of a periodic one, with the weights left and the
+    number of voxels where it is above ``tol``. ``z`` and ``w``: the field and the weights that the
+    leaves lying on these ones left."""
     if z is None:
         z = np.zeros(grid.shape)
         w = np.ones(grid.shape)
+    radii, values = np.asarray(radii, dtype=float), np.asarray(values, dtype=float)
+    leaf, places = images_on(centers, radii, grid, domain)
+    wide = domain.periodic and 2.0 * np.max(radii, initial=0.0) >= np.min(domain.lengths)
     left = transparent_cover(
-        np.ascontiguousarray(centers, dtype=float),
-        np.ascontiguousarray(radii, dtype=float),
-        np.ascontiguousarray(values, dtype=float),
+        np.ascontiguousarray(places),
+        np.ascontiguousarray(radii[leaf]),
+        np.ascontiguousarray(values[leaf]),
         float(alpha),
+        leaf,
         np.asarray(grid.domain.lower, dtype=float),
         np.asarray(grid.spacing, dtype=float),
-        np.asarray(grid.shape, dtype=np.int64),
-        periodic,
         z,
         w,
+        np.full(grid.shape if wide else (0, 0, 0), -1, dtype=np.int64),
         float(tol),
     )
     return z, w, left
@@ -98,12 +104,7 @@ class TransparentDeadLeaves(Microstructure):
     def field(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The random function ``Z`` at the voxel centres (float32)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        leaves = (self.centers, self.radii, self.values)
-        images = images_on(self.centers, self.radii, grid, self.domain)
-        if images is not None:  # a part of a periodic box
-            leaves = (images[1], self.radii[images[0]], self.values[images[0]])
-        z, w, _ = _field(*leaves, self.alpha, grid, self.domain.periodic and images is None,
-                         self.mean_value)  # fmt: skip
+        z, w, _ = _field(self.centers, self.radii, self.values, self.alpha, grid, self.domain)
         z += w * self.mean_value  # what the leaves leave of the weight: the mean value
         return VoxelImage.from_grid(z.astype(np.float32), grid, name="field",
                                     metadata=self.image_metadata())  # fmt: skip
@@ -168,7 +169,7 @@ class TransparentDeadLeaves(Microstructure):
                 for i in range(self.n_leaves):
                     reach = self.radii[i] + band
                     for slices, (dx, dy, dz) in lattice_boxes(
-                        self.centers[i], reach, grid, lengths
+                        self.centers[i], reach, grid, lengths, once=True
                     ):
                         d = (np.sqrt(dx * dx + dy * dy + dz * dz) - self.radii[i]).astype(
                             np.float32
@@ -192,7 +193,7 @@ class TransparentDeadLeaves(Microstructure):
         for i in range(self.n_leaves):
             radius, value = self.radii[i], self.alpha * self.values[i]
             for slices, (dx, dy, dz) in lattice_boxes(
-                self.centers[i], radius + band, grid, lengths
+                self.centers[i], radius + band, grid, lengths, once=True
             ):
                 d = np.sqrt(dx * dx + dy * dy + dz * dz) - radius
                 covers = d <= 0
@@ -340,8 +341,7 @@ class TransparentDeadLeavesModel(Model):
     def generate(self, domain: Domain, seed: SeedLike = None) -> TransparentDeadLeaves:
         self._check_domain(domain)
         rng, seed_info = make_rng(seed)
-        periodic = domain.periodic
-        window = domain if periodic else domain.dilated(self.radius.upper())
+        window = domain if domain.periodic else domain.dilated(self.radius.upper())
         # leaves until the weight left to the centres of a check grid (a third of the
         # median radius) falls below the tolerance, then a third more
         step = self.radius.median() / 3.0
@@ -352,8 +352,7 @@ class TransparentDeadLeavesModel(Model):
         centers, radii, values, n, left = [], [], [], 0, z.size
         while left:
             c, r, v = self._draw(rng, window, batch)
-            z, w, left = _field(c, r, v, self.transparency, check, periodic, self.mean_value,
-                                z, w, self.tolerance)  # fmt: skip
+            z, w, left = _field(c, r, v, self.transparency, check, domain, z, w, self.tolerance)
             centers.append(c)
             radii.append(r)
             values.append(v)
