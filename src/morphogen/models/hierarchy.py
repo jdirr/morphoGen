@@ -224,10 +224,7 @@ class _Elements:
         self.n_spheres = len(spheres)
         typical = [2.0 * float(np.median(x)) for x in (self.radii, self.seg_radii) if x.size]
         lengths = box.lengths
-        target = max(min(typical) if typical else float(lengths.max()), 1e-12)
-        n = np.clip(np.floor(lengths / target), 1, 128).astype(np.int64)
-        while np.prod(n) > 2_000_000:
-            n = np.maximum(1, n // 2)
+        n = raster.cell_counts(lengths, min(typical, default=lengths.max()))
         self.cell_n, self.cell_lo, self.cell_h = n, lower.copy(), lengths / n
         self.s_off, self.s_items = raster.build_cells(
             "spheres", (self.centers, self.radii), 0.0, self.cell_lo, self.cell_h, n

@@ -16,6 +16,10 @@ import numpy as np
 
 from morphogen._jit import njit, prange
 
+#: The most cells of a grid along an axis, and in all
+MAX_CELLS_PER_AXIS = 256
+MAX_CELLS = 2**22
+
 
 @njit(cache=True, inline="always")
 def _axis_cell(v, lo, h, n):
@@ -111,6 +115,17 @@ def _register_segments(a, b, radii, extra, cell_lo, cell_h, cell_n, counts, offs
                         if fill:
                             items[offsets[cell] + counts[cell]] = s
                         counts[cell] += 1
+
+
+def cell_counts(lengths, size: float, band: float = 0.0) -> np.ndarray:
+    """The cells along each axis of a box of the ``lengths`` given, for objects of a typical
+    ``size`` known up to the ``band`` around them. Each cell lists what is within the band: cells
+    much finer than it share the same lists, which fill the memory."""
+    width = max(float(size), 0.25 * float(band), 1e-12)
+    n = np.clip(np.floor(np.asarray(lengths) / width), 1, MAX_CELLS_PER_AXIS).astype(np.int64)
+    while np.prod(n) > MAX_CELLS:
+        n = np.maximum(1, n // 2)
+    return n
 
 
 def build_cells(kind, arrays, extra, cell_lo, cell_h, cell_n):

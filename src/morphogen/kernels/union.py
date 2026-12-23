@@ -7,10 +7,6 @@ import numpy as np
 from morphogen.kernels import raster
 from morphogen.primitives import Segments, Spheres
 
-#: Upper bounds on the cell grid used to accelerate queries.
-MAX_CELLS_PER_AXIS = 256
-MAX_CELLS = 2**22
-
 
 class UnionAccelerator:
     """Spheres and segments registered in a cell grid covering ``[lower, upper]``.
@@ -47,12 +43,8 @@ class UnionAccelerator:
             typical.append(2.0 * float(np.median(spheres.radii)))
         if len(segments):
             typical.append(2.0 * float(np.median(segments.radii)))
-        # (each cell lists what is within the band: cells much finer than it share the same list)
-        finest = max(float(min_cell), 0.25 * self.band, 1e-12)
-        target = max(min(typical) if typical else lengths.max(), finest)
-        n = np.clip(np.floor(lengths / target), 1, MAX_CELLS_PER_AXIS).astype(np.int64)
-        while np.prod(n) > MAX_CELLS:
-            n = np.maximum(1, n // 2)
+        size = min(typical) if typical else lengths.max()
+        n = raster.cell_counts(lengths, max(size, float(min_cell)), self.band)
         self.cell_n = n
         self.cell_lo = lower.copy()
         self.cell_h = lengths / n

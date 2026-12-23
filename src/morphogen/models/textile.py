@@ -95,9 +95,6 @@ SECTIONS = {"ellipse": kernel.ELLIPSE, "lenticular": kernel.LENTICULAR, "power":
 FAMILIES = {1: "warp", 2: "weft", 3: "binder"}
 #: The patterns of the weaves that have one, by default
 PATTERNS = {"twill": (2, 2), "satin": (5, 2), "basket": (2,)}
-#: Upper bounds on the cell grid of the yarns
-_MAX_CELLS_PER_AXIS = 256
-_MAX_CELLS = 2**22
 
 
 def interlacing(weave: str, pattern=None) -> np.ndarray:
@@ -554,7 +551,7 @@ class _Accelerator:
     kernels of :mod:`morphogen.kernels.textile`."""
 
     def __init__(self, micro: TextileStructure, band: float) -> None:
-        from morphogen.kernels.raster import build_cells
+        from morphogen.kernels.raster import build_cells, cell_counts
 
         domain = micro.domain
         parts = []
@@ -607,10 +604,7 @@ class _Accelerator:
         lengths = np.asarray(box_hi - box_lo, dtype=float)
         typical = float(np.median(np.maximum(half_w.max(axis=1), half_t.max(axis=1)))
                         if len(half_w) else 1.0)  # fmt: skip
-        n = np.clip(np.floor(lengths / max(typical, 1e-12)), 1, _MAX_CELLS_PER_AXIS)
-        n = n.astype(np.int64)
-        while np.prod(n) > _MAX_CELLS:
-            n = np.maximum(1, n // 2)
+        n = cell_counts(lengths, typical, band)
         self.cell_n = n
         self.cell_lo = np.asarray(box_lo, dtype=float).copy()
         self.cell_h = lengths / n

@@ -140,6 +140,27 @@ def test_distances_and_fractions():
     assert theory["wires"] == 19 and micro.summary()["status"] == ["core", "closed", "closed"]
 
 
+def test_functions_in_long_voxels():
+    """The cells that list the wires are no finer than a quarter of the distance asked for: in long
+    voxels they took 45 GB for this strand, each cell with all the wires around it."""
+    micro = Strand(layers=CROSS).generate(mg.Domain((6.0, 6.0, 40.0), periodic=False), 0)
+    points = micro.grid(shape=(7, 6, 3)).center_points()
+    start, end, radius, phase, _ = micro.segments()
+    along = end - start
+    s = np.einsum("pnk,nk->pn", points[:, None] - start, along) / (along**2).sum(axis=1)
+    foot = start + np.clip(s, 0.0, 1.0)[..., None] * along
+    distance = np.linalg.norm(points[:, None] - foot, axis=2) - radius
+    d = np.array([distance[:, phase == p].min(axis=1) for p in (1, 2, 3)])
+    expected = {0: -d.min(axis=0)}
+    for p in (1, 2, 3):
+        expected[p] = d[p - 1] - np.minimum(0.0, np.delete(d, p - 1, axis=0).min(axis=0))
+    for p, values in expected.items():
+        image = micro.phase_level_set(p, shape=(7, 6, 3)).data
+        np.testing.assert_allclose(image.ravel(), values, atol=1e-5)
+    cells = micro._accelerator(4.0 * 40.0 / 3 + 2 * 0.53)
+    assert len(cells.items) < 1000 * len(start)
+
+
 def test_merge_axis_and_round_trip():
     """All the wires one phase: volume fractions by supersampling; the strand along another
     axis is the same strand turned; a realization written and read back."""

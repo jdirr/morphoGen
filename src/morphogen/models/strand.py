@@ -68,8 +68,6 @@ TOLERANCE = 0.1
 SAG = 1e-3
 #: The most nodes along a wire in a cell
 MAX_NODES = 20_000
-_MAX_CELLS_PER_AXIS = 256
-_MAX_CELLS = 2**22
 
 
 @dataclass(frozen=True)
@@ -828,7 +826,7 @@ class _Accelerator:
     """The segments of the wires (and their periodic images) in a grid of cells."""
 
     def __init__(self, micro: StrandStructure, band: float) -> None:
-        from morphogen.kernels.raster import build_cells
+        from morphogen.kernels.raster import build_cells, cell_counts
 
         domain = micro.domain
         start, end, radius, phase, label = micro.segments()
@@ -863,10 +861,7 @@ class _Accelerator:
         self.label = np.ascontiguousarray(label, dtype=np.int64)
         lengths = np.asarray(box_hi - box_lo, dtype=float)
         typical = float(np.median(radius)) if len(radius) else 1.0
-        n = np.clip(np.floor(lengths / max(typical, 1e-12)), 1, _MAX_CELLS_PER_AXIS)
-        n = n.astype(np.int64)
-        while np.prod(n) > _MAX_CELLS:
-            n = np.maximum(1, n // 2)
+        n = cell_counts(lengths, typical, band)
         self.cell_n = n
         self.cell_lo = np.asarray(box_lo, dtype=float).copy()
         self.cell_h = lengths / n
