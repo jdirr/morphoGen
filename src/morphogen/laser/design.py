@@ -1053,7 +1053,8 @@ def expected_improvement(mean, std, best: float) -> np.ndarray:
 
 def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
     """The designs of the largest expected improvement, one after the other. Whole numbers alone,
-    with no more designs than ``evaluations``: each of them."""
+    with no more designs than ``evaluations``: each of them. In ranges so narrow that they hold
+    fewer (:class:`_Problem` tells the values apart to nine decimals), those found."""
     whole = [p.integer for p in prob.parameters]
     low, high = (np.array([getattr(p, end) for p in prob.parameters]) for end in ("low", "high"))
     if all(whole):
@@ -1070,7 +1071,8 @@ def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
     sampler = scipy.stats.qmc.LatinHypercube(d=d, **_seeded(scipy.stats.qmc.LatinHypercube, rng))
     xs = list(designs(sampler.random(initial)))
     ys = [prob(x) for x in xs]
-    while len(prob.history) < evaluations:
+    vain = 0  # the rounds without a new design, one after the other
+    while len(prob.history) < evaluations and vain < 20:
         x_arr, y_arr = np.array(xs), np.array(ys)
         ok = np.isfinite(y_arr)
         gp = GaussianProcess(x_arr[ok], y_arr[ok], seed=int(rng.integers(1 << 31)))
@@ -1092,3 +1094,4 @@ def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
             x_new = designs(rng.random(d))
             xs.append(x_new)
             ys.append(prob(x_new))
+        vain = vain + 1 if len(prob.history) == before else 0

@@ -199,6 +199,11 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
                 raise ConfigError(f"optimization.{key}: for a design of intensity")
     try:
         mat = Material.from_config(material) if material is not None else None
+        if mat is not None and mat.void:
+            raise ConfigError(
+                "optimization.material: a design is made of a solid, not of a void: its moduli "
+                "{young, poisson}, or the name of a material"
+            )
         if design == "intensity":
             opt["model"] = _model_paths(opt.get("model"), base)
             validation, optimization = _intensity(opt, grid, seed, mat, micro)

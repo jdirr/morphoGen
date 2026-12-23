@@ -822,6 +822,21 @@ def test_the_bayesian_optimization_of_whole_numbers(ranges, evaluations, designs
     assert len(set(tried)) == designs and found.values["pattern.count"] == 3
 
 
+def test_the_bayesian_optimization_of_a_narrow_range(monkeypatch):
+    """It ends in a range that holds fewer designs than ``evaluations``, whose values are told
+    apart to nine decimals: it looked for another one for ever."""
+
+    def measured(case):
+        return SimpleNamespace(measures={"yield_strength": case.beam.power - 100.0})
+
+    monkeypatch.setattr(SheetCase, "evaluate", measured)
+    case = SheetCase("dp1180", pattern={"kind": "straight", "count": 1})
+    options = {"objective": "yield_strength", "evaluations": 12, "seed": 0}
+    found = optimize(case, {"beam.power": [100.0, 100.0 + 5e-9]}, **options)
+    assert 1 <= found.evaluations <= 6
+    assert optimize(case, {"beam.power": [100.0, 101.0]}, **options).evaluations == 12
+
+
 def test_aisi430_fully_treated_as_measured():
     # Wang et al. 2022: ten tracks at 1 mm pitch, double laser under argon (the preset's
     # hardening is fitted to these mean hardnesses)

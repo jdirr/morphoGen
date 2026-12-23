@@ -9,8 +9,9 @@ targets and the objective that the test of the sheet does not measure (the load 
 tension, `yield_strength_90` without this direction) are refused when the file is read, and no
 longer at the end of the first evaluation. The Bayesian optimization of whole numbers alone
 evaluates every design where there are no more of them than `evaluations`; it looked for another one
-for ever (`[1, 8]` and 40 evaluations). The method of Nelder and Mead starts from designs that differ
-by a whole number at least: from 1 to 3 tracks, it tried 2 alone and gave it as the best.
+for ever (`[1, 8]` and 40 evaluations), as it did in a range too narrow to hold as many values told
+apart to nine decimals. The method of Nelder and Mead starts from designs that differ by a whole
+number at least: from 1 to 3 tracks, it tried 2 alone and gave it as the best.
 
 No method that draws its designs evaluates more of them than `evaluations`, which is one at least:
 with a budget of three, the genetic algorithm evaluated 11 and the differential evolution 24, and the

@@ -709,6 +709,9 @@ def test_design_outputs_and_command_line(tmp_path, capsys):
         load_optimization_config(bad)
     with pytest.raises(ConfigError, match="grid"):
         load_optimization_config({"optimization": {"volume_fraction": 0.3, "grid": [4, 4]}})
+    empty = {"volume_fraction": 0.3, "grid": [4, 4, 1], "material": "void"}
+    with pytest.raises(ConfigError, match=r"material: a design is made of a solid, not of a void"):
+        load_optimization_config({"optimization": empty})
     with pytest.raises(ConfigError, match="check_refinement"):
         load_optimization_config(dict(config, outputs={"check_refinement": 1.5}))
     unchecked = load_optimization_config(dict(config, outputs={"check_refinement": 0}))
