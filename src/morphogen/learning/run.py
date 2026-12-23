@@ -144,7 +144,7 @@ def source_of(cfg: dict, base=None, kinematics: str = "small") -> Callable:
     if ("material" in cfg) == ("sample" in cfg):
         raise ValueError("learning: give a material (a material point) or a sample (an image)")
     if "material" in cfg:
-        return responder(files_from({1: cfg["material"]}, base)[1], kinematics)
+        return responder(_material_of(cfg, base), kinematics)
 
     if "materials" not in cfg:
         raise ValueError("learning.sample: give the materials of its phases")
@@ -153,6 +153,13 @@ def source_of(cfg: dict, base=None, kinematics: str = "small") -> Callable:
     problem = NonlinearFFTProblem(image, materials, cfg.get("bc", "periodic"),
                                   kinematics=kinematics)  # fmt: skip
     return problem.run
+
+
+def _material_of(cfg: dict, base=None):
+    """The ``material`` of a configuration, its files taken from the folder ``base``."""
+    from morphogen.homogenization.materials import files_from
+
+    return files_from({1: cfg["material"]}, Path() if base is None else Path(base))[1]
 
 
 def _at(result, key: str, times) -> np.ndarray:
@@ -209,13 +216,19 @@ def path_errors(model, source, paths, kinematics: str = "small", orientation=Non
     (of the strains) relative to that of the stresses (of the strains) of the reference
     at the planned steps, and the final stresses of both; infinite gaps and the message
     where the learned law fails (no solution for the stresses prescribed, after four
-    divisions of a step). The learned material takes the elastic constants of a
-    reference material (else those of its initial tangent); ``orientation`` (Bunge
-    angles) turns both, a crystal and its law learned in its axes."""
-    respond = responder(source, kinematics, orientation)
-    material = learned_material(model, **reference_elasticity(source))
+    divisions of a step; no stiffness at the natural state). The learned material takes the
+    elastic constants and the expansion of a reference material (else the constants of its
+    initial tangent); ``orientation`` (Bunge angles) turns both, a crystal and its law learned
+    in its axes."""
+    respond, paths = responder(source, kinematics, orientation), _named_paths(dict(paths))
+    elastic = reference_elasticity(source)
+    try:
+        material = learned_material(model, **elastic)
+    except ValueError as exc:
+        return {name: {"stress": math.inf, "strain": math.inf, "failed": str(exc)}
+                for name in paths}  # fmt: skip
     return {name: compare_path(material, respond, path, kinematics, orientation)[2]
-            for name, path in _named_paths(dict(paths)).items()}  # fmt: skip
+            for name, path in paths.items()}  # fmt: skip
 
 
 def learn(
@@ -300,11 +313,13 @@ def learn(
     out["cost"] = {"solve": solve, "train": fit.time_s, "infer": infer,
                    "break_even": break_even(samples=data.n_paths, solve=solve,
                                             train=fit.time_s, infer=infer)}  # fmt: skip
-    if named:
-        out["tests"] = path_errors(model, source, named, kinematics)
+    # (what the computations made is written before the named paths are followed)
     for key, write in (("output", model.save), ("save_data", data.save)):
         if cfg.get(key):
             target = Path(cfg[key])
             target = target if base is None or target.is_absolute() else base / target
             out[key] = str(write(target))
+    if named:
+        reference = _material_of(cfg, base) if "material" in cfg else source
+        out["tests"] = path_errors(model, reference, named, kinematics)
     return model, out

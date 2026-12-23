@@ -1529,7 +1529,10 @@ def simulate_point(
             if np.all(np.abs(r) <= max(tol * scale, floor) + 1e-300):
                 ok = True
                 break
-            de = -np.linalg.solve(k6[np.ix_(unknown, unknown)], r)
+            try:
+                de = -np.linalg.solve(k6[np.ix_(unknown, unknown)], r)
+            except np.linalg.LinAlgError:  # (a singular tangent: no solution from there)
+                break
             trial = partial(evaluate, dt=dt, temp=temp, values=values, guess=1, ratio=1.0)
             e, res = _line_search(trial, e, unknown, de, float(r @ r), _point_merit)
         if not ok:

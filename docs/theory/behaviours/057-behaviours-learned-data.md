@@ -171,7 +171,8 @@ split with the free energy per unit volume of the heated configuration, `S = J_t
 (`J_th = det F_th`): `J_th` times the stresses of the Hencky points, 1.1 % at `α ΔT =
 3.6·10⁻³` (isotropic) and 1.8 % for the turned crystal. Small strains are unchanged;
 without an expansion a change of temperature leaves the law unchanged; the expansion of a
-reference material goes to its learned material (`path_errors`, the tool). *Checks* (the
+reference material goes to its learned material (`path_errors`, the `paths` of `morphogen
+learn`, the tool). *Checks* (the
 linear fit of elastic data, `α =
 1.2·10⁻⁵ K⁻¹`, `ΔT = 300 K`): free heating at a material point, `ε = α ΔT` and `σ = 0` to
 2.5·10⁻¹⁶ (relative to `α ΔT` and `E α ΔT`); constrained heating (`σ = -E α ΔT/(1 - 2ν) =

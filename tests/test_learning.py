@@ -39,6 +39,7 @@ from morphogen.learning import (
     load_model,
     path_errors,
     random_paths,
+    responder,
     train,
 )
 from morphogen.learning.behaviour import LearnedPoints, finite_stress, learned_law
@@ -1368,6 +1369,49 @@ def test_values_given_from_python(tmp_path):
         read = Material.from_config(kept["source"]).matrix("elastic")
         np.testing.assert_allclose(read, stiffness, rtol=1e-6, atol=1e-6 * stiffness.max())
         (tmp_path / "law.npz").replace(learned)
+
+
+def test_a_path_that_the_learned_law_cannot_follow(tmp_path, monkeypatch):
+    """A law without a stiffness, asked for a stress: its step is divided, then the path fails, with
+    infinite gaps (``Singular matrix`` ended the command). The model and its data are written before
+    the named paths are followed: what stops there loses nothing."""
+    config = {"material": ELASTIC, "data": {"paths": 4, "segments": 1, "increments": 1},
+              "model": {"kind": "feedforward", "hidden": 2}, "training": {"epochs": 1},
+              "output": tmp_path / "law.npz", "save_data": tmp_path / "data.npz",
+              "paths": {"tension": "t=0,1 n=1 E11=0.001"}}  # fmt: skip
+    files = [tmp_path / "law.npz", tmp_path / "data.npz"]
+
+    def stopped(*args):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr("morphogen.learning.run.path_errors", stopped)
+        with pytest.raises(KeyboardInterrupt):
+            learn(config)
+    assert all(file.is_file() for file in files)
+    model = load_model(files[0])
+    for value in model.params.values():
+        value[...] = 0.0
+    pulled = {"pulled": "t=0,1 n=1 S11=1"}
+    with pytest.raises(RuntimeError, match="no convergence at time 0 after dividing the step 2"):
+        simulate_point(learned_material(model, **ELASTIC), LoadingPath.parse(pulled["pulled"]),
+                       max_cuts=2)  # fmt: skip
+    for source, failure in ((ELASTIC, "no convergence at time 0 after dividing the step 4 times"),
+                            (responder(ELASTIC), "no positive isotropic part")):  # fmt: skip
+        gaps = path_errors(model, source, pulled)["pulled"]
+        assert gaps["stress"] == gaps["strain"] == np.inf and failure in gaps["failed"]
+
+
+def test_the_expansion_of_the_material_of_a_law():
+    """A named path of a configuration that heats its material: the expansion is that of the law
+    learned too, as in ``path_errors`` (it had none: no stress under a constrained heating)."""
+    config = {"material": {**ELASTIC, "expansion": 1.2e-5},
+              "data": {"paths": 24, "segments": 2, "increments": 3},
+              "model": {"kind": "feedforward", "hidden": 8},
+              "training": {"epochs": 200, "batch": 8},
+              "paths": {"heated": "t=0,1 n=2 E11=0 E22=0 E33=0 dT=0,100"}}  # fmt: skip
+    gaps = learn(config)[1]["tests"]["heated"]
+    assert gaps["reference_stress"][0] == pytest.approx(-600.0) and gaps["stress"] < 0.01
 
 
 def test_cli_learn(tmp_path, capsys):
