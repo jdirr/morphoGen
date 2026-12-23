@@ -393,14 +393,16 @@ class CellOptimization:
         self.physics = "thermal" if objective in THERMAL else "elastic"
         self.reachable = None
         if objective == "target":
-            if target is None:
-                raise ValueError("the target objective needs a target tensor (6 x 6)")
-            self.target = np.asarray(target, dtype=float).reshape(6, 6)
+            self.target = self._stiffness_target(target)
         elif objective == "target_conductivity":
             self.target = self._conductivity_target(target)
         else:
             self.target = None
         self.ceiling = self._conductivity_ceiling(max_conductivity)
+        if objective == "target_conductivity" and not (
+            np.isfinite(self.target).any() or np.isfinite(self.ceiling).any()
+        ):
+            raise ValueError("target: one conductivity at least (None: free), or max_conductivity")
         self.normal = [0, 1] if self.planar else [0, 1, 2]
         self.shear = [5] if self.planar else [3, 4, 5]
         if self.physics == "thermal":
@@ -414,7 +416,8 @@ class CellOptimization:
         elif objective == "shear_modulus":
             self.cases = self.shear
         elif objective == "target":
-            self.cases = [i for i in range(6) if np.any(np.isfinite(self.target[i]))]
+            given = np.isfinite(self.target)
+            self.cases = np.flatnonzero(given.any(axis=0) | given.any(axis=1)).tolist()
         else:
             self.cases = self.normal
         self._scale = self._reference_scale()
@@ -443,6 +446,33 @@ class CellOptimization:
         stiffness of auxetic designs, the largest conductivities along the axes."""
         stiff = int(self.objective == "poisson_ratio" and self.min_stiffness > 0)
         return stiff + int(np.isfinite(self.ceiling).sum())
+
+    def _stiffness_target(self, target) -> np.ndarray:
+        """The target of ``target`` as a 6 x 6 tensor, NaN where it is free: an entry beside the
+        diagonal may be given on both sides of it or on one. The entries that the mirror planes
+        of the symmetry of the design make zero are told."""
+        if target is None:
+            raise ValueError("the target objective needs a target tensor (6 x 6)")
+        tensor = np.asarray(target, dtype=float).reshape(6, 6)
+        given = np.isfinite(tensor)
+        if not given.any():
+            raise ValueError("target: one entry at least of the 6 x 6 stiffness (None: free)")
+        both, largest = given & given.T, float(np.abs(tensor[given]).max())
+        if np.any(np.abs(tensor[both] - tensor.T[both]) > 1e-3 * largest):
+            raise ValueError("target: a symmetric tensor (the stiffness is symmetric)")
+        i, j = np.nonzero(given & (tensor != 0))
+        beside = (i != j) & ((i > 2) | (j > 2))
+        if self.symmetry != "none" and beside.any():
+            import warnings
+
+            pairs = zip(i[beside] + 1, j[beside] + 1, strict=True)
+            names = sorted({f"C{min(pair)}{max(pair)}" for pair in pairs})
+            warnings.warn(
+                f"target: the mirror planes of the {self.symmetry} symmetry make "
+                f"{', '.join(names)} zero whatever the design (symmetry: none, to aim at them)",
+                stacklevel=3,
+            )
+        return tensor
 
     def _conductivity_target(self, target) -> np.ndarray:
         """The target of ``target_conductivity`` as a 3 x 3 tensor, NaN where it is free:

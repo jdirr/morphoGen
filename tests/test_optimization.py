@@ -1,6 +1,7 @@
 """Topology optimization of periodic cells (inverse homogenization with the FFT solver)."""
 
 import json
+import warnings
 
 import numpy as np
 import pytest
@@ -254,6 +255,55 @@ def test_target_of_a_shear_stiffness():
     design = opt.run(np.random.default_rng(0))
     assert opt.cases == [5] and np.isclose(design.tensor[5, 5], 0.08, rtol=0.25)
     assert design.history["objective"][-1] < 0.1 * design.history["objective"][0]
+
+
+def test_a_target_is_a_symmetric_tensor():
+    """An entry beside the diagonal counts whichever side it is given on, and on both; what is
+    no stiffness, and what the symmetry of the design makes zero, is told."""
+
+    def cell(target, symmetry="none", objective="target", **options):
+        return CellOptimization((8, 8, 1), 0.4, objective=objective, target=target,
+                                symmetry=symmetry, **options)  # fmt: skip
+
+    scales = np.random.default_rng(0).uniform(0.2, 1.0, (8, 8, 1))
+    found = []
+    for sides in ([(0, 1)], [(1, 0)], [(0, 1), (1, 0)]):
+        target = np.full((6, 6), np.nan)
+        for side in sides:
+            target[side] = 0.05
+        opt = cell(target)
+        assert opt.cases == [0, 1]
+        solver = PeriodicCell(opt.shape, (opt.voxel_size,) * 3, cases=opt.cases, tol=1e-10,
+                              material=opt.material)  # fmt: skip
+
+        def misfit(s, opt=opt, solver=solver):
+            tensor, energies = solver.solve(s)
+            return opt.objective_value(tensor, solver, energies, 1)[:2]
+
+        value, slope = misfit(scales)
+        found.append((value, *slope))
+        ahead, behind = scales.copy(), scales.copy()
+        ahead[3, 4, 0] += 1e-6
+        behind[3, 4, 0] -= 1e-6
+        change = (misfit(ahead)[0] - misfit(behind)[0]) / 2e-6
+        assert slope.reshape(opt.shape)[3, 4, 0] == pytest.approx(change, rel=1e-5)
+    np.testing.assert_allclose(found[1:], [found[0]] * 2, rtol=1e-9)
+    target = np.full((6, 6), np.nan)
+    with pytest.raises(ValueError, match="one entry at least"):
+        cell(target)
+    target[0, 1], target[1, 0] = 0.05, 0.08
+    with pytest.raises(ValueError, match="symmetric"):
+        cell(target)
+    target[1, 0] = 0.05
+    target[0, 5] = 0.02  # (between a stretch and a shear: zero with mirror planes)
+    with pytest.warns(UserWarning, match="orthotropic symmetry make C16 zero"):
+        cell(target, "orthotropic")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cell(target)
+    with pytest.raises(ValueError, match="one conductivity at least"):
+        cell([None, None], objective="target_conductivity")
+    assert cell([None, None], objective="target_conductivity", max_conductivity=[None, 0.05])
 
 
 def test_conductivity_bounds():

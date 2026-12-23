@@ -584,7 +584,8 @@ optimization:
   iterations: 300
   tolerance: 0.01            # largest change of the design variables
   move: 0.2
-  target: null               # target: a 6 x 6 stiffness (NaN entries ignored);
+  target: null               # target: a 6 x 6 stiffness (null: a free entry; one of the
+                             # two sides of the diagonal is enough);
                              # target_conductivity: [k_x, k_y(, k_z)] or the tensor
   target_error: absolute     # absolute (least squares, small targets weigh little) |
                              # relative (each entry against its target)
