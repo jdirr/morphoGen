@@ -512,6 +512,32 @@ def test_target_conductivity():
     assert np.all(np.isfinite(np.diag(design.binary_tensor)))  # the design: every case
 
 
+@pytest.mark.filterwarnings("error::UserWarning")
+@pytest.mark.parametrize("target_error", ["absolute", "relative"])
+def test_the_target_of_layers(target_error):
+    """Layers of the solid and the void conduct nothing across them: a target of zero there, or of
+    the round-off of their computed conductivity, is within reach (it was refused, or told to be
+    out of reach, by the little that the void of the optimization conducts)."""
+    options = {"objective": "target_conductivity", "symmetry": "none", "target_error": target_error}
+    for across in (0.0, -1e-17, 8.6e-16):
+        layers = CellOptimization((16, 16, 1), 0.5, target=[[0.5, 0.0], [0.0, across]], **options)
+        assert layers.reachable
+        assert np.all(np.isfinite(layers._target_weights()))
+    with pytest.raises(ValueError, match=r"in \[0, 1\], the conductivity of"):
+        CellOptimization((16, 16, 1), 0.5, target=[0.5, -0.1], **options)
+    with pytest.warns(UserWarning, match="no cell of the solid and the void"):
+        CellOptimization((16, 16, 1), 0.5, target=[0.51, 0.0], **options)  # more than the layers
+
+
+def test_a_design_of_layers():
+    opt = CellOptimization((24, 24, 1), 0.5, objective="target_conductivity", target=[0.5, 0.0],
+                           symmetry="orthotropic", iterations=80, target_error="relative",
+                           filter_radius=2.0, projection=32.0)  # fmt: skip
+    props = opt.run(np.random.default_rng(0)).properties()
+    assert props["conductivity_x"] == pytest.approx(0.5, abs=0.02)
+    assert props["conductivity_y"] < 1e-3
+
+
 def test_target_conductivity_from_a_cox_model():
     """From the clusters of a Cox nanocomposite (the section of its particles), without
     symmetry: the clusters gathered into paths along x, at the conductivities asked."""

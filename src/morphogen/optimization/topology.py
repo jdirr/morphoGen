@@ -512,9 +512,9 @@ class CellOptimization:
         given = diagonal[np.isfinite(diagonal)]
         # (below it, the round-off of the conductivity of another cell)
         small = 1e-6 * float(np.abs(block[np.isfinite(block)]).max(initial=0.0))
-        if np.any(given <= 0) or np.any(given > k * (1 + 1e-12)):
+        if np.any(given < -small) or np.any(given > k * (1 + 1e-12)):
             raise ValueError(
-                f"target: conductivities along the axes in (0, {k:g}], the conductivity of "
+                f"target: conductivities along the axes in [0, {k:g}], the conductivity of "
                 "the solid (no cell of it conducts more)"
             )
         if self.symmetry == "cubic" and given.size > 1 and np.ptp(given) > small:
@@ -537,8 +537,12 @@ class CellOptimization:
             # principal values obey (they are convex, the diagonal majorized: Schur-Horn)
             principal = diagonal
         if principal is not None:
-            lower, upper = conductivity_bounds(principal, self.volume_fraction, self.eps * k, k)
-            self.reachable = bool(lower <= 1e-9 and upper <= 1e-9)
+            # (the void of a cell conducts nothing, that of the optimization a little: any smaller
+            # conductivity is within reach, down to zero across layers, and the upper bound decides)
+            f, low = self.volume_fraction, self.eps * k
+            across = 1.0 / (f / k + (1.0 - f) / low)
+            _, upper = conductivity_bounds(np.maximum(principal, across), f, low, k)
+            self.reachable = bool(upper <= 1e-9)
             if not self.reachable:
                 import warnings
 
@@ -644,15 +648,15 @@ class CellOptimization:
         """The weight of the square of the error of each entry of the target: ``1 / sum
         T_ij^2`` for absolute misfits, ``1 / (n S_ij^2)`` for relative ones (``n`` the
         entries targeted, ``S_ij = sqrt(T_ii T_jj)``, or the mean of the diagonal targets
-        where one of the two is free)."""
+        where one of the two is free, or no more than what the void of the optimization has)."""
         t = self.target
         mask = np.isfinite(t)
         if self.target_error == "absolute":
             return np.full(t.shape, 1.0 / (float(np.sum(t[mask] ** 2)) or 1.0))
         diagonal = np.abs(np.diag(t))
-        given = diagonal[np.isfinite(diagonal) & (diagonal > 0)]
-        fallback = float(given.mean()) if given.size else 1.0
-        d = np.where(np.isfinite(diagonal) & (diagonal > 0), diagonal, fallback)
+        given = np.isfinite(diagonal) & (diagonal > self.eps * self._scale)
+        fallback = float(diagonal[given].mean()) if given.any() else 1.0
+        d = np.where(given, diagonal, fallback)
         scale2 = np.outer(d, d)  # S_ij^2 = T_ii T_jj
         return 1.0 / (max(int(mask.sum()), 1) * scale2)
 
