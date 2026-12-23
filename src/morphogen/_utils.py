@@ -404,3 +404,13 @@ def to_jsonable(value):
     if isinstance(value, (datetime.date, datetime.time)):
         return str(value)
     return value
+
+
+def json_default(value):
+    """What ``json.dumps(default=json_default)`` writes of a value that JSON has not: an array, a
+    number of NumPy, a path or a date as :func:`to_jsonable` converts them (TypeError for others).
+    A number that is not finite stays one (``NaN``), as :func:`json.loads` reads it back."""
+    plain = to_jsonable(value)
+    if plain is value:
+        raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+    return plain

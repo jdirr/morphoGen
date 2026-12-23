@@ -51,7 +51,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._jit import njit
-from morphogen._utils import as_integer
+from morphogen._utils import as_integer, ending_in, json_default
 from morphogen.learning.data import Dataset, Scales
 from morphogen.learning.logarithmic import _measures, _pullback
 
@@ -225,10 +225,8 @@ class Model:
         """The parameters in an ``.npz`` file, with the metadata (JSON) of the model."""
         if not self.ready:
             raise ValueError(f"{self.kind} model: not trained, nothing to save")
-        path = Path(path)
-        if path.suffix != ".npz":
-            path = path.with_name(path.name + ".npz")
-        meta = json.dumps(self.to_dict(), default=float)
+        path = ending_in(path, ".npz")
+        meta = json.dumps(self.to_dict(), default=json_default)
         np.savez(path, metadata=np.array(meta), **{f"param_{k}": v for k, v in self.params.items()})
         self.path = path
         return path

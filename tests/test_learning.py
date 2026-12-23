@@ -1284,6 +1284,11 @@ def test_learned_laws_elsewhere(plastic_data):
                        Path("conf"))  # fmt: skip
     assert paths[0]["learned"] == str(Path("conf") / "law.npz")
     assert paths[1]["learned"] == {"model": str(Path("conf") / "law.npz")}
+    given = {"libraries": Path("mine.yaml"), 0: {"mfront": {"source": Path("law.mfront")}}}
+    assert files_from(given, "conf") == {
+        "libraries": str(Path("conf") / "mine.yaml"),
+        0: {"mfront": {"source": str(Path("conf") / "law.mfront")}},
+    }
     assert "@Behaviour Learned;" in mfront_source(material, "Learned")
 
 
@@ -1334,6 +1339,24 @@ def test_a_configuration_is_checked_before_its_data(monkeypatch):
     options = _model({"model": model}).options
     assert (options["hidden"], options["internal"], options["seed"]) == (8, 3, 0)
     assert _section(right, "training", TRAINING, train)["clip"] is None
+
+
+def test_values_given_from_python(tmp_path):
+    """A material with an array, a number of NumPy or a path, or made already: the model and its
+    data are written with them. The training was over, and lost, when they were refused."""
+    config = {"data": {"paths": 4, "segments": 1, "increments": 1, "components": np.array([0, 5])},
+              "model": {"hidden": 2}, "training": {"epochs": 1},
+              "output": tmp_path / "law.npz", "save_data": tmp_path / "data.npz"}  # fmt: skip
+    made, learned = Material(**ELASTIC), tmp_path / "given.npz"
+    stiffness = made.matrix("elastic")
+    numbers = {key: np.float32(value) for key, value in ELASTIC.items()}
+    for material in ({"stiffness": stiffness}, made, {**numbers, "learned": learned}):
+        learn({"material": material, **config})
+        source = load_model(tmp_path / "law.npz").metadata["data"]["source"]
+        assert Dataset.load(tmp_path / "data.npz").info["source"] == source
+        read = Material.from_config(source).matrix("elastic")
+        np.testing.assert_allclose(read, stiffness, rtol=1e-6, atol=1e-6 * stiffness.max())
+        (tmp_path / "law.npz").replace(learned)
 
 
 def test_cli_learn(tmp_path, capsys):

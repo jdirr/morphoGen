@@ -43,6 +43,7 @@ band.
 
 from __future__ import annotations
 
+import json
 import math
 import time
 from collections.abc import Callable
@@ -50,7 +51,14 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import as_integer, as_name, as_switch, check_keys, read_numbers
+from morphogen._utils import (
+    as_integer,
+    as_name,
+    as_switch,
+    check_keys,
+    json_default,
+    read_numbers,
+)
 from morphogen.homogenization.paths import LoadingPath
 from morphogen.learning.behaviour import learned_material
 from morphogen.learning.data import Dataset, _partition_sizes, generate, random_paths, responder
@@ -225,6 +233,8 @@ def learn(
     :func:`~morphogen.learning.trust.break_even`) and of the files written (relative to
     ``base``). The domain, the band and the errors of the test paths go to the metadata
     of the model. ``callback``: that of :func:`~morphogen.learning.training.train`."""
+    from morphogen.homogenization.materials import Material
+
     cfg = config.get("learning", config) if isinstance(config, dict) else None
     if not isinstance(cfg, dict):
         raise ValueError("learning: a mapping")
@@ -256,8 +266,10 @@ def learn(
     _partition_sizes(count, **fractions)
     paths = random_paths(count, **data_opts)
     source = source_of(cfg, base, kinematics)
-    info = {"source": cfg.get("material") or {"sample": str(cfg["sample"])},
+    given = cfg.get("material") or {"sample": str(cfg["sample"])}
+    info = {"source": given.to_config() if isinstance(given, Material) else given,
             "kinematics": kinematics, "paths": {"count": count, **data_opts}}  # fmt: skip
+    info = json.loads(json.dumps(info, default=json_default))  # (as the files keep it)
     started = time.perf_counter()
     data = generate(source, paths, kinematics=kinematics, info=info)
     solve = (time.perf_counter() - started) / data.n_paths

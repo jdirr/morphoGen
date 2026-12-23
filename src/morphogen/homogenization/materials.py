@@ -1136,7 +1136,7 @@ def files_from(materials, base):
         return materials
 
     def found(name):
-        text = as_name(name)
+        text = str(name) if isinstance(name, Path) else as_name(name)
         return str(Path(base) / Path(text).expanduser()) if text else name
 
     out = {}

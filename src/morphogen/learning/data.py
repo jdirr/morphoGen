@@ -27,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import ending_in, json_default
 from morphogen.homogenization.paths import LoadingPath, PathResult, _index
 
 #: The kinds of random paths
@@ -241,11 +242,11 @@ class Dataset:
 
     def save(self, path) -> Path:
         """The data in an ``.npz`` file (their ``info`` as JSON)."""
-        path = Path(path)
+        path = ending_in(path, ".npz")
+        info = json.dumps(self.info, default=json_default)
         np.savez_compressed(path, times=self.times, strain=self.strain, stress=self.stress,
-                            measure=np.array(self.measure),
-                            info=np.array(json.dumps(self.info)))  # fmt: skip
-        return path if path.suffix == ".npz" else path.with_name(path.name + ".npz")
+                            measure=np.array(self.measure), info=np.array(info))  # fmt: skip
+        return path
 
     @classmethod
     def load(cls, path) -> Dataset:

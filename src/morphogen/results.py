@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import WrittenNumber
+from morphogen._utils import WrittenNumber, json_default
 
 #: Runs and their realizations; a record is the JSON of the flattened configuration
 #: merged with the row of results of one realization. The column ``realization`` is the number
@@ -66,7 +66,7 @@ def flatten(data: dict, prefix: str = "") -> dict:
         if isinstance(value, dict):
             out.update(flatten(value, name + "."))
         elif isinstance(value, (list, tuple)):
-            out[name] = json.dumps(value)
+            out[name] = json.dumps(value, default=json_default)
         else:
             out[name] = value
     return out
@@ -186,15 +186,16 @@ class ResultsDatabase:
         """Add the rows of a run (one per realization, of each size of an RVE study) with
         its configuration; a run of the same ``path`` (default: the name) is replaced. Returns
         the number of records."""
-        config = config or {}
+        config, name = config or {}, str(name)
         base = flatten({k: v for k, v in config.items() if k not in _SKIPPED})
         key = path or f"name:{name}"
         with self.connection:
             self.connection.execute("DELETE FROM runs WHERE path = ?", (key,))
             cur = self.connection.execute(
                 "INSERT INTO runs (path, name, added, config, version) VALUES (?, ?, ?, ?, ?)",
-                (key, name, time.strftime("%Y-%m-%d %H:%M:%S"), json.dumps(config), version),
-            )
+                (key, name, time.strftime("%Y-%m-%d %H:%M:%S"),
+                 json.dumps(config, default=json_default), version),
+            )  # fmt: skip
             run = cur.lastrowid
             records = {}
             for i, row in enumerate(rows):
@@ -202,7 +203,10 @@ class ResultsDatabase:
                 records[of] = {"run": run, "run_name": name, **base, **row}
             self.connection.executemany(
                 "INSERT INTO samples (run, realization, data) VALUES (?, ?, ?)",
-                [(run, k, json.dumps(records[of])) for k, of in enumerate(sorted(records))],
+                [
+                    (run, k, json.dumps(records[of], default=json_default))
+                    for k, of in enumerate(sorted(records))
+                ],
             )
         return len(records)
 
