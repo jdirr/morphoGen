@@ -26,7 +26,8 @@ from morphogen.kernels.raster import _cell_of
 @njit(cache=True)
 def _evaluate(x, y, z, cell, offsets, items, start, end, radius, reach, label, phase, depth):
     """The wires at one point: ``depth[p - 1]`` lowered to the smallest signed distance of
-    the wires of phase ``p``, and the distance, label and phase of the deepest wire."""
+    the wires of phase ``p`` (those beyond its length are not asked), and the distance, label
+    and phase of the deepest wire."""
     best_f = np.inf
     best_label = -1
     best_phase = 0
@@ -47,7 +48,7 @@ def _evaluate(x, y, z, cell, offsets, items, start, end, radius, reach, label, p
             continue
         f = math.sqrt(d2) - radius[s]
         p = phase[s]
-        if f < depth[p - 1]:
+        if p <= len(depth) and f < depth[p - 1]:
             depth[p - 1] = f
         if f < best_f:
             best_f = f
