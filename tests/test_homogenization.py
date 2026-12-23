@@ -28,6 +28,7 @@ from morphogen.homogenization import (
     make_problem,
     stiffness_tensor,
 )
+from morphogen.homogenization._properties import TABLE
 from morphogen.homogenization.apparent import bulk_isotropy, shear_isotropy, thermal_isotropy
 from morphogen.homogenization.bounds import (
     hashin_shtrikman_bulk,
@@ -635,6 +636,38 @@ def test_a_study_with_a_realization_without_material(sample, tmp_path):
             assert row["fraction_0"] == 1.0
             assert row["stiffness.periodic.C11"] == row["stiffness.periodic.E1"] == 0.0
             assert row["conductivity_tensor.periodic.C11"] == 0.0
+
+
+def test_the_plates_of_a_study_with_a_realization_without_material(tmp_path):
+    """NaN in every column that a plate without material does not have (some stopped the study:
+    their components were looked for in this result)."""
+    asked = ["plate_strength", "plate_collapse", "plate_sound", "plate_buckling", "plate_bowing",
+             "plate_panel"]  # fmt: skip
+    solid = {"young": 200.0, "poisson": 0.3, "conductivity": 2.0, "density": 7.8, "expansion": 1e-5}
+    cfg = {
+        "model": {"type": "boolean_spheres", "radius": 0.5, "intensity": 1e-12},
+        "domain": {"size": 3.0, "periodic": True},
+        "seed": 1,
+        "mesh": {"size": 1.5, "order": 2, "plate": [{"thickness": 3.0}]},
+        "homogenization": {"method": "fe", "materials": {0: "void", 1: solid},
+                           "boundary_conditions": ["periodic"], "properties": asked,
+                           "strength": {"strengths": {1: 0.276}},
+                           "collapse": {"strengths": {1: 0.276}, "resultants": ["N11"]},
+                           "panel": {"size": [30.0, 30.0]}},
+        "outputs": {"directory": str(tmp_path)},
+    }  # fmt: skip
+    (row,) = pipeline.read_rows(pipeline.run(load_config(cfg)) / "results.csv")
+    assert "fraction_1" not in row or row["fraction_1"] == 0.0
+    for name in asked:
+        values = [v for k, v in row.items() if k.startswith(f"{name}.periodic.")]
+        assert values and np.isnan(values).all(), name
+
+
+def test_every_property_takes_a_result_without_any_value():
+    """What a sample does not have is NaN for each entry of the property, tensors or not."""
+    nothing = {"first": float("nan"), "second": float("nan")}
+    for prop in TABLE.values():
+        assert list(prop.entries(nothing)) == list(nothing), prop.name
 
 
 def test_periodic_conditions_on_non_matching_faces(caplog):

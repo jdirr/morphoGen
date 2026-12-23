@@ -273,9 +273,12 @@ class Property:
         return self.names(given) if callable(self.names) else self.names or ()
 
     def entries(self, result: dict) -> dict[str, float]:
-        """The scalar entries of a result by name: its components and its numbers."""
-        out = {} if self.components is None else self.components(result)
-        return {**out, **{k: v for k, v in result.items() if isinstance(v, float)}}
+        """The scalar entries of a result by name: its components and its numbers, which are all
+        that a sample without the property has (NaN: :func:`compute`)."""
+        numbers = {k: v for k, v in result.items() if isinstance(v, float)}
+        if self.components is None or len(numbers) == len(result):
+            return numbers
+        return {**self.components(result), **numbers}
 
     def refuse(self, sample) -> None:
         """Raise for a sample that the property does not take."""
