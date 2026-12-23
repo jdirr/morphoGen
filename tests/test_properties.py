@@ -13,7 +13,7 @@ from helpers import box_mesh
 from morphogen.cli import homogenize as command
 from morphogen.config import ConfigError, HomogenizationSpec, load_config
 from morphogen.homogenization import Apparent, Material, Plasticity, homogenize
-from morphogen.homogenization._properties import _FIXED, PERIODIC, TABLE, Run, in_turn
+from morphogen.homogenization._properties import PERIODIC, TABLE, Run, in_turn
 from morphogen.homogenization.apparent import PLATES, TENSORS
 from morphogen.homogenization.core import BOUNDARY_CONDITIONS
 from morphogen.homogenization.magnetics import MU0
@@ -341,15 +341,13 @@ def test_the_options_are_those_of_homogenize_and_of_the_configurations():
 
 
 def test_the_results_come_in_the_order_of_the_table():
-    """The physics in turn, in each the order asked for, but for the properties of the
-    finite elements of a whole cell, whose results have an order of their own."""
-    whole = ("magnetic_curve", "micromagnetic", "plate")
-    assert set(_FIXED) == {name for name, entry in TABLE.items() if entry.physics in whole}
+    """The physics in turn, in each the order asked for, but for the properties of a whole
+    cell (its plates, its magnetization), whose results come in the order of the table."""
     asked = ["conductivity", "stiffness", "plate_shear", "bulk_modulus", "plate_panel", "stiffness"]
     assert [entry.name for entry in in_turn(asked)] == [
         "stiffness", "bulk_modulus", "conductivity", "plate_panel", "plate_shear"]  # fmt: skip
-    assert set(TENSORS) == {name for name, entry in TABLE.items()
-                            if entry.physics in LINEAR and not entry.scalar}  # fmt: skip
+    cell = [n for n, entry in TABLE.items() if entry.physics in ("magnetic_curve", "plate")]
+    assert [entry.name for entry in in_turn(cell[::-1])] == cell
 
 
 def test_the_command_offers_the_properties_of_the_table():
@@ -357,4 +355,6 @@ def test_the_command_offers_the_properties_of_the_table():
     the command does not take."""
     physics = {name: entry.physics for name, entry in TABLE.items()}
     kept = {n for n, p in physics.items() if p not in ("plate", "magnetic_curve", "micromagnetic")}
-    assert len(command.PROPERTIES) == len(kept) and set(command.PROPERTIES) == kept
+    other = sorted(kept ^ set(command.PROPERTIES))
+    assert not other, f"in TABLE or in PROPERTIES of cli/homogenize.py alone: {other}"
+    assert len(command.PROPERTIES) == len(kept), "a property twice in PROPERTIES"

@@ -134,16 +134,19 @@ def test_every_model_of_the_registry_has_a_row_of_the_page_of_models():
 def test_every_command_has_a_row_of_the_table_of_the_commands():
     text = (DOCS / "configuration.md").read_text(encoding="utf-8")
     named = set(re.findall(r"(?m)^\| `morphogen ([\w-]+)", text))
-    assert not set(COMMANDS) - named, "commands without a row of docs/configuration.md"
-    assert not named - set(COMMANDS), "rows of docs/configuration.md for no command"
+    missing, others = sorted(set(COMMANDS) - named), sorted(named - set(COMMANDS))
+    assert not missing, f"commands without a row of docs/configuration.md: {missing}"
+    assert not others, f"rows of docs/configuration.md for no command: {others}"
 
 
 def test_every_package_has_a_row_of_the_page_of_the_api():
     text = (DOCS / "api.md").read_text(encoding="utf-8")
     named = set(re.findall(r"\[`morphogen\.(\w+)`\]\(api/morphogen\.\1\.rst\)", text))
     out = {"cli", "gui", "kernels"}  # (as the page says)
-    packages = {name for name in architecture.packages() if not name.startswith("_")}
-    assert named == packages - out, "packages without a row of docs/api.md, or rows for none"
+    packages = {name for name in architecture.packages() if not name.startswith("_")} - out
+    missing, others = sorted(packages - named), sorted(named - packages)
+    assert not missing, f"packages without a row of docs/api.md: {missing}"
+    assert not others, f"rows of docs/api.md for no package: {others}"
 
 
 def test_the_counts_of_models_are_rounded_below_the_registry():

@@ -686,11 +686,11 @@ TABLE: dict[str, Property] = {entry.name: entry for entry in (
     _harmonic("complex_conductivity", _complex_conductivity),
     _harmonic("refractive_index", _refractive_index, "wavelengths", "wavelengths"),
     _harmonic("wave_attenuation", _wave_attenuation),
-    _magnetic("magnetization_curve", _magnetization_curve, magnetization_entry_names),
     _magnetic("magnetostriction", _magnetostriction,
               partial(magnetoelastic_entry_names, "magnetostriction"), "specimen"),
     _magnetic("field_stiffening", _field_stiffening,
               partial(magnetoelastic_entry_names, "field_stiffening")),
+    _magnetic("magnetization_curve", _magnetization_curve, magnetization_entry_names),
     Property("hysteresis", "micromagnetic", (VoxelImage,), _hysteresis,
              options=("micromagnetics",), names=_loop_names),
     Property("reversal_curves", "micromagnetic", (VoxelImage,), _reversal_curves,
@@ -702,16 +702,16 @@ TABLE: dict[str, Property] = {entry.name: entry for entry in (
     Property("acoustic", "flow", (VoxelImage,), _acoustic, names=PARAMETERS,
              refusal="the parameters of the equivalent fluid are those of voxel images (the "
                      "lattice Boltzmann method)"),
-    _plate("plate_stiffness", _plate_stiffness, names=_plate_names, components=plate_entries),
+    _plate("plate_panel", _plate_panel, "panel", names=_panel_names, components=panel_entries),
     _plate("plate_shear", _plate_shear, names=SHEAR_ENTRIES, components=shear_entries),
     _plate("plate_sound", _plate_sound, "sound", names=SOUND_ENTRIES, components=sound_entries),
+    _plate("plate_stiffness", _plate_stiffness, names=_plate_names, components=plate_entries),
     _plate("plate_strength", _plate_strength, "strength", names=_strength_names,
            components=strength_entries),
     _plate("plate_collapse", _plate_collapse, "collapse", names=_collapse_names,
            components=collapse_entries),
     _plate("plate_buckling", _plate_buckling, "buckling", names=_buckling_names,
            components=buckling_entries),
-    _plate("plate_panel", _plate_panel, "panel", names=_panel_names, components=panel_entries),
     _plate("plate_conductance", _plate_conductance, names=CONDUCTANCE_ENTRIES,
            components=conductance_entries),
     _plate("plate_bowing", _plate_bowing, names=BOWING_ENTRIES, components=bowing_entries),
@@ -721,21 +721,19 @@ TABLE: dict[str, Property] = {entry.name: entry for entry in (
            components=inertance_entries, check=_check_holes),
 )}  # fmt: skip
 
-#: The properties whose results come in this order, whatever that asked for
-_FIXED = ("magnetostriction", "field_stiffening", "magnetization_curve", "hysteresis",
-          "reversal_curves", "plate_panel", "plate_shear", "plate_sound", "plate_stiffness",
-          "plate_strength", "plate_collapse", "plate_buckling", "plate_conductance",
-          "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
+#: The physics whose results come in the order of the table, whatever that asked for
+WHOLE_CELL = ("magnetic_curve", "micromagnetic", "plate")
 
 
 def in_turn(names: Iterable[str]) -> list[Property]:
     """The properties ``names`` in the order in which they are computed, that of their
     results: the physics in the order of the table, and those of a physics in the order
-    asked for, or in that of :data:`_FIXED`."""
+    asked for, or in that of the table for :data:`WHOLE_CELL`."""
+    order = list(TABLE)
     physics = list(dict.fromkeys(entry.physics for entry in TABLE.values()))
 
     def turn(entry: Property) -> tuple[int, int]:
-        fixed = _FIXED.index(entry.name) if entry.name in _FIXED else len(_FIXED)
+        fixed = order.index(entry.name) if entry.physics in WHOLE_CELL else 0
         return physics.index(entry.physics), fixed
 
     return sorted((TABLE[name] for name in dict.fromkeys(names)), key=turn)

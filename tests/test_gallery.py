@@ -71,7 +71,8 @@ def test_every_model_has_a_template():
     folder = resources.files("morphogen") / "templates"
     text = "\n".join((folder / f"{name}.yaml").read_text("utf-8") for name in _templates())
     named = set(re.findall(r"\b(?:type|model): *[\"']?(\w+)", text))
-    assert not set(list_models()) - named, "models that no template of templates/ makes"
+    missing = sorted(set(list_models()) - named)
+    assert not missing, f"models that no template of templates/ makes: {missing}"
 
 
 def test_every_template_has_its_image():

@@ -23,14 +23,34 @@ from morphogen.cli.text import matrix_text, print_elastic
 #: the magnetization curves' and the magnetic domains', written here because the help of the
 #: command loads no solver (a test compares them with the table)
 PROPERTIES = (
-    "bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion",
-    "conductivity", "electrical_conductivity", "permittivity", "permeability", "diffusivity",
-    "conductivity_tensor", "electrical_conductivity_tensor", "permittivity_tensor",
-    "permeability_tensor", "diffusivity_tensor", "swelling", "poroelastic",
-    "piezoelectric", "piezomagnetic", "magnetoelectroelastic", "magnetoelectric",
-    "thermoelectric", "dynamic_stiffness", "complex_conductivity", "refractive_index",
-    "wave_attenuation", "hydraulic_permeability", "acoustic",
-)  # fmt: skip
+    "bulk_modulus",
+    "shear_modulus",
+    "stiffness",
+    "thermal_expansion",
+    "conductivity",
+    "electrical_conductivity",
+    "permittivity",
+    "permeability",
+    "diffusivity",
+    "conductivity_tensor",
+    "electrical_conductivity_tensor",
+    "permittivity_tensor",
+    "permeability_tensor",
+    "diffusivity_tensor",
+    "swelling",
+    "poroelastic",
+    "piezoelectric",
+    "piezomagnetic",
+    "magnetoelectroelastic",
+    "magnetoelectric",
+    "thermoelectric",
+    "dynamic_stiffness",
+    "complex_conductivity",
+    "refractive_index",
+    "wave_attenuation",
+    "hydraulic_permeability",
+    "acoustic",
+)
 
 
 def _print_harmonic(res: dict) -> None:

@@ -265,7 +265,8 @@ def test_the_contract_of_every_structure(case):
         for k in phases if case not in WITHOUT else ():
             alone = micro.phase_level_set(k, grid=plane).data
             within = micro.phase_level_set(k, grid=volume).data[middle]
-            np.testing.assert_allclose(alone, within, rtol=0, atol=1e-4 * 8.0 / N, err_msg=str(k))
+            what = f"phase {k}, one voxel through the box (functions made of voxels: in GRIDS)"
+            np.testing.assert_allclose(alone, within, rtol=0, atol=1e-4 * 8.0 / N, err_msg=what)
     long = micro.grid(shape=LONG)
     data = micro.voxelize(grid=long).data
     for first, end in SLABS:

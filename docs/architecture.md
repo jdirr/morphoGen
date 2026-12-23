@@ -544,14 +544,17 @@ with the behaviours of the nonlinear solvers.
    the properties share, each built once (`run.problem("elastic")`, `run.plate`).
 2. Add its `Property` to `TABLE`: the physics of its problem, the kinds of samples and the
    boundary conditions that it takes, the options that are its own, the names of its scalar
-   results. `homogenize()` walks the table. The configurations read in it the options to
+   results. `homogenize()` walks the table, and the lists of the properties (`PROPERTIES`,
+   `TENSORS`, `PLATES`...) are read in it. The configurations read in it the options to
    pass, the names that a study may ask for, and what a sample or a condition does not
-   give; the pipeline reads the columns of the results.
+   give; the pipeline reads the columns of the results. The properties of a whole cell (plates,
+   magnetization curves, magnetic domains) are computed in the order of the table.
 3. An option of its own is a parameter of `homogenize()`, a field of `Run` and a field of
    `HomogenizationSpec` (`config/_specs.py`; `config/_properties.py` reads it) of the same
    name; give the key a value in a template or in `tests/configurations.yaml`, whose keys the
    tests misspell, leave empty and replace in turn. The command `morphogen homogenize` offers the
-   properties of a list of its own (`cli/homogenize.py`), as its help loads no solver.
+   properties of a list of its own (`PROPERTIES` in `cli/homogenize.py`), as its help loads no
+   solver: add the name there too, but for a property of a whole cell.
 4. `tests/test_properties.py` compares every entry with what `homogenize()` gives, refuses
    and names: give it the smallest sample of the new property.
 

@@ -161,44 +161,121 @@ INTERFACE = {
     "share": "Export & compare",
 }
 
-#: The stages of a study, in order, then the runs and the front ends
+#: The stages of a study, in order, then the runs and the front ends. A line per command: two
+#: branches that each add one keep both lines
 STAGES: tuple[Stage, ...] = (
-    Stage("create", "Create a microstructure",
-          "list and describe the models, generate realizations, grow, design and optimize "
-          "them", ("models", "template", "run", "view", "alloy", "fit-rule", "optimize",
-                   "hops"), "create"),
-    Stage("characterize", "Characterize it",
-          "measure images and realizations, find the model of an image, textures, "
-          "percolation, the stiffness of frames",
-          ("analyze", "identify", "texture", "percolation", "frame-stiffness"),
-          "characterize"),
-    Stage("behaviours", "Give the materials their behaviours",
-          "the library of materials, behaviours of bricks and their identification on "
-          "tests, Z-mat and MFront, behaviours learned from data",
-          ("materials", "behaviour", "zmat", "mfront", "learn"), "behaviours"),
-    Stage("simulate", "Simulate",
-          "apparent properties, the periodic element of cells of any shape, properties in "
-          "every direction, waves, compression and indentation, parts from CAD files, "
-          "lattice structures of struts, printability, laser-treated sheets, kirigami "
-          "sheets, dynamics",
-          ("homogenize", "periodic", "directional", "bands", "compress", "indent",
-           "structure", "lattice", "printability", "laser", "kirigami", "radioss"),
-          "simulate"),
-    Stage("share", "Export and compare",
-          "convert images, meshes and geometries, run other programs on them, CAD files, "
-          "the benchmarks that compare codes, the analysis of parts checked on published "
-          "references",
-          ("export", "amitex", "calculix", "code-aster", "opensg", "openfoam", "cad",
-           "benchmark", "verify"),
-          "share"),
-    Stage("studies", "Run studies and gather their results",
-          "split runs and job arrays, their status and merge, RVE scaling laws, databases "
-          "of results and Ashby charts", ("submit", "status", "merge", "fit", "db", "ashby")),
-    Stage("interfaces", "Interfaces and settings",
-          "the interface in the browser or in a window, the versions and settings, the "
-          "programs and packages found, the map of the program",
-          ("gui", "desktop", "info", "doctor", "map")),
-)  # fmt: skip
+    Stage(
+        "create",
+        "Create a microstructure",
+        "list and describe the models, generate realizations, grow, design and optimize them",
+        (
+            "models",
+            "template",
+            "run",
+            "view",
+            "alloy",
+            "fit-rule",
+            "optimize",
+            "hops",
+        ),
+        gui="create",
+    ),
+    Stage(
+        "characterize",
+        "Characterize it",
+        "measure images and realizations, find the model of an image, textures, percolation, "
+        "the stiffness of frames",
+        (
+            "analyze",
+            "identify",
+            "texture",
+            "percolation",
+            "frame-stiffness",
+        ),
+        gui="characterize",
+    ),
+    Stage(
+        "behaviours",
+        "Give the materials their behaviours",
+        "the library of materials, behaviours of bricks and their identification on tests, "
+        "Z-mat and MFront, behaviours learned from data",
+        (
+            "materials",
+            "behaviour",
+            "zmat",
+            "mfront",
+            "learn",
+        ),
+        gui="behaviours",
+    ),
+    Stage(
+        "simulate",
+        "Simulate",
+        "apparent properties, the periodic element of cells of any shape, properties in every "
+        "direction, waves, compression and indentation, parts from CAD files, lattice "
+        "structures of struts, printability, laser-treated sheets, kirigami sheets, dynamics",
+        (
+            "homogenize",
+            "periodic",
+            "directional",
+            "bands",
+            "compress",
+            "indent",
+            "structure",
+            "lattice",
+            "printability",
+            "laser",
+            "kirigami",
+            "radioss",
+        ),
+        gui="simulate",
+    ),
+    Stage(
+        "share",
+        "Export and compare",
+        "convert images, meshes and geometries, run other programs on them, CAD files, the "
+        "benchmarks that compare codes, the analysis of parts checked on published references",
+        (
+            "export",
+            "amitex",
+            "calculix",
+            "code-aster",
+            "opensg",
+            "openfoam",
+            "cad",
+            "benchmark",
+            "verify",
+        ),
+        gui="share",
+    ),
+    Stage(
+        "studies",
+        "Run studies and gather their results",
+        "split runs and job arrays, their status and merge, RVE scaling laws, databases of "
+        "results and Ashby charts",
+        (
+            "submit",
+            "status",
+            "merge",
+            "fit",
+            "db",
+            "ashby",
+        ),
+    ),
+    Stage(
+        "interfaces",
+        "Interfaces and settings",
+        "the interface in the browser or in a window, the versions and settings, the programs "
+        "and packages found, the map of the program",
+        (
+            "gui",
+            "desktop",
+            "info",
+            "doctor",
+            "map",
+        ),
+    ),
+)
 
 
 def layer_of(name: str) -> Layer:

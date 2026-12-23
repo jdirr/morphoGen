@@ -94,14 +94,8 @@ PROPERTIES = tuple(name for name, entry in TABLE.items() if entry.scalar)
 #: The tensors (``swelling``: that of the strains of an absorbed species; ``poroelastic``:
 #: the drained stiffness, the tensor and the modulus of Biot of a porous sample:
 #: :mod:`morphogen.homogenization.poroelastic`)
-TENSORS = (
-    "stiffness",
-    "conductivity_tensor",
-    "thermal_expansion",
-    *(tensor for physics, (_, tensor) in TRANSPORT_PROPERTIES.items() if physics != "thermal"),
-    "swelling",
-    "poroelastic",
-)
+TENSORS = tuple(name for name, entry in TABLE.items()
+                if entry.physics in LINEAR and not entry.scalar)  # fmt: skip
 #: The strong couplings (:mod:`morphogen.homogenization.coupled`): each gives the tensors of
 #: its coupled law (``piezoelectric``: the stiffness, the piezoelectric matrix and the
 #: permittivity, with the constants derived from them)

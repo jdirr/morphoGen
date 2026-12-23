@@ -65,9 +65,12 @@ line at the end of a list that all share:
 * A few lists are still shared: `CONFIGS` in `tests/test_models_base.py`, `FAMILIES` in
   `docs/gallery/make_gallery.py` and the tables of [docs/models.md](docs/models.md) for a
   model; `COMMANDS` in `morphogen.cli`, `STAGES` in `morphogen.architecture` and the table of
-  [docs/configuration.md](docs/configuration.md#command-line) for a command. Put the line of a
-  new one beside its nearest relative, not at the end. Two branches that still meet there each
-  add a line: keep both.
+  [docs/configuration.md](docs/configuration.md#command-line) for a command; `TABLE` in
+  `morphogen.homogenization._properties` and `PROPERTIES` in `morphogen.cli.homogenize` for a
+  property of `homogenize()`, whose own options are parameters of this function, fields of `Run`
+  and of `HomogenizationSpec`, and keys of `tests/configurations.yaml`. Put the line of a new one
+  beside its nearest relative, not at the end. Two branches that still meet there each add their
+  lines: keep both.
 * What a command writes, `tests/public_api.txt` or the drawing of the map, is written again
   after a merge (`python tools/refresh.py`) rather than merged by hand: the conflicts in it
   go with it. The command reads the code: settle the conflicts of the lists above first.
