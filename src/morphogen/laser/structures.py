@@ -38,7 +38,7 @@ import numpy as np
 from scipy.sparse import linalg as splinalg
 
 from morphogen import stopping
-from morphogen._utils import check_positive, read_options
+from morphogen._utils import as_numbers, check_positive, read_options
 from morphogen.laser.mechanics import Membrane, TensileResult, curve_measures, tensile_test
 from morphogen.laser.specimen import QuadMesh, Specimen
 
@@ -61,6 +61,11 @@ def graded(
     focus inside it), growing away from its ends."""
     if not -math.inf < a < b < math.inf:
         raise ValueError("graded: b > a, finite")
+    for name, size in (("element", element), ("fine", element if fine is None else fine)):
+        if not 0.0 < size < math.inf:
+            raise ValueError(f"{name}: the size of the elements, positive and finite")
+    if not 1.0 <= growth < math.inf:
+        raise ValueError("growth: that of the elements away from the fine ones, 1 or more")
     if box is not None and fine is not None:
         lo, hi = max(float(box[0]), a), min(float(box[1]), b)
         anchor = next((float(f) for f in focus if lo <= f <= hi), lo)
@@ -195,6 +200,9 @@ def ct_mesh(
     p = nodes[rim]
     upper = rim[(p[:, 1] > 0) & (p[:, 1] >= yc)]
     lower = rim[(p[:, 1] < 0) & (p[:, 1] <= -yc)]
+    if not (len(upper) and len(lower)):
+        raise ValueError(f"ct: width: elements smaller than the holes of its pins, of radius {r:g} "
+                         f"(0.125 width; element: {element:g})")  # fmt: skip
     front = np.isclose(nodes[:, 0], -0.25 * W) & np.isclose(nodes[:, 1], 0.0)
     # the pins: a node at the centre of each hole, bars to the half of the rim it bears on
     first = len(nodes)
@@ -707,6 +715,13 @@ def case_from_config(data):
         return data
     d = dict(data)
     kind = d.pop("kind", "tension")
-    if kind not in CASES:
-        raise ValueError(f"case: one of {sorted(CASES)}")
-    return CASES[kind](**read_options(f"case {kind}", d, CASES[kind]))
+    if kind not in tuple(CASES):
+        raise ValueError(f"case: its kind, one of {sorted(CASES)}, got {kind!r}")
+    options = read_options(f"case {kind}", d, CASES[kind])
+    for name, box in (("region", "[x0, x1, y0, y1]"), ("refine", "[x0, x1, y1]")):
+        if options.get(name) is not None:
+            values = as_numbers(options[name], f"case {kind}.{name}")
+            if values.shape != (box.count(",") + 1,) or not np.all(np.isfinite(values)):
+                raise ValueError(f"case {kind}.{name}: {box}, got {options[name]!r}")
+            options[name] = tuple(values.tolist())
+    return CASES[kind](**options)

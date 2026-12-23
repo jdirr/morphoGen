@@ -81,7 +81,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy import sparse
 
-from morphogen._utils import as_bounds, read_numbers, read_options
+from morphogen._utils import as_bounds, read_options
 from morphogen.laser.materials import FlowLaw
 from morphogen.laser.mechanics import Membrane, TensileResult, replay
 from morphogen.laser.patterns import distance_to_polyline
@@ -121,8 +121,8 @@ class Phase:
             return data
         if not isinstance(data, dict):
             raise ValueError(f"a phase is a mapping (name, law, critical, cost), got {data!r}")
-        d = read_numbers("phase", dict(data), cls)  # (critical: None, ductile)
-        law = d.get("law")
+        d = read_options("phase", data, cls)  # (critical: None, ductile)
+        law = d["law"]
         if isinstance(law, dict):  # Hollomon's from the yield stress, or the values of a law
             make = FlowLaw
             if "k" in law or law.get("kind") == "hollomon":
@@ -268,10 +268,10 @@ class CellGrid:
         """The orbit of each cell under the ``symmetry`` (:data:`SYMMETRIES`) and the
         translation by ``period`` (mm, a divisor of the length in cells): a design
         constant on the orbits is symmetric and periodic."""
-        sym = set(symmetry or ())
-        bad = sym - set(SYMMETRIES)
-        if bad:
+        symmetry = list(symmetry or ())
+        if any(s not in SYMMETRIES for s in symmetry):
             raise ValueError(f"symmetry: among {SYMMETRIES}")
+        sym = set(symmetry)
         if len(sym) >= 2:
             sym = set(SYMMETRIES)
         idx = np.arange(self.count).reshape(self.shape)

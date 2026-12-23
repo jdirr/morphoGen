@@ -49,7 +49,7 @@ from morphogen.laser import (
     tensile_test,
     track_kernel,
 )
-from morphogen.laser.design import expected_improvement
+from morphogen.laser.design import Parameter, expected_improvement
 
 STEEL = ThermalProperties(conductivity=25.0, density=7700.0, heat_capacity=600.0, convection=0.0)
 
@@ -674,10 +674,90 @@ def test_the_options_of_each_method(method, options, monkeypatch, tmp_path):
             optimize(config.case, {"beam.power": [100, 300]}, method=method, **{wrong: 3})
 
 
+@pytest.mark.parametrize(("name", "bounds", "tried"), [
+    ("pattern.count", [1.5, 4.5], {2, 3, 4}),
+    ("layers", {"low": 1, "high": 3, "integer": None}, {1, 2, 3}),
+    ("beam.power", [100, 102, None], {100, 101, 102}),
+    ("beam.power", [100.5, 103.2, True], {101, 102, 103}),
+])  # fmt: skip
+def test_a_whole_number_stays_between_its_bounds(name, bounds, tried, monkeypatch):
+    """The values of a parameter that is a whole number are those between its bounds: a range
+    from 1.5 to 4.5 tracks tried one of 2 to 4 rounded, or 5."""
+    parameter = Parameter.from_config(name, bounds)
+    values = [parameter.value(u) for u in np.linspace(0.0, 1.0, 50)]
+    assert set(values) == tried and all(isinstance(v, int) for v in values)
+    given = SimpleNamespace(measures={"yield_strength": 1.0})
+    monkeypatch.setattr(SheetCase, "evaluate", lambda case: given)
+    case = SheetCase("dp1180", pattern={"kind": "straight", "count": 1})
+    for method in ("bayesian", "genetic", "differential_evolution", "nelder_mead"):
+        found = optimize(case, {name: bounds}, method=method, objective="yield_strength",
+                         evaluations=6, seed=1)  # fmt: skip
+        assert {design[name] for design in found.history} <= tried, method
+    for none in ([1.2, 1.8], [2.0, 2.9]):
+        with pytest.raises(ValueError, match="two whole numbers at least, none or one from"):
+            Parameter("layers", *none)
+
+
+def test_the_number_of_evaluations_left_out(monkeypatch):
+    """A grid has as many designs as its levels, and the method of Nelder and Mead goes on until it
+    converges: they need no number of evaluations; those that draw as many designs do."""
+
+    def measured(case):
+        return SimpleNamespace(measures={"yield_strength": -abs(case.beam.power - 215.0)})
+
+    monkeypatch.setattr(SheetCase, "evaluate", measured)
+    case = SheetCase("dp1180", pattern={"kind": "straight", "count": 1})
+    options = {"objective": "yield_strength", "evaluations": None}
+    assert optimize(case, {"beam.power": [100.0, 300.0]}, method="grid", levels=5, **options)
+    found = optimize(case, {"beam.power": [100.0, 300.0]}, method="nelder_mead", **options)
+    assert found.values["beam.power"] == pytest.approx(215.0, abs=0.1)
+    for method in ("bayesian", "genetic", "differential_evolution"):
+        with pytest.raises(ValueError, match="evaluations: expected an integer"):
+            optimize(case, {"beam.power": [100.0, 300.0]}, method=method, **options)
+
+
+@pytest.mark.parametrize(("options", "names", "message"), [
+    ({}, ["bending_load"], "a measure of a test in bending, the loading is in tension"),
+    ({"loading": {"kind": "bending"}}, ["yield_strength", "r_value", "yield_anisotropy"],
+     "a measure of a test in tension, the loading is in bending"),
+    ({"directions": (0.0, 90.0)}, ["yield_strength_45"],
+     r"a direction of the case \(directions: 0, 90\)"),
+    ({}, ["yield_strength_0"], r"a direction of the case \(directions: none\)"),
+    ({"directions": (0.0, 90.0)}, ["r_bar", "hill_n"], "a measure of the directions 0, 45 and 90"),
+    ({"directions": (45.0,)}, ["r_anisotropy"], r"two directions or more \(directions: 45\)"),
+    ({"directions": (0.0, 45.0)}, ["yield_anisotropy_45", "r_bar_0"], "one of the measures"),
+])  # fmt: skip
+def test_measures_that_a_case_does_not_give(options, names, message):
+    """The constraints, the targets and the objectives are measures that the test of the case
+    gives: the others stopped an optimization at the end of its first evaluation (``KeyError``),
+    or compared every design with a NaN."""
+    case = SheetCase("dp1180", pattern={"kind": "straight", "count": 1}, **options)
+    for name in names:
+        for asked in ({"constraints": {name: [0.0, None]}},
+                      {"objective": "target", "target": {name: 1.0}}):  # fmt: skip
+            with pytest.raises(ValueError, match=f"'{name}': .*{message}"):
+                optimize(case, {"beam.power": [100.0, 300.0]}, **asked)
+
+
+def test_the_objectives_need_their_directions(monkeypatch):
+    given = {"yield_anisotropy": 0.1, "r_anisotropy": 0.2, "yield_strength_45": 300.0, "r_bar": 1.0}
+    monkeypatch.setattr(SheetCase, "evaluate", lambda case: SimpleNamespace(measures=given))
+    ranges, grid = {"beam.power": [100.0, 300.0]}, {"method": "grid", "levels": 2}
+    for objective, value in (("isotropy", -0.1), ("flow_isotropy", -0.2)):
+        for directions in (None, (0.0,)):
+            case = SheetCase("dp1180", directions=directions)
+            with pytest.raises(ValueError, match=f"objective '{objective}': .* two directions"):
+                optimize(case, ranges, objective=objective, **grid)
+        case = SheetCase("dp1180", directions=(0.0, 45.0, 90.0))
+        constraints = {"yield_strength_45": [200.0, None], "r_bar": [0.5, 1.5]}
+        found = optimize(case, ranges, objective=objective, constraints=constraints, **grid)
+        assert found.objective == value
+
+
 @pytest.mark.parametrize(("ranges", "evaluations", "designs"), [
     ({"pattern.count": [1.0, 8.0]}, 40, 8),
     ({"pattern.count": {"low": 1, "high": 8}, "layers": [2, 4]}, 24, 24),
-    ({"pattern.count": [1, 8], "layers": [2, 7]}, 40, 40),
+    ({"pattern.count": [1, 6], "layers": [2, 4]}, 12, 12),
     ({"pattern.count": [1, 8]}, 5, 5),
 ])  # fmt: skip
 def test_the_bayesian_optimization_of_whole_numbers(ranges, evaluations, designs, monkeypatch):

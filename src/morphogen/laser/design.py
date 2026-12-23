@@ -52,6 +52,7 @@ from morphogen._utils import (
     as_limit,
     as_number,
     as_numbers,
+    check_keys,
     keyword_names,
     read_numbers,
 )
@@ -104,6 +105,17 @@ MEASURES = (
     "hill_h",
     "hill_n",
 )
+#: The measures of the tensile test.
+_TENSILE = (*MEASURES[: MEASURES.index("bending_load")], "r_value")
+#: The anisotropies of the measures of several directions, and the measures of Hill's criterion,
+#: which take 0°, 45° and 90°.
+_SPREADS = {
+    "yield_anisotropy": "yield_strength",
+    "strength_anisotropy": "tensile_strength",
+    "elongation_anisotropy": "uniform_elongation",
+    "r_anisotropy": "r_value",
+}
+_HILL = ("r_bar", "delta_r", "hill_f", "hill_g", "hill_h", "hill_n")
 #: Objectives (maximized): measures, ``isotropy`` (the opposite of the anisotropy of
 #: the yield strength), ``flow_isotropy`` (of the Lankford coefficient) and ``target``
 #: (the opposite of the squared relative distances to target measures).
@@ -121,6 +133,8 @@ OBJECTIVES = (
     "flow_isotropy",
     "target",
 )
+#: The measures of which two objectives are the opposites.
+_OPPOSITES = {"isotropy": "yield_anisotropy", "flow_isotropy": "r_anisotropy"}
 #: Load cases.
 LOADINGS = ("tension", "bending", "cell")
 #: The keys of the loading ``cell`` that set the cell (the others go to its test).
@@ -179,13 +193,15 @@ def check_loading(loading: dict) -> dict:
         names = [n for n in keyword_names(test) if n != "keep_fields"]
     if kind == "cell":
         names = [*CELL_KEYS[1:], *names]
-    unknown = sorted(set(loading) - {"kind", *names})
-    if unknown:
-        raise ValueError(f"loading {kind}: unknown keys {unknown}; it takes {', '.join(names)}")
     where = f"loading {kind}"
+    check_keys(where, loading, {"kind", *names})
     out = {k: v for k, v in loading.items() if v is not None}  # (None: the default)
     if test is not None:
         out = read_numbers(where, out, test, limits=("max_steps",))
+    for name in ("callback", "until", "monitors"):  # (from Python only)
+        given = out.get(name, {})
+        if not all(map(callable, given.values() if isinstance(given, dict) else [given])):
+            raise ValueError(f"{where}.{name}: a function (from Python), got {given!r}")
     for name in ("span", "deflection", "element", "along"):  # (not those of the test)
         if name in out:
             out[name] = as_number(out[name], f"{where}.{name}")
@@ -381,30 +397,13 @@ class SheetCase:
         each direction and the anisotropies."""
         first = results[next(iter(results))]
         measures = {}
-        spreads = (
-            "yield_anisotropy",
-            "strength_anisotropy",
-            "elongation_anisotropy",
-            "r_anisotropy",
-            "r_bar",
-            "delta_r",
-            "hill_f",
-            "hill_g",
-            "hill_h",
-            "hill_n",
-        )
         for k, v in first.measures.items():
             vals = np.array([r.measures[k] for r in results.values()], dtype=float)
             measures[k] = bool(v) if isinstance(v, bool) else float(np.mean(vals))
-            if not isinstance(v, bool) and k not in spreads:
+            if not isinstance(v, bool) and k not in (*_SPREADS, *_HILL):
                 for d, r in results.items():
                     measures[f"{k}_{d:g}"] = float(r.measures[k])
-        for name, key in (
-            ("yield_anisotropy", "yield_strength"),
-            ("strength_anisotropy", "tensile_strength"),
-            ("elongation_anisotropy", "uniform_elongation"),
-            ("r_anisotropy", "r_value"),
-        ):
+        for name, key in _SPREADS.items():
             vals = np.array([r.measures[key] for r in results.values()], dtype=float)
             mean = float(np.mean(vals))
             measures[name] = float((vals.max() - vals.min()) / mean) if mean else math.nan
@@ -623,7 +622,8 @@ WHOLE_PARAMETERS = ("pattern.count", "layers")
 @dataclass
 class Parameter:
     """A design variable: a dotted name (see :meth:`SheetCase.with_values`), its bounds,
-    whether it takes integer values (:data:`WHOLE_PARAMETERS` do)."""
+    whether it takes integer values (:data:`WHOLE_PARAMETERS` do): its bounds are then the
+    first and the last whole number between those given."""
 
     name: str
     low: float
@@ -633,6 +633,13 @@ class Parameter:
     def __post_init__(self):
         if not -math.inf < self.low < self.high < math.inf:
             raise ValueError(f"parameter {self.name}: two finite numbers, high > low")
+        self.integer = bool(self.integer) or self.name in WHOLE_PARAMETERS
+        if self.integer:
+            low, high = float(math.ceil(self.low)), float(math.floor(self.high))
+            if not low < high:
+                raise ValueError(f"parameter {self.name}: two whole numbers at least, none or one "
+                                 f"from {self.low:g} to {self.high:g}")  # fmt: skip
+            self.low, self.high = low, high
 
     def value(self, u: float):
         v = self.low + float(np.clip(u, 0.0, 1.0)) * (self.high - self.low)
@@ -647,20 +654,19 @@ class Parameter:
             return spec
         where = f"parameter {name}"
         if isinstance(spec, dict):
-            unknown = sorted(set(spec) - {"low", "high", "integer"})
-            if unknown:
-                raise ValueError(f"{where}: unknown keys {unknown}; it takes low, high, integer")
-            low, high, integer = spec.get("low"), spec.get("high"), spec.get("integer", False)
+            check_keys(where, spec, {"low", "high", "integer"})
+            low, high, integer = spec.get("low"), spec.get("high"), spec.get("integer") or False
         else:
             try:
                 low, high, *rest = spec
-                (integer,) = rest or [isinstance(low, int) and isinstance(high, int)]
+                (integer,) = rest or [None]
             except (TypeError, ValueError):
                 raise ValueError(f"{where}: expected [low, high], got {spec!r}") from None
+            if integer is None:
+                integer = isinstance(low, int) and isinstance(high, int)
         if integer not in (0, 1):  # (false, true)
             raise ValueError(f"{where}: [low, high, true] for a whole number, got {spec!r}")
-        integer = bool(integer) or name in WHOLE_PARAMETERS
-        return cls(name, as_number(low, where), as_number(high, where), integer)
+        return cls(name, as_number(low, where), as_number(high, where), bool(integer))
 
 
 @dataclass
@@ -688,7 +694,29 @@ def _is_measure(name: str) -> bool:
         float(angle)
     except ValueError:
         return False
-    return base in MEASURES
+    return base in MEASURES and base not in (*_SPREADS, *_HILL)
+
+
+def _check_measure(case: SheetCase, what: str, name: str) -> None:
+    """A ``ValueError`` (``what``: ...) if the evaluation of a case does not give a measure."""
+    if not _is_measure(name):
+        raise ValueError(f"{what}: one of the measures {MEASURES}")
+    base = name if name in MEASURES else name.rpartition("_")[0]
+    angles = {f"{d:g}" for d in case.directions or ()}
+    test = "bending" if case.loading.get("kind") == "bending" else "tension"
+    of = "bending" if base.startswith("bending_") else "tension"
+    if of != test and (of == "bending" or base in (*_TENSILE, *_SPREADS, *_HILL)):
+        raise ValueError(f"{what}: a measure of a test in {of}, the loading is in {test}")
+    if base != name and name.rpartition("_")[2] not in angles:
+        needed = "a direction of the case"
+    elif name in _SPREADS and len(angles) < 2:
+        needed = "a measure of two directions or more"
+    elif name in _HILL and not angles >= {"0", "45", "90"}:
+        needed = "a measure of the directions 0, 45 and 90"
+    else:
+        return
+    given = ", ".join(f"{d:g}" for d in case.directions or ()) or "none"
+    raise ValueError(f"{what}: {needed} (directions: {given})")
 
 
 class _Problem:
@@ -700,18 +728,19 @@ class _Problem:
         self.objective = objective
         self.constraints = {}
         for k, bounds in (constraints or {}).items():
-            if not _is_measure(k):
-                raise ValueError(f"constraint on {k!r}: one of the measures {MEASURES}")
+            _check_measure(case, f"constraint on {k!r}", k)
             self.constraints[k] = as_bounds(bounds, f"constraint on {k!r}")
         self.target = {k: as_number(v, f"target {k!r}") for k, v in (target or {}).items()}
         if objective == "target":
             if not self.target:
                 raise ValueError("objective target: give the target measures")
             for k in self.target:
-                if not _is_measure(k):
-                    raise ValueError(f"target {k!r}: one of the measures {MEASURES}")
+                _check_measure(case, f"target {k!r}", k)
         elif objective not in OBJECTIVES:
             raise ValueError(f"objective: one of {OBJECTIVES}")
+        else:
+            measure = _OPPOSITES.get(objective, objective)
+            _check_measure(case, f"objective {objective!r}", measure)
         self.penalty = float(penalty)
         self.callback = callback
         self.cache: dict = {}
@@ -725,10 +754,8 @@ class _Problem:
     def score(self, m: dict) -> float:
         if self.objective == "target":
             return -sum(((m[k] - v) / (abs(v) or 1.0)) ** 2 for k, v in self.target.items())
-        if self.objective == "isotropy":
-            return -float(m["yield_anisotropy"])
-        if self.objective == "flow_isotropy":
-            return -float(m["r_anisotropy"])
+        if self.objective in _OPPOSITES:
+            return -float(m[_OPPOSITES[self.objective]])
         return float(m[self.objective])
 
     def violation(self, m: dict) -> float:
@@ -810,9 +837,12 @@ def optimize(
     known = METHOD_OPTIONS[method]
     if unknown := sorted(set(options) - set(known)):
         raise ValueError(f"options {unknown}: {method} takes {', '.join(sorted(known)) or 'none'}")
-    # (Nelder-Mead's method may go on until it converges; those that draw designs need their number)
-    endless = method in ("nelder_mead", "grid")
-    evaluations = (as_limit if endless else as_integer)(evaluations, "evaluations")
+    # (Nelder-Mead's method may go on until it converges, a grid has its levels: those that draw
+    # designs need their number)
+    if method not in ("nelder_mead", "grid"):
+        evaluations = as_integer(evaluations, "evaluations")
+    elif evaluations is not None:
+        evaluations = as_limit(evaluations, "evaluations")
     params = [Parameter.from_config(k, v) for k, v in dict(parameters).items()]
     if not params:
         raise ValueError("parameters: at least one")
@@ -1003,7 +1033,7 @@ def _bayesian(prob, d: int, evaluations: int, initial: int, rng) -> None:
     whole = [p.integer for p in prob.parameters]
     low, high = (np.array([getattr(p, end) for p in prob.parameters]) for end in ("low", "high"))
     if all(whole):
-        values = [range(round(a), round(b) + 1) for a, b in zip(low, high, strict=True)]
+        values = [range(int(a), int(b) + 1) for a, b in zip(low, high, strict=True)]
         if math.prod(map(len, values)) <= evaluations:
             for design in itertools.product(*values):
                 prob((np.array(design) - low) / (high - low))

@@ -116,7 +116,7 @@ class ThermalProperties:
     def from_config(cls, data) -> ThermalProperties:
         if isinstance(data, ThermalProperties):
             return data
-        return cls(**read_options("thermal", dict(data or {}), cls))
+        return cls(**read_options("thermal", data or {}, cls))
 
 
 @dataclass(frozen=True)
@@ -165,7 +165,7 @@ class Beam:
     def from_config(cls, data) -> Beam:
         if isinstance(data, Beam):
             return data
-        return cls(**read_options("beam", dict(data), cls))
+        return cls(**read_options("beam", data, cls))
 
 
 # -- closed forms --------------------------------------------------------------------------

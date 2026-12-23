@@ -174,7 +174,7 @@ class Tempering:
     def from_config(cls, data) -> Tempering:
         if isinstance(data, Tempering):
             return data
-        return cls(**read_options("tempering", dict(data or {}), cls))
+        return cls(**read_options("tempering", data or {}, cls))
 
 
 class _Model:
@@ -587,7 +587,7 @@ class Alloying:
     def from_config(cls, data):
         if data is None or isinstance(data, Alloying):
             return data
-        return cls(**read_options("alloying", dict(data), cls))
+        return cls(**read_options("alloying", data, cls))
 
     def mix(
         self,

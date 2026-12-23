@@ -48,7 +48,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from morphogen._jit import njit, prange
-from morphogen._utils import as_numbers, keyword_names, read_numbers
+from morphogen._utils import as_numbers, check_keys, keyword_names, read_numbers
 from morphogen.laser.heat import Beam
 
 
@@ -762,23 +762,20 @@ def _pairs(value, name: str) -> list:
 def check_pattern(pattern: dict) -> dict:
     """The mapping of a pattern (its ``kind`` and the parameters of :func:`make_pattern`), its
     numbers read, once its kind and the names of its parameters are known to exist
-    (ValueError otherwise). The kind ``none`` has no track, whatever its parameters."""
+    (ValueError otherwise). The kind ``none`` has no track, whatever its parameters, which are
+    those of any kind (a pattern put off)."""
     if not isinstance(pattern, dict) or "kind" not in pattern:
         raise ValueError(f"a pattern is a mapping with its kind, got {pattern!r}")
     kind = pattern["kind"]
+    if not isinstance(kind, str) or kind not in (*PATTERNS, "polylines", "none"):
+        raise ValueError(f"pattern: one of {[*sorted(PATTERNS), 'polylines']}, got {kind!r}")
+    where = f"pattern {kind}"
+    names = {"kind", "rotation", "cover"}
+    for generator in PATTERNS if kind == "none" else {kind} & set(PATTERNS):
+        names |= set(keyword_names(PATTERNS[generator])) - {"beam", "bottom", "pause"}
+    check_keys(where, pattern, names | {"tracks"} if kind in ("none", "polylines") else names)
     if kind == "none":
         return dict(pattern)
-    if kind == "polylines":
-        names = ["tracks"]
-    elif isinstance(kind, str) and kind in PATTERNS:
-        names = [n for n in keyword_names(PATTERNS[kind]) if n not in ("beam", "bottom", "pause")]
-    else:
-        raise ValueError(f"pattern: one of {[*sorted(PATTERNS), 'polylines']}, got {kind!r}")
-    names += ["rotation", "cover"]
-    unknown = sorted(set(pattern) - {"kind", *names})
-    if unknown:
-        raise ValueError(f"pattern {kind}: unknown keys {unknown}; it takes {', '.join(names)}")
-    where = f"pattern {kind}"
     out = read_numbers(where, pattern, make_pattern)  # (its rotation)
     if kind == "polylines":
         tracks = out.get("tracks")

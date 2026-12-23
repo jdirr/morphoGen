@@ -28,7 +28,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import read_options
+from morphogen._utils import check_positive, read_options
 
 KINDS = ("dogbone", "strip", "cell")
 #: Gauss points of the 2 x 2 rule on [-1, 1]².
@@ -132,7 +132,7 @@ class Specimen:
     def from_config(cls, data) -> Specimen:
         if isinstance(data, Specimen):
             return data
-        return cls(**read_options("specimen", dict(data or {}), cls))
+        return cls(**read_options("specimen", data or {}, cls))
 
     def band(self) -> tuple[float, float, float, float]:
         """The parallel part ``(x0, x1, y0, y1)`` where patterns are drawn."""
@@ -172,7 +172,7 @@ class Specimen:
 
     def mesh(self, element: float | None = None) -> QuadMesh:
         """A structured mesh of the specimen (elements of about ``element`` mm)."""
-        h = float(element or self.element)
+        h = check_positive(element or self.element, "element")
         x0, x1 = self.extent()
         ny = max(2, math.ceil(self.width / h))
         if self.kind == "dogbone":
