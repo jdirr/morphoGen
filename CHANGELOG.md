@@ -2,7 +2,7 @@
 
 What changed from one version of morphoGen to the next, newest first.
 
-## Unreleased
+## 1.5.0 (2026-12-23)
 
 ### Added
 
