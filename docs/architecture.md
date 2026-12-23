@@ -361,12 +361,13 @@ phases and the parameters of one.
    with an explicit message).
 4. Give the class its `family`, decorate it with `@register` and import it in
    `models/__init__.py`.
-5. Add the model to `CONFIGS` in `tests/test_models_base.py`: the tests of the round
-   trips and of the implicit geometry of every model then run on it. Test it against its
-   theory.
+5. Add the model to `CONFIGS` in `tests/test_models_base.py`, beside its nearest relative:
+   the tests of the round trips and of the implicit geometry of every model then run on it.
+   Test it against its theory.
 6. Add a template in `templates/` with its card in the gallery (`FAMILIES` in
    `docs/gallery/make_gallery.py`), its row in [Models](models.md) under the heading of its
-   family, and its formulas in a [theory note](theory.md) of its own.
+   family, beside its nearest relative in both, its formulas in a [theory note](theory.md) of
+   its own, and its entry of the change log in `changes/`.
 
 ### 3.3 Microstructures
 
@@ -433,8 +434,12 @@ a part of it (`models.implicit.images_on`). A kind without distances of its own 
 part of the box and across the faces of a periodic one included, and between the pixels of a
 plane made alone (`models.implicit.function_of_voxels`). `tests/test_phases_at.py` holds every
 registered kind to this contract on coarse grids, planes and blocks included: name the case
-that makes the new one in its table `KINDS`, unless it has the name of its model.
-`tests/test_implicit.py` checks the implicit functions of every model on finer grids.
+that makes the new one in its table `KINDS`, unless it has the name of its model, and in
+`GRIDS` too when its functions are those of its voxels (in `IMAGES`, when it has no `contains`
+either). The band of the functions is that of the grid, `models.implicit.band_of(grid)`: four
+times its largest spacing, but for the thickness of an image one voxel through the box, which
+resolves nothing. `tests/test_implicit.py` checks the implicit functions of every model on finer
+grids.
 
 ### 3.4 Images
 
@@ -544,8 +549,9 @@ with the behaviours of the nonlinear solvers.
    give; the pipeline reads the columns of the results.
 3. An option of its own is a parameter of `homogenize()`, a field of `Run` and a field of
    `HomogenizationSpec` (`config/_specs.py`; `config/_properties.py` reads it) of the same
-   name. The command `morphogen homogenize` offers the properties of a list of its own
-   (`cli/homogenize.py`), as its help loads no solver.
+   name; give the key a value in a template or in `tests/configurations.yaml`, whose keys the
+   tests misspell, leave empty and replace in turn. The command `morphogen homogenize` offers the
+   properties of a list of its own (`cli/homogenize.py`), as its help loads no solver.
 4. `tests/test_properties.py` compares every entry with what `homogenize()` gives, refuses
    and names: give it the smallest sample of the new property.
 
@@ -562,6 +568,23 @@ the stage that its tool gives (`ctx.progress(fraction, message, until=...)`), wi
 callback in the signature of the solver; outside a job the call does nothing.
 `tests/test_steps.py` runs each of these solvers with a stop already asked for, and fails for
 one without its case.
+
+### 3.7 Commands
+
+A command is a function `<command>_options(parser)`, which declares its options, and a function
+`cmd_<command>(args)`, which runs it and returns the exit status. Both are in a module of `cli/`
+with those of its subject; the options that several commands share are in `cli/samples.py`.
+
+**Adding a command:**
+
+1. Write the two functions. They call the functions of the library that a script calls, and
+   import what computes inside `cmd_<command>`: the help of the command line loads no solver.
+2. Add its line to `COMMANDS` (`cli/__init__.py`) and its name to its stage in `STAGES`
+   (`architecture.py`), beside its nearest relatives, then run `python tools/refresh.py`.
+3. Add its row to the table of the [commands](configuration.md#command-line), and its entry of
+   the change log in `changes/`.
+4. A mistake of the user raises a `ValueError` that names what is wrong: the command line writes
+   it on one line, without a traceback, and returns 2.
 
 ## 4. Algorithms
 
@@ -716,8 +739,9 @@ python tools/refresh.py                  # the files written from the code, writ
   minutes.
 * **Continuous integration** (`.github/workflows/ci.yml`) runs ruff, builds the
   documentation with its warnings as errors, and runs the tests against the built wheel
-  on Linux, Windows and macOS. The slow tier runs in one job. `tools/ci_local.sh` runs
-  the same jobs on a development machine.
+  on Linux, Windows and macOS. The slow tier runs in the jobs of one of them (Ubuntu,
+  Python 3.14), a part of the tests each. `tools/ci_local.sh` runs the same jobs on a
+  development machine.
 
 ## 6. Performance notes
 

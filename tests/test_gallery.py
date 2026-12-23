@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from morphogen.models import list_models
+
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
@@ -62,6 +64,14 @@ def _script():
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
     return script
+
+
+def test_every_model_has_a_template():
+    """The interface opens a model with its template, and the gallery shows it."""
+    folder = resources.files("morphogen") / "templates"
+    text = "\n".join((folder / f"{name}.yaml").read_text("utf-8") for name in _templates())
+    named = set(re.findall(r"\b(?:type|model): *[\"']?(\w+)", text))
+    assert not set(list_models()) - named, "models that no template of templates/ makes"
 
 
 def test_every_template_has_its_image():

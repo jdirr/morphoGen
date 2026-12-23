@@ -18,7 +18,22 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+GALLERY = ROOT / "docs/gallery/make_gallery.py"
 sys.path.insert(0, str(ROOT / "src"))
+
+
+def unsettled() -> list[str]:
+    """The files read or run here that a merge has left with a conflict."""
+    package = ROOT / "src/morphogen"
+    read = (GALLERY, *package.rglob("*.py"), *package.glob("templates/*.yaml"))
+    left = (p for p in read if re.search(r"(?m)^[<>]{7} ", p.read_text(encoding="utf-8")))
+    return sorted(p.relative_to(ROOT).as_posix() for p in left)
+
+
+if __name__ == "__main__" and (left := unsettled()):  # (nothing could be imported)
+    for name in left:
+        print(f"{name}: a conflict of a merge, to settle by hand first")
+    sys.exit(1)
 
 from morphogen import architecture  # noqa: E402
 from morphogen._public import public_interface, public_modules  # noqa: E402
@@ -56,8 +71,7 @@ def recipe(text: str) -> str:
 
 def gallery(text: str) -> str:
     """The page of the gallery, by its own script."""
-    path = ROOT / "docs/gallery/make_gallery.py"
-    spec = importlib.util.spec_from_file_location("make_gallery", path)
+    spec = importlib.util.spec_from_file_location("make_gallery", GALLERY)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.page()

@@ -33,6 +33,7 @@ the steps of a study:
 | | [`morphogen.analysis`](api/morphogen.analysis.rst) | the morphological measures of images, percolation, stereology |
 | | [`morphogen.theory`](api/morphogen.theory.rst) | the closed forms of stochastic geometry used by the models |
 | | [`morphogen.texture`](api/morphogen.texture.rst) | crystallographic textures and orientation maps |
+| | [`morphogen.variants`](api/morphogen.variants.rst) | the orientation relationships of phase transformations (Kurdjumov–Sachs, Nishiyama–Wassermann, Burgers...) and their variants |
 | | [`morphogen.imaging`](api/morphogen.imaging.rst) | synthetic images for digital volume correlation: structures imaged through the optics and noise of an instrument, deformed by known fields, with their ground truth; virtual X-ray tomography by TomoJAX; the texture of grey images; the noise floor of subsets |
 | Compute | [`morphogen.library`](api/morphogen.library.rst) | the library of materials: metals, crystals, ceramics, glasses, polymers, elastomers, fibres and fluids by their names, their values, sources and units |
 | | [`morphogen.behaviours`](api/morphogen.behaviours.rst) | behaviours assembled from elementary bricks (elasticities, criteria, flows, hardenings, Kelvin units, dashpots) and rheological formulas, their Prony series, the tests of a material point, the identification of the parameters and of the bricks on data |
@@ -54,7 +55,9 @@ the steps of a study:
 | | [`morphogen.laser`](api/morphogen.laser.rst) | metal sheets architectured by localized laser treatment |
 | | [`morphogen.kirigami`](api/morphogen.kirigami.rst) | kirigami written in one line: the notation, checks, meshes, plates, shells and cut files |
 | | [`morphogen.structures`](api/morphogen.structures.rst) | parts from CAD files computed with the homogenized behaviour of an architecture, or filled with it; the conduction of heat in them and their thermal stresses |
+| | [`morphogen.laminates`](api/morphogen.laminates.rst) | laminates of any plies: their stiffness, strength and panels, the choice of their plies and stacking by a genetic algorithm, filament-wound pressure vessels |
 | | [`morphogen.lattices`](api/morphogen.lattices.rst) | lattice structures of struts built cell by cell, their frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized, rough struts, struts as built by powder bed fusion and the diameters they bear with, their buckling level by level (lattices of lattice beams, fractal frames) |
+| | [`morphogen.beams`](api/morphogen.beams.rst) | assemblies of beams with deformable sections in contact and friction: cables, ropes, yarns |
 | | [`morphogen.shells`](api/morphogen.shells.rst) | panels whose stiffness and thickness vary over them (graded architectures, tow-steered and tow-sheared laminates): their pre-buckling state, buckling, vibrations and large deflections by Ritz's method; layered shells in three dimensions, curved (Bézier and NURBS patches), of variable kinematics, through finite rotations and snap-backs by the arc-length method |
 | | [`morphogen.dynamics`](api/morphogen.dynamics.rst) | explicit dynamics with OpenRadioss |
 | Foundations | [`morphogen.domain`](api/morphogen.domain.rst), [`morphogen.image`](api/morphogen.image.rst), [`morphogen.primitives`](api/morphogen.primitives.rst) | boxes and grids, voxel images, spheres and segments |

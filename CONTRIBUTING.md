@@ -47,9 +47,9 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 
 ### Branches side by side
 
-Several branches are often written at once and merged one after the other. They meet
-without conflicts as long as a change adds files, and takes neither the next number of a
-series nor a line at the end of a list that all share:
+Several branches are often written at once and merged one after the other. They meet with few
+conflicts as long as a change adds files, and takes neither the next number of a series nor a
+line at the end of a list that all share:
 
 * An entry of the change log is a file, `changes/<kind>-<a few words>.md`
   ([how](changes/README.md)).
@@ -62,9 +62,15 @@ series nor a line at the end of a list that all share:
   version of its own.
 * The number of models is given rounded ("more than 130 models"), and a model names its
   `family` in its class.
+* A few lists are still shared: `CONFIGS` in `tests/test_models_base.py`, `FAMILIES` in
+  `docs/gallery/make_gallery.py` and the tables of [docs/models.md](docs/models.md) for a
+  model; `COMMANDS` in `morphogen.cli`, `STAGES` in `morphogen.architecture` and the table of
+  [docs/configuration.md](docs/configuration.md#command-line) for a command. Put the line of a
+  new one beside its nearest relative, not at the end. Two branches that still meet there each
+  add a line: keep both.
 * What a command writes, `tests/public_api.txt` or the drawing of the map, is written again
   after a merge (`python tools/refresh.py`) rather than merged by hand: the conflicts in it
-  go with it.
+  go with it. The command reads the code: settle the conflicts of the lists above first.
 
 The tests check these rules (`tests/test_theory_notes.py`, `test_changelog.py`,
 `test_doc_pages.py`).

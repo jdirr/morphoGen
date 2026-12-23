@@ -239,7 +239,8 @@ def test_the_contract_of_every_structure(case):
         some = np.random.default_rng(0).random((2000, 3)) * micro.domain.lengths
         away = micro.phases_at(some + micro.domain.lengths * [1, -2, 1], **options)
         np.testing.assert_array_equal(away, micro.phases_at(some, **options))
-    assert ("_lookup_images" in vars(micro)) == bool({case, name} & set(IMAGES))
+    looked_up = "_lookup_images" in vars(micro)  # (without a function of the points)
+    assert looked_up == bool({case, name} & set(IMAGES)), "a kind without `contains`: in IMAGES"
     if name != "hierarchy":
         try:
             np.testing.assert_array_equal(micro.contains(points), phase == 1)
@@ -288,7 +289,7 @@ def test_the_contract_of_every_structure(case):
         try:
             at = micro.phase_level_sets_at(points, reach)
         except NotImplementedError:
-            assert {case, name} & GRIDS
+            assert {case, name} & GRIDS, "functions that are those of its voxels: in GRIDS"
         else:
             assert set(at) == set(phases) and not {case, name} & GRIDS
             if 1 in at and name != "hierarchical_lattice":  # that of phase 1, alone

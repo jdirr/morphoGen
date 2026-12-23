@@ -1,7 +1,8 @@
 """The pages of the documentation: no line of their text that MyST reads as a comment or as
 the start of a list; the page of models, which has a row for every model of the registry
-under the heading of its family; the number of models that the pages give (and the README and
-the draft of the paper), rounded below that of the registry."""
+under the heading of its family; the tables of the commands and of the packages, which name
+them all; the number of models that the pages give (and the README and the draft of the paper),
+rounded below that of the registry."""
 
 import re
 import runpy
@@ -10,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from morphogen import architecture
+from morphogen.cli import COMMANDS
 from morphogen.models import get_model, list_models
 from morphogen.models.base import FAMILIES
 
@@ -126,6 +129,21 @@ def test_every_model_of_the_registry_has_a_row_of_the_page_of_models():
         f"rows of docs/models.md for no model of the registry: {sorted(set(named) - registry)}"
     )
     assert not [n for n, k in named.items() if k > 1], "models with two rows of docs/models.md"
+
+
+def test_every_command_has_a_row_of_the_table_of_the_commands():
+    text = (DOCS / "configuration.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"(?m)^\| `morphogen ([\w-]+)", text))
+    assert not set(COMMANDS) - named, "commands without a row of docs/configuration.md"
+    assert not named - set(COMMANDS), "rows of docs/configuration.md for no command"
+
+
+def test_every_package_has_a_row_of_the_page_of_the_api():
+    text = (DOCS / "api.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"\[`morphogen\.(\w+)`\]\(api/morphogen\.\1\.rst\)", text))
+    out = {"cli", "gui", "kernels"}  # (as the page says)
+    packages = {name for name in architecture.packages() if not name.startswith("_")}
+    assert named == packages - out, "packages without a row of docs/api.md, or rows for none"
 
 
 def test_the_counts_of_models_are_rounded_below_the_registry():

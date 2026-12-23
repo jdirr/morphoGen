@@ -486,7 +486,8 @@ def test_every_key_is_tried(folder):
                         given.setdefault(taken, set()).update(map(str, section))
                         places[taken] = f"{name}: {'.'.join(map(str, place))}"
     missing = {places[taken]: sorted(taken - given[taken] - NOT_TRIED) for taken in given}
-    assert not {place: keys for place, keys in missing.items() if keys}
+    missing = {place: keys for place, keys in missing.items() if keys}
+    assert not missing, "keys that no template gives: give them in tests/configurations.yaml"
     assert len(given) > 130
 
 

@@ -292,6 +292,23 @@ def test_the_conflicts_of_a_merge_go_with_what_is_written_again(tmp_path, capsys
     assert path.read_text(encoding="utf-8") == "by hand\nwritten\n"
 
 
+@pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
+def test_the_conflicts_of_the_code_come_first(tmp_path):
+    """``tools/refresh.py`` reads the code: it names the files that a merge has left with a
+    conflict, where it stopped by a ``SyntaxError``."""
+    tool = tmp_path / "tools" / "refresh.py"
+    code = ("docs/gallery/make_gallery.py", "src/morphogen/architecture.py")
+    for path in (tool, *(tmp_path / name for name in code)):
+        path.parent.mkdir(parents=True)
+    tool.write_text((DOCS.parent / "tools" / "refresh.py").read_text("utf-8"), encoding="utf-8")
+    for name in code:
+        text = "<<<<<<< HEAD\nA = 1\n=======\nA = 2\n>>>>>>> other\n"
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    run = subprocess.run([sys.executable, str(tool)], capture_output=True, text=True, check=False)
+    told = [f"{name}: a conflict of a merge, to settle by hand first" for name in code]
+    assert run.stdout.splitlines() == told and run.returncode == 1 and not run.stderr
+
+
 def test_the_imports_follow_the_layers():
     """At the top of a module, a package imports only those of its layer and of the layers
     below, but for the exceptions of the map, each with its reason; the packages of
