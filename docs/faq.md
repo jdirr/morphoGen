@@ -299,9 +299,11 @@ report of an RVE study (`rve_report.md`, with its figures).
 **How do I look at a `.vti` or a `.vtu`?** In ParaView, or `morphogen view FILE` for a
 PNG of its sections; in the interface, **View in 3D** on any item.
 
-**How do I run a result again?** Run its configuration again: with its `seed`, it gives the same
-structures. The folder of a result keeps it in `run.json`, under `config`: written to a file of
-its own, beside the files that it names, `morphogen run` takes it. The interface writes the
-configuration of each of its simulations (Export, *configuration*).
+**How do I run a result again?** Run its configuration again with the same `seed`: it gives the
+same structures. The folder of a result keeps both in `run.json`: the configuration under
+`config`, which `morphogen run` takes once it is written to a file of its own, beside the files
+that it names, and the `seed` of the run, to give with `--seed` when the configuration has none or
+when the command line gave another. The interface writes the configuration of each simulation of a
+structure that it generated (Export, *configuration*).
 
 **How do I cite morphoGen?** See [Citing](citing.md).

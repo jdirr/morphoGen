@@ -928,18 +928,21 @@ realizations every iteration (two to five times the cost), so that the design me
 model through many realizations rather than fitting a few: its realizations that it never
 saw come closer to those that trained it, for the mean and for the worst alike.
 
-An optimization directory contains `<name>.json` (the design as a `LatticeField`, the
-units kept by a design of units, or the first realization that trained a design of
-intensity, with `<name>_model.json`, the model designed), `<name>.vti` (thresholded design),
-`<name>_density.vti` (its density, and for a design of intensity `<name>_retention.vti`, the
-field on the grid: where `outputs.density` is given), `history.csv` (objective,
+An optimization directory always contains `history.csv` (objective,
 volume, change, projection sharpness, solver iterations per iteration) and
 `optimization.json` (settings, homogenized tensors of the density and thresholded
 designs, `tensor` and `binary_tensor`, their compliances `compliance` and
 `binary_compliance` with their `notation` for the elastic designs, engineering
 constants, convergence, versions, the number of hinges, and the
 constants of the design voxelized `outputs.check_refinement` times finer from its level
-set).
+set), and for a design of intensity `<name>_model.json`, the model designed. The design itself
+is in the files that `outputs` asks for:
+
+* `outputs.geometry`: `<name>.json`, the design as a `LatticeField`, the units kept by a design of
+  units, or the first realization that trained a design of intensity;
+* `outputs.image`: `<name>.vti`, the thresholded design;
+* `outputs.density`: `<name>_density.vti`, its density, and for a design of intensity
+  `<name>_retention.vti`, the field on the grid.
 
 | Format | Content |
 |---|---|
