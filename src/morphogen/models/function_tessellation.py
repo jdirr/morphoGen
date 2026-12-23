@@ -153,19 +153,9 @@ class InfluenceTessellation(Microstructure):
     def has_labels(self) -> bool:
         return True
 
-    def _factors(self) -> tuple[float, float]:
-        """Bounds of ``Z`` per unit Euclidean distance: the least and largest stretches of
-        the metrics, with the modulation."""
-        q = self.aspects
-        a, c = q ** (-1.0 / 3.0), q ** (2.0 / 3.0)
-        lo = float(np.min(1.0 / np.maximum(a, c))) / (1.0 + self.roughness)
-        hi = float(np.max(1.0 / np.minimum(a, c))) / (1.0 - self.roughness)
-        return lo, hi
-
-    def _nearest_bound(self, grid: Grid, centers=None) -> float:
+    def _nearest_bound(self, grid: Grid, centers) -> float:
         """A bound of the Euclidean distance from any voxel of the grid to its nearest germ
         (from a grid of at most 48 points a side, plus half the diagonal of its cells)."""
-        centers = self.centers if centers is None else centers
         coarse = Grid(grid.domain, tuple(min(int(n), 48) for n in grid.shape))
         pts = coarse.center_points()
         margin = 0.5 * float(np.linalg.norm(coarse.spacing))
@@ -177,20 +167,20 @@ class InfluenceTessellation(Microstructure):
             d0, _ = cKDTree(centers).query(pts)
         return float(np.max(d0)) + margin
 
-    def _radius_of(self, value: float) -> float:
-        """The Euclidean distance beyond which no germ takes a value below ``value``."""
-        lo, _ = self._factors()
+    def _radius_of(self, value: float, aspects, weights) -> float:
+        """The Euclidean distance beyond which no germ of these metrics and weights takes a
+        value below ``value``."""
+        stretch = min(np.min(aspects ** (1.0 / 3.0)), np.min(aspects ** (-2.0 / 3.0)))
         if self.growth == "laguerre":
-            return math.sqrt(max(value + float(self.weights.max(initial=0.0)), 0.0)) / lo
-        return max(value, 0.0) / lo
+            value = math.sqrt(max(value + float(np.max(weights)), 0.0))
+        return max(value, 0.0) * (1.0 + self.roughness) / float(stretch)
 
     def _influence(self, grid: Grid, centers, axes, aspects, frames, times, weights, phases,
-                   cap: float | None,
-                   margin: float = 0.0) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+                   margin: float) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
         """The least values of the phases and of all, and the labels, of a set of germs at
         the voxels: over a first radius (beyond the nearest germ of every voxel), then over
-        the shell where they could still win, from the largest of the least values found
-        (at most ``cap``). Those of a phase are exact up to ``margin`` above the least of all."""
+        the shell where they could still win, from the largest of the least values found.
+        Those of a phase are exact up to ``margin`` above the least of all."""
         shape = grid.shape
         best = np.full((self.n_phases + 1, *shape), np.inf)
         label = np.full(shape, -1, dtype=np.int64)
@@ -202,14 +192,12 @@ class InfluenceTessellation(Microstructure):
                      np.asarray(grid.spacing, dtype=float), np.asarray(shape, dtype=np.int64),
                      np.asarray(self.domain.lengths, dtype=float), self.domain.periodic, best,
                      label)  # fmt: skip
-            first = 1.5 * self._nearest_bound(grid, centers)
-            influence(*args, 0.0, first, *where)
+            first = self._nearest_bound(grid, centers)
+            influence(*args, 0.0, first, margin, *where)
             top = float(np.max(best[-1]))
-            if cap is not None:
-                top = min(top, cap)
-            second = self._radius_of(top + margin) * 1.0001 + 1e-12
+            second = self._radius_of(top + margin, aspects, weights) * 1.0001 + 1e-12
             if second > first:
-                influence(*args, first, second, *where)
+                influence(*args, first, second, margin, *where)
         return best, label
 
     def _evaluate(self, grid: Grid, margin: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
@@ -268,16 +256,14 @@ class InfluenceTessellation(Microstructure):
         if cached is not None and cached[0] == key and cached[3] >= margin:
             return cached[1], cached[2]
         f = self.fine
-        cap = self.reach
         best, label = self._influence(grid, self.centers, self.axes, self.aspects, self.frames,
                                       self.times, self.weights, self.cell_phases,
-                                      None if f is not None else cap, margin)  # fmt: skip
+                                      margin)  # fmt: skip
         if f is not None and len(f["centers"]):
             phases = self.cell_phases[f["owner"]] if self.n_cells else f["owner"] * 0
             fine_best, fine_label = self._influence(grid, f["centers"], f["axes"],
                                                     f["aspects"], f["frames"], f["times"],
-                                                    f["weights"], phases, None,
-                                                    margin)  # fmt: skip
+                                                    f["weights"], phases, margin)  # fmt: skip
             owner = f["owner"][np.maximum(fine_label, 0)]
             if f["mode"] == "germs":
                 best, label = fine_best, owner

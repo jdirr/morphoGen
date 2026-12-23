@@ -239,7 +239,8 @@ def combine_points(mode, kind, centers, directions, radii, heights, deposits, co
 
 @njit(cache=True)
 def influence(growth, centers, axes, aspects, frames, rough, modes, times, weights, phases,
-              inner, reach, lower, spacing, shape, period, periodic, best, label):  # fmt: skip
+              inner, reach, margin, lower, spacing, shape, period, periodic, best,
+              label):  # fmt: skip
     """The zones of influence of the primary functions of germs (Jeulin 2021, ch. 10): over
     the voxels within the Euclidean ``reach`` of each germ ``s`` (of each of its periodic
     images, ``period`` apart, if ``periodic``), its value ``Z_s(x)``: ``d`` (growth 0,
@@ -249,7 +250,8 @@ def influence(growth, centers, axes, aspects, frames, rough, modes, times, weigh
     u_y)^modes)`` of the unit direction ``u`` in the frame ``frames[s]``. ``best[p]`` keeps
     the least value of the germs of the phase ``p``, ``best[-1]`` the least of all, ``label``
     the germ that gives it. The voxels within ``inner`` of a germ are skipped (a second pass,
-    farther out). Any grid: the box, or a part of it."""
+    farther out), and those where its value is more than ``margin`` above the least of all
+    (``best[p]`` is exact up to there). Any grid: the box, or a part of it."""
     n = np.array([shape[0], shape[1], shape[2]], dtype=np.int64)
     first = np.empty(3, dtype=np.int64)
     last = np.empty(3, dtype=np.int64)
@@ -259,6 +261,10 @@ def influence(growth, centers, axes, aspects, frames, rough, modes, times, weigh
     top = best.shape[0] - 1
     r2 = reach * reach
     i2 = inner * inner
+    high = np.empty((n[0], n[1]))  # the largest of the least values of each row, so far
+    for i in range(n[0]):
+        for j in range(n[1]):
+            high[i, j] = best[top, i, j].max()
     for s in range(len(centers)):
         if periodic:
             for a in range(3):
@@ -268,6 +274,12 @@ def influence(growth, centers, axes, aspects, frames, rough, modes, times, weigh
         q = aspects[s]
         inv_a = q ** (1.0 / 3.0)  # 1 / the equatorial semi-axis
         inv_c = q ** (-2.0 / 3.0)  # 1 / the polar semi-axis
+        # its value is more than ``margin`` above ``z`` where the square of its distance, not
+        # modulated, is beyond ``(1 + rough)^2 (z + margin + shift)`` (of its square, but for
+        # paraboloids); that square is ``least`` times that of the Euclidean one, or more
+        shift = weights[s] if growth == 2 else (-times[s] if growth == 1 else 0.0)
+        least = min(inv_a, inv_c) ** 2
+        most = (1.0 + rough) ** 2 * (1.0 + 1e-9)
         p = phases[s]
         for mx in range(m0[0], m1[0] + 1):
             for my in range(m0[1], m1[1] + 1):
@@ -287,16 +299,29 @@ def influence(growth, centers, axes, aspects, frames, rough, modes, times, weigh
                         dx = lower[0] + (i + 0.5) * spacing[0] - c[0]
                         for j in range(first[1], last[1] + 1):
                             dy = lower[1] + (j + 0.5) * spacing[1] - c[1]
-                            if dx * dx + dy * dy > r2:
+                            far = high[i, j] + margin + shift
+                            if far < 0.0:
                                 continue
-                            for k in range(first[2], last[2] + 1):
+                            half2 = most * (far if growth == 2 else far * far) / least
+                            half2 = min(half2, r2) - dx * dx - dy * dy
+                            if half2 < 0.0:
+                                continue
+                            half = math.sqrt(half2) / spacing[2] + 1e-6
+                            middle = (c[2] - lower[2]) / spacing[2] - 0.5
+                            k0 = max(first[2], math.ceil(middle - half))
+                            k1 = min(last[2], math.floor(middle + half))
+                            for k in range(k0, k1 + 1):
                                 dz = lower[2] + (k + 0.5) * spacing[2] - c[2]
                                 e2 = dx * dx + dy * dy + dz * dz
                                 if e2 > r2 or (inner > 0.0 and e2 <= i2):
                                     continue
                                 t = dx * axes[s, 0] + dy * axes[s, 1] + dz * axes[s, 2]
-                                d = math.sqrt(max(e2 - t * t, 0.0) * inv_a * inv_a
-                                              + t * t * inv_c * inv_c)  # fmt: skip
+                                d2 = (max(e2 - t * t, 0.0) * inv_a * inv_a
+                                      + t * t * inv_c * inv_c)  # fmt: skip
+                                far = best[top, i, j, k] + margin + shift
+                                if far < 0.0 or d2 > most * (far if growth == 2 else far * far):
+                                    continue
+                                d = math.sqrt(d2)
                                 if rough > 0.0 and e2 > 0.0:
                                     norm = math.sqrt(e2)
                                     ux = (frames[s, 0, 0] * dx + frames[s, 0, 1] * dy

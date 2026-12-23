@@ -27,6 +27,67 @@ def test_cones_and_paraboloids_are_the_voronoi_and_laguerre_cells():
     assert np.array_equal(micro.labels(shape=40).data, reference.data)
 
 
+def _values_of_germs(micro, germs, points):
+    """The function of every germ at points, the least of those of its images, computed
+    plainly."""
+    images = np.array(np.meshgrid(*[(-2, -1, 0, 1, 2)] * 3)).reshape(3, -1).T
+    out = []
+    for center, axis, q, frame, time, weight in zip(
+            *(germs[k] for k in ("centers", "axes", "aspects", "frames", "times", "weights")),
+            strict=True):  # fmt: skip
+        v = points - center - (images * micro.domain.lengths)[:, None]
+        e2, t = np.sum(v * v, axis=-1), v @ axis
+        d = np.sqrt((e2 - t * t) * q ** (2.0 / 3.0) + t * t * q ** (-4.0 / 3.0))
+        u = v / np.sqrt(e2)[..., None]
+        x, y = u @ frame[0], u @ frame[1]
+        d /= 1.0 + micro.roughness * np.hypot(x, y) ** micro.modes * np.cos(
+            micro.modes * np.arctan2(y, x))  # fmt: skip
+        z = {"voronoi": d, "johnson_mehl": d + time, "laguerre": d * d - weight}
+        out.append(z[micro.growth].min(axis=0))
+    return np.array(out)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"roughness": 0.4, "modes": 3},
+        {"roughness": 0.4, "modes": 3, "growth": "johnson_mehl", "reach": 1.0},
+        {"growth": "laguerre", "radius": UNIFORM, "fine_intensity": 0.4, "two_scale": "germs"},
+        {"fine_intensity": 0.4, "fine_offset": 0.3},
+    ],
+)
+def test_cells_and_functions_are_those_of_every_germ_and_image(params):
+    """The classes, the values of the function (beyond the reach too) and the functions of
+    the phases within the band, of germs of very different metrics, against the least over
+    every germ and image: no germ that counts is left out, however far."""
+    metrics = {"type": "uniform", "low": 0.2, "high": 4.0}
+    model = FunctionTessellation(n_cells=30, phase_fractions=(0.5, 0.3, 0.2),
+                                 aspect_ratio=metrics, **params)  # fmt: skip
+    micro = model.generate(mg.Domain((8.0, 6.0, 5.0), periodic=True), seed=5)
+    grid = micro.grid(shape=(16, 12, 10))
+    points = grid.center_points()
+    z, owner = _values_of_germs(micro, vars(micro), points), np.arange(micro.n_cells)
+    if micro.fine is not None:
+        fine = _values_of_germs(micro, micro.fine, points) + micro.fine["offset"]
+        both = micro.fine["mode"] == "composite"
+        z = np.concatenate([z, fine]) if both else fine
+        owner = np.concatenate([owner, micro.fine["owner"]]) if both else micro.fine["owner"]
+    least, reach = z.min(axis=0), np.inf if micro.reach is None else micro.reach
+    label = np.where(least > reach, micro.n_cells, owner[z.argmin(axis=0)])
+    assert np.array_equal(micro.labels(grid=grid).data.reshape(-1), label)
+    assert np.allclose(micro.function_values(grid=grid).data.reshape(-1), least, atol=1e-5)
+    band = 4.0 * float(grid.spacing.max())
+    for phase in range(3):
+        mine = micro.cell_phases[owner] == phase
+        own = z[mine].min(axis=0)
+        true = np.maximum(own - z[~mine].min(axis=0), own - reach) * micro._scale()
+        found, near = micro.phase_level_set(phase, grid=grid).data.reshape(-1), abs(true) < band
+        assert near.sum() > 1000
+        assert np.allclose(found[near], true[near], atol=1e-5)
+        assert np.all(np.abs(found[~near]) > 0.999 * band)
+        assert np.all((found < 0) == (true < 0))
+
+
 def test_same_class_probability_of_the_poisson_voronoi_tessellation():
     """(10.21) for cones of the Euclidean metric: ``θ ∫ exp(-θ |B(x, |x - y|) ∪ B(x + h,
     |x + h - y|)|) dy``, here by a direct quadrature in the distance to ``x`` and the cosine
