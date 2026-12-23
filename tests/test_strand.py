@@ -54,6 +54,19 @@ def _closest(wire, points, lower, upper, n=40001):
     return np.minimum(d, np.sqrt(((points - wire.frames(zi)[0]) ** 2).sum(1)))
 
 
+def test_the_image_of_a_strand_of_many_phases():
+    """A phase per layer, twelve of them: the image has those of the points (its kernel wrote the
+    distances to the wires of each phase after an array of one number)."""
+    layers = [{"wires": 1, "radius": 0.2}]
+    layers += [{"wires": min(6 * k, 24), "radius": 0.19, "lay_length": 30.0 + 5.0 * k,
+                "direction": "ZS"[k % 2]} for k in range(1, 12)]  # fmt: skip
+    strand = Strand(layers).generate(mg.Domain.cube(12.0, periodic=False), seed=1)
+    image = strand.voxelize(shape=48)
+    assert set(np.unique(image.data)) == set(range(13))
+    points = image.grid().center_points()
+    np.testing.assert_array_equal(strand.phases_at(points), image.data.ravel())
+
+
 def test_radii_of_the_layers():
     """Straight wires pack hexagonally; a layer closes where its wires touch side by side
     (r / sin(π/n) when straight, farther when laid); a crossing layer lies on the envelope
