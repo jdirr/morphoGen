@@ -17,6 +17,7 @@ from scipy.spatial.distance import pdist, squareform
 import morphogen as mg
 from morphogen.interop import blender as bl
 from morphogen.io.dem import particle_spheres, sphere_surfaces
+from morphogen.mesh.distance import signed_distance_grid
 from morphogen.models import Microstructure
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.union import PrimitiveUnion
@@ -113,6 +114,19 @@ def test_particles_of_surfaces():
     assert np.array_equal(back.voxelize(24).data, meshed.voxelize(24).data)
     fraction = meshed.voxelize(16, supersampling=2)
     assert fraction.name == "fraction" and 0.0 < float(fraction.data.mean()) < 1.0
+
+
+def test_a_surface_through_the_centres_of_voxels():
+    """A sphere centred on a voxel, up to the rounding of its coordinates: the columns that pass
+    by its poles were lost, a row of voxels right through it."""
+    for off in (0.0, 1e-15, 1e-13, -1e-13, 2e-8):
+        centre = np.array([[0.525, 0.525, 0.525]]) + off
+        ball = PrimitiveUnion(CUBE, spheres=Spheres(centre, np.array([0.31])))
+        surfaces = MeshParticles(CUBE, sphere_surfaces(particle_spheres(ball), level=4))
+        image = ball.voxelize(20).data
+        np.testing.assert_array_equal(surfaces.voxelize(20).data, image)
+        inside = signed_distance_grid(surfaces.surfaces[0], CUBE.grid(20)) < 0
+        np.testing.assert_array_equal(inside, image)
 
 
 def _runner() -> dict:
