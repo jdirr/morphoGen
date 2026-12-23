@@ -104,7 +104,8 @@ Model --generate(domain, seed)--> Microstructure: exact geometry, nothing discre
    (`_mapping`, `_items`, `_float`, `_integer`, `_file`...), and the objects that it builds
    with `as_number` and `as_numbers` of `_utils`, or `read_numbers` for the arguments of a
    function. YAML is read and written by `_utils.read_yaml` and `write_yaml`, for which `70e9`
-   is a number (PyYAML takes it for a text).
+   is a number (PyYAML takes it for a text). A mapping given from Python is made that of a file
+   first, once for every kind (`_utils.with_lists`: tuples, arrays, sets, numbers of NumPy).
 2. `pipeline.run` lists the realizations as items. Each item has a seed derived from the
    seed of the run (`seeding`), so the results do not depend on how the items are spread.
    `parallel` runs the items in processes, in the tasks of a job array or on MPI ranks.
@@ -120,7 +121,8 @@ Model --generate(domain, seed)--> Microstructure: exact geometry, nothing discre
    and `run.json` with the configuration, the versions and the timing: one function for a
    run at once, for a task and for the merge of the tasks (`pipeline._write_run`). In RVE
    studies, `rve` fits the statistics and writes the report. `results` adds the run to a
-   database when the configuration asks for it.
+   database when the configuration asks for it. `_utils.to_jsonable` and `json_text` write
+   in JSON what it has not (a path, a date, an array, a material).
 
 ## 2. Package layout
 
