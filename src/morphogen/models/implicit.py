@@ -293,8 +293,8 @@ def fractions_on(phases_on, grid: Grid, times: int) -> np.ndarray:
 
 def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float) -> np.ndarray:
     """The distance of the centres of the voxels of ``mask`` to the interface with what is outside
-    it, half a voxel before the nearest centre there (:mod:`morphogen.kernels.distance`), exact up
-    to ``band`` and at least ``band`` beyond (periodic: across the faces of the image too; inf where
+    it, half a voxel before the centres there (:mod:`morphogen.kernels.distance`), exact up to
+    ``band`` and at least ``band`` beyond (periodic: across the faces of the image too; inf where
     the mask is the whole of it)."""
     if not mask.any():
         return np.zeros(mask.shape)

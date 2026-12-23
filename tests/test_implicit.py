@@ -250,23 +250,23 @@ def test_distances_between_cubes_within_a_band(rng):
 
 
 def test_distances_between_voxels_longer_than_wide(rng):
-    """Half a voxel is counted along the line to the nearest centre outside, found here among all of
-    them (of two as far, the one that is the fewest voxels away), on boxes of any shape."""
-    for n in range(40):
+    """Half a voxel is counted along the line to each centre outside, and the interface is at the
+    least of these distances, looked for here among all of them, on boxes of any shape."""
+    for n in range(60):
         shape, h = tuple(int(n) for n in rng.integers(1, 9, 3)), rng.uniform(0.05, 0.4, 3)
-        if n % 2:  # (many centres as far as one another)
+        if n % 3 == 1:  # (many centres as far as one another)
             h = 0.1 * rng.integers(1, 5, 3)
+        elif n % 3 == 2:  # (nearly cubes)
+            h = rng.uniform(0.29, 0.31, 3)
         inside = rng.random(shape) < rng.choice([0.5, 0.9, 0.99])
         if inside.all() or not inside.any():
             continue
         for wrap in (False, True):
             steps = np.abs(np.argwhere(inside)[:, None] - np.argwhere(~inside)[None])
             steps = np.minimum(steps, shape - steps) if wrap else steps
-            squares, voxels = ((n**2).sum(axis=-1) for n in (steps * h, steps))
-            nearest = np.argmin(squares + 1e-9 * voxels, axis=1)[:, None]
-            squares, voxels = (np.take_along_axis(n, nearest, 1)[:, 0] for n in (squares, voxels))
+            lengths, voxels = (np.linalg.norm(n, axis=-1) for n in (steps * h, steps))
             whole = np.zeros(shape)
-            whole[inside] = np.sqrt(squares) * (1.0 - 0.5 / np.sqrt(voxels))
+            whole[inside] = (lengths * (1.0 - 0.5 / voxels)).min(axis=1)
             for band in (0.0, 0.25, 0.9, np.inf):
                 found, near = distances_within(inside, h, band, wrap), whole <= band
                 np.testing.assert_allclose(found[near], whole[near], rtol=1e-12)

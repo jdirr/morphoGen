@@ -248,31 +248,33 @@ def test_the_function_of_a_phase_takes_no_more_than_it_needs(monkeypatch):
             coat.phase_level_sets_at(points)
 
 
+@pytest.mark.parametrize("thickness", [0.22, 0.3])
 @pytest.mark.parametrize("model", [
     {"type": "voronoi", "n_cells": 30, "phase_fractions": [0.7, 0.3]},
     {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.2},
 ], ids=lambda model: model["type"])  # fmt: skip
-def test_a_coat_in_voxels_longer_than_wide(model):
-    """The coat of a structure known by its voxels has its thickness whatever their shape: the
-    interface is half a voxel before a centre, counted along the line to it (half the shortest side
-    was taken off: a coat thinner than the longest side lost up to three quarters)."""
-    micro = mg.models.model_from_config({"type": "coating", "model": model, "thickness": 0.3})
-    micro = micro.generate(mg.Domain.cube(8.0), seed=1)
-    shares = {}
-    for shape in ((20, 20, 20), (20, 20, 40), (80, 20, 20), (40, 40, 20)):
+def test_a_coat_in_voxels_longer_than_wide(model, thickness):
+    """The coat of a structure known by its voxels has its thickness whatever their shape: that
+    around a voxel is always the same, half a voxel being counted along the line to its centre, and
+    the coat of the structure is made of those of its voxels, without a hole beside one of them
+    (half the shortest side was taken off: a coat thinner than the longest one lost up to three
+    quarters)."""
+    model = {"type": "coating", "model": model, "thickness": thickness}
+    micro, shares = mg.models.model_from_config(model).generate(mg.Domain.cube(8.0), seed=1), []
+    for shape in ((20, 20, 20), (20, 20, 40), (80, 20, 20), (40, 40, 20), (20, 40, 80)):
         image, h = micro.voxelize(shape=shape).data, 8.0 / np.array(shape)
-        inner, reach = image == 1, np.ceil((0.3 + 0.5 * h.max()) / h).astype(int)
-        nearest, half = np.full(shape, np.inf), np.zeros(shape)
-        for step in np.ndindex(*(2 * reach + 1)):  # the voxels around each: the nearest centre
+        inner, coat = image == 1, np.zeros(shape, dtype=bool)
+        reach = np.ceil((thickness + 0.5 * h.max()) / h).astype(int)
+        for step in np.ndindex(*(2 * reach + 1)):
             length, voxels = (np.linalg.norm((step - reach) * a) for a in (h, 1.0))
-            at = np.roll(inner, step - reach, axis=(0, 1, 2)) & (length + 1e-9 * voxels < nearest)
-            nearest[at], half[at] = length + 1e-9 * voxels, 0.5 * length / max(voxels, 1.0)
-        np.testing.assert_array_equal(image == 2, ~inner & (nearest - half <= 0.3 + 1e-7))
+            if voxels > 0 and length * (1.0 - 0.5 / voxels) <= thickness + 1e-7:
+                coat |= np.roll(inner, step - reach, axis=(0, 1, 2))
+        np.testing.assert_array_equal(image == 2, coat & ~inner)
         for k in (0, 1, 2):
             np.testing.assert_array_equal(micro.phase_level_set(k, shape).data < 0, image == k)
-        shares[shape] = np.mean(image == 2)
+        shares.append(np.mean(image == 2))
     fine = np.mean(micro.voxelize(shape=160).data == 2)
-    assert all(share == pytest.approx(fine, rel=0.25) for share in shares.values())
+    assert shares == pytest.approx([fine] * 5, rel=0.35)  # (0.4 is the side of some voxels)
 
 
 @pytest.mark.parametrize("side", ["outside", "inside"])
