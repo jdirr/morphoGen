@@ -276,6 +276,15 @@ def _complement(nodes: int, per_node: int, translations: int) -> np.ndarray:
     return out
 
 
+def _assembled(matrices, dofs: np.ndarray, n: int) -> np.ndarray:
+    """The matrix of the ``n`` dofs of a frame: the matrices of its beams, added at their dofs
+    (rows), which are twice the same for a beam that joins a node to its own image."""
+    matrices = np.asarray(matrices)
+    out = np.zeros(n * n, dtype=matrices.dtype)
+    np.add.at(out, (dofs[:, :, None] * n + dofs[:, None, :]).ravel(), matrices.ravel())
+    return out.reshape(n, n)
+
+
 @dataclass
 class Frame:
     """A periodic frame: ``nodes`` (positions in the cell), ``beams`` (node pairs),
@@ -452,19 +461,17 @@ class Frame:
             ]
         )
 
-    def _assemble(self, forces=None) -> tuple[np.ndarray, np.ndarray]:
+    def _matrices(self, forces=None) -> np.ndarray:
+        """The elastic and the geometric stiffness of the beams (2 x m x 6 x 6)."""
         _check_rigid(self)
-        n = self.n_dofs
-        ke, kg = np.zeros((n, n)), np.zeros((n, n))
         forces = np.zeros(len(self.beams)) if forces is None else np.asarray(forces, dtype=float)
-        for d, a, b, f, q, dofs in zip(
-            self.vectors(), self.axial, self.bending, forces, self._shears(), self._dofs(),
-            strict=True,
-        ):  # fmt: skip
-            e, g = beam_matrices(d, a, b, f, q)
-            ke[np.ix_(dofs, dofs)] += e
-            kg[np.ix_(dofs, dofs)] += g
-        return ke, kg
+        beams = zip(self.vectors(), self.axial, self.bending, forces, self._shears(), strict=True)
+        matrices = np.array([beam_matrices(*beam) for beam in beams])
+        return matrices.reshape(-1, 2, 6, 6).swapaxes(0, 1)  # (a frame may have no beam)
+
+    def _assemble(self, forces=None) -> tuple[np.ndarray, np.ndarray]:
+        ke, kg = self._matrices(forces)
+        return _assembled(ke, self._dofs(), self.n_dofs), _assembled(kg, self._dofs(), self.n_dofs)
 
     def stiffness(self) -> np.ndarray:
         """The elastic stiffness of the periodic fluctuations (dense)."""
@@ -495,7 +502,7 @@ class Frame:
             u = np.zeros(6)
             u[3:5] = e @ d  # the affine motion of the second end relative to the first
             affine.append(u)
-            force[idx] += k @ u
+            np.add.at(force, idx, k @ u)
         z = self.complement()
         w = z @ np.linalg.solve(z.T @ ke @ z, -z.T @ force)
         forces = np.empty(len(self.beams))
@@ -535,24 +542,11 @@ class Frame:
         critical wavelength, hence the cell of the patterns (Geymonat, Müller &
         Triantafyllidis 1993); the cell at ``k`` of ``(m1 b1 + m2 b2) / n`` is that of
         ``n x n`` cells."""
-        _check_rigid(self)
         forces, _ = self.axial_forces(strain)
         n = self.n_dofs
-        mats = [
-            beam_matrices(d, a, b, f, q)
-            for d, a, b, f, q in zip(
-                self.vectors(), self.axial, self.bending, forces, self._shears(), strict=True
-            )
-        ]
-        periods = self.shifts @ self.lattice.T
         out = []
         for k in np.atleast_2d(np.asarray(wavevectors, dtype=float)):
-            ke, kg = np.zeros((n, n), complex), np.zeros((n, n), complex)
-            for (e, g), dofs, period in zip(mats, self._dofs(), periods, strict=True):
-                p = np.ones(6, complex)
-                p[3:] = np.exp(1j * (k @ period))
-                ke[np.ix_(dofs, dofs)] += np.conj(p)[:, None] * e * p[None, :]
-                kg[np.ix_(dofs, dofs)] += np.conj(p)[:, None] * g * p[None, :]
+            ke, kg = _bloch_matrices(self, forces, k)
             frac = self.lattice.T @ k / (2.0 * np.pi)  # Γ or its images: translations
             basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
             ke, kg = basis.T @ ke @ basis, basis.T @ kg @ basis
@@ -597,6 +591,18 @@ class Frame:
         ax.autoscale()
         ax.set_axis_off()
         return ax
+
+
+def _bloch_matrices(frame, forces, k) -> list[np.ndarray]:
+    """The elastic and the geometric stiffness of a frame (:class:`Frame`, :class:`SpaceFrame`)
+    for the motions ``u(x + A s) = u(x) exp(i k · A s)``."""
+    dofs = frame._dofs()
+    ends = np.ones(dofs.shape, complex)
+    ends[:, dofs.shape[1] // 2 :] = np.exp(1j * (frame.shifts @ frame.lattice.T @ k))[:, None]
+    return [
+        _assembled(np.conj(ends)[:, :, None] * matrices * ends[:, None, :], dofs, frame.n_dofs)
+        for matrices in frame._matrices(forces)
+    ]
 
 
 def positive_subspace(k: np.ndarray, tol: float = 1e-10) -> np.ndarray:
@@ -949,30 +955,18 @@ class SpaceFrame:
         e = self.beams
         return np.hstack([6 * e[:, :1] + np.arange(6), 6 * e[:, 1:] + np.arange(6)])
 
-    def _matrices(self, forces=None) -> list:
+    def _matrices(self, forces=None) -> np.ndarray:
+        """The elastic and the geometric stiffness of the struts (2 x m x 12 x 12)."""
         _check_rigid(self)
         forces = np.zeros(len(self.beams)) if forces is None else np.asarray(forces, dtype=float)
-        return [
-            space_beam_matrices(d, a, b, t, f, p, q)
-            for d, a, b, t, f, p, q in zip(
-                self.vectors(),
-                self.axial,
-                self.bending,
-                self.torsion,
-                forces,
-                self.polar,
-                self._shears(),
-                strict=True,
-            )
-        ]
+        struts = zip(self.vectors(), self.axial, self.bending, self.torsion, forces, self.polar,
+                     self._shears(), strict=True)  # fmt: skip
+        matrices = np.array([space_beam_matrices(*strut) for strut in struts])
+        return matrices.reshape(-1, 2, 12, 12).swapaxes(0, 1)  # (a frame may have no strut)
 
     def _assemble(self, forces=None) -> tuple[np.ndarray, np.ndarray]:
-        n = self.n_dofs
-        ke, kg = np.zeros((n, n)), np.zeros((n, n))
-        for (e, g), dofs in zip(self._matrices(forces), self._dofs(), strict=True):
-            ke[np.ix_(dofs, dofs)] += e
-            kg[np.ix_(dofs, dofs)] += g
-        return ke, kg
+        ke, kg = self._matrices(forces)
+        return _assembled(ke, self._dofs(), self.n_dofs), _assembled(kg, self._dofs(), self.n_dofs)
 
     def stiffness(self) -> np.ndarray:
         """The elastic stiffness of the periodic fluctuations (dense)."""
@@ -993,18 +987,15 @@ class SpaceFrame:
         """The axial forces of the struts under the macroscopic ``strain`` (3 x 3) and the
         periodic fluctuations (dofs) of the linear periodic problem."""
         e = np.asarray(strain, dtype=float)
-        mats = self._matrices()
+        beams, _ = self._matrices()
         dofs = self._dofs()
-        n = self.n_dofs
-        ke = np.zeros((n, n))
-        force = np.zeros(n)
+        ke, force = _assembled(beams, dofs, self.n_dofs), np.zeros(self.n_dofs)
         affine = []
-        for (k, _), d, idx in zip(mats, self.vectors(), dofs, strict=True):
-            ke[np.ix_(idx, idx)] += k
+        for k, d, idx in zip(beams, self.vectors(), dofs, strict=True):
             u = np.zeros(12)
             u[6:9] = e @ d  # the affine motion of the second end relative to the first
             affine.append(u)
-            force[idx] += k @ u
+            np.add.at(force, idx, k @ u)
         z = self.complement()
         w = z @ np.linalg.solve(z.T @ ke @ z, -z.T @ force)
         forces = np.empty(len(self.beams))
@@ -1035,13 +1026,10 @@ class SpaceFrame:
         solutions of the unit strains per unit volume."""
         from morphogen.homogenization.elements import VOIGT
 
-        mats = self._matrices()
+        beams, _ = self._matrices()
         dofs = self._dofs()
         z = self.complement()
-        n = self.n_dofs
-        ke = np.zeros((n, n))
-        for (k, _), idx in zip(mats, dofs, strict=True):
-            ke[np.ix_(idx, idx)] += k
+        ke = _assembled(beams, dofs, self.n_dofs)
         factor = np.linalg.cholesky(z.T @ ke @ z)
         states = []
         for a, b in VOIGT:
@@ -1049,15 +1037,15 @@ class SpaceFrame:
             e[a, b] = e[b, a] = 1.0 if a == b else 0.5
             local = np.zeros((len(self.beams), 12))
             local[:, 6:9] = self.vectors() @ e.T
-            force = np.zeros(n)
-            for (k, _), idx, u in zip(mats, dofs, local, strict=True):
-                force[idx] += k @ u
+            force = np.zeros(self.n_dofs)
+            for k, idx, u in zip(beams, dofs, local, strict=True):
+                np.add.at(force, idx, k @ u)
             y = np.linalg.solve(factor, -z.T @ force)
             w = z @ np.linalg.solve(factor.T, y)
             states.append(local + w[dofs])
         volume = abs(np.linalg.det(self.lattice))
         out = np.zeros((6, 6))
-        for (k, _), b in zip(mats, range(len(self.beams)), strict=True):
+        for b, k in enumerate(beams):
             u = np.array([s[b] for s in states])  # 6 x 12
             out += u @ k @ u.T
         return 0.5 * (out + out.T) / volume
@@ -1080,16 +1068,9 @@ class SpaceFrame:
         :meth:`Frame.bloch_buckling`."""
         forces, _ = self.axial_forces(strain)
         n = self.n_dofs
-        mats = self._matrices(forces)
-        periods = self.shifts @ self.lattice.T
         out = []
         for k in np.atleast_2d(np.asarray(wavevectors, dtype=float)):
-            ke, kg = np.zeros((n, n), complex), np.zeros((n, n), complex)
-            for (e, g), dofs, period in zip(mats, self._dofs(), periods, strict=True):
-                p = np.ones(12, complex)
-                p[6:] = np.exp(1j * (k @ period))
-                ke[np.ix_(dofs, dofs)] += np.conj(p)[:, None] * e * p[None, :]
-                kg[np.ix_(dofs, dofs)] += np.conj(p)[:, None] * g * p[None, :]
+            ke, kg = _bloch_matrices(self, forces, k)
             frac = self.lattice.T @ k / (2.0 * np.pi)
             basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
             ke, kg = basis.T @ ke @ basis, basis.T @ kg @ basis

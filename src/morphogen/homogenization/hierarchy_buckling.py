@@ -86,12 +86,11 @@ def _fibres(frame: SpaceFrame, strain: np.ndarray, bending: bool = True) -> tupl
     inertia = frame.bending / young
     radius = np.sqrt(frame.polar + frame.area / (2.0 * np.pi))  # (the outer, disc or tube)
     compressed = stretched = 0.0
-    for k, ((km, _), d, idx) in enumerate(
-        zip(frame._matrices(), frame.vectors(), frame._dofs(), strict=True)
-    ):
+    beams, _ = frame._matrices()
+    for k, (beam, d, idx) in enumerate(zip(beams, frame.vectors(), frame._dofs(), strict=True)):
         u = np.zeros(12)
         u[6:9] = strain @ d
-        f = km @ (u + w[idx])
+        f = beam @ (u + w[idx])
         e = d / np.linalg.norm(d)
         moment = max(np.linalg.norm(m - (m @ e) * e) for m in (f[3:6], f[9:12]))
         axial = float(f[6:9] @ e) / frame.area[k]

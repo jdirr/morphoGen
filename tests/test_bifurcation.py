@@ -269,6 +269,29 @@ def test_bloch_wave_stability_selects_the_cell():
     assert tuple(grid[np.nanargmin(loads)] % 0.5) == (0.0, 0.0)
 
 
+@pytest.mark.parametrize("kind", ["square", "triangular", "cubic"])
+def test_beams_that_join_a_node_to_its_own_image(kind):
+    """The waves of a cell of one node are the modes of the larger cells at rest, factor by
+    factor. The ends of its beams are the same node: the stiffness of one of them alone was kept,
+    a factor of 25 instead of 8.3 for the square lattice."""
+    lattice, dimension = (SpaceFrame, 3) if kind == "cubic" else (Frame, 2)
+    cell = lattice.lattice_of(kind, (1,) * dimension, elements=1)
+    assert len(cell.nodes) == 1
+    strain = -1e-3 * np.eye(dimension)
+    for cells in ((1, 1, 1), (2, 1, 1), (2, 2, 1), (3, 2, 1)):
+        cells = np.array(cells[:dimension])
+        waves = np.array(list(np.ndindex(*cells))) / cells
+        own = cell.bloch_buckling(strain, waves @ cell.reciprocal().T, modes=4)
+        larger = lattice.lattice_of(kind, tuple(cells), elements=1)
+        factors, _ = larger.buckling(strain, modes=4)
+        np.testing.assert_allclose(np.sort(own[np.isfinite(own)])[: len(factors)], factors)
+        # the strains and the forces of the beams are those of one cell
+        stiffness = larger.effective_stiffness().stiffness
+        np.testing.assert_allclose(stiffness, cell.effective_stiffness().stiffness, atol=1e-12)
+        forces = larger.axial_forces(strain)[0]
+        np.testing.assert_allclose(forces, cell.axial_forces(strain)[0][0], rtol=1e-9)
+
+
 def test_frames_of_struts_in_space():
     # a cantilever of eight beams along an oblique axis: Euler's load pi^2 EI / 4 H^2, the
     # deflection P H^3 / 3 EI of its tip and its twist T H / GJ
