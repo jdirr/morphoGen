@@ -292,7 +292,10 @@ class AffineStructure(Microstructure):
         preimages of the centres on a grid of the whole inner box (labels that the inner
         realization only gives on grids)."""
         if self.box_stretch is not None:
-            ref = Grid(_preimage_box(grid.domain, self.box_stretch), grid.shape)
+            whole, first = grid.whole, np.asarray(grid.first)
+            ref = Grid(_preimage_box(whole.domain, self.box_stretch), whole.shape)
+            if grid is not whole:
+                ref = ref.part(first, first + grid.shape)
             image = getattr(self.inner, method)(grid=ref, **kwargs)
             data = image.data
         else:
@@ -330,7 +333,7 @@ class AffineStructure(Microstructure):
         ss = int(supersampling)
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
+        fine = grid if ss == 1 else grid.finer(ss)
         h = self._spacing_inside(sampled_spacing(fine))
         data = self._at_preimages(fine, lambda y: phases_of(self.inner, y, h), np.uint8)
         name = "phase"

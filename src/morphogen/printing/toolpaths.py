@@ -320,9 +320,10 @@ class _Section:
 
         if self._slab is None or not 0 <= k - self._slab[0] < self._slab[1].shape[2]:
             batch = max(1, min(MAX_SAMPLES // (self.nx * self.ny), self.n_layers - k))
-            size = (*(self.upper[:2] - self.lower[:2]), batch * self.layer)
-            origin = (self.lower[0], self.lower[1], self.lower[2] + k * self.layer)
-            grid = Grid(Domain(size=size, origin=origin, periodic=False), (self.nx, self.ny, batch))
+            size = (*(self.upper[:2] - self.lower[:2]), self.n_layers * self.layer)
+            box = Domain(size=size, origin=tuple(self.lower), periodic=False)
+            layers = Grid(box, (self.nx, self.ny, self.n_layers))
+            grid = layers.part((0, 0, k), (self.nx, self.ny, k + batch))
             data = np.asarray(self.obj.voxelize(grid=grid).data)
             self._slab = (k, data >= 0.5 if data.dtype.kind == "f" else np.isin(data, self.solid))
         start, inside = self._slab

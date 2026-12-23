@@ -444,9 +444,8 @@ class RemodelledBone(LatticeField):
 
     def _cell_image(self, values: np.ndarray, name: str, shape, voxel_size, grid) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        if self._on_lattice(grid):
-            data = values.copy()
-        else:
+        data = self._of_cells(values, grid)
+        if data is None:
             data = self._at_centres(grid, lambda p: values[self._nearest(p)])
         return VoxelImage.from_grid(data, grid, name=name, metadata=self.image_metadata())
 

@@ -6,13 +6,12 @@ a microstructure (phase 1: the particles)."""
 from __future__ import annotations
 
 import numpy as np
-from scipy import ndimage
 
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.meshes import surface_parity
 from morphogen.models.base import Microstructure, register_kind
-from morphogen.models.implicit import covers, images_on
+from morphogen.models.implicit import covers, function_of_voxels, images_on
 
 
 @register_kind
@@ -23,8 +22,9 @@ class MeshParticles(Microstructure):
 
     The voxels are those whose centres lie inside a surface (the parity of the crossings
     of their columns); the implicit function of phase 1 is the signed distance of those
-    voxels (exact Euclidean distance transforms, the boundary half a voxel from the centres
-    on either side), within half a voxel of the distance to the surfaces."""
+    voxels (exact Euclidean distances, the boundary half a voxel from the centres on either
+    side, clipped to a band of a few voxels), within half a voxel of the distance to the
+    surfaces."""
 
     kind = "mesh_particles"
     pointwise = True
@@ -69,16 +69,8 @@ class MeshParticles(Microstructure):
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        inside = self._phases_on(grid).astype(bool)
-        spacing = np.asarray(grid.spacing)
-        pad = [min(n, 16) for n in grid.shape] if self.domain.periodic else [0, 0, 0]
-        big = np.pad(inside, [(p, p) for p in pad], mode="wrap") if any(pad) else inside
-        outer = ndimage.distance_transform_edt(~big, sampling=spacing)
-        inner = ndimage.distance_transform_edt(big, sampling=spacing)
-        crop = tuple(slice(p, p + n) for p, n in zip(pad, grid.shape, strict=True))
-        half = 0.5 * float(spacing.min())
-        phi = np.where(inside, -(inner[crop] - half), outer[crop] - half).astype(np.float32)
-        return VoxelImage.from_grid(phi, grid, name="level_set", metadata=self.image_metadata())
+        data = function_of_voxels(self, 1, grid)
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def summary(self) -> dict:
         return {"particles": len(self.surfaces)}

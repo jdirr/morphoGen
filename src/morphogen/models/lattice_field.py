@@ -292,8 +292,21 @@ class LatticeField(Microstructure):
             idx = np.clip(idx, 0, n - 1)
         return idx[:, 0], idx[:, 1], idx[:, 2]
 
-    def _on_lattice(self, grid: Grid) -> bool:
-        return tuple(grid.shape) == self.shape and grid.domain == self.domain
+    def _of_cells(self, values: np.ndarray, grid: Grid) -> np.ndarray | None:
+        """The values of the cells that the voxels of a grid are, on their lattice or on a block of
+        it; None on a grid whose voxels are not cells."""
+        first = (grid.origin - self.domain.lower) / self.cell_size
+        cells = np.rint(first).astype(np.int64)
+        if not np.allclose(grid.spacing, self.cell_size, rtol=1e-9, atol=0.0) or np.any(
+            np.abs(first - cells) > 1e-6
+        ):
+            return None
+        index = [i + np.arange(n) for i, n in zip(cells, grid.shape, strict=True)]
+        if self.domain.periodic:
+            index = [i % n for i, n in zip(index, self.shape, strict=True)]
+        elif any(i[0] < 0 or i[-1] >= n for i, n in zip(index, self.shape, strict=True)):
+            return None
+        return values[np.ix_(*index)]
 
     def _own_grid(self) -> Grid:
         return self.lattice
@@ -301,10 +314,11 @@ class LatticeField(Microstructure):
     # -- discretization ----------------------------------------------------------------
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        """The phases of the cells themselves on the lattice; elsewhere those of the nearest
-        cells or, for two phases, the signs of the interpolated level set."""
-        if self._on_lattice(grid):
-            return self.phases.copy()
+        """The phases of the cells themselves on the lattice and on its blocks; elsewhere those of
+        the nearest cells or, for two phases, the signs of the interpolated level set."""
+        cells = self._of_cells(self.phases, grid)
+        if cells is not None:
+            return cells
         if self.binary:
             return self._at_centres(grid, lambda p: (self.level_at(p) < 0).astype(np.uint8))
         return self._at_centres(grid, lambda p: self.phases[self._nearest(p)])
@@ -336,9 +350,8 @@ class LatticeField(Microstructure):
         if self.cell_labels is None:
             raise ValueError("this structure has no labels")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        if self._on_lattice(grid):
-            data = self.cell_labels.copy()
-        else:
+        data = self._of_cells(self.cell_labels, grid)
+        if data is None:
             data = self._at_centres(grid, self.cell_of)
         return VoxelImage.from_grid(data, grid, name="cell", metadata=self.image_metadata())
 

@@ -201,7 +201,7 @@ class BouligandStructure(Microstructure):
         """Signed distance to the fibres (exact: the union of the cylinders of the
         layers around each point)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        far = np.float32(np.max(grid.domain.lengths))
+        far = np.float32(np.max(self.domain.lengths))
         data = np.minimum(self._field(grid), far)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

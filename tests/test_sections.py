@@ -23,10 +23,11 @@ from morphogen.viz.png import PALETTE, label_colors, slice_of
 from test_models_base import CONFIGS, needs
 from test_phases_at import CASES
 
-#: The structures that an option returns: stretched, a STIT in the cells of another, tilings (not
-#: the osteomorphic blocks, whose function is the distance between the voxels: of the plane here)
-RETURNED = [c for c in CASES if c not in CONFIGS and not c.endswith("-3")
-            and c != "interlocking-osteomorphic"]  # fmt: skip
+#: The structures that an option returns: stretched, a STIT in the cells of another, tilings
+RETURNED = [c for c in CASES if c not in CONFIGS and not c.endswith("-3")]
+#: Those whose functions are the distances between their voxels, the ones around a plane too
+BETWEEN_VOXELS = {"defective_polycrystal", "hybrid_tokens", "interlocking-osteomorphic", "steel",
+                  "titanium", "wheat_endosperm"}  # fmt: skip
 
 
 @functools.cache
@@ -140,8 +141,9 @@ def test_sections_are_the_slices_of_the_voxel_images(name, monkeypatch):
             assert sec.index == vs.plane_index(micro.domain, axis, fraction, res)
             assert_section_is_slice(sec, refs, sec.index)
             assert sec.position == full.centers(axis)[sec.index]
-            # sampled on the plane: never a grid of more than one cell along the axis
-            assert seen and all(g.shape[axis] == 1 for g in seen)
+            # sampled on the plane, and as far as the band of the functions around it for the
+            # distances between voxels: never the volume
+            assert 1 <= max(g.shape[axis] for g in seen) <= (11 if name in BETWEEN_VOXELS else 1)
             seen.clear()
 
 
@@ -263,6 +265,27 @@ def test_layers_made_by_distances_between_voxels(side, periodic, monkeypatch):
         sec = vs.section(micro, 1, 0.5, 24)
         assert sec.sampling == "plane"
         assert_section_is_slice(sec, references(micro, vs.volume_grid(micro.domain, 1, 24)), 12)
+
+
+@pytest.mark.parametrize("axis", [0, 1, 2])
+@pytest.mark.parametrize("inner", ["layers", "spheres and a gyroid"])
+def test_layers_across_the_faces_of_a_periodic_box(inner, axis):
+    """The coat of a structure goes on across the faces of a periodic box, on its sections as in
+    space: that of layers, whichever way they lie, and of spheres beside another structure."""
+    balls = {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.25}
+    kinds = {"layers": {"type": "random_laminate", "thickness": 0.5, "spacing": 1.0},
+             "spheres and a gyroid": {"type": "combination", "operation": "union",
+                                      "models": [balls, GYROID]}}  # fmt: skip
+    turned = {"axis": axis} if inner == "layers" else {}
+    model = mg.models.Coating(model={**kinds[inner], **turned}, thickness=0.5)
+    micro = model.generate(mg.Domain.cube(8.0), seed=1)
+    whole = micro.voxelize(grid=vs.volume_grid(micro.domain, 2, 32)).data
+    assert np.unique(whole).size == 3
+    for normal in (0, 1, 2) if inner == "layers" else (axis,):
+        for fraction in (0.0, 0.5, 1.0):
+            sec = vs.section(micro, normal, fraction, 32)
+            assert sec.sampling == "plane"
+            np.testing.assert_array_equal(sec.phase, slice_of(whole, normal, sec.index))
 
 
 def test_particles_given_by_their_surfaces():

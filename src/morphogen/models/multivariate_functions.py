@@ -76,7 +76,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.primary import GERMS, PROFILES, combine, combine_points
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import distance_of_voxels
+from morphogen.models.implicit import function_of_voxels
 from morphogen.models.random_functions import (
     _PRIMARY_DOC,
     COMBINATIONS,
@@ -1105,8 +1105,7 @@ class HybridTokensStructure(Microstructure):
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases of this structure are [0, 1, 2]")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        inside = self._phase(*self.counts(grid)) == phase
-        data = distance_of_voxels(inside, grid, self.domain.periodic)
+        data = function_of_voxels(self, phase, grid)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def summary(self) -> dict:

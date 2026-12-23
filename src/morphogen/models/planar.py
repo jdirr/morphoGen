@@ -115,12 +115,11 @@ def pixel_centres(grid, axes: tuple[int, int]) -> tuple[np.ndarray, tuple[int, i
     """Centres of the voxels of a grid projected on the plane of ``axes``: an array of
     points (row-major over the two axes) and the shape of the pixel image."""
     b, c = axes
-    u = grid.domain.lower[b] + (np.arange(grid.shape[b]) + 0.5) * grid.spacing[b]
-    v = grid.domain.lower[c] + (np.arange(grid.shape[c]) + 0.5) * grid.spacing[c]
+    u, v = grid.centers(b), grid.centers(c)
     uu, vv = np.meshgrid(u, v, indexing="ij")
     return np.column_stack([uu.ravel(), vv.ravel()]), (len(u), len(v))
 
 
 def axis_centres(grid, axis: int) -> np.ndarray:
     """Coordinates of the voxel centres along ``axis``."""
-    return grid.domain.lower[axis] + (np.arange(grid.shape[axis]) + 0.5) * grid.spacing[axis]
+    return grid.centers(axis)

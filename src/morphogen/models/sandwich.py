@@ -492,8 +492,7 @@ class SandwichStructure(Microstructure):
     @staticmethod
     def _centres(grid: Grid) -> list[np.ndarray]:
         """The coordinates of the centres of the voxels of a grid along each axis."""
-        return [grid.domain.lower[d] + (np.arange(n) + 0.5) * h
-                for d, n, h in zip(range(3), grid.shape, grid.spacing, strict=True)]  # fmt: skip
+        return [grid.centers(axis) for axis in range(3)]
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         a = self.axis

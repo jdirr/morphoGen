@@ -356,7 +356,7 @@ class PrismaticCells(Microstructure):
             return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = Grid(grid.domain, tuple(n * ss for n in grid.shape))
+        fine = grid.finer(ss)
         walls = (self._field(fine, self._reach) < 0).astype(np.float32)
         if walls.ndim == 3:
             nx, ny, nz = grid.shape
@@ -373,7 +373,7 @@ class PrismaticCells(Microstructure):
         walls, the signed distance to them near their faces."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         reach = self._reach + 4.0 * float(np.max(grid.spacing))
-        far = np.float32(np.max(grid.domain.lengths))
+        far = np.float32(np.max(self.domain.lengths))
         data = np.minimum(self._space_field(grid, reach), far).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

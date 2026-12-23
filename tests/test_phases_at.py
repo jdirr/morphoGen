@@ -25,6 +25,9 @@ N = 16
 #: A plane normal to each axis, and a block: the voxels of a part of the box
 PARTS = [((5, 0, 0), (6, N, N)), ((0, N - 1, 0), (N, N, N)), ((0, 0, 8), (N, N, 9)),
          ((3, 5, 2), (9, N, 7))]  # fmt: skip
+#: Voxels that are no cubes, whose sizes are no powers of two, and slabs and a block of them
+LONG, SLABS = (15, 10, 6), [((0, 0, 0), (15, 10, 2)), ((0, 0, 2), (15, 10, 6)),
+                            ((11, 3, 1), (15, 4, 5))]  # fmt: skip
 #: The models that take 15 s or more to generate here
 SLOW = {"concrete", "superalloy"}
 #: The models whose periodic box, once stretched, does not hold their cells or grains
@@ -251,6 +254,11 @@ def test_the_contract_of_every_structure(case):
         if has_labels:
             np.testing.assert_array_equal(micro.labels(grid=part).data, whole[cut])
     assert micro._neighbourhood(grid) is not None
+    long = micro.grid(shape=LONG)
+    data = micro.voxelize(grid=long).data
+    for first, end in SLABS:
+        cut = tuple(map(slice, first, end))
+        np.testing.assert_array_equal(micro.voxelize(grid=long.part(first, end)).data, data[cut])
     # the phases of the labels
     if has_labels:
         labels = whole.ravel()
@@ -280,10 +288,12 @@ def test_the_contract_of_every_structure(case):
         sure = np.abs(level) > 1e-6  # (a centre on an interface is of either side)
         if case not in INTERPOLATED:
             np.testing.assert_array_equal((level < 0)[sure], (image.data == k)[sure])
-        for first, end in PARTS:  # (the distances between voxels of a part are to those it has)
+        # on the parts, and on the voxel the farthest from the interfaces within the band
+        deep = np.unravel_index(np.argmax(np.abs(level) * (np.abs(level) < band)), level.shape)
+        for first, end in [*PARTS, (deep, np.add(deep, 1))]:
             part, cut = grid.part(first, end), tuple(map(slice, first, end))
             alone = micro.phase_level_set(k, grid=part).data
-            np.testing.assert_array_equal((alone < 0)[sure[cut]], (level < 0)[cut][sure[cut]])
+            np.testing.assert_allclose(alone, level[cut], rtol=0, atol=1e-5 * band)
         if at is not None:  # (the bounds of the distances to some corners depend on it)
             values = np.asarray(at[k], dtype=float).reshape(level.shape)
             near = np.minimum(np.abs(level), np.abs(values)) < 0.5 * reach

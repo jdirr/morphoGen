@@ -32,11 +32,13 @@ from morphogen.kernels.rsa import rsa_insert
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.implicit import (
+    Around,
     band_of,
+    distance_of_voxels,
     distance_outside,
+    phases_around,
     phases_of,
     sampled_spacing,
-    voxels_around,
 )
 from morphogen.models.union import PrimitiveUnion, is_union, phase_1_is_union
 from morphogen.primitives import Segments, Spheres
@@ -76,12 +78,11 @@ class ClusteredSpheres(PrimitiveUnion):
         return self.aggregate_phase or None
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        image = super().voxelize(
-            shape, voxel_size=voxel_size, grid=grid, supersampling=supersampling
-        )
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        image = super().voxelize(grid=grid, supersampling=supersampling)
         if self.aggregate_phase is None or supersampling != 1:
             return image
-        inside = self.aggregates.voxelize(grid=image.grid()).data == 1
+        inside = self.aggregates.voxelize(grid=grid).data == 1
         data = image.data.copy()
         data[(data == 0) & inside] = self.aggregate_phase
         return image.with_data(data)
@@ -384,14 +385,7 @@ def _signed_distance(inner: Microstructure, grid: Grid, band: float) -> np.ndarr
     transform of the voxels, those around the grid of a part of the box included."""
     if phase_1_is_union(inner):
         return inner.level_set(grid=grid, band=band).data.astype(np.float64)
-    reach = band + 0.5 * float(sampled_spacing(grid).max())
-    around, part = voxels_around(grid, inner.domain, reach)
-    solid, h = inner.voxelize(grid=around).data == 1, around.spacing
-    wrap = inner.domain.periodic and around is grid
-    outside = distance_outside(~solid, h, wrap, band)[part]
-    inside = distance_outside(solid, h, wrap, band)[part]
-    half = 0.5 * float(np.min(h))  # from voxel centres to the interface between them
-    return np.where(solid[part], -(inside - half), outside - half)
+    return distance_of_voxels(inner, 1, grid, band)
 
 
 @register_kind
@@ -448,24 +442,23 @@ class CoatedStructure(Microstructure):
             dist = _signed_distance(self.inner, grid, t + 2.0 * float(max(grid.spacing)))
             return phases, dist <= t if outside else dist < -t
         reach = t + 0.5 * float(sampled_spacing(grid).max())
-        around, part = voxels_around(grid, self.domain, reach)
-        phases = self.inner.voxelize(grid=around).data
-        return phases[part], self._layer_in(phases == 1, around, part, around is grid)
+        phases, around = phases_around(self.inner, grid, reach)
+        return phases[around.part], self._layer_in(phases == 1, around)
 
-    def _layer_in(self, solid: np.ndarray, grid: Grid, part, whole: bool) -> np.ndarray:
-        """Whether each voxel of a ``part`` of a grid, or of the ``whole`` box, is as near to the
-        phase 1 of the structure (the voxels ``solid`` of the grid) as the layer, as deep in it
-        as the core: the distance between the centres of voxels, less half a voxel. By slabs,
-        so that a fine image takes little more memory than its own."""
-        h, t, outside = grid.spacing, self.thickness, self.side == "outside"
-        half, wrap = 0.5 * float(np.min(h)), whole and self.domain.periodic
+    def _layer_in(self, solid: np.ndarray, around: Around) -> np.ndarray:
+        """Whether each voxel of the part of a grid ``around`` it is as near to the phase 1 of
+        the structure (the voxels ``solid`` of this grid) as the layer, as deep in it as the
+        core: the distance between the centres of voxels, less half a voxel. By slabs, so that a
+        fine image takes little more memory than its own."""
+        h, t, outside = around.grid.spacing, self.thickness, self.side == "outside"
+        half, part = 0.5 * float(np.min(h)), around.part
         band = t + 2.0 * half  # (what is farther is not in the layer)
         reach = np.minimum(np.ceil((t + half) / h).astype(int) + 1, solid.shape)
 
         def near(a: int, first: int, end: int) -> tuple[np.ndarray, slice]:
             """The voxels of an axis within reach of some, and the place of these in them."""
             low, high = first - reach[a], end + reach[a]
-            if wrap:
+            if around.wrap:
                 return np.arange(low, high) % solid.shape[a], slice(first - low, end - low)
             low, high = max(low, 0), min(high, solid.shape[a])
             return np.arange(low, high), slice(first - low, end - low)

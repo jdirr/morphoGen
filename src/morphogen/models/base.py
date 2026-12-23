@@ -448,7 +448,7 @@ class Microstructure(ABC):
         if ss == 1:
             data = self._phases_on(grid)
             return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        fine = Grid(grid.domain, tuple(int(n) * ss for n in grid.shape))
+        fine = grid.finer(ss)
         inside = self._phases_on(fine) == 1
         nx, ny, nz = (int(n) for n in grid.shape)
         data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
@@ -534,11 +534,12 @@ class Microstructure(ABC):
 
     def phases_at(self, points, spacing: float | None = None) -> np.ndarray:
         """The phase of each point (rows of ``points``; uint8): at the centres of voxels, that
-        of :meth:`voxelize`. The points of a periodic domain are taken in its box. Exact for
-        the structures that answer at points: by a lookup of their own, by :meth:`contains`
-        (the phases 0 and 1), or as the phase of the least of :meth:`phase_level_sets_at`. The
-        others are read in an image of them made once and kept, of voxels of ``spacing`` (by
-        default 1/128 of the longest edge of the domain)."""
+        of :meth:`voxelize`, but for a lattice of cells with a ``smoothing``, whose image on the
+        lattice itself shows the cells as they are. The points of a periodic domain are taken in
+        its box. Exact for the structures that answer at points: by a lookup of their own, by
+        :meth:`contains` (the phases 0 and 1), or as the phase of the least of
+        :meth:`phase_level_sets_at`. The others are read in an image of them made once and kept,
+        of voxels of ``spacing`` (by default 1/128 of the longest edge of the domain)."""
         points = self._in_box(points)
         phases = self.implicit_phases()
         if len(phases) == 1:

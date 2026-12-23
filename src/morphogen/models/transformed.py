@@ -52,7 +52,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, register_kind
 from morphogen.models.grains import nearest_of_parent
-from morphogen.models.implicit import distance_of_voxels
+from morphogen.models.implicit import function_of_voxels
 from morphogen.models.particles import family_directions, small_rotations
 from morphogen.models.tessellation import Tessellation
 from morphogen.orientations import euler_to_matrix, matrix_to_euler, random_orientations
@@ -324,8 +324,7 @@ class TransformedStructure(Microstructure):
                 f"phase {phase}: the phases of this structure are {self.implicit_phases()}"
             )
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        inside = self.voxelize(grid=grid).data == phase
-        data = distance_of_voxels(inside, grid, self.domain.periodic)
+        data = function_of_voxels(self, phase, grid)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

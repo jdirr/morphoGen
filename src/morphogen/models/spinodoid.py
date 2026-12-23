@@ -237,10 +237,9 @@ class SpinodoidStructure(Microstructure):
         k, phase = self.waves()
         amp = self.amplitude
         nx, ny, nz = grid.shape
-        x0 = grid.origin + 0.5 * grid.spacing - self.domain.lower
-        xs = x0[0] + grid.spacing[0] * np.arange(nx)
-        ey = np.exp(1j * np.outer(x0[1] + grid.spacing[1] * np.arange(ny), k[:, 1]))
-        ezt = np.exp(1j * np.outer(k[:, 2], x0[2] + grid.spacing[2] * np.arange(nz)))
+        xs, ys, zs = (grid.centers(a) - self.domain.lower[a] for a in range(3))
+        ey = np.exp(1j * np.outer(ys, k[:, 1]))
+        ezt = np.exp(1j * np.outer(k[:, 2], zs))
         phi = np.empty((nx, ny, nz))
         dphi = np.empty((3, nx, ny, nz)) if gradient else None
         for i, x in enumerate(xs):
@@ -287,10 +286,9 @@ class SpinodoidStructure(Microstructure):
 
     def _grid_coordinate(self, grid: Grid) -> np.ndarray:
         axis = self.gradient_axis
-        c = grid.origin[axis] + (np.arange(grid.shape[axis]) + 0.5) * grid.spacing[axis]
         shape = [1, 1, 1]
         shape[axis] = -1
-        return c.reshape(shape)
+        return grid.centers(axis).reshape(shape)
 
     # -- the interface of the structures -----------------------------------------------------
 

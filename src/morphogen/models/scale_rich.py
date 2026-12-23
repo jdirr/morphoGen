@@ -802,10 +802,7 @@ class ScaleRichStructure(Microstructure):
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
         b, c = plane_axes(self.axis)
-        fine_shape = list(grid.shape)
-        fine_shape[b] *= ss
-        fine_shape[c] *= ss
-        fine = Grid(grid.domain, tuple(fine_shape))
+        fine = grid.finer(np.where(np.arange(3) == self.axis, 1, ss))
         inside = (self._image(fine, 0.0) < 0).astype(np.float32)
         nb, nc = grid.shape[b], grid.shape[c]
         coarse = inside.reshape(nb, ss, nc, ss).mean(axis=(1, 3), dtype=np.float32)

@@ -139,7 +139,8 @@ def voxelize_to_file(
     """Phase (or with ``labels``, cell label) image of a microstructure written to an
     ``.xdmf`` or ``.mhd`` file slab by slab along z: memory holds one slab (about
     ``max_voxels`` voxels, or ``slab`` layers), whatever the size of the image. The voxels
-    are those of the image made at once."""
+    are those of the image made at once; one whose centre lies on a boundary, to the rounding
+    of the coordinates, may fall on either side of it."""
     path = Path(path)
     ext = path.suffix.lower()
     if ext not in (".xdmf", ".mhd"):

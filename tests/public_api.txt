@@ -1731,6 +1731,7 @@ morphogen.domain.Domain.wrap(self, points)
 morphogen.domain.Grid(domain, shape)
 morphogen.domain.Grid.center_points(self, k_start=0, k_stop=None)
 morphogen.domain.Grid.centers(self, axis)
+morphogen.domain.Grid.finer(self, times)
 morphogen.domain.Grid.for_domain(cls, domain, shape=None, voxel_size=None)
 morphogen.domain.Grid.n_voxels
 morphogen.domain.Grid.origin
@@ -1738,6 +1739,7 @@ morphogen.domain.Grid.part(self, first, end)
 morphogen.domain.Grid.plane(self, axis, index)
 morphogen.domain.Grid.spacing
 morphogen.domain.Grid.voxel_volume
+morphogen.domain.Grid.whole
 morphogen.dynamics: LOADINGS
 morphogen.dynamics: ExplicitFrame
 morphogen.dynamics: ExplicitLoading
@@ -7778,12 +7780,14 @@ morphogen.models.image.WINDOWS
 morphogen.models.image.example_image(name='example_image.npz')
 morphogen.models.image.synthetic_tomography(seed=7)
 morphogen.models.image.write_example_image(path)
+morphogen.models.implicit.Around(grid, part, wrap)
 morphogen.models.implicit.BAND
 morphogen.models.implicit.band_of(grid)
 morphogen.models.implicit.covers(grid, domain)
-morphogen.models.implicit.distance_of_voxels(inside, grid, periodic)
+morphogen.models.implicit.distance_of_voxels(micro, phase, grid, band)
 morphogen.models.implicit.distance_outside(mask, spacing, periodic, band=inf)
 morphogen.models.implicit.function_of_union(functions, phases)
+morphogen.models.implicit.function_of_voxels(micro, phase, grid)
 morphogen.models.implicit.functions_at(micro, points, reach)
 morphogen.models.implicit.functions_of_shares(shares, phases, slope, reach=inf)
 morphogen.models.implicit.grid_key(grid)
@@ -7791,10 +7795,12 @@ morphogen.models.implicit.images_on(centers, reach, grid, domain)
 morphogen.models.implicit.implicit_functions(micro, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.implicit.implicit_phases_of(micro)
 morphogen.models.implicit.in_phase_1(micro, points, spacing=None)
+morphogen.models.implicit.in_the_box(values_of, grid, domain)
 morphogen.models.implicit.lattice_boxes(centre, reach, grid, lengths=None, axes=(0, 1, 2))
 morphogen.models.implicit.ordered_cover(shape, band, objects, n_parts)
 morphogen.models.implicit.phase_function(micro, phase, reach, spacing)
 morphogen.models.implicit.phase_of_least(functions)
+morphogen.models.implicit.phases_around(micro, grid, reach)
 morphogen.models.implicit.phases_of(micro, points, spacing=None)
 morphogen.models.implicit.point_functions(micro)
 morphogen.models.implicit.sampled_spacing(grid)

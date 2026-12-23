@@ -65,7 +65,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.affine import AffineStructure
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of, distance_of_voxels, in_phase_1, sampled_spacing
+from morphogen.models.implicit import band_of, function_of_voxels, in_phase_1, sampled_spacing
 from morphogen.models.nested import _child_seeds
 from morphogen.models.tessellation import Tessellation, _TessellationModel
 from morphogen.orientations import (
@@ -662,8 +662,7 @@ class NestedGrainStructure(Microstructure):
             data = np.clip(data, -band, band).astype(np.float32)
             return VoxelImage.from_grid(data, grid, name="level_set",
                                         metadata=self.image_metadata())  # fmt: skip
-        inside = self._phases_on(grid) == phase
-        data = distance_of_voxels(inside, grid, self.domain.periodic)
+        data = function_of_voxels(self, phase, grid)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def _inner_functions(self) -> bool:

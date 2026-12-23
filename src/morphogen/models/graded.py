@@ -569,14 +569,12 @@ class GradedStructure(Microstructure):
         centres of any grid (:mod:`morphogen.viz.sections`) are evaluated plane by plane,
         each on the planes of its band (and within the band of the grid of them, for the
         functions): the same values, one band per plane along an axis and little memory
-        for the functions. The functions are clipped to the band of the grid or of its
-        planes, the smaller (the bands clip theirs to the bands of the grids they are
-        given)."""
+        for the functions, clipped to the band of the grid."""
         dtype = {"phase": np.uint8, "label": np.int32, "function": np.float64}[what]
         p = self._plane_axis()
         clip = 0.0
         if what == "function":
-            clip = min(band_of(grid), band_of(grid.plane(p, 0)))
+            clip = band_of(grid)
         planes = grid.n_voxels * self.n_bands > _WHOLE and (what == "function" or not self.radial)
         if not planes or not self.pointwise:
             return self._chunk(grid, what, phase, clip, dtype).astype(dtype, copy=False)

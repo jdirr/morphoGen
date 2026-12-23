@@ -87,8 +87,9 @@ first voxel above the crossing, the toggles summed modulo 2 up the column; the c
 $10^{-6}$ and $1.3\cdot10^{-6}$ of a voxel off the centres, so that none meets an edge or a
 vertex. Particle by particle on its bounding box, then wrapped into a periodic box or cut by a
 window (`kernels.meshes`). Their function: the signed distance of their voxels, $d_{out} -
-h/2$ outside and $-(d_{in} - h/2)$ inside (exact Euclidean distance transforms, the image
-wrapped by 16 voxels in a periodic box), within half a voxel of the distance to the surfaces.
+h/2$ outside and $-(d_{in} - h/2)$ inside (exact Euclidean distances, across the faces of a
+periodic box, clipped to a band of four voxels), within half a voxel of the distance to the
+surfaces.
 
 **Verification** (`tests/test_dem.py`). Two spheres, one across a face of the periodic box:
 two whole particles, their volumes within 1 % (0.2 % at 80 voxels), their areas within 2 %,

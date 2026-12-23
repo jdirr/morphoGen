@@ -59,7 +59,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import convex as K
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import distance_of_voxels
+from morphogen.models.implicit import function_of_voxels
 from morphogen.models.particles import (
     Bodies,
     ParticleStructure,
@@ -321,8 +321,7 @@ class EndospermStructure(Microstructure):
                 f"phase {phase}: the phases of this structure are {self.implicit_phases()}"
             )
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        inside = self.voxelize(grid=grid).data == phase
-        data = distance_of_voxels(inside, grid, self.domain.periodic)
+        data = function_of_voxels(self, phase, grid)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

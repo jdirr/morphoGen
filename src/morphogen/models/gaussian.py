@@ -21,6 +21,7 @@ from morphogen.models.affine import (
     invariant_theory,
 )
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import covers
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
 #: Spectral cut-off: modes with ``|k| * correlation_length`` above this are dropped
@@ -110,16 +111,16 @@ class GaussianField(Microstructure):
         m, amp = self.modes()
         if len(m) == 0:
             raise ValueError("gaussian_excursion: correlation length too large for the box")
-        x0 = grid.origin + 0.5 * grid.spacing - self.box_lower
-        aligned = self.domain.periodic and np.all(np.array(grid.shape) > 2 * np.abs(m).max(axis=0))
-        if aligned:
-            data = self._field_fft(grid, m, amp, x0)
+        fine = np.all(np.array(grid.shape) > 2 * np.abs(m).max(axis=0))
+        if fine and self.domain.periodic and covers(grid, self.domain):
+            data = self._field_fft(grid, m, amp)
         else:
-            data = self._field_separable(grid, m, amp, x0)
+            data = self._field_separable(grid, m, amp)
         return VoxelImage.from_grid(data, grid, name="field", metadata=self.image_metadata())
 
-    def _field_fft(self, grid, m, amp, x0):
-        # Y_j = Re sum_m C_m e^{i k_m.x0} e^{2 i pi m.j / n}: one inverse FFT on the grid
+    def _field_fft(self, grid, m, amp):
+        # Y_j = Re sum_m C_m e^{i k_m.x0} e^{2 i pi m.j / n}: one inverse FFT on the whole box
+        x0 = grid.origin + 0.5 * grid.spacing - self.box_lower
         k = 2.0 * np.pi * m / self.box_lengths
         coef = amp * np.exp(1j * (k @ x0))
         n = np.array(grid.shape)
@@ -129,7 +130,7 @@ class GaussianField(Microstructure):
         y = sfft.ifftn(spec, workers=settings.workers()) * spec.size
         return np.ascontiguousarray(y.real, dtype=np.float32)
 
-    def _field_separable(self, grid, m, amp, x0):
+    def _field_separable(self, grid, m, amp):
         # dense coefficient block, contracted axis by axis with exp(i k_a x_a), the axes of
         # fewest voxels first: a plane contracts its normal first, which keeps the blocks
         # to the size of the plane (x, y, z in turn for a cube)
@@ -140,7 +141,7 @@ class GaussianField(Microstructure):
         out = np.transpose(dense, order)
         for axis in order:
             ma = np.arange(-n_max[axis], n_max[axis] + 1)
-            xa = x0[axis] + np.arange(grid.shape[axis]) * grid.spacing[axis]
+            xa = grid.centers(axis) - self.box_lower[axis]
             e = np.exp(2j * np.pi * np.outer(ma, xa) / self.box_lengths[axis])
             out = np.tensordot(out, e, axes=([0], [0]))  # contracted axis moves to the end
         return np.ascontiguousarray(np.transpose(out.real, np.argsort(order)), dtype=np.float32)

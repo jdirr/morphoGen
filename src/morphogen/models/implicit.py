@@ -41,8 +41,11 @@ another in an order: the leaves of a dead-leaves model, the osteons of a cross-s
 
 from __future__ import annotations
 
+import dataclasses
 import inspect
+import itertools
 import math
+from typing import NamedTuple
 
 import numpy as np
 from scipy import ndimage
@@ -207,11 +210,11 @@ class _ImageOfFunction:
         self.first, self.low, self.high = np.zeros(3, dtype=int), -np.inf, np.inf
         if reach is not None:  # (the functions are clipped to a band: they look no farther)
             part = grid.part(low, high + 1)
-            part, block = voxels_around(part, self.micro.domain, band_of(grid))
-            if 2 * np.prod(np.asarray(part.shape) + 2 * reach) < grid.n_voxels:
-                self.first, self.low, self.high = low - [b.start for b in block], low, high
-                grid = part
-        self.data = self.micro.phase_level_set(self.phase, grid=grid).data
+            if 2 * np.prod(np.asarray(part.shape) + 2 * (reach + int(BAND))) < grid.n_voxels:
+                self.first, self.low, self.high, grid = low, low, high, part
+        self.data = in_the_box(
+            lambda g: self.micro.phase_level_set(self.phase, grid=g).data, grid, self.micro.domain
+        )
 
 
 # -- phases given cell by cell on a lattice (an image, a lattice field) ------------------------
@@ -262,8 +265,8 @@ BAND = 4.0
 def sampled_spacing(grid: Grid) -> np.ndarray:
     """The spacings of a grid along the axes that it samples with more than one voxel: the
     thickness of a slab of one voxel, the plane of a section, is no resolution (those of the
-    three axes for a single voxel)."""
-    spacing, sampled = np.asarray(grid.spacing, dtype=float), np.array(grid.shape) > 1
+    three axes for a single voxel). Those of the whole grid for a block of it."""
+    spacing, sampled = np.asarray(grid.spacing, dtype=float), np.array(grid.whole.shape) > 1
     return spacing[sampled] if sampled.any() else spacing
 
 
@@ -284,15 +287,25 @@ def distance_outside(mask: np.ndarray, spacing, periodic: bool, band: float = ma
     return distances_within(mask, spacing, band, periodic)
 
 
-def distance_of_voxels(inside: np.ndarray, grid: Grid, periodic: bool) -> np.ndarray:
-    """The function of a set of voxels of a grid, for the structures whose phases have none of
-    their own: the signed distance of the centres to those of the other side (negative in the
-    set), less half a voxel (the interfaces are half-way), across the faces of a periodic
-    box, clipped to the band of the grid (float32)."""
-    band, half = band_of(grid), 0.5 * float(np.min(grid.spacing))
-    within = distance_outside(inside, grid.spacing, periodic, band + half)
-    beyond = distance_outside(~inside, grid.spacing, periodic, band + half)
-    data = np.where(inside, -(within - half), beyond - half)
+def distance_of_voxels(micro, phase: int, grid: Grid, band: float) -> np.ndarray:
+    """The signed distance of the centres of the voxels of a grid to those of the other side of a
+    phase of a structure (negative in the phase), less half a voxel (the interfaces are half-way),
+    exact within ``band``. The voxels around a part of the box count too, and those across the
+    faces of a periodic box (:func:`phases_around`)."""
+    reach = band + 0.5 * float(sampled_spacing(grid).max())
+    phases, around = phases_around(micro, grid, reach)
+    inside, h = phases == phase, around.grid.spacing
+    within = distance_outside(inside, h, around.wrap, reach)[around.part]
+    beyond = distance_outside(~inside, h, around.wrap, reach)[around.part]
+    half = 0.5 * float(np.min(h))  # from voxel centres to the interface between them
+    return np.where(inside[around.part], half - within, beyond - half)
+
+
+def function_of_voxels(micro, phase: int, grid: Grid) -> np.ndarray:
+    """The function of a phase of a structure that has none of its own: the distance between its
+    voxels (:func:`distance_of_voxels`), clipped to the band of the grid (float32)."""
+    band = band_of(grid)
+    data = distance_of_voxels(micro, phase, grid, band)
     return np.clip(data, -band, band).astype(np.float32)
 
 
@@ -375,33 +388,112 @@ def lattice_boxes(centre, reach: float, grid: Grid, lengths=None, axes=(0, 1, 2)
 def covers(grid: Grid, domain: Domain) -> bool:
     """Whether a grid is as long as the box of a structure along the three axes: that of its whole
     image, whose faces meet if it is periodic, and not of a part of it (a plane, a block)."""
-    return bool(np.allclose(grid.domain.lengths, domain.lengths, rtol=1e-9))
+    return bool(np.allclose(grid.domain.lengths, domain.lengths, rtol=1e-9, atol=0.0))
 
 
-def voxels_around(grid: Grid, domain: Domain, reach: float) -> tuple[Grid, tuple[slice, ...]]:
-    """The voxels of a part of the box of a structure (a plane, a block) and those of the box
-    within ``reach`` of them, as a grid, and the place of the part in it: what the distances
-    between voxels look at, which the part alone does not hold. A plane without the thickness of
-    a voxel (that of a mesh of the plane, an image of one voxel along an axis) is given the size
-    of its voxels. The grid itself, on the whole box."""
-    shape, lengths = np.asarray(grid.shape), np.asarray(domain.lengths, dtype=float)
-    h, flat = np.array(grid.spacing, dtype=float), shape == 1
-    if not flat.all():
-        wide = float(sampled_spacing(grid).min())
-        cells = np.where(1.5 * wide < lengths, wide, lengths)  # (all of a thinner box)
-        voxels = (h > 0.25 * wide) & (h < 4.0 * wide)
-        h = np.where(flat & ~voxels, cells, h)
-    size = shape * h
-    if np.allclose(size, lengths, rtol=1e-9):
-        return grid, tuple(slice(0, int(n)) for n in shape)
-    lower = grid.domain.lower + 0.5 * (grid.domain.lengths - size)
+class Around(NamedTuple):
+    """The voxels of a part of the box of a structure and those around it, as a ``grid``, the
+    place of the ``part`` in it, and whether its faces meet (``wrap``: the whole of a periodic
+    box)."""
+
+    grid: Grid
+    part: tuple[slice, ...]
+    wrap: bool
+
+
+def voxels_around(grid: Grid, domain: Domain, reach: float) -> Around:
+    """The voxels of a part of the box of a structure (a plane, a block) and those within ``reach``
+    of them: what the distances between voxels look at, which the part alone does not hold; none
+    beyond the faces of a window. A plane without the thickness of a voxel (that of a mesh of the
+    plane, an image of one voxel along an axis) is given the size of its voxels; a plane of the
+    voxels of a volume keeps theirs, whatever their shape. The grid itself, on the whole box."""
+    whole, first, shape = grid.whole, np.asarray(grid.first), np.asarray(grid.shape)
+    lengths = np.asarray(domain.lengths, dtype=float)
+    h, flat = np.array(grid.spacing, dtype=float), np.equal(whole.shape, 1)
+    wide = float(sampled_spacing(grid).min())
+    thin = flat & ((h <= 0.25 * wide) | (h >= 4.0 * wide))
+    if thin.any() and not flat.all():
+        h[thin] = np.where(1.5 * wide < lengths, wide, lengths)[thin]  # (all of a thinner box)
+        size = np.where(thin, h, whole.domain.lengths)
+        lower = whole.domain.lower + 0.5 * (whole.domain.lengths - size)
+        whole = Grid(Domain(tuple(size), origin=tuple(lower), periodic=False), whole.shape)
+        grid = whole.part(first, first + shape)
+    if covers(grid, domain):
+        return Around(grid, tuple(slice(0, int(n)) for n in shape), domain.periodic)
     before = after = np.minimum(np.ceil(reach / h), np.ceil(lengths / h)).astype(int)
-    if not domain.periodic:  # (none beyond the faces)
+    if not domain.periodic:
+        lower, upper = grid.domain.lower, grid.domain.upper
         before = np.clip(np.floor((lower - domain.lower) / h + 1e-6).astype(int), 0, before)
-        after = np.clip(np.floor((domain.upper - lower - size) / h + 1e-6).astype(int), 0, after)
-    own = Grid(Domain(tuple(size), origin=tuple(lower), periodic=False), grid.shape)
-    around = own.part(-before, shape + after)
-    return around, tuple(slice(int(b), int(b + n)) for b, n in zip(before, shape, strict=True))
+        after = np.clip(np.floor((domain.upper - upper) / h + 1e-6).astype(int), 0, after)
+    part = tuple(slice(int(b), int(b + n)) for b, n in zip(before, shape, strict=True))
+    return Around(grid.part(-before, shape + after), part, False)
+
+
+class _Block(NamedTuple):
+    """Voxels of an axis of a grid that lie in the box, or in one of its periodic images: from the
+    index ``start`` to ``end`` in the grid moved by ``shift``, the ``voxels`` of the grid that they
+    are, and which of them each is (``at``)."""
+
+    start: int
+    end: int
+    shift: float
+    voxels: np.ndarray
+    at: np.ndarray
+
+
+def _blocks_of(grid: Grid, domain: Domain, axis: int) -> list[_Block]:
+    """The voxels of an axis of a grid at their places in a periodic box, by blocks: those that
+    are voxels of the box too, each once, or those of each image of the box where the voxels are
+    no whole fraction of it."""
+    period, h = float(domain.lengths[axis]), float(grid.spacing[axis])
+    index, n = np.arange(grid.shape[axis]), round(period / h)
+    turns = np.floor((grid.centers(axis) - domain.lower[axis]) / period + 1e-9).astype(int)
+    blocks = []
+    if abs(n * h - period) > 1e-9 * period:
+        for turn in np.unique(turns):
+            voxels = index[turns == turn]
+            start, end = int(voxels[0]), int(voxels[-1]) + 1
+            blocks.append(_Block(start, end, turn * period, voxels, voxels - start))
+        return blocks
+    places = index - turns * n
+    needed = np.unique(places)
+    for run in np.split(needed, np.flatnonzero(np.diff(needed) > 1) + 1):
+        start, end = int(run[0]), int(run[-1]) + 1
+        voxels = index[(places >= start) & (places < end)]
+        blocks.append(_Block(start, end, 0.0, voxels, places[voxels] - start))
+    return blocks
+
+
+def in_the_box(values_of, grid: Grid, domain: Domain) -> np.ndarray:
+    """``values_of(grid)`` for a structure of ``domain`` and a grid that may go beyond the faces
+    of its box: where it is periodic, the voxels beyond are read at their places in the box, by
+    blocks (a structure does not always have its images beyond its box)."""
+    if not domain.periodic:
+        return values_of(grid)
+    along = [_blocks_of(grid, domain, axis) for axis in range(3)]
+    if all(len(b) == 1 and (b[0].start, b[0].end, b[0].shift) == (0, n, 0.0)
+           for b, n in zip(along, grid.shape, strict=True)):  # fmt: skip
+        return values_of(grid)
+    out, first = None, np.asarray(grid.first)
+    for blocks in itertools.product(*along):
+        moved, shift = grid.whole, np.array([b.shift for b in blocks])
+        if shift.any():
+            box = dataclasses.replace(moved.domain, origin=tuple(moved.origin - shift))
+            moved = Grid(box, moved.shape)
+        block = moved.part(first + [b.start for b in blocks], first + [b.end for b in blocks])
+        values = np.asarray(values_of(block))
+        if out is None:
+            out = np.empty(grid.shape, dtype=values.dtype)
+        out[np.ix_(*(b.voxels for b in blocks))] = values[np.ix_(*(b.at for b in blocks))]
+    return out
+
+
+def phases_around(micro, grid: Grid, reach: float) -> tuple[np.ndarray, Around]:
+    """The phases of a structure on the voxels of a grid and on those around it
+    (:func:`voxels_around`): what the distances between voxels are computed from."""
+    around = voxels_around(grid, micro.domain, reach)
+    phases = in_the_box(lambda g: micro.voxelize(grid=g).data, around.grid, micro.domain)
+    return phases, around
 
 
 def images_on(centers, reach, grid: Grid, domain: Domain) -> tuple[np.ndarray, np.ndarray] | None:

@@ -11,7 +11,7 @@ Conventions used throughout morphoGen:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -146,10 +146,15 @@ class Domain:
 
 @dataclass(frozen=True)
 class Grid:
-    """Regular voxel grid over a domain (see the module docstring for conventions)."""
+    """Regular voxel grid over a domain (see the module docstring for conventions). A block of
+    another grid (:meth:`part`) knows it (:attr:`whole`): its voxels are some of those of the
+    whole, to the last digit of their size and of their centres."""
 
     domain: Domain
     shape: tuple[int, int, int]
+    #: The indices, in the :attr:`whole` grid, of the first voxel of this one
+    first: tuple[int, int, int] = field(default=(0, 0, 0), init=False, compare=False, repr=False)
+    _whole: Grid | None = field(default=None, init=False, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         shape = as_triplet(self.shape, "grid.shape", positive=True, integer=True)
@@ -174,7 +179,14 @@ class Grid:
         return cls(domain=domain, shape=tuple(int(v) for v in n))
 
     @property
+    def whole(self) -> Grid:
+        """The grid that this one is a block of: itself, if it was made as a block of none."""
+        return self if self._whole is None else self._whole
+
+    @property
     def spacing(self) -> np.ndarray:
+        if self._whole is not None:
+            return self._whole.spacing
         return self.domain.lengths / np.array(self.shape, dtype=float)
 
     @property
@@ -184,19 +196,24 @@ class Grid:
     def part(self, first, end) -> Grid:
         """The voxels of a block of the grid, from the indices ``first`` to ``end`` (not included)
         along the axes, as a grid of their own, in a box that is not periodic (indices beyond the
-        faces: voxels of the same size around the grid). Their centres are those of the grid,
-        bit for bit along the axes where the block is one voxel thick (a plane)."""
-        first, n = np.asarray(first, dtype=int), np.subtract(end, first).astype(int)
-        size, lower = n * self.spacing, self.origin + first * self.spacing
-        for a in np.flatnonzero(n == 1):
-            centre, half = self.origin[a] + (first[a] + 0.5) * self.spacing[a], 0.5 * size[a]
+        faces: voxels of the same size around the grid). Their size and their :meth:`centers`
+        are those of the grid, bit for bit."""
+        whole = self.whole
+        first, n = np.add(self.first, first).astype(int), np.subtract(end, first).astype(int)
+        h = whole.spacing
+        size, lower = n * h, whole.origin + first * h
+        for a in np.flatnonzero(n == 1):  # (a plane: so is what is computed from its corner)
+            centre, half = whole.origin[a] + (first[a] + 0.5) * h[a], 0.5 * size[a]
             lower[a] = centre - half
             for _ in range(8):
                 if lower[a] + half == centre:
                     break
                 lower[a] = np.nextafter(lower[a], np.inf if lower[a] + half < centre else -np.inf)
         box = Domain(tuple(size), origin=tuple(lower), periodic=False, unit=self.domain.unit)
-        return Grid(box, tuple(int(k) for k in n))
+        part = Grid(box, tuple(int(k) for k in n))
+        object.__setattr__(part, "first", tuple(int(k) for k in first))
+        object.__setattr__(part, "_whole", whole)
+        return part
 
     def plane(self, axis: int, index: int) -> Grid:
         """The voxels of ``index`` along ``axis``, as a grid one voxel thick (:meth:`part`)."""
@@ -204,6 +221,14 @@ class Grid:
             return self
         at = np.arange(3) == axis
         return self.part(np.where(at, index, 0), np.where(at, index + 1, self.shape))
+
+    def finer(self, times) -> Grid:
+        """The grid of the voxels cut in ``times`` along each axis (one number, or three)."""
+        times = np.broadcast_to(np.asarray(times, dtype=int), 3)
+        if self._whole is None:
+            return Grid(self.domain, tuple(int(n) for n in self.shape * times))
+        first = self.first * times
+        return self._whole.finer(times).part(first, first + self.shape * times)
 
     @property
     def n_voxels(self) -> int:
@@ -215,8 +240,9 @@ class Grid:
 
     def centers(self, axis: int) -> np.ndarray:
         """Coordinates of the voxel centres along ``axis``."""
-        h = self.spacing[axis]
-        return self.origin[axis] + (np.arange(self.shape[axis]) + 0.5) * h
+        index = self.first[axis] + np.arange(self.shape[axis])
+        whole = self.whole
+        return whole.origin[axis] + (index + 0.5) * whole.spacing[axis]
 
     def center_points(self, k_start: int = 0, k_stop: int | None = None) -> np.ndarray:
         """Voxel centres of the slab ``k_start <= k < k_stop`` as an (n, 3) array.

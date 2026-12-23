@@ -36,7 +36,7 @@ import numpy as np
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import distance_outside
+from morphogen.models.implicit import function_of_voxels
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.nested import _child_seeds
 from morphogen.models.poisson_mosaic import Hyperplanes, PoissonMosaicStructure
@@ -178,22 +178,14 @@ class SuperposedStructure(Microstructure):
 
     def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
                         grid: Grid | None = None) -> VoxelImage:  # fmt: skip
-        """The signed distance of the voxels of the grid to those of the other phases
-        (negative in ``phase``), within four voxels."""
+        """The signed distance of the voxels of the grid to those of the other phases (negative
+        in ``phase``; the interfaces are half-way between them), within four voxels."""
         phase = int(phase)
         phases = self.implicit_phases()
         if phase not in phases:
             raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        inside = self._at_centres(grid, self.phases_at, np.uint8) == phase
-        band = 4.0 * float(np.max(grid.spacing))
-        spacing = tuple(float(s) for s in grid.spacing)
-        if inside.all() or not inside.any():
-            data = np.full(grid.shape, -band if inside.all() else band)
-        else:
-            data = np.where(inside, -distance_outside(inside, spacing, False, band),
-                            distance_outside(~inside, spacing, False, band))  # fmt: skip
-        data = np.clip(data, -band, band).astype(np.float32)
+        data = function_of_voxels(self, phase, grid)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:

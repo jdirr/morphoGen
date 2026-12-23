@@ -1,0 +1,127 @@
+"""The image of a part of the box of a structure (a plane, a block, the slabs of a file) is that
+part of the image of the whole, where the small cubes of ``test_phases_at.py`` do not tell: voxels
+of other shapes, thick slabs of a field of long waves, the faces of a periodic box, cells
+smoothed on their own lattice, a box of some nanometres."""
+
+import numpy as np
+import pytest
+from scipy import ndimage
+
+import morphogen as mg
+from morphogen import io
+from morphogen.mesh.conforming import node_level_set
+from morphogen.models import model_from_config
+
+GYROID = {"type": "tpms", "surface": "gyroid", "cell_size": 4.0, "volume_fraction": 0.2}
+SPHERES = {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.2}
+
+
+def generate(model: dict, size: float = 8.0, periodic: bool = True):
+    return model_from_config(model).generate(mg.Domain.cube(size, periodic=periodic), seed=1)
+
+
+def image_and_files(micro, shape, folder, slabs) -> np.ndarray:
+    """The image of a structure made at once, after its files written by slabs of so many layers."""
+    whole = micro.voxelize(shape=shape).data
+    for slab in slabs:
+        file = io.voxelize_to_file(micro, folder / "slabs.xdmf", shape, slab=slab)
+        np.testing.assert_array_equal(io.load_image(file).data, whole)
+    return whole
+
+
+@pytest.mark.parametrize("model", [
+    {"type": "gaussian_excursion", "correlation_length": 1.5, "volume_fraction": 0.4},
+    {"type": "gaussian_excursion", "correlation_length": 1.5, "phase_fractions": [0.3, 0.3]},
+    {"type": "markov_jump_function", "phase_fractions": [0.6, 0.4], "correlation_length": 1.0},
+])  # fmt: skip
+def test_thick_slabs_of_a_periodic_field(model, tmp_path):
+    """The Fourier transform that gives a periodic field on its box has the period of the grid: a
+    slab of more than two voxels for each of the waves had a field of its own."""
+    micro = generate(model)
+    assert len(np.unique(image_and_files(micro, 32, tmp_path, (16, 24)))) > 1
+    if "volume_fraction" not in model:
+        return
+    values, shape = node_level_set(micro, 8.0 / 32)  # (one node more than the box has cells)
+    along = [np.linspace(0.0, 8.0, n + 1) for n in shape]
+    nodes = np.stack(np.meshgrid(*along, indexing="ij"), axis=-1).reshape(-1, 3)
+    np.testing.assert_allclose(values.ravel(), micro.level_set_at(nodes), atol=1e-5)
+
+
+@pytest.mark.parametrize("periodic", [True, False])
+@pytest.mark.parametrize("shape", [(20, 20, 5), (24, 24, 4), (8, 8, 40)])
+def test_the_coat_of_flat_and_of_long_voxels(shape, periodic, tmp_path):
+    """A plane of an image has the thickness of its voxels, be it four times their width or a
+    quarter of it: it was taken for a plane without any, and given another."""
+    micro = generate({"type": "coating", "model": GYROID, "thickness": 0.6}, periodic=periodic)
+    whole = image_and_files(micro, shape, tmp_path, (1, 3))
+    grid = micro.grid(shape=shape)
+    for axis in range(3):
+        for index in (0, shape[axis] // 2):
+            plane = micro.voxelize(grid=grid.plane(axis, index)).data
+            np.testing.assert_array_equal(plane, np.take(whole, [index], axis))
+    # against the distances between the voxels of three periods
+    inner = whole == 1
+    around = np.pad(inner, [(n, n) for n in shape], mode="wrap") if periodic else inner
+    distance = ndimage.distance_transform_edt(~around, sampling=grid.spacing)
+    if periodic:
+        distance = distance[tuple(slice(n, 2 * n) for n in shape)]
+    coat = ~inner & (distance - 0.5 * float(np.min(grid.spacing)) <= 0.6)
+    assert np.mean((whole == 2) != coat) < 1e-3 and coat.mean() > 0.1
+
+
+@pytest.mark.parametrize("inner", [
+    {"type": "random_laminate", "thickness": 0.5, "spacing": 1.0},
+    {"type": "combination", "operation": "union", "models": [SPHERES, GYROID]},
+    {"type": "boolean_polyhedra", "mean_volume": 0.5, "volume_fraction": 0.2},
+], ids=lambda model: model["type"])  # fmt: skip
+def test_a_coat_across_the_faces_of_a_periodic_box(inner, tmp_path):
+    """Structures that are asked beyond the faces of their box, where they do not have the images
+    that they have in it: the voxels around a slab are read at their places in the box."""
+    micro = generate({"type": "coating", "model": inner, "thickness": 0.5})
+    assert (image_and_files(micro, 24, tmp_path, (8, 1)) == 2).mean() > 0.1
+    values, _ = node_level_set(micro, 8.0 / 24, 2)
+    for axis in range(3):
+        faces = np.take(values, 0, axis), np.take(values, -1, axis)
+        np.testing.assert_allclose(*faces, atol=1e-6)
+
+
+def test_the_cells_of_a_lattice_in_its_own_voxels(tmp_path):
+    """Voxels of the size of the cells show the cells, in the image and in its parts (which had
+    their smoothed boundaries); finer ones show these, in both."""
+    micro = generate({"type": "cellular_automaton", "rule": "conserved", "volume_fraction": 0.4,
+                      "steps": 3, "cell_size": 0.25, "smoothing": 1.0})  # fmt: skip
+    whole = image_and_files(micro, 32, tmp_path, (16, 1))
+    np.testing.assert_array_equal(whole, micro.phases)
+    grid = micro.grid(shape=32).finer(2)
+    fine = micro.voxelize(grid=grid).data
+    assert np.mean(fine != np.kron(whole, np.ones((2, 2, 2)))) > 0.01
+    block = micro.voxelize(grid=grid.part((5, 0, 7), (20, 64, 9))).data
+    np.testing.assert_array_equal(block, fine[5:20, :, 7:9])
+
+
+@pytest.mark.parametrize("size", [1.0, 1e-8])
+def test_a_box_of_nanometres_in_metres(size, tmp_path):
+    """A slab is a part of a box of ten nanometres as of one of a metre."""
+    gyroid = {**GYROID, "cell_size": size / 2}
+    for model in ({"type": "dead_leaves", "radius": size / 8, "phase_fractions": [0.5, 0.5]},
+                  {"type": "coating", "model": gyroid, "thickness": 0.06 * size}):  # fmt: skip
+        image_and_files(generate(model, size), 20, tmp_path, (5, 19))
+
+
+@pytest.mark.parametrize("model", [
+    GYROID,
+    {"type": "gaussian_excursion", "correlation_length": 1.5, "volume_fraction": 0.4,
+     "anisotropy": [1.3, 1.0, 1.0]},
+    {"type": "coating", "model": GYROID, "thickness": 0.6},
+    SPHERES,
+], ids=["gyroid", "stretched", "coat", "spheres"])  # fmt: skip
+def test_the_partial_volumes_of_a_part(model):
+    """The voxels cut in two along each axis, for the partial volume of phase 1 in each, are
+    those of the whole image too."""
+    micro = generate(model)
+    grid = micro.grid(shape=(15, 20, 9))
+    whole = micro.voxelize(grid=grid, supersampling=2).data
+    assert len(np.unique(whole)) > 3
+    for first, end in ((0, 0, 3), (15, 20, 4)), ((4, 0, 2), (11, 13, 9)), ((9, 0, 0), (15, 20, 9)):
+        part = micro.voxelize(grid=grid.part(first, end), supersampling=2).data
+        np.testing.assert_array_equal(part, whole[tuple(map(slice, first, end))])

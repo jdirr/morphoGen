@@ -71,6 +71,7 @@ from morphogen.kernels.flowers import (
 )
 from morphogen.kernels.primary import influence
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.implicit import band_of
 from morphogen.orientations import Isotropic, OrientationDistribution
 from morphogen.seeding import SeedLike, make_rng
 
@@ -184,11 +185,12 @@ class InfluenceTessellation(Microstructure):
         return max(value, 0.0) / lo
 
     def _influence(self, grid: Grid, centers, axes, aspects, frames, times, weights, phases,
-                   cap: float | None) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+                   cap: float | None,
+                   margin: float = 0.0) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
         """The least values of the phases and of all, and the labels, of a set of germs at
         the voxels: over a first radius (beyond the nearest germ of every voxel), then over
         the shell where they could still win, from the largest of the least values found
-        (at most ``cap``)."""
+        (at most ``cap``). Those of a phase are exact up to ``margin`` above the least of all."""
         shape = grid.shape
         best = np.full((self.n_phases + 1, *shape), np.inf)
         label = np.full(shape, -1, dtype=np.int64)
@@ -205,17 +207,17 @@ class InfluenceTessellation(Microstructure):
             top = float(np.max(best[-1]))
             if cap is not None:
                 top = min(top, cap)
-            second = self._radius_of(top) * 1.0001 + 1e-12
+            second = self._radius_of(top + margin) * 1.0001 + 1e-12
             if second > first:
                 influence(*args, first, second, *where)
         return best, label
 
-    def _evaluate(self, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
+    def _evaluate(self, grid: Grid, margin: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
         """The least values of the phases and of all, and the labels (the germs of the
         classes), at the voxels; with two scales, those of the composite functions (10.22)
         or of the fine cells given to the classes of their germs; with ``watershed``, the
         labels of the basins of the function (§10.4.2), read on their own lattice."""
-        best, label = self._zones(grid)
+        best, label = self._zones(grid, margin)
         if self.watershed is not None:
             label = self._basins_at(grid)
         return best, label
@@ -260,23 +262,24 @@ class InfluenceTessellation(Microstructure):
                                lattice.shape[a] - 1))  # fmt: skip
         return data[np.ix_(*idx)]
 
-    def _zones(self, grid: Grid) -> tuple[np.ndarray, np.ndarray]:
+    def _zones(self, grid: Grid, margin: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
         """The least values and the zones of influence at the voxels (no watershed)."""
         key = (grid.shape, tuple(np.asarray(grid.domain.lower, dtype=float)),
                tuple(np.asarray(grid.spacing, dtype=float)))  # fmt: skip
         cached = getattr(self, "_cache", None)
-        if cached is not None and cached[0] == key:
+        if cached is not None and cached[0] == key and cached[3] >= margin:
             return cached[1], cached[2]
         f = self.fine
         cap = self.reach
         best, label = self._influence(grid, self.centers, self.axes, self.aspects, self.frames,
                                       self.times, self.weights, self.cell_phases,
-                                      None if f is not None else cap)  # fmt: skip
+                                      None if f is not None else cap, margin)  # fmt: skip
         if f is not None and len(f["centers"]):
             phases = self.cell_phases[f["owner"]] if self.n_cells else f["owner"] * 0
             fine_best, fine_label = self._influence(grid, f["centers"], f["axes"],
                                                     f["aspects"], f["frames"], f["times"],
-                                                    f["weights"], phases, None)  # fmt: skip
+                                                    f["weights"], phases, None,
+                                                    margin)  # fmt: skip
             owner = f["owner"][np.maximum(fine_label, 0)]
             if f["mode"] == "germs":
                 best, label = fine_best, owner
@@ -284,7 +287,7 @@ class InfluenceTessellation(Microstructure):
                 shifted = fine_best + f["offset"]
                 label = np.where(best[-1] <= shifted[-1], label, owner)
                 best = np.minimum(best, shifted)
-        self._cache = (key, best, label)
+        self._cache = (key, best, label, margin)
         return best, label
 
     def boundary_distances(self, shape=None, *, voxel_size=None,
@@ -364,13 +367,14 @@ class InfluenceTessellation(Microstructure):
                         grid: Grid | None = None) -> VoxelImage:  # fmt: skip
         """Half the least value of the germs of the phase minus that of the others (negative
         in its cells, zero on their boundaries), and with a reach, ``reach - Z`` for the points
-        not reached (a phase of their own, or merged into that of some cells)."""
+        not reached (a phase of their own, or merged into that of some cells); exact within the
+        band of the grid (four voxels), at least that beyond."""
         phase = int(phase)
         phases = self.implicit_phases()
         if phase not in phases:
             raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        best, _ = self._evaluate(grid)
+        best, _ = self._evaluate(grid, band_of(grid) / self._scale())
         inf = np.full(grid.shape, np.inf)
         data = inf
         if phase < self.n_phases:  # cells of the phase

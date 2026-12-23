@@ -104,9 +104,8 @@ def test_gaussian_field_evaluation_paths_agree():
     )
     grid = micro.grid(shape=40)
     m, amp = micro.modes()
-    x0 = grid.origin + 0.5 * grid.spacing - micro.box_lower
     np.testing.assert_allclose(
-        micro._field_fft(grid, m, amp, x0), micro._field_separable(grid, m, amp, x0), atol=1e-5
+        micro._field_fft(grid, m, amp), micro._field_separable(grid, m, amp), atol=1e-5
     )
     # one realization, any resolution: coarse voxel centres are fine voxel centres
     coarse = micro.field(shape=20).data

@@ -1248,7 +1248,7 @@ def _slabs(grid: Grid, ss: int, values_of, reduce_dtype) -> np.ndarray:
     its ``ss^3`` sub-voxels (sub-grid of ``ss`` times the resolution), slab by slab."""
     nx, ny, nz = grid.shape
     out = np.empty(grid.shape, dtype=reduce_dtype)
-    fine = grid if ss == 1 else Grid(grid.domain, (nx * ss, ny * ss, nz * ss))
+    fine = grid if ss == 1 else grid.finer(ss)
     step = max(1, (1 << 21) // max(1, nx * ny * ss**3))
     for k0 in range(0, nz, step):
         k1 = min(nz, k0 + step)

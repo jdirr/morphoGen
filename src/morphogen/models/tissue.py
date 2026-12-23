@@ -587,11 +587,10 @@ class TissueStructure(LatticeField):
         return self.phase_level_set(SCAFFOLD, shape, voxel_size=voxel_size, grid=grid)
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
-        """The phases (medium 0, scaffold 1, tissue 2): the cells themselves on the lattice,
-        elsewhere the signs of the interpolated distances."""
-        if self._on_lattice(grid):
-            return self.phases.copy()
-        return self._at_centres(grid, self.phases_at)
+        """The phases (medium 0, scaffold 1, tissue 2): the cells themselves on the lattice and on
+        its blocks, elsewhere the signs of the interpolated distances."""
+        cells = self._of_cells(self.phases, grid)
+        return self._at_centres(grid, self.phases_at) if cells is None else cells
 
     # -- the age of the tissue -----------------------------------------------------------
 
@@ -615,9 +614,8 @@ class TissueStructure(LatticeField):
         """The age of the tissue at the centres of the voxels of a grid (by default the
         lattice; float32, NaN outside the tissue), to grade its properties."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        if self._on_lattice(grid):
-            data = self.age
-        else:
+        data = self._of_cells(self.age, grid)
+        if data is None:
             data = self._at_centres(grid, lambda p: self.age_at(p).astype(np.float32))
         return VoxelImage.from_grid(data, grid, name="age", metadata=self.image_metadata())
 

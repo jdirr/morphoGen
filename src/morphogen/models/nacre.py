@@ -144,7 +144,7 @@ class NacreStructure(Microstructure):
         z = axis_centres(grid, self.axis)
         j0, _ = self._slab(z)
         reach = 0.5 * self.gap + 4.0 * float(np.max(grid.spacing))
-        far = np.float32(np.max(grid.domain.lengths))
+        far = np.float32(np.max(self.domain.lengths))
         out = np.full((len(z), *shape2), far, dtype=np.float32)
         planes: dict[int, np.ndarray] = {}
         for i, zi in enumerate(z):

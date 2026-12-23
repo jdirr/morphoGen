@@ -379,8 +379,11 @@ Nothing is discretized. Every kind implements:
   voxel. The base class makes both from `_phases_on(grid)`, the phases at the centres of
   the voxels of a grid, which is what a kind writes. The image of a part of the box, a plane
   or a block of its voxels (`grid.plane(axis, index)`, `grid.part(first, end)`), is that part
-  of the image of the whole: the sections, the files written slab by slab and the layers of a
-  toolpath are made of such parts;
+  of the image of the whole, and so are the functions of its phases: the sections, the files
+  written slab by slab and the layers of a toolpath are made of such parts. A block knows the
+  grid that it is cut from (`grid.whole`, `grid.first`), whose size of voxels and centres it
+  keeps to the last digit; a voxel whose centre lies on a boundary, to the rounding of the
+  coordinates, may still fall on either side of it;
 * `implicit_phases()` and `phase_level_set(phase, ...)`: an implicit function per phase
   on a grid, negative inside the phase and zero on its boundary; `level_set` is that of
   phase 1;
@@ -423,11 +426,12 @@ far (`_neighbourhood(grid)`), one made of other structures as far as they do
 (`neighbourhood_of`); one that says nothing makes its whole image, and its parts are cut from
 it. The kernels that wrap the objects over the faces of the box take their periodic images on
 a part of it (`models.implicit.images_on`). A kind without a distance of its own takes that
-between its voxels (`models.implicit.distance_of_voxels`), on those around a part
-(`voxels_around`). `tests/test_phases_at.py` holds every registered kind to this contract on a
-coarse grid, planes and blocks included: name the case that makes the new one in its table
-`KINDS`, unless it has the name of its model. `tests/test_implicit.py` checks the implicit
-functions of every model on finer grids.
+between its voxels (`models.implicit.function_of_voxels`), to those around a part of the box
+and across the faces of a periodic one too (`phases_around`): the faces of a grid meet only
+where it is the whole box (`covers`). `tests/test_phases_at.py` holds every registered kind to
+this contract on coarse grids, planes and blocks included: name the case that makes the new one
+in its table `KINDS`, unless it has the name of its model. `tests/test_implicit.py` checks the
+implicit functions of every model on finer grids.
 
 ### 3.4 Images
 
@@ -733,7 +737,7 @@ Measured timings are in [Performance](performance.md).
 * **Memory.** The outputs take most of it: 1 byte per voxel for phases, 4 bytes for
   labels and fields. Tessellations are labelled in slabs. `io.voxelize_to_file` writes
   images larger than memory slab by slab (2²⁴ voxels at a time by default): the same
-  voxels as those of an image made at once.
+  voxels as those of an image made at once (section 3.3).
 * **Meshes and solvers.** MMG runs on one thread: about 0.2 to 0.5 ms per element of a
   conforming mesh. A finite element problem keeps its assembled system and its
   multigrid hierarchy for every loading of a boundary condition.

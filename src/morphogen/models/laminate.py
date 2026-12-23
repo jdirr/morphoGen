@@ -196,8 +196,7 @@ class Laminate(Microstructure):
 
     def _phases_on(self, grid: Grid) -> np.ndarray:
         b, c = self.plane_axes
-        centres = [grid.domain.lower[a] + (np.arange(n) + 0.5) * h for a, n, h in
-                   zip(range(3), grid.shape, grid.spacing, strict=True)]  # fmt: skip
+        centres = [grid.centers(a) for a in range(3)]
         u, v = np.meshgrid(centres[b], centres[c], indexing="ij")
         plane = np.column_stack([u.ravel(), v.ravel()]) - self.domain.lower[[b, c]]
         k = self._layer_at(centres[self.axis])
@@ -218,8 +217,7 @@ class Laminate(Microstructure):
         plane (negative in phase 1); only the layers around each point count."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         b, c = self.plane_axes
-        centres = [grid.domain.lower[a] + (np.arange(n) + 0.5) * h for a, n, h in
-                   zip(range(3), grid.shape, grid.spacing, strict=True)]  # fmt: skip
+        centres = [grid.centers(a) for a in range(3)]
         u, v = np.meshgrid(centres[b], centres[c], indexing="ij")
         plane = np.column_stack([u.ravel(), v.ravel()]) - self.domain.lower[[b, c]]
         starts, ends, ids = self._extended_layers()
@@ -235,7 +233,7 @@ class Laminate(Microstructure):
                 if lid not in holes:
                     holes[lid] = -self.discs(lid).signed(plane).reshape(u.shape)
                 out[i] = np.minimum(out[i], np.maximum(slab, holes[lid]))
-        out = np.minimum(out, np.float32(np.max(grid.domain.lengths)))  # no layer: far
+        out = np.minimum(out, np.float32(np.max(self.domain.lengths)))  # no layer: far
         data = np.moveaxis(out, 0, self.axis)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

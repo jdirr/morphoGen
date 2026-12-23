@@ -461,13 +461,11 @@ class ShapeStructure(Microstructure):
         """The function at the centres of the voxels of a grid (``supersampling``: the
         fraction of the solid among sub-samples of each voxel instead)."""
         ss = int(supersampling)
+        axes = [grid.finer(ss).centers(a) - self.origin[a] for a in range(3)]
         if self.dimension == 2:
             u, v = self._axes
-            cu = grid.domain.lower[u] + (np.arange(grid.shape[u] * ss) + 0.5) * (
-                grid.spacing[u] / ss)  # fmt: skip
-            cv = grid.domain.lower[v] + (np.arange(grid.shape[v] * ss) + 0.5) * (
-                grid.spacing[v] / ss)  # fmt: skip
-            uu, vv = np.meshgrid(cu - self.origin[u], cv - self.origin[v], indexing="ij")
+            cu, cv = axes[u], axes[v]
+            uu, vv = np.meshgrid(cu, cv, indexing="ij")
             values = self.table.evaluate(np.column_stack([uu.ravel(), vv.ravel()]), reach)
             values = values.reshape(len(cu), len(cv))
             if ss > 1:
@@ -476,8 +474,6 @@ class ShapeStructure(Microstructure):
             na = int(grid.shape[self.axis])
             out = np.broadcast_to(values[:, :, None], (*values.shape, na))
             return np.ascontiguousarray(np.moveaxis(out, [0, 1, 2], [u, v, self.axis]))
-        axes = [grid.domain.lower[a] + (np.arange(grid.shape[a] * ss) + 0.5)
-                * (grid.spacing[a] / ss) - self.origin[a] for a in range(3)]  # fmt: skip
         shape = tuple(len(c) for c in axes)
         out = np.empty(shape)
         xx, yy = np.meshgrid(axes[0], axes[1], indexing="ij")

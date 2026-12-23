@@ -604,7 +604,7 @@ class HierarchicalStructure(Microstructure):
         ss = int(supersampling)
         if not 1 <= ss <= 6:
             raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
+        fine = grid if ss == 1 else grid.finer(ss)
         data = self._at_centres(fine, lambda p: self.phases_at(p, depth), np.uint8, _CHUNK)
         meta = self.image_metadata()
         if ss == 1:

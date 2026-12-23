@@ -1,6 +1,7 @@
 """Domains, grids, seeds, distributions, orientations and images."""
 
 import math
+import pickle
 
 import numpy as np
 import pytest
@@ -83,6 +84,34 @@ def test_the_parts_of_a_grid():
     for a in range(3):
         at = g.origin[a] + (np.arange(first[a], end[a]) + 0.5) * g.spacing[a]
         np.testing.assert_allclose(block.centers(a), at, rtol=1e-12)
+
+
+def test_a_block_has_the_voxels_of_its_grid():
+    """To the last digit of their size and of their centres, beyond the faces too, for a block of
+    a block, one that was pickled, and the voxels cut in several: where a surface passes by the
+    centre of a voxel, it is on the same side of it in the block and in the whole image."""
+    rng, times = np.random.default_rng(0), np.array([1, 2, 3])
+    for _ in range(100):
+        size, origin = rng.uniform(0.1, 9.0, 3), rng.uniform(-5.0, 5.0, 3)
+        g = mg.Domain(tuple(size), origin=tuple(origin)).grid(tuple(rng.integers(2, 40, 3)))
+        assert g.whole is g and g.first == (0, 0, 0)
+        first = rng.integers(-3, 3, 3)
+        block = pickle.loads(pickle.dumps(g.part(first, first + rng.integers(2, 6, 3))))
+        inner = block.part((1, 1, 1), block.shape)
+        for part, start in ((block, first), (inner, first + 1)):
+            assert part.whole == g and part.first == tuple(start)
+            for fine, of, at in (
+                (part, g, start),
+                (part.finer(times), g.finer(times), start * times),
+            ):
+                np.testing.assert_array_equal(fine.spacing, of.spacing)
+                for a in range(3):
+                    index = at[a] + np.arange(fine.shape[a])
+                    centres = of.origin[a] + (index + 0.5) * of.spacing[a]
+                    np.testing.assert_array_equal(fine.centers(a), centres)
+        assert block.finer(2).shape == tuple(2 * n for n in block.shape)
+        box = mg.Grid(block.domain, block.shape)  # (a grid of its own, equal to the block)
+        assert box == block and box.whole is box
 
 
 # -- seeds ---------------------------------------------------------------------------------
