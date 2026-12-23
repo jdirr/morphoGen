@@ -26,6 +26,7 @@ from morphogen.io.dem import (
 )
 from morphogen.io.vtk import read_vtu
 from morphogen.models.base import model_from_config
+from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Segments, Spheres
 
@@ -85,6 +86,29 @@ def test_clusters_that_wind_around_the_box():
     assert from_image[1].volume == pytest.approx(_ball(0.8), rel=0.05)
     small = particles(image, min_voxels=5000)
     assert len(small) == 1  # the smaller sphere (about 3700 voxels) left out
+
+
+def test_particles_as_long_as_the_box():
+    """A particle that spans its periodic box comes back on its own voxels: a network of one
+    piece, a sphere in an image of one voxel through the box. The last of its images replaced the
+    others, and layers of the image were lost."""
+    tpms = {"type": "tpms", "surface": "gyroid", "cell_size": 1.0, "volume_fraction": 0.3}
+    cube = Domain(size=1.0)
+    network = model_from_config(tpms).generate(cube, seed=1)
+    whole = MeshParticles(cube, [p.surface for p in particles(network, shape=32)])
+    assert len(whole.surfaces) == 1 and np.ptp(whole.surfaces[0].vertices, axis=0).min() == 1.0
+    image = whole.voxelize(shape=20).data
+    assert image.mean() == pytest.approx(0.3, abs=0.01)
+    assert (image != network.voxelize(shape=20).data).mean() < 0.02
+    grid = whole.grid(shape=20)
+    slabs = [grid.part((k, 0, 0), (k + 5, 20, 20)) for k in range(0, 20, 5)]
+    assert np.array_equal(np.concatenate([whole.voxelize(grid=g).data for g in slabs]), image)
+    centres = np.array([[0.5, 0.5, 0.5], [0.2, 0.2, 0.45]])
+    balls = PrimitiveUnion(cube, Spheres(centres, np.array([0.25, 0.12])))
+    surfaces = MeshParticles(cube, sphere_surfaces(particle_spheres(balls), level=4))
+    for shape in ((32, 32, 1), (32, 1, 32), (1, 32, 32), (32, 32, 3), (32, 32, 32)):
+        exact, own = (m.voxelize(shape=shape).data for m in (balls, surfaces))
+        assert (exact != own).mean() < 0.01 and own.mean() > 0.05, shape
 
 
 def test_exact_spheres_and_clumps():

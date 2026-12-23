@@ -5,6 +5,8 @@ a microstructure (phase 1: the particles)."""
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
 from morphogen.domain import Domain, Grid
@@ -50,9 +52,12 @@ class MeshParticles(VoxelFunctions):
                 lo, hi = np.maximum(lo, 0), np.minimum(hi, shape - 1)
             if np.any(hi < lo):
                 continue
-            cells = [np.arange(a, b + 1) % n for a, b, n in zip(lo, hi, shape, strict=True)]
             inside = surface_parity(index - lo, s.faces, tuple(int(v) for v in hi - lo + 1))
-            out[np.ix_(*cells)] |= inside
+            # (period by period: a particle as long as the box comes back on its own voxels)
+            for start in itertools.product(*map(range, (0, 0, 0), inside.shape, grid.shape)):
+                some = inside[tuple(map(slice, start, start + shape))]
+                cells = zip(lo + start, some.shape, shape, strict=True)
+                out[np.ix_(*((a + np.arange(m)) % n for a, m, n in cells))] |= some
         return out
 
     def _particles_on(self, grid: Grid):
