@@ -85,6 +85,10 @@ class Group:
             kt = np.round(t * 2.0**20).astype(np.int64) % 2**20
             return [row.tobytes() for row in np.hstack([kr, kt])], r, t
 
+        told = ("Group.generate: the products of the generators do not close, or only beyond "
+                f"{_LARGEST_GROUP} elements for a cell of many primitive cells; their rotations "
+                "must map the lattice onto itself, and their translations be fractions of its "
+                "vectors")  # fmt: skip
         gr = np.array([np.asarray(r, dtype=float) for r, _ in generators]).reshape(-1, dim, dim)
         gt = np.array([np.asarray(t, dtype=float) for _, t in generators]).reshape(-1, dim)
         rotations, shifts, index = [np.eye(dim)], [np.zeros(dim)], {}
@@ -100,16 +104,13 @@ class Group:
                         rotations.append(r)
                         shifts.append(t)
                 if len(rotations) > _LARGEST_GROUP:
-                    raise ValueError(
-                        f"Group.generate: more than {_LARGEST_GROUP} elements; the products of "
-                        "the generators do not close (their rotations must map the lattice onto "
-                        "itself, and their translations be fractions of its vectors), or the "
-                        "cell holds too many primitive cells"
-                    )
-        rotations, shifts = np.array(rotations), np.array(shifts)
-        table = np.empty((len(rotations), len(rotations)), dtype=np.int64)
+                    raise ValueError(told)
+        rotations, shifts, every = np.array(rotations), np.array(shifts), np.arange(len(rotations))
+        table = np.empty((len(every), len(every)), dtype=np.int64)
         for a, g in enumerate(zip(rotations, shifts, strict=True)):
-            table[a] = [index[key] for key in products(*g, rotations, shifts)[0]]
+            table[a] = [index.get(key, -1) for key in products(*g, rotations, shifts)[0]]
+            if np.any(np.sort(table[a]) != every):
+                raise ValueError(told)
         inverse = np.argmax(table == 0, axis=1)
         return cls(rotations, shifts @ lattice.T, lattice, centre, table, inverse)
 

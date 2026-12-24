@@ -124,9 +124,10 @@ def test_symmetry_group_of_the_honeycomb(honeycomb):
 
 
 def test_groups_that_close_or_not():
-    """The fractions of a chain of 128 cells, halfway between two decimals of 1e-6, make a group.
-    Rotations that do not map the lattice onto itself, and translations that are no fractions of
-    its vectors, make none: an error says so, before their products fill the memory."""
+    """The fractions of a chain of 128 cells, halfway between two decimals of 1e-6, make a group,
+    and rotations alone one in any lattice. With translations, rotations that do not map the
+    lattice onto itself make none, nor do translations that are no fractions of its vectors: an
+    error says so, before their products fill the memory."""
     same, flip = np.eye(3), np.diag([1.0, 1.0, -1.0])
     for edge in (1.0, 1e-6 / 3):
         cells = [(same, (0, 0, edge / 128)), (flip, np.zeros(3)), (flip[:, [1, 0, 2]], np.zeros(3))]
@@ -134,9 +135,16 @@ def test_groups_that_close_or_not():
         assert group.order == 512 and np.all(np.sort(group.table) == np.arange(512))
         assert np.all(group.table[np.arange(512), group.inverse] == 0)
     turn = np.array([[np.cos(1), -np.sin(1), 0], [np.sin(1), np.cos(1), 0], [0, 0, 1]])
-    for generator in ((turn, np.zeros(3)), (same, (0.1234567, 0.2, 0.3))):
+    quarter = np.array([[0.0, 0, 1], [0, 1, 0], [-1, 0, 0]])  # (it exchanges x and z)
+    assert sy.Group.generate([(quarter, np.zeros(3))], np.diag([1, 1, 1.7])).order == 4
+    for first, second, length in (
+        ((turn, np.zeros(3)), (flip, np.zeros(3)), 1.0),
+        ((same, (0.1234567, 0.2, 0.3)), (flip, np.zeros(3)), 1.0),
+        ((quarter, np.zeros(3)), (same, (0.5, 0, 0)), 1.01),
+        ((quarter, np.zeros(3)), (same, (0, 0, 1.0)), 2.0),
+    ):
         with pytest.raises(ValueError, match="products of the generators do not close"):
-            sy.Group.generate([generator, (flip, np.zeros(3))], same)
+            sy.Group.generate([first, second], np.diag([1.0, 1.0, length]))
 
 
 def test_frames_of_euler_bernoulli_beams(honeycomb):
