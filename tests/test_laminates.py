@@ -317,6 +317,22 @@ def test_the_genetic_algorithm_finds_the_best_stack():
     assert best.details["strength"] >= 1.0
 
 
+def test_the_genes_from_the_outer_face():
+    """A symmetric stack is mirrored about its innermost gene: the first gene lies on both
+    faces, an inner option at the core, as the rules of the outer angles and positions read
+    the genes."""
+    foam = catalog("epoxy_foam")
+    design = LaminateDesign([Option(CARBON, angles=(0.0, 90.0)),
+                             Option(foam, angles=(0.0,), position="inner")], 3,
+                            rules=Rules(max_contiguous=None, outer_angles=(0.0,)))  # fmt: skip
+    e = design.evaluate((0, 1, 2))
+    assert e.feasible
+    layers = e.laminate.layers
+    assert [x.angle for x in layers] == [0.0, 90.0, 0.0, 0.0, 90.0, 0.0]
+    assert [x.ply.name for x in layers[2:4]] == [foam.name] * 2
+    assert layers[0].ply.name == layers[-1].ply.name == CARBON.name
+
+
 def test_netting_of_a_cylinder():
     """The helical and hoop thicknesses of netting carry ``pR/2`` and ``pR`` at the strength
     of their fibres; at 54.74° no hoop layer is needed."""

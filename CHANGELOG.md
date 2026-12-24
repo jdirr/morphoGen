@@ -9,6 +9,16 @@ What changed from one version of morphoGen to the next, newest first.
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
+### Fixed
+
+* The laminate of a symmetric string of genes (`LaminateDesign.decode`) was mirrored about
+  its first gene, the outer face at the core, while the rules of the design read the genes
+  from the outer face: a ply allowed on the faces only (`outer_angles`, `position="outer"`)
+  ended at the mid-plane, an inner option (a foam core) on the faces, and the contiguity was
+  counted about the other gene. It is mirrored about its last gene now. The results of the
+  theory notes do not change (§230: the stacks of ±45° pairs have the same bending stiffness
+  either way; §231: the wall of the tank is unsymmetric).
+
 ## 1.5.0 (2026-12-24)
 
 ### Added

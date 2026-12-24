@@ -219,8 +219,8 @@ class LaminateDesign:
         if not plies:
             return None
         outer = [Layer(self.options[i].ply, a) for i, a in plies]
-        if self.rules.symmetric:
-            return Laminate(outer[::-1] + outer)  # from the bottom: the outer face last
+        if self.rules.symmetric:  # from the bottom: the outer face first, mirrored above
+            return Laminate(outer + outer[::-1])
         return Laminate(outer)
 
     # -- evaluation --------------------------------------------------------------------------
