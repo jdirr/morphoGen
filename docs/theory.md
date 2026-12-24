@@ -35552,10 +35552,12 @@ lies inside the outer polygon.
 ## 341. Stacking sequences by integer programming (`laminates.optimize`)
 
 The genetic algorithm of §230 finds good stacks and proves none of them. Haftka & Walsh
-(1992) wrote the buckling load of a stacking sequence as an integer linear program in
-binary variables of its plies, and Nagendra, Haftka & Gürdal (1992) added constraints on
-its strains. `milp_laminate` solves the designs of §230 so, to a proven optimum, by the
-branch and bound of HiGHS (scipy's `milp`; Huangfu & Hall 2018).
+(1992; its report, Haftka & Walsh 1991) wrote the buckling load of a stacking sequence as an
+integer linear program in binary variables of its plies, and Nagendra, Haftka & Gürdal
+(1992) added constraints on its strains. `milp_laminate` solves the designs of §230 so, to
+a proven optimum, by the branch and bound of HiGHS (scipy's `milp`; Huangfu & Hall 2018);
+the strains of Nagendra et al. are not among its constraints (see *Against the papers*
+below).
 
 **The stack as a path.** The empty genes drop out and the plies close up towards the outer
 face (§230), so the innermost ply of a symmetric stack lies on its mid-plane, and the height
@@ -35648,6 +35650,114 @@ the page of laminates (§3 there: carbon, glass and an inner foam, 12 slots, `τ
 the foam 400 of them), the lightest stack is two 0° carbon plies on each face of the foam,
 3.35 kg/m², proven in two programs.
 
+**Against the papers.** The values below are those of the report of Haftka & Walsh (1991,
+NASA TM-104033, also AIAA Paper 91-0970; the paper of 1992 bears its title) and of Nagendra
+et al. (1992). Both take a graphite-epoxy of `E1` = 18.5·10⁶ psi, `E2` = 1.89·10⁶ psi,
+`G12` = 0.93·10⁶ psi, `ν12` = 0.3 and plies of 0.005 in, and the tests keep their units
+(psi, in, lb/in; the load factor has none). The formulation is theirs but for two points,
+the ties and the strains:
+- *The variables.* Haftka & Walsh number the plies of the half stack from the mid-plane
+  outwards and give each four binaries, `o_i`, `n_i`, `f_i^p`, `f_i^m` (a 0°, 90°, 45° or
+  −45° ply; their Eqs. 11–12); Nagendra et al. give each stack of two plies (0₂, ±45°, 90₂)
+  three, `o_j`, `n_j`, `f_j` (their Eq. 12). With plies of one thickness, `x[u, j]` is the
+  binary of the ply `u + 1` at the angle `j`, and a stack of two plies is an allele of two
+  plies: the path lays one allele at each height it reaches, as their binaries of a ply sum
+  to one, and its free end leaves their outer plies empty, none inward of a full one (the
+  last row of Haftka & Walsh's Eq. 13).
+- *The buckling* is their Eq. 1, `D` the same through the integrals `V0`, `V1` and `V3`
+  (Haftka & Walsh, Eqs. 2–5 and 11; Nagendra et al., Eqs. 2–3); the largest load factor is
+  their Eq. 12, the fewest plies under a load factor of 1 their Eq. 13. They search the
+  half-waves up to `m_f` and `n_f`, not given; the program takes `m, n ≤ 8`, which holds
+  the critical mode of every stack of their panels (`a/b` = 2 and 4: the load factors of
+  the stacks they print do not change with 40 half-waves each way). Longer panels of 90°
+  plies need more: under `Nx` alone, the 64 modes overrate an all-90° stack of `a/b` = 5
+  by 1.4 %, of `a/b` = 6 by 11 %.
+- *The balance* is `Σ(f^p − f^m) = 0` there, `A16 = A26 = 0` here: the same for plies of
+  one material. *The contiguity*: Haftka & Walsh bound one window, `n4 + … + n8 ≤ 4` (the
+  second of their two Eqs. 14), on the one stack that broke the rule; Nagendra et al. every
+  window of three stacks, `n3 + n4 + n5 ≤ 2` (their Eq. 16), and the two stacks at the
+  mid-plane, `n1 + n2 ≤ 1` (Eq. 17). The
+  rows above are those of Nagendra et al. counted in plies, at every height and for every
+  kind; they imply the one window of Haftka & Walsh, whose optimum meets them all.
+- *The ties.* Haftka & Walsh take `0.001 λ` off the number of plies (their p. 3), so that
+  among the thinnest stacks the one of largest load factor wins; `milp_laminate` returns
+  one of the thinnest stacks, and theirs is a second program, the largest load factor at
+  that number of plies.
+- *The strains.* Nagendra et al. maximize the load factor of failure, `λc ≤ λ_mn` and
+  `λc ε_i ≤ ε_i^u / f` (their Eqs. 12–13): the strains of the plies at `λ = 1` (their
+  Eqs. 5–6, from `A11`, `A12`, `A22`), the limits `ε1^u` = 0.008, `ε2^u` = 0.029 and
+  `γ12^u` = 0.015, the safety factor `f` not given (1.5 by their Table 1, whose strains
+  along the 0° fibres stop at 0.00533 = 0.008/1.5). The product with `λc` is
+  linearized about the design before (`λ0`, their Eqs. 14–15), the strains by a Taylor
+  series in `A11`, `A12`, `A22` (Eqs. 9–11), and the programs repeated within move limits on
+  `A_ij` (Eq. 18). `milp_laminate` has neither strain limits (the strength of its load
+  cases is that of the failure criteria of the plies) nor an objective of failure, the
+  least of the buckling and the strength: open. The strains of a symmetric stack under
+  resultants depend only on its numbers of plies of each angle, so the exact optimum of
+  Nagendra et al. is the best composition, each taken once in the order of its strain
+  factor `λs` (the limits over the strains of the plies present, in their axes), the
+  largest buckling load `λb` of its stacks proven by a program whose shares fix the
+  composition, `λc = min(λb, λs)`, until no `λs` is above the best `λc` (in the tests, 23
+  to 55 programs, 0.5 to 1.3 s).
+- *Their numbers.* Haftka & Walsh print load factors with two decimals, which the stacks
+  they print bear within 0.01 (within 1.6·10⁻⁴ for the loads of 31 to 154 of their Figs. 2
+  to 4); Nagendra et al. print seven digits, which their stacks bear within 6·10⁻⁶
+  (16 120.55 against 16 120.46: the last digits are not reproduced, as by the constants or
+  the precision of their solver). One load factor of Haftka & Walsh's Fig. 5 and the
+  strains of four rows of Nagendra et al.'s Table 1 are not those of the stacks printed
+  (below).
+
+Haftka & Walsh, the plate of 20 × 10 in:
+- 16 plies of 0°, ±45° or 90°, `Nx` = 1 lb/in (their Fig. 2): the twelve stacks printed
+  for `Ny/Nx` from 0.125 to 2.45, from all ±45° (154.06) to all 90° (31.06), are optima of
+  the program (each in 0.01 to 0.2 s), unique but for the signs of the ±45° plies, which
+  Whitney's load factor does not see. Two patterns of angles tie at 0.24 and 0.5, where
+  their 90° plies lie at heights of equal sums of `k³ − (k−1)³` (7 + 91 = 37 + 61, so the
+  same `D`), and at 2.45, where the mode `(2, 1)` of `α = β` reads `D11 + D22` alone, the
+  innermost ply at 0° or 90° alike;
+- at `Ny/Nx` = 2 (Figs. 3 and 4): no more than four plies in a row, (90₄/45/90₂/−45)s
+  (36.59); `A11` at least half that of 16 plies at 0° (their first Eq. 14, linear in the
+  plies by their appendix), (90₄/0₄)s (33.77); both,
+  (90₃/0₂/90/0₂)s (31.36): the stacks printed. Unbalanced, the optimum has three ±45° and
+  five 90° plies a half and gains 0.00995 %, the paper's "less than one hundredth of one
+  percent";
+- the fewest plies under `Nx` = 30 lb/in and `Ny` from 0 to 75 lb/in (Fig. 5): 10, 10, 12,
+  12, 14, 14, 16 and 16 plies, as printed, and the stacks printed of largest load factor at
+  those numbers. The load factor printed for `Ny` = 45 lb/in, 1.02, is not that of the
+  stack printed, (90₃/45/90/−45/90)s, which bears 1.033 by their Eq. 1, but that of
+  (90₃/±45/90₂)s (1.021), another stack of 14 plies.
+
+Nagendra et al., 48 plies in stacks of two on 20 × 5 in, `Nx` = 1 lb/in, `Ny/Nx` = 0.125,
+0.25 and 0.5 (their Table 1 and Fig. 2); every optimum is that of an enumeration of the 3¹²
+stacks by their formulas (in the tests, implemented there on their own):
+- buckling alone: the stacks printed at 0.125 (([±45]₁₂)s, 16 120.55) and at 0.5 (9999.37,
+  one of several stacks of that load factor). At 0.25 the program finds
+  (±45₄/90₂/±45₂/90₂/±45/90₆)s, 13 444.19, 0.017 % above the stack printed: that one,
+  (±45₄/90₂/±45/90₂/±45₅)s, 13 441.90, is the optimum with no more than four plies in a row,
+  which the paper reports changed nothing at 0.125 and 0.25; the better stack has twelve
+  90° plies in a row across the mid-plane;
+- with the contiguity, at 0.5: the stack printed, (90₂/±45₃/90₂/±45/90₄/[±45/90₂]₂)s,
+  9999.15, unique. It exceeds the shear strain of the ±45° plies by 7.7 % (the paper's
+  "only 7 %"); every stack printed for the buckling alone exceeds the strain limits;
+- with the strains: the stacks printed at the three ratios, (±45₆/0₁₂)s (14 977.99),
+  (±45₂/90₂/±45₄/0₁₀)s (12 859.40) and (90₂/±45₂/90₂/±45/90₂/±45₆)s (9998.20), each
+  buckling before its strains reach their limits;
+- with the strains and the contiguity: at 0.5 the same stack. At 0.125 and 0.25 the optima,
+  13 518.66 and 12 678.78, are those of the strain along the 0° fibres, 0.034 % and
+  0.031 % above the stacks of the genetic algorithm that the paper calls the global optima
+  (13 514.13 and 12 674.84), 0.054 % and 0.45 % above those of its linearized programs
+  (13 511.33 and 12 622.44). The stacks of the genetic algorithm have the compositions of
+  the optima (five 0₂, six ±45° and one 90₂ stacks a half at 0.125; four, seven and one at
+  0.25, as the linearized program's), and buckle just below their strain limits; the
+  program finds stackings of the same plies that buckle above them.
+
+The strains of Table 1 are those of the stacks printed but in four rows: for the two stacks
+of the genetic algorithm, and in `ε22` of the strained stack at 0.25, they break their own
+relation `ε1 = ε2 = (εx + εy)/2` of the ±45° plies; those of the buckling alone at 0.25,
+0.01385 and −0.00223 along the axes, are those of seven ±45° and five 90₂ stacks a half,
+the composition of the better stack that the program finds, not of the stack printed (ten
+and two).
+
 **The genes of a symmetric stack.** Until this section, the laminate of a symmetric string
 of genes was mirrored about its first gene, the outer face at the core, while its rules (the
 outer angles, the positions, the contiguity mirrored about the last gene) read the genes
@@ -35667,7 +35777,20 @@ above, proven, no worse than the algorithm, their rules counted on the laminate 
 no better stack one swap of two genes or one other allele away; the refusals (plies of no
 common thickness where `D` counts, a buckling objective without compression, an unknown
 stiffness, a cost without costs) and a design without a stack, proven infeasible as the
-enumeration finds it; a symmetric stack's first gene on its faces.
+enumeration finds it; a symmetric stack's first gene on its faces. Against the papers: the
+twelve stacks of Haftka & Walsh's Fig. 2 among the optima, their load factors within 0.01
+of those printed, and the stack itself where the optimum is unique but for the signs of
+the ±45° plies; the three stacks of their Figs. 3 and 4 and the unbalanced optimum of
+their p. 4; the numbers of plies of their Fig. 5 and its stacks among those of largest load
+factor at those numbers, within 0.01 of the load factors printed but at `Ny` = 45 lb/in
+(1.033 for the 1.02 printed, which is 90₃/±45/90₂'s); the twelve stacks of Nagendra et
+al.'s Table 1 and Fig. 2 within 10⁻⁵ of their load factors (of the failure where the
+strains count), the ones of the buckling alone beyond the strain limits (by 7.7 % in shear
+at 0.5 with the contiguity); and their optima at the three ratios, of the buckling, with
+the contiguity, the strains and both, each that of the enumeration of the 3¹² stacks within
+10⁻⁹, the stack printed found (or one of its load factor) where the paper's optimum is
+one, passed by more than 10⁻⁴ where it is not (the buckling alone at 0.25, the strains and
+the contiguity at 0.125 and 0.25).
 
 ## 342. Binary designs by sequential integer linear programs: TOBS (`optimization.tobs`)
 
@@ -38829,6 +38952,9 @@ See [specification.md](specification.md#14-references). In addition:
   structures. *Struct. Multidiscip. Optim.* 54, 361–373.
 * Haftka, R. T., Walsh, J. L. (1992). Stacking-sequence optimization for buckling of
   laminated plates by integer programming. *AIAA J.* 30, 814–819.
+* Haftka, R. T., Walsh, J. L. (1991). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. NASA TM-104033, NASA Langley Research Center,
+  Hampton (AIAA Paper 91-0970).
 * Nagendra, S., Haftka, R. T., Gürdal, Z. (1992). Stacking sequence optimization of simply
   supported laminates with stability and strain constraints. *AIAA J.* 30, 2132–2137.
 * Picelli, R., Ranjbarzadeh, S., Sivapuram, R., Gioria, R. S., Silva, E. C. N. (2023).

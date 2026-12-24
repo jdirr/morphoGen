@@ -185,6 +185,20 @@ program, against the 1092 stacks of the enumeration.
   optimum of a buckling load and the tree of branch and bound grows quickly: 32 single
   plies of four angles take 4496 nodes, 64 plies in stacks of two (0₂, ±45°, 90₂) 17.
   `gap` and `time_limit` stop it sooner, the result then not proven.
+- **Against the papers.** The optima that Haftka & Walsh (1991, the report of their paper
+  of 1992) and Nagendra, Haftka & Gürdal (1992) print for their graphite-epoxy plates come
+  out of `milp_laminate`, in their units (psi, in, lb/in): the 16-ply stacks of largest
+  buckling load from `Ny/Nx` = 0.125 to 2.45, with the contiguity or a smallest `A11`, the
+  fewest plies under a buckling load, and the 48-ply stacks of two plies. Two of their
+  devices are not those of `milp_laminate`. Among the thinnest stacks, Haftka & Walsh keep
+  the one of largest buckling load: a second program gives it, `objective="buckling"` at
+  that number of plies. Nagendra et al. limit the strains of the plies (a maximum strain
+  criterion) and maximize the load of failure by buckling or by strain, which
+  `milp_laminate` does not: in the tests, each composition's strain limit is computed once
+  (the strains of a symmetric stack under resultants depend on its numbers of plies alone)
+  and the largest buckling load of its stacks proven by the program. The optima pass the
+  stacks that Nagendra et al. print where the strain limits and the contiguity meet, those
+  of their genetic algorithm too, by 0.03 % (theory notes, §341).
 
 ## 4. A hydrogen tank: the isotensoid vessel
 
@@ -430,7 +444,9 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
   the optimum of the enumeration, and its stack where it is unique; the strength checked on
   each optimum, at the first and the last ply failure, against the enumeration; objectives
   that are not linear; two designs too large to enumerate, proven above the genetic
-  algorithm, their rules counted on the laminate, and no better stack one swap away.
+  algorithm, their rules counted on the laminate, and no better stack one swap away; the
+  optima that Haftka & Walsh (1991) print (their Figs. 2 to 5) and Nagendra et al. (1992)
+  print (their Table 1), against the enumeration of the 3¹² stacks of the latter.
 - **Vessels:**
   - netting;
   - the dome: its height without an opening, `B(3/4, 1/2)/4`; Clairaut's relation;
@@ -475,6 +491,9 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
 * Gibson, L. J., Ashby, M. F. (1997). *Cellular Solids*, 2nd ed. Cambridge University Press.
 * Haftka, R. T., Walsh, J. L. (1992). Stacking-sequence optimization for buckling of
   laminated plates by integer programming. *AIAA J.* 30, 814–819.
+* Haftka, R. T., Walsh, J. L. (1991). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. NASA TM-104033, NASA Langley Research Center,
+  Hampton (AIAA Paper 91-0970).
 * Halpin, J. C., Kardos, J. L. (1978). Strength of discontinuous reinforced composites: I.
   Fiber reinforced composites. *Polym. Eng. Sci.* 18, 496–504.
 * Hashin, Z. (1980). Failure criteria for unidirectional fiber composites. *J. Appl. Mech.*

@@ -1,8 +1,9 @@
 """Laminates: plies of every kind, the classical lamination theory with its transverse shear,
 the failure criteria and the failure of plies one by one, panels, the genetic algorithm of
 stacking against the enumeration of every stack, the integer program of stacking against
-the enumeration and beyond it, filament-wound vessels and their isotensoid domes, and the
-model ``composite_laminate``."""
+the enumeration, beyond it and against the optima of Haftka & Walsh and of Nagendra, Haftka
+& Gürdal, filament-wound vessels and their isotensoid domes, and the model
+``composite_laminate``."""
 
 import itertools
 import math
@@ -564,6 +565,343 @@ def test_the_integer_program_refuses():
     assert not found.best.feasible and found.evaluations == 0
     every = enumerate_designs(LaminateDesign([pairs], 3, rules=Rules(min_plies=20)))
     assert not every.best.feasible
+
+
+# -- the published optima: Haftka & Walsh (1991), Nagendra, Haftka & Gürdal (1992) ----------
+
+#: The graphite-epoxy of both papers, in their units: psi and in, the resultants in lb/in (the
+#: load factor has none); they give no density, which no objective here needs
+GRAPHITE = Ply.orthotropic("graphite-epoxy", E1=18.5e6, E2=1.89e6, G12=0.93e6, nu12=0.3,
+                           thickness=0.005, density=0.0)  # fmt: skip
+
+
+def _stack(text):
+    """The angles of a published half stack from its outer face: ``45/-45_2/90`` (a subscript
+    repeats a ply; ``±45_k``: ``k`` pairs of a 45° and a -45° ply)."""
+    out = []
+    for token in text.split("/"):
+        angle, _, count = token.partition("_")
+        k = int(count or 1)
+        out += [45.0, -45.0] * k if angle == "±45" else [float(angle)] * k
+    return out
+
+
+def _genes(design, text):
+    """The genes of a published half stack in a design."""
+    angles, genes = _stack(text), []
+    while angles:
+        for g, (_, allele) in enumerate(design.alleles):
+            allele = allele if isinstance(allele, tuple) else (allele,)
+            if tuple(angles[: len(allele)]) == allele:
+                genes.append(g)
+                angles = angles[len(allele) :]
+                break
+        else:
+            raise ValueError(f"no allele lays {angles[:2]}")
+    return tuple(genes) + (-1,) * (design.slots - len(genes))
+
+
+def _haftka_walsh(ny, nx=1.0, objective="buckling", plies=16, stiffness=None, **rules):
+    """The plate of Haftka & Walsh (1991): 20 x 10 in, single plies of 0°, ±45° and 90°,
+    symmetric and balanced; 16 plies for the largest buckling load, at most 16 for the
+    fewest plies that do not buckle."""
+    rules = {"balanced": True, "max_contiguous": None, "max_plies": 16} | rules
+    if objective == "buckling":
+        rules["min_plies"] = rules["max_plies"] = plies
+    return LaminateDesign([Option(GRAPHITE, angles=(0.0, 45.0, -45.0, 90.0))], 8,
+                          [LoadCase(N=(-nx, -ny, 0.0))], objective=objective,
+                          panel=(20.0, 10.0),
+                          buckling_factor=None if objective == "buckling" else 1.0,
+                          stiffness=stiffness, rules=Rules(**rules))  # fmt: skip
+
+
+#: Haftka & Walsh (1991), Fig. 2: Nx = 1 lb/in, Ny (lb/in) -> the stack, its load factor
+HAFTKA_WALSH_FIGURE_2 = {
+    0.125: ("45/-45_2/45/-45/45_2/-45", 154.06),
+    0.15: ("45/-45_2/45/-45/90/45/90", 148.46),
+    0.2: ("45/-45_2/90/45_2/90/-45", 137.10),
+    0.24: ("45/-45/90/-45/45/-45/90/45", 129.28),
+    0.25: ("45/-45_2/90_2/45/90_2", 127.49),
+    0.5: ("45/90/-45/90_3/-45/45", 94.29),
+    1.0: ("90/45/90_4/-45/90", 61.99),
+    1.5: ("90_3/45/90_2/-45/90", 46.18),
+    2.0: ("90_5/45/-45/90", 36.84),
+    2.1: ("90_5/45/90/-45", 35.40),
+    2.4: ("90_6/-45/45", 31.64),
+    2.45: ("90_8", 31.06),
+}
+
+
+def test_the_integer_program_against_haftka_and_walsh_largest_loads():
+    """Haftka & Walsh (1991), Fig. 2: the 16-ply stacks of largest buckling load from Ny/Nx =
+    0.125 to 2.45. The program proves load factors within a unit of the last digit printed
+    (0.01), and each stack printed is one of the optima (its own load factor that of the
+    program); the angles of the two alike but for the signs of the ±45° plies, which
+    Whitney's load factor does not see, save at Ny/Nx = 0.24, 0.5 and 2.45, where two
+    patterns of angles share the optimum."""
+    for ny, (stack, printed) in HAFTKA_WALSH_FIGURE_2.items():
+        found = milp_laminate(_haftka_walsh(ny))
+        assert found.solver.status == "optimal" and found.best.feasible
+        lam = -found.best.objective
+        assert abs(lam - printed) <= 0.01, (ny, lam, printed)
+        design = _haftka_walsh(ny)
+        published = design.evaluate(_genes(design, stack))
+        assert published.feasible and -published.objective == pytest.approx(lam, rel=1e-9)
+        if ny not in (0.24, 0.5, 2.45):
+            assert [abs(x.angle) for x in found.best.laminate.layers] == [
+                abs(x.angle) for x in published.laminate.layers
+            ]
+
+
+def test_the_integer_program_against_haftka_and_walsh_rules_and_stiffness():
+    """Haftka & Walsh (1991), Figs. 3 and 4, at Ny/Nx = 2: no more than four plies of one
+    angle in a row, a stiffness A11 of at least half that of 16 plies at 0°, and both; the
+    stacks printed found (the signs of the ±45° plies aside), their load factors within 0.01
+    of those printed. Without the balance, three ±45° and five 90° plies a half, the load
+    factor gains less than 0.01 % (their p. 4)."""
+    a11 = 0.5 * 16 * GRAPHITE.thickness * GRAPHITE.Q()[0, 0]
+    cases = [
+        ({}, "90_5/45/-45/90", 36.84),
+        ({"max_contiguous": 4}, "90_4/45/90_2/-45", 36.59),
+        ({"stiffness": {"A11": a11}}, "90_4/0_4", 33.77),
+        ({"stiffness": {"A11": a11}, "max_contiguous": 4}, "90_3/0_2/90/0_2", 31.36),
+    ]
+    for rules, stack, printed in cases:
+        found = milp_laminate(_haftka_walsh(2.0, **rules))
+        assert found.solver.status == "optimal" and found.best.feasible
+        assert abs(-found.best.objective - printed) <= 0.01
+        angles = [abs(x.angle) for x in found.best.laminate.layers[:8]]
+        assert angles == [abs(a) for a in _stack(stack)]
+    balanced = -milp_laminate(_haftka_walsh(2.0)).best.objective
+    free = milp_laminate(_haftka_walsh(2.0, balanced=False))
+    angles = [abs(x.angle) for x in free.best.laminate.layers[:8]]
+    assert (angles.count(45.0), angles.count(90.0)) == (3, 5)
+    assert 0.0 < -free.best.objective / balanced - 1.0 < 1e-4
+
+
+#: Haftka & Walsh (1991), Fig. 5: Nx = 30 lb/in, Ny (lb/in) -> the stack, its load factor
+HAFTKA_WALSH_FIGURE_5 = {
+    0.0: ("45/-45_2/45/0", 1.41),
+    7.5: ("-45/45/90_3", 1.03),
+    15.0: ("-45/90_2/45/90/0", 1.32),
+    22.5: ("90/-45/90/45/90_2", 1.05),
+    30.0: ("90_2/45/90/-45_2/45", 1.39),
+    45.0: ("90_3/45/90/-45/90", 1.02),
+    60.0: ("90_5/45/-45/90", 1.22),
+    75.0: ("90_8", 1.02),
+}
+
+
+def test_the_integer_program_against_haftka_and_walsh_fewest_plies():
+    """Haftka & Walsh (1991), Fig. 5: the fewest plies that do not buckle under Nx = 30 lb/in
+    and Ny from 0 to 75 lb/in and, among them, the stack of largest load factor (the paper
+    takes 0.001 times the load factor off the number of plies; here a second program, the
+    largest load factor at that number of plies). The numbers of plies are those printed,
+    the stacks printed among the optima, their load factors within 0.01 of those printed but
+    at Ny = 45 lb/in: the stack printed bears 1.033, not 1.02 (1.021 is the load factor of
+    90₃/±45/90₂, another stack of 14 plies)."""
+    for ny, (stack, printed) in HAFTKA_WALSH_FIGURE_5.items():
+        thin = milp_laminate(_haftka_walsh(ny, 30.0, "thickness"))
+        assert thin.solver.status == "optimal" and thin.best.feasible
+        plies = len(thin.best.laminate)
+        assert plies == 2 * len(_stack(stack))
+        found = milp_laminate(_haftka_walsh(ny, 30.0, plies=plies))
+        assert found.solver.status == "optimal"
+        lam = -found.best.objective
+        design = _haftka_walsh(ny, 30.0, plies=plies)
+        assert -design.evaluate(_genes(design, stack)).objective == pytest.approx(lam, rel=1e-9)
+        if ny == 45.0:
+            assert round(lam, 3) == 1.033
+            other = design.evaluate(_genes(design, "90_3/45/-45/90_2"))
+            assert round(-other.objective, 3) == 1.021
+        else:
+            assert abs(lam - printed) <= 0.01, (ny, lam, printed)
+
+
+#: The strain limits of Nagendra et al. (1992) along the fibres, across them and in shear,
+#: over the safety factor 1.5 (which their strains of Table 1 imply: 0.00533 = 0.008 / 1.5)
+STRAIN_LIMITS = np.array([0.008, 0.029, 0.015]) / 1.5
+
+
+def _nagendra(ny, contiguity=False, counts=None):
+    """The plate of Nagendra, Haftka & Gürdal (1992): 20 x 5 in, 48 plies in stacks of two
+    (0₂, ±45°, 90₂), Nx = 1 lb/in; ``counts``: the numbers of 0₂, ±45° and 90₂ stacks a half
+    (their shares fixed)."""
+    share = None
+    if counts is not None:
+        plies = {0.0: 2 * counts[0], 45.0: counts[1], -45.0: counts[1], 90.0: 2 * counts[2]}
+        share = {a: (n - 0.5) / 24 for a, n in plies.items() if n}
+    return LaminateDesign([Option(GRAPHITE, angles=((0.0, 0.0), (45.0, -45.0), (90.0, 90.0)))],
+                          12, [LoadCase(N=(-1.0, -ny, 0.0))], objective="buckling",
+                          panel=(20.0, 5.0),
+                          rules=Rules(balanced=True, max_contiguous=4 if contiguity else None,
+                                      min_share=share, min_plies=48, max_plies=48))  # fmt: skip
+
+
+def _every_stack_of_two(ny):
+    """Every stack of Nagendra et al. (1992), 3^12, by their formulas implemented here on
+    their own (their Eqs. 1-8): Whitney's buckling load over m, n <= 12, the load factor at
+    which the strains of the plies present reach the limits, and whether no more than four
+    plies of one angle lie in a row (their Eqs. 16-17)."""
+    codes = np.indices((3,) * 12, dtype=np.int8).reshape(12, -1)  # 0₂, ±45°, 90₂ outwards
+    u, t = GRAPHITE.invariants(), GRAPHITE.thickness
+    k = np.arange(1, 25)
+    cubes = (k**3 - (k - 1) ** 3).reshape(12, 2).sum(1)
+    cos2, cos4 = np.array([1.0, 0.0, -1.0]), np.array([1.0, -1.0, 1.0])
+    v0 = 2 * t**3 / 3 * cubes.sum()
+    v1 = 2 * t**3 / 3 * sum(c * cos2[row] for c, row in zip(cubes, codes, strict=True))
+    v3 = 2 * t**3 / 3 * sum(c * cos4[row] for c, row in zip(cubes, codes, strict=True))
+    d11 = u["U1"] * v0 + u["U2"] * v1 + u["U3"] * v3
+    d22 = u["U1"] * v0 - u["U2"] * v1 + u["U3"] * v3
+    h = u["U4"] * v0 - u["U3"] * v3 + 2 * (u["U5"] * v0 - u["U3"] * v3)  # D12 + 2 D66
+    buckling = np.full(codes.shape[1], np.inf)
+    for m, n in itertools.product(range(1, 13), repeat=2):
+        x, y = (m / 20.0) ** 2, (n / 5.0) ** 2
+        buckling = np.minimum(buckling, math.pi**2 * (d11 * x * x + 2 * h * x * y + d22 * y * y)
+                              / (x + ny * y))  # fmt: skip
+    w0 = 4 * t * 12
+    w1, w3 = (4 * t * sum(c[row] for row in codes) for c in (cos2, cos4))
+    a11 = u["U1"] * w0 + u["U2"] * w1 + u["U3"] * w3
+    a22 = u["U1"] * w0 - u["U2"] * w1 + u["U3"] * w3
+    a12 = u["U4"] * w0 - u["U3"] * w3
+    det = a11 * a22 - a12**2
+    ex, ey = (a22 - a12 * ny) / det, (a11 * ny - a12) / det  # their Eq. 5, compression > 0
+    e1, e2, g12 = STRAIN_LIMITS
+    present = [(codes == kind).any(0) for kind in range(3)]
+    with np.errstate(divide="ignore"):
+        caps = [np.minimum(e1 / abs(ex), e2 / abs(ey)),  # 0° plies (their Eq. 6)
+                np.minimum(2 * min(e1, e2) / abs(ex + ey), g12 / abs(ey - ex)),  # ±45°
+                np.minimum(e1 / abs(ey), e2 / abs(ex))]  # 90° plies  # fmt: skip
+    strain = np.min([np.where(p, c, np.inf) for p, c in zip(present, caps, strict=True)], axis=0)
+    runs = np.zeros(codes.shape[1], dtype=bool)
+    for kind in (0, 2):
+        s = codes == kind
+        runs |= (s[:-2] & s[1:-1] & s[2:]).any(0) | (s[0] & s[1])
+    return buckling, strain, ~runs
+
+
+def _strain_factor(laminate, ny):
+    """The load factor at which the strains of the plies, in their axes, reach the limits."""
+    strains = np.abs(laminate.response(N=(-1.0, -ny, 0.0)).ply_strain).reshape(-1, 3)
+    with np.errstate(divide="ignore"):
+        return float(np.min(STRAIN_LIMITS / strains))
+
+
+def _failure_load(ny, contiguity):
+    """The largest failure load (by buckling or by the strain limits) of Nagendra et al.:
+    the strains of a symmetric stack under resultants depend only on its numbers of plies,
+    so each composition's strain factor is computed once, and the program proves the
+    largest buckling load of its stacks; the compositions in the order of their strain
+    factors, until none can do better. The load factor, the stack, the programs solved."""
+    ranked = []
+    for zeros in range(13):
+        for pairs in range(13 - zeros):
+            counts = (zeros, pairs, 12 - zeros - pairs)
+            genes = (0,) * zeros + (1,) * pairs + (2,) * counts[2]
+            lam = _nagendra(ny).evaluate(genes).laminate
+            ranked.append((_strain_factor(lam, ny), counts))
+    best, stack, programs = -math.inf, None, 0
+    for strain, counts in sorted(ranked, reverse=True):
+        if strain <= best:
+            break
+        found = milp_laminate(_nagendra(ny, contiguity, counts))
+        programs += 1
+        if found.best.feasible and min(-found.best.objective, strain) > best:
+            best, stack = min(-found.best.objective, strain), found.best
+    return best, stack, programs
+
+
+#: Nagendra et al. (1992), Table 1 and Fig. 2: Ny (lb/in), the stack printed, its load factor
+#: (of the failure under the strain limits, S), the constraints and how it was found
+NAGENDRA = [
+    (0.125, "±45_12", 16120.46, "B: branch and bound"),
+    (0.125, "±45_6/0_12", 14977.92, "BS: linearized"),
+    (0.125, "±45_3/0_2/±45/0_4/±45/0_4/±45/0_2", 13511.33, "BSC: linearized"),
+    (0.125, "90_2/±45_2/0_2/±45/0_2/±45/0_2/±45/0_2/±45/0_2", 13514.13, "BSC: genetic"),
+    (0.25, "±45_4/90_2/±45/90_2/±45_5", 13441.85, "B: branch and bound"),
+    (0.25, "±45_2/90_2/±45_4/0_10", 12859.37, "BS: linearized"),
+    (0.25, "±45_2/90_2/±45_3/0_4/±45/0_2/±45/0_2", 12622.44, "BSC: linearized"),
+    (0.25, "90_2/±45_5/0_2/±45/0_4/±45/0_2", 12674.84, "BSC: genetic"),
+    (0.5, "90_2/±45_3/90_2/±45/90_4/±45/90_2/±45/90_2", 9999.13, "BC: branch and bound"),
+    (0.5, "90_2/±45_4/90_12/±45", 9999.34, "B: branch and bound"),
+    (0.5, "±45_2/90_6/±45_2/90_2/±45/90_2/±45/90_2", 9999.13, "B: Fig. 2b"),
+    (0.5, "90_2/±45_2/90_2/±45/90_2/±45_6", 9998.18, "BSC: linearized and genetic"),
+]
+
+
+def test_the_stacks_of_nagendra_haftka_and_gurdal():
+    """The stacks that Nagendra et al. (1992) print: their load factors, of the buckling or,
+    under the strain limits (S), of the failure (the buckling, or the strains where these
+    come first), within 1e-5 of those printed (with seven digits: the last ones are not
+    reproduced, as by the constants or the precision of the solver of the paper). The stacks
+    for the buckling alone exceed the strain limits, by 7.7 % in shear with the contiguity at
+    Ny/Nx = 0.5 (the paper's 7 %)."""
+    for ny, stack, printed, how in NAGENDRA:
+        design = _nagendra(ny)
+        e = design.evaluate(_genes(design, stack))
+        assert e.feasible and len(e.laminate) == 48
+        strain = _strain_factor(e.laminate, ny)
+        strained = "S" in how.split(":")[0]
+        lam = min(-e.objective, strain) if strained else -e.objective
+        assert lam == pytest.approx(printed, rel=1e-5), (stack, lam, printed)
+        assert strained or strain < lam
+        if how == "BC: branch and bound":
+            assert lam / strain == pytest.approx(1.077, abs=5e-4)
+
+
+#: The optima against Nagendra et al. (1992), Table 1: Ny (lb/in) and the constraints (B
+#: buckling, C contiguity, S strains) -> "=" the stack printed, "~" another stack of its load
+#: factor, ">" a better stack; the stack printed (the best one) and its load factor
+NAGENDRA_OPTIMA = {
+    (0.125, "B"): ("=", "±45_12", 16120.46),
+    (0.125, "BC"): ("=", "±45_12", 16120.46),  # the contiguity changes nothing (their p. 2136)
+    (0.125, "BS"): ("=", "±45_6/0_12", 14977.92),
+    (0.125, "BSC"): (">", "90_2/±45_2/0_2/±45/0_2/±45/0_2/±45/0_2/±45/0_2", 13514.13),
+    (0.25, "B"): (">", "±45_4/90_2/±45/90_2/±45_5", 13441.85),
+    (0.25, "BC"): ("=", "±45_4/90_2/±45/90_2/±45_5", 13441.85),
+    (0.25, "BS"): ("=", "±45_2/90_2/±45_4/0_10", 12859.37),
+    (0.25, "BSC"): (">", "90_2/±45_5/0_2/±45/0_4/±45/0_2", 12674.84),
+    (0.5, "B"): ("~", "90_2/±45_4/90_12/±45", 9999.34),
+    (0.5, "BC"): ("=", "90_2/±45_3/90_2/±45/90_4/±45/90_2/±45/90_2", 9999.13),
+    (0.5, "BS"): ("=", "90_2/±45_2/90_2/±45/90_2/±45_6", 9998.18),
+    (0.5, "BSC"): ("=", "90_2/±45_2/90_2/±45/90_2/±45_6", 9998.18),
+}
+
+
+@pytest.mark.parametrize("ny", [0.125, 0.25, 0.5])
+def test_the_integer_program_against_nagendra_haftka_and_gurdal(ny):
+    """Nagendra et al. (1992), Table 1: the largest buckling load of 48 plies in stacks of two
+    on 20 x 5 in, with no more than four plies of one angle in a row and without, and the
+    largest failure load under the strain limits too (the strains of each composition once,
+    the buckling of its stacks proven by the program); every optimum that of the enumeration
+    of the 3^12 stacks. The stacks printed are found, or another of their load factor, but
+    at Ny = 0.25 lb/in, where the stack printed for the buckling alone is the optimum with
+    the contiguity, 0.017 % below that without it; and with the strains and the contiguity,
+    where the optima pass the stacks printed, of the linearized programs and of the genetic
+    algorithm, at Ny = 0.125 and 0.25 lb/in."""
+    buckling, strain, few = _every_stack_of_two(ny)
+    for kind in ("B", "BC", "BS", "BSC"):
+        allowed = few if "C" in kind else np.ones_like(few)
+        if "S" in kind:
+            lam, stack, _ = _failure_load(ny, "C" in kind)
+            enumerated = np.where(allowed, np.minimum(buckling, strain), 0.0).max()
+        else:
+            found = milp_laminate(_nagendra(ny, "C" in kind))
+            assert found.solver.status == "optimal"
+            lam, stack = -found.best.objective, found.best
+            enumerated = np.where(allowed, buckling, 0.0).max()
+        assert lam == pytest.approx(enumerated, rel=1e-9), kind
+        how, text, printed = NAGENDRA_OPTIMA[(ny, kind)]
+        if how == ">":
+            assert lam > printed * (1 + 1e-4), kind
+            continue
+        assert lam == pytest.approx(printed, rel=1e-5), kind
+        design = _nagendra(ny)
+        published = design.evaluate(_genes(design, text))
+        if how == "=":
+            assert design.plies(stack.genes) == design.plies(published.genes), kind
+        else:
+            assert -published.objective == pytest.approx(lam, rel=1e-9), kind
 
 
 def test_netting_of_a_cylinder():
