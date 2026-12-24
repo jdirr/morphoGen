@@ -1460,8 +1460,9 @@ def simulate_point(
     viscous point, down to its equilibrium (a brittle point that opens at once). A stress
     that no strain gives (beyond the yield of a perfectly plastic material, or the
     saturation of its hardening) ends the path with a :class:`RuntimeError`, which says
-    when; so does, in finite strains, a component solved for that reaches 1000, or a
-    stretch solved for that falls to 1/1000."""
+    when; so do, in finite strains, a component solved for that reaches 1000, a stretch
+    solved for that falls to 1/1000, and a prescribed shear whose round-off comes to a tenth
+    of the nominal stresses (some hundreds, in a metal that yields at 1e-4 of its modulus)."""
     if tangent not in TANGENTS:
         raise ValueError(f"tangent: one of {TANGENTS}, got {tangent!r}")
     path = LoadingPath.from_spec(path)
@@ -1519,7 +1520,7 @@ def simulate_point(
     steps = _Steps(path, max_cuts)
     history = None  # (segment, dt, increment of the unknowns) of the last converged step
     flows = 0  # attempts of a step by the flow of a viscous point, after its divisions
-    bounds = f" (the stretches come to {_LARGEST_STRETCH:g} or 1/{_LARGEST_STRETCH:g})"
+    lost = 0.0  # the round-off of the strain prescribed, over the stresses of the last solution
 
     def farthest(e):
         """The largest of the components solved for of a strain, and of the inverses of the
@@ -1577,7 +1578,8 @@ def simulate_point(
                 break
             # that of a strain which is prescribed has to be borne: a metal sheared by hundreds in
             # finite strains, whose nominal stresses are far smaller than its own
-            borne = min(_ROUND_OFF * stiff * given, _BORNE * scale)
+            shed = _ROUND_OFF * stiff * given
+            borne = min(shed, _BORNE * scale)
             if np.all(np.abs(r) <= max(tol * scale, min(floor, known), borne) + 1e-300):
                 ok = True
                 break
@@ -1610,16 +1612,20 @@ def simulate_point(
                 steps.level = flows * max_cuts // 2
                 flows += 1
             else:
-                steps.level = max_cuts  # (nothing is left to try)
-                near = finite and farthest(strain) > 0.1 * _LARGEST_STRETCH  # its last solution
-                steps.reject(bounds if near else "")
+                steps.level, why = max_cuts, ""  # (nothing is left to try)
+                if finite and farthest(strain) > 0.9 * _LARGEST_STRETCH:
+                    why = f" (the stretches come to {_LARGEST_STRETCH:g} or 1/{_LARGEST_STRETCH:g})"
+                elif lost > 1e-3:
+                    far = np.abs(strain[controls]).max()
+                    why = f" (the round-off of a strain of {far:.3g} is {lost:.1%} of the stresses)"
+                steps.reject(why)
             continue
         iterations.append(its)
         steps.accept(t_new)
         step = e[unknown] - strain[unknown]
         jump = flows > 0 and np.abs(step).max(initial=0.0) > reached  # (not extrapolated)
         history = None if jump else (seg, dt, step)
-        flows = 0
+        flows, lost = 0, shed / max(scale, 1e-300)
         strain, reached = e, max(reached, float(np.abs(e).max()))
         old, new = new, old
         if crystal is not None and crystal.by_grain:  # the lattice that its twins turn
