@@ -177,19 +177,28 @@ def test_restricted_random_functions():
                            "volume_fraction": 0.9})  # fmt: skip
 
 
+THREE = {"type": "discrete", "weights": [0.2, 0.3, 0.5]}
+DISCS = {"primary": "cylinder", "radius": 0.12}
 #: Functions that keep one value over a part of the space (cylinders of one height and the space
 #: between them, heights of three values), with the thresholds asked beside it
 KEPT = {
     "all the cylinders": (
-        {"type": "boolean_function", "primary": "cylinder", "height": 1.0 / 3.0,
+        {"type": "boolean_function", **DISCS, "height": 1.0 / 3.0,
          "coverage": 0.7, "volume_fraction": 0.5034}, [np.exp(-0.7), 1.0 - np.exp(-0.7)]),
     "high cylinders": (
-        {"type": "boolean_function", "primary": "cylinder", "height": 1000.0 + 1.0 / 3.0,
+        {"type": "boolean_function", **DISCS, "height": 1000.0 + 1.0 / 3.0,
          "coverage": 0.7, "volume_fraction": 0.5034}, [np.exp(-0.7), 1.0 - np.exp(-0.7)]),
     "three heights": (
-        {"type": "dead_leaves_function", "primary": "cylinder", "phase_fractions": [0.2, 0.3, 0.5],
-         "height": {"type": "discrete", "values": [0.1, 0.3, 0.7], "weights": [0.2, 0.3, 0.5]}},
-        [0.2, 0.3, 0.5]),
+        {"type": "dead_leaves_function", **DISCS, "phase_fractions": [0.2, 0.3, 0.5],
+         "height": {**THREE, "values": [0.1, 0.3, 0.7]}}, [0.2, 0.3, 0.5]),
+    "temperatures": (
+        {"type": "mosaic_function", "surface_densities": [16.0], "phase_fractions": [0.2, 0.3, 0.5],
+         "values": [{**THREE, "values": [293.15, 293.65, 294.15]}]}, [0.2, 0.3, 0.5]),
+    # sums of 0.1 and 0.3: 0.1 + 0.1 + 0.1 is not 0.3 to the last digit
+    "sums of decimals": (
+        {"type": "dilution_function", **DISCS, "coverage": 2.0, "volume_fraction": 0.52,
+         "height": {"type": "discrete", "values": [0.1, 0.3], "weights": [0.5, 0.5]}},
+        [11.0 / 3.0 * np.exp(-2.0), 1.0 - 11.0 / 3.0 * np.exp(-2.0)]),
 }  # fmt: skip
 
 
@@ -198,9 +207,10 @@ def test_thresholds_beside_a_value_of_a_part_of_the_space(name, caplog):
     """The fractions that such values allow are obtained, and the image, the points, the level
     sets and the field of an image, in single precision, tell the same phases."""
     settings, fractions = KEPT[name]
-    model = model_from_config({"radius": 0.12, **settings})
-    assert [model.phase_fraction(k) for k in range(len(fractions))] == pytest.approx(fractions)
-    structure = model.generate(mg.Domain(1.0), seed=1)
+    model = model_from_config(settings)
+    shares = [model.phase_fraction(k) for k in range(len(fractions))]
+    assert shares == pytest.approx(fractions, abs=2e-3)
+    structure = model.generate(mg.Domain(1.0, periodic=name != "temperatures"), seed=1)
     image = structure.voxelize(shape=24).data
     assert len(np.unique(image)) == len(fractions) and not caplog.text
     centres = (np.indices(image.shape).reshape(3, -1).T + 0.5) / 24

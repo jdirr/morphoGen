@@ -125,8 +125,8 @@ def _level_of(distribution, q: float, lo: float, hi: float) -> float:
     """The level ``t`` of a law within ``[lo, hi]`` with ``P(Z <= t) = q``. ``hi`` may be far above
     nearly all the values, as the largest height of a law with a long tail: the level is found to
     its own precision. Where an atom of the law holds ``q``, the level is beside it
-    (:func:`_above_value`), as far from it as the law lets, up to 1e-7 of the range: the images of
-    the values are in single precision."""
+    (:func:`_above_value`), well within the values that the function does not take, where there are
+    some: the images of its values are in single precision."""
     span = (hi - lo) or abs(hi) or 1.0
     a, b = lo - 1e-9 * span, hi + 1e-9 * span
     law = lambda z: float(distribution(z))  # noqa: E731
@@ -141,18 +141,20 @@ def _level_of(distribution, q: float, lo: float, hi: float) -> float:
     if above - below <= 1e-9:
         return float(t)
     up = _above_value(q, below, above, t if abs(t) > 1e-12 * span else 0.0)
-    far, side, there = 1e-7 * span, 1.0 if up else -1.0, above if up else below
+    far, side, there = span, 1.0 if up else -1.0, above if up else below
     while far > eps and abs(law(t + side * far) - there) > 1e-9:
-        far *= 0.1
-    return float(t + side * max(far, eps))
+        far *= 0.25
+    return float(t + side * max(0.5 * far, eps))
 
 
 def _level_of_draws(draws: np.ndarray, q: float) -> float:
     """The level of :func:`_level_of` for a law known by its sorted ``draws``: midway between two of
-    them that differ."""
+    them that differ, not by the rounding of their sums (0.1 + 0.2 and 0.3) alone."""
     n = len(draws)
     value = draws[int(np.clip(round(q * n), 1, n - 1)) - 1]
-    below, above = (int(np.searchsorted(draws, value, side)) for side in ("left", "right"))
+    same = 1e-12 * max(abs(draws[0]), abs(draws[-1]))
+    below = int(np.searchsorted(draws, value - same, "left"))
+    above = int(np.searchsorted(draws, value + same, "right"))
     k = above if _above_value(q, below / n, above / n, float(value)) else below
     lower = draws[k - 1] if k > 0 else draws[0] - 1.0
     return float(0.5 * (lower + (draws[k] if k < n else lower + 1.0)))
