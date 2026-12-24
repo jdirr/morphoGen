@@ -167,6 +167,33 @@ def test_the_surface_at_a_level_that_is_not_zero(level, step, kind):
     assert np.all(np.unique(edges, axis=0, return_counts=True)[1] % 2 == 0)
 
 
+@pytest.mark.parametrize("base, step", [(2048.0, 2.0), (10000.0, 8.0), (512.0, 0.5)])
+def test_a_level_between_two_values_of_an_image_in_half_precision(base, step):
+    """2129 between 2128 and 2130, the nearest values of the type: the surface stays between."""
+    pytest.importorskip("skimage")
+    x = (np.indices((24,) * 3) + 0.5) / 24 - 0.5
+    steps = np.round(20.0 * (np.sqrt((x**2).sum(axis=0)) - 0.3))
+    values = (base + step * (40 + steps)).astype(np.float16)
+    for part in (0.25, 0.5, 0.75):
+        ours = surface_mesh(VoxelImage(values, spacing=1 / 24, name="grey"),
+                            level=base + step * (40 + part))  # fmt: skip
+        whole = surface_mesh(VoxelImage(steps - part, spacing=1 / 24, name="grey"))
+        np.testing.assert_allclose(ours.vertices, whole.vertices, atol=1e-6)
+        assert np.array_equal(ours.faces, whole.faces)
+
+
+def test_values_missing_away_from_a_surface_do_not_hide_it():
+    pytest.importorskip("skimage")
+    x = (np.indices((24,) * 3) + 0.5) / 24 - 0.5
+    distance = np.sqrt((x**2).sum(axis=0))
+    ball = distance - 0.3
+    for closed in (True, False):
+        whole = surface_mesh(VoxelImage(ball, spacing=1 / 24, name="grey"), closed=closed)
+        masked = VoxelImage(np.where(distance < 0.1, np.nan, ball), spacing=1 / 24, name="grey")
+        ours = surface_mesh(masked, closed=closed)
+        np.testing.assert_array_equal(ours.vertices, whole.vertices)
+
+
 def test_a_steep_place_does_not_hold_the_other_nodes_of_a_surface():
     """The nodes brought onto a surface by the slope of its function there."""
 

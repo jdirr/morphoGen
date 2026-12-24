@@ -7,5 +7,5 @@ upright walls instead of bevelled ones. For lengths below about 1e-3 units (a pa
 in metres), some of the caps stayed half a voxel inside the box: the volume of spheres in a box of
 6 µm was 3 % too small, in a box of 6 nm 6 %, and the particles were smaller too. The surface of a
 field at a level other than zero, `surface_mesh(image, level=300.0)`, is that of the field less the
-level, both as the type of the image holds them: its volume was 12 % smaller for a temperature known
-to 0.01 K.
+level, whatever the precision in which the image holds its values: its volume was 12 % smaller for a
+temperature known to 0.01 K.
