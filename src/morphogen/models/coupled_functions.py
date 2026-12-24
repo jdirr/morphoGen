@@ -50,9 +50,9 @@ from morphogen.models.random_functions import (
     BooleanFunction,
     _level_of,
     _quadrature,
+    _share_above,
     measure,
     profile_values,
-    section_fraction,
 )
 from morphogen.seeding import SeedLike, make_rng
 
@@ -273,14 +273,8 @@ class CoupledAlternateFunction(Model):
     def _shares(self, level, strict: bool) -> np.ndarray:
         """``E[m(R r(level / H))] / E[m(R)]``: the mean share of a support where ``H f``
         exceeds ``level`` (``>``; ``>=`` unless ``strict``)."""
-        level = np.asarray(level, dtype=float)
-        r, wr = _quadrature(self.radius, 48)
-        h, wh = _quadrature(self.height, 48)
-        s = section_fraction(self.primary, self._profile_exponent(), level[..., None] / h, strict)
-        shape = (-1,) + (1,) * s.ndim
-        m = measure("points", r.reshape(shape) * s[None])
-        k = np.sum(np.sum(wr.reshape(shape) * m, axis=0) * wh, axis=-1)
-        return k / float(np.sum(wr * measure("points", r)))
+        return _share_above(self.primary, self._profile_exponent(), self.radius, self.height,
+                            level, strict)  # fmt: skip
 
     def rates(self, z) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """``(a_1, a_2, b_1, b_2)`` at the level ``z``: the mean numbers of germs over a point

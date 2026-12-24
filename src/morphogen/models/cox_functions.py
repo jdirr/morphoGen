@@ -221,7 +221,8 @@ def _cox_thresholds(model: CoxFunction) -> np.ndarray:
     lo, hi = f._range()
     if isinstance(f, DilutionFunction):
         hi = float(np.max(f._sample()))
-    return np.array([_level_of(model.distribution, float(q), lo, hi) for q in _cums(f)])
+    levels = [_level_of(model.distribution, float(q), lo, hi) for q in _cums(f)]
+    return np.maximum.accumulate(levels)
 
 
 # -- the hierarchical Boolean random function -------------------------------------------------

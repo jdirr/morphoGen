@@ -53,7 +53,7 @@ from morphogen.kernels import hyperplanes as _kernels
 from morphogen.kernels.hyperplanes import splitmix64
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.poisson_mosaic import Hyperplanes
-from morphogen.models.random_functions import _level_of
+from morphogen.models.random_functions import _level_of, _level_of_draws
 from morphogen.seeding import SeedLike, make_rng
 
 #: Entries of the table of the quantiles of a law of values (sorted draws).
@@ -401,8 +401,7 @@ class MosaicFunction(Model):
 
     def _quantile(self, q: float) -> float:
         if self.n_terms > 1:
-            draws = _sum_draws(self)
-            return float(draws[min(int(q * len(draws)), len(draws) - 1)])
+            return _level_of_draws(_sum_draws(self), q)
         law = self.laws()[0]
         sample = law.sample(np.random.default_rng(7), 200000)
         return _level_of(law.cdf, q, float(np.min(sample)), float(np.max(sample)))
@@ -414,7 +413,7 @@ class MosaicFunction(Model):
         if self.volume_fraction is not None:
             return np.array([self._quantile(1.0 - self.volume_fraction)])
         cums = np.cumsum(self.phase_fractions)[:-1]
-        return np.array([self._quantile(float(c)) for c in cums])
+        return np.maximum.accumulate([self._quantile(float(c)) for c in cums])
 
     def phase_fraction(self, phase: int) -> float:
         t = np.nextafter(self.field_thresholds(), np.inf)  # P(Z <= t), the value t included

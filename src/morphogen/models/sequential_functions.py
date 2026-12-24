@@ -58,9 +58,7 @@ from morphogen.models.random_functions import (
     BooleanFunction,
     RandomFunction,
     _level_of,
-    _quadrature,
-    measure,
-    section_fraction,
+    _share_above,
 )
 from morphogen.models.sequential import SequentialCoxBoolean, _candidates, _window
 from morphogen.seeding import SeedLike, make_rng
@@ -150,18 +148,11 @@ class SequentialCoxFunction(Model):
     def shares(self, z) -> np.ndarray:
         """``κ_i(z) = E[m(A_{Z_i'}(z))] / E[V_i]``: the share of the volume of a grain of each
         kind where its function is above ``z`` (rows: the kinds)."""
-        z = np.asarray(z, dtype=float)
-        pe = self._profile().profile_exponent
-        out = []
-        for law, height in zip(self.grains.laws(), self.heights, strict=True):
-            r, wr = _quadrature(law, 48)
-            h, wh = _quadrature(height, 48)
-            s = section_fraction(self.primary, pe, z[..., None] / h, False)  # z.shape + (n_h,)
-            shape = (-1,) + (1,) * s.ndim
-            m = measure("points", r.reshape(shape) * s[None])  # (n_r,) + z.shape + (n_h,)
-            k = np.sum(np.sum(wr.reshape(shape) * m, axis=0) * wh, axis=-1)
-            out.append(k / float(np.sum(wr * measure("points", r))))
-        return np.array(out)
+        exponent = self._profile().profile_exponent
+        return np.array([
+            _share_above(self.primary, exponent, radius, height, z, False)
+            for radius, height in zip(self.grains.laws(), self.heights, strict=True)
+        ])  # fmt: skip
 
     def distribution(self, z, order: str | None = None) -> np.ndarray:
         """``F(z) = P(Z(x) < z) = exp(-c_1 κ_1(z) J_1 - c_2 κ_2(z) J_2)`` ((12.32), first
@@ -178,14 +169,12 @@ class SequentialCoxFunction(Model):
     def field_thresholds(self) -> np.ndarray:
         if self.thresholds is not None:
             return np.asarray(self.thresholds, dtype=float)
-        target, upper = 1.0 - float(self.volume_fraction), self._upper()
-        least, most = self.distribution(np.array([np.finfo(float).tiny, (1.0 - 1e-9) * upper]))
-        if least >= target:  # the matrix out of the grains holds more than the fraction
-            raise ValueError("volume_fraction: larger than the share of space under the grains")
-        if most <= target:
-            raise ValueError("volume_fraction: smaller than the share of the highest level, "
-                             f"{1.0 - most:.3g}, the same for all these functions")  # fmt: skip
-        return np.array([_level_of(self.distribution, target, 0.0, upper)])
+        asked = float(self.volume_fraction)
+        covered = 1.0 - float(self.distribution(np.finfo(float).tiny))
+        if asked > covered + 2e-3:
+            raise ValueError(f"volume_fraction: {asked:.4g}, larger than the share of space under "
+                             f"the grains, {covered:.4g}")  # fmt: skip
+        return np.array([_level_of(self.distribution, 1.0 - asked, 0.0, self._upper())])
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> RandomFunction:
         self._check_domain(domain)

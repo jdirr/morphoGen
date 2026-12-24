@@ -8,6 +8,7 @@ import pytest
 from scipy import stats
 
 import morphogen as mg
+from morphogen.distributions import distribution_from_config
 from morphogen.models import model_from_config, random_functions
 
 U = {"type": "uniform", "low": 0.6, "high": 1.4}
@@ -210,8 +211,105 @@ def test_thresholds_beside_a_value_of_a_part_of_the_space(name, caplog):
         assert np.array_equal(structure.phase_level_set(k, shape=24).data < 0.0, image == k)
 
 
+def test_levels_of_random_laws_of_a_few_values():
+    """Against the list of the shares that a level can leave below it: the nearest one, but for a
+    level with nothing on one side, where the next one has some on both."""
+    rng = np.random.default_rng(3)
+    for _ in range(300):
+        n = rng.integers(1, 6)
+        values = np.sort(rng.normal(size=n)) * 10.0 ** rng.integers(-6, 7)
+        weights = rng.dirichlet(np.ones(n))
+        shares = np.append(0.0, np.cumsum(weights))
+        q = rng.random()
+        k = int(np.clip(np.searchsorted(shares, q), 1, n))
+        pair = shares[k - 1 : k + 1]
+        if n > 1 and k in (1, n):  # (nothing is below the lowest value, nor above the highest)
+            expected = pair[1] if k == 1 else pair[0]
+        else:
+            expected = pair[np.argmin(np.abs(pair - q))]
+        law = lambda z, v=values, w=weights: np.sum(w[v <= z])  # noqa: E731
+        level = random_functions._level_of(law, q, values[0], values[-1])
+        assert law(level) == pytest.approx(expected, abs=1e-12)
+        draws = np.repeat(values, np.diff(np.round(shares * 100_000)).astype(int))
+        level = random_functions._level_of_draws(draws, q)
+        assert np.mean(draws <= level) == pytest.approx(expected, abs=2e-5)
+
+
+TOKENS = {"radius": 1.0, "height": 1.0, "primary": "cylinder"}
+AGGREGATES = {"type": "boolean_spheres", "radius": 5.0, "volume_fraction": 0.5}
+#: Functions of cylinders of one height, for a mean number ``c`` of them over a point
+COVERING = {
+    "boolean": lambda c, f: {"type": "boolean_function", **TOKENS, "coverage": c, **f},
+    "dead leaves": lambda c, f: {"type": "dead_leaves_function", **TOKENS, "coverage": c, **f},
+    "dilution": lambda c, f: {"type": "dilution_function", **TOKENS, "coverage": c, **f},
+    "hierarchical": lambda c, f: {"type": "hierarchical_function", **TOKENS, **f,
+                                  "intensity": 0.24 * c, "cell_intensity": 0.01},
+    "cox boolean": lambda c, f: {"type": "cox_function", "aggregates": AGGREGATES,
+                                 "function": COVERING["boolean"](c, f), "outside_ratio": 0.2},
+    "cox dilution": lambda c, f: {"type": "cox_function", "aggregates": AGGREGATES,
+                                  "function": COVERING["dilution"](c, f), "outside_ratio": 0.2},
+    "coupled": lambda c, f: {"type": "coupled_alternate", **TOKENS, "coverage": 2.0 * c, **f},
+    "sequential": lambda c, f: {
+        "type": "sequential_cox_function", "heights": [1.0, 1.0], "primary": "cylinder", **f,
+        "grains": {"type": "sequential_cox_boolean", "radius_1": 0.6, "radius_2": 1.0,
+                   "coverage_1": 0.6 * c, "coverage_2": 0.3 * c}},
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("name", COVERING)
+def test_the_space_that_the_functions_cover_is_the_fraction_asked(name, caplog):
+    """Written with four digits, above or below the share, which draws of the law know to 5e-4."""
+
+    def above(settings):
+        model = model_from_config(settings)
+        t = float(model.field_thresholds()[0])
+        return 1.0 - float(model.distribution(t)) if name != "coupled" else model.exceedance(t)
+
+    for coverage in (0.4, 0.8, 0.9, 1.3, 2.0, 2.4):
+        covered = float(above(COVERING[name](coverage, {"thresholds": [0.5]})))
+        exact = covered if "dilution" not in name else {
+            "dilution": lambda c: -np.expm1(-c),
+            "cox dilution": lambda c: -0.5 * np.expm1(-c) - 0.5 * np.expm1(-0.2 * c),
+        }[name](coverage)  # fmt: skip
+        asked = round(float(exact), 4)
+        got = above(COVERING[name](coverage, {"volume_fraction": asked}))
+        assert got == pytest.approx(covered, abs=1e-9) and got == pytest.approx(exact, abs=2e-3)
+    assert not caplog.text
+
+
+@pytest.mark.parametrize("height", [
+    {"type": "uniform", "low": 0.5, "high": 1.5}, {"type": "gamma", "mean": 1.0, "std": 0.5},
+], ids=["uniform", "gamma"])  # fmt: skip
+def test_cylinders_whose_heights_are_all_different(height, caplog):
+    """They keep no value over a part of the space, and their fractions are those of the law of the
+    heights."""
+    law = distribution_from_config(height)
+    for asked in (0.01, 0.1, 0.25, 0.4):
+        for name in ("boolean", "dead leaves", "coupled", "sequential"):
+            coverage = 3.0 if name == "sequential" else 1.5  # (they cover half of the space)
+            settings = COVERING[name](coverage, {"volume_fraction": asked})
+            key = "heights" if name == "sequential" else "height"
+            settings[key] = [height, height] if name == "sequential" else height
+            model = model_from_config(settings)
+            t = float(model.field_thresholds()[0])
+            higher = 1.0 - float(law.cdf(t))
+            if name == "coupled":
+                up, down = 1.5 * higher, 1.5 * (1.0 - float(law.cdf(model.top_level - t)))
+                exact = up / (up + down) * -np.expm1(-up - down)
+            elif name == "sequential":
+                per = np.array([model.grains.coverage_1, model.grains.coverage_2])
+                exact = -np.expm1(-higher * per @ model.grains.exposures(model.order))
+            elif name == "boolean":
+                exact = -np.expm1(-1.5 * higher)
+            else:
+                exact = -np.expm1(-1.5) * higher
+            stairs = 1e-9 if name in ("coupled", "sequential") else 2e-3  # (sums over 512 heights)
+            assert exact == pytest.approx(asked, abs=stairs)
+    assert not caplog.text
+
+
 @pytest.mark.parametrize("primary, asked, obtained, value", [
-    ("cylinder", 0.3, 0.0, "the value 1 over 0.503"),
+    ("cylinder", 0.3, 0.5034, "the value 1 over 0.503"),
     ("power", 0.8, 0.5034, "the value 0 over 0.49"),
 ])  # fmt: skip
 def test_a_fraction_that_no_threshold_gives_is_told(primary, asked, obtained, value, caplog):
@@ -264,19 +362,17 @@ def test_functions_that_would_not_settle_are_refused_at_once():
         model_from_config({**jumps, "support_fraction": 0.0005}).generate(mg.Domain(1.0), seed=0)
 
 
-def test_fractions_out_of_the_reach_of_the_functions():
-    """The space that no function covers bounds them: an error that says where they end."""
-    grains = {"type": "sequential_cox_boolean", "radius_1": 0.6, "radius_2": 1.0,
-              "coverage_1": 0.6, "coverage_2": 0.3}  # fmt: skip
-    sequential = {"type": "sequential_cox_function", "grains": grains, "heights": [1.0, 1.0],
-                  "primary": "cylinder"}  # fmt: skip
-    covered = 1.0 - float(model_from_config({**sequential, "thresholds": [0.5]}).distribution(0.5))
-    for asked, message in (
-        (0.9, "larger than the share of space under the grains"),
-        (0.05, f"smaller than the share of the highest level, {covered:.3g}"),
-    ):
-        with pytest.raises(ValueError, match=message):
-            model_from_config({**sequential, "volume_fraction": asked}).field_thresholds()
+def test_fractions_out_of_the_reach_of_the_functions(caplog):
+    """The space that no function covers bounds them, and one height holds all that they cover."""
+    random_functions._say_once.cache_clear()
+    covered = 1.0 - float(model_from_config(
+        COVERING["sequential"](1.0, {"thresholds": [0.5]})).distribution(0.5))  # fmt: skip
+    model = model_from_config(COVERING["sequential"](1.0, {"volume_fraction": 0.05}))
+    assert model.theory()["volume_fraction"] == pytest.approx(covered, abs=1e-9)
+    assert "a fraction 0.95 of the space asked" in caplog.text
+    model = model_from_config(COVERING["sequential"](1.0, {"volume_fraction": 0.9}))
+    with pytest.raises(ValueError, match=f"0.9, larger than the share of space.*{covered:.4g}"):
+        model.field_thresholds()
     coupled = {"type": "coupled_alternate", "radius": 1.0, "height": 1.0, "coverage": 0.7}
     with pytest.raises(ValueError, match=r"volume_fraction: between .* give a larger coverage"):
         model_from_config({**coupled, "volume_fraction": 0.95}).field_thresholds()

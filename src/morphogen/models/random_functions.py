@@ -106,35 +106,56 @@ def _say_once(message: str) -> None:
     log.warning(message)
 
 
+def _above_value(q: float, below: float, above: float, value: float) -> bool:
+    """Whether the level that leaves the share ``q`` of a law below it stands above a ``value`` that
+    the function keeps over a part of the space, where the law goes from ``below`` to ``above``: on
+    the side of the nearest share, but for one that leaves nothing on a side of the level when the
+    other leaves some. Says what is obtained, unless it is about what is asked."""
+    none_below, none_above = below <= 1e-9, above >= 1.0 - 1e-9
+    up = above - q <= q - below if none_below == none_above else none_below
+    share = above if up else below
+    if abs(share - q) > max(2e-3, 0.05 * min(q, 1.0 - q)):  # (the laws are sums over some nodes)
+        _say_once(f"random function: a fraction {q:.4g} of the space asked below a threshold, "
+                  f"{share:.4g} obtained: the function keeps the value {value:.4g} over "
+                  f"{above - below:.4g} of the space")  # fmt: skip
+    return up
+
+
 def _level_of(distribution, q: float, lo: float, hi: float) -> float:
     """The level ``t`` of a law within ``[lo, hi]`` with ``P(Z <= t) = q``. ``hi`` may be far above
     nearly all the values, as the largest height of a law with a long tail: the level is found to
-    its own precision. Where an atom of the law holds ``q``, the level is above the atom (with a
-    warning), or below it if ``q`` is what lies there to 1e-4: as far from it as the law lets, up
-    to 1e-7 of the range, since the images of the values are in single precision."""
-    span = hi - lo
+    its own precision. Where an atom of the law holds ``q``, the level is beside it
+    (:func:`_above_value`), as far from it as the law lets, up to 1e-7 of the range: the images of
+    the values are in single precision."""
+    span = (hi - lo) or abs(hi) or 1.0
     a, b = lo - 1e-9 * span, hi + 1e-9 * span
-    g = lambda z: float(distribution(z)) - q  # noqa: E731
-    if g(a) >= 0.0:
+    law = lambda z: float(distribution(z))  # noqa: E731
+    if law(a) >= q:
         return a
-    if g(b) <= 0.0:
+    if law(b) <= q:
         return b
     small, digits = 1e-20 * span, 1e-15
-    t = brentq(g, a, b, xtol=small, rtol=digits, maxiter=1000)
+    t = brentq(lambda z: law(z) - q, a, b, xtol=small, rtol=digits, maxiter=1000)
     eps = 4.0 * (small + digits * abs(t))
-    below, above = g(t - eps), g(t + eps)
+    below, above = law(t - eps), law(t + eps)
     if above - below <= 1e-9:
         return float(t)
-    side = -1.0 if -below <= min(1e-4, above) else 1.0
-    if side > 0.0 and above > 1e-3:
-        value = t if abs(t) > 1e-12 * span else 0.0
-        _say_once(f"random function: a fraction {q:.4g} of the space asked below a threshold, "
-                  f"{q + above:.4g} obtained: the function keeps the value {value:.4g} over "
-                  f"{above - below:.4g} of the space")  # fmt: skip
-    far, there = 1e-7 * span, below if side < 0.0 else above
-    while far > eps and abs(g(t + side * far) - there) > 1e-9:
+    up = _above_value(q, below, above, t if abs(t) > 1e-12 * span else 0.0)
+    far, side, there = 1e-7 * span, 1.0 if up else -1.0, above if up else below
+    while far > eps and abs(law(t + side * far) - there) > 1e-9:
         far *= 0.1
     return float(t + side * max(far, eps))
+
+
+def _level_of_draws(draws: np.ndarray, q: float) -> float:
+    """The level of :func:`_level_of` for a law known by its sorted ``draws``: midway between two of
+    them that differ."""
+    n = len(draws)
+    value = draws[int(np.clip(round(q * n), 1, n - 1)) - 1]
+    below, above = (int(np.searchsorted(draws, value, side)) for side in ("left", "right"))
+    k = above if _above_value(q, below / n, above / n, float(value)) else below
+    lower = draws[k - 1] if k > 0 else draws[0] - 1.0
+    return float(0.5 * (lower + (draws[k] if k < n else lower + 1.0)))
 
 
 def profile_values(primary: str, exponent: float, u) -> np.ndarray:
@@ -168,6 +189,21 @@ def section_fraction(primary: str, exponent: float, s, strict: bool = True) -> n
             raise ValueError("the hat profile is not monotone: its sections are not balls")
     u = np.where(s <= 0.0, 1.0, u)
     return np.where(s >= 1.0, 0.0 if strict or primary != "cylinder" else u, u)
+
+
+def _share_above(primary, exponent, radius, height, level, strict: bool) -> np.ndarray:
+    """``E[m(R r(level / H))] / E[m(R)]``: the mean share of the supports (balls) where a function
+    ``H f(d / R)``, of independent laws, exceeds ``level`` (reaches it, unless ``strict``)."""
+    level = np.asarray(level, dtype=float)
+    if primary == "cylinder":  # the supports of the functions that are as high
+        return 1.0 - height.cdf(level if strict else np.nextafter(level, -np.inf))
+    r, wr = _quadrature(radius, 48)
+    h, wh = _quadrature(height, 48)
+    s = section_fraction(primary, exponent, level[..., None] / h, strict)  # level.shape + (n_h,)
+    shape = (-1,) + (1,) * s.ndim
+    m = measure("points", r.reshape(shape) * s[None])  # (n_r,) + level.shape + (n_h,)
+    k = np.sum(np.sum(wr.reshape(shape) * m, axis=0) * wh, axis=-1)
+    return k / float(np.sum(wr * measure("points", r)))
 
 
 def measure(germs: str, r) -> np.ndarray:
@@ -730,7 +766,7 @@ def _thresholds(model: _PrimaryModel) -> np.ndarray:
         cums = [1.0 - model.volume_fraction]
     else:
         cums = np.cumsum(model.phase_fractions)[:-1]
-    return np.array([model._quantile(float(q)) for q in cums])
+    return np.maximum.accumulate([model._quantile(float(q)) for q in cums])
 
 
 def _check_intensity(intensity, coverage) -> None:
@@ -1295,14 +1331,7 @@ class DilutionFunction(_PrimaryModel):
         return np.searchsorted(s, np.asarray(z, dtype=float), side="right") / len(s)
 
     def _quantile(self, q: float) -> float:
-        """The threshold of the fraction ``q`` below it: midway between the draws around it
-        (never on an atom of the law)."""
-        s = self._sample()
-        i = int(np.clip(round(q * len(s)), 1, len(s) - 1))
-        a = s[i - 1]
-        above = s[np.searchsorted(s, a, side="right") :]
-        b = above[0] if len(above) else a + 1.0
-        return float(0.5 * (a + b))
+        return _level_of_draws(self._sample(), q)
 
     def mean(self) -> float:
         """``E[Z] = θ E[H R^k] ∫ f`` (15.8), ``k`` the dimension orthogonal to the germs."""
