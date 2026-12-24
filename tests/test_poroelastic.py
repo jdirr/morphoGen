@@ -245,6 +245,38 @@ def test_poroelasticity_by_finite_elements_and_level_sets():
         poroelastic_tensors(mesh, {0: SOLID, 1: SOLID})
 
 
+@pytest.mark.parametrize("order", [1, 2])
+def test_grains_of_a_mesh_that_touch_no_face_of_the_box(order):
+    """They bear nothing, and the elastic problem leaves them out, but they are solid and the
+    pressure strains them: the law of a periodic cell does not depend on its origin, for which the
+    faces of the box cut the grain or not."""
+
+    def grain(x):  # x: the distances to its centre along the axes
+        return (x.max(axis=1) < 0.25).astype(int) + (x.max(axis=1) < 0.125)
+
+    def frame_and_grain(x):
+        return ((x > 0.375).sum(axis=1) >= 2) + 2 * (x.max(axis=1) < 0.125)
+
+    def law(structure, core, bc="periodic", shift=0.0):
+        mesh = box_mesh((8, 8, 8), upper=(1.0, 1.0, 1.0), order=order,
+                        phase=lambda c: structure(np.abs((c + shift) % 1.0 - 0.5)))  # fmt: skip
+        return poroelastic_tensors(mesh, {0: VOID, 1: SOLID, 2: core}, bc, fluid_bulk=2.0)
+
+    # the solid and the fluid under the same pressure
+    out = law(grain, SOLID)
+    assert out["porosity"] == pytest.approx(0.875) and np.allclose(out["biot"], np.eye(3))
+    assert out["biot_modulus"] == pytest.approx(K_S / 0.125)
+    assert out["undrained_bulk_modulus"] == pytest.approx(1 / (0.125 / K_S + 0.875 / 2.0))
+    for bc in ("periodic", "kubc"):
+        out = law(frame_and_grain, SOLID, bc)
+        assert out["biot_modulus"] == pytest.approx(homogeneous_solid(out, ONE / (3 * K_S))[1])
+    hard = Material.from_moduli(4 * K_S, 3 * G_S)
+    for structure in (grain, frame_and_grain):
+        inside, cut = (law(structure, hard, shift=shift) for shift in (0.0, 0.5))
+        for name in POROELASTIC_ENTRIES + UNDRAINED_ENTRIES:
+            assert inside[name] == pytest.approx(cut[name], rel=1e-6, abs=1e-6), name
+
+
 def test_poroelasticity_of_a_level_set():
     n = 8
     x = (np.arange(n) + 0.0) / n

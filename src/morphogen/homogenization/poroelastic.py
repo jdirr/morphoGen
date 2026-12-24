@@ -46,6 +46,7 @@ import numpy as np
 
 from morphogen.homogenization.core import VOIGT_NAMES, Loading
 from morphogen.homogenization.elements import VOIGT, voigt_to_tensor
+from morphogen.homogenization.fe import FEElasticProblem
 from morphogen.homogenization.materials import Material
 from morphogen.homogenization.postprocess import anisotropy, borne_compliance, compliance_or_nan
 
@@ -166,6 +167,16 @@ def undrained(stiffness, biot, biot_modulus: float, porosity: float, fluid_bulk:
     return out
 
 
+class _FloatingPieces(FEElasticProblem):
+    """The pieces of a mesh that its elastic problem leaves out: they touch no face of the box and
+    bear nothing, but the pressure strains them as it does the rest of the solid."""
+
+    def _drop_floating(self, mesh):
+        number = np.arange(mesh.n_elements)
+        kept = super()._drop_floating(dataclasses.replace(mesh, cell=number, orientations=None))
+        return mesh.select(np.setdiff1d(number, kept.cell))
+
+
 def poroelastic_tensors(sample, materials: dict[int, Material], bc: str = "periodic", *,
                         fluid_bulk: float | None = None, **options) -> dict:  # fmt: skip
     """The poroelastic law of a porous sample (voxel image, conforming mesh or level set;
@@ -193,13 +204,21 @@ def poroelastic_tensors(sample, materials: dict[int, Material], bc: str = "perio
     drained, _ = stiffness_tensor(problem)
     # a unit pressure at zero macroscopic strain: the stress -p 1 everywhere, and that of
     # the eigenstrains -p S_s : 1 of the solid phases
-    sol = problem.solve(Loading.strain(np.zeros(6), temperature=1.0))
+    pressure = Loading.strain(np.zeros(6), temperature=1.0)
+    sol = problem.solve(pressure)
     biot = np.eye(3) - 0.5 * (sol.stress + sol.stress.T)
-    porosity = 1.0 - float(sol.material_fraction)
+    solid = [sol]
+    if getattr(problem, "floating_fraction", 0.0) > 0.0:
+        pieces = _FloatingPieces(sample, pressure_materials(materials), bc, tol=problem.tol,
+                                 maxiter=problem.maxiter,
+                                 integration=problem.integration)  # fmt: skip
+        solid.append(pieces.solve(pressure))
+    porosity = 1.0 - sum(float(part.material_fraction) for part in solid)
     if not porosity > 0.0:
         raise ValueError("poroelasticity: the sample has no pore")
     # the volume gained by the pores is that lost by the solid (no macroscopic strain)
-    gained = -sum(p.fraction * float(np.sum(p.mean["strain"][:3])) for p in sol.phases)
+    gained = -sum(p.fraction * float(np.sum(p.mean["strain"][:3]))
+                  for part in solid for p in part.phases)  # fmt: skip
     out = {
         "tensor": drained,
         "compliance": compliance_or_nan(drained, round_off=problem.errors()),
