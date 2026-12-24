@@ -370,6 +370,16 @@ def test_meshes_that_do_not_match_are_refused():
     shifted.nodes[np.isclose(shifted.nodes[:, 0], 1.0), 1] *= 0.99  # a face that moved
     with pytest.raises(ValueError, match="no translate"):
         PeriodicElement(shifted, TWO)
+    porous = {0: Material(void=True), 1: TWO[1]}
+    shifted.phase[:] = np.abs(shifted.nodes[shifted.elements] - 0.5).mean(axis=1).max(axis=1) > 0.3
+    with pytest.raises(ValueError, match="no translate"):  # around a pore that no face cuts
+        PeriodicElement(shifted, porous)
+    bar = rectangle_mesh(shape=(3, 3))  # a bar thicker on a side than on the other
+    bar.phase[:] = np.abs(bar.nodes[bar.elements].mean(axis=1)[:, 1] - 0.5) < 1 / 6
+    end = np.isclose(bar.nodes[:, 0], 1.0) & np.isclose(np.abs(bar.nodes[:, 1] - 0.5), 1 / 6)
+    bar.nodes[end, 1] = 0.5 + 1.1 * (bar.nodes[end, 1] - 0.5)
+    with pytest.raises(ValueError, match="no translate"):
+        PeriodicElement(bar, porous)
     el = PeriodicElement(mesh, TWO)
     with pytest.raises(ValueError, match="NAME=VALUE"):
         el.solve("E11")

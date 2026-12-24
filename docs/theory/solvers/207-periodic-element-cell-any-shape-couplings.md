@@ -25,7 +25,9 @@ basis of the lattice: $A$ and $UA$ ($U$ integer and unimodular) give the same on
 other integers. Refused: two distinct nodes at the same place (the faces of a crack: the
 nodes of the outer boundary are then the candidates), a slave farther than ten times the
 tolerance from the image of its master, and a mesh whose elements cover more than $V$
-(periods that are not those of the mesh).
+(periods that are not those of the mesh), or whose faces do not match: every node of the
+boundary has a translate, but those of a porous cell that face a pore of the next one (all the
+nodes of a layer that one face only of its box touches).
 
 **The element.** With $u = E\,x + w$, $w$ periodic, the strain of an element is
 $Z = E + B\,w$ ($B$ the gradients of its shape functions): besides the fluctuations of its

@@ -25,6 +25,7 @@ from morphogen.homogenization.connections import (
 )
 from morphogen.homogenization.elements import VOIGT
 from morphogen.homogenization.fe import periodic_map
+from morphogen.homogenization.periodic_element import PeriodicElement
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import rectangle_mesh
 
@@ -218,6 +219,31 @@ def test_parts_that_meet_on_faces_that_do_not_match():
             ranks.add(round(np.trace(wanted)))
             interpolated += counts["interpolated"]
     assert {1, 2, 3, 6} <= ranks and interpolated > 100
+
+
+@pytest.mark.parametrize("low", [0.0, 0.25, 0.5])
+def test_a_layer_wherever_it_lies_in_its_box(low):
+    """On the lower face of the box, on neither or on the upper one: the same medium, that the
+    tetrahedra refused on the upper face and the periodic element on any."""
+    n = 4
+
+    def phase(centres):
+        return ((centres[:, 1] > low) & (centres[:, 1] < low + 0.5)).astype(int)
+
+    box = box_mesh((n, n, n), upper=(1.0, 1.0, 1.0), phase=phase)
+    square = rectangle_mesh(shape=(n, n))
+    square.phase[:] = phase(square.nodes[square.elements].mean(axis=1))
+    young, nu = SOLID.young, SOLID.poisson
+    along, shear = 0.5 * young / (1.0 - nu**2), 0.25 * young / (1.0 + nu)
+    wanted = np.diag([along, 0.0, along, 0.0, shear, 0.0])
+    wanted[0, 2] = wanted[2, 0] = nu * along
+    for sample in (box, box.subset([1]), square):
+        law = homogenize(sample, MATS, properties=["stiffness"], tol=1e-9)["stiffness.periodic"]
+        np.testing.assert_allclose(law["tensor"], wanted, atol=1e-5)
+        assert not np.diag(law["tensor"])[[1, 3, 5]].any()
+    for sample, plane, kept in ((box, None, np.arange(6)), (square, "strain", [0, 1, 5])):
+        law = PeriodicElement(sample, MATS, plane=plane, tol=1e-9).effective().matrix
+        np.testing.assert_allclose(law, wanted[np.ix_(kept, kept)], atol=1e-5)
 
 
 @pytest.mark.parametrize(("seed", "rank"), [(0, 3), (1, 4)])

@@ -86,11 +86,13 @@ import logging
 import math
 import time
 from dataclasses import dataclass, field
+from itertools import product
 from types import SimpleNamespace
 
 import numpy as np
 import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
 from morphogen._jit import njit
 from morphogen._utils import as_number
@@ -691,11 +693,12 @@ class PeriodicElement:
             mesh = mesh.subset(solid)
         self.floating_fraction = 0.0
         links = self._links(mesh)
+        #: the nodes of the boundary without a translate, None for a mesh of an unknown shape
+        self.unlinked = self._check_links(mesh, links)
         if len(self.layout.fields) == 1:
             mesh, links = self._drop_floating(mesh, links)
         self.mesh = mesh
         self.links = links
-        self._check_links()
         self.mat, laws, eigen, strains = element_laws(mesh, materials, self.physics,
                                                       temperature=self.temperature)  # fmt: skip
         self.laws_full, self.eigen_full, self.thermal_strains = laws, eigen, strains
@@ -745,27 +748,27 @@ class PeriodicElement:
         mesh = mesh.select(keep)
         return mesh, self._links(mesh)
 
-    def _check_links(self) -> None:
-        """Every node of the faces of a box, and of the outer boundary of whole cells
-        without pores, is linked: otherwise the faces of the cell do not match (the
-        periodic element needs translates)."""
-        outer, box = _outer_nodes(self.mesh)
+    def _check_links(self, mesh, links) -> int | None:
+        """Every node of the boundary of a cell without pores is linked, and with pores every node
+        of the faces of its box that an element of the next cell faces: otherwise the faces of the
+        cell do not match (the periodic element needs translates)."""
+        outer, box = _outer_nodes(mesh)
         if outer is None:
-            self.unlinked = None
-            return
-        linked = np.zeros(self.mesh.n_nodes, dtype=bool)
-        linked[self.links.slave] = True
-        linked[self.links.master] = True
-        self.unlinked = int((~linked[outer]).sum())
-        if self.unlinked and (box or not self.has_voids):
+            return None
+        alone = np.setdiff1d(outer, np.concatenate([links.slave, links.master]))
+        amiss = alone.size
+        if self.has_voids:  # (the others are on the surface of a pore)
+            amiss = _facing_elements(mesh, alone) if box else 0
+        if amiss:
             raise ValueError(
-                f"{self.unlinked} nodes of the boundary of the cell have no translate: the "
+                f"{amiss} nodes of the boundary of the cell have no translate: the "
                 "periodic element needs a mesh whose opposite faces match (a periodic mesh, "
                 "or whole cells), with the periods of its lattice"
             )
-        if self.unlinked:
+        if alone.size:
             log.info("periodic element: %d nodes of the boundary of the cell without a "
-                     "translate (on the surfaces of the pores)", self.unlinked)  # fmt: skip
+                     "translate (on the surfaces of the pores)", alone.size)  # fmt: skip
+        return int(alone.size)
 
     # -- the unknowns ------------------------------------------------------------------
 
@@ -1276,11 +1279,37 @@ def _measures(mesh) -> np.ndarray:
     return mesh.volumes() if isinstance(mesh, TetMesh) else mesh.areas()
 
 
+def _facing_elements(mesh, nodes: np.ndarray) -> int:
+    """How many of the ``nodes`` of the faces of a box have an element before them on the opposite
+    face, rather than a pore of the next cell: at less than a quarter of the distance between the
+    nodes of the longest edge of the nearest one."""
+    from morphogen.homogenization.fe import _distance_to_triangles
+
+    x, dim, close = mesh.nodes, mesh.nodes.shape[1], 0.25 / mesh.order
+    nodes_of, faces_of = ((mesh.face_nodes, mesh.boundary_faces) if dim == 3
+                          else (mesh.side_nodes, mesh.side_edges))  # fmt: skip
+    facing = np.zeros(len(nodes), dtype=bool)
+    for axis, side in product(range(dim), (0, 1)):
+        on, faces = np.flatnonzero(np.isin(nodes, nodes_of(axis, side))), faces_of(axis, 1 - side)
+        if not on.size or not len(faces):
+            continue
+        others = [d for d in range(dim) if d != axis]
+        at, corners = x[nodes[on]][:, others], x[faces[:, :dim]][:, :, others]
+        if dim == 2:
+            low, high = corners.min(axis=1).T, corners.max(axis=1).T
+            gap = np.maximum(low - at, at - high)
+            facing[on] |= np.any(gap <= close * (high - low), axis=1)
+            continue
+        near = cKDTree(corners.mean(axis=1)).query(at, k=min(12, len(faces)))[1]
+        gap, edge = _distance_to_triangles(at, corners[near.reshape(len(on), -1)])
+        facing[on] |= gap <= close * edge
+    return int(facing.sum())
+
+
 def _outer_nodes(mesh) -> tuple[np.ndarray | None, bool]:
     """The nodes of the outer boundary of a cell whose shape is known (None for a mesh of
-    another shape), and whether each has a translate whatever the pores: those on the
-    faces of its box (a pore that a face cuts is cut alike by the opposite face), or
-    those of the outer faces of whole cells (where pores may open)."""
+    another shape), and whether they are on the faces of its box: otherwise, those of the
+    outer faces of whole cells."""
     if isinstance(mesh, TetMesh):
         if mesh.whole:
             return mesh.boundary_nodes(), False
