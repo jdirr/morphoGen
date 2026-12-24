@@ -62,6 +62,11 @@ morphogen fit fe_results.csv --property k_app mu_app --group-by bc --gamma 0.666
     --eps 0.01 0.05 --n 1 10 -o report/
 ```
 
+Without `--property`, every column of numbers is analysed. A quantity that has no finite
+value in any realization (the thermal expansion of grains that do not touch, the chords
+of a phase that is nowhere) is left out of the report, of a study as of a table, with a
+warning that names it.
+
 Nonlinear responses are analysed in the same way: `rve.properties` may name quantities
 of the curves of the loading paths, `<path>.<quantity>` at the end of the path or
 `<path>.<quantity>@<time>` at the end of one of its steps (`tension.S11@3`: the stress

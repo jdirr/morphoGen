@@ -66,7 +66,7 @@ from morphogen import io, parallel, rve, settings
 from morphogen._utils import ending_in, to_jsonable
 from morphogen._version import __version__
 from morphogen.analysis.basic import phase_fractions
-from morphogen.analysis.measures import MEASURES, columns_of, measure
+from morphogen.analysis.measures import columns_of, measure
 from morphogen.config import (
     HomogenizationSpec,
     RunConfig,
@@ -1432,21 +1432,23 @@ def build_report(
     tensor likewise): all of them when ``properties`` is None, else those it names
     (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...). ``plate``: the
     windows are those of plates of a fixed thickness (``mesh.plate``), their volumes the
-    areas of their squares (the statistics in dimension 2). ``computed``: the rows are those
-    of a study of these properties, and a measure that has no value in any of them is told and
-    left out, where a name that a table lacks is an error."""
+    areas of their squares (the statistics in dimension 2). A name that the tables lack is an
+    error, but in the rows ``computed`` by the study of these properties: no realization has a
+    value of it, and it is told and left out (:func:`morphogen.rve.analyze_study`)."""
     if not rows and not fe_rows:
         raise ValueError("no results to analyse")
     wanted = list(properties) if properties is not None else None
     options = study_options(spec)
     asked = None if wanted is None else [p for p in wanted if rve.is_tensor(p)]
-    tensors = []
+    tensors, absent = [], []
     if rows and asked != []:
         tensors = rve.tensors_from_rows(rows, properties=asked, options=options)
-        if asked and not tensors:
-            what = " or ".join(sorted({p.partition(".")[0] for p in asked}))
+        found = {name for t in tensors for name in (t.property, t.key)}
+        absent = [p for p in asked or () if p not in found]
+        if absent and not computed:
+            what = " or ".join(sorted({p.partition(".")[0] for p in absent}))
             raise ValueError(
-                f"no {what} in the results for {asked}: the columns <tensor>.<bc>.C11 ... "
+                f"no {what} in the results for {absent}: the columns <tensor>.<bc>.C11 ... "
                 "(C66 of a stiffness, C33 of a conductivity) of a homogenization computing it"
             )
     if wanted is not None:
@@ -1471,10 +1473,8 @@ def build_report(
             columns = dict.fromkeys(c for row in rows for c in row)
             held = {p: columns_of(p, columns) for p in morph}
             if computed:
-                for p in [p for p, names in held.items() if not names and p in MEASURES]:
-                    log.warning("%s: no realization has a value of it", p)
-                    del held[p]
-            morph = list(dict.fromkeys(c for p, names in held.items() for c in names or [p]))
+                absent += [p for p, names in held.items() if not names]
+            morph = list(dict.fromkeys(c for p in morph if p not in absent for c in held[p] or [p]))
         if morph is None or morph:
             try:
                 wide = rve.series_from_rows(rows, properties=morph, group_by=group_by)
@@ -1483,6 +1483,7 @@ def build_report(
                     raise
                 wide = []
             series += [s for s in wide if s.key not in fe_names]
+    series += [rve.Series(p, "", [], []) for p in absent]  # (without any value)
     if not series and not tensors:
         raise ValueError(f"no series to analyse for the properties {wanted}")
     if plate:  # the windows of plates of a fixed thickness: areas

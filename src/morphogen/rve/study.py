@@ -46,6 +46,7 @@ for edges their roots (``dimension`` 2).
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 from collections.abc import Callable
@@ -63,6 +64,8 @@ from morphogen.rve.scaling import (
     fit_scaling_law,
     point_variance,
 )
+
+log = logging.getLogger("morphogen")
 
 META_COLUMNS = {
     "size_index",
@@ -1035,9 +1038,16 @@ def analyze_study(
     tensors: list[TensorStatistics] | None = None,
 ) -> StudyReport:
     """Analyse every series and compare the boundary conditions; ``tensors``: the mean
-    stiffness and compliance per volume (:func:`tensors_from_rows`) joining the report."""
+    stiffness and compliance per volume (:func:`tensors_from_rows`) joining the report. A series
+    without any finite value is told and left out; it is an error when nothing is left."""
     options = options or StudyOptions()
-    analyses = [analyze_series(s, options, count=count, theory=theory) for s in series]
+    held = [s for s in series if s.value.size]
+    empty = ", ".join(s.key for s in series if not s.value.size)
+    if empty and not held and not tensors:
+        raise ValueError(f"{empty}: no finite value in any realization")
+    if empty:
+        log.warning("%s: no finite value in any realization (left out)", empty)
+    analyses = [analyze_series(s, options, count=count, theory=theory) for s in held]
     return StudyReport(
         analyses=analyses,
         discrepancy=discrepancy(analyses),

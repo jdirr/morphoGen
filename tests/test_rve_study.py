@@ -386,11 +386,11 @@ def test_a_measure_that_no_realization_has(caplog):
     spec = RVESpec(bootstrap=0)
     report = pipeline.build_report(rows, spec, ["anisotropy", "volume_fraction"], computed=True)
     (one,) = report.analyses
-    assert "anisotropy: no realization has a value of it" in caplog.text
+    assert "anisotropy: no finite value in any realization (left out)" in caplog.text
     # the same variance at both sizes: neither RVE sizes nor an integral range (a division by zero)
     assert one.key == "volume_fraction" and one.fit.gamma == 0.0
     assert one.rve == [] and one.integral_range is None and one.point_variance > 0.0
-    with pytest.raises(ValueError, match="no series to analyse for the properties"):
+    with pytest.raises(ValueError, match=r"^anisotropy: no finite value in any realization$"):
         pipeline.build_report(rows, spec, ["anisotropy"], computed=True)
     for absent in ("porosity", "anisotropy", "chords"):
         told = rf"unknown result columns \['{absent}'\]; available: \['size', .*'volume_fraction'\]"
@@ -398,6 +398,60 @@ def test_a_measure_that_no_realization_has(caplog):
             pipeline.build_report(rows, spec, [absent])
         with pytest.raises(ValueError, match=told):  # beside one that it has too
             pipeline.build_report(rows, spec, ["volume_fraction", absent])
+
+
+def test_constants_that_no_realization_has(tmp_path, caplog):
+    """Grains that void separates have no piezoelectric d33 (no column) and no expansion (NaN
+    alone): the study that asks for them tells it and reports the others. In its tables read
+    again, the name that they lack is a mistake."""
+    from morphogen import cli, pipeline
+    from morphogen.config import RVESpec, load_config
+
+    grains = {"young": 120e9, "poisson": 0.3, "expansion": 1e-5, "permittivity": 1.2e-8,
+              "coupling": {"piezoelectric": {"e31": -5.0, "e33": 15.0, "e15": 12.0}}}  # fmt: skip
+    names = ["volume_fraction", "piezoelectric.d33", "thermal_expansion.A11"]
+    cfg = {
+        "model": {"type": "boolean_spheres", "radius": 0.6, "volume_fraction": 0.05},
+        "domain": {"periodic": True},
+        "seed": 3,
+        "voxels": {"voxel_size": 0.5},
+        "homogenization": {"method": "fft", "materials": {0: "void", 1: grains},
+                           "properties": ["piezoelectric", "thermal_expansion"]},
+        "rve": {"sizes": [3.0, 4.0], "realizations": 2, "bootstrap": 0, "properties": names},
+        "outputs": {"directory": str(tmp_path / "out")},
+    }  # fmt: skip
+    outdir = pipeline.run(load_config(cfg))
+    report = json.loads((outdir / "rve_report.json").read_text(encoding="utf-8"))
+    assert list(report["properties"]) == ["volume_fraction"]
+    (told,) = [r.getMessage() for r in caplog.records if "no finite value" in r.getMessage()]
+    assert all(name in told for name in names[1:]) and "volume_fraction" not in told
+    assert cli.main(["fit", str(outdir), "--bootstrap", "0"]) == 0
+    # a tensor of the study likewise
+    rows, spec = pipeline.read_rows(outdir / "results.csv"), RVESpec(bootstrap=0)
+    names = ["volume_fraction", "stiffness.periodic"]
+    (one,) = pipeline.build_report(rows, spec, names, computed=True).analyses
+    assert one.key == "volume_fraction" and "stiffness.periodic: no finite value" in caplog.text
+    with pytest.raises(ValueError, match=r"no stiffness in the results for \['stiffness"):
+        pipeline.build_report(rows, spec, names)
+
+
+def test_fit_of_a_table_with_a_column_without_a_value(tmp_path, caplog, capsys):
+    """The column of NaN alone is left out and told, whether all the columns are asked for or it is
+    named beside another; alone, it is an error."""
+    from morphogen import cli, pipeline
+
+    rows = [{"volume": v, "k": 1.0 + 0.1 * i / v, "chord": math.nan}
+            for v in (1.0, 8.0) for i in range(3)]  # fmt: skip
+    pipeline.write_rows(tmp_path / "results.csv", rows)
+    fit = ["fit", str(tmp_path / "results.csv"), "--bootstrap", "0", "-o", str(tmp_path / "fit")]
+    for asked in ([], ["--property", "chord", "k"]):
+        caplog.clear()
+        assert cli.main([*fit, *asked]) == 0
+        assert "chord: no finite value in any realization (left out)" in caplog.text
+        report = json.loads((tmp_path / "fit" / "rve_report.json").read_text(encoding="utf-8"))
+        assert list(report["properties"]) == ["k"]
+    assert cli.main([*fit, "--property", "chord"]) == 2
+    assert "error: chord: no finite value in any realization" in capsys.readouterr().err
 
 
 def _has_matplotlib() -> bool:
