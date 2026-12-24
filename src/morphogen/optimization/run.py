@@ -9,7 +9,7 @@ Example::
       grid: [64, 64, 1]             # voxels of the cell (nz = 1: planar, prismatic cell)
       cell_size: 1.0                # edge of the cell along x
       material: {young: 1.0, poisson: 0.3}
-      method: mma                   # oc, mma, beso, hca
+      method: mma                   # oc, mma, beso, hca, tobs
       filter_radius: 3.0            # voxels
       projection: 8.0               # final sharpness of the Heaviside projection
       symmetry: cubic               # none, orthotropic, cubic (square in 2D)
@@ -34,6 +34,13 @@ with ``weights: true`` the Laguerre weights of grains vary too (``weight_limit``
 with ``turn: true`` they turn about their centres
 (``turn_limit`` degrees about each axis). Without ``design``, a ``start`` gives the
 initial densities of the voxels (and the volume fraction, when it is not given).
+
+``method: tobs`` keeps the voxels solid or void, or the units kept or removed, at every
+iteration (:mod:`morphogen.optimization.tobs`): ``flip_limit``, the largest fraction of the
+variables that flip an iteration; ``relaxation``, the fraction of its value by which a
+constraint moves toward its bound an iteration; ``window`` and ``tolerance``, the stopping
+rule (the objective settles over twice ``window`` iterations); ``filter_radius`` filters
+the estimates, of units too.
 
 A random ``model`` of units (a mapping with a ``type``: Boolean or Cox spheres, fibres, a
 tessellation...) gives a design of its intensity (``design: intensity``, see
@@ -112,6 +119,9 @@ SETTINGS = {
     "risk",
     "alpha",
     "refresh",
+    "flip_limit",
+    "relaxation",
+    "window",
 }
 #: The settings of the designs of units alone
 UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core", "turn", "turn_limit",
@@ -119,6 +129,8 @@ UNIT_SETTINGS = ("supersampling", "motion", "travel", "step", "hard_core", "turn
 #: The settings of the designs of intensity alone
 INTENSITY_SETTINGS = ("model", "realizations", "controls", "validation", "risk", "alpha",
                       "refresh")  # fmt: skip
+#: The settings of TOBS alone (``method: tobs``)
+TOBS_SETTINGS = ("flip_limit", "relaxation", "window")
 #: The designs: the densities of the voxels, the units of the start, or the intensity of a
 #: random model of units
 DESIGNS = ("voxels", "units", "intensity")
@@ -175,6 +187,10 @@ def load_optimization_config(source, *, base_dir=None) -> OptimizationConfig:
             raise ConfigError(f"optimization.start: {exc}") from None
     material = opt.pop("material", None)
     validation = 0
+    if opt.get("method", "mma") != "tobs":
+        for key in TOBS_SETTINGS:
+            if key in opt:
+                raise ConfigError(f"optimization.{key}: for the method tobs")
     if design != "intensity":
         for key in INTENSITY_SETTINGS:
             if key in opt:
