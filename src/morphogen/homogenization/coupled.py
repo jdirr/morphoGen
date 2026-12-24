@@ -1045,9 +1045,9 @@ def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
             out["g33"] = float(d[2, 2] / stress_free[2, 2])
             out["g_h"] = float(dh / stress_free[2, 2])
             out["k33"] = float(abs(d[2, 2]) / np.sqrt(comp[2, 2] * stress_free[2, 2]))
-            stiffened = c[2, 2] + e[2, 2] ** 2 / kappa[2, 2]
-            thickness = abs(e[2, 2]) / np.sqrt(stiffened * kappa[2, 2]) if borne[2] else np.nan
-            out["k_t"] = float(thickness)
+            stiffened = c[2, 2] * kappa[2, 2] + e[2, 2] ** 2  # (times the permittivity)
+            thick = borne[2] and stiffened > 0.0
+            out["k_t"] = float(abs(e[2, 2]) / np.sqrt(stiffened)) if thick else np.nan
     if coupling == "magnetoelectroelastic":
         alpha = -law[6:9, 9:12]
         out["magnetoelectric"] = alpha

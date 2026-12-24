@@ -333,6 +333,16 @@ def test_thermoelectric_composites():
         coupled_law(a, "thermoelectric", temperature=0.0)
 
 
+def test_what_plates_in_a_void_give(recwarn):
+    """No thickness mode of plates that carry no field across them (it divided zero by zero)."""
+    data = np.zeros((2, 2, 8), np.uint8)
+    data[..., :4] = 1
+    out = coupled_tensors(mg.VoxelImage(data, 1.0, periodic=True), {0: VOID, 1: BATIO3},
+                          "piezoelectric")  # fmt: skip
+    assert np.isnan([out["k_t"], out["k33"], out["d33"]]).all() and out["permittivity"][2, 2] == 0.0
+    assert not [w for w in recwarn if issubclass(w.category, RuntimeWarning)]
+
+
 def test_what_rods_and_films_in_a_void_give():
     """Per unit of stress or of current, only what they bear: rods of a ceramic have its ``d33``,
     its ``k33`` and its expansion along them, whatever their shape; films of a thermoelectric have
