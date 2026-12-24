@@ -614,11 +614,11 @@ print(frame_stiffness(frame).stiffness)  # C11 = E ρ1 = 3 E, C22 = E
 
 The layout is plastic: the bars are at their strengths, the truss in equilibrium, its
 nodes pinned. For one load case the optimum is fully stressed, each member at its strength
-in tension or in compression, and the members of `structure()` stay so in a frame of
-slender beams (their axial forces within `(r/L)²` of those of the program); the buckling of
-the struts in compression, the self-weight and the costs of the joints are not in the
-program. The [theory notes](theory.md) (§343) give the program, its duals, the member
-adding and the bound of cells.
+in tension or in compression; the struts of the two-bar cantilever (`structure()`) stay so
+in a frame of slender beams, their axial forces within `(r/L)²` of those of the program.
+The buckling of the struts in compression, the self-weight and the costs of the joints are
+not in the program. The [theory notes](theory.md) (§343) give the program, its duals, the
+member adding and the bound of cells.
 
 ## 12. What is checked
 
