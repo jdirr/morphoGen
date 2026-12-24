@@ -6,8 +6,8 @@ NumPy, a decimal or a fraction is a number; a whole decimal or fraction is exact
 
 A folder or a file given as a `pathlib.Path` is written in the record of the run (`run.json`,
 `optimization.json`, `lattice.json`...). It stopped the run by a `TypeError` once the results were
-computed, and the record was lost. So do an array, a set, a number of NumPy, a date of it in any unit
-(one in nanoseconds was written as an integer), a `Material` or the law of one given to
-`morphogen.learning.learn`, whose training was over when they stopped it, and the values and the path
-of a run added to a database of results. The path of a file of a material (`learned`, `mfront`,
-`libraries`) is taken from the folder of the configuration as its text is.
+computed, and the record was lost. So do an array, a set, a number of NumPy, a date of it in any unit,
+in a column of a table too (one in nanoseconds was written as an integer), a `Material` or the law of
+one given to `morphogen.learning.learn`, whose training was over when they stopped it, and the values
+and the path of a run added to a database of results. The path of a file of a material (`learned`,
+`mfront`, `libraries`) is taken from the folder of the configuration as its text is.

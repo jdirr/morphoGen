@@ -853,6 +853,8 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
     read = with_lists({"long": long, "one": long[0], "days": days})
     assert read == {"long": [0.5, 2.0], "one": 0.5, "days": [datetime.datetime(2026, 12, 23)]}
     assert [type(v) for v in (*read["long"], read["one"])] == [float] * 3
+    table = np.array([(1, 0.5)], dtype=[("phase", int), ("size", np.longdouble)])
+    assert with_lists([table, table[0]]) == [[[1, 0.5]], [1, 0.5]]
 
 
 def test_materials_of_the_solids_of_a_part():

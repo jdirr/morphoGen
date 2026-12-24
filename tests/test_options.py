@@ -85,3 +85,8 @@ def test_the_numbers_and_the_dates_of_a_record():
     objects = np.array([1, None, np.nan, Decimal("0.5"), long(2)], dtype=object)
     rows = np.array([(1, np.nan)], dtype=[("n", int), ("x", float)])
     assert repr(to_jsonable([objects, rows])) == "[[1, None, nan, 0.5, 2.0], [[1, nan]]]"
+    # the columns of a table, one by one: dates, long doubles, arrays and tables in it
+    columns = [("n", ">i4"), ("at", "M8[ns]"), ("x", long, (2,)), ("in", [("to", "M8[ps]")])]
+    table = np.array([(1, "2026-12-23", (0.5, np.inf), ("1970-01-02",))], dtype=columns)
+    row = [1, "2026-12-23 00:00:00", [0.5, np.inf], ["1970-01-02 00:00:00"]]
+    assert to_jsonable(table) == [row] and to_jsonable(table[0]) == row

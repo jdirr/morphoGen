@@ -63,16 +63,25 @@ def in_order(values) -> list:
         return sorted(values, key=str)
 
 
+def _type_of_python(dtype: np.dtype) -> np.dtype:
+    """The type of NumPy whose values ``tolist`` gives as those of Python: floats for long doubles
+    (which it leaves), microseconds for finer dates (which it gives as integers), also in the
+    columns of a table (a structured array)."""
+    if dtype.names:
+        return np.dtype([(name, _type_of_python(dtype[name])) for name in dtype.names])
+    if dtype.subdtype:  # a column of arrays
+        return np.dtype((_type_of_python(dtype.base), dtype.shape))
+    if dtype.kind == "M" and dtype > np.dtype("datetime64[us]"):
+        return np.dtype("datetime64[us]")
+    return np.dtype(np.float64) if dtype.kind == "f" else dtype
+
+
 def _of_python(value):
     """An array or a number of NumPy, a decimal or a fraction as Python has it: a long double as a
     float, a date to the microsecond, and a whole decimal or fraction that no float holds (beyond
     2**53, or too large for one) as an integer, to its last digit."""
     if isinstance(value, (np.ndarray, np.generic)):
-        if value.dtype.kind == "f":  # (``tolist`` leaves long doubles)
-            value = value.astype(np.float64)
-        elif value.dtype.kind == "M" and value.dtype > np.dtype("datetime64[us]"):
-            value = value.astype("datetime64[us]")  # (the finest of Python: integers otherwise)
-        return value.tolist()
+        return value.astype(_type_of_python(value.dtype), copy=False).tolist()
     try:
         number = float(value)
     except OverflowError:  # (too large a fraction; a decimal is infinite then)
@@ -95,7 +104,7 @@ def with_lists(value):
         value = _of_python(value)
     elif isinstance(value, (set, frozenset)):
         value = in_order(value)
-    elif isinstance(value, (tuple, range, Iterator, KeysView, ValuesView)):
+    if isinstance(value, (tuple, range, Iterator, KeysView, ValuesView)):  # (a row of a table too)
         value = list(value)
     if isinstance(value, list):
         return [v if type(v) in (int, float, str) else with_lists(v) for v in value]
