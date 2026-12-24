@@ -45,11 +45,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import product
+from typing import NamedTuple
 
 import numpy as np
 import scipy.sparse as sp
 from scipy.linalg import block_diag, eigh
-from scipy.sparse.csgraph import breadth_first_order
+from scipy.sparse.csgraph import breadth_first_order, connected_components
 
 from morphogen.symmetry import Group
 
@@ -280,30 +281,46 @@ def _complement(nodes: int, per_node: int, translations: int) -> np.ndarray:
     return out
 
 
-def _unfolded(frame) -> tuple[np.ndarray | None, np.ndarray]:
-    """The places of the nodes of a frame from its first one along its beams, and the vectors (rows)
-    from the frame to its translates that it meets, the sums of its beams along its circuits; no
-    place (None) for a frame in several parts."""
+class _Part(NamedTuple):
+    """A connected part of a frame: its nodes and its beams (their numbers), the places of these
+    nodes along the beams from the first one, and the vectors (rows) from the part to its translates
+    that it meets, the sums of its beams along its circuits."""
+
+    nodes: np.ndarray
+    beams: np.ndarray
+    places: np.ndarray
+    across: np.ndarray
+
+
+def _parts(frame) -> list[_Part]:
+    """The connected parts of a frame."""
     n, dim = np.shape(frame.nodes)
     beams, shifts = np.reshape(frame.beams, (-1, 2)), np.reshape(frame.shifts, (-1, dim))
-    graph = sp.coo_matrix((np.ones(len(beams)), (beams[:, 0], beams[:, 1])), shape=(n, n))
-    order, before = breadth_first_order(graph, 0, directed=False)
-    if len(order) < n:
-        return None, np.zeros((0, dim))
+    graph = sp.csr_matrix((np.ones(len(beams)), (beams[:, 0], beams[:, 1])), shape=(n, n))
+    count, label = connected_components(graph, directed=False)
     steps = {}
     for (i, j), shift in zip(beams.tolist(), shifts, strict=True):
         steps[i, j], steps[j, i] = shift, -shift
-    cell = np.zeros((n, dim), dtype=shifts.dtype)
-    for node in order[1:]:  # the cell of each node along the beams from the first one
-        cell[node] = cell[before[node]] + steps[before[node], node]
-    across = np.unique(shifts + cell[beams[:, 0]] - cell[beams[:, 1]], axis=0)
-    return frame.nodes + cell @ frame.lattice.T, across @ frame.lattice.T
+    cell = np.zeros((n, dim), dtype=shifts.dtype)  # of each node, from the first one of its part
+    for first in np.unique(label, return_index=True)[1]:
+        order, before = breadth_first_order(graph, first, directed=False)
+        for node in order[1:]:
+            cell[node] = cell[before[node]] + steps[before[node], node]
+    places = frame.nodes + cell @ frame.lattice.T
+    circuits = shifts + cell[beams[:, 0]] - cell[beams[:, 1]]
+    out = []
+    for part in range(count):
+        nodes, own = np.flatnonzero(label == part), np.flatnonzero(label[beams[:, 0]] == part)
+        across = np.unique(circuits[own], axis=0) @ frame.lattice.T
+        out.append(_Part(nodes, own, places[nodes], across))
+    return out
 
 
 def _free_rotations(places: np.ndarray, across: np.ndarray) -> np.ndarray:
-    """The rotations (dofs x k) of a whole frame that cost no energy, its nodes at ``places``: those
-    that leave its translates, ``across`` from it, where they are (:func:`_unfolded`). A frame that
-    crosses its cell along one direction turns about it, one that crosses none about any axis."""
+    """The rotations (dofs x k) of a connected frame that cost no energy, its nodes at ``places``:
+    those that leave its translates, ``across`` from it, where they are (:class:`_Part`). A frame
+    that crosses its cell along one direction turns about it, one that crosses none about any
+    axis."""
     n, dim = places.shape
     length = np.linalg.norm(across, axis=1)
     _, s, axes = np.linalg.svd(across[length > 0.0] / length[length > 0.0, None])
@@ -320,34 +337,43 @@ def _free_rotations(places: np.ndarray, across: np.ndarray) -> np.ndarray:
     return dofs.reshape(len(axes), n * dofs.shape[2]).T
 
 
-def _held(frame) -> tuple[np.ndarray, np.ndarray]:
-    """The motions (dofs x k, orthonormal) along which a frame is held, so that none of its rigid
-    motions that cost no energy is left: its translations with the displacements of its free
-    rotations (:func:`_free_rotations`), then the mean rotations of its sections about the axes
-    around which its nodes do not move (they are on one line). The two are apart, as lengths and
-    angles are: the loads of a frame that turns freely depend on what holds it, for its geometric
-    stiffness is that of the axial forces alone, and are so the same in any unit."""
-    moves = frame.translations()
-    places, across = _unfolded(frame)
-    if places is None:
-        return moves, np.zeros((len(moves), 0))
-    turns = _free_rotations(places, across)
-    displaced = moves.any(axis=1)
-    arms = np.where(displaced[:, None], turns - moves @ (moves.T @ turns), 0.0)
-    u, size, axes = np.linalg.svd(arms, full_matrices=False)
-    some = size > 1e-3 * np.linalg.norm(frame.vectors())
-    spins = np.where(displaced[:, None], 0.0, turns @ axes[~some].T) / np.sqrt(len(places))
-    return np.hstack([moves, u[:, some]]), spins
+def _held(frame, parts=None) -> tuple[np.ndarray, np.ndarray]:
+    """The motions (dofs x k, orthonormal) along which the connected ``parts`` of a frame (all of
+    them) are held, so that none of their rigid motions that cost no energy is left: the
+    translations of each with the displacements of its free rotations (:func:`_free_rotations`),
+    then the mean rotations of its sections about the axes around which its nodes do not move (they
+    are on one line). The two are apart, as lengths and angles are: the loads of a frame that turns
+    freely depend on what holds it, for its geometric stiffness is that of the axial forces alone,
+    and are so the same in any unit."""
+    n, dim = np.shape(frame.nodes)
+    per_node, vectors = frame.n_dofs // n, frame.vectors()
+    moves, spins = [np.zeros((frame.n_dofs, 0))], [np.zeros((frame.n_dofs, 0))]
+    for part in _parts(frame) if parts is None else parts:
+        m = len(part.nodes)
+        translations = np.tile(np.eye(per_node, dim), (m, 1)) / np.sqrt(m)
+        turns = _free_rotations(part.places, part.across)
+        displaced = translations.any(axis=1)[:, None]
+        arms = np.where(displaced, turns - translations @ (translations.T @ turns), 0.0)
+        u, size, axes = np.linalg.svd(arms, full_matrices=False)
+        some = size > 1e-3 * np.linalg.norm(vectors[part.beams])
+        dofs = (per_node * part.nodes[:, None] + np.arange(per_node)).ravel()
+        for held, own in (
+            (moves, np.hstack([translations, u[:, some]])),
+            (spins, np.where(displaced, 0.0, turns @ axes[~some].T) / np.sqrt(m)),
+        ):
+            held.append(np.zeros((frame.n_dofs, own.shape[1])))
+            held[-1][dofs] = own
+    return np.hstack(moves), np.hstack(spins)
 
 
-def _fluctuations(frame) -> np.ndarray:
-    """An orthonormal basis of the dofs of a frame orthogonal to the motions that hold it
-    (:func:`_held`), displacements and rotations apart."""
-    moves, spins = _held(frame)
-    dim, n = frame.nodes.shape[1], len(moves)
-    if moves.shape[1] + spins.shape[1] == dim:
-        return _complement(len(frame.nodes), n // len(frame.nodes), dim)
-    displaced = moves.any(axis=1)
+def _fluctuations(frame, parts=None) -> np.ndarray:
+    """An orthonormal basis of the dofs of a frame orthogonal to the motions that hold its connected
+    ``parts`` (:func:`_held`), displacements and rotations apart."""
+    moves, spins = _held(frame, parts)
+    (nodes, dim), n = np.shape(frame.nodes), frame.n_dofs
+    if parts is None and moves.shape[1] + spins.shape[1] == dim:
+        return _complement(nodes, n // nodes, dim)
+    displaced = np.arange(n) % (n // nodes) < dim
     blocks = []
     for rows, held in ((displaced, moves), (~displaced, spins)):
         q, _ = np.linalg.qr(held[rows], mode="complete")
@@ -669,39 +695,35 @@ class Frame:
         return ax
 
 
-def _bloch_matrices(frame, forces, k) -> list[np.ndarray]:
-    """The elastic and the geometric stiffness of a frame (:class:`Frame`, :class:`SpaceFrame`)
-    for the motions ``u(x + A s) = u(x) exp(i k · A s)``."""
-    dofs = frame._dofs()
-    ends = np.ones(dofs.shape, complex)
-    ends[:, dofs.shape[1] // 2 :] = np.exp(1j * (frame.shifts @ frame.lattice.T @ k))[:, None]
-    return [
-        _assembled(np.conj(ends)[:, :, None] * matrices * ends[:, None, :], dofs, frame.n_dofs)
-        for matrices in frame._matrices(forces)
-    ]
-
-
 def _bloch_loads(frame, strain, wavevectors, modes: int) -> np.ndarray:
-    """The lowest ``modes`` load factors (rows: ``wavevectors``) of a frame under ``λ strain`` for
-    its Bloch modes. Those of the cell alone (Γ) for a wave of which the translates that the frame
-    meets are in phase: at the images of Γ, and across a chain or a sheet of beams."""
+    """The lowest ``modes`` load factors (rows: ``wavevectors``) of a frame (:class:`Frame`,
+    :class:`SpaceFrame`) under ``λ strain`` for the motions ``u(x + A s) = u(x) exp(i k · A s)``. A
+    connected part whose translates that it meets are in phase moves as at Γ and is held as there:
+    the whole frame at the images of Γ, a chain or a sheet of beams for the waves across it."""
     forces, _ = frame.axial_forces(strain)
-    places, across = _unfolded(frame)
-    met = frame.lattice.T if places is None else across
+    parts, dofs, matrices = _parts(frame), frame._dofs(), frame._matrices(forces)
+
+    def real(h):
+        h = 0.5 * (h + h.conj().T)
+        return np.block([[h.real, -h.imag], [h.imag, h.real]])
+
     out = []
     for k in np.atleast_2d(np.asarray(wavevectors, dtype=float)):
-        turns = met @ k / (2.0 * np.pi)
-        alone = np.allclose(turns, np.round(turns), atol=1e-9)
-        basis = frame.complement() if alone else np.eye(frame.n_dofs)
-        ke, kg = (
-            basis.T @ m @ basis for m in _bloch_matrices(frame, forces, 0.0 * k if alone else k)
-        )
-
-        def real(h):
-            h = 0.5 * (h + h.conj().T)
-            return np.block([[h.real, -h.imag], [h.imag, h.real]])
-
-        lam, _ = _buckling(real(ke), real(kg), np.eye(2 * basis.shape[1]), 2 * modes)
+        phase, still = frame.shifts @ frame.lattice.T @ k, []
+        for part in parts:
+            turns = part.across @ k / (2.0 * np.pi)
+            if np.all(np.abs(turns - np.round(turns)) <= 1e-9):
+                phase[part.beams] = 0.0
+                still.append(part)
+        ends = np.ones(dofs.shape, complex)
+        ends[:, dofs.shape[1] // 2 :] = np.exp(1j * phase)[:, None]
+        waves = np.conj(ends)[:, :, None] * matrices * ends[:, None, :]
+        stiffness = [_assembled(m, dofs, frame.n_dofs) for m in waves]
+        if still:
+            basis = frame.complement() if len(still) == len(parts) else _fluctuations(frame, still)
+            stiffness = [basis.T @ m @ basis for m in stiffness]
+        ke, kg = (real(m) for m in stiffness)
+        lam, _ = _buckling(ke, kg, np.eye(len(ke)), 2 * modes)
         out.append(np.pad(lam[0::2], (0, modes - len(lam[0::2])), constant_values=np.nan))
     return np.array(out)
 

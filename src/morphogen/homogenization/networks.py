@@ -76,7 +76,7 @@ from scipy.linalg import qr
 
 from morphogen.homogenization.connections import held_by_translates, projected
 from morphogen.homogenization.elements import VOIGT
-from morphogen.homogenization.frames import Frame, SpaceFrame, _free_rotations, _unfolded
+from morphogen.homogenization.frames import Frame, SpaceFrame, _free_rotations, _parts
 from morphogen.homogenization.postprocess import borne_compliance, compliance, unit_strains
 from morphogen.seeding import SeedLike, make_rng
 
@@ -252,11 +252,11 @@ class _Periodic:
             self.affine[:, per_node : per_node + self.dim, j] = self.vectors @ e.T
         self.rows = np.repeat(self.dofs, n, axis=1).ravel()
         self.cols = np.tile(self.dofs, (1, n)).ravel()
-        places, across = _unfolded(frame)
-        if places is None:
+        part, *others = _parts(frame)
+        if others:
             raise ValueError("frame_stiffness: the frame has disconnected parts")
-        self.held = held_by_translates(across)
-        self.turns = _free_rotations(places, across)
+        self.held = held_by_translates(part.across)
+        self.turns = _free_rotations(part.places, part.across)
         free = np.ones(self.n_dofs, dtype=bool)
         free[: self.dim] = False  # the translations of the first node
         torsion = frame.torsion if self.space else np.zeros(1)

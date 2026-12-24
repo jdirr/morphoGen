@@ -40,9 +40,9 @@ range of the commuting projectors `P_H = (1/|H|) Σ_h T(h)` and `P_μ`, translat
 removed) that minimizes the elastic energy `uᵀ K_e u` at unit norm, the eigenvector of
 the smallest eigenvalue of `K_e` reduced to that subspace (Azulay's argument on the
 incremental energy at a point of linear buckling). The norm counts the rotations of a frame
-with a length, the power of 1000 nearest to that of its beams (1 for lengths of about one,
-10⁻³ for millimetres given in metres), so that neither the patterns nor the mechanisms left
-out depend on the unit. The order of the bifurcations along
+with a length, the power of 1000 nearest to that of its walls (1 for lengths of about one,
+10⁻³ for millimetres given in metres): the patterns are the same in metres, in millimetres
+or in micrometres, and the mechanisms left out in any unit. The order of the bifurcations along
 the principal path comes from the linear buckling `(K_e + λ K_g) φ = 0` of the loading,
 solved in each isotypic subspace where the matrices are block-diagonal: the lowest `λ` of
 each irrep, the multiplicity of the first point, and the irrep of its modes, which their
@@ -54,19 +54,22 @@ lattices of Euler–Bernoulli beams, each wall cut into elements: axial `EA/L` a
 Hermite bending, and the consistent geometric stiffness `N/30L [36, 3L, 4L², −L², …]` of
 the transverse motion under the axial force `N`, whose values for a macroscopic strain
 come from the periodic linear problem (displacement `E X + w`, `w` and `θ` periodic).
-A frame that crosses its cell along one axis only, or along none, also turns at no energy.
+A frame that crosses its cell along no axis also turns at no energy, and so does a frame in
+space that crosses it along one axis only.
 Its geometric stiffness, the work of the axial forces alone, sees these rotations, so that
 its loads depend on what holds it: the mean displacement that each of them gives to its
 nodes (the mean rotation of its sections, where the nodes are on the axis) is held at zero,
-as the translations are. A wave of which the translates that the frame meets are in phase,
-across a chain, has the loads of the cell alone.
+as the translations are. Each part of a frame in several parts (chains side by side) is held
+in this way. A part whose translates that it meets are in phase under a wave, a chain under a
+wave across it, has the loads of the cell alone.
 
 Checked: a cantilever of four beams buckles at `π² EI / 4H²` within 1e-4. A zigzag
 of struts in space buckles at the load of the plane frame, alone and under the waves across
-it, in cells of 10⁻⁶ to 10³; the axial forces of 488 random frames that cross their cell of
-10⁻⁶ along one axis or none, and of 91 chains left by random removals, are within 3·10⁻¹¹ of
-dense least squares. The honeycomb
-in a 2 × 2 cell: `G = D6 ⋉ (Z2 × Z2)` of order 48, ten real irreps of dimensions 1, 1, 1,
+it, in cells of 10⁻⁶ to 10³, and so does each of two zigzags in one cell; the loads of the
+cells of 110 random frames doubled along each axis, 77 of these 293 cells in two parts, are
+those of their two waves within 1e-4 (4e-4 in cells of 10⁻⁶); the axial forces of 488 random
+frames that cross their cell of 10⁻⁶ along one axis or none, and of 91 chains left by random
+removals, are within 3·10⁻¹¹ of dense least squares. The honeycomb in a 2 × 2 cell: `G = D6 ⋉ (Z2 × Z2)` of order 48, ten real irreps of dimensions 1, 1, 1,
 1, 2, 2, 3, 3, 3, 3 and the axial classes of their Table 3, 17 for the symmetry-breaking
 irreps, the orders of the subgroups and the sizes of the classes included (for T2: D2 ×
 Z2, three subgroups of order 8, C6, four of order 6, and D2, six of order 4, the

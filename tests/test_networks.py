@@ -620,6 +620,39 @@ def test_a_frame_that_turns_about_the_axis_that_it_crosses():
         np.testing.assert_allclose(s.stiffness, frame.macroscopic_stiffness(), atol=1e-12)
 
 
+@pytest.mark.parametrize("unit", [1e-6, 1.0, 1e3])
+@pytest.mark.parametrize("axes", ["xx", "xy"])
+def test_frames_in_several_parts(axes, unit):
+    """Two zigzags of struts side by side or one above the other, each across the other: every part
+    is held and buckles as it does alone, also under the waves that see one of them in phase."""
+    push, r = np.diag([-1.0, -1.0, 0.0]), 0.03
+    bars, shifts = np.array([[0, 1], [1, 0]]), np.array([[0, 0, 0], [1, 0, 0]])
+    parts = []
+    for axis, start in zip(axes, ([0.2, 0.25], [0.7, 0.75]), strict=True):
+        nodes = np.array([[0.2, start[0], start[1]], [0.7, start[0] + 0.12, start[1]]])
+        order = [0, 1, 2] if axis == "x" else [1, 0, 2]
+        parts.append((nodes[:, order], shifts[:, order]))
+
+    def frame(nodes, bars, shifts):
+        framework = Framework(unit * nodes, bars, shifts, [unit] * 3)
+        return SpaceFrame.from_framework(framework, unit * r)
+
+    alone = [frame(nodes, bars, shifts) for nodes, shifts in parts]
+    both = frame(np.vstack([p[0] for p in parts]), np.vstack([bars, bars + 2]),
+                 np.vstack([p[1] for p in parts]))  # fmt: skip
+    forces = np.concatenate([f.axial_forces(push)[0] for f in alone])
+    np.testing.assert_allclose(both.axial_forces(push)[0], forces, rtol=1e-8)
+    waves = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 1.0], [0.3, 0.7, 0.1]])
+    expected = np.sort(np.hstack([f.bloch_buckling(push, waves * np.pi / unit, 3) for f in alone]))
+    np.testing.assert_allclose(
+        both.bloch_buckling(push, waves * np.pi / unit, 3), expected[:, :3], rtol=1e-7)  # fmt: skip
+    np.testing.assert_allclose(both.buckling(push, 3)[0], expected[0, :3], rtol=1e-7)
+    first = post_bifurcation(both, push, patterns="critical").first
+    assert first[0] == pytest.approx(expected[0, 0], rel=1e-7) and first[2] == 2
+    with pytest.raises(ValueError, match="disconnected parts"):
+        frame_stiffness(both)
+
+
 def test_network_models_keep_their_frame():
     """open_foam keeps its framework (the same struts as before), and the network models
     add the stiffness of their frame to the summary on request."""

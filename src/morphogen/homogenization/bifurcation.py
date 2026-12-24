@@ -453,10 +453,12 @@ class _Cell:
 
 def _frame_cell(frame, strain) -> _Cell:
     """The cell of a frame, the rotations of its sections counted with a length (a power of
-    1000, 1 for beams of lengths of about one): the analysis compares the energies of motions
-    that hold both, which it does so alike in any unit."""
-    length = float(np.mean(np.linalg.norm(frame.vectors(), axis=1)))
-    unit = 1000.0 ** round(np.log10(length) / 3.0)
+    1000, 1 for walls of lengths of about one): the analysis compares the energies of motions
+    that hold both, which it does so alike in metres, millimetres or micrometres."""
+    # the mean length of the walls between joints, however many beams they are cut into
+    inside = np.count_nonzero(np.bincount(frame.beams.ravel(), minlength=len(frame.nodes)) == 2)
+    lengths = np.linalg.norm(frame.vectors(), axis=1)
+    unit = 1000.0 ** round(np.log10(lengths.sum() / max(len(lengths) - inside, 1)) / 3.0)
     dofs = np.where(frame.translations().any(axis=1), 1.0, 1.0 / unit)
 
     def scaled(matrix):

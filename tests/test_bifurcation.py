@@ -327,6 +327,18 @@ def test_the_bifurcations_of_a_lattice_in_any_unit_of_length(length):
         assert b.energy == pytest.approx(a.energy, rel=1e-6)
 
 
+def test_the_patterns_of_walls_cut_into_many_beams():
+    """The rotations of the joints count with the length of the walls, not with that of the beams
+    into which they are cut: the energies of the patterns converge."""
+    strain, energies = -1e-3 * np.eye(2), {}
+    for elements in (24, 32, 40):
+        frame = Frame.lattice_of("square", (2, 2), elements=elements, thickness=0.1)
+        found = post_bifurcation(frame, strain, bloch=True, patterns="all").patterns
+        energies[elements] = np.array([p.energy for p in found]) * len(frame.nodes)
+    np.testing.assert_allclose(energies[32], energies[24], rtol=0.02)
+    np.testing.assert_allclose(energies[40], energies[32], rtol=0.02)
+
+
 @pytest.mark.parametrize("kind", ["square", "triangular", "cubic"])
 def test_beams_that_join_a_node_to_its_own_image(kind):
     """The waves of a cell of one node are the modes of the larger cells at rest, factor by
