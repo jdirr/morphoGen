@@ -6,4 +6,5 @@ result columns*), for all of them but `volume_fraction` and `specific_surface`. 
 computed nowhere, without a word. A realization that does not have a phase counts for a zero fraction
 of it, in the tables and in the means, where its cell was empty and the mean that of the others.
 `anisotropy` and `scattering` no longer stop a study at a realization without the phase 1, nor its
-report two sizes of the same variance (a division by zero).
+report two sizes of the same variance (a division by zero): the law of a variance that does not
+decrease with the volume (`ScalingLaw`) gives no size (NaN).

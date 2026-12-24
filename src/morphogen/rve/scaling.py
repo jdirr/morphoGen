@@ -163,8 +163,7 @@ class ScalingLaw:
         the variance does not decrease with the volume (``gamma <= 0``)."""
         eps = np.asarray(eps_rel, dtype=float)
         n = np.asarray(n, dtype=float)
-        with np.errstate(over="ignore"):
-            return (4.0 * self.K / (eps**2 * mean**2 * n)) ** self._inverse
+        return self._volume(4.0 * self.K / (eps**2 * mean**2 * n))
 
     def realizations(self, volume, eps_rel, mean: float) -> np.ndarray:
         """Number of realizations of the given volume needed for ``eps_rel``."""
@@ -174,11 +173,15 @@ class ScalingLaw:
     def integral_range(self, point_var: float) -> float:
         """A3* = (K / D_Z^2)^(1/gamma) (the integral range A3 when gamma = 1; NaN for
         ``gamma <= 0``)."""
-        return (self.K / point_var) ** self._inverse
+        return float(self._volume(np.float64(self.K / point_var)))
 
-    @property
-    def _inverse(self) -> float:
-        return 1.0 / self.gamma if self.gamma > 0 else math.nan
+    def _volume(self, ratio):
+        """The volume at which the variance is ``K / ratio``, ``ratio^(1/gamma)``: NaN for
+        ``gamma <= 0``, whatever the ratio (1 to the power NaN is 1)."""
+        if not self.gamma > 0:
+            return ratio * math.nan
+        with np.errstate(over="ignore"):
+            return ratio ** (1.0 / self.gamma)
 
     def to_dict(self) -> dict:
         return {

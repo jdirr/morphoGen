@@ -60,6 +60,18 @@ def test_rve_formulas_are_consistent():
     assert len(rows) == 4 and rows[0]["edge"] == pytest.approx(rows[0]["volume"] ** (1 / 3))
 
 
+@pytest.mark.parametrize("gamma", [0.0, -0.0, -0.5, math.nan])
+def test_no_volume_of_a_variance_that_does_not_decrease(gamma):
+    """NaN whatever the ratio of the variances, a ratio of 1 too, whose powers are all 1."""
+    law = rve.ScalingLaw(K=0.25, gamma=gamma)
+    assert math.isnan(law.integral_range(0.25)) and math.isnan(law.integral_range(0.1))
+    assert math.isnan(law.rve_volume(1.0, mean=1.0))  # 4 K / (eps^2 Zbar^2 n) = 1
+    assert np.isnan(law.rve_volume([0.5, 1.0], 1.0, n=[1, 4])).tolist() == [True, True]
+    assert all(math.isnan(row["edge"]) for row in rve.rve_table(law, 1.0, eps_rel=(0.5, 1.0)))
+    # one that hardly decreases: a volume beyond the floats, not an error
+    assert rve.ScalingLaw(K=0.5, gamma=1e-6).integral_range(0.25) == math.inf
+
+
 def test_published_rve_sizes():
     # Dirrenberger et al. (2014), Table 10 (gamma = 2/3, eps = 5 %, n = 1): V_V -> 164^3,
     # thermal conductivity (UTG) -> 204^3 (K given with two significant digits)
