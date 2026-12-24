@@ -19,7 +19,8 @@ the stiffness is integrated exactly). Where one side is a void or an inert phase
 elements are not enriched and only their solid part is integrated (Sukumar et al. 2001);
 the nodes without any solid around them are left out, and a node of the void between two parts of
 the solid has unknowns of its own for each: the two sides of a pore thinner than two cells would
-move together otherwise.
+move together otherwise. The curvature of the level set tells such a pore, between two parts, from
+a wall or a strut as thin, which is one.
 
 The discretization keeps the convergence of conforming meshes without a mesher: a plane
 interface of any orientation is represented exactly (laminates oblique to the grid are
@@ -44,9 +45,11 @@ suffer from it.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import time
 from dataclasses import dataclass
+from functools import cache
 
 import numpy as np
 import scipy.sparse as sp
@@ -286,19 +289,73 @@ class _Cut:
         return np.concatenate([std, enr], axis=2)
 
 
-def _apart(nodes: np.ndarray, ijk: np.ndarray, solid: np.ndarray, count: int):
-    """The numbers of the corners ``nodes`` (m x 4, below ``count``) of cut elements with another
-    number, from ``count`` on, for a node of the void in each part of the solid around it but one,
-    and the node that each of these numbers copies. ``ijk``: the indices of the corners on the grid
-    (m x 4 x 3); ``solid``: those that a material covers."""
+@cache
+def _second_differences():
+    """The second differences of a function around a node of the grid, positive where it is convex:
+    their weights on the 125 nodes at most two steps away (columns), at the node (from its 26
+    neighbours), then at the middle of each diagonal of a face or of a cell that joins two of these
+    neighbours (from the corners and what lies beyond them on the diagonals), and the numbers of
+    the two among the 27 nodes at most one step away (2 x diagonals)."""
+    near = np.array(list(itertools.product(range(-1, 2), repeat=3)))
+    at = np.arange(125).reshape(5, 5, 5)
+    weights = [np.zeros(125)]
+    weights[0][at[tuple(near.T + 2)]] = 1.0
+    weights[0][at[2, 2, 2]] -= 27.0
+    ends = []
+    for (i, a), (j, b) in itertools.combinations(enumerate(near), 2):
+        d = b - a
+        if a.any() and b.any() and np.abs(d).max() == 1 and np.abs(d).sum() > 1:
+            corner = np.unique(a + d * near[(near >= 0).all(axis=1)], axis=0)
+            w = np.zeros(125)
+            w[at[tuple(corner.T + 2)]] = -1.0
+            w[at[tuple((3 * corner - a - b).T + 2)]] = 1.0  # (the opposite corner: a + b - corner)
+            weights.append(w)
+            ends.append((i, j))
+    return np.array(weights).T, np.array(ends).T
+
+
+def _apart(nodes: np.ndarray, ijk: np.ndarray, solid: np.ndarray, phi: np.ndarray):
+    """The numbers of the corners ``nodes`` (m x 4) of cut elements with another number, from the
+    size of the grid on, for a node of the void in each part of the solid around it but one, and
+    the node that each of these numbers copies. ``ijk``: the indices of the corners on the grid (m
+    x 4 x 3); ``solid``: those that a material covers; ``phi``: the level set at the nodes of the
+    grid (nx x ny x nz), negative in the solid."""
     # the edges of the grid from a node of the void to the solid; those of an element are in a part
     element, void, other = np.nonzero(~solid[:, :, None] & solid[:, None, :])
     step = ijk[element, other] - ijk[element, void] + 1
     edges, edge = np.unique(27 * nodes[element, void] + step @ (9, 3, 1), return_inverse=True)
     first = np.diff(4 * element + void, prepend=-1) > 0
-    graph = sp.coo_matrix((np.ones(edge.size), (edge[first][np.cumsum(first) - 1], edge)),
-                          shape=(edges.size, edges.size))  # fmt: skip
-    _, part = connected_components(graph, directed=False)
+
+    def parts(a, b):
+        graph = sp.coo_matrix((np.ones(len(a)), (a, b)), shape=(edges.size, edges.size))
+        return connected_components(graph, directed=False)[1]
+
+    links = [(edge[first][np.cumsum(first) - 1], edge)]
+    part = parts(*links[0])
+    around, step = np.divmod(edges, 27)
+    # a wall or a strut of about a cell has several of them beside a node, as the two sides of a
+    # void as thin: they are joined where the level set is convex, across the node or between two of
+    # its neighbours. So a convex body is never cut, nor held across a convex void
+    several, number = np.unique(around[np.unique(part, return_index=True)[1]], return_counts=True)
+    several = several[number > 1]
+    weights, ends = _second_differences()
+    for lo in range(0, several.size, _CHUNK):
+        node = several[lo : lo + _CHUNK]
+        at = zip(np.unravel_index(node, phi.shape), phi.shape, strict=True)
+        x, y, z = (np.add.outer(i, np.arange(-2, 3)) % n for i, n in at)
+        f = phi[x[:, :, None, None], y[:, None, :, None], z[:, None, None, :]].reshape(-1, 125)
+        convex = f @ weights >= -1e-9 * (np.abs(f) @ np.abs(weights))
+        mine = np.flatnonzero(np.isin(around, node))
+        row = np.searchsorted(node, around[mine])
+        at = np.full((node.size, 27), -1)  # the edge to each neighbour
+        at[row, step[mine]] = mine
+        a, b = at[:, ends[0]], at[:, ends[1]]
+        met = (a >= 0) & (b >= 0) & convex[:, 1:]
+        whole = convex[row, 0]
+        links += [(a[met], b[met]), (at.max(axis=1)[row[whole]], mine[whole])]
+    if several.size:
+        part = parts(*(np.concatenate(side) for side in zip(*links, strict=True)))
+    count = phi.size
     around = edges[np.unique(part, return_index=True)[1]] // 27  # the node of each part
     more = np.ones(around.size, dtype=bool)
     more[np.unique(around, return_index=True)[1]] = False
@@ -428,8 +485,9 @@ class _XFEMProblem(MacroscopicLoadings):
         self._copied = np.zeros(0, dtype=np.int64)
         if self.cut is not None and not both:
             solid = (pe[cut] < 0) == (laws[1.0] is None)
-            self.cut_nodes, self._copied = _apart(self.cut_nodes, ijk[tets[cut]], solid,
-                                                  self.n_nodes)  # fmt: skip
+            self.cut_nodes, self._copied = _apart(
+                self.cut_nodes, ijk[tets[cut]], solid,
+                phi.reshape(s.shape) * (1.0 if laws[1.0] is None else -1.0))  # fmt: skip
             self.n_nodes += self._copied.size
         self.enriched = bool(both and cut.size)
         self.enr_index = np.full(self.n_nodes, -1, dtype=np.int64)

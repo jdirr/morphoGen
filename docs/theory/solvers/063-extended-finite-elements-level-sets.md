@@ -21,9 +21,17 @@ without solid around them are left out. A node of the void has unknowns of its o
 part of the solid that the elements around it hold: two of its neighbours in the solid are of
 the same part when edges of these elements lead from one to the other through the solid. A
 void of less than two cells would otherwise hold its two sides together by the nodes that lie
-in it; a wider one has a single part of the solid around each node. The level set is moved
-away from the nodes it passes closer to than `snap` times the edge of the cells, which bounds
-the conditioning.
+in it. A wall or a strut of about one cell has as few nodes, and leaves several parts beside a
+node too: they are joined where the level set, negative in the solid, is convex. All the parts
+around the node $i$ are when $\sum_v (\varphi_{i+v} - \varphi_i) \ge 0$ over its 26 neighbours;
+two neighbours $a$ and $b$, ends of a diagonal of a face or of a cell, are when the second
+difference at the middle of this diagonal, $\sum_c (\varphi_{3c - a - b} - \varphi_c)$ over the
+corners $c$ of this face or cell, is not negative. A convex body is so never cut, nor held
+across a convex void, however thin and in any direction. Where walls and voids of about a cell
+meet (two struts that nearly touch, a thin strut at its joint), the grid does not tell them
+apart, and the same rule decides.
+The level set is moved away from the nodes it passes closer to than `snap` times the edge of
+the cells, which bounds the conditioning.
 The unknowns are the periodic fluctuations, standard and enriched, on the torus of the
 grid, with the macroscopic gradient as in §25; loading paths follow the nonlinear
 behaviours on the same discretization, the integration points of the cut elements those
@@ -47,8 +55,12 @@ smaller constant there: the gain of the cut elements is for interfaces between
 materials); plates and spheres one node of the void apart, which bear nothing across it, and a
 slit of 0.07 across half of the cell, whose modulus $E_3$ on 16³ cells is 0.74 for 0.69 by 32³
 voxels (0.94 with its sides held together); the parts of the solid around each node, and the
-strains that nothing holds, of 7,000 random level sets of up to 4³ cells against a search and
-the null space of the dense operator; loading paths of a damaging inclusion against the voxels;
+strains that nothing holds, of 6,400 random level sets of up to 4³ cells against a search and
+the null space of the dense operator; 3,000 convex bodies (walls, struts, plates, grains, 0.2
+to 3 cells thick, in random directions) in one piece, and the voids of these shapes open; a
+wall of 1.2 cells oblique to the grid, which conducts 0.23 along itself for 0.27, and
+gyroids, Kelvin and octet lattices of thin walls and struts, on 10 and 12 cells for 32;
+loading paths of a damaging inclusion against the voxels;
 in finite
 strains, a rubber on both sides of interfaces oblique to the grid against its material
 point in tension to a stretch of 1.5 and in simple shear (1e-8), and two rubbers in

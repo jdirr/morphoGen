@@ -266,6 +266,37 @@ def test_parts_of_the_solid_that_a_thin_void_separates():
     assert XFEMElasticProblem(pore, mats).n_nodes == 8**3
 
 
+def test_walls_and_struts_of_about_a_cell_stay_whole():
+    """A convex body is in one piece, however thin and in any direction: no node of the void beside
+    it has unknowns of its own for two parts of it, where the void of the same shape has them for
+    its two sides. A wall oblique to the grid conducts along itself, and the struts of a Kelvin
+    lattice bear (both were cut in pieces, of no stiffness)."""
+    mats = {0: VOID, 1: Material(young=1.0, poisson=0.3, conductivity=1.0)}
+    rng = np.random.default_rng(0)
+    at = np.stack(np.indices((12, 12, 12)), axis=-1) - 5.5  # in cells, from the centre
+    opened = 0
+    for _ in range(30):
+        axes = np.linalg.qr(rng.normal(size=(3, 3)))[0]
+        half = np.array([rng.uniform(0.2, 1.0), *rng.uniform(0.5, 3.5, 2)])
+        body = (np.abs((at - rng.uniform(-0.5, 0.5, 3)) @ axes) - half).max(axis=-1)
+        if (body < 0).any():
+            assert XFEMThermalProblem(LevelSetSample(body), mats).n_nodes == 12**3
+            opened += XFEMThermalProblem(LevelSetSample(-body), mats).n_nodes > 12**3
+    assert opened > 15
+    x = np.indices((10, 10, 10)) / 10
+    d = x[0] + 2.0 * x[1] - 0.05
+    wall = LevelSetSample(np.abs(d - np.round(d)) / np.sqrt(5.0) - 0.06)  # 1.2 cells thick
+    k, _ = conductivity_tensor(XFEMThermalProblem(wall, mats))
+    fraction = 0.12 * np.sqrt(5.0)
+    assert 0.8 * fraction < k[2, 2] <= 1.05 * fraction and abs(k[[0, 1], 0] @ [1, 2]) < 1e-12
+    assert 0.8 * fraction < np.array([2, -1]) @ k[:2, :2] @ [2, -1] / 5.0 < fraction
+    lattice = mg.models.StrutLattice(cell="kelvin", strut_radius=0.05)
+    lattice = LevelSetSample.of(lattice.generate(mg.Domain.cube(1.0, periodic=True), seed=0), 12)
+    k, _ = conductivity_tensor(XFEMThermalProblem(lattice, mats))
+    c, _ = stiffness_tensor(XFEMElasticProblem(lattice, mats))
+    assert 0.012 < k[0, 0] < 0.024 and 0.006 < c[0, 0] < 0.011  # 0.0234 and 0.0104 by 32 cells
+
+
 @pytest.mark.parametrize("length", [1e-8, 1e-6, 1e10])
 def test_the_unit_of_length_of_the_box(length):
     """The stiffness and the conductivity do not depend on the unit of length: every enriched
