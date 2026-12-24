@@ -357,6 +357,27 @@ def test_the_bifurcations_of_zigzags(unit):
         np.testing.assert_allclose(found.loads, lam[0], rtol=1e-9)
 
 
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("lattice, cells, strain", [
+    (Frame.lattice_of, ("square", (1, 1)), -1e-3 * np.eye(2)),
+    (Frame.lattice_of, ("square", (1, 2)), 1e-3 * np.array([[-1.0, 0.3], [0.3, -0.5]])),
+    (Frame.lattice_of, ("square", (2, 2)), np.diag([-1e-3, 0.0])),
+    (SpaceFrame.lattice_of, ("cubic", (1, 1, 1)), -1e-3 * np.eye(3)),
+    (SpaceFrame.lattice_of, ("cubic", (1, 1, 2)), np.diag([-1e-3, 0.0, 0.0])),
+])  # fmt: skip
+def test_the_modes_of_cells_of_a_few_nodes(lattice, cells, strain, split):
+    """Each motion of the cell is counted once among those of the irreps, but for its translations,
+    which are all that some irreps have in a cell of one or two nodes, and the first load has as
+    many modes as by the linear buckling of the whole cell."""
+    frame = lattice(*cells, elements=1)
+    found = post_bifurcation(frame, strain, bloch=split, patterns="all")
+    modes = sum(r.dim * m for r, m in zip(found.irreps, found.multiplicities, strict=True))
+    assert modes == frame.n_dofs - len(frame.lattice)
+    lam, _ = frame.buckling(strain, modes=modes)
+    assert found.first[0] == pytest.approx(lam[0], rel=1e-9)
+    assert found.first[2] == np.sum(lam < lam[0] * (1.0 + 1e-6))
+
+
 def test_the_patterns_of_walls_cut_into_many_beams():
     """The energies of the patterns, whose rotations count with a length, converge as the walls
     are cut into more beams."""

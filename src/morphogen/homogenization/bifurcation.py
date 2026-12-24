@@ -527,9 +527,10 @@ def _isotypic_basis(mats, weights, held, rng, traces) -> np.ndarray:
         return np.zeros((held.shape[0], 0))
     s = rng.normal(size=(held.shape[0], rank + 8))
     y = sum(w * (mats[g] @ s) for g, w in enumerate(weights) if w != 0.0)
-    y = y - held @ (held.T @ y)
+    size = float(np.vdot(y, y)) / y.shape[1]  # of a motion, those held not yet removed: where
+    y = y - held @ (held.T @ y)  # the subspace has no other, their round-off alone is left
     values, vectors = eigh(y.T @ y)  # the range by the Gram matrix of a random sample
-    keep = values > 1e-12 * max(float(values[-1]), 1e-300)
+    keep = values > 1e-12 * max(size, 1e-300)
     basis = y @ (vectors[:, keep] / np.sqrt(values[keep]))
     return basis[:, ::-1][:, :rank]
 
