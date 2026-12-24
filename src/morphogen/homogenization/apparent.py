@@ -51,7 +51,7 @@ import numpy as np
 from morphogen._utils import check_keys
 from morphogen.homogenization._properties import TABLE, Run, compute, in_turn
 from morphogen.homogenization.core import VOIGT_NAMES, Loading, Solution, boundary_condition
-from morphogen.homogenization.elements import VOIGT, tensor_to_voigt
+from morphogen.homogenization.elements import VOIGT, tensor_to_voigt, voigt_to_tensor
 from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem, integration_of
 from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
@@ -60,6 +60,7 @@ from morphogen.homogenization.materials import TRANSPORT, Material, transport_ph
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.plane import PLANES, PlaneElasticProblem, PlaneThermalProblem
+from morphogen.homogenization.postprocess import ROUND_OFF
 from morphogen.homogenization.xfem import (
     LevelSetSample,
     NonlinearXFEMProblem,
@@ -232,6 +233,23 @@ def _shear_planes(plane) -> tuple[int, int]:
     return a, b
 
 
+def _solution(problem, loading: Loading, fields: bool = False) -> Solution:
+    """The solution of a ``loading``, the mean stresses (fluxes) that a porous sample does not bear
+    exactly zero, where the solver leaves its errors: all of them under a strain that nothing holds
+    (:mod:`morphogen.homogenization.connections`; as they are under mixed conditions)."""
+    sol = problem.solve(loading, fields=fields)
+    if problem.bc == "mixed" or np.all(np.diag(problem.held) == 1.0):
+        return sol
+    held, elastic = problem.held, problem.physics == "elastic"
+    strain = tensor_to_voigt(sol.strain, strain=True) if elastic else sol.strain
+    if not loading.temperature and np.abs(held @ strain).max() <= ROUND_OFF * np.abs(strain).max():
+        held = np.zeros_like(held)
+    stress = held @ (tensor_to_voigt(sol.stress, strain=False) if elastic else sol.stress)
+    sol.stress = voigt_to_tensor(stress, strain=False) if elastic else stress
+    sol.energy = sol.energy if stress.any() else 0.0
+    return sol
+
+
 def apparent_bulk_modulus(problem, *, fields: bool = False) -> Apparent:
     """The apparent bulk modulus of a problem under its boundary conditions (:class:`Apparent`):
     under a hydrostatic strain, or a hydrostatic stress with static uniform conditions
@@ -248,7 +266,7 @@ def apparent_bulk_modulus(problem, *, fields: bool = False) -> Apparent:
             sol.strain,
             sol,
         )
-    sol = problem.solve(Loading.strain(np.eye(3)), fields=fields)
+    sol = _solution(problem, Loading.strain(np.eye(3)), fields)
     return Apparent(
         "bulk_modulus",
         problem.bc,
@@ -279,7 +297,7 @@ def apparent_shear_modulus(problem, plane=(0, 1), *, fields: bool = False) -> Ap
             sol,
         )
     t[a, b] = t[b, a] = 0.5
-    sol = problem.solve(Loading.strain(t), fields=fields)
+    sol = _solution(problem, Loading.strain(t), fields)
     return Apparent(
         "shear_modulus",
         problem.bc,
@@ -311,7 +329,7 @@ def apparent_conductivity(problem, axis: int = 0, *, fields: bool = False) -> Ap
             sol.strain,
             sol,
         )
-    sol = problem.solve(Loading.gradient(e, physics=problem.physics), fields=fields)
+    sol = _solution(problem, Loading.gradient(e, physics=problem.physics), fields)
     return Apparent(
         name,
         problem.bc,
@@ -851,7 +869,7 @@ def homogenize(
             if bc == "mixed" and not loading.strain_controlled.all():
                 log.info("loading %s skipped for mixed boundary conditions", name)
                 continue
-            solution = run.problem(loading.physics).solve(loading, fields=fields)
+            solution = _solution(run.problem(loading.physics), loading, fields)
             out[f"{name}.{bc}"] = Response(name, bc, solution)
         out.update(compute(run, [p for p in asked if p.physics in LINEAR]))
         if named_paths and (not ntfa or ntfa.get("full_field")):

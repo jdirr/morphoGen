@@ -7,8 +7,10 @@ computed nowhere, without a word. A realization that does not have a phase count
 of it, in the tables and in the means, where its cell was empty and the mean that of the others.
 `anisotropy` and `scattering` no longer stop a study at a realization without the phase 1, nor its
 report two sizes of the same variance (a division by zero): the law of a variance that does not
-decrease with the volume (`ScalingLaw`) gives no size (NaN). A quantity without a finite value in any
-realization, the chords of a phase that is nowhere for instance, is left out of the report of the study
-and of that of `morphogen fit`, with a warning that names it, where it stopped them both.
-`morphogen fit --group-by` refuses a column that the tables lack, and lists those that they have, as
-`--property` does: it gave the report without the groups.
+decrease with the volume (`ScalingLaw`) gives no size (NaN). Values that are all equal have no scatter,
+to the round-off of their mean, and their size is left out of the fit: three porosities of 0.1 had a
+variance of 3e-34, hence an RVE size of zero, or an `OverflowError` in place of the report. A quantity
+without a finite value in any realization, the chords of a phase that is nowhere for instance, is left
+out of the report of the study and of that of `morphogen fit`, with a warning that names it, where it
+stopped them both. `morphogen fit --group-by` refuses a column that the tables lack, and lists those
+that they have, as `--property` does: it gave the report without the groups.

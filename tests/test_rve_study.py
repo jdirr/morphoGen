@@ -159,6 +159,48 @@ def test_a_property_that_is_zero_in_all_the_samples(tmp_path):
     assert all(math.isnan(row["relative_error"]) for row in statistics)
 
 
+def test_values_equal_to_round_off_have_no_scatter(tmp_path):
+    """Three times 0.1, whose mean is another number: a variance of zero, the size left out of the
+    fit, as three times 0.5; so are the replicates of the bootstrap that draw one realization
+    three times, the components of tensors and the windows of shifted tilings."""
+    by = {8e3: [0.12, 0.08, 0.1], 27e3: [0.11, 0.09, 0.1]}
+    assert np.var([0.1] * 3, ddof=1) > 0.0
+    laws = []
+    for same in (0.1, 0.5):
+        rows = [{"volume": v, "porosity": x} for v, values in (*by.items(), (64e3, [same] * 3))
+                for x in values]  # fmt: skip
+        study = rve.analyze_study(rve.series_from_rows(rows), rve.StudyOptions(bootstrap=200))
+        rve_report.write(study, tmp_path / str(same))
+        a = study["porosity"]
+        assert a.stats.variance[-1] == 0.0 and a.stats.relative_error()[-1] == 0.0
+        assert a.fit.n_points == 2 and a.bootstrap["gamma"][1] < 5.0
+        laws.append((a.fit.K, a.fit.gamma))
+    assert laws[0] == laws[1]
+    tensors = rve.tensor_statistics([1.0] * 3, [np.diag([0.1, 0.2, 0.3])] * 3)
+    assert not tensors.std.any() and tensors.components["C11"].stats.variance[0] == 0.0
+    image = mg.VoxelImage(np.full((6, 6, 6), 0.1), spacing=1.0, periodic=True)
+    assert not rve.window_statistics(image, [2, 3], phase=None, shifts=2).variance.any()
+
+
+@pytest.mark.parametrize("unit", [1.0, 1e-6])
+def test_a_law_beyond_the_floats(tmp_path, unit):
+    """A variance that falls by eighteen orders of magnitude between two sizes: the bounds of its
+    ``K`` are infinite, or ``K`` itself (zero for micrometres in metres), then no law. The report
+    is written, without a warning of NumPy."""
+    volumes = np.array([40.0, 46.0, 50.0]) ** 3
+    law = rve.fit_scaling_law(volumes, [1e-4, 1e-21, 1e-21])
+    assert law.gamma > 50.0 and law.k_interval() == (0.0, math.inf)
+    volumes = volumes[:2] * unit**3
+    assert rve.fit_scaling_law(volumes, [1e-4, 1e-22]).K == (math.inf if unit == 1.0 else 0.0)
+    rows = [{"volume": v, "k": 0.3 + scale * x} for x in (-1.0, 0.0, 1.0)
+            for v, scale in zip(volumes, (1e-2, 1e-11), strict=True)]  # fmt: skip
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        study = rve.analyze_study(rve.series_from_rows(rows), rve.StudyOptions(bootstrap=20))
+        assert "rve_report.md" in {f.name for f in rve_report.write(study, tmp_path)}
+    assert study["k"].fit is None and study["k"].rve == []
+
+
 def test_isotropy_of_the_mean_response():
     rng = np.random.default_rng(3)
     n = 20

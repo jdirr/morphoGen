@@ -6,8 +6,10 @@ and its permeability is infinite. A property that it does not have is NaN, with 
 its first property by an error of NumPy (`Singular matrix`, `need at least one array to concatenate`).
 
 Layers, fibres or grains that void separates bear some stresses only. The modulus of a stress that they
-do not bear is zero; the ratios, the expansion, the swelling and the piezoelectric constants along it are
-NaN, and so are the strains of a loading by it, with a warning (the periodic element refuses it).
+do not bear is zero, that of `bulk_modulus`, `shear_modulus` and `conductivity` too (a study made RVE
+sizes of the scatter of its round-off), and so are the stresses under a strain that nothing holds; the
+ratios, the expansion, the swelling and the piezoelectric constants along it are NaN, and so are the
+strains of a loading by it, with a warning (the periodic element refuses it).
 These values were read in the inverse of what the solver leaves in the strains that nothing holds: its
 round-off, its tolerance or, with finite elements and cut grids, the small stiffness that keeps a porous
 sample from moving. What they bear keeps its value, whatever the solver and its tolerance: the modulus

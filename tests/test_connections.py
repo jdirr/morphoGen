@@ -377,3 +377,29 @@ def test_a_single_stress_across_layers(tol, caplog):
     assert found["along"].strain[2, 2] == 0.0 and 0.0 < found["along"].strain[0, 0] < 0.05
     # and the tables take what has no value
     assert np.isnan(res["stress.periodic"].components()["E33"])
+
+
+@pytest.mark.parametrize("kind", ["voxels", "mesh"])
+def test_the_scalar_moduli_of_what_a_sample_does_not_bear(kind):
+    """Exactly zero, as in the tensors, with the stresses of a strain that nothing holds: the
+    scatter of the errors of the solver is not that of a medium."""
+    names = ["bulk_modulus", "shear_modulus", "conductivity"]
+    loads = {"pull": Loading.strain([0, 0, 0.01, 0, 0, 0])}
+
+    def moduli(solid):
+        sample = mg.VoxelImage(solid.astype(np.uint8), 1 / 6, periodic=True)
+        if kind == "mesh":
+            data = sample.data
+            sample = box_mesh((6, 6, 6), upper=(1.0, 1.0, 1.0),
+                              phase=lambda c: data[tuple((6 * c).astype(int).T)])  # fmt: skip
+        found = homogenize(sample, MATS, properties=names, loadings=loads, tol=1e-3)
+        return [found[f"{name}.periodic"] for name in names], found["pull.periodic"].solution
+
+    grain, layer = np.zeros((2, 6, 6, 6), bool)
+    grain[1:4, 1:4, 1:4] = layer[:, :, 2:4] = True
+    scalars, pull = moduli(grain)
+    assert all(one.value == one.energy == 0.0 and not one.response.any() for one in scalars)
+    assert not pull.stress.any() and pull.energy == 0.0
+    scalars, pull = moduli(layer)
+    assert all(one.value > 0.0 for one in scalars) and not scalars[0].response[2].any()
+    assert not pull.stress.any() and pull.energy == 0.0

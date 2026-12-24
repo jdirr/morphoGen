@@ -56,10 +56,11 @@ import numpy as np
 
 from morphogen.homogenization.materials import TRANSPORT, TRANSPORT_LAWS
 from morphogen.rve.scaling import (
+    _ROUND_OFF,
     ScalingLaw,
     SizeStatistics,
     _moments,
-    _pooled_variance,
+    _variance,
     ensemble_statistics,
     fit_scaling_law,
     point_variance,
@@ -330,6 +331,8 @@ class SeriesAnalysis:
 
 
 def _fit(stats, gamma, volume_range, weights) -> ScalingLaw | None:
+    """The scaling law of the sizes whose values scatter: None for fewer of them than it needs, or
+    for a ``K`` beyond the floats (a variance that falls by many orders of magnitude at once)."""
     ok = np.isfinite(stats.variance) & (stats.variance > 0)
     if volume_range is not None:
         lo, hi = volume_range
@@ -341,9 +344,10 @@ def _fit(stats, gamma, volume_range, weights) -> ScalingLaw | None:
     w = None
     if weights == "n":
         w = np.maximum(stats.n - 1, 1) / 2.0
-    return fit_scaling_law(
+    fit = fit_scaling_law(
         stats.volume, stats.variance, gamma=gamma, volume_range=volume_range, weights=w
     )
+    return fit if 0.0 < fit.K < math.inf else None
 
 
 def _rve_rows(fit, mean, eps, n, count, dimension: int = 3) -> list[dict]:
@@ -375,7 +379,7 @@ def _bootstrap(series, stats, options, gamma, volume_range, weights) -> dict | N
         for vals in groups:
             sample = vals[rng.integers(0, len(vals), len(vals))]
             means.append(sample.mean())
-            variances.append(sample.var(ddof=1) if len(sample) > 1 else np.nan)
+            variances.append(_variance(sample))
         boot = SizeStatistics(stats.volume, stats.n, np.array(means), np.array(variances))
         fit = _fit(boot, gamma, volume_range, weights)
         if fit is None or means[largest] == 0 or not fit.gamma > 0:
@@ -476,7 +480,7 @@ def _analysis(series, stats, options, count, theory, resample) -> SeriesAnalysis
                 {
                     "volume": float(v),
                     **{
-                        f"eps={e:g}": float(math.ceil(fit.realizations(v, e, reference)))
+                        f"eps={e:g}": float(np.ceil(fit.realizations(v, e, reference)))
                         for e in options.relative_errors
                     },
                 }
@@ -670,11 +674,6 @@ def _matrix(m) -> list:
     return [[float(x) if math.isfinite(x) else None for x in row] for row in np.asarray(m)]
 
 
-#: The relative size, to the largest diagonal component of the tensor, under which a
-#: component is zero to round-off (the significance of the couplings)
-_ROUND_OFF = 1e-12
-
-
 def _inverses(c: np.ndarray) -> np.ndarray:
     """The compliances of the finite stiffnesses ``(k, d, d)`` of the samples of a size at
     once, those of :func:`~morphogen.homogenization.postprocess.compliance`: NaN for the
@@ -838,9 +837,7 @@ def _std(a: np.ndarray, tilings: np.ndarray | None = None) -> np.ndarray:
     """The standard deviation of each component of tensors ``(k, d, d)`` (NaN for one); of
     the windows of shifted tilings (``tilings`` the tiling of each), the root of their
     variance pooled within the tilings."""
-    if tilings is not None and np.unique(tilings).size > 1:
-        return np.sqrt(_pooled_variance(a, tilings))
-    return a.std(axis=0, ddof=1) if len(a) > 1 else np.full(a.shape[1:], np.nan)
+    return np.sqrt(_variance(a, tilings))
 
 
 def _tensor_statistics(

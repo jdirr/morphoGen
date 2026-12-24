@@ -47,6 +47,10 @@ import scipy
 from morphogen._utils import as_integer
 from morphogen.analysis.basic import as_array, indicator
 
+#: The size at or below which the scatter of the values of a study, relative to the largest, or a
+#: coupling of a tensor, relative to its diagonal, is that of round-off
+_ROUND_OFF = 1e-12
+
 
 def point_variance(fraction: float, z1: float = 1.0, z0: float = 0.0) -> float:
     """D_Z^2 = p (1 - p) (Z1 - Z0)^2 of a two-phase medium (p: fraction of phase 1)."""
@@ -105,6 +109,26 @@ class SizeStatistics:
         return rows
 
 
+def _variance(values: np.ndarray, tilings: np.ndarray | None = None) -> np.ndarray:
+    """The unbiased variance of ``values`` along their first axis: of realizations, or of the
+    windows of one tiling; pooled within shifted ``tilings`` (the tiling of each value), ``sum_t
+    sum_(k in t) (z_k - zbar_t)^2 / sum_t (n_t - 1)`` (see the module). NaN without two values in
+    a tiling. Zero for values equal to round-off: the mean of three times 0.1 is not 0.1, and
+    what it leaves for a variance, 3e-34, follows no law of the volume."""
+    groups = [values]
+    if tilings is not None and (labels := np.unique(tilings)).size > 1:
+        groups = [values[tilings == t] for t in labels]
+    groups = [x for x in groups if len(x) > 1]
+    if not groups:
+        return np.full(values.shape[1:], np.nan)
+    if len(groups) == 1:
+        variance = groups[0].var(axis=0, ddof=1)
+    else:
+        squares = sum(((x - x.mean(axis=0)) ** 2).sum(axis=0) for x in groups)
+        variance = squares / sum(len(x) - 1 for x in groups)
+    return np.where(np.sqrt(variance) <= _ROUND_OFF * np.abs(values).max(axis=0), 0.0, variance)
+
+
 def ensemble_statistics(volumes, values, dimension: int = 3) -> SizeStatistics:
     """Group values by volume: mean and unbiased variance per size (``dimension`` 2: the
     volumes are areas, those of plates or of the plane)."""
@@ -117,10 +141,16 @@ def ensemble_statistics(volumes, values, dimension: int = 3) -> SizeStatistics:
     sizes = np.unique(v)
     n = np.array([np.count_nonzero(v == s) for s in sizes])
     mean = np.array([z[v == s].mean() for s in sizes])
-    var = np.array(
-        [z[v == s].var(ddof=1) if c > 1 else np.nan for s, c in zip(sizes, n, strict=True)]
-    )
+    var = np.array([_variance(z[v == s]) for s in sizes])
     return SizeStatistics(sizes, n, mean, var, dimension=int(dimension))
+
+
+def _exp(x: float) -> float:
+    """``e^x``, infinite beyond the floats."""
+    try:
+        return math.exp(x)
+    except OverflowError:
+        return math.inf
 
 
 @dataclass(frozen=True)
@@ -152,7 +182,7 @@ class ScalingLaw:
     def k_interval(self, level: float = 0.95) -> tuple[float, float]:
         """Confidence interval of K."""
         half = self._t(level, 1 if self.gamma_fixed else 2) * self.log_k_se
-        return self.K * math.exp(-half), self.K * math.exp(half)
+        return self.K * _exp(-half), self.K * _exp(half)
 
     def variance(self, volume) -> np.ndarray:
         return self.K * np.asarray(volume, dtype=float) ** (-self.gamma)
@@ -234,7 +264,7 @@ def fit_scaling_law(
         else:
             log_k_se = math.sqrt(s2 / np.sum(w))
     return ScalingLaw(
-        K=float(math.exp(log_k)),
+        K=_exp(log_k),
         gamma=float(g),
         gamma_fixed=gamma is not None,
         r2=float(r2),
@@ -280,29 +310,13 @@ def _offsets(edge: int, shifts: int, planar: bool) -> np.ndarray:
     return np.array(list(product), dtype=np.int64)
 
 
-def _pooled_variance(values: np.ndarray, tilings: np.ndarray) -> np.ndarray:
-    """The variance of ``values`` (along their first axis) pooled within their ``tilings``
-    (the tiling of each value), ``sum_t sum_(k in t) (z_k - zbar_t)^2 / sum_t (n_t - 1)``
-    (NaN without a tiling of two values; see the module)."""
-    squares = np.zeros(values.shape[1:])
-    dof = 0
-    for t in np.unique(tilings):
-        x = values[tilings == t]
-        if len(x) > 1:
-            squares = squares + ((x - x.mean(axis=0)) ** 2).sum(axis=0)
-            dof += len(x) - 1
-    return squares / dof if dof else np.full(values.shape[1:], np.nan)
-
-
 def _moments(values: np.ndarray, tilings: np.ndarray | None = None) -> tuple:
     """The count, the mean and the unbiased variance of values: of realizations, or of the
     windows of one tiling (``tilings`` None or a single one); of the windows of shifted
     tilings (``tilings`` the tiling of each), the windows of one (their mean count), the
     mean of all and their variance pooled within the tilings (see the module)."""
     groups = 1 if tilings is None else np.unique(tilings).size
-    if groups == 1:
-        return values.size, values.mean(), values.var(ddof=1) if values.size > 1 else np.nan
-    return values.size // groups, values.mean(), float(_pooled_variance(values, tilings))
+    return values.size // groups, values.mean(), float(_variance(values, tilings))
 
 
 def window_statistics(

@@ -13,8 +13,8 @@ Following Matheron (1971), Kanit et al. (2003) and Lantuéjoul (1991):
   $n = \frac{4K}{\varepsilon_{rel}^2 \bar Z^2 V^\gamma}$.
 
 The fit is done by least squares on $\log D^2 = \log K - \gamma\log V$, with $\gamma$
-free or imposed, on a chosen range of volumes. $\bar Z$ is the mean at the largest
-volume.
+free or imposed, on a chosen range of volumes, without the sizes whose values are all equal, to
+round-off: they have no scatter. $\bar Z$ is the mean at the largest volume.
 
 **Window method.** Means over non-overlapping cubic windows of a large sample replace
 independent realizations. For a window of edge $a$ the exact variance is
