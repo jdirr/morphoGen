@@ -144,16 +144,20 @@ def test_a_huge_value_far_from_a_surface_does_not_change_it():
     assert np.array_equal(other.faces, ours.faces)
 
 
-@pytest.mark.parametrize("level, step", [(300.0, 0.01), (101325.0, 1.0), (60000.0, 1.0)])
+@pytest.mark.parametrize(
+    "level, step",
+    [(300.0, 0.01), (101325.0, 1.0), (60000.0, 1.0), (0.4, 0.1), (0.3, 0.1), (0.4, 1 / 255)],
+)
 @pytest.mark.parametrize("kind", [np.float32, np.float64])
-def test_the_surface_at_a_level_far_from_zero(level, step, kind):
-    """A temperature to 0.01 K, a pressure to 1 Pa, grey levels: many samples are at the level, and
-    the digits of single precision end near the steps. The surface of the difference."""
+def test_the_surface_at_a_level_that_is_not_zero(level, step, kind):
+    """A temperature to 0.01 K, a pressure to 1 Pa, grey levels: many samples are at the level, to
+    the rounding of decimals (0.4 in single precision, 3 times 0.1), or the digits of single
+    precision end near the steps. The surface of the difference."""
     pytest.importorskip("skimage")
     x = (np.indices((24,) * 3) + 0.5) / 24
     waves = np.sin(2.0 * np.pi * x[0]) + np.sin(2.0 * np.pi * x[1]) + np.sin(2.0 * np.pi * x[2])
     steps = np.round(6.0 * waves)
-    values = (level + step * steps).astype(kind)
+    values = (step * np.round(level / step + steps)).astype(kind)
     ours = surface_mesh(VoxelImage(values, spacing=1 / 24, name="grey"), level=level)
     zero = surface_mesh(VoxelImage(steps, spacing=1 / 24, name="grey"))
     np.testing.assert_allclose(ours.vertices, zero.vertices, atol=2e-4)

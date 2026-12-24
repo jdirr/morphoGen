@@ -137,7 +137,13 @@ def surface_mesh(
     elif image.name == "fraction":
         field = 0.5 - data.astype(np.float32)
     else:  # (the level first: the digits beside it are lost in single precision)
-        field = np.subtract(data, level, dtype=np.float64).astype(np.float32)
+        if np.issubdtype(data.dtype, np.floating):
+            level = float(data.dtype.type(level))  # 0.4 as the values of the image hold it
+        field = np.subtract(data, level, dtype=np.float64)
+        if level:  # and to the rounding of decimals, or of a copy in double precision
+            near = min(abs(level) * 2.0**-22, 1e-3 * _cell_step(field))
+            field[np.abs(field) <= near] = 0.0
+        field = field.astype(np.float32)
     # (a value at the level is outside)
     if not (field.min() < 0.0 and (closed or field.max() >= 0.0)):
         raise ValueError("no surface in this image: its voxels are all on one side (a phase "
