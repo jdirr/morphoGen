@@ -16,7 +16,7 @@ stopped them both. `morphogen fit --group-by` refuses a column that the tables l
 that they have, as `--property` does: it gave the report without the groups. So does `--property` in a
 table with one property per row (`property`, `volume`, `value`), where it left out without a word a
 name that the table lacks, once it had found another. The column of `--volume-column` is not a property
-of the report any more, and the tool *RVE fit of a table of results* of the
-[interface](../docs/interface.md), without the name of a property, analyses the columns that the
-command does: it left out one whose first cell is empty, without a word, and refused the tables with
-one property per row.
+of the report any more, unless it is asked for (it is named `volume` there), and the tool *RVE fit of a
+table of results* of the [interface](../docs/interface.md), without the name of a property, analyses the
+columns that the command does: it left out one whose first cell is empty, without a word, and refused
+the tables with one property per row.
