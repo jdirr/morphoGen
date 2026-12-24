@@ -309,18 +309,49 @@ def test_concrete_of_poisson_polyhedra():
         Concrete(shares=(0.5, 0.5))
 
 
-@pytest.mark.parametrize(("radius", "told"), [
-    (0.8, r"5000 of the 5000 polyhedra of class 1 are larger than a quarter of the shortest side "
-          r"of the periodic box \(3\); lengthen it"),
-    (0.3, "class 1 yields too few polyhedra between its sieves"),
-])  # fmt: skip
-def test_a_concrete_that_its_box_or_its_sieves_refuse(monkeypatch, radius, told):
-    """It says so once the pace of its draws shows that they would not do (it drew 200,000
-    polyhedra, for ten minutes or more, then named the sieves whatever the reason)."""
+def _cubes(monkeypatch, radius):
+    """Concretes of cubes in place of the Poisson polyhedra: the ``k``-th draw has an inscribed ball
+    of ``radius(k)``. Returns the list of their radii, one for each draw."""
     ball = np.array([[x, y, z] for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)])
-    monkeypatch.setattr(concrete, "typical_poisson_polyhedron", lambda rng, lam: radius * ball)
+    drawn = []
+
+    def draw(rng, lam):
+        drawn.append(radius(len(drawn) + 1))
+        return drawn[-1] * ball
+
+    monkeypatch.setattr(concrete, "typical_poisson_polyhedron", draw)
     monkeypatch.setattr(concrete, "_inradius", lambda v, unit: (np.zeros(3), float(v.max())))
-    model = Concrete(volume_fraction=0.1, chord_intensities=(1.4, 0.9), shares=(0.0, 1.0),
-                     sieves=(0.45,))  # fmt: skip
+    return drawn
+
+
+COARSE = Concrete(volume_fraction=0.1, chord_intensities=(1.4, 0.9), shares=(0.0, 1.0),
+                  sieves=(0.45,))  # fmt: skip
+
+
+@pytest.mark.parametrize(("radius", "side", "draws", "told"), [
+    (0.8, 3.0, 40_000, r"40000 of the 40000 polyhedra of class 1 are larger than a quarter of the "
+                       r"shortest side of the periodic box \(3\); lengthen it"),
+    (0.3, 3.0, 40_000, "class 1 yields too few polyhedra between its sieves"),
+    (0.8, 1.8, 0, r"the sieve of class 1 \(0.45\) is not below a quarter of the shortest side of "
+                  r"the periodic box \(1.8\); lengthen it or lower the sieve"),
+])  # fmt: skip
+def test_a_concrete_that_its_box_or_its_sieves_refuse(monkeypatch, radius, side, draws, told):
+    """It says so once the pace of its draws shows that they would not do, or without a draw where
+    the ball of a polyhedron alone is too large (it drew 200,000 polyhedra, for ten minutes or
+    more, then named the sieves whatever the reason)."""
+    drawn = _cubes(monkeypatch, lambda k: radius)
     with pytest.raises(ValueError, match=told):
-        model.generate(mg.Domain((8.0, 8.0, 3.0), periodic=True), seed=1)
+        COARSE.generate(mg.Domain((8.0, 8.0, side), periodic=True), seed=1)
+    assert len(drawn) == draws
+
+
+def test_a_concrete_whose_polyhedra_are_rare(monkeypatch):
+    """Zero or one polyhedron kept does not measure a pace: a class that keeps one draw in 12,000
+    has the two that it needs. Five do: where hundreds are needed, one draw in 1,000 is too few."""
+    drawn = _cubes(monkeypatch, lambda k: 0.5 if k % 12_000 == 0 else 0.3)
+    micro = COARSE.generate(mg.Domain.cube(2.5, periodic=False), seed=1)
+    assert len(drawn) == 24_000 and micro.metadata["summary"]["class_1"] == 2
+    drawn = _cubes(monkeypatch, lambda k: 0.5 if k % 1000 == 0 else 0.3)
+    with pytest.raises(ValueError, match="class 1 yields too few polyhedra"):
+        COARSE.generate(mg.Domain.cube(16.0, periodic=False), seed=1)
+    assert len(drawn) == 5000

@@ -135,8 +135,15 @@ class Concrete(Model):
         lo, hi = self.bounds(i)
         lam = float(self.chord_intensities[i])
         unit = unit_scale(1.0 / lam)
+        if volume > 0.0 and largest <= lo:
+            raise ValueError(f"concrete: the sieve of class {i} ({lo:g}) is not below a quarter of "
+                             f"the shortest side of the periodic box ({4.0 * largest:g}); lengthen "
+                             "it or lower the sieve")  # fmt: skip
         while total < volume:
-            if tries and tries % 5000 == 0 and total * 200_000 < tries * volume:  # (at this pace)
+            # whether 200,000 draws would do: at the pace of five polyhedra at least, or at that
+            # of 40,000 draws where fewer are kept
+            measured = len(polys) >= 5 or tries >= 40_000
+            if tries % 5000 == 0 and measured and total * 200_000 < tries * volume:
                 if larger > len(polys):
                     raise ValueError(
                         f"concrete: {larger} of the {larger + len(polys)} polyhedra of class {i} "
@@ -147,6 +154,8 @@ class Concrete(Model):
                                  "sieves; widen them or change its chord intensity")  # fmt: skip
             tries += 1
             p = typical_poisson_polyhedron(rng, lam)
+            if float(np.ptp(p, axis=0).min()) < 2.0 * lo:  # (too thin for a ball of this radius)
+                continue
             centre, rho = _inradius(p, unit)
             if not lo <= rho < hi:
                 continue
