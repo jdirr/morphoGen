@@ -2884,6 +2884,7 @@ morphogen.homogenization.finite.gradient_of(e)
 morphogen.homogenization.finite.lattice_rotations(hg, fp_inv)
 morphogen.homogenization.finite.log_strain(hg)
 morphogen.homogenization.finite.macro_part(t9)
+morphogen.homogenization.finite.strained(e, change)
 morphogen.homogenization.flow.ENTRIES
 morphogen.homogenization.flow.MAGIC
 morphogen.homogenization.flow.StokesFlow(direction, velocity, porosity, steps, error, time=0.0, field=None)

@@ -1274,10 +1274,10 @@ _MAX_HALVINGS = 6
 #: as a multiple of the largest strain of its path: a brittle point that opens at once takes
 #: some tens of times the strain it had, and one that flows farther has no equilibrium
 _LARGEST_JUMP = 100.0
-#: Largest stretch of a material point in finite strains, and the inverse of the least one: a
-#: broken point drawn without end has no nominal stress left, on the section that it had, and would
-#: meet any stress of zero there; one crushed beyond what it bears would meet its stress again
-#: inside out, past the strain without any volume
+#: Largest stretch that a material point in finite strains may take under its stresses, and the
+#: inverse of the least one: a broken point drawn without end has no nominal stress left, on the
+#: section that it had, and would meet any stress of zero there; one crushed beyond what it bears
+#: would meet its stress again inside out, past the strain without any volume
 _LARGEST_STRETCH = 1e3
 
 
@@ -1481,6 +1481,12 @@ def simulate_point(
     controls = path.strain_controlled
     largest = float(np.abs(np.asarray(path.values)[:, unknown]).max(initial=0.0))
     elastic = table.matrices[table.mat[0]]
+    warming = None
+    if table.eigen is not None and unknown.size:
+        # the elastic strains by which the unknown components follow a degree, the others held
+        warming = table.eigen[table.mat[0]] * ~controls
+        held = elastic[np.ix_(unknown, controls)] @ table.eigen[table.mat[0], controls]
+        warming[unknown] += np.linalg.lstsq(elastic[np.ix_(unknown, unknown)], held)[0]
     strain, reached = np.zeros(6), 0.0
     rec = {"t": [path.times[0]], "e": [strain.copy()], "s": [np.zeros(6)], "T": [0.0], "p": [0.0]}
     rec.update({"cauchy": [np.zeros(6)], "full": [np.zeros(nc)]})
@@ -1512,9 +1518,11 @@ def simulate_point(
 
     def evaluate(e, dt, temp, values, guess, ratio):
         """Macroscopic stress, tangent and residual of a trial strain (None on failure)."""
-        if finite and (1.0 + e[:3].min() <= 1.0 / _LARGEST_STRETCH
-                       or np.abs(e).max() >= _LARGEST_STRETCH):  # fmt: skip
-            return None
+        if finite:
+            stretch, free = 1.0 + e[:3], ~controls
+            if (stretch.min() <= 0.0 or np.any(stretch[free[:3]] <= 1.0 / _LARGEST_STRETCH)
+                    or np.any(np.abs(e[free]) >= _LARGEST_STRETCH)):  # fmt: skip
+                return None
         grads = fin.gradient_of(e)[None] if finite else e[None]
         failed = _update(finite, beh.kind, table.mat, beh.pmat, beh.data, grads, temp, dt, old,
                          new, stress, tangents, guess, ratio, symmetric)  # fmt: skip
@@ -1536,8 +1544,9 @@ def simulate_point(
         same = history is not None and history[0] == seg
         if same:  # extrapolation of the unknown components
             e[unknown] += dt / history[1] * history[2]
-        elif table.eigen is not None:  # their thermal strains: no stress of the temperature alone
-            e[unknown] += (temp - rec["T"][-1]) * table.eigen[table.mat[0], unknown]
+        elif warming is not None and temp != rec["T"][-1]:  # (no stress of the temperature there)
+            change = (temp - rec["T"][-1]) * warming
+            e[unknown] = (fin.strained(strain, change) if finite else strain + change)[unknown]
         res = evaluate(e, dt, temp, values, 2 if same else 0, dt / history[1] if same else 1.0)
         ok, its, viscosity = False, 0, 1.0
         for its in range(max_newton):  # noqa: B007 (the count of the iterations)

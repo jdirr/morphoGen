@@ -677,6 +677,20 @@ def log_strain(hg) -> np.ndarray:
     return out
 
 
+def strained(e, change) -> np.ndarray:
+    """The macroscopic components (6) of the gradient whose logarithmic strain is that of ``e`` (6)
+    and the ``change`` (6, engineering shears): ``exp(a) F`` for that of a swelling ``a``."""
+    eps = log_strain(gradient_of(e)) + np.asarray(change, dtype=float)
+    t = np.zeros((3, 3))
+    t[range(3), range(3)] = 0.5 * eps[:3]
+    t[[1, 0, 0], [2, 2, 1]] = 0.5 * eps[3:]
+    w, v = np.linalg.eigh(t + t.T)
+    # the upper triangular F of F^T F = v exp(2 w) v^T (no overflow: 1e130 is far from any strain)
+    f = np.linalg.qr(np.exp(np.clip(w, -300.0, 300.0))[:, None] * v.T, mode="r")
+    f *= np.where(np.diag(f) < 0.0, -1.0, 1.0)[:, None]
+    return macro_part((f - np.eye(3)).ravel())
+
+
 def lattice_rotations(hg, fp_inv) -> np.ndarray:
     """Rotations ``R_e`` of the lattice (polar decomposition of ``F_e = F F_p^-1``) of
     displacement gradients and ``F_p^-1`` (..., 9)."""

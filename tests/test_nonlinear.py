@@ -29,8 +29,15 @@ from morphogen.homogenization.elements import tensor_to_voigt
 E, NU = 200e3, 0.3
 
 
-def plastic(**kwargs):
-    return Material(young=E, poisson=NU, plasticity=Plasticity(**kwargs))
+def plastic(expansion=0.0, **kwargs):
+    return Material(young=E, poisson=NU, expansion=expansion, plasticity=Plasticity(**kwargs))
+
+
+def _upper(components) -> np.ndarray:
+    """The upper triangular displacement gradient of the components 11 22 33 23 31 12."""
+    out = np.zeros((3, 3))
+    out[[0, 1, 2, 1, 0, 0], [0, 1, 2, 2, 2, 1]] = components
+    return out
 
 
 def test_plasticity_parameters():
@@ -284,6 +291,81 @@ def test_an_elastic_cycle_of_a_heated_porous_metal(criterion, kinematics):
         res = simulate_point(material, {**path, "increments": n}, kinematics=kinematics)
         assert res.strain[-1] == pytest.approx([swelling] * 3 + [0.0] * 3, abs=1e-9)
         assert not res.plastic.any() and res.info["cuts"] == 0
+
+
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_a_damaging_bar_held_and_cooled(kinematics):
+    """A bar of a metal that damages, held along its axis, pulled across it at half its yield and
+    cooled by 500 K, by any increments: a step starts from the elastic strains of the temperature,
+    those of the free components beside an axis that is held. (From their thermal strains alone,
+    the point was triaxial, and a single increment broke it, with strains of 1e5.)"""
+    material = Material(young=E, poisson=NU, expansion=2e-5,
+                        plasticity={"yield": 250.0, "hardening": 500.0},
+                        damage={"law": "lemaitre", "S": 1.0, "s": 2.0})  # fmt: skip
+    path = {"times": [0, 1], "strain": {"11": 0.0}, "stress": {"22": 125.0},
+            "temperature": [0, -500.0]}  # fmt: skip
+    ends = {n: simulate_point(material, {**path, "increments": n}, kinematics=kinematics)
+            for n in (1, 2, 5, 60)}  # fmt: skip
+    for res in ends.values():
+        assert res.info["cuts"] == 0 and res.plastic[-1] < 5e-4  # (the damage)
+        assert res.strain[-1] == pytest.approx(ends[60].strain[-1], abs=2e-3)
+        assert res.stress[-1] == pytest.approx(ends[60].stress[-1], abs=0.5)
+    # the thermal strain, 0.01, and half of the plastic one along each free axis (von Mises)
+    assert ends[60].strain[-1, 1:3].mean() == pytest.approx(-0.01 - 0.5 * 0.0092, abs=2e-4)
+    assert ends[60].stress[-1, 0] == pytest.approx(292.8, rel=2e-2)
+
+
+def test_a_strained_point_that_is_heated():
+    """In finite strains the elastic answer to a temperature multiplies the gradient: a concrete
+    strained by 8 %, damaged at 60 %, heated by 480 K and unloaded in part ends with the stresses
+    asked for in one increment as in many. (Added to the gradient, it left the point elsewhere, or
+    without an equilibrium.) Free of stress, the heated point is ``exp(alpha T) F``."""
+    law = {"law": "mazars", "threshold": 7.3e-4, "tension": [0.8, 680.0],
+           "compression": [1.2, 136.0]}  # fmt: skip
+    concrete = Material(young=E, poisson=NU, expansion=2.17e-4, damage=law)
+    path = {"times": [0, 1, 2, 3], "temperature": [0, -390, -390, 80],
+            "strain": {"12": [0, 4e-3, 0, 9e-4]},
+            "stress": {"11": [0, 0, 79, 60], "22": [0, 0, -54, 17], "33": [0, 0, -54, 21],
+                       "23": [0, 0, 12, -40], "31": [0, 0, -24, -39]}}  # fmt: skip
+    ends = [simulate_point(concrete, {**path, "increments": n}, kinematics="finite")
+            for n in (1, 3, 20)]  # fmt: skip
+    for res in ends:
+        assert res.stress[-1, :5] == pytest.approx([60, 17, 21, -40, -39], abs=1e-4)
+        assert res.strain[-1] == pytest.approx(ends[-1].strain[-1], abs=1e-6)
+        assert np.abs(res.strain).max() < 0.1
+
+    metal = plastic(yield_stress=150.0, hardening=200.0, expansion=1e-4)
+    path = {"times": [0, 1, 2, 3], "temperature": [0, 0, 0, 900], "increments": [60, 4, 1],
+            "stress": {"11": [0, -300, 0, 0], "12": [0, 90, 0, 0]}}  # fmt: skip
+    res = simulate_point(metal, path, kinematics="finite")
+    unloaded, heated = (np.eye(3) + _upper(res.strain[res.times == t][-1]) for t in (2.0, 3.0))
+    assert np.abs(unloaded - np.eye(3)).max() > 0.3 and res.info["cuts"] == 0
+    assert heated == pytest.approx(np.exp(1e-4 * 900) * unloaded, abs=1e-9)
+    assert res.plastic[-1] == res.plastic[res.times == 2.0][-1]
+
+
+def test_stretches_and_shears_that_are_prescribed():
+    """The bound of the stretches of a point, a thousandth to a thousand, is for those that its
+    stresses give: a point pressed to a two-thousandth of its length, or sheared five thousand
+    times, by its strains has the stresses of its law (Hencky's, and the shear modulus times the
+    shear), and one pressed as far by its stress has no solution there."""
+    hencky, bulk, shear = Material(young=100.0, poisson=0.3), 100 / 1.2, 100 / 2.6
+    for stretch in (0.0011, 0.0009, 0.0005):
+        for n in (1, 10):
+            path = {"times": [0, 1], "increments": n,
+                    "strain": {"11": stretch - 1.0, "22": 0.0, "33": 0.0}}  # fmt: skip
+            res = simulate_point(hencky, path, kinematics="finite")
+            pressure = (bulk + 4 / 3 * shear) * np.log(stretch) / stretch
+            assert res.stress[-1, 0] == pytest.approx(pressure, rel=1e-6)
+    rubber = Material(hyperelasticity={"model": "neo_hookean", "mu": 2.0, "bulk": 10.0})
+    held = dict.fromkeys(("11", "22", "33", "23", "31"), 0.0)
+    path = {"times": [0, 1], "strain": {**held, "12": 5000.0}, "increments": 2}
+    res = simulate_point(rubber, path, kinematics="finite")
+    assert res.stress[-1, 5] == pytest.approx(2.0 * 5000.0)
+    stress = {"11": 100 * np.log(5e-4) / 5e-4}
+    with pytest.raises(RuntimeError, match=r"no convergence at time 0\.4"):
+        path = {"times": [0, 1], "stress": stress, "increments": 10}
+        simulate_point(hencky, path, kinematics="finite")
 
 
 def test_a_point_crushed_beyond_what_it_bears():
