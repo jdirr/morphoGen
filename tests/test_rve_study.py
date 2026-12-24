@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 import warnings
 
 import numpy as np
@@ -234,12 +235,21 @@ def test_wide_tables_group_by_and_errors():
     series = rve.series_from_rows(rows, group_by="bc")
     assert sorted(s.key for s in series) == ["k_app.a", "k_app.b"]
     assert series[0].volume[0] == 8.0
-    long = [{"property": "k", "value": 1.0, "volume": 8.0, "bc": "a"}]
+    long = [{"property": p, "value": v, "volume": 8.0, "bc": bc}
+            for p, bc, v in (("k", "a", 1.0), ("k", "b", 2.0), ("chord", "a", ""))]  # fmt: skip
     told = r"unknown result columns \['nope'\]; available: \["
     for table, asked in ((rows, {"properties": ["nope"]}), (rows, {"group_by": "nope"}),
                          (long, {"group_by": "nope"})):  # fmt: skip
         with pytest.raises(ValueError, match=told + f"{list(table[0])}"[1:-1]):
             rve.series_from_rows(table, **asked)
+    # the names of a long table are the values of a column; one without a value is told later
+    told = "unknown properties ['mu', 'k.c']; available: ['k', 'k.a', 'k.b', 'chord', 'chord.a']"
+    with pytest.raises(ValueError, match=re.escape(told)):
+        rve.series_from_rows(long, properties=["k", "mu", "k.c", "chord.a"])
+    for asked, found in ((None, ["k.a", "k.b"]), (["k.b", "chord"], ["k.b", "chord.a"])):
+        series = rve.series_from_rows(long, properties=asked)
+        assert [s.key for s in series] == found
+    assert series[1].value.size == 0
     with pytest.raises(ValueError, match="volume"):
         rve.series_from_rows([{"k_app": 1.0}])
     with pytest.raises(ValueError):

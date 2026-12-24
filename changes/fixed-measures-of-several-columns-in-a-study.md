@@ -13,4 +13,6 @@ variance of 3e-34, hence an RVE size of zero, or an `OverflowError` in place of 
 without a finite value in any realization, the chords of a phase that is nowhere for instance, is left
 out of the report of the study and of that of `morphogen fit`, with a warning that names it, where it
 stopped them both. `morphogen fit --group-by` refuses a column that the tables lack, and lists those
-that they have, as `--property` does: it gave the report without the groups.
+that they have, as `--property` does: it gave the report without the groups. So does `--property` in a
+table with one property per row (`property`, `volume`, `value`), where it left out without a word a
+name that the table lacks, once it had found another.

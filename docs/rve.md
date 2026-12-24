@@ -66,7 +66,8 @@ Without `--property`, every column of numbers is analysed. A quantity that has n
 value in any realization (the thermal expansion of grains that do not touch, the chords
 of a phase that is nowhere) is left out of the report, of a study as of a table, with a
 warning that names it. A column that the table lacks (`--property`, `--group-by`) is an
-error, which lists those that it has.
+error, which lists those that it has; so is, in a table with one property per row (the
+columns `property`, `volume` and `value`), a property that it lacks.
 
 Nonlinear responses are analysed in the same way: `rve.properties` may name quantities
 of the curves of the loading paths, `<path>.<quantity>` at the end of the path or

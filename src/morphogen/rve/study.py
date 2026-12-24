@@ -182,11 +182,12 @@ def _responses(rows: list[dict]) -> np.ndarray | None:
     return None
 
 
-def _check_columns(names, columns) -> None:
-    """The ``names`` that the ``columns`` of a table lack are an error, which lists them."""
+def _check_columns(names, columns, what: str = "result columns") -> None:
+    """The ``names`` that the ``columns`` of a table (or ``what`` it holds in one of them) lack are
+    an error, which lists these."""
     missing = [n for n in names if n not in columns]
     if missing:
-        raise ValueError(f"unknown result columns {missing}; available: {list(columns)}")
+        raise ValueError(f"unknown {what} {missing}; available: {list(columns)}")
 
 
 def series_from_rows(
@@ -196,10 +197,13 @@ def series_from_rows(
 
     * Long format (columns ``property`` and ``value``, e.g. ``homogenization.csv``):
       one series per (property, ``bc`` or ``group_by`` column). Rows without a value
-      (the summaries of the loading paths) are left out.
+      (the summaries of the loading paths) are left out: a property that has no other is a
+      series, without any value, if it is one of the ``properties``.
     * Wide format: one column per property. Columns named ``<property>.<bc>`` (e.g.
       ``bulk_modulus.kubc``) give one series per boundary condition; with ``group_by``
       the rows are split by the values of that column instead.
+
+    One of the ``properties`` that the table lacks is an error, which lists those that it has.
     """
     if not rows:
         raise ValueError("no results to analyse")
@@ -209,17 +213,21 @@ def series_from_rows(
     wanted = None if properties is None else list(properties)
     series: list[Series] = []
     if any("property" in r and "value" in r for r in rows):
-        rows = [r for r in rows if r.get("value") not in (None, "")]
-        if not rows:
-            raise ValueError("no results to analyse")
+        rows = [r for r in rows if "value" in r]
         group = group_by or ("bc" if "bc" in rows[0] else None)
         keys: dict[tuple, list[dict]] = {}
         for row in rows:
             g = str(row.get(group, "")) if group else ""
-            keys.setdefault((str(row["property"]), g), []).append(row)
+            sub = keys.setdefault((str(row["property"]), g), [])
+            if row["value"] not in (None, ""):
+                sub.append(row)
+        names = {(prop, g): f"{prop}.{g}" if g else prop for prop, g in keys}
+        known = dict.fromkeys(n for (prop, _), name in names.items() for n in (prop, name))
+        _check_columns(wanted or (), known, "properties")
         for (prop, g), sub in keys.items():
-            name = f"{prop}.{g}" if g else prop
-            if wanted is not None and prop not in wanted and name not in wanted:
+            if wanted is None and not sub:
+                continue
+            if wanted is not None and prop not in wanted and names[prop, g] not in wanted:
                 continue
             series.append(
                 Series(
@@ -227,11 +235,11 @@ def series_from_rows(
                     g,
                     [_volume(r, volume_column) for r in sub],
                     [_parse(r["value"]) for r in sub],
-                    _responses(sub),
+                    _responses(sub) if sub else None,
                 )
             )
         if not series:
-            raise ValueError(f"no rows for the properties {wanted}")
+            raise ValueError("no results to analyse")
         return series
     numeric: set[str] = set()
     for row in rows:
