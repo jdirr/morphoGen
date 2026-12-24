@@ -1601,6 +1601,9 @@ class _MazarsLaw:
         d = a_t * d_t + a_c * d_c
         top = 1.0 - dmg.residual
         d = np.where(kappa > dmg.threshold, np.minimum(d, top), 0.0)
+        # brought back to zero, a point keeps its damage: the shares of strains that are the
+        # round-off of those reached say nothing
+        d = np.where(np.abs(w).max(axis=1) > 1e-6 * kappa, d, h_old[:, 1])
         growing = (d > h_old[:, 1]) & (d < top)
         d = np.maximum(d, h_old[:, 1])
         effective = e @ self.d

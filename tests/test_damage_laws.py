@@ -306,6 +306,22 @@ def test_mazars_law_in_tension_and_in_compression():
     np.testing.assert_allclose(r.stress[40:, 0], (1 - r.plastic[40]) * 30e3 * r.strain[40:, 0])
 
 
+@pytest.mark.parametrize("increments", [40, 80])
+def test_concrete_brought_back_to_zero(increments):
+    """Sheared, brought back to zero while its temperature changes, then sheared less, a point keeps
+    the damage of its first shear: the round-off of its strains at zero has no share of tension."""
+    m = Material(young=30e3, poisson=0.2, expansion=1e-5, damage=CONCRETE)
+    first, last = np.hypot(5.0742e-4, 3.684e-5), 7.79e-5
+    path = {"times": [0, 1, 2, 3], "increments": increments, "stress": {},
+            "strain": {"23": [0, 5.0742e-4, 0, 0], "13": [0, -3.684e-5, 0, last]},
+            "temperature": [0, 98.56107, 191.0790894, -157.628343]}  # fmt: skip
+    r = simulate_point(m, path)
+    damage = r.plastic[r.times == 1.0][-1]
+    assert 0.5 < damage < 0.9 and first > last
+    np.testing.assert_allclose(r.plastic[r.times >= 1.0], damage, rtol=1e-12)
+    assert r.stress[-1, 4] == pytest.approx((1 - damage) * 30e3 / 2.4 * last)
+
+
 def test_shares_of_tension_and_compression():
     """The share of the tension is 1 where every principal stress pulls, 0 where every
     one pushes, and between them in a shear (a tension and a compression): the damage of a
