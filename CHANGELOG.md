@@ -97,8 +97,13 @@ What changed from one version of morphoGen to the next, newest first.
   cantilever of equal and unequal strengths, 2PL/√(σ_T σ_C), in the plane and in space; the
   three-bar truss under two load cases, 3P/√2σ0), the cantilever of He et al. at 20 x 10,
   40 x 20 and 60 x 30 divisions (7.0747, 7.0454 and 7.0376 PL/σ0, theirs, 0.71, 0.30 and
-  0.18 % above the exact 7.024707829), the member adding against the program of the whole
-  ground structure, and in cells the bound of a uniform stress, `(|σ1| + |σ2| + |σ3|)/σ0`.
+  0.18 % above the exact 7.024707829 that Graczykowski & Lewiński 2010 tabulate,
+  7.0247078278 by the closed form of Lewiński, Zhou & Rozvany 1994), the half strips of
+  strengths σ_T = κ σ_C of Graczykowski & Lewiński (κ = 2 to 9: 0.68 to 0.80, 0.31 to 0.33
+  and 0.19 to 0.20 % above their volumes on the same grids, and a load in each subdomain of
+  their nets for κ = 3, always from above), the member adding against the program of the
+  whole ground structure, and in cells the bound of a uniform stress,
+  `(|σ1| + |σ2| + |σ3|)/σ0`.
 
 ### Changed
 

@@ -579,8 +579,12 @@ both = truss_layout(ground, [pinned({"plane": {"x": "min"}})], cases)
 
 The cantilever above is that of He et al. (2019): its volume, 7.0747 PL/σ0, is theirs,
 0.71 % above the exact least volume of a truss in the rectangle, 7.0247 (Graczykowski &
-Lewiński 2010); finer grids close in from above, 7.0454 at 40 × 20 divisions (225 848
-bars, about 5 seconds) and 7.0376 at 60 × 30 (1 086 938 bars, about 30). In space, a box
+Lewiński 2010: a half strip of the same depth loaded on its axis, whose closed form the
+[theory notes](theory.md) give, §343); finer grids close in from above, 7.0454 at 40 × 20
+divisions (225 848 bars, about 5 seconds) and 7.0376 at 60 × 30 (1 086 938 bars, about
+30). With `tension` κ times `compression`, κ from 2 to 9, the same grids come within 0.68
+to 0.80 %, 0.31 to 0.33 % and 0.19 to 0.20 % of the exact volumes that Graczykowski &
+Lewiński tabulate for the half strip, from above. In space, a box
 of three divisions gives the ground structure, and the supports and loads of section 1
 act in their three components. The bars of a full ground structure grow as the square of
 its nodes; a `level` keeps those of the nodes a few steps apart.
@@ -647,8 +651,9 @@ end faces, the core) where thinner struts or the plates put them; the fractal fr
 by tube against the hierarchical lattices; the layouts of trusses against exact ones (the
 two-bar cantilever of equal and unequal strengths, in the plane and in space, the
 three-bar truss under two load cases), the cantilever of He et al. (2019) at their
-volumes, from above toward the exact one, the member adding against the program of the
-whole ground structure, and the cells against the bound of a uniform stress.
+volumes, from above toward the exact one, the half strips of unequal strengths from above
+toward the volumes of Graczykowski & Lewiński (2010), the member adding against the program
+of the whole ground structure, and the cells against the bound of a uniform stress.
 
 ## References
 
