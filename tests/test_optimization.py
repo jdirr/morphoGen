@@ -631,9 +631,11 @@ def test_integer_step_against_enumeration():
 
 
 def test_relaxation_and_settling():
-    """The relaxation of Sivapuram and Picelli (2018): a constraint far from its bound moves
-    toward it by epsilon times its value, the bound reached when nearer; the rule of Huang
-    and Xie (2007): the sums of the last two windows of objectives within the tolerance."""
+    """The relaxation of Sivapuram and Picelli (2018, eq. 4): a constraint far above its bound
+    comes down by epsilon times its value, the bound reached when nearer; below its bound,
+    epsilon times the larger of its value and the bound (0.002 at 0, which eq. 4 would
+    freeze); the rule of Huang and Xie (2007): the sums of the last two windows of
+    objectives within the tolerance."""
     changes = relaxed_changes([1.0, 0.5, 0.31, 0.0, 0.29], [0.5, 0.5, 0.3, 0.1, 0.3], 0.02)
     np.testing.assert_allclose(changes, [-0.02, 0.0, -0.0062, 0.002, 0.006])
     assert relaxed_changes(0.299, 0.3, 0.02)[0] == pytest.approx(0.001)  # the bound itself
@@ -748,3 +750,54 @@ def test_binary_design_from_a_configuration(tmp_path):
     beso = dict(config["optimization"], method="beso")
     with pytest.raises(ConfigError, match="flip_limit: for the method tobs"):
         load_optimization_config(dict(config, optimization=beso))
+
+
+# -- binary designs against Sivapuram, Picelli & Xie (2018) ---------------------------------
+
+#: Their solid: E = 1 and nu = 0.3 in plane stress, the in-plane block of a prismatic cell
+#: of E (1 + 2 nu) / (1 + nu)^2 and nu / (1 + nu), conducting 1
+PLANE_STRESS = Material(young=1.6 / 1.69, poisson=0.3 / 1.3, conductivity=1.0)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("objective", "fraction", "hole", "radius", "step", "theirs"),
+    [
+        ("bulk_modulus", 0.5, 2, 5.0, 0.02, 0.1794),
+        ("shear_modulus", 0.45, 2, 5.0, 0.02, 0.1249),
+        ("conductivity", 0.5, 8, 12.0, 0.04, 0.3322),
+        ("conductivity", 0.5, 8, 12.0, 0.02, 0.3327),
+    ],
+)
+def test_binary_cells_of_sivapuram_picelli_xie(objective, fraction, hole, radius, step, theirs):
+    """The cells of section 6.1 of Sivapuram, Picelli & Xie (2018) by TOBS, posed as theirs:
+    100² voxels from the solid with a hole of 2² or 8² voxels at its centre (their Fig. 2),
+    their filter radius, beta = epsilon, no symmetry. Their bulk modulus at 50 % (0.1794,
+    96.9 % of the bound of Hashin and Shtrikman), D33 at 45 % (0.1249) and conductivities at
+    50 % (0.3322 and 0.3327, of a bound of 1/3) within 1.5 %, below the bounds; the volume
+    exactly at its bound, reached when the relaxation, epsilon of the current volume an
+    iteration, brings it there (after 35, 40, 17 and 34 iterations; theirs after 34, 39, 17
+    and 34)."""
+    n = 100
+    start = np.ones((n, n, 1))
+    a = (n - hole) // 2
+    start[a : a + hole, a : a + hole] = 0.0
+    opt = CellOptimization((n, n, 1), fraction, objective=objective, material=PLANE_STRESS,
+                           method="tobs", filter_radius=radius, flip_limit=step, relaxation=step,
+                           symmetry="none", initial=start)  # fmt: skip
+    design = opt.run(np.random.default_rng(0))
+    assert design.converged and design.binary_fraction == fraction
+    voxels, reached = n * n - hole * hole, 1  # the voxels of the start, and its iteration
+    while voxels > fraction * n * n:
+        near = voxels - fraction * n * n <= step * voxels
+        voxels = fraction * n * n if near else voxels - np.ceil(step * voxels - 1e-9)
+        reached += 1
+    volume = np.array(design.history["volume"])
+    assert abs(int(np.argmax(volume <= fraction)) + 1 - reached) <= 1
+    value = design.properties()[objective]
+    assert value == pytest.approx(theirs, rel=0.015)
+    k, mu = 1.0 / 1.4, 1.0 / 2.6  # the moduli of their solid in plane stress
+    if objective == "bulk_modulus":
+        assert value < fraction * k * mu / ((1 - fraction) * k + mu)
+    elif objective == "conductivity":
+        assert value < fraction / (2 - fraction)
