@@ -334,7 +334,10 @@ $e = \langle M \rangle^{-1} \langle M a_t \rangle$, where $M = C_{tt} - C_{tn} C
 C_{nt}$ is the stiffness of a layer in its plane under no normal stress ($t$ the strains 11,
 22, 12, $n$ the stresses 33, 23, 31, in Voigt's engineering notation), and the strains
 normal to them $\langle a_n + C_{nn}^{-1} C_{nt} (a_t - e) \rangle$. They are estimates, not
-bounds. The FFT solution of a laminate of the composite cylinders along four directions, a
+bounds. Fibres that void separates bear a stress along themselves only: the inverses are those
+of what they bear, a strain that nothing resists is that of the free expansion, and the
+expansion of the fibres along their axis is then enough for a uniform strain, not for the two
+others. The FFT solution of a laminate of the composite cylinders along four directions, a
 voxel each, has the stiffness and the expansion of the layers to round-off. The ply
 misaligned by 5° above (carbon at −0.5·10⁻⁶ /K in epoxy at 60·10⁻⁶): along the fibres,
 1.05·10⁻⁶ for its section and 1.354·10⁻⁶ by the FFT solution of its voxels of 0.4, within

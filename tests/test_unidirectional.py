@@ -333,7 +333,7 @@ def test_a_misaligned_ply_of_fibres_that_void_separates():
     out, limit = (misaligned_stiffness(c, directions) for c in (bare, soft))
     for average in out:
         np.testing.assert_allclose(out[average], limit[average], atol=1e-4)
-    assert out["voigt"][2, 2] > 19.0 and not np.abs(out["reuss"]).max() > 1e-12
+    assert out["voigt"][2, 2] > 19.0 and not out["reuss"].any() and not out["layers"].any()
     parallel = misaligned_stiffness(bare, directions[:1])  # (all bear a stress along them)
     for average in parallel.values():
         np.testing.assert_allclose(average, turned_stiffness(bare, directions[:1])[0], atol=1e-12)
@@ -345,6 +345,69 @@ def test_a_misaligned_ply_of_fibres_that_void_separates():
     expansion[2, 2] = 1e-5
     out = misaligned_expansion(bare, expansion, directions)
     assert all(np.isnan(a).all() for a in out.values())
+
+
+def test_the_expansion_of_a_misaligned_ply_of_bare_fibres():
+    """One homogeneous solid expands the same in any arrangement: its expansion for the three
+    estimates, though its law in void has no inverse. That of its section, known along the
+    fibres alone, gives the ply under a uniform strain once the fibres together bear every
+    stress (the limit of a matrix whose stiffness vanishes, whatever its expansion); the
+    layers and a uniform stress need the others, unless all the fibres have one direction."""
+    rng = np.random.default_rng(2)
+    directions = np.column_stack([0.1 * rng.normal(size=(12, 2)), np.ones(12)])
+    volumes = 1.0 + rng.random(12)
+    bare, soft = (np.diag([s, s, 20.0, s, s, s]) for s in (0.0, 1e-9))
+    out = misaligned_expansion(bare, 1e-5 * np.eye(3), directions, volumes)
+    for average in out.values():
+        np.testing.assert_allclose(average, 1e-5 * np.eye(3), atol=1e-15)
+    section = np.full((3, 3), np.nan)
+    section[2, 2] = 1e-5
+    out = misaligned_expansion(bare, section, directions, volumes)
+    np.testing.assert_allclose(out["voigt"], 1e-5 * np.eye(3), atol=1e-15)
+    limit = misaligned_expansion(soft, np.diag([9e-5, 7e-5, 1e-5]), directions, volumes)
+    np.testing.assert_allclose(out["voigt"], limit["voigt"], atol=1e-9)
+    assert np.isnan(out["reuss"]).all() and np.isnan(out["layers"]).all()
+    aligned = misaligned_expansion(bare, section, [[0.0, 0.0, 1.0]] * 2)
+    for average in aligned.values():
+        np.testing.assert_array_equal(average, section)
+
+
+def test_the_expansion_of_a_misaligned_ply_does_not_depend_on_the_axes():
+    """The ply turned as a whole expands as the ply does, turned, for the strains that nothing
+    resists too: two directions of fibres that void separates hold two strains of the six."""
+    rng = np.random.default_rng(3)
+    turn = np.linalg.qr(rng.normal(size=(3, 3)))[0]
+    turn *= np.sign(np.linalg.det(turn))
+    (c, s), directions = (np.cos(0.7), np.sin(0.7)), np.array([[0.4, 0.1, 1.0], [-0.3, 0.5, 1.0]])
+    about = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])  # (the layers are normal to 3)
+    law, a = np.diag([0.0, 0.0, 20.0, 0.0, 0.0, 0.0]), np.diag([3e-5, 3e-5, 1e-5])
+    ply = misaligned_expansion(law, a, directions, [1.0, 2.0])
+    for average, q in (("voigt", turn), ("reuss", turn), ("layers", about)):
+        turned = misaligned_expansion(law, a, directions @ q.T, [1.0, 2.0])[average]
+        np.testing.assert_allclose(turned, q @ ply[average] @ q.T, atol=1e-16)
+
+
+def test_a_direction_without_volume_does_not_count():
+    """The empty bins of a histogram of misalignments: the averages of a ply are those of the
+    directions that have a volume, for fibres that void separates too, where a direction more
+    would leave a stress that no longer all bear."""
+    directions = np.array([[0.0, 0.0, 1.0], [0.1, 0.0, 1.0], [0.0, 0.2, 1.0]])
+    bare, k = np.diag([0.0, 0.0, 20.0, 0.0, 0.0, 0.0]), np.diag([0.0, 0.0, 2.0])
+    whole = Hill(k=10.0, l=5.0, n=130.0, m=4.0, p=5.0).stiffness
+    for average, tensor in ((misaligned_stiffness, bare), (misaligned_stiffness, whole),
+                            (misaligned_conductivity, k)):  # fmt: skip
+        for volumes in (np.array([3.0, 0.0, 0.0]), np.array([0.0, 1.0, 2.0])):
+            out = average(tensor, directions, volumes)
+            present = average(tensor, directions[volumes > 0.0], volumes[volumes > 0.0])
+            for name in out:
+                np.testing.assert_allclose(out[name], present[name], atol=1e-12)
+        for one in average(tensor, directions, [1.0, 0.0, 0.0]).values():  # (the fibres along z)
+            np.testing.assert_allclose(one, tensor, atol=1e-12)
+        with pytest.raises(ValueError, match="weight"):
+            average(tensor, directions, np.zeros(3))
+    expansion = misaligned_expansion(bare, np.diag([0.0, 0.0, 1e-5]), directions, [1.0, 0.0, 0.0])
+    for average in expansion.values():
+        np.testing.assert_allclose(average, np.diag([0.0, 0.0, 1e-5]), atol=1e-18)
 
 
 def test_misaligned_expansion_and_the_layers_of_a_laminate():

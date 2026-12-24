@@ -21,4 +21,5 @@ threshold where it percolates), all the strains count as held, with a warning.
 
 The compliance of a stiffness that has no inverse is NaN, instead of an error. A layer of a plate that
 does not bear the stresses of its plane (`Layer.from_microstructure`) is refused, and the averages of a
-ply of misaligned fibres count zero for what its section does not bear.
+ply of misaligned fibres count zero for what its section does not bear (those of its expansion that
+depend on an expansion across bare fibres are NaN: all but that under a uniform strain).

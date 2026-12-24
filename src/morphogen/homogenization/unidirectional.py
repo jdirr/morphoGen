@@ -480,36 +480,54 @@ def misaligned_expansion(stiffness, expansion, directions, weights=None) -> dict
     uniform strain (``"voigt"``: ``<C>^-1 <C a>``, the mean stress free), under a uniform
     stress (``"reuss"``: ``<a>``, each free to expand) and in layers normal to the axis 3,
     each of one orientation (``"layers"``: the strains in their plane and the stresses on it
-    continuous, their mean stress free), for a unit change of temperature. NaN when the
-    section has no expansion along some directions (fibres that void separates)."""
+    continuous, their mean stress free), for a unit change of temperature.
+
+    A strain that nothing resists (across fibres that void separates) is that of the free
+    expansion: a homogeneous solid expands the same in any arrangement. ``expansion`` is NaN
+    where it is not known, as :func:`~morphogen.homogenization.thermal_expansion` gives it
+    along what the section does not bear, and so is each component of the estimates that
+    depends on it: for bare fibres of several directions, all those of the layers and under a
+    uniform stress, none under a uniform strain once the fibres together bear every stress."""
     cs = turned_stiffness(stiffness, directions)
-    a = np.asarray(expansion, dtype=float)
-    if a.shape != (3, 3):
+    expansion = np.asarray(expansion, dtype=float)
+    if expansion.shape != (3, 3):
         raise ValueError("misaligned_expansion: a 3 x 3 expansion")
-    a = _engineering(turned_conductivity(a, directions))  # (n, 6): the shears doubled
     w = np.ones(len(cs)) if weights is None else np.asarray(weights, dtype=float).ravel()
     if len(w) != len(cs) or not np.all(w >= 0.0) or not w.sum() > 0.0:
         raise ValueError("misaligned_expansion: a nonnegative weight per direction")
     w = w / w.sum()
-    if np.isnan(a).any():
-        return {k: np.full((3, 3), np.nan) for k in ("voigt", "reuss", "layers")}
-    voigt = np.linalg.solve(np.einsum("n,nij->ij", w, cs), np.einsum("n,nij,nj->i", w, cs, a))
-    reuss = np.einsum("n,ni->i", w, a)
+    least = _LEAST * np.abs(cs).max()
     normal, tangent = [2, 3, 4], [0, 1, 5]
     cnn = cs[:, normal][:, :, normal]
     cnt = cs[:, normal][:, :, tangent]
     ctn = cs[:, tangent][:, :, normal]
     ctt = cs[:, tangent][:, :, tangent]
-    an, at = a[:, normal], a[:, tangent]
-    inv_nt = np.linalg.solve(cnn, cnt)  # C_nn^-1 C_nt
+    inv_nt = _solved(cnn, cnt, least, np.zeros(cnt.shape), normal)  # C_nn^-1 C_nt
     m = ctt - ctn @ inv_nt  # the stiffness of each layer in its plane, its normal stress free
-    strain = np.linalg.solve(np.einsum("n,nij->ij", w, m), np.einsum("n,nij,nj->i", w, m, at))
-    layers = np.empty(6)
-    layers[tangent] = strain
-    layers[normal] = np.einsum("n,ni->i", w, an + np.einsum("nij,nj->ni", inv_nt, at)) - (
-        np.einsum("n,nij->ij", w, inv_nt) @ strain
-    )
-    return {k: _tensor(v) for k, v in (("voigt", voigt), ("reuss", reuss), ("layers", layers))}
+
+    def estimates(tensor) -> np.ndarray:
+        """The three strains (3 x 6, engineering shears) for the expansion ``tensor``."""
+        a = _engineering(turned_conductivity(tensor, directions))  # (n, 6): the shears doubled
+        reuss = np.einsum("n,ni->i", w, a)
+        voigt = _solved(np.einsum("n,nij->ij", w, cs), np.einsum("n,nij,nj->i", w, cs, a),
+                        least, reuss, range(6))  # fmt: skip
+        an, at = a[:, normal], a[:, tangent]
+        strain = _solved(np.einsum("n,nij->ij", w, m), np.einsum("n,nij,nj->i", w, m, at),
+                         least, reuss[tangent], tangent)  # fmt: skip
+        layers = np.empty(6)
+        layers[tangent] = strain
+        layers[normal] = np.einsum("n,ni->i", w, an + np.einsum("nij,nj->ni", inv_nt, at)) - (
+            np.einsum("n,nij->ij", w, inv_nt) @ strain
+        )
+        return np.array([voigt, reuss, layers])
+
+    unknown = np.isnan(expansion)
+    strains = estimates(np.where(unknown, 0.0, expansion))
+    for i, j in np.argwhere(np.triu(unknown | unknown.T)):
+        alone = np.zeros((3, 3))
+        alone[i, j] = alone[j, i] = 1.0
+        strains[np.abs(estimates(alone)) > 1e-6] = np.nan  # those that depend on this component
+    return {k: _tensor(v) for k, v in zip(("voigt", "reuss", "layers"), strains, strict=True)}
 
 
 def _engineering(tensors) -> np.ndarray:
@@ -526,18 +544,35 @@ def _tensor(v) -> np.ndarray:
                      [v[4] / 2, v[3] / 2, v[2]]])  # fmt: skip
 
 
-def _inverses(tensors, least: float) -> tuple[np.ndarray, np.ndarray]:
-    """The inverses of symmetric ``tensors`` (n x m x m), of what they bear when some eigenvalues
-    are not above ``least``, and an orthonormal basis (columns) of the fluxes (stresses) that all of
-    them bear."""
+#: The eigenvalues at or below which a tensor of a ply bears nothing, relative to the largest
+#: component of its tensors: the round-off of their turns
+_LEAST = 1e-14
+
+
+def _inverses(tensors, least: float, w=1.0) -> tuple[np.ndarray, np.ndarray]:
+    """The inverses of symmetric ``tensors`` (... x m x m), of what they bear when some
+    eigenvalues are not above ``least``, and an orthonormal basis (columns) of the fluxes
+    (stresses) that all those of a weight ``w`` above zero bear."""
     values, vectors = np.linalg.eigh(tensors)
     borne = values > least
     if borne.all():
-        return np.linalg.inv(tensors), np.eye(tensors.shape[1])
+        return np.linalg.inv(tensors), np.eye(tensors.shape[-1])
     values = np.divide(1.0, values, out=np.zeros_like(values), where=borne)
-    others = np.swapaxes(vectors, 1, 2)[~borne]
+    others = np.swapaxes(vectors, -1, -2)[~borne & (np.asarray(w) > 0.0)[..., None]]
     found, basis = np.linalg.eigh(others.T @ others)
-    return np.einsum("nik,nk,njk->nij", vectors, values, vectors), basis[:, found < 1e-12]
+    return np.einsum("...ik,...k,...jk->...ij", vectors, values, vectors), basis[:, found < 1e-12]
+
+
+def _solved(tensors, loads, least: float, free, parts) -> np.ndarray:
+    """The solutions ``x`` of ``tensors x = loads`` for symmetric ``tensors`` (... x m x m) of the
+    ``parts`` of a strain, those of ``free`` along what a tensor does not bear (its eigenvalues
+    not above ``least``): along the strains orthogonal to those that it bears, as tensors, which
+    does not depend on the axes."""
+    if np.linalg.eigvalsh(tensors).min() > least:
+        return np.linalg.solve(tensors, loads)
+    scale = np.diag(np.where(np.array(parts) < 3, 1.0, np.sqrt(2.0)))  # (the shears are doubled)
+    inverse = scale @ _inverses(scale @ tensors @ scale, least)[0] @ scale
+    return free + inverse @ (loads - tensors @ free)
 
 
 def _averages(tensors, weights, normal, tangent, name: str) -> dict[str, np.ndarray]:
@@ -551,14 +586,15 @@ def _averages(tensors, weights, normal, tangent, name: str) -> dict[str, np.ndar
         raise ValueError(f"{name}: a nonnegative weight per direction")
     w = w / w.sum()
     voigt = np.einsum("n,nij->ij", w, tensors)
-    least = 1e-14 * np.abs(tensors).max()
-    inv, every = _inverses(tensors, least)
+    least = _LEAST * np.abs(tensors).max()
+    inv, every = _inverses(tensors, least, w)
+    whole = every.shape[0] == every.shape[1]
     reuss = every @ np.linalg.inv(every.T @ np.einsum("n,nij->ij", w, inv) @ every) @ every.T
     cnn = tensors[:, normal][:, :, normal]
     cnt = tensors[:, normal][:, :, tangent]
     ctn = tensors[:, tangent][:, :, normal]
     ctt = tensors[:, tangent][:, :, tangent]
-    inv, every = _inverses(cnn, least)
+    inv, every = _inverses(cnn, least, w)
     nn = every @ np.linalg.inv(every.T @ np.einsum("n,nij->ij", w, inv) @ every) @ every.T
     nt = nn @ np.einsum("n,nij->ij", w, inv @ cnt)
     tn = np.einsum("n,nij->ij", w, ctn @ inv) @ nn
@@ -570,11 +606,11 @@ def _averages(tensors, weights, normal, tangent, name: str) -> dict[str, np.ndar
     layers[np.ix_(normal, tangent)] = nt
     layers[np.ix_(tangent, normal)] = tn
     layers[np.ix_(tangent, tangent)] = tt
-    return {
-        "voigt": 0.5 * (voigt + voigt.T),
-        "reuss": 0.5 * (reuss + reuss.T),
-        "layers": 0.5 * (layers + layers.T),
-    }
+    layers = 0.5 * (layers + layers.T)
+    if not whole:  # zero for what they do not bear, where the differences leave their round-off
+        values, vectors = np.linalg.eigh(layers)
+        layers = (vectors * np.where(values > least, values, 0.0)) @ vectors.T
+    return {"voigt": 0.5 * (voigt + voigt.T), "reuss": 0.5 * (reuss + reuss.T), "layers": layers}
 
 
 def _fibre_segments(micro):
