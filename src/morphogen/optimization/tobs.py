@@ -3,7 +3,7 @@ Sivapuram & Picelli 2018; Picelli, Sivapuram & Xie 2021).
 
 The design variables ``x_j`` are 0 or 1 at every iteration: voxels void or solid, units
 removed or kept. Each iteration linearizes the objective ``f`` and the constraints
-``g_i <= G_i`` at the current design and solves the integer linear program
+``g_i <= G_i`` at the current design and solves the integer linear program::
 
     minimize    c . dx
     subject to  a_i . dx <= d_i                          (the constraints, relaxed)
