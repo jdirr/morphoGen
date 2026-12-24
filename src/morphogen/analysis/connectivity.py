@@ -99,10 +99,11 @@ def connected_components(
     )
 
 
-def _wrapping(labels: np.ndarray, structure: np.ndarray) -> np.ndarray:
-    """Whether a component of ``labels`` (labelled inside the box) wraps around the periodic
-    box along each axis: a cycle of neighbours through the faces winds around the axis, so
-    that the component tiles into a cluster unbounded along it."""
+def _wrapping(labels: np.ndarray, structure: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The component across the faces of the periodic box of each of the ``labels`` (labelled
+    inside the box; 0 is none), by the number of one of its labels, and whether it wraps around
+    the box along each axis (n + 1, 3): a cycle of neighbours through the faces winds around the
+    axis, so that the component tiles into a cluster unbounded along it."""
     shape = labels.shape
     edges = [np.empty((0, 5), dtype=np.int64)]
     for d in np.argwhere(structure) - 1:
@@ -131,16 +132,18 @@ def _wrapping(labels: np.ndarray, structure: np.ndarray) -> np.ndarray:
             parent[b] = a
         return a
 
-    wraps = np.zeros(3, dtype=bool)
+    wraps = np.zeros((len(parent), 3), dtype=bool)
     for u, v, *s in np.unique(np.concatenate(edges), axis=0).tolist():
         ru, rv = find(u), find(v)
         winding = frame[u] + s - frame[v]  # copy of v met from u's copy, minus v's own copy
         if ru == rv:
-            wraps |= winding != 0
+            wraps[ru] |= winding != 0
         else:
             parent[rv] = ru
             frame[rv] = winding
-    return wraps
+            wraps[ru] |= wraps[rv]
+    component = np.array([find(a) for a in range(len(parent))])
+    return component, wraps[component]
 
 
 def wrapping(image, phase: int = 1, *, connectivity: int = 6) -> dict[str, bool]:
@@ -153,4 +156,5 @@ def wrapping(image, phase: int = 1, *, connectivity: int = 6) -> dict[str, bool]
     the faces normal to y wraps along x and y and joins no pair of faces)."""
     structure = _structure(connectivity)
     labels, _ = ndimage.label(as_array(image) == phase, structure=structure)
-    return dict(zip("xyz", _wrapping(labels, structure).tolist(), strict=True))
+    wraps = _wrapping(labels, structure)[1].any(axis=0)
+    return dict(zip("xyz", wraps.tolist(), strict=True))

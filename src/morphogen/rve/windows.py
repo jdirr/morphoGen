@@ -40,10 +40,11 @@ pixels across a planar image, whose measure is then their area). Their statistic
 are those of the ensemble method, the windows as realizations
 (:class:`~morphogen.rve.study.TensorStatistics`, ``method="windows"``): the mean ``Cbar``
 and the standard deviation of each component, ``S = Cbar^-1`` and the mean of the
-compliances of the windows, the RVE size of each component. What the realization does not
-bear (across layers that void separates) is exactly zero in each window, as in its apparent
-tensor. A window without stiffness in some direction (within a pore, about a loose grain) has
-no compliance (NaN, as a singular realization).
+compliances of the windows, the RVE size of each component. What a part of the solid does not
+bear (layers across them, a fibre across its axis, a loose grain) is exactly zero in each
+window, as in the apparent tensor of this part alone. A window without stiffness in some
+direction (within a pore, about a loose grain) has no compliance (NaN, as a singular
+realization).
 
 Shifted tilings (``shifts > 1``, as in :func:`~morphogen.rve.scaling.window_statistics`):
 the tilings shifted by the offsets ``k w // shifts`` voxels along each axis, all their
@@ -60,9 +61,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from scipy import ndimage
 
 from morphogen._jit import njit, prange
-from morphogen.homogenization.connections import among, projected
+from morphogen.analysis.connectivity import _wrapping
+from morphogen.homogenization.connections import among, held_by_voxels, projected
 from morphogen.homogenization.kernels import CORNERS
 from morphogen.rve.scaling import _offsets, _shift_count
 from morphogen.rve.study import (
@@ -243,11 +246,33 @@ def _apparent(problem, prop: str, loads) -> np.ndarray:
     return problem.borne(0.5 * (c + c.T), loads)
 
 
-def _means(problem, fields, u_loc, b_gauss, ext, offset=(0, 0, 0)) -> np.ndarray:
-    """The window means of the mutual energies of the loads, ``(n_windows, n_pairs)``, over
-    the windows of ``ext`` voxels that tile the image from its origin, or from the voxel
-    ``offset`` around the periodic image (by chunks of windows: the memory of ``_TASKS``
-    rows)."""
+def _parts(problem, loads) -> list[tuple[np.ndarray, np.ndarray]]:
+    """The solid of the sample by what its parts hold, those between which there is nothing but
+    void: the materials of their voxels (-1 elsewhere) and the projector on the ``loads`` that
+    they hold. A part has the stresses of these loads only, those of a fibre in a pore along its
+    axis, and a loose grain has none: what the solver leaves of the others would be the stiffness
+    of a window that no other part crosses, and its inverse the compliance."""
+    solid = (problem.mat >= 0).reshape(problem.shape)
+    if solid.all():
+        return [(problem.mat, among(problem.held, loads))]
+    structure = np.ones((3, 3, 3), dtype=bool)  # (two voxels meet at the nodes that they share)
+    labels, _ = ndimage.label(solid, structure)
+    number, wraps = _wrapping(labels, structure)
+    fibres = wraps.sum(axis=1) == 1  # (those of an axis at once)
+    number = np.where(fibres, -1 - wraps.argmax(axis=1), number)
+    out = []
+    for k in np.unique(number[wraps.any(axis=1)]):
+        part = (number == k)[labels]
+        held = held_by_voxels(part, problem.element.spacing, elastic=problem.nd == 3)
+        out.append((np.where(part.ravel(), problem.mat, -1), among(held, loads)))
+    return [(mat, held) for mat, held in out if held.any()]
+
+
+def _means(problem, mat, fields, u_loc, b_gauss, ext, offset=(0, 0, 0)) -> np.ndarray:
+    """The window means of the mutual energies of the loads, ``(n_windows, n_pairs)``, in the
+    voxels of materials ``mat``, over the windows of ``ext`` voxels that tile the image from its
+    origin, or from the voxel ``offset`` around the periodic image (by chunks of windows: the
+    memory of ``_TASKS`` rows)."""
     nx, ny, nz = problem.shape
     counts = np.array([nx // ext[0], ny // ext[1], nz // ext[2]], dtype=np.int64)
     n_windows = int(np.prod(counts))
@@ -260,7 +285,7 @@ def _means(problem, fields, u_loc, b_gauss, ext, offset=(0, 0, 0)) -> np.ndarray
     for first in range(0, n_windows, step):
         stop = min(n_windows, first + step)
         out = np.zeros(((stop - first) * ext[0], n_pairs))
-        _window_sums(nx, ny, nz, problem.nd, problem.mat, dmat, fields, u_loc, b_gauss, weight,
+        _window_sums(nx, ny, nz, problem.nd, mat, dmat, fields, u_loc, b_gauss, weight,
                      np.asarray(ext, dtype=np.int64), counts, shift, first, out)  # fmt: skip
         sums[first:stop] = out.reshape(stop - first, ext[0], n_pairs).sum(axis=1)
     return sums / (float(np.prod(ext)) * problem.element.volume)
@@ -268,7 +293,7 @@ def _means(problem, fields, u_loc, b_gauss, ext, offset=(0, 0, 0)) -> np.ndarray
 
 def _symmetric(means: np.ndarray, held: np.ndarray) -> np.ndarray:
     """The symmetric matrices ``(n, d, d)`` of their upper triangles, row by row, exactly zero
-    along what the realization does not hold (``held``, the projector on what it does)."""
+    along what is not ``held`` (a projector)."""
     out = np.empty((len(means), *held.shape))
     rows, cols = np.triu_indices(len(held))
     out[:, rows, cols] = means
@@ -328,17 +353,26 @@ def window_tensors(
         b_gauss = element.g_gauss
     fields = np.ascontiguousarray(np.stack([problem._unit(j)[0] for j in loads]))
     u_loc = np.ascontiguousarray(u_loc)
-    held = among(problem.held, list(loads))
+    parts = _parts(problem, list(loads))
+
+    def means(ext, tiles):
+        """The tensors of the windows of the ``tiles``, sums of those of the parts of the solid."""
+        n = len(tiles) * int(np.prod(np.asarray(shape) // ext))
+        out = np.zeros((n, len(loads), len(loads)))
+        for mat, held in parts:
+            one = [_means(problem, mat, fields, u_loc, b_gauss, ext, o) for o in tiles]
+            out += _symmetric(np.concatenate(one), held)
+        return out
+
     tensors, volumes, offsets = [], [], []
     h = element.spacing
     for w in edges:
         ext = (w, w, 1 if planar else w)
         tiles = _offsets(w, shifts, planar)  # (0, 0, 0) first
-        means = [_means(problem, fields, u_loc, b_gauss, ext, o) for o in tiles]
-        tensors.append(_symmetric(np.concatenate(means), held))
+        tensors.append(means(ext, tiles))
         volumes.append(w * w * h[0] * h[1] * (1.0 if planar else w * h[2]))
         offsets.append(tiles)
-    (box,) = _symmetric(_means(problem, fields, u_loc, b_gauss, shape), held)
+    (box,) = means(shape, [(0, 0, 0)])
     return WindowTensors(
         property=property,
         edges=np.array(edges),

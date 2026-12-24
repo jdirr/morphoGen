@@ -707,14 +707,14 @@ def _matrix(m) -> list:
 
 
 def _inverses(c: np.ndarray) -> np.ndarray:
-    """The compliances of the finite stiffnesses ``(k, d, d)`` of the samples of a size at
-    once, those of :func:`~morphogen.homogenization.postprocess.compliance`: NaN for the
-    singular ones, exactly or to round-off (its symmetric part not positive definite beyond
-    that of the stiffest sample; a window within a pore, or about a loose grain)."""
+    """The compliances of finite stiffnesses ``(k, d, d)`` at once, those of
+    :func:`~morphogen.homogenization.postprocess.compliance`: NaN for the singular ones,
+    exactly or to round-off (its symmetric part not positive definite beyond round-off; a
+    window within a pore)."""
     from morphogen.homogenization.postprocess import ROUND_OFF
 
     w = np.linalg.eigvalsh(0.5 * (c + np.swapaxes(c, 1, 2)))
-    regular = w[:, 0] > ROUND_OFF * w[:, -1].max()  # so invertible
+    regular = w[:, 0] > ROUND_OFF * w[:, -1]  # so invertible
     s = np.full_like(c, np.nan)
     if regular.any():
         s[regular] = np.linalg.inv(c[regular])

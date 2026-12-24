@@ -311,7 +311,7 @@ def test_windows_of_a_sample_that_does_not_bear_every_stress():
     """What void separates in the realization is exactly zero in each window, whatever the
     tolerance of the solver, and has no compliance (NaN) where the inverse of its errors was a
     finite one: layers, grains that nothing links, strips of a planar image; and so are the
-    windows about a loose grain within walls that bear every stress."""
+    windows about a loose grain, or a fibre in a channel, within walls that bear every stress."""
     porous = {0: VOID, 1: Material(young=10.0, poisson=0.2, conductivity=2.0)}
     layers, grains, strips = np.zeros((4, 4, 8)), np.zeros((4, 4, 4)), np.zeros((8, 8, 1))
     layers[:, :, :3] = 1
@@ -332,16 +332,32 @@ def test_windows_of_a_sample_that_does_not_bear_every_stress():
             assert "S11" not in t.components
     walls = np.zeros((12, 12, 12), dtype=np.uint8)
     walls[:3] = walls[:, :3] = walls[:, :, :3] = 1
+    walls[:, 5:11, 5:11] = 0
     alone = walls.copy()
-    alone[7:9, 7:9, 7:9] = 1  # in the window (2, 2, 2), whose solid is this grain alone
-    for prop in ("stiffness", "conductivity_tensor"):
-        series = [
+    alone[7:9, 4, 4] = 1  # a grain in the window (2, 1, 1)
+    alone[:, 7:9, 7:9] = 1  # a fibre in the windows (i, 2, 2)
+    for prop, tol in itertools.product(("stiffness", "conductivity_tensor"), (1e-8, 1e-4)):
+        both = [
             rve.window_tensors(mg.VoxelImage(data, spacing=0.5, periodic=True), porous, [3],
-                               property=prop).statistics().components["S11"].stats
-            for data in (walls, alone)
+                               property=prop, tol=tol) for data in (walls, alone)
         ]  # fmt: skip
+        series = [w.statistics().components["S11"].stats for w in both]
         assert series[1].n[0] == series[0].n[0]
-        assert series[1].mean[0] == pytest.approx(series[0].mean[0], rel=1e-4)
+        assert series[1].mean[0] == pytest.approx(series[0].mean[0], rel=30 * tol)
+        fibre = both[1].tensors[0].reshape(4, 4, 4, *both[1].box.shape)[:, 2, 2]
+        assert np.all(fibre[:, 0, 0] > 0.0) and np.count_nonzero(fibre) == 4
+
+
+def test_windows_of_an_insulator_beside_a_conductor():
+    """The windows within an insulator, sixteen orders of magnitude less conducting than the
+    others, count in the mean of the resistivities."""
+    data = np.zeros((8, 8, 8), dtype=np.uint8)
+    data[:4] = 1
+    materials = {k: Material(electrical_conductivity=v) for k, v in enumerate((1e-14, 1e2))}
+    windows = rve.window_tensors(mg.VoxelImage(data, spacing=1.0, periodic=True), materials, [4],
+                                 property="electrical_conductivity_tensor", tol=1e-10)  # fmt: skip
+    mean = windows.statistics().components["S11"].stats
+    assert mean.n[0] == 4 and mean.mean[0] == pytest.approx(0.25e14, rel=1e-9)
 
 
 def _config(tmp_path, name="windows", **rve_section):

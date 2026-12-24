@@ -780,6 +780,17 @@ def test_mean_stiffness_and_compliance_per_volume(tmp_path):
     assert not rve.is_tensor("stiffness.kubc.C44") and not rve.is_tensor("bulk_modulus")
 
 
+def test_mean_resistivity_of_samples_that_hardly_conduct():
+    """Each sample has its resistivity, whatever the conductivity of the others: those that do not
+    percolate, sixteen orders of magnitude below, make the mean of the resistivities."""
+    ohms = [1.0e14, 0.8e14, 0.7e14, 1e-2]
+    t = rve.tensor_statistics([8.0] * 4, [np.eye(3) / r for r in ohms],
+                              prop="electrical_conductivity_tensor")  # fmt: skip
+    mean = t.components["S11"].stats
+    assert mean.n[0] == 4 and mean.mean[0] == pytest.approx(np.mean(ohms), rel=1e-12)
+    np.testing.assert_allclose(t.mean_compliance[0], np.mean(ohms) * np.eye(3), rtol=1e-12)
+
+
 def test_couplings_zero_to_round_off():
     """Exactly symmetric realizations (laminates: their couplings 1e-17 of the diagonal, of
     one sign, the round-off of the solver) have no coupling distinguished from zero, in C
