@@ -482,8 +482,9 @@ def _outward(positions, triangles, phi, origin, spacing) -> np.ndarray:
 
 def _marching_cubes_surface(micro, resolution: int, max_triangles: int) -> Surface:
     """The zero level set of a two-phase morphology by marching cubes (see the module)."""
-    from skimage.measure import marching_cubes
+    from morphogen.mesh.surface import _marching_cubes
 
+    marching_cubes = _marching_cubes()
     domain = micro.domain
     lower, upper = domain.lower.astype(float), domain.upper.astype(float)
     per_cube = 2.0  # triangles per cube crossed by the surface, on average
@@ -507,9 +508,7 @@ def _marching_cubes_surface(micro, resolution: int, max_triangles: int) -> Surfa
         positions, triangles = np.zeros((0, 3)), np.zeros((0, 3), dtype=np.int64)
         if not crossed:
             break
-        verts, faces, _, _ = marching_cubes(
-            padded, 0.0, spacing=tuple(spacing), allow_degenerate=False
-        )
+        verts, faces, _ = marching_cubes(padded, spacing=tuple(spacing), allow_degenerate=False)
         positions = verts.astype(np.float64) + origin
         triangles = _outward(positions, faces.astype(np.int64), padded, origin, spacing)
         for axis in range(3):

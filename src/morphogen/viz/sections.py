@@ -545,14 +545,16 @@ def _marching_cubes_area(phi: np.ndarray, spacing, periodic: bool) -> float | No
     """Area of the zero level set by the marching cubes of scikit-image (None without
     it); a periodic grid is closed by a copy of its first cells, so that the cells of the
     surface cover exactly one period."""
+    from morphogen.mesh.surface import _marching_cubes
+
     try:
-        from skimage.measure import marching_cubes, mesh_surface_area
+        from skimage.measure import mesh_surface_area
     except ImportError:
         return None
     volume = np.pad(phi, [(0, 1)] * 3, mode="wrap") if periodic else phi
     if not volume.min() < 0.0 < volume.max():
         return 0.0
-    verts, faces, _, _ = marching_cubes(volume, level=0.0, spacing=tuple(float(h) for h in spacing))
+    verts, faces, _ = _marching_cubes()(volume, spacing=tuple(float(h) for h in spacing))
     return float(mesh_surface_area(verts, faces))
 
 

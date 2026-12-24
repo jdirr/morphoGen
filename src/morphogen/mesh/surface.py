@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -34,6 +35,8 @@ class SurfaceMesh:
 
 
 def _marching_cubes():
+    """The marching cubes of scikit-image, on values of order one whatever their unit: it
+    compares products of values with an absolute constant where a face is ambiguous."""
     try:
         from skimage.measure import marching_cubes
     except ImportError:  # pragma: no cover - depends on the environment
@@ -41,7 +44,54 @@ def _marching_cubes():
             "surface meshes need the optional 'scikit-image' package: "
             "pip install 'morphogen[surface]'"
         ) from None
-    return marching_cubes
+
+    def of_any_unit(volume, level: float = 0.0, **options):
+        """The vertices, the faces and the normals at the vertices."""
+        top = max(float(volume.max()) - level, level - float(volume.min()))
+        unit = math.ldexp(1.0, -math.frexp(top)[1])  # (a power of two: the same vertices)
+        return marching_cubes(volume * volume.dtype.type(unit), level * unit, **options)[:3]
+
+    return of_any_unit
+
+
+def _level_surface(field: np.ndarray, level: float = 0.0, closed: bool = True):
+    """The surface where the samples of a function cross ``level`` (below it: the solid): its
+    vertices, in voxels from the lower corner of the first one, and its faces, seen counter-
+    clockwise from outside.
+
+    ``closed``: by one more layer of samples around, the outer ones mirrored about the level,
+    all outside; the caps lie on the outer faces of the voxels (:func:`_ends_on` brings the
+    contours of the solid on the outer samples onto them)."""
+    # values exactly at the level put vertices on grid nodes, where several edges then
+    # share a position and the surface is no longer manifold: push them slightly outside
+    # (far enough for the vertices to stay distinct in single precision)
+    out = np.asarray(field, dtype=np.float32)
+    above = np.float32(level + 1e-3 * max(float(np.abs(out).max()), 1e-30))
+    out = np.where(out == level, above, out)
+    thin = [k for k in range(3) if closed and out.shape[k] == 1]
+    for k in thin:  # one voxel through: the same samples near both of its faces
+        out = np.repeat(out, 2, axis=k)
+    if closed:
+        out = np.pad(out, 1, mode="edge")
+        for k in range(3):
+            for end in (0, -1):
+                layer = np.moveaxis(out, k, 0)[end]  # (a view)
+                layer[...] = np.float32(level) + np.abs(layer - np.float32(level))
+                layer[layer == level] = above
+    verts, faces, _ = _marching_cubes()(
+        out, level=level, gradient_direction="ascent", allow_degenerate=False
+    )
+    verts = verts.astype(float) + (-0.5 if closed else 0.5)
+    verts[:, thin] *= 0.5
+    return verts, faces.astype(np.int64)
+
+
+def _ends_on(verts: np.ndarray, shape, low, high) -> np.ndarray:
+    """The vertices of the closed surface of a grid of ``shape`` voxels, those on the planes of
+    the outer samples and out of them moved onto the planes ``low`` and ``high``: its ends there
+    are the sections of the solid by the planes of the outer samples."""
+    n = np.asarray(shape, dtype=float)
+    return np.where(verts <= 0.5, low, np.where(verts >= n - 0.5, high, verts))
 
 
 def surface_mesh(
@@ -66,68 +116,28 @@ def surface_mesh(
     """
     if caps not in ("box", "centres"):
         raise ValueError("caps: 'box' or 'centres'")
-    marching_cubes = _marching_cubes()
     data = image.data
     if data.dtype.kind in "iub":
-        field = 0.5 - (data == phase).astype(np.float32)
-        level = 0.0
+        field, level = 0.5 - (data == phase).astype(np.float32), 0.0
     elif image.name == "fraction":
-        field = 0.5 - data.astype(np.float32)
-        level = 0.0
+        field, level = 0.5 - data.astype(np.float32), 0.0
     else:
         field = data.astype(np.float32)
-    # values exactly at the level put vertices on grid nodes, where several edges then
-    # share a position and the surface is no longer manifold: push them slightly outside
-    # (far enough for the vertices to stay distinct in single precision)
-    scale = float(np.abs(field).max()) if field.size else 1.0
-    field = np.where(field == level, np.float32(level + 1e-3 * max(scale, 1e-30)), field)
-    spacing = np.asarray(image.spacing, dtype=float)
-    origin = np.asarray(image.origin, dtype=float) + 0.5 * spacing
-    if closed and caps == "centres":  # mirrored: the crossing half a cell out of the planes
-        edge = np.pad(field, 1, mode="edge")
-        field = np.where(np.pad(np.zeros(field.shape, bool), 1, constant_values=True),
-                         np.float32(level) + np.abs(edge - np.float32(level)),
-                         edge).astype(np.float32)  # fmt: skip
-        field = np.where(field == level, np.float32(level + 1e-3 * max(scale, 1e-30)), field)
-        origin = origin - spacing
-    elif closed:
-        outside = np.float32(max(float(np.abs(field).max()), 1.0) + abs(level) + 1.0)
-        field = np.pad(field, 1, mode="constant", constant_values=outside)
-        origin = origin - spacing
-    if not field.min() < level < field.max():
+    # (a value at the level is outside)
+    if not (field.min() < level and (closed or field.max() >= level)):
         raise ValueError("no surface in this image: its voxels are all on one side (a phase "
                          "absent, or thinner than the voxels: give smaller ones)")  # fmt: skip
-    verts, faces, _, _ = marching_cubes(
-        field,
-        level=level,
-        spacing=tuple(spacing),
-        gradient_direction="ascent",
-        allow_degenerate=False,
-    )
-    verts = verts + origin
+    verts, faces = _level_surface(field, level, closed)
     if closed:
-        # cap vertices lie on edges joining the outer voxel centres to the padding:
-        # move them onto the faces of the box (or onto the planes of the outer centres)
-        lower = np.asarray(image.origin, dtype=float)
-        upper = lower + spacing * np.array(image.shape)
-        first = lower + 0.5 * spacing
-        last = upper - 0.5 * spacing
-        eps = 1e-9 * spacing
-        low, high = (first, last) if caps == "centres" else (lower, upper)
-        verts = np.where(verts < first - eps, low, verts)
-        verts = np.where(verts > last + eps, high, verts)
-        if caps == "centres":  # the walls between the planes and the caps flattened
-            v = verts[faces]
-            area = np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1)
-            faces = faces[area > 1e-12 * float(np.max(spacing)) ** 2]
-            used, faces = np.unique(faces, return_inverse=True)
-            verts, faces = verts[used], faces.reshape(-1, 3)
-    mesh = SurfaceMesh(verts, faces.astype(np.int64))
-    if closed:  # the cap vertices moved onto the faces meet others: one vertex each
+        n = np.array(image.shape, dtype=float)
+        low, high = (0.5, n - 0.5) if caps == "centres" else (0.0, n)
+        verts = _ends_on(verts, n, low, high)
+    spacing = np.asarray(image.spacing, dtype=float)
+    mesh = SurfaceMesh(np.asarray(image.origin, dtype=float) + verts * spacing, faces)
+    if closed:  # the vertices moved onto the ends meet others: one vertex each
         mesh = merge_vertices(mesh)
-        verts, faces = mesh.vertices, mesh.faces
     if mesh.volume() < 0:
-        mesh = SurfaceMesh(verts, faces[:, ::-1].astype(np.int64))
+        mesh = SurfaceMesh(mesh.vertices, mesh.faces[:, ::-1])
     return mesh
 
 

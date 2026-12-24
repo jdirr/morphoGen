@@ -12,11 +12,13 @@ from morphogen.homogenization.bounds import cubic_shear_bounds, levin_expansion
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
 from morphogen.interop.arrays import spectral_grid
+from morphogen.io.dem import particles
 from morphogen.io.vtk import write_vti
 from morphogen.kernels.collective import stealthy_wave_vectors
 from morphogen.lattices import lattice_structure
 from morphogen.lattices.hierarchy import LatticeBeam, nested_lattice
 from morphogen.mesh.polycrystal import _split_segments
+from morphogen.mesh.surface import surface_mesh
 from morphogen.mesh.tetra import TetMesh
 from morphogen.models.base import model_from_config
 from morphogen.models.image import ImageModel
@@ -71,6 +73,60 @@ def test_a_structure_is_the_same_in_any_unit(kind):
     if kind == "mosaic_function":
         fractions = [small.phase_fraction(k) for k in range(3)]
         np.testing.assert_allclose(fractions, [0.3, 0.3, 0.4], rtol=1e-9)
+
+
+def cylinder(n, edge, axis=2, shape=None):
+    """The distance to a cylinder of radius 0.3 through a cube, along one of its axes."""
+    x = (np.arange(n) + 0.5) / n - 0.5
+    distance = edge * (np.hypot(x[:, None], x[None, :]) - 0.3)
+    layers = np.repeat(distance[:, :, None], shape or n, axis=2)
+    return VoxelImage(np.moveaxis(layers, 2, axis).astype(np.float32), (edge / n,) * 3,
+                      name="level_set")  # fmt: skip
+
+
+@pytest.mark.parametrize("edge", [1.0, 0.99, 1.01, 1e-3, 1e-6, 1e-9])
+@pytest.mark.parametrize("axis", [0, 2])
+def test_the_ends_of_a_part_are_its_sections(axis, edge):
+    """Those of its closed surface, on the faces of the box, whatever the size of the voxels."""
+    pytest.importorskip("skimage")
+    image = cylinder(24, edge, axis)
+    (whole,) = particles(image)
+    for surface in (surface_mesh(image), whole.surface):
+        vertices = surface.vertices / edge
+        across = np.delete(vertices, axis, axis=1) - 0.5
+        for face in (0.0, 1.0):
+            end = np.abs(vertices[:, axis] - face) < 1e-9
+            assert np.hypot(*across[end].T).max() == pytest.approx(0.3, abs=1e-3)
+        volume = surface.volume() / edge**3
+        assert volume == pytest.approx(np.pi * 0.3**2, rel=5e-3)
+        assert surface.area() / edge**2 == pytest.approx(2.0 * np.pi * 0.3 * 1.3, rel=1e-2)
+
+
+def test_a_sheet_of_one_voxel_has_upright_walls():
+    pytest.importorskip("skimage")
+    surface = surface_mesh(cylinder(24, 1.0, shape=1))
+    low, high = (surface.vertices[surface.vertices[:, 2] == z, :2] for z in (0.0, 1.0 / 24.0))
+    assert len(low) + len(high) == len(surface.vertices)
+    assert np.array_equal(np.unique(low, axis=0), np.unique(high, axis=0))
+    assert surface.volume() == pytest.approx(np.pi * 0.3**2 / 24.0, rel=5e-3)
+
+
+@pytest.mark.parametrize("unit", [1.7, 1e-3, 1e-6, 1e-9])
+def test_the_closed_surfaces_of_a_part_of_any_size(unit):
+    pytest.importorskip("skimage")
+    model = model_from_config({"type": "boolean_spheres", "radius": 1.0, "volume_fraction": 0.3})
+    part = model.generate(Domain(size=(6.0,) * 3, periodic=False), seed=2)
+    field = part.phase_level_set(1, shape=32)
+    small = VoxelImage(unit * field.data, tuple(unit * h for h in field.spacing), name=field.name)
+    ours, other = surface_mesh(field), surface_mesh(small)
+    np.testing.assert_allclose(other.vertices, unit * ours.vertices, atol=1e-5 * unit)
+    assert np.array_equal(other.faces, ours.faces)
+    edges = np.sort(ours.faces[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+    assert np.all(np.unique(edges, axis=0, return_counts=True)[1] % 2 == 0)  # (watertight)
+    volumes = [p.volume for p in particles(field)]
+    np.testing.assert_allclose([p.volume for p in particles(small)],
+                               unit**3 * np.array(volumes), rtol=1e-5)  # fmt: skip
+    assert sum(volumes) == pytest.approx(ours.volume(), rel=1e-3)
 
 
 def test_the_segments_of_a_small_face_are_cut_where_they_cross():

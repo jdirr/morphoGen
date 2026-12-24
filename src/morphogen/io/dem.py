@@ -59,7 +59,7 @@ from scipy import ndimage
 from morphogen._version import __version__
 from morphogen.domain import Domain
 from morphogen.image import VoxelImage
-from morphogen.mesh.surface import SurfaceMesh, _marching_cubes
+from morphogen.mesh.surface import SurfaceMesh, _ends_on, _level_surface
 
 #: The suffixes of the surfaces, of the tables and of the sphere files
 SURFACE_FORMATS = (".stl", ".obj", ".vtu", ".msh")
@@ -205,13 +205,11 @@ def particles(
     from morphogen.analysis.connectivity import _structure
 
     field, image = _field(obj, phase, shape, voxel_size)
-    marching_cubes = _marching_cubes()
     structure = _structure(connectivity)
     labels, n = ndimage.label(field < 0.0, structure=structure)
     dims = np.array(field.shape)
     spacing = np.asarray(image.spacing, dtype=float)
     lower = np.asarray(image.origin, dtype=float)
-    upper = lower + spacing * dims
     if image.periodic:
         roots, frames, wraps = _unwrapped(labels, n, structure)
     else:
@@ -233,35 +231,20 @@ def particles(
             continue
         lo = voxels.min(axis=0) - 1
         hi = voxels.max(axis=0) + 1
+        if not image.periodic or wraps[root]:  # outside the box: outside the particle
+            lo, hi = np.maximum(lo, 0), np.minimum(hi, dims - 1)
         idx = [np.arange(lo[k], hi[k] + 1) for k in range(3)]
         values = field[np.ix_(*[i % dims[k] for k, i in enumerate(idx)])]
         mine = np.zeros(values.shape, dtype=bool)
         mine[tuple((voxels - lo).T)] = True
-        sub = np.where(mine, values, np.abs(values) + np.float32(1e-6))
-        if not image.periodic or wraps[root]:  # outside the box: outside the particle
-            outside = [(i < 0) | (i >= dims[k]) for k, i in enumerate(idx)]
-            beyond = (
-                outside[0][:, None, None] | outside[1][None, :, None] | outside[2][None, None, :]
-            )
-            sub = np.where(beyond, np.abs(sub) + np.float32(1.0), sub)
-        top = float(np.abs(sub).max()) + 1.0
-        sub = np.pad(sub, 1, mode="constant", constant_values=np.float32(top))
-        # values exactly at the level put vertices on grid nodes (see surface_mesh)
-        scale = float(np.abs(sub).max())
-        sub = np.where(sub == 0.0, np.float32(1e-3 * max(scale, 1e-30)), sub)
-        verts, faces, _, _ = marching_cubes(
-            sub, level=0.0, spacing=tuple(spacing), gradient_direction="ascent",
-            allow_degenerate=False,
-        )  # fmt: skip
-        verts = verts + lower + (lo - 1 + 0.5) * spacing
+        verts, faces = _level_surface(np.where(mine, values, np.abs(values)))
+        verts += lo  # (in voxels, from the lower corner of the box)
         cut = not image.periodic and (np.any(voxels == 0) or np.any(voxels == dims - 1))
-        if cut or wraps[root]:  # the caps on the faces of the box, as surface_mesh puts them
-            first, last, eps = lower + 0.5 * spacing, upper - 0.5 * spacing, 1e-9 * spacing
-            verts = np.where(verts < first - eps, lower, verts)
-            verts = np.where(verts > last + eps, upper, verts)
-        surface = SurfaceMesh(verts, faces.astype(np.int64))
+        if cut or wraps[root]:  # the ends on the faces of the box, as surface_mesh puts them
+            verts = _ends_on(verts, dims, 0.0, dims)
+        surface = SurfaceMesh(lower + verts * spacing, faces)
         if surface.volume() < 0.0:
-            surface = SurfaceMesh(verts, faces[:, ::-1].astype(np.int64))
+            surface = SurfaceMesh(surface.vertices, faces[:, ::-1])
         out.append(Particle(surface, len(voxels), not (cut or wraps[root])))
     return out
 
