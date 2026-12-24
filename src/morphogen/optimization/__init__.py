@@ -13,6 +13,9 @@
 * :mod:`morphogen.optimization.intensity`: designs of the intensity of random models, the
   retention field of an independent thinning of their units, for the properties of their
   realizations (the random model designed: ``thinned``);
+* :mod:`morphogen.optimization.shape`: shape sensitivities on conforming meshes, the
+  derivatives of homogenized tensors with respect to the parameters of an implicit
+  geometry through the velocity of the nodes of its interfaces;
 * :mod:`morphogen.optimization.run`: configuration files and outputs
   (``morphogen optimize``);
 * :mod:`morphogen.optimization.morphing`: the inverse design of active structures, the

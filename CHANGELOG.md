@@ -19,6 +19,16 @@ What changed from one version of morphoGen to the next, newest first.
   `TetMesh.named_faces()`: the shape, infill, shell and skins of a part, the components of
   a combination). The Steinmetz solid of two cylinders: its volume within 1.8·10⁻⁶ with
   curved elements, against 4.2·10⁻⁵ with the edges rounded and three times more elements.
+* Shape sensitivities on conforming meshes (`morphogen.optimization.shape`;
+  [theory notes](docs/theory.md) §345): the velocity of the nodes of the interfaces under a
+  parameter of the geometry (`shape_velocity`: a uniform offset of the phase, the leaves of
+  a part or of a combination by name, any parameter by the finite differences of its
+  structure, `parameter_speed`), which follows both faces of a sharp edge; the derivatives
+  of the homogenized stiffness and conductivity tensors of a finite element problem under
+  it (`tensor_sensitivity`: the energy of the elements of the moved mesh, the fields held,
+  exact for the discrete tensor, without an adjoint solve) and of the volumes
+  (`volume_sensitivity`). A laminate: its exact derivatives to 10⁻⁸; a gyroid sheet with
+  curved elements: within 0.3 % of the differences of meshes made afresh.
 * The surfaces written for printing keep their sharp edges and their rims on the faces of
   the box (`morphogen.mesh.surface.sharpened`, after the feature meshing of the same
   paper): `part_surface(..., sharp=None)` and `write_part(..., sharp=None)` restore them
@@ -33,7 +43,8 @@ What changed from one version of morphoGen to the next, newest first.
   shell and two skins).
 * Medit files are written several times faster (a block of rows formatted at once), which
   speeds up every mesh that MMG makes.
-* The public interface gains the module `morphogen.models.trees`, the method
+* The public interface gains the modules `morphogen.models.trees` and
+  `morphogen.optimization.shape`, the method
   `Microstructure.implicit_tree`, the fields `faces`, `face_leaves` and `leaf_names` and the
   method `named_faces` of `TetMesh`, the function `morphogen.mesh.surface.sharpened` and the
   argument `sharp` of `part_surface` and `write_part` (`tests/public_api.txt`).

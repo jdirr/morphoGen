@@ -10000,6 +10000,13 @@ morphogen.optimization.run.UNIT_SETTINGS
 morphogen.optimization.run.load_optimization_config(source, *, base_dir=None)
 morphogen.optimization.run.run_optimization(cfg, callback=None)
 morphogen.optimization.run.write_results(design, cfg)
+morphogen.optimization.shape.WEIGHT
+morphogen.optimization.shape.held_velocity(mesh, velocity, bc)
+morphogen.optimization.shape.interface_faces(mesh)
+morphogen.optimization.shape.parameter_speed(structure, theta, step)
+morphogen.optimization.shape.shape_velocity(mesh, micro, speed=-1.0, *, weight=0.001)
+morphogen.optimization.shape.tensor_sensitivity(problem, velocity, *, relative_step=1e-06)
+morphogen.optimization.shape.volume_sensitivity(mesh, velocity, phases=None)
 morphogen.optimization.topology.CellDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>)
 morphogen.optimization.topology.CellDesign.binary
 morphogen.optimization.topology.CellDesign.hinges
