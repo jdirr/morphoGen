@@ -35459,6 +35459,19 @@ whole at every step does as well as the relaxed one on the particles, a little l
 the fibres and better on the grains: a choice among whole units has local optima, which each
 method meets in its own way.
 
+The conductors insulated across of the same script (a target along x and maxima across,
+§323) part the methods more. TOBS meets the maxima everywhere, but of the targets along x
+the particles reach 0.41 with 0.207 of the cell (MMA in place: 0.96 with 0.237), the fibres
+0.64 with 0.161 (0.79 with 0.178) and the grains 1.03 with 0.258 (0.88 with 0.288; 36, 130
+and 300 iterations, the last not settled). Its first steps bring the conductivities
+across down from those of the whole ground set, as the relaxation asks of the constraints
+violated, by removing the units that the first-order estimates find the cheapest along x,
+and these cut the paths along x with them. On 54 Cox particles on 20³ (a target of 0.0488
+along x, at most 0.0037 across), TOBS ends at 0.004 along x where MMA reaches 0.040, whatever
+its relaxation (0.02 or 0.1) and flip limit (0.05 or 0.2). The voxels of the cell above,
+which start from a void ball, kept their paths. Constraints far from met at the start favour
+the relaxed designs, which thin every unit at once before choosing.
+
 **In space, and limits.** On 24³ voxels at 30 % (cubic symmetry), the bulk modulus by TOBS
 reaches 85.9 % of the bound (83.1 % twice as fine; filter of 2 voxels), by BESO 88.0 %
 (86.1 %) and by MMA 96.8 % (93.4 %; projection up to 8): the binary designs, which follow the

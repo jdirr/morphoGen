@@ -219,7 +219,11 @@ The units in place may also stay kept or removed at every iteration, their prese
 without projection (`method="tobs"`, TOBS: each step an integer linear program; [theory
 notes](theory.md) §342; motions are continuous, and MMA's alone). At the same volumes, for
 the largest $k_x$, it reaches 0.24 of the bound of Wiener with the particles (MMA in place:
-0.24), 0.30 with the fibres (0.31) and 0.73 with the grains (0.65): `--kinds binary`.
+0.24), 0.30 with the fibres (0.31) and 0.73 with the grains (0.65): `--kinds binary`. The
+conductors insulated across part them more: TOBS meets the maxima across, but its first
+removals cut the paths along x of the particles and fibres (0.41 and 0.64 of the target,
+against 0.96 and 0.79), while its grains reach their target with less material (0.258 of
+the cell, against 0.288).
 
 ![The ground sets and their designs of the largest conductivity along x, at equal volume:
 the means of the phase of the units along z (top of each pair) and along x (bottom), the

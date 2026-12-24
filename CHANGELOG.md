@@ -24,7 +24,9 @@ What changed from one version of morphoGen to the next, newest first.
   of the bounds of Hashin and Shtrikman, within 2 to 3 % of BESO and MMA (in space, it
   trails MMA); on the units in place of the ground sets of §323, the largest conductivity
   along x reaches 0.24, 0.30 and 0.73 of the bound of Wiener (particles, fibres, grains)
-  against MMA's 0.24, 0.31 and 0.65 ([theory notes](docs/theory.md) §342). New:
+  against MMA's 0.24, 0.31 and 0.65, and the conductors insulated across 0.41, 0.64 and
+  1.03 of their targets along x against 0.96, 0.79 and 0.88 ([theory notes](docs/theory.md)
+  §342). New:
   `morphogen.optimization.tobs` (`binary_step`, `relaxed_changes`, `settled`, `SLACK`),
   `Symmetry.orbits`, `Coverage.flip`, `UNIT_METHODS`, `TOBS_SETTINGS`; in configuration
   files `method: tobs` with `flip_limit`, `relaxation` and `window`; in the interface, the
