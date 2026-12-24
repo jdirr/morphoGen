@@ -6,7 +6,8 @@ energy, a length, the size of the elements.
 
 A loading in zero steps is refused by the solvers themselves: nothing entered in `transient_diffusion`
 nor in a hygromorph, without a word, and cohesive zones and micromorphic media stopped on a division
-by zero, as the constant `C` of Paris' law did at zero.
+by zero. So is a constant `C` of Paris' law that is not positive, before the first crack is solved: at
+zero the growth of a crack stopped on such a division, and a negative one gave negative cycles.
 
 A run shown again whose morphology was closed since then says so and lets one choose another, with the
 materials of the run, where its form took the first of the workspace without a word. A result with

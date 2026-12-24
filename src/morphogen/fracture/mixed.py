@@ -105,7 +105,7 @@ from morphogen.fracture.cohesive import (
     _tet_gradients,
     lip_tractions,
 )
-from morphogen.fracture.lefm import crack_faces, line_in_box
+from morphogen.fracture.lefm import _paris_cycles, crack_faces, line_in_box
 from morphogen.mesh.tetra import TetMesh
 from morphogen.stopping import checkpoint
 
@@ -1105,6 +1105,7 @@ def propagate_kinked(
     if not increment > 0:
         raise ValueError("propagate_kinked: a positive increment")
     rule = Toughness.of(toughness)
+    cycles_of = _paris_cycles(paris)
     cracks, rates, factors, angles, cycles, solutions = [], [], [], [], [], []
     loads, advances = [], []
     n = 0.0
@@ -1132,10 +1133,9 @@ def propagate_kinked(
         if paris is not None:  # the moduli of the material at the front
             young, nu = _isotropic_moduli(solution.materials[solution.front_phase()])
             e_prime = young / (1 - nu**2)
-            c, exponent = paris
             bulk = choice is None or choice.kind == "bulk"
             length = increment if bulk else grown.size - crack.size  # along an interface
-            n += length / (c * math.sqrt(e_prime * max(modes["G"], 1e-300)) ** exponent)
+            n += cycles_of(length, math.sqrt(e_prime * max(modes["G"], 0.0)))
         crack = through_voids(grown, solution.mesh, increment)
     return KinkedGrowth(cracks, np.array(rates), np.array(factors), np.array(angles),
                         np.array(cycles), solutions,

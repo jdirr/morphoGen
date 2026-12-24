@@ -1509,8 +1509,6 @@ def crack_growth(p: dict, ctx) -> dict:
     advances = None  # chosen by a toughness of the phases and of their interfaces
     if growth == "fixed":
         paris = None if p.get("paris_C") is None else (float(p["paris_C"]), float(p["paris_m"]))
-        if paris is not None and not paris[0] > 0:
-            raise ValueError("C of Paris' law: positive (blank: no cycles)")
         toughness = p.get("toughness")
         rule = _toughness_of(p, spec, toughness)
         if rule is not None and rule.uniform:  # one value for all the phases: as without

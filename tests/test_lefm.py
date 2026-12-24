@@ -11,6 +11,8 @@ import numpy as np
 import pytest
 
 from morphogen.fracture import XFEM, Crack, lefm, propagate, release_rate, sent_factor
+from morphogen.fracture.mixed import KinkedCrack, propagate_kinked
+from morphogen.fracture.surface import SurfaceCrack, propagate_front
 from morphogen.homogenization.bloch import voxel_tet_mesh
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
@@ -205,3 +207,37 @@ def test_fatigue_propagation_by_paris_law():
     np.testing.assert_allclose(result.cycles[1:], n[1:], rtol=0.08)
     rows = result.rows()
     assert rows[-1]["a"] == 7.5 and set(rows[0]) == {"a", "G", "K", "N", "load"}
+
+
+def test_the_constant_of_paris_law():
+    """The cycles of a crack in an infinite plate (``K = σ sqrt(π a)``) are those of the law at the
+    start of each advance, infinite where nothing drives the crack. A constant ``C`` that is not
+    positive is refused before anything is meshed or solved: zero stopped the growth on a division
+    once the first crack was solved, a negative one gave negative cycles."""
+    crack = Crack("straight", (0.0, 0.0, 0.0), (0, 1, 0), 1.0, direction=(1, 0, 0))
+    options = {"young": 1000.0, "poisson": 0.0, "increment": 0.1, "steps": 3}
+
+    def work(c):  # that of a unit tension
+        return math.pi * c.size**2 / 1000.0, c.size
+
+    result = propagate(work, crack, **options, paris=(1e-3, 3.0))
+    factors = np.sqrt(np.pi * np.array([1.0, 1.1, 1.2, 1.3]))
+    np.testing.assert_allclose(result.factors, factors, rtol=1e-9)
+    np.testing.assert_allclose(result.cycles[1:], np.cumsum(0.1 / (1e-3 * factors**3))[:-1])
+    still = propagate(lambda c: (0.0, c.size), crack, **options, paris=(1e-3, 3.0))
+    assert still.cycles.tolist() == [0.0, math.inf, math.inf, math.inf]
+
+    def never(*_):
+        raise AssertionError("the growth went on")
+
+    penny, growth = SurfaceCrack.ellipse((0.0, 0.0, 0.0), (0, 0, 1), 1.0), {"increment": 0.1}
+    for constant in (0.0, -1e-3, math.nan):
+        for run in (
+            lambda paris: propagate(never, crack, **options, paris=paris),
+            lambda paris: propagate_kinked(never, KinkedCrack.of(crack), {0: PLATE}, [],
+                                           steps=1, paris=paris, **growth),
+            lambda paris: propagate_front(never, penny, {0: PLATE}, [],
+                                          steps=1, paris=paris, **growth),
+        ):  # fmt: skip
+            with pytest.raises(ValueError, match="C of Paris' law: positive"):
+                run((constant, 3.0))

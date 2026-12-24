@@ -516,10 +516,12 @@ def propagate_front(
     angles are those of the Fourier series of their values at the stations up to
     ``harmonics`` (by default a third of the stations): a front that stays smooth, where
     the noise of the factors, raised to the power of Paris' law, would scallop it."""
+    from morphogen.fracture.lefm import _paris_cycles
     from morphogen.fracture.mixed import _isotropic_moduli, kink_angle, solve_crack
 
     if not increment > 0:
         raise ValueError("propagate_front: a positive increment")
+    cycles_of = _paris_cycles(paris)
     if paris is not None:
         exponent = float(paris[1])
     if harmonics is None and crack.closed:
@@ -556,9 +558,7 @@ def propagate_front(
         share = share / share.max()  # the fastest station advances by the increment
         advance = increment * np.clip(share, 0.02, 1.0)  # (none left behind for good)
         advances.append(float(advance.max()))
-        if paris is not None:
-            c, m = paris
-            n += increment / (c * math.sqrt(e_prime * top) ** m)
+        n += cycles_of(increment, math.sqrt(e_prime * top))
         # the angles through their sines and cosines: no jump from π to -π between stations
         sine = at_stations(crack, s, np.sin(turn), harmonics)
         cosine = at_stations(crack, s, np.cos(turn), harmonics)

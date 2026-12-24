@@ -1113,6 +1113,22 @@ class Propagation:
         ]
 
 
+def _paris_cycles(paris) -> Callable[[float, float], float]:
+    """The function that gives the cycles of an advance from its length and ``K``, by Paris' law
+    ``da/dN = C K^m`` (``paris = (C, m)``; None: no cycles): infinite where nothing drives it."""
+    if paris is None:
+        return lambda length, k: 0.0
+    c, m = (float(v) for v in paris)
+    if not c > 0:
+        raise ValueError(f"C of Paris' law: positive (without the law, no cycles), got {c:g}")
+
+    def cycles(length: float, k: float) -> float:
+        rate = c * k**m if k > 0 else 0.0
+        return length / rate if rate > 0 else math.inf
+
+    return cycles
+
+
 def propagate(
     work_area: Callable[[Crack], tuple[float, float]],
     crack: Crack,
@@ -1134,6 +1150,7 @@ def propagate(
     Griffith's criterion is met (``toughness`` G_c)."""
     e_prime = young / (1 - poisson**2) if plane_strain else young
     delta = increment / 2 if delta is None else delta
+    cycles_of = _paris_cycles(paris)
     sizes, rates, factors, cycles, loads = [], [], [], [], []
     n = 0.0
     for _ in range(int(steps) + 1):
@@ -1145,9 +1162,7 @@ def propagate(
         factors.append(k)
         loads.append(math.sqrt(toughness / g) if toughness else math.nan)
         cycles.append(n)
-        if paris is not None:
-            c, m = paris
-            n += increment / (c * k**m)
+        n += cycles_of(increment, k)
         crack = crack.grown(increment)
     return Propagation(
         np.array(sizes), np.array(rates), np.array(factors), np.array(cycles), np.array(loads)
