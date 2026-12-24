@@ -825,7 +825,7 @@ def _eigen(ke, kg, modes: int, lu=None, tol: float = 1e-10):
     if n <= DENSE_LIMIT:
         from morphogen.homogenization.frames import _buckling
 
-        return _buckling(ke.toarray(), kg.toarray(), np.eye(n), modes)
+        return _buckling(ke.toarray(), kg.toarray(), modes=modes)
     k = min(int(modes), n - 2)
     lu = factorize(ke) if lu is None else lu
     minv = spla.LinearOperator((n, n), matvec=lu.solve, dtype=float)

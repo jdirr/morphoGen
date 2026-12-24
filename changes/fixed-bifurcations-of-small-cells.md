@@ -5,4 +5,5 @@ millimetres or in micrometres. A cell split by its translations, as the large on
 gave loads of 1e30 to the irreps whose motions the forces do not feel, also in the table of the
 interface: they have none. In a cell of a few nodes, the multiplicities of the irreps counted its
 translations, and that of the first load too: 6 for the 3 modes of a cubic lattice of one node per
-cell.
+cell. The multiplicity of the first load counts every one of its modes: it stopped at a number set by
+the dimension of its irrep, 4 for the 12 modes of six chains side by side.

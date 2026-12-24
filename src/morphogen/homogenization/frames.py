@@ -723,7 +723,7 @@ def _bloch_loads(frame, strain, wavevectors, modes: int) -> np.ndarray:
             basis = frame.complement() if len(still) == len(parts) else _fluctuations(frame, still)
             stiffness = [basis.T @ m @ basis for m in stiffness]
         ke, kg = (real(m) for m in stiffness)
-        lam, _ = _buckling(ke, kg, np.eye(len(ke)), 2 * modes)
+        lam, _ = _buckling(ke, kg, modes=2 * modes)
         out.append(np.pad(lam[0::2], (0, modes - len(lam[0::2])), constant_values=np.nan))
     return np.array(out)
 
@@ -735,12 +735,13 @@ def positive_subspace(k: np.ndarray, tol: float = 1e-10) -> np.ndarray:
     return v[:, w > tol * max(float(np.abs(w).max()), 1e-300)]
 
 
-def _buckling(ke: np.ndarray, kg: np.ndarray, basis: np.ndarray, modes: int, floor=None):
-    """Lowest positive ``λ`` of ``(K_e + λ K_g) φ = 0`` (``K_e`` positive definite): the
-    eigenvalues ``μ = 1/λ`` of ``-K_g φ = μ K_e φ`` above ``floor`` (by default 1e-10
-    times the largest ``|μ|``; a subspace where ``K_g`` vanishes has none)."""
+def _buckling(ke: np.ndarray, kg: np.ndarray, basis=None, modes: int | None = None, floor=None):
+    """Lowest positive ``λ`` of ``(K_e + λ K_g) φ = 0`` (``K_e`` positive definite), all or
+    the first ``modes``, and their ``φ`` in the coordinates of ``basis`` (by default those of the
+    matrices): the eigenvalues ``μ = 1/λ`` of ``-K_g φ = μ K_e φ`` above ``floor`` (by default
+    1e-10 times the largest ``|μ|``; a subspace where ``K_g`` vanishes has none)."""
     if ke.shape[0] == 0:
-        return np.zeros(0), np.zeros((basis.shape[0], 0))
+        return np.zeros(0), np.zeros((0 if basis is None else basis.shape[0], 0))
     ke, kg = 0.5 * (ke + ke.T), 0.5 * (kg + kg.T)
     try:
         mu, phi = eigh(-kg, ke)
@@ -752,8 +753,8 @@ def _buckling(ke: np.ndarray, kg: np.ndarray, basis: np.ndarray, modes: int, flo
         floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
     keep = mu > floor
     loads, phi = 1.0 / mu[keep], phi[:, keep]
-    order = np.argsort(loads)[: int(modes)]
-    return loads[order], basis @ phi[:, order]
+    order = np.argsort(loads)[: None if modes is None else int(modes)]
+    return loads[order], phi[:, order] if basis is None else basis @ phi[:, order]
 
 
 # -- frames in space ---------------------------------------------------------------------

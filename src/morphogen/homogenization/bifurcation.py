@@ -436,8 +436,9 @@ class _Cell:
     """The fluctuations of a cell: master node positions, the action of a rotation on the
     dofs of a node, the elastic and geometric stiffness (sparse) of the dofs, the motions
     along which it is held (orthonormal columns: its translations, and the rotations of a
-    frame that turns freely), the map to all the nodes of a mesh and the dofs of the cell over
-    those of the analysis."""
+    frame that turns freely), the map to all the nodes of a mesh, the dofs of the cell over
+    those of the analysis, and the weights of the squares of the latter in the norm of the
+    patterns (None: one each)."""
 
     positions: np.ndarray
     lattice: np.ndarray
@@ -449,21 +450,29 @@ class _Cell:
     mesh: TetMesh | None = None
     lift: sp.spmatrix | None = None
     dofs: np.ndarray | float = 1.0
+    weights: np.ndarray | None = None
 
 
 def _frame_cell(frame, strain) -> _Cell:
-    """The cell of a frame, the rotations of its sections counted with a length (a power of
-    1000, 1 for walls of lengths of about one): the analysis compares the energies of motions
-    that hold both, which it does so alike in metres, millimetres or micrometres."""
-    unit = 1.0
+    """The cell of a frame, the rotations of its sections counted with lengths, powers of 1000:
+    in the analysis with one for which they weigh as the displacements do in its stiffness, in
+    the norm of its patterns with that of its walls (1 for walls of lengths of about one),
+    however many beams they are cut into: the patterns are the same in metres, millimetres or
+    micrometres."""
+    unit = wall = 1.0
     if len(frame.beams):
+        lengths = np.linalg.norm(frame.vectors(), axis=1)
         # displacements and rotations weigh alike at about √(ρ L), ρ the radius of gyration of
         # the beams and L their length: ten times that is the length of a wall 1/30 thick
-        length = float(np.mean(np.linalg.norm(frame.vectors(), axis=1)))
+        length = float(lengths.mean())
         gyration = np.sqrt(np.sum(frame.bending) / np.sum(frame.axial))
         weight = 10.0 * np.sqrt(length * max(gyration, 1e-6 * length))
-        unit = 1000.0 ** round(np.log10(weight) / 3.0)
-    dofs = np.where(frame.translations().any(axis=1), 1.0, 1.0 / unit)
+        # the walls between joints (a chain without any counts as one)
+        inside = np.count_nonzero(np.bincount(frame.beams.ravel()) == 2)
+        mean = lengths.sum() / max(len(lengths) - inside, 1)
+        unit, wall = (1000.0 ** round(np.log10(x) / 3.0) for x in (weight, mean))
+    moves = frame.translations().any(axis=1)
+    dofs = np.where(moves, 1.0, 1.0 / unit)
 
     def scaled(matrix):
         return sp.csr_matrix(dofs[:, None] * matrix * dofs)
@@ -481,6 +490,7 @@ def _frame_cell(frame, strain) -> _Cell:
         kg,
         np.hstack(_held(frame)),
         dofs=dofs,
+        weights=np.where(moves, 1.0, (wall / unit) ** 2),
     )
 
 
@@ -535,11 +545,12 @@ def _isotypic_basis(mats, weights, held, rng, traces) -> np.ndarray:
     return basis[:, ::-1][:, :rank]
 
 
-def _axial_patterns(group: Group, i: int, irrep: Irrep, kq, gq, fixed, lift, floor) -> list:
+def _axial_patterns(group: Group, i: int, irrep: Irrep, kq, gq, mq, fixed, lift, floor) -> list:
     """The patterns of the axial classes of an irrep (see the module) in coordinates of its
     isotypic subspace: the stiffness ``kq`` and geometric stiffness ``gq`` there (dense or
-    sparse; None without loading), ``fixed(H)`` the matrix of the projector
-    ``(1/|H|) Σ_h T(h)`` and ``lift`` the map of coordinates to the dofs of the cell."""
+    sparse; None without loading), the matrix ``mq`` of their norm (None: that of the
+    coordinates), ``fixed(H)`` the matrix of the projector ``(1/|H|) Σ_h T(h)`` and ``lift``
+    the map of coordinates to the dofs of the cell."""
     out = []
     for cls in axial_subgroups(group, irrep):
         p = fixed(sorted(cls.subgroups[0]))
@@ -553,7 +564,7 @@ def _axial_patterns(group: Group, i: int, irrep: Irrep, kq, gq, fixed, lift, flo
         if c.shape[1] == 0:
             continue
         kc = c.T @ (kq @ c)
-        energies, modes = eigh(0.5 * (kc + kc.T))
+        energies, modes = eigh(0.5 * (kc + kc.T), None if mq is None else c.T @ (mq @ c))
         load, buckled = np.nan, None
         if gq is not None:
             lam, phi = _buckling(kc, c.T @ (gq @ c), c, 1, floor)
@@ -719,7 +730,7 @@ def _star_patterns(group: Group, i: int, star: _Star, q, reduced, point, shift, 
     in the coordinates of its block ``q`` on each arm of its star: an element ``h`` carries
     the block of arm ``a`` to that of arm ``b`` by the matrix of ``g_b^-1 h g_a = t p``
     (``p`` in the little co-group), ``χ_k(t) q^T M_p q``; ``reduced``: the stiffness
-    matrices of the fluctuations of the wave vector."""
+    matrices of the fluctuations of the wave vector and that of their norm."""
     s, d = len(star.arms), q.shape[1]
     table, inverse = group.table, group.inverse
 
@@ -741,13 +752,13 @@ def _star_patterns(group: Group, i: int, star: _Star, q, reduced, point, shift, 
         local = star.space @ (q @ np.reshape(x, (s, d)).T)
         return sum(operators[ga] @ local[:, a] for a, ga in enumerate(star.arms))
 
-    ke, kg = reduced
-    kq = q.T @ (ke @ q)
-    gq = None if kg is None else q.T @ (kg @ q)
+    blocks = [None if m is None else q.T @ (m @ q) for m in reduced]
     if s > 1:  # the same block on every arm
-        kq = sp.block_diag([sp.csr_matrix(kq)] * s, format="csr")
-        gq = None if gq is None else sp.block_diag([sp.csr_matrix(gq)] * s, format="csr")
-    return _axial_patterns(group, i, group.irreps()[i], kq, gq, fixed, lift, floor)
+        blocks = [
+            None if m is None else sp.block_diag([sp.csr_matrix(m)] * s, format="csr")
+            for m in blocks
+        ]
+    return _axial_patterns(group, i, group.irreps()[i], *blocks, fixed, lift, floor)
 
 
 def _without_round_off(loads, floors) -> tuple[np.ndarray, list]:
@@ -771,8 +782,10 @@ def _bloch_bifurcation(cell: _Cell, group: Group, decomposition, rtol, which, se
     spectra, of, reduced = {}, {}, []
     for s, star in enumerate(stars):
         b = star.space
-        kg = None if cell.kg is None else (b.T @ cell.kg @ b).tocsr()
-        reduced.append(((b.T @ cell.ke @ b).tocsr(), kg))
+        norm = None if cell.weights is None else sp.diags(cell.weights)
+        whole = (cell.ke, cell.kg, norm)
+        reduced.append([None if m is None else (b.T @ m @ b).tocsr() for m in whole])
+        ke, kg, _ = reduced[s]
         for j, (sigma, mu) in enumerate(star.induced):
             q = star.basis(j, [seed, s, j])
             if q.shape[1] == 0:
@@ -781,9 +794,7 @@ def _bloch_bifurcation(cell: _Cell, group: Group, decomposition, rtol, which, se
             of[mu] = (s, j)
             if kg is None:
                 continue
-            ke = reduced[s][0]
-            lam, _ = _buckling(q.T @ (ke @ q), q.T @ (kg @ q), np.eye(q.shape[1]),
-                               2 * sigma.dim + 2)  # fmt: skip
+            lam, _ = _buckling(q.T @ (ke @ q), q.T @ (kg @ q))
             spectra[mu] = lam
             if lam.size:
                 loads[mu], floors[mu] = lam[0], 1e-10 / lam[0]
@@ -884,7 +895,7 @@ def post_bifurcation(
     if cell.kg is not None and n <= DENSE_LIMIT:  # the whole cell, for the projections
         z = np.linalg.qr(np.hstack([cell.held, np.eye(n)]))[0][:, cell.held.shape[1] :]
         full_ke, full_kg = z.T @ (cell.ke @ z), z.T @ (cell.kg @ z)
-        whole = _buckling(full_ke, full_kg, z, 3 * max(r.dim for r in irreps))
+        whole = _buckling(full_ke, full_kg)
         floor = 1e-8 / whole[0][0] if whole[0].size else np.inf
     for i, irrep in enumerate(irreps):
         weights = irrep.projector_weights()
@@ -897,9 +908,9 @@ def post_bifurcation(
             continue
         kq, gq = q.T @ (cell.ke @ q), q.T @ (cell.kg @ q)
         if floor is None:  # no whole solve: the scale of this block
-            lam0, _ = _buckling(kq, gq, np.eye(q.shape[1]), 1)
+            lam0, _ = _buckling(kq, gq, modes=1)
             floors[i] = 1e-10 / lam0[0] if lam0.size else np.inf
-        lam, _ = _buckling(kq, gq, np.eye(q.shape[1]), 2 * irrep.dim + 2, floors[i])
+        lam, _ = _buckling(kq, gq, floor=floors[i])
         spectra[i] = lam
         if lam.size:
             loads[i] = lam[0]
@@ -915,19 +926,20 @@ def post_bifurcation(
         if whole is not None and whole[0].size:
             lam_full, phi_full = whole
             k = int(np.sum(np.abs(lam_full - critical) <= rtol * critical))
-            modes = phi_full[:, :k] / np.linalg.norm(phi_full[:, :k], axis=0)
+            modes = z @ (phi_full[:, :k] / np.linalg.norm(phi_full[:, :k], axis=0))
             projections = np.array([np.linalg.norm(q.T @ modes, axis=0) for q in bases])
     found: list[Pattern] = []
     for i in chosen:
         q = bases[i]
         kq = q.T @ (cell.ke @ q)
         gq = None if cell.kg is None else q.T @ (cell.kg @ q)
+        mq = None if cell.weights is None else q.T @ (cell.weights[:, None] * q)
 
         def fixed(members, q=q):
             return q.T @ (sum(mats[h] for h in members) @ q) / len(members)
 
-        found += _axial_patterns(group, i, irreps[i], kq, gq, fixed, lambda x, q=q: q @ x,
-                                 floors[i])  # fmt: skip
+        found += _axial_patterns(group, i, irreps[i], kq, gq, mq, fixed,
+                                 lambda x, q=q: q @ x, floors[i])  # fmt: skip
     result = Bifurcation(
         group, irreps, multiplicities, found, loads, first, projections, cell.mesh, cell.lift
     )

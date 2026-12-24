@@ -9,6 +9,8 @@ against Timoshenko; and along nonlinear paths in finite strains: the limit of li
 buckling, the pattern transformation of a square array of holes and its bifurcated
 branch, an elastoplastic column."""
 
+from itertools import pairwise
+
 import numpy as np
 import pytest
 from scipy.linalg import eigh
@@ -378,16 +380,32 @@ def test_the_modes_of_cells_of_a_few_nodes(lattice, cells, strain, split):
     assert found.first[2] == np.sum(lam < lam[0] * (1.0 + 1e-6))
 
 
-def test_the_patterns_of_walls_cut_into_many_beams():
-    """The energies of the patterns, whose rotations count with a length, converge as the walls
-    are cut into more beams."""
-    strain, energies = -1e-3 * np.eye(2), {}
-    for elements in (24, 32, 40):
-        frame = Frame.lattice_of("square", (2, 2), elements=elements, thickness=0.1)
+@pytest.mark.parametrize("split", [False, True])
+def test_the_bifurcations_of_many_chains(split):
+    """Six zigzags side by side buckle at the load of one, with the modes of all of them, however
+    few the irreps that share these."""
+    strain, frame = np.diag([-1e-3, 0.0]), _zigzags(4, rows=6)
+    frame.generators = [(np.eye(2), np.array([0.0, 3.0]))]
+    first = post_bifurcation(frame, strain, bloch=split, patterns="critical").first
+    lam, _ = _zigzags(4).buckling(strain, modes=1)
+    assert first[0] == pytest.approx(lam[0], rel=1e-9) and first[2] == 12
+
+
+@pytest.mark.parametrize("length, thickness, cuts, change", [
+    (1.0, 0.1, (24, 32, 40), 0.02), (1.0, 1e-3, (24, 28, 32), 0.02), (100.0, 2.0, (4, 5, 6), 0.3),
+])  # fmt: skip
+def test_the_patterns_of_walls_cut_into_many_beams(length, thickness, cuts, change):
+    """The energies of the patterns, whose rotations count with the length of the walls, converge as
+    these are cut into more beams."""
+    strain, energies = -1e-3 * np.eye(2), []
+    for elements in cuts:
+        frame = Frame.lattice_of(
+            "square", (2, 2), elements=elements, thickness=thickness, length=length
+        )
         found = post_bifurcation(frame, strain, bloch=True, patterns="all").patterns
-        energies[elements] = np.array([p.energy for p in found]) * len(frame.nodes)
-    np.testing.assert_allclose(energies[32], energies[24], rtol=0.02)
-    np.testing.assert_allclose(energies[40], energies[32], rtol=0.02)
+        energies.append(np.array([p.energy for p in found]) * len(frame.nodes))
+    for coarse, fine in pairwise(energies):
+        np.testing.assert_allclose(fine, coarse, rtol=change)
 
 
 @pytest.mark.parametrize("kind", ["square", "triangular", "cubic"])
