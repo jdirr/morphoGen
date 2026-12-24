@@ -313,23 +313,33 @@ class _PlaneProblem(MacroscopicLoadings):
         b = int(np.argmin(np.sum((m.nodes - target) ** 2, axis=1)))
         return [a, b]
 
+    def _outline(self) -> np.ndarray:
+        """The nodes on the sides of the box."""
+        sides = [self.mesh.side_nodes(axis, side) for axis in (0, 1) for side in (0, 1)]
+        return np.unique(np.concatenate(sides))
+
+    def _masters(self) -> np.ndarray:
+        """The node whose fluctuation each one takes under periodic conditions."""
+        m = self.mesh
+        master = np.arange(m.n_nodes)
+        for axis in (0, 1):
+            pairs = m.periodic_pairs(axis)
+            master[pairs[:, 1]] = pairs[:, 0]
+        # the corners: one node, though the solid may lack those between two of them
+        sides = [[m.side_nodes(axis, side) for side in (0, 1)] for axis in (0, 1)]
+        corners = np.concatenate([np.intersect1d(a, b) for a in sides[0] for b in sides[1]])
+        master[corners[1:]] = corners[:1]
+        for _ in range(4):
+            master = master[master]
+        return master
+
     def _reduction(self):
         """The matrix ``T`` of the unknowns ``w = T x`` of the boundary condition."""
         m, nd = self.mesh, self.nd
         n = m.n_nodes
         size = n * nd + self.n_global
         if self.bc == "periodic":
-            master = np.arange(n)
-            for axis in (0, 1):
-                pairs = m.periodic_pairs(axis)
-                master[pairs[:, 1]] = pairs[:, 0]
-            # the corners: one node, though the solid may lack those between two of them
-            sides = [[m.side_nodes(axis, side) for side in (0, 1)] for axis in (0, 1)]
-            corners = np.concatenate([np.intersect1d(a, b) for a in sides[0] for b in sides[1]])
-            master[corners[1:]] = corners[:1]
-            for _ in range(4):
-                master = master[master]
-            heads, index = np.unique(master, return_inverse=True)
+            heads, index = np.unique(self._masters(), return_inverse=True)
             t_nodes = sp.csr_matrix((np.ones(n), (np.arange(n), index)), shape=(n, len(heads)))
             t = sp.kron(t_nodes, sp.identity(nd), format="csr") if nd > 1 else t_nodes
             keep = np.arange(t.shape[1])
@@ -338,8 +348,7 @@ class _PlaneProblem(MacroscopicLoadings):
             return t[:, keep].tocsr()
         fixed = np.zeros(size, dtype=bool)
         if self.bc == "kubc":
-            sides = np.unique(np.concatenate([m.side_nodes(a, s) for a in (0, 1) for s in (0, 1)]))
-            fixed[(sides[:, None] * nd + np.arange(nd)).ravel()] = True
+            fixed[(self._outline()[:, None] * nd + np.arange(nd)).ravel()] = True
         else:  # subc: the rigid motions
             a, b = self._supports()
             fixed[a * nd : a * nd + nd] = True
@@ -469,8 +478,9 @@ class _PlaneProblem(MacroscopicLoadings):
 
     def _connections(self) -> np.ndarray:
         m, nd, elastic = self.mesh, self.nd, self.physics == "elastic"
-        held = held_by_elements(m.nodes, m.elements, self._system()[0][::nd, ::nd],
-                                elastic=elastic, periods=np.diag(m.upper - m.lower))  # fmt: skip
+        at = ({"fixed": self._outline()} if self.bc == "kubc"
+              else {"same": self._masters(), "periods": np.diag(m.upper - m.lower)})  # fmt: skip
+        held = held_by_elements(m.nodes, m.elements, elastic=elastic, **at)
         if elastic and nd == 2:  # plane strain: the strains across the plane are held
             plane, whole = [0, 1, 5], np.eye(6)
             whole[np.ix_(plane, plane)] = among(held, plane)

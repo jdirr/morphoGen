@@ -22,7 +22,9 @@ A strain is free when these equations have a solution, which the least squares o
 tell: their residual is that of the round-off for a free strain, and of the size of the periods
 for another one. A part that meets its translates along ``L1``, ``L2``... holds alone the strains
 that work with the stresses ``Li (x) Lj``: the layers those of their plane, the fibres that of
-their axis.
+their axis. Iterations solve them in a few steps where many links tie the parts. The loose ones of a
+noisy picture, joined by thousands of hinges, would take thousands: a sparse factorization then
+solves them, for it fills little there.
 
 The result is the orthogonal projector ``H`` on the strains that are held, in the Voigt order 11
 22 33 23 31 12 with engineering shears (on the gradients that are, 3 x 3, for a potential): the
@@ -33,6 +35,7 @@ stresses ``S = H S`` only: the strain along another one has no value.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 import numpy as np
@@ -41,15 +44,20 @@ from scipy.linalg import qr
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import lsmr
 
+from morphogen._sparse import spd_lu
 from morphogen.homogenization.elements import VOIGT
 from morphogen.homogenization.postprocess import ROUND_OFF
+
+log = logging.getLogger("morphogen")
 
 #: The residual, relative to that of rigid links, at or below which a strain is free: the round-off
 #: of the least squares is a thousand times smaller, and a chain of thousands of hinges holds a
 #: thousand times more
 _FREE = 1e-9
-#: The iterations of the least squares beyond which a strain counts as held
-_ITERATIONS = 5000
+#: The iterations of the least squares beyond which a factorization takes over
+_ITERATIONS = 1000
+#: The parts and the entries of the factors (1.5 GB) beyond which it is not tried
+_PARTS, _FILL = 200_000, 5e7
 
 
 @dataclass(frozen=True)
@@ -124,50 +132,48 @@ def held_by_voxels(solid: np.ndarray, spacing, *, elastic: bool = True) -> np.nd
     return _held(links(False) if elastic and count > 1 else across, elastic)
 
 
-def held_by_elements(points: np.ndarray, elements: np.ndarray, conditions, *,
-                     elastic: bool = True, periods=None, centre=None) -> np.ndarray:  # fmt: skip
+def held_by_elements(points: np.ndarray, elements: np.ndarray, *, elastic: bool = True,
+                     same=None, periods=None, ties=None, fixed=None) -> np.ndarray:  # fmt: skip
     """The projector on the macroscopic strains (gradients of a potential if not ``elastic``)
     that the tetrahedra (the triangles of the plane, of generalized plane strain) ``elements`` of
-    the nodes ``points`` hold, their corners first.
+    the nodes ``points`` hold, their corners first, with the condition at the boundary:
 
-    ``conditions``: the matrix ``T`` (nodes x unknowns) of the fluctuations ``w = T z`` that the
-    condition at the boundary allows. The nodes whose row is empty have none; those that take the
-    value of others (or a mean of them, on faces that do not match) are their translates by a
-    vector of the lattice ``periods`` (rows), or their antipodes about the ``centre``."""
+    * ``same``: a number for each node; those that share one have the same fluctuation, translates
+      by vectors of the lattice ``periods`` (rows);
+    * ``ties``: the nodes that have the fluctuation of a point of the boundary, where there may be
+      no node: their numbers (k), the corners of the face that holds this point (k x 3 nodes; one of
+      them three times for a node) and the point (k x 3);
+    * ``fixed``: the nodes that have none."""
     used, local = np.unique(elements, return_inverse=True)
     local = local.reshape(np.shape(elements))
     x = np.asarray(points, dtype=float)[used]
     dim = x.shape[1]
     part, count = _welded(local[:, : dim + 1])
     node, owner = np.divmod(np.unique(local * count + part[:, None]), count)
+    holds = sp.csr_matrix((np.ones(node.size), (node, owner)), shape=(used.size, count))
     first = np.diff(node, prepend=-1) > 0
     own = owner[first]  # a part that holds each node; the others share it
     node, owner = node[~first], owner[~first]
     links = [_Links.equal(own[node], x[node], owner, x[node])]
-    t = sp.csr_matrix(conditions)[used]
-    t.eliminate_zeros()
-    width = np.diff(t.indptr)
-    fixed = np.flatnonzero(width == 0)
-    links.append(_Links(np.arange(fixed.size), own[fixed], np.ones(fixed.size), x[fixed]))
-    alone = np.flatnonzero(width == 1)
-    unknown = t.indices[t.indptr[alone]]
-    head = np.zeros(t.shape[1], dtype=np.int64)  # the first node that takes each unknown alone
-    head[unknown[::-1]] = alone[::-1]
-    tied = np.setdiff1d(np.flatnonzero(width > 0), head[unknown])
-    if tied.size:
-        t = t[tied]
-        row, others = np.repeat(np.arange(tied.size), np.diff(t.indptr)), head[t.indices]
-        mean = t @ x[head]
-        if centre is None:
-            periods = np.asarray(periods, dtype=float)
-            image = x[tied] - np.rint((x[tied] - mean) @ np.linalg.inv(periods)) @ periods
-        else:
-            image = 2.0 * np.asarray(centre, dtype=float) - x[tied]
-        # (the nodes whose values are taken, moved together so that their mean is the image)
-        links.append(_Links(
-            np.concatenate([np.arange(tied.size), row]), np.concatenate([own[tied], own[others]]),
-            np.concatenate([np.ones(tied.size), -t.data]),
-            np.concatenate([x[tied], x[others] + (image - mean)[row]])))  # fmt: skip
+    if same is not None:
+        same = np.asarray(same)[used]
+        _, first, number = np.unique(same, return_index=True, return_inverse=True)
+        tied = np.setdiff1d(np.arange(used.size), first)
+        other = first[number[tied]]
+        periods = np.asarray(periods, dtype=float)
+        steps = np.rint((x[tied] - x[other]) @ np.linalg.inv(periods))
+        links.append(_Links.equal(own[tied], x[tied], own[other], x[tied] - steps @ periods))
+    if ties is not None:
+        nodes, faces, at = ties
+        nodes, faces = np.searchsorted(used, nodes), np.searchsorted(used, faces)
+        around = sum(holds[corner] for corner in faces.T).tocoo()  # the part of the whole face
+        whole = around.data == faces.shape[1]
+        holder = np.empty(len(nodes), dtype=np.int64)
+        holder[around.row[whole]] = around.col[whole]
+        links.append(_Links.equal(own[nodes], x[nodes], holder, at))
+    if fixed is not None:
+        fixed = np.flatnonzero(np.isin(used, fixed))
+        links.append(_Links(np.arange(fixed.size), own[fixed], np.ones(fixed.size), x[fixed]))
     whole = _Links.joined(links)
     if dim == 2:  # the parts go on across the plane, along which the fluctuation is the same
         every, at = np.arange(count), np.zeros((count, 3))
@@ -228,13 +234,44 @@ def _held(links: _Links, elastic: bool) -> np.ndarray:
     motions = sp.csr_matrix((values, (rows, cols)), shape=(len(macro), cols.max() + 1))
     norms = np.sqrt(np.asarray(motions.power(2).sum(axis=0)).ravel())
     motions = motions @ sp.diags(1.0 / np.where(norms > _FREE, norms, 1.0))
-    rest = np.empty_like(macro)
-    for v in range(n):
-        best = lsmr(motions, macro[:, v], atol=1e-14, btol=1e-14, conlim=0.0,
-                    maxiter=min(4 * motions.shape[1], _ITERATIONS))[0]  # fmt: skip
-        rest[:, v] = macro[:, v] - motions @ best
+    rest = _left(motions, macro, sp.csr_matrix((np.ones(row.size), (row, part))))
+    if rest is None:
+        log.warning("what a porous sample holds: the hinges between its %d parts are too many to "
+                    "tell which strains are free, and all of them count as held; the moduli along "
+                    "a free one are errors of the solver", part.max() + 1)  # fmt: skip
+        return np.eye(n)
     size = float(np.linalg.norm(macro, 2))
     return _projector(np.linalg.qr(rest, mode="r") / size)
+
+
+def _left(motions: sp.csr_matrix, macro: np.ndarray, parts: sp.csr_matrix) -> np.ndarray | None:
+    """What the least squares ``motions @ z = macro`` leave of each column of ``macro``. The
+    matrix ``parts`` tells those that each equation joins. None for a network that is too large."""
+    rest = np.empty_like(macro)
+    for v, column in enumerate(macro.T):
+        best, end = lsmr(motions, column, atol=1e-14, btol=1e-14, conlim=0.0,
+                         maxiter=min(4 * motions.shape[1], _ITERATIONS))[:2]  # fmt: skip
+        if end in (3, 6, 7):  # (not converged)
+            break
+        rest[:, v] = column - motions @ best
+    else:
+        return rest
+    # the normal equations, whose factors have the blocks of those of the graph of the parts
+    count = parts.shape[1]
+    if count > _PARTS:
+        return None
+    graph = spd_lu(parts.T @ parts + sp.identity(count))
+    if graph.L.nnz * (motions.shape[1] / count) ** 2 > _FILL:
+        return None
+    # (a small shift for the motions that are free, whose error the corrections take off)
+    factors = spd_lu(motions.T @ motions + 1e-12 * sp.identity(motions.shape[1]))
+    rest = np.array(macro)
+    for _ in range(200):
+        step = motions @ factors.solve(motions.T @ rest)
+        rest -= step
+        if np.linalg.norm(step) <= 1e-12 * np.linalg.norm(macro):
+            return rest
+    return None
 
 
 def _projector(matrix: np.ndarray) -> np.ndarray:

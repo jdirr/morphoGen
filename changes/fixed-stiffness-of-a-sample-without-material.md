@@ -14,7 +14,10 @@ sample from moving. What they bear keeps its value, whatever the solver and its 
 of fibres along them, the `d33` and the `k33` of piezoelectric rods, the Seebeck coefficient and the
 figure of merit of films in their plane, the undrained bulk modulus of layers. The connections of the
 solid tell which strains nothing holds, not the size of a modulus: a gel that holds stiff fibres, thin
-walls in bending or a foam relaxed at low frequency keep their small moduli.
+walls in bending or a foam relaxed at low frequency keep their small moduli. So it is on faces that do
+not match, and for the thousands of hinges of a noisy picture whose pixels meet by their corners. Of a
+network that is too large to solve (a noise in space of more than some 80 voxels a side, near the
+threshold where it percolates), all the strains count as held, with a warning.
 
 The compliance of a stiffness that has no inverse is NaN, instead of an error. A layer of a plate that
 does not bear the stresses of its plane (`Layer.from_microstructure`) is refused, and the averages of a

@@ -253,6 +253,8 @@ See [specification.md](../specification.md#14-references). In addition:
   Mech.* 54, 1497–1514.
 * Vaněk, P., Mandel, J., Brezina, M. (1996). Algebraic multigrid by smoothed
   aggregation for second and fourth order elliptic problems. *Computing* 56, 179–196.
+* Fong, D. C.-L., Saunders, M. (2011). LSMR: an iterative algorithm for sparse
+  least-squares problems. *SIAM J. Sci. Comput.* 33, 2950–2971.
 * Saad, Y. (2003). *Iterative Methods for Sparse Linear Systems*, 2nd ed. SIAM
   (§12.4, multicolouring).
 * Walpole, L. J. (1966). On bounds for the overall elastic moduli of inhomogeneous

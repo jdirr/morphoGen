@@ -12,7 +12,7 @@ import scipy.sparse as sp
 
 import morphogen as mg
 from helpers import box_mesh
-from morphogen.homogenization import VOID, Loading, Material, homogenize, make_problem
+from morphogen.homogenization import VOID, Loading, Material, connections, homogenize, make_problem
 from morphogen.homogenization.connections import (
     among,
     basis,
@@ -24,6 +24,8 @@ from morphogen.homogenization.connections import (
     projected,
 )
 from morphogen.homogenization.elements import VOIGT
+from morphogen.homogenization.fe import periodic_map
+from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import rectangle_mesh
 
 SOLID = Material(young=200.0, poisson=0.3, conductivity=40.0, expansion=1e-5)
@@ -64,21 +66,26 @@ def random_solid(rng) -> np.ndarray:
 
 
 def conditions(nodes, spacing, shape) -> dict:
-    """The fluctuations that the conditions at the boundary of a box of cells allow, as matrices
-    nodes x unknowns: the same at the translates of a node, at its antipode, or none."""
+    """The fluctuations that the conditions at the boundary of a box of cells allow, the same at
+    the translates of a node, at its antipode, or none: as matrices nodes x unknowns, and as
+    ``held_by_elements`` takes them."""
     node = np.rint(nodes / spacing).astype(int)
     face = np.any((node == 0) | (node == shape), axis=1)
     antipode = np.where(face[:, None], shape - node, node)
     first = [min(pair) for pair in zip(node.tolist(), antipode.tolist(), strict=True)]
-    size = spacing * shape
+    size, every = spacing * shape, np.arange(len(node))
     out = {}
-    for name, key, where in (("periodic", node % shape, {"periods": np.diag(size)}),
-                             ("antipodal", first, {"centre": 0.5 * size})):  # fmt: skip
-        unknown = np.unique(key, axis=0, return_inverse=True)[1].reshape(-1)
-        out[name] = sp.csr_matrix((np.ones(len(node)), (np.arange(len(node)), unknown))), where
-    inside = np.flatnonzero(~face)
+    for name, key in (("periodic", node % shape), ("antipodal", first)):
+        _, head, unknown = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        unknown = unknown.reshape(-1)
+        tied = np.setdiff1d(every, head)
+        corners = np.repeat(head[unknown[tied]][:, None], 3, axis=1)
+        where = {"periodic": {"same": unknown, "periods": np.diag(size)},
+                 "antipodal": {"ties": (tied, corners, size - nodes[tied])}}  # fmt: skip
+        out[name] = sp.csr_matrix((np.ones(len(node)), (every, unknown))), where[name]
+    inside = every[~face]
     out["kubc"] = sp.csr_matrix((np.ones(inside.size), (inside, np.arange(inside.size))),
-                                shape=(len(node), inside.size)), {}  # fmt: skip
+                                shape=(len(node), inside.size)), {"fixed": every[face]}  # fmt: skip
     return out
 
 
@@ -112,7 +119,7 @@ def test_the_strains_that_random_samples_hold():
         mesh = mesh.subset([1])
         for name, (t, where) in conditions(mesh.nodes, spacing, shape).items():
             for elastic in (True, False):
-                held = held_by_elements(mesh.nodes, mesh.elements, t, elastic=elastic, **where)
+                held = held_by_elements(mesh.nodes, mesh.elements, elastic=elastic, **where)
                 np.testing.assert_allclose(held, by_brute_force(mesh, t, elastic), atol=1e-6,
                                            err_msg=f"{name} {seed}")  # fmt: skip
                 ranks[name, elastic].add(round(np.trace(held)))
@@ -171,6 +178,78 @@ def test_what_common_samples_hold(kind, name):
         np.testing.assert_allclose(held, wanted, atol=1e-9)
         exact = np.isclose(wanted, np.rint(wanted), rtol=0.0)
         np.testing.assert_array_equal(held[exact], np.rint(wanted[exact]))
+
+
+def unmatched(solid, seed) -> TetMesh:
+    """The unit box in two cells along each axis for each voxel of ``solid``, the nodes inside the
+    faces of the voxels moved on those of the box: the opposite faces do not match."""
+    shape = 2 * np.array(solid.shape)
+    mesh = box_mesh(shape, upper=(1.0, 1.0, 1.0),
+                    phase=lambda c: solid[tuple((c * solid.shape).astype(int).T)])  # fmt: skip
+    x = mesh.nodes
+    on = np.isclose(x, 0.0) | np.isclose(x, 1.0)
+    void, full = (np.isin(np.arange(len(x)), mesh.elements[mesh.phase == p]) for p in (0, 1))
+    moved = (on.sum(axis=1) == 1) & (void != full)
+    step = 0.3 / shape * np.random.default_rng(seed).uniform(-1.0, 1.0, x.shape)
+    x[moved] += np.where(on, 0.0, step)[moved]
+    return mesh
+
+
+def test_parts_that_meet_on_faces_that_do_not_match():
+    """The nodes of a face follow points of the opposite one, where there is no node. A fibre in
+    the edges of the box, whose four quarters meet, holds the stress along it only; and random
+    samples hold what the whole operator of the solver does."""
+    fibre = np.zeros((1, 3, 3), bool)
+    fibre[:, ::2, ::2] = True
+    law = homogenize(unmatched(fibre, 0), MATS, properties=["stiffness"])["stiffness.periodic"]
+    assert law["E1"] == pytest.approx(4 / 9 * SOLID.young, rel=0.01) and np.isnan(law["nu12"])
+    assert law["E2"] == law["E3"] == law["G12"] == law["G23"] == 0.0
+    ranks, interpolated = set(), 0
+    for seed in range(40):
+        rng = np.random.default_rng(seed)
+        solid = rng.random(tuple(rng.integers(1, 3, 3))) < rng.choice([0.2, 0.6])
+        if not solid.any() or solid.all():
+            continue
+        for physics in ("elastic", "thermal"):
+            problem = make_problem(unmatched(solid, seed), MATS, physics)
+            t, _, counts = periodic_map(problem.mesh)
+            wanted = by_brute_force(problem.mesh, t, physics == "elastic")
+            np.testing.assert_allclose(problem.held, wanted, atol=1e-6, err_msg=f"{seed}")
+            ranks.add(round(np.trace(wanted)))
+            interpolated += counts["interpolated"]
+    assert {1, 2, 3, 6} <= ranks and interpolated > 100
+
+
+@pytest.mark.parametrize(("seed", "rank"), [(0, 3), (1, 4)])
+def test_noisy_pictures(seed, rank):
+    """Pixels at random near the threshold where they meet: thousands of hinges, which the least
+    squares take thousands of iterations to tell from rigid links."""
+    solid = np.random.default_rng(seed).random((80, 80)) < 0.45
+    mesh = rectangle_mesh(shape=(80, 80))
+    mesh.phase[:] = solid[tuple((80 * mesh.nodes[mesh.elements].mean(axis=1)).astype(int).T)]
+    law = homogenize(mesh, MATS, properties=["stiffness"])["stiffness.periodic"]
+    held = held_by_voxels(solid[..., None], (1.0, 1.0, 1.0))
+    np.testing.assert_allclose(make_problem(mesh, MATS, "elastic").held, held, atol=1e-6)
+    assert round(np.trace(held)) == rank and law["E3"] == pytest.approx(0.45 * 200.0, rel=0.02)
+    assert (law["E1"] > 0.0) == (held[0, 0] == 1.0) and law["G12"] == 0.0
+
+
+def test_the_two_ways_to_solve_the_hinges(monkeypatch, caplog):
+    """A factorization gives what the iterations do; of a network that is too large for it, all
+    the strains count as held, with a warning."""
+    pictures = [np.random.default_rng(seed).random((12, 12, 1)) < 0.5 for seed in range(12)]
+    boxes = [np.random.default_rng(seed).random((5, 5, 5)) < 0.3 for seed in range(8)]
+    samples = [solid for solid, _ in SAMPLES.values()] + pictures + boxes
+    held = [held_by_voxels(solid, (1.0, 1.0, 1.0)) for solid in samples]
+    monkeypatch.setattr(connections, "_ITERATIONS", 1)
+    for solid, wanted in zip(samples, held, strict=True):
+        found = held_by_voxels(solid, (1.0, 1.0, 1.0))
+        np.testing.assert_allclose(found, wanted, atol=1e-6)
+    assert {round(np.trace(wanted)) for wanted in held} >= {0, 1, 3, 6} and not caplog.text
+    monkeypatch.setattr(connections, "_FILL", 0)
+    checkerboard = SAMPLES["checkerboard of cubes"][0]
+    np.testing.assert_array_equal(held_by_voxels(checkerboard, (1.0, 1.0, 1.0)), np.eye(6))
+    assert "too many to tell" in caplog.text
 
 
 def test_the_algebra_of_what_is_held():

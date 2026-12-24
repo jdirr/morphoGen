@@ -56,6 +56,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from dataclasses import dataclass, fields
 
 import numba
 import numpy as np
@@ -1208,6 +1209,41 @@ class Reduction:
         return reduced
 
 
+@dataclass(frozen=True)
+class _Ties:
+    """The ``nodes`` (k) of a boundary that take the value of a point ``at`` of it (k x 3): the
+    mean, by ``weights``, of the nodes ``of`` the face that holds this point, its corners first
+    (k x 3, or k x 6), one node repeated where there is one at the point."""
+
+    nodes: np.ndarray
+    of: np.ndarray
+    weights: np.ndarray
+    at: np.ndarray
+
+    @classmethod
+    def to_nodes(cls, mesh, nodes, others, at) -> _Ties:
+        """The values of the nodes ``others``."""
+        width = 3 if mesh.order == 1 else 6
+        weights = np.zeros((len(nodes), width))
+        weights[:, 0] = 1.0
+        return cls(nodes, np.repeat(np.reshape(others, (-1, 1)), width, axis=1), weights, at)
+
+    @classmethod
+    def joined(cls, ties) -> _Ties:
+        return cls(*(np.concatenate([getattr(t, f.name) for t in ties]) for f in fields(cls)))
+
+    def matrix(self, n: int) -> sp.csr_matrix:
+        """The values of ``n`` nodes from theirs: their own, or those that they take."""
+        own = np.setdiff1d(np.arange(n), self.nodes)
+        rows = np.concatenate([np.repeat(self.nodes, self.of.shape[1]), own])
+        cols = np.concatenate([self.of.ravel(), own])
+        out = sp.csr_matrix(
+            (np.concatenate([self.weights.ravel(), np.ones(own.size)]), (rows, cols)), shape=(n, n)
+        )
+        out.eliminate_zeros()
+        return out
+
+
 def periodic_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarray, dict]:
     """Matrix T (nodes x masters) with ``w = T w_masters`` for periodic fluctuations
     (periodic along ``axes``: those of the plane of a plate, the faces normal to the third
@@ -1226,6 +1262,29 @@ def periodic_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarr
     periodic cells: the translates of a node take its value.
     """
     n = mesh.n_nodes
+    ties, counts = _periodic_ties(mesh, axes)
+    slave = np.zeros(n, dtype=bool)
+    slave[ties.nodes] = True
+    p = ties.matrix(n)
+    t = p.copy()
+    for _ in range(4):  # resolve the slaves whose masters are slaves (edges, corners)
+        if not slave[t.indices].any():
+            break
+        t = t @ p
+        t.data[np.abs(t.data) < 1e-14] = 0.0
+        t.eliminate_zeros()
+    if slave[t.indices].any():
+        raise RuntimeError("periodic conditions: could not resolve the slave nodes")
+    masters = np.flatnonzero(~slave)
+    t = sp.csr_matrix((t.data, np.searchsorted(masters, t.indices), t.indptr),
+                      shape=(n, masters.size))  # fmt: skip
+    return t, masters, counts
+
+
+def _periodic_ties(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[_Ties, dict]:
+    """The ties of :func:`periodic_map`, to nodes that may be tied themselves, and its counts."""
+    n = mesh.n_nodes
+    size = np.asarray(mesh.size, dtype=float)
     axes = tuple(sorted({int(a) for a in axes}))
     if not axes or not set(axes) <= {0, 1, 2}:
         raise ValueError(f"periodic_map: axes among 0, 1 and 2, got {axes}")
@@ -1233,16 +1292,10 @@ def periodic_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarr
         raise ValueError("whole periodic cells are periodic along the three axes: mesh the "
                          "cell in its box (cells='box')")  # fmt: skip
     if mesh.whole:  # translates of the nodes of the boundary: their first node
-        slave, master, _ = mesh.periodic_links()
-        target = np.arange(n)
-        target[slave] = master
-        masters = np.flatnonzero(target == np.arange(n))
-        position = np.full(n, -1)
-        position[masters] = np.arange(masters.size)
-        t = sp.csr_matrix((np.ones(n), (np.arange(n), position[target])), shape=(n, masters.size))
-        counts = {"matched": int(slave.size), "interpolated": 0, "outside": 0, "free": 0}
-        return t, masters, counts
-    rows, cols, vals = [], [], []
+        slave, master, shift = mesh.periodic_links()
+        ties = _Ties.to_nodes(mesh, slave, master, mesh.nodes[slave] - shift * size)
+        return ties, {"matched": int(slave.size), "interpolated": 0, "outside": 0, "free": 0}
+    ties = [_Ties.to_nodes(mesh, *np.zeros((2, 0), dtype=np.int64), np.zeros((0, 3)))]
     slave_of = np.full(n, -1)
     freed = np.zeros(n, dtype=bool)
     outside = 0
@@ -1251,27 +1304,21 @@ def periodic_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarr
     for axis in axes:
         upper = mesh.face_nodes(axis, 1)
         faces = mesh.boundary_faces(axis, 0)
-        if upper.size == 0:
+        upper = upper[slave_of[upper] < 0]  # each node is the slave of its first upper face
+        if upper.size == 0 or faces.size == 0:  # (nothing but a pore of the next cell there)
+            freed[upper] = True
             continue
-        if faces.size == 0:
-            raise ValueError(
-                f"periodic conditions: the lower face normal to axis {axis} carries no "
-                "element while the upper one does"
-            )
-        keep = slave_of[upper] < 0  # each node is the slave of its first upper face
-        upper = upper[keep]
         slave_of[upper] = axis
         freed[upper] = False
+        image = mesh.nodes[upper] - size * (np.arange(3) == axis)
         others = [d for d in range(3) if d != axis]
         # nodes with an image node on the lower face (matching meshes): weight 1
         lower = np.unique(faces)
         dist, near = cKDTree(mesh.nodes[lower][:, others]).query(mesh.nodes[upper][:, others])
         matched = dist <= 1e-7 * float(np.max(mesh.size))
-        rows.append(upper[matched])
-        cols.append(lower[near[matched]])
-        vals.append(np.ones(int(matched.sum())))
+        ties.append(_Ties.to_nodes(mesh, upper[matched], lower[near[matched]], image[matched]))
         n_matched += int(matched.sum())
-        upper = upper[~matched]
+        upper, image = upper[~matched], image[~matched]
         if upper.size == 0:
             continue
         corners = mesh.nodes[faces[:, :3]][:, :, others]  # (k, 3, 2)
@@ -1285,7 +1332,7 @@ def periodic_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarr
         loose = gap > 0.25 * edge
         slave_of[upper[loose]] = -1
         freed[upper[loose]] = True
-        upper, pts, cand = upper[~loose], pts[~loose], cand[~loose]
+        upper, image, pts, cand = upper[~loose], image[~loose], pts[~loose], cand[~loose]
         n_interpolated += upper.size
         if upper.size == 0:
             continue
@@ -1309,44 +1356,16 @@ def periodic_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarr
         outside += int(bad.sum())
         lam = np.clip(lam, 0.0, None)
         lam /= lam.sum(axis=1, keepdims=True)
-        w = _face_weights(mesh.order, lam)
-        masters = faces[chosen]
-        rows.append(np.repeat(upper, w.shape[1]))
-        cols.append(masters.ravel())
-        vals.append(w.ravel())
+        ties.append(_Ties(upper, faces[chosen], _face_weights(mesh.order, lam), image))
     if freed.any():  # the free nodes at the place of others modulo the periods (diagonally)
         joined = _free_classes(mesh, np.flatnonzero(freed), slave_of, axes)
-        for node, master in joined:
-            rows.append(np.array([node]))
-            cols.append(np.array([master]))
-            vals.append(np.ones(1))
-            slave_of[node], freed[node] = 0, False
-    n_free = int(freed.sum())
-    free = np.flatnonzero(slave_of < 0)
-    rows.append(free)
-    cols.append(free)
-    vals.append(np.ones(free.size))
-    p = sp.csr_matrix(
-        (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)
-    )
-    p.eliminate_zeros()
-    t = p.copy()
-    for _ in range(4):  # resolve the slaves whose masters are slaves (edges, corners)
-        support = np.unique(t.indices)
-        if not np.any(slave_of[support] >= 0):
-            break
-        t = t @ p
-        t.data[np.abs(t.data) < 1e-14] = 0.0
-        t.eliminate_zeros()
-    masters = np.flatnonzero(slave_of < 0)
-    used = np.unique(t.indices)
-    if np.any(slave_of[used] >= 0):
-        raise RuntimeError("periodic conditions: could not resolve the slave nodes")
-    position = np.full(n, -1)
-    position[masters] = np.arange(masters.size)
-    t = sp.csr_matrix((t.data, position[t.indices], t.indptr), shape=(n, masters.size))
+        if joined:
+            nodes, others = np.array(joined, dtype=np.int64).T
+            steps = np.rint((mesh.nodes[nodes] - mesh.nodes[others]) / size)
+            ties.append(_Ties.to_nodes(mesh, nodes, others, mesh.nodes[nodes] - steps * size))
+            freed[nodes] = False
     counts = {"matched": n_matched, "interpolated": n_interpolated, "outside": outside}
-    return t, masters, {**counts, "free": n_free}
+    return _Ties.joined(ties), {**counts, "free": int(freed.sum())}
 
 
 def _free_classes(mesh: TetMesh, loose: np.ndarray, slave_of: np.ndarray,
@@ -1431,11 +1450,31 @@ def antipodal_map(mesh: TetMesh, centre=None) -> tuple[sp.csr_matrix, np.ndarray
     slaves.
     """
     n = mesh.n_nodes
+    ties, counts = _antipodal_ties(mesh, centre)
+    tied = np.sort(ties.nodes)
+    masters = np.setdiff1d(np.arange(n), tied)
+    p = ties.matrix(n)[tied]
+    a, x = p[:, tied], p[:, masters]
+    if a.nnz:  # slaves interpolated on faces holding slaves: w_s = A w_s + B w_m
+        x = sp.csr_matrix(spsolve((sp.identity(tied.size) - a).tocsc(), x.tocsc()))
+        x.data[np.abs(x.data) < 1e-14] = 0.0
+        x.eliminate_zeros()
+    x = x.tocoo()
+    rows = np.concatenate([masters, tied[x.row]])
+    cols = np.concatenate([np.arange(masters.size), x.col])
+    vals = np.concatenate([np.ones(masters.size), x.data])
+    return sp.csr_matrix((vals, (rows, cols)), shape=(n, masters.size)), masters, counts
+
+
+def _antipodal_ties(mesh: TetMesh, centre=None) -> tuple[_Ties, dict]:
+    """The ties of :func:`antipodal_map`, to nodes that may be tied themselves, and its counts."""
+    n = mesh.n_nodes
     c = region_centre(mesh) if centre is None else np.asarray(centre, dtype=float).reshape(3)
     faces = mesh.outer_faces()
     counts = {"matched": 0, "interpolated": 0, "free": 0}
     if not len(faces):
-        return sp.identity(n, format="csr"), np.arange(n), counts
+        none = np.zeros(0, dtype=np.int64)
+        return _Ties.to_nodes(mesh, none, none, np.zeros((0, 3))), counts
     boundary = np.unique(faces)
     y = mesh.nodes[boundary] - c
     tol = mesh.tolerance()
@@ -1452,9 +1491,7 @@ def antipodal_map(mesh: TetMesh, centre=None) -> tuple[sp.csr_matrix, np.ndarray
     gap, near = cKDTree(mesh.nodes[boundary]).query(targets)
     partner = boundary[near]
     matched = (gap <= 1e-7 * float(np.max(mesh.size))) & (side[partner] < 0)
-    rows, cols, vals = [slaves[matched]], [partner[matched]], [np.ones(int(matched.sum()))]
-    constrained = np.zeros(n, dtype=bool)
-    constrained[slaves[matched]] = True
+    ties = [_Ties.to_nodes(mesh, slaves[matched], partner[matched], targets[matched])]
     counts["matched"] = int(matched.sum())
     rest, points = slaves[~matched], targets[~matched]
     if rest.size:
@@ -1471,34 +1508,9 @@ def antipodal_map(mesh: TetMesh, centre=None) -> tuple[sp.csr_matrix, np.ndarray
         held = dist <= 0.25 * edge
         counts["free"] = int((~held).sum())
         counts["interpolated"] = int(held.sum())
-        w = _face_weights(mesh.order, lam[held])
-        rows.append(np.repeat(rest[held], w.shape[1]))
-        cols.append(faces[chosen[held]].ravel())
-        vals.append(w.ravel())
-        constrained[rest[held]] = True
-    rows, cols, vals = np.concatenate(rows), np.concatenate(cols), np.concatenate(vals)
-    masters = np.flatnonzero(~constrained)
-    tied = np.flatnonzero(constrained)
-    pos_m = np.full(n, -1)
-    pos_m[masters] = np.arange(masters.size)
-    pos_s = np.full(n, -1)
-    pos_s[tied] = np.arange(tied.size)
-    r = pos_s[rows]
-    free = pos_m[cols] >= 0
-    shape = (tied.size, masters.size)
-    b = sp.csr_matrix((vals[free], (r[free], pos_m[cols[free]])), shape=shape)
-    a = sp.csr_matrix((vals[~free], (r[~free], pos_s[cols[~free]])), shape=(tied.size,) * 2)
-    if a.nnz:  # slaves interpolated on faces holding slaves: w_s = A w_s + B w_m
-        x = sp.csr_matrix(spsolve((sp.identity(tied.size) - a).tocsc(), b.tocsc()))
-        x.data[np.abs(x.data) < 1e-14] = 0.0
-        x.eliminate_zeros()
-    else:
-        x = b
-    x = x.tocoo()
-    rows = np.concatenate([masters, tied[x.row]])
-    cols = np.concatenate([np.arange(masters.size), x.col])
-    vals = np.concatenate([np.ones(masters.size), x.data])
-    return sp.csr_matrix((vals, (rows, cols)), shape=(n, masters.size)), masters, counts
+        ties.append(_Ties(rest[held], faces[chosen[held]], _face_weights(mesh.order, lam[held]),
+                          points[held]))  # fmt: skip
+    return _Ties.joined(ties), counts
 
 
 def _distance_to_triangles(points: np.ndarray, triangles: np.ndarray):
@@ -1874,12 +1886,12 @@ class _FEProblem(MacroscopicLoadings):
     def _connections(self) -> np.ndarray:
         if self.bc == "mixed":  # (conditions of their own for each loading)
             raise ValueError("what a sample holds: under kubc, periodic or antipodal conditions")
-        key, nd, m = (self.bc,), self.nd, self.mesh
-        t = self._systems[key][0] if key in self._systems else self._reduction(key)[0]
-        return held_by_elements(
-            m.nodes, m.elements, t[::nd, ::nd], elastic=nd == 3,
-            periods=np.diag(m.upper - m.lower),
-            centre=region_centre(m) if self.bc == "antipodal" else None)  # fmt: skip
+        m, elastic = self.mesh, self.nd == 3
+        if self.bc == "kubc":
+            return held_by_elements(m.nodes, m.elements, fixed=m.boundary_nodes(), elastic=elastic)
+        ties = (_periodic_ties(m) if self.bc == "periodic" else _antipodal_ties(m))[0]
+        return held_by_elements(m.nodes, m.elements, ties=(ties.nodes, ties.of[:, :3], ties.at),
+                                elastic=elastic)  # fmt: skip
 
 
 class FEElasticProblem(_FEProblem):

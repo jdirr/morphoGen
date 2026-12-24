@@ -85,10 +85,10 @@ formulas, tested). Results agree with scikit-fem to 10 digits (tested).
   the image: an approximation, reported in the log); edges and corners are resolved
   recursively; one node is fixed (translations). On porous meshes whose opposite faces
   differ (the voxel meshes of a pore phase, e.g. a gyroid cut off-centre), a node whose
-  image falls in a pore of the opposite face stays free (it was tied to the nearest
-  element of that face, which stiffened the cell: a lattice of bars shifted by two
-  voxels lost 1.9 % of its bulk modulus, and the stiffness did not commute with the
-  symmetries of the cell), unless another node lies at the same place through an edge
+  image falls in a pore of the opposite face, or on a face without any element, stays free (it
+  was tied to the nearest element of that face, which stiffened the cell: a lattice of bars
+  shifted by two voxels lost 1.9 % of its bulk modulus, and the stiffness did not commute with
+  the symmetries of the cell), unless another node lies at the same place through an edge
   or a corner of the box, with which it is merged;
 * SUBC: three nodes fixed in 3-2-1 fashion; consistent nodal loads
   $\int_{\partial V} N_a\,\Sigma\cdot n$.
@@ -116,7 +116,14 @@ periodic conditions $w(X) = w(X + L)$ for each period $L$, under antipodal ones 
 at $X$ and at its antipode, and under kinematic ones it is zero on the boundary. $E$ is free
 when these linear equations have a solution $(a, r)$, which their least squares tell: the
 residual is that of the round-off for a free strain, of the size of the periods for another
-one. A single part that meets its translates along $L_1, L_2, \dots$ leaves $E$ free when
+one. LSMR (Fong & Saunders 2011) solves them in a few iterations where many links tie the parts.
+A noisy picture near the threshold at which its pixels meet is a loose network of thousands of
+hinges, whose slow motions would take thousands of iterations: a sparse factorization of the
+normal equations then solves them, corrected until the residual stops. A network whose factors
+would not fit in some 1.5 GB is not solved: all the strains count as held, with a warning. On
+faces that do not match, $w$ at a node is that of the point of the opposite face that it is tied
+to, moved by the part that holds this face.
+A single part that meets its translates along $L_1, L_2, \dots$ leaves $E$ free when
 $r \times L_i = E \cdot L_i$: it holds the strains that work with the stresses
 $L_i \otimes L_j + L_j \otimes L_i$, which are those of their plane for layers, that of their
 axis for fibres, none for grains. In conduction the potential of each part is uniform, and the

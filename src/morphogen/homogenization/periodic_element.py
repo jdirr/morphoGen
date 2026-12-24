@@ -818,13 +818,13 @@ class PeriodicElement:
         elements that carry it (:mod:`morphogen.homogenization.connections`)."""
         lay, mesh = self.layout, self.mesh
         field_of, active = np.asarray(lay.row_field), np.asarray(lay.active)
-        nodes, out = np.arange(mesh.n_nodes), np.eye(active.size)
-        same = sp.csr_matrix((np.ones(nodes.size), (nodes, self.links.masters(nodes.size))))
+        same, out = self.links.masters(mesh.n_nodes), np.eye(active.size)
         for k, kind in enumerate(lay.fields):
             carries = self._carries(k)
             if carries.all() and not self.has_voids:
                 continue
-            held = held_by_elements(mesh.nodes, mesh.elements[carries], same, periods=self.periods,
+            held = held_by_elements(mesh.nodes, mesh.elements[carries], same=same,
+                                    periods=self.periods,
                                     elastic=kind == "displacement")  # fmt: skip
             mine = np.flatnonzero(field_of[active] == k)
             first = np.flatnonzero(field_of == k)[0]

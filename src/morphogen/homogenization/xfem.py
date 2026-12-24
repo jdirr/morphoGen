@@ -687,10 +687,9 @@ class _XFEMProblem(MacroscopicLoadings):
     def _connections(self) -> np.ndarray:
         # (a cut element moves as a whole: its functions are linear)
         solid = np.concatenate([np.flatnonzero(self._whole)[self._keep], self._cut_ids])
-        m, one = self.mesh, np.ones(self._wrap.size)
-        same = sp.csr_matrix((one, (np.arange(one.size), self._wrap)))
-        return held_by_elements(m.nodes, m.elements[solid], same, elastic=self.nd == 3,
-                                periods=np.diag(m.upper - m.lower))  # fmt: skip
+        m = self.mesh
+        return held_by_elements(m.nodes, m.elements[solid], elastic=self.nd == 3,
+                                same=self._wrap, periods=np.diag(m.upper - m.lower))  # fmt: skip
 
     def summary(self) -> dict:
         """The sizes of the discretization: elements, those cut, nodes, enriched nodes and
