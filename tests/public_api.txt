@@ -7213,6 +7213,17 @@ morphogen.models.fibers.excluded_volume(reach, length, length2, sine)
 morphogen.models.fibers.mean_sine(orientation, pairs=200000)
 morphogen.models.fibers.multivariate_von_mises_fisher_walk(rng, main, kappa1, kappa2, steps)
 morphogen.models.fibers.von_mises_fisher(rng, mean, kappa)
+morphogen.models.fillets.CHUNK
+morphogen.models.fillets.FilletedUnion(domain, spheres=None, segments=None, *, width, **kwargs)
+morphogen.models.fillets.FilletedUnion.contains(self, points)
+morphogen.models.fillets.FilletedUnion.implicit_pieces(self, depth=0.0)
+morphogen.models.fillets.FilletedUnion.level_set(self, shape=None, *, voxel_size=None, grid=None, band=None)
+morphogen.models.fillets.FilletedUnion.level_set_at(self, points, reach=inf)
+morphogen.models.fillets.FilletedUnion.signed_distance(self, points, band)
+morphogen.models.fillets.FilletedUnion.summary(self)
+morphogen.models.fillets.FilletedUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.fillets.RIGHT_ANGLE_RADIUS
+morphogen.models.fillets.smooth_minimum(distances, width)
 morphogen.models.foam.DIMENSIONS
 morphogen.models.foam.DelaunayNetwork(n_points=None, intensity=None, radius=None, volume_fraction=None, node_ratio=1.0, regularity=0.0, relaxation=0, dimension=3, *, frame_stiffness=False)
 morphogen.models.foam.DelaunayNetwork.expected_count(self, domain)
@@ -7815,7 +7826,7 @@ morphogen.models.lattice.CELLS
 morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
 morphogen.models.lattice.CellSpec.plain
 morphogen.models.lattice.REINFORCEMENTS
-morphogen.models.lattice.StrutLattice(cell='octet', cell_size=1.0, strut_radius=None, volume_fraction=None, wall_thickness=None, rotation=None, radius_gradient=None, gradient_axis=0, struts=None, reinforcement=None, reinforcement_axis=2, curvature=0.0, arc_segments=8, *, anisotropy=None)
+morphogen.models.lattice.StrutLattice(cell='octet', cell_size=1.0, strut_radius=None, volume_fraction=None, wall_thickness=None, rotation=None, radius_gradient=None, gradient_axis=0, struts=None, reinforcement=None, reinforcement_axis=2, curvature=0.0, arc_segments=8, fillet=0.0, *, anisotropy=None)
 morphogen.models.lattice.StrutLattice.expected_count(self, domain)
 morphogen.models.lattice.StrutLattice.generate(self, domain, seed=None)
 morphogen.models.lattice.StrutLattice.length_density

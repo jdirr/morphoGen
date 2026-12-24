@@ -35823,6 +35823,64 @@ reach $1.8\cdot10^{-6}$ with 11,979 elements.
 built), sharp edges rounded over a cube, and the angles not bounded as the paper's parity
 of diagonals bounds them.
 
+## 349. Fillets at the nodes of strut lattices (`models.fillets`, `models.lattice`)
+
+**Why.** The struts of §144 are round-ended cylinders whose union has concave creases where
+they meet: in a linear elastic solid the stresses there are singular (they grow without
+bound as the mesh refines), while printed nodes are rounded and designers round them on
+purpose. `fillet` rounds them by the smooth union of the struts, a width over their radius.
+
+**The smooth union.** The polynomial smooth minimum of Quilez (2013) of width $k$,
+
+$$\operatorname{smin}(a, b) = \min(a, b) - \frac{k h^3}{6},\qquad h = \frac{\max(k - |a - b|, 0)}{k},$$
+
+folded over the distances of a point to the struts in increasing order: a symmetric
+function of the struts, the plain union wherever no two distances lie within $k$ of each
+other (along the struts, away from the nodes). Each step is a convex combination of
+gradients, $(1 - h^2/2)\nabla a + (h^2/2)\nabla b$: the slope stays at most 1, so the meshers
+and the octrees of §347 take it as a distance. Each other distance within $k$ of the least
+lowers it by at most $k/6$: the more struts meet at a node, the more the node fills. Between
+two faces at right angles it leaves each face at $k$ from the crease and crosses the
+bisector at $(k/6, k/6)$, where the circular fillet of radius $k/(6 - 3\sqrt2) = 0.569k$
+crosses it: a flatter profile than that arc (after Aebersold, Bräunlich and Fuge 2026, who
+round their solids by smooth Booleans). The function of `FilletedUnion` is exact at any
+point (equal to the fold over all the struts and their periodic images, by the tests), its
+voxels the signs at their centres.
+
+**A density.** With a `volume_fraction`, the radii and the fillets scale together until the
+rounded union has it, counted at $2^{17}$ scrambled Sobol points: the counts at the centres
+of voxels, aligned with the struts of the octet, are off by percents (the same sharp octet
+of radius 0.0429: 0.0811 at $128^3$ voxels, 0.0853 at $86^3$, 0.0863 at $128^3$ supersampled
+twice, 0.0857 at $200^3$). At 0.1 the solve takes 13 s and holds to 0.3 % at $2^{20}$ other
+points.
+
+**An octet cell at a density of 0.1** (periodic, $E_s$ = 1, $\nu$ = 0.3), meshed by stuffing
+(§348) with curved 10-node elements, the solid alone; $\sigma_{\max}$ the largest von
+Mises stress of an element under the strain $\varepsilon_{11}$ = 1, over the mean stress
+$C_{11}$:
+
+| Fillet $k/r$ | Radius | Elements, $h$ = 0.025 / 0.0167 | $E_{100}$ | Zener ratio | $\sigma_{\max}/C_{11}$ |
+|---|---|---|---|---|---|
+| 0 (sharp) | 0.0465 | 94,560 / 302,208 | 0.01558 / 0.01537 | 1.87 / 1.86 | 41.6 / 50.9 |
+| 0.5 | 0.0446 | 91,632 / 287,184 | 0.01565 / 0.01562 | 1.87 / 1.86 | 44.5 / 53.2 |
+| 1 | 0.0426 | 89,208 / 296,112 | 0.01587 / 0.01586 | 1.86 / 1.86 | 45.0 / 42.6 |
+| 2 | 0.0384 | 86,976 / 279,192 | 0.01610 / 0.01610 | 1.84 / 1.84 | 38.6 / 39.4 |
+
+At equal density the fillets stiffen the cell (on the finer mesh, $E_{100}$ +1.6 % at half
+a radius, +3.2 % at one, +4.7 % at two: material moved from the struts into the nodes)
+and leave its anisotropy as it is. The peak stress of the sharp cell grows by 22 % from one
+mesh to the next, as at a singular crease (stuffing rounds the crease over a cube, and the
+cube shrinks), and its modulus moves by 1.3 %; so does the peak of the fillets of half a
+radius, whose width (0.022) the finer mesh barely resolves. Fillets of one and two radii
+hold, their moduli within 0.1 % and their peaks within 5 % from one mesh to the next; at two
+radii the peak is 23 % below that of the sharp cell on the finer mesh. Each cell: its
+density solved in 13 to 40 s, meshed in 9 to 97 s, solved in 44 to 375 s.
+
+*Limits.* The fold is not a rolling-ball fillet: its profile is flatter, and nodes of many
+struts (twelve in the octet) fill more than nodes of few. The width follows the mean radius
+of the struts. Latture et al. (2018) measured and computed the effect of nodal fillets on
+octet trusses; their paper was not at hand, and the comparison is left to be made.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -38557,6 +38615,10 @@ See [specification.md](specification.md#14-references). In addition:
 * Dompierre, J., Labbé, P., Vallet, M.-G., Camarero, R. (1999). How to subdivide pyramids,
   prisms and hexahedra into tetrahedra. *Proc. 8th International Meshing Roundtable*,
   195–204.
+* Quilez, I. (2013). Smooth minimum. https://iquilezles.org/articles/smin/
+* Latture, R. M., Rodriguez, R. X., Holmes, L. R., Zok, F. W. (2018). Effects of nodal
+  fillets and external boundaries on compressive response of an octet truss. *Acta Mater.*
+  149, 78–87.
 * Zhang, Y., Der Kiureghian, A. (1995). Two improved algorithms for reliability analysis.
   In *Reliability and Optimization of Structural Systems* (Rackwitz, Augusti, Borri, eds.),
   Chapman & Hall, 297–304.

@@ -29,6 +29,11 @@ What changed from one version of morphoGen to the next, newest first.
   exact for the discrete tensor, without an adjoint solve) and of the volumes
   (`volume_sensitivity`). A laminate: its exact derivatives to 10⁻⁸; a gyroid sheet with
   curved elements: within 0.3 % of the differences of meshes made afresh.
+* Fillets at the nodes of strut lattices (`strut_lattice` `fillet`;
+  [theory notes](docs/theory.md) §349): the smooth union of the struts by the polynomial
+  smooth minimum of Quilez, of a width over their radius (`morphogen.models.fillets`:
+  `FilletedUnion`, its function exact at any point, voxels, files), with lattices of a
+  given density whose fillets are counted in.
 * Meshes of two phases without MMG (`morphogen.mesh.stuffed_mesh`;
   [theory notes](docs/theory.md) §348): isosurface stuffing (Labelle and Shewchuk 2007) of
   a body-centred cubic lattice that fills the box, its vertices near the surface warped
@@ -68,7 +73,7 @@ What changed from one version of morphoGen to the next, newest first.
 * Medit files are written several times faster (a block of rows formatted at once), which
   speeds up every mesh that MMG makes.
 * The public interface gains the modules `morphogen.models.trees`,
-  `morphogen.models.implicit_particles` (`ImplicitShape` and `ImplicitParticleStructure` in
+  `morphogen.models.fillets`, `morphogen.models.implicit_particles` (`ImplicitShape` and `ImplicitParticleStructure` in
   `morphogen.models`), `morphogen.optimization.shape` and `morphogen.lattices.tolerances`
   (`ToleranceStudy` in `morphogen.lattices`), the method
   `Microstructure.implicit_tree`, the fields `faces`, `face_leaves` and `leaf_names` and the

@@ -169,6 +169,7 @@ src/morphogen/
     shapes.py         ShapeStructure: solids minus holes in a cell; the beams of the cell
     implicit.py       helpers of the implicit functions of the phases
     pieces.py         smooth pieces of unions, for meshes that follow sharp edges
+    fillets.py        FilletedUnion: struts joined by fillets (smooth union)
     trees.py          trees of smooth leaves of combinations: margins, faces, sharp edges
     affine.py         the affine anisotropy of any model
     combination.py    set operations of models; inclusions in a matrix
