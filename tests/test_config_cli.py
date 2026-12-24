@@ -790,15 +790,19 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
     for solid in (1, np.array(1), [1], np.array([1])):
         data["printability"] = {"solid": solid}
         assert load_config(data).printability["solid"] == [1]
-    for number in (np.float32, Decimal, Fraction):
+    for number in (np.float32, np.longdouble, Decimal, Fraction):
         model = {**data["model"], "radius": number(0.5)}
         sizes = {"domain": {"size": number(8.0)}, "voxels": {"shape": np.int64(8)}}
         read = load_config({**data, **sizes, "model": model})
         assert (tuple(read.domain.lengths), read.voxels.shape) == ((8.0, 8.0, 8.0), 8)
         assert read.model.to_config()["radius"] == 0.5
-    whole = 2**53 + 1  # (no float holds it)
+    whole, large = 2**53 + 1, 10**400  # (no float holds them)
     for seed in (whole, str(whole), np.int64(whole), Decimal(whole), Fraction(whole)):
         assert load_config({**data, "seed": seed}).seed == whole
+    for seed in (Decimal(large), Fraction(large)):
+        assert load_config({**data, "seed": seed}).seed == large
+    with pytest.raises(ConfigError, match=r"model\.radius: "):
+        load_config({**data, "model": {**data["model"], "radius": Fraction(large)}})
     # the lists of any other sort, once at the entrance; what else is given stays as it is
     names = ["volume_fraction", "connectivity"]
     for given in ({*names}, frozenset(names), dict.fromkeys(names).keys(), iter(names)):
@@ -806,6 +810,10 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
     path, held = Path("a.npz"), object()
     assert with_lists({np.int64(1): (range(2), {3, 1}, path), "b": [np.float32(0.5), held]}) == {
         1: [[0, 1], [1, 3], path], "b": [0.5, held]}  # fmt: skip
+    long, days = np.array([0.5, 2], dtype=np.longdouble), np.array(["2026-12-23"], dtype="M8[ns]")
+    read = with_lists({"long": long, "one": long[0], "days": days})
+    assert read == {"long": [0.5, 2.0], "one": 0.5, "days": [datetime.datetime(2026, 12, 23)]}
+    assert [type(v) for v in (*read["long"], read["one"])] == [float] * 3
 
 
 def test_materials_of_the_solids_of_a_part():

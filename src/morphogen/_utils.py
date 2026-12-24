@@ -63,20 +63,36 @@ def in_order(values) -> list:
         return sorted(values, key=str)
 
 
+def _of_python(value):
+    """An array or a number of NumPy, a decimal or a fraction as Python has it: a long double as a
+    float, a date to the microsecond, and a whole decimal or fraction that no float holds (beyond
+    2**53, or too large for one) as an integer, to its last digit."""
+    if isinstance(value, (np.ndarray, np.generic)):
+        if value.dtype.kind == "f":  # (``tolist`` leaves long doubles)
+            value = value.astype(np.float64)
+        elif value.dtype.kind == "M" and value.dtype > np.dtype("datetime64[us]"):
+            value = value.astype("datetime64[us]")  # (the finest of Python: integers otherwise)
+        return value.tolist()
+    try:
+        number = float(value)
+    except OverflowError:  # (too large a fraction; a decimal is infinite then)
+        number = math.inf if value > 0 else -math.inf
+    if number == value or math.isnan(number):
+        return number
+    whole = round(value)
+    return whole if whole == value else number
+
+
 def with_lists(value):
     """What is given from Python as a file would give it: the lists of any sort (a tuple, an array,
     a range, a set in its order, an iterator), with what they hold and what the mappings hold, as
-    lists; the numbers of NumPy, a decimal or a fraction as those of Python. Anything else stays as
-    it is."""
+    lists; the numbers and the dates of NumPy, a decimal or a fraction as those of Python. Anything
+    else stays as it is."""
     if isinstance(value, Mapping):
         return {with_lists(k) if isinstance(k, np.generic) else k: with_lists(v)
                 for k, v in value.items()}  # fmt: skip
-    if isinstance(value, (decimal.Decimal, fractions.Fraction)):
-        number = float(value)  # (that of a whole number beyond 2**53 may be another one)
-        exact = number == value or not number.is_integer() or int(value) != value
-        return number if exact else int(value)
-    if isinstance(value, (np.ndarray, np.generic)):
-        value = value.tolist()
+    if isinstance(value, (np.ndarray, np.generic, decimal.Decimal, fractions.Fraction)):
+        value = _of_python(value)
     elif isinstance(value, (set, frozenset)):
         value = in_order(value)
     elif isinstance(value, (tuple, range, Iterator, KeysView, ValuesView)):
@@ -457,16 +473,16 @@ def to_jsonable(value, *, infinite=str):
     if isinstance(value, (list, tuple, range)):
         return [to_jsonable(v, infinite=infinite) for v in value]
     if isinstance(value, (np.ndarray, np.generic)):
-        held = value.tolist()  # (its dates and its objects are converted in their turn)
-        return held if value.dtype.kind in "biufSU" else to_jsonable(held, infinite=infinite)
+        held = _of_python(value)  # (its dates and its objects are converted in their turn)
+        return to_jsonable(held, infinite=float) if value.dtype.kind in "MOV" else held
+    if isinstance(value, (fractions.Fraction, decimal.Decimal)):
+        value = _of_python(value)
     if isinstance(value, float) and not math.isfinite(value):
         return infinite(value)
     if isinstance(value, os.PathLike):  # (a folder, a file given from Python)
         return os.fspath(value)
     if isinstance(value, (datetime.date, datetime.time)):
         return str(value)
-    if isinstance(value, (fractions.Fraction, decimal.Decimal)):
-        return float(value)
     if hasattr(value, "to_config") and not isinstance(value, type):
         return to_jsonable(value.to_config(), infinite=infinite)
     return value
