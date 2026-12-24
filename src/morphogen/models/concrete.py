@@ -168,11 +168,12 @@ class Concrete(Model):
         # the radius of the ball of a polyhedron is exponential, of mean 1 / (4 lam)
         if volume > 0.0 and _DRAWS * math.exp(-4.0 * lam * lo) < 0.01:
             raise ValueError(f"concrete: {why()}")
-        # about the mean volume of the polyhedra just above a sieve, and of those that fit the box
+        # about the mean volume of the polyhedra just above a sieve; that of the flat and long ones,
+        # which hold most of the volume, below a sieve; and that of those that fit the box
         if lo > 0.0:
             typical = min(24.0 * lo**3, largest**3)
         else:
-            typical = largest**3 / 32.0 if math.isfinite(largest) else 0.0
+            typical = min(hi**2 / lam, 2.0 / lam**3, largest**3 / 32.0)
         volumes: list[float] = []
         while total < volume:
             if tries and tries % 5000 == 0:
