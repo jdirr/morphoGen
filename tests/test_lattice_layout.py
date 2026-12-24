@@ -121,6 +121,9 @@ def test_the_two_bar_cantilever_is_exact(n):
     # started from the sides of the squares alone, a mechanism: the first bars enlarged
     started = truss_layout(g, supports, loads, tension=2.0, start=2.0 / n)
     assert started.volume == pytest.approx(2.0, rel=1e-12) and started.converged
+    # two pinned supports alone, at (0, ±L): the field vanishes there too
+    two = [pinned({"point": [0, 2, 0]}), pinned({"point": [0, -2, 0]})]
+    assert truss_layout(g, two, loads, tension=2.0).volume == pytest.approx(2.0, rel=1e-12)
 
 
 def test_the_two_bar_cantilever_of_unequal_strengths():
