@@ -69,7 +69,14 @@ What changed from one version of morphoGen to the next, newest first.
   along x reaches 0.24, 0.30 and 0.73 of the bound of Wiener (particles, fibres, grains)
   against MMA's 0.24, 0.31 and 0.65, and the conductors insulated across 0.41, 0.64 and
   1.03 of their targets along x against 0.96, 0.79 and 0.88 ([theory notes](docs/theory.md)
-  §342). New:
+  §342). Checked against its three papers (Sivapuram & Picelli 2018; Sivapuram, Picelli &
+  Xie 2018; Picelli, Sivapuram & Xie 2021, whose listing is their code): the cells of
+  section 6.1 of the second, posed as theirs on 100² voxels, come within 0.9 % of their bulk
+  modulus, D33 and conductivities (slow tests), while its problems of least volume, with
+  constraints of isotropy, stay open; the departures from the papers are stated with their
+  numbers (no estimate of its own on a void voxel, the relaxation of a constraint below its
+  bound, the mean over two iterations whatever the constraints, the step of least violation,
+  a tolerance of 0.001 where the listing takes 10⁻⁴). New:
   `morphogen.optimization.tobs` (`binary_step`, `relaxed_changes`, `settled`, `SLACK`),
   `Symmetry.orbits`, `Coverage.flip`, `UNIT_METHODS`, `TOBS_SETTINGS`; in configuration
   files `method: tobs` with `flip_limit`, `relaxation` and `window`; in the interface, the

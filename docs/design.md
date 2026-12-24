@@ -84,7 +84,11 @@ print(binary.history["added"][:5], binary.history["removed"][:5])  # the voxels 
 
 On cells of the plane it comes within 2 to 3 % of BESO and of MMA, below the bounds of
 Hashin and Shtrikman; in space it trails MMA (86 % of the bound with a filter of 2 voxels,
-against 97 % on 24³), and it finds no auxetic cell.
+against 97 % on 24³), and it finds no auxetic cell. Posed as Sivapuram, Picelli & Xie (2018)
+pose theirs (100² voxels, from the solid with a small hole at its centre, their filters and
+flip limits), it comes within 0.9 % of their bulk modulus, $D_{33}$ and conductivities; their
+designs of least volume under bounds of moduli, conductivity and isotropy need an objective
+that `CellOptimization` lacks.
 
 A target conductivity tensor makes anisotropic conductors: the conductivities asked along
 the axes (in units of the solid's), reached from any start, here the clusters of a Cox
