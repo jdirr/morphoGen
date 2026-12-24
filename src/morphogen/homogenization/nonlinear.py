@@ -1274,8 +1274,10 @@ _MAX_HALVINGS = 6
 #: as a multiple of the largest strain of its path: a brittle point that opens at once takes
 #: some tens of times the strain it had, and one that flows farther has no equilibrium
 _LARGEST_JUMP = 100.0
-#: Largest strain of a material point in finite strains: a broken point drawn without end has no
-#: nominal stress left, on the section that it had, and would meet any stress of zero there
+#: Largest stretch of a material point in finite strains, and the inverse of the least one: a
+#: broken point drawn without end has no nominal stress left, on the section that it had, and would
+#: meet any stress of zero there; one crushed beyond what it bears would meet its stress again
+#: inside out, past the strain without any volume
 _LARGEST_STRETCH = 1e3
 
 
@@ -1510,6 +1512,9 @@ def simulate_point(
 
     def evaluate(e, dt, temp, values, guess, ratio):
         """Macroscopic stress, tangent and residual of a trial strain (None on failure)."""
+        if finite and (1.0 + e[:3].min() <= 1.0 / _LARGEST_STRETCH
+                       or np.abs(e).max() >= _LARGEST_STRETCH):  # fmt: skip
+            return None
         grads = fin.gradient_of(e)[None] if finite else e[None]
         failed = _update(finite, beh.kind, table.mat, beh.pmat, beh.data, grads, temp, dt, old,
                          new, stress, tangents, guess, ratio, symmetric)  # fmt: skip
@@ -1531,6 +1536,8 @@ def simulate_point(
         same = history is not None and history[0] == seg
         if same:  # extrapolation of the unknown components
             e[unknown] += dt / history[1] * history[2]
+        elif table.eigen is not None:  # their thermal strains: no stress of the temperature alone
+            e[unknown] += (temp - rec["T"][-1]) * table.eigen[table.mat[0], unknown]
         res = evaluate(e, dt, temp, values, 2 if same else 0, dt / history[1] if same else 1.0)
         ok, its, viscosity = False, 0, 1.0
         for its in range(max_newton):  # noqa: B007 (the count of the iterations)
@@ -1550,7 +1557,7 @@ def simulate_point(
             if floor > 1e3 * known:  # drawn without end: its stresses are lost in the round-off
                 break
             if np.all(np.abs(r) <= max(tol * scale, min(floor, known)) + 1e-300):
-                ok = not finite or bool(np.abs(e).max() < _LARGEST_STRETCH)
+                ok = True
                 break
             k = k6 + viscosity * elastic if flows else k6
             try:

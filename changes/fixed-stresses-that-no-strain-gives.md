@@ -8,7 +8,10 @@ could also draw to 10⁶: a step that its divisions do not solve is followed as 
 point, down to its equilibrium. A trial strain that has gone far divides the step, at a point as in a
 cell: a division by zero ended the program there in finite strains, and the damage of a plastic or
 creeping metal (Lemaitre, Kachanov) ended it with `the plasticity of the effective stress failed`,
-most of all with Hill's criterion. A creep held to its rupture tells its time. A point loaded within
-its elastic domain and unloaded to a stress of zero is back to no strain after one or two corrections
-of Newton's method: twenty went down to strains of 10⁻³⁰⁰, where a porous metal of Gurson ended the
-program with a `SystemError`.
+most of all with Hill's criterion. A creep held to its rupture tells its time, and a point crushed
+beyond what it bears in finite strains the time of its largest stress: it could come back inside
+out, with a negative stretch and the stress asked for. A step whose temperature changes starts from
+the thermal strains: a porous metal heated within its elastic domain ended, in finite strains and a
+few increments, with strains of 1.5 to 26. A point loaded within its elastic domain and unloaded to a
+stress of zero is back to no strain after one or two corrections of Newton's method: twenty went down
+to strains of 10⁻³⁰⁰, where a porous metal of Gurson ended the program with a `SystemError`.

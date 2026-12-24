@@ -265,6 +265,59 @@ def test_a_soft_metal_cooled_as_it_is_unloaded(kinematics):
 
 
 @pytest.mark.parametrize("kinematics", ["small", "finite"])
+@pytest.mark.parametrize("criterion", ["elliptic", "gurson"])
+def test_an_elastic_cycle_of_a_heated_porous_metal(criterion, kinematics):
+    """A porous metal heated and pulled below its yield, then unloaded and heated again, ends with
+    its thermal strain alone, by any increments: the first trial of a step holds the change of the
+    temperature. (Without it, the pressure of the strains held yielded the pores, and the point
+    ended in finite strains with strains of 1.5 to 26 for 0.0021.)"""
+    law = {"criterion": criterion, "yield": 150.0, "porosity": 0.003, "hardening": 10.0,
+           **({"C": 1.7, "F": 0.2} if criterion == "elliptic" else {})}  # fmt: skip
+    material = Material(young=350e3, poisson=0.37, expansion=7e-6, porous_plasticity=law)
+    path = {
+        "times": [0, 1, 2, 3],
+        "stress": {"22": [0, 90, 45, 0]},
+        "temperature": [0, 120, 30, 300],
+    }
+    swelling = 7e-6 * 300 if kinematics == "small" else np.expm1(7e-6 * 300)
+    for n in (1, 5, 10):
+        res = simulate_point(material, {**path, "increments": n}, kinematics=kinematics)
+        assert res.strain[-1] == pytest.approx([swelling] * 3 + [0.0] * 3, abs=1e-9)
+        assert not res.plastic.any() and res.info["cuts"] == 0
+
+
+def test_a_point_crushed_beyond_what_it_bears():
+    """The nominal stress of a bar of Saint-Venant and Kirchhoff, E l (l² - 1) / 2 at the stretch l,
+    is the least at l = 1 / sqrt(3), and the pressure of a neo-Hookean cube, K (1 - J) J^(2/3), the
+    largest at J = 0.4. Pressed farther, the point ends with an error that says when, by any
+    increments, and not in the state turned inside out that bears this stress too."""
+    bar = Material(young=100.0, poisson=0.3, hyperelasticity={"model": "saint_venant_kirchhoff"})
+    cube = Material(hyperelasticity={"model": "neo_hookean", "mu": 1.0, "bulk": 10.0})
+    pressed = {"11": -1.0, "22": -1.0, "33": -1.0}
+    for material, axes, largest in (
+        (bar, {"11": -1.0}, 100 / 27**0.5),
+        (cube, pressed, 6 * 0.4 ** (2 / 3)),
+    ):
+        for n in (1, 10):
+            path = {"times": [0, 1], "increments": n}
+            for factor in (1.04, 2.0):
+                stress = {c: factor * largest * v for c, v in axes.items()}
+                with pytest.raises(RuntimeError, match="no convergence at time") as error:
+                    simulate_point(material, {**path, "stress": stress}, kinematics="finite")
+                time = float(str(error.value).split("at time ")[1].split()[0])
+                assert time == pytest.approx(1 / factor, rel=2e-3)
+            stress = {c: 0.98 * largest * v for c, v in axes.items()}
+            res = simulate_point(material, {**path, "stress": stress}, kinematics="finite")
+            stretch = 1.0 + res.strain[-1, 0]
+            assert res.stress[-1, 0] == pytest.approx(-0.98 * largest)
+            if material is bar:
+                assert 1 / 3**0.5 < stretch < 1.0
+                assert 50 * stretch * (stretch**2 - 1) == pytest.approx(-0.98 * largest)
+            else:
+                assert 0.4 < stretch**3 < 1.0
+
+
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
 def test_a_brittle_point_that_opens_at_once(kinematics):
     """A brittle point whose cracks close, pushed and sheared, free along its other axes: a crack
     opens at once there, by some tens of times the strain of the point, and no step is short enough
