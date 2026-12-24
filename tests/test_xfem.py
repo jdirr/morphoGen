@@ -229,6 +229,43 @@ def test_a_cell_that_the_void_fills():
     assert c[1, 1] == pytest.approx(0.04 / (1 - 0.3**2), rel=1e-6) and abs(c[0, 0]) < 1e-9
 
 
+def test_parts_of_the_solid_that_a_thin_void_separates():
+    """The nodes of a void of less than two cells do not hold its two sides together: plates and
+    grains apart bear nothing across it (they were nearly those of the full solid), and a slit
+    opens; a pore of several cells is what it was."""
+    mats = {0: VOID, 1: Material(young=1.0, poisson=0.3, conductivity=1.0)}
+
+    def sample(level_set, shape):
+        cube = mg.Domain.cube(1.0, periodic=True)
+        return LevelSetSample.of(ImplicitBody(cube, level_set), shape)
+
+    plates = sample(lambda x: 0.05 - np.abs(x[:, 2] - 0.5), (2, 2, 8))  # one node in the void
+    c, _ = stiffness_tensor(XFEMElasticProblem(plates, mats))
+    k, _ = conductivity_tensor(XFEMThermalProblem(plates, mats))
+    assert np.allclose(c[:2, :2], 0.9 / 0.91 * np.array([[1.0, 0.3], [0.3, 1.0]]), rtol=1e-6)
+    assert not c[2:5].any() and not k[2].any() and k[0, 0] == pytest.approx(0.9)
+    grains = sample(lambda x: np.linalg.norm(x - 0.5, axis=1) - 0.47, 10)
+    assert not stiffness_tensor(XFEMElasticProblem(grains, mats))[0].any()
+
+    def slit(x):  # half of the cell wide
+        return np.minimum(0.035 - np.abs(x[:, 2] - 0.5), 0.25 - np.abs(x[:, 0] - 0.5))
+
+    problem = XFEMElasticProblem(sample(slit, 12), mats)
+    c, _ = stiffness_tensor(problem)
+    grid = mg.Grid(mg.Domain.cube(1.0, periodic=True), (28, 28, 28))
+    fine = mg.VoxelImage((slit(grid.center_points()) < 0).reshape(28, 28, 28).astype(np.uint8),
+                         1 / 28, periodic=True)  # fmt: skip
+    ref, _ = stiffness_tensor(make_problem(fine, mats, "elastic"))
+    assert ref[2, 2] < c[2, 2] < 1.12 * ref[2, 2]
+    # pulled along a path, on the same unknowns
+    path = {"times": [0, 1.0], "increments": 1, "strain": {"33": [0, 0.01]}}
+    r = NonlinearXFEMProblem(sample(slit, 12), mats).run(path)
+    assert r.stress[-1, 2] == pytest.approx(0.01 / np.linalg.inv(c)[2, 2], rel=1e-6)
+    assert problem.n_nodes > 12**3
+    pore = LevelSetSample(-sphere(0.3).values)
+    assert XFEMElasticProblem(pore, mats).n_nodes == 8**3
+
+
 @pytest.mark.parametrize("length", [1e-8, 1e-6, 1e10])
 def test_the_unit_of_length_of_the_box(length):
     """The stiffness and the conductivity do not depend on the unit of length: every enriched

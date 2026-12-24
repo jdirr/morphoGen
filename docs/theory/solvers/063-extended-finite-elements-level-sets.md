@@ -17,8 +17,13 @@ sub-tetrahedra of its two sides (a tetrahedron and a prism, or two prisms, that 
 plane makes of it, each prism cut into three tetrahedra), each with its material and
 four Gauss points, which integrate the stiffness exactly. Where one side is a void or an inert phase, the element
 is not enriched and only its solid part is integrated (Sukumar et al. 2001); the nodes
-without solid around them are left out. The level set is moved away from the nodes it
-passes closer to than `snap` times the edge of the cells, which bounds the conditioning.
+without solid around them are left out. A node of the void has unknowns of its own for each
+part of the solid that the elements around it hold: two of its neighbours in the solid are of
+the same part when edges of these elements lead from one to the other through the solid. A
+void of less than two cells would otherwise hold its two sides together by the nodes that lie
+in it; a wider one has a single part of the solid around each node. The level set is moved
+away from the nodes it passes closer to than `snap` times the edge of the cells, which bounds
+the conditioning.
 The unknowns are the periodic fluctuations, standard and enriched, on the torus of the
 grid, with the macroscopic gradient as in §25; loading paths follow the nonlinear
 behaviours on the same discretization, the integration points of the cut elements those
@@ -39,7 +44,12 @@ elastic and thermal, where voxels of the same grid err by percents; spheres of c
 10, whose bulk modulus on 8³ cells is closer to the converged value than those of 32³ to
 64³ voxels; a spherical void, convergent at second order (the trilinear voxels have a
 smaller constant there: the gain of the cut elements is for interfaces between
-materials); loading paths of a damaging inclusion against the voxels; in finite
+materials); plates and spheres one node of the void apart, which bear nothing across it, and a
+slit of 0.07 across half of the cell, whose modulus $E_3$ on 16³ cells is 0.74 for 0.69 by 32³
+voxels (0.94 with its sides held together); the parts of the solid around each node, and the
+strains that nothing holds, of 7,000 random level sets of up to 4³ cells against a search and
+the null space of the dense operator; loading paths of a damaging inclusion against the voxels;
+in finite
 strains, a rubber on both sides of interfaces oblique to the grid against its material
 point in tension to a stretch of 1.5 and in simple shear (1e-8), and two rubbers in
 layers stretched across them to 1.5, their sides held, against the stretches of the

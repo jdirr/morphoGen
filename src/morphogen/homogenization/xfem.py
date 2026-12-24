@@ -17,7 +17,9 @@ that the interface does not cut: no blending elements. The elements cut are inte
 the sub-tetrahedra of their two sides, each with its material (four Gauss points each:
 the stiffness is integrated exactly). Where one side is a void or an inert phase, the
 elements are not enriched and only their solid part is integrated (Sukumar et al. 2001);
-the nodes without any solid around them are left out.
+the nodes without any solid around them are left out, and a node of the void between two parts of
+the solid has unknowns of its own for each: the two sides of a pore thinner than two cells would
+move together otherwise.
 
 The discretization keeps the convergence of conforming meshes without a mesher: a plane
 interface of any orientation is represented exactly (laminates oblique to the grid are
@@ -48,6 +50,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import scipy.sparse as sp
+from scipy.sparse.csgraph import connected_components
 
 from morphogen.homogenization.connections import held_by_elements
 from morphogen.homogenization.core import (
@@ -283,6 +286,28 @@ class _Cut:
         return np.concatenate([std, enr], axis=2)
 
 
+def _apart(nodes: np.ndarray, ijk: np.ndarray, solid: np.ndarray, count: int):
+    """The numbers of the corners ``nodes`` (m x 4, below ``count``) of cut elements with another
+    number, from ``count`` on, for a node of the void in each part of the solid around it but one,
+    and the node that each of these numbers copies. ``ijk``: the indices of the corners on the grid
+    (m x 4 x 3); ``solid``: those that a material covers."""
+    # the edges of the grid from a node of the void to the solid; those of an element are in a part
+    element, void, other = np.nonzero(~solid[:, :, None] & solid[:, None, :])
+    step = ijk[element, other] - ijk[element, void] + 1
+    edges, edge = np.unique(27 * nodes[element, void] + step @ (9, 3, 1), return_inverse=True)
+    first = np.diff(4 * element + void, prepend=-1) > 0
+    graph = sp.coo_matrix((np.ones(edge.size), (edge[first][np.cumsum(first) - 1], edge)),
+                          shape=(edges.size, edges.size))  # fmt: skip
+    _, part = connected_components(graph, directed=False)
+    around = edges[np.unique(part, return_index=True)[1]] // 27  # the node of each part
+    more = np.ones(around.size, dtype=bool)
+    more[np.unique(around, return_index=True)[1]] = False
+    number = np.where(more, count + np.cumsum(more) - 1, around)
+    out = nodes.copy()
+    out[element, void] = number[part[edge]]
+    return out, around[more]
+
+
 def _operator(g: np.ndarray, nd: int) -> np.ndarray:
     """The strain operators (..., 6, 3 functions) of displacements, or the gradient
     operators (..., 3, functions) of a potential, from the gradients ``g`` (..., functions,
@@ -400,6 +425,12 @@ class _XFEMProblem(MacroscopicLoadings):
         #: the cut elements: enriched between two materials, their solid part otherwise
         self.cut = _Cut(x[cut], pe[cut]) if cut.size and not self.empty else None
         self.cut_nodes = torus[cut]
+        self._copied = np.zeros(0, dtype=np.int64)
+        if self.cut is not None and not both:
+            solid = (pe[cut] < 0) == (laws[1.0] is None)
+            self.cut_nodes, self._copied = _apart(self.cut_nodes, ijk[tets[cut]], solid,
+                                                  self.n_nodes)  # fmt: skip
+            self.n_nodes += self._copied.size
         self.enriched = bool(both and cut.size)
         self.enr_index = np.full(self.n_nodes, -1, dtype=np.int64)
         if self.enriched:
@@ -508,6 +539,7 @@ class _XFEMProblem(MacroscopicLoadings):
         nd, nn = self.nd, self.n_nodes
         x = np.zeros((nn, 3))
         x[self._wrap] = self.mesh.nodes
+        x[nn - self._copied.size :] = x[self._copied]
         x = x - x.mean(axis=0)
         modes = np.zeros((self.n_dofs, 6))
         for c in range(3):
@@ -687,9 +719,12 @@ class _XFEMProblem(MacroscopicLoadings):
     def _connections(self) -> np.ndarray:
         # (a cut element moves as a whole: its functions are linear)
         solid = np.concatenate([np.flatnonzero(self._whole)[self._keep], self._cut_ids])
-        m = self.mesh
-        return held_by_elements(m.nodes, m.elements[solid], elastic=self.nd == 3,
-                                same=self._wrap, periods=np.diag(m.upper - m.lower))  # fmt: skip
+        m, own = self.mesh, np.concatenate([self.el_nodes, self.cut_nodes])
+        # each unknown at each place, those of the two sides of a thin void apart
+        points, elements = np.unique(m.elements[solid] * self.n_nodes + own, return_inverse=True)
+        at, same = np.divmod(points, self.n_nodes)
+        return held_by_elements(m.nodes[at], elements.reshape(own.shape), elastic=self.nd == 3,
+                                same=same, periods=np.diag(m.upper - m.lower))  # fmt: skip
 
     def summary(self) -> dict:
         """The sizes of the discretization: elements, those cut, nodes, enriched nodes and
