@@ -30,11 +30,11 @@ from morphogen.lattices.layout import GroundStructure, virtual_strains
 CANTILEVER = 7.024707829
 
 
-def _wall(n, length=2.0, origin=(0.0, -2.0), height=None):
-    """The two-bar cantilever: the wall x = 0 pinned, the load at (L, 0) downward."""
-    height = 2.0 * length if height is None else height
-    g = ground_structure((length, height), (n, 2 * n), origin=origin)
-    return g, [pinned({"plane": {"x": "min"}})], [force({"point": [length, 0, 0]}, [0, -1.0, 0])]
+def _wall(n):
+    """The two-bar cantilever, L = 2: the nodes of [0, L] x [−L, L] on n x 2n divisions, the
+    wall x = 0 pinned, the load P = 1 at (L, 0) downward."""
+    g = ground_structure((2.0, 4.0), (n, 2 * n), origin=(0.0, -2.0))
+    return g, [pinned({"plane": {"x": "min"}})], [force({"point": [2, 0, 0]}, [0, -1.0, 0])]
 
 
 # -- the ground structures ----------------------------------------------------------------------

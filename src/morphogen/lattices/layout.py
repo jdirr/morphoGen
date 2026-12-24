@@ -15,13 +15,13 @@ area ``a_i`` carries an axial force ``q_i`` (tension positive) within its streng
 ``−σ_C a_i ≤ q_i ≤ σ_T a_i``. The least volume ``V = min Σ L_i a_i`` of the bars in
 equilibrium with the loads ``f^c`` of every load case ``c`` at the free degrees of
 freedom, ``B q^c = f^c`` (the supports remove their rows), is a linear program, solved by
-HiGHS (:func:`scipy.optimize.linprog`); for one load case it is written with ``q = q⁺ −
-q⁻``, ``V = min Σ L_i (q⁺_i/σ_T + q⁻_i/σ_C)``. Its duals are the virtual displacements
-``u^c`` of the nodes (zero at the supports): ``V = Σ_c f^c · u^c``, and the virtual
-strains of the bars, ``ε_i^c = (u_j^c − u_i^c) · t_i / L_i``, keep ``Σ_c max(σ_T ε_i^c,
-−σ_C ε_i^c) ≤ 1`` on every bar of the ground structure (He, Gilbert & Song 2019,
-Appendix A); for one load case, ``−1/σ_C ≤ ε ≤ 1/σ_T`` (Michell 1904), reached on the
-bars in compression and in tension.
+HiGHS (Huangfu & Hall 2018; :func:`scipy.optimize.linprog`); for one load case it is
+written with ``q = q⁺ − q⁻``, ``V = min Σ L_i (q⁺_i/σ_T + q⁻_i/σ_C)``. Its duals are the
+virtual displacements ``u^c`` of the nodes (zero at the supports): ``V = Σ_c f^c · u^c``,
+and the virtual strains of the bars, ``ε_i^c = (u_j^c − u_i^c) · t_i / L_i``, keep
+``Σ_c max(σ_T ε_i^c, −σ_C ε_i^c) ≤ 1`` on every bar of the ground structure (He, Gilbert &
+Song 2019, Appendix A); for one load case, ``−1/σ_C ≤ ε ≤ 1/σ_T`` (Michell 1904), reached
+on the bars in compression and in tension.
 
 **Member adding** (Gilbert & Tyas 2003; He, Gilbert & Song 2019). The program is solved
 on the bars between near neighbours first; the virtual strains of the bars left out are
@@ -29,12 +29,12 @@ computed from its duals, those beyond their limits (by more than ``tolerance``) 
 the most violated first, as many as eq. 7 of He et al. allows, and the program is solved
 again, until no bar of the ground structure is violated: its least volume is then that
 of the whole ground structure (within the factor ``1 + tolerance``). These programs are
-solved by HiGHS's interior point without its crossover to a vertex, whose duals are
-central among the optimal duals: at a vertex of a degenerate program the duals are
-others, which violate bars that the optimum does not need, and the adding drags on (on
-the cantilever of 40 x 20 divisions of He et al., 8 programs against 26 to 35). The program of
-the bars added is then solved once more for a vertex (``method``): the members at their
-limits, the duals kept central.
+solved by the interior point method of HiGHS (IPX; Schork & Gondzio 2020) without its
+crossover to a vertex, whose duals are central among the optimal duals: at a vertex of a
+degenerate program the duals are others, which violate bars that the optimum does not
+need, and the adding drags on (on the cantilever of 40 x 20 divisions of He et al., 8
+programs against 26 to 35). The program of the bars added is then solved once more for a
+vertex (``method``): the members at their limits, the duals kept central.
 
 **Periodic cells** (:func:`cell_layout`). The nodes lie in a periodic box of volume ``Y``
 (an area in the plane), every node in equilibrium, and the forces of the bars carry the
