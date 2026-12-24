@@ -462,16 +462,21 @@ process.stdout.write(JSON.stringify([before, shown("b"), select.options[0].text]
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
 def test_a_run_shown_again_keeps_its_materials_for_another_item():
     """The materials of a run shown again are those of its item. Once it is closed, another one
-    chosen in its place takes those of the phases that are voids in both or in none; one chosen
-    while it is open opens with the values by default (``None`` here), as in a new form."""
+    chosen in its place takes them, but a solid for a void or a void for a solid: pores ticked
+    "void" by hand, a void that was filled are given again; one chosen while it is open opens
+    with the values by default (``None`` here), as in a new form."""
     script = (
-        _page_functions("fillToolForm", "materialsEditor", "runMaterials")
+        _page_functions("fillToolForm", "materialsEditor", "runMaterials", "giveMaterials")
+        + _page_functions("phaseNames")
         + """
 const esc = (text) => text, libraryOptions = () => "", libraryNote = () => "";
 const libraryRows = () => {}, $ = () => null;
 const ITEMS = {composite: {phases: {0: "matrix", 1: "spheres"}}, plain: {},
-               foam: {phases: {0: "void", 1: "struts"}}, porous: {phases: {0: "solid", 1: "void"}}};
-const RUNS = {composite: {0: 3, 1: 7, 2: 5}, foam: {0: "void", 1: 7}};
+               foam: {phases: {0: "void", 1: "struts"}}, porous: {phases: {0: "solid", 1: "void"}},
+               net: {phases: {0: "pores", 1: "struts"}}, net2: {phases: {0: "pores", 1: "struts"}},
+               filled: {phases: {0: "void", 1: "struts"}}};
+const RUNS = {composite: {0: 3, 1: 7, 2: 5}, foam: {0: "void", 1: 7}, net: {0: "void", 1: 7},
+              filled: {0: 3, 1: 7}};
 const showMaterial = (row, material) => { row.material = material; };
 const editor = () => ({
   dataset: {}, rows: [], querySelectorAll() { return this.rows; },
@@ -494,9 +499,10 @@ const drawn = (key) => {
   toolVisibility();
   return shown.rows.map((row) => row.material);
 };
-const again = (own, open, others) => {  // the run on an item shown again, then others chosen
+const again = (own, open, others, named = true) => {  // its run shown again, then others chosen
   [shown, closed, chosen] = [editor(), open ? null : own, open ? own : ""];
-  fillToolForm("mechanics", {morphology: own, materials: RUNS[own]});
+  const names = named ? {morphology: ITEMS[own].phases} : {};
+  fillToolForm("mechanics", {morphology: own, materials: RUNS[own]}, names);
   return [shown.rows.map((row) => row.material), ...others.map(drawn)];
 };
 process.stdout.write(JSON.stringify([
@@ -504,6 +510,11 @@ process.stdout.write(JSON.stringify([
   again("composite", false, ["plain", "foam", "porous"]),
   again("foam", true, ["composite", "porous"]),
   again("foam", false, ["composite", "porous"]),
+  again("net", false, ["net2", "foam", "composite"]),
+  again("filled", false, ["foam", "composite"]),
+  again("filled", true, ["filled"], false),
+  again("net", false, ["net2"], false),
+  again("filled", false, ["foam"], false),
 ]));
 """
     )
@@ -514,11 +525,16 @@ process.stdout.write(JSON.stringify([
         encoding="utf-8",
         check=True,
     )
-    composite, composite_closed, foam, foam_closed = json.loads(run.stdout)
+    composite, composite_closed, foam, foam_closed, *others = json.loads(run.stdout)
     assert composite == [[3, 7], [None, None], ["void", None], [None, "void"], [3, 7]]
     assert composite_closed == [[], [3, 7], ["void", 7], [3, "void"]]
     assert foam == [["void", 7], [None, None], [None, "void"]]
     assert foam_closed == [[], [None, 7], [None, "void"]]
+    pores_ticked, void_filled, *unnamed = others
+    assert pores_ticked == [[], ["void", 7], ["void", 7], ["void", 7]]
+    assert void_filled == [[], [3, 7], [3, 7]]
+    # the runs of a workspace that an earlier version saved, without the names of their phases
+    assert unnamed == [[[3, 7], [3, 7]], [[], ["void", 7]], [[], ["void", 7]]]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
@@ -527,12 +543,14 @@ def test_the_runs_on_several_items_take_the_materials_typed():
     that are voids in both or in none: every run took the values by default (``None`` here)."""
     script = (
         _page_functions("runMany", "typedMaterials", "readField", "materialsEditor", "runMaterials")
+        + _page_functions("giveMaterials", "phaseNames")
         + """
 const esc = (text) => text, libraryOptions = () => "", libraryNote = () => "";
 const libraryRows = () => {}, lockTools = () => {}, itemField = () => true;
 const ITEMS = {composite: {phases: {0: "matrix", 1: "spheres"}}, plain: {},
                foam: {phases: {0: "void", 1: "struts"}}, porous: {phases: {0: "solid", 1: "void"}},
-               coated: {phases: {0: "matrix", 1: "spheres", 2: "coats"}}};
+               coated: {phases: {0: "matrix", 1: "spheres", 2: "coats"}},
+               net: {phases: {0: "pores", 1: "struts"}}};
 const item = (key) => ITEMS[key];
 const showMaterial = (row, material) => { row.material = material; };
 const materialOf = (row) => row.material;
@@ -567,6 +585,8 @@ const runs = async (own, materials, others) => {  // typed in the form of an ite
   await runs("composite", [3, 7], ["composite", "plain", "foam", "porous", "coated", "composite"]),
   await runs("foam", ["void", 5], ["porous", "foam", "composite"]),
   await runs("composite", ["void", 7], ["plain", "foam"]),
+  await runs("net", ["void", 7], ["net", "foam", "composite"]),
+  await runs("foam", [3, 7], ["foam", "net"]),
 ])))();
 """
     )
@@ -577,10 +597,12 @@ const runs = async (own, materials, others) => {  // typed in the form of an ite
         encoding="utf-8",
         check=True,
     )
-    composite, foam, bored = json.loads(run.stdout)
+    composite, foam, bored, net, filled = json.loads(run.stdout)
     assert composite == [[3, 7], [3, 7], ["void", 7], [3, "void"], [3, 7, None], [3, 7]]
     assert foam == [[None, "void"], ["void", 5], [None, 5]]
     assert bored == [["void", 7], ["void", 7]]
+    assert net == [["void", 7], ["void", 7], ["void", 7]]
+    assert filled == [[3, 7], [3, 7]]
 
 
 def test_the_answers_of_the_server_are_json():

@@ -606,16 +606,18 @@ class ToolJob:
                 self.error, self.state = f"{type(exc).__name__}: {exc}", "error"
 
     def _keep(self, result: dict) -> None:
-        """The run kept in the workspace as a result: its tool, the parameters of its form
-        (to fill it again) and its result (to show it again), titled by the items it took;
-        when the tool made its folder an item itself (the simulation of a loading path), the
-        run joins that item, which keeps its kind."""
-        took = []
+        """The run kept in the workspace as a result: its tool, the parameters of its form and
+        the names of the phases of the items it took, by field (to fill it again), its result
+        (to show it again), titled by these items; when the tool made its folder an item itself
+        (the simulation of a loading path), the run joins that item, which keeps its kind."""
+        took, phases = [], {}
         for f in self.tool.fields:
             if f.kind in ("item", "items"):
                 value = self.params.get(f.name)
                 values = value if isinstance(value, list) else [value]
                 took += [f"#{v['number']}" for v in values if isinstance(v, dict)]
+                if isinstance(value, dict) and value.get("phases"):
+                    phases[f.name] = value["phases"]
         title = self.tool.title + (f" ({', '.join(took)})" if took else "")
         values = dict(list(result["values"].items())[:6])
         made = self.session.items.get(self.key)
@@ -628,7 +630,7 @@ class ToolJob:
             view3d = view3d or any(_field_files(self.folder))
         result.update(key=self.key, view3d=view3d)
         run = {"tool": self.tool.name, "tab": self.tool.tab, "params": self.raw_params,
-               "result": result}  # fmt: skip
+               "phases_of": phases, "result": result}  # fmt: skip
         if made is not None:
             made.update(run)
             return

@@ -2328,12 +2328,14 @@ def open_workspace(request: dict, session: Session) -> dict:
 
 def tool_result(key: str, session: Session) -> dict:
     """The run of a tool kept in the workspace (a result, or the simulation or behaviour a
-    tool made): its tool and tab, the parameters of its form and its result, to show them
-    again."""
+    tool made): its tool and tab, the parameters of its form, the names of the phases of the
+    items it took (by field; none in a workspace saved by an earlier version) and its result, to
+    show them again."""
     item = session.item(key, ("result", "simulation", "behaviour"))
     if "tool" not in item:
         raise ValueError(f"{item['title']} is not the run of a tool")
-    return {k: item[k] for k in ("key", "title", "tool", "tab", "params", "result")}
+    run = {k: item[k] for k in ("key", "title", "tool", "tab", "params", "result")}
+    return {**run, "phases_of": item.get("phases_of", {})}
 
 
 # -- database of results and Ashby charts ----------------------------------------------------

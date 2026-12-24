@@ -975,11 +975,11 @@ async function showResult(key) {  // the run of a tool: its tab, its tool, its f
   showTab(r.tab);
   $("tools-" + r.tab).value = r.tool;
   buildToolForm(r.tab);
-  const lost = fillToolForm(r.tab, r.params || {}).map((f) => f.label).join(", ");
+  const lost = fillToolForm(r.tab, r.params || {}, r.phases_of || {}).map((f) => f.label).join(", ");
   $("toolout-" + r.tab).innerHTML = (lost ? `<p class="error">${esc(lost)}: closed since this run. Choose another item to run it again.</p>` : "") + toolResult(r.result);
   window.scrollTo({top: 0});
 }
-function fillToolForm(tab, params) {  // the values a form sent, written back in it; returns the fields whose item was closed since
+function fillToolForm(tab, params, names) {  // the values a form sent, written back in it (names: of the phases of its items, by field); returns the fields whose item was closed since
   const tool = currentTool(tab), el = (f) => document.getElementById(`tool-${tool.name}-${f.name}`);
   const later = [], lost = [];
   for (const f of tool.fields) {
@@ -1003,7 +1003,7 @@ function fillToolForm(tab, params) {  // the values a form sent, written back in
   }
   toolVisibility(tab);
   for (const [f, v] of later) {  // once the phases of the item are drawn
-    el(f).run = {key: params[f.of], materials: v};
+    el(f).run = {key: params[f.of], materials: v, phases: names[f.of] || {}};
     runMaterials(el(f));
   }
   return lost.filter((f) => !$("toolform-" + tab).querySelector(`.field[data-name="${f.name}"]`).hidden);
@@ -1804,18 +1804,11 @@ function fillMany(tab) {  // the items the run on several items offers: those th
   box.innerHTML = its.length ? its.map((i) => `<label><input type="checkbox" value="${i.key}"${checked.has(i.key) ? " checked" : ""}>${KIND[i.kind]} ${esc(i.title)}</label>`).join("") :
     '<span class="muted">none in the workspace yet</span>';
 }
-function typedMaterials(tool) {  // what writes the materials typed in a form back in it, once it holds another item: those of the phases that are voids in both or in none
+function typedMaterials(tool) {  // what writes the materials typed in a form back in it, once it holds another item
   return tool.fields.filter((f) => f.kind === "materials").map((f) => {
     const el = document.getElementById(`tool-${tool.name}-${f.name}`), typed = readField(el, f) || {};
-    const isVoid = (it) => (k) => Boolean(it && it.phases && it.phases[k] === "void");
-    const before = isVoid(item(el.dataset.key));
-    return () => {
-      const now = isVoid(item(el.dataset.key));
-      for (const row of el.querySelectorAll(".mat")) {
-        const k = row.dataset.phase;
-        if (typed[k] !== undefined && before(k) === now(k)) showMaterial(row, typed[k]);
-      }
-    };
+    const names = phaseNames(el);
+    return () => giveMaterials(el, typed, names);
   });
 }
 async function runMany(tab) {  // the form for each item checked, one after another
@@ -1889,12 +1882,17 @@ function materialsEditor(el, key, given, unit) {  // given: the material of the 
   libraryRows(el, unit);
   runMaterials(el);
 }
-function runMaterials(el) {  // the materials of the run shown again (el.run): for its item; once it is closed, for another, where a phase is a void in both or in none
+function runMaterials(el) {  // the materials of the run shown again (el.run): for its item; for another only once that one is closed
   const run = el.run, own = run && run.key === el.dataset.key;
-  if (!run || (!own && item(run.key))) return;
+  if (own || (run && !item(run.key))) giveMaterials(el, run.materials, own ? phaseNames(el) : run.phases);
+}
+function phaseNames(el) { return (item(el.dataset.key) || {}).phases || {}; }
+function giveMaterials(el, materials, names) {  // materials given to phases of these names, written in the form of another item: never a solid in a void, nor a void in a solid
+  const now = phaseNames(el), hollow = (name) => name === "void";
   for (const row of el.querySelectorAll(".mat")) {
-    const material = run.materials[row.dataset.phase], hollow = row.querySelector("[data-void]").checked;
-    if (material !== undefined && (own || hollow === (material === "void"))) showMaterial(row, material);
+    const k = row.dataset.phase, material = materials[k];
+    if (material === undefined) continue;
+    if (hollow(names[k]) === hollow(now[k]) || hollow(material) === hollow(now[k])) showMaterial(row, material);
   }
 }
 function fillToolItems(tab) {  // the items each field takes: their kinds, with the traits it needs

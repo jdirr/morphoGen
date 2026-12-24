@@ -218,9 +218,9 @@ def test_items_with_the_traits_the_tools_need(tmp_path):
 
 
 def test_runs_of_tools_kept_in_the_workspace(tmp_path):
-    """Each run of a tool joins the workspace as a result, titled by the items it took,
-    with the parameters of its form and its result to show them again; a saved workspace
-    opens with them, their links and the items they took renamed."""
+    """Each run of a tool joins the workspace as a result, titled by the items it took, with the
+    parameters of its form, the names of the phases of these items and its result to show them
+    again; a saved workspace opens with them, their links and the items they took renamed."""
     session, key = _workspace(tmp_path / "first")
     params = {"source": key, "resolution": "40", "measures": ["phase_fractions"]}
     measured = _run(session, "measures", params)
@@ -229,6 +229,7 @@ def test_runs_of_tools_kept_in_the_workspace(tmp_path):
     kept = api.tool_result(run["key"], session)
     assert kept["tool"] == "measures" and kept["params"] == params
     assert kept["result"]["values"] == measured["values"]
+    assert kept["phases_of"] == {"source": session.item(key)["phases"]}
     with pytest.raises(ValueError, match="no result"):
         api.tool_result(key, session)
     saved = api.save_workspace({"directory": str(tmp_path / "saved")}, session)
@@ -237,6 +238,7 @@ def test_runs_of_tools_kept_in_the_workspace(tmp_path):
     reopened = api.tool_result(again["key"], second)
     assert reopened["params"]["source"] == morph["key"] != key
     assert reopened["result"]["values"] == measured["values"]
+    assert reopened["phases_of"] == kept["phases_of"] and kept["phases_of"]["source"]
     urls = [f["url"] for f in reopened["result"]["files"]]
     assert urls and all(u.startswith(f"/files/{again['key']}/") for u in urls)
 
