@@ -5301,6 +5301,7 @@ morphogen.lattices: Decomposition
 morphogen.lattices: DecompositionResult
 morphogen.lattices: Expression
 morphogen.lattices: Gradient
+morphogen.lattices: GroundStructure
 morphogen.lattices: Homogenized
 morphogen.lattices: Joints
 morphogen.lattices: LatticeBeam
@@ -5314,6 +5315,7 @@ morphogen.lattices: RadiusOptimization
 morphogen.lattices: Roughness
 morphogen.lattices: SchurSurrogate
 morphogen.lattices: StrutFrame
+morphogen.lattices: TrussLayout
 morphogen.lattices: UnitCell
 morphogen.lattices: analyze
 morphogen.lattices: as_built
@@ -5322,6 +5324,7 @@ morphogen.lattices: as_built_stiffness
 morphogen.lattices: axial_diameter
 morphogen.lattices: beam_versus_solid
 morphogen.lattices: bending_diameters
+morphogen.lattices: cell_layout
 morphogen.lattices: column_conditions
 morphogen.lattices: coordinates
 morphogen.lattices: cylindrical
@@ -5333,8 +5336,11 @@ morphogen.lattices: fixed
 morphogen.lattices: force
 morphogen.lattices: fractal_column
 morphogen.lattices: gravity
+morphogen.lattices: ground_structure
+morphogen.lattices: ground_structure_of
 morphogen.lattices: joint_lengths
 morphogen.lattices: lattice_structure
+morphogen.lattices: least_density
 morphogen.lattices: linear_buckling
 morphogen.lattices: moment
 morphogen.lattices: nested_lattice
@@ -5353,6 +5359,7 @@ morphogen.lattices: strut_image
 morphogen.lattices: strut_measures
 morphogen.lattices: surface
 morphogen.lattices: train_surrogate
+morphogen.lattices: truss_layout
 morphogen.lattices: with_plates
 morphogen.lattices.analysis.BeamModel(nodes, struts, radii, *, vectors=None, young=1.0, poisson=0.3, density=1.0, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, structure=None, groups=None)
 morphogen.lattices.analysis.BeamModel.elements(self, radii=None)
@@ -5572,6 +5579,47 @@ morphogen.lattices.joints.end_directions(vectors)
 morphogen.lattices.joints.end_pairs(struts, groups=None)
 morphogen.lattices.joints.joint_lengths(nodes, struts, radii, *, kind='penalized', rule='angle', factor=1.5, fraction=0.9, groups=None, vectors=None)
 morphogen.lattices.joints.length_derivatives(joints, lengths)
+morphogen.lattices.layout.ADDING
+morphogen.lattices.layout.CHUNK
+morphogen.lattices.layout.COLLINEAR
+morphogen.lattices.layout.GroundStructure(nodes, bars, shifts=None, periods=None, spacing=None)
+morphogen.lattices.layout.GroundStructure.dimension
+morphogen.lattices.layout.GroundStructure.directions(self)
+morphogen.lattices.layout.GroundStructure.lengths(self)
+morphogen.lattices.layout.GroundStructure.n_bars
+morphogen.lattices.layout.GroundStructure.n_nodes
+morphogen.lattices.layout.GroundStructure.neighbours(self, factor=1.0)
+morphogen.lattices.layout.GroundStructure.periodic
+morphogen.lattices.layout.GroundStructure.positions(self)
+morphogen.lattices.layout.GroundStructure.subset(self, keep)
+morphogen.lattices.layout.GroundStructure.summary(self)
+morphogen.lattices.layout.GroundStructure.vectors(self)
+morphogen.lattices.layout.GroundStructure.volume
+morphogen.lattices.layout.ITERATIONS
+morphogen.lattices.layout.METHODS
+morphogen.lattices.layout.THRESHOLD
+morphogen.lattices.layout.TOLERANCE
+morphogen.lattices.layout.TrussLayout(ground, areas, forces, volume, tension, compression, displacements, strains, loads, stresses, fixed, active, history, converged, elapsed=0.0)
+morphogen.lattices.layout.TrussLayout.bound(self)
+morphogen.lattices.layout.TrussLayout.density
+morphogen.lattices.layout.TrussLayout.dual(self)
+morphogen.lattices.layout.TrussLayout.framework(self, threshold=0.001)
+morphogen.lattices.layout.TrussLayout.members(self, threshold=0.001)
+morphogen.lattices.layout.TrussLayout.n_cases
+morphogen.lattices.layout.TrussLayout.periodic
+morphogen.lattices.layout.TrussLayout.plot(self, ax=None, *, threshold=0.001, case=0, width=4.0)
+morphogen.lattices.layout.TrussLayout.radii(self, threshold=0.001)
+morphogen.lattices.layout.TrussLayout.structure(self, threshold=0.001, *, material=0, materials=())
+morphogen.lattices.layout.TrussLayout.summary(self)
+morphogen.lattices.layout.TrussLayout.violation(self)
+morphogen.lattices.layout.TrussLayout.virtual_strains(self, bars=None)
+morphogen.lattices.layout.VOIGT
+morphogen.lattices.layout.cell_layout(ground, stresses, *, tension=1.0, compression=None, adding=True, start=None, tolerance=1e-06, fraction=0.05, iterations=500, method='highs-ipm')
+morphogen.lattices.layout.ground_structure(size, divisions, *, origin=None, level=None, periodic=False)
+morphogen.lattices.layout.ground_structure_of(nodes, *, radius=None, periods=None, tolerance=1e-09)
+morphogen.lattices.layout.least_density(stress, tension=1.0, compression=None)
+morphogen.lattices.layout.truss_layout(ground, supports, loads, *, tension=1.0, compression=None, adding=True, start=None, tolerance=1e-06, fraction=0.05, iterations=500, method='highs-ipm')
+morphogen.lattices.layout.virtual_strains(ground, displacements, strains=None, bars=None)
 morphogen.lattices.optimization.Evaluation(x, objective, gradient, density, density_gradient, cell_radii, result=None)
 morphogen.lattices.optimization.METHODS
 morphogen.lattices.optimization.OBJECTIVES
