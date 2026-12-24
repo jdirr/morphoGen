@@ -207,8 +207,8 @@ def test_unloaded_to_no_stress(kinematics):
 @pytest.mark.parametrize("kinematics", ["small", "finite"])
 def test_evaluations_of_a_path_that_ends(kinematics, monkeypatch):
     """A creep held beyond its rupture, a metal drawn beyond its yield: the corrections of a step
-    that fail are left after a few halvings, but for the first one, and the whole path takes some
-    hundreds of evaluations of the law."""
+    that fail are left after a few halvings, and the whole path takes some hundreds of evaluations
+    of the law."""
     calls, update = [], nl._update
     monkeypatch.setattr(nl, "_update", lambda *a, **k: calls.append(1) or update(*a, **k))
     creep = Material(young=150e3, poisson=NU,
@@ -223,6 +223,66 @@ def test_evaluations_of_a_path_that_ends(kinematics, monkeypatch):
         with pytest.raises(RuntimeError, match=r"no convergence at time 0\.6"):
             simulate_point(material, path, kinematics=kinematics)
         assert len(calls) < 800
+
+
+def test_a_porous_point_by_any_increments():
+    """A porous metal (Rousselier) drawn along its three axes under a shear stress, in finite
+    strains: its shear strain is the same, to the order of the increments, for any number of them.
+    (Its first plastic correction, that of a nearly singular tangent, was halved down to any
+    residual a little smaller, by thirty halvings: the shear strain went to -8, -16 or -70.)"""
+    for (yielded, porosity, hardening, sigma1), strain, shear, exact in (
+        ((250.0, 0.01, 500.0, 200.0), (0.05, 0.025, 0.025), 75.0, 0.1508),
+        ((250.0, 0.05, 100.0, 200.0), (0.01, 0.01, 0.01), 125.0, 0.1293),
+        ((100.0, 0.005, 100.0, 300.0), (0.02, 0.0, 0.02), 50.0, 0.3414),
+    ):
+        law = {"criterion": "rousselier", "yield": yielded, "porosity": porosity, "D": 2.0,
+               "hardening": hardening, "sigma1": sigma1}  # fmt: skip
+        material = Material(young=E, poisson=NU, porous_plasticity=law)
+        path = {"times": [0, 1], "strain": dict(zip(("11", "22", "33"), strain, strict=True)),
+                "stress": {"12": shear}}  # fmt: skip
+        for n in (1, 4, 10, 50):
+            res = simulate_point(material, {**path, "increments": n}, kinematics="finite")
+            assert res.stress[-1, 5] == pytest.approx(shear)
+            assert 0.99 * exact < res.strain[-1, 5] < (1 + min(0.7, 2.5 / n)) * exact
+
+
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_a_soft_metal_cooled_as_it_is_unloaded(kinematics):
+    """Thermal strains of six hundred times the strain at the yield: where the temperature and the
+    stress turn back together, in finite strains, the pressures out of balance make the shears of
+    the plastic tangent far too long. The end is the elastic unloading, by any increments."""
+    metal = Plasticity(yield_stress=0.3, isotropic=[(0.3, 70.0)])
+    material = Material(young=7e4, poisson=0.337, expansion=2.4e-5, plasticity=metal)
+    left = {"small": [0.02511, -0.00837, -0.01674], "finite": [0.0302, -0.0100, -0.0195]}
+    for n in (1, 2, 3, 6, 10, 30):
+        path = {"times": [0, 1, 2], "temperature": [0, 100, 0], "increments": n,
+                "stress": {"11": [0, 0.48, 0.24], "33": [0, -0.12, -0.06]}}  # fmt: skip
+        res = simulate_point(material, path, kinematics=kinematics)
+        assert res.strain[-1, :3] == pytest.approx(left[kinematics], abs=1e-4)
+        top = np.array([np.interp(1, res.times, res.strain[:, c]) for c in range(3)])
+        assert top - res.strain[-1, :3] == pytest.approx(0.0024 * np.ones(3), rel=0.05)
+        assert res.plastic[-1] == pytest.approx(np.interp(1, res.times, res.plastic))
+
+
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_a_brittle_point_that_opens_at_once(kinematics):
+    """A brittle point whose cracks close, pushed and sheared, free along its other axes: a crack
+    opens at once there, by some tens of times the strain of the point, and no step is short enough
+    to have an equilibrium nearby. The point goes on, to the same end by any number of increments,
+    and not to the strains of 1e6 where the nominal stresses of a broken point vanish."""
+    linear = {"threshold": 4e-4, "ultimate": 1.3e-2, "split": "spectral", "softening": "linear"}
+    smooth = {**linear, "ultimate": 9.1e-3, "softening": "exponential"}
+    for law, along, shear, opening in (
+        (linear, -0.002, 0.008, {"small": 0.26495, "finite": 0.30051}),
+        (smooth, -0.00215, 0.00996, {"small": 0.31488, "finite": 0.36487}),
+    ):
+        material = Material(young=E, poisson=NU, damage=law)
+        for n in (1, 5, 50):
+            path = {"times": [0, 1], "increments": n, "strain": {"22": along, "12": shear}}
+            res = simulate_point(material, path, kinematics=kinematics)
+            assert res.strain[-1, 0] == pytest.approx(opening[kinematics], rel=1e-3)
+            assert np.abs(res.stress[-1, [0, 2, 3, 4]]).max() < 1e-6 * np.abs(res.stress).max()
+            assert np.diff(res.strain[:, 0]).max() > 0.1 and np.abs(res.strain).max() < 0.5
 
 
 def test_consistent_tangent():

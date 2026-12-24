@@ -1270,14 +1270,16 @@ class _Steps:
 
 #: Halvings of the Newton corrections in the line search
 _MAX_HALVINGS = 6
-#: Those of the first correction of a step of a material point, which is that of the plastic
-#: tangent where the loading turns back: too long by the ratio of the elastic modulus to the
-#: hardening. The next ones have :data:`_MAX_HALVINGS`: a correction that fails goes through
-#: them all, and those that fail take most of the time of a path that ends
-_POINT_HALVINGS = 30
+#: Largest increment of the strains of a material point that is let flow to its equilibrium,
+#: as a multiple of the largest strain of its path: a brittle point that opens at once takes
+#: some tens of times the strain it had, and one that flows farther has no equilibrium
+_LARGEST_JUMP = 100.0
+#: Largest strain of a material point in finite strains: a broken point drawn without end has no
+#: nominal stress left, on the section that it had, and would meet any stress of zero there
+_LARGEST_STRETCH = 1e3
 
 
-def _line_search(evaluate, x, unknown, dx, merit0: float, merit, halvings: int = _MAX_HALVINGS):
+def _line_search(evaluate, x, unknown, dx, merit0: float, merit):
     """Backtracking line search along the Newton correction ``dx`` of the components
     ``unknown`` of ``x``: the first of the steps 1, 1/2, ... that decreases the merit
     (Armijo), or the shortest one if it decreases it at all. Returns the new point and its
@@ -1292,13 +1294,13 @@ def _line_search(evaluate, x, unknown, dx, merit0: float, merit, halvings: int =
     iteration, which the short steps that decrease the residual would let change its set
     only little by little); the bound keeps the iteration from cycling."""
     t = 1.0
-    for k in range(halvings + 1):
+    for k in range(_MAX_HALVINGS + 1):
         x_t = x.copy()
         x_t[unknown] += t * dx
         out = evaluate(x_t)
         if out is not None:
             m = merit(out)
-            if m <= (1.0 - 1e-4 * t) * merit0 or (k == halvings and m < merit0):
+            if m <= (1.0 - 1e-4 * t) * merit0 or (k == _MAX_HALVINGS and m < merit0):
                 return x_t, out
         t *= 0.5
     return x, None
@@ -1449,9 +1451,11 @@ def simulate_point(
     (``"auto"``) the exact tangents of the laws that are not symmetric (those of the learned
     laws and of the MFront behaviours too) and the symmetrized ones of the others (which
     only lose their round-off); ``"symmetric"`` symmetrizes them all, ``"full"`` keeps them
-    all exact. A stress that no strain gives (beyond the yield of a perfectly plastic
-    material, or the saturation of its hardening) ends the path with a
-    :class:`RuntimeError`, which says when."""
+    all exact. A step that ``max_cuts`` divisions do not solve is followed as the flow of a
+    viscous point, down to its equilibrium (a brittle point that opens at once). A stress
+    that no strain gives (beyond the yield of a perfectly plastic material, or the
+    saturation of its hardening) ends the path with a :class:`RuntimeError`, which says
+    when."""
     if tangent not in TANGENTS:
         raise ValueError(f"tangent: one of {TANGENTS}, got {tangent!r}")
     path = LoadingPath.from_spec(path)
@@ -1474,6 +1478,7 @@ def simulate_point(
     unknown = np.flatnonzero(~path.strain_controlled)
     controls = path.strain_controlled
     largest = float(np.abs(np.asarray(path.values)[:, unknown]).max(initial=0.0))
+    elastic = table.matrices[table.mat[0]]
     strain, reached = np.zeros(6), 0.0
     rec = {"t": [path.times[0]], "e": [strain.copy()], "s": [np.zeros(6)], "T": [0.0], "p": [0.0]}
     rec.update({"cauchy": [np.zeros(6)], "full": [np.zeros(nc)]})
@@ -1501,6 +1506,7 @@ def simulate_point(
     iterations = []
     steps = _Steps(path, max_cuts)
     history = None  # (segment, dt, increment of the unknowns) of the last converged step
+    flows = 0  # attempts of a step by the flow of a viscous point, after its divisions
 
     def evaluate(e, dt, temp, values, guess, ratio):
         """Macroscopic stress, tangent and residual of a trial strain (None on failure)."""
@@ -1526,8 +1532,8 @@ def simulate_point(
         if same:  # extrapolation of the unknown components
             e[unknown] += dt / history[1] * history[2]
         res = evaluate(e, dt, temp, values, 2 if same else 0, dt / history[1] if same else 1.0)
-        ok, its = False, 0
-        for its in range(max_newton):
+        ok, its, viscosity = False, 0, 1.0
+        for its in range(max_newton):  # noqa: B007 (the count of the iterations)
             if res is None:
                 break
             s6, k6, r = res
@@ -1544,22 +1550,47 @@ def simulate_point(
             if floor > 1e3 * known:  # drawn without end: its stresses are lost in the round-off
                 break
             if np.all(np.abs(r) <= max(tol * scale, min(floor, known)) + 1e-300):
-                ok = True
+                ok = not finite or bool(np.abs(e).max() < _LARGEST_STRETCH)
                 break
+            k = k6 + viscosity * elastic if flows else k6
             try:
-                de = -np.linalg.solve(k6[np.ix_(unknown, unknown)], r)
+                de = -np.linalg.solve(k[np.ix_(unknown, unknown)], r)
             except np.linalg.LinAlgError:  # (a singular tangent: no solution from there)
                 break
             trial = partial(evaluate, dt=dt, temp=temp, values=values, guess=1, ratio=1.0)
-            e, res = _line_search(trial, e, unknown, de, float(r @ r), _point_merit,
-                                  _MAX_HALVINGS if its else _POINT_HALVINGS)  # fmt: skip
+            if not flows:
+                e, res = _line_search(trial, e, unknown, de, float(r @ r), _point_merit)
+                continue
+            # the strains that the stresses out of balance make flow at the viscosity of the
+            # elastic stiffness, by implicit steps each twice as long as the one before (a
+            # pseudo-transient continuation, Kelley & Keyes 1998; longer ones, as the residual
+            # decreases, let the shears of a soft metal go before its pressure is in balance):
+            # the residual may rise on the way to the equilibrium. Where the point softens, a
+            # long step would turn against the stresses
+            de *= -np.sign(r @ de)
+            given = float(np.abs(values[controls]).max(initial=0.0))
+            bound = _LARGEST_JUMP * max(reached, given, largest / float(np.abs(elastic).max()))
+            if np.abs(e[unknown] + de - strain[unknown]).max() > bound:
+                break
+            e, res = _line_search(trial, e, unknown, de, np.inf, _point_merit)
+            viscosity *= 0.5
         if not ok:
-            steps.reject()
             history = None
+            if not flows and steps.level < max_cuts:
+                steps.reject()
+            elif flows < 2:  # from the planned step, then from the middle of its divisions
+                steps.level = flows * max_cuts // 2
+                flows += 1
+            else:
+                steps.level = max_cuts  # (nothing is left to try)
+                steps.reject()
             continue
         iterations.append(its)
         steps.accept(t_new)
-        history = (seg, dt, e[unknown] - strain[unknown])
+        step = e[unknown] - strain[unknown]
+        jump = flows > 0 and np.abs(step).max(initial=0.0) > reached  # (not extrapolated)
+        history = None if jump else (seg, dt, step)
+        flows = 0
         strain, reached = e, max(reached, float(np.abs(e).max()))
         old, new = new, old
         if crystal is not None and crystal.by_grain:  # the lattice that its twins turn

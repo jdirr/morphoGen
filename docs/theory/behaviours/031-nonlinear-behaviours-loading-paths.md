@@ -86,7 +86,12 @@ two converged steps; within a segment of the path, the steps before a step predi
 correction is halved (at most six times) until the merit
 $\|R_w\|^2/f^2 + \|R_E\|^2/s^2$ (the residuals relative to their scales) decreases. Strongly
 nonlinear behaviours (crystal plasticity with large Norton exponents, the onset of
-plastic flow) would otherwise make the full corrections diverge. On a composite of elastic spheres (25 %) in a viscoplastic matrix (71,263
+plastic flow) would otherwise make the full corrections diverge. A material point
+(`simulate_point`) has one more resort, for the brittle point that opens at once, by tens of
+times its strain, and for the soft metal whose temperature turns back with its load, in finite
+strains: the step that its divisions do not solve is followed as the flow of a viscous point,
+$(K + m\,C)\,\delta E = -R_E$ with the elastic stiffness $C$ and $m = 1$ at first, then divided
+by two at each iteration (pseudo-transient continuation, Kelley & Keyes 1998). On a composite of elastic spheres (25 %) in a viscoplastic matrix (71,263
 tetrahedra, 36,254 unknowns), a tension to 2 % in 20 steps then takes 3 or 4 iterations
 per step and 61 s on four cores, four times less than exact Newton iterations with
 multigrid (251 s), for the same curve.
