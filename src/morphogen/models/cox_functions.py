@@ -40,9 +40,9 @@ from morphogen.models.random_functions import (
     DilutionFunction,
     RandomFunction,
     _level_of,
+    _mean_covariogram,
     _PrimaryModel,
     _quadrature,
-    cross_covariogram,
     measure,
 )
 from morphogen.seeding import SeedLike, make_rng
@@ -376,7 +376,7 @@ class HierarchicalFunction(_PrimaryModel):
         r2 = self._section(np.asarray(float(z2)), R, H)
         m1 = float(np.sum(w * measure("points", r1)))
         m2 = float(np.sum(w * measure("points", r2)))
-        joint = m1 + m2 - np.sum(w * cross_covariogram("points", h[..., None], r1, r2), axis=-1)
+        joint = m1 + m2 - _mean_covariogram("points", h, r1, r2, w)
         r = self.same_class_probability(h)
         return r * self.laplace(joint) + (1.0 - r) * self.laplace(m1) * self.laplace(m2)
 

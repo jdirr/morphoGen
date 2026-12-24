@@ -265,6 +265,19 @@ def cross_covariogram(germs: str, h, r1, r2) -> np.ndarray:
     return np.sum(w * np.maximum(overlap, 0.0) * ((r1 > 0) & (r2 > 0)), axis=0)
 
 
+def _mean_covariogram(germs: str, h, r1, r2, w) -> np.ndarray:
+    """``E[J(h; r_1, r_2)]`` at the distances ``h``: the sum of :func:`cross_covariogram` over
+    the nodes of a law (sections ``r1`` and ``r2``, weights ``w``), a part of them at a time:
+    each one counts 48 directions on lines and planes."""
+    h = np.asarray(h, dtype=float)
+    there = np.flatnonzero((r1 > 0.0) & (r2 > 0.0))
+    out, size = np.zeros(h.shape), max(1, 20_000 // max(h.size, 1))
+    for k in range(0, len(there), size):
+        n = there[k : k + size]
+        out = out + np.sum(w[n] * cross_covariogram(germs, h[..., None], r1[n], r2[n]), axis=-1)
+    return out
+
+
 @lru_cache(maxsize=64)
 def _unit_transitive(germs: str, primary: str, exponent: float) -> tuple[np.ndarray, np.ndarray]:
     """The transitive covariogram ``g(s) = ∫ f(|y|) f(|y + s e|) dy`` of the unit profile in the
@@ -845,29 +858,23 @@ class BooleanFunction(_PrimaryModel):
         """``P(S(x) <= z_1, S(x + h) <= z_2)`` of the supremum (9.7, 9.10): ``exp(-θ E[m(r_1) +
         m(r_2) - J(h; r_1, r_2)])``."""
         R, H, w = self._nodes()
-        h = np.asarray(h, dtype=float)
-        r1 = self._section(np.full(h.shape, float(z1)), R, H)
-        r2 = self._section(np.full(h.shape, float(z2)), R, H)
-        union = (
-            measure(self.germs, r1)
-            + measure(self.germs, r2)
-            - cross_covariogram(self.germs, h[..., None], r1, r2)
-        )
-        out = np.exp(-self.theta * np.sum(w * union, axis=-1))
+        r1 = self._section(np.asarray(float(z1)), R, H)
+        r2 = self._section(np.asarray(float(z2)), R, H)
+        both = np.sum(w * (measure(self.germs, r1) + measure(self.germs, r2)))
+        out = np.exp(-self.theta * (both - _mean_covariogram(self.germs, h, r1, r2, w)))
         return out * (float(z1) >= 0) * (float(z2) >= 0)
 
     def excursion_covariance(self, h, threshold: float | None = None) -> np.ndarray:
         """``P(Z(x) > t, Z(x + h) > t)`` of a threshold (the first by default)."""
         t = float(self.field_thresholds()[0] if threshold is None else threshold)
-        h = np.asarray(h, dtype=float)
         if self.operation == "sup":
             f = float(self.distribution(t))
             return 1.0 - 2.0 * f + self.bivariate(h, t, t)
         # Z = -S > t  <=>  S < -t: the complement of the sections {S >= -t} of the supremum
         R, H, w = self._nodes()
-        r = self._section(np.full(h.shape, -t), R, H, strict=False)
-        union = 2.0 * measure(self.germs, r) - cross_covariogram(self.germs, h[..., None], r, r)
-        return np.exp(-self.theta * np.sum(w * union, axis=-1))
+        r = self._section(np.asarray(-t), R, H, strict=False)
+        both = 2.0 * np.sum(w * measure(self.germs, r))
+        return np.exp(-self.theta * (both - _mean_covariogram(self.germs, h, r, r, w)))
 
     def supremum_on_ball(self, rho: float, z: float) -> float:
         """``P(S_∨(B_ρ) <= z)`` (9.8): the supremum over a ball of radius ``ρ`` (a disc in the
@@ -956,24 +963,20 @@ class DeadLeavesFunction(_PrimaryModel):
             raise NotImplementedError("dead_leaves_function: the bivariate law of a complete "
                                       "coverage")  # fmt: skip
         R, H, w = self._nodes()
-        h = np.asarray(h, dtype=float)[..., None]
         r1 = self._section(np.asarray(float(z1)), R, H)
         r2 = self._section(np.asarray(float(z2)), R, H)
         g = self.germs
         t1, t2 = float(self.exceedance(z1)), float(self.exceedance(z2))
         k0 = np.sum(w * measure(g, R))
-        num = (np.sum(w * cross_covariogram(g, h, r1, r2), axis=-1)
-               - np.sum(w * cross_covariogram(g, h, r1, R), axis=-1) * t2
-               - np.sum(w * cross_covariogram(g, h, R, r2), axis=-1) * t1
-               + 2.0 * k0 * t1 * t2)  # fmt: skip
-        return num / (2.0 * k0 - np.sum(w * cross_covariogram(g, h, R, R), axis=-1))
+        num = (_mean_covariogram(g, h, r1, r2, w) - _mean_covariogram(g, h, r1, R, w) * t2
+               - _mean_covariogram(g, h, R, r2, w) * t1 + 2.0 * k0 * t1 * t2)  # fmt: skip
+        return num / (2.0 * k0 - _mean_covariogram(g, h, R, R, w))
 
     def same_function_probability(self, h) -> np.ndarray:
         """``r / (2 - r)``, ``r = E[J(h; R, R)] / E[m(R)]``: ``x`` and ``x + h`` see the same
         function (complete coverage)."""
         R, _, w = self._nodes()
-        h = np.asarray(h, dtype=float)[..., None]
-        k = np.sum(w * cross_covariogram(self.germs, h, R, R), axis=-1)
+        k = _mean_covariogram(self.germs, h, R, R, w)
         k0 = np.sum(w * measure(self.germs, R))
         return k / (2.0 * k0 - k)
 
@@ -1228,15 +1231,14 @@ class AlternateFunction(_PrimaryModel):
         p = self.deposit_fraction
         R, H, w = self._nodes()
         Ra, Ha, wa = self._nodes(self._pits())
-        h = np.asarray(h, dtype=float)[..., None]
         g = self.germs
         a = [self._section(np.asarray(float(z)), R, H) for z in (z1, z2)]
         b = [self._section(np.asarray(self.top_level - float(z)), Ra, Ha, strict=False)
              for z in (z1, z2)]  # fmt: skip
         k1 = [p * np.sum(w * measure(g, r)) for r in a]
         k2 = [(1.0 - p) * np.sum(wa * measure(g, r)) for r in b]
-        k1h = p * np.sum(w * cross_covariogram(g, h, a[0], a[1]), axis=-1)
-        k2h = (1.0 - p) * np.sum(wa * cross_covariogram(g, h, b[0], b[1]), axis=-1)
+        k1h = p * _mean_covariogram(g, h, a[0], a[1], w)
+        k2h = (1.0 - p) * _mean_covariogram(g, h, b[0], b[1], wa)
         alpha = [k1[i] + k2[i] for i in range(2)]
         beta = k1[0] + k1[1] - k1h + k2[0] + k2[1] - k2h
         t = [k1[i] / alpha[i] if alpha[i] > 0 else 0.0 for i in range(2)]
@@ -1401,7 +1403,7 @@ class DilutionFunction(_PrimaryModel):
         R)]``, ``U``, ``V`` of mean ``c - a``."""
         R, _, w = self._nodes()
         h = np.asarray(h, dtype=float)
-        a = self.theta * np.sum(w * cross_covariogram(self.germs, h[..., None], R, R), axis=-1)
+        a = self.theta * _mean_covariogram(self.germs, h, R, R, w)
         b = self.mean_coverage - a
         out = np.zeros(h.shape)
         for k in range(int(m) + 1):
@@ -1430,7 +1432,7 @@ class DilutionFunction(_PrimaryModel):
                 np.sum((pts - h2) ** 2, axis=1) <= r * r
             )
             triple += wr * float(np.mean(inside)) * 4.0 / 3.0 * math.pi * r**3
-        pair = [float(np.sum(w * cross_covariogram("points", np.linalg.norm(x), R, R)))
+        pair = [float(_mean_covariogram("points", np.linalg.norm(x), R, R, w))
                 for x in (h1, h2 - h1, h2)]  # fmt: skip
         return self.theta * triple, *(self.theta * x for x in pair)
 

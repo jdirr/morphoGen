@@ -91,11 +91,11 @@ from morphogen.models.random_functions import (
     BooleanFunction,
     DeadLeavesFunction,
     DilutionFunction,
+    _mean_covariogram,
     _quadrature,
     _settle,
     _unit_integral,
     _unit_transitive,
-    cross_covariogram,
     measure,
     profile_values,
     section_fraction,
@@ -706,10 +706,11 @@ class MultivariateFunction(Model):
             return self._cross(i, j, h, z1, z2)
         return self._bivariate_common(i, j, h, z1, z2)
 
-    def _pair_nodes(self, i: int, j: int, n: int = 16):
+    def _pair_nodes(self, i: int, j: int):
         """Nodes ``(R_i, H_i, R_j, H_j)`` and weights of the primary functions of the
         components ``i`` and ``j`` of a germ: one radius (common support) or two independent
         ones (own supports)."""
+        n = 16 if self.supports == "common" else 12  # (three laws, or four)
         r, wr = _quadrature(self.radius, n)
         hi, wi = _quadrature(self.heights[i], n)
         hj, wj = _quadrature(self.heights[j], n)
@@ -725,7 +726,6 @@ class MultivariateFunction(Model):
         """The cross bivariate laws of two components on germs of own supports, or of an
         alternate function: (9.44) with the cross covariogram of the sections, (11.132) and
         (13.30)."""
-        h = np.asarray(h, dtype=float)[..., None]
         g = self.germs
         Ri, Hi, Rj, Hj, w = self._pair_nodes(i, j)
         ci, cj = self.component(i), self.component(j)
@@ -733,7 +733,7 @@ class MultivariateFunction(Model):
         aj = cj._section(np.asarray(float(z2)), Rj, Hj)
 
         def mean_cross(r1, r2):
-            return np.sum(w * cross_covariogram(g, h, r1, r2), axis=-1)
+            return _mean_covariogram(g, h, r1, r2, w)
 
         if self.combination == "sup":
             fi = float(ci.distribution(z1))
@@ -758,7 +758,6 @@ class MultivariateFunction(Model):
         return (k1h + (k1[0] - k1h) * t[1] + (k1[1] - k1h) * t[0]) / beta
 
     def _bivariate_common(self, i: int, j: int, h, z1: float, z2: float) -> np.ndarray:
-        h = np.asarray(h, dtype=float)
         r, wr = _quadrature(self.radius, 48)
         hi, wi = _quadrature(self.heights[i], 24)
         hj, wj = _quadrature(self.heights[j], 24)
@@ -777,7 +776,7 @@ class MultivariateFunction(Model):
             r2 = R * np.tile(np.tile(s2, len(hi)), len(r))
             w = np.outer(wr, np.outer(wi, wj).ravel()).ravel()
         g = self.germs
-        joint = np.sum(w * cross_covariogram(g, h[..., None], r1, r2), axis=-1)
+        joint = _mean_covariogram(g, h, r1, r2, w)
         if self.combination == "sup":
             fi = float(self.component(i).distribution(z1))
             fj = float(self.component(j).distribution(z2))
@@ -789,10 +788,9 @@ class MultivariateFunction(Model):
         m = self.n_components
         t1 = 1.0 - self.joint_distribution([z1 if k == i else None for k in range(m)])
         t2 = 1.0 - self.joint_distribution([z2 if k == j else None for k in range(m)])
-        Rw = r
-        a = np.sum(w * cross_covariogram(g, h[..., None], r1, R), axis=-1)
-        b = np.sum(w * cross_covariogram(g, h[..., None], R, r2), axis=-1)
-        kk = np.sum(wr * cross_covariogram(g, h[..., None], Rw, Rw), axis=-1)
+        a = _mean_covariogram(g, h, r1, R, w)
+        b = _mean_covariogram(g, h, R, r2, w)
+        kk = _mean_covariogram(g, h, r, r, wr)
         num = joint - a * t2 - b * t1 + 2.0 * k0 * t1 * t2
         return num / (2.0 * k0 - kk)
 
