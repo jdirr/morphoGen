@@ -4,7 +4,7 @@ The metadata of the software are in `CITATION.cff`, at the root of the repositor
 GitHub shows as "Cite this repository" and from which Zenodo writes the record of each
 release. Each public release has its DOI on Zenodo, and the DOI of all the versions,
 [10.5281/zenodo.24340315](https://doi.org/10.5281/zenodo.24340315), leads to the latest
-(10.5281/zenodo.25199666 for 1.4.0):
+(10.5281/zenodo.25597627 for 1.5.0):
 
 ```bibtex
 @software{morphogen,
