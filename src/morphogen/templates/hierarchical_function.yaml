@@ -1,12 +1,12 @@
 # Hierarchical Boolean random function (Jeulin 2021, exercise 9.15.2): the classes of a
 # Poisson-Voronoi tessellation, each holding Boolean cones of its own random intensity
-# (uniform up to 600 per unit volume), restricted to the class; its upper level the
+# (uniform up to 2400 per unit volume), restricted to the class; its upper level the
 # phase 1. Its law and bivariate law are exact.
 model:
   type: hierarchical_function
   radius: {type: uniform, low: 0.03, high: 0.07}
   cell_intensity: 40.0
-  intensity: {type: uniform, low: 0.0, high: 600.0}
+  intensity: {type: uniform, low: 0.0, high: 2400.0}
   volume_fraction: 0.3
 domain:
   size: 1.0

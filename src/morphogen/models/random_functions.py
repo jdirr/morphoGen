@@ -53,6 +53,7 @@ segments, averaged over the isotropic directions of the varieties):
 
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass
 from functools import lru_cache
@@ -80,6 +81,8 @@ from morphogen.models.base import Microstructure, Model, param, register, regist
 from morphogen.orientations import orthonormal_basis
 from morphogen.seeding import SeedLike, make_rng
 
+log = logging.getLogger("morphogen")
+
 #: Combinations of the primary functions, by their kernel modes.
 COMBINATIONS = {"sup": SUP, "first": FIRST, "alternate": ALTERNATE, "sum": SUM}
 #: Gauss-Legendre nodes on [0, 1] (directions, profiles).
@@ -96,6 +99,42 @@ def _quadrature(law: Distribution, n: int) -> tuple[np.ndarray, np.ndarray]:
     x, w = law.quadrature(n)
     x, w = np.asarray(x, dtype=float), np.asarray(w, dtype=float)
     return x, w / np.sum(w)
+
+
+@lru_cache(maxsize=256)
+def _say_once(message: str) -> None:
+    log.warning(message)
+
+
+def _level_of(distribution, q: float, lo: float, hi: float) -> float:
+    """The level ``t`` of a law within ``[lo, hi]`` with ``P(Z <= t) = q``. ``hi`` may be far above
+    nearly all the values, as the largest height of a law with a long tail: the level is found to
+    its own precision. Where an atom of the law holds ``q``, the level is above the atom (with a
+    warning), or below it if ``q`` is what lies there to 1e-4: as far from it as the law lets, up
+    to 1e-7 of the range, since the images of the values are in single precision."""
+    span = hi - lo
+    a, b = lo - 1e-9 * span, hi + 1e-9 * span
+    g = lambda z: float(distribution(z)) - q  # noqa: E731
+    if g(a) >= 0.0:
+        return a
+    if g(b) <= 0.0:
+        return b
+    small, digits = 1e-20 * span, 1e-15
+    t = brentq(g, a, b, xtol=small, rtol=digits, maxiter=1000)
+    eps = 4.0 * (small + digits * abs(t))
+    below, above = g(t - eps), g(t + eps)
+    if above - below <= 1e-9:
+        return float(t)
+    side = -1.0 if -below <= min(1e-4, above) else 1.0
+    if side > 0.0 and above > 1e-3:
+        value = t if abs(t) > 1e-12 * span else 0.0
+        _say_once(f"random function: a fraction {q:.4g} of the space asked below a threshold, "
+                  f"{q + above:.4g} obtained: the function keeps the value {value:.4g} over "
+                  f"{above - below:.4g} of the space")  # fmt: skip
+    far, there = 1e-7 * span, below if side < 0.0 else above
+    while far > eps and abs(g(t + side * far) - there) > 1e-9:
+        far *= 0.1
+    return float(t + side * max(far, eps))
 
 
 def profile_values(primary: str, exponent: float, u) -> np.ndarray:
@@ -640,21 +679,8 @@ class _PrimaryModel(Model):
         return 0.0, self.max_height()
 
     def _quantile(self, q: float) -> float:
-        """A threshold ``t`` leaving ``P(Z <= t) = q``: the solution, or just above an atom of
-        the law that holds ``q``."""
-        lo, hi = self._range()
-        span = hi - lo
-        a, b = lo - 1e-9 * span, hi + 1e-9 * span
-        g = lambda z: float(self.distribution(z)) - q  # noqa: E731
-        if g(a) >= 0.0:
-            return a
-        if g(b) <= 0.0:
-            return b
-        t = brentq(g, a, b, xtol=1e-12 * span)
-        eps = 1e-7 * span
-        if float(self.distribution(t + eps)) - float(self.distribution(t - eps)) > 1e-9:
-            t += eps  # an atom at t: just above it, the same phases, no ties
-        return float(t)
+        """The threshold that leaves the fraction ``q`` below it (:func:`_level_of`)."""
+        return _level_of(self.distribution, q, *self._range())
 
     def field_thresholds(self) -> np.ndarray:
         """The thresholds of the phases: given, or those of the fractions of the phases."""

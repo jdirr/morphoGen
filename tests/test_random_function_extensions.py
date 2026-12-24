@@ -8,7 +8,7 @@ import pytest
 from scipy import stats
 
 import morphogen as mg
-from morphogen.models import model_from_config
+from morphogen.models import model_from_config, random_functions
 
 U = {"type": "uniform", "low": 0.6, "high": 1.4}
 
@@ -174,3 +174,69 @@ def test_restricted_random_functions():
     with pytest.raises(ValueError):  # above the fraction of the balls, 1 - exp(-1.5)
         model_from_config({"type": "restricted_function", "radius": 1.0, "coverage": 1.5,
                            "volume_fraction": 0.9})  # fmt: skip
+
+
+#: Functions that keep one value over a part of the space (cylinders of one height and the space
+#: between them, heights of three values), with the thresholds asked beside it
+KEPT = {
+    "all the cylinders": (
+        {"type": "boolean_function", "primary": "cylinder", "height": 1.0 / 3.0,
+         "coverage": 0.7, "volume_fraction": 0.5034}, [np.exp(-0.7), 1.0 - np.exp(-0.7)]),
+    "high cylinders": (
+        {"type": "boolean_function", "primary": "cylinder", "height": 1000.0 + 1.0 / 3.0,
+         "coverage": 0.7, "volume_fraction": 0.5034}, [np.exp(-0.7), 1.0 - np.exp(-0.7)]),
+    "three heights": (
+        {"type": "dead_leaves_function", "primary": "cylinder", "phase_fractions": [0.2, 0.3, 0.5],
+         "height": {"type": "discrete", "values": [0.1, 0.3, 0.7], "weights": [0.2, 0.3, 0.5]}},
+        [0.2, 0.3, 0.5]),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("name", KEPT)
+def test_thresholds_beside_a_value_of_a_part_of_the_space(name, caplog):
+    """The fractions that such values allow are obtained, and the image, the points, the level
+    sets and the field of an image, in single precision, tell the same phases."""
+    settings, fractions = KEPT[name]
+    model = model_from_config({"radius": 0.12, **settings})
+    assert [model.phase_fraction(k) for k in range(len(fractions))] == pytest.approx(fractions)
+    structure = model.generate(mg.Domain(1.0), seed=1)
+    image = structure.voxelize(shape=24).data
+    assert len(np.unique(image)) == len(fractions) and not caplog.text
+    centres = (np.indices(image.shape).reshape(3, -1).T + 0.5) / 24
+    assert np.array_equal(structure.phases_at(centres).reshape(image.shape), image)
+    field = structure.field(shape=24).data
+    assert np.array_equal(np.searchsorted(model.field_thresholds(), field), image)
+    for k in range(len(fractions)):
+        assert np.array_equal(structure.phase_level_set(k, shape=24).data < 0.0, image == k)
+
+
+@pytest.mark.parametrize("primary, asked, obtained, value", [
+    ("cylinder", 0.3, 0.0, "the value 1 over 0.503"),
+    ("power", 0.8, 0.5034, "the value 0 over 0.49"),
+])  # fmt: skip
+def test_a_fraction_that_no_threshold_gives_is_told(primary, asked, obtained, value, caplog):
+    random_functions._say_once.cache_clear()
+    model = model_from_config({"type": "boolean_function", "radius": 0.12, "height": 1.0,
+                               "primary": primary, "coverage": 0.7,
+                               "volume_fraction": asked})  # fmt: skip
+    for _ in range(2):  # (told once)
+        assert model.phase_fraction(1) == pytest.approx(obtained, abs=1e-4)
+    assert caplog.text.count("random function: a fraction") == 1 and value in caplog.text
+
+
+def test_fractions_out_of_the_reach_of_the_functions():
+    """The space that no function covers bounds them: an error that says where they end."""
+    grains = {"type": "sequential_cox_boolean", "radius_1": 0.6, "radius_2": 1.0,
+              "coverage_1": 0.6, "coverage_2": 0.3}  # fmt: skip
+    sequential = {"type": "sequential_cox_function", "grains": grains, "heights": [1.0, 1.0],
+                  "primary": "cylinder"}  # fmt: skip
+    covered = 1.0 - float(model_from_config({**sequential, "thresholds": [0.5]}).distribution(0.5))
+    for asked, message in (
+        (0.9, "larger than the share of space under the grains"),
+        (0.05, f"smaller than the share of the highest level, {covered:.3g}"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            model_from_config({**sequential, "volume_fraction": asked}).field_thresholds()
+    coupled = {"type": "coupled_alternate", "radius": 1.0, "height": 1.0, "coverage": 0.7}
+    with pytest.raises(ValueError, match=r"volume_fraction: between .* give a larger coverage"):
+        model_from_config({**coupled, "volume_fraction": 0.95}).field_thresholds()

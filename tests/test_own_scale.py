@@ -160,6 +160,43 @@ def test_a_steep_place_does_not_hold_the_other_nodes_of_a_surface():
     np.testing.assert_allclose(found, points * [1.0, 1.0, 0.0], atol=1e-12)
 
 
+#: Laws of heights whose largest values are far above most of the others
+LONG_TAILS = [{"type": "lognormal", "mean": 1.0, "std": 5.0},
+              {"type": "lognormal", "mean": 1.0, "std": 30.0},
+              {"type": "weibull", "shape": 0.25, "scale": 1.0}]  # fmt: skip
+
+
+@pytest.mark.parametrize("height", LONG_TAILS, ids=["cv 5", "cv 30", "weibull"])
+@pytest.mark.parametrize("kind", [
+    "boolean_function", "dead_leaves_function", "alternate_function", "cox_function",
+    "hierarchical_function", "sequential_cox_function", "coupled_alternate", "mosaic_function",
+])  # fmt: skip
+def test_the_fraction_above_a_threshold_whatever_the_tail_of_the_heights(kind, height):
+    """The largest height does not set the precision of the threshold."""
+    function = {"radius": 1.0, "height": height}
+    settings = {
+        "cox_function": {
+            "function": {"type": "boolean_function", **function, "coverage": 2.0,
+                         "volume_fraction": 0.2},
+            "aggregates": {"type": "boolean_spheres", "radius": 5.0, "volume_fraction": 0.5}},
+        "sequential_cox_function": {
+            "grains": {"type": "sequential_cox_boolean", "radius_1": 0.6, "radius_2": 1.0,
+                       "coverage_1": 0.6, "coverage_2": 0.3},
+            "heights": [height, height], "volume_fraction": 0.2},
+        "hierarchical_function": {**function, "cell_intensity": 0.01, "intensity": 0.5,
+                                  "volume_fraction": 0.2},
+        "coupled_alternate": {**function, "coverage": 6.0, "volume_fraction": 0.2},
+        "mosaic_function": {"surface_densities": [1.0], "values": [height],
+                            "volume_fraction": 0.2},
+    }.get(kind, {**function, "volume_fraction": 0.2})  # fmt: skip
+    if kind == "boolean_function":
+        settings["coverage"] = 2.0
+    model = model_from_config({"type": kind, **settings})
+    (t,) = model.field_thresholds()
+    above = model.exceedance(t) if hasattr(model, "exceedance") else 1.0 - model.distribution(t)
+    assert float(above) == pytest.approx(0.2, abs=1e-9)
+
+
 def test_the_segments_of_a_small_face_are_cut_where_they_cross():
     ends = 1e-8 * np.array([[0.0, 0.0], [1.0, 1.0], [0.0, 1.0], [1.0, 0.0]])
     points, segments = _split_segments(ends, [(0, 1), (2, 3)], 1e-14)

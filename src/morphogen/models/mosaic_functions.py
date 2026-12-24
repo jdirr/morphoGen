@@ -43,7 +43,6 @@ from functools import lru_cache
 from typing import ClassVar
 
 import numpy as np
-from scipy.optimize import brentq
 
 from morphogen._jit import njit, prange
 from morphogen._utils import check_fraction
@@ -54,6 +53,7 @@ from morphogen.kernels import hyperplanes as _kernels
 from morphogen.kernels.hyperplanes import splitmix64
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.models.poisson_mosaic import Hyperplanes
+from morphogen.models.random_functions import _level_of
 from morphogen.seeding import SeedLike, make_rng
 
 #: Entries of the table of the quantiles of a law of values (sorted draws).
@@ -404,16 +404,8 @@ class MosaicFunction(Model):
             draws = _sum_draws(self)
             return float(draws[min(int(q * len(draws)), len(draws) - 1)])
         law = self.laws()[0]
-        rng = np.random.default_rng(7)
-        sample = np.sort(law.sample(rng, 200000))
-        span = float(sample[-1] - sample[0]) or abs(float(sample[0])) or 1.0
-        lo, hi = float(sample[0]) - 1e-9 * span, float(sample[-1]) + 1e-9 * span
-        f = lambda z: float(law.cdf(np.asarray(z))) - q  # noqa: E731
-        if f(lo) >= 0:
-            return lo
-        if f(hi) <= 0:
-            return hi
-        return float(brentq(f, lo, hi, xtol=1e-12 * span))
+        sample = law.sample(np.random.default_rng(7), 200000)
+        return _level_of(law.cdf, q, float(np.min(sample)), float(np.max(sample)))
 
     def field_thresholds(self) -> np.ndarray:
         """The thresholds of the phases (given, or set by the fractions)."""

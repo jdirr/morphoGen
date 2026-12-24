@@ -47,7 +47,6 @@ from typing import ClassVar
 
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.optimize import brentq
 
 from morphogen._utils import check_fraction, check_positive
 from morphogen.distributions import Distribution
@@ -58,6 +57,7 @@ from morphogen.models.random_functions import (
     _PRIMARY_DOC,
     BooleanFunction,
     RandomFunction,
+    _level_of,
     _quadrature,
     measure,
     section_fraction,
@@ -178,13 +178,14 @@ class SequentialCoxFunction(Model):
     def field_thresholds(self) -> np.ndarray:
         if self.thresholds is not None:
             return np.asarray(self.thresholds, dtype=float)
-        target = 1.0 - float(self.volume_fraction)
-        upper = self._upper()
-        lo, hi = 1e-9 * upper, (1.0 - 1e-9) * upper
-        f = lambda z: float(self.distribution(z)) - target  # noqa: E731
-        if f(lo) >= 0:  # the matrix out of the grains holds more than the fraction
+        target, upper = 1.0 - float(self.volume_fraction), self._upper()
+        least, most = self.distribution(np.array([np.finfo(float).tiny, (1.0 - 1e-9) * upper]))
+        if least >= target:  # the matrix out of the grains holds more than the fraction
             raise ValueError("volume_fraction: larger than the share of space under the grains")
-        return np.array([brentq(f, lo, hi, xtol=1e-10 * upper)])
+        if most <= target:
+            raise ValueError("volume_fraction: smaller than the share of the highest level, "
+                             f"{1.0 - most:.3g}, the same for all these functions")  # fmt: skip
+        return np.array([_level_of(self.distribution, target, 0.0, upper)])
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> RandomFunction:
         self._check_domain(domain)

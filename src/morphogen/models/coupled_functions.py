@@ -37,7 +37,6 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from scipy.optimize import brentq
 from scipy.spatial import cKDTree
 
 from morphogen._utils import check_fraction, check_positive
@@ -49,6 +48,7 @@ from morphogen.models.mosaic_functions import level_functions
 from morphogen.models.random_functions import (
     _PRIMARY_DOC,
     BooleanFunction,
+    _level_of,
     _quadrature,
     measure,
     profile_values,
@@ -321,8 +321,13 @@ class CoupledAlternateFunction(Model):
             return np.asarray(self.thresholds, dtype=float)
         lo, hi = self._start().min() + 0.5, self._start().max() - 0.5
         target = float(self.volume_fraction)
-        f = lambda z: float(self.exceedance(z)) - target  # noqa: E731
-        return np.array([brentq(f, lo, hi, xtol=1e-10 * float(self.height.upper()))])
+        most, least = self.exceedance(np.array([lo, hi]))  # (the points without any function)
+        if not least < target < most:
+            raise ValueError(
+                f"volume_fraction: between {least:.3g} and {most:.3g} (the points that no function "
+                "covers keep their initial value: give a larger coverage)"
+            )
+        return np.array([_level_of(lambda z: 1.0 - self.exceedance(z), 1.0 - target, lo, hi)])
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> CoupledAlternateStructure:
         self._check_domain(domain)

@@ -27,7 +27,6 @@ from functools import lru_cache
 from typing import ClassVar
 
 import numpy as np
-from scipy.optimize import brentq
 from scipy.spatial import cKDTree
 
 from morphogen._utils import check_positive
@@ -40,22 +39,13 @@ from morphogen.models.random_functions import (
     DeadLeavesFunction,
     DilutionFunction,
     RandomFunction,
+    _level_of,
     _PrimaryModel,
     _quadrature,
     cross_covariogram,
     measure,
 )
 from morphogen.seeding import SeedLike, make_rng
-
-
-def _quantiles(distribution, cums, lo: float, hi: float) -> np.ndarray:
-    """The levels leaving the fractions ``cums`` below them, of a law on ``[lo, hi]``."""
-    out, span = [], hi - lo
-    a, b = lo - 1e-9 * span, hi + 1e-9 * span
-    for q in cums:
-        g = lambda z, q=q: float(distribution(z)) - q  # noqa: E731
-        out.append(a if g(a) >= 0 else b if g(b) <= 0 else brentq(g, a, b, xtol=1e-10 * span))
-    return np.asarray(out, dtype=float)
 
 
 def _cums(model: _PrimaryModel):
@@ -231,7 +221,7 @@ def _cox_thresholds(model: CoxFunction) -> np.ndarray:
     lo, hi = f._range()
     if isinstance(f, DilutionFunction):
         hi = float(np.max(f._sample()))
-    return _quantiles(model.distribution, _cums(f), lo, hi)
+    return np.array([_level_of(model.distribution, float(q), lo, hi) for q in _cums(f)])
 
 
 # -- the hierarchical Boolean random function -------------------------------------------------
