@@ -60,6 +60,16 @@ def test_background_mesh_is_a_tiling_of_the_box():
         assert tet_set(mirrored) == reference
 
 
+@pytest.mark.parametrize("lower, size", [(0.0, 1e-8), (1e5, 1.0), (-1e5, 1.0)])
+def test_background_mesh_of_a_small_or_distant_box(lower, size):
+    """The mesh of a box of 1e-8 in its unit, or 1e5 times its size away from the origin, is
+    that of the unit box, scaled and moved: no plane of nodes is drawn onto a face."""
+    nodes, *rest = background_mesh((8, 4, 2), (lower,) * 3, (lower + size,) * 3)
+    unit, *same = background_mesh((8, 4, 2), (0.0,) * 3, (1.0,) * 3)
+    assert np.allclose((nodes - lower) / size, unit, rtol=0.0, atol=1e-10)
+    assert all(np.array_equal(a, b) for a, b in zip(rest, same, strict=True))
+
+
 @pytest.mark.slow
 def test_mesh_of_spheres(spheres):
     micro, mesh = spheres

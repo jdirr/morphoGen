@@ -475,8 +475,10 @@ class _XFEMProblem(MacroscopicLoadings):
         ).tocsr()
         self.matrix = (0.5 * (k + k.T)).tocsr()
         diag = self.matrix.diagonal()
-        # the unknowns that carry something: not those of the nodes in the voids
-        active = diag > 1e-14 * diag.max()
+        # the unknowns that carry something: not those of the nodes in the voids (the enriched ones
+        # on their own: the ridge is a length, and their stiffness goes with its square)
+        kinds = np.split(diag, [nd * self.n_nodes])
+        active = np.concatenate([d > 1e-14 * d.max(initial=0.0) for d in kinds])
         self._regularization = 0.0
         self.has_voids = any(law is None for law in self.laws.values())
         if self.has_voids:

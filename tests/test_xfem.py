@@ -229,6 +229,20 @@ def test_a_cell_that_the_void_fills():
     assert c[1, 1] == pytest.approx(0.04 / (1 - 0.3**2), rel=1e-6) and abs(c[0, 0]) < 1e-9
 
 
+@pytest.mark.parametrize("length", [1e-8, 1e-6, 1e10])
+def test_the_unit_of_length_of_the_box(length):
+    """The stiffness and the conductivity do not depend on the unit of length: every enriched
+    unknown is kept, though its stiffness goes with the square of the level set, a length."""
+    unit = sphere(0.35, shape=6)
+    scaled = LevelSetSample(unit.values * length, (0.0,) * 3, (length,) * 3)
+    for kind, tensor in ((XFEMElasticProblem, stiffness_tensor),
+                         (XFEMThermalProblem, conductivity_tensor)):  # fmt: skip
+        problems = [kind(s, MATS) for s in (unit, scaled)]
+        assert problems[0].free.size == problems[1].free.size
+        (exact, _), (found, _) = map(tensor, problems)
+        assert np.allclose(found, exact, rtol=1e-8, atol=1e-8)
+
+
 def test_loading_paths_on_cut_elements():
     """Viscoelastic layers oblique to the grid, sheared in their plane: in parallel with
     the elastic ones, the mean of their relaxations (to round-off); a homogeneous sample

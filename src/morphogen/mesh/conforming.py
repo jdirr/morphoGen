@@ -145,12 +145,9 @@ def background_mesh(shape, lower, upper):
     lower = np.asarray(lower, dtype=float)
     upper = np.asarray(upper, dtype=float)
     g = n + 1
-    axes = [np.linspace(lower[d], upper[d], g[d]) for d in range(3)]
+    axes = [np.linspace(lower[d], upper[d], g[d]) for d in range(3)]  # ends exactly on the faces
     gx, gy, gz = np.meshgrid(*axes, indexing="ij")
     nodes = np.stack([gx, gy, gz], axis=-1).reshape(-1, 3)
-    for d in range(3):  # exact faces
-        nodes[:, d] = np.where(np.isclose(nodes[:, d], lower[d]), lower[d], nodes[:, d])
-        nodes[:, d] = np.where(np.isclose(nodes[:, d], upper[d]), upper[d], nodes[:, d])
     cubes = np.stack(np.meshgrid(*(np.arange(k) for k in n), indexing="ij"), axis=-1).reshape(-1, 3)
     odd = cubes % 2 == 1
     strides = np.array([g[1] * g[2], g[2], 1])
