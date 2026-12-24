@@ -6,6 +6,7 @@ started from an initial tessellation and the modified STITs of León et al. (202
 (§8.9.3) and concrete of Poisson polyhedra (§7.7)."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -329,27 +330,35 @@ COARSE = Concrete(volume_fraction=0.1, chord_intensities=(1.4, 0.9), shares=(0.0
 
 
 @pytest.mark.parametrize(("radius", "side", "draws", "told"), [
-    (0.8, 3.0, 40_000, r"40000 of the 40000 polyhedra of class 1 are larger than a quarter of the "
+    (0.8, 3.0, 25_000, r"25000 of the 25000 polyhedra of class 1 are larger than a quarter of the "
                        r"shortest side of the periodic box \(3\); lengthen it"),
-    (0.3, 3.0, 40_000, "class 1 yields too few polyhedra between its sieves"),
+    (0.3, 3.0, 25_000, "class 1 yields too few polyhedra between its sieves"),
     (0.8, 1.8, 0, r"the sieve of class 1 \(0.45\) is not below a quarter of the shortest side of "
                   r"the periodic box \(1.8\); lengthen it or lower the sieve"),
 ])  # fmt: skip
-def test_a_concrete_that_its_box_or_its_sieves_refuse(monkeypatch, radius, side, draws, told):
+def test_a_concrete_that_its_box_or_its_sieves_refuse(
+    monkeypatch, caplog, radius, side, draws, told
+):
     """It says so once the pace of its draws shows that they would not do, or without a draw where
     the ball of a polyhedron alone is too large (it drew 200,000 polyhedra, for ten minutes or
-    more, then named the sieves whatever the reason)."""
+    more, then named the sieves whatever the reason); a warning comes before, after 20,000."""
     drawn = _cubes(monkeypatch, lambda k: radius)
-    with pytest.raises(ValueError, match=told):
+    with caplog.at_level("WARNING", logger="morphogen"), pytest.raises(ValueError, match=told):
         COARSE.generate(mg.Domain((8.0, 8.0, side), periodic=True), seed=1)
     assert len(drawn) == draws
+    assert [r.message[:40] for r in caplog.records] == (
+        ["concrete: after 20000 draws of 200000 at"] if draws else [])  # fmt: skip
 
 
 def test_a_concrete_whose_polyhedra_are_rare(monkeypatch):
-    """Zero or one polyhedron kept does not measure a pace: a class that keeps one draw in 12,000
-    has the two that it needs. Five measure it to a half: a class whose polyhedra come three times
-    slower at first has its hundred, by 110,000 draws. Where hundreds are needed, one draw in 1,000
-    is too few."""
+    """A class is refused once 200,000 draws would not fill it, by what is known of their pace, not
+    for the chance of the first ones: one that needs a single polyhedron waits for it, one that
+    keeps a draw in 12,000 has the two that it needs, one whose polyhedra come three times slower at
+    first has its hundred, by 110,000 draws. Where hundreds are needed, one draw in 1,000 is too
+    few, and none in 10,000. Nothing is drawn for a sieve that no polyhedron reaches."""
+    drawn = _cubes(monkeypatch, lambda k: 0.5 if k == 150_000 else 0.3)
+    micro = COARSE.generate(mg.Domain.cube(2.1, periodic=False), seed=1)
+    assert len(drawn) == 150_000 and micro.metadata["summary"]["class_1"] == 1
     drawn = _cubes(monkeypatch, lambda k: 0.5 if k % 12_000 == 0 else 0.3)
     micro = COARSE.generate(mg.Domain.cube(2.5, periodic=False), seed=1)
     assert len(drawn) == 24_000 and micro.metadata["summary"]["class_1"] == 2
@@ -357,7 +366,9 @@ def test_a_concrete_whose_polyhedra_are_rare(monkeypatch):
                    lambda k: 0.5 if k % (3000 if k <= 15_000 else 1000) == 0 else 0.3)  # fmt: skip
     micro = COARSE.generate(mg.Domain.cube(10.0, periodic=False), seed=1)
     assert len(drawn) == 110_000 and micro.metadata["summary"]["class_1"] == 100
-    drawn = _cubes(monkeypatch, lambda k: 0.5 if k % 1000 == 0 else 0.3)
-    with pytest.raises(ValueError, match="class 1 yields too few polyhedra"):
-        COARSE.generate(mg.Domain.cube(16.0, periodic=False), seed=1)
-    assert len(drawn) == 10_000
+    for every, model, draws in ((1000, COARSE, 25_000), (10**6, COARSE, 10_000),
+                                (10**6, replace(COARSE, sieves=(5.0,)), 0)):  # fmt: skip
+        drawn = _cubes(monkeypatch, lambda k, every=every: 0.5 if k % every == 0 else 0.3)
+        with pytest.raises(ValueError, match="class 1 yields too few polyhedra"):
+            model.generate(mg.Domain.cube(16.0, periodic=False), seed=1)
+        assert len(drawn) == draws

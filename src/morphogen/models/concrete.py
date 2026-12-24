@@ -35,6 +35,7 @@ book's fit: ``Î»_3 = 0.518``, ``0.0695`` and ``0.0418`` per mm in its units (``Î
 
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass
 from typing import ClassVar
@@ -72,6 +73,21 @@ def _inradius(vertices: np.ndarray, unit: float) -> tuple[np.ndarray, float]:
     if radius <= 0.0:
         return vertices.mean(axis=0), 0.0
     return centre / unit, radius / unit
+
+
+log = logging.getLogger("morphogen")
+
+#: Most polyhedra drawn for a class
+_DRAWS = 200_000
+
+
+def _at_most(volumes: list[float], tries: int, typical: float) -> float:
+    """The volume that ``_DRAWS`` draws would give at most, from the ``volumes`` of the polyhedra
+    kept in the first ``tries``: their pace may be three standard deviations above what they show,
+    and six polyhedra of the ``typical`` volume may be late (none comes then, once in 400 times)."""
+    v = np.asarray(volumes)
+    pace = v.sum() + 3.0 * math.sqrt((v**2).sum()) + 6.0 * typical
+    return float(v.sum() + pace * (_DRAWS / tries - 1.0))
 
 
 @register
@@ -130,30 +146,41 @@ class Concrete(Model):
 
     def _draw(self, rng, i: int, volume: float, largest: float) -> list:
         """The polyhedra of class ``i``, of this ``volume`` in all, none with a vertex farther than
-        ``largest`` from the centre of its ball."""
-        polys, total, tries, larger = [], 0.0, 0, 0
+        ``largest`` from the centre of its ball; refused once ``_DRAWS`` draws would not do."""
+        polys, total, tries, larger, told = [], 0.0, 0, 0, False
         lo, hi = self.bounds(i)
         lam = float(self.chord_intensities[i])
         unit = unit_scale(1.0 / lam)
+
+        def why() -> str:
+            if larger > len(polys):
+                return (f"{larger} of the {larger + len(polys)} polyhedra of class {i} are larger "
+                        "than a quarter of the shortest side of the periodic box "
+                        f"({4.0 * largest:g}); lengthen it or raise the chord "
+                        "intensity")  # fmt: skip
+            return (f"class {i} yields too few polyhedra between its sieves; widen them or change "
+                    "its chord intensity")  # fmt: skip
+
         if volume > 0.0 and largest <= lo:
             raise ValueError(f"concrete: the sieve of class {i} ({lo:g}) is not below a quarter of "
                              f"the shortest side of the periodic box ({4.0 * largest:g}); lengthen "
                              "it or lower the sieve")  # fmt: skip
+        # the radius of the ball of a polyhedron is exponential, of mean 1 / (4 lam)
+        if volume > 0.0 and _DRAWS * math.exp(-4.0 * lam * lo) < 0.01:
+            raise ValueError(f"concrete: {why()}")
+        # about the mean volume of the polyhedra just above a sieve, and of those that fit the box
+        if lo > 0.0:
+            typical = min(24.0 * lo**3, largest**3)
+        else:
+            typical = largest**3 / 32.0 if math.isfinite(largest) else 0.0
+        volumes: list[float] = []
         while total < volume:
-            # whether 200,000 draws would do: at the pace of five polyhedra at least, or at that
-            # of 40,000 draws where fewer are kept. The pace of n polyhedra is known to within
-            # about 1/sqrt(n): three times that is granted to those that may only come late
-            measured = len(polys) >= 5 or tries >= 40_000
-            late = 3.0 / math.sqrt(max(len(polys), 1)) if tries < 200_000 else 0.0
-            if tries % 5000 == 0 and measured and total * (1 + late) * 200_000 < tries * volume:
-                if larger > len(polys):
-                    raise ValueError(
-                        f"concrete: {larger} of the {larger + len(polys)} polyhedra of class {i} "
-                        "are larger than a quarter of the shortest side of the periodic box "
-                        f"({4.0 * largest:g}); lengthen it or raise the chord intensity"
-                    )
-                raise ValueError(f"concrete: class {i} yields too few polyhedra between its "
-                                 "sieves; widen them or change its chord intensity")  # fmt: skip
+            if tries and tries % 5000 == 0:
+                if _at_most(volumes, tries, typical) < volume:
+                    raise ValueError(f"concrete: {why()}")
+                if not told and tries >= 20_000 and total * _DRAWS < 0.5 * tries * volume:
+                    log.warning("concrete: after %d draws of %d at most, %s", tries, _DRAWS, why())
+                    told = True
             tries += 1
             p = typical_poisson_polyhedron(rng, lam)
             if float(np.ptp(p, axis=0).min()) < 2.0 * lo:  # (too thin for a ball of this radius)
@@ -166,7 +193,8 @@ class Concrete(Model):
                 larger += 1
                 continue
             polys.append(p)
-            total += float(ConvexHull(p).volume)
+            volumes.append(float(ConvexHull(p).volume))
+            total += volumes[-1]
         return polys
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> ParticleStructure:
