@@ -123,6 +123,22 @@ def test_symmetry_group_of_the_honeycomb(honeycomb):
     assert sum(len(c) for c in classes[1:]) == 17  # the classes of the symmetry-breaking irreps
 
 
+def test_groups_that_close_or_not():
+    """The fractions of a chain of 128 cells, halfway between two decimals of 1e-6, make a group.
+    Rotations that do not map the lattice onto itself, and translations that are no fractions of
+    its vectors, make none: an error says so, before their products fill the memory."""
+    same, flip = np.eye(3), np.diag([1.0, 1.0, -1.0])
+    for edge in (1.0, 1e-6 / 3):
+        cells = [(same, (0, 0, edge / 128)), (flip, np.zeros(3)), (flip[:, [1, 0, 2]], np.zeros(3))]
+        group = sy.Group.generate(cells, edge * same)
+        assert group.order == 512 and np.all(np.sort(group.table) == np.arange(512))
+        assert np.all(group.table[np.arange(512), group.inverse] == 0)
+    turn = np.array([[np.cos(1), -np.sin(1), 0], [np.sin(1), np.cos(1), 0], [0, 0, 1]])
+    for generator in ((turn, np.zeros(3)), (same, (0.1234567, 0.2, 0.3))):
+        with pytest.raises(ValueError, match="products of the generators do not close"):
+            sy.Group.generate([generator, (flip, np.zeros(3))], same)
+
+
 def test_frames_of_euler_bernoulli_beams(honeycomb):
     # a cantilever of four beams: the Euler load pi^2 EI / 4 H^2
     ke, kg = np.zeros((15, 15)), np.zeros((15, 15))
@@ -451,6 +467,20 @@ def test_the_symmetries_of_a_mesh_in_any_unit_of_length(edge):
     for ratio, order in ((1.0, 48), (1.01, 16)):
         cell = VoxelImage(_bars().data, (edge, edge, ratio * edge), periodic=True)
         assert mesh_symmetries(voxel_tet_mesh(cell, phases=[1])).order == order
+
+
+@pytest.mark.parametrize(("edge", "cells"), [(1.0, 1), (4 / 7, 2), (1e-6, 2), (1.0, 3)])
+def test_the_symmetries_of_a_box_that_is_nearly_a_cube(edge, cells):
+    """Edges equal to some digits only, as 4/7 and 0.571429: a cube to 1e-6 has the group of the
+    cube, for any number of primitive cells. (The gap added up along the products of its elements,
+    whose list had no end.)"""
+    data = _bars(2, 1, cells).data  # (a bar beside the axis of the cell: twelve operations)
+    for gap in (0.0, 7.5e-7, -9.9e-7):
+        box = VoxelImage(data, (edge, edge, (1 + gap) * edge), periodic=True)
+        mesh = voxel_tet_mesh(box, phases=[1])
+        group = mesh_symmetries(mesh, (cells,) * 3)
+        assert group.order == 12 * cells**3
+        assert group.action(mesh.nodes).shape == (group.order, len(mesh.nodes))
 
 
 def test_post_bifurcation_of_a_continuum(tmp_path):
