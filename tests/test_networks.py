@@ -556,6 +556,56 @@ def test_a_frame_that_does_not_cross_its_cell():
         network_frame(model.generate(mg.Domain(size=(2.0, 1.0, 1.0)), seed=1))
 
 
+def test_a_frame_that_turns_about_the_axis_that_it_crosses():
+    """A zigzag of struts along x turns about x at no energy: its modulus by hand (a force along x
+    pulls and bends its struts), its motions, its forces and its buckling are those of the plane,
+    whatever the plane that it lies in. A frame that crosses nothing has no stiffness at all; a
+    column of pin-jointed struts, and what random removals leave of a lattice, those of the dense
+    problem."""
+    height, r = 0.2, 0.05
+    x, y = 0.5, height
+    length, area, inertia = math.hypot(x, y), np.pi * r**2, np.pi * r**4 / 4
+    along, across = x / length, y / length
+    pulled = along**2 * length / area + across**2 * length**3 / (12.0 * inertia)
+    young, loads, shares = 0.5 / pulled, [], []
+    zigzag = [[0, 1], [1, 0]], [[0, 0, 0], [1, 0, 0]], [1.0, 1.0, 1.0]
+    plane = Frame.from_framework(Framework([[0.2, 0.3, 0.5], [0.7, 0.5, 0.5]], *zigzag), r)
+    motions = frame_stiffness(plane).nonaffinity()
+    for angle in np.linspace(0.0, 2.0 * np.pi, 9)[1:]:
+        top = [0.7, 0.4 + height * np.cos(angle), 0.5 + height * np.sin(angle)]
+        frame = SpaceFrame.from_framework(Framework([[0.2, 0.4, 0.5], top], *zigzag), r)
+        s = frame_stiffness(frame)
+        assert s.young(0) == pytest.approx(young, rel=1e-9) and s.young(1) == s.young(2) == 0.0
+        assert frame.macroscopic_stiffness()[0, 0] == pytest.approx(young, rel=1e-9)
+        assert s.nonaffinity() == pytest.approx(motions, rel=1e-9)
+        assert np.abs(s.fluctuations).max() < 2.0
+        shares.append(s.split()["stretching"])
+        loads.append(frame.buckling(np.diag([-1.0, 0.0, 0.0]), 1)[0][0])
+    np.testing.assert_allclose(shares, along**2 * length / area / pulled, rtol=1e-9)
+    np.testing.assert_allclose(loads, loads[0], rtol=1e-6)
+    grain = Framework([[0.2, 0.4, 0.5], [0.7, 0.4, 0.5], [0.5, 0.8, 0.6]], [[0, 1], [1, 2]],
+                      [[0, 0, 0], [0, 0, 0]], [1.0, 1.0, 1.0])  # fmt: skip
+    s = frame_stiffness(SpaceFrame.from_framework(grain, r))
+    assert not s.stiffness.any() and s.summary()["frame_young"] == 0.0
+    assert np.abs(s.fluctuations).max() < 2.0
+    # a column of tetrahedra, whose joints are pins: a triangle and its links to the next one
+    ring = [[0.5, 0.5 + 0.2 * np.cos(a), 0.5 + 0.2 * np.sin(a)] for a in (0.0, 2.0, 4.0)]
+    bars = [[0, 1], [1, 2], [2, 0], [0, 0], [1, 1], [2, 2], [0, 1], [1, 2], [2, 0]]
+    column = Framework(ring, bars, [[int(k > 2), 0, 0] for k in range(9)], [1.0, 1.0, 1.0])
+    column = SpaceFrame.from_framework(column, r)
+    pinned = dataclasses.replace(column, bending=0.0 * column.bending, torsion=0.0 * column.torsion)
+    soft = dataclasses.replace(column, bending=1e-7 * column.bending, torsion=1e-7 * column.torsion)
+    assert frame_stiffness(pinned).young(0) == pytest.approx(
+        soft.macroscopic_stiffness()[0, 0], rel=1e-5)  # fmt: skip
+    model = mg.models.RandomLattice(cell="cubic", strut_radius=r, removal_fraction=0.7,
+                                    perturbation=0.1, rigidity=False)  # fmt: skip
+    for seed, axis, value in ((3, 0, 8.328e-4), (12, 1, 9.439e-4)):  # (by dense least squares)
+        frame = network_frame(model.generate(mg.Domain.cube(2.0), seed=seed))
+        s = frame_stiffness(frame)
+        assert s.young(axis) == pytest.approx(value, rel=1e-3)
+        np.testing.assert_allclose(s.stiffness, frame.macroscopic_stiffness(), atol=1e-12)
+
+
 def test_network_models_keep_their_frame():
     """open_foam keeps its framework (the same struts as before), and the network models
     add the stiffness of their frame to the summary on request."""

@@ -72,11 +72,11 @@ from dataclasses import dataclass
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-from scipy.sparse.csgraph import breadth_first_order, connected_components
+from scipy.linalg import qr
 
 from morphogen.homogenization.connections import held_by_translates, projected
 from morphogen.homogenization.elements import VOIGT
-from morphogen.homogenization.frames import Frame, SpaceFrame
+from morphogen.homogenization.frames import Frame, SpaceFrame, _free_rotations, _unfolded
 from morphogen.homogenization.postprocess import borne_compliance, compliance, unit_strains
 from morphogen.seeding import SeedLike, make_rng
 
@@ -252,34 +252,23 @@ class _Periodic:
             self.affine[:, per_node : per_node + self.dim, j] = self.vectors @ e.T
         self.rows = np.repeat(self.dofs, n, axis=1).ravel()
         self.cols = np.tile(self.dofs, (1, n)).ravel()
-        graph = sp.coo_matrix(
-            (np.ones(len(self.dofs)), (frame.beams[:, 0], frame.beams[:, 1])),
-            shape=(len(frame.nodes),) * 2,
-        )
-        if connected_components(graph, directed=False)[0] > 1:
+        places, across = _unfolded(frame)
+        if places is None:
             raise ValueError("frame_stiffness: the frame has disconnected parts")
-        self.held = held_by_translates(self.translates(graph))
+        self.held = held_by_translates(across)
+        self.turns = _free_rotations(places, across)
         free = np.ones(self.n_dofs, dtype=bool)
         free[: self.dim] = False  # the translations of the first node
         torsion = frame.torsion if self.space else np.zeros(1)
         self.truss = not np.any(frame.bending) and not np.any(torsion)
         if self.truss:  # pin joints: the rotations are left out
             free[np.arange(self.n_dofs) % per_node >= self.dim] = False
+        if self.turns.size:  # each held by a motion that it moves the most, of the first node
+            some = np.flatnonzero(free if self.truss else free & (np.arange(free.size) < per_node))
+            r, order = qr(self.turns[some].T, mode="r", pivoting=True)
+            size = np.abs(np.diag(r)) / (self.lengths.max() if self.truss else 1.0)
+            free[some[order[: size.size][size > 1e-9]]] = False
         self.free = free
-
-    def translates(self, graph) -> np.ndarray:
-        """The vectors (rows) from the frame to its translates that it meets, the sums of its beams
-        along its circuits: ``graph`` its beams between its nodes, in one part."""
-        frame = self.frame
-        steps = {}
-        for (i, j), shift in zip(frame.beams.tolist(), frame.shifts, strict=True):
-            steps[i, j], steps[j, i] = shift, -shift
-        order, before = breadth_first_order(graph, 0, directed=False)
-        cell = np.zeros((len(frame.nodes), self.dim), dtype=frame.shifts.dtype)
-        for node in order[1:]:  # the cell of each node along the beams from the first one
-            cell[node] = cell[before[node]] + steps[before[node], node]
-        first, second = np.transpose(frame.beams)
-        return np.unique(frame.shifts + cell[first] - cell[second], axis=0) @ frame.lattice.T
 
     def chord(self, bending, shear) -> tuple[np.ndarray, np.ndarray]:
         """The shear parameter ``Φ = 12 EI / (κGA l²)`` and the stiffness ``k_a = 12 EI /
@@ -366,12 +355,25 @@ class _Periodic:
 
     def solve(self, ke: np.ndarray):
         """The element displacements of the unit strains (m x n x strains), the periodic
-        fluctuations (dofs x strains) and the LU factors."""
+        fluctuations (dofs x strains) and the LU factors. Of the rotations that cost no energy,
+        those that leave the ends of the beams the least motions."""
         lu = self.factor(ke)
         rhs = self.scatter(np.einsum("mab,mbj->maj", ke, self.affine))
         w = np.zeros((self.n_dofs, len(self.strains)))
         w[self.free] = -lu.solve(rhs)
+        if self.turns.size:
+            turn = self.jumps(self.turns).reshape(-1, self.turns.shape[1])
+            basis, size, axes = np.linalg.svd(turn, full_matrices=False)
+            some = size > 1e-9 * np.linalg.norm(self.lengths)  # (beams along the axis do not move)
+            along = basis[:, some].T @ self.jumps(w).reshape(-1, len(self.strains))
+            w -= self.turns @ (axes[some].T @ (along / size[some, None]))
         return w[self.dofs] + self.affine, w, lu
+
+    def jumps(self, w: np.ndarray) -> np.ndarray:
+        """The motion of the second end of each beam relative to its first (m x dim x k) of the
+        fluctuations ``w`` (dofs x k)."""
+        ends, second = w[self.dofs], self.dofs.shape[1] // 2
+        return ends[:, second : second + self.dim] - ends[:, : self.dim]
 
     def energy(self, u: np.ndarray, ke: np.ndarray) -> np.ndarray:
         """``(1 / V) Σ u_I · K_e u_J`` (strains x strains, symmetrized), zero along the strains
@@ -542,10 +544,7 @@ def frame_stiffness(frame) -> FrameStiffness:
     ke = sum(modes.values())
     u, w, _ = problem.solve(ke)
     parts = {k: problem.energy(u, v) for k, v in modes.items()}
-    dim = problem.dim
-    per_node = 6 if problem.space else 3
-    ends = w[problem.dofs]  # beams x dofs x strains
-    jump = ends[:, per_node : per_node + dim] - ends[:, :dim]
+    jump = problem.jumps(w)
     gram = np.einsum("mai,maj->ij", jump, jump) / np.sum(problem.lengths**2)
     n = problem.vectors / problem.lengths[:, None]
     voigt = np.column_stack([n[:, a] * n[:, b] for a, b in problem.strains])
@@ -564,7 +563,7 @@ def frame_stiffness(frame) -> FrameStiffness:
         fluctuations=w,
         mean_length=float(problem.lengths.mean()),
         density=density,
-        dimension=dim,
+        dimension=problem.dim,
         shear=parts.get("shear"),
     )
 

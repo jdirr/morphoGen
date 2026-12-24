@@ -584,7 +584,8 @@ A lattice that has lost its struts across a plane of its cell bears no stress al
 normal of this plane. Its stiffness is exactly zero for the strains that nothing holds, and
 its modulus along the normal is zero; its compliance, its ratios there and the means of its
 energies over the axes are NaN. The tool draws its beams alone under such a stress, and its
-softening along that axis is refused.
+softening along that axis is refused. One that crosses its cell along one axis only, a chain
+of struts, turns about it at no energy: its motions are given without this rotation.
 
 ## Waves in periodic media
 

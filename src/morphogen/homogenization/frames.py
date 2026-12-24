@@ -47,7 +47,9 @@ from functools import lru_cache
 from itertools import product
 
 import numpy as np
+import scipy.sparse as sp
 from scipy.linalg import block_diag, eigh
+from scipy.sparse.csgraph import breadth_first_order
 
 from morphogen.symmetry import Group
 
@@ -278,6 +280,58 @@ def _complement(nodes: int, per_node: int, translations: int) -> np.ndarray:
     return out
 
 
+def _unfolded(frame) -> tuple[np.ndarray | None, np.ndarray]:
+    """The places of the nodes of a frame from its first one along its beams, and the vectors (rows)
+    from the frame to its translates that it meets, the sums of its beams along its circuits; no
+    place (None) for a frame in several parts."""
+    n, dim = np.shape(frame.nodes)
+    beams, shifts = np.reshape(frame.beams, (-1, 2)), np.reshape(frame.shifts, (-1, dim))
+    graph = sp.coo_matrix((np.ones(len(beams)), (beams[:, 0], beams[:, 1])), shape=(n, n))
+    order, before = breadth_first_order(graph, 0, directed=False)
+    if len(order) < n:
+        return None, np.zeros((0, dim))
+    steps = {}
+    for (i, j), shift in zip(beams.tolist(), shifts, strict=True):
+        steps[i, j], steps[j, i] = shift, -shift
+    cell = np.zeros((n, dim), dtype=shifts.dtype)
+    for node in order[1:]:  # the cell of each node along the beams from the first one
+        cell[node] = cell[before[node]] + steps[before[node], node]
+    across = np.unique(shifts + cell[beams[:, 0]] - cell[beams[:, 1]], axis=0)
+    return frame.nodes + cell @ frame.lattice.T, across @ frame.lattice.T
+
+
+def _free_rotations(places: np.ndarray, across: np.ndarray) -> np.ndarray:
+    """The rotations (dofs x k) of a whole frame that cost no energy, its nodes at ``places``: those
+    that leave its translates, ``across`` from it, where they are (:func:`_unfolded`). A frame that
+    crosses its cell along one direction turns about it, one that crosses none about any axis."""
+    n, dim = places.shape
+    length = np.linalg.norm(across, axis=1)
+    _, s, axes = np.linalg.svd(across[length > 0.0] / length[length > 0.0, None])
+    crossed = int(np.sum(s > 1e-9))
+    if dim == 3:
+        axes = axes[: (3, 1, 0)[min(crossed, 2)]]
+    else:
+        axes = np.array([[0.0, 0.0, 1.0]])[: 1 - min(crossed, 1)]
+    arms = np.zeros((n, 3))
+    arms[:, :dim] = places - places[0]
+    moves = np.cross(axes[:, None], arms[None])[..., :dim]
+    turns = np.repeat(axes[:, None, 0 if dim == 3 else 2 :], n, axis=1)
+    dofs = np.concatenate([moves, turns], axis=2)
+    return dofs.reshape(len(axes), n * dofs.shape[2]).T
+
+
+def _fluctuations(frame, per_node: int, translations: int) -> np.ndarray:
+    """An orthonormal basis of the dofs of a frame orthogonal to its rigid motions that cost no
+    energy: the translations and the rotations of :func:`_free_rotations`."""
+    basis = _complement(len(frame.nodes), per_node, translations)
+    places, across = _unfolded(frame)
+    turns = np.zeros((0, 0)) if places is None else _free_rotations(places, across)
+    if not turns.size:
+        return basis
+    q, _ = np.linalg.qr(basis.T @ turns, mode="complete")
+    return basis @ q[:, turns.shape[1] :]
+
+
 def _assembled(matrices, dofs: np.ndarray, n: int) -> np.ndarray:
     """The matrix of the ``n`` dofs of a frame: the matrices of its beams, added at their dofs
     (rows), which are twice the same for a beam that joins a node to its own image."""
@@ -496,8 +550,9 @@ class Frame:
         return t
 
     def complement(self) -> np.ndarray:
-        """An orthonormal basis of the fluctuations orthogonal to the translations."""
-        return _complement(len(self.nodes), 3, 2)
+        """An orthonormal basis of the fluctuations orthogonal to the translations, and to the
+        rotations that cost no energy (of a frame that does not cross its cell twice)."""
+        return _fluctuations(self, 3, 2)
 
     def axial_forces(self, strain) -> tuple[np.ndarray, np.ndarray]:
         """The axial forces of the beams under the macroscopic ``strain`` (2 x 2) and the
@@ -992,8 +1047,9 @@ class SpaceFrame:
         return t
 
     def complement(self) -> np.ndarray:
-        """An orthonormal basis of the fluctuations orthogonal to the translations."""
-        return _complement(len(self.nodes), 6, 3)
+        """An orthonormal basis of the fluctuations orthogonal to the translations, and to the
+        rotations that cost no energy (of a frame that does not cross its cell twice)."""
+        return _fluctuations(self, 6, 3)
 
     def axial_forces(self, strain) -> tuple[np.ndarray, np.ndarray]:
         """The axial forces of the struts under the macroscopic ``strain`` (3 x 3) and the
