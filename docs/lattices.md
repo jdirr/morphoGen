@@ -4,19 +4,19 @@
 as it is printed, its cells graded, hybrid or cut, not one periodic cell — and computes
 them as frames of beams whose joints are stiffened. It follows the workflow of Cadart et
 al. (2026): the struts of each cell belong to *families*, each with its own radius in each
-cell; the joints, too soft in plain beam models, are stiffened by penalized ends (Cadart et
-al. 2025); large structures are solved cell by cell, each cell condensed on its faces and
-its Schur complement given by a reduced model; the radii are optimized with exact
+cell; the joints, too soft in plain beam models, are stiffened by penalized ends (Cadart
+et al. 2025); large structures are solved cell by cell, each cell condensed on its faces
+and its Schur complement given by a reduced model; the radii are optimized with exact
 gradients. The struts can be made rough, or drawn as powder bed fusion builds them, angle
 by angle, with the diameter they bear with, and every cell can be checked against its
-solid.
+solid. The layouts of trusses, the lightest that carry given loads or macroscopic
+stresses, come from linear programming on ground structures (section 11).
 
-The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226), the classes
-and functions in the [API reference](api.md). The periodic frames of one cell, without
-joints, are those of the
-[properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams),
-and the voxel models of strut lattices those of the model `strut_lattice`
-([models](models.md)).
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343), the
+classes and functions in the [API reference](api.md). The periodic frames of one cell,
+without joints, are those of the
+[properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams), and the voxel
+models of strut lattices those of the model `strut_lattice` ([models](models.md)).
 
 ## 1. A structure, cell by cell
 
@@ -539,31 +539,116 @@ from the density of the lattices of a process (`offset_for_density`, over severa
 give their struts the spread of their scans as long waves, and expect the moduli of its
 cells high.
 
-## 11. What is checked
+## 11. Layouts of trusses
+
+`truss_layout` finds the pin-jointed truss of least volume that carries the loads of a
+part, its bars chosen among those of a *ground structure*: every pair of nodes of a grid,
+or of any set of nodes, joined by a candidate bar (plastic design on a ground structure,
+Dorn, Gomory & Greenberg 1964). Each bar carries an axial force within its strengths in
+tension and compression, `−σ_C a ≤ q ≤ σ_T a`, every node is in equilibrium in every load
+case, and the least volume `Σ L a` is a linear program, solved by HiGHS through
+`scipy.optimize.linprog`. Its duals are the virtual displacements of the nodes, and with
+them the members are added as they are needed (Gilbert & Tyas 2003; He, Gilbert & Song
+2019): the program starts from the bars between near neighbours, and the bars of the
+ground structure that the virtual displacements would stretch beyond their limits are
+added until none is. The layout is then that of the whole ground structure, though its
+program held a fraction of the bars.
+
+```python
+from morphogen.lattices import force, ground_structure, pinned, truss_layout
+
+ground = ground_structure((20.0, 10.0), (20, 10))  # 231 nodes, 16 290 bars
+layout = truss_layout(
+    ground,
+    [pinned({"plane": {"x": "min"}})],  # the side x = 0 pinned
+    [force({"point": [20, 5, 0]}, [0, -1.0, 0])],  # P = 1 at the middle of x = 20
+    tension=1.0,  # σ_T; compression=σ_C, by default the same
+)
+print(layout.volume / 10)  # 7.0747 P L / σ0, L = 10 (He et al. 2019)
+print(layout.summary())  # the members, the bars programmed, the programs
+part = layout.structure()  # struts of radius √(a/π): a LatticeStructure
+part.write_3mf("cantilever.3mf")
+layout.plot().figure.savefig("cantilever.png")  # red in tension, blue in compression
+
+cases = [  # several load cases: the conditions of each
+    [force({"point": [20, 0, 0]}, [0, -1.0, 0])],
+    [force({"point": [20, 10, 0]}, [0, 1.0, 0])],
+]
+both = truss_layout(ground, [pinned({"plane": {"x": "min"}})], cases)
+```
+
+The cantilever above is that of He et al. (2019): its volume, 7.0747 PL/σ0, is theirs,
+0.71 % above the exact least volume of a truss in the rectangle, 7.0247 (Graczykowski &
+Lewiński 2010); finer grids close in from above, 7.0454 at 40 × 20 divisions (225 848
+bars, about 5 seconds) and 7.0376 at 60 × 30 (1 086 938 bars, about 30). In space, a box
+of three divisions gives the ground structure, and the supports and loads of section 1
+act in their three components. The bars of a full ground structure grow as the square of
+its nodes; a `level` keeps those of the nodes a few steps apart.
+
+| Step | How |
+|---|---|
+| Ground structures | grids of boxes in the plane or in space (`ground_structure`; `level`: the steps a bar spans at most along each axis), any set of nodes (`ground_structure_of`, within a `radius`), periodic cells (`periodic=True`, `periods`); no bar through a node |
+| Supports and loads | the conditions `fixed` and `pinned` (their translations held) and `force` of section 1, or masks of the nodes or of their dofs and nodal forces; a list of the conditions of each load case |
+| Strengths | `tension` and `compression` |
+| Member adding | from the bars between near neighbours (or those no longer than `start`), the violated bars added (`tolerance`, `fraction`) until none is; `adding=False`: the program of all the bars at once |
+| Cells | `cell_layout`: the least relative density under one or several macroscopic stresses (Voigt `11, 22, 12` in the plane, `11, 22, 33, 23, 31, 12` in space), every node in equilibrium; `least_density`, the bound of a uniform stress |
+| Outputs | the areas and the forces in each load case of the bars, the volume or density, the virtual displacements (and macroscopic strains) of the duals, `virtual_strains`, `violation` and `bound` (a lower bound); `structure()` for a part (frames of beams, voxels, 3MF), `framework()` for a cell (periodic frames and their stiffness), `plot()` |
+
+A periodic cell carries macroscopic stresses with the least relative density. Its bound
+is that of a uniform stress: no truss carries `Σ` with a density below `Σ_k max(σ_k/σ_T,
+−σ_k/σ_C)`, `(|σ1| + |σ2| + |σ3|)/σ0` for equal strengths, and bars along the principal
+directions reach it, so that a ground structure that holds these directions finds it, and
+one that misses them stays above:
+
+```python
+from morphogen.homogenization.frames import Frame
+from morphogen.homogenization.networks import frame_stiffness
+from morphogen.lattices import cell_layout, least_density
+
+cell = ground_structure(1.0, (4, 4), periodic=True)  # the bars within a period
+best = cell_layout(cell, [3.0, -1.0, 0.0])  # σ11 = 3, σ22 = -1
+print(best.density, least_density([3.0, -1.0, 0.0]))  # 4.0 and 4.0
+frame = Frame.from_framework(best.framework(), best.radii())  # its periodic frame
+print(frame_stiffness(frame).stiffness)  # C11 = E ρ1 = 3 E, C22 = E
+```
+
+The layout is plastic: the bars are at their strengths, the truss in equilibrium, its
+nodes pinned. For one load case the optimum is fully stressed, each member at its strength
+in tension or in compression, and the members of `structure()` stay so in a frame of
+slender beams (their axial forces within `(r/L)²` of those of the program); the buckling of
+the struts in compression, the self-weight and the costs of the joints are not in the
+program. The [theory notes](theory.md) (§343) give the program, its duals, the member
+adding and the bound of cells.
+
+## 12. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
 `test_lattice_roughness.py`, `test_lattice_asbuilt.py`, `test_lattice_validation.py`,
-`test_lattice_buckling.py` and `test_gui_tools_lattices.py`: the merged nodes and shared
-struts of the cells; the beams against Euler-Bernoulli and Timoshenko's cantilevers and
-morphoGen's periodic frames; the sensitivities against finite differences (where the
-lengths of the joints tie, their shared derivative along a change of the tied radii
-together); the cell by cell solution against the whole frame to 1e-9, its gradients
-against those of the frame; the surrogates exact at their snapshots, annihilating the
-rigid motions of the cells, their derivatives against finite differences; the
-optimizations decreasing their objectives within their density, MMA and SLSQP agreeing;
-rough images whose smooth limit is the voxelization of the struts, the density they keep,
-their stiffness below that of the smooth cell; struts as built whose smooth limit has its
-diameter by every measure, their steps the roughness of the layers, their mechanical
-diameter between its bounds and below the diameters a scan reads, their bending diameters
-exact on prisms, their default dross the excess thickness measured by angle, its beads
-under the downward surfaces rough and bearing little; the offset that gives a cell its
-density; the circles fitted to the sections of a strut, as on scans; the cubic cell,
+`test_lattice_buckling.py`, `test_lattice_layout.py` and `test_gui_tools_lattices.py`: the
+merged nodes and shared struts of the cells; the beams against Euler-Bernoulli and
+Timoshenko's cantilevers and morphoGen's periodic frames; the sensitivities against finite
+differences (where the lengths of the joints tie, their shared derivative along a change
+of the tied radii together); the cell by cell solution against the whole frame to 1e-9,
+its gradients against those of the frame; the surrogates exact at their snapshots,
+annihilating the rigid motions of the cells, their derivatives against finite differences;
+the optimizations decreasing their objectives within their density, MMA and SLSQP
+agreeing; rough images whose smooth limit is the voxelization of the struts, the density
+they keep, their stiffness below that of the smooth cell; struts as built whose smooth
+limit has its diameter by every measure, their steps the roughness of the layers, their
+mechanical diameter between its bounds and below the diameters a scan reads, their bending
+diameters exact on prisms, their default dross the excess thickness measured by angle, its
+beads under the downward surfaces rough and bearing little; the offset that gives a cell
+its density; the circles fitted to the sections of a strut, as on scans; the cubic cell,
 whose modulus along an edge is `E π r²` without joints; Euler's columns (pinned,
-cantilever, clamped) and Engesser's load of a column soft in shear; the level that
-buckles first, global or local, and the places of the modes (an end, the inside, the rims
-of the end faces, the core) where thinner struts or the plates put them; the fractal
-frames tube by tube against the hierarchical lattices.
+cantilever, clamped) and Engesser's load of a column soft in shear; the level that buckles
+first, global or local, and the places of the modes (an end, the inside, the rims of the
+end faces, the core) where thinner struts or the plates put them; the fractal frames tube
+by tube against the hierarchical lattices; the layouts of trusses against exact ones (the
+two-bar cantilever of equal and unequal strengths, in the plane and in space, the
+three-bar truss under two load cases), the cantilever of He et al. (2019) at their
+volumes, from above toward the exact one, the member adding against the program of the
+whole ground structure, and the cells against the bound of a uniform stress.
 
 ## References
 
@@ -582,8 +667,17 @@ frames tube by tube against the hierarchical lattices.
 * Dallago, M., Raghavendra, S., Luchin, V., Zappini, G., Pasini, D., Benedetti, M.
   (2019). Geometric assessment of lattice materials built via selective laser melting.
   *Mater. Today Proc.* 7, 353–361.
+* Dorn, W. S., Gomory, R. E., Greenberg, H. J. (1964). Automatic design of optimal
+  structures. *J. Méc.* 3, 25–52.
+* Gilbert, M., Tyas, A. (2003). Layout optimization of large-scale pin-jointed frames.
+  *Eng. Comput.* 20, 1044–1064.
 * Gosselet, P., Rey, C. (2006). Non-overlapping domain decomposition methods in structural
   mechanics. *Arch. Comput. Methods Eng.* 13, 515–572.
+* Graczykowski, C., Lewiński, T. (2010). Michell cantilevers constructed within a half
+  strip. Tabulation of selected benchmark results. *Struct. Multidiscip. Optim.* 42,
+  869–877.
+* He, L., Gilbert, M., Song, X. (2019). A Python script for adaptive layout optimization of
+  trusses. *Struct. Multidiscip. Optim.* 60, 835–847.
 * Iteney, H., Gonzalez Joa, J. A., Le Bourlot, C., Cornelius, T. W., Thomas, O., Amodeo,
   J. (2024). Pyrough: a tool to build 3D samples with rough surfaces for atomistic and
   finite-element simulations. *Comput. Phys. Commun.* 295, 108958.

@@ -32,7 +32,7 @@ of the whole ground structure (within the factor ``1 + tolerance``). These progr
 solved by HiGHS's interior point without its crossover to a vertex, whose duals are
 central among the optimal duals: at a vertex of a degenerate program the duals are
 others, which violate bars that the optimum does not need, and the adding drags on (on
-the cantilever of 40 x 20 divisions of He et al., 8 programs against 30). The program of
+the cantilever of 40 x 20 divisions of He et al., 8 programs against 26 to 35). The program of
 the bars added is then solved once more for a vertex (``method``): the members at their
 limits, the duals kept central.
 
