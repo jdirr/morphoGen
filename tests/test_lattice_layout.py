@@ -270,11 +270,39 @@ def test_the_member_adding_gives_the_volume_of_the_whole_ground_structure():
         added = truss_layout(g, supports, cases, tolerance=1e-9, start=start)
         assert added.volume == pytest.approx(whole.volume, rel=1e-8)
         assert added.violation() <= 1 + 1e-8
+    # the forces of each case in equilibrium with its loads, node by node
+    for c in range(2):
+        residual = added.loads[c].copy()
+        q = added.forces[c, :, None] * g.directions()
+        np.add.at(residual, g.bars[:, 0], q)
+        np.add.at(residual, g.bars[:, 1], -q)
+        assert np.abs(residual[~added.fixed]).max() < 1e-9
+        a = added.areas
+        assert np.all(added.forces[c] <= a + 1e-9) and np.all(added.forces[c] >= -a - 1e-9)
     # a cell of random nodes
     cell = ground_structure_of(rng.random((14, 2)), radius=0.6, periods=(1.0, 1.0))
-    whole = cell_layout(cell, [1.0, -0.3, 0.2], adding=False)
-    added = cell_layout(cell, [1.0, -0.3, 0.2], tolerance=1e-9)
+    stress = [1.0, -0.3, 0.2]
+    whole = cell_layout(cell, stress, adding=False)
+    added = cell_layout(cell, stress, tolerance=1e-9)
     assert added.volume == pytest.approx(whole.volume, rel=1e-8)
+    assert added.volume >= least_density(stress) * (1 - 1e-12)
+    # its forces in equilibrium at every node and averaging the stress, by the periodic
+    # compatibility of morphogen.design.frames (the virtual work of the bars)
+    from morphogen.design.frames import Framework
+
+    frame = Framework(
+        cell.positions(),
+        cell.bars,
+        np.column_stack([cell.shifts, np.zeros(cell.n_bars, dtype=np.int64)]),
+        [1.0, 1.0, 1.0],
+    )
+    a, b = frame.compatibility()
+    q = added.forces[0]
+    assert np.abs(a.T @ q).max() < 1e-9
+    mean = np.mean(np.linalg.norm(frame.vectors(), axis=1))
+    sigma = (b.T @ q) * mean  # Σ q n_a v_b over the cell of area 1
+    assert sigma[[0, 1]] == pytest.approx([1.0, -0.3], abs=1e-9)
+    assert sigma[5] / 2 == pytest.approx(0.2, abs=1e-9)
 
 
 # -- periodic cells -----------------------------------------------------------------------------

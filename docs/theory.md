@@ -35477,24 +35477,28 @@ half a second), and 40 × 20 takes about 5 seconds, 60 × 30 about 30. The addin
 volume of the program on the whole ground structure within $10^{-8}$ (with a tolerance of
 $10^{-9}$): on 53 random nodes under one load case and two, $\sigma_C = 0.6\,\sigma_T$; on a
 grid of 10 × 5 divisions under the two load cases of He et al.'s Fig. 9, started from the
-near neighbours and from the bars of 2.5 steps; in a periodic cell of 14 random nodes. In
-cells, the least density is the bound to $10^{-9}$ where the ground structure holds the
-principal directions: 4, and 3.5 with $\sigma_T = 2$ and $\sigma_C = 1/2$, under
-$3\,n_1 \otimes n_1 - n_2\otimes n_2$, $n_1 = (2, 1)/\sqrt5$, with the bars of one node at
-the level 2, the members along $n_1$ and $n_2$ alone; 3.5 in space under the principal
-stresses 1, −2 and 1/2 along $(1, 2, 2)/3$, $(2, 1, -2)/3$ and $(2, -2, 1)/3$ (level 2); 2
-under a pure shear. $\sigma_{11} = 1$, $\sigma_{12} = 1/2$, whose principal directions lie
-at 22.5° and −67.5°, takes 2 with the bars of level 1, by hand the densities $1 - m$, $-m$
-and $m \pm 1/2$ along $x$, $y$ and the diagonals, of total 2 for every $m$ in $[0, 1/2]$,
-against $\sqrt2$; and 3/2, 10/7, 17/12 and 58/41 at the levels 2, 3, 6 and 8. Uniaxial
-stresses along $x$ and along $y$ as two cases need $2\sigma/\sigma_0$, the virtual strains
-$e_1\otimes e_1/\sigma_0$ and $e_2\otimes e_2/\sigma_0$ admissible together, each alone
-$\sigma/\sigma_0$. The two-bar cantilever as struts of radius $\sqrt{a/\pi}$ keeps its
-volume, and its frame of beams carries the load with the axial forces of the program within
-$(r/L)^2$ ($r/L = 0.011$); saved, read back and voxelized. The frame of beams of a cell
-under $\sigma_{11} = 1$, $\sigma_{22} = -1/2$ has the density of the program to $10^{-12}$
-and $C_{11} = E\rho_x = 1$, $C_{22} = 1/2$; that of a cube under the principal stresses 1, 2
-and 3, the density 6.
+near neighbours and from the bars of 2.5 steps; in a periodic cell of 14 random nodes. The
+forces of the two cases are in equilibrium with their loads node by node within $10^{-9}$,
+and within their strengths; those of the cell hold every node in equilibrium and average to
+its stress within $10^{-9}$, by the periodic compatibility of `design.frames` (an
+implementation of its own), its density above the bound. In cells, the least density is the
+bound to $10^{-9}$ where the ground structure holds the principal directions: 4, and 3.5
+with $\sigma_T = 2$ and $\sigma_C = 1/2$, under $3\,n_1 \otimes n_1 - n_2\otimes n_2$,
+$n_1 = (2, 1)/\sqrt5$, with the bars of one node at the level 2, the members along $n_1$ and
+$n_2$ alone; 3.5 in space under the principal stresses 1, −2 and 1/2 along $(1, 2, 2)/3$,
+$(2, 1, -2)/3$ and $(2, -2, 1)/3$ (level 2); 2 under a pure shear. $\sigma_{11} = 1$,
+$\sigma_{12} = 1/2$, whose principal directions lie at 22.5° and −67.5°, takes 2 with the
+bars of level 1, by hand the densities $1 - m$, $-m$ and $m \pm 1/2$ along $x$, $y$ and the
+diagonals, of total 2 for every $m$ in $[0, 1/2]$, against $\sqrt2$; and 3/2, 10/7, 17/12
+and 58/41 at the levels 2, 3, 6 and 8. Uniaxial stresses along $x$ and along $y$ as two
+cases need $2\sigma/\sigma_0$, the virtual strains $e_1\otimes e_1/\sigma_0$ and
+$e_2\otimes e_2/\sigma_0$ admissible together, each alone $\sigma/\sigma_0$. The two-bar
+cantilever as struts of radius $\sqrt{a/\pi}$ keeps its volume, and its frame of beams
+carries the load with the axial forces of the program within $(r/L)^2$ ($r/L = 0.011$);
+saved, read back and voxelized. The frame of beams of a cell under $\sigma_{11} = 1$,
+$\sigma_{22} = -1/2$ has the density of the program to $10^{-12}$ and
+$C_{11} = E\rho_x = 1$, $C_{22} = 1/2$; that of a cube under the principal stresses 1, 2 and
+3, the density 6.
 
 ## References
 
