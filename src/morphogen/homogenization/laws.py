@@ -1880,13 +1880,11 @@ class _PlasticDamage:
         old = np.ascontiguousarray(h_old[:, : self.width])
         new = np.zeros_like(old)
         eff = np.zeros((n, 6))
-        c_eff = np.zeros((n, 6, 6))
+        c_eff = np.full((n, 6, 6), np.nan)  # kept by the points where the plasticity fails
         kind = np.full(n, self._plastic, dtype=np.int64)
         zero = np.zeros(n, dtype=np.int64)
-        failed = self._update(kind, zero, zero, self._data, e, 0.0, float(dt), old, new, eff,
-                              c_eff, 0, 1.0, False, self._on_threads(n, self.threads))  # fmt: skip
-        if failed:
-            raise FloatingPointError("damage: the plasticity of the effective stress failed")
+        self._update(kind, zero, zero, self._data, e, 0.0, float(dt), old, new, eff, c_eff, 0,
+                     1.0, False, self._on_threads(n, self.threads))  # fmt: skip
         law_old, d_old = h_old[:, -2], h_old[:, -1]
         full = 1.0 - dmg.residual
         broken = law_old >= full  # no more to lose
@@ -2005,13 +2003,14 @@ class _Logarithmic:
             self.plastic_strain = law.plastic_strain
 
     def step(self, e_new, e_old, h_old, dt, dtemp: float = 0.0):
+        from morphogen.learning.behaviour import _model_step
         from morphogen.learning.logarithmic import _measures, _pullback
 
         e_new = np.ascontiguousarray(e_new, dtype=float)
-        h = _measures(e_new, 1.0)[0]
+        h = _measures(e_new, 1.0)[0]  # (NaN where C is not positive definite: a failed point)
         h0 = _measures(np.ascontiguousarray(e_old, dtype=float), 1.0)[0]
         with np.errstate(invalid="ignore"):
-            t, k, state = self.law.step(h, h0, h_old, dt, dtemp)
+            t, k, state = _model_step(self.law, h, h0, h_old, dt, dtemp)
         s, c = _pullback(e_new, np.ascontiguousarray(t), np.ascontiguousarray(k), 1.0,
                          bool(self.symmetric))  # fmt: skip
         return s, c, state

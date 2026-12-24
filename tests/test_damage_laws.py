@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from morphogen.homogenization import homogenize
+from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
 from morphogen.homogenization.laws import (
     DUCTILE_LAWS,
     SPLITS,
@@ -487,6 +488,63 @@ def test_damage_laws_of_configurations():
 
 
 # -- in the solvers ------------------------------------------------------------------------------
+
+
+def test_a_point_that_fails_is_counted_alone():
+    """A trial strain gone far, where ``C`` is not positive definite or where the plasticity of
+    the effective stress does not converge: the tangent of its point is not a number, which the
+    solvers count to divide their step, and the other points are integrated as without it."""
+    lemaitre = {"law": "lemaitre", "S": 2.0, "closure": 0.3}
+    brittle = {"threshold": 1e-4, "ultimate": 1e-3}
+    flat, far = np.array([-0.6, 0, 0, 0, 0, 0]), np.array([1e3, 0, 0, 0, 0, 500.0])
+    points = 2e-3 * np.random.default_rng(0).standard_normal((2, 6))
+    for m, failed in (
+        (steel(lemaitre), flat),
+        (creeping(alpha=0.4, beta=0.2), flat),
+        (Material(young=30e3, poisson=0.2, damage=CONCRETE), flat),
+        (Material(young=30e3, poisson=0.2, damage={**brittle, "split": "spectral"}), flat),
+        (steel(lemaitre, hill=HILL), flat),
+        (steel(lemaitre, hill=HILL), far),
+    ):
+        law = analytic_model(m, finite=failed is flat)
+
+        def step(strains, law=law):
+            zero = np.zeros((len(strains), 6))
+            return law.step(np.array(strains), zero, np.zeros((len(strains), law.n_state)), 1.0)
+
+        together = step([points[0], failed, points[1]])
+        assert np.isnan(together[1][1]).all()
+        for among, alone in zip(together, step(points), strict=True):
+            np.testing.assert_array_equal(among[[0, 2]], alone)
+
+
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_creep_held_in_long_steps_to_the_rupture(kinematics):
+    """A stress held in steps too long for Newton's iteration, with Hill's criterion: its trial
+    strains go where the plasticity of the effective stress does not converge, and the step is
+    divided. A point, and a cell of the same material, reach 70 % of the time to rupture in one
+    increment; held beyond it, their paths end there and say when."""
+    m = Material(young=150e3, poisson=0.3,
+                 plasticity={"yield": 0.0, "norton": {"K": 800.0, "n": 5.0}, "hill": HILL},
+                 damage={"law": "kachanov", "A": 500.0, "r": 4.0, "k": 6.0})  # fmt: skip
+    rupture = m.damage.rupture_time(300.0)
+    image = VoxelImage(np.zeros((2, 2, 2), np.uint8), periodic=True)
+    cell = NonlinearFFTProblem(image, {0: m}, kinematics=kinematics)
+
+    def held(end, first, then):
+        path = {"times": [0, 0.1, end], "increments": [first, then],
+                "stress": {"11": [0, 300.0, 300.0]}}  # fmt: skip
+        return (lambda: simulate_point(m, path, kinematics=kinematics)), lambda: cell.run(path)
+
+    point, whole = (run() for run in held(0.7 * rupture, 1, 1))
+    assert point.stress[-1, 0] == pytest.approx(300.0) and 0.2 < point.plastic[-1] < 0.4
+    assert whole.strain[-1, 0] == pytest.approx(point.strain[-1, 0], rel=0.02)
+    for increments in ((1, 1), (1, 5), (20, 5)):
+        for run in held(3.0 * rupture, *increments):
+            with pytest.raises(RuntimeError, match="no convergence at time") as failure:
+                run()
+            time = float(str(failure.value).split("at time ")[1].split()[0])
+            assert 0.7 * rupture < time < rupture + 0.1  # (implicit steps break it early)
 
 
 def test_composite_whose_matrix_is_damaged():

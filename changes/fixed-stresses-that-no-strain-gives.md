@@ -4,4 +4,7 @@ time where the path ends: half of these paths were given strains of 10¹⁰, wit
 the one prescribed, or stopped by `Singular matrix`. Paths that have a solution did the same near the
 saturation of a law, or did not converge where the loading turns back with a hardening far below the
 modulus (one in twenty): the search of a point goes as far as it must there. A trial strain that has
-gone far, in finite strains, divides the step, where a division by zero ended the program.
+gone far divides the step, at a point as in a cell: a division by zero ended the program there in
+finite strains, and the damage of a plastic or creeping metal (Lemaitre, Kachanov) ended it with
+`the plasticity of the effective stress failed`, most of all with Hill's criterion. A creep held to
+its rupture tells its time.
