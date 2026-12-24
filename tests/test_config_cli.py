@@ -854,7 +854,8 @@ def test_arrays_in_a_configuration_from_python(tmp_path):
     assert read == {"long": [0.5, 2.0], "one": 0.5, "days": [datetime.datetime(2026, 12, 23)]}
     assert [type(v) for v in (*read["long"], read["one"])] == [float] * 3
     table = np.array([(1, 0.5)], dtype=[("phase", int), ("size", np.longdouble)])
-    assert with_lists([table, table[0]]) == [[[1, 0.5]], [1, 0.5]]
+    read = with_lists([table, table[0]])
+    assert read == [[[1, 0.5]], [1, 0.5]] and [type(v) for v in read[1]] == [int, float]
 
 
 def test_materials_of_the_solids_of_a_part():

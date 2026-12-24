@@ -81,7 +81,8 @@ def _of_python(value):
     float, a date to the microsecond, and a whole decimal or fraction that no float holds (beyond
     2**53, or too large for one) as an integer, to its last digit."""
     if isinstance(value, (np.ndarray, np.generic)):
-        return value.astype(_type_of_python(value.dtype), copy=False).tolist()
+        # (a copy: without it, a long double of the size of a double, as on Windows, stays one)
+        return value.astype(_type_of_python(value.dtype)).tolist()
     try:
         number = float(value)
     except OverflowError:  # (too large a fraction; a decimal is infinite then)
