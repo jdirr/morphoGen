@@ -357,12 +357,22 @@ def test_the_last_points_of_an_alternate_function_are_waited_for(name):
 
 def test_functions_that_would_not_settle_are_refused_at_once():
     never = {"type": "alternate_function", "radius": 0.12, "height": 1.0, "volume_fraction": 0.4}
+    pits = {"type": "discrete", "values": [0.2, 80.0], "weights": [0.99999, 0.00001]}
     for settings, message in (
         ({"top": 2.5}, r"no function settles .*pits down to 1.5, deposits"),
         ({"top": 1.95}, r"some 9e\+07 functions would settle the domain"),
+        # the first deposit on every point, where the pits are deep
+        ({"radius": 0.05, "abrasion_height": 3.0, "deposit_fraction": 0.001}, r"some 2e\+07 func"),
+        # one pit in 100,000 comes down to the low deposits, far below them
+        ({"height": 0.001, "top": 0.3, "abrasion_height": pits}, r"some 3e\+08 functions would"),
+        # pits that stop above the deposits by the rounding of 0.8 - 0.5 = 0.30000000000000004
+        ({"primary": "cylinder", "height": 0.3, "abrasion_height": 0.5, "top": 0.8}, "no function"),
     ):
         with pytest.raises(RuntimeError, match=message):
             model_from_config({**never, **settings}).generate(mg.Domain(1.0), seed=0)
+    met = {"primary": "cylinder", "height": 0.7, "abrasion_height": 0.3, "top": 1.0}
+    made = model_from_config({**never, **met}).generate(mg.Domain(1.0), seed=0)
+    np.testing.assert_allclose(made.field(shape=12).data, 0.7, rtol=1e-6)  # every deposit and pit
     several = {"type": "multivariate_function", "combination": "alternate", "radius": 0.12,
                "heights": [1.0, 0.3], "top": 1.4, "volume_fractions": [0.4, 0.3]}  # fmt: skip
     with pytest.raises(RuntimeError, match=r"no function settles .*pits down to 1.1"):

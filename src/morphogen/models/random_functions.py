@@ -1197,8 +1197,21 @@ class AlternateFunction(_PrimaryModel):
         leave it so with the probability ``exp(-n r)``, of the level where the rate ``r`` of the
         deposits above and of the pits below is the least."""
         bottom, highest = self._bottom(), self.max_height()
-        levels = np.append(np.linspace(0.0, self.top_level, 401), 0.5 * (bottom + highest))
-        rate = float(np.min(np.sum(self._rates(levels), axis=0)))
+        low, high = self._range()
+        # over the range of the values, a little below it (a first deposit) and above (a first
+        # pit), and between the heights that the functions take, whose laws may have long tails;
+        # at none of them: there, tokens as high as the pits that meet them count on neither side
+        heights, pits = self._nodes()[1], self.top_level - self._nodes(self._pits())[1]
+        shares, span = np.linspace(0.0, 1.0, 65), high - low
+        values = [np.quantile(np.unique(h), shares, method="nearest") for h in (heights, pits)]
+        values = np.unique(
+            np.append(values, np.linspace(low - 0.01 * span, high + 0.01 * span, 301))
+        )
+        step = np.diff(values)
+        levels = (values[:-1] + 0.381966 * step)[step > 1e-9 * span]
+        if self.primary != "cylinder":  # where the last deposits and the last pits meet
+            levels = np.append(levels, 0.5 * (bottom + highest))
+        rate = float(np.min(np.sum(self._rates(levels), axis=0))) if bottom <= highest else 0.0
         needed = self._hits(domain, math.log(points) / rate) if rate > 0.0 else math.inf
         if needed > _MOST_FUNCTIONS:
             what = "no function settles the domain"
