@@ -44,10 +44,13 @@ compliances of the windows, the RVE size of each component. What a part of the s
 bear (layers across them, a fibre across its axis, a loose grain) is exactly zero in each
 window, as in the apparent tensor of this part alone. A window without stiffness in some
 direction (within a pore, about a loose grain) has no compliance (NaN, as a singular
-realization). In a porous sample neither has a window whose strains the solver does not tell from
-zero, about a dead end of the solid, that nothing pulls: less than a hundred times its residual
-(and than the hundredth of those that the softest solid leaves to the stiffest). Its compliance
-would be the inverse of an error.
+realization).
+
+The mean of the compliances is that of the windows that bear the least. In a porous sample with
+dead ends, whose energy falls off exponentially from their root, a window about one of them has a
+compliance larger than all the others by orders of magnitude, or the inverse of the error of the
+solver (the square of its residual): this mean says then nothing of the sample, whose own
+compliance (``Cbar^-1``) does.
 
 Shifted tilings (``shifts > 1``, as in :func:`~morphogen.rve.scaling.window_statistics`):
 the tilings shifted by the offsets ``k w // shifts`` voxels along each axis, all their
@@ -70,8 +73,7 @@ from morphogen._jit import njit, prange
 from morphogen.analysis.connectivity import _wrapping
 from morphogen.homogenization.connections import among, held_by_voxels, projected
 from morphogen.homogenization.kernels import CORNERS
-from morphogen.homogenization.postprocess import ROUND_OFF
-from morphogen.rve.scaling import _blocks, _offsets, _shift_count
+from morphogen.rve.scaling import _offsets, _shift_count
 from morphogen.rve.study import (
     TRANSPORT_TENSORS,
     StudyOptions,
@@ -87,9 +89,6 @@ from morphogen.rve.study import (
 WINDOW_TENSORS = {"stiffness": "elastic", **TRANSPORT_TENSORS}
 #: The tasks of one call of the kernel (windows times their planes along x): its memory
 _TASKS = 1 << 16
-#: The strains that the solver leaves in the dead ends of a porous solid under a unit strain of the
-#: box, relative to its residual: some tens in windows of 4 voxels, this one or two in single voxels
-_ERROR = 100.0
 
 
 @njit(parallel=True, cache=True)
@@ -279,33 +278,6 @@ def _parts(problem, loads) -> list[tuple[np.ndarray, np.ndarray]]:
     return [(mat, held) for mat, held in out if held.any()]
 
 
-def _errors(problem, loads) -> np.ndarray:
-    """The least energy of each voxel under the strains that the solver does not tell from zero
-    (see the module), infinite in a void."""
-    residual = max(problem.tol, *(problem._unit(j)[2].residual for j in loads))
-    moduli = np.linalg.eigvalsh(problem.table.matrices)
-    present = moduli[problem.counts > 0]
-    strain = min(_ERROR * residual, max(present.min(), 0.0) / present.max() / _ERROR)
-    return np.append(moduli[:, 0] * strain**2, np.inf)[problem.mat].reshape(problem.shape)
-
-
-def _told_from_zero(tensors: np.ndarray, least: np.ndarray) -> np.ndarray:
-    """The symmetric ``tensors`` ``(n, d, d)`` without what they bear below the ``least`` value
-    ``(n,)``, the error of the solver: zero along these strains."""
-    if not np.isfinite(tensors).all():
-        return tensors
-    w, v = np.linalg.eigh(tensors)
-    low = w < least[:, None]
-    some = (low & (w > ROUND_OFF * w[:, -1:])).any(axis=1)  # (the others are zero there already)
-    t, v = tensors[some], v[some] * ~low[some][:, None, :]
-    held = v @ np.swapaxes(v, 1, 2)
-    out = held @ t @ held
-    borne = t.any(axis=2)  # (its exact zeros stay)
-    out *= borne[:, :, None] & borne[:, None, :]
-    tensors[some] = 0.5 * (out + np.swapaxes(out, 1, 2))
-    return tensors
-
-
 def _means(problem, mat, fields, u_loc, b_gauss, ext, offset=(0, 0, 0)) -> np.ndarray:
     """The window means of the mutual energies of the loads, ``(n_windows, n_pairs)``, in the
     voxels of materials ``mat``, over the windows of ``ext`` voxels that tile the image from its
@@ -392,7 +364,6 @@ def window_tensors(
     fields = np.ascontiguousarray(np.stack([problem._unit(j)[0] for j in loads]))
     u_loc = np.ascontiguousarray(u_loc)
     parts = _parts(problem, list(loads))
-    errors = _errors(problem, loads) if parts and problem.has_voids else None
 
     def means(ext, tiles):
         """The tensors of the windows of the ``tiles``, sums of those of the parts of the solid."""
@@ -401,10 +372,7 @@ def window_tensors(
         for mat, held in parts:
             one = [_means(problem, mat, fields, u_loc, b_gauss, ext, o) for o in tiles]
             out += _symmetric(np.concatenate(one), held)
-        if errors is None:
-            return out
-        least = [block.min(axis=(1, 3, 5)).ravel() for block in _blocks(errors, ext, tiles)]
-        return _told_from_zero(out, np.concatenate(least))
+        return out
 
     tensors, volumes, offsets = [], [], []
     h = element.spacing

@@ -348,21 +348,35 @@ def test_windows_of_a_sample_that_does_not_bear_every_stress():
         assert np.all(fibre[:, 0, 0] > 0.0) and np.count_nonzero(fibre) == 4
 
 
-@pytest.mark.parametrize("prop, mean", [("conductivity_tensor", 26.208), ("stiffness", 13.24)])
-def test_windows_of_a_dead_end(prop, mean):
-    """A bar in a cavity, held by one end, bears nothing beyond its root. The solver leaves its
-    errors there, by its tolerance: their inverse, 1e16 or 1e22, was the mean of the compliances.
-    The windows are those of the walls without the bar, at any tolerance."""
-    porous = {0: VOID, 1: Material(young=10.0, poisson=0.2, conductivity=2.0)}
-    walls = np.zeros((12, 12, 12), dtype=np.uint8)
-    walls[:3] = walls[:, :3] = walls[:, :, :3] = 1
-    bar = walls.copy()
-    bar[3:10, 7, 7] = 1
-    for data, tol in itertools.product((walls, bar), (1e-4, 1e-6, 1e-8, 1e-10)):
-        image = mg.VoxelImage(data, spacing=1.0, periodic=True)
-        windows = rve.window_tensors(image, porous, [3], property=prop, tol=tol)
-        stats = windows.statistics(rve.StudyOptions(bootstrap=0)).components["S11"].stats
-        assert stats.n[0] == 37 and stats.mean[0] == pytest.approx(mean, rel=2e-3)
+@pytest.mark.parametrize("prop", ["conductivity_tensor", "stiffness"])
+def test_windows_that_bear_little(prop):
+    """A block in series with a thin strut, of its own solid or of a softer one, has strains that
+    are small and true: its windows count, at any tolerance."""
+    data = np.zeros((16, 16, 16), dtype=np.uint8)
+    data[:8] = 1
+    data[8:, 8, 8] = 2
+    image = mg.VoxelImage(data, spacing=1.0, periodic=True)
+    block = Material(young=1.0, poisson=0.3, conductivity=1.0)
+    soft = Material(young=1e-3, poisson=0.3, conductivity=1e-3)
+    for strut, tolerance in ((block, 1e-4), (soft, 1e-8)):
+        stats = [
+            rve.window_tensors(image, {0: VOID, 1: block, 2: strut}, [4], property=prop, tol=tol)
+            .statistics(rve.StudyOptions(bootstrap=0)).components["S11"].stats
+            for tol in (tolerance, 1e-11)
+        ]  # fmt: skip
+        assert [s.n[0] for s in stats] == [34, 34]
+        assert stats[0].mean[0] == pytest.approx(stats[1].mean[0], rel=0.01)
+
+
+def test_windows_of_a_fibre_in_a_wide_section():
+    """A gradient of one along it: the share of the section, however small."""
+    data = np.zeros((2, 128, 128), dtype=np.uint8)
+    data[:, 5, 5] = 1
+    image = mg.VoxelImage(data, spacing=1.0, periodic=True)
+    windows = rve.window_tensors(image, {0: VOID, 1: Material(conductivity=1.0)}, [2],
+                                 property="conductivity_tensor", tol=1e-4)  # fmt: skip
+    assert windows.box[0, 0] == pytest.approx(1.0 / 128**2, rel=1e-9)
+    assert windows.tensors[0][:, 0, 0].max() == pytest.approx(0.25, rel=1e-9)
 
 
 def test_windows_of_a_stiff_solid_in_series_with_a_soft_one():
