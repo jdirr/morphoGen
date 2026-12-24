@@ -46,7 +46,12 @@ load cases, the moduli of the membrane, ``buckling="ritz"``) are checked on each
 by :meth:`LaminateDesign.evaluate`; an optimum that fails is cut off, with every stack of
 the same plies where the failure does not depend on their order, and the program solved
 again: the first stack that passes is the best. HiGHS solves the programs
-(:func:`scipy.optimize.milp`).
+(:func:`scipy.optimize.milp`). The binaries of the plies of the papers are the arcs of the
+path, their buckling and contiguity the rows above; not among the constraints are the
+limits of Nagendra, Haftka & Gürdal on the strains of the plies (the strength of a load
+case is that of the failure criteria of the plies), nor is Haftka & Walsh's choice, among
+the thinnest stacks, of the one of largest buckling load (a second program, the largest
+buckling load at that number of plies, gives it).
 """
 
 from __future__ import annotations
