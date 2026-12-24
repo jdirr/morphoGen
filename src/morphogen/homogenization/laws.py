@@ -1452,9 +1452,9 @@ def _principal_split(e, tr, bulk: float, shear: float):
     lam = bulk - 2.0 * shear / 3.0
     w, v = _principal_strains(e)
     out = []
-    for sign in (1.0, -1.0):
-        on = (sign * w > 0).astype(float)  # the principal strains of this sign
-        whole = (sign * tr > 0).astype(float)
+    # the principal strains and the dilatation of each sign, zeros among the negative ones: the
+    # two tangents add up to the elastic stiffness at any strain
+    for on, whole in ((w > 0, tr > 0), (w <= 0, tr <= 0)):
         s_a = (lam * whole * tr)[:, None] + 2.0 * shear * on * w
         d = (lam * whole)[:, None, None] * np.ones((1, 3, 3)) + 2.0 * shear * (
             on[:, :, None] * np.eye(3)[None]

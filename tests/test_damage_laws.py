@@ -351,6 +351,44 @@ def test_spectral_split_keeps_the_stiffness_of_closed_cracks():
     assert plain.plastic[60] >= plain.plastic[40]
 
 
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_spectral_split_at_principal_strains_of_zero(kinematics):
+    """A principal strain or a dilatation of zero has the stiffness of the negative ones: a sound
+    point has its elastic stiffness at any strain. A bar, whose first trial strain is zero across
+    it, and a cell of it are pulled, pushed and sheared by their strain or their stress. (Their
+    tangent was singular, and their paths ended at the first step.)"""
+    young, nu = 30e3, 0.2
+    m = Material(young=young, poisson=nu,
+                 damage={"threshold": 1e-4, "ultimate": 1e-2, "split": "spectral"})  # fmt: skip
+    law = analytic_model(m, finite=False)
+    e = 1e-5 * np.array([[0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [-1, 0, 0, 0, 0, 0],
+                         [1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 2], [2, -1, -1, 0, 0, 0]])  # fmt: skip
+    tangents = law.step(e, np.zeros_like(e), np.zeros((len(e), law.n_state)), 1.0)[1]
+    for tangent in tangents:
+        np.testing.assert_allclose(tangent, m.matrix("elastic"), rtol=1e-9, atol=1e-9 * young)
+    cell = NonlinearFFTProblem(VoxelImage(np.zeros((2, 2, 2), np.uint8), periodic=True), {0: m},
+                               kinematics=kinematics)  # fmt: skip
+    path = {"times": [0, 1], "increments": 5}
+    for stress in (2.0, -10.0):
+        for run in (lambda p: simulate_point(m, p, kinematics=kinematics), cell.run):
+            res = run({**path, "stress": {"11": stress}})
+            elastic = stress / young * np.array([1, -nu, -nu, 0, 0, 0])
+            assert res.strain[-1] == pytest.approx(elastic, rel=2e-3, abs=1e-12)
+    lam, mu = m.lame
+    for pull in (1e-3, -1e-3):  # broken in tension, or across the compression
+        res = simulate_point(m, {**path, "strain": {"11": pull}}, kinematics=kinematics)
+        across, left = res.strain[-1, 1], 1 - res.plastic[-1]
+        opened, closed = (left, 1) if pull > 0 else (1, left)
+        whole = left if pull + 2 * across > 0 else 1
+        assert left < 0.99 and np.abs(res.stress[-1, 1:]).max() < 1e-6
+        assert across == pytest.approx(-whole * lam * pull / (2 * whole * lam + 2 * mu * closed),
+                                       rel=2e-3)  # fmt: skip
+        along = whole * lam * (pull + 2 * across) + 2 * mu * opened * pull
+        assert res.stress[-1, 0] == pytest.approx(along, rel=3e-3)
+    shear = simulate_point(m, {**path, "strain": {"12": 1e-3}}, kinematics=kinematics)
+    assert shear.plastic[-1] > 0.1 and np.abs(shear.stress[-1, :5]).max() < 1e-6
+
+
 # -- tangents ----------------------------------------------------------------------------------
 
 

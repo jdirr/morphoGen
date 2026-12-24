@@ -84,7 +84,8 @@ n_i`. The damage does not heal when the shares change (`D` is the largest reache
 stress of the negative principal strains keeps its stiffness (Miehe et al. 2010): `σ =
 (1 − d) σ⁺ + σ⁻`, `σ± = λ <tr ε>± I + 2μ ε±`, with the tangents `λ H(±tr ε) I ⊗ I + 2μ
 ∂ε±/∂ε` (the isotropic functions of the principal strains of §61's hyperelastic laws):
-a crack that closes carries the compression across it.
+a crack that closes carries the compression across it. A strain of zero counts among the
+negative ones: a sound point has its elastic stiffness at any strain.
 
 *Checked* (material points against closed forms). Lemaitre: the perfectly plastic bar to
 1e-12, the hardening bar to the order of the steps (the error divided by 4 with 4 times
