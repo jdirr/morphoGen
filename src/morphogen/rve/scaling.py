@@ -85,8 +85,10 @@ class SizeStatistics:
         return np.array([float(v) ** (1.0 / self.dimension) for v in self.volume])
 
     def relative_error(self) -> np.ndarray:
-        """``eps_rel = 2 sqrt(D^2(V) / n) / |Zbar|`` for each size."""
-        return 2.0 * np.sqrt(self.variance / self.n) / np.abs(self.mean)
+        """``eps_rel = 2 sqrt(D^2(V) / n) / |Zbar|`` for each size: infinite for a mean of zero,
+        NaN for a property that is zero in all the samples."""
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return 2.0 * np.sqrt(self.variance / self.n) / np.abs(self.mean)
 
     def rows(self) -> list[dict]:
         """One row per size: its volume, its count ``n`` (and its tilings when shifted), the

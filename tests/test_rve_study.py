@@ -2,6 +2,7 @@
 
 import json
 import math
+import warnings
 
 import numpy as np
 import pytest
@@ -144,6 +145,18 @@ def test_a_variance_that_does_not_decrease_with_the_volume(tmp_path, spread):
     assert {"rve_report.json", "rve_report.md"} <= names
     if _has_matplotlib():
         assert "rve_bulk_modulus_mean.png" in names and "rve_bulk_modulus_size.png" not in names
+
+
+def test_a_property_that_is_zero_in_all_the_samples(tmp_path):
+    """That of samples without material: no relative error, without a warning of NumPy."""
+    rows = [{"volume": edge**3, "bulk_modulus.kubc": 0.0} for edge in (4.0, 8.0) for _ in range(3)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        study = rve.analyze_study(rve.series_from_rows(rows), rve.StudyOptions(bootstrap=20))
+        rve_report.write(study, tmp_path)
+    statistics = study["bulk_modulus.kubc"].statistics_rows()
+    assert [row["mean"] for row in statistics] == [0.0, 0.0]
+    assert all(math.isnan(row["relative_error"]) for row in statistics)
 
 
 def test_isotropy_of_the_mean_response():
