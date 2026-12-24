@@ -36,7 +36,7 @@ the steps of a study:
 | | [`morphogen.imaging`](api/morphogen.imaging.rst) | synthetic images for digital volume correlation: structures imaged through the optics and noise of an instrument, deformed by known fields, with their ground truth; virtual X-ray tomography by TomoJAX; the texture of grey images; the noise floor of subsets |
 | Compute | [`morphogen.library`](api/morphogen.library.rst) | the library of materials: metals, crystals, ceramics, glasses, polymers, elastomers, fibres and fluids by their names, their values, sources and units |
 | | [`morphogen.behaviours`](api/morphogen.behaviours.rst) | behaviours assembled from elementary bricks (elasticities, criteria, flows, hardenings, Kelvin units, dashpots) and rheological formulas, their Prony series, the tests of a material point, the identification of the parameters and of the bricks on data |
-| | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |
+| | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers, the domains of strength by limit analysis |
 | | [`morphogen.fracture`](api/morphogen.fracture.rst) | cohesive zones, cracks and their growth, the phase field |
 | | [`morphogen.contact`](api/morphogen.contact.rst) | contact, self-contact and friction of the surfaces of a mesh |
 | | [`morphogen.continua`](api/morphogen.continua.rst) | generalized continua: Cosserat, microstretch, microstrain, micromorphic and second gradient media, their crystal plasticity and their homogenization |
