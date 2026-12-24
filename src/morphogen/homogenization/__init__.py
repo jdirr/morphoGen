@@ -159,6 +159,11 @@ from morphogen.homogenization.laws import (
     Viscoelasticity,
     fit_hyperelasticity,
 )
+from morphogen.homogenization.limit_analysis import (
+    FrameLimitAnalysis,
+    LimitAnalysis,
+    LimitCell,
+)
 from morphogen.homogenization.materials import VOID, Material, materials_from_config
 from morphogen.homogenization.mesh_flow import mesh_permeability
 from morphogen.homogenization.nonlinear import KINEMATICS, NonlinearFEProblem, simulate_point
@@ -225,8 +230,11 @@ __all__ = [
     "Findley",
     "FiniteLife",
     "Frame",
+    "FrameLimitAnalysis",
     "Hyperelasticity",
     "LevelSetSample",
+    "LimitAnalysis",
+    "LimitCell",
     "Loading",
     "LoadingPath",
     "Matake",

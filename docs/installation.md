@@ -87,8 +87,9 @@ The page [Development](development.md) gives the checks of a change.
 The core needs only NumPy, SciPy, Numba and PyYAML; the graphical interface needs
 nothing else. The optional extras are `surface` (STL surfaces), `io` (TIFF and other
 mesh formats), `plot` (figures and animations, with matplotlib), `mesh` (the MMG
-mesher, from the `pymmg` wheels: conforming meshes for the finite element solver) and
-`video` (3D views and mp4 videos: VTK and ffmpeg); `all` gathers the first four. Where
+mesher, from the `pymmg` wheels: conforming meshes for the finite element solver),
+`conic` (the conic solver Clarabel: the limit analysis of cells, plates and frames) and
+`video` (3D views and mp4 videos: VTK and ffmpeg); `all` gathers the first five. Where
 pymmg has no wheel (e.g. Linux on ARM), build `mmg3d` from
 <https://github.com/MmgTools/mmg> and set `MORPHOGEN_MMG3D` to its path;
 `morphogen info` shows the mesher found.

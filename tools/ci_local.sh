@@ -158,7 +158,7 @@ tests() {  # tests PYTHON: the jobs of one Python version
     fi
     step "tests, Python $name: $tier, $workers processes of $threads threads"
     env="$work/py$name"
-    environment "$name" "$version" "$env" test,surface,io,plot,mesh,cad
+    environment "$name" "$version" "$env" test,surface,io,plot,mesh,conic,cad
     (
         cd tests
         export MORPHOGEN_TEST_THREADS=$threads OMP_NUM_THREADS=$threads \

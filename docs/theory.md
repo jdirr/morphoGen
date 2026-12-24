@@ -17,7 +17,7 @@ them by these numbers (§75); by theme:
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
@@ -35334,6 +35334,199 @@ results are reproduced on their crop and mask only, with their scales; the glass
 fabric of their paper (6.3 GB, its bundles of several directions) is not used. Emerson et
 al.'s glass fibre scan is incomplete on their server.
 
+## 338. Limit analysis of periodic cells: the static and kinematic bounds of their domains of strength (`homogenization.limit_analysis`)
+
+**The domain of strength of a cell.** The phases of a periodic cell $Y$ are rigid and
+perfectly plastic, each with a convex domain of strength $G(y)$ that contains the zero
+stress: von Mises's criterion, Drucker and Prager's, or nothing but zero in a pore. The
+macroscopic domain of strength gathers the mean stresses of the periodic fields in
+equilibrium that the phases can carry (Suquet 1983; de Buhan 1986; Suquet 1987):
+
+$$G^{hom} = \{\langle\sigma\rangle : \operatorname{div}\sigma = 0 \text{ in } Y,\
+\sigma n \text{ antiperiodic},\ \sigma(y) \in G(y)\},$$
+
+and its support function, the macroscopic dissipation, is the least mean power that the
+phases dissipate in a velocity $D y + v$ of mean strain rate $D$, $v$ periodic,
+
+$$\pi^{hom}(D) = \inf_v \langle \pi(D + \nabla^s v)\rangle,\qquad
+\pi(d) = \sup\{\sigma : d,\ \sigma \in G\}.$$
+
+Along a direction $S$ of macroscopic stress (some components of which may be left free) the
+limit factor $\lambda^* = \max\{\lambda : \lambda S \in G^{hom}\}$ is also
+$\inf\{\pi^{hom}(D) : S \cdot D = 1,\ D = 0 \text{ on the free components}\}$, $S \cdot D$
+the power of the stresses (strain rates in Voigt's notation, engineering shears). The
+limit depends on the strengths alone. §133 approaches it by loading an elastic and
+perfectly plastic cell until its load settles; here two convex programs bound it from
+both sides on the same mesh of simplices, without a path.
+
+**The static bound.** The stress is linear in each element and discontinuous between
+elements: its values at the vertices are the unknowns. A linear field has a constant
+divergence, which is set to zero in each element. Its tractions are linear on a face, so
+that the tractions of the two sides are equal on the whole face when they are equal at
+its vertices. The same holds across the faces of the cell that are periodic images of
+each other, while the tractions vanish on the free faces: those of a pore, and the faces
+of the cell normal to an axis that is not periodic. A convex criterion that holds at the
+vertices holds in the whole element. The field is then admissible, its mean is in
+$G^{hom}$, and the largest such $\lambda^- \le \lambda^*$ (Sloan 1988; Makrodimopoulos &
+Martin 2006). Some rows of tractions depend on the others. At the centre of a pixel cut
+into four triangles, the faces lie on two lines and the rows there are one too many. At
+the corner of a free face of an element, the two faces' rows on the same symmetric stress
+are also one too many. The rows at a vertex involve the stresses at that vertex alone, so
+these dependencies are found vertex by vertex, by a QR factorization with pivoting of
+their block. The equilibrium of one element of each connected part of the solid follows
+from the others and the tractions, and its rows are dropped as well.
+
+**The kinematic bound.** The fluctuation $v$ is periodic, continuous and quadratic in each
+element (6-node triangles, 10-node tetrahedra), so that the strain rate is linear in each
+element. The flow rule of the criterion (no change of volume for von Mises's, the
+dilatancy of Drucker and Prager's) holds everywhere when it holds at the vertices. The
+power dissipated in an element, the integral of a convex function of a linear field, is
+at most $\frac{|e|}{d+1}\sum_{k} \pi(d_k)$ over its $d + 1$ vertices (Jensen's inequality
+on the barycentric coordinates). The least such power is therefore an upper bound,
+$\lambda^+ \ge \lambda^*$ (Makrodimopoulos & Martin 2007). It is computed again from the
+strain rates of the velocity found, rather than read from the solver's objective. A
+translation of each part of the solid connected through its nodes is fixed.
+
+**The criteria as cones.** Von Mises's criterion is $|\operatorname{dev}\sigma| \le
+\sqrt{2/3}\,\sigma_0$ in Mandel's components. In plane strain $\sigma_{33}$ is an unknown
+of each vertex; plane stress has the ellipse $\sigma_{11}^2 - \sigma_{11}\sigma_{22} +
+\sigma_{22}^2 + 3\sigma_{12}^2 \le \sigma_0^2$. Its dissipation is
+$\sqrt{2/3}\,\sigma_0|d|$ under $\operatorname{tr} d = 0$, with $d_{33} = 0$ in plane strain;
+in plane stress, where $d_{33} = -(d_{11} + d_{22})$, it is $\frac{2}{\sqrt3}\sigma_0
+\sqrt{d_{11}^2 + d_{22}^2 + d_{11}d_{22} + d_{12}^2}$. Drucker and Prager's criterion is
+$\sqrt{J_2} + \alpha\operatorname{tr}\sigma \le k$, with $J_2 = s : s / 2$; its dissipation
+is $k\operatorname{tr} d/(3\alpha)$ on the cone $\operatorname{tr} d \ge 3\sqrt2\,\alpha
+|\operatorname{dev} d|$ (Krabbenhøft, Lyamin & Sloan 2007), and $\alpha = 0$ is von
+Mises's criterion of strength $\sqrt3 k$. Both programs are second-order cone programs,
+solved by the interior point method of Clarabel (Goulart & Chen 2024; the optional
+dependency `conic`) with the supernodal factorization of faer, the stresses relative to
+the largest strength. A direction that the cell carries without limit (a mean pressure on
+a dense cell of von Mises's phases) leaves the static program unbounded and the kinematic
+one infeasible: both bounds are infinite. A program that ends `AlmostSolved` has fields
+that are feasible, with an optimality gap of the order of $10^{-6}$, so its bound stands.
+
+**The cells.** An image of phases is meshed by its pixels cut into four triangles by their
+centres (or two by a diagonal), or by its voxels cut into the six tetrahedra of their Kuhn
+triangulation. `refine` cuts each pixel or voxel further before, keeping the geometry
+exact. A mesh of triangles or tetrahedra whose opposite faces have matching nodes is read
+by its corners, its nodes on opposite faces in one class. A part of the solid joined to
+its own images by no chain of faces whose periods add up to more than zero is an island,
+held by nothing but pores. Its stresses, free of tractions all around, average to zero,
+and its velocities are free, so it is left out with a warning.
+
+**Checked** (`tests/test_limit_analysis.py`). Homogeneous cells, both bounds within
+$10^{-7}$: in plane strain $2/\sqrt3$ in tension and $1/\sqrt3$ in shear and in pure shear;
+in plane stress 1 in tension and in equibiaxial tension, $1/\sqrt3$ in shear; in space 1
+and $1/\sqrt3$. With Drucker and Prager's criterion ($k = 1$, $\alpha = 0.2$): $k/3\alpha$
+in isotropic tension, $k/(1/\sqrt3 \pm \alpha)$ in tension and in compression, $k$ in
+shear. A mean pressure on dense cells gives both bounds infinite. A laminate of two
+layers (fractions 0.75 and 0.25, strengths 1 and 3, interfaces on edges of the mesh) has
+the exact limits within $10^{-6}$: $\frac{2}{\sqrt3}(c_1 s_1 + c_2 s_2)$ along the layers
+and across them in plane strain (across them, the stresses along the layers balance),
+$\min(s_1, s_2)/\sqrt3$ in shear, and $c_1 s_1 + c_2 s_2$ along them in plane stress.
+
+A square pore half the period wide, in plane strain, was computed on nested meshes (the
+crossed triangles of a coarse image are unions of those of the fine one). The static
+bound rises and the kinematic one falls. In tension the static bound is the net section
+of the ligaments, $\frac12\frac{2}{\sqrt3} = 0.57735$, and the kinematic one is 0.5944,
+0.5830 and 0.5791 on 8, 16 and 32 pixels across. In shear the bracket is [0.2096, 0.2357],
+[0.2153, 0.2279] and [0.2164, 0.2225]. A mesh of tetrahedra whose interior nodes are moved
+at random keeps the criterion of a homogeneous cell. A solid island is left out, the
+strength of the strip that holds the cell unchanged.
+
+A cubic pore of an eighth of a cell of $6^3$ voxels gives [0.7697, 0.8232] in tension
+(the other stresses zero) and [1.052, 1.326] under a mean stress. Along paths of the
+elastic and perfectly plastic matrix, the FFT solver of voxels (§34; trilinear elements
+with B-bar, another discretization) reaches 0.8179 and 1.257, both inside the brackets.
+On $4^3$ voxels the same pore gives [0.763, 0.835] and [1.033, 1.452], and [0.774, 0.816]
+and [1.066, 1.273] with each voxel cut in eight (`refine=2`). In plane strain a cell of
+$32 \times 32$ pixels (4096 triangles) takes about 1.5 s for the static bound and 3 s for
+the kinematic one on one thread. The cell of a plate of $8 \times 8 \times 4$ voxels
+(1536 tetrahedra) takes 12 s and 7 s.
+
+## 339. Plates: the domain of strength of their resultants (`homogenization.limit_analysis`)
+
+The cell of the whole thickness of a plate normal to $z$, periodic along $x$ and $y$, its
+faces $z_0$ and $z_1$ free, carries the resultants per unit area of the plate
+$N_{\alpha\beta} = \langle \int \sigma_{\alpha\beta}\,dz\rangle$ and $M_{\alpha\beta} =
+\langle \int (z - z_r)\,\sigma_{\alpha\beta}\,dz\rangle$ about its reference plane $z_r$
+(its middle unless given). These are the means over the cell of §122, as in §129 and
+§133. Its domain of strength in these six resultants (Bleyer & de Buhan 2014) is
+bounded by the programs of §338 on the cell. The static field is free of
+tractions on the faces of the plate, and its resultants are the integrals
+$\frac{|e|}{4}\sum_k \sigma_k$ and $\frac{|e|}{20}\sum_k \sigma_k (\sum_j (z_j - z_r) + z_k
+- z_r)$ of its linear stresses over each tetrahedron, per unit area. The velocity has the
+strain rate $E + (z - z_r) K + \nabla^s v$ of the membrane strain rates and the rates of
+curvature of §122, $v$ periodic along $x$ and $y$. The resultants are `N11`, `N22`,
+`N12`, `M11`, `M22` and `M12`, conjugate to $E_{11}$, $E_{22}$, $2E_{12}$, $K_{11}$,
+$K_{22}$ and $2K_{12}$.
+
+**Checked** (`tests/test_limit_analysis.py`). A homogeneous plate of thickness $h$, both
+bounds within $10^{-6}$: $\sigma_0 h$ in tension, $\sigma_0 h/\sqrt3$ in shear,
+$\sigma_0 h^2/4$ in bending and $\sigma_0 h^2/(4\sqrt3)$ in twist (Ilyushin's condition),
+the neutral plane on faces of the mesh. The sandwich of §133 has its skins and core fully
+plastic, $\sigma_y t(c + t) + \sigma_c c^2/4$ in bending. The bilayer of §133 under a force
+alone (its moment about the middle zero) has its neutral plane inside the strong layer,
+between the faces of the elements. Its bounds bracket the exact 0.43929 of the uniaxial
+flow of a layered plate: [0.4286, 0.4500], [0.4357, 0.4499], [0.4389, 0.4393] and
+[0.43909, 0.43929] on 4, 8, 16 and 32 layers of voxels. Under a moment alone its neutral
+plane is the interface, and the bounds give 0.06 exactly. The plate of §133 with square
+holes half its period wide, $h = 0.2$ and $\sigma_y = 2$, gives in tension [0.2000,
+0.2212] on $4 \times 4 \times 2$ voxels, [0.2000, 0.2098] on $8 \times 8 \times 2$ and
+[0.2002, 0.2069] on $16 \times 16 \times 2$. The collapse of §133 is 2.7 % above the
+net section 0.2 on $4 \times 4$ cells of elements (0.2054), inside the finest bracket.
+In bending the bracket is [0.0103, 0.0113] on $16 \times 16 \times 2$. The cell of a
+plate read from a mesh of 10-node tetrahedra (by their corners) gives its resultants.
+
+## 340. Frames of struts: their limit analysis (`homogenization.limit_analysis`)
+
+**Statics of a strut.** Without loads along it, a strut of a frame carries a constant
+axial force $N$, a constant torque $T$ in space and a shear force, so that its moment is
+linear along it. The forces that its two nodes apply at its ends balance, $F_a = -F_b$
+and $C_a + C_b + l \times F_b = 0$, $l$ the vector of the strut. In the plane, with the
+end moments $M_a$ and $M_b$, the shear force is $V = -(M_a + M_b)/L$. The node forces of
+the struts are in equilibrium at every node, periodic through the shifts of the struts
+across the cell (:class:`~morphogen.homogenization.frames.Frame`,
+:class:`~morphogen.homogenization.frames.SpaceFrame`). The macroscopic stress is the
+virial $\Sigma = \frac{1}{|Y|}\sum \operatorname{sym}(F_b \otimes l)$ of the forces
+transmitted along the struts, symmetric when the nodes are in equilibrium of moments. A
+convex domain of the section that holds at both ends holds along the whole strut: the
+static program over the forces of the struts is exact for the frame, and its bounds come
+from the domain of the section alone. The forces of one node of each connected part of
+the frame follow from the others and are dropped.
+
+**The domains of the sections.** A wall of rectangular section, thickness $t$ (from its
+$EI$ and $EA$) and area $A$ (`Frame.lattice_of`), has the exact domain
+$(N/N_p)^2 + |M|/M_p \le 1$, with $N_p = \sigma_0 A$ and $M_p = \sigma_0 A t/4$. That domain
+is two second-order cones, so the bound is exact, `lower = upper`. A solid circular
+section of radius $r$ (rods, space frames) carries $N$ and $|M|$ together within the
+domain bounded, for the plastic neutral axis at $c r$ from the centre ($c \in [-1, 1]$),
+by $n = (2(\arccos c - c\sqrt{1 - c^2}) - \pi)/\pi$ and $m = (1 - c^2)^{3/2}$, with
+$N_p = \sigma_0\pi r^2$ and $M_p = 4\sigma_0 r^3/3$; its outward normal there is
+$(-\pi c, 4/3)$ (`disk_interaction`). The polygon through 25 points of the boundary lies
+inside the domain, which is convex, and the tangents at the same points lie outside it.
+The torque, of plastic value $T_p = 2\pi r^3\sigma_0/(3\sqrt3)$, joins them inside by the
+convex hull $(n, |m|) \in (1 - |t|)\,G^-$ and outside by $|t| \le 1$. The static program
+over the inner domain is a lower bound, and over the outer domain, which contains the
+exact one, an upper bound. Shear forces do not enter the domain (slender struts).
+
+**Checked** (`tests/test_limit_analysis.py`). The regular honeycomb of walls $t/l = 0.01$
+carries $0.99992$ and $0.99999$ times Gibson and Ashby's $\frac23 (t/l)^2\sigma_0$ along
+$x$ and along $y$ (Gibson & Ashby 1997). The value is just below theirs because its
+inclined walls also stretch, and at $t/l = 0.05$ it is 0.19 % below. In isotropic tension
+the honeycomb carries half its relative density, as does the square lattice along its
+walls. The triangular and Kagome lattices carry a third of their relative density
+pin-jointed, and 0.58 % and 0.29 % more with their rigid joints: their affine stretching
+turns the chords of the struts against their nodes. In space ($r = 0.02$, cells of edge
+1) the cubic lattice carries a third of its relative density along its struts and
+$2M_p/l^3$ in shear (its struts bent between hinges at their ends). The octet truss
+carries a third of its relative density along a cube axis (Deshpande, Fleck & Ashby
+2001), both bounds within $10^{-6}$. The Kelvin cell in tension bends and twists its
+struts, and its bracket is 0.73 % wide ([3.388, 3.413]·10⁻⁴); the bcc lattice's is
+0.21 % wide. In isotropic tension every one of them carries a third of its relative
+density, its struts all fully stretched. Every point of the boundary of the disk's domain
+lies inside the outer polygon.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -38052,3 +38245,24 @@ See [specification.md](specification.md#14-references). In addition:
   reconstruction to multi-directional fiber reinforced composite microstructures. *57th
   AIAA/ASCE/AHS/ASC Structures, Structural Dynamics, and Materials Conference*, AIAA
   2016-1233.
+* Bleyer, J., de Buhan, P. (2014). A computational homogenization approach for the yield
+  design of periodic thin plates. Part I: Construction of the macroscopic strength
+  criterion. *Int. J. Solids Struct.* 51, 2448–2459.
+* de Buhan, P. (1986). *Approche fondamentale du calcul à la rupture des sols renforcés*.
+  Thèse de doctorat d'État, Université Pierre et Marie Curie, Paris.
+* Deshpande, V. S., Fleck, N. A., Ashby, M. F. (2001). Effective properties of the
+  octet-truss lattice material. *J. Mech. Phys. Solids* 49, 1747–1769.
+* Goulart, P. J., Chen, Y. (2024). Clarabel: an interior-point solver for conic programs
+  with quadratic objectives. arXiv:2405.12762.
+* Krabbenhøft, K., Lyamin, A. V., Sloan, S. W. (2007). Formulation and solution of some
+  plasticity problems as conic programs. *Int. J. Solids Struct.* 44, 1533–1549.
+* Makrodimopoulos, A., Martin, C. M. (2006). Lower bound limit analysis of
+  cohesive-frictional materials using second-order cone programming. *Int. J. Numer.
+  Methods Eng.* 66, 604–634.
+* Makrodimopoulos, A., Martin, C. M. (2007). Upper bound limit analysis using simplex
+  strain elements and second-order cone programming. *Int. J. Numer. Anal. Methods
+  Geomech.* 31, 835–865.
+* Sloan, S. W. (1988). Lower bound limit analysis using finite elements and linear
+  programming. *Int. J. Numer. Anal. Methods Geomech.* 12, 61–77.
+* Suquet, P. (1983). Analyse limite et homogénéisation. *C. R. Acad. Sci. Paris, Série II*
+  296, 1355–1358.

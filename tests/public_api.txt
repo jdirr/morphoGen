@@ -2220,8 +2220,11 @@ morphogen.homogenization: FFTThermalProblem
 morphogen.homogenization: Findley
 morphogen.homogenization: FiniteLife
 morphogen.homogenization: Frame
+morphogen.homogenization: FrameLimitAnalysis
 morphogen.homogenization: Hyperelasticity
 morphogen.homogenization: LevelSetSample
+morphogen.homogenization: LimitAnalysis
+morphogen.homogenization: LimitCell
 morphogen.homogenization: Loading
 morphogen.homogenization: LoadingPath
 morphogen.homogenization: Matake
@@ -3037,6 +3040,29 @@ morphogen.homogenization.laws.analytic_law(material, *, finite, expansion=None)
 morphogen.homogenization.laws.analytic_model(material, *, finite)
 morphogen.homogenization.laws.damage_from_config(spec)
 morphogen.homogenization.laws.fit_hyperelasticity(model, tests, *, start=None, fixed=None, relative=False, terms=2, **options)
+morphogen.homogenization.limit_analysis.COMPONENTS
+morphogen.homogenization.limit_analysis.DruckerPrager(k, alpha)
+morphogen.homogenization.limit_analysis.FrameLimitAnalysis(frame, strength, *, section=None, points=24, tol=1e-08, threads=1, max_iter=200)
+morphogen.homogenization.limit_analysis.FrameLimitAnalysis.domain(self, names=None, *, points=12)
+morphogen.homogenization.limit_analysis.FrameLimitAnalysis.strength(self, direction, *, free=())
+morphogen.homogenization.limit_analysis.KINDS
+morphogen.homogenization.limit_analysis.LimitAnalysis(cell, phases, *, kind=None, zr=None, tol=1e-08, threads=1, max_iter=200)
+morphogen.homogenization.limit_analysis.LimitAnalysis.domain(self, names=None, *, points=12, bounds='both')
+morphogen.homogenization.limit_analysis.LimitAnalysis.strength(self, direction, *, free=(), bounds='both')
+morphogen.homogenization.limit_analysis.LimitAnalysis.support(self, rate, *, bounds='both')
+morphogen.homogenization.limit_analysis.LimitCell(corners, vertices, phase, points, size, periodic, lower=None)
+morphogen.homogenization.limit_analysis.LimitCell.dim
+morphogen.homogenization.limit_analysis.LimitCell.from_image(cls, image, size=1.0, *, periodic=True, split=None, refine=1, lower=None)
+morphogen.homogenization.limit_analysis.LimitCell.from_mesh(cls, mesh, *, periodic=True, tol=1e-08)
+morphogen.homogenization.limit_analysis.LimitCell.measure
+morphogen.homogenization.limit_analysis.LimitCell.n_elements
+morphogen.homogenization.limit_analysis.LimitLoad(names, direction, lower=nan, upper=nan, stress=None, rate=None, info=<factory>, fields=<factory>)
+morphogen.homogenization.limit_analysis.LimitLoad.estimate
+morphogen.homogenization.limit_analysis.LimitLoad.gap
+morphogen.homogenization.limit_analysis.LimitLoad.to_dict(self)
+morphogen.homogenization.limit_analysis.StrengthDomain(names, angles, lower, upper, loads=<factory>)
+morphogen.homogenization.limit_analysis.VonMises(strength)
+morphogen.homogenization.limit_analysis.disk_interaction(points=24)
 morphogen.homogenization.magnetics.LAWS
 morphogen.homogenization.magnetics.MU0
 morphogen.homogenization.magnetics.Magnetization(susceptibility, saturation, law='langevin', vacuum=1.2566370614359173e-06)
