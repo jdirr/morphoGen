@@ -252,7 +252,7 @@ MEASURES: dict[str, Callable[..., dict[str, float]]] = {
 
 #: The columns of the measures that do not give one of their own name (patterns of whole names),
 #: those of the implicit geometry included (:data:`morphogen.morphology.measures.EXACT_MEASURES`)
-COLUMNS: dict[str, str] = {
+_COLUMNS: dict[str, str] = {
     "phase_fractions": r"fraction_\d+",
     "connectivity": r"n_components|spanning_fraction|(percolates|wraps)_[xyz]",
     "directional_percolation": r"(percolates|tortuosity)_[-01]+",
@@ -282,7 +282,7 @@ COLUMNS: dict[str, str] = {
 def columns_of(name: str, columns: Iterable[str]) -> list[str]:
     """The columns, among those of a table, that hold the measure ``name``: the one of its name, or
     all that it gives (``mean_neighbors``, ``mean_cell_volume``... for ``cells``)."""
-    return [c for c in columns if c == name or re.fullmatch(COLUMNS.get(name, "(?!)"), c)]
+    return [c for c in columns if c == name or re.fullmatch(_COLUMNS.get(name, "(?!)"), c)]
 
 
 def measure(image: VoxelImage, names, labels: VoxelImage | None = None) -> dict[str, float]:

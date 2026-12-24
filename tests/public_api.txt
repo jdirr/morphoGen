@@ -196,7 +196,6 @@ morphogen.analysis.flooding.boolean_maxima_density(model)
 morphogen.analysis.flooding.flooding_tree(field, *, periodic=True, maxima=False)
 morphogen.analysis.fractal.box_counting(image, phase=1, sizes=None)
 morphogen.analysis.fractal.box_dimension(image, phase=1, sizes=None)
-morphogen.analysis.measures.COLUMNS
 morphogen.analysis.measures.MEASURES
 morphogen.analysis.measures.columns_of(name, columns)
 morphogen.analysis.measures.measure(image, names, labels=None)
