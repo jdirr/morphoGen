@@ -35597,6 +35597,77 @@ from that of the continuous problem by the first layer of elements. Parameters t
 change the topology (a channel that closes, a strut that vanishes) have no derivative
 there. The structures are non-periodic through kinematic conditions only, their faces held.
 
+## 346. Tolerances of printed lattices (`lattices.tolerances`)
+
+**Why.** A lattice is printed with struts thicker or thinner than drawn (§226), and from one
+strut to the next. §211 optimizes the nominal radii; how loose the radii may be before the
+structure misses its requirement, and which family's tolerance matters, were not told.
+
+**The model.** The radius of strut $s$ of family $f$ is $r_s = r^0_s + \mu_f + \sigma_f u_s$,
+$u_s$ standard normal per strut (`per="strut"`) or per family (`"family"`, one deviation
+for all its struts), $\mu_f$ a mean deviation (the thickening as built), $\sigma_f$ the
+tolerance; radii below a tenth of the nominal are held there. The requirement is $g(r) =
+Q_{\max} - Q(r) > 0$, $Q$ the compliance of the frame of §209 or the magnitude of the mean
+displacement of nodes, whose exact derivatives with respect to every radius the frame gives
+(its adjoint state). $P_f = P(g \le 0)$ is estimated over $N$ samples drawn once (common
+random numbers), its indicator smoothed by a logistic function of width $\tau$:
+
+$$P_f \approx \frac1N\sum_i S\!\left(-\frac{g_i}{\tau}\right), \qquad
+\frac{\partial P_f}{\partial \sigma_f} = -\frac{1}{N\tau}\sum_i S'\!\left(-\frac{g_i}{\tau}\right)
+\sum_{s\in f}\frac{\partial g_i}{\partial r_s}u_{is},$$
+
+the pathwise estimator of Aebersold, Bräunlich and Fuge (2026, their eq. 5), and alike for
+$\mu_f$ ($\partial r_s/\partial\mu_f = 1$) and the nominal radii. The width is a tenth of
+the spread of the margins at the first evaluation, then kept: a width of 2 % of the limit,
+first tried, counted the samples near failure as failed, and gave 0.029 where no sample
+of 400 failed and FORM gave $2\cdot10^{-6}$. The likelihood ratio (Glynn 1990; the paper's
+eq. 6), $\partial P_f/\partial\sigma_f \approx \frac1N\sum_i \mathbb 1(g_i\le0)
+\sum_{s\in f}(u_{is}^2-1)/\sigma_f$, needs no derivative of $g$ and is computed beside it.
+FORM (Hasofer and Lind 1974) finds the point of $g = 0$ nearest the origin of the normal
+space by the iterations of Rackwitz and Fiessler (1978); on the convex compliance they fall
+into a cycle of two points of the same $\beta$ (4.5971 and 4.5982 here), and the line search
+of Zhang and Der Kiureghian (1995) on $|u|^2/2 + c|g|$, $c$ above $|u|/|\nabla g|$, ends it.
+$P_f \approx \Phi(-\beta)$ and $d\beta/d\sigma_f = (\partial g/\partial\sigma_f)/|\nabla_u g|$
+at the design point. The allocation maximizes $\sum_f \log\sigma_f$ under $P_f \le$ target by
+MMA on $\log\sigma$, with the smoothed estimate or with FORM ($\beta \ge -\Phi^{-1}$(target)).
+
+**A beam.** A beam of $6\times2\times2$ cells of BCC and cubic struts (radii 0.08 and 0.06,
+330 struts), in three-point bending, whose compliance may grow by 2 %, at the tolerances
+0.006 and 0.004:
+
+| | $P_f$ | $\partial P_f/\partial\sigma_{\rm bcc}$ | $\partial P_f/\partial\sigma_{\rm cubic}$ |
+|---|---|---|---|
+| 400 samples: smoothed, pathwise | 0.1005 | 19.6 | 48.7 |
+| 400 samples: count, likelihood ratio | 0.1025 ± 0.015 | -76 ± 57 | 24 ± 63 |
+| 2000 samples: smoothed, pathwise | 0.1028 | 16.6 | 44.8 |
+| 2000 samples: count, likelihood ratio | 0.1025 ± 0.0068 | -20 ± 23 | -3.7 ± 30 |
+| FORM ($\beta$ = 1.2228, 37 analyses) | 0.1107 | 12.1 | 39.5 |
+
+The likelihood ratio gives no usable derivative even from 2000 samples (the paper's Fig. 11
+in the same spirit), where the pathwise one does from 400. FORM, linear in the radii, misses
+the curvature of the compliance (which grows as the radius to the minus four): it places
+the failures 8 % more often, and its derivatives fall 12 to 27 % short. Its derivatives of
+$\beta$ agree with the centred differences of its index within 0.15 % (the point it settles
+at, $10^{-3}$ of $|u|$, being as precise); the pathwise ones with the centred differences of
+the smoothed estimate on the same samples within $10^{-4}$. The cubic struts matter more,
+three times per unit of tolerance: the bending is carried along the beam. With the lengths
+of the joints set by the largest radius about them (§209), the compliance has a kink where
+radii tie, as in the nominal design; independent deviations break the ties, and the
+margins are piecewise smooth. Without joints, FORM reaches the linear index ($\beta$ = 1.2,
+0.006 % off) in two iterations at tolerances of $10^{-5}$.
+
+For a target of 0.05, between $10^{-4}$ and 0.02: by Monte Carlo (2000 samples), 11
+iterations of MMA give the tolerances 0.00594 and 0.00278, where the smoothed estimate is
+0.0500 and the count 0.0465; by FORM, 14 iterations (in 400 s with these samples kept for
+the checks) give 0.00558 and 0.00255, where Monte Carlo finds 0.037 (0.032 counted): FORM,
+overestimating the failures of the convex compliance, asks for tolerances 6 to 8 % tighter.
+Both give the BCC struts about twice the tolerance of the cubic ones.
+
+*Limits.* The tolerances are normal and independent within a family (or shared by it); the
+deviations of real struts depend on their angle (§226), which ``mean`` and per-strut
+families would carry. Each sample is an analysis of the frame: the Monte Carlo estimate
+costs $N$ analyses per evaluation (0.016 s each here), FORM a few dozen.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:

@@ -24,6 +24,10 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   build plate), their diameters as a scan measures them and their mechanical diameter,
   the structure whose struts bear as built and the offset that gives a cell its measured
   density;
+* :mod:`~morphogen.lattices.tolerances`: the tolerances of the radii of the struts as
+  printed: the probability that the structure misses its requirement, by smoothed Monte
+  Carlo with its pathwise derivatives and by FORM, and the tolerances allocated for a
+  target probability;
 * :mod:`~morphogen.lattices.validation`: the beam models of a cell against its solid,
   voxelized and homogenized;
 * :mod:`~morphogen.lattices.buckling`: the linear buckling of a finite structure (a lattice
@@ -107,6 +111,7 @@ from morphogen.lattices.structure import (
     lattice_structure,
     surface,
 )
+from morphogen.lattices.tolerances import ToleranceStudy
 from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
 
 __all__ = [
@@ -131,6 +136,7 @@ __all__ = [
     "Roughness",
     "SchurSurrogate",
     "StrutFrame",
+    "ToleranceStudy",
     "UnitCell",
     "analyze",
     "as_built",

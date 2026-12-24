@@ -5314,6 +5314,7 @@ morphogen.lattices: RadiusOptimization
 morphogen.lattices: Roughness
 morphogen.lattices: SchurSurrogate
 morphogen.lattices: StrutFrame
+morphogen.lattices: ToleranceStudy
 morphogen.lattices: UnitCell
 morphogen.lattices: analyze
 morphogen.lattices: as_built
@@ -5698,6 +5699,18 @@ morphogen.lattices.structure.gradient(**spec)
 morphogen.lattices.structure.lattice_structure(cells=(3, 3, 3), cell_size=1.0, families=('bcc',), radius=0.1, *, origin=(0.0, 0.0, 0.0), gradients=None, material=0, materials=())
 morphogen.lattices.structure.merge_points(points, tol)
 morphogen.lattices.structure.surface(height, *, axis='z', scale=1.0)
+morphogen.lattices.tolerances.Allocation(sigma, probability, crude, target, history=<factory>)
+morphogen.lattices.tolerances.FLOOR
+morphogen.lattices.tolerances.Failure(probability, d_sigma, sigma_error, d_mean, d_radii, crude, error, lr_sigma, lr_error, margins)
+morphogen.lattices.tolerances.Form(beta, probability, point, margin, d_sigma, iterations)
+morphogen.lattices.tolerances.OBJECTIVES
+morphogen.lattices.tolerances.ToleranceStudy(structure, conditions, material=None, *, limit, objective='compliance', where=None, component='z', families=None, per='strut', samples=400, seed=0, tau=None, smoothing=0.1, units=None, shear='cowper', joints='penalized', rule='angle')
+morphogen.lattices.tolerances.ToleranceStudy.allocate(self, target, bounds, *, method='monte carlo', sigma=None, mean=0.0, iterations=30, tol=0.001)
+morphogen.lattices.tolerances.ToleranceStudy.failure(self, sigma, mean=0.0, nominal=None)
+morphogen.lattices.tolerances.ToleranceStudy.form(self, sigma, mean=0.0, nominal=None, *, iterations=100, tol=0.001)
+morphogen.lattices.tolerances.ToleranceStudy.margin(self, radii)
+morphogen.lattices.tolerances.ToleranceStudy.n_families
+morphogen.lattices.tolerances.ToleranceStudy.radii(self, sigma, mean=0.0, nominal=None, u=None)
 morphogen.lattices.validation.beam_versus_solid(families, radii, material=None, *, units=None, joints=('none', 'penalized', 'rigid'), shear='cowper', shape=96, tol=1e-06)
 morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units=None, shape=96, tol=1e-06)
 morphogen.learning: KINDS

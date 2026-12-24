@@ -29,6 +29,15 @@ What changed from one version of morphoGen to the next, newest first.
   exact for the discrete tensor, without an adjoint solve) and of the volumes
   (`volume_sensitivity`). A laminate: its exact derivatives to 10⁻⁸; a gyroid sheet with
   curved elements: within 0.3 % of the differences of meshes made afresh.
+* Tolerances of printed lattices (`morphogen.lattices.ToleranceStudy`;
+  [theory notes](docs/theory.md) §346): the probability that a lattice structure whose
+  struts are printed with random radii (a tolerance and a mean deviation per family, per
+  strut or shared by the family) misses a limit of its compliance or of a displacement, by
+  Monte Carlo with a smoothed indicator and its pathwise derivatives with respect to the
+  tolerances, the deviations and the nominal radii (`failure`; after Aebersold, Bräunlich
+  and Fuge 2026), beside the count of failures and the likelihood ratio, which is far
+  noisier; by FORM (`form`); and the loosest tolerances for a target probability
+  (`allocate`, by MMA or bisection).
 * The surfaces written for printing keep their sharp edges and their rims on the faces of
   the box (`morphogen.mesh.surface.sharpened`, after the feature meshing of the same
   paper): `part_surface(..., sharp=None)` and `write_part(..., sharp=None)` restore them
@@ -43,8 +52,9 @@ What changed from one version of morphoGen to the next, newest first.
   shell and two skins).
 * Medit files are written several times faster (a block of rows formatted at once), which
   speeds up every mesh that MMG makes.
-* The public interface gains the modules `morphogen.models.trees` and
-  `morphogen.optimization.shape`, the method
+* The public interface gains the modules `morphogen.models.trees`,
+  `morphogen.optimization.shape` and `morphogen.lattices.tolerances` (`ToleranceStudy` in
+  `morphogen.lattices`), the method
   `Microstructure.implicit_tree`, the fields `faces`, `face_leaves` and `leaf_names` and the
   method `named_faces` of `TetMesh`, the function `morphogen.mesh.surface.sharpened` and the
   argument `sharp` of `part_surface` and `write_part` (`tests/public_api.txt`).
