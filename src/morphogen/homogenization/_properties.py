@@ -108,7 +108,7 @@ from morphogen.homogenization.poroelastic import (
 )
 from morphogen.homogenization.postprocess import (
     anisotropy,
-    compliance_or_nan,
+    compliance,
     engineering_constants,
     matrix_entries,
 )
@@ -341,14 +341,12 @@ def _stiffness(run: Run) -> dict:
     """The stiffness and what is read in it. One without an inverse (the layers of a solid
     separated by void; a sample without material, a dilute realization among those of a study)
     has a compliance of NaN, and moduli of zero for the stresses that it does not bear."""
-    problem = run.problem("elastic")
-    tensor, _ = apparent.stiffness_tensor(problem)
+    tensor, _ = apparent.stiffness_tensor(run.problem("elastic"))
     k, mu = apparent.isotropic_projection(tensor)
-    least = {"round_off": problem.errors()}
-    return {"tensor": tensor, "compliance": compliance_or_nan(tensor, **least),
+    return {"tensor": tensor, "compliance": compliance(tensor),
             "bulk_modulus": k, "shear_modulus": mu,
             "isotropy_errors": apparent.isotropy_errors(tensor),
-            **engineering_constants(tensor, **least), **anisotropy(tensor, **least)}  # fmt: skip
+            **engineering_constants(tensor), **anisotropy(tensor)}  # fmt: skip
 
 
 def _matrices(result: dict) -> dict[str, float]:

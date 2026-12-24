@@ -675,21 +675,11 @@ def _matrix(m) -> list:
 _ROUND_OFF = 1e-12
 
 
-def _inverse(m: np.ndarray) -> np.ndarray:
-    """The compliance of a stiffness (NaN when it is singular)."""
-    from morphogen.homogenization.postprocess import compliance
-
-    try:
-        return compliance(m)
-    except np.linalg.LinAlgError:
-        return np.full_like(m, np.nan)
-
-
 def _inverses(c: np.ndarray) -> np.ndarray:
-    """The compliances of finite stiffnesses ``(k, d, d)`` at once, those of ``_inverse``:
-    NaN for the singular ones, exactly or to round-off (the guard of
-    :func:`morphogen.homogenization.postprocess.compliance`: its symmetric part not positive
-    definite beyond round-off; a window within a pore)."""
+    """The compliances of finite stiffnesses ``(k, d, d)`` at once, those of
+    :func:`~morphogen.homogenization.postprocess.compliance`: NaN for the singular ones,
+    exactly or to round-off (its symmetric part not positive definite beyond round-off; a
+    window within a pore)."""
     from morphogen.homogenization.postprocess import ROUND_OFF
 
     w = np.linalg.eigvalsh(0.5 * (c + np.swapaxes(c, 1, 2)))
@@ -869,6 +859,8 @@ def _tensor_statistics(
     one (:mod:`morphogen.rve.scaling`). The analysis of each component is that of a series
     of its values (:func:`analyze_series`, without bootstrap): its finite values per volume,
     their mean and unbiased variance. ``dimension``: that of the volumes (2: areas)."""
+    from morphogen.homogenization.postprocess import compliance
+
     options = replace(options or StudyOptions(), bootstrap=0)
     d = groups[0][1].shape[1]
     pairs = [(i, j) for i in range(d) for j in range(i, d)]
@@ -881,7 +873,7 @@ def _tensor_statistics(
         count = 1 if tilings is None else np.unique(tilings).size  # of tilings
         s = _inverses(c)  # the compliances of the realizations
         mean = c.mean(axis=0)
-        per_volume.append((v, len(c) // count, mean, _std(c, tilings), _inverse(mean),
+        per_volume.append((v, len(c) // count, mean, _std(c, tilings), compliance(mean),
                            _std(s, tilings), s.mean(axis=0), count))  # fmt: skip
         for letter, values in (("C", c), ("S", s)):
             for i, j in pairs:

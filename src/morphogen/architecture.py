@@ -112,9 +112,9 @@ LAYERS: tuple[Layer, ...] = (
 THEMES: dict[str, dict[str, tuple[str, ...]]] = {
     "homogenization": {
         "problems and their solvers": (
-            "core", "apparent", "fe", "elements", "solvers", "amg", "anderson", "fft", "kernels",
-            "voxel_fe", "gpu", "xfem", "plane", "periodic_element", "dilatation",
-            "fenicsx"),
+            "core", "apparent", "connections", "fe", "elements", "solvers", "amg", "anderson",
+            "fft", "kernels", "voxel_fe", "gpu", "xfem", "plane", "periodic_element",
+            "dilatation", "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "porous", "laws", "finite", "flow_stress",
             "mfront", "zmat", "identification", "ntfa", "tensors"),

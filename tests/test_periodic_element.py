@@ -252,6 +252,31 @@ def test_a_cell_of_layers_that_void_separates(dim):
         el.solve("Q2=-25")
 
 
+def test_a_cell_of_piezoelectric_rods_that_void_separates():
+    """Under a stress along them, the rods give the strain and the field of their ceramic; a stress
+    or a charge across them is refused, and their law has no value there."""
+    ceramic = dataclasses.replace(
+        Material.hexagonal(166e9, 77e9, 78e9, 162e9, 43e9),
+        permittivity=(11.2e-9, 11.2e-9, 12.6e-9), expansion=1e-5,
+        coupling={"piezoelectric": {"e31": -4.4, "e33": 18.6, "e15": 11.6}})  # fmt: skip
+    mesh = box_mesh((4, 4, 2), upper=(1.0, 1.0, 1.0),
+                    phase=lambda c: np.abs(c[:, :2] - 0.5).max(axis=1) < 0.25)  # fmt: skip
+    cells = [PeriodicElement(mesh, {0: void, 1: ceramic}, physics="piezoelectric")
+             for void in (Material(void=True), ceramic)]  # fmt: skip
+    rods, solid = (cell.solve("S33=1e6") for cell in cells)
+    for name in ("E11", "E22", "E33", "G3"):
+        wanted = 0.0 if name in ("E11", "E22") else 4.0 * solid[name]
+        assert rods[name] == pytest.approx(wanted, rel=1e-8, abs=1e-12), name
+    for load in ("S11=1e6", "S12=1e6", "D1=1e-3", "S33=1e6 D2=1e-3"):
+        with pytest.raises(ValueError, match="cannot be carried"):
+            cells[0].solve(load)
+    law, own = (cell.effective().tensors() for cell in cells)
+    for name in ("d33", "k33"):
+        assert law[name] == pytest.approx(own[name], rel=1e-8), name
+    assert law["compliance"][2, 2] == pytest.approx(4.0 * own["compliance"][2, 2], rel=1e-8)
+    assert np.isnan(law["compliance"][0]).all() and np.isnan([law["d31"], law["d15"]]).all()
+
+
 @pytest.mark.parametrize("order", [1, 2])
 def test_the_plane_hypotheses(order):
     """Generalized plane strain and plane strain against the periodic solver of the

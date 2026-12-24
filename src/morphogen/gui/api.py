@@ -1111,11 +1111,7 @@ class OptimizationJob:
 
                     ctx = Context(self.session, key, folder)
                     units = ("units of the material", "their inverse")
-                    try:
-                        elastic_tables(ctx, design.binary_tensor, "of the thresholded design",
-                                       units=units)  # fmt: skip
-                    except np.linalg.LinAlgError:  # a design that falls apart: no compliance
-                        pass
+                    elastic_tables(ctx, tensor, "of the thresholded design", units=units)
                     result["tables"] = ctx.tables
                 plane = slice_of(design.density, 2)
                 origin = "" if self.source is None else f" from #{self.source[0]['number']}"

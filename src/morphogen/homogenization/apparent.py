@@ -60,7 +60,6 @@ from morphogen.homogenization.materials import TRANSPORT, Material, transport_ph
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.plane import PLANES, PlaneElasticProblem, PlaneThermalProblem
-from morphogen.homogenization.postprocess import bears
 from morphogen.homogenization.xfem import (
     LevelSetSample,
     NonlinearXFEMProblem,
@@ -328,7 +327,9 @@ def stiffness_tensor(problem) -> tuple[np.ndarray, list[Solution]]:
     """Apparent stiffness (6 x 6, Voigt order 11 22 33 23 31 12) from six loadings.
 
     KUBC and periodic conditions impose the six unit strains (Dirrenberger et al. 2014,
-    appendix A); SUBC impose the six unit stresses and the compliance is inverted.
+    appendix A); SUBC impose the six unit stresses and the compliance is inverted. Exactly zero
+    along the strains that nothing holds, as across layers that void separates
+    (:mod:`morphogen.homogenization.connections`).
     """
     if problem.bc == "mixed":
         raise ValueError("the full stiffness tensor is defined for kubc, periodic or subc")
@@ -346,7 +347,7 @@ def stiffness_tensor(problem) -> tuple[np.ndarray, list[Solution]]:
         sols.append(sol)
     if problem.bc == "subc":
         c = np.linalg.inv(c)
-    return 0.5 * (c + c.T), sols
+    return problem.borne(0.5 * (c + c.T)), sols
 
 
 def thermal_expansion(problem) -> tuple[np.ndarray, Solution]:
@@ -357,13 +358,9 @@ def thermal_expansion(problem) -> tuple[np.ndarray, Solution]:
         raise ValueError("the thermal expansion is defined for kubc, periodic or subc")
     sol = problem.solve(Loading.stress(np.zeros(6), temperature=1.0))
     expansion = 0.5 * (sol.strain + sol.strain.T)
-    if problem.empty:
-        expansion[:] = np.nan
-    elif problem.has_voids:
-        borne = bears(problem.law(), np.eye(6), round_off=problem.errors())
-        for (i, j), held in zip(VOIGT, borne, strict=True):
-            if not held:
-                expansion[i, j] = expansion[j, i] = np.nan
+    for (i, j), held in zip(VOIGT, np.diag(problem.held), strict=True):
+        if held != 1.0:
+            expansion[i, j] = expansion[j, i] = np.nan
     return expansion, sol
 
 
@@ -386,7 +383,7 @@ def conductivity_tensor(problem) -> tuple[np.ndarray, list[Solution]]:
         sols.append(sol)
     if problem.bc == "subc":
         k = np.linalg.inv(k)
-    return 0.5 * (k + k.T), sols
+    return problem.borne(0.5 * (k + k.T)), sols
 
 
 def isotropic_projection(stiffness) -> tuple[float, float]:

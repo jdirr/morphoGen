@@ -104,11 +104,28 @@ strains or stresses. A sample without load-carrying material has zero properties
 Layers, fibres or grains that void separates leave macroscopic strains free of any stress.
 What a solver gives to such a strain is an error: the stiffness of the shift, of the order of
 $10^{-12}\,(L/h)^2$ times that of the material ($L$ the length of the sample, $h$ that of an
-element), or the tolerance of an iterative solver, whose errors have both signs and leave the
-apparent stiffness slightly unsymmetric. The eigenvalues of the apparent stiffness below these
-errors (three times the first, four times its most negative eigenvalue, twice its asymmetry)
-are taken as zero: the modulus of a stress that works with such a strain is zero, and the
-strain along it has no value.
+element), or the tolerance of an iterative solver. No threshold on the apparent stiffness
+tells it from a true modulus, as that of thin walls in bending, of a gel that holds stiff
+fibres or of a foam relaxed at low frequency may be smaller. The connections of the solid do,
+for every linear solver (`homogenization.connections`).
+
+A part of the solid, whose elements are joined by faces, follows a free strain $E$ as a rigid
+body, $u = a + r \times X$; its fluctuation is $w = a + r \times X - E \cdot X$. Two parts
+that share an edge or a corner (two voxels, their nodes) have the same $w$ there; under
+periodic conditions $w(X) = w(X + L)$ for each period $L$, under antipodal ones $w$ is the same
+at $X$ and at its antipode, and under kinematic ones it is zero on the boundary. $E$ is free
+when these linear equations have a solution $(a, r)$, which their least squares tell: the
+residual is that of the round-off for a free strain, of the size of the periods for another
+one. A single part that meets its translates along $L_1, L_2, \dots$ leaves $E$ free when
+$r \times L_i = E \cdot L_i$: it holds the strains that work with the stresses
+$L_i \otimes L_j + L_j \otimes L_i$, which are those of their plane for layers, that of their
+axis for fibres, none for grains. In conduction the potential of each part is uniform, and the
+gradients held are those along the $L_i$.
+
+With $H$ the orthogonal projector on the strains held, the apparent stiffness is $H C H$, whose
+other entries are exactly zero, and the sample bears the stresses $\Sigma = H\,\Sigma$ only.
+The modulus of another one is zero, and the strain along it has no value. The strains under a
+stress that is borne are $E = C^{+} \Sigma$, the inverse of $C$ among the strains held.
 
 **Linear solvers** (`homogenization.solvers`, `homogenization.amg`). Small systems
 (up to 6 000 unknowns) are factorized. Larger ones are solved by conjugate gradients

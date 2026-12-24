@@ -524,9 +524,10 @@ with the behaviours of the nonlinear solvers.
 
 1. Subclass `MacroscopicLoadings` (`homogenization/core.py`) and set `physics` and
    `bc`. The constructor sets `empty` (a sample without material), `has_voids` (parts of it
-   carry nothing), `regularization` (the relative shift of the diagonal of a matrix that these
-   parts make singular, zero without one) and an empty cache `_units`. `errors()` then gives
-   the largest stiffness that may be an error of the solver, in a strain that nothing holds.
+   carry nothing) and an empty cache `_units`. `_connections()` gives the projector on the
+   macroscopic strains that a sample with voids holds, by one of the functions of
+   `homogenization/connections.py`. The property `held` keeps it, the mixed loadings read it,
+   and `borne(law)` gives an apparent law its exact zeros along the others.
 2. Implement four methods:
    * `_field(x, dt)`: the field for the macroscopic components that the condition
      prescribes (`x`) and a change of temperature (`dt`);

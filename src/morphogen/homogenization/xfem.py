@@ -49,8 +49,8 @@ from dataclasses import dataclass
 import numpy as np
 import scipy.sparse as sp
 
+from morphogen.homogenization.connections import held_by_elements
 from morphogen.homogenization.core import (
-    Loading,
     MacroscopicLoadings,
     PhaseStatistics,
     Solution,
@@ -352,10 +352,6 @@ class _XFEMProblem(MacroscopicLoadings):
 
     # -- set-up ------------------------------------------------------------------------
 
-    @property
-    def matrices(self) -> np.ndarray:
-        return np.array([law[0] for law in self.laws.values() if law is not None])
-
     def _law(self, material: Material):
         """The matrix (stiffness or conductivity) and the thermal strain of a phase; None
         for a phase that carries nothing."""
@@ -484,8 +480,7 @@ class _XFEMProblem(MacroscopicLoadings):
         if self.has_voids:
             # parts of the solid that nothing holds (cut off by the voids) move freely: a
             # small stiffness keeps the system definite without loading the others
-            self.regularization = 1e-10
-            self._regularization = self.regularization * float(diag.mean())
+            self._regularization = 1e-10 * float(diag.mean())
             shift = sp.diags(np.where(active, self._regularization, 0.0))
             self.matrix = (self.matrix + shift).tocsr()
         #: one node held against the translations of the periodic fluctuation
@@ -689,20 +684,13 @@ class _XFEMProblem(MacroscopicLoadings):
         nodal = nodal[:, 0] + self.mesh.nodes @ x
         return {"gradient": eps, "flux": sig, "dissipation": dens, "temperature": nodal}
 
-    def _empty_solution(self, loading: Loading, t0: float) -> Solution:
-        elastic = self.nd == 3
-        values = np.where(loading.strain_controlled, loading.array, 0.0)
-        return Solution(
-            physics=self.physics,
-            bc=self.bc,
-            loading=loading,
-            strain=voigt_to_tensor(values, strain=True) if elastic else values,
-            stress=np.zeros((3, 3)) if elastic else np.zeros(3),
-            energy=0.0,
-            material_fraction=0.0,
-            phases=[],
-            info=SolveInfo("none", 0, 0, 0.0, 0.0, time.perf_counter() - t0),
-        )
+    def _connections(self) -> np.ndarray:
+        # (a cut element moves as a whole: its functions are linear)
+        solid = np.concatenate([np.flatnonzero(self._whole)[self._keep], self._cut_ids])
+        m, one = self.mesh, np.ones(self._wrap.size)
+        same = sp.csr_matrix((one, (np.arange(one.size), self._wrap)))
+        return held_by_elements(m.nodes, m.elements[solid], same, elastic=self.nd == 3,
+                                periods=np.diag(m.upper - m.lower))  # fmt: skip
 
     def summary(self) -> dict:
         """The sizes of the discretization: elements, those cut, nodes, enriched nodes and

@@ -87,7 +87,9 @@ that they do not bear is zero, and what then has no value is NaN: the compliance
 the expansion, the swelling and the constants of the couplings along it, and the strains of a
 loading by such a stress (with a warning). What they bear keeps its value: the modulus of
 fibres along them, the `d33` of piezoelectric rods, the figure of merit of films in their
-plane. A sample without any material has a stiffness of zero.
+plane. The connections of the solid tell the ones from the others, not the size of a modulus:
+that of a soft gel or of thin walls in bending keeps its value, whatever the tolerance of the
+solver. A sample without any material has a stiffness of zero.
 
 ## Polycrystals
 

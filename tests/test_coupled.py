@@ -366,6 +366,16 @@ def test_what_rods_and_films_in_a_void_give():
             merit = 5e4 * 2.1e-4**2 * t0 / 1.2
             np.testing.assert_allclose([out["zt1"], out["zt2"], out["zt3"]],
                                        [merit, merit, np.nan], rtol=1e-6)  # fmt: skip
+    # uneven ones, of which the solver knows the zeros to its tolerance, and loose grains
+    x, y, z = (np.indices((10, 10, 10)) + 0.5) / 10 - 0.5
+    film = z**2 < (0.2 + 0.08 * np.cos(2 * np.pi * x) * np.cos(2 * np.pi * y)) ** 2
+    for data, held in ((film, 2), (x**2 + y**2 + z**2 < 0.16, 0)):
+        out = coupled_tensors(mg.VoxelImage(data.astype(np.uint8), 1.0, periodic=True),
+                              {0: VOID, 1: solid}, "thermoelectric", temperature=t0)  # fmt: skip
+        found = np.array([out["zt1"], out["zt2"], out["zt3"]])
+        np.testing.assert_allclose(found[:held], merit, rtol=1e-6)
+        assert np.isnan(found[held:]).all() and np.isnan(np.diag(out["seebeck"])[held:]).all()
+        assert not np.diag(out["electrical_conductivity"])[held:].any()
 
 
 def test_crystals_turned_by_their_grains():

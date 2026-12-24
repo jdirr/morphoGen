@@ -311,12 +311,8 @@ def _compliances(design: CellDesign) -> dict:
         return {}
     out = {"notation": NOTATION}
     for key, tensor in (("compliance", design.tensor), ("binary_compliance", design.binary_tensor)):
-        out[key] = None
-        if np.all(np.isfinite(tensor)):
-            try:
-                out[key] = compliance(tensor)
-            except np.linalg.LinAlgError:  # a thresholded design that falls apart
-                pass
+        inverse = compliance(tensor)  # (NaN: a thresholded design that falls apart)
+        out[key] = None if np.isnan(inverse).any() else inverse
     return out
 
 

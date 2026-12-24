@@ -59,6 +59,7 @@ of the solver.
 
 from __future__ import annotations
 
+import functools
 import logging
 import time
 from dataclasses import dataclass, field
@@ -69,7 +70,7 @@ from morphogen._jit import njit, prange
 from morphogen._utils import as_number, as_numbers, as_tensor, check_keys
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import _alone_when_crowded
-from morphogen.homogenization.core import VOID_ROUND_OFF, law_errors
+from morphogen.homogenization.connections import held_by_voxels, projected
 from morphogen.homogenization.elements import hex_element
 from morphogen.homogenization.fft import FourierPreconditioner, reference_moduli
 from morphogen.homogenization.materials import Material
@@ -865,26 +866,28 @@ class CoupledProblem:
             }
         return out
 
+    @functools.cached_property
+    def held(self) -> np.ndarray:
+        """The projector on the macroscopic gradients that the sample holds, field by field: by the
+        voxels whose law has its block (:mod:`morphogen.homogenization.connections`)."""
+        out = np.zeros((self.nz, self.nz))
+        for kind, (_, comp) in zip(self.layout, _slices(self.layout), strict=True):
+            carries = np.append(self.laws[:, comp, comp].any(axis=(1, 2)), False)[self.mat]
+            out[comp, comp] = held_by_voxels(carries.reshape(self.shape), self.image.spacing,
+                                             elastic=kind == "displacement")  # fmt: skip
+        return out
+
     def tensor(self) -> np.ndarray:
         """The effective law ``L*`` (nz x nz): the mean fluxes of the unit gradients,
-        symmetrized (it is symmetric to the tolerance of the solver)."""
+        symmetrized (it is symmetric to the tolerance of the solver), zero along those that
+        nothing holds."""
         law = np.column_stack([self.solve(unit).flux for unit in np.eye(self.nz)])
-        return 0.5 * (law + law.T)
-
-    def errors(self) -> float:
-        """The largest stiffness (conductivity...: the block of the first field) of :meth:`tensor`
-        that may be an error, in a gradient that nothing holds
-        (:func:`~morphogen.homogenization.core.law_errors`); zero without voids."""
-        if self.empty or self.mat.min() >= 0:
-            return 0.0
-        first = _slices(self.layout)[0][1]
-        law = np.column_stack([self.solve(unit).flux[first] for unit in np.eye(self.nz)[first]])
-        return law_errors(law, VOID_ROUND_OFF * float(np.abs(self.laws[:, first, first]).max()))
+        return projected(0.5 * (law + law.T), self.held)
 
     def eigen_flux(self) -> np.ndarray:
         """The effective thermal flux ``lambda*`` of ``S = L* Z - lambda* dT``: minus the
         mean flux of a unit change of temperature without a macroscopic gradient."""
-        return -self.solve(np.zeros(self.nz), temperature=1.0).flux
+        return -self.held @ self.solve(np.zeros(self.nz), temperature=1.0).flux
 
     @property
     def iterations(self) -> int:
@@ -966,7 +969,7 @@ def _oriented(m: Material) -> bool:
 # -- the tensors of a coupling ---------------------------------------------------------------
 
 
-def split_law(law, coupling: str, *, temperature: float = 300.0, round_off: float = 0.0) -> dict:
+def split_law(law, coupling: str, *, temperature: float = 300.0) -> dict:
     """The tensors of a law ``L`` of a coupling (:data:`COUPLINGS`; see the module), with
     the constants derived from them.
 
@@ -989,8 +992,7 @@ def split_law(law, coupling: str, *, temperature: float = 300.0, round_off: floa
 
     Rods, films or grains of a solid that void separates bear some stresses only, and conduct along
     some directions: what the strains or the fields along the others would give is NaN (``d31`` of
-    rods along 3, whose ``d33`` is that of their solid); ``round_off``: that of
-    :func:`~morphogen.homogenization.postprocess.free_strains`.
+    rods along 3, whose ``d33`` is that of their solid).
     """
     law = np.asarray(law, dtype=float)
     if coupling not in COUPLINGS:
@@ -998,7 +1000,7 @@ def split_law(law, coupling: str, *, temperature: float = 300.0, round_off: floa
     out: dict = {"tensor": law}
     if coupling == "thermoelectric":
         sigma = law[:3, :3]
-        resistivity, borne = unit_strains(sigma, round_off=round_off)
+        resistivity, borne = unit_strains(sigma)
         s = resistivity @ law[:3, 3:]
         k = temperature * (law[3:, 3:] - law[3:, :3] @ s)
         s[~borne] = np.nan  # (no field along a direction that carries no current)
@@ -1014,7 +1016,7 @@ def split_law(law, coupling: str, *, temperature: float = 300.0, round_off: floa
         return out
     c = law[:6, :6]
     out["stiffness"] = c
-    comp, borne = unit_strains(c, round_off=round_off)
+    comp, borne = unit_strains(c)
     if borne.any():
         out["compliance"] = np.where(borne & borne[:, None], comp, np.nan)
     blocks = []
@@ -1068,7 +1070,7 @@ def coupled_tensors(image: VoxelImage, materials: dict[int, Material], coupling:
                               orientations=orientations, temperature=temperature, tol=tol,
                               maxiter=maxiter)  # fmt: skip
     law = problem.tensor()
-    out = split_law(law, coupling, temperature=temperature, round_off=problem.errors())
+    out = split_law(law, coupling, temperature=temperature)
     if thermal is None:
         thermal = bool(np.any(problem.eigen))
     if thermal and COUPLINGS[coupling][0] == "displacement":
@@ -1077,7 +1079,7 @@ def coupled_tensors(image: VoxelImage, materials: dict[int, Material], coupling:
         lam = problem.eigen_flux()
         out["thermal_stress"] = lam[:6]
         if "compliance" in out:
-            comp, borne = unit_strains(law[:6, :6], round_off=problem.errors())
+            comp, borne = unit_strains(law[:6, :6])
             strain = np.where(borne, comp @ lam[:6], np.nan)
             out["thermal_expansion"] = voigt_to_tensor(strain, strain=True)
         if coupling in ("piezoelectric", "magnetoelectroelastic"):

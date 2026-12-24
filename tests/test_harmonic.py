@@ -83,6 +83,24 @@ def test_viscoelastic_layers_that_void_separates(kind):
         assert np.allclose(r.young(0), 0.5 * np.array(own), rtol=1e-6)
 
 
+@pytest.mark.parametrize("tol", [1e-8, 1e-3])
+def test_a_viscoelastic_foam_from_the_rubber_to_the_glass(tol):
+    """A solid of one relaxation in shear and in volume: the law of its foam is that of the elastic
+    foam times one complex number at every frequency, ten thousand times smaller at rest, where
+    an error relative to the stiffness of the glass would be larger."""
+    i, j, k = np.indices((12, 12, 12))
+    plates = mg.VoxelImage(((k < 4) | ((i < 2) & (j < 2))).astype(np.uint8), 1.0, periodic=True)
+    relaxation = {"shear": [[0.9999, 1.0]], "bulk": [[0.9999, 1.0]]}
+    solid = Material(young=1.0, poisson=0.3, viscoelasticity=relaxation)
+    omega = np.array([1e-6, 1.0, 1e6])
+    r = dynamic_stiffness(plates, {0: Material(void=True), 1: solid}, omega, tol=tol)
+    modulus = 1e-4 + 0.9999 * 1j * omega / (1.0 + 1j * omega)
+    elastic = homogenize(plates, {0: Material(void=True), 1: Material(young=1.0, poisson=0.3)},
+                         properties=["stiffness"], tol=1e-10)["stiffness.periodic"]  # fmt: skip
+    for axis, name in ((0, "E1"), (2, "E3")):
+        assert np.allclose(r.young(axis) / modulus, elastic[name], rtol=1e-6 + 0.1 * tol)
+
+
 def test_static_and_instantaneous_limits_of_the_frequencies():
     """At rest the relaxed moduli, at high frequencies the instantaneous ones: the real
     stiffnesses of the elastic problems."""

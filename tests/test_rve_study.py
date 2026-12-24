@@ -487,6 +487,36 @@ def _tensors_of_rows(rows, prefix: str = "stiffness.periodic.C") -> np.ndarray:
     return out
 
 
+def test_a_study_of_layers_that_void_separates(tmp_path):
+    """The compliance of their mean stiffness and the mean of their compliances have no value, as
+    in the rows of the realizations, and the moduli across them are zero."""
+    from morphogen import pipeline
+    from morphogen.config import load_config
+
+    outdir = pipeline.run(load_config({
+        "model": {"type": "random_laminate", "thickness": 0.6, "spacing": 0.9, "axis": 2,
+                  "hole_fraction": 0.2, "hole_radius": 0.35},
+        "domain": {"periodic": True},
+        "seed": 3,
+        "voxels": {"voxel_size": 0.25},
+        "homogenization": {"materials": {0: "void", 1: {"young": 100.0, "poisson": 0.3}},
+                           "properties": ["stiffness"], "method": "fft", "tolerance": 1e-4},
+        "rve": {"sizes": [2, 3], "realizations": [2, 2], "bootstrap": 0,
+                "properties": ["stiffness"]},
+        "outputs": {"directory": str(tmp_path)},
+    }))  # fmt: skip
+    rows = pipeline.read_rows(outdir / "results.csv")
+    volumes = pipeline.read_rows(outdir / "rve_stiffness.csv")
+    assert len(rows) == 4 and len(volumes) == 2
+    for row in rows:
+        assert row["stiffness.periodic.E1"] > 1.0 and row["stiffness.periodic.E3"] == 0.0
+        assert np.isnan(row["stiffness.periodic.S33"])
+    for row in volumes:
+        assert row["C11"] > 1.0 and row["C33"] == row["C44"] == 0.0
+        assert not any(isinstance(v, float) and np.isfinite(v) for k, v in row.items()
+                       if k.startswith("S"))  # fmt: skip
+
+
 def test_mean_stiffness_and_compliance_per_volume(tmp_path):
     """Per volume, the mean stiffness is the average of the tensors of the realizations, its
     compliance S = Cbar^-1 (S Cbar = I, the mean of the compliances apart), the standard

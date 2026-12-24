@@ -63,94 +63,72 @@ PLANE_NOTATION = "Voigt, order 11 22 12, engineering shear; S = C^-1 in the same
 ROUND_OFF = 10.0 * float(np.finfo(float).eps)
 
 
-def _spectrum(law, round_off: float) -> tuple[np.ndarray, np.ndarray, float]:
-    """The eigenvalues of a law, its eigenvectors (columns) and the largest eigenvalue of a strain
-    free of any stress, that of the errors of the solver: known (``round_off``), or a few times a
-    negative one, which no material has. Those of conjugate gradients are of the first order off the
-    diagonal of the law and of the second on it: their eigenvalues have both signs."""
-    law = np.asarray(law, dtype=float)
+def _spectrum(law) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The eigenvalues of a law, its eigenvectors (columns) and whether each is a strain that it
+    holds. The others are free of any stress: those across layers that void separates, all of them
+    without material, exactly zero in the tensors of a sample (:func:`morphogen.homogenization.
+    apparent.stiffness_tensor`). Of a complex law, those of its storage and of its loss together."""
+    law = np.asarray(law)
+    law = law.real + law.imag
     if not np.all(np.isfinite(law)):
-        return np.full(len(law), np.inf), np.eye(len(law)), 0.0
+        return np.full(len(law), np.inf), np.eye(len(law)), np.ones(len(law), dtype=bool)
     w, v = np.linalg.eigh(0.5 * (law + law.T))
-    return w, v, max(ROUND_OFF * w[-1], round_off, -4.0 * w[0])
+    return w, v, np.abs(w) > ROUND_OFF * np.abs(w).max()
 
 
-def free_strains(law, *, round_off: float = 0.0) -> np.ndarray:
-    """The strains (columns) that a Voigt stiffness leaves free of any stress: none if it has an
-    inverse (:func:`compliance`), those across layers of void, all of them in a sample without
-    material. They are those of its eigenvalues that are zero to its errors: ``round_off``, the
-    stiffness that the solver may give to a strain that nothing holds, in the unit of the law
-    (``round_off`` of a problem). The gradients that a conductivity leaves without any flux
-    likewise."""
-    w, v, least = _spectrum(law, round_off)
-    return v[:, ~(w > least)]
-
-
-def borne_compliance(law, *, round_off: float = 0.0) -> np.ndarray:
+def borne_compliance(law) -> np.ndarray:
     """The compliance of a Voigt stiffness for the stresses that it bears (:func:`bears`): its
-    inverse, or that of its other strains when it leaves some free (:func:`free_strains`)."""
-    w, v, least = _spectrum(law, round_off)
-    held = w > least
-    return np.linalg.inv(law) if held.all() else (v[:, held] / w[held]) @ v[:, held].T
+    inverse, or that of its other strains when it leaves some free of any stress (across layers that
+    void separates). The resistivity of a conductivity likewise."""
+    _, v, held = _spectrum(law)
+    v = v[:, held]
+    return np.linalg.inv(law) if held.all() else v @ np.linalg.solve(v.T @ law @ v, v.T)
 
 
-def bears(law, stresses, *, round_off: float = 0.0) -> np.ndarray:
+def bears(law, stresses) -> np.ndarray:
     """Whether a Voigt stiffness bears each of the ``stresses`` (along the last axis): the strains
-    that it leaves free (:func:`free_strains`) do not work with it. They are known to the errors of
-    the solver: had they the largest stiffness that is one, they would take less of the energy of a
-    stress that is borne than the others. The strain along a unit stress that is not borne has no
+    that it leaves free do not work with it. The strain along a unit stress that is not borne has no
     value: nothing holds it."""
-    w, v, least = _spectrum(law, round_off)
-    held, parts = w > least, (np.asarray(stresses, dtype=float) @ v) ** 2
-    others = least * (parts[..., held] / w[held]).sum(axis=-1)
+    w, v, held = _spectrum(law)
+    parts = (np.asarray(stresses, dtype=float) @ v) ** 2
+    # (to round-off: free strains of that stiffness would take less energy than the others)
+    others = ROUND_OFF * np.abs(w).max() * (parts[..., held] / np.abs(w[held])).sum(axis=-1)
     return held.all() | (parts[..., ~held].sum(axis=-1) < others)
 
 
-def unit_strains(law, *, round_off: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+def unit_strains(law) -> tuple[np.ndarray, np.ndarray]:
     """The strains of the unit stresses, the columns of :func:`borne_compliance`, and whether each
     of these stresses is borne (:func:`bears`): the strain of another one has no value."""
-    return (borne_compliance(law, round_off=round_off),
-            bears(law, np.eye(len(law)), round_off=round_off))  # fmt: skip
+    return borne_compliance(law), bears(law, np.eye(len(law)))
 
 
-def _moduli(stiffness, stresses, round_off: float = 0.0) -> np.ndarray:
+def _moduli(stiffness, stresses) -> np.ndarray:
     """``1 / (s : S : s)`` for each of the ``stresses`` ``s``, zero for one that is not borne: the
     Young's modulus of a uniaxial one, the shear modulus of a shear."""
     stresses = np.asarray(stresses, dtype=float)
-    compliances = np.einsum("...i,ij,...j->...", stresses,
-                            borne_compliance(stiffness, round_off=round_off), stresses)  # fmt: skip
-    borne = bears(stiffness, stresses, round_off=round_off)
+    compliances = np.einsum("...i,ij,...j->...", stresses, borne_compliance(stiffness), stresses)
+    borne = bears(stiffness, stresses)
     return np.divide(1.0, compliances, out=np.zeros(compliances.shape), where=borne)
 
 
-def compliance(stiffness, *, round_off: float = 0.0) -> np.ndarray:
+def compliance(stiffness) -> np.ndarray:
     """The compliance ``S = C^-1`` of a Voigt stiffness (6 x 6, order 11 22 33 23 31 12; 3
     x 3, order 11 22 12, for plane problems; engineering shears), in the same notation:
     ``S_11 = 1/E_1``, ``S_12 = -nu_12/E_1``, ``S_44 = 1/G_23`` (see the module). A
-    stiffness singular to round-off (its smallest eigenvalue within 10 machine epsilons of its
-    largest, or ``round_off``, or negative: a direction without stiffness, as across layers of
-    void; :func:`free_strains`) has none: NaN, not the inverse of its round-off; an exactly
-    singular one raises
-    :class:`numpy.linalg.LinAlgError`; one only badly scaled keeps its inverse (a design
-    stiff along its fibres, 3, whose plane is as stiff as its void, 1e-12: 1e-14)."""
+    stiffness singular exactly (that of layers that void separates, of a sample without
+    material) or to round-off (its smallest eigenvalue within 10 machine epsilons of its
+    largest, or negative) has none: NaN, not the inverse of its round-off
+    (:func:`borne_compliance` gives that of the stresses that it bears); one only badly
+    scaled keeps its inverse (a design stiff along its fibres, 3, whose plane is as stiff as
+    its void, 1e-12: 1e-14)."""
     c = np.asarray(stiffness, dtype=float)
     if c.shape not in ((6, 6), (3, 3)):
         raise ValueError(f"stiffness: a 6 x 6 matrix (3 x 3 in the plane), got shape {c.shape}")
-    s = np.linalg.inv(c)
     if np.all(np.isfinite(c)):
         w = np.linalg.eigvalsh(0.5 * (c + c.T))
-        if not w[0] > max(ROUND_OFF * w[-1], round_off):
-            return np.full_like(c, np.nan)
-    return s
-
-
-def compliance_or_nan(stiffness, *, round_off: float = 0.0) -> np.ndarray:
-    """:func:`compliance`, NaN too for a stiffness exactly singular (that of a sample without
-    material, a dilute realization among those of a study)."""
-    try:
-        return compliance(stiffness, round_off=round_off)
-    except np.linalg.LinAlgError:
-        return np.full(np.shape(stiffness), np.nan)
+        if w[0] > ROUND_OFF * w[-1]:
+            return np.linalg.inv(c)
+    return np.full_like(c, np.nan)
 
 
 def notation(stiffness) -> str:
@@ -168,14 +146,14 @@ def matrix_entries(matrix, prefix: str) -> dict[str, float]:
     return {f"{prefix}{i + 1}{j + 1}": float(m[i, j]) for i in range(n) for j in range(i, n)}
 
 
-def engineering_constants(stiffness, *, round_off: float = 0.0) -> dict[str, float]:
+def engineering_constants(stiffness) -> dict[str, float]:
     """Young's moduli ``E1, E2, E3``, Poisson's ratios ``nu_ij`` (contraction along
     ``j`` under a stress along ``i``: ``-S_ij / S_ii``) and shear moduli ``G23, G31,
     G12`` of a Voigt stiffness (order 11 22 33 23 31 12, engineering shears). Of a stiffness
     without an inverse (:func:`compliance`; the layers of a solid separated by void), the modulus
     of a stress that it does not bear is zero, and a ratio with such a direction is NaN: nothing
     holds the strain across the layers."""
-    s, borne = unit_strains(stiffness, round_off=round_off)
+    s, borne = unit_strains(stiffness)
     out = {f"E{i + 1}": float(1.0 / s[i, i]) if borne[i] else 0.0 for i in range(3)}
     for i in range(3):
         for j in range(3):
@@ -246,7 +224,7 @@ def spatial_modulus(stiffness, directions) -> np.ndarray:
          n[:, 1] * n[:, 2], n[:, 2] * n[:, 0], n[:, 0] * n[:, 1]]))  # fmt: skip
 
 
-def anisotropy(stiffness, *, round_off: float = 0.0) -> dict[str, float]:
+def anisotropy(stiffness) -> dict[str, float]:
     """Voigt and Reuss bulk and shear moduli of a Voigt stiffness, the universal
     anisotropy index ``A_U = 5 G_V / G_R + K_V / K_R - 6`` (Ranganathan & Ostoja-
     Starzewski 2008, zero for isotropy), the Zener ratio ``2 C44 / (C11 - C12)`` of its
@@ -255,13 +233,13 @@ def anisotropy(stiffness, *, round_off: float = 0.0) -> dict[str, float]:
     (:func:`compliance`), a Reuss modulus is zero, and the index infinite, when a stress of its kind
     is not borne; NaN for what a stiffness of zero does not have."""
     c = np.asarray(stiffness, dtype=float)
-    s = borne_compliance(c, round_off=round_off)
+    s = borne_compliance(c)
     a, b, d = np.trace(c[:3, :3]), c[0, 1] + c[0, 2] + c[1, 2], np.trace(c[3:, 3:])
     kv, gv = (a + 2.0 * b) / 9.0, (a - b + 3.0 * d) / 15.0
     a, b, d = np.trace(s[:3, :3]), s[0, 1] + s[0, 2] + s[1, 2], np.trace(s[3:, 3:])
     pressure = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
     shears = np.eye(6) - np.outer(pressure, pressure) / 3.0
-    borne = bears(c, np.vstack([pressure, shears]), round_off=round_off)
+    borne = bears(c, np.vstack([pressure, shears]))
     kr = 1.0 / (a + 2.0 * b) if borne[0] else 0.0
     gr = 15.0 / (4.0 * a - 4.0 * b + 3.0 * d) if borne[1:].all() else 0.0
     c11 = np.trace(c[:3, :3]) / 3.0

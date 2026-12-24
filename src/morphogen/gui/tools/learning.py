@@ -428,11 +428,8 @@ def _elastic_comparison(ctx, model, reference) -> None:
     from morphogen.learning.behaviour import initial_tangent
 
     names = ("tangent_stiffness", "tangent_compliance")
-    try:
-        elastic_tables(ctx, initial_tangent(model), "of the learned law at the natural state",
-                       names=names, kind="tangent")  # fmt: skip
-    except np.linalg.LinAlgError:  # a learned law without a stiffness at the natural state
-        pass
+    elastic_tables(ctx, initial_tangent(model), "of the learned law at the natural state",
+                   names=names, kind="tangent")  # fmt: skip
     try:
         material = Material.from_config(reference) if reference is not None else None
     except (ValueError, TypeError, KeyError, OSError):

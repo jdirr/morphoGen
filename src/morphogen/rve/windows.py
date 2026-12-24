@@ -237,7 +237,7 @@ def _apparent(problem, prop: str, loads) -> np.ndarray:
         unit[j] = 1.0
         stress = tensor_to_voigt(problem.solve(Loading.strain(unit)).stress, strain=False)
         c[:, col] = stress[list(loads)]
-    return 0.5 * (c + c.T)
+    return problem.borne(0.5 * (c + c.T), loads)
 
 
 def _means(problem, fields, u_loc, b_gauss, ext, offset=(0, 0, 0)) -> np.ndarray:

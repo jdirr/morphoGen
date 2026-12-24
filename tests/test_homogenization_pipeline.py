@@ -399,6 +399,40 @@ def test_cli_homogenize_image(tmp_path, capsys):
 
 
 @needs_mmg
+def test_a_stress_that_a_sample_does_not_bear(tmp_path, capsys):
+    """Sintered spheres pulled near their percolation: the strain of those that do not percolate
+    has no value, and the run goes on to its tables with the others; the same of layers by the
+    command."""
+    data = {
+        "model": {"type": "boolean_spheres", "radius": 0.8, "volume_fraction": 0.2},
+        "domain": {"size": 4.0, "periodic": True},
+        "seed": 11,
+        "realizations": 4,
+        "voxels": {"shape": 12},
+        "homogenization": {"materials": {0: "void", 1: {"young": 10.0, "poisson": 0.2}},
+                           "properties": ["stiffness"], "method": "fft",
+                           "loadings": {"pull": {"stress": [1.0, 0, 0, 0, 0, 0]}}},
+        "outputs": {"directory": str(tmp_path / "run")},
+    }  # fmt: skip
+    rows = pipeline.read_rows(pipeline.run(load_config(data)) / "results.csv")
+    young = np.array([row["stiffness.periodic.E1"] for row in rows])
+    strain = np.array([row["pull.periodic.E11"] for row in rows])
+    percolate = young > 0.0
+    assert percolate.sum() == 2
+    np.testing.assert_array_equal(np.isfinite(strain), percolate)
+    np.testing.assert_allclose(strain[percolate], 1.0 / young[percolate], rtol=1e-6)
+    layers = np.zeros((8, 8, 8), np.uint8)
+    layers[:, 2:5] = 1
+    np.save(tmp_path / "layers.npy", layers)
+    for loading, value in (("along: S11=1", "0.02666"), ("across: S22=1", "nan")):
+        assert cli.main(["homogenize", str(tmp_path / "layers.npy"), "--material", "0=void",
+                         "1=young:100,poisson:0.3", "--property", "bulk_modulus",
+                         "--loading", loading]) == 0  # fmt: skip
+        name = loading.partition(":")[0]
+        line = next(t for t in capsys.readouterr().out.splitlines() if t.startswith(name))
+        assert value in line
+
+
 def test_cli_homogenize_geometry_and_mesh(tmp_path, capsys):
     micro = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(
         mg.Domain.cube(3.0), seed=2

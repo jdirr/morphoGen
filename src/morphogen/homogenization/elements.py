@@ -151,7 +151,8 @@ def tensor_to_voigt(t, *, strain: bool) -> np.ndarray:
     t = np.asarray(t, dtype=float)
     if t.shape != (3, 3):
         raise ValueError(f"expected a 3 x 3 tensor, got shape {t.shape}")
-    if not np.allclose(t, t.T, rtol=1e-12, atol=1e-14 * max(1.0, float(np.abs(t).max()))):
+    size = np.abs(t).max(initial=1.0, where=np.isfinite(t))
+    if not np.allclose(t, t.T, rtol=1e-12, atol=1e-14 * size, equal_nan=True):
         raise ValueError("the tensor must be symmetric")
     f = 2.0 if strain else 1.0
     return np.array([t[a, b] if i < 3 else f * t[a, b] for i, (a, b) in enumerate(VOIGT)])

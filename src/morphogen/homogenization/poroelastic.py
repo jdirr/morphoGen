@@ -45,10 +45,10 @@ import dataclasses
 import numpy as np
 
 from morphogen.homogenization.core import VOIGT_NAMES, Loading
-from morphogen.homogenization.elements import VOIGT, voigt_to_tensor
+from morphogen.homogenization.elements import VOIGT, tensor_to_voigt, voigt_to_tensor
 from morphogen.homogenization.fe import FEElasticProblem
 from morphogen.homogenization.materials import Material
-from morphogen.homogenization.postprocess import anisotropy, borne_compliance, compliance_or_nan
+from morphogen.homogenization.postprocess import anisotropy, borne_compliance, compliance
 
 __all__ = [
     "POROELASTIC_ENTRIES",
@@ -130,16 +130,14 @@ def swelling_tensor(sample, materials: dict[int, Material], bc: str = "periodic"
     return thermal_expansion(_problem(sample, swelling_materials(materials), bc, options))
 
 
-def undrained(stiffness, biot, biot_modulus: float, porosity: float, fluid_bulk: float, *,
-              round_off: float = 0.0) -> dict:  # fmt: skip
+def undrained(stiffness, biot, biot_modulus: float, porosity: float, fluid_bulk: float) -> dict:
     """The response of a saturated porous medium whose fluid, of bulk modulus
     ``fluid_bulk``, cannot drain (Gassmann): ``storage_modulus`` ``M`` (``1 / M = 1 / N +
     phi_0 / K_f``), ``undrained_stiffness`` ``C_u = C_d + M b (x) b`` (Voigt),
     ``undrained_bulk_modulus`` (``1 / (1 : S_u : 1)``), ``skempton`` (the 3 x 3 tensor ``B
     = 3 M S_u : b``: a macroscopic stress raises the pressure by ``-B : Sigma / 3``) and
     ``skempton_coefficient`` (its mean), from the drained ``stiffness`` (6 x 6), the tensor
-    (3 x 3) and the modulus of Biot and the porosity; ``round_off``: the errors of this stiffness
-    (:func:`~morphogen.homogenization.postprocess.free_strains`)."""
+    (3 x 3) and the modulus of Biot and the porosity."""
     if not fluid_bulk > 0.0:
         raise ValueError("fluid_bulk: a positive bulk modulus")
     c = np.asarray(stiffness, dtype=float)
@@ -152,12 +150,12 @@ def undrained(stiffness, biot, biot_modulus: float, porosity: float, fluid_bulk:
         skempton = np.zeros((3, 3))
     else:
         cu = c + storage * np.outer(vec, vec)
-        compliance = borne_compliance(cu, round_off=round_off)
+        compliance = borne_compliance(cu)
         skempton = 3.0 * storage * voigt_to_tensor(compliance @ vec, strain=True)
     out = {
         "storage_modulus": float(storage),
         "undrained_stiffness": cu,
-        "undrained_bulk_modulus": anisotropy(cu, round_off=round_off)["bulk_reuss"],
+        "undrained_bulk_modulus": anisotropy(cu)["bulk_reuss"],
         "skempton": skempton,
         "skempton_coefficient": float(np.trace(skempton) / 3.0),
     }
@@ -206,7 +204,8 @@ def poroelastic_tensors(sample, materials: dict[int, Material], bc: str = "perio
     # the eigenstrains -p S_s : 1 of the solid phases
     pressure = Loading.strain(np.zeros(6), temperature=1.0)
     sol = problem.solve(pressure)
-    biot = np.eye(3) - 0.5 * (sol.stress + sol.stress.T)
+    stress = tensor_to_voigt(0.5 * (sol.stress + sol.stress.T), strain=False)
+    biot = np.eye(3) - voigt_to_tensor(problem.held @ stress, strain=False)
     solid = [sol]
     if getattr(problem, "floating_fraction", 0.0) > 0.0:
         pieces = _FloatingPieces(sample, pressure_materials(materials), bc, tol=problem.tol,
@@ -221,15 +220,14 @@ def poroelastic_tensors(sample, materials: dict[int, Material], bc: str = "perio
                   for part in solid for p in part.phases)  # fmt: skip
     out = {
         "tensor": drained,
-        "compliance": compliance_or_nan(drained, round_off=problem.errors()),
+        "compliance": compliance(drained),
         "biot": biot,
         "porosity": porosity,
         "biot_coefficient": float(np.trace(biot) / 3.0),
         "biot_modulus": float(1.0 / gained) if gained > 0.0 else float("inf"),
-        "bulk_modulus": anisotropy(drained, round_off=problem.errors())["bulk_reuss"],
+        "bulk_modulus": anisotropy(drained)["bulk_reuss"],
     }
     out.update({f"b{n}": float(biot[i, j]) for (i, j), n in zip(VOIGT, VOIGT_NAMES, strict=True)})
     if fluid_bulk is not None:
-        out.update(undrained(drained, biot, out["biot_modulus"], porosity, float(fluid_bulk),
-                             round_off=problem.errors()))  # fmt: skip
+        out.update(undrained(drained, biot, out["biot_modulus"], porosity, float(fluid_bulk)))
     return out

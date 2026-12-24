@@ -230,10 +230,7 @@ def cmd_optimize(args) -> int:
     tensor = design.binary_tensor
     if np.shape(tensor) == (6, 6) and np.all(np.isfinite(tensor)):  # an elastic design
         print("thresholded design:", end=" ")
-        try:
-            print_elastic(tensor, units=("of the material", "its inverse"))
-        except np.linalg.LinAlgError:
-            print("a singular stiffness (no compliance)")
+        print_elastic(tensor, units=("of the material", "its inverse"))
     if design.hinges and units is None:  # the units conduct by their coverage, not voxels
         print(
             f"warning: {design.hinges} blocks of voxels touch only along an edge or at a "

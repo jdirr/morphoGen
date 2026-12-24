@@ -47,8 +47,8 @@ import time
 import numpy as np
 import scipy.sparse as sp
 
+from morphogen.homogenization.connections import among, held_by_elements
 from morphogen.homogenization.core import (
-    Loading,
     MacroscopicLoadings,
     PhaseStatistics,
     Solution,
@@ -467,15 +467,15 @@ class _PlaneProblem(MacroscopicLoadings):
             out.append(PhaseStatistics(phase, float(vol / self.box_volume), mean, std))
         return out
 
-    def _empty_solution(self, loading: Loading, t0: float) -> Solution:
-        elastic = self.physics == "elastic"
-        values = np.where(loading.strain_controlled, loading.array, 0.0)
-        strain = voigt_to_tensor(values, strain=True) if elastic else values
-        return Solution(physics=self.physics, bc=self.bc, loading=loading, strain=strain,
-                        stress=np.zeros((3, 3)) if elastic else np.zeros(3), energy=0.0,
-                        material_fraction=0.0, phases=[],
-                        info=SolveInfo("none", 0, 0, 0.0, 0.0, time.perf_counter() - t0),
-                        )  # fmt: skip
+    def _connections(self) -> np.ndarray:
+        m, nd, elastic = self.mesh, self.nd, self.physics == "elastic"
+        held = held_by_elements(m.nodes, m.elements, self._system()[0][::nd, ::nd],
+                                elastic=elastic, periods=np.diag(m.upper - m.lower))  # fmt: skip
+        if elastic and nd == 2:  # plane strain: the strains across the plane are held
+            plane, whole = [0, 1, 5], np.eye(6)
+            whole[np.ix_(plane, plane)] = among(held, plane)
+            return whole
+        return held
 
     def _macroscopic(self, state, x) -> np.ndarray:
         """The macroscopic strain (3 x 3) or gradient (3) of a solution: the loading, or

@@ -100,6 +100,58 @@ def element_load(nx, ny, nz, periodic, mat, dof, nd, loads, n_free):
     return f
 
 
+@njit(cache=True)
+def node_links(labels, count, seam, parts, nodes):
+    """The nodes of a periodic image where two of its ``count`` parts meet, or a part and its
+    translate (once for each vector between them): ``parts[n]`` the ``labels`` of the two (less
+    one; a label of 0 is none), ``nodes[n]`` the node in the copy of the box where each lies.
+    ``seam``: on the faces of the box only. Returns their number, though more than the arrays have
+    room for."""
+    nx, ny, nz = labels.shape
+    seen = np.zeros((count, 27), dtype=np.bool_)
+    found = np.empty((8, 4), dtype=np.int64)
+    n = 0
+    for i in range(nx):
+        for j in range(ny):
+            for k in range(nz):
+                if seam and i > 0 and j > 0 and k > 0:
+                    continue
+                many = 0
+                for q in range(8):  # the voxels around, before (across the seam) or after the node
+                    a, b, c = q >> 2, (q >> 1) & 1, q & 1
+                    u = a if i == 0 else 0
+                    v = b if j == 0 else 0
+                    w = c if k == 0 else 0
+                    label = labels[i - a + u * nx, j - b + v * ny, k - c + w * nz] - 1
+                    if label < 0:
+                        continue
+                    known = False
+                    for m in range(many):
+                        known |= (found[m, 0] == label and found[m, 1] == u and found[m, 2] == v
+                                  and found[m, 3] == w)  # fmt: skip
+                    if known:
+                        continue
+                    found[many, 0], found[many, 1], found[many, 2], found[many, 3] = label, u, v, w
+                    many += 1
+                    if many == 1:
+                        continue
+                    if label == found[0, 0]:
+                        way = (13 + 9 * (u - found[0, 1]) + 3 * (v - found[0, 2])
+                               + (w - found[0, 3]))  # fmt: skip
+                        if seen[label, way]:
+                            continue
+                        seen[label, way] = seen[label, 26 - way] = True
+                    if n < len(parts):
+                        for s in range(2):
+                            m = s * (many - 1)
+                            parts[n, s] = found[m, 0]
+                            nodes[n, s, 0] = i + found[m, 1] * nx
+                            nodes[n, s, 1] = j + found[m, 2] * ny
+                            nodes[n, s, 2] = k + found[m, 3] * nz
+                    n += 1
+    return n
+
+
 @njit(cache=True, inline="always")
 def _element_nodes(e, nx, ny, nz, periodic, out):
     k = e % nz

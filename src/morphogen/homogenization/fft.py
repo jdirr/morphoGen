@@ -30,8 +30,8 @@ from morphogen import gpu, settings
 from morphogen._jit import njit, prange
 from morphogen.homogenization import kernels
 from morphogen.homogenization.amg import _alone_when_crowded
+from morphogen.homogenization.connections import held_by_voxels
 from morphogen.homogenization.core import (
-    Loading,
     MacroscopicLoadings,
     PhaseStatistics,
     Solution,
@@ -264,22 +264,9 @@ class _FFTProblem(MacroscopicLoadings):
             out.append(PhaseStatistics(phase, float(vol / self.box_volume), mean, std))
         return out
 
-    def _empty_solution(self, loading: Loading, t0: float) -> Solution:
-        elastic = self.physics == "elastic"
-        values = np.where(loading.strain_controlled, loading.array, 0.0)
-        # the phases inert for the physics (voids, insulators) fill the image
-        strain = voigt_to_tensor(values, strain=True) if elastic else values
-        return Solution(
-            physics=self.physics,
-            bc=self.bc,
-            loading=loading,
-            strain=strain,
-            stress=np.zeros((3, 3)) if elastic else np.zeros(3),
-            energy=0.0,
-            material_fraction=0.0,
-            phases=[],
-            info=SolveInfo("none", 0, 0, 0.0, 0.0, time.perf_counter() - t0),
-        )
+    def _connections(self) -> np.ndarray:
+        solid = self.active.reshape(self.shape)
+        return held_by_voxels(solid, self.image.spacing, elastic=self.nd == 3)
 
 
 #: Mandel weights: sqrt(2) on the shear components

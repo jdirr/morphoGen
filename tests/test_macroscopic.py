@@ -31,7 +31,6 @@ from morphogen.homogenization.postprocess import (
     directional_modulus,
     effective_density,
     engineering_constants,
-    free_strains,
     matrix_entries,
     normalized_values,
     notation,
@@ -309,7 +308,7 @@ def test_directional_modulus():
 
 def test_what_a_stiffness_with_free_strains_bears():
     """Layers of a solid that void separates: the stresses of their plane have the compliance of the
-    solid, the others are not borne, with errors of any size in the stiffness."""
+    solid, the others are not borne, whether their stiffness is zero or the round-off of one."""
     solid = isotropic_matrix(*lame(70.0, 0.25))
     held, stresses = [0, 1, 5], np.eye(6)
     across = np.setdiff1d(np.arange(6), held)
@@ -318,28 +317,22 @@ def test_what_a_stiffness_with_free_strains_bears():
     layers = np.zeros((6, 6))
     layers[np.ix_(held, held)] = plane
     rng = np.random.default_rng(0)
-    for size in (0.0, 1e-15, 1e-9, 1e-6, 1e-4):
-        errors = np.tril(rng.normal(size=(6, 6)), -1)  # (those of conjugate gradients)
+    for size in (0.0, 1e-17):
+        errors = rng.normal(size=(6, 6))
         c = layers + size * 70.0 * (errors + errors.T)
-        assert free_strains(c).shape == (6, 3)
         np.testing.assert_array_equal(bears(c, stresses), np.isin(np.arange(6), held))
         assert not bears(c, stresses[0] + 0.5 * stresses[2])
         s = borne_compliance(c)
-        np.testing.assert_allclose(s[np.ix_(held, held)], np.linalg.inv(plane), rtol=1e-2,
-                                   atol=1e-5)  # fmt: skip
+        np.testing.assert_allclose(s[np.ix_(held, held)], np.linalg.inv(plane), atol=1e-14)
         young = spatial_modulus(c, [[1, 0, 0], [1, 1, 0], [1, 0, 1], [0, 0, 1]])
-        np.testing.assert_allclose(young, [70.0, 70.0, 0.0, 0.0], rtol=1e-2)
+        np.testing.assert_allclose(young, [70.0, 70.0, 0.0, 0.0])
         young = directional_modulus(c, [0.0, 0.7, 0.5 * math.pi], plane=(0, 2))
-        np.testing.assert_allclose(young, [plane[0, 0], 0.0, 0.0], rtol=1e-2)
-    # an error of a known size, of one sign: that of a regularized matrix
-    c = layers + 1e-7 * np.eye(6)
-    assert free_strains(c).size == 0 and bears(c, stresses).all()
-    assert free_strains(c, round_off=1e-6).shape == (6, 3)
-    np.testing.assert_array_equal(bears(c, stresses, round_off=1e-6), np.isin(np.arange(6), held))
-    # and a stiffness that has an inverse bears everything, its compliance unchanged
+        np.testing.assert_allclose(young, [plane[0, 0], 0.0, 0.0])
+    # a stiffness that has an inverse bears everything, its compliance unchanged: that of thin walls
+    # in a gel, that of a law which is not definite (the errors of a solver, at a coarse tolerance)
     scale = np.diag([1.0, 1.0, 1e-6, 1.0, 1.0, 1.0])
-    for c in (solid, scale @ solid @ scale):
-        assert free_strains(c).shape == (6, 0) and bears(c, stresses).all()
+    for c in (solid, scale @ solid @ scale, layers + 1e-7 * np.eye(6), solid - 40.0 * np.eye(6)):
+        assert bears(c, stresses).all()
         np.testing.assert_array_equal(borne_compliance(c), np.linalg.inv(c))
 
 
@@ -369,12 +362,12 @@ def test_spatial_modulus():
 
 
 def test_compliance_of_a_singular_stiffness():
-    """A stiffness singular to round-off, that of layers of void across which nothing is
-    stiff (C33, C44, C55 and the couplings with them at round-off), has no compliance:
-    NaN rather than the inverse of its round-off (S33 -3e15 printed before); an exactly
-    singular one raises as before; a regular one is its inverse, to the bit, and so is one
-    only badly scaled (a design stiff along its fibres whose plane is as stiff as its void:
-    a condition number of 1e13, its eigenvalues 1e-14 of each other)."""
+    """A singular stiffness, that of layers of void across which nothing is stiff (C33, C44,
+    C55 and the couplings with them zero, or at round-off), has no compliance: NaN rather
+    than the inverse of its round-off (S33 -3e15 printed before); a regular one is its
+    inverse, to the bit, and so is one only badly scaled (a design stiff along its fibres
+    whose plane is as stiff as its void: a condition number of 1e13, its eigenvalues 1e-14
+    of each other)."""
     from morphogen.homogenization.postprocess import compliance
 
     lam, mu = 0.3 / (1.3 * 0.4), 1.0 / 2.6  # E = 1, nu = 0.3
@@ -392,8 +385,7 @@ def test_compliance_of_a_singular_stiffness():
     w = np.linalg.eigvalsh(round_off)
     assert 0.0 < w[0] < 1e-16 * w[-1]
     assert np.isnan(compliance(round_off)).all()
-    with pytest.raises(np.linalg.LinAlgError):
-        compliance(voids)
+    assert np.isnan(compliance(voids)).all() and np.isnan(compliance(np.zeros((6, 6)))).all()
     assert np.isnan(compliance(np.diag([1.0, 1e-17, 1.0]))).all()  # in the plane too
     scaled = np.diag([8e-12, 9e-12, 3.28, 4e-13, 9.6e-14, 1.2e-12])
     scaled[0, 1] = scaled[1, 0] = 9.7e-13

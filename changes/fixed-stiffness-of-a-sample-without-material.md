@@ -12,4 +12,8 @@ These values were read in the inverse of what the solver leaves in the strains t
 round-off, its tolerance or, with finite elements and cut grids, the small stiffness that keeps a porous
 sample from moving. What they bear keeps its value, whatever the solver and its tolerance: the modulus
 of fibres along them, the `d33` and the `k33` of piezoelectric rods, the Seebeck coefficient and the
-figure of merit of films in their plane, the undrained bulk modulus of layers.
+figure of merit of films in their plane, the undrained bulk modulus of layers. The connections of the
+solid tell which strains nothing holds, not the size of a modulus: a gel that holds stiff fibres, thin
+walls in bending or a foam relaxed at low frequency keep their small moduli.
+
+The compliance of a stiffness that has no inverse is NaN, instead of an error.
