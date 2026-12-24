@@ -372,6 +372,28 @@ def test_stretches_and_shears_that_are_prescribed():
         simulate_point(hencky, path, kinematics="finite")
 
 
+def test_a_metal_sheared_by_hundreds():
+    """As a disc twisted under pressure, here free along its axes: von Mises' criterion gives its
+    nominal shear stress, a hundredth of its yield, which the round-off of the strains lets known to
+    a few thousandths. Where they would leave nothing of it, the path ends."""
+    path = {"times": [0, 1], "increments": 20}
+    for young, limit, hardening, shear in (
+        (200e3, 250.0, 1000.0, 400.0),
+        (70e3, 100.0, 100.0, 300.0),
+        (120e3, 400.0, 0.0, 300.0),
+    ):
+        law = {"yield": limit, "hardening": hardening}
+        metal = Material(young=young, poisson=0.3, plasticity=law)
+        res = simulate_point(metal, {**path, "strain": {"12": shear}}, kinematics="finite")
+        nominal, stretch = res.stress[-1, 5], 1.0 + res.strain[-1, 1]
+        equivalent = nominal * np.hypot(shear, np.sqrt(3.0) * stretch)
+        assert equivalent == pytest.approx(limit + hardening * res.plastic[-1], rel=5e-3)
+        assert np.abs(res.stress[-1, :5]).max() < 0.1 * nominal
+    soft = Material(young=120e3, poisson=0.3, plasticity={"yield": 1.0, "hardening": 0.0})
+    with pytest.raises(RuntimeError, match="no convergence at time"):
+        simulate_point(soft, {**path, "strain": {"12": 1000.0}}, kinematics="finite")
+
+
 def test_a_point_crushed_beyond_what_it_bears():
     """The nominal stress of a bar of Saint-Venant and Kirchhoff, E l (l² - 1) / 2 at the stretch l,
     is the least at l = 1 / sqrt(3), and the pressure of a neo-Hookean cube, K (1 - J) J^(2/3), the

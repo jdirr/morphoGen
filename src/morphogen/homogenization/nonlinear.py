@@ -190,6 +190,9 @@ _ROUND_OFF_UNIT = 10.0 * float(np.finfo(float).eps)
 #: what its material bears, a perfectly plastic metal beyond its yield, is strained without
 #: end, until any stress is within the round-off of its own: this is no solution
 _KNOWN = 1e-6
+#: The largest share of the stresses that the round-off of a prescribed strain may be: beyond, they
+#: are lost in it
+_BORNE = 0.1
 #: The share of the largest scales of the residuals reached along a path that the scales
 #: of a state keep: an unloaded state (an elastic cell brought back to zero strain) has no
 #: force of its own with which to compare its residuals
@@ -1555,6 +1558,7 @@ def simulate_point(
             change = (temp - rec["T"][-1]) * warming
             e[unknown] = (fin.strained(strain, change) if finite else strain + change)[unknown]
         res = evaluate(e, dt, temp, values, 2 if same else 0, dt / history[1] if same else 1.0)
+        given = float(np.abs(values[controls]).max(initial=0.0))
         ok, its, viscosity = False, 0, 1.0
         for its in range(max_newton):  # noqa: B007 (the count of the iterations)
             if res is None:
@@ -1573,7 +1577,10 @@ def simulate_point(
             drawn = _ROUND_OFF * stiff * float(np.abs(e[unknown]).max(initial=0.0))
             if drawn > 1e3 * known:  # without end: its stresses are lost in the round-off
                 break
-            if np.all(np.abs(r) <= max(tol * scale, min(floor, known)) + 1e-300):
+            # that of a strain which is prescribed has to be borne: a metal sheared by hundreds in
+            # finite strains, whose nominal stresses are far smaller than its own
+            borne = min(_ROUND_OFF * stiff * given, _BORNE * scale)
+            if np.all(np.abs(r) <= max(tol * scale, min(floor, known), borne) + 1e-300):
                 ok = True
                 break
             k = k6 + viscosity * elastic if flows else k6
@@ -1592,7 +1599,6 @@ def simulate_point(
             # the residual may rise on the way to the equilibrium. Where the point softens, a
             # long step would turn against the stresses
             de *= -np.sign(r @ de)
-            given = float(np.abs(values[controls]).max(initial=0.0))
             bound = _LARGEST_JUMP * max(reached, given, largest / float(np.abs(elastic).max()))
             if np.abs(e[unknown] + de - strain[unknown]).max() > bound:
                 break

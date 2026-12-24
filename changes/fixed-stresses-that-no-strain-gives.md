@@ -12,7 +12,7 @@ most of all with Hill's criterion. A creep held to its rupture tells its time, a
 beyond what it bears in finite strains the time of its largest stress: it could come back inside
 out, with a negative stretch and the stress asked for. The stretches that the stresses give are
 between a thousandth and a thousand, and the error says so where they would go beyond; those that
-the path prescribes are free. A step whose
+the path prescribes are free (a metal can be sheared by hundreds). A step whose
 temperature changes starts from the elastic strains of this change, beside the strains that the path
 holds: a porous metal heated within its elastic domain ended, in finite strains and a few increments,
 with strains of 1.5 to 26. A point loaded within its elastic domain and unloaded to a stress of zero
