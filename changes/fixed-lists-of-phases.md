@@ -8,6 +8,6 @@ are named `phase 0`, `phase 1` and so on. No structure of three phases is taken 
 more: a model says so (`has_level_set`) from the phases that it announces. The extended finite
 elements (`method: xfem`, `LevelSetSample.of`) and `level_set_measures` took a Gaussian excursion for
 one, its phase 2 with the material of the phase 0 (a stiffness of 3.3 in place of 12.5), and so the
-seeded Laguerre cells, the leaves of several colours and the superalloys; `part` and `hybrid` the
-growths and the iterated dead leaves too. All refuse them now, and their sections are drawn with the
-three phases.
+seeded Laguerre cells (3.0 for 9.5), the leaves of several colours and the superalloys; `part` and
+`hybrid` the growths and the iterated dead leaves too. All refuse them now, and their sections are
+drawn with the three phases.

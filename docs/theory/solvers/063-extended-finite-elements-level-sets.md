@@ -37,7 +37,7 @@ one sample in seven still conducts, 0.5 % of what the full solid does at most. W
 of a cell or two meet, the grid does not tell them apart, and the same rule decides: a thin strut at
 its joint, and grains or rods of a few cells, whose gap widens on either side as a neck does. Grains
 that are neighbours along a diagonal of the cells are still joined in some positions at gaps of 2 to
-2.7 cells (2.4 when they are thicker than 3 cells), in none at 2.8.
+2.8 cells (2.4 when they are thicker than 3 cells), in none at 2.9.
 The level set is moved away from the nodes it passes closer to than `snap` times the edge of
 the cells, which bounds the conditioning.
 The unknowns are the periodic fluctuations, standard and enriched, on the torus of the
