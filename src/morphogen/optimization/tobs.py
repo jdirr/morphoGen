@@ -1,5 +1,6 @@
 """Topology optimization of binary structures by sequential integer linear programs (TOBS:
-Sivapuram & Picelli 2018; Picelli, Sivapuram & Xie 2021).
+Sivapuram & Picelli 2018; Sivapuram, Picelli & Xie 2018 for microstructures; Picelli,
+Sivapuram & Xie 2021).
 
 The design variables ``x_j`` are 0 or 1 at every iteration: voxels void or solid, units
 removed or kept. Each iteration linearizes the objective ``f`` and the constraints
@@ -13,13 +14,15 @@ removed or kept. Each iteration linearizes the objective ``f`` and the constrain
 ``c_j`` and ``a_ij`` the changes of ``f`` and ``g_i`` estimated for ``x_j`` going from 0 to
 1 (the flip estimates), ``w_j`` what a flip of ``x_j`` counts (the voxels of an orbit of the
 symmetry, 1 otherwise): ``(1 - 2 x_j) dx_j = |dx_j|`` for binary ``x``, so that the
-truncation limit, which bounds the flips and keeps the linearization valid, is linear. The
-relaxation (:func:`relaxed_changes`) lets a constraint move toward its bound, or asks a
-violated one to come back, by a fraction of its value at most, and reach its bound when it
-is nearer than that. HiGHS (``scipy.optimize.milp``, branch and cut) solves
-the program; when no step meets all the relaxed constraints within the truncation limit, the
-step is the one that brings them nearest to their bounds (the least sum of their violations,
-then the best objective). The iterations stop when the objective settles
+truncation limit, which bounds the flips and keeps the linearization valid, is linear (the
+1-norm of eq. 6 of Picelli et al. 2021 and eq. 4 of Sivapuram et al. 2018, ``K`` a fraction
+of the variables). The relaxation (:func:`relaxed_changes`, eq. 4 of Sivapuram & Picelli
+2018) lets a constraint below its bound grow by a fraction of its value at most, asks a
+violated one to come down by as much at least, and takes the bound itself when it is nearer
+than that. HiGHS (``scipy.optimize.milp``, branch and cut) solves the program; when no step
+meets all the relaxed constraints within the truncation limit (a case the papers leave out),
+the step is the one that brings them nearest to their bounds (the least sum of their
+violations, then the best objective). The iterations stop when the objective settles
 (:func:`settled`, the rule of Huang & Xie 2007) with the constraints met.
 """
 
@@ -27,8 +30,9 @@ from __future__ import annotations
 
 import numpy as np
 
-#: The largest excess of a constraint over its bound, relative, that counts as met (as in the
-#: code of Sivapuram and Picelli: 1.001 times the bound)
+#: The largest excess of a constraint over its bound, relative, that counts as met (1.001
+#: times the bound, as in the scripts of the authors' repository, github.com/renatopicelli/tobs;
+#: the papers state none)
 SLACK = 1e-3
 
 
@@ -36,8 +40,10 @@ def relaxed_changes(values, limits, relaxation: float) -> np.ndarray:
     """The changes that the linearized constraints ``g_i <= G_i`` allow an iteration: toward
     the bound by ``relaxation`` times the larger of ``|g_i|`` and ``|G_i|`` at most (``g_i -
     G_i`` above it: a decrease that large at least, the constraint being violated), and the
-    bound itself when it lies nearer (Sivapuram & Picelli 2018, who take ``|g_i|``; the
-    larger of the two keeps a constraint at 0 free to move)."""
+    bound itself when it lies nearer. The papers take the value ``g_i`` itself (Sivapuram &
+    Picelli 2018, eq. 4; Sivapuram, Picelli & Xie 2018, eq. 5; Picelli, Sivapuram & Xie 2021,
+    eq. 8, whose listing takes ``|g_i|``): under a positive bound, the larger of the two
+    differs only below it, where it keeps a constraint at 0 free to move."""
     g = np.atleast_1d(np.asarray(values, dtype=float))
     bound = np.atleast_1d(np.asarray(limits, dtype=float))
     if g.shape != bound.shape:
@@ -51,7 +57,8 @@ def relaxed_changes(values, limits, relaxation: float) -> np.ndarray:
 def settled(values, window: int = 5, tolerance: float = 1e-3) -> bool:
     """Whether a history of objectives has settled: the sum of its last ``window`` values
     differs from the sum of the ``window`` before them by ``tolerance`` times its magnitude
-    at most (Huang & Xie 2007); False for a shorter history."""
+    at most (Huang & Xie 2007; the listing of Picelli, Sivapuram & Xie 2021 takes windows of
+    5 and a tolerance of 1e-4); False for a shorter history."""
     window = int(window)
     if window < 1:
         raise ValueError("window: a positive number of iterations")

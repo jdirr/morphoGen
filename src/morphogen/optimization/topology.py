@@ -312,13 +312,15 @@ class CellOptimization:
     ``method="tobs"`` keeps the voxels solid or void at every iteration (TOBS,
     :mod:`morphogen.optimization.tobs`): ``flip_limit``, the largest fraction of the voxels
     that flip an iteration (the truncation limit, an exchange of two orbits of the symmetry
-    at least); ``relaxation``, the fraction of its value by which a constraint moves toward
-    its bound an iteration at most (the volume, from the start down to the volume fraction);
-    ``filter_radius``, that of the filter of the flip estimates, which the void voxels take
-    from the solid around them; and the stopping rule, the sum of the objectives of the last
-    ``window`` iterations within ``tolerance`` (0.001 by default for TOBS, as in the code of
-    Sivapuram and Picelli; 0.01 for the other methods, whose rules differ) of that of the
-    ``window`` before, the constraints met."""
+    at least; 0.02 as in Sivapuram, Picelli & Xie 2018); ``relaxation``, the fraction of its
+    value by which a constraint moves toward its bound an iteration at most (the volume, from
+    the start down to the volume fraction; 0.02 as theirs for the volume); ``filter_radius``,
+    that of the filter of the flip estimates, which the void voxels take from the solid around
+    them; and the stopping rule, the sum of the objectives of the last ``window`` iterations
+    within ``tolerance`` (0.001 by default for TOBS, as in the scripts of the authors'
+    repository, against 1e-4 in the listing of Picelli, Sivapuram & Xie 2021; 0.01 for the
+    other methods, whose rules differ) of that of the ``window`` before, the constraints
+    met."""
 
     def __init__(
         self,
@@ -812,11 +814,13 @@ class CellOptimization:
         """The changes of a function of the voxel scales estimated for every voxel turning
         solid, from its derivatives ``gradient`` with respect to the scales (the flip
         estimates of TOBS): ``(1 - eps) dF / ds_e`` on the ``solid`` voxels, the change of
-        their removal to the first order reversed (their mutual energies: the derivative of
-        SIMP, ``p`` times more, would count every flip ``p`` times over), and none of its own
-        on a void voxel, whose tangent at the floor would weigh the large strains of the void
-        with the moduli of the solid; the filter ``filt`` then gives the void voxels near the
-        solid the estimates of the solid around them (Huang and Xie 2007)."""
+        their removal to the first order reversed (their mutual energies, as eq. 5 of
+        Sivapuram & Picelli 2018 and eq. 10 of Sivapuram, Picelli & Xie 2018: the derivative
+        of SIMP, ``p`` times more, eq. 19 of Picelli et al. 2021, would count every flip ``p``
+        times over), and none of its own on a void voxel, whose tangent at the floor would
+        weigh the large strains of the void with the moduli of the solid (SIMP's derivative
+        vanishes there too); the filter ``filt`` then gives the void voxels near the solid the
+        estimates of the solid around them (Huang and Xie 2007)."""
         g = np.asarray(gradient, dtype=float).reshape(self.shape)
         out = np.where(np.asarray(solid, dtype=bool).reshape(self.shape), (1.0 - self.eps) * g, 0.0)
         return out if filt is None else filt(out)
@@ -834,7 +838,9 @@ class CellOptimization:
         """TOBS (:mod:`morphogen.optimization.tobs`): voxels solid or void at every
         iteration, the steps integer linear programs on the orbits of the symmetry, the flip
         estimates filtered (:meth:`_flip_estimates`) and averaged with those of the iteration
-        before; the volume exact, the other constraints those of :meth:`objective_value`.
+        before (eq. 27 of Picelli et al. 2021, whatever the constraints: they turn it off with
+        two, their section 4.6); the volume exact, the other constraints those of
+        :meth:`objective_value`.
         Every iterate is a design: the one returned is the best evaluated that meets the
         constraints (the last, when none does)."""
         from morphogen.optimization.tobs import SLACK, binary_step, relaxed_changes, settled
