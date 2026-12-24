@@ -27,6 +27,28 @@ What changed from one version of morphoGen to the next, newest first.
   frame. Walls of rectangular section have their exact domain of axial force and moment.
   Circular struts have their domain (`disk_interaction`) bracketed by two polygons, with
   the torque joined to them.
+* Stacking sequences by integer programming (`morphogen.laminates.optimize.milp_laminate`;
+  [theory notes](docs/theory.md) §341; [the page of
+  laminates](docs/laminates.md#3-choosing-plies-and-stacking-them)), after Haftka & Walsh
+  (1992) and Nagendra, Haftka & Gürdal (1992): the best stack of a `LaminateDesign`
+  proven, where the genetic algorithm finds good ones. A symmetric stack is a path of
+  binary variables from its mid-plane outwards, each laying an allele from a height (in
+  plies, or in a common divisor of their thicknesses where the bending stiffness counts),
+  so that `A`, `D`, the mass, the thickness, the cost and Whitney's buckling are linear in
+  them, and the rules of design are rows: balance, contiguity (across the mid-plane, where
+  the innermost plies double), shares, outer angles, positions, numbers of plies. An
+  unsymmetric stack has a path for each total thickness. The constraints that are not
+  linear (the strength of the load cases, the moduli of the membrane, `buckling="ritz"`)
+  are checked on each optimum, which is cut off when it fails, with every stack of its
+  plies where the failure does not depend on their order, and the program solved again;
+  an objective that is not linear takes every stack that meets the rules in turn. HiGHS
+  solves the programs (`scipy.optimize.milp`, no new dependency), to a relative gap of
+  10⁻⁹; the result is that of `optimize_laminate`, with what the programs proved
+  (`MILPReport`: the status, the bound, the gap, the programs, cuts and nodes). The stack
+  of §230 is proven in one program; on small designs the optimum is that of the
+  enumeration of every stack; 64 plies of stacks of two are proven in 17 nodes, above the
+  best of the genetic algorithm. New public names: `laminates.optimize.milp_laminate` and
+  `laminates.optimize.MILPReport`; `OptimizationResult` takes the field `solver`.
 * Layouts of trusses: the pin-jointed truss of least volume chosen among the bars of a
   ground structure by linear programming (plastic design; Dorn, Gomory & Greenberg 1964),
   solved by HiGHS through scipy (`morphogen.lattices.truss_layout`, `cell_layout`,
@@ -55,6 +77,16 @@ What changed from one version of morphoGen to the next, newest first.
 
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
+
+### Fixed
+
+* The laminate of a symmetric string of genes (`LaminateDesign.decode`) was mirrored about
+  its first gene, the outer face at the core, while the rules of the design read the genes
+  from the outer face: a ply allowed on the faces only (`outer_angles`, `position="outer"`)
+  ended at the mid-plane, an inner option (a foam core) on the faces, and the contiguity was
+  counted about the other gene. It is mirrored about its last gene now. The results of the
+  theory notes do not change (§230: the stacks of ±45° pairs have the same bending stiffness
+  either way; §231: the wall of the tank is unsymmetric).
 
 ## 1.5.0 (2026-12-24)
 

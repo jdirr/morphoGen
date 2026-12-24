@@ -1,4 +1,5 @@
-"""The choice of the plies of a laminate and of their stacking by a genetic algorithm.
+"""The choice of the plies of a laminate and of their stacking by a genetic algorithm, and by
+integer programming.
 
 A design (:class:`LaminateDesign`) gives the plies that may be used (:class:`Option`: a ply,
 the angles it may take, a pair ``(theta, -theta)`` counting as two plies, and where it may
@@ -30,13 +31,31 @@ the plate without its terms ``D16``, ``D26`` (Whitney 1987):
 
 (``buckling="ritz"``: the panel of :mod:`morphogen.homogenization.panels`, its coupling and
 transverse shear included, its edges any).
+
+:func:`milp_laminate` proves the best stack by integer programming (Haftka & Walsh 1992;
+Nagendra, Haftka & Gürdal 1992). The plies close up towards the outer face, so a symmetric
+stack is a path from its mid-plane outwards: the binary ``x[u, j]`` lays the allele ``j``
+from the height ``u`` (in plies, or in a common divisor of their thicknesses where the
+bending stiffness counts), and the height of every ply is then known. ``A``, ``D``, the
+mass, the thickness, the cost and the numbers of plies are linear in ``x``, and so are
+Whitney's buckling (a row per mode, ``lambda <= pi^2 (D11 ... ) / -(Nx ... )``) and the rules
+(contiguity across the mid-plane, where the innermost plies double, included). An
+unsymmetric stack is laid from its lower face, one path for each total thickness (its
+mid-plane at half of it). The constraints that are not linear in ``x`` (the strength of the
+load cases, the moduli of the membrane, ``buckling="ritz"``) are checked on each optimum
+by :meth:`LaminateDesign.evaluate`; an optimum that fails is cut off, with every stack of
+the same plies where the failure does not depend on their order, and the program solved
+again: the first stack that passes is the best. HiGHS solves the programs
+(:func:`scipy.optimize.milp`).
 """
 
 from __future__ import annotations
 
 import itertools
 import math
+import warnings
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 import numpy as np
 
@@ -121,14 +140,46 @@ class Evaluation:
 
 
 @dataclass
+class MILPReport:
+    """What the integer programs of :func:`milp_laminate` proved. ``status``: ``"optimal"``
+    (no stack of the design is better than the one found), ``"infeasible"`` (no stack meets
+    its rules and constraints), ``"cut limit"`` or ``"time limit"`` (the best stack found,
+    not proven); ``bound``: the smallest objective that a stack meeting the constraints may
+    reach (the dual bound of the last program), ``gap``: the objective found less the bound,
+    relative; ``solves``, ``cuts``, ``nodes``: the programs solved, the stacks and the sets of
+    plies cut off, the nodes of branch and bound; ``variables`` and ``frames`` (the total
+    thicknesses of an unsymmetric stack, one path each) of the program; ``log``: what each
+    program gave (its status, objective and bound, the stack and its evaluation, the cut)."""
+
+    status: str
+    bound: float
+    gap: float
+    solves: int = 0
+    cuts: int = 0
+    nodes: int = 0
+    variables: int = 0
+    frames: int = 1
+    log: list = field(default_factory=list)
+    message: str = ""
+
+    @property
+    def proven(self) -> bool:
+        """Whether the stack is proven the best (or the design without a stack)."""
+        return self.status in ("optimal", "infeasible")
+
+
+@dataclass
 class OptimizationResult:
     """The best stack found (``best``, an :class:`Evaluation`), the best objective of each
-    generation (``history``), the number of stacks evaluated and of generations."""
+    generation (``history``), the number of stacks evaluated and of generations; for
+    :func:`milp_laminate`, what its integer programs proved (``solver``, a
+    :class:`MILPReport`)."""
 
     best: Evaluation
     history: list
     evaluations: int
     generations: int
+    solver: MILPReport | None = None
 
     @property
     def laminate(self) -> Laminate:
@@ -219,8 +270,8 @@ class LaminateDesign:
         if not plies:
             return None
         outer = [Layer(self.options[i].ply, a) for i, a in plies]
-        if self.rules.symmetric:
-            return Laminate(outer[::-1] + outer)  # from the bottom: the outer face last
+        if self.rules.symmetric:  # from the bottom: the outer face first, mirrored above
+            return Laminate(outer + outer[::-1])
         return Laminate(outer)
 
     # -- evaluation --------------------------------------------------------------------------
@@ -450,3 +501,510 @@ def enumerate_designs(design: LaminateDesign) -> OptimizationResult:
             if best is None or _better(e, best):
                 best = e
     return OptimizationResult(best, [best.objective], design.evaluations, 0)
+
+
+# -- integer programming --------------------------------------------------------------------
+
+#: The membrane moduli among the smallest stiffnesses of a design (not linear in the plies)
+_MEMBRANE = ("Ex", "Ey", "Gxy", "nuxy", "nuyx")
+#: The components of ``A`` and ``D`` by their names
+_COMPONENTS = {"11": (0, 0), "22": (1, 1), "12": (0, 1), "16": (0, 2), "26": (1, 2), "66": (2, 2)}
+#: The relative margin by which a failure that does not depend on the order of the plies
+#: must miss for every stack of the same plies to be cut off with it
+_MARGIN = 1e-9
+#: The most variables of a program
+_MAX_VARIABLES = 200_000
+
+
+def _common_unit(thicknesses, denominator: int = 1000) -> tuple[float, list[int]]:
+    """The largest thickness of which every thickness is a multiple (within ``1e-9``), and
+    the multiples."""
+    ref = min(thicknesses)
+    ratios = [Fraction(t / ref).limit_denominator(denominator) for t in thicknesses]
+    for t, r in zip(thicknesses, ratios, strict=True):
+        if abs(float(r) * ref - t) > 1e-9 * t:
+            raise ValueError(
+                "the integer program needs plies whose thicknesses are multiples of one "
+                f"thickness: {t:g} and {ref:g} are not"
+            )
+    common = math.lcm(*(r.denominator for r in ratios))
+    counts = [r.numerator * (common // r.denominator) for r in ratios]
+    g = math.gcd(*counts)
+    return ref * g / common, [c // g for c in counts]
+
+
+class _Program:
+    """The integer program of a design (see :func:`milp_laminate`): its binary arcs
+    ``(frame, height, allele)``, the paths of its stacks, its rows and its cuts."""
+
+    def __init__(self, design: LaminateDesign) -> None:
+        self.design = d = design
+        rules = d.rules
+        options = d.options
+        self.symmetric = bool(rules.symmetric)
+        mult = self.mult = 2 if self.symmetric else 1
+        alleles = [(i, a if isinstance(a, tuple) else (a,)) for i, a in d.alleles]
+        self.alleles = alleles
+        kinds: dict[tuple[int, float], int] = {}  # the plies as the evaluation tells them apart
+        for i, angles in alleles:
+            for a in angles:
+                kinds.setdefault((i, float(a)), len(kinds))
+        self.kinds = list(kinds)
+        # what is linear in the plies
+        factor = d.buckling_factor
+        whitney = d.buckling == "whitney"
+        self.linear_objective = d.objective in ("mass", "thickness", "cost") or (
+            d.objective == "buckling" and whitney
+        )
+        guide = d.objective == "buckling"  # Whitney's load factor: the objective, or a guide
+        bounded = d.panel is not None and whitney and factor is not None and factor > 0.0
+        components = {}
+        for key, low in d.stiffness.items():
+            if key in _MEMBRANE:
+                continue
+            if len(key) != 3 or key[0] not in "AD" or key[1:] not in _COMPONENTS:
+                names = sorted([*_MEMBRANE, *(p + k for p in "AD" for k in _COMPONENTS)])
+                raise ValueError(f"stiffness: {key!r} not among {names}")
+            components[key] = float(low)
+        if d.objective == "cost" and any(o.ply.cost is None for o in options):
+            raise ValueError("objective 'cost': give the cost of every ply")
+        # heights in plies, or in a common divisor of the thicknesses where D counts
+        heights = bounded or any(key[0] == "D" for key in components) or (guide and whitney)
+        self.unit, m = 0.0, [1] * len(options)
+        if heights or guide:
+            try:
+                self.unit, m = _common_unit([o.ply.thickness for o in options])
+                heights = True
+            except ValueError:
+                if heights:
+                    raise
+                guide = False  # Ritz's buckling: no guide then
+        self.m = m
+        n = self.n = [len(angles) for _, angles in alleles]
+        height = self.height = [n[j] * m[i] for j, (i, _) in enumerate(alleles)]
+        laid = [[kinds[(i, float(a))] for a in angles] for i, angles in alleles]
+        # the heights that a stack may reach within its slots and plies
+        slots = d.slots
+        most = slots * max(n)
+        if rules.max_plies is not None:
+            most = min(most, rules.max_plies // mult)
+        self.most = most
+        top = most * max(m)
+        far = slots + most + 1
+        arcs_to = np.full(top + 1, far, dtype=np.int64)
+        plies_to = arcs_to.copy()
+        arcs_to[0] = plies_to[0] = 0
+        for v in range(top + 1):
+            if arcs_to[v] >= slots:
+                continue
+            for j in range(len(alleles)):
+                w = v + height[j]
+                if w <= top and plies_to[v] + n[j] <= most:
+                    arcs_to[w] = min(arcs_to[w], arcs_to[v] + 1)
+                    plies_to[w] = min(plies_to[w], plies_to[v] + n[j])
+        reach = [v for v in range(top + 1) if arcs_to[v] < far]
+        # one frame, its stack from the mid-plane (symmetric) or from the lower face, its
+        # end free; unsymmetric with D: a frame per total thickness, D about its middle
+        self.frames = [None] if self.symmetric or not heights else [h for h in reach if h]
+        oriented = [not o.ply.isotropic_in_plane for o in options]
+        outer = set() if rules.outer_angles is None else {float(a) for a in rules.outer_angles}
+        banned = {j for j, (i, angles) in enumerate(alleles) if rules.outer_angles is not None
+                  and oriented[i] and float(angles[0]) not in outer}  # fmt: skip
+        arcs = []
+        for f, h in enumerate(self.frames):
+            for v in reach:
+                if h is not None and v >= h:
+                    break
+                for j in range(len(alleles)):
+                    w = v + height[j]
+                    if arcs_to[v] >= slots or plies_to[v] + n[j] > most:
+                        continue
+                    if h is None:
+                        if w > top:
+                            continue
+                    else:
+                        rest = h - w
+                        if (rest < 0 or arcs_to[rest] >= far
+                                or arcs_to[v] + 1 + arcs_to[rest] > slots
+                                or plies_to[v] + n[j] + plies_to[rest] > most):  # fmt: skip
+                            continue
+                    if not self.symmetric and v == 0 and j in banned:
+                        continue  # the lower face is the outer one
+                    arcs.append((f, v, j))
+        if not arcs:
+            raise ValueError("the design has no stack of plies within its slots and rules")
+        self.arcs = arcs
+        size = len(arcs)
+        if size > _MAX_VARIABLES:
+            raise ValueError(f"the integer program would have {size} variables; use "
+                             "optimize_laminate, or plies of fewer thicknesses")  # fmt: skip
+        # the plies of each arc: (kind, the height of its lower face)
+        self.plies = []
+        for _, v, j in arcs:
+            i, mm = alleles[j][0], m[alleles[j][0]]
+            if self.symmetric:
+                self.plies.append([(laid[j][r], v + height[j] - (r + 1) * mm) for r in range(n[j])])
+            else:
+                self.plies.append([(laid[j][r], v + r * mm) for r in range(n[j])])
+        qbar = [options[i].ply.Qbar(a) for i, a in self.kinds]
+        thick = [options[i].ply.thickness for i, _ in self.kinds]
+        a_arc = np.array([mult * sum(qbar[k] * thick[k] for k, _ in p) for p in self.plies])
+        d_arc = np.zeros((size, 3, 3))
+        if heights:
+            tau = self.unit
+            for k, ((f, _, j), p) in enumerate(zip(arcs, self.plies, strict=True)):
+                mm = m[alleles[j][0]]
+                h = self.frames[f]
+                for kind, u in p:
+                    if self.symmetric:
+                        d_arc[k] += 2.0 / 3.0 * qbar[kind] * tau**3 * ((u + mm) ** 3 - u**3)
+                    else:
+                        z = u - 0.5 * h
+                        d_arc[k] += qbar[kind] * tau**3 * ((z + mm) ** 3 - z**3) / 3.0
+        # the paths: in and out of every node of every frame, their ends
+        self.out_arcs: dict[tuple[int, int], list[int]] = {}
+        self.in_arcs: dict[tuple[int, int], list[int]] = {}
+        for k, (f, v, j) in enumerate(arcs):
+            self.out_arcs.setdefault((f, v), []).append(k)
+            self.in_arcs.setdefault((f, v + height[j]), []).append(k)
+        ends = [key for key in self.in_arcs if self.frames[key[0]] in (None, key[1])]
+        self.end_col = {key: size + e for e, key in enumerate(ends)}
+        self.columns = size + len(ends)
+        self.t_col = None
+        # the rows
+        self.rows: list[tuple[dict, float, float]] = []
+        add = self._add
+        add({k: 1.0 for k, (_, v, _) in enumerate(arcs) if v == 0}, 1.0, 1.0)
+        for key in sorted(set(self.in_arcs) | {(f, v) for (f, v) in self.out_arcs if v > 0}):
+            coefs = dict.fromkeys(self.in_arcs.get(key, ()), 1.0)
+            for k in self.out_arcs.get(key, ()):
+                coefs[k] = coefs.get(k, 0.0) - 1.0
+            if key in self.end_col:
+                coefs[self.end_col[key]] = -1.0
+            add(coefs, 0.0, 0.0)
+        add(dict.fromkeys(range(size), 1.0), -np.inf, slots)
+        add({k: mult * n[j] for k, (_, _, j) in enumerate(arcs)}, rules.min_plies,
+            np.inf if rules.max_plies is None else rules.max_plies)  # fmt: skip
+        if rules.balanced:
+            for row in (0, 1):  # A16 = A26 = 0
+                coefs = dict(enumerate(a_arc[:, row, 2]))
+                if np.abs(a_arc[:, row, 2]).max() > 1e-12 * np.abs(a_arc[:, 0, 0]).max():
+                    add(coefs, 0.0, 0.0)
+        for angle, share in (rules.min_share or {}).items():
+            per = [sum((float(a) == float(angle)) - share for a in angles if oriented[i])
+                   for i, angles in alleles]  # fmt: skip
+            coefs = {k: per[j] for k, (_, _, j) in enumerate(arcs) if per[j]}
+            if coefs:
+                add(coefs, 0.0, np.inf)
+        if self.symmetric and banned:  # the outer ply: another allele laid on it
+            for k, (f, v, j) in enumerate(arcs):
+                if j in banned:
+                    coefs = {k: 1.0}
+                    for k2 in self.out_arcs.get((f, v + height[j]), ()):
+                        coefs[k2] = -1.0
+                    add(coefs, -np.inf, 0.0)
+        rank = [{"outer": 0, "any": 1, "inner": 2}[options[i].position] for i, _ in alleles]
+        if any(r != 1 for r in rank):  # outer alleles, then any, then inner ones
+            for key in self.in_arcs:
+                inward, outward = self.in_arcs[key], self.out_arcs.get(key, [])
+                earlier, later = (outward, inward) if self.symmetric else (inward, outward)
+                for high in (1, 2):
+                    for low in range(high):
+                        coefs = {k: 1.0 for k in earlier if rank[arcs[k][2]] == high}
+                        more = {k: 1.0 for k in later if rank[arcs[k][2]] == low}
+                        if coefs and more:
+                            add({**coefs, **more}, -np.inf, 1.0, scale=False)
+        self.laid: list[dict[tuple[int, int], dict[int, int]]] = [{} for _ in self.frames]
+        for k, ((f, _, _), p) in enumerate(zip(arcs, self.plies, strict=True)):
+            for key in p:
+                cell = self.laid[f].setdefault(key, {})
+                cell[k] = cell.get(k, 0) + 1
+        if rules.max_contiguous is not None:
+            most_run = int(rules.max_contiguous)
+            for f in range(len(self.frames)):
+                laid_f = self.laid[f]
+                for kind, u in list(laid_f):
+                    step = m[self.kinds[kind][0]]
+                    self._run(f, [(kind, u + q * step) for q in range(most_run + 1)], most_run)
+                if self.symmetric:  # across the mid-plane, where the innermost plies double
+                    for kind in range(len(self.kinds)):
+                        step = m[self.kinds[kind][0]]
+                        for p_ in range((most_run + 2) // 2, most_run + 1):
+                            q_ = most_run + 1 - p_
+                            cells = [(kind, q * step) for q in range(p_)]
+                            cells += [(kind, q * step) for q in range(q_)]
+                            self._run(f, cells, most_run)
+        for key, low in components.items():
+            i, j = _COMPONENTS[key[1:]]
+            values = a_arc[:, i, j] if key[0] == "A" else d_arc[:, i, j]
+            add(dict(enumerate(values)), low, np.inf)
+        self.free: list[int] = []  # the continuous columns of any sign
+        if guide or bounded:
+            a, b = d.panel[0], d.panel[1]
+            modes = []  # Whitney's modes: the weights of D11, D22 and D12 + 2 D66
+            for case in d.loads:
+                nx, ny = case.factor * case.N[0], case.factor * case.N[1]
+                if nx >= 0.0 and ny >= 0.0:
+                    continue
+                for mm_ in range(1, 9):
+                    for nn in range(1, 9):
+                        alpha, beta = mm_ * math.pi / a, nn * math.pi / b
+                        load = -(nx * alpha**2 + ny * beta**2)
+                        if load > 0.0:
+                            modes.append((alpha**4 / load, beta**4 / load,
+                                          2.0 * alpha**2 * beta**2 / load))  # fmt: skip
+            if guide and not modes and whitney:
+                raise ValueError("the buckling objective: no load case compresses the panel")
+            if modes:  # D11, D22 and D12 + 2 D66 as columns: each mode a row of four
+                cols = list(range(self.columns, self.columns + 3))
+                self.columns += 3
+                self.free += cols
+                parts = (d_arc[:, 0, 0], d_arc[:, 1, 1], d_arc[:, 0, 1] + 2.0 * d_arc[:, 2, 2])
+                for col, values in zip(cols, parts, strict=True):
+                    add({col: -1.0, **dict(enumerate(values))}, 0.0, 0.0)
+                if guide:
+                    self.t_col = self.columns
+                    self.columns += 1
+                for weights in modes:
+                    row = {col: w for col, w in zip(cols, weights, strict=True)}
+                    if guide:
+                        add({self.t_col: -1.0, **row}, 0.0, np.inf)
+                    if bounded:
+                        add(row, factor, np.inf)
+        # the objective, its largest coefficient 1
+        c = np.zeros(self.columns)
+        if d.objective in ("mass", "thickness", "cost"):
+            for k, (_, _, j) in enumerate(arcs):
+                ply = options[alleles[j][0]].ply
+                per = {"mass": ply.areal_mass, "thickness": ply.thickness,
+                       "cost": (ply.cost or 0.0) * ply.areal_mass}[d.objective]  # fmt: skip
+                c[k] = mult * n[j] * per
+        elif self.t_col is not None:
+            c[self.t_col] = -1.0
+        self.scale = float(np.abs(c).max()) or 1.0
+        self.c = c / self.scale
+        self.count_col: dict[tuple[int, int], int] = {}
+        # what the order of the plies leaves unchanged
+        loaded = [x for x in d.loads if any(x.N) or any(x.M)]
+        self.strength_by_counts = all(
+            x.held or (self.symmetric and x.failure == "first" and not any(x.M)) for x in loaded
+        )
+        self.objective_by_counts = d.objective == "strength" and self.strength_by_counts
+
+    # -- rows ------------------------------------------------------------------------------
+
+    def _add(self, coefs: dict, low: float, high: float, scale: bool = True) -> None:
+        coefs = {k: float(x) for k, x in coefs.items() if x != 0.0}
+        if not coefs:
+            return
+        s = max(abs(x) for x in coefs.values()) if scale else 1.0
+        self.rows.append(({k: x / s for k, x in coefs.items()}, low / s, high / s))
+
+    def _run(self, f: int, cells, most: int) -> None:
+        """At most ``most`` of the plies of ``cells`` (kind, height) laid in frame ``f``."""
+        coefs: dict[int, float] = {}
+        for cell in cells:
+            if cell not in self.laid[f]:
+                return  # one of them cannot be laid: the run cannot be whole
+            for k, count in self.laid[f][cell].items():
+                coefs[k] = coefs.get(k, 0.0) + count
+        self._add(coefs, -np.inf, most, scale=False)
+
+    def _counts(self) -> None:
+        """The binaries ``w[kind, count]`` of the number of plies of each kind."""
+        if self.count_col:
+            return
+        for kind in range(len(self.kinds)):
+            share = max(sum(1 for x, _ in p if x == kind) for p in self.plies)
+            for count in range(min(self.most, self.design.slots * share) + 1):
+                self.count_col[(kind, count)] = self.columns
+                self.columns += 1
+        self.c = np.concatenate([self.c, np.zeros(self.columns - self.c.size)])
+        for kind in range(len(self.kinds)):
+            cols = {col: 1.0 for (x, _), col in self.count_col.items() if x == kind}
+            self._add(cols, 1.0, 1.0, scale=False)
+            coefs = {col: float(count) for (x, count), col in self.count_col.items() if x == kind}
+            for k, p in enumerate(self.plies):
+                here = sum(1 for x, _ in p if x == kind)
+                if here:
+                    coefs[k] = -float(here)
+            self._add(coefs, 0.0, 0.0, scale=False)
+
+    # -- solutions and cuts ----------------------------------------------------------------
+
+    def solve(self, gap: float, time_limit: float | None) -> dict:
+        from scipy import sparse
+        from scipy.optimize import Bounds, LinearConstraint, milp
+
+        rr, cc, vv, lo, hi = [], [], [], [], []
+        for r, (coefs, low, high) in enumerate(self.rows):
+            rr.extend([r] * len(coefs))
+            cc.extend(coefs)
+            vv.extend(coefs.values())
+            lo.append(low)
+            hi.append(high)
+        matrix = sparse.csr_array((vv, (rr, cc)), shape=(len(self.rows), self.columns))
+        integrality = np.zeros(self.columns)
+        integrality[: len(self.arcs)] = 1
+        for col in self.count_col.values():
+            integrality[col] = 1
+        lower, upper = np.zeros(self.columns), np.ones(self.columns)
+        if self.t_col is not None:
+            upper[self.t_col] = np.inf
+        lower[self.free], upper[self.free] = -np.inf, np.inf
+        options = {"mip_rel_gap": float(gap), "mip_abs_gap": float(gap)}
+        if time_limit is not None:
+            options["time_limit"] = float(time_limit)
+        with warnings.catch_warnings():  # mip_abs_gap, passed to HiGHS as it is
+            warnings.filterwarnings("ignore", "Unrecognized options", RuntimeWarning)
+            res = milp(self.c, integrality=integrality, bounds=Bounds(lower, upper),
+                       constraints=LinearConstraint(matrix, lo, hi), options=options)  # fmt: skip
+        names = {0: "optimal", 1: "limit", 2: "infeasible", 3: "unbounded"}
+        status = names.get(res.status, "failed")
+        fun = getattr(res, "fun", None)
+        bound = getattr(res, "mip_dual_bound", None)
+        return {
+            "status": status,
+            "x": None if res.x is None else np.asarray(res.x),
+            "objective": math.nan if fun is None else float(fun) * self.scale,
+            "bound": math.nan if bound is None else float(bound) * self.scale,
+            "gap": math.nan if getattr(res, "mip_gap", None) is None else float(res.mip_gap),
+            "nodes": int(getattr(res, "mip_node_count", 0) or 0),
+            "message": str(res.message),
+        }
+
+    def genes(self, x) -> tuple[tuple, list[int]]:
+        """The genes of a solution (from the outer face, the empty ones last) and its path."""
+        on = [k for k in range(len(self.arcs)) if x[k] > 0.5]
+        start = {(self.arcs[k][0], self.arcs[k][1]): k for k in on}
+        first = [k for k in on if self.arcs[k][1] == 0]
+        if len(first) != 1:
+            raise RuntimeError("the integer program gave no stack")
+        f, v, path = self.arcs[first[0]][0], 0, []
+        while (f, v) in start:
+            k = start[(f, v)]
+            path.append(k)
+            v += self.height[self.arcs[k][2]]
+        if len(path) != len(on):
+            raise RuntimeError("the integer program gave plies off its stack")
+        alleles = [self.arcs[k][2] for k in path]
+        if self.symmetric:
+            alleles = alleles[::-1]
+        return tuple(alleles) + (-1,) * (self.design.slots - len(alleles)), path
+
+    def cut(self, e: Evaluation, path: list[int], exhaustive: bool) -> str:
+        """Cut off the stack of ``path``, or every stack of its plies where its failure, or
+        its objective in a search of every stack, does not depend on their order."""
+        counts = self._by_counts(e) if not e.feasible else exhaustive and self.objective_by_counts
+        if counts:
+            self._counts()
+            have: dict[int, int] = {}
+            for k in path:
+                for kind, _ in self.plies[k]:
+                    have[kind] = have.get(kind, 0) + 1
+            cols = {self.count_col[(x, have.get(x, 0))]: 1.0 for x in range(len(self.kinds))}
+            self._add(cols, -np.inf, len(cols) - 1.0, scale=False)
+            return "plies"
+        f = self.arcs[path[0]][0]
+        cells = [cell for k in path for cell in self.plies[k]]
+        coefs: dict[int, float] = {}
+        for cell in cells:
+            for k, count in self.laid[f][cell].items():
+                coefs[k] = coefs.get(k, 0.0) + count
+        if self.frames[f] is None:  # the stacks that go on beyond it are other stacks
+            end = self.arcs[path[-1]][1] + self.height[self.arcs[path[-1]][2]]
+            for k in self.out_arcs.get((f, end), ()):
+                coefs[k] = coefs.get(k, 0.0) - 1.0
+        self._add(coefs, -np.inf, len(cells) - 1.0, scale=False)
+        return "stack"
+
+    def _by_counts(self, e: Evaluation) -> bool:
+        """Whether a stack fails a constraint that does not depend on the order of its
+        plies (clearly: by more than round-off)."""
+        d, lam, details = self.design, e.laminate, e.details
+        if lam is None:
+            return False
+        rules = d.rules
+        n = len(lam)
+        if n < rules.min_plies or (rules.max_plies is not None and n > rules.max_plies):
+            return True
+        if self.strength_by_counts and details.get("strength", math.inf) < 1.0 - _MARGIN:
+            return True
+        for key, low in d.stiffness.items():
+            if (key in _MEMBRANE and self.symmetric) or key[0] == "A":
+                value = details.get(key)
+                if value is not None and value < low - _MARGIN * abs(low):
+                    return True
+        if rules.balanced:
+            a = lam.A
+            if max(abs(a[0, 2]), abs(a[1, 2])) > 1e-6 * abs(a[0, 0]):
+                return True
+        oriented = [a for i, a in d.plies(e.genes) if not d.options[i].ply.isotropic_in_plane]
+        for angle, share in (rules.min_share or {}).items():
+            if oriented and sum(1 for a in oriented if a == float(angle)) / len(oriented) < share:
+                return True
+        return False
+
+
+def milp_laminate(design: LaminateDesign, *, cuts: int = 500, gap: float = 1e-9,
+                  time_limit: float | None = None) -> OptimizationResult:  # fmt: skip
+    """The best stack of a design by integer programming (Haftka & Walsh 1992; Nagendra,
+    Haftka & Gürdal 1992; see the module): its stacks as paths of binary variables, its rules
+    and its linear constraints as rows, solved by HiGHS (:func:`scipy.optimize.milp`) to the
+    relative ``gap``, each program within ``time_limit`` seconds. The constraints that are not
+    linear in the plies (the strength of the load cases, the moduli of the membrane, the
+    buckling of ``buckling="ritz"``) are checked by evaluating each optimum
+    (:meth:`LaminateDesign.evaluate`): one that fails is cut off, with the stacks of the same
+    plies where its failure does not depend on their order, and the program solved again, at
+    most ``cuts`` times. An objective that is not linear (a function, the strength, the
+    buckling of ``"ritz"``) takes every stack that meets the linear rules in turn, the best
+    kept. The result is that of :func:`optimize_laminate`: ``history`` the objectives of the
+    stacks evaluated in turn, ``solver`` what the programs proved (:class:`MILPReport`)."""
+    program = _Program(design)
+    exhaustive = not program.linear_objective
+    report = MILPReport("infeasible", math.inf, math.inf, variables=program.columns,
+                        frames=len(program.frames))  # fmt: skip
+    best: Evaluation | None = None
+    history: list = []
+    bound = math.inf
+    while True:
+        out = program.solve(gap, time_limit)
+        report.solves += 1
+        report.nodes += out["nodes"]
+        report.message = out["message"]
+        entry = {key: out[key] for key in ("status", "objective", "bound", "gap")}
+        report.log.append(entry)
+        if out["x"] is None:
+            if out["status"] == "infeasible":
+                status = "optimal" if exhaustive and best is not None and best.feasible else (
+                    "infeasible")  # fmt: skip
+            else:
+                status = "time limit" if out["status"] == "limit" else out["status"]
+                bound = out["bound"] if math.isfinite(out["bound"]) else -math.inf
+            break
+        genes, path = program.genes(out["x"])
+        e = design.evaluate(genes)
+        entry.update(genes=genes, evaluated=e.objective, violation=e.violation)
+        history.append(e.objective)
+        if best is None or _better(e, best):
+            best = e
+        if not exhaustive and e.feasible:
+            status = "optimal" if out["status"] == "optimal" else "time limit"
+            bound = out["bound"]
+            break
+        if report.cuts >= cuts:
+            status = "cut limit"
+            bound = -math.inf if exhaustive else out["bound"]
+            break
+        entry["cut"] = program.cut(e, path, exhaustive)
+        report.cuts += 1
+    if best is None:
+        best = Evaluation((-1,) * design.slots, None, math.inf, math.inf)
+    if exhaustive:
+        bound = best.objective if status == "optimal" else (
+            math.inf if status == "infeasible" else -math.inf)  # fmt: skip
+    report.status = status
+    report.bound = bound
+    if best.feasible and math.isfinite(bound):
+        report.gap = max(0.0, best.objective - bound) / max(abs(best.objective), 1e-300)
+    return OptimizationResult(best, history, len(history), 0, solver=report)
