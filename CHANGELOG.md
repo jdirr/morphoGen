@@ -2,6 +2,13 @@
 
 What changed from one version of morphoGen to the next, newest first.
 
+## Unreleased
+
+### Changed
+
+* The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
+  `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
+
 ## 1.5.0 (2026-12-24)
 
 ### Added
