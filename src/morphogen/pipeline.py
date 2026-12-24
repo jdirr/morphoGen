@@ -1492,7 +1492,8 @@ def build_report(
             series += [s for s in wide if s.key not in fe_names]
     series += [rve.Series(p, "", [], []) for p in absent]  # (without any value)
     if not series and not tensors:
-        raise ValueError(f"no series to analyse for the properties {wanted}")
+        what = f" for the properties {wanted}" if wanted else ": no numbers but the volumes"
+        raise ValueError(f"no results to analyse{what}")
     if plate:  # the windows of plates of a fixed thickness: areas
         for one in series:
             one.dimension = 2

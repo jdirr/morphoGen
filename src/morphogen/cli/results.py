@@ -151,7 +151,7 @@ def cmd_fit(args) -> int:
         for row in rows + fe_rows:
             if args.volume_column not in row:
                 raise ValueError(f"no column {args.volume_column!r} in the results")
-            row["volume"] = row[args.volume_column]
+            row["volume"] = row.pop(args.volume_column)
     if args.bootstrap < 0:
         raise ValueError("--bootstrap: a non-negative number of replicates")
     spec = RVESpec(

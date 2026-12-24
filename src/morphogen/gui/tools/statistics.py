@@ -610,7 +610,7 @@ def stereology(p: dict, ctx) -> dict:
               doc="a header line, then one line per realization: e.g. volume,E1 then 8,1.23"),
         Field("volume_column", "str", "volume", label="column of the volumes"),
         Field("properties", "str", label="columns of the properties",
-              doc="separated by commas (blank: every numeric column but the volume)"),
+              doc="separated by commas (blank: every column of numbers, as `morphogen fit`)"),
         Field("gamma", "float", label="γ imposed", doc="blank: fitted"),
         Field("relative_errors", "floats", [0.01, 0.05]),
         Field("n_realizations", "ints", [1, 10], label="numbers of realizations"),
@@ -645,19 +645,12 @@ def fit_table(p: dict, ctx) -> dict:
             f"table: no column {volume!r} (the columns: {', '.join(rows[0]) if rows else 'none'})"
         )
     for row in rows:
-        row["volume"] = row[volume]
-    if p["properties"]:
-        properties = [s.strip() for s in p["properties"].split(",") if s.strip()]
-    else:
-        properties = [
-            k for k, v in rows[0].items() if isinstance(v, float) and k not in ("volume", volume)
-        ]
-    if not properties:
-        raise ValueError("properties: no numeric column besides the volumes")
+        row["volume"] = row.pop(volume)
+    properties = [s.strip() for s in (p["properties"] or "").split(",") if s.strip()]
     spec = RVESpec(relative_errors=p["relative_errors"], n_realizations=p["n_realizations"],
                    gamma=p["gamma"], bootstrap=200)  # fmt: skip
     ctx.progress(0.3, "fit")
-    report = pipeline.build_report(rows, spec, properties)
+    report = pipeline.build_report(rows, spec, properties or None)
     rve_report.write(report, ctx.folder)
     for png in sorted(ctx.folder.glob("*.png")):
         ctx.figures.append({"title": png.stem.replace("_", " "), "url": ctx.url(png.name)})

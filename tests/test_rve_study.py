@@ -508,6 +508,11 @@ def test_fit_of_a_table_with_a_column_without_a_value(tmp_path, caplog, capsys):
         assert list(report["properties"]) == ["k"]
     assert cli.main([*fit, "--property", "chord"]) == 2
     assert "error: chord: no finite value in any realization" in capsys.readouterr().err
+    # the column of the volumes, by its name, is not one of the properties
+    pipeline.write_rows(tmp_path / "results.csv", [{"V": r["volume"], "k": r["k"]} for r in rows])
+    assert cli.main([*fit, "--volume-column", "V"]) == 0
+    report = json.loads((tmp_path / "fit" / "rve_report.json").read_text(encoding="utf-8"))
+    assert list(report["properties"]) == ["k"]
 
 
 def _has_matplotlib() -> bool:
