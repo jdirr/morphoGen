@@ -88,16 +88,18 @@ def _stems(names: list[dict]) -> list[str]:
 
 
 def items(cfg) -> list[Item]:
-    """Realizations of a run (a batch, or the sizes and realizations of an ensemble
-    RVE study)."""
+    """Realizations of a run (a batch, or the sizes and realizations of an ensemble RVE study,
+    whose ``volume`` is the area of the planar samples: of sections, of plates)."""
+    from morphogen.config._studies import _study_dimension
+
     stems = _stems(names(cfg))
     if cfg.rve is None:
         return [Item(r, (r,), stem, None, {"realization": r}) for r, stem in enumerate(stems)]
     out: list[Item] = []
-    plate = cfg.mesh is not None and cfg.mesh.plate is not None  # (their windows: areas)
+    dimension = _study_dimension(cfg)
     for s, n in enumerate(cfg.rve.realizations):
         size = float(cfg.rve.sizes[s])
-        ident = {"size_index": s, "size": size, "volume": size**2 if plate else size**3}
+        ident = {"size_index": s, "size": size, "volume": size**dimension}
         for r in range(n):
             out.append(Item(len(out), (s, r), stems[len(out)], size, {**ident, "realization": r}))
     return out

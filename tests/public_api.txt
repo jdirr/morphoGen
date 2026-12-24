@@ -10529,10 +10529,10 @@ morphogen.rve.study.analyze_statistics(stats, prop='volume_fraction', options=No
 morphogen.rve.study.analyze_study(series, options=None, *, count=None, bounds=None, theory=None, method='ensemble', tensors=None)
 morphogen.rve.study.discrepancy(analyses)
 morphogen.rve.study.is_tensor(name)
-morphogen.rve.study.series_from_rows(rows, *, properties=None, group_by=None, volume_column='volume')
+morphogen.rve.study.series_from_rows(rows, *, properties=None, group_by=None, volume_column='volume', dimension=None)
 morphogen.rve.study.tensor_notation(prop, tensor)
-morphogen.rve.study.tensor_statistics(volumes, tensors, prop='stiffness', bc='', options=None)
-morphogen.rve.study.tensors_from_rows(rows, *, properties=None, volume_column='volume', options=None)
+morphogen.rve.study.tensor_statistics(volumes, tensors, prop='stiffness', bc='', options=None, dimension=3)
+morphogen.rve.study.tensors_from_rows(rows, *, properties=None, volume_column='volume', options=None, dimension=None)
 morphogen.rve.windows.WINDOW_TENSORS
 morphogen.rve.windows.WindowTensors(property, edges, volumes, tensors, box, apparent, bc='periodic', dimension=3, offsets=None)
 morphogen.rve.windows.WindowTensors.key

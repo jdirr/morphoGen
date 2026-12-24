@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 
 import numpy as np
@@ -18,7 +19,8 @@ from morphogen.config._checks import (
     _positive_float,
     _positive_int,
 )
-from morphogen.config._specs import FATIGUE_QUANTITIES, HomogenizationSpec, RVESpec
+from morphogen.config._meshes import _meshes_of_the_plane
+from morphogen.config._specs import FATIGUE_QUANTITIES, HomogenizationSpec, RunConfig, RVESpec
 from morphogen.homogenization._properties import PERIODIC, TABLE
 from morphogen.homogenization.apparent import (
     PROPERTIES,
@@ -26,6 +28,8 @@ from morphogen.homogenization.apparent import (
 from morphogen.homogenization.core import VOIGT_NAMES, boundary_condition
 from morphogen.homogenization.paths import PathQuantity
 from morphogen.rve.study import TENSOR_PROPERTIES
+
+log = logging.getLogger("morphogen")
 
 
 def _rve_properties(value, homog: HomogenizationSpec | None) -> list[str]:
@@ -292,3 +296,37 @@ def _window_homogenization(homog: HomogenizationSpec) -> None:
         )
     if homog.fields:
         raise ConfigError("rve: the window method writes no fields (homogenization.fields)")
+
+
+def _sample_dimensions(cfg: RunConfig) -> dict[str, int]:
+    """The dimension of the samples of each property of an RVE study: 3 (volumes), or 2 for those
+    of a fixed thickness, whose size is an area: the layer of ``voxels.section``, the meshes of
+    the plane and the cells of plates (``mesh.plate``)."""
+    mesh, homog = cfg.mesh, cfg.homogenization
+    section = cfg.voxels is not None and cfg.voxels.section is not None
+    plane = mesh is not None and (mesh.plate is not None or _meshes_of_the_plane(mesh, cfg.model))
+    measured = section if cfg.voxels is not None else plane
+    solved = homog is not None and {"fe": plane, "fft": section}.get(homog.method, False)
+    return {p: 2 if (measured if p in MEASURES else solved) else 3 for p in cfg.rve.properties}
+
+
+def _study_dimension(cfg: RunConfig) -> int:
+    """The dimension of the samples of an ensemble RVE study, whose sizes are volumes (3) or areas
+    (2): of those on which it solves its properties, or of its measures when it has no other."""
+    dimensions = _sample_dimensions(cfg)
+    solved = [d for p, d in dimensions.items() if p not in MEASURES]
+    return next(iter(solved or dimensions.values()), 3)
+
+
+def _check_dimensions(cfg: RunConfig) -> None:
+    """A warning for the measures of a study that are taken on the volume while it solves its
+    properties on planar samples, or on a section while it solves them on the volume; none for
+    columnar grains, whose volume has the measures of its section."""
+    size = _study_dimension(cfg)
+    other = [p for p, d in _sample_dimensions(cfg).items() if d != size]
+    if other and not _meshes_of_the_plane(None, cfg.model):
+        samples = ("the volume", "planar samples") if size == 2 else ("a section", "the volume")
+        log.warning("rve.properties: %s on the voxels of %s (voxels.section), the others on %s, "
+                    "whose sizes are those of the report: one exponent rve.gamma holds for both "
+                    "only if the structure does not vary across the plane",
+                    ", ".join(other), *samples)  # fmt: skip

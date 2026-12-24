@@ -497,7 +497,8 @@ visualization:         # figures and videos of the first realizations (viz/workf
                        # (homogenization.fatigue, at the end of the path)
 rve:                   # turns the run into an RVE study
   method: ensemble     # or windows
-  sizes: [10, 20, 40]  # cube edges (ensemble)
+  sizes: [10, 20, 40]  # cube edges (ensemble); those of squares for planar samples
+                       # (voxels.section, the meshes of the plane, plates), by their areas
   realizations: [64, 16, 4]
   size: 100.0          # windows: edge of the single realization
   window_sizes: [5, 10, 20]
@@ -517,7 +518,7 @@ rve:                   # turns the run into an RVE study
   relative_errors: [0.01, 0.05]
   n_realizations: [1, 10]
   gamma: null          # impose the exponent (e.g. 0.6667 for Poisson fibres)
-  min_volume: null     # range of volumes used in the fit
+  min_volume: null     # range of volumes (of areas, for planar samples) used in the fit
   max_volume: null
   bootstrap: 1000      # replicates for the confidence intervals (0: none)
   weights: none        # none | n: weight the sizes by (n - 1) / 2 in the fit

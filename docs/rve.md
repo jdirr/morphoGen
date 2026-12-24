@@ -54,6 +54,20 @@ The run writes:
   `C11_std` ...) and in `rve_stiffness_<bc>.png`;
 * figures per property.
 
+**Planar studies.** The samples of a study may be planar: a layer of voxels
+(`voxels.section`), the meshes of the plane (`mesh.plane`) or the cells of plates
+(`mesh.plate`). Its `sizes` are then the edges of squares, and its volumes are areas: the
+column `volume` of its tables, K, V_RVE (its edge the square root), `min_volume` and
+`max_volume`. The exponent to impose for a medium of short correlations is γ = 1, as in
+space. The report leaves out what the model gives for a volume: its integral range, its
+exponent, the number of objects of an RVE. A measure taken on the voxels of the volume
+beside properties solved on planar samples follows their areas only if the structure does
+not vary across the plane (fibres across it, columnar grains), which a warning tells: with
+`voxels.section` it is taken on a section too. The tables that an earlier version wrote for
+sections and for meshes of the plane hold the cubes of the sizes, and `morphogen fit` reads
+them as cubes; `morphogen merge` writes the tables and the report of such a folder again,
+with the areas.
+
 To analyse apparent properties computed elsewhere (CSV with a `volume` column, one
 row per realization; `--group-by` splits the rows by boundary condition):
 

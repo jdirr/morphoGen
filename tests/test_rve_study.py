@@ -234,7 +234,8 @@ def test_wide_tables_group_by_and_errors():
     rows = [{"size": 2.0, "bc": bc, "k_app": v} for bc, v in (("a", 1.0), ("b", 2.0))] * 3
     series = rve.series_from_rows(rows, group_by="bc")
     assert sorted(s.key for s in series) == ["k_app.a", "k_app.b"]
-    assert series[0].volume[0] == 8.0
+    assert series[0].volume[0] == 8.0  # (of a cube; of a planar sample, its area)
+    assert rve.series_from_rows(rows, group_by="bc", dimension=2)[0].volume[0] == 4.0
     long = [{"property": p, "value": v, "volume": 8.0, "bc": bc}
             for p, bc, v in (("k", "a", 1.0), ("k", "b", 2.0), ("chord", "a", ""))]  # fmt: skip
     told = r"unknown result columns \['nope'\]; available: \["
@@ -513,6 +514,133 @@ def test_fit_of_a_table_with_a_column_without_a_value(tmp_path, caplog, capsys):
     assert cli.main([*fit, "--volume-column", "V"]) == 0
     report = json.loads((tmp_path / "fit" / "rve_report.json").read_text(encoding="utf-8"))
     assert list(report["properties"]) == ["k"]
+
+
+PLATE = {"plate": [{"thickness": 0.1}]}
+SAMPLES = {  # voxels, mesh, method, then the volume of a size of 2, where the measures are taken
+    "section": ({"section": "z"}, None, "fft", 4.0, None),
+    "volume": ({}, None, "fft", 8.0, None),
+    "plane": (None, {"plane": True}, "fe", 4.0, None),
+    "space": (None, {}, "fe", 8.0, None),
+    "plate": (None, PLATE, "fe", 4.0, None),
+    "section and plane": ({"section": "z"}, {"plane": True}, "fe", 4.0, None),
+    "volume, solved in the plane": ({}, {"plane": True}, "fe", 4.0, "the volume"),
+    "section, solved in space": ({"section": "z"}, {}, "fe", 8.0, "a section"),
+    "volume, a mesh written": ({}, {"plane": True}, "fft", 8.0, None),
+    "section measured": ({"section": "z"}, {}, None, 4.0, None),
+    "plane measured": (None, {"plane": True}, None, 4.0, None),
+    "columnar grains": ({}, {}, "fe", 4.0, None),  # meshed in the plane by default
+}
+
+
+@pytest.mark.parametrize("case", SAMPLES)
+def test_the_sizes_of_the_samples_of_a_study(case, caplog):
+    """The size of a realization is the area of the planar samples on which a study solves its
+    properties, or takes its measures when it has no other; a warning tells the measures taken
+    on samples of another kind, but for grains whose volume has the measures of its section."""
+    from morphogen import parallel
+    from morphogen.config import load_config
+
+    voxels, mesh, method, volume, measured = SAMPLES[case]
+    data = {"model": {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.3},
+            "domain": {"periodic": True}, "rve": {"sizes": [2], "realizations": [1]}}  # fmt: skip
+    if case == "columnar grains":
+        data["model"] = {"type": "seeded_laguerre", "dimension": 2, "diameter": 0.5,
+                         "phase_fractions": [0.7, 0.3]}  # fmt: skip
+    if voxels is not None:
+        data["voxels"] = {"voxel_size": 0.5, **voxels}
+    if mesh is not None:
+        data["mesh"] = {"size": 0.5, **mesh}
+    if method is not None:
+        materials = {0: {"conductivity": 1.0}, 1: {"conductivity": 5.0}}
+        data["homogenization"] = {"method": method, "materials": materials,
+                                  "properties": ["conductivity"]}  # fmt: skip
+    (item,) = parallel.items(load_config(data))
+    assert item.ident == {"size_index": 0, "size": 2.0, "volume": volume, "realization": 0}
+    told = [r.getMessage() for r in caplog.records if "rve.properties" in r.getMessage()]
+    if measured is None:
+        assert not told
+    else:
+        assert len(told) == 1 and f"volume_fraction on the voxels of {measured}" in told[0]
+
+
+def test_a_study_of_sections(tmp_path, monkeypatch):
+    """The volumes of a study of sections (``voxels.section``) are their areas: in its tables, in
+    the statistics and the RVE sizes of its report, tensors too, which leaves out what the model
+    gives for a volume (the integral range, the objects of an RVE); whether it runs at once or
+    in tasks, goes on from records that hold the cubes of the sizes, or is fitted from its
+    tables (those with the cubes of the sizes are read as cubes)."""
+    from morphogen import cli, parallel, pipeline
+    from morphogen.config import load_config
+
+    def read(folder):
+        return json.loads((folder / "rve_report.json").read_text(encoding="utf-8"))
+
+    monkeypatch.setattr(rve_report, "plot", lambda report, outdir: [])  # no figures: faster
+    data = {
+        "model": {"type": "boolean_spheres", "radius": 0.4, "volume_fraction": 0.3},
+        "domain": {"periodic": True},
+        "seed": 5,
+        "voxels": {"voxel_size": 0.25, "section": "x"},
+        "homogenization": {
+            "method": "fft",
+            "materials": {0: {"conductivity": 1.0}, 1: {"conductivity": 5.0}},
+            "properties": ["conductivity", "conductivity_tensor"],
+        },
+        "rve": {"sizes": [2, 3], "realizations": [4, 3], "bootstrap": 0, "gamma": 1.0},
+        "outputs": {"directory": str(tmp_path / "once")},
+    }
+    once = pipeline.run(load_config(data))
+    for name in ("results.csv", "homogenization.csv"):
+        sizes = {(row["size"], row["volume"]) for row in pipeline.read_rows(once / name)}
+        assert sizes == {(2.0, 4.0), (3.0, 9.0)}
+    report = read(once)
+    tensor = report["tensors"]["conductivity_tensor.periodic"]
+    for study in (*report["properties"].values(), tensor, *tensor["components"].values()):
+        assert study["dimension"] == 2
+        assert [s["edge"] for s in study.get("statistics", study.get("volumes"))] == [2.0, 3.0]
+        for size in study.get("rve", ()):
+            assert size["edge"] == math.sqrt(size["volume"]) and "count" not in size
+    theory = report["properties"]["volume_fraction"]["theory"]
+    assert theory["volume_fraction"] == pytest.approx(0.3)
+    assert not {"integral_range", "variance_exponent"} & set(theory)
+    md = (once / "rve_report.md").read_text(encoding="utf-8")
+    assert "A2* = " in md and "| series | 2^2 | 3^2 |" in md and "^3" not in md
+    # in tasks, a realization lost, the records of the others with the cubes of the sizes
+    data["outputs"]["directory"] = str(tmp_path / "split")
+    for task in (0, 1):
+        split = pipeline.run(load_config(data), task_id=task, n_tasks=2)
+    for path in sorted((split / "records").glob("*.json"))[1:]:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        for row in (record["row"], *record["fe_rows"]):
+            row["volume"] = row["size"] ** 3
+        path.write_text(json.dumps(record), encoding="utf-8")
+    parallel.merge(split)
+    assert read(split) == report
+    sorted((split / "records").glob("*.json"))[0].unlink()
+    pipeline.run(load_config(data), resume=True)
+    assert read(split) == report
+    # fitted from the tables
+    fit = ["fit", str(once), "--property", "volume_fraction", "conductivity_tensor", "conductivity",
+           "--gamma", "1", "--bootstrap", "0", "-o", str(tmp_path / "fit")]  # fmt: skip
+    assert cli.main(fit) == 0
+    fitted = read(tmp_path / "fit")
+    assert fitted["tensors"] == report["tensors"]
+    for key, study in fitted["properties"].items():
+        assert study == {k: v for k, v in report["properties"][key].items() if k != "theory"}
+    for name in ("results.csv", "homogenization.csv"):
+        rows = pipeline.read_rows(once / name)
+        pipeline.write_rows(once / name, [{**row, "volume": row["size"] ** 3} for row in rows])
+    assert cli.main(fit) == 0
+    fitted = read(tmp_path / "fit")
+    for study in (*fitted["properties"].values(), *fitted["tensors"].values()):
+        assert "dimension" not in study
+    # one size of 1, whose square is its cube
+    data["rve"].update(sizes=[1], realizations=[3])
+    data["outputs"]["directory"] = str(tmp_path / "unit")
+    report = read(pipeline.run(load_config(data)))
+    assert all(p["dimension"] == 2 for p in (*report["properties"].values(),
+                                             *report["tensors"].values()))  # fmt: skip
 
 
 def _has_matplotlib() -> bool:

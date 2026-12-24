@@ -22,7 +22,11 @@ $\frac{1}{a^3}\int (C(h) - p^2)\prod_i (1 - |h_i|/a)_+\,dh$; it reaches the asym
 form only when $a$ is much larger than the correlation length. The tests check
 `window_statistics` against this formula for the Boolean model of spheres. Across a planar
 image ($n_z = 1$) the windows are squares, their measure is their area $A$, and the reports
-give their edges, and those of the RVE sizes, as $A^{1/2}$ (a cube's as $V^{1/3}$).
+give their edges, and those of the RVE sizes, as $A^{1/2}$ (a cube's as $V^{1/3}$). So are the
+realizations of an ensemble of planar samples (sections, meshes of the plane, plates), with
+$D_Z^2(A) = D_Z^2\,A_2/A$ and $A_2 = \frac1{D_Z^2}\int (C(h) - p^2)\,dh$ over the plane of a
+section: another integral than $A_3$, the one that the models give, which their reports leave
+out.
 
 **Shifted tilings** (`shifts`). On a periodic image, the windows tile it from its origin
 (the remainder left out) and, with `shifts` $= m > 1$, also from the offsets

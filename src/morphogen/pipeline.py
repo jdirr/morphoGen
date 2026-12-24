@@ -74,6 +74,7 @@ from morphogen.config import (
     path_quantities,
     property_entries,
 )
+from morphogen.config._studies import _study_dimension
 from morphogen.domain import Domain
 from morphogen.homogenization import Apparent, PathResult, Response, bounds, homogenize
 from morphogen.homogenization._properties import TABLE
@@ -1267,6 +1268,10 @@ def _write_run(
     share, without a report) or of all the tasks once merged, as ``manifest["task"]`` says."""
     task = manifest["task"]
     rows, fe_rows = parallel.rows_of(records)
+    if cfg.rve is not None:
+        dimension = _study_dimension(cfg)  # (the records of earlier versions hold cubes)
+        for row in (*rows, *fe_rows):
+            row["volume"] = row["size"] ** dimension
     _write_results(outdir, rows, fe_rows, task["id"], task["n"], cfg.outputs.tables)
     _write_manifest(outdir, manifest)
     if report and rows and cfg.rve is not None and task["n"] == 1:
@@ -1434,23 +1439,27 @@ def build_report(
     tensor likewise): all of them when ``properties`` is None, else those it names
     (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...). ``group_by``: the column
     whose values split the ``rows`` into series, or the ``fe_rows`` when they alone have it (they
-    are split by their boundary conditions otherwise). ``plate``: the windows are those of plates
-    of a fixed thickness (``mesh.plate``), their volumes the areas of their squares (the
-    statistics in dimension 2). A name that the tables lack is an error, but in the rows
-    ``computed`` by the study of these properties: no realization has a value of it, and it is
-    told and left out (:func:`morphogen.rve.analyze_study`)."""
+    are split by their boundary conditions otherwise). ``plate``: the samples are planar (sections,
+    plates of a fixed thickness), their volumes the areas of their squares (the statistics in
+    dimension 2), as they are where the volumes of the rows are the squares of their sizes
+    (:func:`morphogen.rve.series_from_rows`). A name that the tables lack is an error, but in
+    the rows ``computed`` by the study of these properties: no realization has a value of it,
+    and it is told and left out (:func:`morphogen.rve.analyze_study`)."""
     if not rows and not fe_rows:
         raise ValueError("no results to analyse")
     columns = dict.fromkeys(c for row in rows for c in row)
     if group_by:
         _check_columns([group_by], columns | dict.fromkeys(c for row in fe_rows or () for c in row))
     split, fe_split = (group_by, None) if group_by in columns else (None, group_by)
+    dimension = 2 if plate else None  # (None: as the rows have it)
     wanted = list(properties) if properties is not None else None
     options = study_options(spec)
     asked = None if wanted is None else [p for p in wanted if rve.is_tensor(p)]
     tensors, absent = [], []
     if rows and asked != []:
-        tensors = rve.tensors_from_rows(rows, properties=asked, options=options)
+        tensors = rve.tensors_from_rows(
+            rows, properties=asked, options=options, dimension=dimension
+        )
         found = {name for t in tensors for name in (t.property, t.key)}
         absent = [p for p in asked or () if p not in found]
         if absent and not computed:
@@ -1464,7 +1473,7 @@ def build_report(
     series: list[rve.Series] = []
     fe_names = set()
     if fe_rows:
-        fe_series = rve.series_from_rows(fe_rows, group_by=fe_split)
+        fe_series = rve.series_from_rows(fe_rows, group_by=fe_split, dimension=dimension)
         fe_names = {s.key for s in fe_series}
         series += [
             s for s in fe_series if wanted is None or s.key in wanted or s.property in wanted
@@ -1484,7 +1493,9 @@ def build_report(
             morph = list(dict.fromkeys(c for p in morph if p not in absent for c in held[p] or [p]))
         if morph is None or morph:
             try:
-                wide = rve.series_from_rows(rows, properties=morph, group_by=split)
+                wide = rve.series_from_rows(
+                    rows, properties=morph, group_by=split, dimension=dimension
+                )
             except ValueError:
                 if morph:
                     raise
@@ -1494,9 +1505,6 @@ def build_report(
     if not series and not tensors:
         what = f" for the properties {wanted}" if wanted else ": no numbers but the volumes"
         raise ValueError(f"no results to analyse{what}")
-    if plate:  # the windows of plates of a fixed thickness: areas
-        for one in series:
-            one.dimension = 2
     return rve.analyze_study(
         series, options, count=count, bounds=bound_values, theory=theory, tensors=tensors
     )
@@ -1505,8 +1513,10 @@ def build_report(
 def write_report(
     rows, outdir: Path, spec, cfg: RunConfig | None = None, properties=None, *, fe_rows=None
 ) -> rve.StudyReport:
-    """Write rve_report.json/.md/.tex (and plots) of a study."""
+    """Write rve_report.json/.md/.tex (and plots) of a study (that of planar samples without the
+    number of objects of an RVE, which the model gives in a volume)."""
     theory = _theory(cfg, cfg.domain) if cfg is not None else None
+    planar = cfg is not None and cfg.rve is not None and _study_dimension(cfg) == 2
     computed = properties is None and cfg is not None and cfg.rve is not None
     if computed:
         properties = cfg.rve.properties
@@ -1516,9 +1526,9 @@ def write_report(
         properties,
         theory,
         fe_rows=fe_rows,
-        count=_counter(cfg.model) if cfg is not None else None,
+        count=_counter(cfg.model) if cfg is not None and not planar else None,
         bound_values=_bounds(rows, cfg.homogenization if cfg is not None else None),
-        plate=cfg is not None and cfg.mesh is not None and cfg.mesh.plate is not None,
+        plate=planar,
         computed=computed,
     )
     rve_report.write(report, outdir)

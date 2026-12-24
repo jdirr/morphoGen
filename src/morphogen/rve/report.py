@@ -4,9 +4,9 @@ The tables follow Dirrenberger et al. (2014): realizations per volume (Table 3),
 values with ``[Zbar - 2 D_Z, Zbar + 2 D_Z]`` and bounds (Table 4), statistical isotropy
 (Tables 5-7), relative errors (Table 8), fitted exponents (Table 9) and RVE sizes
 (Table 10), plus the discrepancy between boundary conditions (eq. 69) and the number of
-realizations needed per volume. Volumes are printed as ``L^3``, the areas of the square
-windows of a planar image as ``L^2``, and the edges of the RVE sizes are ``V^(1/3)`` (the
-side ``A^(1/2)`` of a square of area ``A``).
+realizations needed per volume. Volumes are printed as ``L^3``, the areas of planar samples
+(the square windows of a planar image, sections, plates) as ``L^2``, and the edges of the RVE
+sizes are ``V^(1/3)`` (the side ``A^(1/2)`` of a square of area ``A``).
 
 When the realizations have their apparent stiffness
 (:class:`~morphogen.rve.study.TensorStatistics`), each boundary condition adds the tables
@@ -395,7 +395,7 @@ def markdown(report: StudyReport, title: str | None = None) -> str:
         if a.point_variance is not None and a.integral_range is not None:
             lines.append(
                 f"{series_label(a)}: point variance D^2 = {_num(a.point_variance)}, "
-                f"A3* = {_num(a.integral_range)}"
+                f"A{a.stats.dimension}* = {_num(a.integral_range)}"
             )
     if lines[-1] != "":
         lines.append("")

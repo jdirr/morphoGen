@@ -22,7 +22,7 @@ from morphogen.config._meshes import _check_plane, _mesh, _meshes_of_the_plane, 
 from morphogen.config._processes import _coextrusion, _diffusion, _printability, _strand_mechanics
 from morphogen.config._properties import _check_levels, _check_method, _homogenization
 from morphogen.config._specs import OutputSpec, RunConfig
-from morphogen.config._studies import _rve
+from morphogen.config._studies import _check_dimensions, _rve
 from morphogen.config._views import _visualization
 from morphogen.domain import Domain
 from morphogen.models.base import get_model, model_from_config
@@ -326,4 +326,6 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         coextrusion=coextrusion,
     )
     cfg.base = base
+    if rve is not None and rve.method == "ensemble":
+        _check_dimensions(cfg)
     return cfg
