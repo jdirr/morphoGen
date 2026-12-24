@@ -409,6 +409,45 @@ def test_names_that_look_like_numbers(tmp_path):
         assert (read.name, read.directory) == ("2026-12-23", tmp_path / "2026-12-23")
 
 
+def test_the_phases_that_a_section_takes(tmp_path):
+    """The criteria of a fatigue and the heat capacity of an architecture read their phases as
+    ``materials`` does, and name the key that is none. They took 1.5 for the phase 1, and stopped
+    on ``1.0`` or an infinite one by an error of Python, the capacity once the run was started."""
+    fatigue = yaml.safe_load(read_templates()["homogenization_fatigue"])
+    alloy = fatigue["homogenization"]["materials"][0]
+    fatigue["homogenization"]["materials"] = {0: "void", 1: alloy}
+    limits = {"criterion": "dang_van", "bending": 110.0, "torsion": 80.0}
+    part = yaml.safe_load(read_templates()["structure_gyroid_beam"])
+    model = {"type": "boolean_spheres", "radius": 1.0, "volume_fraction": 0.2}
+    part["structure"]["material"]["architecture"] = {
+        "model": model, "cell_size": 1.0, "materials": {0: "void", 1: alloy}}  # fmt: skip
+
+    def criteria(given, place=("homogenization", "fatigue")):
+        read = load_config(_with(fatigue, place, given), base_dir=tmp_path)
+        return read.homogenization.fatigue["criteria"]
+
+    def by_criteria(phase):
+        return criteria({"criteria": {phase: limits}})
+
+    def by_phases(phase):
+        return criteria({**limits, "phases": [phase]})
+
+    def by_capacity(phase):
+        place = ("structure", "material", "architecture", "capacity")
+        read = load_structure_config(_with(part, place, {phase: 3.6}), base_dir=tmp_path)
+        return read.material["architecture"]["capacity"]
+
+    at = "structure.material.architecture.capacity: phases are integers, got {!r}"
+    solid = "homogenization.fatigue: [{!r}] are not solid phases of the materials [1]"
+    for read, message in ((by_criteria, solid), (by_phases, solid), (by_capacity, at)):
+        for one in (1, "1", 1.0, "1.0", "0x1", "1e0", np.int64(1)):
+            assert list(read(one)) == [1], (read.__name__, one)
+        for wrong in (1.5, "1.5", "one", None, math.inf, True):
+            with pytest.raises(ConfigError, match=re.escape(message.format(wrong))):
+                read(wrong)
+    assert list(criteria(limits)) == list(criteria({**limits, "phases": 1.0})) == [1]
+
+
 @pytest.mark.parametrize("kind", LOADERS)
 def test_a_number_written_otherwise(kind, folder):
     """Numbers written with an exponent (``2e-2``, given as a text in the files of the studies) or

@@ -9,6 +9,7 @@ that conduct heat."""
 
 import json
 import math
+import re
 
 import numpy as np
 import pytest
@@ -91,11 +92,19 @@ def test_the_thermal_properties_of_a_cell():
                                volume_fraction=0.3, voxels=12, thermal=True, capacity=5.0,
                                fields=False)  # fmt: skip
     assert given.capacity == pytest.approx(given.relative_density * 5.0)
-    with pytest.raises(ValueError, match="capacity"):
-        effective_material({"type": "tpms", "surface": "gyroid", "cell_size": 5.0},
-                           materials={0: "void", 1: "stainless_316l"}, voxels=8,
-                           volume_fraction=0.3, thermal=True, capacity={0: 1.0},
-                           fields=False)  # fmt: skip
+    for phase, wrong in ((0, "the heat capacity of the phases [1]"),
+                         (1.5, "capacity: phases are integers, got 1.5")):  # fmt: skip
+        with pytest.raises(ValueError, match=re.escape(wrong)):
+            effective_material({"type": "tpms", "surface": "gyroid", "cell_size": 5.0},
+                               materials={0: "void", 1: "stainless_316l"}, voxels=8,
+                               volume_fraction=0.3, thermal=True, capacity={phase: 1.0},
+                               fields=False)  # fmt: skip
+    # the phases as a file or a program writes them
+    given = effective_material({"type": "tpms", "surface": "gyroid", "cell_size": 5.0},
+                               materials={"0.0": "void", "0x1": "stainless_316l"}, voxels=8,
+                               volume_fraction=0.3, thermal=True, capacity={"1.0": 5.0},
+                               fields=False)  # fmt: skip
+    assert given.capacity == pytest.approx(given.relative_density * 5.0)
 
 
 def test_given_thermal_properties_and_their_axes():

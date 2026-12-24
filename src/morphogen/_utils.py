@@ -157,6 +157,18 @@ def as_phase(key) -> int | None:
     return int(number) if number.is_integer() else None
 
 
+def by_phase(where: str, values: Mapping) -> dict:
+    """``values``, a mapping by phase, with the numbers of the phases for its keys
+    (:func:`as_phase`), or a ``ValueError`` that names the first that is none."""
+    out = {}
+    for key, value in values.items():
+        phase = as_phase(key)
+        if phase is None:
+            raise ValueError(f"{where}: phases are integers, got {key!r}")
+        out[phase] = value
+    return out
+
+
 def ending_in(path, suffix: str) -> Path:
     """``path`` with a ``suffix``, added to it unless it ends in it already: what follows the last
     dot of the name of a run (``steel_1.10``) is no suffix, that another would replace."""

@@ -44,7 +44,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_name, as_number, as_numbers, as_tensor, as_triplet
+from morphogen._utils import as_name, as_number, as_numbers, as_tensor, as_triplet, by_phase
 
 #: The methods of homogenization of the cell
 METHODS = ("fft", "fe")
@@ -396,7 +396,7 @@ def _capacities(capacity, given: dict, mats: dict, units) -> dict | None:
         out = {p: _library_capacity(given.get(p), units) for p in solids}
         return None if any(v is None for v in out.values()) else out
     if isinstance(capacity, dict):
-        out = {int(p): as_number(v, f"capacity.{p}") for p, v in capacity.items()}
+        out = {p: as_number(v, f"capacity.{p}") for p, v in by_phase("capacity", capacity).items()}
         missing = sorted(set(solids) - set(out))
         if missing:
             raise ValueError(f"capacity: the heat capacity of the phases {missing}")
@@ -466,10 +466,10 @@ def effective_material(model, solid=None, *, materials=None,
         given = {1: solid}
     else:
         chosen = Units.parse(units)
-        mats = {int(k): v if isinstance(v, Material) else Material.from_config(v, units=chosen)
-                for k, v in dict(materials).items()}  # fmt: skip
+        given = by_phase("materials", dict(materials))
+        mats = {k: v if isinstance(v, Material) else Material.from_config(v, units=chosen)
+                for k, v in given.items()}  # fmt: skip
         base = next((m for m in mats.values() if not m.void), None)
-        given = {int(k): v for k, v in dict(materials).items()}
     edges = _cell_size(model, cell_size)
     domain = Domain(size=edges, periodic=True)
     micro = model.generate(domain, seed)

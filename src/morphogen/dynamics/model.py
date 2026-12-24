@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_axis, as_phase, check_keys
+from morphogen._utils import as_axis, by_phase, check_keys
 from morphogen.units import known_unit, length_unit
 
 #: The units of mass, length and time that the Starter of Radioss names (``/BEGIN``),
@@ -444,10 +444,7 @@ def explicit_materials(
     if not isinstance(spec, dict) or not spec:
         raise ValueError("materials: a mapping phase -> material")
     out: dict[int, ExplicitMaterial | None] = {}
-    for key, value in spec.items():
-        phase = as_phase(key)
-        if phase is None:
-            raise ValueError(f"materials: phases are integers, got {key!r}")
+    for phase, value in by_phase("materials", spec).items():
         try:
             out[phase] = ExplicitMaterial.from_config(value, density=density, units=units)
         except ValueError as exc:

@@ -15,6 +15,7 @@ from morphogen._utils import (
     as_number,
     as_numbers,
     as_switch,
+    by_phase,
     check_keys,
     is_list,
     is_number,
@@ -50,6 +51,14 @@ def _mapping(section: str, value) -> dict:
     if value and not isinstance(value, dict):
         raise ConfigError(f"{section}: expected a mapping, got {value!r}")
     return dict(value or {})
+
+
+def _by_phase(section: str, value) -> dict:
+    """A mapping by phase, with the numbers of the phases for its keys."""
+    try:
+        return by_phase(section, _mapping(section, value))
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
 
 
 def _optional(section: str, value) -> dict | None:

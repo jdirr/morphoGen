@@ -14,6 +14,7 @@ from morphogen.config._checks import (
     LENGTH_UNITS,
     ConfigError,
     _array,
+    _by_phase,
     _check_keys,
     _float,
     _floats,
@@ -183,9 +184,9 @@ def _strand_mechanics(data, model) -> dict | None:
         raise ConfigError("strand_mechanics.materials: young and poisson, or a mapping phase "
                           "-> young and poisson")  # fmt: skip
     single = "young" in raw
-    by_phase = {"all": raw} if single else raw
+    given = {"all": raw} if single else _by_phase("strand_mechanics.materials", raw)
     materials = {}
-    for phase, spec in by_phase.items():
+    for phase, spec in given.items():
         where = "strand_mechanics.materials" + ("" if single else f".{phase}")
         if not isinstance(spec, dict):
             raise ConfigError(f"{where}: young and poisson")
@@ -194,10 +195,7 @@ def _strand_mechanics(data, model) -> dict | None:
         poisson = _float(f"{where}.poisson", spec.get("poisson", 0.3))
         if not -1.0 < poisson < 0.5:
             raise ConfigError(f"{where}.poisson: between -1 and 0.5")
-        key = "all" if single else as_phase(phase)
-        if key is None:
-            raise ConfigError(f"strand_mechanics.materials: phases are integers, not {phase!r}")
-        materials[key] = {"young": young, "poisson": poisson}
+        materials[phase] = {"young": young, "poisson": poisson}
     if not single:
         wanted = sorted(p for p in model.active_phases() if p != 0)
         missing = [p for p in wanted if p not in materials]

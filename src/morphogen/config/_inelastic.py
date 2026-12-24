@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen._utils import as_integer
+from morphogen._utils import as_integer, as_phase, is_list
 from morphogen.config._checks import (
     ConfigError,
     _check_keys,
@@ -127,22 +127,21 @@ def _fatigue(value, paths: dict, materials: dict) -> dict | None:
     solid = sorted(p for p, m in materials.items() if not m.void)
     criteria = value.pop("criteria", None)
     phases = value.pop("phases", None)
-    try:
-        if criteria is not None:
-            if value or phases is not None or not isinstance(criteria, dict) or not criteria:
-                raise ValueError
-            specs = {int(p): dict(c) for p, c in criteria.items()}
-        else:
-            chosen = solid if phases is None else np.atleast_1d(phases).tolist()
-            specs = {int(p): dict(value) for p in chosen}
-    except (TypeError, ValueError):
-        raise ConfigError(
-            f"{name}: one criterion and its limits (for the solid phases, or 'phases'), or "
-            "'criteria', a mapping of the phases to theirs"
-        ) from None
-    absent = sorted(set(specs) - set(solid))
+    if criteria is None:
+        chosen = solid if phases is None else phases if is_list(phases) else [phases]
+        given = [(phase, value) for phase in chosen]
+    else:
+        given = list(criteria.items()) if isinstance(criteria, dict) else []
+        alone = not value and phases is None  # (no criterion for all the phases beside them)
+        if not (given and alone and all(isinstance(spec, dict) for _, spec in given)):
+            raise ConfigError(
+                f"{name}: one criterion and its limits (for the solid phases, or 'phases'), or "
+                "'criteria', a mapping of the phases to theirs"
+            )
+    absent = [key for key, _ in given if as_phase(key) not in solid]
     if absent:
         raise ConfigError(f"{name}: {absent} are not solid phases of the materials {solid}")
+    specs = {as_phase(key): dict(spec) for key, spec in given}
     life = False
     for phase, spec in specs.items():
         try:

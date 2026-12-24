@@ -99,6 +99,7 @@ from morphogen._utils import as_name, as_phase, check_keys, to_jsonable
 from morphogen.config import ConfigError
 from morphogen.config._checks import (
     _array,
+    _by_phase,
     _check_keys,
     _file,
     _float,
@@ -471,7 +472,8 @@ def _checked_material(spec, where: str, base: Path) -> dict:
         arch["cell_size"] = _array(f"{at}.cell_size", arch["cell_size"])
     capacity = arch.get("capacity")
     if isinstance(capacity, dict):
-        arch["capacity"] = {p: _float(f"{at}.capacity.{p}", c) for p, c in capacity.items()}
+        arch["capacity"] = {p: _float(f"{at}.capacity.{p}", c)
+                            for p, c in _by_phase(f"{at}.capacity", capacity).items()}  # fmt: skip
     elif capacity is not None:
         arch["capacity"] = _float(f"{at}.capacity", capacity)
     try:
