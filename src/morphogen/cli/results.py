@@ -147,6 +147,7 @@ def cmd_fit(args) -> int:
 
     rows = pipeline.collect_results(args.results)
     fe_rows = pipeline.collect_homogenization(args.results)
+    group_by = "volume" if args.group_by == args.volume_column else args.group_by
     if args.volume_column != "volume":
         for row in rows + fe_rows:
             if args.volume_column not in row:
@@ -164,7 +165,7 @@ def cmd_fit(args) -> int:
         weights=args.weights,
     )
     report = pipeline.build_report(
-        rows, spec, args.property, fe_rows=fe_rows or None, group_by=args.group_by
+        rows, spec, args.property, fe_rows=fe_rows or None, group_by=group_by
     )
     if args.output:
         files = rve_report.write(report, Path(args.output))
