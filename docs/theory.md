@@ -35668,6 +35668,83 @@ deviations of real struts depend on their angle (§226), which ``mean`` and per-
 families would carry. Each sample is an analysis of the frame: the Monte Carlo estimate
 costs $N$ analyses per evaluation (0.016 s each here), FORM a few dozen.
 
+## 347. Packings of non-convex implicit particles (`models.implicit_particles`)
+
+**Why.** Particles are packed by their convex primitives (§176: GJK, random sequential
+addition, hard-particle Monte Carlo), or by clumps of them; rings, dumbbells and
+scanned grains are concave, and their clumps of spheres are approximations. An implicit
+function of the shape is enough for an exact test of overlap, and for a measure of
+interpenetration whose gradient moves the particles apart.
+
+**Shapes.** `ImplicitShape`: a function $f$ of the frame of the particle, negative inside, of
+slope at most $L$ (1 for a distance), within a ball of radius $\rho$: spheres, tori,
+dumbbells (with their volumes in closed form), the signed distance to a closed triangle
+surface interpolated on a grid (its slope taken as 1.5), or a function of one's own. A
+particle at $c$ turned by $R$ has $F(x) = f(R^\top(x - c))$.
+
+**A certified overlap test** (after Aebersold, Bräunlich and Fuge 2026, their §6). Two
+particles overlap where $\max(F_A, F_B) \le 0$ somewhere. An octree over the box common to
+their balls, its cells those of a lattice fixed in space whose finest side $s$ is the
+resolution, drops a cell of centre $x$ and half-diagonal $h$ as soon as $\max(F_A(x),
+F_B(x)) > L h$ (no point of it is then in both), and proves the overlap at the first centre
+in both. The cells left at the finest level count as overlapping: the test never misses an
+overlap, and calls overlapping the pairs nearer than $2Lh = \sqrt3 L s$. Against the exact
+clearance of 150 pairs of tori (major radius 1, minor 0.25) at random poses, the distance
+of their core circles sampled finely: no overlap missed, and no pair further apart than
+$\sqrt3 s$ called overlapping, at $s$ = 0.02. A ring threaded through another, offset by
+$d$, is told apart from 0.6 to 1.4 (clearance 0.1 to 0.5) and overlapping at 0.45 and 1.6.
+
+**Interpenetration.** Over the finest cells in both, the integrand of the paper,
+
+$$V = \sum_{\rm cells} s^3\,\frac{a\,b}{s\tanh((a+b)/s)} + s^3 D, \qquad a = (-F_A)^+,\ b = (-F_B)^+,$$
+
+$D$ the deepest point in both: it grows with the depth of the overlap, linearly for shallow
+ones ($ab/(a+b)$), and $s^3D$ tells the overlaps smaller than a cell. Its derivatives with
+respect to the translation and the rotation $\omega$ of either particle follow from
+$\partial a/\partial c_A = \nabla F_A$ and $\partial a/\partial\omega_A = (x - c_A)\times
+\nabla F_A$: those of the sum over cells that stay where they are as the particles move
+(the integrand vanishes where a cell enters or leaves the overlap). They agree with centred
+differences within $10^{-3}$, translations and rotations alike; the octree first built
+over the box of the pair, its cells moving with the particles, left them 0.6 % off. The
+derivatives with respect to A and B are equal and opposite within 2.6 % (the sum over a
+fixed lattice depends a little on where the pair stands).
+
+**Packings.** Random sequential addition keeps the particles at uniform random poses that
+overlap none placed before. Relaxation places all of them at once at half their size, moves
+the two particles of each overlapping pair apart by half its depth down the gradient of
+its interpenetration (translations and rotations measured at $\rho$, each move bounded),
+and, once none overlaps, grows them by 2 % and relaxes again up to their size (Lubachevsky
+and Stillinger 1990 for spheres; the force-biased fibres of §23 by Altendorf and Jeulin
+2011 and the spheres of §239 move by the depth of their overlaps as well). The pairs the test cannot tell apart overlap
+once thickened by the resolution, so that they too are pushed apart. Two rings whose cores
+cross can be caught where the pushes cancel: a pair that keeps overlapping for 25
+iterations loses one of its particles to a free place, if one is found at random. Tori
+(major radius 1, minor 0.25) in a periodic cube of side 6, at the resolution $\rho/20$:
+
+| | Particles | Fraction | Iterations | Time | Overlaps |
+|---|---|---|---|---|---|
+| Random sequential addition, 20,000 attempts | 27 | 0.154 | | 25 s | 0 |
+| Relaxation | 35 | 0.200 | 434 | 6–11 s | 0 |
+| Relaxation | 44 | 0.251 | 845 | 25–45 s | 0 |
+| Relaxation | 53 | 0.303 | 2000 (stopped) | 273 s | 0 at $s$ = 0.01; 97 pairs nearer than $\sqrt3\rho/20$ |
+
+Random sequential addition stalls at 0.154, the balls of the rings filling the box; the
+relaxation threads them through each other (links that random addition rarely finds). At
+0.30 no pair overlaps (checked at a resolution of 0.01), but 97 pairs are still nearer
+than its own resolution tells apart: it stopped short of its criterion. A batch of 16
+pairs at a time keeps the cells of deep overlaps within 0.2 GB, where all at once took 14
+GB.
+
+The realization gives the function of the union at any point, with the periodic images:
+the exact meshes of §94 cut it. Ten tori of a relaxed packing (fraction 0.19, periodic cube
+of side 4) at a size of 0.12: 1,748,843 elements in 525 s, the volume of the rings 0.63 %
+short (4-node elements, straight across the curvature of the rings).
+
+*Limits.* Particles of one shape in a realization; the relaxation is no dynamics (no
+gravity, no friction) and not a jamming protocol: its fractions are those it reached, not
+the densest ones. The overlap test costs a few octree levels per pair; RSA tries each
+candidate against its neighbours in turn.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -38391,3 +38468,12 @@ See [specification.md](specification.md#14-references). In addition:
   Trans. Graph.* 8, 51–87.
 * Aebersold, T., Bräunlich, G., Fuge, M. (2026). TorchCAD: a differentiable implicit
   geometry kernel. Preprint, arXiv:2612.37246.
+* Hasofer, A. M., Lind, N. C. (1974). Exact and invariant second-moment code format.
+  *J. Eng. Mech. Div. ASCE* 100, 111–121.
+* Rackwitz, R., Fiessler, B. (1978). Structural reliability under combined random load
+  sequences. *Comput. Struct.* 9, 489–494.
+* Glynn, P. W. (1990). Likelihood ratio gradient estimation for stochastic systems.
+  *Commun. ACM* 33, 75–84.
+* Zhang, Y., Der Kiureghian, A. (1995). Two improved algorithms for reliability analysis.
+  In *Reliability and Optimization of Structural Systems* (Rackwitz, Augusti, Borri, eds.),
+  Chapman & Hall, 297–304.

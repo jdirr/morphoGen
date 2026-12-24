@@ -164,6 +164,8 @@ src/morphogen/
     lattice_field.py  LatticeField: a phase per cell of a regular lattice
     tiling_field.py   TilingField: a phase per cell of another tiling
     particles.py      ParticleStructure: convex particles and their clumps
+    implicit_particles.py  particles of implicit shapes, convex or not: overlaps,
+                      interpenetration, packings
     shapes.py         ShapeStructure: solids minus holes in a cell; the beams of the cell
     implicit.py       helpers of the implicit functions of the phases
     pieces.py         smooth pieces of unions, for meshes that follow sharp edges

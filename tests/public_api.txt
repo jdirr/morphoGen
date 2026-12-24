@@ -6112,6 +6112,10 @@ morphogen.mesh.polyhedra.periodic_cells(germs, weights=None, lower=(0.0, 0.0, 0.
 morphogen.mesh.polyhedra.power_complex(germs, weights=None, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), periodic=False, *, neighbours=30)
 morphogen.mesh.polyhedra.torus_classes(points, lower, size, tol)
 morphogen.mesh.regularize.regularize(cx, delta)
+morphogen.mesh.stuffing.ALPHA_LONG
+morphogen.mesh.stuffing.ALPHA_SHORT
+morphogen.mesh.stuffing.dihedral_angles(mesh)
+morphogen.mesh.stuffing.stuffed_mesh(micro, *, size, phases='all', order=1, alpha_long=0.24999, alpha_short=0.41189, iterations=30)
 morphogen.mesh.surface.SurfaceMesh(vertices, faces)
 morphogen.mesh.surface.SurfaceMesh.area(self)
 morphogen.mesh.surface.SurfaceMesh.face_normals(self)
@@ -6386,6 +6390,8 @@ morphogen.models: HybridTokens
 morphogen.models: HybridTokensStructure
 morphogen.models: ImageModel
 morphogen.models: ImageStructure
+morphogen.models: ImplicitParticleStructure
+morphogen.models: ImplicitShape
 morphogen.models: InfluenceTessellation
 morphogen.models: Interlocking
 morphogen.models: IteratedDeadLeaves
@@ -7690,6 +7696,32 @@ morphogen.models.implicit.implicit_phases_of(micro)
 morphogen.models.implicit.lattice_boxes(centre, reach, grid, lengths=None, axes=(0, 1, 2))
 morphogen.models.implicit.ordered_cover(shape, band, objects, n_parts)
 morphogen.models.implicit.point_functions(micro)
+morphogen.models.implicit_particles.CHUNK
+morphogen.models.implicit_particles.ImplicitParticleStructure(domain, shape, centres, rotations, **kwargs)
+morphogen.models.implicit_particles.ImplicitParticleStructure.contains(self, points)
+morphogen.models.implicit_particles.ImplicitParticleStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.implicit_particles.ImplicitParticleStructure.level_set_at(self, points, reach=inf)
+morphogen.models.implicit_particles.ImplicitParticleStructure.lipschitz
+morphogen.models.implicit_particles.ImplicitParticleStructure.overlaps(self, *, resolution, gap=0.0)
+morphogen.models.implicit_particles.ImplicitParticleStructure.summary(self)
+morphogen.models.implicit_particles.ImplicitParticleStructure.volume_fraction(self)
+morphogen.models.implicit_particles.ImplicitParticleStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.implicit_particles.ImplicitShape(function, radius, lipschitz=1.0, name='function', parameters=<factory>, _volume=None)
+morphogen.models.implicit_particles.ImplicitShape.at(self, points)
+morphogen.models.implicit_particles.ImplicitShape.dumbbell(cls, radius, length, neck)
+morphogen.models.implicit_particles.ImplicitShape.from_surface(cls, surface, *, resolution=64, lipschitz=1.5)
+morphogen.models.implicit_particles.ImplicitShape.named(cls, name, **parameters)
+morphogen.models.implicit_particles.ImplicitShape.scaled(self, factor)
+morphogen.models.implicit_particles.ImplicitShape.sphere(cls, radius)
+morphogen.models.implicit_particles.ImplicitShape.torus(cls, major, minor)
+morphogen.models.implicit_particles.ImplicitShape.volume
+morphogen.models.implicit_particles.Interpenetration(value, depth, d_ca, d_wa, d_cb, d_wb)
+morphogen.models.implicit_particles.Packing(structure, fraction, method, attempts=0, iterations=0, energy=0.0, overlaps=0, history=<factory>)
+morphogen.models.implicit_particles.SHAPES
+morphogen.models.implicit_particles.interpenetration(shape, ca, ra, cb, rb, *, resolution, gap=0.0)
+morphogen.models.implicit_particles.overlapping(shape, ca, ra, cb, rb, *, resolution, gap=0.0)
+morphogen.models.implicit_particles.pack_particles(shape, domain, *, count=None, fraction=None, method='rsa', seed=None, resolution=None, gap=0.0, attempts=100000, iterations=1000, step=0.05, turn=0.1, start=0.5, growth=0.02, patience=25)
+morphogen.models.implicit_particles.random_rotations(count, rng)
 morphogen.models.interlocking.BLOCKS
 morphogen.models.interlocking.CLOSED
 morphogen.models.interlocking.Interlocking(block='tilted', tiling='square', tile_size=1.0, tilt=20.0, thickness=None, width=None, amplitude=None, joint=0.0, layers=1, offset=(0.0, 0.0))
