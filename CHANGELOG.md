@@ -4,6 +4,31 @@ What changed from one version of morphoGen to the next, newest first.
 
 ## Unreleased
 
+### Added
+
+* Stacking sequences by integer programming (`morphogen.laminates.optimize.milp_laminate`;
+  [theory notes](docs/theory.md) §341; [the page of
+  laminates](docs/laminates.md#3-choosing-plies-and-stacking-them)), after Haftka & Walsh
+  (1992) and Nagendra, Haftka & Gürdal (1992): the best stack of a `LaminateDesign`
+  proven, where the genetic algorithm finds good ones. A symmetric stack is a path of
+  binary variables from its mid-plane outwards, each laying an allele from a height (in
+  plies, or in a common divisor of their thicknesses where the bending stiffness counts),
+  so that `A`, `D`, the mass, the thickness, the cost and Whitney's buckling are linear in
+  them, and the rules of design are rows: balance, contiguity (across the mid-plane, where
+  the innermost plies double), shares, outer angles, positions, numbers of plies. An
+  unsymmetric stack has a path for each total thickness. The constraints that are not
+  linear (the strength of the load cases, the moduli of the membrane, `buckling="ritz"`)
+  are checked on each optimum, which is cut off when it fails, with every stack of its
+  plies where the failure does not depend on their order, and the program solved again;
+  an objective that is not linear takes every stack that meets the rules in turn. HiGHS
+  solves the programs (`scipy.optimize.milp`, no new dependency), to a relative gap of
+  10⁻⁹; the result is that of `optimize_laminate`, with what the programs proved
+  (`MILPReport`: the status, the bound, the gap, the programs, cuts and nodes). The stack
+  of §230 is proven in one program; on small designs the optimum is that of the
+  enumeration of every stack; 64 plies of stacks of two are proven in 17 nodes, above the
+  best of the genetic algorithm. New public names: `laminates.optimize.milp_laminate` and
+  `laminates.optimize.MILPReport`; `OptimizationResult` takes the field `solver`.
+
 ### Changed
 
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in

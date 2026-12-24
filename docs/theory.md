@@ -28,7 +28,7 @@ them by these numbers (§75); by theme:
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
-| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments |
+| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 
 ## 1. Boolean models
@@ -35334,6 +35334,126 @@ results are reproduced on their crop and mask only, with their scales; the glass
 fabric of their paper (6.3 GB, its bundles of several directions) is not used. Emerson et
 al.'s glass fibre scan is incomplete on their server.
 
+## 341. Stacking sequences by integer programming (`laminates.optimize`)
+
+The genetic algorithm of §230 finds good stacks and proves none of them. Haftka & Walsh
+(1992) wrote the buckling load of a stacking sequence as an integer linear program in
+binary variables of its plies, and Nagendra, Haftka & Gürdal (1992) added constraints on
+its strains. `milp_laminate` solves the designs of §230 so, to a proven optimum, by the
+branch and bound of HiGHS (scipy's `milp`; Huangfu & Hall 2018).
+
+**The stack as a path.** The empty genes drop out and the plies close up towards the outer
+face (§230), so the innermost ply of a symmetric stack lies on its mid-plane, and the height
+of a ply above the mid-plane is the thickness of the plies inward of it. A symmetric stack
+is then a path from the mid-plane outwards: the binary `x[u, j]` lays the allele `j` (an
+option at one of its angles; a pair `±θ`, two plies) from the height `u` to `u + L_j`, the
+flow is conserved at every height, the path starts at 0, and it holds at most `slots`
+alleles. The heights are counted in plies, or, where the bending stiffness counts and the
+plies differ in thickness, in the largest thickness `τ` of which all are multiples
+(0.025 mm for T700S/epoxy and E-glass/MY750, of 0.15 and 0.125 mm). Every ply lies at a
+known height, and
+
+$$A = 2\sum_{u,j} x_{u,j} \sum_r \bar Q_{jr}\, t_j,\qquad
+D = \frac{2\tau^3}{3} \sum_{u,j} x_{u,j}
+\sum_r \bar Q_{jr}\left[(u_{jr} + m_j)^3 - u_{jr}^3\right]$$
+
+are linear in `x` (`u_jr` the height of the `r`-th ply of the allele laid from `u`, `m_j`
+its thickness in `τ`), as are the mass, the thickness, the cost and the numbers of plies and
+of alleles: one program holds every number of plies. An unsymmetric stack is laid from its
+lower face. Its mid-plane lies at half its thickness `H`, so its `D` is linear in `x` only
+for a given `H`: the program holds one path for each total thickness, its `D` about `H/2`,
+and takes one of them. Where `D` does not count (no buckling, no bending stiffness), one
+path, in plies, serves every stack.
+
+**Buckling.** Whitney's load factor (§230) is the least of `K_mn(D)/L_mn` over the modes
+with `L_mn = −(Nx α² + Ny β²) > 0`. The largest load factor is the largest `t` with
+`t L_mn ≤ K_mn` for every mode of every load case, and a load factor of at least `λ0` is
+`K_mn ≥ λ0 L_mn`. `D11`, `D22` and `D12 + 2 D66` are columns of the program, each defined by
+a row, so that the row of each of the 64 modes of a load case holds four terms at most.
+
+**The rules.** Each rule of §230 is a set of rows:
+- the balance: `A16 = A26 = 0`;
+- at most `M` plies of one kind (an option at an angle) in a row: `Σ_(q=0..M) σ_k(u + q m_k)
+  ≤ M` at every height `u`, `σ_k(u)` the ply of kind `k` laid from `u`; across the
+  mid-plane, where the innermost plies double, `Σ_(q<p) σ_k(q m_k) + Σ_(q<M+1−p) σ_k(q m_k)
+  ≤ M`;
+- the shares: `n_θ ≥ s_θ n`, `n` the plies that are not isotropic in their plane;
+- the outer angles: an allele whose outer ply may not lie on the face has another laid on
+  it;
+- the positions: at every height, the allele laid on another is not of a later class in the
+  order outer, any, inner (from the face inwards);
+- the numbers of plies.
+
+**What is not linear.** The strength of the load cases (at the first or the last ply
+failure), the moduli of the membrane and the buckling of `buckling="ritz"` are not linear in
+`x`. Each optimum of the program is evaluated as in §230; one that fails is cut off and the
+program solved again. The stacks of the program hold every stack that meets all the
+constraints, and each optimum is the best of those left, so the first stack that passes is
+the optimum. A cut removes the sequence of plies, `Σ_i σ_(k_i)(u_i) − Σ_j x[H, j] ≤ n − 1`
+over its `n` plies (a stack that goes on beyond its height `H` is another stack). Where the
+failure does not depend on the order of the plies (the strength at the first failure of a
+symmetric stack under resultants alone, or of a stack held flat; the moduli of the
+membrane of a symmetric stack; the balance, the shares and the numbers of plies), and
+misses by more than 10⁻⁹, the cut removes every stack of the same numbers of plies of each
+kind: `Σ_k w[k, n_k] ≤ K − 1`, the binaries `w[k, c]` telling the count of each of the `K`
+kinds (`Σ_c w[k, c] = 1`, `Σ_c c w[k, c] = n_k`). An objective that is not linear (a
+function, the strength, the buckling of `"ritz"`) takes every stack that meets the linear
+rules in turn, the best kept, until none is left (Ritz's buckling in the order of Whitney's
+load factor). The loop stops after `cuts` cuts (500).
+
+**The report** (`MILPReport`) gives the status (`optimal`, `infeasible`, `cut limit`,
+`time limit`), the bound (the dual bound of the last program: no stack that meets the
+constraints does better), the gap between them, and the numbers of programs, cuts and
+nodes. The programs are solved to a relative gap of 10⁻⁹.
+
+**Results.** The stack of §230, 24 plies of 0°, 90° or ±45° in six slots, all ±45° at 3.14
+times the load, is proven in one program at the root of its tree (49 columns), one stack
+evaluated; the enumeration evaluates 1092 stacks, the algorithm 398. Under `Nx = −1000`,
+`Ny = −250` kN/m, balanced, at most four plies of one angle in a row, a tenth of them at 0°
+and at 90°, ±45° on the faces:
+- 64 plies of stacks of two, 0₂, ±45° and 90₂ (3¹⁶ stacks of 16 slots), on 0.508 × 0.127 m:
+  proven in 17 nodes (0.05 s), a load factor of 8.640, 0.053 % above the best of the
+  algorithm (2109 stacks, seed 0);
+- 32 plies of 0°, 45°, −45° and 90° (4¹⁶ stacks), a tenth at ±45° too, on 0.508 × 0.254 m:
+  proven in 4496 nodes (1.5 s), 0.021 % above the algorithm.
+
+Single plies at `+θ` and `−θ` have the same `D11`, `D22`, `D12` and `D66`, which Whitney's
+load factor reads: only the rules tell them apart, many stacks share the value of the
+optimum, and the tree grows quickly, 22, 4496 and 20 192 nodes for 24, 32 and 40 plies.
+Stacks of two take 0, 17 and 114 nodes for 48, 64 and 80 plies.
+
+The lightest symmetric stack of glass and carbon at 0° and 90° in five slots that carries
+`(300, 100)` kN/m times 1.5 at its first ply failure, `[0/0/90/90/0/0]` of carbon, takes 12
+programs, 11 sets of plies cut off (the enumeration evaluates 1364 stacks). At the last ply
+failure the plies are discounted one at a time, the stack turns unsymmetric, and each stack
+is cut off alone. Unsymmetric, at the first failure, the same design takes 309 programs
+(35 s, against 0.7 s for the enumeration): where a failure depends on the order of the
+plies, the loop costs a program for each lighter stack that fails. With the foam core of
+the page of laminates (§3 there: carbon, glass and an inner foam, 12 slots, `τ` = 0.025 mm,
+the foam 400 of them), the lightest stack is two 0° carbon plies on each face of the foam,
+3.35 kg/m², proven in two programs.
+
+**The genes of a symmetric stack.** Until this section, the laminate of a symmetric string
+of genes was mirrored about its first gene, the outer face at the core, while its rules (the
+outer angles, the positions, the contiguity mirrored about the last gene) read the genes
+from the outer face. It is mirrored about its last gene now. The results of §230 do not
+change: the stacks of ±45° pairs have the same `D11`, `D22`, `D12` and `D66` either way.
+
+**Checked** (`tests/test_laminates.py`): the stack of §230 proven (its bound the optimum
+within 10⁻⁹), as the enumeration finds it; on seven designs small enough to enumerate (363
+or 1364 stacks: the largest buckling load and the least mass under a buckling load, with and
+without the rules of contiguity and shares; unsymmetric and balanced; two thicknesses;
+positions, outer angles and a smallest `D66` for the least thickness), the optimum of the
+enumeration within 10⁻⁹, and its stack where no other comes within 10⁻⁶ of it; the cut loop
+at the first ply failure (sets of plies cut off) and at the last (stacks cut off) against
+the enumeration, and a loop cut short, its bound below the optimum; the objectives of the
+strength and of a function against the enumeration; the two designs too large to enumerate
+above, proven, no worse than the algorithm, their rules counted on the laminate itself, and
+no better stack one swap of two genes or one other allele away; the refusals (plies of no
+common thickness where `D` counts, a buckling objective without compression, an unknown
+stiffness, a cost without costs) and a design without a stack, proven infeasible as the
+enumeration finds it; a symmetric stack's first gene on its faces.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -38052,3 +38172,9 @@ See [specification.md](specification.md#14-references). In addition:
   reconstruction to multi-directional fiber reinforced composite microstructures. *57th
   AIAA/ASCE/AHS/ASC Structures, Structural Dynamics, and Materials Conference*, AIAA
   2016-1233.
+* Haftka, R. T., Walsh, J. L. (1992). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. *AIAA J.* 30, 814–819.
+* Huangfu, Q., Hall, J. A. J. (2018). Parallelizing the dual revised simplex method. *Math.
+  Program. Comput.* 10, 119–142.
+* Nagendra, S., Haftka, R. T., Gürdal, Z. (1992). Stacking sequence optimization of simply
+  supported laminates with stability and strain constraints. *AIAA J.* 30, 2132–2137.

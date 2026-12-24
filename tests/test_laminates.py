@@ -1,8 +1,10 @@
 """Laminates: plies of every kind, the classical lamination theory with its transverse shear,
 the failure criteria and the failure of plies one by one, panels, the genetic algorithm of
-stacking against the enumeration of every stack, filament-wound vessels and their
-isotensoid domes, and the model ``composite_laminate``."""
+stacking against the enumeration of every stack, the integer program of stacking against
+the enumeration and beyond it, filament-wound vessels and their isotensoid domes, and the
+model ``composite_laminate``."""
 
+import itertools
 import math
 
 import numpy as np
@@ -18,6 +20,7 @@ from morphogen.laminates.optimize import (
     Option,
     Rules,
     enumerate_designs,
+    milp_laminate,
     optimize_laminate,
     whitney_buckling,
 )
@@ -331,6 +334,236 @@ def test_the_genes_from_the_outer_face():
     assert [x.angle for x in layers] == [0.0, 90.0, 0.0, 0.0, 90.0, 0.0]
     assert [x.ply.name for x in layers[2:4]] == [foam.name] * 2
     assert layers[0].ply.name == layers[-1].ply.name == CARBON.name
+
+
+def _every(design):
+    """Every laminate of a design once, evaluated, as :func:`enumerate_designs` runs them."""
+    out, seen = [], set()
+    for count in range(1, design.slots + 1):
+        for genes in itertools.product(range(len(design.alleles)), repeat=count):
+            full = tuple(genes) + (-1,) * (design.slots - count)
+            key = tuple(design.plies(full))
+            if key not in seen:
+                seen.add(key)
+                out.append(design.evaluate(full))
+    return out
+
+
+def _runs(laminate) -> int:
+    """The longest run of plies of the same ply and angle through a laminate."""
+    worst, run, prev = 0, 0, None
+    for layer in laminate.layers:
+        key = (layer.ply.name, layer.angle)
+        run = run + 1 if key == prev else 1
+        prev, worst = key, max(worst, run)
+    return worst
+
+
+def test_the_integer_program_proves_the_buckling_stack():
+    """The stack of six slots of 0°, 90° or ±45° plies that best resists buckling, 24 plies
+    balanced and symmetric (§230): the integer program proves all ±45° the best, at 3.14
+    times the load, in one program and one evaluation, its bound the optimum; the
+    enumeration of every stack finds the same."""
+    options = [Option(CARBON, angles=(0.0, 90.0, (45.0, -45.0)))]
+    rules = Rules(symmetric=True, balanced=True, max_contiguous=4, min_plies=24, max_plies=24)
+    case = [LoadCase(N=(-175e3, -21.875e3, 0.0))]
+
+    def design():
+        return LaminateDesign(options, 6, case, objective="buckling", panel=(0.508, 0.127),
+                              rules=rules)  # fmt: skip
+
+    found = milp_laminate(design())
+    every = enumerate_designs(design())
+    report = found.solver
+    assert report.status == "optimal" and report.proven
+    assert found.best.genes == every.best.genes == (2,) * 6
+    assert found.best.objective == pytest.approx(every.best.objective, rel=1e-12)
+    assert round(-found.best.objective, 2) == 3.14
+    assert report.bound == pytest.approx(found.best.objective, rel=1e-9) and report.gap <= 1e-9
+    assert (report.solves, report.cuts, found.evaluations) == (1, 0, 1)
+    assert every.evaluations == 1092
+    # the objective of the program is that of the evaluation
+    assert report.log[0]["objective"] == pytest.approx(found.best.objective, rel=1e-9)
+
+
+def _small_designs():
+    """Designs small enough to enumerate: 0°, 90° and ±45° plies, of carbon or of carbon and
+    glass, symmetric or not, with the rules of contiguity, shares, balance, positions and
+    outer angles or without them."""
+    pairs = Option(CARBON, angles=(0.0, 90.0, (45.0, -45.0)))
+    singles = Option(CARBON, angles=(0.0, 45.0, -45.0, 90.0))
+    panel = (0.3, 0.2)
+    biaxial = [LoadCase(N=(-50e3, -20e3, 0.0))]
+    light = [LoadCase(N=(-30e3, -10e3, 0.0))]
+    fixed = {"min_plies": 16, "max_plies": 16}
+    return {
+        "buckling": lambda: LaminateDesign(
+            [pairs], 5, biaxial, objective="buckling", panel=panel,
+            rules=Rules(max_contiguous=None, **fixed)),
+        "buckling, contiguity and shares": lambda: LaminateDesign(
+            [pairs], 5, biaxial, objective="buckling", panel=panel,
+            rules=Rules(max_contiguous=2, min_share={0.0: 0.125, 90.0: 0.125}, **fixed)),
+        "mass under buckling": lambda: LaminateDesign(
+            [pairs], 5, light, objective="mass", panel=panel, buckling_factor=1.0,
+            rules=Rules(max_contiguous=None)),
+        "mass under buckling, contiguity and shares": lambda: LaminateDesign(
+            [pairs], 5, [LoadCase(N=(-15e3, -5e3, 0.0))], objective="mass", panel=panel,
+            buckling_factor=1.0, rules=Rules(max_contiguous=2, min_share={0.0: 0.2, 90.0: 0.2})),
+        "unsymmetric and balanced": lambda: LaminateDesign(
+            [singles], 5, [LoadCase(N=(-20e3, -5e3, 0.0))], objective="buckling", panel=panel,
+            rules=Rules(symmetric=False, balanced=True, max_contiguous=2)),
+        "two thicknesses": lambda: LaminateDesign(
+            [Option(CARBON, angles=(0.0, (45.0, -45.0))), Option(GLASS, angles=(90.0, 0.0))],
+            5, biaxial, objective="buckling", panel=panel,
+            rules=Rules(max_contiguous=3, max_plies=14)),
+        "positions and outer angles": lambda: LaminateDesign(
+            [Option(CARBON, angles=((45.0, -45.0), 0.0), position="outer"),
+             Option(GLASS, angles=(0.0, 90.0), position="inner")],
+            5, light, objective="thickness", panel=panel, buckling_factor=1.0,
+            stiffness={"D66": 0.5}, rules=Rules(max_contiguous=3, outer_angles=(45.0,))),
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize("name", list(_small_designs()))
+def test_the_integer_program_against_every_stack(name):
+    """On designs small enough to enumerate every stack, for the largest buckling load and for
+    the least mass or thickness under a buckling load: the integer program finds the optimum
+    of the enumeration, proven, and its stack where no other comes within 1e-6 of it (of two
+    thicknesses: the plies in a common divisor of them, 0.025 mm)."""
+    make = _small_designs()[name]
+    found = milp_laminate(make())
+    ranked = sorted((e for e in _every(make()) if e.feasible), key=lambda e: e.objective)
+    best = ranked[0].objective
+    assert found.solver.status == "optimal" and found.best.feasible
+    assert found.best.objective == pytest.approx(best, rel=1e-9)
+    assert found.solver.gap <= 1e-6
+    if ranked[1].objective - best > 1e-6 * abs(best):  # the stack is unique
+        design = make()
+        assert design.plies(found.best.genes) == design.plies(ranked[0].genes)
+
+
+def test_the_integer_program_cuts_off_the_stacks_that_fail():
+    """The lightest stack of glass and carbon at 0° and 90° that carries a tension: the
+    strength is not linear in the plies, so each optimum of the program is evaluated and cut
+    off while it fails. At the first ply failure of a symmetric stack the failure does not
+    depend on the order of its plies, and every stack of the same plies goes with it; at the
+    last failure each stack goes alone. Both find the optimum of the enumeration; a loop cut
+    short says so, its bound below the optimum."""
+    options = [Option(GLASS, angles=(0.0, 90.0)), Option(CARBON, angles=(0.0, 90.0))]
+
+    def design(slots=5, failure="first"):
+        loads = [LoadCase(N=(300e3, 100e3, 0.0), factor=1.5, failure=failure)]
+        return LaminateDesign(options, slots, loads, objective="mass",
+                              rules=Rules(max_contiguous=2))  # fmt: skip
+
+    for slots, failure, cut in ((5, "first", "plies"), (3, "last", "stack")):
+        found = milp_laminate(design(slots, failure))
+        best = min(e.objective for e in _every(design(slots, failure)) if e.feasible)
+        assert found.solver.status == "optimal"
+        assert found.best.objective == pytest.approx(best, rel=1e-12)
+        assert found.best.details["strength"] >= 1.0
+        cuts = [x.get("cut") for x in found.solver.log]
+        assert found.solver.solves > 1 and set(cuts[:-1]) == {cut} and cuts[-1] is None
+        assert found.evaluations == found.solver.solves == found.solver.cuts + 1
+    short = milp_laminate(design(), cuts=2)
+    assert short.solver.status == "cut limit" and not short.solver.proven
+    assert short.solver.bound < found.best.objective
+
+
+def test_the_integer_program_of_an_objective_not_linear():
+    """An objective that is not linear in the plies, the strength or a function: every stack
+    that meets the rules in turn (every set of plies at once where the order of the plies
+    does not count, the strength of a symmetric stack), the best of the enumeration found."""
+    pairs = Option(CARBON, angles=(0.0, 90.0, (45.0, -45.0)))
+    designs = [
+        lambda: LaminateDesign([pairs], 4, [LoadCase(N=(100e3, 20e3, 30e3), factor=1.5)],
+                               objective="strength", rules=Rules(max_contiguous=3, max_plies=12)),
+        lambda: LaminateDesign([pairs], 3, [], objective=lambda lam: -lam.membrane()["Gxy"]
+                               / lam.mass, rules=Rules(max_contiguous=2)),
+    ]  # fmt: skip
+    for make in designs:
+        found = milp_laminate(make())
+        feasible = [e for e in _every(make()) if e.feasible]
+        assert found.solver.status == "optimal"
+        assert found.best.objective == pytest.approx(min(e.objective for e in feasible), rel=1e-12)
+    assert found.solver.solves == len(feasible) + 1  # each stack, and the program left empty
+
+
+def _large_designs():
+    """64 plies of stacks of two (0₂, ±45°, 90₂: 3^16 stacks), and 32 plies of four angles
+    (4^16), balanced, symmetric, no more than four plies of one angle in a row, a tenth of
+    them at 0° and 90° (and ±45°), ±45° outside."""
+    stacks = Option(CARBON, angles=((0.0, 0.0), (45.0, -45.0), (90.0, 90.0)))
+    singles = Option(CARBON, angles=(0.0, 45.0, -45.0, 90.0))
+    loads = [LoadCase(N=(-1000e3, -250e3, 0.0))]
+    return {
+        "64 plies of stacks of two": lambda: LaminateDesign(
+            [stacks], 16, loads, objective="buckling", panel=(0.508, 0.127),
+            rules=Rules(balanced=True, max_contiguous=4, min_share={0.0: 0.1, 90.0: 0.1},
+                        outer_angles=(45.0,), min_plies=64, max_plies=64)),
+        "32 plies of four angles": lambda: LaminateDesign(
+            [singles], 16, loads, objective="buckling", panel=(0.508, 0.254),
+            rules=Rules(balanced=True, max_contiguous=4,
+                        min_share={0.0: 0.1, 90.0: 0.1, 45.0: 0.1, -45.0: 0.1},
+                        outer_angles=(45.0, -45.0), min_plies=32, max_plies=32)),
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize("name", list(_large_designs()))
+def test_the_integer_program_beyond_enumeration(name):
+    """Designs too large to enumerate: the integer program proves a stack that buckles no
+    sooner than the best of the genetic algorithm, whose rules hold, counted on the laminate
+    itself, and that no swap of two of its genes nor other allele of one gene betters."""
+    make = _large_designs()[name]
+    found = milp_laminate(make())
+    ga = optimize_laminate(make(), population=30, generations=150, stall=40, seed=0)
+    assert found.solver.status == "optimal" and found.best.feasible and ga.best.feasible
+    assert found.best.objective <= ga.best.objective
+    design = make()
+    lam = found.best.laminate
+    angles = [x.angle for x in lam.layers]
+    assert len(lam) == design.rules.min_plies and lam.symmetric and lam.balanced
+    assert _runs(lam) <= 4 and angles[0] == angles[-1] and abs(angles[0]) == 45.0
+    for a, share in design.rules.min_share.items():
+        assert angles.count(a) >= share * len(angles)
+    genes = found.best.genes
+    neighbours = []
+    for i, j in itertools.combinations(range(design.slots), 2):
+        swapped = list(genes)
+        swapped[i], swapped[j] = genes[j], genes[i]
+        neighbours.append(swapped)
+    for i in range(design.slots):
+        for a in range(len(design.alleles)):
+            neighbours.append([*genes[:i], a, *genes[i + 1 :]])
+    for other in neighbours:
+        e = design.evaluate(other)
+        assert not (e.feasible and e.objective < found.best.objective * (1 + 1e-12))
+
+
+def test_the_integer_program_refuses():
+    """What the program refuses: plies of no common thickness where the bending stiffness
+    counts (none needed for their mass), a buckling objective without compression, an unknown
+    stiffness, a cost without costs; a design without a stack: proven infeasible, as the
+    enumeration finds it."""
+    pairs = Option(CARBON, angles=(0.0, 90.0, (45.0, -45.0)))
+    odd = Option(GLASS.with_thickness(math.pi * 0.1e-3), angles=(0.0,))
+    squeeze = [LoadCase(N=(-1e3, 0.0, 0.0))]
+    with pytest.raises(ValueError, match="multiples"):
+        milp_laminate(LaminateDesign([pairs, odd], 3, squeeze, objective="buckling",
+                                     panel=(0.3, 0.2)))  # fmt: skip
+    assert milp_laminate(LaminateDesign([pairs, odd], 3)).solver.status == "optimal"
+    with pytest.raises(ValueError, match="compresses"):
+        milp_laminate(LaminateDesign([pairs], 3, [LoadCase(N=(1e3, 0.0, 0.0))],
+                                     objective="buckling", panel=(0.3, 0.2)))  # fmt: skip
+    with pytest.raises(ValueError, match="stiffness"):
+        milp_laminate(LaminateDesign([pairs], 3, stiffness={"Q11": 1.0}))
+    with pytest.raises(ValueError, match="cost"):
+        milp_laminate(LaminateDesign([pairs], 3, objective="cost"))
+    found = milp_laminate(LaminateDesign([pairs], 3, rules=Rules(min_plies=20)))
+    assert found.solver.status == "infeasible" and found.solver.proven
+    assert not found.best.feasible and found.evaluations == 0
+    every = enumerate_designs(LaminateDesign([pairs], 3, rules=Rules(min_plies=20)))
+    assert not every.best.feasible
 
 
 def test_netting_of_a_cylinder():
