@@ -31,7 +31,7 @@ version: 1.5.0
 date-released: 2026-12-24
 repository-code: "https://github.com/jdirr/morphoGen"
 url: "https://jdirr.github.io/morphoGen/"
-doi: 10.5281/zenodo.24340315  # all the versions (1.4.0: 10.5281/zenodo.25199666)
+doi: 10.5281/zenodo.24340315  # all the versions (1.5.0: 10.5281/zenodo.25597627)
 keywords:  # those of pyproject.toml, and architected materials
   - microstructure
   - random media
