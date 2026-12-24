@@ -146,8 +146,9 @@ def test_a_huge_value_far_from_a_surface_does_not_change_it():
 
 @pytest.mark.parametrize(
     "level, step",
-    [(300.0, 0.01), (101325.0, 1.0), (60000.0, 1.0), (0.4, 0.1), (0.3, 0.1), (0.4, 1 / 255)],
-)
+    [(300.0, 0.01), (293.15, 0.01), (101325.0, 1.0), (60000.0, 1.0), (0.4, 0.1), (0.3, 0.1),
+     (0.4, 1 / 255)],
+)  # fmt: skip
 @pytest.mark.parametrize("kind", [np.float32, np.float64])
 def test_the_surface_at_a_level_that_is_not_zero(level, step, kind):
     """A temperature to 0.01 K, a pressure to 1 Pa, grey levels: many samples are at the level, to

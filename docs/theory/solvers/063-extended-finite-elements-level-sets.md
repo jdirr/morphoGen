@@ -32,12 +32,12 @@ together where the walls beside it are thicker than the longest edges of the tet
 cells. These edges may: a void between such walls opens in any direction when it is wider than
 them, and a thinner one where none of them has its two ends in the solid on either side, as from
 one cell between plates normal to an axis (oblique to the grid, a void of one cell can leave half
-and more of the conductivity across it). Across a void of 1.74 to 1.8 cells between thinner walls,
-one sample in ten still conducts up to 3 % of its solid. Where walls and voids of a cell or two
-meet, the grid does not tell them apart, and the same rule decides: a thin strut at its joint, and
-grains or rods of a few cells, whose gap widens on either side as a neck does. Grains of 2 to 5
-cells that are neighbours along a diagonal of the cells are still joined at gaps of 2.0 to 2.3
-cells in some positions, in none at 2.5.
+and more of the conductivity across it). Across a void of 1.74 to 2.1 cells between thinner walls,
+one sample in seven still conducts, 0.5 % of what the full solid does at most. Where walls and voids
+of a cell or two meet, the grid does not tell them apart, and the same rule decides: a thin strut at
+its joint, and grains or rods of a few cells, whose gap widens on either side as a neck does. Grains
+that are neighbours along a diagonal of the cells are still joined in some positions at gaps of 2 to
+2.7 cells (2.4 when they are thicker than 3 cells), in none at 2.8.
 The level set is moved away from the nodes it passes closer to than `snap` times the edge of
 the cells, which bounds the conditioning.
 The unknowns are the periodic fluctuations, standard and enriched, on the torus of the
