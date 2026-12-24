@@ -377,3 +377,24 @@ def test_a_concrete_whose_polyhedra_are_rare(monkeypatch):
         with pytest.raises(ValueError, match="class 1 yields too few polyhedra"):
             model.generate(mg.Domain.cube(16.0, periodic=False), seed=1)
         assert len(drawn) == draws
+
+
+def test_a_concrete_of_flakes_between_two_thin_sieves(monkeypatch):
+    """The polyhedra between sieves a thousand times finer than they are long are flat: a hundred
+    times the volume of a cube there. One draw in 1,000 fills the class, though the first 5,000 have
+    none."""
+    flake, cube = 0.5 * np.array([0.013, 0.013, 0.0022]), np.full(3, 0.5)
+    ball = np.array([[x, y, z] for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)])
+    drawn = []
+
+    def draw(rng, lam):
+        drawn.append(1)
+        return ball * (flake if len(drawn) > 6000 and len(drawn) % 1000 == 0 else cube)
+
+    monkeypatch.setattr(concrete, "typical_poisson_polyhedron", draw)
+    monkeypatch.setattr(concrete, "_inradius",
+                        lambda v, unit: (np.zeros(3), float(v.max(axis=0).min())))  # fmt: skip
+    model = Concrete(volume_fraction=65.5 * 8.0 * float(np.prod(flake)), sieves=(1e-3, 1.25e-3),
+                     chord_intensities=(1.0, 1.0, 1.0), shares=(0.0, 1.0, 0.0))  # fmt: skip
+    micro = model.generate(mg.Domain.cube(1.0, periodic=False), seed=1)
+    assert len(drawn) == 72_000 and micro.metadata["summary"]["class_1"] == 66
