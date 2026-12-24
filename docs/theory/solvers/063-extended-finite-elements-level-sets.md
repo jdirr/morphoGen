@@ -27,13 +27,17 @@ around the node $i$ are when $\sum_v (\varphi_{i+v} - \varphi_i) \ge 0$ over its
 two neighbours $a$ and $b$, ends of a diagonal of a face or of a cell, are when the second
 difference at the middle of this diagonal, $\sum_c (\varphi_{3c - a - b} - \varphi_c)$ over the
 corners $c$ of this face or cell, is not negative. A convex body is so never cut, however thin
-and in any direction, and the nodes that lie in a void between two planes never hold its sides
-together. Its edges may: a void opens in any direction when it is wider than the longest edges of
-the tetrahedra, 1.73 cells, and a thinner one where none of them has its two ends in the solid on
-either side, as from one cell between plates normal to an axis (oblique to the grid, a void of one
-cell can leave half and more of the conductivity across it). Where walls and voids of about a cell
-meet (a thin strut at its joint, grains or rods of a few cells less than about 1.5 cells apart,
-whose gap widens on either side), the grid does not tell them apart, and the same rule decides.
+and in any direction, and the nodes that lie in a void between two planes do not hold its sides
+together where the walls beside it are thicker than the longest edges of the tetrahedra, 1.73
+cells. These edges may: a void between such walls opens in any direction when it is wider than
+them, and a thinner one where none of them has its two ends in the solid on either side, as from
+one cell between plates normal to an axis (oblique to the grid, a void of one cell can leave half
+and more of the conductivity across it). Across a void of 1.74 to 1.8 cells between thinner walls,
+one sample in ten still conducts up to 3 % of its solid. Where walls and voids of a cell or two
+meet, the grid does not tell them apart, and the same rule decides: a thin strut at its joint, and
+grains or rods of a few cells, whose gap widens on either side as a neck does. Grains of 2 to 5
+cells that are neighbours along a diagonal of the cells are still joined at gaps of 2.0 to 2.3
+cells in some positions, in none at 2.5.
 The level set is moved away from the nodes it passes closer to than `snap` times the edge of
 the cells, which bounds the conditioning.
 The unknowns are the periodic fluctuations, standard and enriched, on the torus of the

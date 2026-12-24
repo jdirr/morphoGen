@@ -7,4 +7,4 @@ nearly the moduli of the full solid; a slit of 0.07 across half of the cell give
 lattice 0.27 for 0.33 (0.22 by voxels, 64 a side). The curvature of the level set tells such a void from
 a wall or a strut as thin, which stays in one piece. Wider pores and walls keep their values. The grid
 still sees no void that its edges jump: count two cells across the thinnest gap that is oblique to its
-axes, or between grains and rods of a few cells.
+axes, and two and a half between grains and rods of a few cells.

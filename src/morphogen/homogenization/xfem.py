@@ -335,7 +335,8 @@ def _apart(nodes: np.ndarray, ijk: np.ndarray, solid: np.ndarray, phi: np.ndarra
     around, step = np.divmod(edges, 27)
     # a wall or a strut of about a cell has several of them beside a node, as the two sides of a
     # void as thin: they are joined where the level set is convex, across the node or between two of
-    # its neighbours. So a convex body is never cut, nor held by the nodes of a plane void
+    # its neighbours. So a convex body is never cut, and the nodes of a plane void do not hold its
+    # sides (walls of more than 1.73 cells); those of a gap that widens around them may, up to 2.3
     several, number = np.unique(around[np.unique(part, return_index=True)[1]], return_counts=True)
     several = several[number > 1]
     weights, ends = _second_differences()
