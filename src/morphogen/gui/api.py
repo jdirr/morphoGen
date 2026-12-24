@@ -931,8 +931,9 @@ class OptimizationJob:
     workspace as a morphology (its level set: the densities about 1/2), also when it is
     stopped (:meth:`stop`: the design of its last iteration). With ``design: units`` the
     design variables are the units of the start (its particles, fibres, struts or grains),
-    each kept or removed whole (:class:`~morphogen.optimization.units.UnitOptimization`):
-    the design is a morphology of the units kept. With ``design: intensity`` they are the
+    each kept or removed whole (:class:`~morphogen.optimization.units.UnitOptimization`, by
+    MMA or, with the method ``tobs``, by TOBS on presences 0 or 1): the design is a
+    morphology of the units kept. With ``design: intensity`` they are the
     values of the retention field of a thinning of the units of the model of the start
     (:class:`~morphogen.optimization.intensity.IntensityOptimization`): the design is a
     random model, kept with its first realization; ``validation`` realizations that it never
@@ -988,8 +989,11 @@ class OptimizationJob:
             elif self.units:  # the units of the start, each kept or removed whole (and moved)
                 micro = self.source[1]["micro"]
                 volume = None if volume in (None, "") else float(volume)
-                for key in ("method", "symmetry", "filter_radius"):  # MMA, none, no filter
+                method = settings.pop("method", None)
+                for key in ("symmetry", "filter_radius"):  # none, no filter
                     settings.pop(key, None)
+                if method == "tobs":  # presences 0 or 1 at every iteration (MMA otherwise)
+                    settings["method"] = "tobs"
                 if request.get("motion"):
                     settings["motion"] = True
                 if request.get("turn"):

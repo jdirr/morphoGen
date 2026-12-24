@@ -9983,6 +9983,7 @@ morphogen.optimization.filters.DensityFilter(shape, radius)
 morphogen.optimization.filters.DensityFilter.transpose(self, g)
 morphogen.optimization.filters.SYMMETRIES
 morphogen.optimization.filters.Symmetry(shape, kind='none')
+morphogen.optimization.filters.Symmetry.orbits(self)
 morphogen.optimization.filters.Symmetry.transpose(self, x)
 morphogen.optimization.filters.heaviside(x, beta, eta=0.5)
 morphogen.optimization.filters.heaviside_derivative(x, beta, eta=0.5)
@@ -10043,10 +10044,15 @@ morphogen.optimization.run.IMAGE_FORMATS
 morphogen.optimization.run.INTENSITY_SETTINGS
 morphogen.optimization.run.OptimizationConfig(optimization, seed, directory, name, image, density, geometry, source, check_refinement=2, validation=0)
 morphogen.optimization.run.SETTINGS
+morphogen.optimization.run.TOBS_SETTINGS
 morphogen.optimization.run.UNIT_SETTINGS
 morphogen.optimization.run.load_optimization_config(source, *, base_dir=None)
 morphogen.optimization.run.run_optimization(cfg, callback=None)
 morphogen.optimization.run.write_results(design, cfg)
+morphogen.optimization.tobs.SLACK
+morphogen.optimization.tobs.binary_step(x, objective, constraints=(), changes=(), flips=None, *, weights=None, time_limit=60.0)
+morphogen.optimization.tobs.relaxed_changes(values, limits, relaxation)
+morphogen.optimization.tobs.settled(values, window=5, tolerance=0.001)
 morphogen.optimization.topology.CellDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>)
 morphogen.optimization.topology.CellDesign.binary
 morphogen.optimization.topology.CellDesign.hinges
@@ -10054,7 +10060,7 @@ morphogen.optimization.topology.CellDesign.planar
 morphogen.optimization.topology.CellDesign.properties(self, tensor=None)
 morphogen.optimization.topology.CellDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.topology.CellDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
-morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=0.01, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None)
+morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5)
 morphogen.optimization.topology.CellOptimization.extra_constraints(self)
 morphogen.optimization.topology.CellOptimization.initial_design(self, rng)
 morphogen.optimization.topology.CellOptimization.objective_value(self, tensor, cell, energies, iteration)
@@ -10071,6 +10077,7 @@ morphogen.optimization.topology.count_hinges(binary)
 morphogen.optimization.topology.initial_density(micro, shape, *, phase=1, supersampling=4)
 morphogen.optimization.topology.tensor_properties(c, *, planar=False)
 morphogen.optimization.units.Coverage(rows, cols, values, n_voxels, n_units, partition=False, grads=None, prims=None, soft=None)
+morphogen.optimization.units.Coverage.flip(self, presence, density=None, other=None)
 morphogen.optimization.units.Coverage.per_unit(self)
 morphogen.optimization.units.Coverage.transpose(self, g, other)
 morphogen.optimization.units.Coverage.transpose_ends(self, g, other, presence, n_primitives)
@@ -10084,6 +10091,7 @@ morphogen.optimization.units.GRAIN_NEIGHBOURS
 morphogen.optimization.units.GRAIN_SAMPLES
 morphogen.optimization.units.HARD_CORE_SLACK
 morphogen.optimization.units.UNIT_INITIAL
+morphogen.optimization.units.UNIT_METHODS
 morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>, shifts=None, turns=None, powers=None)
 morphogen.optimization.units.UnitDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.units.UnitDesign.to_microstructure(self, domain=None, *, smoothing=0.0)

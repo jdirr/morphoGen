@@ -1,5 +1,6 @@
 """Topology optimization of periodic cells (inverse homogenization with the FFT solver)."""
 
+import itertools
 import json
 
 import numpy as np
@@ -25,9 +26,11 @@ from morphogen.optimization import (
     count_hinges,
     initial_density,
     load_optimization_config,
+    run_optimization,
     tensor_properties,
 )
 from morphogen.optimization.filters import heaviside, heaviside_derivative
+from morphogen.optimization.tobs import binary_step, relaxed_changes, settled
 
 STEEL = Material(young=1.0, poisson=0.3, conductivity=1.0)
 
@@ -576,3 +579,172 @@ def test_tensor_properties():
         {"conductivity": 0.2, "conductivity_x": 0.3, "conductivity_y": 0.1, "anisotropy": 3.0}
     )
     assert tensor_properties(np.diag([0.3, 0.0, 0.5]))["anisotropy"] == np.inf
+
+
+# -- binary designs (TOBS) -----------------------------------------------------------------
+
+
+def _enumerated_step(x, c, a, d, flips, w):
+    """The best step of the integer program of TOBS by enumerating every set of flips: the
+    least sum of the violations of the constraints (each over its largest coefficient), then
+    the least objective (over its largest coefficient), as ``binary_step`` defines them."""
+    c = c / np.abs(c).max()
+    scales = np.abs(a).max(axis=1)
+    found = []
+    for bits in itertools.product((0.0, 1.0), repeat=len(x)):
+        dx = np.asarray(bits) * (1.0 - 2.0 * x)  # a flip of each variable chosen, or not
+        if np.sum(w * np.abs(dx)) <= flips + 1e-12:
+            violation = float(np.sum(np.maximum(a @ dx - d, 0.0) / scales))
+            found.append((violation, float(c @ dx)))
+    least = min(v for v, _ in found)
+    return least, min(f for v, f in found if v <= least + 1e-9)
+
+
+def test_integer_step_against_enumeration():
+    """The integer linear program of an iteration of TOBS, solved by HiGHS, gives what
+    enumerating all the flips of small random instances gives: the best objective within
+    the constraints and the flip limit, or, where no step meets the constraints, their least
+    violation and the best objective with it; the variables stay 0 or 1."""
+    rng = np.random.default_rng(0)
+    infeasible = 0
+    for trial in range(120):
+        n, m = int(rng.integers(3, 10)), int(rng.integers(1, 3))
+        x = (rng.random(n) < 0.5).astype(float)
+        c, a = rng.normal(size=n), rng.normal(size=(m, n))
+        d = rng.normal(scale=0.5, size=m)
+        w = rng.integers(1, 5, n).astype(float) if trial % 2 else np.ones(n)
+        flips = float(rng.integers(0, int(w.sum()) + 1))
+        dx, met = binary_step(x, c, a, d, flips, weights=w)
+        assert set(np.unique(x + dx)) <= {0.0, 1.0}
+        assert np.sum(w * np.abs(dx)) <= flips + 1e-9
+        least, best = _enumerated_step(x, c, a, d, flips, w)
+        violation = float(np.sum(np.maximum(a @ dx - d, 0.0) / np.abs(a).max(axis=1)))
+        assert met == (least <= 1e-9)
+        infeasible += not met
+        assert violation <= least + 1e-7
+        assert (c / np.abs(c).max()) @ dx <= best + 1e-7
+    assert infeasible >= 5  # the elastic steps tried too
+    with pytest.raises(ValueError, match="binary"):
+        binary_step([0.5, 1.0], [1.0, -1.0])
+    with pytest.raises(ValueError, match="one allowed change"):
+        binary_step([0.0, 1.0], [1.0, -1.0], [[1.0, 1.0]], [0.1, 0.2])
+
+
+def test_relaxation_and_settling():
+    """The relaxation of Sivapuram and Picelli (2018): a constraint far from its bound moves
+    toward it by epsilon times its value, the bound reached when nearer; the rule of Huang
+    and Xie (2007): the sums of the last two windows of objectives within the tolerance."""
+    changes = relaxed_changes([1.0, 0.5, 0.31, 0.0, 0.29], [0.5, 0.5, 0.3, 0.1, 0.3], 0.02)
+    np.testing.assert_allclose(changes, [-0.02, 0.0, -0.0062, 0.002, 0.006])
+    assert relaxed_changes(0.299, 0.3, 0.02)[0] == pytest.approx(0.001)  # the bound itself
+    with pytest.raises(ValueError, match="relaxation"):
+        relaxed_changes(1.0, 0.5, 0.0)
+    assert settled([5.0] * 10) and not settled([5.0] * 9)
+    assert not settled([1.0, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5, 0.01)
+    assert settled([10.0, 10, 10, 10, 10, 10, 10, 10, 10, 10.004], 5, 1e-4)
+    assert not settled([10.0, 10, 10, 10, 10, 10, 10, 10, 10, 10.006], 5, 1e-4)
+
+
+def test_orbits_of_the_symmetry():
+    """The orbits of the group of a symmetry: the average over the group is the mean of a
+    field over the orbit of each voxel; on a square grid of even side, orbits of 4 voxels
+    (the diagonals) and 8."""
+    rng = np.random.default_rng(2)
+    for kind, shape in (("cubic", (8, 8, 1)), ("orthotropic", (6, 5, 4)), ("cubic", (4, 4, 4))):
+        sym = Symmetry(shape, kind)
+        orbit = sym.orbits()
+        a = rng.random(shape)
+        means = np.bincount(orbit, a.ravel()) / np.bincount(orbit)
+        np.testing.assert_allclose(sym(a).ravel(), means[orbit])
+    sizes = np.bincount(Symmetry((32, 32, 1), "cubic").orbits())
+    assert set(sizes) == {4, 8} and np.count_nonzero(sizes == 4) == 16  # 64 on the diagonals
+    np.testing.assert_array_equal(Symmetry((3, 3, 1), "none").orbits(), np.arange(9))
+
+
+def test_binary_designs_reach_the_bounds():
+    """TOBS on a cell of 32 x 32 voxels: solid or void at every iteration, the volume coming
+    down by 2 % of itself an iteration to exactly half of the cell (512 voxels), the flips
+    within their limit; the bulk modulus within 2 % of BESO's and the conductivity within 3
+    % of that of MMA, relative to the bounds of Hashin and Shtrikman, which they stay below,
+    without hinges."""
+    seen = []
+
+    def record(iteration, density, objective):
+        seen.append(density.copy())
+
+    opt = CellOptimization((32, 32, 1), 0.5, method="tobs", iterations=200)
+    design = opt.run(np.random.default_rng(0), callback=record)
+    assert design.converged and design.iterations == len(seen)
+    for x in seen:  # binary and of square symmetry at every iteration
+        assert set(np.unique(x)) <= {0.0, 1.0}
+        np.testing.assert_array_equal(x, np.swapaxes(x, 0, 1))
+    assert design.density.sum() == 512 and design.binary_fraction == 0.5
+    hist = design.history
+    volume = np.array(hist["volume"])
+    far = volume[:-1] > 0.5 / (1 - 0.02)  # still far from the volume fraction
+    assert far.sum() > 5 and np.all(volume[1:][far] <= 0.98 * volume[:-1][far] + 1e-12)
+    flips = np.add(hist["added"], hist["removed"])
+    assert flips.max() <= 0.02 * 1024 and hist["change"][0] == flips[0] / 1024
+    hs = _hs_bulk_2d(0.5)
+    tobs = design.properties()["bulk_modulus"] / hs
+    beso = CellOptimization((32, 32, 1), 0.5, method="beso", iterations=300)
+    reference = beso.run(np.random.default_rng(0))
+    other = reference.properties()["bulk_modulus"] / _hs_bulk_2d(reference.binary_fraction)
+    assert 0.95 < tobs <= 1.0 and tobs > other - 0.02 and design.hinges == 0
+    assert design.settings["method"] == "tobs" and design.settings["flip_limit"] == 0.02
+    assert design.settings["tolerance"] == 1e-3 and opt.window == 5
+    # the conductivity at 40 % (408 voxels: 409.6 is not a sum of orbits of 4 and 8)
+    k = CellOptimization((32, 32, 1), 0.4, objective="conductivity", method="tobs").run(
+        np.random.default_rng(0)
+    )
+    mma = CellOptimization((32, 32, 1), 0.4, objective="conductivity", projection=32.0,
+                           iterations=300).run(np.random.default_rng(0))  # fmt: skip
+    assert k.density.sum() == 408
+
+    def bound(f):  # Hashin and Shtrikman, conductor and insulator, in the plane
+        return f / (2.0 - f)
+
+    ratio = k.properties()["conductivity"] / bound(k.binary_fraction)
+    assert 0.95 < ratio <= 1.0
+    assert ratio > mma.properties()["conductivity"] / bound(mma.binary_fraction) - 0.03
+
+
+def test_binary_design_with_constraints():
+    """TOBS with a constraint beside the volume: a conductor along x at 0.3 kept below 0.05
+    across, the best design that meets the constraints returned."""
+    opt = CellOptimization((32, 32, 1), 0.4, objective="target_conductivity", target=[0.3, None],
+                           max_conductivity=[None, 0.05], symmetry="orthotropic",
+                           filter_radius=2.0, method="tobs", iterations=120)  # fmt: skip
+    design = opt.run(np.random.default_rng(0))
+    p = design.properties()
+    assert p["conductivity_x"] == pytest.approx(0.3, rel=0.05)
+    assert p["conductivity_y"] <= 0.05 * (1 + 1e-3) and design.binary_fraction <= 0.4
+    assert len(design.history["constraint"]) == design.iterations
+    for key, value, match in (("flip_limit", 0.0, "flip_limit"), ("relaxation", 1.5, "relaxation"),
+                              ("window", 0, "window")):  # fmt: skip
+        with pytest.raises(ValueError, match=match):
+            CellOptimization((8, 8, 1), 0.4, method="tobs", **{key: value})
+    assert CellOptimization((8, 8, 1), 0.4, method="beso").tolerance == 0.01
+
+
+def test_binary_design_from_a_configuration(tmp_path):
+    """``method: tobs`` in a configuration file, with its settings; those settings refused
+    for the other methods."""
+    config = {
+        "optimization": {"objective": "conductivity", "volume_fraction": 0.4, "grid": [16, 16, 1],
+                         "method": "tobs", "flip_limit": 0.05, "relaxation": 0.05, "window": 4,
+                         "iterations": 60},
+        "seed": 1,
+        "outputs": {"directory": str(tmp_path / "out"), "check_refinement": 0},
+    }  # fmt: skip
+    cfg = load_optimization_config(config)
+    assert cfg.optimization.method == "tobs" and cfg.optimization.window == 4
+    design, out = run_optimization(cfg)
+    data = json.loads((out / "optimization.json").read_text(encoding="utf-8"))
+    assert data["settings"]["flip_limit"] == 0.05 and data["settings"]["relaxation"] == 0.05
+    assert data["binary_fraction"] == data["volume_fraction"] <= 0.4
+    rows = (out / "history.csv").read_text(encoding="utf-8").splitlines()
+    assert "added" in rows[0] and "removed" in rows[0] and len(rows) == design.iterations + 1
+    beso = dict(config["optimization"], method="beso")
+    with pytest.raises(ConfigError, match="flip_limit: for the method tobs"):
+        load_optimization_config(dict(config, optimization=beso))

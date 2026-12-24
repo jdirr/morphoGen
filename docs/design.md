@@ -41,7 +41,8 @@ print(lattice.summary()["floppy_strains"])
 conductivity, of negative Poisson's ratio, or of a target stiffness or conductivity
 tensor, by inverse homogenization with the FFT solver and exact sensitivities: SIMP,
 density filter, Heaviside projection, cubic or orthotropic symmetry; optimality criteria,
-method of moving asymptotes, BESO and the hybrid cellular automaton. Designs are
+method of moving asymptotes, BESO, the hybrid cellular automaton and TOBS (solid or void
+voxels at every iteration, each step an integer linear program). Designs are
 microstructures like any other (meshing, finite element validation, exports).
 
 ```python
@@ -66,6 +67,24 @@ micro = cell.to_microstructure()  # smooth level set: mesh it, homogenize it
 The same from a configuration file: `morphogen template optimize_auxetic -o
 auxetic.yaml`, then `morphogen optimize auxetic.yaml`; in three dimensions, the template
 `optimize_auxetic_3d` (a cell auxetic along its three axes, on 24³ voxels).
+
+`method="tobs"` keeps every voxel solid or void at every iteration (TOBS, Sivapuram & Picelli
+2018; [theory notes](theory.md) §342): each step solves an integer linear program of the
+objective and the constraints linearized (HiGHS), the volume coming down from the start by
+2 % of itself an iteration (`relaxation`), at most 2 % of the voxels flipping
+(`flip_limit`), and the estimates of the flips filtered (`filter_radius`). It takes any
+objective and the constraints of `max_conductivity`, and the volume it ends on is the volume
+fraction exactly, when the orbits of the symmetry allow it:
+
+```python
+binary = CellOptimization((32, 32, 1), 0.5, objective="bulk_modulus", method="tobs").run()
+print(binary.binary_fraction, binary.properties())  # 0.5; 96 % of Hashin-Shtrikman
+print(binary.history["added"][:5], binary.history["removed"][:5])  # the voxels flipped
+```
+
+On cells of the plane it comes within 2 to 3 % of BESO and of MMA, below the bounds of
+Hashin and Shtrikman; in space it trails MMA (86 % of the bound with a filter of 2 voxels,
+against 97 % on 24³), and it finds no auxetic cell.
 
 A target conductivity tensor makes anisotropic conductors: the conductivities asked along
 the axes (in units of the solid's), reached from any start, here the clusters of a Cox
@@ -195,6 +214,16 @@ their germs move (a slab along x), freely or within a factor of 1.25 to 8 of the
 insulated across, a target along x and maxima across, takes 0.071 to 0.206 of the cell with
 voxels, 0.134 to 0.238 with units that move, and the units in place fall short along x to
 stay insulated.
+
+The units in place may also stay kept or removed at every iteration, their presences 0 or 1
+without projection (`method="tobs"`, TOBS: each step an integer linear program; [theory
+notes](theory.md) §342; motions are continuous, and MMA's alone). At the same volumes, for
+the largest $k_x$, it reaches 0.24 of the bound of Wiener with the particles (MMA in place:
+0.24), 0.30 with the fibres (0.31) and 0.73 with the grains (0.65): `--kinds binary`. The
+conductors insulated across part them more: TOBS meets the maxima across, but its first
+removals cut the paths along x of the particles and fibres (0.41 and 0.64 of the target,
+against 0.96 and 0.79), while its grains reach their target with less material (0.258 of
+the cell, against 0.288).
 
 ![The ground sets and their designs of the largest conductivity along x, at equal volume:
 the means of the phase of the units along z (top of each pair) and along x (bottom), the
