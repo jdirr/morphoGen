@@ -577,7 +577,8 @@ def _gurson_stress(q1, q2, q3, fs, seq, sm, guess):
     safeguarded Newton iteration."""
     if fs <= 0.0:
         return seq, 1.0, 0.0  # von Mises
-    if seq == 0.0 and sm == 0.0:
+    size = math.sqrt(seq * seq + (1.5 * q2 * sm) ** 2)
+    if size == 0.0:  # no stress, or one whose square underflows
         return 0.0, 1.0, 0.0
     # Φ(s) = (seq/s)^2 + 2 q1 fs cosh(1.5 q2 sm/s) - 1 - q3 fs^2, decreasing in s
     c = 1.0 + q3 * fs * fs
@@ -587,7 +588,7 @@ def _gurson_stress(q1, q2, q3, fs, seq, sm, guess):
         s = guess
         grow = 1.0 + 1e-6
     else:
-        s = math.sqrt(seq * seq + (1.5 * q2 * sm) ** 2) / max(1.0 - q1 * fs, 0.05)
+        s = size / max(1.0 - q1 * fs, 0.05)
         grow = 2.0
     lo, hi = 0.0, 0.0
     for _ in range(200):

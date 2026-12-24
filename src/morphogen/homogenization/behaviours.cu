@@ -1410,7 +1410,9 @@ __device__ double gurson_stress(double q1, double q2, double q3, double fs, doub
         *s_m = 0.0;
         return seq;
     }
-    if (seq == 0.0 && sm == 0.0) {
+    double k = 1.5 * q2 * sm;
+    double size = sqrt(seq * seq + k * k);
+    if (size == 0.0) {  // no stress, or one whose square underflows
         *s_q = 1.0;
         *s_m = 0.0;
         return 0.0;
@@ -1426,8 +1428,7 @@ __device__ double gurson_stress(double q1, double q2, double q3, double fs, doub
         s = guess;
         grow = 1.0 + 1e-6;
     } else {
-        double k = 1.5 * q2 * sm;
-        s = sqrt(seq * seq + k * k) / pmax(1.0 - q1 * fs, 0.05);
+        s = size / pmax(1.0 - q1 * fs, 0.05);
         grow = 2.0;
     }
     double lo = 0.0, hi = 0.0;

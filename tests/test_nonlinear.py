@@ -187,6 +187,24 @@ def test_corners_with_little_hardening():
 
 
 @pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_unloaded_to_no_stress(kinematics):
+    """A point loaded within its elastic domain and unloaded to zero, by its stress or by its
+    strain, then held there: it comes back to no strain, but for the round-off of the strain that
+    it takes off, which ends the corrections of a stress without a scale. (They went on down to
+    the smallest numbers, by twenty of them, where Gurson's law divided by zero.)"""
+    metal = plastic(yield_stress=300.0, hardening=1000.0)
+    porous = {"criterion": "gurson", "yield": 300.0, "porosity": 0.01, "hardening": 1000.0}
+    for material in (metal, Material(young=E, poisson=NU, porous_plasticity=porous)):
+        for n in (1, 2, 5, 10):
+            path = {"times": [0, 1, 2, 3], "increments": n}
+            for load in ({"stress": {"11": [0, 100.0, 0, 0]}}, {"stress": {"12": [0, 150.0, 0, 0]}},
+                         {"strain": {"11": [0, 5e-4, 0, 0]}}):  # fmt: skip
+                res = simulate_point(material, path | load, kinematics=kinematics)
+                assert res.iterations.max() <= 3 and np.abs(res.strain[n]).max() > 4e-4
+                assert np.abs(res.strain[2 * n :]).max() < 1e-14
+
+
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
 def test_evaluations_of_a_path_that_ends(kinematics, monkeypatch):
     """A creep held beyond its rupture, a metal drawn beyond its yield: the corrections of a step
     that fail are left after a few halvings, but for the first one, and the whole path takes some

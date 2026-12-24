@@ -180,9 +180,10 @@ _MACRO = fin.gradient_of(np.eye(6)).T
 #: The round-off of the stresses of a material point relative to its stiffness times its
 #: strain: the residual it reaches at zero stress (a thousand times the machine epsilon)
 _ROUND_OFF = 1e3 * float(np.finfo(float).eps)
-#: In finite strains, the round-off of the stresses of a gradient ``I + H`` relative to
-#: the stiffness, which does not vanish with ``H``: what is left of the stress of a point
-#: brought back to no strain after a plastic history (ten times the machine epsilon)
+#: The part of this round-off that does not vanish with the strain, what is left of the stress
+#: of a point brought back to no strain: relative to the stiffness times the largest strain of
+#: the path, in finite strains to the stiffness alone, for the round-off of the gradient
+#: ``I + H`` (ten times the machine epsilon)
 _ROUND_OFF_UNIT = 10.0 * float(np.finfo(float).eps)
 #: The share of the stresses of a material point to within which they must be known (the
 #: machine epsilon of its stiffness times its strain). A point that its stress draws beyond
@@ -1473,7 +1474,7 @@ def simulate_point(
     unknown = np.flatnonzero(~path.strain_controlled)
     controls = path.strain_controlled
     largest = float(np.abs(np.asarray(path.values)[:, unknown]).max(initial=0.0))
-    strain = np.zeros(6)
+    strain, reached = np.zeros(6), 0.0
     rec = {"t": [path.times[0]], "e": [strain.copy()], "s": [np.zeros(6)], "T": [0.0], "p": [0.0]}
     rec.update({"cauchy": [np.zeros(6)], "full": [np.zeros(nc)]})
     porous = bool(beh.kind[0] == POROUS)
@@ -1533,12 +1534,12 @@ def simulate_point(
             scale = float(np.abs(s6).max() + np.abs(values[unknown]).max(initial=0.0))
             # the round-off of the stresses of the strain: reached by a solution at zero
             # stress (a free thermal expansion), where the relative tolerance asks for zeros;
-            # in finite strains that of the gradient I + H, which does not vanish with H (a
-            # crack that has closed again at no strain: no stress, but for the round-off)
+            # and what does not vanish with the strain: that of the largest one of the path (an
+            # unloading to zero), in finite strains that of the gradient I + H (a crack that
+            # has closed again at no strain: no stress, but for the round-off)
             stiff = float(np.abs(k6).max())
             floor = _ROUND_OFF * stiff * float(np.abs(e).max())
-            if finite:
-                floor += _ROUND_OFF_UNIT * stiff
+            floor += _ROUND_OFF_UNIT * stiff * (1.0 if finite else reached)
             known = _KNOWN * (float(np.abs(s6).max()) + largest + _KNOWN * stiff)
             if floor > 1e3 * known:  # drawn without end: its stresses are lost in the round-off
                 break
@@ -1559,7 +1560,7 @@ def simulate_point(
         iterations.append(its)
         steps.accept(t_new)
         history = (seg, dt, e[unknown] - strain[unknown])
-        strain = e
+        strain, reached = e, max(reached, float(np.abs(e).max()))
         old, new = new, old
         if crystal is not None and crystal.by_grain:  # the lattice that its twins turn
             turn_twins(crystal, old, new, table.mat, beh.data[4], finite=finite)

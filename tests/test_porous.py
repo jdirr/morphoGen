@@ -213,7 +213,8 @@ def test_c_port_on_the_host(tmp_path):
     update.restype = ctypes.c_int
     first = np.array([0.012, 0.01, 0.008, 0.0, 0.001, 0.003])
     second = np.array([0.008, 0.006, 0.006, 0.002, -0.001, -0.005])
-    strains = [k / 20 * first for k in range(1, 21)]
+    strains = [1e-170 * first]  # the square of its stress underflows
+    strains += [k / 20 * first for k in range(1, 21)]
     strains += [first + k / 20 * second for k in range(1, 21)]
     matrix = {"yield_stress": 200.0, "hardening": 500.0, "isotropic": ((80.0, 15.0),)}
     cases = [PorousPlasticity("gurson", **matrix),
@@ -460,6 +461,19 @@ def test_matrix_stress_from_a_guess():
         for factor in (1.0, 1.0 + 1e-7, 1.0 - 1e-7, 0.5, 2.0, 1e-3, 1e3):
             warm = _gurson_stress(q1, q2, q3, fs, seq, sm, factor * cold[0])
             np.testing.assert_allclose(warm, cold, rtol=1e-12, atol=1e-14)
+
+
+def test_matrix_stress_of_the_smallest_stresses():
+    """GTN's matrix stress is proportional to the stress, however small, until the square of the
+    stress underflows: this one counts as none."""
+    from morphogen.homogenization.porous import _gurson_stress
+
+    one = _gurson_stress(1.5, 1.0, 2.25, 0.05, 0.6, 0.8, 0.0)
+    for size in (1e-20, 1e-100, 1e-150):
+        got = _gurson_stress(1.5, 1.0, 2.25, 0.05, 0.6 * size, 0.8 * size, 0.0)
+        np.testing.assert_allclose(got, (size * one[0], one[1], one[2]), rtol=1e-12, atol=0)
+    for size in (1e-170, 1e-300, 0.0):
+        assert _gurson_stress(1.5, 1.0, 2.25, 0.05, 0.6 * size, 0.8 * size, 0.0) == (0, 1, 0)
 
 
 def test_minres_on_an_indefinite_system():
