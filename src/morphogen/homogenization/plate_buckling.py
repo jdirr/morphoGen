@@ -142,7 +142,8 @@ class PlateBuckling:
         points next to Γ along which the lowest band rises from zero, away from Γ."""
         low = self.factors[:, 0]
         n = len(low)
-        gamma = {i for i, k in enumerate(self.wavevectors) if np.allclose(k[:2], 0.0)}
+        near = 1e-6 * float(np.abs(self.wavevectors).max(initial=0.0))  # (the same wave vector)
+        gamma = {i for i, k in enumerate(self.wavevectors) if np.abs(k[:2]).max() <= near}
         globals_ = set()
         for g in gamma:
             for step in (1, -1):
@@ -158,7 +159,7 @@ class PlateBuckling:
             if i in globals_ or not np.isfinite(value):
                 continue
             neighbours = [low[j] for j in (i - 1, i + 1) if 0 <= j < n and j not in globals_]
-            seen = any(np.allclose(k, self.wavevectors[i]) for _, k in out)
+            seen = any(np.abs(k - self.wavevectors[i]).max() <= near for _, k in out)
             if not seen and all(value <= other for other in neighbours if np.isfinite(other)):
                 out.append((float(value), self.wavevectors[i].copy()))  # (Γ at both ends: once)
         return sorted(out, key=lambda item: item[0])

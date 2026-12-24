@@ -103,6 +103,9 @@ def test_the_bloch_buckling_of_a_plate_cell():
     assert corners["Γ"][0] > 10 * path.factors[1, 0]
     (minimum,) = path.minima()
     assert minimum[0] == pytest.approx(corners["Γ"][0]) and not np.any(minimum[1])
+    # the wave vectors of the same cell in a unit 1e9 times smaller
+    (same,) = dataclasses.replace(path, wavevectors=1e-9 * path.wavevectors).minima()
+    assert same[0] == minimum[0]
 
 
 def test_the_wrinkling_of_a_sandwich_cell():

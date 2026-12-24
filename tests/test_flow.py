@@ -144,8 +144,11 @@ def test_flows_check_their_images():
         pore_mask(image)
     with pytest.raises(TypeError, match="VoxelImage"):
         pore_mask(image.data, pores=0)
-    with pytest.raises(ValueError, match="cubic voxels"):
-        stokes_flow(mg.VoxelImage(image.data, (1.0, 2.0, 1.0), periodic=True), [1, 0, 0], pores=0)
+    for spacing in ((1.0, 2.0, 1.0), (1e-6, 1.01e-6, 1e-6)):  # (in metres: one edge 10 nm longer)
+        with pytest.raises(ValueError, match="cubic voxels"):
+            stokes_flow(mg.VoxelImage(image.data, spacing, periodic=True), [1, 0, 0], pores=0)
+    written = mg.VoxelImage(image.data, (1 / 3, 0.3333333, 1 / 3), periodic=True)  # (seven digits)
+    assert stokes_flow(written, [1, 0, 0], pores=0).steps > 0
     # an image that is not flagged periodic is the cell of a periodic medium all the same
     cell = mg.VoxelImage(image.data, 1.0, periodic=False)
     assert stokes_flow(cell, [1, 0, 0], pores=0, tol=1e-9).velocity[0] == pytest.approx(

@@ -444,6 +444,15 @@ def _bars(cell=4, bar=2, cells=1):
     return VoxelImage(((a & b) | (b & c) | (a & c)).astype(np.uint8), periodic=True)
 
 
+@pytest.mark.parametrize("edge", [1e-9, 1e-6, 1.0, 1e3])
+def test_the_symmetries_of_a_mesh_in_any_unit_of_length(edge):
+    """The cube about a cell of voxels of ``edge``, whatever its unit: no translation that a cell
+    of some micrometres in metres does not have; the square where one edge is 1 % longer."""
+    for ratio, order in ((1.0, 48), (1.01, 16)):
+        cell = VoxelImage(_bars().data, (edge, edge, ratio * edge), periodic=True)
+        assert mesh_symmetries(voxel_tet_mesh(cell, phases=[1])).order == order
+
+
 def test_post_bifurcation_of_a_continuum(tmp_path):
     # the symmetries of the meshes: the cube about a cell, the translations of a 2 x 2 x 2
     # cell, none (the identity) for a random image

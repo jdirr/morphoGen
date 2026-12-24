@@ -145,8 +145,9 @@ def test_closed_and_narrow_pores():
     assert out["thermal_length"] == pytest.approx(3.0, rel=0.1)
     with pytest.raises(ValueError, match="no pore"):
         acoustic_parameters(mg.VoxelImage(data, 1.0, periodic=True), pores=5)
-    with pytest.raises(ValueError, match="cubic voxels"):
-        acoustic_parameters(mg.VoxelImage(data, (1.0, 2.0, 1.0), periodic=True), pores=0)
+    for spacing in ((1.0, 2.0, 1.0), (1e-6, 1.01e-6, 1e-6)):  # (in metres: one edge 10 nm longer)
+        with pytest.raises(ValueError, match="cubic voxels"):
+            acoustic_parameters(mg.VoxelImage(data, spacing, periodic=True), pores=0)
 
 
 @pytest.mark.parametrize("shape,size,factor,tolerance", [("slit", 2e-4, 12.0, 0.03),

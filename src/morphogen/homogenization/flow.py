@@ -254,7 +254,7 @@ def stokes_flow(
     velocity field."""
     fluid = np.ascontiguousarray(pore_mask(image, materials, pores))
     spacing = np.asarray(image.spacing, dtype=float)
-    if not np.allclose(spacing, spacing[0], rtol=1e-9):
+    if not np.allclose(spacing, spacing[0], atol=0.0):
         raise ValueError(f"flow: cubic voxels (the lattice), got the spacing {tuple(spacing)}")
     if not image.periodic:
         log.info("flow: the image is treated as the cell of a periodic medium")

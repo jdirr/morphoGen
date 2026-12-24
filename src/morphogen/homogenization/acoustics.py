@@ -182,7 +182,7 @@ def _pores(image: VoxelImage, materials, pores) -> tuple[np.ndarray, float]:
     and their size."""
     fluid = np.ascontiguousarray(pore_mask(image, materials, pores))
     spacing = np.asarray(image.spacing, dtype=float)
-    if not np.allclose(spacing, spacing[0], rtol=1e-9):
+    if not np.allclose(spacing, spacing[0], atol=0.0):
         raise ValueError(f"acoustics: cubic voxels, got the spacing {tuple(spacing)}")
     return fluid, float(spacing[0])
 

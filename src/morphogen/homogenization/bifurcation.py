@@ -373,12 +373,13 @@ def initial_stress_matrix(problem, u, eigen=None, plate=None) -> sp.csr_matrix:
     return sp.kron(scalar, sp.identity(3), format="csr")
 
 
-def _box_operations(size) -> list[np.ndarray]:
-    """The signed permutations of the axes that map a box of edges ``size`` onto itself."""
+def _box_operations(size, tol: float) -> list[np.ndarray]:
+    """The signed permutations of the axes that map a box of edges ``size`` onto itself, to
+    ``tol`` of its edges."""
     size = np.asarray(size, dtype=float)
     out = []
     for perm in permutations(range(3)):
-        if not np.allclose(size[list(perm)], size, rtol=1e-9):
+        if not np.allclose(size[list(perm)], size, rtol=tol, atol=0.0):
             continue
         for signs in product((1.0, -1.0), repeat=3):
             r = np.zeros((3, 3))
@@ -391,7 +392,8 @@ def mesh_symmetries(mesh: TetMesh, cells=(1, 1, 1), tol: float = 1e-6) -> Group:
     """The symmetry group of a periodic mesh made of ``cells`` primitive cells: the
     operations of the cube about the centre of its box (those that map the box onto
     itself) combined with translations by multiples of half a primitive cell, kept when
-    they map the elements onto elements of the same phase."""
+    they map the elements onto elements of the same phase, to ``tol`` of the edges of the
+    box."""
     from scipy.spatial import cKDTree
 
     size, lower = np.asarray(mesh.size, float), np.asarray(mesh.lower, float)
@@ -408,16 +410,14 @@ def mesh_symmetries(mesh: TetMesh, cells=(1, 1, 1), tol: float = 1e-6) -> Group:
     probe = rng.choice(len(centroids), size=min(64, len(centroids)), replace=False)
     steps = [np.arange(2 * int(n)) * s / (2 * int(n)) for n, s in zip(cells, size, strict=True)]
     accepted = []
-    for r in _box_operations(size):
+    for r in _box_operations(size, tol):
         for t in product(*steps):
             t = np.asarray(t)
             ok = True
             for idx in (probe, slice(None)):
                 y = (centroids[idx] - centre) @ r.T + centre + t
                 dist, near = tree.query(unit(y))
-                if np.any(dist > tol / float(size.min())) or np.any(
-                    mesh.phase[near] != mesh.phase[idx]
-                ):
+                if np.any(dist > tol) or np.any(mesh.phase[near] != mesh.phase[idx]):
                     ok = False
                     break
             if ok:
