@@ -165,6 +165,25 @@ def test_distribution_moments_match_samples(d, rng):
     assert dist.distribution_from_config(d.to_config()) == d
 
 
+@pytest.mark.parametrize("law", [
+    dist.LogNormal(1.0, 0.3), dist.LogNormal(1.0, 1.0), dist.Gamma(1.0, 1.0),
+    dist.Weibull(0.8, 1.0), dist.TruncatedNormal(1.0, 1.0),
+    dist.TruncatedNormal(1.0, 0.5, high=1.2), dist.RadiusOfVolume(dist.Gamma(1.0, 2.0)),
+], ids=str)  # fmt: skip
+def test_the_largest_values_of_a_law_are_counted(law):
+    """The largest grains, a few in a hundred, bear a part of the volume that the middles of 48
+    equal parts of the probability leave out: 39 % for lognormal radii whose standard deviation is
+    their mean, and more of its square."""
+    for n, precision in ((6, 0.09), (16, 0.02), (48, 2e-3), (512, 5e-4)):
+        x, w = law.quadrature(n)
+        assert np.all(np.diff(x) > 0.0) and x[-1] <= law.upper() and np.all(w > 0.0)
+        assert np.sum(w) == pytest.approx(1.0) and len(x) <= 1.5 * n + 1
+        for k in (1, 2, 3):
+            assert np.sum(w * x**k) == pytest.approx(law.moment(k), rel=precision)
+    x[:], w[:] = 0.0, 0.0  # (the arrays of the caller)
+    assert np.sum(law.quadrature(512)[1]) == pytest.approx(1.0)
+
+
 def test_distribution_config_parsing():
     assert dist.distribution_from_config(2) == dist.Constant(2.0)
     u = dist.distribution_from_config({"type": "uniform", "low": 1, "high": 2})

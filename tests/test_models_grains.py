@@ -7,6 +7,7 @@ import pytest
 
 import morphogen as mg
 from morphogen import analysis
+from morphogen.distributions import LogNormal
 from morphogen.kernels.rsa import random_sequential_addition
 from morphogen.models import (
     BooleanCylinders,
@@ -59,6 +60,12 @@ def test_boolean_spheres_integral_range_limits():
     # small volume fraction: A3 tends to the grain volume
     dilute = BooleanSpheres(radius=1.0, volume_fraction=1e-4)
     assert dilute.integral_range() == pytest.approx(4 / 3 * math.pi, rel=1e-3)
+    # polydisperse: E[V^2] / E[V], nearly all of it by the largest spheres
+    for std in (0.2, 0.4, 0.6):
+        law = LogNormal(1.0, std)
+        dilute = BooleanSpheres(radius=law, volume_fraction=1e-4)
+        expected = 4 / 3 * math.pi * law.moment(6) / law.moment(3)
+        assert dilute.integral_range() == pytest.approx(expected, rel=0.01)
     m = BooleanSpheres(radius=1.0, volume_fraction=0.5)
     # C(0) = p and C(h) = p^2 beyond the grain diameter
     np.testing.assert_allclose(m.covariance([0.0, 2.0, 5.0]), [0.5, 0.25, 0.25], atol=1e-12)

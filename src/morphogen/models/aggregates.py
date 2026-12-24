@@ -34,7 +34,6 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from scipy import integrate
 from scipy.spatial import cKDTree
 
 from morphogen import theory
@@ -296,17 +295,20 @@ class BooleanAggregates(Model):
             return self._inner_fraction() * float(np.sum(w * 4.0 / 3.0 * math.pi * x**3))
         gx, gw = self.grain_radius.quadrature(32)
         gw = gw / np.sum(gw)
-        theta = self.grain_intensity
+        # over the distance to the centre of the aggregate: in the core that every dilated sphere
+        # reaches whole, then across its surface (24 panels of 16 nodes in each)
+        t, wt = np.polynomial.legendre.leggauss(16)
+        s = ((np.arange(24)[:, None] + 0.5 * (t + 1.0)) / 24).ravel()
+        ws = np.tile(0.5 * wt / 24, 24)
+        big, reach = x[:, None], float(gx.max()) + r
+        core = np.maximum(big - reach, 0.0)
         total = 0.0
-        for big, wb in zip(x, w, strict=True):
-            reach = big + float(gx.max()) + r
-
-            def f(d, big=big):
-                lens = np.sum(gw * _lens(big, gx + r, d))
-                return 4.0 * math.pi * d * d * (1.0 - math.exp(-theta * lens))
-
-            total += wb * integrate.quad(f, 0.0, reach, limit=200)[0]
-        return float(total)
+        for start, span in ((0.0, core), (core, big + reach - core)):
+            d = start + span * s
+            lens = sum(wg * _lens(big, g + r, d) for g, wg in zip(gx, gw, strict=True))
+            shells = -4.0 * math.pi * d * d * np.expm1(-self.grain_intensity * lens)
+            total += float(np.sum(w[:, None] * span * ws * shells))
+        return total
 
     @property
     def theta(self) -> float:
@@ -321,9 +323,9 @@ class BooleanAggregates(Model):
         ``B'_x ∩ B_r(0) ∩ B_r(h)`` sliced across the axis, two discs in each plane."""
         h = abs(float(h))
         theta = self.grain_intensity
-        x, w = self.radius.quadrature(24)
+        x, w = self.radius.quadrature(16)
         w = np.asarray(w, dtype=float) / np.sum(w)
-        gx, gw = self.grain_radius.quadrature(12)
+        gx, gw = self.grain_radius.quadrature(8)
         gx, gw = np.asarray(gx, dtype=float), np.asarray(gw, dtype=float) / np.sum(gw)
         nodes, weights = np.polynomial.legendre.leggauss(48)
         total = 0.0
@@ -351,8 +353,9 @@ class BooleanAggregates(Model):
         {0, h}))`` (exercise 15.12.1, :meth:`pair_measure`)."""
         if self.construction == "germs":
             hs = np.abs(np.atleast_1d(np.asarray(h, dtype=float)))
-            theta = self.theta
-            q = math.exp(-theta * self.dilated_measure())
+            q = math.exp(-self.theta * self.dilated_measure())
+            # (the measures of the pairs are sums over fewer sizes: ``C(0)`` is the fraction)
+            theta = self.theta * self.dilated_measure() / self.pair_measure(0.0)
             out = np.array([1.0 - 2.0 * q + math.exp(-theta * self.pair_measure(v)) for v in hs])
             return out.reshape(np.shape(h)) if np.ndim(h) else out[0]
         h = np.abs(np.asarray(h, dtype=float))

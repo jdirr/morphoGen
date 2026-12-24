@@ -24,6 +24,7 @@ from __future__ import annotations
 import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 import scipy
@@ -53,7 +54,8 @@ class Distribution(ABC):
 
     @abstractmethod
     def quadrature(self, n: int = 128) -> tuple[np.ndarray, np.ndarray]:
-        """Nodes and weights approximating ``E[f(X)]`` by ``sum(w * f(x))``."""
+        """Nodes and weights approximating ``E[f(X)]`` by ``sum(w * f(x))``: about ``n``, some
+        more where the law has a long tail."""
 
     @abstractmethod
     def to_config(self):
@@ -177,6 +179,27 @@ class Uniform(Distribution):
         return {"type": "uniform", "low": self.low, "high": self.high}
 
 
+@lru_cache(maxsize=512)
+def _quantile_rule(law: Distribution, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """The rule of a law without an upper bound: the middles of ``n`` equal parts of its
+    probability, but for the last sixteenth of them. A few grains in a hundred, the largest, bear
+    much of the volume, and nearly all of its square in the integral ranges: above this quantile,
+    ``n / 2`` nodes up to the largest value drawn, each with the probability of its part of the
+    law (in geometric progression) and the mean cube of the values there."""
+    x = law._frozen.ppf((np.arange(n) + 0.5) / n)
+    k, m = n - max(n // 16, 1), max(n // 2, 1)
+    edges = np.geomspace(x[k], law.upper(), 8 * m + 1)
+    above = law._frozen.sf(edges)
+    slices = np.maximum(-np.diff(above), 0.0)
+    slices[-1] += above[-1]  # (the values cut at the largest one)
+    tail = slices.reshape(m, 8).sum(axis=1)
+    cubes = (slices * (edges[1:] * edges[:-1]) ** 1.5).reshape(m, 8).sum(axis=1)
+    cubes, tail = cubes[tail > 0.0], tail[tail > 0.0]
+    half = [0.75 * x[k] + 0.25 * x[k - 1]]  # the lower half of the part around x[k]
+    weights = np.concatenate([np.full(k, 1.0 / n), [0.5 / n], tail])
+    return np.concatenate([x[:k], half, np.cbrt(cubes / tail)]), weights / weights.sum()
+
+
 @dataclass(frozen=True)
 class LogNormal(Distribution):
     """Log-normal distribution given by the mean and standard deviation of X itself."""
@@ -214,8 +237,8 @@ class LogNormal(Distribution):
         return float(self._frozen.ppf(TAIL_QUANTILE))
 
     def quadrature(self, n=128):
-        u = (np.arange(n) + 0.5) / n
-        return self._frozen.ppf(u), np.full(n, 1.0 / n)
+        x, w = _quantile_rule(self, int(n))
+        return x.copy(), w.copy()
 
     def cdf(self, x):
         return np.asarray(self._frozen.cdf(np.asarray(x, dtype=float)), dtype=float)
@@ -268,8 +291,8 @@ class Gamma(Distribution):
         return float(self._frozen.ppf(TAIL_QUANTILE))
 
     def quadrature(self, n=128):
-        u = (np.arange(n) + 0.5) / n
-        return self._frozen.ppf(u), np.full(n, 1.0 / n)
+        x, w = _quantile_rule(self, int(n))
+        return x.copy(), w.copy()
 
     def cdf(self, x):
         return np.asarray(self._frozen.cdf(np.asarray(x, dtype=float)), dtype=float)
@@ -314,8 +337,8 @@ class Weibull(Distribution):
         return float(self.scale_value * (-math.log1p(-TAIL_QUANTILE)) ** (1.0 / self.shape_value))
 
     def quadrature(self, n=128):
-        u = (np.arange(n) + 0.5) / n
-        return self._frozen.ppf(u), np.full(n, 1.0 / n)
+        x, w = _quantile_rule(self, int(n))
+        return x.copy(), w.copy()
 
     def cdf(self, x):
         x = np.maximum(np.asarray(x, dtype=float), 0.0)
@@ -422,8 +445,8 @@ class TruncatedNormal(Distribution):
         return float(self._frozen.ppf(TAIL_QUANTILE))
 
     def quadrature(self, n=128):
-        u = (np.arange(n) + 0.5) / n
-        return self._frozen.ppf(u), np.full(n, 1.0 / n)
+        x, w = _quantile_rule(self, int(n))
+        return x.copy(), w.copy()
 
     def cdf(self, x):
         return np.asarray(self._frozen.cdf(np.asarray(x, dtype=float)), dtype=float)
