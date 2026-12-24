@@ -1254,14 +1254,14 @@ class _Steps:
             self.level -= 1
             self.successes = 0
 
-    def reject(self) -> None:
+    def reject(self, why: str = "") -> None:
         self.level += 1
         self.successes = 0
         self.cuts += 1
         if self.level > self.max_cuts:
             raise RuntimeError(
                 f"nonlinear solution: no convergence at time {self.t:.6g} after dividing the "
-                f"step {self.max_cuts} times"
+                f"step {self.max_cuts} times{why}"
             )
 
     def segment(self, t: float) -> int:
@@ -1457,7 +1457,8 @@ def simulate_point(
     viscous point, down to its equilibrium (a brittle point that opens at once). A stress
     that no strain gives (beyond the yield of a perfectly plastic material, or the
     saturation of its hardening) ends the path with a :class:`RuntimeError`, which says
-    when."""
+    when; so does, in finite strains, a component solved for that reaches 1000, or a
+    stretch solved for that falls to 1/1000."""
     if tangent not in TANGENTS:
         raise ValueError(f"tangent: one of {TANGENTS}, got {tangent!r}")
     path = LoadingPath.from_spec(path)
@@ -1515,13 +1516,19 @@ def simulate_point(
     steps = _Steps(path, max_cuts)
     history = None  # (segment, dt, increment of the unknowns) of the last converged step
     flows = 0  # attempts of a step by the flow of a viscous point, after its divisions
+    bounds = f" (the stretches solved for go beyond {_LARGEST_STRETCH:g} or 1/{_LARGEST_STRETCH:g})"
+    beyond = ""  # these bounds, where the present attempt meets them
 
     def evaluate(e, dt, temp, values, guess, ratio):
         """Macroscopic stress, tangent and residual of a trial strain (None on failure)."""
+        nonlocal beyond
         if finite:
             stretch, free = 1.0 + e[:3], ~controls
-            if (stretch.min() <= 0.0 or np.any(stretch[free[:3]] <= 1.0 / _LARGEST_STRETCH)
+            if (np.any(stretch[free[:3]] <= 1.0 / _LARGEST_STRETCH)
                     or np.any(np.abs(e[free]) >= _LARGEST_STRETCH)):  # fmt: skip
+                beyond = bounds
+                return None
+            if stretch.min() <= 0.0:
                 return None
         grads = fin.gradient_of(e)[None] if finite else e[None]
         failed = _update(finite, beh.kind, table.mat, beh.pmat, beh.data, grads, temp, dt, old,
@@ -1536,7 +1543,7 @@ def simulate_point(
     t0 = time.perf_counter()
     while not steps.done:
         t_new = steps.next()
-        dt = t_new - steps.t
+        dt, beyond = t_new - steps.t, ""
         values, temp = path.at(t_new)
         seg = steps.segment(t_new)
         e = strain.copy()
@@ -1563,7 +1570,8 @@ def simulate_point(
             floor = _ROUND_OFF * stiff * float(np.abs(e).max())
             floor += _ROUND_OFF_UNIT * stiff * (1.0 if finite else reached)
             known = _KNOWN * (float(np.abs(s6).max()) + largest + _KNOWN * stiff)
-            if floor > 1e3 * known:  # drawn without end: its stresses are lost in the round-off
+            drawn = _ROUND_OFF * stiff * float(np.abs(e[unknown]).max(initial=0.0))
+            if drawn > 1e3 * known:  # without end: its stresses are lost in the round-off
                 break
             if np.all(np.abs(r) <= max(tol * scale, min(floor, known)) + 1e-300):
                 ok = True
@@ -1599,7 +1607,7 @@ def simulate_point(
                 flows += 1
             else:
                 steps.level = max_cuts  # (nothing is left to try)
-                steps.reject()
+                steps.reject(beyond)
             continue
         iterations.append(its)
         steps.accept(t_new)

@@ -348,7 +348,8 @@ def test_stretches_and_shears_that_are_prescribed():
     """The bound of the stretches of a point, a thousandth to a thousand, is for those that its
     stresses give: a point pressed to a two-thousandth of its length, or sheared five thousand
     times, by its strains has the stresses of its law (Hencky's, and the shear modulus times the
-    shear), and one pressed as far by its stress has no solution there."""
+    shear), and one pressed as far by its stress has no solution there. Free along its axes, a
+    point sheared twenty thousand times has the stretches of the least energy."""
     hencky, bulk, shear = Material(young=100.0, poisson=0.3), 100 / 1.2, 100 / 2.6
     for stretch in (0.0011, 0.0009, 0.0005):
         for n in (1, 10):
@@ -362,8 +363,11 @@ def test_stretches_and_shears_that_are_prescribed():
     path = {"times": [0, 1], "strain": {**held, "12": 5000.0}, "increments": 2}
     res = simulate_point(rubber, path, kinematics="finite")
     assert res.stress[-1, 5] == pytest.approx(2.0 * 5000.0)
+    path = {"times": [0, 1], "strain": {"12": 20000.0}, "increments": 20}
+    res = simulate_point(hencky, path, kinematics="finite")
+    np.testing.assert_allclose(1.0 + res.strain[-1, :3], [32.0152, 32.0152, 0.05125], rtol=2e-5)
     stress = {"11": 100 * np.log(5e-4) / 5e-4}
-    with pytest.raises(RuntimeError, match=r"no convergence at time 0\.4"):
+    with pytest.raises(RuntimeError, match=r"no convergence at time 0\.4.* 1000 or 1/1000"):
         path = {"times": [0, 1], "stress": stress, "increments": 10}
         simulate_point(hencky, path, kinematics="finite")
 
