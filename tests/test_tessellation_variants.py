@@ -347,11 +347,17 @@ def test_a_concrete_that_its_box_or_its_sieves_refuse(monkeypatch, radius, side,
 
 def test_a_concrete_whose_polyhedra_are_rare(monkeypatch):
     """Zero or one polyhedron kept does not measure a pace: a class that keeps one draw in 12,000
-    has the two that it needs. Five do: where hundreds are needed, one draw in 1,000 is too few."""
+    has the two that it needs. Five measure it to a half: a class whose polyhedra come three times
+    slower at first has its hundred, by 110,000 draws. Where hundreds are needed, one draw in 1,000
+    is too few."""
     drawn = _cubes(monkeypatch, lambda k: 0.5 if k % 12_000 == 0 else 0.3)
     micro = COARSE.generate(mg.Domain.cube(2.5, periodic=False), seed=1)
     assert len(drawn) == 24_000 and micro.metadata["summary"]["class_1"] == 2
+    drawn = _cubes(monkeypatch,
+                   lambda k: 0.5 if k % (3000 if k <= 15_000 else 1000) == 0 else 0.3)  # fmt: skip
+    micro = COARSE.generate(mg.Domain.cube(10.0, periodic=False), seed=1)
+    assert len(drawn) == 110_000 and micro.metadata["summary"]["class_1"] == 100
     drawn = _cubes(monkeypatch, lambda k: 0.5 if k % 1000 == 0 else 0.3)
     with pytest.raises(ValueError, match="class 1 yields too few polyhedra"):
         COARSE.generate(mg.Domain.cube(16.0, periodic=False), seed=1)
-    assert len(drawn) == 5000
+    assert len(drawn) == 10_000

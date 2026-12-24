@@ -141,9 +141,11 @@ class Concrete(Model):
                              "it or lower the sieve")  # fmt: skip
         while total < volume:
             # whether 200,000 draws would do: at the pace of five polyhedra at least, or at that
-            # of 40,000 draws where fewer are kept
+            # of 40,000 draws where fewer are kept. The pace of n polyhedra is known to within
+            # about 1/sqrt(n): three times that is granted to those that may only come late
             measured = len(polys) >= 5 or tries >= 40_000
-            if tries % 5000 == 0 and measured and total * 200_000 < tries * volume:
+            late = 3.0 / math.sqrt(max(len(polys), 1)) if tries < 200_000 else 0.0
+            if tries % 5000 == 0 and measured and total * (1 + late) * 200_000 < tries * volume:
                 if larger > len(polys):
                     raise ValueError(
                         f"concrete: {larger} of the {larger + len(polys)} polyhedra of class {i} "
