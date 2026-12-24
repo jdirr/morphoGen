@@ -183,6 +183,7 @@ src/morphogen/
     tetra.py          TetMesh: 4-node or 10-node tetrahedra of a box
     conforming.py     conforming_mesh: tetrahedra that follow the interfaces of the phases
     exact.py          meshes of the exact geometry, without a background grid
+    stuffing.py       meshes of two phases without MMG: isosurface stuffing
     octree.py         adaptive octrees of a box and their tetrahedra
     polyhedra.py      exact cells of Voronoi and Laguerre tessellations
     polycrystal.py    meshes of polycrystals, grain by grain

@@ -5984,6 +5984,7 @@ morphogen.mesh: periodic_links
 morphogen.mesh: plane_mesh
 morphogen.mesh: polyhedral_mesh
 morphogen.mesh: random_germs
+morphogen.mesh: stuffed_mesh
 morphogen.mesh: surface_mesh
 morphogen.mesh: voxel_mesh
 morphogen.mesh: whole_cell_mesh

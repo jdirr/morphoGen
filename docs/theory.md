@@ -35745,6 +35745,84 @@ gravity, no friction) and not a jamming protocol: its fractions are those it rea
 the densest ones. The overlap test costs a few octree levels per pair; RSA tries each
 candidate against its neighbours in turn.
 
+## 348. Meshes of two phases without MMG: isosurface stuffing (`mesh.stuffing`)
+
+**Why.** Every conforming mesh went through MMG (§11, §94), an executable that some
+platforms lack (no wheels for aarch64) and that takes a minute for a cell of a gyroid
+sheet. Isosurface stuffing (Labelle and Shewchuk 2007), which Aebersold, Bräunlich and Fuge
+(2026) use to mesh their solids, needs nothing but the function of the phase at points.
+
+**The lattice.** The body-centred cubic lattice of cubes of side $h$ (adjusted to divide
+the box, at least two cubes along each axis): the corners and the centres of the cubes,
+and the tetrahedra of two adjacent centres and an edge of the face between them, whose
+dihedral angles are all 60 or 90 degrees. On the faces of the box, where the neighbouring
+centre is missing, the halves of these tetrahedra end at the centre of the face: the box is
+filled exactly, and each face of the box is made of the four triangles of each face of a
+cube, alike on opposite faces. The edges between two centres or two corners are long
+($h$), the others short ($\sqrt3 h/2$; on the faces of the box, $h/2$ and $h/\sqrt2$).
+
+**Warping and stencils.** Along each edge whose ends lie on opposite sides of the surface
+($\varphi$ of phase 1), the root by the Illinois method. A cut point nearer an end than
+$\alpha$ of the length of its edge violates that end ($\alpha_{\rm long}$ = 0.24999,
+$\alpha_{\rm short}$ = 0.41189, the values of the paper); each violated vertex moves to the
+nearest cut point that violates it, onto the surface, and the other cut points of its edges
+go. The vertices of the faces of the box move within their faces only, those of its edges
+along them, and its corners stay. Each tetrahedron is then kept whole on its side, or cut
+into the part of each side: a tetrahedron, a pyramid or a prism, made of the vertices of
+that side, those on the surface and the cut points. The paper chooses the diagonals of the
+quadrilaterals by a parity of the lattice, which bounds the dihedral angles between 10.7
+and 164.8 degrees; here each quadrilateral is split from its least vertex, and each prism
+from its least vertex (Dompierre et al. 1999), the vertices ranked by keys their periodic
+images share: the two tetrahedra about a face, and the two phases about the surface, split
+it alike, and the opposite faces of the box match. No angle is guaranteed; they are
+measured.
+
+**A sphere** (radius 0.6, periodic cube of side 2; the tests):
+
+| Size | Elements | Phase 1 volume | Dihedral angles | Time |
+|---|---|---|---|---|
+| 0.2 | 13,584 | -2.90 % | 21.9–122.9° | 0.2 s |
+| 0.1 | 102,336 | -0.743 % | 21.4–137.8° | 1.2 s |
+| 0.05 | 793,296 | -0.179 % | 21.3–139.3° | 9.4 s |
+| 0.1, 10-node curved (§76) | 102,336 | -0.0007 % | | 2.2 s |
+
+The volume converges at second order (a ratio of 4 per halving), inscribed; the box is
+filled to $10^{-12}$; every face is shared by two elements or lies on the box; the faces of
+the box match. A sphere through the faces of the periodic box (its images on the other
+side) keeps the box and the matching.
+
+**A gyroid sheet** (level 0.45, cell of side 1, periodic; the solid alone), against MMG:
+
+| Mesher, size | Elements | Dihedral angles (1 % below) | Conductivity, 4-node | 10-node | Mesh |
+|---|---|---|---|---|---|
+| MMG, 0.1 | 72,641 | 4.3–166.2° (17.7°) | 0.20339 | 0.20111 | 74 s |
+| MMG, 0.05 | 131,103 | 4.4–167.2° (21.7°) | 0.20222 | 0.20111 | 108 s |
+| stuffing, 0.05 | 34,896 | 15.3–155.8° (19.5°) | 0.20325 | 0.20111 | 1.7 s |
+| stuffing, 0.035 | 95,664 | 11.3–157.3° (24.7°) | 0.20220 | 0.20111 | 2.8 s |
+
+The meshes agree on the conductivity to five digits with curved elements (and on the
+volume, 0.29090), stuffing 30 to 60 times faster, its worst angles three times wider than
+MMG's (the remeshing of MMG optimizes its mean quality, not its worst element).
+
+**The tori of §347** (ten rings of minor radius 0.25 packed at 0.19 in a periodic cube of
+side 4): at 0.12, 469,519 elements in 8 s, the rings -1.95 % (4-node) and +0.035 %
+(10-node, 24 s); at 0.06, 3,766,034 elements in 49 s, -0.50 % (and -0.019 % with 10 nodes,
+198 s); the exact mesh of §94
+took 525 s for 1,748,843 elements and -0.63 %. On these rings two cubes thick, 61 elements
+of 469,519 fall outside the paper's bounds (5.1° and 169.7° at worst; 0.01 % below 9.4°,
+1 % below 25.2°): 46 of them touch the box, where the vertices of the faces may not move
+off them to the surface, and 15 owe it to the diagonals.
+
+**Sharp edges** are rounded over a cube: the Steinmetz solid of §344 (two cylinders of
+radius 1 crossed, box of side 3) at 0.1 comes 0.14 % short with 4-node elements (341,328
+elements of both phases, 3 s), 0.0073 % with curved ones (11 s) and 0.0031 % at 0.05 (88
+s): no better than first order along its edges, where the meshes of §344 that follow them
+reach $1.8\cdot10^{-6}$ with 11,979 elements.
+
+*Limits.* Two phases, a uniform lattice (the paper's graded octree of the lattice is not
+built), sharp edges rounded over a cube, and the angles not bounded as the paper's parity
+of diagonals bounds them.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -38474,6 +38552,11 @@ See [specification.md](specification.md#14-references). In addition:
   sequences. *Comput. Struct.* 9, 489–494.
 * Glynn, P. W. (1990). Likelihood ratio gradient estimation for stochastic systems.
   *Commun. ACM* 33, 75–84.
+* Labelle, F., Shewchuk, J. R. (2007). Isosurface stuffing: fast tetrahedral meshes with good
+  dihedral angles. *ACM Trans. Graph.* 26, 57.
+* Dompierre, J., Labbé, P., Vallet, M.-G., Camarero, R. (1999). How to subdivide pyramids,
+  prisms and hexahedra into tetrahedra. *Proc. 8th International Meshing Roundtable*,
+  195–204.
 * Zhang, Y., Der Kiureghian, A. (1995). Two improved algorithms for reliability analysis.
   In *Reliability and Optimization of Structural Systems* (Rackwitz, Augusti, Borri, eds.),
   Chapman & Hall, 297–304.

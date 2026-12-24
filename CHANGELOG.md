@@ -29,6 +29,12 @@ What changed from one version of morphoGen to the next, newest first.
   exact for the discrete tensor, without an adjoint solve) and of the volumes
   (`volume_sensitivity`). A laminate: its exact derivatives to 10⁻⁸; a gyroid sheet with
   curved elements: within 0.3 % of the differences of meshes made afresh.
+* Meshes of two phases without MMG (`morphogen.mesh.stuffed_mesh`;
+  [theory notes](docs/theory.md) §348): isosurface stuffing (Labelle and Shewchuk 2007) of
+  a body-centred cubic lattice that fills the box, its vertices near the surface warped
+  onto it, its tetrahedra cut by stencils, conforming across the surface and the periodic
+  faces, with 4-node or curved 10-node elements, in seconds where MMG takes a minute, and
+  `dihedral_angles` to measure them.
 * Packings of non-convex particles given by implicit functions
   (`morphogen.models.implicit_particles`; [theory notes](docs/theory.md) §347): shapes from
   functions of their frames (spheres, tori, dumbbells, the distance to a closed triangle
