@@ -40,7 +40,7 @@ iteration (:mod:`morphogen.optimization.tobs`): ``flip_limit``, the largest frac
 variables that flip an iteration; ``relaxation``, the fraction of its value by which a
 constraint moves toward its bound an iteration; ``window`` and ``tolerance``, the stopping
 rule (the objective settles over twice ``window`` iterations); ``filter_radius`` filters
-the estimates, of units too.
+the estimates (for units too, their radius by default).
 
 A random ``model`` of units (a mapping with a ``type``: Boolean or Cox spheres, fibres, a
 tessellation...) gives a design of its intensity (``design: intensity``, see

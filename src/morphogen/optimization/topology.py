@@ -316,9 +316,9 @@ class CellOptimization:
     its bound an iteration at most (the volume, from the start down to the volume fraction);
     ``filter_radius``, that of the filter of the flip estimates, which the void voxels take
     from the solid around them; and the stopping rule, the sum of the objectives of the last
-    ``window`` iterations within ``tolerance`` (0.001 by default for TOBS, as Picelli et al.
-    2021; 0.01 for the other methods, whose rules differ) of that of the ``window`` before,
-    the constraints met."""
+    ``window`` iterations within ``tolerance`` (0.001 by default for TOBS, as in the code of
+    Sivapuram and Picelli; 0.01 for the other methods, whose rules differ) of that of the
+    ``window`` before, the constraints met."""
 
     def __init__(
         self,
