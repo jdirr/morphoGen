@@ -18,6 +18,7 @@ import pytest
 
 import morphogen as mg
 from morphogen.design.frames import Framework
+from morphogen.homogenization.bifurcation import post_bifurcation
 from morphogen.homogenization.frames import FLEXIBLE_LIMIT, Frame, SpaceFrame
 from morphogen.homogenization.networks import (
     fibre_scales,
@@ -559,15 +560,15 @@ def test_a_frame_that_does_not_cross_its_cell():
 def test_a_frame_that_turns_about_the_axis_that_it_crosses():
     """A zigzag of struts along x turns about x at no energy: its modulus by hand (a force along x
     pulls and bends its struts), its motions, its forces and its buckling are those of the plane,
-    whatever the plane that it lies in. A frame that crosses nothing has no stiffness at all; a
-    column of pin-jointed struts, and what random removals leave of a lattice, those of the dense
-    problem."""
+    whatever the plane that it lies in and the unit of length. A frame that crosses nothing has no
+    stiffness at all; a column of pin-jointed struts, and what random removals leave of a lattice,
+    those of the dense problem."""
     height, r = 0.2, 0.05
     x, y = 0.5, height
     length, area, inertia = math.hypot(x, y), np.pi * r**2, np.pi * r**4 / 4
     along, across = x / length, y / length
     pulled = along**2 * length / area + across**2 * length**3 / (12.0 * inertia)
-    young, loads, shares = 0.5 / pulled, [], []
+    young, shares = 0.5 / pulled, []
     zigzag = [[0, 1], [1, 0]], [[0, 0, 0], [1, 0, 0]], [1.0, 1.0, 1.0]
     plane = Frame.from_framework(Framework([[0.2, 0.3, 0.5], [0.7, 0.5, 0.5]], *zigzag), r)
     motions = frame_stiffness(plane).nonaffinity()
@@ -580,14 +581,27 @@ def test_a_frame_that_turns_about_the_axis_that_it_crosses():
         assert s.nonaffinity() == pytest.approx(motions, rel=1e-9)
         assert np.abs(s.fluctuations).max() < 2.0
         shares.append(s.split()["stretching"])
-        loads.append(frame.buckling(np.diag([-1.0, 0.0, 0.0]), 1)[0][0])
     np.testing.assert_allclose(shares, along**2 * length / area / pulled, rtol=1e-9)
-    np.testing.assert_allclose(loads, loads[0], rtol=1e-6)
+    push = np.diag([-1.0, 0.0, 0.0])
+    forces, first = plane.axial_forces(push[:2, :2])[0], plane.buckling(push[:2, :2], 1)[0]
+    for unit in (1e-6, 1e-3, 1.0, 1e3):
+        nodes = unit * np.array([[0.2, 0.4, 0.5], [0.7, 0.52, 0.66]])
+        frame = SpaceFrame.from_framework(Framework(nodes, *zigzag[:2], [unit] * 3), unit * r)
+        np.testing.assert_allclose(frame.axial_forces(push)[0], unit**2 * forces, rtol=1e-9)
+        np.testing.assert_allclose(frame.buckling(push, 1)[0], first, rtol=1e-9)
+        wave = [[0.0, np.pi / unit, np.pi / unit]]  # the zigzag does not meet its neighbours
+        np.testing.assert_allclose(frame.bloch_buckling(push, wave)[0], first, rtol=1e-9)
+        found = post_bifurcation(frame, push, patterns="critical").first
+        assert found[0] == pytest.approx(first[0], rel=1e-9) and found[2] == 1
     grain = Framework([[0.2, 0.4, 0.5], [0.7, 0.4, 0.5], [0.5, 0.8, 0.6]], [[0, 1], [1, 2]],
                       [[0, 0, 0], [0, 0, 0]], [1.0, 1.0, 1.0])  # fmt: skip
     s = frame_stiffness(SpaceFrame.from_framework(grain, r))
     assert not s.stiffness.any() and s.summary()["frame_young"] == 0.0
     assert np.abs(s.fluctuations).max() < 2.0
+    ends = [[0.2, 0.2, 0.5], [0.8, 0.3, 0.5], [0.4, 0.7, 0.5]], [[0, 1], [1, 2], [2, 0]]
+    pins = Frame.from_framework(Framework(*ends, np.zeros((3, 3)), [1.0, 1.0, 1.0]), r)
+    with pytest.raises(np.linalg.LinAlgError):  # nothing holds the sections at its joints
+        dataclasses.replace(pins, bending=0.0 * pins.bending).axial_forces(push[:2, :2])
     # a column of tetrahedra, whose joints are pins: a triangle and its links to the next one
     ring = [[0.5, 0.5 + 0.2 * np.cos(a), 0.5 + 0.2 * np.sin(a)] for a in (0.0, 2.0, 4.0)]
     bars = [[0, 1], [1, 2], [2, 0], [0, 0], [1, 1], [2, 2], [0, 1], [1, 2], [2, 0]]

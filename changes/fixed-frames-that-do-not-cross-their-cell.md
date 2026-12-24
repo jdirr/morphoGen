@@ -8,5 +8,7 @@ not borne is an error that names the axis; a lattice without any strut left, one
 
 A lattice left with chains of struts along one axis turns about it at no energy. Its moduli were 1e10 or
 more, or it stopped by an error on mechanisms that it does not have; they are now those of its chains.
-Its motions (`frame_nonaffinity`) are the least among these rotations, and so its buckling loads and the
-axial forces of its beams no longer depend on them.
+Its motions (`frame_nonaffinity`) are the least among these rotations, and the axial forces of its beams
+no longer depend on them. Its buckling loads (`buckling`, `bloch_buckling` for a wave across the chain,
+`post_bifurcation`) were often those of the rotation itself, round-off; they are those of the chain held
+in its mean displacement, for a plane zigzag those of the plane frame.

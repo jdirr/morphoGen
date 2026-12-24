@@ -320,16 +320,40 @@ def _free_rotations(places: np.ndarray, across: np.ndarray) -> np.ndarray:
     return dofs.reshape(len(axes), n * dofs.shape[2]).T
 
 
-def _fluctuations(frame, per_node: int, translations: int) -> np.ndarray:
-    """An orthonormal basis of the dofs of a frame orthogonal to its rigid motions that cost no
-    energy: the translations and the rotations of :func:`_free_rotations`."""
-    basis = _complement(len(frame.nodes), per_node, translations)
+def _held(frame) -> tuple[np.ndarray, np.ndarray]:
+    """The motions (dofs x k, orthonormal) along which a frame is held, so that none of its rigid
+    motions that cost no energy is left: its translations with the displacements of its free
+    rotations (:func:`_free_rotations`), then the mean rotations of its sections about the axes
+    around which its nodes do not move (they are on one line). The two are apart, as lengths and
+    angles are: the loads of a frame that turns freely depend on what holds it, for its geometric
+    stiffness is that of the axial forces alone, and are so the same in any unit."""
+    moves = frame.translations()
     places, across = _unfolded(frame)
-    turns = np.zeros((0, 0)) if places is None else _free_rotations(places, across)
-    if not turns.size:
-        return basis
-    q, _ = np.linalg.qr(basis.T @ turns, mode="complete")
-    return basis @ q[:, turns.shape[1] :]
+    if places is None:
+        return moves, np.zeros((len(moves), 0))
+    turns = _free_rotations(places, across)
+    displaced = moves.any(axis=1)
+    arms = np.where(displaced[:, None], turns - moves @ (moves.T @ turns), 0.0)
+    u, size, axes = np.linalg.svd(arms, full_matrices=False)
+    some = size > 1e-3 * np.linalg.norm(frame.vectors())
+    spins = np.where(displaced[:, None], 0.0, turns @ axes[~some].T) / np.sqrt(len(places))
+    return np.hstack([moves, u[:, some]]), spins
+
+
+def _fluctuations(frame) -> np.ndarray:
+    """An orthonormal basis of the dofs of a frame orthogonal to the motions that hold it
+    (:func:`_held`), displacements and rotations apart."""
+    moves, spins = _held(frame)
+    dim, n = frame.nodes.shape[1], len(moves)
+    if moves.shape[1] + spins.shape[1] == dim:
+        return _complement(len(frame.nodes), n // len(frame.nodes), dim)
+    displaced = moves.any(axis=1)
+    blocks = []
+    for rows, held in ((displaced, moves), (~displaced, spins)):
+        q, _ = np.linalg.qr(held[rows], mode="complete")
+        blocks.append(np.zeros((n, len(q) - held.shape[1])))
+        blocks[-1][rows] = q[:, held.shape[1] :]
+    return np.hstack(blocks)
 
 
 def _assembled(matrices, dofs: np.ndarray, n: int) -> np.ndarray:
@@ -551,8 +575,8 @@ class Frame:
 
     def complement(self) -> np.ndarray:
         """An orthonormal basis of the fluctuations orthogonal to the translations, and to the
-        rotations that cost no energy (of a frame that does not cross its cell twice)."""
-        return _fluctuations(self, 3, 2)
+        rotation that costs no energy (of a frame that does not cross its cell)."""
+        return _fluctuations(self)
 
     def axial_forces(self, strain) -> tuple[np.ndarray, np.ndarray]:
         """The axial forces of the beams under the macroscopic ``strain`` (2 x 2) and the
@@ -609,22 +633,7 @@ class Frame:
         critical wavelength, hence the cell of the patterns (Geymonat, Müller &
         Triantafyllidis 1993); the cell at ``k`` of ``(m1 b1 + m2 b2) / n`` is that of
         ``n x n`` cells."""
-        forces, _ = self.axial_forces(strain)
-        n = self.n_dofs
-        out = []
-        for k in np.atleast_2d(np.asarray(wavevectors, dtype=float)):
-            ke, kg = _bloch_matrices(self, forces, k)
-            frac = self.lattice.T @ k / (2.0 * np.pi)  # Γ or its images: translations
-            basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
-            ke, kg = basis.T @ ke @ basis, basis.T @ kg @ basis
-
-            def real(h):
-                h = 0.5 * (h + h.conj().T)
-                return np.block([[h.real, -h.imag], [h.imag, h.real]])
-
-            lam, _ = _buckling(real(ke), real(kg), np.eye(2 * basis.shape[1]), 2 * int(modes))
-            out.append(np.pad(lam[0::2], (0, int(modes) - len(lam[0::2])), constant_values=np.nan))
-        return np.array(out)
+        return _bloch_loads(self, strain, wavevectors, int(modes))
 
     def plot(self, ax=None, displacement=None, *, scale: float = 0.0, tiles=(1, 1), **style):
         """Draw the beams, displaced by ``displacement`` (its largest drawn as ``scale``
@@ -670,6 +679,31 @@ def _bloch_matrices(frame, forces, k) -> list[np.ndarray]:
         _assembled(np.conj(ends)[:, :, None] * matrices * ends[:, None, :], dofs, frame.n_dofs)
         for matrices in frame._matrices(forces)
     ]
+
+
+def _bloch_loads(frame, strain, wavevectors, modes: int) -> np.ndarray:
+    """The lowest ``modes`` load factors (rows: ``wavevectors``) of a frame under ``λ strain`` for
+    its Bloch modes. Those of the cell alone (Γ) for a wave of which the translates that the frame
+    meets are in phase: at the images of Γ, and across a chain or a sheet of beams."""
+    forces, _ = frame.axial_forces(strain)
+    places, across = _unfolded(frame)
+    met = frame.lattice.T if places is None else across
+    out = []
+    for k in np.atleast_2d(np.asarray(wavevectors, dtype=float)):
+        turns = met @ k / (2.0 * np.pi)
+        alone = np.allclose(turns, np.round(turns), atol=1e-9)
+        basis = frame.complement() if alone else np.eye(frame.n_dofs)
+        ke, kg = (
+            basis.T @ m @ basis for m in _bloch_matrices(frame, forces, 0.0 * k if alone else k)
+        )
+
+        def real(h):
+            h = 0.5 * (h + h.conj().T)
+            return np.block([[h.real, -h.imag], [h.imag, h.real]])
+
+        lam, _ = _buckling(real(ke), real(kg), np.eye(2 * basis.shape[1]), 2 * modes)
+        out.append(np.pad(lam[0::2], (0, modes - len(lam[0::2])), constant_values=np.nan))
+    return np.array(out)
 
 
 def positive_subspace(k: np.ndarray, tol: float = 1e-10) -> np.ndarray:
@@ -1048,8 +1082,8 @@ class SpaceFrame:
 
     def complement(self) -> np.ndarray:
         """An orthonormal basis of the fluctuations orthogonal to the translations, and to the
-        rotations that cost no energy (of a frame that does not cross its cell twice)."""
-        return _fluctuations(self, 6, 3)
+        rotations that cost no energy (of a frame that crosses its cell along one axis or none)."""
+        return _fluctuations(self)
 
     def axial_forces(self, strain) -> tuple[np.ndarray, np.ndarray]:
         """The axial forces of the struts under the macroscopic ``strain`` (3 x 3) and the
@@ -1134,22 +1168,7 @@ class SpaceFrame:
         """The lowest ``modes`` load factors of the linear buckling of the infinite frame
         under ``λ strain`` for the Bloch modes of each wave vector (rows), as
         :meth:`Frame.bloch_buckling`."""
-        forces, _ = self.axial_forces(strain)
-        n = self.n_dofs
-        out = []
-        for k in np.atleast_2d(np.asarray(wavevectors, dtype=float)):
-            ke, kg = _bloch_matrices(self, forces, k)
-            frac = self.lattice.T @ k / (2.0 * np.pi)
-            basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
-            ke, kg = basis.T @ ke @ basis, basis.T @ kg @ basis
-
-            def real(h):
-                h = 0.5 * (h + h.conj().T)
-                return np.block([[h.real, -h.imag], [h.imag, h.real]])
-
-            lam, _ = _buckling(real(ke), real(kg), np.eye(2 * basis.shape[1]), 2 * int(modes))
-            out.append(np.pad(lam[0::2], (0, int(modes) - len(lam[0::2])), constant_values=np.nan))
-        return np.array(out)
+        return _bloch_loads(self, strain, wavevectors, int(modes))
 
     def plot(self, ax=None, displacement=None, *, scale: float = 0.0, tiles=(1, 1, 1), **style):
         """Draw the struts in 3D axes, displaced by ``displacement`` (its largest drawn as

@@ -307,6 +307,26 @@ def test_bloch_wave_stability_selects_the_cell():
     assert tuple(grid[np.nanargmin(loads)] % 0.5) == (0.0, 0.0)
 
 
+@pytest.mark.parametrize("length", [1e-6, 1.0, 1e3])
+def test_the_bifurcations_of_a_lattice_in_any_unit_of_length(length):
+    """The first load of a square lattice is that of its linear buckling, and the irreps whose
+    motions the forces do not feel have none, split by the translations of the cell or not."""
+    frame = Frame.lattice_of("square", (2, 2), elements=3, length=length, thickness=0.1 * length,
+                             depth=length)  # fmt: skip
+    strain = -1e-3 * np.eye(2)
+    dense, split = (post_bifurcation(frame, strain, bloch=b, patterns="all") for b in (False, True))
+    lam, _ = frame.buckling(strain, modes=1)
+    assert lam[0] == pytest.approx(8.2376765, rel=1e-6)
+    assert dense.first[0] == pytest.approx(lam[0], rel=1e-9) and dense.first[2] == 3
+    assert split.first[0] == pytest.approx(lam[0], rel=1e-9) and split.first[2] == 3
+    assert np.isnan(dense.loads).sum() == 5
+    np.testing.assert_allclose(split.loads, dense.loads, rtol=1e-9)
+    for a, b in zip(dense.patterns, split.patterns, strict=True):
+        assert (a.irrep, a.dimension, a.subgroups) == (b.irrep, b.dimension, b.subgroups)
+        assert np.isnan(a.load) == np.isnan(b.load)
+        assert b.energy == pytest.approx(a.energy, rel=1e-6)
+
+
 @pytest.mark.parametrize("kind", ["square", "triangular", "cubic"])
 def test_beams_that_join_a_node_to_its_own_image(kind):
     """The waves of a cell of one node are the modes of the larger cells at rest, factor by

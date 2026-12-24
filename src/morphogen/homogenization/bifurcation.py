@@ -91,7 +91,13 @@ from morphogen.homogenization.fe import (
     _strain_of,
     periodic_map,
 )
-from morphogen.homogenization.frames import Frame, SpaceFrame, _buckling, positive_subspace
+from morphogen.homogenization.frames import (
+    Frame,
+    SpaceFrame,
+    _buckling,
+    _held,
+    positive_subspace,
+)
 from morphogen.homogenization.plates import _add_plate_strain, _plate_height, _shape_values
 from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
@@ -428,8 +434,10 @@ def mesh_symmetries(mesh: TetMesh, cells=(1, 1, 1), tol: float = 1e-6) -> Group:
 @dataclass
 class _Cell:
     """The fluctuations of a cell: master node positions, the action of a rotation on the
-    dofs of a node, the elastic and geometric stiffness (sparse) of the dofs, the
-    translations (orthonormal columns) and the map to all the nodes of a mesh."""
+    dofs of a node, the elastic and geometric stiffness (sparse) of the dofs, the motions
+    along which it is held (orthonormal columns: its translations, and the rotations of a
+    frame that turns freely), the map to all the nodes of a mesh and the dofs of the cell over
+    those of the analysis."""
 
     positions: np.ndarray
     lattice: np.ndarray
@@ -437,24 +445,36 @@ class _Cell:
     block: object
     ke: sp.spmatrix
     kg: sp.spmatrix | None
-    translations: np.ndarray
+    held: np.ndarray
     mesh: TetMesh | None = None
     lift: sp.spmatrix | None = None
+    dofs: np.ndarray | float = 1.0
 
 
 def _frame_cell(frame, strain) -> _Cell:
+    """The cell of a frame, the rotations of its sections counted with a length (a power of
+    1000, 1 for beams of lengths of about one): the analysis compares the energies of motions
+    that hold both, which it does so alike in any unit."""
+    length = float(np.mean(np.linalg.norm(frame.vectors(), axis=1)))
+    unit = 1000.0 ** round(np.log10(length) / 3.0)
+    dofs = np.where(frame.translations().any(axis=1), 1.0, 1.0 / unit)
+
+    def scaled(matrix):
+        return sp.csr_matrix(dofs[:, None] * matrix * dofs)
+
     kg = None
     if strain is not None:
         forces, _ = frame.axial_forces(strain)
-        kg = sp.csr_matrix(frame._assemble(forces)[1])
+        kg = scaled(frame._assemble(forces)[1])
     return _Cell(
         frame.nodes,
         frame.lattice,
         frame.centre,
         frame.block,
-        sp.csr_matrix(frame.stiffness()),
+        scaled(frame.stiffness()),
         kg,
-        frame.translations(),
+        np.hstack(_held(frame)),
+        dofs=dofs,
     )
 
 
@@ -492,15 +512,16 @@ def _continuum_cell(mesh: TetMesh, materials, strain) -> _Cell:
     )
 
 
-def _isotypic_basis(mats, weights, translations, rng, traces) -> np.ndarray:
-    """Orthonormal basis of the isotypic subspace (translations removed): the range of
-    ``P = Σ_g w(g) T(g)`` applied to random vectors, its dimension the trace of ``P``."""
+def _isotypic_basis(mats, weights, held, rng, traces) -> np.ndarray:
+    """Orthonormal basis of the isotypic subspace (the motions ``held`` removed, those of
+    translation): the range of ``P = Σ_g w(g) T(g)`` applied to random vectors, its dimension
+    the trace of ``P``."""
     rank = round(float(weights @ traces))
     if rank <= 0:
-        return np.zeros((translations.shape[0], 0))
-    s = rng.normal(size=(translations.shape[0], rank + 8))
+        return np.zeros((held.shape[0], 0))
+    s = rng.normal(size=(held.shape[0], rank + 8))
     y = sum(w * (mats[g] @ s) for g, w in enumerate(weights) if w != 0.0)
-    y = y - translations @ (translations.T @ y)
+    y = y - held @ (held.T @ y)
     values, vectors = eigh(y.T @ y)  # the range by the Gram matrix of a random sample
     keep = values > 1e-12 * max(float(values[-1]), 1e-300)
     basis = y @ (vectors[:, keep] / np.sqrt(values[keep]))
@@ -666,8 +687,8 @@ def _bloch_stars(group: Group, cell: _Cell):
         mats = [(b.T @ operators[p] @ b).tocsr() for p in little]
         traces = np.array([m.diagonal().sum() for m in mats])
         moving = np.zeros((b.shape[1], 0))
-        if not any(k0) and cell.translations.shape[1]:  # the translations of the cell
-            moving = np.linalg.qr(b.T @ cell.translations)[0]
+        if not any(k0) and cell.held.shape[1]:  # the translations of the cell
+            moving = np.linalg.qr(b.T @ cell.held)[0]
         pairs = table[np.ix_(pure, little)]  # the elements t p of the little group
         induced = []
         for sigma in group.subgroup(little).irreps():
@@ -723,6 +744,14 @@ def _star_patterns(group: Group, i: int, star: _Star, q, reduced, point, shift, 
     return _axial_patterns(group, i, group.irreps()[i], kq, gq, fixed, lift, floor)
 
 
+def _without_round_off(loads, floors) -> tuple[np.ndarray, list]:
+    """The loads of the irreps and the floors of their eigenvalues ``1 / λ``, without those
+    that are 1e8 times the first one: the round-off of blocks where the forces do no work."""
+    first = float(np.nanmin(loads))
+    loads = np.where(loads > 1e8 * first, np.nan, loads)
+    return loads, [np.inf if f is None else max(f, 1e-8 / first) for f in floors]
+
+
 def _bloch_bifurcation(cell: _Cell, group: Group, decomposition, rtol, which, seed):
     """The analysis of a cell split by its translations (see the module): the loads and
     multiplicities of the irreps from their blocks on the first arm of their stars (one at
@@ -755,6 +784,7 @@ def _bloch_bifurcation(cell: _Cell, group: Group, decomposition, rtol, which, se
     first, chosen = None, sorted(of) if which == "all" else []
     if np.isfinite(loads).any():
         critical = float(np.nanmin(loads))
+        loads, floors = _without_round_off(loads, floors)
         count = sum(
             int(np.sum(np.abs(lam - critical) <= rtol * critical)) * len(stars[of[i][0]].arms)
             for i, lam in spectra.items()
@@ -827,7 +857,9 @@ def post_bifurcation(
         decomposition = _bloch_stars(group, cell)
         if decomposition is not None:
             which = patterns or "critical"
-            return _bloch_bifurcation(cell, group, decomposition, rtol, which, seed)
+            return _of_the_dofs(
+                _bloch_bifurcation(cell, group, decomposition, rtol, which, seed), cell
+            )
         if asked:
             raise ValueError(
                 "post_bifurcation: bloch for the cells of one or two primitive cells along"
@@ -844,14 +876,13 @@ def post_bifurcation(
     bases, spectra, floors = [], [], []
     floor, whole = None, None
     if cell.kg is not None and n <= DENSE_LIMIT:  # the whole cell, for the projections
-        free = cell.translations.shape[1]
-        z = np.linalg.qr(np.hstack([cell.translations, np.eye(n)]))[0][:, free:]
+        z = np.linalg.qr(np.hstack([cell.held, np.eye(n)]))[0][:, cell.held.shape[1] :]
         full_ke, full_kg = z.T @ (cell.ke @ z), z.T @ (cell.kg @ z)
         whole = _buckling(full_ke, full_kg, z, 3 * max(r.dim for r in irreps))
         floor = 1e-8 / whole[0][0] if whole[0].size else np.inf
     for i, irrep in enumerate(irreps):
         weights = irrep.projector_weights()
-        q = _isotypic_basis(mats, weights, cell.translations, rng, traces)
+        q = _isotypic_basis(mats, weights, cell.held, rng, traces)
         bases.append(q)
         multiplicities[i] = round(q.shape[1] / irrep.dim)
         spectra.append(np.zeros(0))
@@ -870,6 +901,7 @@ def post_bifurcation(
     chosen = [i for i, q in enumerate(bases) if q.shape[1]] if which == "all" else []
     if cell.kg is not None and np.isfinite(loads).any():
         critical = float(np.nanmin(loads))
+        loads, floors = _without_round_off(loads, floors)
         count = int(sum(np.sum(np.abs(s - critical) <= rtol * critical) for s in spectra))
         first = (critical, int(np.nanargmin(loads)), count)
         if which == "critical":
@@ -890,9 +922,19 @@ def post_bifurcation(
 
         found += _axial_patterns(group, i, irreps[i], kq, gq, fixed, lambda x, q=q: q @ x,
                                  floors[i])  # fmt: skip
-    return Bifurcation(
+    result = Bifurcation(
         group, irreps, multiplicities, found, loads, first, projections, cell.mesh, cell.lift
     )
+    return _of_the_dofs(result, cell)
+
+
+def _of_the_dofs(result: Bifurcation, cell: _Cell) -> Bifurcation:
+    """An analysis, its patterns in the dofs of the cell."""
+    for p in result.patterns:
+        p.mode = cell.dofs * p.mode
+        if p.buckling_mode is not None:
+            p.buckling_mode = cell.dofs * p.buckling_mode
+    return result
 
 
 # -- along nonlinear paths ----------------------------------------------------------------------
