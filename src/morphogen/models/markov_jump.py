@@ -35,6 +35,9 @@ from morphogen.models.base import Microstructure, Model, param, register, regist
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
 from morphogen.seeding import SeedLike, make_rng
 
+#: The most events that are drawn to cover a domain
+_MOST_EVENTS = 10**4
+
 
 @register_kind
 class MarkovJumpFunction(Microstructure):
@@ -288,14 +291,16 @@ class MarkovJump(Model):
         shape = tuple(int(np.clip(math.ceil(s / step), 8, 64)) for s in domain.lengths)
         check = Grid(domain, shape)
         defined = np.zeros(shape, dtype=bool)
-        events, stalled = [], 0
+        events = []
+        needed = math.log(defined.size) / self.support_fraction
+        if needed > _MOST_EVENTS:
+            raise RuntimeError(f"markov_jump_function: some {needed:.0e} events cover the domain, "
+                               f"{_MOST_EVENTS:.0e} at most: raise support_fraction")  # fmt: skip
         while not defined.all():
             event = support.generate(domain, int(rng.integers(2**62)))
             events.append(event)
-            before = int(defined.sum())
             defined |= np.asarray(event.field(grid=check).data) > self.level
-            stalled = stalled + 1 if int(defined.sum()) == before else 0
-            if stalled > 200 or len(events) > 10**4:
+            if len(events) > _MOST_EVENTS:
                 raise RuntimeError("markov_jump_function: the events do not cover the domain")
         for _ in range(len(events) // 3 + 1):
             events.append(support.generate(domain, int(rng.integers(2**62))))

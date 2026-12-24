@@ -224,6 +224,46 @@ def test_a_fraction_that_no_threshold_gives_is_told(primary, asked, obtained, va
     assert caplog.text.count("random function: a fraction") == 1 and value in caplog.text
 
 
+#: Alternate functions whose last points wait for long, with a seed that was refused by chance
+SLOW = {
+    "cones": ({}, 7),
+    "sharp cones": ({"exponent": 0.5}, 0),
+    "few pits": ({"deposit_fraction": 0.9}, 0),
+    "shallow pits": ({"top": 1.5}, 0),
+    "small pits": ({"abrasion_radius": 0.05, "abrasion_height": 0.7}, 0),
+}
+
+
+@pytest.mark.parametrize("name", SLOW)
+def test_the_last_points_of_an_alternate_function_are_waited_for(name):
+    """However long they wait for a pit below a deposit, whose law is known: never refused, and
+    the fraction of the images that of the law."""
+    settings, seed = SLOW[name]
+    model = model_from_config({"type": "alternate_function", "radius": 0.12, "height": 1.0,
+                               "volume_fraction": 0.4, **settings})  # fmt: skip
+    images = [model.generate(mg.Domain(1.0), seed=s).voxelize(shape=20).data
+              for s in range(seed, seed + 6)]  # fmt: skip
+    fractions = [np.mean(image == 1) for image in images]
+    assert np.mean(fractions) == pytest.approx(0.4, abs=0.02 + 2.0 * np.std(fractions))
+
+
+def test_functions_that_would_not_settle_are_refused_at_once():
+    never = {"type": "alternate_function", "radius": 0.12, "height": 1.0, "volume_fraction": 0.4}
+    for settings, message in (
+        ({"top": 2.5}, r"no function settles .*pits down to 1.5, deposits"),
+        ({"top": 1.95}, r"some 9e\+07 functions would settle the domain"),
+    ):
+        with pytest.raises(RuntimeError, match=message):
+            model_from_config({**never, **settings}).generate(mg.Domain(1.0), seed=0)
+    several = {"type": "multivariate_function", "combination": "alternate", "radius": 0.12,
+               "heights": [1.0, 0.3], "top": 1.4, "volume_fractions": [0.4, 0.3]}  # fmt: skip
+    with pytest.raises(RuntimeError, match=r"no function settles .*pits down to 1.1"):
+        model_from_config(several).generate(mg.Domain(1.0), seed=0)
+    jumps = {"type": "markov_jump_function", "correlation_length": 0.1, "volume_fraction": 0.4}
+    with pytest.raises(RuntimeError, match=r"some 2e\+04 events cover the domain"):
+        model_from_config({**jumps, "support_fraction": 0.0005}).generate(mg.Domain(1.0), seed=0)
+
+
 def test_fractions_out_of_the_reach_of_the_functions():
     """The space that no function covers bounds them: an error that says where they end."""
     grains = {"type": "sequential_cox_boolean", "radius_1": 0.6, "radius_2": 1.0,

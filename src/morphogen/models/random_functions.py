@@ -1015,6 +1015,10 @@ class DeadLeavesFunction(_PrimaryModel):
         return out
 
 
+#: The most functions that are drawn to settle a domain
+_MOST_FUNCTIONS = 2 * 10**7
+
+
 def _settle(model: _PrimaryModel, rng, domain: Domain, combination: str, *, draw=None):
     """Functions drawn backwards in time until the centres of a check grid (a third of the
     median radius) are settled, then a third more (Kendall & Thönnes 1999, for dead leaves)."""
@@ -1039,7 +1043,8 @@ def _settle(model: _PrimaryModel, rng, domain: Domain, combination: str, *, draw
     lo, hi = np.full(shape, -np.inf), np.full(shape, np.inf)
     batch = max(64, int(0.5 * model._hits(domain, 1.0 / model.mean_support())))
     parts, n, left = [], 0, label.size
-    best, stalled = left, 0
+    if combination == "alternate":
+        model._check_settling(domain, left)
     while left:
         c, d, r, h, dep = drawn(batch)
         left = combine(mode, GERMS.index(model.germs), c, d, r, h, dep,
@@ -1053,13 +1058,8 @@ def _settle(model: _PrimaryModel, rng, domain: Domain, combination: str, *, draw
         label[label >= 0] = 0  # settled (the indices of this batch are not those of the list)
         parts.append((c, d, r, h, dep))
         n += batch
-        stalled = stalled + 1 if left >= best else 0
-        best = min(best, left)
-        if stalled > 40 or n > 2 * 10**7:
-            raise RuntimeError(
-                f"{model.name}: the primary functions do not settle the domain (for an "
-                "alternate function: pits that never reach the deposits; lower top)"
-            )
+        if n > _MOST_FUNCTIONS:
+            raise RuntimeError(f"{model.name}: {n} primary functions do not settle the domain")
     parts.append(drawn(n // 3 + 1))
     out = [np.concatenate([p[i] for p in parts]) for i in range(5)]
     return out[0], out[1], out[2], out[3], out[4]
@@ -1145,10 +1145,32 @@ class AlternateFunction(_PrimaryModel):
     def distribution(self, z) -> np.ndarray:
         return 1.0 - self.exceedance(z)
 
-    def _range(self) -> tuple[float, float]:
+    def _bottom(self) -> float:
+        """The lowest value of the pits."""
         radius, depth = self._pits()
-        deepest = (radius if depth is None else depth).upper()
-        return min(0.0, self.top_level - deepest), max(self.top_level, self.max_height())
+        return self.top_level - (radius if depth is None else depth).upper()
+
+    def _range(self) -> tuple[float, float]:
+        return min(0.0, self._bottom()), max(self.top_level, self.max_height())
+
+    def _check_settling(self, domain: Domain, points: int) -> None:
+        """An error when the functions would not settle the ``points`` of a domain. A point waits
+        as long as some level is above all its deposits and below all its pits: ``n`` functions
+        leave it so with the probability ``exp(-n r)``, of the level where the rate ``r`` of the
+        deposits above and of the pits below is the least."""
+        bottom, highest = self._bottom(), self.max_height()
+        levels = np.append(np.linspace(0.0, self.top_level, 401), 0.5 * (bottom + highest))
+        rate = float(np.min(np.sum(self._rates(levels), axis=0)))
+        needed = self._hits(domain, math.log(points) / rate) if rate > 0.0 else math.inf
+        if needed > _MOST_FUNCTIONS:
+            what = "no function settles the domain"
+            if rate > 0.0:
+                what = (f"some {needed:.0e} functions would settle the domain, "
+                        f"{_MOST_FUNCTIONS:.0e} at most")  # fmt: skip
+            raise RuntimeError(
+                f"{self.name}: {what} (pits down to {bottom:.4g}, deposits up to "
+                f"{highest:.4g}): lower top, or bring deposit_fraction nearer 0.5"
+            )
 
     def bivariate(self, h, z1, z2) -> np.ndarray:
         """``P(Z(x) > z_1, Z(x + h) > z_2)`` (13.14)."""

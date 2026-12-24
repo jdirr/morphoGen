@@ -84,6 +84,7 @@ from morphogen.models.base import (
     register_kind,
 )
 from morphogen.models.random_functions import (
+    _MOST_FUNCTIONS,
     _PRIMARY_DOC,
     COMBINATIONS,
     AlternateFunction,
@@ -927,7 +928,10 @@ class MultivariateFunction(Model):
         states = [(np.zeros(shape), np.full(shape, -1, dtype=np.int64),
                    np.full(shape, -np.inf), np.full(shape, np.inf)) for _ in range(m)]  # fmt: skip
         batch = max(64, int(0.5 * base._hits(domain, 1.0 / self.mean_support)))
-        parts, n, best, stalled = [], 0, None, 0
+        if alternate:
+            for i in range(m):
+                self.component(i)._check_settling(domain, states[i][0].size)
+        parts, n = [], 0
         while True:
             c, d, r, hs, dep = draw(batch)
             left = 0
@@ -946,12 +950,8 @@ class MultivariateFunction(Model):
             n += batch
             if not left:
                 break
-            stalled = stalled + 1 if best is not None and left >= best else 0
-            best = left if best is None else min(best, left)
-            if stalled > 40 or n > 2 * 10**7:
-                raise RuntimeError(f"{self.name}: the functions do not settle the domain (an "
-                                   "alternate function: pits that never reach the deposits; "
-                                   "lower top)")  # fmt: skip
+            if n > _MOST_FUNCTIONS:
+                raise RuntimeError(f"{self.name}: {n} primary functions do not settle the domain")
         parts.append(draw(n // 3 + 1))
         return tuple(np.concatenate([p[k] for p in parts]) for k in range(5))
 

@@ -73,8 +73,12 @@ law. The implicit function of a phase is `max(t_{k−1} − Z, Z − t_k)`, scal
   - for the dead leaves, a point is settled by the first function to cover it;
   - for the alternate function, the composition of the events drawn is a clamp `x ↦ min(max(x,
     lo), hi)`, and the point is settled when `lo` reaches `hi`.
-  A default `top` at the mean height of the deposits lets the pits reach the deposits. A
-  stall is reported.
+  A default `top` at the mean height of the deposits lets the pits reach the deposits. A point
+  waits as long as some level `x` is above all its deposits and below all its pits: `n` functions
+  per unit volume leave it so with a probability of the order of `exp(−n r)`, `r` the least over
+  `x` of `θ_1 K_1(x) + θ_2 K_2(x)`, the mean measures of the deposits above `x` and of the pits
+  below it. A domain that no function would settle, or not some 2·10^7 of them, is refused before
+  any draw.
 - One kernel combines the functions in their order on any grid of the box, periodic or not.
   The nearest image of each germ is taken, which gives the greatest value; a sum (dilution
   functions) adds all those that cover the point, several of a function wider than the box.
