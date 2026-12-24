@@ -83,11 +83,14 @@ _DRAWS = 200_000
 
 def _at_most(volumes: list[float], tries: int, typical: float) -> float:
     """The volume that ``_DRAWS`` draws would give at most, from the ``volumes`` of the polyhedra
-    kept in the first ``tries``: their pace may be three standard deviations above what they show,
-    and six polyhedra of the ``typical`` volume may be late (none comes then, once in 400 times)."""
+    kept in the first ``tries``: three times what they give with a pace three standard deviations
+    above the one they show, and with six polyhedra of the ``typical`` volume that are late. The
+    volumes have long tails, their largest ones come late: without this factor, one class in six of
+    those that the draws just fill would be taken for one that they do not; with it, none in
+    thousands."""
     v = np.asarray(volumes)
     pace = v.sum() + 3.0 * math.sqrt((v**2).sum()) + 6.0 * typical
-    return float(v.sum() + pace * (_DRAWS / tries - 1.0))
+    return 3.0 * float(v.sum() + pace * (_DRAWS / tries - 1.0))
 
 
 @register
@@ -178,7 +181,7 @@ class Concrete(Model):
         volumes: list[float] = []
         while total < volume:
             if tries and tries % 5000 == 0:
-                if _at_most(volumes, tries, typical) < volume:
+                if tries == _DRAWS or _at_most(volumes, tries, typical) < volume:
                     raise ValueError(f"concrete: {why()}")
                 if not told and tries >= 20_000 and total * _DRAWS < 0.5 * tries * volume:
                     log.warning("concrete: after %d draws of %d at most, %s", tries, _DRAWS, why())

@@ -330,9 +330,9 @@ COARSE = Concrete(volume_fraction=0.1, chord_intensities=(1.4, 0.9), shares=(0.0
 
 
 @pytest.mark.parametrize(("radius", "side", "draws", "told"), [
-    (0.8, 3.0, 25_000, r"25000 of the 25000 polyhedra of class 1 are larger than a quarter of the "
+    (0.8, 3.0, 60_000, r"60000 of the 60000 polyhedra of class 1 are larger than a quarter of the "
                        r"shortest side of the periodic box \(3\); lengthen it"),
-    (0.3, 3.0, 25_000, "class 1 yields too few polyhedra between its sieves"),
+    (0.3, 3.0, 60_000, "class 1 yields too few polyhedra between its sieves"),
     (0.8, 1.8, 0, r"the sieve of class 1 \(0.45\) is not below a quarter of the shortest side of "
                   r"the periodic box \(1.8\); lengthen it or lower the sieve"),
 ])  # fmt: skip
@@ -354,9 +354,10 @@ def test_a_concrete_whose_polyhedra_are_rare(monkeypatch):
     """A class is refused once 200,000 draws would not fill it, by what is known of their pace, not
     for the chance of the first ones: one that needs a single polyhedron waits for it, one that
     keeps a draw in 12,000 has the two that it needs, below its sieve as above it, one whose
-    polyhedra come three times slower at first has its hundred, by 110,000 draws. Where hundreds are
-    needed, one draw in 1,000 is too few, and none in 10,000. Nothing is drawn for a sieve that no
-    polyhedron reaches."""
+    polyhedra come three times slower at first has its hundred, by 110,000 draws, and one whose
+    volume is that of a few large polyhedra waits for them. Where hundreds are needed, one draw in
+    5,000 is too few, and none in 20,000; one in 1,000 too, which takes them all to say. Nothing is
+    drawn for a sieve that no polyhedron reaches."""
     drawn = _cubes(monkeypatch, lambda k: 0.5 if k == 150_000 else 0.3)
     micro = COARSE.generate(mg.Domain.cube(2.1, periodic=False), seed=1)
     assert len(drawn) == 150_000 and micro.metadata["summary"]["class_1"] == 1
@@ -371,7 +372,12 @@ def test_a_concrete_whose_polyhedra_are_rare(monkeypatch):
                    lambda k: 0.5 if k % (3000 if k <= 15_000 else 1000) == 0 else 0.3)  # fmt: skip
     micro = COARSE.generate(mg.Domain.cube(10.0, periodic=False), seed=1)
     assert len(drawn) == 110_000 and micro.metadata["summary"]["class_1"] == 100
-    for every, model, draws in ((1000, COARSE, 25_000), (10**6, COARSE, 10_000),
+    late = (60_000, 100_000, 140_000)  # three cubes of a volume of 216 among those of one
+    drawn = _cubes(monkeypatch, lambda k: 3.0 if k in late else 0.5 if k % 1000 == 0 else 0.3)
+    polyhedra = COARSE._draw(np.random.default_rng(0), 1, 800.0, np.inf)
+    assert len(drawn) == 155_000 and len(polyhedra) == 155  # 3 * 216 + 152
+    for every, model, draws in ((5000, COARSE, 40_000), (10**6, COARSE, 20_000),
+                                (1000, COARSE, 200_000),
                                 (10**6, replace(COARSE, sieves=(5.0,)), 0)):  # fmt: skip
         drawn = _cubes(monkeypatch, lambda k, every=every: 0.5 if k % every == 0 else 0.3)
         with pytest.raises(ValueError, match="class 1 yields too few polyhedra"):
