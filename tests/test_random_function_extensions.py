@@ -3,12 +3,16 @@ the dead leaves (§11.5.6), the cumulants of the dilution functions and their co
 towards a Gaussian (§15.10), Cox and hierarchical random functions (§9.12, ex. 9.15.2,
 ex. 15.12.2)."""
 
+import math
+from fractions import Fraction
+
 import numpy as np
 import pytest
 from scipy import stats
 
 import morphogen as mg
 from morphogen.distributions import distribution_from_config
+from morphogen.mesh.surface import surface_mesh
 from morphogen.models import model_from_config, random_functions
 
 U = {"type": "uniform", "low": 0.6, "high": 1.4}
@@ -177,6 +181,31 @@ def test_restricted_random_functions():
                            "volume_fraction": 0.9})  # fmt: skip
 
 
+@pytest.mark.parametrize("spread", [0.2, 0.375, 0.6, 1.0])
+def test_fractions_of_functions_whose_radii_have_a_long_tail(spread):
+    """Cones as high as they are wide: their sections at the level ``t`` are balls of radii ``R -
+    t``, whose mean volume has a closed form for lognormal radii."""
+    law = {"type": "lognormal", "mean": 0.1, "std": 0.1 * spread}
+    s2 = math.log1p(spread**2)
+    mu = math.log(0.1) - 0.5 * s2
+
+    def above(k, t):  # E[R^k; R > t]
+        return math.exp(k * mu + 0.5 * k * k * s2) * stats.norm.cdf(
+            (mu + k * s2 - math.log(t)) / math.sqrt(s2)
+        )
+
+    for asked in (0.01, 0.1, 0.4):
+        for name in ("boolean_function", "dead_leaves_function"):
+            cover = {"coverage": 1.0} if name == "boolean_function" else {}
+            model = model_from_config({"type": name, "radius": law, "volume_fraction": asked,
+                                       **cover})  # fmt: skip
+            t = float(model.field_thresholds()[0])
+            cubes = above(3, t) - 3 * t * above(2, t) + 3 * t**2 * above(1, t) - t**3 * above(0, t)
+            covered = cubes / math.exp(3.0 * mu + 4.5 * s2)  # (one support over a point)
+            exact = covered if name == "dead_leaves_function" else -math.expm1(-covered)
+            assert exact == pytest.approx(asked, rel=0.01, abs=5e-4)
+
+
 THREE = {"type": "discrete", "weights": [0.2, 0.3, 0.5]}
 DISCS = {"primary": "cylinder", "radius": 0.12}
 #: Functions that keep one value over a part of the space (cylinders of one height and the space
@@ -191,6 +220,18 @@ KEPT = {
     "three heights": (
         {"type": "dead_leaves_function", **DISCS, "phase_fractions": [0.2, 0.3, 0.5],
          "height": {**THREE, "values": [0.1, 0.3, 0.7]}}, [0.2, 0.3, 0.5]),
+    "a little more of the lowest": (
+        {"type": "dead_leaves_function", **DISCS, "phase_fractions": [0.25, 0.25, 0.5],
+         "height": {**THREE, "values": [0.1, 0.3, 0.7]}}, [0.2, 0.3, 0.5]),
+    "a little less of the highest": (
+        {"type": "dead_leaves_function", **DISCS, "phase_fractions": [0.2, 0.35, 0.45],
+         "height": {**THREE, "values": [0.1, 0.3, 0.7]}}, [0.2, 0.3, 0.5]),
+    # sums of values over eighteen decades, of a polymer, of a filled one and of carbon (S/m)
+    "conductivities": (
+        {"type": "dilution_function", **DISCS, "coverage": 1.0,
+         "phase_fractions": [np.exp(-1.0), np.exp(-0.5) - np.exp(-1.0), 1.0 - np.exp(-0.5)],
+         "height": {**THREE, "values": [1e-14, 1e-9, 1e4]}},
+        [np.exp(-1.0), np.exp(-0.5) - np.exp(-1.0), 1.0 - np.exp(-0.5)]),
     "temperatures": (
         {"type": "mosaic_function", "surface_densities": [16.0], "phase_fractions": [0.2, 0.3, 0.5],
          "values": [{**THREE, "values": [293.15, 293.65, 294.15]}]}, [0.2, 0.3, 0.5]),
@@ -206,13 +247,15 @@ KEPT = {
 def test_thresholds_beside_a_value_of_a_part_of_the_space(name, caplog):
     """The fractions that such values allow are obtained, and the image, the points, the level
     sets and the field of an image, in single precision, tell the same phases."""
+    random_functions._say_once.cache_clear()
     settings, fractions = KEPT[name]
     model = model_from_config(settings)
     shares = [model.phase_fraction(k) for k in range(len(fractions))]
     assert shares == pytest.approx(fractions, abs=2e-3)
     structure = model.generate(mg.Domain(1.0, periodic=name != "temperatures"), seed=1)
     image = structure.voxelize(shape=24).data
-    assert len(np.unique(image)) == len(fractions) and not caplog.text
+    assert len(np.unique(image)) == len(fractions)
+    assert ("obtained" in caplog.text) == ("a little" in name)  # (told where it is not as asked)
     centres = (np.indices(image.shape).reshape(3, -1).T + 0.5) / 24
     assert np.array_equal(structure.phases_at(centres).reshape(image.shape), image)
     field = structure.field(shape=24).data
@@ -355,6 +398,54 @@ def test_the_last_points_of_an_alternate_function_are_waited_for(name):
     assert np.mean(fractions) == pytest.approx(0.4, abs=0.02 + 2.0 * np.std(fractions))
 
 
+@pytest.mark.parametrize("settings", [
+    {"height": {"type": "weibull", "shape": 1.0, "scale": 1.0}, "top": 9.4},
+    {"height": {"type": "lognormal", "mean": 1.0, "std": 0.5}, "top": 7.2, "radius": 0.8,
+     "abrasion_height": {"type": "weibull", "shape": 2.0, "scale": 2.0}},
+    {"height": {"type": "lognormal", "mean": 1.0, "std": 0.5}, "top": 6.5, "radius": 0.8,
+     "primary": "cylinder"},
+], ids=["one law", "two laws", "tokens"])  # fmt: skip
+def test_deposits_and_pits_that_meet_in_the_tails_of_their_laws(settings):
+    """A high deposit or a deep pit, one in a hundred or less, settles a point: a few thousand
+    functions for a domain about as large as their supports."""
+    model = model_from_config({"type": "alternate_function", "primary": "sphere", "radius": 0.5,
+                               "volume_fraction": 0.4, **settings})  # fmt: skip
+    made = [model.generate(mg.Domain(1.0), seed=s) for s in range(60)]
+    assert np.median([s.n_functions for s in made]) < 2e4
+    fractions = [np.mean(s.voxelize(shape=6).data == 1) for s in made]
+    assert np.mean(fractions) == pytest.approx(0.4, abs=3.0 * np.std(fractions) / 60**0.5)
+
+
+@pytest.mark.parametrize("low, high", [("0.1", "20"), ("0.01", "5"), ("0.5", "50")])
+def test_deposits_and_pits_that_stop_at_the_same_decimals(low, high):
+    """20.1 - 20 is not 0.1, by some thirty times the last digit of 0.1: the threshold is beside
+    both, and the solid is what the last high deposits leave to the last pits."""
+    top = float(Fraction(low) + Fraction(high))
+    heights = {"type": "discrete", "values": [float(low), float(high)], "weights": [0.5, 0.5]}
+    for deposits in (0.4, 0.6):
+        for asked in (0.45, 0.55, 0.7):
+            model = model_from_config({"type": "alternate_function", "primary": "cylinder",
+                                       "radius": 0.2, "height": heights, "top": top,
+                                       "deposit_fraction": deposits,
+                                       "volume_fraction": asked})  # fmt: skip
+            assert model.phase_fraction(1) == pytest.approx(deposits, abs=1e-6)
+            structure = model.generate(mg.Domain(1.0), seed=3)
+            above = structure.field(shape=12).data > 0.5 * float(high)
+            assert np.array_equal(structure.voxelize(shape=12).data == 1, above)
+
+
+def test_the_surface_of_tokens_is_theirs():
+    """Between two voxels, one on a token and one beside it: their threshold is midway."""
+    pytest.importorskip("skimage")
+    model = model_from_config({"type": "boolean_function", **DISCS, "height": 0.2,
+                               "coverage": 0.7, "volume_fraction": 0.45})  # fmt: skip
+    assert model.field_thresholds()[0] == pytest.approx(0.1, rel=1e-3)
+    structure = model.generate(mg.Domain(1.0), seed=1)
+    exact = np.mean(structure.voxelize(shape=96).data == 1)
+    volume = surface_mesh(structure.phase_level_set(1, shape=32)).volume()
+    assert volume == pytest.approx(exact, rel=0.01)
+
+
 def test_functions_that_would_not_settle_are_refused_at_once():
     never = {"type": "alternate_function", "radius": 0.12, "height": 1.0, "volume_fraction": 0.4}
     pits = {"type": "discrete", "values": [0.2, 80.0], "weights": [0.99999, 0.00001]}
@@ -367,6 +458,16 @@ def test_functions_that_would_not_settle_are_refused_at_once():
         ({"height": 0.001, "top": 0.3, "abrasion_height": pits}, r"some 3e\+08 functions would"),
         # pits that stop above the deposits by the rounding of 0.8 - 0.5 = 0.30000000000000004
         ({"primary": "cylinder", "height": 0.3, "abrasion_height": 0.5, "top": 0.8}, "no function"),
+        # (but for one in 100,000)
+        (
+            {
+                "primary": "cylinder",
+                "abrasion_height": 0.5,
+                "top": 0.8,
+                "height": {"type": "discrete", "values": [0.3, 1.0], "weights": [0.99999, 0.00001]},
+            },
+            r"3e\+08",
+        ),
     ):
         with pytest.raises(RuntimeError, match=message):
             model_from_config({**never, **settings}).generate(mg.Domain(1.0), seed=0)

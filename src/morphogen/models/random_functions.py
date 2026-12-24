@@ -121,12 +121,13 @@ def _above_value(q: float, below: float, above: float, value: float) -> bool:
     return up
 
 
-def _level_of(distribution, q: float, lo: float, hi: float) -> float:
+def _level_of(distribution, q: float, lo: float, hi: float, rounding: float = 0.0) -> float:
     """The level ``t`` of a law within ``[lo, hi]`` with ``P(Z <= t) = q``. ``hi`` may be far above
     nearly all the values, as the largest height of a law with a long tail: the level is found to
-    its own precision. Where an atom of the law holds ``q``, the level is beside it
-    (:func:`_above_value`), well within the values that the function does not take, where there are
-    some: the images of its values are in single precision."""
+    its own precision, or to the ``rounding`` of the values (small differences of large numbers).
+    Where an atom of the law holds ``q``, the level is beside it (:func:`_above_value`), midway
+    between the values that the function takes there: the images of its values are in single
+    precision, and their surfaces are interpolated."""
     span = (hi - lo) or abs(hi) or 1.0
     a, b = lo - 1e-9 * span, hi + 1e-9 * span
     law = lambda z: float(distribution(z))  # noqa: E731
@@ -136,14 +137,21 @@ def _level_of(distribution, q: float, lo: float, hi: float) -> float:
         return b
     small, digits = 1e-20 * span, 1e-15
     t = brentq(lambda z: law(z) - q, a, b, xtol=small, rtol=digits, maxiter=1000)
-    eps = 4.0 * (small + digits * abs(t))
+    eps = max(4.0 * (small + digits * abs(t)), rounding)
     below, above = law(t - eps), law(t + eps)
     if above - below <= 1e-9:
         return float(t)
     up = _above_value(q, below, above, t if abs(t) > 1e-12 * span else 0.0)
-    far, side, there = span, 1.0 if up else -1.0, above if up else below
-    while far > eps and abs(law(t + side * far) - there) > 1e-9:
+    side, there = (1.0, above) if up else (-1.0, below)
+    free = lambda d: abs(law(t + side * d) - there) <= 1e-9  # noqa: E731  (no value up to d)
+    far = span
+    while far > eps and not free(far):
         far *= 0.25
+    if eps < far < span:
+        taken = 4.0 * far
+        for _ in range(16):
+            middle = 0.5 * (far + taken)
+            far, taken = (middle, taken) if free(middle) else (far, middle)
     return float(t + side * max(0.5 * far, eps))
 
 
@@ -152,7 +160,8 @@ def _level_of_draws(draws: np.ndarray, q: float) -> float:
     them that differ, not by the rounding of their sums (0.1 + 0.2 and 0.3) alone."""
     n = len(draws)
     value = draws[int(np.clip(round(q * n), 1, n - 1)) - 1]
-    same = 1e-12 * max(abs(draws[0]), abs(draws[-1]))
+    # (a sum of values of one sign is rounded with itself, a difference with its largest terms)
+    same = 1e-12 * float(abs(value) if draws[0] >= 0.0 else max(-draws[0], abs(draws[-1])))
     below = int(np.searchsorted(draws, value - same, "left"))
     above = int(np.searchsorted(draws, value + same, "right"))
     k = above if _above_value(q, below / n, above / n, float(value)) else below
@@ -644,18 +653,42 @@ class _PrimaryModel(Model):
         height is the radius)."""
         return self.radius, self.height
 
+    def _rules(self, laws=None, n: int = 48):
+        """The rules (nodes and weights) of the radius and of the height (None: the radius) of
+        the ``laws``, those of the model by default."""
+        radius, height = self._laws() if laws is None else laws
+        # the sections of cylinders jump with the height: many nodes over its law
+        fine = 512 if self.primary == "cylinder" else n
+        if height is None:
+            return _quadrature(radius, fine), None
+        return _quadrature(radius, n), _quadrature(height, fine)
+
     def _nodes(self, laws=None, n: int = 48) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Nodes ``(R, H)`` and weights of the joint law of the primary functions (``laws``:
         radius and height, those of the model by default; ``H = R`` without a law of heights,
         independent otherwise)."""
-        radius, height = self._laws() if laws is None else laws
-        # the sections of cylinders jump with the height: many nodes over its law
-        fine = 512 if self.primary == "cylinder" else n
-        r, w = _quadrature(radius, fine if height is None else n)
-        if height is None:
+        (r, w), heights = self._rules(laws, n)
+        if heights is None:
             return r, r.copy(), w
-        h, v = _quadrature(height, fine)
+        h, v = heights
         return (np.repeat(r, len(h)), np.tile(h, len(r)), np.outer(w, v).ravel())
+
+    def _heights(self, laws=None) -> tuple[np.ndarray, np.ndarray]:
+        """The heights of the primary functions at the nodes of their law, and the mean measure
+        of the supports that have each: ``E[m(R); H]``."""
+        (r, w), heights = self._rules(laws)
+        support = w * measure(self.germs, r)
+        return (r, support) if heights is None else (heights[0], np.sum(support) * heights[1])
+
+    def _mean_section(self, z, strict: bool = True, laws=None) -> np.ndarray:
+        """``E[m(r(z))]``: the mean measure of the sections above the levels ``z`` (at them too,
+        unless ``strict``): the sum over :meth:`_nodes`, in one sum over the heights, since the
+        sections of a height are the same part of all the supports."""
+        z = np.asarray(z, dtype=float)
+        h, support = self._heights(laws)
+        part = section_fraction(self.primary, self.profile_exponent, z[..., None] / h, strict)
+        whole = measure(self.germs, 1.0)
+        return np.sum(support * measure(self.germs, part) / whole, axis=-1)
 
     def _section(self, z, R, H, strict: bool = True) -> np.ndarray:
         """Radius of the section ``{H f(d / R) > z}`` (``>=`` unless ``strict``)."""
@@ -665,8 +698,8 @@ class _PrimaryModel(Model):
     def mean_support(self) -> float:
         """``E[m(R)]``: the mean measure of the supports (about a point, orthogonal to the
         germs)."""
-        R, _, w = self._nodes()
-        return float(np.sum(w * measure(self.germs, R)))
+        (r, w), _ = self._rules()
+        return float(np.sum(w * measure(self.germs, r)))
 
     def max_height(self) -> float:
         return float(self.radius.upper() if self.height is None else self.height.upper())
@@ -837,9 +870,7 @@ class BooleanFunction(_PrimaryModel):
     def _sup_distribution(self, z, strict: bool = True) -> np.ndarray:
         """``P(S <= z)`` (``< z`` unless ``strict``) of the supremum ``S >= 0``."""
         z = np.asarray(z, dtype=float)
-        R, H, w = self._nodes()
-        r = self._section(z, R, H, strict)
-        out = np.exp(-self.theta * np.sum(w * measure(self.germs, r), axis=-1))
+        out = np.exp(-self.theta * self._mean_section(z, strict))
         return np.where(z < 0.0, 0.0, out) if strict else np.where(z <= 0.0, 0.0, out)
 
     def distribution(self, z) -> np.ndarray:
@@ -947,10 +978,7 @@ class DeadLeavesFunction(_PrimaryModel):
         """``P(Z > z)`` (``>=`` unless ``strict``), (11.75): ``E[m(r(z))] / E[m(R)]`` times the
         covered fraction."""
         z = np.asarray(z, dtype=float)
-        R, H, w = self._nodes()
-        r = self._section(z, R, H, strict)
-        t = np.sum(w * measure(self.germs, r), axis=-1) / np.sum(w * measure(self.germs, R))
-        out = self._covered() * t
+        out = self._covered() * self._mean_section(z, strict) / self.mean_support()
         return np.where(z < 0.0, 1.0, out) if strict else np.where(z <= 0.0, 1.0, out)
 
     def distribution(self, z) -> np.ndarray:
@@ -1109,6 +1137,33 @@ def _settle(model: _PrimaryModel, rng, domain: Domain, combination: str, *, draw
 # -- sequential alternate random functions -----------------------------------------------------
 
 
+@lru_cache(maxsize=128)
+def _slowest_rate(model: AlternateFunction) -> float:
+    """The rate at which the functions settle the points of an alternate function. A point waits
+    as long as some level is above all its deposits and below all its pits (or at them): ``n``
+    functions leave it so with the probability ``exp(-n r)``, of the level where the rate ``r``
+    of the deposits above and of the pits below is the least."""
+    if model.primary == "cylinder":  # the levels from each value of the tokens up to the next one
+        p, top = model.deposit_fraction, model.top_level
+        heights, deposits = model._heights()
+        depths, pits = model._heights(model._pits())
+        floors = top - depths  # (as the kernel has them)
+        z = np.concatenate([[-np.inf], heights, floors])[:, None]
+        rates = p * np.sum(deposits * (heights > z), axis=1)
+        return float(np.min(rates + (1.0 - p) * np.sum(pits * (floors <= z), axis=1)))
+    bottom, highest = model._bottom(), model.max_height()
+    if bottom > highest:
+        return 0.0
+    # over the range of the values, a little below it (a first deposit) and above (a first pit),
+    # where the last deposits and the last pits meet, and over the heights of the functions, whose
+    # laws may have long tails
+    low, high = model._range()
+    margin = 0.01 * (high - low)
+    levels = [model._heights()[0], model.top_level - model._heights(model._pits())[0]]
+    levels += [np.linspace(low - margin, high + margin, 301), [0.5 * (bottom + highest)]]
+    return float(np.min(np.sum(model._rates(np.concatenate(levels)), axis=0)))
+
+
 @register
 @anisotropic
 @dataclass(frozen=True)
@@ -1165,13 +1220,11 @@ class AlternateFunction(_PrimaryModel):
         """``θ_1 K_1(z)`` and ``θ_2 K_2(z)`` up to a common factor: the deposits above ``z``
         and the pits below it (or at it)."""
         z = np.asarray(z, dtype=float)
-        p = self.deposit_fraction
-        R, H, w = self._nodes()
-        k1 = np.sum(w * measure(self.germs, self._section(z, R, H, strict)), axis=-1)
-        Ra, Ha, wa = self._nodes(self._pits())
-        depth = self.top_level - z  # top - H f <= z  <=>  H f >= top - z
-        k2 = np.sum(wa * measure(self.germs, self._section(depth, Ra, Ha, not strict)), axis=-1)
+        k1 = self._mean_section(z, strict)
+        # top - H f <= z  <=>  H f >= top - z
+        k2 = self._mean_section(self.top_level - z, not strict, self._pits())
         # the deposits and the abrasions: the shares p and 1 - p of the functions
+        p = self.deposit_fraction
         return p * k1, (1.0 - p) * k2
 
     def exceedance(self, z) -> np.ndarray:
@@ -1194,27 +1247,15 @@ class AlternateFunction(_PrimaryModel):
     def _range(self) -> tuple[float, float]:
         return min(0.0, self._bottom()), max(self.top_level, self.max_height())
 
+    def _quantile(self, q: float) -> float:
+        # (the values of the pits, ``top - H f``, are rounded with ``top``)
+        rounding = 4e-15 * abs(self.top_level)
+        return _level_of(self.distribution, q, *self._range(), rounding)
+
     def _check_settling(self, domain: Domain, points: int) -> None:
-        """An error when the functions would not settle the ``points`` of a domain. A point waits
-        as long as some level is above all its deposits and below all its pits: ``n`` functions
-        leave it so with the probability ``exp(-n r)``, of the level where the rate ``r`` of the
-        deposits above and of the pits below is the least."""
-        bottom, highest = self._bottom(), self.max_height()
-        low, high = self._range()
-        # over the range of the values, a little below it (a first deposit) and above (a first
-        # pit), and between the heights that the functions take, whose laws may have long tails;
-        # at none of them: there, tokens as high as the pits that meet them count on neither side
-        heights, pits = self._nodes()[1], self.top_level - self._nodes(self._pits())[1]
-        shares, span = np.linspace(0.0, 1.0, 65), high - low
-        values = [np.quantile(np.unique(h), shares, method="nearest") for h in (heights, pits)]
-        values = np.unique(
-            np.append(values, np.linspace(low - 0.01 * span, high + 0.01 * span, 301))
-        )
-        step = np.diff(values)
-        levels = (values[:-1] + 0.381966 * step)[step > 1e-9 * span]
-        if self.primary != "cylinder":  # where the last deposits and the last pits meet
-            levels = np.append(levels, 0.5 * (bottom + highest))
-        rate = float(np.min(np.sum(self._rates(levels), axis=0))) if bottom <= highest else 0.0
+        """An error when the functions would not settle the ``points`` of a domain
+        (:func:`_slowest_rate`)."""
+        bottom, highest, rate = self._bottom(), self.max_height(), _slowest_rate(self)
         needed = self._hits(domain, math.log(points) / rate) if rate > 0.0 else math.inf
         if needed > _MOST_FUNCTIONS:
             what = "no function settles the domain"

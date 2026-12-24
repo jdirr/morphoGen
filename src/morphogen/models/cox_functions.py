@@ -353,9 +353,7 @@ class HierarchicalFunction(_PrimaryModel):
     def distribution(self, z) -> np.ndarray:
         """``P(Z <= z) = Φ(E[m(r(z))])``."""
         z = np.asarray(z, dtype=float)
-        R, H, w = self._nodes()
-        lam = np.sum(w * measure("points", self._section(z, R, H)), axis=-1)
-        return np.where(z < 0.0, 0.0, self.laplace(lam))
+        return np.where(z < 0.0, 0.0, self.laplace(self._mean_section(z)))
 
     def same_class_probability(self, h) -> np.ndarray:
         """``r(h)``: two points ``h`` apart in one Poisson-Voronoi class (10.21)."""

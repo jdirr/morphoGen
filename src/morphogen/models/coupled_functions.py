@@ -321,7 +321,9 @@ class CoupledAlternateFunction(Model):
                 f"volume_fraction: between {least:.3g} and {most:.3g} (the points that no function "
                 "covers keep their initial value: give a larger coverage)"
             )
-        return np.array([_level_of(lambda z: 1.0 - self.exceedance(z), 1.0 - target, lo, hi)])
+        rounding = 4e-15 * abs(self.top_level)  # (of the values of the pits, top - H f)
+        law = lambda z: 1.0 - self.exceedance(z)  # noqa: E731
+        return np.array([_level_of(law, 1.0 - target, lo, hi, rounding)])
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> CoupledAlternateStructure:
         self._check_domain(domain)

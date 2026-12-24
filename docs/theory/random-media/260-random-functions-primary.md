@@ -61,6 +61,11 @@ f^-1(z/H)` the radius of the section `{Z' > z}` of a function:
     ρ)])` (15.23, p. 544).
   Its law at a point comes from 10^6 compound Poisson draws.
 
+The means over the laws of `R` and `H` are sums over 48 of their quantiles, with 25 nodes in the
+place of the last three for the laws without an upper bound (§1, random radii): 39 % of `E[R³]` is
+beyond these quantiles for lognormal radii whose standard deviation is their mean, 3 % for a standard
+deviation of 0.375 times it.
+
 The phases of a realization are classes of thresholds `t1 < … < tm`: a point is of the phase
 `#{i : Z(x) > t_i}`. The thresholds are given, or set by the fractions of the phases from the
 law. The implicit function of a phase is `max(t_{k−1} − Z, Z − t_k)`, scaled.
@@ -83,6 +88,10 @@ law. The implicit function of a phase is `max(t_{k−1} − Z, Z − t_k)`, scal
 - One kernel combines the functions in their order on any grid of the box, periodic or not.
   The nearest image of each germ is taken, which gives the greatest value; a sum (dilution
   functions) adds all those that cover the point, several of a function wider than the box.
+- In a periodic box, a function whose images overlap covers less of the space than the laws above
+  count, and the fractions fall below those asked where many of the supports are wider than the box:
+  0.28 for 0.4 with lognormal radii of mean and standard deviation 0.08 in a box of 1, 0.37 in a box of
+  3. A window (`periodic: false`) has 0.4.
 
 **Checked** (`tests/test_random_functions.py`, `examples/random_functions.py`):
 - the lens against (14.58) (1e-12);
@@ -90,5 +99,7 @@ law. The implicit function of a phase is `max(t_{k−1} − Z, Z − t_k)`, scal
   Gaussian's against its closed form;
 - the exercises 9.15.1 (corrected), 9.15.3 and 13.8 (corrected), and (11.80), (13.15),
   (15.20), (15.23) against the general formulas;
+- the moments of the laws with a long tail against their closed forms (within 0.2 %), and the
+  fractions of cones with lognormal radii against the exact measure of their sections (within 1 %);
 - realizations against every law (slow tests): within 0.006 to 0.01. Theorem 15.4 is
   exceeded, as it must be.

@@ -5,4 +5,6 @@ domain often needs: for 7 seeds of 60 with the template `multivariate_alternate`
 with 90 % of deposits, and all of them with sharp profiles, small or shallow pits. The draws go on
 until every point is settled. Functions that never settle a domain, or not within 20 million draws,
 are refused at once, with the reason; so are the events of a `markov_jump_function` that would be
-too many (`support_fraction`), after 18 s before. The realizations that were made are the same.
+too many (`support_fraction`), after 18 s before. The functions that were made are the same, but for
+the thresholds of the laws without an upper bound (lognormal, gamma, Weibull and normal radii or
+heights).
