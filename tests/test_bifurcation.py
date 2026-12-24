@@ -180,6 +180,20 @@ def test_frames_of_euler_bernoulli_beams(honeycomb):
         assert group.order == order and group.action(frame.nodes).shape == (order, len(frame.nodes))
 
 
+@pytest.mark.parametrize(("frame", "kind", "cells", "order"), [
+    (Frame, "square", (2, 1), 8), (Frame, "triangular", (1, 3), 12), (Frame, "kagome", (4, 2), 32),
+    (Frame, "honeycomb", (3, 2), 12), (SpaceFrame, "cubic", (1, 2, 3), 48),
+    (SpaceFrame, "diamond", (2, 1, 1), 128),
+])  # fmt: skip
+def test_the_symmetries_of_a_frame_of_unequal_numbers_of_cells(frame, kind, cells, order):
+    """Those of the lattice that map the cell onto itself, without the turns that exchange its axes:
+    the first load of the irreps is that of the cell (it was 35.5 for 8.29 for two squares)."""
+    sample, strain = frame.lattice_of(kind, cells, elements=2), -1e-3 * np.eye(len(cells))
+    found = post_bifurcation(sample, strain, patterns="critical")
+    assert found.group.order == order
+    assert found.first[0] == pytest.approx(sample.buckling(strain, modes=1)[0][0], rel=1e-9)
+
+
 def _chain(count, step, matrices, size):
     """The elastic and geometric stiffness of a chain of ``count`` beams of vector
     ``step`` (``matrices(step)`` their pair), ``size`` dofs per node."""
