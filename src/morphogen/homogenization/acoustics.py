@@ -558,10 +558,12 @@ def _stiffness(value, shape: int, name: str) -> np.ndarray:
 
 
 def _isotropic(d) -> bool:
-    """Whether a bending stiffness (3 x 3) is that of an isotropic plate."""
-    return bool(np.allclose(d[0, 0], d[1, 1]) and np.allclose(d[0, 2], 0.0)
-                and np.allclose(d[1, 2], 0.0)
-                and np.allclose(d[2, 2], 0.5 * (d[0, 0] - d[0, 1])))  # fmt: skip
+    """Whether a stiffness of a plate (3 x 3 in bending, 2 x 2 in shear) is isotropic, to 1e-5."""
+    if len(d) == 2:
+        differences = [d[0, 0] - d[1, 1], d[0, 1]]
+    else:
+        differences = [d[0, 0] - d[1, 1], d[0, 2], d[1, 2], d[2, 2] - 0.5 * (d[0, 0] - d[0, 1])]
+    return bool(np.abs(differences).max() <= 1e-5 * np.abs(d).max())
 
 
 def _plate_frame(bending, shear, membrane, coupling, phi: float):
@@ -731,9 +733,7 @@ def panel_transmission(frequencies, *, mass: float, bending, shear=None, inertia
         z = _dynamic_stiffness(k, om, float(mass), float(inertia), d, q, e) / (1j * om)
         return 1.0 / np.abs(1.0 + z * np.cos(theta) / (2.0 * z0)) ** 2
 
-    isotropic = (_isotropic(d0) and (e0 is None or _isotropic(e0)) and b0 is None
-                 and (f0 is None or (np.allclose(f0[0, 0], f0[1, 1])
-                                     and np.allclose(f0[0, 1], 0.0))))  # fmt: skip
+    isotropic = b0 is None and all(x is None or _isotropic(x) for x in (d0, e0, f0))
     out: dict = {"frequencies": f}
     if isinstance(incidence, str):
         if incidence != "diffuse":

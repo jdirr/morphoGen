@@ -258,8 +258,8 @@ def _phase_lookup(micro, spacing: float, lower=None, upper=None):
 
     lengths = np.asarray(micro.domain.lengths, dtype=float)
     spacing = max(float(spacing), float(lengths.max()) / 256.0)
-    whole = lower is None or (np.allclose(lower, micro.domain.lower)
-                              and np.allclose(upper, micro.domain.upper))  # fmt: skip
+    whole = lower is None or np.allclose([lower, upper], [micro.domain.lower, micro.domain.upper],
+                                         atol=1e-8 * float(lengths.max()))  # fmt: skip
     if whole:
         image = micro.voxelize(voxel_size=spacing)
     else:

@@ -41,7 +41,8 @@ def stealthy_wave_vectors(n: int, box, chi: float) -> np.ndarray:
     size = np.linalg.norm(k, axis=1)
     order = np.argsort(size, kind="stable")
     k, size = k[order], size[order]
-    shells = np.flatnonzero(np.diff(np.round(size, 9)) > 0) + 1  # ends of complete shells
+    # ends of complete shells
+    shells = np.flatnonzero(np.diff(np.round(size / k0.min(), 9)) > 0) + 1
     ends = np.concatenate([shells, [len(size)]])
     keep = ends[ends <= target]
     if not len(keep):

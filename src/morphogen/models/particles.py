@@ -249,7 +249,7 @@ def shape_area(code: int, params, table: PolyhedronTable | None = None, poly: in
     if code == K.POLYHEDRON and table is not None and poly >= 0:
         v, _ = table.polyhedron(poly)
         out = np.full(len(a), np.nan)
-        same = np.isclose(a, b) & np.isclose(b, c)
+        same = np.isclose(a, b, atol=0.0) & np.isclose(b, c, atol=0.0)
         out[same] = polyhedron_moments(v)[1] * a[same] ** 2
         return out
     return np.full(len(a), np.nan)
@@ -287,7 +287,7 @@ def ellipsoid_area(a, b, c) -> np.ndarray:
     )[..., ::-1]
     a1, b1, c1 = abc[..., 0], abc[..., 1], abc[..., 2]
     out = np.empty(a1.shape)
-    sphere = np.isclose(a1, c1)
+    sphere = np.isclose(a1, c1, atol=0.0)
     out[sphere] = 4.0 * math.pi * a1[sphere] ** 2
     rest = ~sphere
     if np.any(rest):

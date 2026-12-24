@@ -289,7 +289,7 @@ def spectral_grid(image: VoxelImage) -> dict:
         raise ValueError("spectral_grid: the image of a periodic box (periodic: true)")
     shape = [n for n in image.shape if n > 1] if image.shape[2] == 1 else list(image.shape)
     spacing = image.spacing[: len(shape)] if image.shape[2] == 1 else image.spacing
-    if len(set(shape)) != 1 or not np.allclose(spacing, spacing[0], rtol=1e-9):
+    if len(set(shape)) != 1 or not np.allclose(spacing, spacing[0], atol=0.0):
         raise ValueError(
             "spectral_grid: as many voxels along each axis, all cubic (a cube; a square "
             f"for a planar image), got {image.shape} voxels of {image.spacing}"

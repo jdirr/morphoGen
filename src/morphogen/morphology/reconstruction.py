@@ -135,7 +135,7 @@ def _ball(shape, spacing, max_lag: float, sections: bool = False) -> np.ndarray:
     lags = lag_vectors(shape, spacing)
     mask = np.linalg.norm(lags, axis=-1) <= max_lag * (1.0 + 1e-9)
     if sections:
-        mask &= np.any(np.isclose(lags, 0.0), axis=-1)
+        mask &= np.any(lags == 0.0, axis=-1)
     return mask
 
 
@@ -267,7 +267,7 @@ def descriptors_of_image(
     s2 = np.full(shape, p * p)
     if sections:
         for keep in ((0, 1), (0, 2), (1, 2)):
-            plane = np.isclose(lags[..., 3 - sum(keep)], 0.0)
+            plane = lags[..., 3 - sum(keep)] == 0.0
             s2[plane] = at(lags[plane][:, list(keep)])
     else:
         if len(img_axes) != len(axes):

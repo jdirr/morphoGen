@@ -103,8 +103,9 @@ def _nest(frame: StrutFrame, beam: LatticeBeam) -> StrutFrame:
     struts, radii, owner, links = [], [], [], list(frame.links)
     count = frame.n_nodes
     templates: dict = {}
+    longest = float(lengths.max(initial=0.0))
     for s in range(frame.n_struts):
-        key = round(float(lengths[s]), 9)
+        key = round(float(lengths[s]) / longest, 9)
         if key not in templates:
             templates[key] = lattice_beam(beam, float(lengths[s]))
         local, local_struts, local_radii, start, end = templates[key]

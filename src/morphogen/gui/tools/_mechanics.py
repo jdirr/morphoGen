@@ -1561,7 +1561,7 @@ def _steps_written(res, folder: Path, name: str, bc: str, which: str) -> list[st
     strain, _, e_name, _, i = _driven(res)
     all_times = np.asarray(res.times, dtype=float)
     for k, t in enumerate(times, start=1):
-        if which == "steps" or (which == "segments" and np.isclose(t, ends).any()):
+        if which == "steps" or (which == "segments" and np.isclose(t, ends, atol=1e-12).any()):
             target = folder / f"{name}_step{k:03d}.vtu"
             written.append(write_path_fields(target, res.support, named(t)).name)
             j = int(np.argmin(np.abs(all_times - t)))

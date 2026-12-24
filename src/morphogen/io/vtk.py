@@ -64,8 +64,8 @@ def _check_same_grid(images: list[VoxelImage]) -> VoxelImage:
     for img in images[1:]:
         if (
             img.shape != ref.shape
-            or not np.allclose(img.spacing, ref.spacing)
-            or not np.allclose(img.origin, ref.origin)
+            or not np.allclose(img.spacing, ref.spacing, atol=0.0)
+            or not np.allclose(img.origin, ref.origin, atol=1e-5 * min(ref.spacing))
         ):
             raise ValueError("all arrays of a file must share the same grid")
     names = [img.name for img in images]

@@ -238,7 +238,8 @@ def crack_mesh(lower, upper, crack: Crack, size: float, grains=None, *, morpholo
         if not isinstance(phases, TetMesh):
             phases = phase_mesh(morphology, lower, upper, size,
                                 background=options.get("background"), **common)  # fmt: skip
-        elif not (np.allclose(phases.lower, lower) and np.allclose(phases.upper, upper)):
+        elif not np.allclose([phases.lower, phases.upper], [lower, upper],
+                             atol=1e-8 * float(np.max(upper - lower))):  # fmt: skip
             raise ValueError("crack_mesh: the mesh of the phases is not that of the box")
         cut = {k: v for k, v in options.items() if k in _CUT_OPTIONS}
         mesh = without_voids(cut_mesh(phases, crack, size, **cut), voids)

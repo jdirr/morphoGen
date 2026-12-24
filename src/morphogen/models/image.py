@@ -235,7 +235,7 @@ class ImageModel(Model):
             raise ValueError(
                 f"image: the domain ({size.tolist()}) is larger than the image ({box.tolist()})"
             )
-        if domain.periodic and not np.allclose(size[~planar], box[~planar], rtol=1e-9):
+        if domain.periodic and not np.allclose(size[~planar], box[~planar], rtol=1e-8, atol=0.0):
             raise ValueError("image: a periodic domain takes the whole image (its box)")
         room = np.where(planar, 0.0, np.maximum(box - size, 0.0))
         if self.window == "random":

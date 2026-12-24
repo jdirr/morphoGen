@@ -213,3 +213,14 @@ def test_the_surrogate_cells_of_a_structure(surrogate):
     moved = s.perturbed(0.01, seed=1)
     d_moved = decompose(moved, STEEL, conditions=conditions)
     assert d_moved.solve(conditions, surrogate=surrogate).info["surrogate_cells"] < 16
+
+
+@pytest.mark.parametrize("width", [2.0, 2e-8])
+def test_a_strut_of_another_radius_leaves_its_cell_to_the_exact_analysis(surrogate, width):
+    s = lattice_structure((3, 1, 1), width, ("bcc", "cubic"), 0.05 * width)
+    conditions = [fixed({"plane": {"x": "min"}}), force({"plane": {"x": "max"}}, [0, 0, -1.0])]
+    d = decompose(s, STEEL, conditions=conditions)
+    radii = s.radii.copy()
+    assert d.solve(conditions, radii=radii, surrogate=surrogate).info["surrogate_cells"] == 3
+    radii[d.cells[1].struts[0]] *= 1.5
+    assert d.solve(conditions, radii=radii, surrogate=surrogate).info["exact_cells"] == 1

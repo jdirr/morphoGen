@@ -411,7 +411,8 @@ def _homogenize(
             for fmt in tables:
                 write_table(outdir / f"{stem}_{key.replace('.', '_')}.{fmt}", res.rows())
             ends = res.path.times[1:]  # the fields of the files: at the ends of the segments
-            kept = [(t, a) for t, a in sorted(res.fields.items()) if np.isclose(t, ends).any()]
+            kept = [(t, a) for t, a in sorted(res.fields.items())
+                    if np.isclose(t, ends, atol=1e-12).any()]  # fmt: skip
             for k, (t, arrays) in enumerate(kept if spec.fields else []):
                 target = outdir / f"{stem}_{key.replace('.', '_')}_{k + 1}.vtu"
                 written = write_path_fields(target, res.support, arrays)

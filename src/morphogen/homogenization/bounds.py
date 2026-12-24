@@ -97,7 +97,7 @@ def cubic_shear_bounds(c11: float, c12: float, c44: float) -> tuple[float, float
     isotropic polycrystal of a cubic crystal (Hashin & Shtrikman 1962)."""
     k = (c11 + 2.0 * c12) / 3.0
     mu1, mu2 = 0.5 * (c11 - c12), c44
-    if np.isclose(mu1, mu2):
+    if np.isclose(mu1, mu2, atol=0.0):
         return mu1, mu1
     beta1 = -3.0 * (k + 2.0 * mu1) / (5.0 * mu1 * (3.0 * k + 4.0 * mu1))
     beta2 = -3.0 * (k + 2.0 * mu2) / (5.0 * mu2 * (3.0 * k + 4.0 * mu2))
@@ -114,7 +114,7 @@ def levin_expansion(fractions, materials, bulk: float) -> float:
     (m1, m2) = materials
     a = np.array([float(m1.expansion or 0.0), float(m2.expansion or 0.0)])
     k = np.array([m1.bulk, m2.bulk])
-    if np.isclose(k[0], k[1]):
+    if np.isclose(k[0], k[1], atol=0.0):
         return float(f @ a)
     return float(f @ a + (a[0] - a[1]) / (1.0 / k[0] - 1.0 / k[1]) * (1.0 / bulk - f @ (1.0 / k)))
 

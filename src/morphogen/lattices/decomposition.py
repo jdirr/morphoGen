@@ -380,7 +380,7 @@ class Decomposition:
         for k, block in enumerate(self.cells):
             c = block.index
             w = self._widths[c]
-            if not np.allclose(w, w[0], rtol=1e-9):
+            if not np.allclose(w, w[0], rtol=1e-8, atol=0.0):
                 continue
             if not surrogate.matches(block):
                 continue
@@ -398,7 +398,7 @@ class Decomposition:
             ):
                 continue
             own = cell_radii[c]
-            if not np.allclose(radii[struts], own[s.family[struts]], rtol=1e-12):
+            if not np.allclose(radii[struts], own[s.family[struts]], rtol=1e-8, atol=0.0):
                 continue
             mu = own / w[0]
             if not surrogate.contains(mu):

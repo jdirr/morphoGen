@@ -138,7 +138,7 @@ class IntensityOptimization(CellOptimization):
             raise ValueError("shape: three positive numbers of voxels")
         lengths = np.asarray(domain.lengths, dtype=float)
         spacing = lengths / np.asarray(shape, dtype=float)
-        if not np.allclose(spacing, spacing[0], rtol=1e-6):
+        if not np.allclose(spacing, spacing[0], rtol=1e-6, atol=0.0):
             raise ValueError(
                 "shape: cubic voxels, the numbers of voxels in the ratios of the sides of the "
                 f"domain {tuple(float(v) for v in lengths)}"
