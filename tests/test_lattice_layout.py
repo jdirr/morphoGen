@@ -1,15 +1,19 @@
 """Layouts of trusses by linear programming on ground structures (morphogen.lattices.layout):
 the ground structures against a count by brute force and the counts of He, Gilbert & Song
 (2019); exact least volumes (the two-bar cantilever of equal and unequal strengths, in
-the plane and in space; the three-bar truss under two load cases); the cantilever of He et
-al. against their volumes and the exact one of Graczykowski & Lewiński (2010); the member
-adding against the program on the whole ground structure; periodic cells against Michell's
-bound for a uniform stress; the conversions to lattice structures and periodic frames."""
+the plane and in space; the three-bar truss under two load cases); the exact volume of the
+cantilever of He et al. by the closed form of Lewiński, Zhou & Rozvany (1994), against the
+table of Graczykowski & Lewiński (2010); the cantilever of He et al. against their volumes
+and that exact one; the half strips of unequal strengths against the tables of Graczykowski
+& Lewiński; the member adding against the program on the whole ground structure; periodic
+cells against Michell's bound for a uniform stress; the conversions to lattice structures
+and periodic frames."""
 
 import math
 
 import numpy as np
 import pytest
+from scipy.optimize import brentq
 
 from morphogen.lattices import (
     analyze,
@@ -24,10 +28,29 @@ from morphogen.lattices import (
 )
 from morphogen.lattices.layout import GroundStructure, virtual_strains
 
-#: The exact least volume of the cantilever of He et al. (2019, Table 2), in P L / σ0: a
-#: rectangle of length 2L and height L, its side x = 0 pinned, the load at the middle of
-#: the opposite side (Graczykowski & Lewiński 2010, as He et al. quote it)
+#: The exact least volume of the cantilever of He et al. (2019), in P L / σ0: a rectangle of
+#: length 2L and height L, its side x = 0 pinned, the load at the middle of the opposite
+#: side; that of Michell's cantilever in a half strip of depth L loaded on its axis at 2L,
+#: as Graczykowski & Lewiński (2010, Table 2: σ_T = σ_C, x_p = 2a, y_p = 0) tabulate it and
+#: He et al. quote it (their Table 2); 7.0247078278 by the closed form of Lewiński, Zhou &
+#: Rozvany (1994), see test_the_exact_cantilever_by_the_closed_form
 CANTILEVER = 7.024707829
+
+#: The volumes V/V0 of Graczykowski & Lewiński (2010, Table 2) on the axis of the half strip
+#: (σ_T = σ_C, y_p = 0) at the spans x_p/a, V0 = P a/σ_T: the cantilever with a horizontal
+#: axis of symmetry of Lewiński, Zhou & Rozvany (1994)
+AXIS = {
+    1.0: 2.427657745,
+    1.25: 3.397942742,
+    1.5: 4.498115388,
+    1.75: 5.707748253,
+    2.0: 7.024707829,
+    2.25: 8.475913799,
+    2.5: 10.05771892,
+    2.75: 11.76573462,
+    3.0: 13.59718555,
+    3.25: 15.55137495,
+}
 
 
 def _wall(n):
@@ -35,6 +58,80 @@ def _wall(n):
     wall x = 0 pinned, the load P = 1 at (L, 0) downward."""
     g = ground_structure((2.0, 4.0), (n, 2 * n), origin=(0.0, -2.0))
     return g, [pinned({"plane": {"x": "min"}})], [force({"point": [2, 0, 0]}, [0, -1.0, 0])]
+
+
+def _half_strip(kappa, point, divisions, length=None):
+    """V/V0 of the cantilever of a half strip of depth a = 1 (Graczykowski & Lewiński 2010):
+    the nodes of [0, length] x [−1/2, 1/2] (by default length = x_p) on length · divisions x
+    divisions, the support x = 0 pinned (their R at y = 1/2, N at −1/2), the load P = 1
+    downward at the node `point`, σ_T = κ and σ_C = 1, so that V0 = P a/σ_T = 1/κ."""
+    length = point[0] if length is None else length
+    g = ground_structure((length, 1.0), (round(length * divisions), divisions), origin=(0, -0.5))
+    assert np.min(np.linalg.norm(g.nodes - np.asarray(point), axis=1)) < 1e-12
+    layout = truss_layout(
+        g,
+        [pinned({"plane": {"x": "min"}})],
+        [force({"point": [*point, 0.0]}, [0, -1.0, 0])],
+        tension=float(kappa),
+        compression=1.0,
+    )
+    assert layout.converged
+    return layout.volume * kappa
+
+
+# -- Michell's cantilever in closed form (Lewiński, Zhou & Rozvany 1994) ------------------------
+
+
+def _lommel_g(n, a, b):
+    """G_n(a, b) = (a/b)^(n/2) I_n(2√(ab)) = a^n Σ_k (ab)^k / (k! (k + n)!), n ≥ 0 (Lewiński
+    et al. 1994, eqs 1 and 3)."""
+    if a == 0.0:
+        return 1.0 if n == 0 else 0.0
+    term = a**n / math.factorial(n)
+    total, k = term, 0
+    while abs(term) > 1e-17 * abs(total):
+        k += 1
+        term *= a * b / (k * (k + n))
+        total += term
+    return total
+
+
+def _lommel_f(n, a, b):
+    """F_n(a, b) = Σ_m (−1)^m G_{2m+n}(a, b) (their eq. 2)."""
+    total, m = 0.0, 0
+    while True:
+        term = _lommel_g(2 * m + n, a, b)
+        total += (-1) ** m * term
+        if m > 1 and term < 1e-17:
+            return total
+        m += 1
+
+
+def _michell_axis(alpha):
+    """The span s = L/h and the volume V σ0/(P h) of the symmetric cantilever of depth h whose
+    load lies at the point α = β of its axis (Lewiński et al. 1994; a rectangle, θ = π/4):
+    the abscissa x/r of their net (eqs 84 and 138, φ = 0 on the axis), s = x/r + 1/2 with
+    h = r√2, and the virtual deflection w/h of the load (eqs 157, 161 and 162); the terms
+    at (α − θ, α + θ) are those of the region DHJG, beyond D (α > θ)."""
+    t = math.pi / 4
+    g, f = _lommel_g, _lommel_f
+    x = f(1, alpha, alpha) + f(2, alpha, alpha)
+    w = (1 + 2 * alpha) * g(0, alpha, alpha) + 2 * alpha * g(1, alpha, alpha)
+    if alpha > t:
+        p, q = alpha - t, alpha + t
+        x -= f(1, p, q) + 2 * f(2, p, q) + f(3, p, q)
+        w -= 2 * (alpha - t) * g(0, p, q) + 4 * (alpha + 1) * g(1, p, q)
+        w -= 2 * (alpha + t) * g(2, p, q) - 4 * f(1, p, q)
+    return x + 0.5, w
+
+
+def _michell(span):
+    """V σ0/(P h) of the symmetric cantilever of span s h: the two bars at ±45° up to the
+    point A, s = 1/2 (their eq. 160), the net beyond it, up to J (s = 3.35889)."""
+    if span <= 0.5:
+        return 2.0 * span
+    alpha = brentq(lambda a: _michell_axis(a)[0] - span, 0.0, math.pi / 2, xtol=1e-15)
+    return _michell_axis(alpha)[1]
 
 
 # -- the ground structures ----------------------------------------------------------------------
@@ -237,6 +334,103 @@ def test_the_cantilever_of_he_gilbert_and_song_refined(divisions, bars, volume, 
     assert round(v, 4) == volume
     assert round(100 * (v / CANTILEVER - 1), 2) == excess
     assert CANTILEVER < v < 7.0747
+
+
+def test_the_exact_cantilever_by_the_closed_form():
+    """The exact volume of the cantilever of He et al. from the closed form of Lewiński, Zhou
+    & Rozvany (1994) for the cantilever with a horizontal axis of symmetry (its depth h the
+    support, equal strengths): 7.0247078278 P h/σ0 at the span 2h, the 7.024707829 of
+    Graczykowski & Lewiński (2010, Table 2) within a unit of its last digit, and their whole
+    axis (spans a to 3.25a) within 2e-9; the points A, D and J of Lewiński et al.'s Fig. 6
+    and their 13.5972 at the span 3 (α = β = 1.39272760, their Section 9.2)."""
+    assert _michell(2.0) == pytest.approx(7.0247078278, abs=1e-10)
+    assert _michell(2.0) == pytest.approx(CANTILEVER, abs=1.5e-9)
+    for span, volume in AXIS.items():
+        assert _michell(span) == pytest.approx(volume, rel=2e-9)
+    # A: the two bars (s = 1/2, V = P h/σ0), continued by the net
+    assert _michell_axis(0.0) == pytest.approx((0.5, 1.0))
+    assert _michell(0.5 + 1e-9) == pytest.approx(1.0, abs=1e-7)
+    # D (α = θ) and J (α = 2θ, the end of the region DHJG) where Fig. 6 marks them
+    d, j = _michell_axis(math.pi / 4), _michell_axis(math.pi / 2)
+    assert (round(d[0], 5), round(j[0], 5)) == (1.82196, 3.35889)
+    assert j[1] == pytest.approx(16.44137, abs=1e-5)
+    span, volume = _michell_axis(1.39272760)
+    assert span == pytest.approx(3.0, abs=1e-8) and round(volume, 4) == 13.5972
+
+
+@pytest.mark.parametrize(
+    ("kappa", "exact", "volume", "excess"),
+    [
+        (2, 10.49966444, 10.5712, 0.68),
+        (3, 13.93605154, 14.0375, 0.73),
+        (5, 20.76569836, 20.9318, 0.80),
+        (7, 27.5736446, 27.7945, 0.80),
+        (9, 34.37285187, 34.6451, 0.79),
+    ],
+)
+def test_the_half_strips_of_unequal_strengths(kappa, exact, volume, excess):
+    """The cantilever of He et al. (20 x 10 divisions) of strengths σ_T = κ σ_C, against the
+    exact volumes of Graczykowski & Lewiński (2010, Tables 3 to 7: the half strip of depth a
+    under P downward at x_p = 2a on its axis, V0 = P a/σ_T): above them, by 0.68 to 0.80 %
+    where equal strengths give 0.71 %."""
+    v = _half_strip(kappa, (2.0, 0.0), 10)
+    assert v > exact
+    assert v == pytest.approx(volume, abs=1e-4)
+    assert round(100 * (v / exact - 1), 2) == excess
+
+
+@pytest.mark.parametrize(
+    ("kappa", "divisions", "exact", "volume", "excess"),
+    [
+        pytest.param(2, 20, 10.49966444, 10.5317, 0.31, marks=pytest.mark.slow),
+        pytest.param(3, 20, 13.93605154, 13.9814, 0.33, marks=pytest.mark.slow),
+        pytest.param(5, 20, 20.76569836, 20.8301, 0.31, marks=pytest.mark.slow),
+        pytest.param(7, 20, 27.5736446, 27.6625, 0.32, marks=pytest.mark.slow),
+        pytest.param(9, 20, 34.37285187, 34.4854, 0.33, marks=pytest.mark.slow),
+        pytest.param(2, 30, 10.49966444, 10.5192, 0.19, marks=pytest.mark.slow),
+        pytest.param(3, 30, 13.93605154, 13.9630, 0.19, marks=pytest.mark.slow),
+        pytest.param(5, 30, 20.76569836, 20.8063, 0.20, marks=pytest.mark.slow),
+        pytest.param(7, 30, 27.5736446, 27.6273, 0.19, marks=pytest.mark.slow),
+        pytest.param(9, 30, 34.37285187, 34.4423, 0.20, marks=pytest.mark.slow),
+    ],
+)
+def test_the_half_strips_of_unequal_strengths_refined(kappa, divisions, exact, volume, excess):
+    """Refined to 40 x 20 and 60 x 30 divisions, the volumes fall toward those of
+    Graczykowski & Lewiński (2010) from above, 0.31 to 0.33 % and 0.19 to 0.20 % above them
+    as 0.30 and 0.18 % for equal strengths."""
+    v = _half_strip(kappa, (2.0, 0.0), divisions)
+    assert v > exact
+    assert v == pytest.approx(volume, abs=1e-4)
+    assert round(100 * (v / exact - 1), 2) == excess
+
+
+@pytest.mark.parametrize(
+    ("point", "divisions", "exact", "volumes"),
+    [
+        ((0.5, 0.0), (12, 24), 1.889624179, (1.8933, 1.8928)),  # RBA, the fan of R
+        ((0.5, -0.5), (12, 24), 1.913222955, (1.9359, 1.9202)),  # NAC, the fan of N
+        ((1.0, 0.0), (10, 20), 4.774132805, (4.8063, 4.7866)),  # ABDC
+        ((1.5, 0.5), (12,), 9.908893565, (9.9656,)),  # BDH
+        ((2.0, -0.25), (12,), 13.83152805, (13.9155,)),  # CDG
+        ((2.0, 0.25), (12,), 14.28482994, (14.3758,)),  # DHJG
+        pytest.param((1.5, 0.5), (12, 24), 9.908893565, (9.9656, 9.9384), marks=pytest.mark.slow),
+        pytest.param(
+            (2.0, -0.25), (12, 24), 13.83152805, (13.9155, 13.8677), marks=pytest.mark.slow
+        ),
+        pytest.param(
+            (2.0, 0.25), (12, 24), 14.28482994, (14.3758, 14.3210), marks=pytest.mark.slow
+        ),
+    ],
+)
+def test_the_subdomains_of_the_half_strip(point, divisions, exact, volumes):
+    """σ_T = 3 σ_C (Graczykowski & Lewiński 2010, Table 4): a load in each subdomain of
+    their net, the nodes of the rectangle [0, x_p] x [−a/2, a/2] on 12 or 10 divisions of
+    the depth: above the exact volume, and lower, still above it, on a grid that holds the
+    nodes of the coarser (24 or 20 divisions)."""
+    found = [_half_strip(3, point, n) for n in divisions]
+    assert found == pytest.approx(volumes, abs=1e-4)
+    assert all(v > exact for v in found)
+    assert found == sorted(found, reverse=True)
 
 
 # -- the member adding --------------------------------------------------------------------------

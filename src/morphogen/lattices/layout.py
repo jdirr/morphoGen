@@ -20,8 +20,9 @@ written with ``q = q⁺ − q⁻``, ``V = min Σ L_i (q⁺_i/σ_T + q⁻_i/σ_C)
 virtual displacements ``u^c`` of the nodes (zero at the supports): ``V = Σ_c f^c · u^c``,
 and the virtual strains of the bars, ``ε_i^c = (u_j^c − u_i^c) · t_i / L_i``, keep
 ``Σ_c max(σ_T ε_i^c, −σ_C ε_i^c) ≤ 1`` on every bar of the ground structure (He, Gilbert &
-Song 2019, Appendix A); for one load case, ``−1/σ_C ≤ ε ≤ 1/σ_T`` (Michell 1904), reached
-on the bars in compression and in tension.
+Song 2019, Appendix A); for one load case, ``−1/σ_C ≤ ε ≤ 1/σ_T``, reached on the bars in
+compression and in tension: for equal strengths, Michell's condition (1904), ``|ε| ≤ 1/σ_0``
+(Lewiński, Zhou & Rozvany 1994, eqs 43 and 44).
 
 **Member adding** (Gilbert & Tyas 2003; He, Gilbert & Song 2019). The program is solved
 on the bars between near neighbours first; the virtual strains of the bars left out are

@@ -35856,12 +35856,14 @@ $$\sum_c f^c\cdot u^c \le V \quad\text{whenever}\quad \sum_c \max(\sigma_T\varep
 -\sigma_C\varepsilon_i^c) \le 1 \ \text{on every bar},$$
 
 with equality at the optimum (He, Gilbert & Song 2019, Appendix A). For one load case the
-condition is Michell's (1904), $-1/\sigma_C \le \varepsilon \le 1/\sigma_T$, its limits
-reached on the bars in compression and in tension. `violation()` is the largest left-hand
-side over the whole ground structure, and `bound()`,
-$\sum_c f^c\cdot u^c / \max(1, \text{violation})$, the work of the loads on the virtual
-displacements scaled to be admissible: a lower bound of the least volume of the whole ground
-structure.
+condition is $-1/\sigma_C \le \varepsilon \le 1/\sigma_T$, its limits reached on the bars
+in compression and in tension; for equal strengths it is Michell's (1904),
+$|\varepsilon| \le 1/\sigma_0$ on every bar and $\pm 1/\sigma_0$ on the members with the
+sign of their forces (the optimality criteria of Lewiński, Zhou & Rozvany 1994, eqs 43 and
+44, for one permissible stress). `violation()` is the largest left-hand side over the whole
+ground structure, and `bound()`, $\sum_c f^c\cdot u^c / \max(1, \text{violation})$, the
+work of the loads on the virtual displacements scaled to be admissible: a lower bound of
+the least volume of the whole ground structure.
 
 **Member adding** (Gilbert & Tyas 2003; He, Gilbert & Song 2019). The program is solved on
 the bars between near neighbours first (`neighbours()`: no longer than $\sqrt d$ times the
@@ -35908,13 +35910,17 @@ $$\rho \ \ge\ \Sigma : E^* = \sum_k \max\left(\frac{\sigma_k}{\sigma_T},
 -\frac{\sigma_k}{\sigma_C}\right), \qquad \frac{|\sigma_1| + |\sigma_2| +
 |\sigma_3|}{\sigma_0} \ \text{for}\ \sigma_T = \sigma_C = \sigma_0$$
 
-(`least_density`). Bars along the principal directions, of densities $\sigma_k/\sigma_T$ or
-$-\sigma_k/\sigma_C$, reach it: the material of Michell's structures, whose density along
-each principal direction is in proportion to the magnitude of its principal stress and whose
-total density is their sum (Sigmund, Aage & Andreassen 2016). In the plane, under principal
-stresses of opposite signs, $t\cdot E^* t$ lies strictly within the limits off the principal
-directions, so that by complementary slackness no optimum holds other bars; a ground
-structure without bars along a principal direction exceeds the bound.
+(`least_density`). In the plane and for equal strengths it is the integrand, at a uniform
+stress, of Michell's problem posed on the stress fields in equilibrium,
+$\min \int_\Omega (|\sigma_1| + |\sigma_2|)\,d\Omega$ for $\sigma_0 = 1$ (Lewiński, Zhou &
+Rozvany 1994, eq. 46). Bars along the principal directions, of densities
+$\sigma_k/\sigma_T$ or $-\sigma_k/\sigma_C$, reach it: the material of Michell's structures,
+whose density along each principal direction is in proportion to the magnitude of its
+principal stress and whose total density is their sum (Sigmund, Aage & Andreassen 2016). In
+the plane, under principal stresses of opposite signs, $t\cdot E^* t$ lies strictly within
+the limits off the principal directions, so that by complementary slackness no optimum
+holds other bars; a ground structure without bars along a principal direction exceeds the
+bound.
 
 **The two-bar cantilever.** A load $P$ parallel to a wall at the distance $L$ from it,
 carried to it by a tie along $e_1$ and a strut along $e_2 \perp e_1$: the uniform virtual
@@ -35927,12 +35933,90 @@ $P\sin\alpha$ and $-P\cos\alpha$, are at their limits, and their volume
 $PL(\tan\alpha/\sigma_T + \cot\alpha/\sigma_C) = 2PL/\sqrt{\sigma_T\sigma_C}$, the work of
 $P$ on $u$, is the least of any truss of any ground structure that holds them:
 $2PL/\sigma_0$ at ±45° for equal strengths. The field, constant along the third axis, holds
-in space as well.
+in space as well. On a support $RN$ of finite depth, $R$ its upper end, two bars parallel
+to $RA$ and $NA$ carry the loads that lie in the right triangle $RAN$ (Graczykowski &
+Lewiński 2010, domain I): its angle at $N$ is $\gamma_1 = \arctan\sqrt{\kappa}$, $\kappa =
+\sigma_T/\sigma_C$, so that the tie, along $RA$, leans at $\gamma_1$ from the normal, as
+$\tan\alpha = \sqrt{\sigma_T/\sigma_C}$ above.
 
 **The cantilever of He et al.** (2019): a rectangle of length $2L$ and height $L$, its side
 $x = 0$ pinned and the load $P$ at the middle of the opposite side, the nodes on a grid of
-$2N \times N$ divisions. Its exact least volume is $7.024707829\,PL/\sigma_0$, that of
-Graczykowski & Lewiński (2010) as He et al. quote it (their Table 2).
+$2N \times N$ divisions (their script pins every node of $x = 0$). It is the cantilever of
+a half strip $x > 0$, $|y| \le a/2$, supported along $x = 0$ and loaded on its axis at
+$x_p = 2a$, $a = L$, whose least truss lies within $x \le x_p$, so that the rectangle has
+its least volume: $7.024707829\,PL/\sigma_0$ in the tables of Graczykowski & Lewiński
+(2010, Table 2: $\sigma_T = \sigma_C$, $x_p = 2a$, $y_p = 0$, subdomain DHJG), the value He
+et al. compare with (their Table 2). Lewiński, Zhou & Rozvany (1994) give this layout in
+closed form: the cantilever with a horizontal axis of symmetry, of depth $h$ along its
+support (their Fig. 4; $\theta = \pi/4$ in a rectangle). With
+
+$$G_n(\alpha, \beta) = \left(\frac{\alpha}{\beta}\right)^{n/2}
+I_n\big(2\sqrt{\alpha\beta}\big) = \alpha^n \sum_{k \ge 0} \frac{(\alpha\beta)^k}{k!\,(k+n)!},
+\qquad F_n(\alpha, \beta) = \sum_{m \ge 0} (-1)^m\, G_{2m+n}(\alpha, \beta)$$
+
+(their eqs 1 to 3), the point $\alpha = \beta$ of the axis of their Hencky net lies
+$s = x/r + 1/2$ depths from the support, $h = r\sqrt2$ (eqs 84 and 138, $\varphi = 0$ on
+the axis), with
+
+$$\frac{x}{r} = F_1(\alpha, \alpha) + F_2(\alpha, \alpha) - \left[F_1 + 2F_2 +
+F_3\right](\alpha - \theta, \alpha + \theta),$$
+
+and the volume is the work of $P$ on the virtual deflection $w$ of its point (eq. 157),
+$V\sigma_0/(Ph) = w/h$, with (eqs 161 and 162)
+
+$$\frac{w}{h} = (1 + 2\alpha)\,G_0(\alpha, \alpha) + 2\alpha\,G_1(\alpha, \alpha) -
+\left[2(\alpha - \theta)\,G_0 + 4(\alpha + 1)\,G_1 + 2(\alpha + \theta)\,G_2 -
+4F_1\right](\alpha - \theta, \alpha + \theta),$$
+
+the brackets only in the region DHJG, beyond the point $D$ ($\theta < \alpha \le 2\theta$);
+up to the point $A$, $s = 1/2$, the two bars at ±45° give $w/h = 2s$ (eq. 160). The span 2
+falls at $\alpha = 0.8840966$, where $V = 7.0247078278\,Ph/\sigma_0$, in double precision
+and at 50 digits alike: the 7.024707829 of Graczykowski & Lewiński is one unit high in its
+last digit, and their whole axis (Table 2, $y_p = 0$, $x_p$ from $a$ to $3.25a$) agrees
+within $1.6 \times 10^{-9}$, relative. The same formulas place $D$ at $s = 1.82196$ and
+$J$, the end of the region DHJG, at $s = 3.35889$ with $w/h = 16.44136$, as Fig. 6 of
+Lewiński et al. marks them (16.44137), and give their 13.5972 at the span 3
+($\alpha = 1.39272760$, their Section 9.2); at $D$ their Fig. 6 prints 6.07386, where
+eq. (161) gives 6.073964.
+
+**Half strips of unequal strengths** (Graczykowski & Lewiński 2010). The half strip of
+depth $a$, $R$ the upper end of its support and $N$ the lower, the load $P$ downward at
+$(x_p, y_p)$, $y$ from the axis, and the strengths $\sigma_T = \kappa\,\sigma_C$: their
+Tables 2 to 7 give $V/V_0$, $V_0 = Pa/\sigma_T$, for $\kappa = 1$, 2, 3, 5, 7 and 9 at the
+points $x_p = na/4$, $y_p = \pm ma/4$ ($n \le 13$, $m \le 2$) of the subdomains of their
+nets, from their closed forms: the fans $RBA$ and $NAC$, then $ABDC$, $BDH$, $CDG$ and
+$DHJG$ (their Table 1 places the points), the two-bar layouts left out. The ground structure
+of the rectangle $[0, x_p] \times [-a/2, a/2]$, $x = 0$ pinned, takes $\sigma_T = \kappa$
+and $\sigma_C = 1$. On the axis at $x_p = 2a$, the cantilever of He et al. ($V/V_0$ and its
+excess over theirs):
+
+| $\kappa$ | Graczykowski & Lewiński | 20 × 10 | 40 × 20 | 60 × 30 |
+|---|---|---|---|---|
+| 1 | 7.024707829 | 7.0747 (0.71 %) | 7.0454 (0.30 %) | 7.0376 (0.18 %) |
+| 2 | 10.49966444 | 10.5712 (0.68 %) | 10.5317 (0.31 %) | 10.5192 (0.19 %) |
+| 3 | 13.93605154 | 14.0375 (0.73 %) | 13.9814 (0.33 %) | 13.9630 (0.19 %) |
+| 5 | 20.76569836 | 20.9318 (0.80 %) | 20.8301 (0.31 %) | 20.8063 (0.20 %) |
+| 7 | 27.5736446 | 27.7945 (0.80 %) | 27.6625 (0.32 %) | 27.6273 (0.19 %) |
+| 9 | 34.37285187 | 34.6451 (0.79 %) | 34.4854 (0.33 %) | 34.4423 (0.20 %) |
+
+For $\kappa = 3$ (their Table 4), a load in each subdomain, the depth in 12 or 10
+divisions, then twice as many:
+
+| $(x_p, y_p)/a$ | subdomain | Graczykowski & Lewiński | coarse | fine |
+|---|---|---|---|---|
+| (0.5, 0) | $RBA$ | 1.889624179 | 1.8933 (0.20 %), 6 × 12 | 1.8928 (0.17 %), 12 × 24 |
+| (0.5, −0.5) | $NAC$ | 1.913222955 | 1.9359 (1.19 %), 6 × 12 | 1.9202 (0.37 %), 12 × 24 |
+| (1, 0) | $ABDC$ | 4.774132805 | 4.8063 (0.67 %), 10 × 10 | 4.7866 (0.26 %), 20 × 20 |
+| (1.5, 0.5) | $BDH$ | 9.908893565 | 9.9656 (0.57 %), 18 × 12 | 9.9384 (0.30 %), 36 × 24 |
+| (2, −0.25) | $CDG$ | 13.83152805 | 13.9155 (0.61 %), 24 × 12 | 13.8677 (0.26 %), 48 × 24 |
+| (2, 0.25) | $DHJG$ | 14.28482994 | 14.3758 (0.64 %), 24 × 12 | 14.3210 (0.25 %), 48 × 24 |
+
+Every volume lies above theirs, by about as much as with equal strengths, and falls toward
+it on a grid that holds the nodes of the coarser one (20 × 10 within 40 × 20 and 60 × 30, a
+coarse grid of the second table within its fine one): no ground structure tried falls below
+an exact volume, as none may, its truss lying in the half strip. A grid that does not hold
+them need not lower the volume: the fan $RBA$ takes 0.26 % on 10 × 20 divisions, more than
+on 6 × 12.
 
 **Checked** (`tests/test_lattice_layout.py`): the bars of a grid of 3 × 2 divisions are the
 pairs of nodes with no third node on their segment, counted pair by pair, and those of
@@ -35955,7 +36039,13 @@ $\sum_c |\varepsilon^c|$ is 1) and do the work $3P/\sqrt2\sigma_0$. The cantilev
 al. gives their volumes to the four decimals they print, 7.0747, 7.0454 and 7.0376
 $PL/\sigma_0$ at 20 × 10, 40 × 20 and 60 × 30 divisions, 0.71, 0.30 and 0.18 % above the
 exact one, as they find; the adding programs 8 % of the 16 290 bars of 20 × 10 (11 programs,
-half a second), and 40 × 20 takes about 5 seconds, 60 × 30 about 30. The adding gives the
+half a second), and 40 × 20 takes about 5 seconds, 60 × 30 about 30. The closed form of
+Lewiński, Zhou & Rozvany gives 7.0247078278 at the span 2 (to $10^{-10}$), the axis of
+Graczykowski & Lewiński's Table 2 within $2 \times 10^{-9}$, the points $A$, $D$ and $J$
+and 13.5972 at the span 3. The half strips of unequal strengths give the volumes of the two
+tables above to $10^{-4}$, each above the exact one and the finer of two nested grids
+lower (40 × 20, 60 × 30 and the fine grids of $BDH$, $CDG$ and $DHJG$ in the slow tests:
+8 to 12 seconds on 40 × 20, 45 to 80 on 60 × 30). The adding gives the
 volume of the program on the whole ground structure within $10^{-8}$ (with a tolerance of
 $10^{-9}$): on 53 random nodes under one load case and two, $\sigma_C = 0.6\,\sigma_T$; on a
 grid of 10 × 5 divisions under the two load cases of He et al.'s Fig. 9, started from the
@@ -38724,6 +38814,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Graczykowski, C., Lewiński, T. (2010). Michell cantilevers constructed within a half
   strip. Tabulation of selected benchmark results. *Struct. Multidiscip. Optim.* 42,
   869–877.
+* Lewiński, T., Zhou, M., Rozvany, G. I. N. (1994). Extended exact solutions for
+  least-weight truss layouts—Part I: Cantilever with a horizontal axis of symmetry. *Int.
+  J. Mech. Sci.* 36, 375–398.
 * He, L., Gilbert, M., Song, X. (2019). A Python script for adaptive layout optimization of
   trusses. *Struct. Multidiscip. Optim.* 60, 835–847.
 * Huangfu, Q., Hall, J. A. J. (2018). Parallelizing the dual revised simplex method. *Math.
