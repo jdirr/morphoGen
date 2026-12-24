@@ -268,6 +268,41 @@ def test_viscoelastic_hyperelastic_and_damaged_points(tmp_path):
     assert "size of the elements" in _error(session, "point", {**band, "damage_length": ""})
 
 
+@pytest.mark.parametrize(
+    ("behaviour", "zero", "message"),
+    [
+        ("hyperelastic", "hyper_bulk", "hyperelasticity.bulk: a positive"),
+        ("damage", "fracture_energy", "damage.fracture_energy: positive"),
+        ("damage", "damage_length", "damage.length: positive"),
+        ("crystal", "cleavage_strength", "cleavage.cube: strength > 0"),
+        ("crystal", "cleavage_energy", "cleavage.cube: energy > 0"),
+        ("crystal", "cleavage_length", "length > 0"),
+        ("crystal", "cleavage_band", "regularization: strength > 0, energy > 0, width > 0"),
+    ],
+)
+def test_a_zero_of_a_law_reaches_the_law(tmp_path, behaviour, zero, message):
+    """A zero typed for a modulus, an energy or a length of a law is refused by its name, the
+    other fields of its group empty or not: it is not the field left empty."""
+    form = {"behaviour": behaviour, "hyper_parameters": "0.4", "strength": 0.002,
+            "cleavage": "cube", "cleavage_strength": 500.0, "cleavage_energy": 5.0,
+            "fracture_energy": 1e-5}  # fmt: skip
+    lengths = {"damage_length": 0.5, "cleavage_length": 1.0}
+    session = api.Session(tmp_path)
+    assert message in _error(session, "point", {**form, **lengths, zero: 0})
+    if zero == "fracture_energy":  # named before the length that is not given yet
+        assert message in _error(session, "point", {**form, zero: 0})
+
+
+def test_the_bulk_modulus_of_an_incompressible_law(tmp_path):
+    """The bulk modulus of a hyperelastic law is that of the elastic constants when its field
+    is left empty; given, a Poisson's ratio of 0.5 does not matter."""
+    form = {"behaviour": "hyperelastic", "hyper_model": "neo_hookean", "hyper_parameters": [0.4]}
+    for poisson, bulk, expected in ((0.2, None, 1 / 1.8), (0.5, 500.0, 500.0)):
+        spec = _mechanics._behaviour({**form, "hyper_bulk": bulk},
+                                     {"young": 1.0, "poisson": poisson}, tmp_path)  # fmt: skip
+        assert spec["hyperelasticity"]["bulk"] == pytest.approx(expected)
+
+
 def test_points_damaged_by_the_laws_of_lemaitre_kachanov_and_mazars(tmp_path):
     """The damage laws of the forms at a material point: Lemaitre's damage of a perfectly
     plastic bar, (R0² / (2 E S)) (p - p_D); Kachanov's under a held stress, 1 - (1 - t /

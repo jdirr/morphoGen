@@ -1502,6 +1502,8 @@ def crack_growth(p: dict, ctx) -> dict:
     increment = float(given(p, "increment", 1.5 * spec.size))
     if not increment > 0:
         raise ValueError("increment: positive")
+    if p.get("toughness") is not None and not p["toughness"] > 0:
+        raise ValueError("toughness: positive")
     mesh_of = _counting_distinct(spec.mesh_of, ctx, steps)
     contact = 50.0 * spec.young / spec.size if p.get("contact") else None
     kinematics = p["kinematics"]
@@ -1525,7 +1527,7 @@ def crack_growth(p: dict, ctx) -> dict:
             row.pop("z_tip", None)
             if paris is None:
                 row.pop("N", None)
-            if toughness and rule is None:
+            if toughness is not None and rule is None:
                 row["load_critical"] = math.sqrt(toughness / row["G"]) if row["G"] > 0 else math.nan
         cracks, solutions = result.cracks, result.solutions
         captions = [f"crack {k}: a = {c.size:.3g}, G = {g:.3g}"
@@ -1533,7 +1535,7 @@ def crack_growth(p: dict, ctx) -> dict:
         _tip_phases(spec, rows, solutions, captions)
         ctx.table(rows, "advances", "the cracks: lengths, tips, factors, kinks")
         lengths = np.array([c.size for c in cracks])
-        lines = {"G_c": toughness} if toughness and rule is None else None
+        lines = {"G_c": toughness} if toughness is not None and rule is None else None
         twin = ("cycles N", result.cycles) if paris is not None else None
         ctx.figure(_curves(lengths, {"G": result.rates}, "crack length", "G",
                            "energy release rate along the growth", lines=lines, twin=twin),

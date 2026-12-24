@@ -511,6 +511,9 @@ def test_errors(tmp_path):
         io.write_radioss(tmp_path, mesh, _materials(), {"kind": "compression", "axis": "x"})
     with pytest.raises(ValueError, match=r"phases \[1\]"):
         io.write_radioss(tmp_path, mesh, {}, "compression")
+    for step in (0, -1e-7, np.nan):  # (not given: the stable one)
+        with pytest.raises(ValueError, match="time_step: must be a finite positive number"):
+            io.write_radioss(tmp_path, _cube(3), _materials(), "compression", time_step=step)
     assert radioss.run_name("ab") == "ab_run" and radioss.run_name("my model #1") == "my_model_1"
     assert radioss._f(1.0 / 3.0).strip() == "0.333333333333" and len(radioss._f(-1.23e-123)) == 20
     with pytest.raises(ValueError, match="10 digits"):
@@ -528,6 +531,8 @@ def test_mesh_of_a_morphology(tmp_path):
         explicit_mesh(micro, {1: spec[1]}, resolution=10)
     with pytest.raises(ValueError, match="voxels or conforming"):
         explicit_mesh(micro, spec, mesh="hexes")
+    with pytest.raises(ValueError, match="element_size: must be a finite positive number, got 0"):
+        explicit_mesh(micro, spec, mesh="conforming", element_size=0)
 
 
 # -- the outputs -----------------------------------------------------------------------------

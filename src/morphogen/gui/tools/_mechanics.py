@@ -1023,10 +1023,10 @@ def _crystal(p: dict) -> dict:
             out["twin_detwinning"] = p["twin_detwinning_share"]
     planes = p.get("cleavage") or "none"
     if planes != "none":
-        if not p.get("cleavage_strength"):
+        if p.get("cleavage_strength") is None:
             raise ValueError("cleavage strength: the normal stress that opens the planes")
-        band = p.get("cleavage_band")
-        if not (p.get("cleavage_energy") and (band or p.get("cleavage_length"))):
+        band, size = p.get("cleavage_band"), p.get("cleavage_length")
+        if p.get("cleavage_energy") is None or (band is None and size is None):
             raise ValueError(
                 "cleavage: the fracture energy of the planes and the size of the elements "
                 "that dissipate it (those of the voxels or of the mesh), or the width of "
@@ -1034,10 +1034,10 @@ def _crystal(p: dict) -> dict:
             )
         spec = {"planes": planes, "strength": p["cleavage_strength"]}
         spec["energy"] = p["cleavage_energy"]
-        if band:  # regularized by their microdamage: the energy is that of their band
+        if band is not None:  # regularized by their microdamage: the energy is that of their band
             spec["regularization"] = {"width": band}
         else:
-            spec["length"] = p["cleavage_length"]
+            spec["length"] = size
         if p.get("cleavage_viscosity"):
             spec["K"], spec["n"] = _two(
                 p["cleavage_viscosity"], "viscosity of the planes", "K", "n"
@@ -1171,12 +1171,7 @@ def _behaviour(p: dict, elastic: dict, folder: Path) -> dict:
             "split": p.get("damage_split") or "none",
         }
         if p.get("fracture_energy") is not None:
-            if not p.get("damage_length"):
-                raise ValueError(
-                    "size of the elements of the band: that of the voxels or elements over "
-                    "which the fracture energy is dissipated"
-                )
-            law.update(fracture_energy=p["fracture_energy"], length=p["damage_length"])
+            law.update(fracture_energy=p["fracture_energy"], length=p.get("damage_length"))
         elif p.get("ultimate") is not None:
             law["ultimate"] = p["ultimate"]
         else:
@@ -1270,7 +1265,7 @@ def _hyperelastic(p: dict, base: dict) -> dict:
             raise ValueError("directions of the fibres: x, y, z of each family")
         law["fibres"] = [fibres[k : k + 3] for k in range(0, len(fibres), 3)]
     bulk = p.get("hyper_bulk")
-    if not bulk:  # that of the elastic constants of the form
+    if bulk is None:  # that of the elastic constants of the form
         bulk = base["young"] / (3.0 * (1.0 - 2.0 * base["poisson"]))
     return {"hyperelasticity": {**law, **extra, "bulk": float(bulk)}}
 

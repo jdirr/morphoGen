@@ -41,6 +41,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import check_positive
 from morphogen._version import __version__
 from morphogen.units import unit_of
 
@@ -340,6 +341,8 @@ def write_radioss(
         raise ValueError(f"phases {missing} of the mesh: no material (voids are not meshed)")
     if int(frames) < 1 or int(history) < 2:
         raise ValueError("frames >= 1 and history >= 2")
+    if time_step is not None:
+        time_step = check_positive(time_step, "time_step")
     names = {int(k): str(v) for k, v in (phase_names or {}).items()}
     lower, upper = box_of(mesh)
     lower, upper = lower * scale, upper * scale
@@ -606,11 +609,11 @@ def write_radioss(
         *[f"/ANIM/ELEM/{v}" for v in ANIM_ELEMENTS],
         f"/PRINT/-{every}",
     ]
-    if time_step:
+    if time_step is not None:
         engine_lines += [
             "/DT/NODA/CST/0",
             "#            DT_scale              DT_min",
-            _f(0.9) + _f(float(time_step)),
+            _f(0.9) + _f(time_step),
         ]
     engine_lines.append(RULER)
     engine = directory / f"{name}_0001.rad"
@@ -647,8 +650,8 @@ def write_radioss(
         "frames": int(frames),
         "history": int(history),
         "critical_time_step": dt,
-        "time_step": float(time_step) if time_step else None,
-        "cycles": float(end / max(dt, float(time_step or 0.0))),
+        "time_step": time_step,
+        "cycles": float(end / max(dt, time_step or 0.0)),
         "elements": kind,
         "n_nodes": n_nodes,
         "n_elements": len(elements),

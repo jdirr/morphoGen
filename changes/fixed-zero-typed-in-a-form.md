@@ -2,7 +2,9 @@ A zero typed in a form of the [interface](../docs/interface.md) is a value, whic
 refuses by name; some seventy fields read it as a field left empty, and the run went on with their
 default: an *exchange between the grains* of zero (grains that do not couple) in *Magnetic domains*, the
 phase 0 for a behaviour of the workspace, `β` or `η` at zero in a law of cohesion, a strength, an
-energy, a length, the size of the elements.
+energy, a length, the size of the elements. The inputs of OpenRadioss written from Python or by
+`morphogen radioss export` follow the same rule: a size of the elements, a time step or voxels
+(`--voxels`) of zero are refused, where the default was taken.
 
 A loading in zero steps is refused by the solvers themselves: nothing entered in `transient_diffusion`
 nor in a hygromorph, without a word, and cohesive zones and micromorphic media stopped on a division

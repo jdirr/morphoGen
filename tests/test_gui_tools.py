@@ -92,33 +92,90 @@ def test_a_zero_in_a_form_is_a_value():
     assert values == [0.0, 1.0, 2.5] and tools.given({}, "beta", 1.0) == 1.0
 
 
-def test_no_tool_reads_a_zero_as_an_empty_field():
-    """``p.get(name) or default`` takes the zero of a number for a field left empty: the tools read
-    their numbers by ``given``, unless zero is that default."""
-    tools.catalog()
-    kinds: dict[tuple, set] = {}
-    for tool in tools.TOOLS.values():
-        for field in tool.fields:
-            for module in (tool.run.__module__.rpartition(".")[2], None):
-                kinds.setdefault((module, field.name), set()).add(field.kind)
+#: The numbers of the forms whose truth is read: their zero means there what an empty field
+#: does, or is refused.
+ZEROS = {
+    ("fracture", "stations"): "zero is the means alone, an empty field replaced before",
+    ("fracture", "viscosity"): "without viscosity, a law without the rate",
+    ("mechanics", "expansion"): "without expansion, no thermal strain",
+    ("mechanics", "interface_strength"): "refused there, by its name",
+    ("mechanics", "training_amplitude"): "refused there, by its name",
+    ("stability", "bloch_grid"): "zero is no Bloch wave, an empty field replaced before",
+    ("statistics", "realizations"): "for the progress alone, refused by the library",
+    ("statistics", "tol"): "for the progress alone, refused by the library",
+}
 
-    def field_of(node) -> str | None:  # p.get("name") or p["name"]
+
+def _assigned(node) -> list[tuple]:
+    """The variables of an assignment and their values, one by one in ``x, y = a, b``."""
+    pairs: list[tuple] = []
+    for target in node.targets if isinstance(node, ast.Assign) else ():
+        if isinstance(target, ast.Tuple) and isinstance(node.value, ast.Tuple):
+            pairs += zip(target.elts, node.value.elts, strict=False)
+        else:
+            pairs.append((target, node.value))
+    return [(name.id, value) for name, value in pairs if isinstance(name, ast.Name)]
+
+
+def _truths(node) -> list:
+    """What a node of the source reads by its truth: ``a`` and ``b`` in ``if a and not b``, ``a``
+    in ``a or b`` (unless ``b`` is zero) and in ``not a``."""
+
+    def parts(test) -> list:
+        if isinstance(test, ast.BoolOp):
+            return [part for value in test.values for part in parts(value)]
+        return parts(test.operand) if isinstance(test, ast.UnaryOp) else [test]
+
+    if isinstance(node, (ast.If, ast.IfExp, ast.While)):
+        return parts(node.test)
+    if isinstance(node, ast.comprehension):
+        return [part for test in node.ifs for part in parts(test)]
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        return parts(node.operand)
+    if isinstance(node, ast.BoolOp) and ast.unparse(node.values[-1]) not in ("0", "0.0"):
+        return [part for value in node.values[:-1] for part in parts(value)]
+    return []
+
+
+def test_no_tool_reads_a_zero_as_an_empty_field():
+    """The truth of a number (``p.get(name) or default``, ``if x`` where ``x`` holds a field) takes
+    its zero for a field left empty: the tools read their numbers by ``given`` or compare them
+    with None, unless zero is the default (or see :data:`ZEROS`)."""
+    tools.catalog()
+    fields: dict[tuple, list[Field]] = {}
+    for tool in tools.TOOLS.values():
+        module = tool.run.__module__.rpartition(".")[2]
+        for field in tool.fields:
+            for scope in ((module, tool.run.__name__), module, None):
+                fields.setdefault((scope, field.name), []).append(field)
+
+    def field_of(node, held) -> str | None:  # p.get("name"), p["name"], a variable that holds it
+        if isinstance(node, ast.Name):
+            return held.get(node.id)
         if isinstance(node, ast.Call) and node.args and ast.unparse(node.func) == "p.get":
             node = node.args[0]
         elif isinstance(node, ast.Subscript) and ast.unparse(node.value) == "p":
             node = node.slice
+        else:
+            return None
         return node.value if isinstance(node, ast.Constant) else None
 
-    found, numbers = [], {"float", "int"}
+    found: dict[tuple, str] = {}
     for path in Path(tools.__file__).parent.glob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
-                (name, *_), default = map(field_of, node.values), node.values[-1]
-                kind = kinds.get((path.stem, name)) or kinds.get((None, name), set())
-                zero = isinstance(default, ast.Constant) and default.value == 0
-                if kind and kind <= numbers and not zero and field_of(default) is None:
-                    found.append(f"{path.name}:{node.lineno}: {ast.unparse(node)}")
-    assert not found
+        for part in ast.parse(path.read_text(encoding="utf-8")).body:
+            nodes, held = list(ast.walk(part)), {}
+            for node in nodes:
+                held |= {x: name for x, value in _assigned(node) if (name := field_of(value, {}))}
+            for node, truth in [(n, truth) for n in nodes for truth in _truths(n)]:
+                name = field_of(truth, held)
+                scopes = ((path.stem, getattr(part, "name", "")), path.stem, None)
+                known = next((fields[s, name] for s in scopes if (s, name) in fields), [])
+                numbers = {field.kind for field in known} <= {"float", "int"}
+                if numbers and any(field.default != 0 for field in known):
+                    code = ast.unparse(node).splitlines()[0]
+                    found.setdefault((path.stem, name), f"{path.name}:{truth.lineno}: {code}")
+    assert {key: where for key, where in found.items() if key not in ZEROS} == {}
+    assert found.keys() == ZEROS.keys()  # each exception is met
 
 
 def test_an_item_that_a_tool_can_do_without_can_be_left_out():

@@ -37,7 +37,7 @@ def _radioss_mesh(args, materials):
             micro,
             materials,
             mesh=args.mesh,
-            resolution=args.voxels or 24,
+            resolution=args.voxels,
             element_size=args.element_size,
             order=args.order,
         )
@@ -128,7 +128,9 @@ def radioss_options(p) -> None:
         "the unit of its domain, 1 when it names none)",
     )
     p.add_argument("--mesh", choices=("voxels", "conforming"), default="voxels")
-    p.add_argument("--voxels", type=int, help="export: voxels per edge of a geometry (24)")
+    p.add_argument(
+        "--voxels", type=int, default=24, help="export: voxels per edge of a geometry (24)"
+    )
     p.add_argument(
         "--element-size", type=float, help="export: conforming meshes, the largest element"
     )

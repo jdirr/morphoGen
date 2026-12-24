@@ -108,6 +108,9 @@ def test_catalog_and_forms(tmp_path):
     assert "penny" in _error(session, "crack_factors", {"crack": "penny", "length": 3.0})
     assert "Paris' law: positive" in _error(session, "crack_growth", {"paris_C": 0.0})
     assert "Paris' law: positive" in _error(session, "front_growth", {"paris": 0.0})
+    for growth in ("fixed", "toughness"):
+        assert "toughness: positive" in _error(session, "crack_growth",
+                                               {"growth": growth, "toughness": 0.0})  # fmt: skip
     for kind in ("ligament", "dcb"):
         wrong = _error(session, "cohesive_zones", {"specimen": kind, "element_size": 0.0})
         assert "element size: positive" in wrong

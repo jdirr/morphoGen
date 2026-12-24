@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from morphogen._utils import as_axis, by_phase, check_keys
+from morphogen._utils import as_axis, by_phase, check_keys, check_positive
 from morphogen.units import known_unit, length_unit
 
 #: The units of mass, length and time that the Starter of Radioss names (``/BEGIN``),
@@ -664,7 +664,7 @@ def explicit_mesh(
     from morphogen.models.implicit import implicit_phases_of
 
     edge = float(np.max(micro.domain.lengths))
-    size = float(element_size) if element_size else edge / 12.0
+    size = edge / 12.0 if element_size is None else check_positive(element_size, "element_size")
     phases = phases_to_mesh(implicit_phases_of(micro), voids)
     tets = conforming_mesh(micro, size=size, order=int(order), phases=phases)
     missing = sorted({int(q) for q in np.unique(tets.phase)} - set(materials))

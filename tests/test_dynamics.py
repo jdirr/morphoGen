@@ -358,3 +358,6 @@ def test_command_line(clean_env, gyroid, capsys):
     assert json.loads(capsys.readouterr().out)["forces from"] == "time history"
     assert main(["radioss", "export", str(clean_env / "gyroid.json")]) == 2
     assert "--materials" in capsys.readouterr().err
+    none = ["--materials", str(clean_env / "mats.yaml"), "--voxels", "0"]
+    assert main(["radioss", "export", str(clean_env / "gyroid.json"), *none]) == 2
+    assert "positive integer, got 0" in capsys.readouterr().err
