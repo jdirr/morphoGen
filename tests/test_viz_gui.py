@@ -333,7 +333,8 @@ def _page_functions(*names: str) -> str:
     line to the first line that is a closing brace)."""
     page = (resources.files("morphogen") / "gui" / "index.html").read_text(encoding="utf-8")
     return "\n".join(
-        re.search(rf"^function {name}\(.*?^}}", page, re.M | re.S).group(0) for name in names
+        re.search(rf"^(async )?function {name}\(.*?^}}", page, re.M | re.S).group(0)
+        for name in names
     )
 
 
@@ -518,6 +519,68 @@ process.stdout.write(JSON.stringify([
     assert composite_closed == [[], [3, 7], ["void", 7], [3, "void"]]
     assert foam == [["void", 7], [None, None], [None, "void"]]
     assert foam_closed == [[], [None, 7], [None, "void"]]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
+def test_the_runs_on_several_items_take_the_materials_typed():
+    """**Run on several items** gives each item the materials typed in the form, for the phases
+    that are voids in both or in none: every run took the values by default (``None`` here)."""
+    script = (
+        _page_functions("runMany", "typedMaterials", "readField", "materialsEditor", "runMaterials")
+        + """
+const esc = (text) => text, libraryOptions = () => "", libraryNote = () => "";
+const libraryRows = () => {}, lockTools = () => {}, itemField = () => true;
+const ITEMS = {composite: {phases: {0: "matrix", 1: "spheres"}}, plain: {},
+               foam: {phases: {0: "void", 1: "struts"}}, porous: {phases: {0: "solid", 1: "void"}},
+               coated: {phases: {0: "matrix", 1: "spheres", 2: "coats"}}};
+const item = (key) => ITEMS[key];
+const showMaterial = (row, material) => { row.material = material; };
+const materialOf = (row) => row.material;
+const editor = {
+  dataset: {}, rows: [], querySelectorAll() { return this.rows; },
+  set innerHTML(html) {
+    const rows = [...html.matchAll(/data-phase="([^"]*)"[^]*?data-void (checked)?/g)];
+    this.rows = rows.map(([, phase, checked]) => ({
+      dataset: {phase}, material: checked ? "void" : null,
+      querySelector: () => ({checked: Boolean(checked)}),
+    }));
+  },
+};
+let checked;
+const page = {querySelectorAll: () => checked.map((value) => ({value})), insertAdjacentHTML() {}};
+const $ = () => page, document = {getElementById: () => editor};
+const currentTool = () => ({name: "tensors", fields: [{name: "materials", kind: "materials"}]});
+const putItem = (tab, tool, key) => materialsEditor(editor, key);
+let sent;
+const runTool = async () => {
+  sent.push(readField(editor, {kind: "materials"}));
+  return {state: "done", result: {key: "a run"}};
+};
+const runs = async (own, materials, others) => {  // typed in the form of an item, run on others
+  putItem("mechanics", null, own);
+  editor.rows.forEach((row, k) => showMaterial(row, materials[k]));
+  [checked, sent] = [others, []];
+  await runMany("mechanics");
+  return sent.map((m) => Object.values(m));
+};
+(async () => process.stdout.write(JSON.stringify([
+  await runs("composite", [3, 7], ["composite", "plain", "foam", "porous", "coated", "composite"]),
+  await runs("foam", ["void", 5], ["porous", "foam", "composite"]),
+  await runs("composite", ["void", 7], ["plain", "foam"]),
+])))();
+"""
+    )
+    run = subprocess.run(
+        [shutil.which("node"), "-e", script],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    composite, foam, bored = json.loads(run.stdout)
+    assert composite == [[3, 7], [3, 7], ["void", 7], [3, "void"], [3, 7, None], [3, 7]]
+    assert foam == [[None, "void"], ["void", 5], [None, 5]]
+    assert bored == [["void", 7], ["void", 7]]
 
 
 def test_the_answers_of_the_server_are_json():

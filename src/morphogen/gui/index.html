@@ -1804,16 +1804,31 @@ function fillMany(tab) {  // the items the run on several items offers: those th
   box.innerHTML = its.length ? its.map((i) => `<label><input type="checkbox" value="${i.key}"${checked.has(i.key) ? " checked" : ""}>${KIND[i.kind]} ${esc(i.title)}</label>`).join("") :
     '<span class="muted">none in the workspace yet</span>';
 }
+function typedMaterials(tool) {  // what writes the materials typed in a form back in it, once it holds another item: those of the phases that are voids in both or in none
+  return tool.fields.filter((f) => f.kind === "materials").map((f) => {
+    const el = document.getElementById(`tool-${tool.name}-${f.name}`), typed = readField(el, f) || {};
+    const isVoid = (it) => (k) => Boolean(it && it.phases && it.phases[k] === "void");
+    const before = isVoid(item(el.dataset.key));
+    return () => {
+      const now = isVoid(item(el.dataset.key));
+      for (const row of el.querySelectorAll(".mat")) {
+        const k = row.dataset.phase;
+        if (typed[k] !== undefined && before(k) === now(k)) showMaterial(row, typed[k]);
+      }
+    };
+  });
+}
 async function runMany(tab) {  // the form for each item checked, one after another
   const tool = currentTool(tab), keys = [...$("toolmanyitems-" + tab).querySelectorAll("input:checked")].map((c) => c.value);
   if (!keys.length) { $("toolout-" + tab).innerHTML = '<p class="error">Check the items to run on.</p>'; return; }
-  const done = [];
+  const done = [], materials = typedMaterials(tool);
   lockTools(tab, true);  // the same tool for every item
   try {
     for (const [k, key] of keys.entries()) {
       const it = item(key);
       if (!it || !itemField(tool, it)) continue;  // removed from the workspace meanwhile
       putItem(tab, tool, key);
+      for (const write of materials) write();
       const s = await runTool(tab, `${k + 1} of ${keys.length}: ${it.title}`);
       if (!s || s.state !== "done") break;  // stopped or failed: the others not run
       done.push(s.result.key);

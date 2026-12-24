@@ -73,7 +73,8 @@ Z-set file joins the workspace too (B), with its own elasticity: the loading pat
 morphologies, the NTFA, the bulk of a cracked plate or one phase of a cracked
 morphology, the inputs of AMITEX_FFTP and Abaqus and the MFront sources take it, so
 that it is given once. A tool runs on several items one after another (**Run on several
-items** below its form: the same parameters for each morphology or behaviour checked),
+items** below its form: the same parameters for each morphology or behaviour checked, and
+the same materials, but for a phase that is a void in one of the morphologies alone),
 and the curves of these runs are then compared in one click.
 
 The workspace is saved to a folder and opened again in another session (**Save…** and
