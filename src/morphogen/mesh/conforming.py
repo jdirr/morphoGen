@@ -60,7 +60,7 @@ import numpy as np
 
 from morphogen.domain import Domain, Grid
 from morphogen.io import medit
-from morphogen.mesh.tetra import TET_FACES, TetMesh, tet_volumes
+from morphogen.mesh.tetra import TET_EDGES, TET_FACES, TetMesh, tet_volumes
 
 log = logging.getLogger("morphogen")
 
@@ -82,6 +82,16 @@ REF_SHARP = 1000
 #: :data:`SNAP` for the cuts of the pieces: the lines where two cuts meet are the sharp
 #: edges, which a smaller share keeps within the Hausdorff distance of the remeshing
 SNAP_SHARP = 0.05
+#: The references of the tetrahedra of a mesh cut by the leaves of a tree in turn: this plus
+#: the number of their state (the sides of the cuts that hold them); below it, the marks of
+#: the cut under way
+REF_TREE = 1000
+#: The references of the interfaces of a mesh cut by the leaves of a tree: this plus the
+#: leaf that each lies on
+REF_LEAF = 100
+#: The most leaves of a tree that the mesher cuts in turn (the faces of the interfaces are
+#: numbered from :data:`REF_LEAF` by leaf)
+MAX_LEAVES = 64
 
 
 def mmg_executable(path: str | None = None, program: str = "mmg3d") -> str:
@@ -579,13 +589,18 @@ def conforming_mesh(
     spacing = float(background) if background is not None else size / 2.0
     present = list(micro.implicit_phases()) if hasattr(micro, "implicit_phases") else [0, 1]
     several = present != [0, 1]
-    pieces = None
+    pieces = tree = None
     if sharp_edges is None or sharp_edges:
         found = getattr(micro, "implicit_pieces", lambda depth: None)(0.5 * spacing)
-        if found is None and sharp_edges:
+        if found is None and not several:  # a combination: the tree of its leaves
+            tree = getattr(micro, "implicit_tree", lambda depth: None)(0.5 * spacing)
+            if tree is not None and tree.size < 2:
+                tree = None
+        if found is None and tree is None and sharp_edges:
             raise ValueError(
-                f"sharp_edges: {type(micro).__name__} does not give the smooth pieces of its "
-                "phases (the unions of spheres and segments and their coatings do)"
+                f"sharp_edges: {type(micro).__name__} gives neither the smooth pieces of its "
+                "phases (the unions of spheres and segments and their coatings do) nor the "
+                "tree of its leaves (parts and combinations of models do)"
             )
         if found is not None:
             counts: dict[int, int] = {}
@@ -642,6 +657,36 @@ def conforming_mesh(
                 str(error).splitlines()[0],
             )
             pieces = None
+    elif tree is not None:
+        # the box cut by the zero of each leaf of the tree in turn: the sharp edges where
+        # two leaves meet are followed, the faces named after their leaves
+        t_bg = time.perf_counter() - t0
+        t1 = time.perf_counter()
+        try:
+            data, sharp, sharp_pieces = _mmg_tree(
+                exe,
+                nodes,
+                tets,
+                tri,
+                tri_refs,
+                tree,
+                (domain.lower, domain.upper),
+                axes,
+                _on_faces(axes, domain.lower, domain.upper),
+                4.0 * float(h.max()),
+                **sizes,
+                workdir=workdir,
+                timeout=timeout,
+            )
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            if sharp_edges:
+                raise
+            log.warning(
+                "conforming mesh: the sharp edges of the tree could not be followed (%s); they "
+                "are rounded instead",
+                str(error).splitlines()[0],
+            )
+            tree, data = None, None
     if data is None and several:
         # each phase but one is cut in what the previous ones left: the largest index last.
         # A phase is where its function is the smallest of all: the same set where the
@@ -696,7 +741,7 @@ def conforming_mesh(
         xyz[:, d] = np.where(np.abs(xyz[:, d] - domain.upper[d]) <= tol, domain.upper[d], xyz[:, d])
     elements = data["Tetrahedra"]
     refs = data["Tetrahedra_refs"]
-    if several or pieces is not None:
+    if several or pieces is not None or tree is not None:
         phase = refs - REF_PHASE
         named = isinstance(phases, str)  # 'all', or 'solid' and 'matrix' of two phases
         wanted = {"solid": (1,), "matrix": (0,)}.get(phases) if named else phases
@@ -719,16 +764,17 @@ def conforming_mesh(
         "time_mmg_s": round(t_mmg, 3),
     }
     followed = {}
-    if pieces is not None:  # the sharp edges, between the nodes of the mesh
+    if pieces is not None or tree is not None:  # the sharp edges, between the nodes of the mesh
         numbers = np.full(len(xyz), -1, dtype=np.int64)
         numbers[used] = np.arange(len(used))
         there = (numbers[sharp] >= 0).all(axis=1)
         followed = {"sharp": numbers[sharp[there]], "sharp_pieces": sharp_pieces[there]}
-        metadata["sharp_edges"] = {
-            "pieces": len(pieces),
-            "edges": int(there.sum()),
-            "depth": 0.5 * spacing,
-        }
+        metadata["sharp_edges"] = {"edges": int(there.sum()), "depth": 0.5 * spacing}
+        if pieces is not None:
+            metadata["sharp_edges"]["pieces"] = len(pieces)
+        else:
+            metadata["sharp_edges"]["leaves"] = tree.names
+            followed.update(_tree_faces(data, numbers, tree))
     mesh = TetMesh(
         nodes=xyz[used],
         elements=inverse.reshape(elements.shape),
@@ -1067,72 +1113,303 @@ def _mmg_pieces(
                 timeout,
             )
             done.append(step)
-        vtx, elements, refs = mesh["Vertices"], mesh["Tetrahedra"], mesh["Tetrahedra_refs"]
+        elements, refs = mesh["Tetrahedra"], mesh["Tetrahedra_refs"]
         # the piece and the phase of each tetrahedron (what is left: after all the pieces)
         cut = np.where(refs >= REF_PIECE, refs - REF_PIECE, count)
         phase_of = np.array([int(piece.phase) for piece in pieces] + [int(last)])
         phase = phase_of[cut]
+        a, b, inner = _cut_faces(elements, phase)
         # the faces between two phases: their piece is the first of the two that was cut
-        faces = elements[:, TET_FACES].reshape(-1, 3)
-        owner = np.repeat(np.arange(len(elements)), 4)
-        key = np.sort(faces, axis=1)
-        order = np.lexsort((key[:, 2], key[:, 1], key[:, 0]))
-        key, faces, owner = key[order], faces[order], owner[order]
-        twin = np.flatnonzero(np.all(key[1:] == key[:-1], axis=1))
-        a, b = owner[twin], owner[twin + 1]
-        between = phase[a] != phase[b]
-        a, b = a[between], b[between]
-        inner = faces[twin[between]]
-        low, high = np.minimum(phase[a], phase[b]), np.maximum(phase[a], phase[b])
         label = np.minimum(cut[a], cut[b])
-        surface = 7 + (low * (int(phase_of.max()) + 1) + high) * (count + 1) + label
-        # the faces of the box, as MMG kept them through the cuts
-        on_box = np.isin(mesh["Triangles_refs"], np.arange(1, 7))
-        triangles = np.concatenate([mesh["Triangles"][on_box], inner])
-        tri_surface = np.concatenate([mesh["Triangles_refs"][on_box], surface])
-        tri_out = np.concatenate(
-            [mesh["Triangles_refs"][on_box], np.full(len(inner), REF_INTERFACE)]
-        )
-        # the edges between two surfaces: ridges; between two pieces of an interface: sharp
-        edges = np.sort(
-            np.concatenate([triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [0, 2]]]),
-            axis=1,
-        )
-        of = np.tile(tri_surface, 3)
-        order = np.lexsort((of, edges[:, 1], edges[:, 0]))
-        edges, of = edges[order], of[order]
-        same = np.all(edges[1:] == edges[:-1], axis=1)
-        change = np.flatnonzero(same & (of[1:] != of[:-1]))
-        ridge, inverse = np.unique(edges[change], axis=0, return_inverse=True)
-        ridge_refs = np.zeros(len(ridge), dtype=np.int64)
-        s1, s2 = of[change], of[change + 1]  # two surfaces around the edge, s1 < s2
-        both = (s1 >= 7) & ((s1 - 7) // (count + 1) == (s2 - 7) // (count + 1))
-        code = ((s1 - 7) % (count + 1)) * (count + 1) + (s2 - 7) % (count + 1)
-        ridge_refs[inverse.ravel()[both]] = REF_SHARP + code[both]
-        keep = {}
-        if required:
-            keep = {
-                "required_triangles": np.flatnonzero(np.isin(tri_out, required)),
-                "required_vertices": np.flatnonzero(required_vertices(vtx)),
-            }
-        medit.write_mesh(
-            folder / "cut.mesh",
-            vtx,
-            elements,
-            triangles,
-            tet_refs=REF_PHASE + phase,
-            tri_refs=tri_out,
-            edges=ridge,
-            edge_refs=ridge_refs,
-            ridges=np.arange(len(ridge)),
-            **keep,
-        )
-        out = _run_mmg(exe, folder / "cut.mesh", None, folder / "out.mesh", sizing, timeout)
+        return _remesh_cuts(
+            exe, folder, mesh, phase, a, b, inner, label, count, int(phase_of.max()),
+            required, required_vertices, sizing, timeout,
+        )  # fmt: skip
+
+
+def _needed(tree, k: int, vertices, tetrahedra, values, band: float, slope: float):
+    """The tetrahedra where leaf ``k`` of a tree may decide the phase, which its cut must
+    follow: those whose vertices are not all dominated
+    (:meth:`~morphogen.models.trees.Tree.domination`) by more than ``slope`` times their
+    longest edge plus a quarter of the ``band`` — the domination has that slope at most,
+    so that it stays positive through the others, robustly. In the others the leaf may be
+    given any value, and its exact sign classifies them. None where every tetrahedron
+    needs the leaf. The dominations are taken within the band that these lengths need."""
+    corners = np.asarray(tetrahedra)[:, :4]
+    p = np.asarray(vertices, dtype=float)[corners]
+    longest = np.zeros(len(corners))
+    for i, j in TET_EDGES:
+        longest = np.maximum(longest, np.linalg.norm(p[:, i] - p[:, j], axis=1))
+    margin = slope * longest + 0.25 * float(band)
+    reach = float(margin.max(initial=0.0))
+    if reach > band:  # the dominations of the coarse elements: within their own reach
+        values = tree.values(vertices, reach)
+    dominated = tree.domination(values)[k]
+    needed = dominated[corners].min(axis=1) <= margin
+    return None if needed.all() else needed
+
+
+def _tree_faces(data: dict, numbers: np.ndarray, tree) -> dict:
+    """The faces of the interfaces of MMG's mesh of a tree (:func:`_mmg_tree`: references
+    :data:`REF_LEAF` plus their leaf), renumbered by ``numbers`` (-1: a node left out):
+    the fields ``faces``, ``face_leaves`` and ``leaf_names`` of a
+    :class:`~morphogen.mesh.tetra.TetMesh`."""
+    refs = np.asarray(data.get("Triangles_refs", np.zeros(0)), dtype=np.int64)
+    triangles = np.asarray(data.get("Triangles", np.zeros((0, 3))), dtype=np.int64)
+    on_leaf = (refs >= REF_LEAF) & (refs < REF_LEAF + tree.size)
+    faces = numbers[triangles[on_leaf]]
+    there = (faces >= 0).all(axis=1)
+    return {
+        "faces": faces[there],
+        "face_leaves": refs[on_leaf][there] - REF_LEAF,
+        "leaf_names": tuple(tree.names),
+    }
+
+
+def _cut_faces(elements: np.ndarray, phase: np.ndarray):
+    """The faces between two tetrahedra of different phases: the tetrahedra on either
+    side (``a``, ``b``) and the corners of each face (as a face of ``a``)."""
+    faces = elements[:, TET_FACES].reshape(-1, 3)
+    owner = np.repeat(np.arange(len(elements)), 4)
+    key = np.sort(faces, axis=1)
+    order = np.lexsort((key[:, 2], key[:, 1], key[:, 0]))
+    key, faces, owner = key[order], faces[order], owner[order]
+    twin = np.flatnonzero(np.all(key[1:] == key[:-1], axis=1))
+    a, b = owner[twin], owner[twin + 1]
+    between = phase[a] != phase[b]
+    return a[between], b[between], faces[twin[between]]
+
+
+def _remesh_cuts(exe, folder, mesh, phase, a, b, inner, label, count: int, top: int, required,
+                 required_vertices, sizing, timeout, *, by_leaf: bool = False):  # fmt: skip
+    """MMG's remeshing of a box cut by the surfaces of pieces or leaves without
+    remeshing (:func:`_mmg_pieces`, :func:`_mmg_tree`): the faces of the box and the
+    interfaces between the phases written as triangles (the interfaces with the
+    reference :data:`REF_INTERFACE`, or ``by_leaf`` :data:`REF_LEAF` plus the leaf they
+    lie on), the edges between two of these surfaces as ridges, those between the faces
+    of two pieces (``label``, ``count`` of them) of the same interface given the
+    reference :data:`REF_SHARP` plus a number of the two. ``top`` is the largest phase.
+
+    Returns MMG's mesh, the sharp edges among its edges (pairs of vertices) and the two
+    pieces (or leaves) that meet along each."""
+    vtx, elements = mesh["Vertices"], mesh["Tetrahedra"]
+    low, high = np.minimum(phase[a], phase[b]), np.maximum(phase[a], phase[b])
+    surface = 7 + (low * (top + 1) + high) * (count + 1) + label
+    # the faces of the box, as MMG kept them through the cuts
+    on_box = np.isin(mesh["Triangles_refs"], np.arange(1, 7))
+    triangles = np.concatenate([mesh["Triangles"][on_box], inner])
+    tri_surface = np.concatenate([mesh["Triangles_refs"][on_box], surface])
+    interface = REF_LEAF + label if by_leaf else np.full(len(inner), REF_INTERFACE)
+    tri_out = np.concatenate([mesh["Triangles_refs"][on_box], interface])
+    # the edges between two surfaces: ridges; between two pieces of an interface: sharp
+    edges = np.sort(
+        np.concatenate([triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [0, 2]]]),
+        axis=1,
+    )
+    of = np.tile(tri_surface, 3)
+    order = np.lexsort((of, edges[:, 1], edges[:, 0]))
+    edges, of = edges[order], of[order]
+    same = np.all(edges[1:] == edges[:-1], axis=1)
+    change = np.flatnonzero(same & (of[1:] != of[:-1]))
+    ridge, inverse = np.unique(edges[change], axis=0, return_inverse=True)
+    ridge_refs = np.zeros(len(ridge), dtype=np.int64)
+    s1, s2 = of[change], of[change + 1]  # two surfaces around the edge, s1 < s2
+    both = (s1 >= 7) & ((s1 - 7) // (count + 1) == (s2 - 7) // (count + 1))
+    code = ((s1 - 7) % (count + 1)) * (count + 1) + (s2 - 7) % (count + 1)
+    ridge_refs[inverse.ravel()[both]] = REF_SHARP + code[both]
+    keep = {}
+    if required:
+        keep = {
+            "required_triangles": np.flatnonzero(np.isin(tri_out, required)),
+            "required_vertices": np.flatnonzero(required_vertices(vtx)),
+        }
+    medit.write_mesh(
+        folder / "cut.mesh",
+        vtx,
+        elements,
+        triangles,
+        tet_refs=REF_PHASE + phase,
+        tri_refs=tri_out,
+        edges=ridge,
+        edge_refs=ridge_refs,
+        ridges=np.arange(len(ridge)),
+        **keep,
+    )
+    out = _run_mmg(exe, folder / "cut.mesh", None, folder / "out.mesh", sizing, timeout)
     edge_refs = out.get("Edges_refs", np.zeros(0, dtype=np.int64))
     along = edge_refs >= REF_SHARP
     codes = edge_refs[along] - REF_SHARP
     pairs = np.stack([codes // (count + 1), codes % (count + 1)], axis=1)
     return out, out.get("Edges", np.zeros((0, 2), dtype=np.int64))[along], pairs
+
+
+def _mmg_tree(
+    exe,
+    nodes,
+    tets,
+    tri,
+    tri_refs,
+    tree,
+    box,
+    matching,
+    required_vertices,
+    band: float,
+    *,
+    size,
+    min_size=None,
+    hausdorff=None,
+    gradation=2.0,
+    workdir=None,
+    timeout=None,
+):
+    """MMG's mesh of a box whose phase 1 is given by a tree of smooth leaves
+    (:mod:`morphogen.models.trees`), which follows the sharp edges where two leaves meet and
+    names the faces of the interface after their leaves.
+
+    The tetrahedra of the background mesh are cut by the zero of each leaf in turn,
+    without remeshing, the function of the leaf taken at the vertices that the previous
+    cuts made, exactly; MMG keeps the side of each cut that holds every tetrahedron in its
+    reference, a state of the cuts numbered afresh after each (a side of each leaf, or
+    none where the leaf was not cut), and the tree classifies the tetrahedra
+    (:meth:`~morphogen.models.trees.Tree.inside`) by the sides of the cuts, and by the
+    exact signs of the leaves at their centres where these were not cut. A leaf is not
+    cut in the tetrahedra where it is dominated throughout (:func:`_needed`): its sign
+    changes nothing there, and its function is replaced by the band at the vertices of
+    those tetrahedra alone. A face between the two phases lies on the leaf whose side
+    changes across it (the most active one, by the margins at its centre, where several
+    change); the lines where the faces of two leaves meet — the sharp edges — are given to
+    MMG as ridges, and the mesh is remeshed once as in :func:`_mmg_pieces`, its interfaces
+    of reference :data:`REF_LEAF` plus their leaf.
+
+    Returns MMG's mesh (the references of its tetrahedra: :data:`REF_PHASE` plus their
+    phase), the sharp edges among its edges (pairs of vertices) and the two leaves that
+    meet along each."""
+    count = tree.size
+    if count > MAX_LEAVES:
+        raise ValueError(f"a tree of {count} leaves: at most {MAX_LEAVES} can be cut in turn")
+    required = _matching_refs(matching)
+    sizing = [
+        "-hmax",
+        f"{size:.10g}",
+        "-hmin",
+        f"{(min_size if min_size is not None else size / 10):.10g}",
+        "-hausd",
+        f"{(hausdorff if hausdorff is not None else size / 20):.10g}",
+        "-hgrad",
+        f"{float(gradation):.10g}",
+        "-nr",
+        "-v",
+        "-1",
+    ]
+    band = float(band)
+    slope = max(float(tree.lipschitz), 1.0)
+    # the states of the cuts: a digit per leaf (0 not cut, 1 outside, 2 inside), numbered
+    # from REF_TREE in the references of the tetrahedra
+    states: list[tuple] = [(0,) * count]
+    numbered: dict[tuple, int] = {states[0]: 0}
+
+    def number(state: tuple) -> int:
+        if state not in numbered:
+            numbered[state] = len(states)
+            states.append(state)
+        return REF_TREE + numbered[state]
+
+    with tempfile.TemporaryDirectory(dir=workdir) as tmp:
+        folder = Path(tmp)
+        mesh = {
+            "Vertices": nodes,
+            "Tetrahedra": tets,
+            "Tetrahedra_refs": np.full(len(tets), REF_TREE, dtype=np.int64),
+            "Triangles": tri,
+            "Triangles_refs": tri_refs,
+        }
+        cuts = 0
+        for k in range(count):
+            if cuts:  # the vertices of the previous cuts: numbered alike on opposite faces
+                mesh = _in_order(mesh, box)
+            vertices, elements = mesh["Vertices"], mesh["Tetrahedra"]
+            values = tree.values(vertices, band)
+            needed = _needed(tree, k, vertices, elements, values, band, slope)
+            at = values[k]
+            if needed is not None:  # dominated where no tetrahedron needs it: no cut there
+                free = np.zeros(len(vertices), dtype=bool)
+                free[elements[needed].ravel()] = True
+                at = np.where(free, at, band)
+            else:
+                needed = np.ones(len(elements), dtype=bool)
+            on_box = _on_faces((True,) * 3, box[0], box[1])(vertices)
+            at = _snap_on_mesh(at, elements, np.where(on_box, SNAP, SNAP_SHARP))
+            at = _matched_vertices(at, vertices, box, matching)
+            refs = np.asarray(mesh["Tetrahedra_refs"], dtype=np.int64)
+            # the tetrahedra that do not need the leaf: none of its sides
+            keys = np.unique(np.stack([refs, needed], axis=1), axis=0)
+            if at.min() >= 0.0 or at.max() <= 0.0:  # no cut: one side of the leaf
+                side = 1 if at.min() >= 0.0 else 2
+                out = refs.copy()
+                for r, need in keys.tolist():
+                    chosen = (refs == r) & (needed == bool(need))
+                    out[chosen] = number(_set(states[r - REF_TREE], k, side if need else 0))
+                mesh["Tetrahedra_refs"] = out
+                continue
+            marked = np.empty(len(refs), dtype=np.int64)
+            lines = ["LSReferences", str(len(keys))]
+            for i, (r, need) in enumerate(keys.tolist()):
+                marked[(refs == r) & (needed == bool(need))] = REF_TREE - 1 - i
+                state = states[r - REF_TREE]
+                inside = number(_set(state, k, 2 if need else 0))
+                outside = number(_set(state, k, 1 if need else 0))
+                lines.append(f"{REF_TREE - 1 - i} {inside} {outside}")
+            name = folder / f"cut{k}.mesh"
+            medit.write_mesh(
+                name,
+                vertices,
+                elements,
+                mesh["Triangles"],
+                tet_refs=marked,
+                tri_refs=mesh["Triangles_refs"],
+            )
+            medit.write_sol(folder / f"cut{k}.sol", at)
+            (folder / f"cut{k}.mmg3d").write_text("\n".join(lines) + "\n", encoding="ascii")
+            mesh = _run_mmg(
+                exe,
+                name,
+                folder / f"cut{k}.sol",
+                folder / f"cut{k + 1}_in.mesh",
+                ["-ls", "0", "-nosurf", "-noinsert", "-noswap", "-nomove", "-v", "-1"],
+                timeout,
+            )
+            cuts += 1
+        elements = mesh["Tetrahedra"]
+        digits = np.array(states, dtype=np.int64)[np.asarray(mesh["Tetrahedra_refs"]) - REF_TREE].T
+        inside = digits == 2
+        uncut = digits == 0
+        if uncut.any():  # the leaves not cut in a tetrahedron: their exact signs
+            rows = np.flatnonzero(uncut.any(axis=0))
+            centres = mesh["Vertices"][elements[rows, :4]].mean(axis=1)
+            exact = tree.values(centres, band) <= 0.0
+            inside[:, rows] = np.where(uncut[:, rows], exact, inside[:, rows])
+        phase = tree.inside(inside).astype(np.int64)
+        a, b, inner = _cut_faces(elements, phase)
+        # the leaf of each face: the one whose side changes across it
+        changed = inside[:, a] != inside[:, b]
+        label = np.argmax(changed, axis=0)
+        several = np.flatnonzero(changed.sum(axis=0) != 1)
+        if several.size:  # sides of several leaves (or none): the most active at the centre
+            centres = mesh["Vertices"][inner[several]].mean(axis=1)
+            margins = tree.margins(tree.values(centres, band))
+            choice = np.where(changed[:, several], margins, -np.inf)
+            none = ~changed[:, several].any(axis=0)
+            choice[:, none] = margins[:, none]
+            label[several] = np.argmax(choice, axis=0)
+        return _remesh_cuts(
+            exe, folder, mesh, phase, a, b, inner, label, count, 1, required,
+            required_vertices, sizing, timeout, by_leaf=True,
+        )  # fmt: skip
+
+
+def _set(state: tuple, k: int, digit: int) -> tuple:
+    """A state of the cuts of a tree with the digit of leaf ``k`` set."""
+    return (*state[:k], int(digit), *state[k + 1 :])
 
 
 def _in_order(mesh: dict, box) -> dict:

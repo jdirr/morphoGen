@@ -4432,13 +4432,13 @@ morphogen.io.printing.UNITS
 morphogen.io.printing.UNITS_3MF
 morphogen.io.printing.UNITS_STEP
 morphogen.io.printing.check_3mf(path)
-morphogen.io.printing.part_surface(obj, *, voxel_size=None, shape=None, solid=1)
+morphogen.io.printing.part_surface(obj, *, voxel_size=None, shape=None, solid=1, sharp=None)
 morphogen.io.printing.read_3mf(path)
 morphogen.io.printing.read_3mf_bodies(path)
 morphogen.io.printing.read_step_bodies(path)
 morphogen.io.printing.unit_3mf(unit)
 morphogen.io.printing.write_3mf(path, bodies=None, *, beams=None, slices=None, toolpath=None, unit='millimeter', colors=None, title=None, metadata=None, seed=None)
-morphogen.io.printing.write_part(obj, path, *, printability=None, beams=False, voxel_size=None, shape=None, solid=1, unit=None, title=None)
+morphogen.io.printing.write_part(obj, path, *, printability=None, beams=False, voxel_size=None, shape=None, solid=1, unit=None, title=None, sharp=None)
 morphogen.io.printing.write_step(path, bodies, *, unit='millimeter', name='morphoGen', kind='solid')
 morphogen.io.radioss.ANIM_ELEMENTS
 morphogen.io.radioss.ANIM_VECTORS
@@ -5983,12 +5983,15 @@ morphogen.mesh.cells.cell_lumens(micro)
 morphogen.mesh.cells.cells_mesh(micro, *, size, min_size=None, hausdorff=None, gradation=2.0, z=None, phases='all', order=1, curved=None, periodic=None, executable=None, workdir=None, timeout=None)
 morphogen.mesh.conforming.ImplicitBody(domain, function)
 morphogen.mesh.conforming.ImplicitBody.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.mesh.conforming.MAX_LEAVES
 morphogen.mesh.conforming.REF_INSIDE
 morphogen.mesh.conforming.REF_INTERFACE
+morphogen.mesh.conforming.REF_LEAF
 morphogen.mesh.conforming.REF_OUTSIDE
 morphogen.mesh.conforming.REF_PHASE
 morphogen.mesh.conforming.REF_PIECE
 morphogen.mesh.conforming.REF_SHARP
+morphogen.mesh.conforming.REF_TREE
 morphogen.mesh.conforming.SNAP
 morphogen.mesh.conforming.SNAP_SHARP
 morphogen.mesh.conforming.background_interpolation(values, lower, upper, points)
@@ -6103,8 +6106,9 @@ morphogen.mesh.surface.SurfaceMesh.volume(self)
 morphogen.mesh.surface.merge_vertices(surface, tolerance=1e-09)
 morphogen.mesh.surface.node_grid(grid)
 morphogen.mesh.surface.phase_surfaces(micro, phases, grid)
+morphogen.mesh.surface.sharpened(surface, tree, *, spacing, box=None)
 morphogen.mesh.surface.surface_mesh(image, *, level=0.0, phase=1, closed=True, caps='box')
-morphogen.mesh.tetra.TetMesh(nodes, elements, phase, lower, upper, periodic=False, metadata=<factory>, cell=None, orientations=None, whole=False, outer=None, side=None, sharp=None, sharp_pieces=None)
+morphogen.mesh.tetra.TetMesh(nodes, elements, phase, lower, upper, periodic=False, metadata=<factory>, cell=None, orientations=None, whole=False, outer=None, side=None, sharp=None, sharp_pieces=None, faces=None, face_leaves=None, leaf_names=None)
 morphogen.mesh.tetra.TetMesh.boundary_faces(self, axis, side)
 morphogen.mesh.tetra.TetMesh.boundary_nodes(self)
 morphogen.mesh.tetra.TetMesh.box_volume
@@ -6118,6 +6122,7 @@ morphogen.mesh.tetra.TetMesh.matching_faces(self)
 morphogen.mesh.tetra.TetMesh.min_jacobian(self)
 morphogen.mesh.tetra.TetMesh.n_elements
 morphogen.mesh.tetra.TetMesh.n_nodes
+morphogen.mesh.tetra.TetMesh.named_faces(self)
 morphogen.mesh.tetra.TetMesh.order
 morphogen.mesh.tetra.TetMesh.outer_faces(self)
 morphogen.mesh.tetra.TetMesh.periodic_links(self)
@@ -6650,6 +6655,7 @@ morphogen.models.base.Microstructure.image_metadata(self)
 morphogen.models.base.Microstructure.implicit_at(self, phase, points, band)
 morphogen.models.base.Microstructure.implicit_phases(self)
 morphogen.models.base.Microstructure.implicit_pieces(self, depth=0.0)
+morphogen.models.base.Microstructure.implicit_tree(self, depth=0.0)
 morphogen.models.base.Microstructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.base.Microstructure.level_set_at(self, points, reach=inf)
 morphogen.models.base.Microstructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
@@ -6896,6 +6902,7 @@ morphogen.models.combination.Combined(domain, operation, parts, inclusion_phases
 morphogen.models.combination.Combined.contains(self, points)
 morphogen.models.combination.Combined.has_labels
 morphogen.models.combination.Combined.implicit_phases(self)
+morphogen.models.combination.Combined.implicit_tree(self, depth=0.0)
 morphogen.models.combination.Combined.labels(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.combination.Combined.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.combination.Combined.level_set_at(self, points, reach=inf)
@@ -8157,6 +8164,7 @@ morphogen.models.part.Part.surface(self, domain=None)
 morphogen.models.part.Part.theory(self, domain=None)
 morphogen.models.part.PartStructure(domain, infill, shape, *, axis=2, radius=0.0, inner_radius=0.0, center=None, surface=None, resolution=128, shell=0.0, skins=None, skin_axis=2, supports=None, support_axis=0, **kwargs)
 morphogen.models.part.PartStructure.contains(self, points)
+morphogen.models.part.PartStructure.implicit_tree(self, depth=0.0)
 morphogen.models.part.PartStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.part.PartStructure.level_set_at(self, points, reach=inf)
 morphogen.models.part.PartStructure.lipschitz
@@ -9581,6 +9589,28 @@ morphogen.models.transparent.TransparentDeadLeavesModel.same_leaf_probability(se
 morphogen.models.transparent.TransparentDeadLeavesModel.theory(self, domain=None)
 morphogen.models.transparent.TransparentDeadLeavesModel.value_variance
 morphogen.models.transparent.VALUES
+morphogen.models.trees.AXES
+morphogen.models.trees.Leaf(name, function, lipschitz=1.0)
+morphogen.models.trees.Leaf.at(self, points, band)
+morphogen.models.trees.OPERATIONS
+morphogen.models.trees.Tree(leaves, expression)
+morphogen.models.trees.Tree.active(self, values)
+morphogen.models.trees.Tree.at(self, points, band)
+morphogen.models.trees.Tree.combine(cls, operation, trees)
+morphogen.models.trees.Tree.domination(self, values)
+morphogen.models.trees.Tree.evaluate(self, values)
+morphogen.models.trees.Tree.inside(self, inside)
+morphogen.models.trees.Tree.leaf(cls, name, function, lipschitz=1.0)
+morphogen.models.trees.Tree.lipschitz
+morphogen.models.trees.Tree.margins(self, values)
+morphogen.models.trees.Tree.names
+morphogen.models.trees.Tree.negated(self)
+morphogen.models.trees.Tree.path(self, leaf)
+morphogen.models.trees.Tree.renamed(self, prefix)
+morphogen.models.trees.Tree.size
+morphogen.models.trees.Tree.values(self, points, band)
+morphogen.models.trees.plane(axis, offset, side)
+morphogen.models.trees.tree_of(micro, depth=0.0, name='')
 morphogen.models.tubules.JAMMING
 morphogen.models.tubules.LUMEN
 morphogen.models.tubules.MATRIX

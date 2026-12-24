@@ -41,14 +41,16 @@ Sharp edges. A mesh that follows the sharp edges of its phases (the grooves wher
 spheres or segments of a union overlap; ``sharp_edges`` of
 :func:`~morphogen.mesh.conforming.conforming_mesh`) has edges along them
 (:attr:`~morphogen.mesh.tetra.TetMesh.sharp`), and knows the two smooth pieces of the
-structure that meet along each (:mod:`morphogen.models.pieces`). The nodes of these
-edges, corners and middles, are put where the surfaces of the two pieces meet — the
-smallest move that brings them on both, by Newton's method — and on the three surfaces
-where three sharp edges join: the curved edges of the elements follow the sharp edge.
+structure that meet along each (:mod:`morphogen.models.pieces`), or the two leaves of
+the tree of a combination (:mod:`morphogen.models.trees`: the shell and the infill of a
+part, two components of an intersection). The nodes of these edges, corners and
+middles, are put where the surfaces of the two pieces meet — the smallest move that
+brings them on both, by Newton's method — and on the three surfaces where three sharp
+edges join: the curved edges of the elements follow the sharp edge.
 
 What the curved elements do not mend is what the mesher did not resolve: the sharp edges
-of the structures that do not give their smooth pieces are rounded over about an
-element, as in the mesh of 4-node elements, and the gaps and layers thinner than the
+of the structures that give neither their smooth pieces nor a tree are rounded over
+about an element, as in the mesh of 4-node elements, and the gaps and layers thinner than the
 grid of the mesher (``background``) are bridged or pinched. The nodes there stay off
 their surfaces (``mesh.metadata["curved"]`` counts those that lie on them).
 
@@ -454,9 +456,15 @@ def curved_mesh(
     sharp = _sharp_nodes(quad, rep)
     pieces = None
     if sharp:
-        depth = float(quad.metadata.get("sharp_edges", {}).get("depth", 0.0))
-        found = getattr(micro, "implicit_pieces", lambda depth: None)(depth)
-        pieces = None if found is None else found[0]
+        followed = quad.metadata.get("sharp_edges", {})
+        depth = float(followed.get("depth", 0.0))
+        if "leaves" in followed:  # the leaves of the tree of a combination
+            tree = getattr(micro, "implicit_tree", lambda depth: None)(depth)
+            same = tree is not None and tree.names == list(followed["leaves"])
+            pieces = tree.leaves if same else None
+        else:
+            found = getattr(micro, "implicit_pieces", lambda depth: None)(depth)
+            pieces = None if found is None else found[0]
         if pieces is None or max(max(group) for group in sharp.values()) >= len(pieces):
             sharp, pieces = {}, None  # another structure than that of the mesh
 

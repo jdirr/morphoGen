@@ -4,8 +4,39 @@ What changed from one version of morphoGen to the next, newest first.
 
 ## Unreleased
 
+### Added
+
+* Sharp edges and named faces of the combinations of implicit functions: the function of a
+  part (its shape, infill, shell, skins and supports) or of a union, intersection,
+  difference or complement of models is a tree of smooth leaves
+  (`morphogen.models.trees.Tree`, `Leaf`, `tree_of`; `Microstructure.implicit_tree`), whose
+  winning margins (after Aebersold, Bräunlich and Fuge 2026), signs and dominations tell
+  which leaf bounds the phase where ([theory notes](docs/theory.md) §344). The conforming
+  meshes of parts and combinations, on the grid and on the exact route, cut the box by each
+  leaf in turn where it may decide the phase and keep the lines where two leaves meet as
+  sharp edges, which the curved 10-node elements follow; the faces of their interfaces are
+  named after their leaves (`TetMesh.faces`, `face_leaves`, `leaf_names`,
+  `TetMesh.named_faces()`: the shape, infill, shell and skins of a part, the components of
+  a combination). The Steinmetz solid of two cylinders: its volume within 1.8·10⁻⁶ with
+  curved elements, against 4.2·10⁻⁵ with the edges rounded and three times more elements.
+* The surfaces written for printing keep their sharp edges and their rims on the faces of
+  the box (`morphogen.mesh.surface.sharpened`, after the feature meshing of the same
+  paper): `part_surface(..., sharp=None)` and `write_part(..., sharp=None)` restore them
+  by default, closed and oriented; `sharp=False` keeps the surface of the marching cubes.
+
 ### Changed
 
+* The conforming meshes of parts and of unions, intersections, differences and complements
+  of models follow their sharp edges by default (`sharp_edges=None`, as for the unions of
+  primitives); `sharp_edges=False` rounds them as before. Their meshes have fewer elements
+  at the same size, and take longer to make (86 s against 58 s for a gyroid part with a
+  shell and two skins).
+* Medit files are written several times faster (a block of rows formatted at once), which
+  speeds up every mesh that MMG makes.
+* The public interface gains the module `morphogen.models.trees`, the method
+  `Microstructure.implicit_tree`, the fields `faces`, `face_leaves` and `leaf_names` and the
+  method `named_faces` of `TetMesh`, the function `morphogen.mesh.surface.sharpened` and the
+  argument `sharp` of `part_surface` and `write_part` (`tests/public_api.txt`).
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 

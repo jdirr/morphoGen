@@ -244,6 +244,28 @@ class Combined(Microstructure):
             return np.maximum(fields[0], -np.minimum.reduce(fields[1:]))
         return -fields[0]
 
+    def implicit_tree(self, depth: float = 0.0):
+        """The tree of the union (minimum), intersection (maximum), difference (the first
+        minus the union of the others) or complement (negation) of the trees of the
+        components (:func:`morphogen.models.trees.tree_of`: their own, their smooth pieces
+        or their functions), the leaves of component ``k`` named ``c<k>/...``; None for
+        inclusions and nested structures (several phases) and when a component has no
+        point-wise function."""
+        from morphogen.models.trees import Tree, tree_of
+
+        if self.operation not in ("union", "intersection", "difference", "complement"):
+            return None
+        trees = [tree_of(part, depth, f"c{k}") for k, part in enumerate(self.parts)]
+        if any(tree is None for tree in trees):
+            return None
+        if self.operation == "union":
+            return Tree.combine("min", trees)
+        if self.operation == "intersection":
+            return Tree.combine("max", trees)
+        if self.operation == "difference":
+            return Tree.combine("max", [trees[0], Tree.combine("min", trees[1:]).negated()])
+        return trees[0].negated()
+
     def contains(self, points) -> np.ndarray:
         inside = [p.contains(points) for p in self.parts]
         if self.operation != "inclusions":
