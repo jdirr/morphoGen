@@ -455,10 +455,14 @@ def _frame_cell(frame, strain) -> _Cell:
     """The cell of a frame, the rotations of its sections counted with a length (a power of
     1000, 1 for walls of lengths of about one): the analysis compares the energies of motions
     that hold both, which it does so alike in metres, millimetres or micrometres."""
-    # the mean length of the walls between joints, however many beams they are cut into
-    inside = np.count_nonzero(np.bincount(frame.beams.ravel(), minlength=len(frame.nodes)) == 2)
-    lengths = np.linalg.norm(frame.vectors(), axis=1)
-    unit = 1000.0 ** round(np.log10(lengths.sum() / max(len(lengths) - inside, 1)) / 3.0)
+    unit = 1.0
+    if len(frame.beams):
+        # displacements and rotations weigh alike at about √(ρ L), ρ the radius of gyration of
+        # the beams and L their length: ten times that is the length of a wall 1/30 thick
+        length = float(np.mean(np.linalg.norm(frame.vectors(), axis=1)))
+        gyration = np.sqrt(np.sum(frame.bending) / np.sum(frame.axial))
+        weight = 10.0 * np.sqrt(length * max(gyration, 1e-6 * length))
+        unit = 1000.0 ** round(np.log10(weight) / 3.0)
     dofs = np.where(frame.translations().any(axis=1), 1.0, 1.0 / unit)
 
     def scaled(matrix):
@@ -600,8 +604,8 @@ class _Star:
     first wave vector, the point operations (element indices) that carry it to each arm,
     the arm to which each element of the group carries it, the sparse orthonormal basis of
     its fluctuations (dofs of the cell x those of a primitive cell), its little co-group
-    (element index -> position) with their matrices there and their traces, the
-    translations of the cell there, its character on the translations, and the irreps of
+    (element index -> position) with their matrices there and their traces, the motions
+    along which the cell is held there, its character on the translations, and the irreps of
     the little co-group with the irreps (indices) of the cell's group that they induce."""
 
     wave: tuple
@@ -688,9 +692,8 @@ def _bloch_stars(group: Group, cell: _Cell):
         b = space(k0)
         mats = [(b.T @ operators[p] @ b).tocsr() for p in little]
         traces = np.array([m.diagonal().sum() for m in mats])
-        moving = np.zeros((b.shape[1], 0))
-        if not any(k0) and cell.held.shape[1]:  # the translations of the cell
-            moving = np.linalg.qr(b.T @ cell.held)[0]
+        u, size, _ = np.linalg.svd(b.T @ cell.held, full_matrices=False)
+        moving = u[:, size > 0.5]  # what is held is held in each wave: 0 or 1
         pairs = table[np.ix_(pure, little)]  # the elements t p of the little group
         induced = []
         for sigma in group.subgroup(little).irreps():

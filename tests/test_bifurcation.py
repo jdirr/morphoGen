@@ -14,6 +14,7 @@ import pytest
 from scipy.linalg import eigh
 
 from morphogen import symmetry as sy
+from morphogen.design.frames import Framework
 from morphogen.domain import Domain
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.bifurcation import (
@@ -327,9 +328,38 @@ def test_the_bifurcations_of_a_lattice_in_any_unit_of_length(length):
         assert b.energy == pytest.approx(a.energy, rel=1e-6)
 
 
+def _zigzags(struts, rows=1, unit=1.0):
+    """Plane zigzags of ``struts`` struts, a row above the other: translates of each other."""
+    k = np.arange(struts)
+    nodes = [np.column_stack([k / 2, row + 0.4 + 0.2 * (k % 2), 0.0 * k]) for row in range(rows)]
+    bars = np.vstack([np.column_stack([k, (k + 1) % struts]) + row * struts for row in range(rows)])
+    shifts = np.tile(np.outer(k == struts - 1, [1, 0, 0]), (rows, 1))
+    box = unit * np.array([struts / 2, rows, 1.0])
+    framework = Framework(unit * np.vstack(nodes), bars, shifts, box)
+    frame = Frame.from_framework(framework, 0.03 * unit)
+    frame.generators = [(np.eye(2), unit * np.array([0.0, 1.0]))]
+    return frame
+
+
+@pytest.mark.parametrize("unit", [1e-6, 1.0, 1e3])
+def test_the_bifurcations_of_zigzags(unit):
+    """A long zigzag has the loads of its linear buckling, though it has no joint, and two of them
+    side by side those of one, twice, split by the translations of the cell or not."""
+    strain = np.diag([-1e-3, 0.0])
+    long = _zigzags(62, unit=unit)
+    first = post_bifurcation(long, strain, patterns="critical").first
+    lam, _ = long.buckling(strain, modes=3)
+    assert first[0] == pytest.approx(lam[0], rel=1e-7) and first[2] == 2
+    lam, _ = _zigzags(4, unit=unit).buckling(strain, modes=1)
+    for split in (False, True):
+        found = post_bifurcation(_zigzags(4, 2, unit), strain, bloch=split, patterns="all")
+        assert found.first[0] == pytest.approx(lam[0], rel=1e-9) and found.first[2] == 4
+        np.testing.assert_allclose(found.loads, lam[0], rtol=1e-9)
+
+
 def test_the_patterns_of_walls_cut_into_many_beams():
-    """The rotations of the joints count with the length of the walls, not with that of the beams
-    into which they are cut: the energies of the patterns converge."""
+    """The energies of the patterns, whose rotations count with a length, converge as the walls
+    are cut into more beams."""
     strain, energies = -1e-3 * np.eye(2), {}
     for elements in (24, 32, 40):
         frame = Frame.lattice_of("square", (2, 2), elements=elements, thickness=0.1)

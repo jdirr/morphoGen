@@ -40,9 +40,10 @@ range of the commuting projectors `P_H = (1/|H|) Σ_h T(h)` and `P_μ`, translat
 removed) that minimizes the elastic energy `uᵀ K_e u` at unit norm, the eigenvector of
 the smallest eigenvalue of `K_e` reduced to that subspace (Azulay's argument on the
 incremental energy at a point of linear buckling). The norm counts the rotations of a frame
-with a length, the power of 1000 nearest to that of its walls (1 for lengths of about one,
-10⁻³ for millimetres given in metres): the patterns are the same in metres, in millimetres
-or in micrometres, and the mechanisms left out in any unit. The order of the bifurcations along
+with a length, the power of 1000 nearest to `10 √(ρ L)`, `ρ` the radius of gyration of its
+beams and `L` their length (1 for walls of lengths of about one, 10⁻³ for millimetres given in
+metres): the patterns are the same in metres, in millimetres or in micrometres, and the
+mechanisms left out in any unit. The order of the bifurcations along
 the principal path comes from the linear buckling `(K_e + λ K_g) φ = 0` of the loading,
 solved in each isotypic subspace where the matrices are block-diagonal: the lowest `λ` of
 each irrep, the multiplicity of the first point, and the irrep of its modes, which their
