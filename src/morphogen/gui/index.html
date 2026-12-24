@@ -1003,7 +1003,7 @@ function fillToolForm(tab, params) {  // the values a form sent, written back in
   }
   toolVisibility(tab);
   for (const [f, v] of later) {  // once the phases of the item are drawn
-    el(f).run = v;
+    el(f).run = {key: params[f.of], materials: v};
     runMaterials(el(f));
   }
   return lost.filter((f) => !$("toolform-" + tab).querySelector(`.field[data-name="${f.name}"]`).hidden);
@@ -1874,9 +1874,12 @@ function materialsEditor(el, key, given, unit) {  // given: the material of the 
   libraryRows(el, unit);
   runMaterials(el);
 }
-function runMaterials(el) {  // the materials of the run shown again (el.run), for its item and for any chosen after it
+function runMaterials(el) {  // the materials of the run shown again (el.run): for its item; once it is closed, for another, where a phase is a void in both or in none
+  const run = el.run, own = run && run.key === el.dataset.key;
+  if (!run || (!own && item(run.key))) return;
   for (const row of el.querySelectorAll(".mat")) {
-    if (el.run && el.run[row.dataset.phase] !== undefined) showMaterial(row, el.run[row.dataset.phase]);
+    const material = run.materials[row.dataset.phase], hollow = row.querySelector("[data-void]").checked;
+    if (material !== undefined && (own || hollow === (material === "void"))) showMaterial(row, material);
   }
 }
 function fillToolItems(tab) {  // the items each field takes: their kinds, with the traits it needs

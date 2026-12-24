@@ -460,33 +460,50 @@ process.stdout.write(JSON.stringify([before, shown("b"), select.options[0].text]
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runs the functions of the page")
 def test_a_run_shown_again_keeps_its_materials_for_another_item():
-    """The materials of a run whose morphology was closed are those of the form once another is
-    chosen (they were the values by default, without a word); a new form has the latter."""
+    """The materials of a run shown again are those of its item. Once it is closed, another one
+    chosen in its place takes those of the phases that are voids in both or in none; one chosen
+    while it is open opens with the values by default (``None`` here), as in a new form."""
     script = (
         _page_functions("fillToolForm", "materialsEditor", "runMaterials")
         + """
 const esc = (text) => text, libraryOptions = () => "", libraryNote = () => "";
-const libraryRows = () => {};
-const item = (key) => ({kept: {phases: {0: "matrix", 1: "spheres"}}, three: {}})[key];
+const libraryRows = () => {}, $ = () => null;
+const ITEMS = {composite: {phases: {0: "matrix", 1: "spheres"}}, plain: {},
+               foam: {phases: {0: "void", 1: "struts"}}, porous: {phases: {0: "solid", 1: "void"}}};
+const RUNS = {composite: {0: 3, 1: 7, 2: 5}, foam: {0: "void", 1: 7}};
 const showMaterial = (row, material) => { row.material = material; };
 const editor = () => ({
   dataset: {}, rows: [], querySelectorAll() { return this.rows; },
   set innerHTML(html) {
-    const phases = [...html.matchAll(/data-phase="([^"]*)"/g)].map(([, phase]) => phase);
-    this.rows = phases.map((phase) => ({dataset: {phase}, material: null}));
+    const rows = [...html.matchAll(/data-phase="([^"]*)"[^]*?data-void (checked)?/g)];
+    this.rows = rows.map(([, phase, checked]) => ({
+      dataset: {phase}, material: checked ? "void" : null,
+      querySelector: () => ({checked: Boolean(checked)}),
+    }));
   },
 });
-let shown = editor();
-const document = {getElementById: () => shown}, toolVisibility = () => {}, $ = () => null;
-const currentTool = () => ({name: "tensors", fields: [{name: "materials", kind: "materials"}]});
+let shown, closed, chosen;
+const item = (key) => (key === closed ? undefined : ITEMS[key]);
+const document = {getElementById: (id) => (id.endsWith("-materials") ? shown : null)};
+const toolVisibility = () => materialsEditor(shown, chosen);
+const currentTool = () => ({name: "tensors", fields: [
+  {name: "morphology", kind: "item"}, {name: "materials", kind: "materials", of: "morphology"}]});
 const drawn = (key) => {
-  materialsEditor(shown, key);
+  chosen = key;
+  toolVisibility();
   return shown.rows.map((row) => row.material);
 };
-fillToolForm("mechanics", {materials: {0: {young: 3000}, 1: "void", 2: {young: 5}}});
-const found = [drawn("closed"), drawn("kept"), drawn("three")];
-shown = editor();
-process.stdout.write(JSON.stringify([...found, drawn("kept")]));
+const again = (own, open, others) => {  // the run on an item shown again, then others chosen
+  [shown, closed, chosen] = [editor(), open ? null : own, open ? own : ""];
+  fillToolForm("mechanics", {morphology: own, materials: RUNS[own]});
+  return [shown.rows.map((row) => row.material), ...others.map(drawn)];
+};
+process.stdout.write(JSON.stringify([
+  again("composite", true, ["plain", "foam", "porous", "composite"]),
+  again("composite", false, ["plain", "foam", "porous"]),
+  again("foam", true, ["composite", "porous"]),
+  again("foam", false, ["composite", "porous"]),
+]));
 """
     )
     run = subprocess.run(
@@ -496,9 +513,11 @@ process.stdout.write(JSON.stringify([...found, drawn("kept")]));
         encoding="utf-8",
         check=True,
     )
-    closed, kept, three, fresh = json.loads(run.stdout)
-    assert closed == [] and kept == three == [{"young": 3000}, "void"]
-    assert fresh == [None, None]
+    composite, composite_closed, foam, foam_closed = json.loads(run.stdout)
+    assert composite == [[3, 7], [None, None], ["void", None], [None, "void"], [3, 7]]
+    assert composite_closed == [[], [3, 7], ["void", 7], [3, "void"]]
+    assert foam == [["void", 7], [None, None], [None, "void"]]
+    assert foam_closed == [[], [None, 7], [None, "void"]]
 
 
 def test_the_answers_of_the_server_are_json():

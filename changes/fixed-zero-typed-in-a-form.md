@@ -11,6 +11,7 @@ nor in a hygromorph, without a word, and cohesive zones and micromorphic media s
 by zero. So is a constant `C` of Paris' law that is not positive, before the first crack is solved: at
 zero the growth of a crack stopped on such a division, and a negative one gave negative cycles.
 
-A run shown again whose morphology was closed since then says so and lets one choose another, with the
-materials of the run, where its form took the first of the workspace without a word. A result with
-values that do not exist (NaN) is shown: the browser refused the answer.
+A run shown again whose morphology was closed since then says so and lets one choose another, whose
+phases take the materials of the run (a void stays a void, a solid a solid), where its form took the
+first of the workspace without a word. A result with values that do not exist (NaN) is shown: the
+browser refused the answer.
