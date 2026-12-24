@@ -66,6 +66,7 @@ class Layer:
         times solubility, as ``conductivity``) over the mean ``solubility`` of the phases
         (a mapping phase -> solubility, default 1)."""
         from morphogen.homogenization.apparent import homogenize
+        from morphogen.homogenization.postprocess import unit_strains
 
         props = ("stiffness", "conductivity_tensor", "thermal_expansion")
         out = homogenize(sample, materials, bcs=("periodic",), properties=props, **options)
@@ -73,7 +74,11 @@ class Layer:
         k = np.asarray(out["conductivity_tensor.periodic"]["tensor"])
         a = np.asarray(out["thermal_expansion.periodic"]["tensor"])
         (i, j), voigt = _IN_PLANE[int(normal)]
-        compliance = np.linalg.inv(c)[np.ix_(voigt, voigt)]
+        strains, borne = unit_strains(c)
+        if not borne[list(voigt)].all():
+            raise ValueError("the sample does not bear the stresses of the plane of the layer: "
+                             "parts that void separates")  # fmt: skip
+        compliance = strains[np.ix_(voigt, voigt)]
         q = np.linalg.inv(compliance)
         fractions = _fractions(sample)
         solubility = solubility or {}

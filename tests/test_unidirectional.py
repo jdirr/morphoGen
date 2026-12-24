@@ -324,6 +324,29 @@ def test_misaligned_conductivity_in_closed_form():
         turned_conductivity(np.eye(2), d)
 
 
+def test_a_misaligned_ply_of_fibres_that_void_separates():
+    """Fibres that nothing links bear along themselves only: their averages are the limits of
+    those of a matrix whose stiffness vanishes, zero but for a uniform strain where each fibre
+    follows its own direction, and nothing tells their expansion."""
+    directions = np.array([[0.05, 0.0, 1.0], [0.0, 0.1, 1.0], [-0.05, 0.02, 1.0]])
+    bare, soft = (np.diag([s, s, 20.0, s, s, s]) for s in (0.0, 1e-9))
+    out, limit = (misaligned_stiffness(c, directions) for c in (bare, soft))
+    for average in out:
+        np.testing.assert_allclose(out[average], limit[average], atol=1e-4)
+    assert out["voigt"][2, 2] > 19.0 and not np.abs(out["reuss"]).max() > 1e-12
+    parallel = misaligned_stiffness(bare, directions[:1])  # (all bear a stress along them)
+    for average in parallel.values():
+        np.testing.assert_allclose(average, turned_stiffness(bare, directions[:1])[0], atol=1e-12)
+    k = np.diag([0.0, 0.0, 2.0])
+    out, limit = (misaligned_conductivity(k + s * np.eye(3), directions) for s in (0.0, 1e-10))
+    for average in out:
+        np.testing.assert_allclose(out[average], limit[average], atol=1e-5)
+    expansion = np.full((3, 3), np.nan)
+    expansion[2, 2] = 1e-5
+    out = misaligned_expansion(bare, expansion, directions)
+    assert all(np.isnan(a).all() for a in out.values())
+
+
 def test_misaligned_expansion_and_the_layers_of_a_laminate():
     """The thermal expansion of misaligned plies: one direction, the expansion turned by
     every average; an isotropic expansion unchanged by them; and the layers of the composite

@@ -16,4 +16,6 @@ figure of merit of films in their plane, the undrained bulk modulus of layers. T
 solid tell which strains nothing holds, not the size of a modulus: a gel that holds stiff fibres, thin
 walls in bending or a foam relaxed at low frequency keep their small moduli.
 
-The compliance of a stiffness that has no inverse is NaN, instead of an error.
+The compliance of a stiffness that has no inverse is NaN, instead of an error. A layer of a plate that
+does not bear the stresses of its plane (`Layer.from_microstructure`) is refused, and the averages of a
+ply of misaligned fibres count zero for what its section does not bear.

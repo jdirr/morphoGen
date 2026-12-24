@@ -21,7 +21,7 @@ from morphogen.coupling import (
     transient_diffusion,
 )
 from morphogen.homogenization.apparent import make_problem, thermal_expansion
-from morphogen.homogenization.materials import Material
+from morphogen.homogenization.materials import VOID, Material
 from morphogen.image import VoxelImage
 
 
@@ -274,6 +274,18 @@ def test_layers_from_microstructures():
     perm = 1.0 / (0.6 / (1.0e-12 * 0.02) + 0.4 / (5.0e-12 * 0.15))
     assert lam.solubility == pytest.approx(0.6 * 0.02 + 0.4 * 0.15)
     assert lam.diffusivity == pytest.approx(perm / lam.solubility, rel=1e-6)
+    # a sheet between voids: half of the stiffness of its solid, and nothing passes through it;
+    # fibres do not bear the stresses of the plane
+    solid = {0: VOID, 1: mats[1]}
+    for data, borne in ((labels, True), (np.moveaxis(labels, 2, 0)[:, :, :4], False)):
+        sample = VoxelImage(data, periodic=True)
+        if borne:
+            sheet = Layer.from_microstructure(1.0e-3, sample, solid, solubility=solubility)
+            np.testing.assert_allclose(sheet.plane_stiffness(), 0.4 * q1, rtol=1e-6, atol=1e-9)
+            assert sheet.beta_x == pytest.approx(0.01, rel=1e-6) and sheet.diffusivity == 0.0
+        else:
+            with pytest.raises(ValueError, match="does not bear the stresses of the plane"):
+                Layer.from_microstructure(1.0e-3, sample, solid, solubility=solubility)
     # the same laminate stacked along x, the layer normal to x: its in-plane shear is 23
     stacked_x = VoxelImage(np.moveaxis(labels, 2, 0), periodic=True)
     lam_x = Layer.from_microstructure(1.0e-3, stacked_x, mats, solubility=solubility, normal=0)

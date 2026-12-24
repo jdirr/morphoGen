@@ -441,7 +441,8 @@ def misaligned_stiffness(stiffness, directions, weights=None) -> dict[str, np.nd
     whatever the arrangement of its orientations (Hill 1952), and the stiffness of layers
     normal to the axis 3, each of one orientation (``"layers"``: Backus 1962, the strains in
     their plane and the stresses on it continuous), that of fibres that wave together,
-    between the two."""
+    between the two. A stress that the section does not bear, across fibres that void
+    separates, is not borne by the ply either."""
     cs = turned_stiffness(stiffness, directions)
     # the stresses 33, 23, 31 continuous across the layers; the strains 11, 22, 12
     return _averages(cs, weights, [2, 3, 4], [0, 1, 5], "misaligned_stiffness")
@@ -479,7 +480,8 @@ def misaligned_expansion(stiffness, expansion, directions, weights=None) -> dict
     uniform strain (``"voigt"``: ``<C>^-1 <C a>``, the mean stress free), under a uniform
     stress (``"reuss"``: ``<a>``, each free to expand) and in layers normal to the axis 3,
     each of one orientation (``"layers"``: the strains in their plane and the stresses on it
-    continuous, their mean stress free), for a unit change of temperature."""
+    continuous, their mean stress free), for a unit change of temperature. NaN when the
+    section has no expansion along some directions (fibres that void separates)."""
     cs = turned_stiffness(stiffness, directions)
     a = np.asarray(expansion, dtype=float)
     if a.shape != (3, 3):
@@ -489,6 +491,8 @@ def misaligned_expansion(stiffness, expansion, directions, weights=None) -> dict
     if len(w) != len(cs) or not np.all(w >= 0.0) or not w.sum() > 0.0:
         raise ValueError("misaligned_expansion: a nonnegative weight per direction")
     w = w / w.sum()
+    if np.isnan(a).any():
+        return {k: np.full((3, 3), np.nan) for k in ("voigt", "reuss", "layers")}
     voigt = np.linalg.solve(np.einsum("n,nij->ij", w, cs), np.einsum("n,nij,nj->i", w, cs, a))
     reuss = np.einsum("n,ni->i", w, a)
     normal, tangent = [2, 3, 4], [0, 1, 5]
@@ -522,6 +526,20 @@ def _tensor(v) -> np.ndarray:
                      [v[4] / 2, v[3] / 2, v[2]]])  # fmt: skip
 
 
+def _inverses(tensors, least: float) -> tuple[np.ndarray, np.ndarray]:
+    """The inverses of symmetric ``tensors`` (n x m x m), of what they bear when some eigenvalues
+    are not above ``least``, and an orthonormal basis (columns) of the fluxes (stresses) that all of
+    them bear."""
+    values, vectors = np.linalg.eigh(tensors)
+    borne = values > least
+    if borne.all():
+        return np.linalg.inv(tensors), np.eye(tensors.shape[1])
+    values = np.divide(1.0, values, out=np.zeros_like(values), where=borne)
+    others = np.swapaxes(vectors, 1, 2)[~borne]
+    found, basis = np.linalg.eigh(others.T @ others)
+    return np.einsum("nik,nk,njk->nij", vectors, values, vectors), basis[:, found < 1e-12]
+
+
 def _averages(tensors, weights, normal, tangent, name: str) -> dict[str, np.ndarray]:
     """The averages of symmetric ``tensors`` (n x m x m) in the proportions ``weights``
     (equal by default): of Voigt (the tensors), of Reuss (their inverses) and of layers
@@ -533,13 +551,15 @@ def _averages(tensors, weights, normal, tangent, name: str) -> dict[str, np.ndar
         raise ValueError(f"{name}: a nonnegative weight per direction")
     w = w / w.sum()
     voigt = np.einsum("n,nij->ij", w, tensors)
-    reuss = np.linalg.inv(np.einsum("n,nij->ij", w, np.linalg.inv(tensors)))
+    least = 1e-14 * np.abs(tensors).max()
+    inv, every = _inverses(tensors, least)
+    reuss = every @ np.linalg.inv(every.T @ np.einsum("n,nij->ij", w, inv) @ every) @ every.T
     cnn = tensors[:, normal][:, :, normal]
     cnt = tensors[:, normal][:, :, tangent]
     ctn = tensors[:, tangent][:, :, normal]
     ctt = tensors[:, tangent][:, :, tangent]
-    inv = np.linalg.inv(cnn)
-    nn = np.linalg.inv(np.einsum("n,nij->ij", w, inv))
+    inv, every = _inverses(cnn, least)
+    nn = every @ np.linalg.inv(every.T @ np.einsum("n,nij->ij", w, inv) @ every) @ every.T
     nt = nn @ np.einsum("n,nij->ij", w, inv @ cnt)
     tn = np.einsum("n,nij->ij", w, ctn @ inv) @ nn
     tt = np.einsum("n,nij->ij", w, ctt - ctn @ inv @ cnt) + tn @ np.einsum(
