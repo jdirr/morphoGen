@@ -40,8 +40,10 @@ pixels across a planar image, whose measure is then their area). Their statistic
 are those of the ensemble method, the windows as realizations
 (:class:`~morphogen.rve.study.TensorStatistics`, ``method="windows"``): the mean ``Cbar``
 and the standard deviation of each component, ``S = Cbar^-1`` and the mean of the
-compliances of the windows, the RVE size of each component. A window without stiffness in
-some direction (within a pore) has no compliance (NaN, as a singular realization).
+compliances of the windows, the RVE size of each component. What the realization does not
+bear (across layers that void separates) is exactly zero in each window, as in its apparent
+tensor. A window without stiffness in some direction (within a pore, about a loose grain) has
+no compliance (NaN, as a singular realization).
 
 Shifted tilings (``shifts > 1``, as in :func:`~morphogen.rve.scaling.window_statistics`):
 the tilings shifted by the offsets ``k w // shifts`` voxels along each axis, all their
@@ -60,6 +62,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen._jit import njit, prange
+from morphogen.homogenization.connections import among, projected
 from morphogen.homogenization.kernels import CORNERS
 from morphogen.rve.scaling import _offsets, _shift_count
 from morphogen.rve.study import (
@@ -263,12 +266,15 @@ def _means(problem, fields, u_loc, b_gauss, ext, offset=(0, 0, 0)) -> np.ndarray
     return sums / (float(np.prod(ext)) * problem.element.volume)
 
 
-def _symmetric(means: np.ndarray, d: int) -> np.ndarray:
-    """The symmetric matrices ``(n, d, d)`` of their upper triangles, row by row."""
-    out = np.empty((len(means), d, d))
-    rows, cols = np.triu_indices(d)
+def _symmetric(means: np.ndarray, held: np.ndarray) -> np.ndarray:
+    """The symmetric matrices ``(n, d, d)`` of their upper triangles, row by row, exactly zero
+    along what the realization does not hold (``held``, the projector on what it does)."""
+    out = np.empty((len(means), *held.shape))
+    rows, cols = np.triu_indices(len(held))
     out[:, rows, cols] = means
     out[:, cols, rows] = means
+    out = projected(out, held)
+    out[:, cols, rows] = out[:, rows, cols]
     return out
 
 
@@ -322,17 +328,17 @@ def window_tensors(
         b_gauss = element.g_gauss
     fields = np.ascontiguousarray(np.stack([problem._unit(j)[0] for j in loads]))
     u_loc = np.ascontiguousarray(u_loc)
-    d = len(loads)
+    held = among(problem.held, list(loads))
     tensors, volumes, offsets = [], [], []
     h = element.spacing
     for w in edges:
         ext = (w, w, 1 if planar else w)
         tiles = _offsets(w, shifts, planar)  # (0, 0, 0) first
         means = [_means(problem, fields, u_loc, b_gauss, ext, o) for o in tiles]
-        tensors.append(_symmetric(np.concatenate(means), d))
+        tensors.append(_symmetric(np.concatenate(means), held))
         volumes.append(w * w * h[0] * h[1] * (1.0 if planar else w * h[2]))
         offsets.append(tiles)
-    (box,) = _symmetric(_means(problem, fields, u_loc, b_gauss, shape), d)
+    (box,) = _symmetric(_means(problem, fields, u_loc, b_gauss, shape), held)
     return WindowTensors(
         property=property,
         edges=np.array(edges),

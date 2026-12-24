@@ -19,6 +19,10 @@ not match, and for the thousands of hinges of a noisy picture whose pixels meet 
 network that is too large to solve (a noise in space of more than some 80 voxels a side, near the
 threshold where it percolates), all the strains count as held, with a warning.
 
+The windows of a study of one large sample (`rve.method: windows`) follow the same rule: what the
+sample does not bear is zero in each of them and its compliance NaN, where the report gave the inverse
+of round-off, 1e15, with an RVE size. So is the compliance of a window that holds loose grains only.
+
 The compliance of a stiffness that has no inverse is NaN, instead of an error. A layer of a plate that
 does not bear the stresses of its plane (`Layer.from_microstructure`) is refused, and the averages of a
 ply of misaligned fibres count zero for what its section does not bear (those of its expansion that

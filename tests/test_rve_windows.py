@@ -307,6 +307,43 @@ def test_planar_windows_and_pores():
     assert t.n[0] == 216 and np.isfinite(t.mean_compliance[1]).all()
 
 
+def test_windows_of_a_sample_that_does_not_bear_every_stress():
+    """What void separates in the realization is exactly zero in each window, whatever the
+    tolerance of the solver, and has no compliance (NaN) where the inverse of its errors was a
+    finite one: layers, grains that nothing links, strips of a planar image; and so are the
+    windows about a loose grain within walls that bear every stress."""
+    porous = {0: VOID, 1: Material(young=10.0, poisson=0.2, conductivity=2.0)}
+    layers, grains, strips = np.zeros((4, 4, 8)), np.zeros((4, 4, 4)), np.zeros((8, 8, 1))
+    layers[:, :, :3] = 1
+    grains[1:3, 1:3, 1:3] = 1
+    strips[:, :5] = 1
+    for data, sizes, stresses, fluxes in ((layers, [2, 4], [0, 1, 5], [0, 1]),
+                                          (grains, [2, 4], [], []),
+                                          (strips, [4, 8], [0], [0, 2])):  # fmt: skip
+        image = mg.VoxelImage(data.astype(np.uint8), spacing=0.5, periodic=True)
+        for prop, borne in (("stiffness", stresses), ("conductivity_tensor", fluxes)):
+            windows = rve.window_tensors(image, porous, sizes, property=prop, tol=1e-4)
+            free = np.setdiff1d(np.arange(len(windows.box)), borne)
+            for t in (*windows.tensors, windows.box[None], windows.apparent[None]):
+                assert not t[:, free].any() and not t[:, :, free].any()
+                assert np.all(np.diagonal(t.mean(axis=0))[borne] > 0.0)
+            t = windows.statistics()
+            assert np.isnan(t.compliance).all() and np.isnan(t.mean_compliance).all()
+            assert "S11" not in t.components
+    walls = np.zeros((12, 12, 12), dtype=np.uint8)
+    walls[:3] = walls[:, :3] = walls[:, :, :3] = 1
+    alone = walls.copy()
+    alone[7:9, 7:9, 7:9] = 1  # in the window (2, 2, 2), whose solid is this grain alone
+    for prop in ("stiffness", "conductivity_tensor"):
+        series = [
+            rve.window_tensors(mg.VoxelImage(data, spacing=0.5, periodic=True), porous, [3],
+                               property=prop).statistics().components["S11"].stats
+            for data in (walls, alone)
+        ]  # fmt: skip
+        assert series[1].n[0] == series[0].n[0]
+        assert series[1].mean[0] == pytest.approx(series[0].mean[0], rel=1e-4)
+
+
 def _config(tmp_path, name="windows", **rve_section):
     return {
         "model": {"type": "boolean_spheres", "radius": 0.5, "volume_fraction": 0.3},
