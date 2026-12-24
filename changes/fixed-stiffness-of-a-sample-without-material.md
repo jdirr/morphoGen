@@ -24,7 +24,9 @@ threshold where it percolates), all the strains count as held, with a warning.
 The windows of a study of one large sample (`rve.method: windows`) follow the same rule: what the
 sample does not bear is zero in each of them and its compliance NaN, where the report gave the inverse
 of round-off, 1e15, with an RVE size. So it is for the windows that only a loose grain, or a fibre in
-a channel, crosses in a sample that bears everything.
+a channel, crosses in a sample that bears everything, and for those about a dead end of a porous
+solid, that nothing pulls and where the solver leaves its errors: what is less than a hundred times
+its residual there is not told from zero, and a finer `homogenization.tolerance` tells more of it.
 
 The compliance of a stiffness that has no inverse is NaN, instead of an error. A layer of a plate that
 does not bear the stresses of its plane (`Layer.from_microstructure`) is refused, and the averages of a

@@ -310,6 +310,18 @@ def _offsets(edge: int, shifts: int, planar: bool) -> np.ndarray:
     return np.array(list(product), dtype=np.int64)
 
 
+def _blocks(field: np.ndarray, ext, offsets):
+    """The ``field`` cut in its windows of ``ext`` voxels, tiling by tiling from the ``offsets``
+    (voxels, around the periodic image): ``(nx, ex, ny, ey, nz, ez)``, the windows along the axes
+    0, 2 and 4."""
+    counts = [n // e for n, e in zip(field.shape, ext, strict=True)]
+    cut = tuple(slice(c * e) for c, e in zip(counts, ext, strict=True))
+    shape = [n for pair in zip(counts, ext, strict=True) for n in pair]
+    for offset in np.asarray(offsets):
+        shifted = np.roll(field, tuple(-offset), axis=(0, 1, 2)) if offset.any() else field
+        yield shifted[cut].reshape(shape)
+
+
 def _moments(values: np.ndarray, tilings: np.ndarray | None = None) -> tuple:
     """The count, the mean and the unbiased variance of values: of realizations, or of the
     windows of one tiling (``tilings`` None or a single one); of the windows of shifted
@@ -350,20 +362,14 @@ def window_statistics(
     voxel_volume = float(np.prod(pixel if planar else spacing))
     volumes, n, mean, var, tilings = [], [], [], [], []
     for w in window_sizes:
-        w = int(w)
-        across = 1 if planar else w
-        counts = [field.shape[0] // w, field.shape[1] // w, field.shape[2] // across]
-        if w < 1 or min(counts) < 1:
-            raise ValueError(f"window size {w} does not fit in the image {field.shape}")
-        nx, ny, nz = counts
-        means = []
-        for offset in _offsets(w, shifts, planar):  # (0, 0, 0) first: the field itself
-            shifted = np.roll(field, tuple(-offset), axis=(0, 1, 2)) if offset.any() else field
-            block = shifted[: nx * w, : ny * w, : nz * across].reshape(nx, w, ny, w, nz, across)
-            means.append(block.mean(axis=(1, 3, 5), dtype=np.float64).ravel())
+        ext = (int(w), int(w), 1 if planar else int(w))
+        if ext[0] < 1 or np.any(np.greater(ext, field.shape)):
+            raise ValueError(f"window size {ext[0]} does not fit in the image {field.shape}")
+        blocks = _blocks(field, ext, _offsets(ext[0], shifts, planar))
+        means = [block.mean(axis=(1, 3, 5), dtype=np.float64).ravel() for block in blocks]
         labels = np.repeat(np.arange(len(means)), means[0].size)
         count, m, v = _moments(np.concatenate(means), labels)
-        volumes.append(w * w * across * voxel_volume)
+        volumes.append(math.prod(ext) * voxel_volume)
         n.append(count)
         mean.append(m)
         var.append(v)

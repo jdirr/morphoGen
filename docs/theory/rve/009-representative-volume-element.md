@@ -72,7 +72,9 @@ reasons of this definition:
   positive semi-definite: $a \cdot C^w a$ is the mean energy over the window of the solution
   $\sum_k a_k u^{(k)}$; its compliance exists but for a window without stiffness in some
   direction (within a pore, about a loose grain, or wherever the realization itself bears
-  nothing, exactly zero in each window), NaN as a singular realization;
+  nothing, exactly zero in each window), NaN as a singular realization. In a porous sample,
+  strains below a hundred times the residual of the solver are not told from zero either:
+  they are what it leaves about the dead ends of the solid, that nothing pulls;
 * over windows tiling the box, the mean of their tensors is the box's mean energy to
   round-off, which Hill's lemma $\langle\sigma : \varepsilon\rangle = \Sigma : E$ makes the
   box's apparent stiffness $\tilde C_{kl} = E^{(k)} \cdot \langle\sigma^{(l)}\rangle$ (that of

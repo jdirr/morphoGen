@@ -348,6 +348,42 @@ def test_windows_of_a_sample_that_does_not_bear_every_stress():
         assert np.all(fibre[:, 0, 0] > 0.0) and np.count_nonzero(fibre) == 4
 
 
+@pytest.mark.parametrize("prop, mean", [("conductivity_tensor", 26.208), ("stiffness", 13.24)])
+def test_windows_of_a_dead_end(prop, mean):
+    """A bar in a cavity, held by one end, bears nothing beyond its root. The solver leaves its
+    errors there, by its tolerance: their inverse, 1e16 or 1e22, was the mean of the compliances.
+    The windows are those of the walls without the bar, at any tolerance."""
+    porous = {0: VOID, 1: Material(young=10.0, poisson=0.2, conductivity=2.0)}
+    walls = np.zeros((12, 12, 12), dtype=np.uint8)
+    walls[:3] = walls[:, :3] = walls[:, :, :3] = 1
+    bar = walls.copy()
+    bar[3:10, 7, 7] = 1
+    for data, tol in itertools.product((walls, bar), (1e-4, 1e-6, 1e-8, 1e-10)):
+        image = mg.VoxelImage(data, spacing=1.0, periodic=True)
+        windows = rve.window_tensors(image, porous, [3], property=prop, tol=tol)
+        stats = windows.statistics(rve.StudyOptions(bootstrap=0)).components["S11"].stats
+        assert stats.n[0] == 37 and stats.mean[0] == pytest.approx(mean, rel=2e-3)
+
+
+def test_windows_of_a_stiff_solid_in_series_with_a_soft_one():
+    """Pores in two layers of a contrast of 1e4 to 1e10: the softer one leaves the stiffer one
+    strains that small, no errors of the solver, and all the windows count."""
+    data = np.zeros((8, 8, 8), dtype=np.uint8)
+    data[:4] = 1
+    pores = data.copy()
+    pores[1::4, 1::4, 1::4] = 2
+    for soft, tol in itertools.product((1e-2, 1e-4), (1e-4, 1e-8)):
+        materials = {0: Material(conductivity=soft), 1: Material(conductivity=1e2), 2: VOID}
+        full, porous = (
+            rve.window_tensors(mg.VoxelImage(d, spacing=1.0, periodic=True), materials, [4],
+                               property="conductivity_tensor", tol=tol)
+            .statistics(rve.StudyOptions(bootstrap=0)).components["S11"].stats
+            for d in (data, pores)
+        )  # fmt: skip
+        assert full.n[0] == porous.n[0] == 8
+        assert porous.mean[0] == pytest.approx(full.mean[0], rel=0.03)
+
+
 def test_windows_of_an_insulator_beside_a_conductor():
     """The windows within an insulator, sixteen orders of magnitude less conducting than the
     others, count in the mean of the resistivities."""
