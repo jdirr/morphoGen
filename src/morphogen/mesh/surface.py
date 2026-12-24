@@ -47,11 +47,28 @@ def _marching_cubes():
 
     def of_any_unit(volume, level: float = 0.0, **options):
         """The vertices, the faces and the normals at the vertices."""
-        top = max(float(volume.max()) - level, level - float(volume.min()))
-        unit = math.ldexp(1.0, -math.frexp(top)[1])  # (a power of two: the same vertices)
+        # (a power of two: the same vertices; those of the values next to the surface: a
+        # function divided by its gradient is huge where the gradient vanishes)
+        unit = math.ldexp(1.0, -math.frexp(_cell_step(volume, level))[1])
         return marching_cubes(volume * volume.dtype.type(unit), level * unit, **options)[:3]
 
     return of_any_unit
+
+
+def _cell_step(phi: np.ndarray, level: float = 0.0) -> float:
+    """Typical change of a function from one sample to the next across its level: the median of
+    the differences between neighbours on opposite sides of it (1 without any)."""
+    below = phi < level
+    steps = []
+    for a in range(phi.ndim):
+        lo = [slice(None)] * phi.ndim
+        hi = [slice(None)] * phi.ndim
+        lo[a], hi[a] = slice(0, -1), slice(1, None)
+        cross = below[tuple(lo)] != below[tuple(hi)]
+        steps.append(np.abs(phi[tuple(hi)][cross] - phi[tuple(lo)][cross]))
+    steps = np.concatenate(steps)
+    steps = steps[np.isfinite(steps) & (steps > 0)]
+    return float(np.median(steps)) if steps.size else 1.0
 
 
 def _level_surface(field: np.ndarray, level: float = 0.0, closed: bool = True):
@@ -66,7 +83,7 @@ def _level_surface(field: np.ndarray, level: float = 0.0, closed: bool = True):
     # share a position and the surface is no longer manifold: push them slightly outside
     # (far enough for the vertices to stay distinct in single precision)
     out = np.asarray(field, dtype=np.float32)
-    above = np.float32(level + 1e-3 * max(float(np.abs(out).max()), 1e-30))
+    above = np.float32(level + 1e-3 * _cell_step(out, level))
     out = np.where(out == level, above, out)
     thin = [k for k in range(3) if closed and out.shape[k] == 1]
     for k in thin:  # one voxel through: the same samples near both of its faces

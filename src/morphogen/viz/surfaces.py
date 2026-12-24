@@ -265,24 +265,6 @@ def _canonical(inside: np.ndarray, outside: np.ndarray):
     return (outside > inside) & (outside != EXTERIOR) | (inside == EXTERIOR)
 
 
-def _cell_step(phi: np.ndarray) -> float:
-    """Typical change of a level set over a cell at its zero level set: the median of its
-    differences between neighbours of opposite signs (1 without any)."""
-    neg = phi < 0
-    steps = []
-    for a in range(phi.ndim):
-        if phi.shape[a] < 2:
-            continue
-        lo = [slice(None)] * phi.ndim
-        hi = [slice(None)] * phi.ndim
-        lo[a], hi[a] = slice(0, -1), slice(1, None)
-        cross = neg[tuple(lo)] != neg[tuple(hi)]
-        steps.append(np.abs(phi[tuple(hi)] - phi[tuple(lo)])[cross])
-    steps = np.concatenate(steps) if steps else np.zeros(0)
-    steps = steps[np.isfinite(steps) & (steps > 0)]
-    return float(np.median(steps)) if steps.size else 1.0
-
-
 def _crossed_cubes(phi: np.ndarray) -> int:
     """Cubes of 2 x 2 x 2 samples whose values change sign (marching cubes puts two
     triangles in each, on average)."""
@@ -364,6 +346,8 @@ def _level_volume(phi: np.ndarray, periodic: bool) -> Volume:
     """A level set at the cell centres as a :class:`Volume` (8 bits, a sixteenth of the
     change over a cell at the interface per step, at most :data:`MAX_VOLUME` cells along
     an edge)."""
+    from morphogen.mesh.surface import _cell_step
+
     m = min(max(phi.shape), MAX_VOLUME)
     coarse = _resampled(phi, _shape(phi.shape, m), linear=True, periodic=periodic)
     step = _cell_step(coarse) / 16.0
@@ -482,7 +466,7 @@ def _outward(positions, triangles, phi, origin, spacing) -> np.ndarray:
 
 def _marching_cubes_surface(micro, resolution: int, max_triangles: int) -> Surface:
     """The zero level set of a two-phase morphology by marching cubes (see the module)."""
-    from morphogen.mesh.surface import _marching_cubes
+    from morphogen.mesh.surface import _cell_step, _marching_cubes
 
     marching_cubes = _marching_cubes()
     domain = micro.domain

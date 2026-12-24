@@ -294,7 +294,7 @@ def _project(implicit, points, a, b, free, cap) -> tuple[np.ndarray, np.ndarray]
         if np.all(np.abs(value) <= 1e-7 * scale * slope):
             break
         step = np.where(
-            (norm2 > 1e-12 * norm2.max(initial=0.0))[:, None],
+            (norm2 > 1e-12 * np.median(norm2))[:, None],
             -value[:, None] * gradient / np.maximum(norm2, 1e-300)[:, None],
             0.0,
         )

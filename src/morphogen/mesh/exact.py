@@ -957,7 +957,7 @@ def _project(phi, nodes, elements, moving, *, step, limit, lower, upper, tol, gr
                 g[:, d] = (phi(x + e) - phi(x - e)) / (2.0 * step)
             g[fixed] = 0.0
             g2 = np.einsum("ij,ij->i", g, g)
-            ok = g2 > 1e-12 * g2.max(initial=0.0)
+            ok = g2 > 1e-12 * np.median(g2)
             x[ok] -= (f[ok] / g2[ok])[:, None] * g[ok]
             continue
         jacobian = np.empty((len(x), f.shape[1], 3))

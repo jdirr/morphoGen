@@ -17,6 +17,7 @@ from morphogen.io.vtk import write_vti
 from morphogen.kernels.collective import stealthy_wave_vectors
 from morphogen.lattices import lattice_structure
 from morphogen.lattices.hierarchy import LatticeBeam, nested_lattice
+from morphogen.mesh.curved import _project
 from morphogen.mesh.polycrystal import _split_segments
 from morphogen.mesh.surface import surface_mesh
 from morphogen.mesh.tetra import TetMesh
@@ -127,6 +128,36 @@ def test_the_closed_surfaces_of_a_part_of_any_size(unit):
     np.testing.assert_allclose([p.volume for p in particles(small)],
                                unit**3 * np.array(volumes), rtol=1e-5)  # fmt: skip
     assert sum(volumes) == pytest.approx(ours.volume(), rel=1e-3)
+
+
+def test_a_huge_value_far_from_a_surface_does_not_change_it():
+    """As that of a function divided by its gradient where the gradient vanishes: thin sheets,
+    many of whose cubes of samples have faces that two surfaces cross."""
+    pytest.importorskip("skimage")
+    x, y, z = 2.0 * np.pi * 2.3 * np.indices((40,) * 3) / 40
+    gyroid = np.sin(x) * np.cos(y) + np.sin(y) * np.cos(z) + np.sin(z) * np.cos(x)
+    sheets = (np.abs(gyroid) - 0.18).astype(np.float32)
+    ours = surface_mesh(VoxelImage(sheets, name="level_set"))
+    sheets[sheets > 1.1] = 1e12
+    other = surface_mesh(VoxelImage(sheets, name="level_set"))
+    np.testing.assert_allclose(other.vertices, ours.vertices, atol=1e-6)
+    assert np.array_equal(other.faces, ours.faces)
+
+
+def test_a_steep_place_does_not_hold_the_other_nodes_of_a_surface():
+    """The nodes brought onto a surface by the slope of its function there."""
+
+    class Plane:
+        spacing = np.full(3, 1e-2)
+
+        def gap(self, a, b, points):
+            slope = np.where(points[:, 0] > 0.7, 1e9, 1.0)
+            return slope * points[:, 2], slope[:, None] * np.array([0.0, 0.0, 1.0])
+
+    points = np.array([[x, 0.0, 0.05] for x in (0.0, 0.2, 0.4, 0.6, 0.8)])
+    found, reached = _project(Plane(), points, 0, 1, np.ones((5, 3)), np.ones(5))
+    assert reached.all()
+    np.testing.assert_allclose(found, points * [1.0, 1.0, 0.0], atol=1e-12)
 
 
 def test_the_segments_of_a_small_face_are_cut_where_they_cross():
