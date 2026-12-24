@@ -5,7 +5,9 @@ superposed tessellation, a lattice gas, a nested combination or a thinned tessel
 when it is read, not after the generation; `iterated_dead_leaves` can be homogenized from a
 configuration and drawn on the page, which failed. The phases of a realization without a model
 are named `phase 0`, `phase 1` and so on. No structure of three phases is taken for one level set any
-more (`has_level_set`): the extended finite elements (`method: xfem`) and `level_set_measures` took a
-Gaussian excursion for one, its phase 2 with the material of the phase 0 (a stiffness of 3.3 in place
-of 12.5), and `part` and `hybrid` the growths and the iterated dead leaves too. All refuse them now,
-and their sections are drawn with the three phases.
+more: a model says so (`has_level_set`) from the phases that it announces. The extended finite
+elements (`method: xfem`, `LevelSetSample.of`) and `level_set_measures` took a Gaussian excursion for
+one, its phase 2 with the material of the phase 0 (a stiffness of 3.3 in place of 12.5), and so the
+seeded Laguerre cells, the leaves of several colours and the superalloys; `part` and `hybrid` the
+growths and the iterated dead leaves too. All refuse them now, and their sections are drawn with the
+three phases.

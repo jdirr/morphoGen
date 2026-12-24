@@ -439,6 +439,13 @@ def test_samples_and_problems_are_checked():
     mosaic = mg.models.Voronoi(n_cells=8).generate(mg.Domain.cube(1.0, periodic=True), seed=1)
     with pytest.raises(ValueError, match="no level-set"):
         LevelSetSample.of(mosaic, shape=6)
+    # one level set for two phases, whichever the other one is
+    cube = mg.Domain.cube(6.0, periodic=True)
+    model = mg.models.GaussianExcursion(correlation_length=1.0, phase_fractions=(0.3, 0.25))
+    with pytest.raises(ValueError, match=r"not the phases \[0, 1, 2\]"):
+        LevelSetSample.of(model.generate(cube, seed=1), shape=6)
+    grains = mg.models.get_model("harmonic")(shell_fraction=0.4).generate(cube, seed=1)
+    assert LevelSetSample.of(grains, shape=6).outside == 2 and grains.implicit_phases() == [1, 2]
     with pytest.raises(ValueError, match="finite"):
         LevelSetSample(np.full((2, 2, 2), np.nan))
     with pytest.raises(ValueError, match="periodic"):

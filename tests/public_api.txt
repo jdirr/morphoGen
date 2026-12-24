@@ -6799,6 +6799,7 @@ morphogen.models.base.Model.active_phases(self)
 morphogen.models.base.Model.expected_count(self, domain)
 morphogen.models.base.Model.from_config(cls, cfg)
 morphogen.models.base.Model.generate(self, domain, seed=None)
+morphogen.models.base.Model.has_level_set
 morphogen.models.base.Model.oriented
 morphogen.models.base.Model.parameters(cls)
 morphogen.models.base.Model.theory(self, domain=None)

@@ -336,7 +336,8 @@ Class attributes tell what the model is and what its realizations support:
   [Models](models.md) and the menu of the interface put it;
 * `phases`: the names of the phase indices;
 * `supports_periodic`: false for models that cannot be periodic (infinite fibres);
-* `has_level_set`: one level set, that of phase 1, describes the realizations;
+* `has_level_set`: one level set, that of phase 1, describes the realizations, which have one
+  other phase at most (a property, read from `active_phases()` unless the model says false);
 * `meshed_by_grains`: the realizations are meshed grain by grain (tessellations);
 * `count_label`, with `expected_count(domain)`: the objects counted in RVE sizes;
 * `oriented`: the realizations always give the orientations of their labels (`orientations`:

@@ -110,11 +110,20 @@ class LevelSetSample:
     @classmethod
     def of(cls, micro, shape=None, *, spacing: float | None = None) -> LevelSetSample:
         """The sample of a periodic microstructure with a level set (a model realization,
-        an :class:`~morphogen.mesh.conforming.ImplicitBody`): ``shape`` cells along the
-        longest edge of its box (or a shape per axis), or cells of edge ``spacing``."""
+        an :class:`~morphogen.mesh.conforming.ImplicitBody`): the phase 1 and one other at
+        most; ``shape`` cells along the longest edge of its box (or a shape per axis), or cells
+        of edge ``spacing``."""
         from morphogen.domain import Domain, Grid
+        from morphogen.models.implicit import implicit_phases_of
 
         domain: Domain = micro.domain
+        phases = implicit_phases_of(micro)
+        others = [k for k in phases if k != 1]
+        if len(others) > 1:
+            raise ValueError(
+                f"{type(micro).__name__}: one level set describes the phase 1 and one other, not "
+                f"the phases {phases} (solve its voxels or its mesh)"
+            )
         if not domain.periodic:
             raise ValueError(
                 "XFEM homogenization is periodic: a periodic microstructure (its level set "
@@ -139,7 +148,9 @@ class LevelSetSample:
                 f"{type(micro).__name__}: no level-set function (tessellations are meshed "
                 "grain by grain or solved on voxels)"
             ) from None
-        return cls(np.asarray(field.data, dtype=float), tuple(lower), tuple(lower + lengths))
+        outside = others[0] if others else 0
+        values = np.asarray(field.data, dtype=float)
+        return cls(values, tuple(lower), tuple(lower + lengths), outside=outside)
 
     @property
     def shape(self) -> tuple[int, int, int]:

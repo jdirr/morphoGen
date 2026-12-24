@@ -213,12 +213,6 @@ class Model(ABC):
     phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "inclusions"}
     #: False for models that cannot be periodic (e.g. infinite Poisson fibres).
     supports_periodic: ClassVar[bool] = True
-    #: Whether one level set, that of the phase 1, describes the realizations (two phases:
-    #: the extended finite elements, the contours of the sections). False for the models
-    #: of more phases, or of other phases than 0 and 1 (cells of a tessellation, coated
-    #: inclusions, osteons...): each of their phases has its implicit function
-    #: (:meth:`Microstructure.phase_level_set`), from which they are meshed conformingly.
-    has_level_set: ClassVar[bool] = True
     #: True for models whose realizations are meshed grain by grain from exact cells
     #: (Voronoi and Laguerre tessellations, see :mod:`morphogen.mesh.polycrystal`).
     meshed_by_grains: ClassVar[bool] = False
@@ -241,6 +235,15 @@ class Model(ABC):
 
     def _validate(self) -> None:  # noqa: B027 (optional hook)
         """Check parameter values (raise ValueError with an explicit message)."""
+
+    @property
+    def has_level_set(self) -> bool:
+        """Whether one level set, that of the phase 1, describes the realizations (the extended
+        finite elements, the contours of the sections): at most one phase beside it. False for
+        the models of more phases, and for those that say so (the cells of a tessellation...):
+        each of their phases has its implicit function (:meth:`Microstructure.phase_level_set`),
+        from which they are meshed conformingly."""
+        return len(set(self.active_phases()) - {1}) <= 1
 
     @property
     def oriented(self) -> bool:
