@@ -35,8 +35,9 @@ class SurfaceMesh:
 
 
 def _marching_cubes():
-    """The marching cubes of scikit-image, on values of order one whatever their unit: it
-    compares products of values with an absolute constant where a face is ambiguous."""
+    """The marching cubes of scikit-image for the zero of a function, on values of order one
+    whatever their unit: it compares products of values with an absolute constant where a face is
+    ambiguous."""
     try:
         from skimage.measure import marching_cubes
     except ImportError:  # pragma: no cover - depends on the environment
@@ -45,20 +46,20 @@ def _marching_cubes():
             "pip install 'morphogen[surface]'"
         ) from None
 
-    def of_any_unit(volume, level: float = 0.0, **options):
+    def of_any_unit(volume, **options):
         """The vertices, the faces and the normals at the vertices."""
         # (a power of two: the same vertices; those of the values next to the surface: a
         # function divided by its gradient is huge where the gradient vanishes)
-        unit = math.ldexp(1.0, -math.frexp(_cell_step(volume, level))[1])
-        return marching_cubes(volume * volume.dtype.type(unit), level * unit, **options)[:3]
+        unit = math.ldexp(1.0, -math.frexp(_cell_step(volume))[1])
+        return marching_cubes(volume * volume.dtype.type(unit), 0.0, **options)[:3]
 
     return of_any_unit
 
 
-def _cell_step(phi: np.ndarray, level: float = 0.0) -> float:
-    """Typical change of a function from one sample to the next across its level: the median of
+def _cell_step(phi: np.ndarray) -> float:
+    """Typical change of a function from one sample to the next across its zero: the median of
     the differences between neighbours on opposite sides of it (1 without any)."""
-    below = phi < level
+    below = phi < 0.0
     steps = []
     for a in range(phi.ndim):
         lo = [slice(None)] * phi.ndim
@@ -71,20 +72,20 @@ def _cell_step(phi: np.ndarray, level: float = 0.0) -> float:
     return float(np.median(steps)) if steps.size else 1.0
 
 
-def _level_surface(field: np.ndarray, level: float = 0.0, closed: bool = True):
-    """The surface where the samples of a function cross ``level`` (below it: the solid): its
+def _level_surface(field: np.ndarray, closed: bool = True):
+    """The surface where the samples of a function cross zero (below it: the solid): its
     vertices, in voxels from the lower corner of the first one, and its faces, seen counter-
     clockwise from outside.
 
-    ``closed``: by one more layer of samples around, the outer ones mirrored about the level,
+    ``closed``: by one more layer of samples around, the absolute values of the outer ones,
     all outside; the caps lie on the outer faces of the voxels (:func:`_ends_on` brings the
     contours of the solid on the outer samples onto them)."""
-    # values exactly at the level put vertices on grid nodes, where several edges then
-    # share a position and the surface is no longer manifold: push them slightly outside
-    # (far enough for the vertices to stay distinct in single precision)
+    # zeros put vertices on grid nodes, where several edges then share a position and the
+    # surface is no longer manifold: push them slightly outside (far enough for the vertices
+    # to stay distinct in single precision)
     out = np.asarray(field, dtype=np.float32)
-    above = np.float32(level + 1e-3 * _cell_step(out, level))
-    out = np.where(out == level, above, out)
+    above = np.float32(1e-3 * _cell_step(out))
+    out = np.where(out == 0.0, above, out)
     thin = [k for k in range(3) if closed and out.shape[k] == 1]
     for k in thin:  # one voxel through: the same samples near both of its faces
         out = np.repeat(out, 2, axis=k)
@@ -93,11 +94,8 @@ def _level_surface(field: np.ndarray, level: float = 0.0, closed: bool = True):
         for k in range(3):
             for end in (0, -1):
                 layer = np.moveaxis(out, k, 0)[end]  # (a view)
-                layer[...] = np.float32(level) + np.abs(layer - np.float32(level))
-                layer[layer == level] = above
-    verts, faces, _ = _marching_cubes()(
-        out, level=level, gradient_direction="ascent", allow_degenerate=False
-    )
+                np.abs(layer, out=layer)
+    verts, faces, _ = _marching_cubes()(out, gradient_direction="ascent", allow_degenerate=False)
     verts = verts.astype(float) + (-0.5 if closed else 0.5)
     verts[:, thin] *= 0.5
     return verts, faces.astype(np.int64)
@@ -135,16 +133,16 @@ def surface_mesh(
         raise ValueError("caps: 'box' or 'centres'")
     data = image.data
     if data.dtype.kind in "iub":
-        field, level = 0.5 - (data == phase).astype(np.float32), 0.0
+        field = 0.5 - (data == phase).astype(np.float32)
     elif image.name == "fraction":
-        field, level = 0.5 - data.astype(np.float32), 0.0
-    else:
-        field = data.astype(np.float32)
+        field = 0.5 - data.astype(np.float32)
+    else:  # (the level first: the digits beside it are lost in single precision)
+        field = np.subtract(data, level, dtype=np.float64).astype(np.float32)
     # (a value at the level is outside)
-    if not (field.min() < level and (closed or field.max() >= level)):
+    if not (field.min() < 0.0 and (closed or field.max() >= 0.0)):
         raise ValueError("no surface in this image: its voxels are all on one side (a phase "
                          "absent, or thinner than the voxels: give smaller ones)")  # fmt: skip
-    verts, faces = _level_surface(field, level, closed)
+    verts, faces = _level_surface(field, closed)
     if closed:
         n = np.array(image.shape, dtype=float)
         low, high = (0.5, n - 0.5) if caps == "centres" else (0.0, n)
