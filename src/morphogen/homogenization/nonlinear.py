@@ -1269,9 +1269,10 @@ class _Steps:
 
 #: Halvings of the Newton corrections in the line search
 _MAX_HALVINGS = 6
-#: Those of a material point alone, whose evaluations cost next to nothing: where its loading
-#: turns back, the first correction is that of the plastic tangent, too long by the ratio of
-#: the elastic modulus to the hardening
+#: Those of the first correction of a step of a material point, which is that of the plastic
+#: tangent where the loading turns back: too long by the ratio of the elastic modulus to the
+#: hardening. The next ones have :data:`_MAX_HALVINGS`: a correction that fails goes through
+#: them all, and those that fail take most of the time of a path that ends
 _POINT_HALVINGS = 30
 
 
@@ -1525,7 +1526,7 @@ def simulate_point(
             e[unknown] += dt / history[1] * history[2]
         res = evaluate(e, dt, temp, values, 2 if same else 0, dt / history[1] if same else 1.0)
         ok, its = False, 0
-        for its in range(max_newton):  # noqa: B007
+        for its in range(max_newton):
             if res is None:
                 break
             s6, k6, r = res
@@ -1550,7 +1551,7 @@ def simulate_point(
                 break
             trial = partial(evaluate, dt=dt, temp=temp, values=values, guess=1, ratio=1.0)
             e, res = _line_search(trial, e, unknown, de, float(r @ r), _point_merit,
-                                  _POINT_HALVINGS)  # fmt: skip
+                                  _MAX_HALVINGS if its else _POINT_HALVINGS)  # fmt: skip
         if not ok:
             steps.reject()
             history = None

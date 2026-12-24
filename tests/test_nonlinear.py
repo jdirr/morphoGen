@@ -186,6 +186,27 @@ def test_corners_with_little_hardening():
         assert np.allclose(top, strain, rtol=1e-6, atol=0) and res.plastic[-1] == pytest.approx(p)
 
 
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_evaluations_of_a_path_that_ends(kinematics, monkeypatch):
+    """A creep held beyond its rupture, a metal drawn beyond its yield: the corrections of a step
+    that fail are left after a few halvings, but for the first one, and the whole path takes some
+    hundreds of evaluations of the law."""
+    calls, update = [], nl._update
+    monkeypatch.setattr(nl, "_update", lambda *a, **k: calls.append(1) or update(*a, **k))
+    creep = Material(young=150e3, poisson=NU,
+                     plasticity={"yield": 0.0, "norton": {"K": 800.0, "n": 5.0}},
+                     damage={"law": "kachanov", "A": 500.0, "r": 4.0, "k": 6.0})  # fmt: skip
+    held = {"11": [0, 250.0, 250.0], "12": [0, 125.0, 125.0]}
+    for material, path in (
+        (creep, {"times": [0, 0.1, 3.0], "increments": [10, 5], "stress": held}),
+        (plastic(yield_stress=200.0), {"times": [0, 1], "increments": 7, "stress": {"11": 300.0}}),
+    ):
+        calls.clear()
+        with pytest.raises(RuntimeError, match=r"no convergence at time 0\.6"):
+            simulate_point(material, path, kinematics=kinematics)
+        assert len(calls) < 800
+
+
 def test_consistent_tangent():
     """The tangent of the implicit update against finite differences (symmetric part)."""
     m = plastic(yield_stress=200.0, hardening=500.0, isotropic=[(100.0, 20.0)],
