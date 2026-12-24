@@ -214,6 +214,9 @@ def test_viscoelastic_hyperelastic_and_damaged_points(tmp_path):
     # without parameters: the neo-Hookean energy of the elastic constants of the form
     soft = _run(session, "point", stretch)["values"]
     assert 0.0 < soft["S11"] < E * 0.5
+    # and with a bulk modulus of its own, that energy made nearly incompressible
+    tight = _run(session, "point", {**stretch, "hyper_bulk": 1e4 * E})["values"]
+    assert tight["S11"] == pytest.approx(E / (2 * (1 + NU)) * (1.5 - 1 / 1.5**2), rel=2e-3)
     two = {**stretch, "hyper_model": "mooney_rivlin", "hyper_parameters": "0.15, 0.04"}
     assert _run(session, "point", two)["values"]["S11"] > 0.0
     assert "c10, c01" in _error(session, "point", {**two, "hyper_parameters": "0.15"})
@@ -235,6 +238,7 @@ def test_viscoelastic_hyperelastic_and_damaged_points(tmp_path):
         E * 1.5 * (1.5**2 - 1) / 2, rel=1e-6
     )
     assert "none" in _error(session, "point", {**svk, "hyper_parameters": "0.4"})
+    assert "elastic constants" in _error(session, "point", {**svk, "hyper_bulk": 1.0})
     chains = {**rubber, "hyper_model": "eight_chain", "hyper_parameters": f"{mu}, 3.0"}
     u = (1.5**2 + 2 / 1.5) / (3 * 3.0**2)  # the square of the stretch of the chains / lock^2
     locking = 2 * (1.5 - 1 / 1.5**2) * mu / 6 * (3 - u) / (1 - u)
@@ -291,6 +295,8 @@ def test_a_zero_of_a_law_reaches_the_law(tmp_path, behaviour, zero, message):
     assert message in _error(session, "point", {**form, **lengths, zero: 0})
     if zero == "fracture_energy":  # named before the length that is not given yet
         assert message in _error(session, "point", {**form, zero: 0})
+    if zero == "hyper_bulk":  # the parameters of the energy left to the elastic constants
+        assert message in _error(session, "point", {**form, "hyper_parameters": "", zero: 0})
 
 
 def test_the_bulk_modulus_of_an_incompressible_law(tmp_path):

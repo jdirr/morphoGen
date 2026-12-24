@@ -13,5 +13,7 @@ zero the growth of a crack stopped on such a division, and a negative one gave n
 
 A run shown again whose morphology was closed since then says so and lets one choose another, whose
 phases take the materials of the run (a void stays a void, a solid a solid), where its form took the
-first of the workspace without a word. A result with values that do not exist (NaN) is shown: the
-browser refused the answer.
+first of the workspace without a word. The bulk modulus typed for a neo-Hookean energy whose
+parameters are left to the elastic constants counts: it was ignored (a stress 14 % too low for a
+nearly incompressible solid stretched by 20 %). A result with values that do not exist (NaN) is
+shown: the browser refused the answer.

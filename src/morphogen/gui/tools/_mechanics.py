@@ -1236,10 +1236,11 @@ def _value_pairs(values, name: str) -> list[list[float]]:
 
 
 def _hyperelastic(p: dict, base: dict) -> dict:
-    """The material of a hyperelastic energy of the form: with the elastic constants
-    ``base`` when it has no parameter of its own (neo-Hookean), else with the elasticity
-    of its parameters and the bulk modulus of the form (by default that of ``base``)."""
-    model = p["hyper_model"]
+    """The material of a hyperelastic energy of the form: with the elastic constants ``base``
+    when it has neither parameters nor a bulk modulus of its own, else with the elasticity of
+    its parameters (for a neo-Hookean one without any, the shear modulus of ``base``) and the
+    bulk modulus of the form (by default that of ``base``)."""
+    model, bulk = p["hyper_model"], p.get("hyper_bulk")
     values = [float(v) for v in p.get("hyper_parameters") or []]
     extra = {}
     mullins = [float(v) for v in p.get("hyper_mullins") or []]
@@ -1250,7 +1251,12 @@ def _hyperelastic(p: dict, base: dict) -> dict:
     if not values:
         if model not in ("neo_hookean", "saint_venant_kirchhoff"):
             raise ValueError(f"parameters of the energy: those of {model.replace('_', ' ')}")
-        return {**base, "hyperelasticity": {"model": model, **extra}}
+        if bulk is None:
+            return {**base, "hyperelasticity": {"model": model, **extra}}
+        if model != "neo_hookean":
+            raise ValueError("bulk modulus of the energy: none for Saint-Venant-Kirchhoff, "
+                             "whose law takes the elastic constants above")  # fmt: skip
+        values = [base["young"] / (2.0 * (1.0 + base["poisson"]))]
     if model in ("ogden", "hyperfoam"):
         terms = _value_pairs(values, f"parameters of the energy ({model})")
         law = {"model": model, "terms": terms}
@@ -1264,7 +1270,6 @@ def _hyperelastic(p: dict, base: dict) -> dict:
         if not fibres or len(fibres) % 3:
             raise ValueError("directions of the fibres: x, y, z of each family")
         law["fibres"] = [fibres[k : k + 3] for k in range(0, len(fibres), 3)]
-    bulk = p.get("hyper_bulk")
     if bulk is None:  # that of the elastic constants of the form
         bulk = base["young"] / (3.0 * (1.0 - 2.0 * base["poisson"]))
     return {"hyperelasticity": {**law, **extra, "bulk": float(bulk)}}
