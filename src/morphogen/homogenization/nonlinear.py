@@ -1519,20 +1519,18 @@ def simulate_point(
     steps = _Steps(path, max_cuts)
     history = None  # (segment, dt, increment of the unknowns) of the last converged step
     flows = 0  # attempts of a step by the flow of a viscous point, after its divisions
-    bounds = f" (the stretches solved for go beyond {_LARGEST_STRETCH:g} or 1/{_LARGEST_STRETCH:g})"
-    beyond = ""  # these bounds, where the present attempt meets them
+    bounds = f" (the stretches come to {_LARGEST_STRETCH:g} or 1/{_LARGEST_STRETCH:g})"
+
+    def farthest(e):
+        """The largest of the components solved for of a strain, and of the inverses of the
+        stretches among them."""
+        inverse = 1.0 / np.maximum(1.0 + e[:3][~controls[:3]], 1e-300)
+        return max(np.abs(e[~controls]).max(initial=0.0), inverse.max(initial=0.0))
 
     def evaluate(e, dt, temp, values, guess, ratio):
         """Macroscopic stress, tangent and residual of a trial strain (None on failure)."""
-        nonlocal beyond
-        if finite:
-            stretch, free = 1.0 + e[:3], ~controls
-            if (np.any(stretch[free[:3]] <= 1.0 / _LARGEST_STRETCH)
-                    or np.any(np.abs(e[free]) >= _LARGEST_STRETCH)):  # fmt: skip
-                beyond = bounds
-                return None
-            if stretch.min() <= 0.0:
-                return None
+        if finite and (e[:3].min() <= -1.0 or farthest(e) >= _LARGEST_STRETCH):
+            return None
         grads = fin.gradient_of(e)[None] if finite else e[None]
         failed = _update(finite, beh.kind, table.mat, beh.pmat, beh.data, grads, temp, dt, old,
                          new, stress, tangents, guess, ratio, symmetric)  # fmt: skip
@@ -1546,7 +1544,7 @@ def simulate_point(
     t0 = time.perf_counter()
     while not steps.done:
         t_new = steps.next()
-        dt, beyond = t_new - steps.t, ""
+        dt = t_new - steps.t
         values, temp = path.at(t_new)
         seg = steps.segment(t_new)
         e = strain.copy()
@@ -1613,7 +1611,8 @@ def simulate_point(
                 flows += 1
             else:
                 steps.level = max_cuts  # (nothing is left to try)
-                steps.reject(beyond)
+                near = finite and farthest(strain) > 0.1 * _LARGEST_STRETCH  # its last solution
+                steps.reject(bounds if near else "")
             continue
         iterations.append(its)
         steps.accept(t_new)

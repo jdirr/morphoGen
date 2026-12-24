@@ -414,6 +414,7 @@ def test_a_point_crushed_beyond_what_it_bears():
                     simulate_point(material, {**path, "stress": stress}, kinematics="finite")
                 time = float(str(error.value).split("at time ")[1].split()[0])
                 assert time == pytest.approx(1 / factor, rel=2e-3)
+                assert "stretches" not in str(error.value)  # (it is far from their bounds)
             stress = {c: 0.98 * largest * v for c, v in axes.items()}
             res = simulate_point(material, {**path, "stress": stress}, kinematics="finite")
             stretch = 1.0 + res.strain[-1, 0]
