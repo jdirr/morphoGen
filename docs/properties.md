@@ -580,6 +580,12 @@ bimodal, several coefficients of variation) against the exact `1 - s CV^2` and
 under a uniaxial stress (`beam_forces`) draw the force chains and the beams that bend
 (`viz.figures.frame_figure`, in the tool).
 
+A lattice that has lost its struts across a plane of its cell bears no stress along the
+normal of this plane. Its stiffness is exactly zero for the strains that nothing holds, and
+its modulus along the normal is zero; its compliance, its ratios there and the means of its
+energies over the axes are NaN. The tool draws its beams alone under such a stress, and its
+softening along that axis is refused.
+
 ## Waves in periodic media
 
 Band structures of the elastic waves of periodic cells (meshes or voxel images) along the

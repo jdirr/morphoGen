@@ -72,10 +72,12 @@ from dataclasses import dataclass
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-from scipy.sparse.csgraph import connected_components
+from scipy.sparse.csgraph import breadth_first_order, connected_components
 
+from morphogen.homogenization.connections import held_by_translates, projected
 from morphogen.homogenization.elements import VOIGT
 from morphogen.homogenization.frames import Frame, SpaceFrame
+from morphogen.homogenization.postprocess import borne_compliance, compliance, unit_strains
 from morphogen.seeding import SeedLike, make_rng
 
 #: The modes of the beams whose stiffness varies among them: ``axial`` (EA), ``bending``
@@ -256,6 +258,7 @@ class _Periodic:
         )
         if connected_components(graph, directed=False)[0] > 1:
             raise ValueError("frame_stiffness: the frame has disconnected parts")
+        self.held = held_by_translates(self.translates(graph))
         free = np.ones(self.n_dofs, dtype=bool)
         free[: self.dim] = False  # the translations of the first node
         torsion = frame.torsion if self.space else np.zeros(1)
@@ -263,6 +266,20 @@ class _Periodic:
         if self.truss:  # pin joints: the rotations are left out
             free[np.arange(self.n_dofs) % per_node >= self.dim] = False
         self.free = free
+
+    def translates(self, graph) -> np.ndarray:
+        """The vectors (rows) from the frame to its translates that it meets, the sums of its beams
+        along its circuits: ``graph`` its beams between its nodes, in one part."""
+        frame = self.frame
+        steps = {}
+        for (i, j), shift in zip(frame.beams.tolist(), frame.shifts, strict=True):
+            steps[i, j], steps[j, i] = shift, -shift
+        order, before = breadth_first_order(graph, 0, directed=False)
+        cell = np.zeros((len(frame.nodes), self.dim), dtype=frame.shifts.dtype)
+        for node in order[1:]:  # the cell of each node along the beams from the first one
+            cell[node] = cell[before[node]] + steps[before[node], node]
+        first, second = np.transpose(frame.beams)
+        return np.unique(frame.shifts + cell[first] - cell[second], axis=0) @ frame.lattice.T
 
     def chord(self, bending, shear) -> tuple[np.ndarray, np.ndarray]:
         """The shear parameter ``Φ = 12 EI / (κGA l²)`` and the stiffness ``k_a = 12 EI /
@@ -337,7 +354,7 @@ class _Periodic:
         except RuntimeError as exc:  # exactly singular
             raise ValueError(message) from exc
         pivots = np.abs(lu.U.diagonal())
-        if self.truss and pivots.min() <= MECHANISM * pivots.max():
+        if self.truss and pivots.size and pivots.min() <= MECHANISM * pivots.max():
             raise ValueError(message)
         return lu
 
@@ -357,9 +374,10 @@ class _Periodic:
         return w[self.dofs] + self.affine, w, lu
 
     def energy(self, u: np.ndarray, ke: np.ndarray) -> np.ndarray:
-        """``(1 / V) Σ u_I · K_e u_J`` (strains x strains, symmetrized)."""
+        """``(1 / V) Σ u_I · K_e u_J`` (strains x strains, symmetrized), zero along the strains
+        that the frame does not hold."""
         out = np.einsum("mai,mab,mbj->ij", u, ke, u) / self.volume
-        return 0.5 * (out + out.T)
+        return projected(0.5 * (out + out.T), self.held)
 
 
 def _strain_norm(strain: np.ndarray, dim: int) -> float:
@@ -381,7 +399,11 @@ class FrameStiffness:
     strains), the mean length of the beams, the fibre volume fraction (fibre volume per
     unit area in the plane; None when the sections are unknown), the dimension and, for
     Timoshenko beams, the part stored in their transverse ``shear`` (None for
-    Euler–Bernoulli beams)."""
+    Euler–Bernoulli beams).
+
+    A frame that does not join its cell to its translates in every direction (a lattice that has
+    lost all its struts across a plane) leaves some strains free of any stress: its stiffness is
+    exactly zero there, and it bears no uniaxial stress along some axes."""
 
     stiffness: np.ndarray
     stretching: np.ndarray
@@ -396,23 +418,27 @@ class FrameStiffness:
     shear: np.ndarray | None = None
 
     def compliance(self) -> np.ndarray:
-        return np.linalg.inv(self.stiffness)
+        """The inverse of the stiffness, NaN when it leaves some strains free
+        (:func:`morphogen.homogenization.postprocess.compliance`)."""
+        return compliance(self.stiffness)
 
     def uniaxial(self, axis: int = 0) -> np.ndarray:
         """The macroscopic strain (Voigt) of a uniaxial stress along ``axis``, its normal
-        component along the axis equal to 1."""
-        s = self.compliance()
-        return s[:, axis] / s[axis, axis]
+        component along the axis equal to 1: NaN for a stress that the frame does not bear."""
+        s, borne = unit_strains(self.stiffness)
+        return s[:, axis] / s[axis, axis] if borne[axis] else np.full(len(s), np.nan)
 
     def young(self, axis: int = 0) -> float:
-        """The Young's modulus along ``axis``."""
-        return float(1.0 / self.compliance()[axis, axis])
+        """The Young's modulus along ``axis``: zero for a stress that the frame does not bear."""
+        s, borne = unit_strains(self.stiffness)
+        return float(1.0 / s[axis, axis]) if borne[axis] else 0.0
 
     def poisson(self, axis: int = 0, lateral: int = 1) -> float:
         """The Poisson's ratio: the contraction along ``lateral`` under a stress along
-        ``axis``."""
-        s = self.compliance()
-        return float(-s[axis, lateral] / s[axis, axis])
+        ``axis``. NaN when the frame does not bear a stress along either."""
+        s, borne = unit_strains(self.stiffness)
+        known = borne[axis] and borne[lateral]
+        return float(-s[axis, lateral] / s[axis, axis]) if known else float("nan")
 
     def engineering(self) -> dict[str, float]:
         """Young's moduli, Poisson's ratios and shear moduli (as
@@ -421,14 +447,11 @@ class FrameStiffness:
             from morphogen.homogenization.postprocess import engineering_constants
 
             return engineering_constants(self.stiffness)
-        s = self.compliance()
-        return {
-            "E1": float(1.0 / s[0, 0]),
-            "E2": float(1.0 / s[1, 1]),
-            "nu12": float(-s[0, 1] / s[0, 0]),
-            "nu21": float(-s[0, 1] / s[1, 1]),
-            "G12": float(1.0 / s[2, 2]),
-        }
+        s, borne = unit_strains(self.stiffness)
+        e1, e2, g12 = (float(1.0 / s[k, k]) if borne[k] else 0.0 for k in range(3))
+        known = borne[0] and borne[1]
+        nu12, nu21 = (float(-s[0, 1] / s[k, k]) if known else float("nan") for k in range(2))
+        return {"E1": e1, "E2": e2, "nu12": nu12, "nu21": nu21, "G12": g12}
 
     def _strain(self, strain) -> np.ndarray:
         if strain is None:
@@ -464,12 +487,9 @@ class FrameStiffness:
 
     def affinity(self, axis: int = 0) -> float:
         """The Young's modulus along ``axis`` over that of the affine estimate (1 for an
-        affine deformation of slender beams)."""
-        try:
-            affine = 1.0 / np.linalg.inv(self.affine)[axis, axis]
-        except np.linalg.LinAlgError:  # beams along too few directions
-            return float("nan")
-        return self.young(axis) / float(affine)
+        affine deformation of slender beams). NaN for beams along too few directions, whose
+        affine estimate has no inverse."""
+        return self.young(axis) / float(1.0 / compliance(self.affine)[axis, axis])
 
     def by_axis(self) -> list[dict]:
         """The values of a uniaxial stress along each axis: the ``axis`` (x, y, z), the
@@ -549,6 +569,16 @@ def frame_stiffness(frame) -> FrameStiffness:
     )
 
 
+def _uniaxial(stiffness: np.ndarray, axis: int) -> np.ndarray:
+    """The strain of a uniaxial stress of 1 along ``axis``, an error when a frame of this
+    ``stiffness`` does not bear it."""
+    s, borne = unit_strains(stiffness)
+    if not borne[axis]:
+        name = "xyz"[axis]
+        raise ValueError(f"axis: the frame bears no stress along {name}, nothing holds its strain")
+    return s[:, axis]
+
+
 #: The parts of the energy of the beams (:func:`beam_forces`), as named by
 #: :meth:`FrameStiffness.split`, from the modes of the element stiffness
 PARTS = {"axial": "stretching", "bending": "bending", "torsion": "torsion", "shear": "shear"}
@@ -575,7 +605,7 @@ def beam_forces(frame, axis: int = 0, *, strain=None) -> dict:
     if strain is None:
         if not 0 <= int(axis) < dim:
             raise ValueError(f"axis: from 0 to {dim - 1}")
-        e = np.linalg.inv(c)[:, int(axis)]  # Σ = 1 along the axis
+        e = _uniaxial(c, int(axis))
     else:
         e = np.asarray(strain, dtype=float)
         if e.shape == (dim, dim):
@@ -677,7 +707,7 @@ def network_frame(micro, *, young=1.0, poisson=0.3, shear_coefficient=None, rigi
         "rigid_joints": rigid_joints,
     }
     nodes, shifts = np.asarray(framework.nodes), np.asarray(framework.shifts)
-    if np.ptp(nodes[:, 2]) == 0 and not np.any(shifts[:, 2]):
+    if len(nodes) and np.ptp(nodes[:, 2]) == 0 and not np.any(shifts[:, 2]):
         return Frame.from_framework(framework, radius, **options)
     return SpaceFrame.from_framework(framework, radius, **options)
 
@@ -747,17 +777,17 @@ def softening_coefficients(frame, mode: str = "modulus", axis: int = 0) -> dict:
     ke = sum(modes.values())
     u, _, lu = problem.solve(ke)
     c = problem.energy(u, ke)
-    s = np.linalg.inv(c)
-    e0 = 1.0 / s[axis, axis]
-    strain = s[:, axis] / s[axis, axis]  # uniaxial stress, unit strain along the axis
+    s = _uniaxial(c, axis)
+    e0 = 1.0 / s[axis]
+    strain = s / s[axis]  # uniaxial stress, unit strain along the axis
     uu = u @ strain  # element displacements of the uniaxial stress (m x n)
     km, curvature = problem.derivatives(modes, mode)
     force = np.einsum("mab,mb->ma", km, uu)  # the force of a unit factor on each beam
     first = np.einsum("ma,ma->m", uu, force) / problem.volume
     others = [j for j in range(len(c)) if j != axis]
     g = np.einsum("maj,ma->mj", u[:, :, others], force)
-    relaxed = np.einsum("mj,jk,mk->m", g, np.linalg.inv(problem.volume * c[np.ix_(others, others)]),
-                        g)  # fmt: skip
+    free = borne_compliance(problem.volume * c[np.ix_(others, others)])
+    relaxed = np.einsum("mj,jk,mk->m", g, free, g)
     fluct = np.empty(len(force))
     for start in range(0, len(force), BATCH):
         part = slice(start, start + BATCH)
@@ -887,8 +917,7 @@ def softening(
             scale = fibre_scales(len(frame.beams), float(cv), law, rng)
             ke = sum(problem.stiffness(**{**base, **_scaled(frame, scale, mode)}).values())
             u, _, _ = problem.solve(ke)
-            s = np.linalg.inv(problem.energy(u, ke))
-            values.append(1.0 / s[axis, axis])
+            values.append(1.0 / _uniaxial(problem.energy(u, ke), axis)[axis])
             linear.append(float(slope @ (scale - 1.0)))
             done += 1
             if callback is not None:

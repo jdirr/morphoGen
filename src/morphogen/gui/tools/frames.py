@@ -255,9 +255,13 @@ def network_frame_stiffness(p: dict, ctx) -> dict:
         "axes",
         "uniaxial stresses: the energy split, the affine ratio and the non-affinity",
     )
-    ctx.figure(_young_figure(tensor), "young_modulus", "directional Young's modulus")
+    if np.isfinite(compliance).all():
+        ctx.figure(_young_figure(tensor), "young_modulus", "directional Young's modulus")
     stretching = summary["frame_stretching"]
     kind = "stretching" if stretching >= 0.5 else "bending"
+    free = [row["axis"] for row in rows if not row["young"]]  # the stresses that it does not bear
+    affine = summary["frame_affinity"]
+    affine = f"{affine:.3g} of the affine estimate, " if np.isfinite(affine) else ""
     joints = ""
     if p.get("rigid_joints") is not None:
         joints = f", rigid over {p['rigid_joints']:g} radii at the joints"
@@ -265,10 +269,16 @@ def network_frame_stiffness(p: dict, ctx) -> dict:
         f"A {'plane ' if plane else ''}frame of {len(frame.beams)} "
         f"{'Timoshenko' if timoshenko else 'Euler–Bernoulli'} beams of radius {radius:.4g} "
         f"between {len(frame.nodes)} nodes{joints}: E / E_s = {summary['frame_young']:.4g} on "
-        f"average over the axes, {100 * stretching:.0f} % of the energy of a uniaxial stress in "
-        f"the stretching of the beams ({kind}-dominated), {summary['frame_affinity']:.3g} of "
-        f"the affine estimate, non-affinity {summary['frame_nonaffinity']:.3g}.",
+        "average over the axes"
     ]
+    if free:
+        text[0] += f". It bears no stress along {' and '.join(free)}: nothing holds its strain."
+    else:
+        text[0] += (
+            f", {100 * stretching:.0f} % of the energy of a uniaxial stress in "
+            f"the stretching of the beams ({kind}-dominated), {affine}non-affinity "
+            f"{summary['frame_nonaffinity']:.3g}."
+        )
     if plane:
         text.append("In the plane, the stiffness is per unit area and φ the fibre volume per "
                     "unit area.")  # fmt: skip
@@ -276,8 +286,8 @@ def network_frame_stiffness(p: dict, ctx) -> dict:
            "engineering": result.engineering(), "axes": rows, "summary": summary,
            "affine": result.affine}  # fmt: skip
     ctx.progress(0.2, "the forces and energies of the beams, the drawing")
-    drawing = _draw_frame(frame, drawn, draw_axis, ctx)
-    values["beams storing half the energy"] = drawing["half"]
+    drawing = _draw_frame(frame, drawn, draw_axis, ctx, borne="xyz"[draw_axis] not in free)
+    values["beams storing half the energy"] = drawing.get("half")
     text.append(drawing["text"])
     out["drawing"] = {k: v for k, v in drawing.items() if k != "text"}
     if modes:
@@ -361,13 +371,20 @@ def _replicas_shown(studies, p: dict, ctx) -> str:
             f"{'; '.join(parts)}.")  # fmt: skip
 
 
-def _draw_frame(frame, drawn: str, axis: int, ctx) -> dict:
+def _draw_frame(frame, drawn: str, axis: int, ctx, *, borne: bool = True) -> dict:
     """The drawing of the beams of a frame under a uniaxial stress along ``axis``, coloured
     by :data:`DRAWN` (the figure ``frame``), the share of the beams that store half its
-    energy, the largest tension and compression and its sentence."""
+    energy, the largest tension and compression and its sentence; the beams alone when the
+    stress is not ``borne``."""
     from morphogen.homogenization.networks import beam_forces
     from morphogen.viz.figures import frame_figure
 
+    view = "in its plane" if len(frame.lattice) == 2 else "in the cell"
+    title = f"{len(frame.beams)} beams {view}"
+    if not borne:
+        ctx.figure(frame_figure(frame, title=title), "frame", "the frame: its beams")
+        text = f"The beams alone are drawn, without a stress along {'xyz'[axis]}."
+        return {"axis": "xyz"[axis], "colour": "beams", "text": text}
     loads = beam_forces(frame, axis)
     parts = [k for k in ("stretching", "bending", "torsion", "shear") if k in loads]
     energy = sum(loads[k] for k in parts)
@@ -384,8 +401,6 @@ def _draw_frame(frame, drawn: str, axis: int, ctx) -> dict:
         shown = sum(loads[k] for k in parts if k != "stretching") / total
     else:
         shown = None
-    view = "in its plane" if len(frame.lattice) == 2 else "in the cell"
-    title = f"{len(frame.beams)} beams {view}"
     caption = "the frame: its beams"
     if shown is not None:
         title += f", uniaxial stress along {name}"

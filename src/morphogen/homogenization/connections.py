@@ -184,6 +184,20 @@ def held_by_elements(points: np.ndarray, elements: np.ndarray, *, elastic: bool 
     return held if np.all(np.diag(held) == 1.0) else _held(whole, elastic)
 
 
+def held_by_translates(vectors: np.ndarray) -> np.ndarray:
+    """The projector on the macroscopic strains that one part holds, which meets its translates by
+    the ``vectors`` (rows): those that work with the stresses ``Li (x) Lj``. In the plane (vectors
+    of two components), on its three strains 11 22 12."""
+    x = np.asarray(vectors, dtype=float)
+    size = np.linalg.norm(x, axis=1)
+    x = x[size > 0.0] / size[size > 0.0, None]
+    _, s, vt = np.linalg.svd(x)
+    span = vt[: s.size][s > _FREE]
+    a, b = np.transpose(VOIGT if x.shape[1] == 3 else ((0, 0), (1, 1), (0, 1)))
+    i, j = np.triu_indices(len(span))
+    return _projector(span[i][:, a] * span[j][:, b] + span[i][:, b] * span[j][:, a])
+
+
 def _welded(corners: np.ndarray) -> tuple[np.ndarray, int]:
     """The part of each simplex of ``corners`` (m x 4 nodes, m x 3 in the plane) and their number:
     those that share a face (an edge in the plane) move as one."""
@@ -334,4 +348,4 @@ def condensed(law: np.ndarray, load: np.ndarray, prescribed: np.ndarray,
 
 
 __all__ = ["among", "basis", "bears", "condensed", "definite", "held_by_elements",
-           "held_by_voxels", "projected"]  # fmt: skip
+           "held_by_translates", "held_by_voxels", "projected"]  # fmt: skip

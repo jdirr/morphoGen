@@ -20,6 +20,7 @@ from morphogen.homogenization.connections import (
     condensed,
     definite,
     held_by_elements,
+    held_by_translates,
     held_by_voxels,
     projected,
 )
@@ -302,6 +303,14 @@ def test_the_algebra_of_what_is_held():
     assert round(np.trace(among(oblique, [0, 1]))) == 2 and round(np.trace(oblique)) == 3
     b = basis(oblique)
     np.testing.assert_allclose(b @ b.T, oblique, atol=1e-12)
+    # one part and its translates, however many, in a flat cell too
+    flat = 1e-6 * Z
+    for vectors, directions in (((), ()), ((X, -2 * X), (X,)), ((X, Y, X - Y), (X, Y)),
+                                ((X + Z, Y), (X + Z, Y)), ((X, flat, X + flat), (X, Z)),
+                                ((X, X + Y, Y + flat), (X, Y, Z))):  # fmt: skip
+        some = np.array([0.0 * X, *vectors])
+        np.testing.assert_allclose(held_by_translates(some), along(*directions)[True], atol=1e-9)
+    np.testing.assert_array_equal(held_by_translates(np.array([Y[:2]])), np.diag([0.0, 1.0, 0.0]))
 
 
 def rough_layers(n=10, seed=0) -> mg.VoxelImage:

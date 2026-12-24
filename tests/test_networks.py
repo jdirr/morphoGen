@@ -6,11 +6,12 @@ stretching-dominated Delaunay networks (an independent truss, their affinity and
 ratio), bending-dominated open foams (E ~ phi^2), the softening of networks of
 non-identical beams (Ban et al. 2016: the exact derivatives against finite differences,
 for Timoshenko beams too, the second-order theory against replicas), the models that keep
-their frame, the frames of their realizations and the command morphogen frame-stiffness,
-and the errors."""
+their frame, the frames of their realizations, those that do not cross their cell and the
+command morphogen frame-stiffness, and the errors."""
 
 import dataclasses
 import json
+import math
 
 import numpy as np
 import pytest
@@ -483,6 +484,76 @@ def test_forces_and_energies_of_the_beams():
     left, right = fig.axes
     assert left.get_ylabel() == "⟨E⟩ / E₀" and right.get_xlabel().startswith("v CV²")
     assert len(right.get_legend().get_texts()) == 3  # the diagonal and the two modes
+
+
+def test_a_frame_that_does_not_cross_its_cell():
+    """A lattice that has lost its struts across a plane normal to x: exactly no stiffness for the
+    strains that nothing holds, the modulus of a stress that it does not bear zero, no compliance
+    nor ratio (NaN), what it bears as in the whole lattice; its nodes moved, as the dense problem;
+    a pin-jointed lattice, whose shears are free, and a chain along a diagonal of the plane."""
+    from morphogen.homogenization.networks import beam_forces
+
+    whole = Framework.lattice("cubic", 2)
+    kept = whole.shifts[:, 0] == 0
+    cut = Framework(whole.nodes, whole.bars[kept], whole.shifts[kept], whole.box)
+    free = [0, 4, 5]  # the strains 11, 31 and 12
+    full = network_stiffness(whole, 0.05).engineering()
+    for framework in (cut, cut.perturbed(np.random.default_rng(1), 0.2)):
+        frame = SpaceFrame.from_framework(framework, 0.05)
+        s = frame_stiffness(frame)
+        for law in (s.stiffness, s.stretching, s.bending, s.torsion):
+            assert not law[free].any() and not law[:, free].any()
+        dense = frame.macroscopic_stiffness()
+        assert np.abs(s.stiffness - dense).max() < 1e-12 * np.abs(dense).max()
+        assert np.isnan(s.compliance()).all()
+        constants, rows = s.engineering(), s.by_axis()
+        assert constants["E1"] == constants["G31"] == constants["G12"] == 0.0
+        assert all(math.isnan(constants[k]) == ("1" in k) for k in constants if k[0] == "n")
+        assert [row["young"] for row in rows] == [0.0, constants["E2"], constants["E3"]]
+        assert math.isnan(rows[0]["stretching"]) and math.isnan(rows[2]["poisson"])
+        assert sum(rows[1][k] for k in ("stretching", "bending", "torsion")) == pytest.approx(1.0)
+        loads = beam_forces(frame, 1)
+        for call in (beam_forces, lambda f, a: softening_coefficients(f, "axial", a)):
+            with pytest.raises(ValueError, match="axis: the frame bears no stress along x"):
+                call(frame, 0)
+        if framework is cut:
+            for name in ("E2", "E3", "G23", "nu23"):
+                assert constants[name] == pytest.approx(full[name], rel=1e-12, abs=1e-12)
+            along = np.abs(frame.vectors()[:, 1]) > 0.5  # four lines of struts through 2 x 2
+            np.testing.assert_allclose(loads["force"], 1.0 * along, atol=1e-12)
+    # one node and its struts along y and z: E is the stiffness of one strut, linear in it
+    one = Framework.lattice("cubic", 1)
+    kept = one.shifts[:, 0] == 0
+    frame = SpaceFrame.from_framework(
+        Framework(one.nodes, one.bars[kept], one.shifts[kept], one.box), 0.05)  # fmt: skip
+    c = softening_coefficients(frame, "axial", 1)
+    assert c["young"] == pytest.approx(np.pi * 0.05**2) and c["variance"] == pytest.approx(1.0)
+    assert abs(c["mean"]) < 1e-12
+    np.testing.assert_allclose(softening(frame, "axial", (0.2,), replicas=2, axis=1).corrected, 1.0)
+    truss = SpaceFrame.from_framework(one, 0.05)
+    truss.bending[:] = truss.torsion[:] = 0.0
+    s = frame_stiffness(truss)
+    assert s.young(0) == pytest.approx(np.pi * 0.05**2) and s.engineering()["G12"] == 0.0
+    assert np.isnan(s.compliance()).all()
+    square = Framework.lattice("cubic", (1, 1, 1))
+    chain = Framework(square.nodes, [[0, 0]], [[1, 1, 0]], square.box)
+    s = frame_stiffness(Frame.from_framework(chain, 0.05))
+    n = np.array([0.5, 0.5, 0.5])  # the stress along the diagonal, the only one that it bears
+    unit = np.pi * 0.05**2 * math.sqrt(2.0)
+    np.testing.assert_allclose(s.stiffness, unit * np.outer(n, n), atol=1e-15)
+    assert s.engineering()["E1"] == s.engineering()["G12"] == s.summary()["frame_young"] == 0.0
+    assert s.split([0.5, 0.5, 1.0])["stretching"] == pytest.approx(1.0)
+    # the summary of a realization, and one that has lost all its struts
+    model = mg.models.RandomLattice(cell="cubic", strut_radius=0.05, removal_fraction=0.34,
+                                    frame_stiffness=True)  # fmt: skip
+    summary = model.generate(mg.Domain.cube(1.0), seed=0).metadata["summary"]
+    assert summary["n_struts"] == 2 and summary["frame_C11"] == 0.0
+    assert summary["frame_young"] == pytest.approx(2.0 / 3.0 * np.pi * 0.05**2)
+    assert math.isnan(summary["frame_S22"]) and math.isnan(summary["frame_stretching"])
+    model = mg.models.RandomLattice(cell="fcc", strut_radius=0.05, removal_fraction=0.7,
+                                    rigidity=False)  # fmt: skip
+    with pytest.raises(ValueError, match="a framework without bars"):
+        network_frame(model.generate(mg.Domain(size=(2.0, 1.0, 1.0)), seed=1))
 
 
 def test_network_models_keep_their_frame():

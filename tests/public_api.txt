@@ -2602,6 +2602,7 @@ morphogen.homogenization.connections.bears(held, prescribed)
 morphogen.homogenization.connections.condensed(law, load, prescribed, held)
 morphogen.homogenization.connections.definite(law, held)
 morphogen.homogenization.connections.held_by_elements(points, elements, *, elastic=True, same=None, periods=None, ties=None, fixed=None)
+morphogen.homogenization.connections.held_by_translates(vectors)
 morphogen.homogenization.connections.held_by_voxels(solid, spacing, *, elastic=True)
 morphogen.homogenization.connections.projected(law, held)
 morphogen.homogenization.core.BOUNDARY_CONDITIONS

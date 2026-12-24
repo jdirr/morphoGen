@@ -109,10 +109,10 @@ def _framework_arrays(framework, dimension: int):
         framework = Framework.from_dict(framework)
     nodes = np.asarray(framework.nodes, dtype=float)
     bars = np.asarray(framework.bars, dtype=np.int64).reshape(-1, 2)
-    shifts = np.asarray(framework.shifts, dtype=np.int64).reshape(len(bars), -1)
-    box = np.asarray(framework.box, dtype=float).ravel()
     if len(bars) == 0:
         raise ValueError("from_framework: a framework without bars")
+    shifts = np.asarray(framework.shifts, dtype=np.int64).reshape(len(bars), -1)
+    box = np.asarray(framework.box, dtype=float).ravel()
     if np.any(np.bincount(bars.ravel(), minlength=len(nodes)) == 0):
         raise ValueError("from_framework: isolated nodes (without_isolated_nodes() first)")
     if dimension == 2:

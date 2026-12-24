@@ -2033,6 +2033,39 @@ def test_frame_replicas_and_drawing(tmp_path):
         assert message in _error(session, "frame", params)
 
 
+def test_a_frame_that_does_not_cross_its_cell(tmp_path):
+    """The frame of a lattice that has lost its struts along x: its stiffness and moduli, the
+    stress that it does not bear told, without its compliance nor its directional modulus; the
+    beams drawn alone under that stress, its force chains under another."""
+    session = api.Session(tmp_path)
+    model = model_from_config({"type": "random_lattice", "cell": "cubic", "strut_radius": 0.05,
+                               "removal_fraction": 0.34})  # fmt: skip
+    key, _ = session.folder()
+    session.add(key, "morphology", "lattice", micro=model.generate(Domain(size=1.0), 0),
+                model=model.to_config(), phases={"0": "void", "1": "struts"})  # fmt: skip
+    out = _run(session, "frame", {"source": key})
+    section = np.pi * 0.05**2
+    assert out["values"]["E1"] == 0.0 and out["values"]["E2"] == pytest.approx(section)
+    assert out["values"]["E / E_s"] == pytest.approx(2.0 / 3.0 * section)
+    assert not {"nu12", "Poisson's ratio", "beams storing half the energy"} & set(out["values"])
+    assert set(_table(out, "compliance")["rows"][1][1:]) == {None}
+    assert [f["title"] for f in out["figures"]] == ["the frame: its beams"]
+    assert "It bears no stress along x: nothing holds its strain. The beams alone" in out["text"]
+    out = _run(session, "frame", {"source": key, "draw_axis": "z", "softening": ["axial"],
+                                  "axis": "y"})  # fmt: skip
+    assert out["figures"][0]["title"].endswith("under a stress along z")
+    assert _table(out, "softening")["rows"][0][2:] == [1.0, pytest.approx(section, rel=1e-5)]
+    error = _error(session, "frame", {"source": key, "softening": ["axial"]})
+    assert "axis: the frame bears no stress along x" in error
+    # the whole lattice: beams along three directions have no affine estimate, which is not told
+    model = model_from_config({"type": "random_lattice", "cell": "cubic", "strut_radius": 0.05})
+    key, _ = session.folder()
+    session.add(key, "morphology", "lattice", micro=model.generate(Domain(size=1.0), 0),
+                model=model.to_config(), phases={"0": "void", "1": "struts"})  # fmt: skip
+    text = _run(session, "frame", {"source": key})["text"]
+    assert "(stretching-dominated), non-affinity" in text and "nan" not in text
+
+
 def test_frame_in_the_summaries_of_networks(tmp_path):
     """Generate: the stiffness of the frame of beams of a network model (frame_stiffness:
     true) in a table of its own, labelled, and in the card of its morphology."""
