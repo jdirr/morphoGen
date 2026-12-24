@@ -179,11 +179,12 @@ class SequentialCoxFunction(Model):
         if self.thresholds is not None:
             return np.asarray(self.thresholds, dtype=float)
         target = 1.0 - float(self.volume_fraction)
-        lo, hi = 1e-9, self._upper() * (1.0 - 1e-9)
+        upper = self._upper()
+        lo, hi = 1e-9 * upper, (1.0 - 1e-9) * upper
         f = lambda z: float(self.distribution(z)) - target  # noqa: E731
         if f(lo) >= 0:  # the matrix out of the grains holds more than the fraction
             raise ValueError("volume_fraction: larger than the share of space under the grains")
-        return np.array([brentq(f, lo, hi, xtol=1e-10)])
+        return np.array([brentq(f, lo, hi, xtol=1e-10 * upper)])
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> RandomFunction:
         self._check_domain(domain)
@@ -206,7 +207,7 @@ class SequentialCoxFunction(Model):
             out[f"volume_fraction_{order}"] = 1.0 - float(self.distribution(t[0], order))
             z = np.linspace(0.0, self._upper(), 801)
             out[f"field_mean_{order}"] = float(np.trapezoid(1.0 - self.distribution(z, order), z))
-            out[f"matrix_fraction_{order}"] = float(self.distribution(1e-12, order))
+            out[f"matrix_fraction_{order}"] = float(self.distribution(1e-12 * z[-1], order))
         out["volume_fraction"] = out[f"volume_fraction_{self.order}"]
         return out
 

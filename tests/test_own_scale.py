@@ -16,10 +16,68 @@ from morphogen.io.vtk import write_vti
 from morphogen.kernels.collective import stealthy_wave_vectors
 from morphogen.lattices import lattice_structure
 from morphogen.lattices.hierarchy import LatticeBeam, nested_lattice
+from morphogen.mesh.polycrystal import _split_segments
 from morphogen.mesh.tetra import TetMesh
+from morphogen.models.base import model_from_config
 from morphogen.models.image import ImageModel
 from morphogen.models.particles import ellipsoid_area
 from morphogen.morphology.reconstruction import descriptors_of_image
+
+
+def uniform(low, high):
+    return {"type": "uniform", "low": low, "high": high}
+
+
+#: Kinds with thresholds set by a fraction, cells made of spheres or a contact: their lengths
+#: times ``s``
+KINDS = {
+    "boolean_function": lambda s: {
+        "radius": s, "coverage": 1.5, "volume_fraction": 0.4, "height": uniform(0.6 * s, 1.4 * s)},
+    "cox_function": lambda s: {
+        "function": {"type": "boolean_function", "radius": 0.5 * s, "intensity": 2.0 / s**3,
+                     "volume_fraction": 0.15},
+        "aggregates": {"type": "boolean_spheres", "radius": 1.5 * s, "volume_fraction": 0.3}},
+    "sequential_cox_function": lambda s: {
+        "grains": {"type": "sequential_cox_boolean", "radius_1": 0.6 * s, "radius_2": s,
+                   "coverage_1": 0.6, "coverage_2": 0.3},
+        "heights": [s, uniform(0.5 * s, 1.5 * s)], "volume_fraction": 0.15},
+    "coupled_alternate": lambda s: {
+        "radius": s, "height": uniform(0.6 * s, 1.4 * s), "coverage": 6.0, "volume_fraction": 0.4},
+    "mosaic_function": lambda s: {
+        "surface_densities": [1.0 / s], "values": [{"type": "gamma", "mean": s, "std": 0.5 * s}],
+        "phase_fractions": [0.3, 0.3, 0.4]},
+    "seeded_laguerre": lambda s: {
+        "diameter": uniform(1.5 * s, 2.5 * s), "aspect_ratio": 2.0, "phase_fractions": [0.4, 0.6]},
+    "roughness_transfer": lambda s: {
+        "peak_intensity": 0.5 / s**2, "peak_radius": s, "peak_height": uniform(0.2 * s, 0.6 * s),
+        "depth": 0.3 * s, "increments": 8, "resolution": 64},
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_structure_is_the_same_in_any_unit(kind):
+    def realization(s):
+        model = model_from_config({"type": kind, **KINDS[kind](s)})
+        box = Domain(size=(8.0 * s,) * 3, periodic=model.supports_periodic)
+        return model, model.generate(box, seed=3)
+
+    (model, ours), (small, other) = realization(1.0), realization(2.0**-30)
+    assert np.array_equal(other.voxelize(shape=24).data, ours.voxelize(shape=24).data)
+    if hasattr(model, "field_thresholds"):
+        thresholds = 2.0**30 * small.field_thresholds()
+        np.testing.assert_allclose(thresholds, model.field_thresholds(), rtol=1e-9)
+    if kind == "roughness_transfer":
+        assert np.array_equal(2.0**30 * other.heights, ours.heights)
+    if kind == "mosaic_function":
+        fractions = [small.phase_fraction(k) for k in range(3)]
+        np.testing.assert_allclose(fractions, [0.3, 0.3, 0.4], rtol=1e-9)
+
+
+def test_the_segments_of_a_small_face_are_cut_where_they_cross():
+    ends = 1e-8 * np.array([[0.0, 0.0], [1.0, 1.0], [0.0, 1.0], [1.0, 0.0]])
+    points, segments = _split_segments(ends, [(0, 1), (2, 3)], 1e-14)
+    np.testing.assert_allclose(points[4], [5e-9, 5e-9], rtol=1e-9)
+    assert segments == [(0, 4), (1, 4), (2, 4), (3, 4)]
 
 
 def test_the_area_of_a_small_ellipsoid():

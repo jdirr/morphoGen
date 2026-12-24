@@ -650,8 +650,8 @@ class _PrimaryModel(Model):
             return a
         if g(b) <= 0.0:
             return b
-        t = brentq(g, a, b, xtol=1e-12 * max(span, 1.0))
-        eps = 1e-7 * max(span, 1e-12)
+        t = brentq(g, a, b, xtol=1e-12 * span)
+        eps = 1e-7 * span
         if float(self.distribution(t + eps)) - float(self.distribution(t - eps)) > 1e-9:
             t += eps  # an atom at t: just above it, the same phases, no ties
         return float(t)

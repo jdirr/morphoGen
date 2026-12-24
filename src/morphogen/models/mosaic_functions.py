@@ -406,13 +406,14 @@ class MosaicFunction(Model):
         law = self.laws()[0]
         rng = np.random.default_rng(7)
         sample = np.sort(law.sample(rng, 200000))
-        lo, hi = float(sample[0]) - 1e-9, float(sample[-1]) + 1e-9
+        span = float(sample[-1] - sample[0]) or abs(float(sample[0])) or 1.0
+        lo, hi = float(sample[0]) - 1e-9 * span, float(sample[-1]) + 1e-9 * span
         f = lambda z: float(law.cdf(np.asarray(z))) - q  # noqa: E731
         if f(lo) >= 0:
             return lo
         if f(hi) <= 0:
             return hi
-        return float(brentq(f, lo, hi, xtol=1e-12))
+        return float(brentq(f, lo, hi, xtol=1e-12 * span))
 
     def field_thresholds(self) -> np.ndarray:
         """The thresholds of the phases (given, or set by the fractions)."""
@@ -424,9 +425,9 @@ class MosaicFunction(Model):
         return np.array([self._quantile(float(c)) for c in cums])
 
     def phase_fraction(self, phase: int) -> float:
-        t = self.field_thresholds()
-        lo = 0.0 if phase == 0 else float(self.distribution(t[phase - 1] + 1e-12))
-        hi = 1.0 if phase == len(t) else float(self.distribution(t[phase] + 1e-12))
+        t = np.nextafter(self.field_thresholds(), np.inf)  # P(Z <= t), the value t included
+        lo = 0.0 if phase == 0 else float(self.distribution(t[phase - 1]))
+        hi = 1.0 if phase == len(t) else float(self.distribution(t[phase]))
         return hi - lo
 
     # -- two and three points (one term) --------------------------------------------------

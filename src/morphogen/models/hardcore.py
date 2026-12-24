@@ -410,7 +410,7 @@ class HardcoreSpheres(Model):
         hi = 1.0 / v
         while self.method == "matern_ii" and gap(hi) < 0.0:
             hi *= 2.0
-        return float(optimize.brentq(gap, 0.0, hi, xtol=1e-14, rtol=1e-12))
+        return float(optimize.brentq(gap, 0.0, hi, xtol=1e-14 * hi, rtol=1e-12))
 
     def pair_correlation(self, r) -> np.ndarray:
         """``g(r)`` of the centres of Matérn's spheres (0 within the hard core)."""

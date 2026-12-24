@@ -322,7 +322,7 @@ class CoupledAlternateFunction(Model):
         lo, hi = self._start().min() + 0.5, self._start().max() - 0.5
         target = float(self.volume_fraction)
         f = lambda z: float(self.exceedance(z)) - target  # noqa: E731
-        return np.array([brentq(f, lo, hi, xtol=1e-10)])
+        return np.array([brentq(f, lo, hi, xtol=1e-10 * float(self.height.upper()))])
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> CoupledAlternateStructure:
         self._check_domain(domain)

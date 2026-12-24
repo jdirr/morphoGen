@@ -91,6 +91,7 @@ def _split_segments(points: np.ndarray, segments: list, tol: float) -> tuple[np.
     """Planar straight-line graph without crossings: segments split at the points lying
     on them and at their intersections."""
     pts = [p for p in points]
+    parallel = 1e-14 * float(np.max(np.ptp(points, axis=0), initial=0.0)) ** 2
     segs = {tuple(sorted(s)) for s in segments if s[0] != s[1]}
     changed = True
     while changed:
@@ -140,7 +141,7 @@ def _split_segments(points: np.ndarray, segments: list, tol: float) -> tuple[np.
                     continue
                 d1, d2 = sb[i] - sa[i], sb[j] - sa[j]
                 den = d1[0] * d2[1] - d1[1] * d2[0]
-                if abs(den) <= 1e-14:
+                if abs(den) <= parallel:
                     continue
                 w = sa[j] - sa[i]
                 t = (w[0] * d2[1] - w[1] * d2[0]) / den

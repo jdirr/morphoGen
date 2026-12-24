@@ -357,7 +357,7 @@ class BooleanVarieties(Model):
         while float(self._psi(0.0, hi)[0]) < target:
             lo, hi = hi, 2.0 * hi
         return float(optimize.brentq(lambda d: float(self._psi(0.0, d)[0]) - target, lo, hi,
-                                     xtol=1e-12, rtol=1e-10))  # fmt: skip
+                                     xtol=1e-12 * hi, rtol=1e-10))  # fmt: skip
 
     def choquet_capacity(self, element: str, size) -> np.ndarray:
         """``T(K) = P(K hits the union)``: balls of radius ``size`` (discs of the plane for

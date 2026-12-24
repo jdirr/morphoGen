@@ -129,8 +129,9 @@ class HierarchicalLattice(Model):
         kind="json",
     )  # fmt: skip
     tube_radius: tuple | float = param(
-        0.01, doc="Radius of the tubes, or one per generation (G down to 0)", kind="json"
-    )
+        0.01, doc="Radius of the tubes, or one per generation (G down to 0)", kind="json",
+        unit="length",
+    )  # fmt: skip
     wall_thickness: float | None = param(
         None, doc="Wall thickness of hollow tubes (default: solid)", unit="length"
     )

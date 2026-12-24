@@ -16,3 +16,11 @@ in a box of a micrometre in metres lost a part of its last shell of wave vectors
 lattice cells covered a cell of which a strut has another radius; the struts of a nested lattice
 shared the beam of others of another length; and a VTK file held images of different voxels as if of
 one grid.
+
+The thresholds that give the random functions their fractions were found to 1e-10 or 1e-12 of the
+unit: with lengths of nanometres in metres, a `cox_function` had no solid at all for a fifth of the
+volume, `sequential_cox_function` was refused, and others were off by up to 1 %. Seeds of
+`seeded_laguerre` of close sizes shared the spheres of one another there (28 % of the voxels of a
+template changed), and the rims of a rough sheet moved a little. The structures of the templates are
+now the same with their lengths in metres, in micrometres and in nanometres; only the packings of
+moving particles and the stealthy patterns end in another state, as valid as the first.

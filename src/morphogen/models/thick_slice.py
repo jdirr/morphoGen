@@ -118,7 +118,9 @@ class ThickSlice(Model):
                              "isotropic or fisher", kind="str")  # fmt: skip
     concentration: float = param(5.0, doc="fisher: concentration κ of the edge e about z "
                                  "(0: isotropic)")  # fmt: skip
-    absorption: float = param(1.0, doc="Absorption μ of the grains per unit length")
+    absorption: float = param(
+        1.0, doc="Absorption μ of the grains per unit length", unit="1/length"
+    )
 
     def _validate(self) -> None:
         check_positive(self.intensity, "intensity")

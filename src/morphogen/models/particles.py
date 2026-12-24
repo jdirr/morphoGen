@@ -1089,7 +1089,7 @@ def sequential_absorption(
     head = np.full(int(np.prod(nc)), -1, dtype=np.int64)
     nxt = np.full(n, -1, dtype=np.int64)
     pos = np.zeros((n, 3))
-    lengths = np.maximum(float(step) * (rad + 0.25 * float(rad.max())), 1e-9)
+    lengths = np.maximum(float(step) * (rad + 0.25 * float(rad.max())), 1e-9 * float(rad.max()))
     travel = 2.0 * (rad + float(rad.max())) + float(gap)
     placed = attempts = 0
     args = sub.kernel_args()

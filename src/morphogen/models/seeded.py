@@ -134,7 +134,7 @@ def ellipsoid_spheres(a: float, b: float, c: float, *, spacing: float = 0.5,
 def _line(half: float, step: float) -> np.ndarray:
     """Points from ``-half`` to ``half`` at most ``step`` apart (the middle one for
     ``half = 0``)."""
-    if half <= 1e-12 * max(step, 1.0):
+    if half <= 1e-12 * step:
         return np.zeros(1)
     return np.linspace(-half, half, math.ceil(2.0 * half / step - 1e-9) + 1)
 
@@ -760,10 +760,11 @@ class SeededLaguerre(Model):
             angles[turned] = random_orientations(rng, int(turned.sum()))
         rotations = np.transpose(euler_to_matrix(angles), (0, 2, 1))  # seed -> sample
         shapes: dict[tuple, tuple] = {}
+        longest = float(np.max(axes, initial=0.0))
         offsets, radii, first = [], [], [0]
         order = np.argsort(-volumes, kind="stable")  # the largest first
         for s in order:
-            key = (bool(boxes[s]), *np.round(axes[s], 12))
+            key = (bool(boxes[s]), *np.round(axes[s] / longest, 12))
             if key not in shapes:  # the largest spheres first: their overlaps end the tests
                 if boxes[s]:
                     local, r = box_spheres(*axes[s], spacing=self.spacing, planar=planar)

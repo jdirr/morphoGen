@@ -50,11 +50,11 @@ from morphogen.seeding import SeedLike, make_rng
 
 def _quantiles(distribution, cums, lo: float, hi: float) -> np.ndarray:
     """The levels leaving the fractions ``cums`` below them, of a law on ``[lo, hi]``."""
-    out = []
+    out, span = [], hi - lo
+    a, b = lo - 1e-9 * span, hi + 1e-9 * span
     for q in cums:
         g = lambda z, q=q: float(distribution(z)) - q  # noqa: E731
-        a, b = lo - 1e-9 * (hi - lo), hi + 1e-9 * (hi - lo)
-        out.append(a if g(a) >= 0 else b if g(b) <= 0 else brentq(g, a, b, xtol=1e-10))
+        out.append(a if g(a) >= 0 else b if g(b) <= 0 else brentq(g, a, b, xtol=1e-10 * span))
     return np.asarray(out, dtype=float)
 
 

@@ -414,7 +414,7 @@ class MultivariateFunction(Model):
     )  # fmt: skip
     single_intensities: tuple[float, ...] | None = param(
         None, doc="Intensities of the germs of single primary functions of each component "
-        "(sup and sum; 0 by default)", kind="floats",
+        "(sup and sum; 0 by default)", kind="floats", unit="1/volume",
     )  # fmt: skip
     thresholds: tuple[float, ...] | None = param(
         None, doc="Threshold of each component", kind="floats"

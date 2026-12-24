@@ -435,7 +435,8 @@ class InfluenceTessellation(Microstructure):
             h = np.asarray(grid.spacing, dtype=float)
             for e in erosions:
                 e = np.asarray(e, dtype=float) / np.linalg.norm(e)
-                steps = np.arange(-0.5 * length, 0.5 * length + 1e-12, float(h.min()))
+                ends = np.array([-0.5, 0.5 + 1e-12]) * length
+                steps = np.arange(*ends, float(h.min()))
                 offsets = np.unique(np.rint(steps[:, None] * e[None, :] / h).astype(int), axis=0)
                 span = np.abs(offsets).max(axis=0)
                 footprint = np.zeros(tuple(2 * span + 1), dtype=bool)
@@ -666,10 +667,11 @@ class FunctionTessellation(Model):
         the least value at a point with that probability, and the Euclidean distance at which
         every function exceeds it (over the least stretch of the metrics)."""
         wmax = float(self.radius.upper()) ** 2 if self.growth == "laguerre" else 0.0
-        lo, hi = -wmax, 1.0
+        # the levels are squares of lengths with the functions of Laguerre, else lengths
+        lo, hi = -wmax, theta ** (-2.0 / 3.0 if self.growth == "laguerre" else -1.0 / 3.0)
         while theta * self.mean_reached_volume(hi) < 30.0:
             lo, hi = hi, 2.0 * hi
-        z = brentq(lambda v: theta * self.mean_reached_volume(v) - 30.0, lo, hi)
+        z = brentq(lambda v: theta * self.mean_reached_volume(v) - 30.0, lo, hi, xtol=1e-12 * hi)
         q = np.asarray(self.aspect_ratio.quadrature(64)[0], dtype=float)
         q = np.append(q, float(self.aspect_ratio.upper()))
         stretch = float(np.min(np.minimum(q ** (-2.0 / 3.0), q ** (1.0 / 3.0)))) / (

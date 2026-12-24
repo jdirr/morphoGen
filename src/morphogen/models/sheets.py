@@ -461,6 +461,7 @@ class RoughnessTransfer(Model):
         cell = hx * hy
         peaks, label = self.roll(domain, rng)
         top = float(self.peak_height.upper())
+        rounding = 1e-12 * top  # (of the heights)
         s = np.zeros((nx, ny))
         pushed = 0.0
         contact = np.zeros((nx, ny), dtype=bool)
@@ -469,10 +470,10 @@ class RoughnessTransfer(Model):
             d = self.depth * min(step, self.increments) / self.increments
             roll = top - d - peaks
             excess = s - roll
-            touch = excess > 1e-12
+            touch = excess > rounding
             if not touch.any():
                 continue
-            contact = touch | (excess > -1e-12)
+            contact = touch | (excess > -rounding)
             groups = np.where(touch, label, -2)
             free = touch & (label < 0)  # rims risen under the roll where it has no peak
             if free.any():
