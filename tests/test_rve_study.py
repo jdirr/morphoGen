@@ -192,8 +192,12 @@ def test_wide_tables_group_by_and_errors():
     series = rve.series_from_rows(rows, group_by="bc")
     assert sorted(s.key for s in series) == ["k_app.a", "k_app.b"]
     assert series[0].volume[0] == 8.0
-    with pytest.raises(ValueError, match="unknown result columns"):
-        rve.series_from_rows(rows, properties=["nope"])
+    long = [{"property": "k", "value": 1.0, "volume": 8.0, "bc": "a"}]
+    told = r"unknown result columns \['nope'\]; available: \["
+    for table, asked in ((rows, {"properties": ["nope"]}), (rows, {"group_by": "nope"}),
+                         (long, {"group_by": "nope"})):  # fmt: skip
+        with pytest.raises(ValueError, match=told + f"{list(table[0])}"[1:-1]):
+            rve.series_from_rows(table, **asked)
     with pytest.raises(ValueError, match="volume"):
         rve.series_from_rows([{"k_app": 1.0}])
     with pytest.raises(ValueError):

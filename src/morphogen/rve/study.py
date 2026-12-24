@@ -181,6 +181,13 @@ def _responses(rows: list[dict]) -> np.ndarray | None:
     return None
 
 
+def _check_columns(names, columns) -> None:
+    """The ``names`` that the ``columns`` of a table lack are an error, which lists them."""
+    missing = [n for n in names if n not in columns]
+    if missing:
+        raise ValueError(f"unknown result columns {missing}; available: {list(columns)}")
+
+
 def series_from_rows(
     rows: list[dict], *, properties=None, group_by: str | None = None, volume_column="volume"
 ) -> list[Series]:
@@ -195,6 +202,9 @@ def series_from_rows(
     """
     if not rows:
         raise ValueError("no results to analyse")
+    columns = list(dict.fromkeys(c for row in rows for c in row))
+    if group_by:
+        _check_columns([group_by], columns)
     wanted = None if properties is None else list(properties)
     series: list[Series] = []
     if any("property" in r and "value" in r for r in rows):
@@ -222,12 +232,9 @@ def series_from_rows(
         if not series:
             raise ValueError(f"no rows for the properties {wanted}")
         return series
-    columns: list[str] = []
     numeric: set[str] = set()
     for row in rows:
         for c, v in row.items():
-            if c not in columns:
-                columns.append(c)
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 numeric.add(c)
     if wanted is None:
@@ -236,9 +243,7 @@ def series_from_rows(
             for c in columns
             if not _is_meta(c) and c != volume_column and c != group_by and c in numeric
         ]
-    missing = [p for p in wanted if p not in columns]
-    if missing:
-        raise ValueError(f"unknown result columns {missing}; available: {columns}")
+    _check_columns(wanted, columns)
     groups: dict[str, list[dict]] = {}
     for row in rows:
         groups.setdefault(str(row.get(group_by, "")) if group_by else "", []).append(row)

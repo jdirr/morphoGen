@@ -106,7 +106,7 @@ from morphogen.mesh.voxel import voxel_mesh
 from morphogen.models.base import Microstructure, Model
 from morphogen.models.implicit import implicit_functions, phases_kept
 from morphogen.rve import report as rve_report
-from morphogen.rve.study import TENSOR_PROPERTIES
+from morphogen.rve.study import TENSOR_PROPERTIES, _check_columns
 from morphogen.stopping import checkpoint
 from morphogen.viz.workflow import element_arrays
 
@@ -1430,13 +1430,19 @@ def build_report(
     with the mean stiffness and compliance per volume of each boundary condition whose
     stiffness the rows hold (:func:`morphogen.rve.tensors_from_rows`; the conductivity
     tensor likewise): all of them when ``properties`` is None, else those it names
-    (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...). ``plate``: the
-    windows are those of plates of a fixed thickness (``mesh.plate``), their volumes the
-    areas of their squares (the statistics in dimension 2). A name that the tables lack is an
-    error, but in the rows ``computed`` by the study of these properties: no realization has a
-    value of it, and it is told and left out (:func:`morphogen.rve.analyze_study`)."""
+    (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...). ``group_by``: the column
+    whose values split the ``rows`` into series, or the ``fe_rows`` when they alone have it (they
+    are split by their boundary conditions otherwise). ``plate``: the windows are those of plates
+    of a fixed thickness (``mesh.plate``), their volumes the areas of their squares (the
+    statistics in dimension 2). A name that the tables lack is an error, but in the rows
+    ``computed`` by the study of these properties: no realization has a value of it, and it is
+    told and left out (:func:`morphogen.rve.analyze_study`)."""
     if not rows and not fe_rows:
         raise ValueError("no results to analyse")
+    columns = dict.fromkeys(c for row in rows for c in row)
+    if group_by:
+        _check_columns([group_by], columns | dict.fromkeys(c for row in fe_rows or () for c in row))
+    split, fe_split = (group_by, None) if group_by in columns else (None, group_by)
     wanted = list(properties) if properties is not None else None
     options = study_options(spec)
     asked = None if wanted is None else [p for p in wanted if rve.is_tensor(p)]
@@ -1456,7 +1462,7 @@ def build_report(
     series: list[rve.Series] = []
     fe_names = set()
     if fe_rows:
-        fe_series = rve.series_from_rows(fe_rows)
+        fe_series = rve.series_from_rows(fe_rows, group_by=fe_split)
         fe_names = {s.key for s in fe_series}
         series += [
             s for s in fe_series if wanted is None or s.key in wanted or s.property in wanted
@@ -1470,14 +1476,13 @@ def build_report(
                 if p not in fe_names and not any(n.startswith(p + ".") for n in fe_names)
             ]
             # a measure by the columns that it gives (percolates_x... of connectivity)
-            columns = dict.fromkeys(c for row in rows for c in row)
             held = {p: columns_of(p, columns) for p in morph}
             if computed:
                 absent += [p for p, names in held.items() if not names]
             morph = list(dict.fromkeys(c for p in morph if p not in absent for c in held[p] or [p]))
         if morph is None or morph:
             try:
-                wide = rve.series_from_rows(rows, properties=morph, group_by=group_by)
+                wide = rve.series_from_rows(rows, properties=morph, group_by=split)
             except ValueError:
                 if morph:
                     raise

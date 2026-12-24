@@ -10,3 +10,5 @@ report two sizes of the same variance (a division by zero): the law of a varianc
 decrease with the volume (`ScalingLaw`) gives no size (NaN). A quantity without a finite value in any
 realization, the chords of a phase that is nowhere for instance, is left out of the report of the study
 and of that of `morphogen fit`, with a warning that names it, where it stopped them both.
+`morphogen fit --group-by` refuses a column that the tables lack, and lists those that they have, as
+`--property` does: it gave the report without the groups.

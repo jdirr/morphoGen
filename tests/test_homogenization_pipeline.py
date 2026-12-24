@@ -573,3 +573,22 @@ def test_cli_fit_with_groups(tmp_path, capsys):
     assert gamma == pytest.approx(2 / 3, abs=0.15)
     assert report["discrepancy"]["k"][0]["discrepancy"] == pytest.approx(4 / 6, abs=0.1)
     assert "| eps_rel |" in capsys.readouterr().out
+
+
+def test_cli_fit_by_a_column_that_the_tables_lack(tmp_path, capsys):
+    """An error that lists the columns of both tables of a study, whatever the properties asked for
+    (the report was that without groups); ``bc`` is that of the apparent properties."""
+    rows = [{"size": s, "volume_fraction": 0.2 + 0.01 * k / s} for s in (2, 4) for k in range(3)]
+    fe_rows = [{"size": r["size"], "property": "k", "bc": bc, "value": 5 * r["volume_fraction"]}
+               for r in rows for bc in ("kubc", "subc")]  # fmt: skip
+    pipeline.write_rows(tmp_path / "results.csv", rows)
+    pipeline.write_rows(tmp_path / "homogenization.csv", fe_rows)
+    fit = ["fit", str(tmp_path), "--bootstrap", "0", "-o", str(tmp_path / "rep"), "--group-by"]
+    told = ("error: unknown result columns ['nope']; available: ['size', 'volume_fraction', "
+            "'property', 'bc', 'value']")  # fmt: skip
+    for asked in ([], ["--property", "volume_fraction"], ["--property", "k"]):
+        assert cli.main([*fit, "nope", *asked]) == 2
+        assert told in capsys.readouterr().err
+    assert cli.main([*fit, "bc"]) == 0
+    report = json.loads((tmp_path / "rep" / "rve_report.json").read_text(encoding="utf-8"))
+    assert set(report["properties"]) == {"k.kubc", "k.subc", "volume_fraction"}

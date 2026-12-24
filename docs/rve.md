@@ -65,7 +65,8 @@ morphogen fit fe_results.csv --property k_app mu_app --group-by bc --gamma 0.666
 Without `--property`, every column of numbers is analysed. A quantity that has no finite
 value in any realization (the thermal expansion of grains that do not touch, the chords
 of a phase that is nowhere) is left out of the report, of a study as of a table, with a
-warning that names it.
+warning that names it. A column that the table lacks (`--property`, `--group-by`) is an
+error, which lists those that it has.
 
 Nonlinear responses are analysed in the same way: `rve.properties` may name quantities
 of the curves of the loading paths, `<path>.<quantity>` at the end of the path or
