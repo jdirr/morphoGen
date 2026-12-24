@@ -646,7 +646,8 @@ def fit_table(p: dict, ctx) -> dict:
         )
     for row in rows:
         row["volume"] = row.pop(volume)
-    properties = [s.strip() for s in (p["properties"] or "").split(",") if s.strip()]
+    asked = (s.strip() for s in (p["properties"] or "").split(","))
+    properties = ["volume" if s == volume else s for s in asked if s]
     spec = RVESpec(relative_errors=p["relative_errors"], n_realizations=p["n_realizations"],
                    gamma=p["gamma"], bootstrap=200)  # fmt: skip
     ctx.progress(0.3, "fit")

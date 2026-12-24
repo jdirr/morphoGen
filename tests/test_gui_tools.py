@@ -465,6 +465,9 @@ def test_table_fit_and_reconstruction(tmp_path):
     fit = _run(session, "fit_table", {"table": empty, "volume_column": "V"})
     means = next(t["rows"] for t in fit["tables"] if t["title"].startswith("Mean values"))
     assert [row[:2] for row in means] == [["m", "2.100 +/- 0.28"], ["k", "1.000 +/- 0.20"]]
+    fit = _run(session, "fit_table", {"table": empty, "volume_column": "V", "properties": "V, k"})
+    means = next(t["rows"] for t in fit["tables"] if t["title"].startswith("Mean values"))
+    assert [row[0] for row in means] == ["volume", "k"]
     job = ToolJob({"tool": "fit_table", "params": {"table": "volume,name\n1,a\n8,b"}}, session)
     job._run()
     assert "no numbers but the volumes" in job.status()["error"]
