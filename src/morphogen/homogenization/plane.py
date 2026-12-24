@@ -323,7 +323,11 @@ class _PlaneProblem(MacroscopicLoadings):
             for axis in (0, 1):
                 pairs = m.periodic_pairs(axis)
                 master[pairs[:, 1]] = pairs[:, 0]
-            for _ in range(4):  # the corners: one node
+            # the corners: one node, though the solid may lack those between two of them
+            sides = [[m.side_nodes(axis, side) for side in (0, 1)] for axis in (0, 1)]
+            corners = np.concatenate([np.intersect1d(a, b) for a in sides[0] for b in sides[1]])
+            master[corners[1:]] = corners[:1]
+            for _ in range(4):
                 master = master[master]
             heads, index = np.unique(master, return_inverse=True)
             t_nodes = sp.csr_matrix((np.ones(n), (np.arange(n), index)), shape=(n, len(heads)))

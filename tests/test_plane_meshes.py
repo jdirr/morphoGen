@@ -37,6 +37,7 @@ from morphogen.mesh.triangles import (
     planar_tessellation,
     plane_level_set,
     plane_mesh,
+    rectangle_mesh,
     section_mesh,
     tessellation_mesh,
 )
@@ -428,6 +429,22 @@ def test_checkerboard_of_dykhne():
     assert all(e > 0 for e in errors)
     assert errors[1] < errors[0] and errors[3] < errors[2] and errors[2] < errors[0]
     assert errors[3] < 0.04
+
+
+def test_walls_that_meet_their_translates_at_the_corners_of_the_box():
+    """Blocks joined by their corners into diagonal walls have one law wherever the box cuts them:
+    through the blocks, or at their corners, those of the box then."""
+    mesh = rectangle_mesh(shape=(8, 8))
+    i, j = (8.0 * mesh.nodes[mesh.elements].mean(axis=1)).astype(int).T
+    materials = {0: Material(void=True), 1: Material(young=100.0, poisson=0.3, conductivity=10.0)}
+    laws = {PlaneElasticProblem: [], PlaneThermalProblem: []}
+    for shift in (0, 1):
+        mesh.phase[:] = (i + shift) % 8 // 2 == (j + shift) % 8 // 2
+        for problem, tensor in zip(laws, (stiffness_tensor, conductivity_tensor), strict=True):
+            laws[problem].append(tensor(problem(mesh, materials, "periodic"))[0])
+    for at_corners, through in laws.values():
+        assert through[0, 0] == pytest.approx(through[0, 1]) and through[0, 0] > 0.5
+        np.testing.assert_allclose(at_corners, through, atol=1e-8 * through.max())
 
 
 def test_the_layer_in_space():
