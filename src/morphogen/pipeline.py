@@ -1300,7 +1300,8 @@ def run_ensemble(cfg: RunConfig, outdir: Path, task_id: int, n_tasks: int) -> No
 
 def run_windows(cfg: RunConfig, outdir: Path) -> None:
     """An RVE study by the window method: one realization of the size of the study, measured in
-    windows of the sizes given, its statistics, results and report in ``outdir``: of the
+    windows of the sizes given (squares across an image of one voxel through the box, whose
+    thickness is no edge of theirs), its statistics, results and report in ``outdir``: of the
     volume fraction, and of the tensors of the windows when the homogenization computes
     them (:func:`morphogen.rve.window_tensors`: the realization solved once per unit load
     by the FFT solver, each window its mean mutual energies); with ``rve.shifts``, over the
@@ -1312,7 +1313,7 @@ def run_windows(cfg: RunConfig, outdir: Path) -> None:
     stem = f"{cfg.outputs.name}_L{spec.size:g}"
     values, _ = _process(micro, cfg, stem, outdir, cfg.analysis, homogenize=False)
     image = micro.voxelize(**cfg.voxels.kwargs())
-    h = float(np.mean(image.spacing))
+    h = float(np.mean(image.spacing[:2] if image.shape[2] == 1 else image.spacing))
     edges = sorted({max(1, round(w / h)) for w in spec.window_sizes})
     options = study_options(spec)
     options.bootstrap = 0

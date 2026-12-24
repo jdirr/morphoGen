@@ -518,6 +518,21 @@ def test_planar_edges_in_the_report(tmp_path):
     assert context.titles[0].startswith("stiffness C_ij at 4², C the mean of 16 windows (PBC)")
 
 
+def test_a_study_by_windows_of_one_layer_of_voxels(tmp_path, monkeypatch):
+    """Voxels as thick as the box: the windows of the study are the squares of the edges asked for,
+    whatever that thickness, those of its volume fractions as those of its tensors."""
+    monkeypatch.setattr(rve_report, "plot", lambda report, outdir: [])  # no figures: faster
+    data = _config(tmp_path)
+    data["voxels"] = {"voxel_size": [0.5, 0.5, 4.0]}
+    outdir = pipeline.run(load_config(data))
+    rows = pipeline.read_rows(outdir / "results.csv")
+    windows = [(r["window_edge"], r["volume"], r["n"]) for r in rows]
+    assert windows == [(1.0, 1.0, 16), (2.0, 4.0, 4)]
+    assert "stiffness.periodic.C33" in rows[0] and "stiffness.periodic.C44" not in rows[0]
+    for row in pipeline.read_rows(outdir / "rve_stiffness.csv"):
+        assert row["edge"] ** 2 == row["volume"]
+
+
 def test_window_studies_refused(tmp_path):
     """The window method computes the tensors of its windows by FFT: scalar apparent
     properties, loadings, paths, fields and finite elements are refused."""
