@@ -246,6 +246,13 @@ def test_parts_of_the_solid_that_a_thin_void_separates():
     assert not c[2:5].any() and not k[2].any() and k[0, 0] == pytest.approx(0.9)
     grains = sample(lambda x: np.linalg.norm(x - 0.5, axis=1) - 0.47, 10)
     assert not stiffness_tensor(XFEMElasticProblem(grains, mats))[0].any()
+    # in any direction, when no edge of the tetrahedra (1.73 cells at most) jumps over the void
+    x = np.indices((10, 10, 10)) / 10
+    for normal in ((1, 1, 0), (1, 1, 1), (-1, 1, 1), (1, 2, 0)):
+        d = np.tensordot(normal, x, 1) - 0.3
+        plates = 0.0875 - np.abs(d - np.round(d)) / np.linalg.norm(normal)
+        k, _ = conductivity_tensor(XFEMThermalProblem(LevelSetSample(plates), mats))
+        assert np.abs(k @ normal).max() < 1e-9 and np.trace(k) > 1.0
 
     def slit(x):  # half of the cell wide
         return np.minimum(0.035 - np.abs(x[:, 2] - 0.5), 0.25 - np.abs(x[:, 0] - 0.5))
