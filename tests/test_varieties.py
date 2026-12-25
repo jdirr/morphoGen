@@ -72,6 +72,16 @@ def test_the_covariance_of_radii_with_a_long_tail(law):
         assert float(m.covariance(h)) - 0.36 == pytest.approx(exact - 0.36, rel=2e-3)
 
 
+def test_the_covariance_of_many_distances_is_that_of_each():
+    """However many are asked at once, a part of them at a time."""
+    model = BooleanVarieties(variety="lines", radius=LogNormal(1.0, 0.5), volume_fraction=0.4)
+    h = np.linspace(0.0, 12.0, 101)
+    together = np.asarray(model.covariance(h))
+    alone = np.array([float(model.covariance(x)) for x in h[::20]])
+    np.testing.assert_allclose(together[::20], alone, rtol=1e-12)
+    assert together.shape == h.shape and np.all(np.diff(together) <= 1e-12)
+
+
 def _chords_disc(lam, r):
     """``φ_L(λ, r)``: the Laplace transform of the chords of a disc of radius ``r`` cut by
     random lines (their offsets uniform)."""

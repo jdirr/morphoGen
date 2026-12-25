@@ -393,11 +393,14 @@ class BooleanVarieties(Model):
             shared = seg @ weights
         else:  # the cosine c of h to the line, uniform; the discs meet for c > c0
             x, w = gauss_legendre(64)
-            c0 = np.sqrt(1.0 - np.minimum(two_r / np.maximum(hh, 1e-300), 1.0) ** 2)
-            c = c0[..., None] + (1.0 - c0[..., None]) * (0.5 * x + 0.5)
-            across = hh[..., None] * np.sqrt(np.maximum(1.0 - c * c, 0.0))
-            k = _disc_covariogram(across, nodes[:, None])
-            shared = np.einsum("...kc,c,...k,k->...", k, 0.5 * w, 1.0 - c0, weights)
+            shared = []
+            for hh in np.array_split(h.reshape(-1, 1), h.size // 32 + 1):  # (a bounded memory)
+                c0 = np.sqrt(1.0 - np.minimum(two_r / np.maximum(hh, 1e-300), 1.0) ** 2)
+                c = c0[..., None] + (1.0 - c0[..., None]) * (0.5 * x + 0.5)
+                across = hh[..., None] * np.sqrt(np.maximum(1.0 - c * c, 0.0))
+                k = _disc_covariogram(across, nodes[:, None])
+                shared.append((k @ (0.5 * w) * (1.0 - c0)) @ weights)
+            shared = np.concatenate(shared).reshape(h.shape)
         return 1.0 - 2.0 * q + q * q * np.exp(density * shared)
 
     def specific_surface(self) -> float:
