@@ -52,6 +52,59 @@ def test_the_heat_of_the_other_walls(walls, name, limit):
     assert abs(result.energy["error"]) < 1e-3 * result.energy["input"]
 
 
+def test_the_shapes(walls):
+    """The measures of the scans: the metal of the wire found, walls thicker the hotter they
+    were welded, bounds in order."""
+    shapes = waam_walls.wall_shapes()
+    assert list(shapes) == list(walls)
+    for name, s in shapes.items():
+        wall = walls[name]
+        metal = s["volume"] / (s["height"] - 3.0) / s["length"] * wall.layer_height
+        assert metal == pytest.approx(waam_walls.SECTION, rel=0.11), name
+        assert s["height"] == pytest.approx(wall.height, rel=0.05)
+        assert waam_walls.LENGTH < s["length"] < waam_walls.LENGTH + 8.0
+        for loading in ("tension", "bending"):
+            low, high = s[f"{loading}_low"], s[f"{loading}_high"]
+            assert low <= high and low == pytest.approx(s["thickness"], rel=0.05), name
+            assert high == pytest.approx(s["thickness"], rel=0.05), name
+        assert 0.53 < s["share"] < 0.69 and s["coverage"] > 0.94
+        heights, widths = waam_walls.wall_widths(name)
+        assert (np.diff(heights) == 2.0).all()
+        assert widths.mean() == pytest.approx(s["thickness"], rel=0.02)
+    for steel in ("M1", "M2"):
+        chosen = [n for n in walls if n.startswith(steel)]
+        hot = [walls[n].interpass[-1, walls[n].used].mean() for n in chosen]
+        thickness = [shapes[n]["thickness"] for n in chosen]
+        assert np.corrcoef(hot, thickness)[0, 1] > 0.9
+    with pytest.raises(ValueError, match="M3_0"):
+        waam_walls.wall_widths("M3_0")
+
+
+def test_a_scan_is_measured(tmp_path):
+    """A wall of 5 mm on a plate, written as an STL file and read again."""
+    from morphogen.io import write_stl
+    from morphogen.mesh.surface import SurfaceMesh
+
+    def patch(u, v, place):
+        a, b = np.meshgrid(u, v, indexing="ij")
+        p = np.stack(place(a, b), axis=2)
+        a, b, c, d = p[:-1, :-1], p[1:, :-1], p[1:, 1:], p[:-1, 1:]
+        return np.concatenate([np.stack(t, axis=2).reshape(-1, 3, 3)
+                               for t in ((a, b, c), (a, c, d))])  # fmt: skip
+
+    x, z = np.linspace(-90, 90, 451), np.linspace(0, 40, 101)
+    faces = [patch(x, z, lambda a, b: (a, 0 * a - 2.5, b)),
+             patch(z, x, lambda a, b: (b, 0 * a + 2.5, a)),
+             patch(x[::25], np.linspace(-70, 70, 9), lambda a, b: (a, b, 0 * a))]  # fmt: skip
+    points = np.concatenate(faces).reshape(-1, 3)
+    path = tmp_path / "M9_0.stl"
+    write_stl(path, SurfaceMesh(points, np.arange(len(points)).reshape(-1, 3)))
+    measures, profile = waam_walls.measure_scan(path)
+    assert measures["thickness"] == pytest.approx(5.0, abs=1e-4)
+    np.testing.assert_allclose(profile[:, 1], 5.0, atol=1e-4)
+    np.testing.assert_allclose(profile[:3, 0], [4.0, 6.0, 8.0], atol=1e-9)
+
+
 def test_calibration_finds_what_made_the_data(walls):
     """On temperatures computed with known values, the calibration finds them; a log that
     stops with the last layer is refused."""

@@ -52,6 +52,7 @@ morphogen.analysis: Sections
 morphogen.analysis: SkeletonTortuosity
 morphogen.analysis: Steinhardt
 morphogen.analysis: Unfolding
+morphogen.analysis: WallScan
 morphogen.analysis: betti_numbers
 morphogen.analysis: bond_order
 morphogen.analysis: bond_order_histograms
@@ -95,6 +96,7 @@ morphogen.analysis: mean_chord_length
 morphogen.analysis: mean_curvature_density
 morphogen.analysis: mean_intercept_length
 morphogen.analysis: measure
+morphogen.analysis: measure_wall
 morphogen.analysis: minkowski
 morphogen.analysis: minkowski_curves
 morphogen.analysis: morphological_covariance
@@ -374,6 +376,16 @@ morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
 morphogen.analysis.topology.mean_curvature_density(image, phase=1, *, periodic=None)
 morphogen.analysis.topology.section_euler_density(image, phase=1, *, periodic=None)
+morphogen.analysis.walls.WallScan(along, up, right, left, axes=<factory>, origin=<factory>, height=nan, length=nan, volume=nan)
+morphogen.analysis.walls.WallScan.coverage
+morphogen.analysis.walls.WallScan.equivalent_thickness(self, loading='tension', axis='up')
+morphogen.analysis.walls.WallScan.machined(self, clear=1.0)
+morphogen.analysis.walls.WallScan.profile(self)
+morphogen.analysis.walls.WallScan.residual(self, face='right', degree=2)
+morphogen.analysis.walls.WallScan.summary(self)
+morphogen.analysis.walls.WallScan.thickness
+morphogen.analysis.walls.WallScan.waviness(self, face='right', degree=2)
+morphogen.analysis.walls.measure_wall(surface, *, up=None, foot=None, lower=3.0, margin=15.0, top=4.0, cell=0.5, stray=1.0, height=None)
 morphogen.architecture.EXCEPTIONS
 morphogen.architecture.INTERFACE
 morphogen.architecture.LAYERS
@@ -11374,6 +11386,7 @@ morphogen.validation.waam_walls.fetch(directory, names=None, *, timeout=120.0)
 morphogen.validation.waam_walls.hardness_error(wall, heights, hardness)
 morphogen.validation.waam_walls.hardness_profile(wall, history, *, grain=None, **options)
 morphogen.validation.waam_walls.layer_mean(wall, heights, hardness)
+morphogen.validation.waam_walls.measure_scan(path)
 morphogen.validation.waam_walls.prepare(directory, output=None)
 morphogen.validation.waam_walls.read_hardness(path)
 morphogen.validation.waam_walls.read_log(path)
@@ -11382,6 +11395,8 @@ morphogen.validation.waam_walls.section_points(wall, per_layer=2)
 morphogen.validation.waam_walls.thermal_errors(wall, result)
 morphogen.validation.waam_walls.transferred_profile(wall, step=2.0)
 morphogen.validation.waam_walls.waam_walls()
+morphogen.validation.waam_walls.wall_shapes()
+morphogen.validation.waam_walls.wall_widths(name)
 morphogen.validation.wing_box.BEND_TWIST
 morphogen.validation.wing_box.BRACKETS
 morphogen.validation.wing_box.BoxSection(mesh, wall, ply, angle, axes)

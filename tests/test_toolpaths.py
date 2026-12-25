@@ -156,7 +156,7 @@ def test_kinds_of_the_processes():
     """A beam for powder bed fusion and vat photopolymerization, beads for extrusion and
     directed energy deposition; jetting prints whole layers, with no toolpath."""
     assert [process_kind(n) for n in ("lpbf", "ebm", "sls", "sla", "2pp")] == ["laser"] * 5
-    assert [process_kind(n) for n in ("fff", "ded", "ded_wire")] == ["extrusion"] * 3
+    assert [process_kind(n) for n in ("fff", "ded", "ded_wire", "waam")] == ["extrusion"] * 4
     for name in ("polyjet", "bjt"):
         with pytest.raises(ValueError, match="print head"):
             toolpath(solid((1.0, 1.0, 0.1)), name)

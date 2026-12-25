@@ -232,6 +232,23 @@ processes:
       direction; across it, a teardrop or machining. No bridge: spans are built on
       supports of wire, machined off. Allow about 1.5 mm for machining.
 
+  ded_arc_m_wire:
+    title: Arc directed energy deposition of metal wire (wire-arc additive manufacturing)
+    category: DED-Arc/M
+    aliases: [waam, ded_arc, wire_arc]
+    layer: 1.5 mm
+    min_wall: 5 mm
+    overhang: 45
+    supports: true
+    sources: [ISOASTM52900, Pereira2022, WAAMRepository2025]
+    note: >-
+      Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm.
+      Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10
+      mm without a dwell, then thicker at the top than at the foot. Walls of one bead were built
+      leaning to 30° from the plate and lower, without supports. The faces are wavy (0.3 to
+      0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to
+      68 % of their thickness, so allow 1 to 1.5 mm per face for machining.
+
 sources:
   ISOASTM52900: "ISO/ASTM 52900:2021, Additive manufacturing - General principles - Fundamentals and vocabulary, 2nd edition, ISO, Geneva, 2021. https://www.iso.org/standard/74514.html"
   ISOASTM52911_1: "ISO/ASTM 52911-1:2019, Additive manufacturing - Design - Part 1: Laser-based powder bed fusion of metals, ISO, Geneva, 2019. https://www.iso.org/standard/72951.html"
@@ -261,10 +278,12 @@ sources:
   Mertens2014: "R. Mertens, S. Clijsters, K. Kempen, J.-P. Kruth, Optimization of Scan Strategies in Selective Laser Melting of Aluminum Parts With Downfacing Areas, J. Manuf. Sci. Eng. 136(6) (2014) 061012. doi:10.1115/1.4028620"
   Mostafaei2021: "A. Mostafaei, A.M. Elliott, J.E. Barnes, F. Li, W. Tan, C.L. Cramer, P. Nandwana, M. Chmielus, Binder jet 3D printing - Process parameters, materials, properties, modeling, and challenges, Prog. Mater. Sci. 119 (2021) 100707. doi:10.1016/j.pmatsci.2020.100707"
   Neff2015: "C. Neff, N. Hopkinson, N.B. Crane, Selective Laser Sintering of Diamond Lattice Structures: Experimental Results and FEA Model Comparison, Proc. 26th Annual Int. Solid Freeform Fabrication Symposium, Austin, 2015, pp. 1104-1117."
+  Pereira2022: "A. Pereira, D. Carou, M. Fenollera, T. Prado, B. Gapiński, M. Wieczorowski, Experimental study on the manufacturing of steel inclined walls by directed energy deposition based on dimensional and 3D surface roughness measurements, Materials 15(14) (2022) 4994. doi:10.3390/ma15144994"
   Renishaw2017: "M. Saunders, Design for metal AM: a beginner's guide, Renishaw, 2017. https://www.renishaw.com/resourcecentre/en/details/feature-article-design-for-metal-am-a-beginners-guide--111752 (read on 1 December 2026)"
   Seepersad2012: "C.C. Seepersad, T. Govett, K. Kim, M. Lundin, D. Pinero, A designer's guide for dimensioning and tolerancing SLS parts, Proc. 23rd Annual Int. Solid Freeform Fabrication Symposium, Austin, 2012, pp. 921-931."
   Suard2015: "M. Suard, Caractérisation et optimisation de structures treillis fabriquées par EBM, PhD thesis, Université Grenoble Alpes, 2015. https://theses.hal.science/tel-01241583"
   Thomas2009: "D. Thomas, The development of design rules for selective laser melting, PhD thesis, University of Wales Institute, Cardiff, 2009. doi:10.25401/cardiffmet.20974597"
+  WAAMRepository2025: "AIMEN, Fraunhofer SCAI, EBAMS, Wire-arc Additive Manufacturing Open Repository, Zenodo, 2025. doi:10.5281/zenodo.17608626 (the scans of its walls measured by morphoGen)"
   Vayre2014: "B. Vayre, Conception pour la fabrication additive, application à la technologie EBM, PhD thesis, Université de Grenoble, 2014. https://theses.hal.science/tel-01304269"
   Wu2020: "Z. Wu, S.P. Narra, A. Rollett, Exploring the fabrication limits of thin-wall structures in a laser powder bed fusion process, Int. J. Adv. Manuf. Technol. 110(1-2) (2020) 191-207. doi:10.1007/s00170-020-05827-4"
   CuraDef: "UltiMaker Cura, resources/definitions/fdmprinter.def.json (base settings). https://github.com/Ultimaker/Cura/blob/main/resources/definitions/fdmprinter.def.json (read on 1 December 2026)"

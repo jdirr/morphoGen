@@ -1,7 +1,7 @@
 # Source: Wire-arc Additive Manufacturing Open Repository (AIMEN, Fraunhofer SCAI, EBAMS), Zenodo, doi:10.5281/zenodo.17608626, CC BY 4.0.
 # Processed by morphoGen (morphogen.validation.waam_walls.prepare).
 # Vickers hardness (HV0.3) of the section 20 mm from one end of each wall; the heights
-# above the plate were read by morphoGen off the photographs of the sections (about 0.3 mm).
+# above the plate were read by morphoGen off the photographs of the sections, to 0.3 mm.
 wall,line,height_mm,HV0.3
 M1_0,1,-1.3,210
 M1_0,1,-0.3,249

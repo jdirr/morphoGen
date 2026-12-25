@@ -1,5 +1,6 @@
 """Twelve steel walls welded bead by bead, their temperatures and their hardness, against the
-heat solver and the metallurgy of a growing part (theory notes §365 and §366).
+heat solver and the metallurgy of a growing part (theory notes §365 and §366),
+and their shape (§367).
 
 **The walls.** The "Wire-arc Additive Manufacturing Open Repository" (AIMEN, Fraunhofer SCAI
 and EBAMS; Zenodo, doi:10.5281/zenodo.17608626, licence CC BY 4.0) documents twelve walls of
@@ -22,7 +23,10 @@ files that :func:`fetch` downloads:
   gives the values in order; the heights were read by morphoGen off its photographs of the
   sections (:data:`FIRST_INDENTS`, about 0.3 mm), the indents 1 mm apart in the lower part
   and 2 mm in the upper one. The lower part of the line 1 of ``M1_30`` is left out: the
-  report repeats there the first seven values of its upper part.
+  report repeats there the first seven values of its upper part;
+* ``data/waam_shapes.csv`` and ``data/waam_widths.csv``: the shape of the walls (theory notes
+  §367), measured by :func:`~morphogen.analysis.walls.measure_wall` on the scans made once
+  the walls were out of their clamps (:func:`wall_shapes`, :func:`wall_widths`).
 
 **The computations.** :meth:`Wall.part` is the wall for
 :class:`~morphogen.laser.deposition.GrowingPart`: the beads of its log, as wide as the metal
@@ -108,9 +112,11 @@ SECTION_FROM_END = 20.0
 
 _MONITORING = "4. PRODUCTION MONITORING.zip"
 _TESTING = "7. DESTRUCTIVE TESTING.zip"
+_METROLOGY = "5. METROLOGY.zip"
 _REPORT = "7. DESTRUCTIVE TESTING/M1/Hardness/1164109_informe_DUREZA_VICKERS.docx"
 #: The raw files that :func:`fetch` reads out of the archives of the record: the archive, the
-#: member and its SHA-256 sum
+#: member and its SHA-256 sum. The logs (``.vtk``, ``.vtp``), the scans of the walls once out
+#: of their clamps (``.stl``) and the report of the hardness
 FILES = {
     "M1_0.vtk": (_MONITORING, "M1/M1_0/03_CombinedFiles/combined_file.vtk",
         "c8829d94f0f433dba432f759f3c3aa285e10e2024fd69705068aa22f937e227f"),
@@ -138,6 +144,30 @@ FILES = {
         "ef0215df99cab45ccf10359e221ffdea7a432c157436aa9ba6656d388c3045cf"),
     "hardness.docx": (_TESTING, _REPORT.split("/", 1)[1],
         "544a51ec4d1f185fe5aa084888fb82d4f31415ab94f8cafec97fb9bde0ecd313"),
+    "M1_0.stl": (_METROLOGY, "M1/M1_0/M1_0_Free.stl",
+        "ce443b216b3da34126489106703ba24a4298c69b5d2bb0ae8c41625a47e34ead"),
+    "M1_30.stl": (_METROLOGY, "M1/M1_30/M1_30_Free.stl",
+        "11a6117b04c5411041a27d4c971c13deaf8fe0416cd187ccfac4f60827d329eb"),
+    "M1_60.stl": (_METROLOGY, "M1/M1_60/M1_60_Free.stl",
+        "30d8c194fd6df7d9fb8b339935ea5637f6494612253d980924f2eed624262488"),
+    "M1_90.stl": (_METROLOGY, "M1/M1_90/M1_90_Free.stl",
+        "67f8637d32d7ca33a5fa45fc6b4530fe1eb94930bdaa7dc236e0048a54db89e5"),
+    "M1_120.stl": (_METROLOGY, "M1/M1_120/M1_120_Free.stl",
+        "21d7924807488d70ee097d7812a4b3ce84dec3b55a2968dc8184476fa17e80a7"),
+    "M1_240.stl": (_METROLOGY, "M1/M1_240/M1_240_Free.stl",
+        "eec1aeccacfb652e9251773d8555a8d46cd24e5012c145ff8bf911ff538e9fbc"),
+    "M2_0.stl": (_METROLOGY, "M2/M2_0/M2_0Free.stl",
+        "e0509885e1e6082ad198658f1782eaa958d81ac5542e0687b4c0b19cf38a7df7"),
+    "M2_30.stl": (_METROLOGY, "M2/M2_30/M2_30Free.stl",
+        "18e6289f97971fa874848f52401886a72422bd5cc847772a19f79db130f12674"),
+    "M2_60.stl": (_METROLOGY, "M2/M2_60/M2_60Free.stl",
+        "dbbe5f482ac2083ede7c2f6f02053c5b0fad1b6507896e0c818525e086c25d39"),
+    "M2_90.stl": (_METROLOGY, "M2/M2_90/M2_90Free.stl",
+        "4bdadb1829ed067eb4220e76e4f7ce93cc93282b8cd807fdb40bdb9c1e0d411e"),
+    "M2_120.stl": (_METROLOGY, "M2/M2_120/M2_120Free.stl",
+        "f34eabd6bd0aa580c963dae76ef24dd6767663d4fde9b74bd114d6e948ee417a"),
+    "M2_240.stl": (_METROLOGY, "M2/M2_240/M2_240Free.stl",
+        "b1caea529c20f8b89519da1cd0d7118184ac33e9bab7c7e1c7bf0c9b90e9b843"),
 }  # fmt: skip
 
 
@@ -367,12 +397,44 @@ def transferred_profile(wall: Wall, step: float = 2.0) -> tuple[np.ndarray, np.n
             np.array([hardness[box == b].mean() for b in boxes]))  # fmt: skip
 
 
+# -- the shape -------------------------------------------------------------------------------
+
+
+def measure_scan(path) -> tuple[dict[str, float], np.ndarray]:
+    """The measures of a scan of a wall (:meth:`~morphogen.analysis.walls.WallScan.summary`
+    of :func:`~morphogen.analysis.walls.measure_wall`, about ten seconds) and its mean
+    thickness over each 2 mm of height, an array ``(n, 2)`` of the heights and the
+    thicknesses."""
+    from morphogen.analysis.walls import measure_wall
+    from morphogen.io import read_stl
+
+    wall = measure_wall(read_stl(path))
+    rows = wall.profile()[: len(wall.up) // 4 * 4].reshape(-1, 4)  # cells of 0.5 mm
+    heights = wall.up[: rows.size].reshape(-1, 4).mean(axis=1)
+    return wall.summary(), np.column_stack([heights, rows.mean(axis=1)])
+
+
+def wall_shapes() -> dict[str, dict[str, float]]:
+    """The measures of the shape of the twelve walls by their names, as :func:`measure_scan`
+    gave them on their scans."""
+    return {r["wall"]: {k: float(v) for k, v in r.items() if k != "wall"}
+            for r in _table("waam_shapes.csv")}  # fmt: skip
+
+
+def wall_widths(name: str) -> tuple[np.ndarray, np.ndarray]:
+    """The heights above the plate and the mean thicknesses (mm) of a wall, each 2 mm."""
+    rows = [r for r in _table("waam_widths.csv") if r["wall"] == name]
+    if not rows:
+        raise ValueError(f"{name}: not one of {tuple(LAYER_HEIGHTS)}")
+    return tuple(np.array([float(r[k]) for r in rows]) for k in ("height_mm", "thickness_mm"))
+
+
 # -- the raw files ---------------------------------------------------------------------------
 
 
 def fetch(directory, names=None, *, timeout: float = 120.0) -> dict[str, Path]:
-    """The raw files ``names`` (keys of :data:`FILES`; all by default, 400 MB compressed out
-    of the 9 GB of the record) in ``directory``: each is read out of its archive by range
+    """The raw files ``names`` (keys of :data:`FILES`; all by default, 1.2 GB compressed
+    out of the 9 GB of the record) in ``directory``: each is read out of its archive by range
     requests where it is missing, and checked against its SHA-256 sum."""
     folder = Path(directory)
     names = list(FILES) if names is None else ([names] if isinstance(names, str) else list(names))
@@ -510,7 +572,7 @@ def read_hardness(path) -> dict[tuple[str, int, str], list[float]]:
 
 
 def prepare(directory, output=None) -> dict[str, str]:
-    """The texts of the three files of data that morphoGen ships, by their names, from the raw
+    """The texts of the five files of data that morphoGen ships, by their names, from the raw
     files in ``directory`` (:func:`fetch`), written in the folder ``output`` if given."""
     folder = Path(directory)
     head = (
@@ -529,7 +591,7 @@ def prepare(directory, output=None) -> dict[str, str]:
         "wall,time_s,T1_C,T2_C,T3_C",
     ]
     for name in LAYER_HEIGHTS:
-        file = next(f for f in FILES if f.split(".")[0] == name)
+        file = next(f for f in FILES if f in (f"{name}.vtk", f"{name}.vtp"))
         log = read_log(folder / file)
         time, temperatures = log["time"], log["temperatures"]
         passes, y = log["layers"], log["position"]
@@ -558,10 +620,19 @@ def prepare(directory, output=None) -> dict[str, str]:
             (FIRST_INDENTS[name][0], 1.0) if part == "Inf" else (FIRST_INDENTS[name][1], 2.0)
         )
         indents += [f"{name},{line},{low + k * step:.1f},{v:.0f}" for k, v in enumerate(numbers)]
-    out = {
-        f"waam_{n}.csv": "\n".join(rows) + "\n"
-        for n, rows in (("layers", layers), ("temperatures", logs), ("hardness", indents))
-    }
+    head += "# Measured on the scans of the walls by morphogen.analysis.walls.measure_wall.\n"
+    shapes = [head + "# Lengths in mm, the volume in mm3 from 3 mm above the plate."]
+    widths = [head + "# The mean thickness of each wall over 2 mm of height.",
+              "wall,height_mm,thickness_mm"]  # fmt: skip
+    for name in LAYER_HEIGHTS:
+        measures, profile = measure_scan(folder / f"{name}.stl")
+        if len(shapes) == 1:
+            shapes.append(",".join(["wall", *measures]))
+        shapes.append(",".join([name, *(f"{v:.5g}" for v in measures.values())]))
+        widths += [f"{name},{z:.1f},{t:.3f}" for z, t in profile]
+    tables = {"layers": layers, "temperatures": logs, "hardness": indents, "shapes": shapes,
+              "widths": widths}  # fmt: skip
+    out = {f"waam_{n}.csv": "\n".join(rows) + "\n" for n, rows in tables.items()}
     if output is not None:
         for name, text in out.items():
             (Path(output) / name).write_text(text, encoding="utf-8", newline="\n")
@@ -589,6 +660,8 @@ __all__ = [
     "fetch",
     "hardness_error",
     "hardness_profile",
+    "layer_mean",
+    "measure_scan",
     "prepare",
     "read_hardness",
     "read_log",
@@ -597,4 +670,6 @@ __all__ = [
     "thermal_errors",
     "transferred_profile",
     "waam_walls",
+    "wall_shapes",
+    "wall_widths",
 ]

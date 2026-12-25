@@ -481,5 +481,5 @@ def test_waam_walls_case_snippets(tmp_path, monkeypatch):
         if name != "M1_60":
             copy = ww.hardness_error(wall, *ww.transferred_profile(copied))[0]
             assert copy < ns["rms"][name, 10], name
-    for name in ("waam_walls_interpass.png", "waam_walls_hardness.png"):
+    for name in ("waam_walls_interpass.png", "waam_walls_hardness.png", "waam_walls_shape.png"):
         assert (tmp_path / name).is_file(), name

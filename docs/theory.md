@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
-| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles |
+| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan |
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
@@ -23018,11 +23018,11 @@ as STL and 3MF files are read), the limits of the processes in metres
 of the process (walls, holes, gaps, struts), with at most $256^3$ voxels; the struts of
 unions of spherocylinders are also checked exactly.
 
-**The processes.** The file `printing/data/processes.yaml` gives ten processes in the
+**The processes.** The file `printing/data/processes.yaml` gives eleven processes in the
 categories of ISO/ASTM 52900 (powder bed fusion of metals by a laser and by an electron
 beam, of polymers by a laser; vat photopolymerization, by a laser or a projector, and by two
 photons; material extrusion; material jetting; binder jetting; directed energy deposition
-of powder and of wire) and their limits, each with its references. A value is the design
+of powder and of wire by a laser, and of wire by an arc) and their limits, each with its references. A value is the design
 recommendation for usual conditions of the best source that gives one: journal articles,
 then theses and reviewed proceedings, then the design guides of the makers of machines and
 of service bureaus (read on 1 December 2026); where a study reports only what one machine
@@ -23122,7 +23122,7 @@ unsupported, island, narrow pore, trapped void, undrained void), for a viewer.
 
 **The literature.** The values of the processes are recommendations; the file
 `printing/data/literature.yaml` holds what the peer-reviewed literature reports on them,
-64 results from 34 journal articles, theses and reviewed proceedings (no guide of a maker or
+68 results from 35 journal articles, theses and reviewed proceedings (no guide of a maker or
 a bureau), each with its kind (a design rule of its authors, the extreme that was built,
 what failed, a law), its material, its conditions and the confidence with which it was
 read. A limit $v$ that is a smallest size or angle is set against the results on its
@@ -36495,7 +36495,62 @@ the laboratory of the record describes ferrite and fine pearlite. With one auste
 fitted on one wall (6 to 10 µm) the phases are those described, and the hardness of the five
 others is 20 to 25 HV off in the mean, or 17 to 23 HV once evened out over each layer; the
 indents of the calibrated wall, copied as they are, are 14 to 23 HV off, closer than the model
-from the five walls with a dwell and level with it from the sixth. The model should therefore not be used to predict the hardness of a wall without indents of its wire.
+from the five walls with a dwell and level with it from the sixth. The model should therefore
+not be used to predict the hardness of a wall without indents of its wire.
+
+## 367. The shape of a deposited wall, measured on its scan (`analysis.walls`)
+
+A wall built bead by bead has wavy faces, thickens with the height, leans and bows. A model
+of a structure needs from its scan a thickness, and `measure_wall` gives several, since a
+wavy wall has a different one for each use.
+
+**The frame.** The substrate gives the direction up: among the triangles close to a common
+plane, the mean normal by area (or `up`), and its highest level with at least a quarter of the
+largest flat area gives the foot, so that a table under the plate is not taken for it. The wall
+goes along the direction of the greatest spread, by area, of the triangles above `lower` in the
+plane of the substrate; the direction across is normal to both. The wall is the longest run of
+columns where both faces are seen; what stands farther from its middle than
+four times the median distance of its faces is left out. Each face is then the mean position, by
+area, of its triangles in the cells of a grid (`cell`, 0.5 mm), $y_r(x, z)$ and $y_l(x, z)$, a
+cell without a triangle left empty; the points farther than `stray` from the median of their
+5 × 5 neighbours are left out, and so are the ends, the last bead and the points where the wall
+would be thinner than a quarter of its median thickness (the edges of the holes of the scan).
+The volume is $\sum_t A_t\,n_y\,y$ over the triangles, by the divergence theorem.
+
+**Thicknesses.** With $t = y_r - y_l$: the mean, which weighs as much, and the thickness of the
+flat plate as stiff, in tension or in bending. The local stiffness goes as $t^m$, $m = 1$ in
+tension and 3 in bending (faces of gentle slope, the middle surface flat). Loaded up the wall,
+strips side by side that each carry their load alone give a lower bound and rows that each
+stretch as one give an upper bound:
+
+$$\left\langle \langle t^{-m}\rangle_z^{-1}\right\rangle_x \;\le\; t_{eq}^m \;\le\;
+\left\langle \langle t^m\rangle_x^{-1}\right\rangle_z^{-1}.$$
+
+Poisson's effect between the strips is neglected. The bounds meet when $t$ depends on one of the
+two coordinates only.
+
+**Waviness.** What is left of a face once a polynomial of degree 2 in $(x, z)$ is taken off, its
+root mean square and its largest height, and the distances over which its autocorrelation falls
+to 0.2 along the wall and up it (the autocorrelation length of ISO 25178-2, here along the two
+directions of the wall, and not a wavelength), by FFT over the pairs of points present.
+
+**The plate inside.** The thickest plate with flat, parallel faces inside the wall is a linear
+programme: maximise $d$ with $a + bx + cz + d \le y_r$ and $a + bx + cz \ge y_l$ at every point,
+its thickness $d/\sqrt{1 + b^2 + c^2}$. Only the points of the convex hulls of the two faces can
+bind, which leaves some hundreds of them. With `clear` below 1, the plate may miss that share of
+the points of each face, left as marks.
+
+**Checks** (`tests/test_walls.py`): a wall of 5 mm turned in space, found to $10^{-6}$ mm; the
+same with a post, a stud and a hole in one face; the equivalent thicknesses of a tapered wall in
+closed form and the bounds of a checkerboard about its exact geometric mean; the waves of a sine
+on a bowed face; the correlation length of a Gaussian field with a tenth of its points missing;
+the plate inside a leaning, wavy wall and one with a deep mark. **On the scans of the twelve
+walls of §366** halving the cell changes the mean thickness by less than 2 % and the plate
+by less than 0.1 mm; the metal found is 93 to 110 % of the wire's. The walls are 4.9 to 6.9 mm
+thick, their bounds within 5 % of the mean, their waves 0.27 to 0.58 mm (root mean square), and
+the plate inside keeps 54 to 68 % of the thickness, with one point in a thousand left as a mark.
+The deepest troughs set it: taking the bow
+of the middle surface off changes it by 0.2 mm at the most.
 
 ## References
 
@@ -39243,3 +39298,5 @@ See [specification.md](specification.md#14-references). In addition:
 * Chandrasekhar, A., Barati Farimani, A. (2026). OpenWAAM: an open-source framework linking
   melt-pool physics, part-scale thermal history and robot motion for wire arc additive
   manufacturing. arXiv:2612.12145.
+* ISO 25178-2:2021. Geometrical product specifications (GPS) — Surface texture: Areal — Part 2:
+  Terms, definitions and surface texture parameters. ISO, Geneva.

@@ -1,4 +1,4 @@
-# Case study: twelve steel walls welded bead by bead, their heat and their hardness
+# Case study: twelve steel walls welded bead by bead, their heat, hardness and shape
 
 A wall built by an arc and a wire is heated again by every bead laid on it, so its foot and
 its top do not have the same history, nor the same hardness. This case study computes both,
@@ -7,15 +7,16 @@ the metallurgy of `morphogen.laser.MulticycleSteel`, and asks of each the questi
 matters before it is used: *calibrated on one wall, does it predict the others?* For the
 temperatures, yes, with one exception. For the hardness, no: the published laws alone are
 far off, and with one number fitted they do no better than copying the hardness measured on
-another wall.
+another wall. A last section measures the shape of the walls on their scans.
 
 The walls are those of the *Wire-arc Additive Manufacturing Open Repository* (AIMEN,
 Fraunhofer SCAI and EBAMS; [Zenodo 17608626](https://doi.org/10.5281/zenodo.17608626), CC BY
 4.0): six of ER70S-6 (`M1`) and six of ER110S-G (`M2`), one bead per layer, 185 mm long on
 plates of 250 × 150 × 12 mm, with a dwell of 0, 30, 60, 90, 120 or 240 s between the layers.
 Three thermocouples follow the plate, `T1` under the wall and `T2` and `T3` on either side of
-it. `morphogen.validation.waam_walls` ships the layers, the temperatures every 20 s and the
-indents; `fetch` and `prepare` make these files again from the raw logs.
+it. `morphogen.validation.waam_walls` ships the layers, the temperatures every 20 s, the
+indents and the measures of the scans; `fetch` and `prepare` make these files again from the
+raw ones.
 
 The snippets follow each other in one session and take about ten minutes.
 
@@ -318,7 +319,82 @@ Three more reasons for care:
   power, where a copy has nothing to say, is where such a model could earn its place; these
   data cannot test it.
 
-## 5. What to take from it
+## 5. The shape of the walls
+
+The walls were scanned once out of their clamps. `morphogen.analysis.walls.measure_wall` finds
+the two faces of a scan and measures them ([theory notes](theory.md) §367); the twelve scans
+take 1 GB, so their measures are shipped, and `measure_scan` makes them again:
+
+```python
+shapes = ww.wall_shapes()
+for name, wall in walls.items():
+    s = shapes[name]
+    metal = s["volume"] / (s["height"] - 3.0) / s["length"] * wall.layer_height / ww.SECTION
+    print(f"{name:6s} {s['thickness']:.2f} mm thick, {s['foot']:.1f} at the foot and "
+          f"{s['top']:.1f} at the top; {100 * metal:3.0f} % of the wire; waves of "
+          f"{s['waviness']:.2f} mm; a plate of {s['machined']:.1f} mm "
+          f"({100 * s['share']:.0f} %)")  # fmt: skip
+# M1_0   6.86 mm thick, 5.4 at the foot and 8.0 at the top; 103 % of the wire; waves of 0.58 mm; a plate of 3.8 mm (55 %)
+# M1_30  5.45 mm thick, 5.0 at the foot and 5.8 at the top;  99 % of the wire; waves of 0.37 mm; a plate of 3.5 mm (64 %)
+# M1_60  5.18 mm thick, 5.0 at the foot and 5.4 at the top;  96 % of the wire; waves of 0.34 mm; a plate of 3.4 mm (66 %)
+# M1_90  5.06 mm thick, 4.9 at the foot and 5.3 at the top;  94 % of the wire; waves of 0.32 mm; a plate of 3.3 mm (65 %)
+# M1_120 4.95 mm thick, 4.9 at the foot and 5.1 at the top;  93 % of the wire; waves of 0.31 mm; a plate of 3.2 mm (64 %)
+# M1_240 4.93 mm thick, 5.0 at the foot and 5.0 at the top;  95 % of the wire; waves of 0.27 mm; a plate of 3.4 mm (68 %)
+# M2_0   6.44 mm thick, 4.9 at the foot and 7.2 at the top; 110 % of the wire; waves of 0.34 mm; a plate of 3.9 mm (61 %)
+# M2_30  5.59 mm thick, 4.8 at the foot and 5.6 at the top; 108 % of the wire; waves of 0.39 mm; a plate of 3.0 mm (54 %)
+# M2_60  5.29 mm thick, 4.8 at the foot and 5.5 at the top; 106 % of the wire; waves of 0.35 mm; a plate of 3.1 mm (58 %)
+# M2_90  5.09 mm thick, 4.6 at the foot and 5.3 at the top;  96 % of the wire; waves of 0.34 mm; a plate of 3.2 mm (63 %)
+# M2_120 4.95 mm thick, 4.6 at the foot and 5.1 at the top; 101 % of the wire; waves of 0.33 mm; a plate of 2.9 mm (58 %)
+# M2_240 5.00 mm thick, 4.7 at the foot and 5.0 at the top; 102 % of the wire; waves of 0.34 mm; a plate of 3.1 mm (62 %)
+```
+
+* **The scans find the metal of the wire** within 10 %, a check of the measure and of the
+  widths that the heat model takes from the same balance. The count starts 3 mm above the plate
+  and misses what the holes of the scans hide, up to 6 % of the faces on `M2`.
+* **Without a dwell the wall spreads.** It is 5.4 mm thick at the foot and 8.0 at the top on
+  `M1_0`, where its melted metal also ran down the faces. With 90 s or more the walls are 5 mm
+  thick, and gain 0.7 mm at the most from the foot to the top.
+* **The faces are wavy**, by 0.27 to 0.39 mm (root mean square; 0.58 on `M1_0`). Their
+  correlation falls to 0.2 over 6 to 7 mm along the wall and 2 to 5 mm up it.
+* **A flat plate keeps 54 to 68 % of the thickness.** It is the thickest one with parallel faces
+  inside the wall, over some 160 mm by 40 mm, one point in a thousand left as a mark. The
+  deepest troughs of the waves set it: with the bow of the wall taken off, it changes by 0.2 mm
+  at the most. Allow 1 to 1.5 mm per face
+  to machine such walls.
+
+For the stiffness, by contrast, the waves matter little: the plate as stiff in tension or in
+bending is within 5 % of the mean thickness (`tension_low` to `bending_high`).
+
+```python
+SHADES = ("#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96", "#0a2c5c")
+fig = Figure(figsize=(9.6, 4.2), layout="constrained")
+left, right = fig.subplots(1, 2)
+for colour, (name, wall) in zip(SHADES, steels.items()):
+    height, width = ww.wall_widths(name)
+    left.plot(width, height, color=colour, lw=2, label=f"{wall.dwell:.0f} s")
+left.set(xlabel="mean thickness (mm)", ylabel="height above the plate (mm)", title="ER70S-6 (M1)")
+left.legend(title="dwell", frameon=False, fontsize=8)
+for steel, colour, marker in (("M1", "#257de0", "o"), ("M2", "#f47230", "s")):
+    chosen = [w for n, w in walls.items() if n.startswith(steel)]
+    at = [w.interpass[-1, w.used].mean() for w in chosen]
+    right.plot(at, [shapes[w.name]["thickness"] for w in chosen], marker, color=colour, ms=7,
+               mec="white", label={"M1": "ER70S-6 (M1)", "M2": "ER110S-G (M2)"}[steel])  # fmt: skip
+right.set(xlabel="temperature of the plate as the last layer starts (°C)",
+          ylabel="mean thickness (mm)", title="all the walls")  # fmt: skip
+right.legend(frameon=False, loc="upper left")
+for ax in (left, right):
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(color="0.92")
+fig.savefig("waam_walls_shape.png", dpi=150)
+```
+
+![the mean thickness of six walls against the height, and of twelve walls against the temperature of their plate](_static/cases/waam_walls_shape.png)
+
+The thickness goes with the temperature between the layers, the two steels on one trend. The
+dwell sets both here, so this does not show that the temperature alone commands the shape;
+but it is the temperature that section 2 predicts.
+
+## 6. What to take from it
 
 * The temperatures between the layers of a wall can be computed within some 15 K after a
   calibration on one wall with a dwell, across the two steels and dwells of 30 to 240 s.
@@ -326,3 +402,5 @@ Three more reasons for care:
   later ones only.
 * Do not use the hardness of `MulticycleSteel` for a wall without indents of the same wire to
   set its grains, and compare it with those indents, copied, before trusting it further.
+* A wall of one bead is no plate: once machined flat, these walls would keep 54 to 68 % of their
+  thickness.

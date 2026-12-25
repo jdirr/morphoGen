@@ -168,12 +168,13 @@ Bruggeman's relation, and the resolution and size of the volumes.
 :alt: the temperature of the plates of twelve welded walls as each layer starts, measured and computed
 ```
 
-**[Twelve steel walls welded bead by bead, their heat and their hardness](case_waam_walls.md)**
+**[Twelve steel walls welded bead by bead, their heat, hardness and shape](case_waam_walls.md)**
 — the walls of an open repository of wire-arc additive manufacturing, with dwells of 0 to
 240 s between their layers: the heat of the growing wall calibrated on one of them and
 predicted on the others, within 15 K but for the two without a dwell; and their hardness by
 the metallurgy of many thermal cycles, which does no better than a copy of the
-profile measured on another wall.
+profile measured on another wall. Their scans give the thickness, the waves and the flat plate
+that each wall holds.
 
 *Research. About ten minutes.*
 :::
