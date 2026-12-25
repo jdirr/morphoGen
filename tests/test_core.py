@@ -188,9 +188,11 @@ def _listed(sizes) -> dist.Discrete:
     return dist.Discrete(tuple(sizes), (1.0,) * len(sizes))
 
 
+@pytest.mark.filterwarnings("error")
 def test_long_lists_of_sizes_are_grouped():
     """Thousands of measured sizes, in the integrals over their pairs: 64 at the most, that keep
-    their number, mean, variance and third moment; a short list keeps its own values."""
+    their number, mean, variance and third moment; a short list keeps its own values. The empty
+    classes of a histogram count for nothing."""
     rng = np.random.default_rng(2)
     ranks = {"by ranks": lambda x, w: np.cumsum(w) / np.sum(w), "by ratios": None}
     for sizes in (rng.lognormal(0.0, 1.0, 3000), np.append(rng.uniform(0.0, 1.0, 500), 1000.0)):
@@ -201,6 +203,10 @@ def test_long_lists_of_sizes_are_grouped():
             for k in range(7 if place is None else 4):  # the square of the volume at last
                 precision = 1e-12 if k < 4 else 2e-4
                 assert np.sum(w * x**k) == pytest.approx(np.mean(sizes**k), rel=precision)
+    classes = np.linspace(0.1, 1.0, 300)
+    counts = np.where(classes < 0.7, 0.0, classes)
+    x, w = dist.grouped_sizes(dist.Discrete(tuple(classes), tuple(counts)), 32, 64)
+    assert x[0] >= 0.7 and np.sum(w * x) == pytest.approx(counts @ classes / counts.sum())
     x, w = dist.grouped_sizes(_listed((2.0, 1.0, 2.0, 2.0)), 32, 64)
     assert x.tolist() == [1.0, 2.0] and w.tolist() == [0.25, 0.75]
 

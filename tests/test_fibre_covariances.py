@@ -13,7 +13,7 @@ from scipy import integrate, stats
 import morphogen as mg
 from morphogen import analysis, theory
 from morphogen.distributions import Discrete, Gamma, LogNormal, Uniform
-from morphogen.models import BooleanCylinders, PoissonFibers
+from morphogen.models import BooleanCylinders, BooleanSpheres, PoissonFibers
 from morphogen.orientations import (
     Aligned,
     Beta,
@@ -73,13 +73,36 @@ def test_von_mises_fisher_and_mixture_laws():
 def test_angle_weights():
     b, w = angle_weights(Aligned((0.0, 0.0, 1.0)), (1.0, 0.0, 1.0))
     assert b == pytest.approx([math.pi / 4]) and w == pytest.approx([1.0])
-    b, w = angle_weights(Beta(0.5), (0.0, 0.0, 1.0))  # gathered on the grid
-    s = Beta(0.5).sample(np.random.default_rng(5), 200_000)
-    assert w.sum() == pytest.approx(1.0) and w @ np.cos(b) ** 2 == pytest.approx(
-        np.mean(s[:, 2] ** 2), abs=2e-3
-    )
     b, w = angle_weights(Beta(0.5))  # without a direction: cos b uniform
     assert w @ np.cos(b) == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    "law",
+    [*LAWS[1:7], Beta(0.01), Beta(50.0), Girdle(0.01), VonMisesFisher(0.0), VonMisesFisher(1e4)],
+    ids=lambda law: f"{type(law).__name__}",
+)
+def test_angles_between_a_direction_and_the_axes_of_a_law(law):
+    """The mean square cosine of the angle ``b`` between a direction and the axes of a law
+    symmetric about its axis: ``cos² g m + sin² g (1 - m) / 2``, ``g`` the angle of the direction to
+    this axis and ``m`` the mean square cosine to it, whatever the width of the law."""
+    axis, density, _ = law.about()
+    m = 0.0 if isinstance(law, Planar) else None
+    if m is None:  # by the angle to the axis, or to the plane normal to it
+        s = np.geomspace(1e-7, 0.25 * math.pi, 4001)
+        t = np.concatenate([[0.0], s, 0.5 * math.pi - s[-2::-1], [0.5 * math.pi]])
+        q = np.cos(t)
+        f = np.sin(t) * np.exp(density(q) - np.max(density(q)))
+        m = np.trapezoid(f * q**2, t) / np.trapezoid(f, t)
+    across = np.cross(axis, (0.3, -0.5, 0.2))
+    across /= np.linalg.norm(across)
+    for g in (0.0, 1e-3, 0.02, 0.5, 0.25 * math.pi, 1.2, 1.56, 0.5 * math.pi):
+        direction = math.cos(g) * np.asarray(axis) + math.sin(g) * across
+        for grid in (False, True):
+            b, w = angle_weights(law, direction, grid=grid)
+            assert w.sum() == pytest.approx(1.0)
+            exact = math.cos(g) ** 2 * m + 0.5 * math.sin(g) ** 2 * (1.0 - m)
+            assert w @ np.cos(b) ** 2 == pytest.approx(exact, abs=1e-4)
 
 
 def test_covariograms_of_cylinders_and_spherocylinders():
@@ -221,6 +244,131 @@ def test_integral_range_of_long_fibres(length):
     for law, integral in ((Aligned(), aligned), (Isotropic(), isotropic)):
         model = BooleanCylinders(radius=1.0, length=length, volume_fraction=0.5, orientation=law)
         assert model.integral_range() == pytest.approx(q / (1.0 - q) * integral, rel=5e-4)
+
+
+def test_integral_range_of_a_cross_ply():
+    """Half of the fibres along x, half along y: ``e^(a + b) - 1 = (e^a - 1) + (e^b - 1) + (e^a -
+    1)(e^b - 1)``, the first two as above, the last within two radii of both axes."""
+    q, length = 0.4, 60.0
+    rate = -math.log(q) / (math.pi * length)
+
+    def lens(d):
+        return theory.disk_intersection_area(d, 1.0)
+
+    def alone(rho):
+        k = 0.5 * rate * float(lens(rho))
+        return 2.0 * math.pi * rho * 2.0 * (math.expm1(k * length) / k - length)
+
+    t, w = np.polynomial.legendre.leggauss(60)
+    x, w = t + 1.0, w
+    x, y, z = x[:, None, None], x[None, :, None], x[None, None, :]
+    a = 0.5 * rate * (length - x) * lens(np.hypot(y, z))
+    b = 0.5 * rate * (length - y) * lens(np.hypot(x, z))
+    both = 8.0 * np.einsum("i,j,k,ijk", w, w, w, np.expm1(a) * np.expm1(b))
+    integral = 2.0 * integrate.quad(alone, 0.0, 2.0 - 1e-9)[0] + both
+    law = Mixture((Aligned((1.0, 0.0, 0.0)), Aligned((0.0, 1.0, 0.0))))
+    model = BooleanCylinders(radius=1.0, length=length, volume_fraction=1.0 - q, orientation=law)
+    assert model.integral_range() == pytest.approx(q / (1.0 - q) * integral, rel=5e-4)
+
+
+@pytest.mark.parametrize(
+    "law", [Beta(0.3, (1.0, 2.0, 2.0)), Beta(3.0), VonMisesFisher(10.0), Girdle(0.4)],
+    ids=lambda law: type(law).__name__,
+)  # fmt: skip
+def test_covariance_of_oriented_fibres_far_away(law):
+    """Two points ``h`` apart, far more than the radius, share the fibres within ``2 r / h`` of
+    their direction: ``4 pi f(u) ∫ K(h, b) sin b db``, ``f`` the density of the axes on the sphere
+    in this direction: averaged over the directions, and in the densest one."""
+    axis, log_density, flat = law.about()
+    densest = np.cross(axis, (0.0, 1.0, 0.0)) if flat else axis
+    c, w = np.polynomial.legendre.leggauss(400)
+    c, w = 0.5 * (c + 1.0), 0.5 * w
+    density = np.exp(log_density(c) - np.max(log_density(c)))
+    density /= 4.0 * math.pi * (w @ density)
+    model = BooleanCylinders(radius=1.0, length=100.0, volume_fraction=0.3, orientation=law)
+    for h in (40.0, 80.0):
+        near = integrate.quad(
+            lambda b, h=h: (100.0 - h * math.cos(b)) * math.sin(b)
+            * float(theory.disk_intersection_area(h * math.sin(b), 1.0)), 0.0, math.asin(2.0 / h)
+        )[0]  # fmt: skip
+        excess = 0.7**2 * np.expm1(model.theta * 4.0 * math.pi * density * near)
+        assert model.covariance(h) - 0.09 == pytest.approx(w @ excess, rel=0.01)
+        excess = 0.7**2 * math.expm1(model.theta * 4.0 * math.pi * np.max(density) * near)
+        assert model.covariance(h, densest) - 0.09 == pytest.approx(excess, rel=0.03)
+
+
+@pytest.mark.parametrize(
+    "laws",
+    [
+        (Planar(), Planar((1.0, 0.0, 0.0))),
+        (Aligned((1.0, 0.0, 0.0)), Planar()),
+        (Beta(0.114), Beta(10.1, (1.0, 0.0, 0.0)), Isotropic()),
+    ],
+    ids=("planes", "a line and a plane", "wide laws"),
+)
+def test_covariance_of_mixed_fibres_averaged_over_the_directions(laws):
+    """Against the mean over a grid of 500,000 directions, what the fibres of each law share read
+    in the angle of the direction to its axis."""
+    model = BooleanCylinders(radius=1.0, length=50.0, volume_fraction=0.3,
+                             orientation=Mixture(laws))  # fmt: skip
+    c, w = np.polynomial.legendre.leggauss(1000)
+    c, w = np.append(c[c > 0.0], 0.0), np.append(w[c > 0.0], 0.0)
+    phi = (np.arange(1000) + 0.5) * 2.0 * math.pi / 1000
+    s = np.sqrt(1.0 - c * c)[:, None]
+    z, x = np.abs(np.broadcast_to(c[:, None], (len(c), 1000))), np.abs(s * np.cos(phi))
+    angles = np.concatenate(
+        [np.geomspace(1e-3, 0.8, 90), 0.5 * math.pi - np.geomspace(0.77, 1e-3, 90)]
+    )
+    for h in (5.0, 10.0, 20.0):
+        shared = np.zeros(z.shape)
+        for law in laws:
+            alone = BooleanCylinders(radius=1.0, length=50.0, volume_fraction=0.3, orientation=law)
+            if isinstance(law, Isotropic):
+                shared += alone.mean_covariogram(h)
+                continue
+            axis = np.asarray(law.about()[0])
+            other = np.array([0.0, 1.0, 0.0])
+            read = [
+                float(alone.mean_covariogram(h, math.cos(a) * axis + math.sin(a) * other))
+                for a in angles
+            ]
+            shared += np.interp(np.arccos(np.minimum(z if axis[2] else x, 1.0)), angles, read)
+        exact = 0.49 * (w @ np.expm1(model.theta * shared / len(laws)).mean(axis=1))
+        assert model.covariance(h) - 0.09 == pytest.approx(exact, rel=0.01)
+
+
+@pytest.mark.parametrize("law", [Beta(0.1), Beta(3.0), VonMisesFisher(10.0), Girdle(0.3)],
+                         ids=lambda law: type(law).__name__)  # fmt: skip
+def test_covariance_of_thin_platelets(law):
+    """Two points ``h`` apart are in one platelet, of a thickness ``l`` far below ``h``, when its
+    axis is nearly normal to ``h``: ``K = l² / h lens(h)`` times the integral of the density of the
+    axes over the circle normal to ``h``."""
+    _, log_density, _ = law.about()
+    c, w = np.polynomial.legendre.leggauss(400)
+    c, w = 0.5 * (c + 1.0), 0.5 * w
+    top = np.max(log_density(np.append(c, 1.0)))
+    total = 4.0 * math.pi * (w @ np.exp(log_density(c) - top))
+    phi = (np.arange(4000) + 0.5) * 2.0 * math.pi / 4000
+    thick, h = 0.01, np.array([0.5, 1.0, 1.8])
+    model = BooleanCylinders(radius=1.0, length=thick, volume_fraction=0.3, orientation=law)
+    for angle in (0.0, 0.6, 0.5 * math.pi):
+        circle = 2.0 * math.pi * np.mean(np.exp(log_density(math.sin(angle) * np.cos(phi)) - top))
+        shared = thick**2 / h * theory.disk_intersection_area(h, 1.0) * circle / total
+        value = model.covariance(h, (math.sin(angle), 0.0, math.cos(angle))) - 0.09
+        np.testing.assert_allclose(value, 0.49 * np.expm1(model.theta * shared), rtol=0.01)
+
+
+def test_integral_range_of_a_model_that_fills_the_space():
+    """Grains that overlap much: ``C`` falls from ``p`` like ``e^(-m h S / 4 V)``, ``m`` the mean
+    number of grains over a point, up to a million: ``8 pi (4 V / (m S))³``."""
+    for m in (1e3, 1e6):
+        spheres = BooleanSpheres(radius=1.0, intensity=m / (4.0 / 3.0 * math.pi))
+        value = spheres.theory()["integral_range"]
+        assert value == pytest.approx(8.0 * math.pi * (4.0 / (3.0 * m)) ** 3, rel=5e-3)
+        for law in (Isotropic(), Aligned(), Beta(0.5)):
+            fibres = BooleanCylinders(radius=1.0, length=9.0, intensity=m, orientation=law)
+            assert 0.0 < fibres.theory()["integral_range"] < 1e-6
+            assert fibres.covariance([0.0, 1.0, 20.0], (0.0, 1.0, 0.0)) == pytest.approx([1.0] * 3)
 
 
 def test_poisson_fibres_at_long_distances():

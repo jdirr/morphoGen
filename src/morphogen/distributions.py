@@ -731,8 +731,9 @@ def grouped_sizes(law: Distribution, n: int, most: int, place=None):
 def merged_sizes(x, w, cell) -> tuple[np.ndarray, np.ndarray]:
     """The sizes ``x``, increasing, of the weights ``w``: those of the same ``cell`` (whole numbers,
     increasing) replaced by the two that have their number, their mean, their variance and their
-    third moment."""
-    _, group = np.unique(cell, return_inverse=True)
+    third moment. The sizes of no weight (the empty classes of a histogram) go."""
+    held = w > 0.0
+    x, w, (_, group) = x[held], w[held], np.unique(cell[held], return_inverse=True)
     weight = np.bincount(group, w)
     mean = np.bincount(group, w * x) / weight
     away = x - mean[group]

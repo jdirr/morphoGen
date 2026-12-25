@@ -31,8 +31,6 @@ from morphogen.orientations import (
     Isotropic,
     OrientationDistribution,
     Planar,
-    angle_weights,
-    half_sphere,
     orthonormal_basis,
 )
 from morphogen.primitives import Segments, Spheres
@@ -177,12 +175,11 @@ class PoissonFibers(Model):
         if element == "segment":
             if isinstance(self.orientation, Isotropic):
                 return -np.expm1(-lv * (math.pi * r2 + 0.5 * math.pi * r1 * size))
-            if direction is None:
-                rule = zip(*half_sphere(6), strict=True)
-                return sum(w * self.choquet_capacity(element, size, u) for u, w in rule)
-            b, w = angle_weights(self.orientation, direction)
-            sine = float(np.sum(w * np.sin(b)))
-            return -np.expm1(-lv * (math.pi * r2 + 2.0 * r1 * size * sine))
+            return theory.mean_over_directions(
+                lambda crossing: -np.expm1(-crossing), lv,
+                lambda dist, b: math.pi * r2 + 2.0 * r1 * dist * np.sin(b),
+                size, self.orientation, direction,
+            )  # fmt: skip
         if element == "pair":
             p = -math.expm1(-lv * math.pi * r2)
             return 2.0 * p - self.covariance(size, direction)

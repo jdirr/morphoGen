@@ -163,25 +163,32 @@ def oriented_covariance(q: float, rate: float, covariogram, h, orientation, dire
     ``h`` and the axis of a grain) its mean geometric covariogram over the sizes of the
     grains, averaged over the angles of :func:`morphogen.orientations.angle_weights`. Along
     ``direction`` (a vector), or, for isotropic axes, along any; without a direction, the
-    covariance of anisotropic axes averaged over the directions of ``h``
-    (:func:`morphogen.orientations.directions_of`), the mean taken of ``Q``."""
-    big_q = q * q * mean_over_directions(np.exp, rate, covariogram, h, orientation, direction)
-    return 1.0 - 2.0 * q + big_q
+    covariance of anisotropic axes averaged over the directions of ``h``, the mean taken of ``Q``.
+    """
+
+    def shared(x):  # q² e^700 is nothing, for x ≤ log(1 / q)
+        return np.expm1(np.minimum(x, 700.0))
+
+    mean = mean_over_directions(shared, rate, covariogram, h, orientation, direction)
+    return (1.0 - q) ** 2 + q * q * mean
 
 
 def mean_over_directions(function, rate, covariogram, h, orientation, direction=None):
     """The mean over the directions of ``h``, or the value along ``direction``, of ``function(rate
-    E_u[covariogram(|h|, b)])`` (:func:`oriented_covariance`)."""
-    from morphogen.orientations import ANGLE_GRID, Isotropic, angle_weights, directions_of
+    E_u[covariogram(|h|, b)])`` (:func:`oriented_covariance`,
+    :func:`morphogen.orientations.means_by_direction`)."""
+    from morphogen.orientations import ANGLE_GRID, Isotropic, angle_weights, means_by_direction
 
     h = np.abs(np.asarray(h, dtype=float))
+    rows = h.reshape(-1, 1)
     if direction is not None or isinstance(orientation, Isotropic):
         b, w = angle_weights(orientation, direction)
-        return function(rate * (covariogram(h.reshape(-1, 1), b) @ w)).reshape(h.shape)
-    table = covariogram(h.reshape(-1, 1), ANGLE_GRID)  # the angles on the grid
-    rule = zip(*directions_of(orientation), strict=True)
-    along = ((w, table @ angle_weights(orientation, u, grid=True)[1]) for u, w in rule)
-    return sum(w * function(rate * mean) for w, mean in along).reshape(h.shape)
+        return function(rate * (covariogram(rows, b) @ w)).reshape(h.shape)[()]
+    out = np.empty(len(rows))
+    for some in np.array_split(np.arange(len(rows)), len(rows) // 64 + 1):  # a bounded memory
+        means = means_by_direction(rate * covariogram(rows[some], ANGLE_GRID), orientation)
+        out[some] = sum(function(mean) @ w for mean, w in means)
+    return out.reshape(h.shape)[()]
 
 
 def boolean_integral_range(rate, volume, square, mean_of, scale, reach) -> float:
@@ -191,14 +198,21 @@ def boolean_integral_range(rate, volume, square, mean_of, scale, reach) -> float
     ``e^x - 1 - x``, which vanishes like ``x²``, is taken over the distances ``h``: eight
     Gauss-Legendre nodes in each of the pieces that end at ``scale``, ``2 scale``, ``4 scale``...
     and ``reach``, the largest extent of a grain (``mean_of(f, h)``: the mean over the directions of
-    ``f(x)``)."""
-    ends = scale * 2.0 ** np.arange(max(math.ceil(math.log2(reach / scale)), 0) + 1)
-    ends = np.minimum(np.concatenate([[0.0], ends]), reach)
+    ``f(x)``). When the grains overlap much, ``x`` falls from ``m = rate volume`` by one within a
+    distance of about ``scale / m``, where the first piece ends then; ``q = e^-m`` is taken in the
+    exponentials, which do not grow."""
+    m = rate * volume
+
+    def rest(x):  # q (e^x - 1 - x)
+        return np.exp(x - m) * (-np.expm1(-x) - x * np.exp(-x))
+
+    first = math.ceil(math.log2(max(m, 1.0)))
+    last = max(math.ceil(math.log2(reach / scale)), 0)
+    ends = np.minimum(np.append(0.0, scale * 2.0 ** np.arange(-first, last + 1)), reach)
     x, w = np.polynomial.legendre.leggauss(8)
     h = (ends[:-1, None] + 0.5 * np.diff(ends)[:, None] * (x + 1.0)).ravel()
     w = (0.5 * np.diff(ends)[:, None] * w).ravel() * 4.0 * math.pi * h * h
-    rest = float(w @ mean_of(lambda x: np.expm1(x) - x, h))
-    return (rate * square + rest) / math.expm1(rate * volume)
+    return (rate * square * math.exp(-m) + float(w @ mean_of(rest, h))) / -math.expm1(-m)
 
 
 def boolean_intensity(volume_fraction: float, mean_grain_volume: float) -> float:

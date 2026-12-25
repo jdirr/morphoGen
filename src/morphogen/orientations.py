@@ -27,15 +27,35 @@ import itertools
 import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, lru_cache
 
 import numpy as np
 
 from morphogen._utils import as_number, as_numbers, unit_vector
 
-#: Angles of [0, pi/2], closer to each other near 0, at which functions of the angle between an
-#: axis and a direction are tabulated when a law has more axes than that (:func:`angle_weights`)
-ANGLE_GRID = 0.5 * np.pi * np.linspace(0.0, 1.0, 193) ** 2
+
+def _graded(lo, hi, step: float) -> tuple[np.ndarray, np.ndarray]:
+    """Nodes of the intervals ``[lo, hi]`` (arrays: the nodes along a last axis) that gather at
+    both ends at every scale, down to a millionth of the interval, and their weights: the
+    trapezoidal rule in ``s = log((x - lo) / (hi - x))``, from -14 to 14."""
+    s = np.linspace(-14.0, 14.0, 2 * round(14.0 / step) + 1)
+    near = 1.0 / (1.0 + np.exp(np.abs(s)))  # from the nearest end, in intervals
+    w = near * (1.0 - near)
+    lo, hi = (np.asarray(x, dtype=float)[..., None] for x in (lo, hi))
+    width = hi - lo
+    return np.where(s < 0.0, lo + width * near, hi - width * near), width * (w / w.sum())
+
+
+def _polar_angles(step: float) -> tuple[np.ndarray, np.ndarray]:
+    """Angles of [0, pi/2] (:func:`_graded`) and the weights of a mean over the sphere."""
+    b, w = _graded(0.0, 0.5 * np.pi, step)
+    return b, w * np.sin(b) / (w @ np.sin(b))
+
+
+#: Angles of [0, pi/2], gathered at both ends at every scale, at which functions of the angle
+#: between an axis and a direction are tabulated (:func:`angle_weights`); the weights of isotropic
+#: axes
+ANGLE_GRID, _ISOTROPIC = _polar_angles(0.15)
 
 
 def uniform_unit_vectors(rng: np.random.Generator, n: int) -> np.ndarray:
@@ -69,6 +89,13 @@ class OrientationDistribution(ABC):
     def to_config(self):
         """Plain configuration value."""
 
+    def about(self) -> tuple | None:
+        """``(axis, log_density, flat)`` of a law symmetric about ``axis``: the logarithm of its
+        density at the cosine ``q`` to it, to a constant (None for the axes along it, and for those
+        of the plane normal to it), and whether the axes gather about this plane rather than about
+        ``axis``. None for the other laws."""
+        return None
+
     def quadrature(self, n: int = 24) -> tuple[np.ndarray, np.ndarray]:
         """Axes (m x 3) and weights (m, summing to 1) such that ``sum(w f(u))``
         approximates ``E[f(u)]`` for smooth functions of the axis. The laws below have
@@ -78,16 +105,20 @@ class OrientationDistribution(ABC):
         return u, np.full(len(u), 1.0 / len(u))
 
 
-def _about(axis, cosines, weights, azimuths: int) -> tuple[np.ndarray, np.ndarray]:
+def _about(axis, cosines, weights, azimuths) -> tuple[np.ndarray, np.ndarray]:
     """The product rule of the axes at the polar ``cosines`` (of the given weights)
-    about ``axis``, each at ``azimuths`` equally spaced azimuths."""
+    about ``axis``, each at ``azimuths``: a number of equally spaced ones, or their angles
+    from the first vector of :func:`orthonormal_basis` and their weights."""
     a = np.asarray(axis, dtype=float)
     e1, e2 = orthonormal_basis(a[None])
-    phi = (np.arange(azimuths) + 0.5) * (2.0 * np.pi / azimuths)
+    if isinstance(azimuths, int):
+        phi = (np.arange(azimuths) + 0.5) * (2.0 * np.pi / azimuths)
+        w = np.repeat(np.asarray(weights, dtype=float) / azimuths, azimuths)
+    else:
+        phi, w = azimuths[0], np.outer(weights, azimuths[1]).ravel()
     c = np.clip(np.asarray(cosines, dtype=float), -1.0, 1.0)[:, None, None]
     side = np.cos(phi)[None, :, None] * e1 + np.sin(phi)[None, :, None] * e2
     u = c * a + np.sqrt(1.0 - c * c) * side
-    w = np.repeat(np.asarray(weights, dtype=float) / azimuths, azimuths)
     return u.reshape(-1, 3), w
 
 
@@ -125,6 +156,9 @@ class Aligned(OrientationDistribution):
     def to_config(self):
         return {"type": "aligned", "direction": list(self.direction)}
 
+    def about(self):
+        return self.direction, None, False
+
     def quadrature(self, n=24):
         return np.array([self.direction]), np.ones(1)
 
@@ -148,6 +182,9 @@ class Planar(OrientationDistribution):
 
     def to_config(self):
         return {"type": "planar", "normal": list(self.normal)}
+
+    def about(self):
+        return self.normal, None, True
 
     def quadrature(self, n=24):
         """``8n`` equally spaced azimuths in the plane (the trapezoidal rule)."""
@@ -184,6 +221,12 @@ class Beta(OrientationDistribution):
 
     def to_config(self):
         return {"type": "beta", "beta": self.beta, "axis": list(self.axis)}
+
+    def about(self):
+        def log_density(q):
+            return -1.5 * np.log((1.0 - q) * (1.0 + q) + (self.beta * q) ** 2)
+
+        return self.axis, log_density, self.beta > 1.0
 
     def quadrature(self, n=24):
         """The quantiles ``c = u / sqrt(beta^2 (1 - u^2) + u^2)`` of ``|cos t|`` at ``n``
@@ -237,6 +280,9 @@ class Girdle(OrientationDistribution):
     def to_config(self):
         return {"type": "girdle", "sigma": self.sigma, "axis": list(self.axis)}
 
+    def about(self):
+        return self.axis, lambda q: -0.5 * (np.arcsin(q) / self.sigma) ** 2, True
+
     def quadrature(self, n=24):
         """``2n`` Gauss-Legendre nodes of the angle ``t`` over ``pi/2 +- 8 sigma`` (within
         [0, pi]) weighted by its density, times ``2n`` azimuths."""
@@ -287,6 +333,12 @@ class VonMisesFisher(OrientationDistribution):
 
     def to_config(self):
         return {"type": "von_mises_fisher", "kappa": self.kappa, "axis": list(self.axis)}
+
+    def about(self):
+        def log_density(q):  # of the lines: both senses
+            return self.kappa * np.abs(q) + np.log1p(np.exp(-2.0 * self.kappa * np.abs(q)))
+
+        return self.axis, log_density, False
 
     def quadrature(self, n=24):
         """The quantiles of ``cos t`` at ``2n`` Gauss-Legendre nodes of [0, 1], times
@@ -421,18 +473,59 @@ def half_sphere(n: int = 6) -> tuple[np.ndarray, np.ndarray]:
     return _about((0.0, 0.0, 1.0), c, w, 2 * n)
 
 
-def directions_of(orientation: OrientationDistribution) -> tuple[np.ndarray, np.ndarray]:
-    """Directions of a half sphere and their weights (summing to 1), for the mean over the
-    directions of a function that varies fast near the axes of ``orientation``: 12 azimuths
-    times 24 cosines to its main axis (the one that stands apart from the two others), half
-    of them gathered about this axis and half about the plane normal to it."""
-    u, w = orientation.quadrature()
-    u = u.reshape(-1, 3)
-    values, vectors = np.linalg.eigh((w[:, None] * u).T @ u)
-    axis = vectors[:, 2 if values[2] - values[1] >= values[1] - values[0] else 0]
-    t, w = _legendre(12)
-    near = 0.5 * t**4
-    return _about(axis, np.concatenate([near, 1.0 - near]), np.tile(2.0 * t**3 * w, 2), 12)
+def _laws_of(orientation: OrientationDistribution, share: float = 1.0) -> list:
+    """The laws of a mixture, those of its mixtures included, and their shares."""
+    if not isinstance(orientation, Mixture):
+        return [(share, orientation)] if share > 0.0 else []
+    pairs = zip(orientation.weights, orientation.laws, strict=True)
+    return [part for p, law in pairs for part in _laws_of(law, share * p)]
+
+
+def _line_angle(u, v) -> np.ndarray:
+    """The angles in [0, pi/2] between the lines along ``u`` and ``v`` (vectors: the last axis)."""
+    return np.arctan2(np.linalg.norm(np.cross(u, v), axis=-1), np.abs(np.sum(u * v, axis=-1)))
+
+
+def _angles_to(law: OrientationDistribution, lag: float) -> tuple[np.ndarray, np.ndarray]:
+    """The angles between the axes of ``law``, symmetric about one, and a direction at the angle
+    ``lag`` to it, and their weights: the axes in polar coordinates about this direction, whose
+    nodes gather, at every scale, at the angles 0 and pi/2 to it, where fibres or platelets share
+    the most, and at the angles and azimuths of the axis of the law and of the plane normal to it,
+    where its density varies the fastest."""
+    _, log_density, flat = law.about()
+    cos, sin = math.cos(lag), math.sin(lag)
+    if log_density is None:
+        if not flat:
+            return np.array([lag]), np.ones(1)
+        a, w = _graded(0.0, 0.5 * np.pi, 0.15)
+        return np.arctan2(np.hypot(cos, sin * np.sin(a)), sin * np.cos(a)), w / w.sum()
+    ends = np.unique([0.0, lag, 0.5 * np.pi - lag, 0.5 * np.pi])
+    b, w = (x.ravel() for x in _graded(ends[:-1], ends[1:], 0.15))
+    along, across = np.cos(b) * cos, np.sin(b) * sin
+    plane = np.arccos(np.clip(-along / np.maximum(across, 1e-300), -1.0, 1.0))
+    ends = np.stack([np.zeros(len(b)), plane, np.full(len(b), np.pi)])
+    a, wa = _graded(ends[:-1], ends[1:], 0.5)
+    q = np.clip(along[:, None] + across[:, None] * np.cos(a), -1.0, 1.0)
+    density = log_density(q)
+    w = w * np.sin(b) * np.sum(wa * np.exp(density - np.max(density)), axis=(0, 2))
+    return b, w / w.sum()
+
+
+def _between(angles, nodes) -> tuple[np.ndarray, np.ndarray]:
+    """The first of the four ``nodes`` of [0, pi/2] (:func:`_graded`) about each of the ``angles``,
+    and the weights of the four: cubic interpolation in the variable that spaces them equally."""
+    first, last = nodes[0], nodes[-1]
+    s, lo, hi = (np.log(b / (0.5 * np.pi - b)) for b in (np.clip(angles, first, last), first, last))
+    x = (s - lo) / (hi - lo) * (len(nodes) - 1)
+    i = np.clip(np.floor(x).astype(np.intp) - 1, 0, len(nodes) - 4)
+    a, b, c, d = (x - i - k for k in range(4))
+    return i, np.stack([-b * c * d / 6.0, a * c * d / 2.0, -a * b * d / 2.0, a * b * c / 6.0])
+
+
+def _on_grid(angles, weights) -> np.ndarray:
+    """The weights of ``angles`` shared among the nodes of :data:`ANGLE_GRID` about them."""
+    i, shares = _between(angles, ANGLE_GRID)
+    return sum(np.bincount(i + k, weights * shares[k], len(ANGLE_GRID)) for k in range(4))
 
 
 def angle_weights(orientation: OrientationDistribution, direction=None, n: int = 24, *,
@@ -441,24 +534,113 @@ def angle_weights(orientation: OrientationDistribution, direction=None, n: int =
     (between undirected lines) and their weights, so that ``sum(w f(b))`` approximates
     ``E[f(b)]``: 128 Gauss-Legendre nodes of ``(1 - cos b)^(1/4)`` in [0, 1] for isotropic
     axes or without a direction (a direction uniform on the sphere), as the fibres that
-    share a long distance are those along it; otherwise the angles of the axes of the
-    quadrature of the law, gathered on the nodes of :data:`ANGLE_GRID` when there are more,
-    or always with ``grid`` (the weight of an angle shared by the two nodes about it, in
-    proportion to their nearness: linear interpolation of ``f``)."""
-    if (direction is None or isinstance(orientation, Isotropic)) and not grid:
+    share a long distance are those along it; the angles of aligned and planar axes; those of the
+    other laws, from their densities in polar coordinates about ``direction`` (or from the axes of
+    ``quadrature(n)`` for a law without an axis of symmetry), gathered on the nodes of
+    :data:`ANGLE_GRID`; at these nodes for every law with ``grid``."""
+    if direction is None or isinstance(orientation, Isotropic):
+        if grid:
+            return ANGLE_GRID, _ISOTROPIC.copy()
         t, w = _legendre(128)
         return 2.0 * np.arcsin(t * t / math.sqrt(2.0)), 4.0 * t**3 * w
-    if direction is None:
-        orientation, direction = Isotropic(), (0.0, 0.0, 1.0)
     d = unit_vector(direction, "direction")
-    u, w = orientation.quadrature(n)
-    angle = np.arccos(np.clip(np.abs(u.reshape(-1, 3) @ d), 0.0, 1.0))
-    if len(angle) <= len(ANGLE_GRID) and not grid:
-        return angle, w
-    i = np.clip(np.searchsorted(ANGLE_GRID, angle) - 1, 0, len(ANGLE_GRID) - 2)
-    frac = (angle - ANGLE_GRID[i]) / (ANGLE_GRID[i + 1] - ANGLE_GRID[i])
-    out = np.bincount(i, w * (1.0 - frac), len(ANGLE_GRID))
-    return ANGLE_GRID, out + np.bincount(i + 1, w * frac, len(ANGLE_GRID))
+    apart, gathered = [], np.zeros(len(ANGLE_GRID))
+    for share, law in _laws_of(orientation):
+        about = law.about()
+        if isinstance(law, Isotropic):
+            gathered += share * _ISOTROPIC
+            continue
+        if about is None:
+            u, w = law.quadrature(n)
+            b = _line_angle(u.reshape(-1, 3), d)
+        else:
+            b, w = _angles_to(law, float(_line_angle(np.asarray(about[0]), d)))
+        if grid or len(b) > len(ANGLE_GRID):
+            gathered += share * _on_grid(b, w)
+        else:
+            apart.append((b, share * w))
+    if np.any(gathered):
+        apart.append((ANGLE_GRID, gathered))
+    b, w = zip(*apart, strict=True)
+    return np.concatenate(b), np.concatenate(w)
+
+
+@lru_cache(maxsize=32)
+def _by_lag(law: OrientationDistribution) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Angles of a direction to the axis of ``law``, their weights in a mean over the sphere, and
+    the weights of :data:`ANGLE_GRID` for the axes of the law and each of these directions
+    (columns)."""
+    lags, w = _polar_angles(0.15 if law.about()[1] is None else 0.3)
+    return lags, w, np.stack([_on_grid(*_angles_to(law, b)) for b in lags], axis=1)
+
+
+def means_by_direction(values: np.ndarray, orientation: OrientationDistribution):
+    """For functions of the angle between an axis and a direction, of ``values`` (one row each) at
+    the angles :data:`ANGLE_GRID`: their means over the axes of ``orientation`` along directions
+    that cover the sphere (columns), and the weights of these directions in a mean over it. One or
+    several such pairs, whose weights sum to 1 together.
+
+    What the axes of a law share along a direction depends on the angle to the axis of the law
+    alone, and varies the fastest near this axis and near the plane normal to it: the directions
+    are angles gathered at both. Those of a mixture are such angles about the axis of each law in
+    turn, at 36 azimuths, or at azimuths gathered where the planes cross (:func:`_crossings`) when
+    the axes of a law gather about a plane; the directions of every law take a share of the integral
+    that vanishes at the axes of the others, in proportion to the power -4 of the sine of the angle
+    to its axis (-2 of its cosine, for axes about a plane). For laws without an axis of symmetry, 12
+    azimuths at 24 angles to the main axis of their axes."""
+    laws = _laws_of(orientation)
+    even = sum(p for p, law in laws if isinstance(law, Isotropic)) * (values @ _ISOTROPIC)[:, None]
+    laws = [(p, law) for p, law in laws if not isinstance(law, Isotropic)]
+    if any(law.about() is None for _, law in laws):
+        u, w = orientation.quadrature()
+        directions, weights = _about_main_axis(u, w)
+        yield values @ np.stack([_on_grid(_line_angle(u, v), w) for v in directions], 1), weights
+        return
+    tables = [_by_lag(law) for _, law in laws]
+    means = [p * (values @ table) for (p, _), (_, _, table) in zip(laws, tables, strict=True)]
+    if len(laws) < 2:
+        yield even + sum(means), tables[0][1] if laws else np.ones(1)
+        return
+    axes = [(np.asarray(axis), flat) for axis, _, flat in (law.about() for _, law in laws)]
+    planes = any(flat for _, flat in axes)
+    rules = []
+    for own, (lags, w, _) in enumerate(tables):
+        others = [axis for k, (axis, _) in enumerate(axes) if k != own]
+        azimuths = _crossings(axes[own][0], others) if planes else 36
+        directions, w = _about(axes[own][0], np.cos(lags), w, azimuths)
+        angles = [_line_angle(directions, axis) for axis, _ in axes]
+        near = [np.cos(b) ** -2.0 if flat else np.sin(b) ** -4.0
+                for b, (_, flat) in zip(angles, axes, strict=True)]  # fmt: skip
+        rules.append((angles, w * near[own] / sum(near)))
+    total = sum(w.sum() for _, w in rules)
+    for angles, w in rules:
+        out = np.repeat(even, len(w), axis=1)
+        for b, (lags, _, _), mean in zip(angles, tables, means, strict=True):
+            i, shares = _between(b, lags)
+            for k in range(4):
+                out += mean[:, i + k] * shares[k]
+        yield out, w / total
+
+
+def _crossings(axis, others) -> tuple[np.ndarray, np.ndarray]:
+    """Azimuths about ``axis`` and their weights (:func:`_about`), gathered at every scale at those
+    of the ``others`` and where the planes normal to them cross the plane normal to ``axis``."""
+    e1, e2 = orthonormal_basis(axis[None])
+    turns = [math.atan2(u @ e2[0], u @ e1[0]) + k * 0.5 * np.pi for u in others for k in range(4)]
+    turns = np.unique(np.round(np.mod(turns, 2.0 * np.pi), 9))
+    a, w = _graded(turns, np.append(turns[1:], turns[0] + 2.0 * np.pi), 0.7)
+    return a.ravel(), w.ravel() / w.sum()
+
+
+def _about_main_axis(axes, weights) -> tuple[np.ndarray, np.ndarray]:
+    """Directions and their weights in a mean over the sphere: 12 azimuths times 24 cosines to the
+    main axis of ``axes`` (the one that stands apart from the two others), half of them gathered
+    about it and half about the plane normal to it."""
+    values, vectors = np.linalg.eigh((weights[:, None] * axes).T @ axes)
+    axis = vectors[:, 2 if values[2] - values[1] >= values[1] - values[0] else 0]
+    t, w = _legendre(12)
+    near = 0.5 * t**4
+    return _about(axis, np.concatenate([near, 1.0 - near]), np.tile(2.0 * t**3 * w, 2), 12)
 
 
 def orientation_tensors(axes, weights=None) -> tuple[np.ndarray, np.ndarray]:

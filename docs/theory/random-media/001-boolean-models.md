@@ -17,17 +17,21 @@ capacity is $T(B) = 1 - \exp(-\theta\,\mathbb{E}|K \oplus \check B|)$ (Matheron 
   the shape of the grains and their axes. That of $e^x - 1 - x$, which vanishes like $x^2$, is taken
   over the distances: eight Gauss–Legendre nodes in each of the pieces that end at the size of a
   grain, at twice and four times this size and so on, and at the largest extent of a grain
-  (`theory.boolean_integral_range`). When $p \to 0$, $A_3$ tends to $\mathbb{E}[V^2]/\mathbb{E}[V]$,
-  the grain volume for grains of one size (tested).
+  (`theory.boolean_integral_range`). Where $m = \theta\,\mathbb{E}[V(K)]$ grains cover a point, $x$
+  falls by one within about the size of a grain over $m$: the first piece ends there, those up to a
+  grain at twice and four times this distance and so on. When $p \to 0$, $A_3$ tends to
+  $\mathbb{E}[V^2]/\mathbb{E}[V]$, the grain volume for grains of one size (tested).
 * **Random radii.** Expectations over the radius distribution are sums over the middles of $n = 96$
-  equal parts of its probability (256 for $\mathbb{E}[V^2]$). The largest grains of
-  a law without an upper bound (lognormal, gamma, Weibull, normal), a few in a hundred, bear much of
-  the volume and nearly all of its square, which the integral range measures: $n/2$ nodes up to the
-  largest radius that is drawn, the quantile $1 - 10^{-9}$, take the place of the last sixteenth of
-  the parts, each with the probability of its part of the law and the mean of $R^3$ there. Against
-  an independent integration, the integral range of lognormal spheres is right within 0.06 % for
-  standard deviations up to 0.6 of the mean and 0.13 % for 1 (19 %, 64 % and 98 % too small without
-  these nodes, for 0.375, 0.6 and 1).
+  equal parts of its probability (256 for $\mathbb{E}[V^2]$). The largest grains of a law without an
+  upper bound (lognormal, gamma, Weibull, normal), a few in a hundred, bear much of the volume and
+  nearly all of its square, which the integral range measures: $n/2$ nodes up to the largest radius
+  that is drawn, the quantile $1 - 10^{-9}$, take the place of the last sixteenth of the parts, each
+  with the probability of its part of the law and the mean of $R^3$ there. Against an independent
+  integration over the radii that are drawn (the largest for all those beyond it), the integral
+  range of lognormal spheres is right within 0.06 % for standard deviations up to 0.6 of the mean
+  and 0.13 % for 1 (19 %, 64 % and 98 % too small without these nodes, for 0.375, 0.6 and 1). That
+  of the law without a largest radius is 0.2 % larger for 0.6, 2.6 % for 0.8 and 14 % for 1: a
+  volume that shows it holds $10^9$ grains.
 * **Lists of measured sizes** count every value. Where the cost of an integral grows with the
   square of their number, or where it is that of a costly function, a long list or rule is cut into
   cells, and two sizes keep the number, the mean, the variance and the third moment of each cell
