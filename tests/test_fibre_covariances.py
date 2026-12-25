@@ -7,11 +7,11 @@ import math
 
 import numpy as np
 import pytest
-from scipy import stats
+from scipy import integrate, stats
 
 import morphogen as mg
 from morphogen import analysis, theory
-from morphogen.distributions import LogNormal, Uniform
+from morphogen.distributions import Discrete, LogNormal, Uniform
 from morphogen.models import BooleanCylinders, PoissonFibers
 from morphogen.orientations import (
     Aligned,
@@ -88,7 +88,7 @@ def test_covariograms_of_cylinders_and_spherocylinders():
     assert k(0.0, 0.0, r, ell) == pytest.approx(volume, rel=1e-12)
     d = np.array([0.3, 1.0, 1.7, 2.5])  # across the axis: the cylinder and a sphere
     exact = ell * theory.disk_intersection_area(d, r) + theory.sphere_covariogram(d, r)
-    np.testing.assert_allclose(k(0.0, d, r, ell), exact, rtol=3e-5)  # the tangent sections
+    np.testing.assert_allclose(k(0.0, d, r, ell), exact, rtol=1e-12)
     a = np.array([0.5, 3.0, 6.0, 6.5, 7.9])  # along it: a shorter capsule, then two balls
     exact = np.where(a <= ell, math.pi * r * r * (ell - a) + 4.0 / 3.0 * math.pi * r**3,
                      theory.sphere_covariogram(a - ell, r))  # fmt: skip
@@ -115,6 +115,47 @@ def test_covariograms_of_cylinders_and_spherocylinders():
     shift = np.array([0.8, 0.0, 2.0])
     estimate = np.prod(hi - lo) * np.mean(inside(p) & inside(p - shift))
     assert estimate == pytest.approx(k(2.0, 0.8, r, ell), rel=0.01)
+
+
+@pytest.mark.parametrize("length", (0.0, 0.3, 1.0, 5.0))
+def test_covariogram_of_spherocylinders_against_their_sections(length):
+    """The volume shared by a round-capped fibre and its translate is the integral along the axis
+    of the lens of their sections: the caps of an end meet, or those that face each other, or
+    both, for a fibre shorter than its caps."""
+    radius = 0.7
+
+    def section(z):
+        beyond = max(-z, z - length, 0.0)
+        return math.sqrt(max(radius**2 - beyond**2, 0.0))
+
+    shifts = [(0.2, 0.1), (0.5, 0.6), (0.65, 1.1), (1.1, 0.3), (length + 0.3, 0.5),
+              (length + 1.2, 0.2)]  # fmt: skip
+    for along, across in shifts:
+        ends = sorted({0.0, length, along, along + length})
+        shared = integrate.quad(
+            lambda z, a=along, d=across: theory.lens_area(d, section(z), section(z - a)),
+            along - radius, length + radius, points=ends, limit=400,
+        )[0]  # fmt: skip
+        value = theory.spherocylinder_covariogram(along, across, radius, length)
+        assert value == pytest.approx(shared, abs=2e-5 * radius**3)
+
+
+def test_round_fibres_of_measured_sizes():
+    """Lists of lengths and radii, too long for all their pairs: the mean covariogram within 1e-4
+    of the mean volume, that keeps its value."""
+    rng = np.random.default_rng(3)
+    radii, lengths = rng.lognormal(0.0, 0.4, 200), rng.lognormal(0.7, 0.4, 200)
+    laws = [Discrete(tuple(x), (1.0,) * len(x)) for x in (radii, lengths)]
+    model = BooleanCylinders(radius=laws[0], length=laws[1], caps="round", volume_fraction=0.2,
+                             orientation=Aligned())  # fmt: skip
+    volume = np.mean(math.pi * radii**2) * np.mean(lengths) + np.mean(4 / 3 * math.pi * radii**3)
+    assert model.mean_covariogram(0.0, (1.0, 0.0, 0.0)) == pytest.approx(volume, rel=1e-10)
+    h, b = np.array([0.3, 1.0, 2.0, 4.0]), math.radians(35.0)
+    along, across = (h * f(b) for f in (math.cos, math.sin))
+    pairs = theory.spherocylinder_covariogram(along[:, None, None], across[:, None, None],
+                                              radii[:, None], lengths)  # fmt: skip
+    mean = model.mean_covariogram(h, (math.sin(b), 0.0, math.cos(b)))
+    np.testing.assert_allclose(mean, pairs.mean(axis=(1, 2)), atol=1e-4 * volume)
 
 
 def test_lens_area():

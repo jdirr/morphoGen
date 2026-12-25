@@ -10,7 +10,7 @@ import numpy as np
 
 from morphogen import theory
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, grouped_sizes
 from morphogen.domain import Domain
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Model, param, register
@@ -18,6 +18,9 @@ from morphogen.models.union import PrimitiveUnion
 from morphogen.orientations import Isotropic, OrientationDistribution, angle_weights
 from morphogen.primitives import Segments, Spheres
 from morphogen.seeding import SeedLike, make_rng
+
+#: Pairs of a lag and a length computed at once in the covariogram of the round-capped fibres
+_PAIRS = 1 << 17
 
 
 def _germ_window(domain: Domain, extent: float, name: str) -> Domain:
@@ -259,11 +262,12 @@ class BooleanCylinders(Model):
     def _covariogram(self, h, angle) -> np.ndarray:
         """``E_{r,l}[K]`` at the distances ``h`` and angles ``angle`` to the axis
         (broadcasting): ``(l - h cos b)+ lens(h sin b)`` for cylinders, the expectations over
-        the lengths and the radii apart; the integral of the lens of the sections for
-        spherocylinders, whose length beyond ``h cos b`` only adds the lens of cylinders."""
+        the lengths and the radii apart; for spherocylinders the covariogram of each pair of a
+        length and a radius, but of the lengths beyond ``h cos b`` at once: what they have more
+        only adds the lens of cylinders."""
         along, across = h * np.cos(angle), h * np.sin(angle)
-        ls, wl = self.length.quadrature(32)
-        rs, wr = self.radius.quadrature(32)
+        rs, wr = grouped_sizes(self.radius, 96)
+        ls, wl = grouped_sizes(self.length, 96, most=32)
         if self.caps == "flat":
             reach = sum(w * np.maximum(x - along, 0.0) for x, w in zip(ls, wl, strict=True))
             lens = sum(
@@ -271,17 +275,19 @@ class BooleanCylinders(Model):
             )
             return reach * lens
         along, across = np.broadcast_arrays(np.abs(along), across)
+        shape, along, across = along.shape, along.ravel(), across.ravel()
         out = np.zeros(along.shape)
         for r, w in zip(rs, wr, strict=True):
-            near = (across < 2.0 * r) & (along < ls.max() + 2.0 * r)
-            a, d = along[near], across[near]
-            beyond = ls - a[:, None]  # what the axis has beyond its translate
-            k = np.maximum(beyond, 0.0) @ wl * theory.disk_intersection_area(d, r)
-            k += (beyond >= 0.0) @ wl * theory.spherocylinder_covariogram(a, d, r, a)
-            i, j = np.nonzero((beyond < 0.0) & (beyond > -2.0 * r))  # the facing caps alone
-            caps = wl[j] * theory.spherocylinder_covariogram(a[i], d[i], r, ls[j])
-            out[near] += w * (k + np.bincount(i, caps, minlength=len(a)))
-        return out
+            near = np.flatnonzero((across < 2.0 * r) & (along < ls[-1] + 2.0 * r))
+            for some in np.array_split(near, 1 + len(near) * len(ls) // _PAIRS):
+                a, d = along[some], across[some]
+                beyond = ls - a[:, None]  # what the axis has beyond its translate
+                k = np.maximum(beyond, 0.0) @ wl * theory.disk_intersection_area(d, r)
+                k += (beyond >= 0.0) @ wl * theory.spherocylinder_covariogram(a, d, r, a)
+                i, j = np.nonzero((beyond < 0.0) & (beyond > -2.0 * r))  # the facing caps alone
+                caps = wl[j] * theory.spherocylinder_covariogram(a[i], d[i], r, ls[j])
+                out[some] += w * (k + np.bincount(i, caps, minlength=len(a)))
+        return out.reshape(shape)
 
     def mean_covariogram(self, h, direction=None) -> np.ndarray:
         """``E[K(h)] = E|K ∩ (K + h)|``, the mean geometric covariogram of the fibres over

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 import math
+from functools import lru_cache
 
 import numpy as np
 import scipy
@@ -67,40 +69,57 @@ def cylinder_covariogram(along, across, radius, length):
     return np.maximum(length - along, 0.0) * disk_intersection_area(across, radius)
 
 
-#: Gauss-Legendre nodes per piece of the integrals along the axis of spherocylinders
-_CAPSULE_NODES = 24
+@lru_cache(maxsize=1)
+def _facing_caps_spline():
+    """The spline of :func:`_facing_caps` for ``0 <= c <= 1``, on ``(c, s)``, ``d = s² √(4 - c²)``:
+    twice the integral, over the heights ``z`` above the middle ``c / 2``, of the lens of the
+    sections, disks of the radii ``√(1 - z²)`` and ``√(1 - (c - z)²)`` (1 for ``z > c``). The
+    pieces end where the sections become tangent to each other, where the lens goes like the power
+    3/2 of the height left: within ``1e-8``, the spline within ``2e-5``."""
+    c, s = np.meshgrid(np.linspace(0.0, 1.0, 65), np.linspace(0.0, 1.0, 129), indexing="ij")
+    d = s**2 * np.sqrt(4.0 - c**2)
+    balls = 0.5 * c + d * np.sqrt(np.maximum(1.0 / np.maximum(c**2 + d**2, 1e-300) - 0.25, 0.0))
+    cylinder = np.sqrt(np.maximum(d * (2.0 - d), 0.0))
+    ends = [0.5 * c, np.clip(balls, 0.5 * c, c), c, np.clip(cylinder, c, 1.0), np.ones_like(c)]
+    x, w = np.polynomial.legendre.leggauss(16)
+    left = 0.5 * (1.0 - x)
+    total = np.zeros(c.shape)
+    for lo, hi in itertools.pairwise(ends):
+        z = hi[..., None] - (hi - lo)[..., None] * left**2
+        below = np.maximum(c[..., None] - z, 0.0)
+        sections = np.sqrt((1.0 - z) * (1.0 + z)), np.sqrt((1.0 - below) * (1.0 + below))
+        total += 2.0 * (hi - lo) * (lens_area(d[..., None], *sections) @ (left * w))
+    return scipy.interpolate.RectBivariateSpline(c[:, 0], s[0], total)
+
+
+def _facing_caps(c, d):
+    """The volume shared by two half-infinite fibres of radius one, on parallel axes ``d`` apart,
+    the round cap of one against that of the other: the centres of the caps ``c >= 0`` apart along
+    the axes (broadcasts). The lens of two balls from ``c = 1`` on."""
+    c, d = np.broadcast_arrays(np.asarray(c, dtype=float), np.asarray(d, dtype=float))
+    out = np.asarray(sphere_covariogram(np.hypot(c, d), 1.0))
+    near = (c < 1.0) & (c * c + d * d < 4.0)
+    c, d = c[near], d[near]
+    out[near] = _facing_caps_spline().ev(c, np.sqrt(d / np.sqrt(4.0 - c * c)))
+    return out
 
 
 def spherocylinder_covariogram(along, across, radius, length):
-    """Volume of ``K ∩ (K + h)`` for the spherocylinder ``K`` (round caps) of ``radius``
-    around an axis of ``length``, ``h`` of components ``along`` and ``across`` its axis
-    (broadcasts): the integral along the axis of the lens of the two sections, disks of
-    the radii ``rho(z)`` and ``rho(z - along)`` of the profile (``r`` on the axis, ``sqrt(r^2
-    - z^2)`` over the caps), ``across`` apart: twice its upper half, by Gauss-Legendre over
-    the pieces between the middle, where the sections are equal, the ends of the axes and
-    that of the caps (exact on the cylinders: ``(l - along)+ lens``)."""
-    a = np.abs(np.asarray(along, dtype=float))
+    """Volume of ``K ∩ (K + h)`` for the spherocylinder ``K`` (round caps) of ``radius`` ``r``
+    around an axis of ``length`` ``l``, ``h`` of components ``a`` ``along`` and ``d`` ``across`` its
+    axis (broadcasts). In units of the radius: ``(l - a)+ lens(d)`` for the cylinders, ``g((a - l)+,
+    d)`` for the caps that face each other, and ``v - g(a, d)`` for the two caps of an end, which
+    meet when ``a < 1``, whatever the length: that of a ball, whose volume ``v`` in common with its
+    translate is known, for ``l = 0``. ``g`` is one function of two numbers
+    (:func:`_facing_caps`)."""
     a, d, r, ell = np.broadcast_arrays(
-        a, *(np.asarray(x, dtype=float) for x in (across, radius, length))
+        *(np.asarray(x, dtype=float) for x in (along, across, radius, length))
     )
-    lo, hi = 0.5 * (ell + a), ell + r  # the axis of K from 0 to l, that of K + h from a to a + l
-    cuts = np.stack([lo, ell, a, a + ell, hi], axis=-1)
-    cuts = np.sort(np.clip(cuts, lo[..., None], np.maximum(lo, hi)[..., None]), axis=-1)
-    half = 0.5 * np.diff(cuts, axis=-1)  # (..., 4)
-    there = half > 0.0  # most of the pieces are empty
-    middle = (0.5 * (cuts[..., 1:] + cuts[..., :-1]))[there][:, None]
-    a, d, r, ell = (np.broadcast_to(v[..., None], half.shape)[there][:, None]
-                    for v in (a, d, r, ell))  # fmt: skip
-    x, w = np.polynomial.legendre.leggauss(_CAPSULE_NODES)
-    z = middle + half[there][:, None] * x
-
-    def profile(t):  # the radius of the section of K at the height t
-        out = np.sqrt(np.maximum(r**2 - np.maximum(-t, t - ell) ** 2, 0.0))
-        return np.where((t >= 0.0) & (t <= ell), r, out)
-
-    sums = np.zeros(half.shape)
-    sums[there] = 2.0 * half[there] * (lens_area(d, profile(z), profile(z - a)) @ w)
-    return np.sum(sums, axis=-1)
+    a, d = np.abs(a) / r, d / r
+    ell = ell / r
+    caps = _facing_caps(np.maximum(a - ell, 0.0), d) - _facing_caps(a, d)
+    ends = sphere_covariogram(np.hypot(a, d), 1.0) + caps
+    return r**3 * (np.maximum(ell - a, 0.0) * disk_intersection_area(d, 1.0) + ends)
 
 
 def oriented_covariance(q: float, rate: float, covariogram, h, orientation, direction=None):

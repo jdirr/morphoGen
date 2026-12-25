@@ -65,19 +65,23 @@ $h$ and $u$:
 * cylinders of radius $r$ and length $l$ (flat caps): $K(h) = (l - |h\cdot
   u|)_+\,\mathrm{lens}_r(|h \times u|)$ (Peyrega et al. 2009, eq. 15, their longitudinal
   covariogram of transversely isotropic wood fibres), the expectations over the lengths
-  and radii apart (the sums of §1 for random radii, with $n = 32$ for each);
-* spherocylinders: $K(h) = \int \mathrm{lens}(|h \times u|; \rho(z), \rho(z - |h\cdot
-  u|))\,dz$, the sections of the two grains at the height $z$ along their axes being
-  disks of the radii of the profile, $r$ along the axis and $\sqrt{r^2 - z^2}$ over the
-  caps, $\mathrm{lens}(d; \rho_1, \rho_2) = \rho_1^2\arccos\frac{d^2 + \rho_1^2 -
-  \rho_2^2}{2d\rho_1} + \rho_2^2\arccos\frac{d^2 + \rho_2^2 - \rho_1^2}{2d\rho_2} -
-  \frac12\sqrt{(\rho_1 + \rho_2 - d)(d + \rho_1 - \rho_2)(d - \rho_1 + \rho_2)(d + \rho_1 +
-  \rho_2)}$ (the smaller disk when it lies in the other). It is twice the integral from the
-  middle, where the two sections are equal, by Gauss–Legendre (24 nodes) over the pieces
-  between the ends of the axes and of the caps, exact on the cylinders. A length beyond
-  $|h\cdot u|$ only adds $(l - |h\cdot u|)\,\mathrm{lens}_r(|h \times u|)$: for random
-  lengths, one integral serves all of these, and those of the shorter axes, whose caps face
-  each other, are few.
+  and radii apart (the sums of §1 for random radii);
+* spherocylinders: a fibre is what two half-infinite fibres, one from each end, share.
+  With $a = |h\cdot u|$ and $d = |h \times u|$ in units of $r$, the two halves that face
+  each other in $K$ and $K + h$ share $(l - a)_+\,\mathrm{lens}(d) + g((a - l)_+, d)$, $g(c,
+  d)$ being the volume common to two round ends whose centres are $c$ apart along their
+  axes. The two outer ends cut off a part of it when $a < 1$, whatever the length: the one
+  that they cut off a ball ($l = 0$), $g(a, d) - v(\sqrt{a^2 + d^2})$, $v$ the lens of two
+  balls. Hence $K(h) = r^3[(l - a)_+\,\mathrm{lens}(d) + g((a - l)_+, d) - g(a, d) +
+  v(\sqrt{a^2 + d^2})]$, with one function of two numbers. For $c \ge 1$ the ends are balls,
+  $g(c, d) = v(\sqrt{c^2 + d^2})$; otherwise $g(c, d) = 2\int_{c/2}^1 \mathrm{lens}(d;
+  \sqrt{1 - z^2}, \sqrt{1 - (c - z)_+^2})\,dz$, the integral along the axes of the lens of
+  the two sections from the middle, where they are equal, $\mathrm{lens}(d; \rho_1, \rho_2)
+  = \rho_1^2\arccos\frac{d^2 + \rho_1^2 - \rho_2^2}{2d\rho_1} + \rho_2^2\arccos\frac{d^2 +
+  \rho_2^2 - \rho_1^2}{2d\rho_2} - \frac12\sqrt{(\rho_1 + \rho_2 - d)(d + \rho_1 -
+  \rho_2)(d - \rho_1 + \rho_2)(d + \rho_1 + \rho_2)}$ (the smaller disk when it lies in the
+  other). It is tabulated once, by Gauss–Legendre over the pieces that end where the sections
+  become tangent, and read by a cubic spline, within $2\cdot10^{-5}$.
 
 The mean over the axes depends on the angle $b$ only (`orientations.angle_weights`). Every
 law has a quadrature (`quadrature(n)`, weights summing to 1): Gauss–Legendre in $\cos t$
@@ -97,9 +101,10 @@ tends to $E[V^2]/E[V]$ as $p \to 0$ (to $5\cdot10^{-6}$ isotropic, $3$ to
 $7\cdot10^{-4}$ for a β law: the grid of angles); 22.85 for isotropic cylinders ($r = 1$,
 $l = 8$, 0.2), 26.61 spherocylinders. Checked: the moments $E[u_x^2]$, $E[u_z^2]$,
 $E|u_xu_y|$ of every rule within $10^{-3}$ of $4\cdot10^5$ draws; $K(0) = V$; across the
-axis $l\,\mathrm{lens} + $ the covariogram of the ball (to $10^{-5}$: the tangent sections
-are the kink left), along it a capsule of length $l - a$ then the lens of two balls (to
-$10^{-10}$); $\int K(h)\,dh = V^2$ to $4\cdot10^{-6}$ (both caps); an oblique shift within
+axis $l\,\mathrm{lens} + $ the covariogram of the ball, along it a capsule of length $l - a$
+then the lens of two balls (both to $10^{-12}$); every other shift within $2\cdot10^{-5}r^3$ of
+an adaptive integral of the lens of the sections, for lengths of 0, 0.4, 1.4 and 7 radii;
+$\int K(h)\,dh = V^2$ to $5\cdot10^{-6}$ (both caps); an oblique shift within
 0.04 % of $4\cdot10^6$ points drawn in the capsule; isotropic lines exactly as before.
 Measured against realizations, the closed form evaluated at the fraction of each one
 (which removes the fluctuation of the number of fibres): spherocylinders ($r = 1$, $l =
