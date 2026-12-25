@@ -572,6 +572,82 @@ def _named(value, what: str) -> list[tuple[str, dict]]:
         raise ValueError(f"crystal_plasticity.{what}: a name, a list or a mapping") from None
 
 
+def mean_chords(semi_axes, directions) -> np.ndarray:
+    """The mean length of the chords of an ellipsoid of ``semi_axes`` along the unit vectors
+    ``directions`` (... x 3) given in its axes: its volume over the area of its projection,
+    ``(4/3) / sqrt(sum_i (u_i / a_i)^2)``."""
+    axes = np.asarray(semi_axes, dtype=float)
+    if axes.shape[-1] != 3 or not np.all(np.isfinite(axes) & (axes > 0)):
+        raise ValueError("mean_chords: three positive semi-axes")
+    return 4.0 / 3.0 / np.linalg.norm(np.asarray(directions, dtype=float) / axes, axis=-1)
+
+
+@dataclass(frozen=True)
+class HallPetch:
+    """What the size of the grains adds to the resistance of each slip system: ``k /
+    sqrt(L)``, ``L`` the mean length of the chords along its slip direction of the ellipsoid
+    whose mean chords along its axes are ``lengths`` (the mean linear intercepts of sections).
+
+    The axes are those of the sample (grains longer one way than another: printed or rolled),
+    or, with ``cells``, a direction of the sample, the edges of the cube of each crystal, the
+    third length along the edge closest to that direction (the solidification cells of a
+    printed alloy, which grow along the edge closest to the build direction). ``k`` is that of
+    a shear stress: the slope of the yield stress in tension of a polycrystal without texture
+    divided by its Taylor factor, 3.07."""
+
+    k: float
+    lengths: tuple[float, float, float]
+    cells: tuple[float, float, float] | None = None
+
+    def __post_init__(self) -> None:
+        k, lengths = float(self.k), np.asarray(self.lengths, dtype=float).ravel()
+        if not (math.isfinite(k) and k >= 0):
+            raise ValueError("hall_petch: k of 0 or more")
+        if lengths.shape != (3,) or not np.all(np.isfinite(lengths) & (lengths > 0)):
+            raise ValueError("hall_petch: three positive lengths")
+        object.__setattr__(self, "k", k)
+        object.__setattr__(self, "lengths", tuple(float(v) for v in lengths))
+        if self.cells is not None:
+            along = np.asarray(self.cells, dtype=float).ravel()
+            if along.shape != (3,) or not 0 < np.linalg.norm(along) < math.inf:
+                raise ValueError("hall_petch: cells, a direction of the sample")
+            object.__setattr__(self, "cells", tuple(float(v) for v in along))
+
+    def chords(self, rotations, directions) -> np.ndarray:
+        """The mean chords (grains x systems) along the slip ``directions`` (axes of the
+        crystal) of grains of orientations ``rotations`` (n x 3 x 3, ``crystal = g @
+        sample``)."""
+        g = np.asarray(rotations, dtype=float).reshape(-1, 3, 3)
+        axes = 0.75 * np.asarray(self.lengths)  # the mean chord along an axis: 4/3 of it
+        if self.cells is None:
+            return mean_chords(axes, np.asarray(directions) @ g)
+        grown = np.abs(g @ np.asarray(self.cells)).argmax(axis=1)
+        # the axes of the cells of each grain along the edges of its cube
+        own = np.array([np.roll(axes, k + 1) for k in range(3)])[grown]
+        return mean_chords(own[:, None, :], np.asarray(directions)[None])
+
+    def added(self, rotations, directions) -> np.ndarray:
+        """What is added to ``tau0`` (grains x systems; see :meth:`chords`)."""
+        return self.k / np.sqrt(self.chords(rotations, directions))
+
+    def to_config(self) -> dict:
+        out: dict = {"k": self.k, "lengths": list(self.lengths)}
+        if self.cells is not None:
+            out["cells"] = list(self.cells)
+        return out
+
+    @classmethod
+    def from_config(cls, spec) -> HallPetch:
+        """``{k, lengths: [l1, l2, l3], cells: [x, y, z]}`` (``cells``: none by default)."""
+        if isinstance(spec, HallPetch):
+            return spec
+        if not isinstance(spec, dict) or not {"k", "lengths"} <= set(spec) <= {
+            "k", "lengths", "cells"
+        }:  # fmt: skip
+            raise ValueError("crystal_plasticity.hall_petch: {k, lengths, cells}")
+        return cls(spec["k"], spec["lengths"], spec.get("cells"))
+
+
 @dataclass(frozen=True)
 class CrystalPlasticity:
     """Méric-Cailletaud crystal plasticity: families of slip systems with their
@@ -595,7 +671,9 @@ class CrystalPlasticity:
     strength of its cleavage planes (Aslan et al. 2011), the damage of the planes
     easing its slip in return. ``cleavage_regularization``: the micromorphic modulus and
     the length of the microdamage that regularizes the planes (Aslan & Forest 2009:
-    :func:`microdamage_band`), whose softening is then linear."""
+    :func:`microdamage_band`), whose softening is then linear. ``hall_petch``: what the size
+    of the grains adds to the ``tau0`` of each slip system (:class:`HallPetch`), from the
+    orientation of each grain in the solvers of the homogenization."""
 
     families: tuple[tuple[str, tuple[float, ...]], ...]
     interaction: tuple = ()
@@ -610,8 +688,13 @@ class CrystalPlasticity:
     twin_reorientation_growth: float | None = None
     cleavage_coupling: float = 0.0
     cleavage_regularization: tuple[float, float] | None = None
+    hall_petch: HallPetch | None = None
 
     def __post_init__(self) -> None:
+        if self.hall_petch is not None:
+            if self.twins or self.cleavage:
+                raise ValueError("crystal_plasticity: hall_petch is that of slip systems alone")
+            object.__setattr__(self, "hall_petch", HallPetch.from_config(self.hall_petch))
         fams = []
         for name, values in self.families:
             if name not in FAMILIES and name not in HEXAGONAL:
@@ -855,6 +938,15 @@ class CrystalPlasticity:
                 scale = 1.0 if kind == OPENING else shear
                 rows.append((scale * strength, 0.0, 0.0, 0.0, 0.0, k, n))
         return np.array(rows, dtype=float).reshape(-1, len(PARAMS))
+
+    def grain_params(self, rotations) -> np.ndarray:
+        """The parameters of the systems (:meth:`params_array`) of grains of orientations
+        ``rotations`` (n x 3 x 3): n x N x 7, their ``tau0`` with what ``hall_petch`` adds."""
+        g = np.asarray(rotations, dtype=float).reshape(-1, 3, 3)
+        out = np.repeat(self.params_array()[None], len(g), axis=0)
+        if self.hall_petch is not None:
+            out[:, :, 0] += self.hall_petch.added(g, self.systems()[1])
+        return out
 
     def kinds_array(self) -> np.ndarray:
         """What each system is, beside its parameters (N x 9): its kind (:data:`SLIP`,
@@ -1119,6 +1211,8 @@ class CrystalPlasticity:
         if self.interaction:
             h = self.interaction
             out["interaction"] = [list(r) for r in h] if isinstance(h[0], tuple) else list(h)
+        if self.hall_petch is not None:
+            out["hall_petch"] = self.hall_petch.to_config()
         return out
 
     @classmethod
@@ -1141,8 +1235,9 @@ class CrystalPlasticity:
         microdamage of the planes, ``{modulus, length}`` with their linear ``softening``,
         or ``{width, ratio}`` of their damage band with their fracture ``energy``:
         :func:`microdamage_parameters`); ``c_over_a``: the ratio
-        of a hexagonal lattice. The slip families default to the octahedral one, to none
-        with twins or cleavage planes."""
+        of a hexagonal lattice; ``hall_petch``: ``{k, lengths, cells}``, what the size of the
+        grains adds to the ``tau0`` of each slip system (:class:`HallPetch`). The slip
+        families default to the octahedral one, to none with twins or cleavage planes."""
         if isinstance(spec, CrystalPlasticity):
             return spec
         if not isinstance(spec, dict):
@@ -1154,6 +1249,7 @@ class CrystalPlasticity:
         families = spec.pop("families", [] if none else ["octahedral"])
         interaction = spec.pop("interaction", ())
         ratio = spec.pop("c_over_a", None)
+        size = spec.pop("hall_petch", None)
         saturation = spec.pop("twin_saturation", 1.0)
         turn = spec.pop("twin_reorientation", None)
         growth = None
@@ -1174,7 +1270,7 @@ class CrystalPlasticity:
                 raise ValueError(
                     f"crystal_plasticity: unknown key {key!r}; parameters {PARAMS}, families, "
                     "interaction, twins, twin_saturation, twin_reorientation, "
-                    "twin_detwinning, cleavage, c_over_a"
+                    "twin_detwinning, cleavage, c_over_a, hall_petch"
                 )
             defaults[key] = float(value)
         fams = []
@@ -1248,6 +1344,7 @@ class CrystalPlasticity:
             twin_reorientation_growth=growth,
             cleavage_coupling=coupling,
             cleavage_regularization=regular,
+            hall_petch=None if size is None else HallPetch.from_config(size),
         )
 
 

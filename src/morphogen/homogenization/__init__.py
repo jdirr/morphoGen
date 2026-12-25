@@ -54,7 +54,9 @@ those of a path by the criterion of cleavage of Beremin
 for cracks, give the one that breaks a specimen and the S–N curve of the porous alloy
 (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad). Cells, plates and frames of
 rigid and perfectly plastic phases have their domains of strength bracketed by a static and
-a kinematic bound, by cone programs (:mod:`morphogen.homogenization.limit_analysis`).
+a kinematic bound, by cone programs (:mod:`morphogen.homogenization.limit_analysis`). The
+yield stress of a textured polycrystal lies between those of Sachs and Taylor
+(:mod:`morphogen.homogenization.polycrystal_yield`).
 
 Typical use::
 

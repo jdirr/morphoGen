@@ -162,6 +162,47 @@ print(curve.stress[:, 0], curve.cauchy[:, 0], curve.log_strain[:, 0])  # S, TS, 
 print(curve.fields[100.0]["orientation"][:5])  # current lattice orientations (Bunge)
 ```
 
+**The size of the grains** ([theory notes](theory.md) §353). `hall_petch` adds `k / √λ` to the
+`tau0` of each slip system, `λ` the mean chord of the grain along its slip direction: grains
+longer one way than another resist more on some systems than on others. `lengths` are the mean
+linear intercepts along the axes of the sample; with `cells: [0, 0, 1]` they are those of
+solidification cells that follow, in each crystal, the edge of the cube closest to that
+direction.
+
+```python
+printed = Material.from_config(
+    {
+        "cubic": [243.3e3, 156.7e3, 117.8e3],  # MPa
+        "crystal_plasticity": {
+            "tau0": 224,
+            "K": 10,
+            "n": 15,
+            "hall_petch": {"k": 244, "lengths": [25, 23, 54]},  # MPa µm^½, µm
+        },
+    }
+)
+```
+
+The bounds of Sachs and Taylor on the yield stress in tension of the same polycrystal, without
+a computation of its fields:
+
+```python
+from morphogen.homogenization.crystal import HallPetch
+from morphogen.homogenization.polycrystal_yield import (
+    sachs_yield,
+    slip_resistances,
+    taylor_yield,
+)
+import numpy as np
+from morphogen.orientations import random_orientations
+
+angles = random_orientations(
+    np.random.default_rng(0), 300
+)  # or the grains of an EBSD map, with their areas
+tau = slip_resistances(angles, 224, HallPetch(244, (25, 23, 54)))
+sachs_yield(angles, tau, (0, 0, 1)), taylor_yield(angles, tau, (0, 0, 1))
+```
+
 ## Twins and cleavage
 
 Crystals also twin and cleave ([theory notes](theory.md) §86–87). Hexagonal

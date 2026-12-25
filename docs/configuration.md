@@ -183,7 +183,8 @@ homogenization:        # apparent properties of every realization
                        # {stiffness: 6 x 6}, conductivity: k | [k_a, k_c] | 3 x 3;
                        # tows: {unidirectional: {fibre, matrix, fibre_fraction}}
                        # paths: plasticity: {...}, crystal_plasticity: {families,
-                       # tau0, Q, b, C, D, K, n, interaction; c_over_a (hexagonal
+                       # tau0, Q, b, C, D, K, n, interaction; hall_petch: {k,
+                       # lengths, cells} (the size of the grains); c_over_a (hexagonal
                        # families); twins: {twin1012: {tau0: ..}}, twin_saturation,
                        # twin_reorientation (the fraction at which the lattice of a
                        # point becomes that of its twin, or {threshold, growth}:

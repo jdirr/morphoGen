@@ -85,6 +85,11 @@ with them.
   measured on their segmented images, and the predictions of
   :mod:`morphogen.homogenization.pore_fatigue` against its answers
   (:func:`~morphogen.validation.ambench_fatigue.compare`);
+* :mod:`morphogen.validation.ambench_anisotropy`: the tension of IN625 printed by laser at 0 to
+  90° from its build direction (AMB2022-04-MaTTO of AM Bench 2022), its orientation maps
+  fetched at run time (:func:`~morphogen.validation.ambench_anisotropy.fetch`), and what
+  texture and the size of the grains along the slip directions explain of its anisotropy
+  (:mod:`morphogen.homogenization.polycrystal_yield` and the FFT solver);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

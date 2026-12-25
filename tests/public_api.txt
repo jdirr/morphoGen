@@ -2635,12 +2635,13 @@ morphogen.homogenization.crystal.CP_SOFT
 morphogen.homogenization.crystal.CP_TURN
 morphogen.homogenization.crystal.CP_TURNED
 morphogen.homogenization.crystal.CP_WIDTH
-morphogen.homogenization.crystal.CrystalPlasticity(families, interaction=(), twins=(), cleavage=(), c_over_a=None, twin_saturation=1.0, twin_reorientation=None, twin_detwinning=True, cleavage_closure=True, cleavage_friction=0.0, twin_reorientation_growth=None, cleavage_coupling=0.0, cleavage_regularization=None)
+morphogen.homogenization.crystal.CrystalPlasticity(families, interaction=(), twins=(), cleavage=(), c_over_a=None, twin_saturation=1.0, twin_reorientation=None, twin_detwinning=True, cleavage_closure=True, cleavage_friction=0.0, twin_reorientation_growth=None, cleavage_coupling=0.0, cleavage_regularization=None, hall_petch=None)
 morphogen.homogenization.crystal.CrystalPlasticity.by_grain
 morphogen.homogenization.crystal.CrystalPlasticity.check_softening(self, stiffness, force=False)
 morphogen.homogenization.crystal.CrystalPlasticity.extended
 morphogen.homogenization.crystal.CrystalPlasticity.field_names
 morphogen.homogenization.crystal.CrystalPlasticity.from_config(cls, spec)
+morphogen.homogenization.crystal.CrystalPlasticity.grain_params(self, rotations)
 morphogen.homogenization.crystal.CrystalPlasticity.interaction_matrix(self)
 morphogen.homogenization.crystal.CrystalPlasticity.kinds_array(self)
 morphogen.homogenization.crystal.CrystalPlasticity.lattice
@@ -2660,6 +2661,11 @@ morphogen.homogenization.crystal.CrystalPlasticity.to_config(self)
 morphogen.homogenization.crystal.FAMILIES
 morphogen.homogenization.crystal.FIELDS
 morphogen.homogenization.crystal.HEXAGONAL
+morphogen.homogenization.crystal.HallPetch(k, lengths, cells=None)
+morphogen.homogenization.crystal.HallPetch.added(self, rotations, directions)
+morphogen.homogenization.crystal.HallPetch.chords(self, rotations, directions)
+morphogen.homogenization.crystal.HallPetch.from_config(cls, spec)
+morphogen.homogenization.crystal.HallPetch.to_config(self)
 morphogen.homogenization.crystal.INTERACTIONS
 morphogen.homogenization.crystal.OPENING
 morphogen.homogenization.crystal.PARAMS
@@ -2670,6 +2676,7 @@ morphogen.homogenization.crystal.cleavage_systems(planes, c_over_a=None)
 morphogen.homogenization.crystal.disorientation(rotations, lattice)
 morphogen.homogenization.crystal.interaction_types(normals, directions)
 morphogen.homogenization.crystal.lattice_of(family)
+morphogen.homogenization.crystal.mean_chords(semi_axes, directions)
 morphogen.homogenization.crystal.microdamage_band(strength, softening, modulus, length)
 morphogen.homogenization.crystal.microdamage_parameters(strength, energy, width, ratio=0.3333333333333333)
 morphogen.homogenization.crystal.slip_systems(family, c_over_a=None)
@@ -3460,6 +3467,9 @@ morphogen.homogenization.polycrystal.self_consistent(stiffnesses, weights=None, 
 morphogen.homogenization.polycrystal.texture_stiffnesses(crystal, components)
 morphogen.homogenization.polycrystal.to_mandel(stiffness)
 morphogen.homogenization.polycrystal.transversely_isotropic(stiffness, *, turns=8)
+morphogen.homogenization.polycrystal_yield.sachs_yield(orientations, resistances, direction, *, weights=None, family='octahedral')
+morphogen.homogenization.polycrystal_yield.slip_resistances(orientations, tau0, hall_petch=None, *, family='octahedral')
+morphogen.homogenization.polycrystal_yield.taylor_yield(orientations, resistances, direction, *, weights=None, family='octahedral')
 morphogen.homogenization.pore_fatigue.CONSTANTS
 morphogen.homogenization.pore_fatigue.ElHaddadLimit(plain, threshold_range)
 morphogen.homogenization.pore_fatigue.ElHaddadLimit.length
@@ -10967,6 +10977,27 @@ morphogen.validation.am_coupons.fit(tests, *, stress='maximum', cycles=1000000.0
 morphogen.validation.am_coupons.select(tests, *, material='Ti-6Al-4V', process='L-PBF', surface='as-built', hip=False, loadings=('uniaxial', 'uniaxial; resonance'), ratio=0.1, plain=True, ambient=True, exclude=None)
 morphogen.validation.am_coupons.strengths(tests, *, stress='maximum', cycles=1000000.0, draws=4000, seed=0)
 morphogen.validation.am_coupons.tests(path)
+morphogen.validation.ambench_anisotropy.ARCHIVE
+morphogen.validation.ambench_anisotropy.BLOCKS
+morphogen.validation.ambench_anisotropy.COMPRESSION
+morphogen.validation.ambench_anisotropy.COMPRESSION_DOI
+morphogen.validation.ambench_anisotropy.DOI
+morphogen.validation.ambench_anisotropy.K_SHEAR
+morphogen.validation.ambench_anisotropy.PAPER_DOI
+morphogen.validation.ambench_anisotropy.PLANES
+morphogen.validation.ambench_anisotropy.STIFFNESS
+morphogen.validation.ambench_anisotropy.TENSION
+morphogen.validation.ambench_anisotropy.TENSION_FLOW
+morphogen.validation.ambench_anisotropy.Texture(rotations, weights, lengths)
+morphogen.validation.ambench_anisotropy.Texture.draw(self, count, rng)
+morphogen.validation.ambench_anisotropy.asymmetry()
+morphogen.validation.ambench_anisotropy.bounds(grains, angle, tau0, hall_petch=None, *, count=450, seed=0)
+morphogen.validation.ambench_anisotropy.fetch(directory, *, every=4)
+morphogen.validation.ambench_anisotropy.intercepts(labels, steps)
+morphogen.validation.ambench_anisotropy.read_map(path)
+morphogen.validation.ambench_anisotropy.tension(grains, axis, tau0, hall_petch=None, *, count=100, side=12, seed=0)
+morphogen.validation.ambench_anisotropy.texture(directory, block, *, threshold=10.0)
+morphogen.validation.ambench_anisotropy.thin(stream, every)
 morphogen.validation.ambench_fatigue.ANSWER
 morphogen.validation.ambench_fatigue.ARCHIVE
 morphogen.validation.ambench_fatigue.COLUMNS

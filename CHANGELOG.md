@@ -20,6 +20,18 @@ What changed from one version of morphoGen to the next, newest first.
   archives. The pore that broke each bar ranks 1st, 1st, 1st and 10th of 2,223 to 4,554; the
   stresses of the four bars at their lives are predicted within 10 %, the median curve of the
   porous bars 6 to 13 % below NIST's, without a test of a porous bar but with the answers known.
+* Slip resistances that depend on the size of the grains along each slip direction
+  (`crystal_plasticity: {hall_petch: {k, lengths, cells}}`, `HallPetch`; [theory
+  notes](docs/theory.md) §353): Hall and Petch's law with the mean chord of an elongated grain
+  along the direction, or of the solidification cells of a printed alloy, in the finite
+  elements and the FFT solver; and the yield stress in tension of a textured polycrystal
+  between the bounds of Sachs and Taylor (`morphogen.homogenization.polycrystal_yield`).
+* The tensile anisotropy of printed IN625, AMB2022-04-MaTTO of AM Bench 2022, with its
+  orientation maps read from the NIST Public Data Repository
+  (`morphogen.validation.ambench_anisotropy`). A negative result: the grains, two to three
+  times as long along the build direction, raise the ratio of the yield across it to that along
+  it from 1.035 (texture alone) to 1.041, for 1.142 measured. NIST's compression tests, where
+  the two directions change order, point to internal stresses for more than half of it.
 * Limit analysis of periodic cells: the domain of strength of cells of rigid and
   perfectly plastic phases (von Mises's or Drucker and Prager's criterion, pores) between
   a static and a kinematic bound, by second-order cone programs on the same mesh of

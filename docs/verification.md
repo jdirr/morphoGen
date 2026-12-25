@@ -304,6 +304,13 @@ The case studies that compare are written so that each step can be checked:
   NIST (within 4 % from the pores of the fracture surfaces). The answers were known when the
   model was chosen: this is a check, not a blind prediction. Paris' law from the pores alone
   gives lives 38 times too short.
+* The tensile anisotropy of printed IN625 (`morphogen.validation.ambench_anisotropy`, [theory
+  notes](theory.md) §353), the benchmark AMB2022-04-MaTTO of AM Bench 2022: with one
+  resistance calibrated along the build direction, the yield across it is predicted 9 % low.
+  Its ratio to that along it is 1.035 by texture and 1.041 with slip resistances that follow
+  the size of the grains along each slip direction, for 1.142 measured; the mean of tension and
+  compression gives 1.059. The model has no internal stresses, which the difference between
+  tension and compression points to. Young's moduli come out 11 to 21 % high.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out
