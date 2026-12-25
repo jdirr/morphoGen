@@ -446,6 +446,12 @@ circle is fitted to the piece of the section that holds the axis: a bead or a pa
 that holds to the strut in other sections may lie apart from it in this one, and is left
 out (with it the circle would be drawn toward it, or flatten toward a line).
 
+Two more terms are off by default: `sink`, the depth to which the pool melts below its
+layer, which lowers every downward surface, and `in_plane`, which keeps the offset in the
+plane of the layers. They come from channels scanned by NIST ([theory notes](theory.md)
+§371); [Parts and channels as built](printing.md#parts-and-channels-as-built) applies the
+same surfaces to parts of any shape.
+
 The mechanical diameter is that of a strut in tension or compression: it fits the
 stretch-dominated cells (octet, the cubic cell along its struts). In bending the struts
 as built differ from one plane to the other, the dross deepening them in their vertical

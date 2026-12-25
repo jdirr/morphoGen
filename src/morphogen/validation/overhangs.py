@@ -17,7 +17,7 @@ metal goes beyond the drawing, along its normal: on the wall of the channel by i
 (-1 the floor, 0 the sides, 1 the roof), on the outer walls, on the face at 45° and on the two
 horizontal faces. :data:`MEASURED` holds the results for the four parts, in micrometres.
 
-**What comes out** (:func:`calibrate`, :func:`compare`; theory notes §361). The law::
+**What comes out** (:func:`calibrate`, :func:`compare`; theory notes §371). The law::
 
     T(u) = offset · √(1 - u²) + sink · max(u, 0) + dross · max(u, 0)^p + height · u
 

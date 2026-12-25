@@ -174,7 +174,7 @@ ITEMS: tuple[Item, ...] = (
          "conda install -c conda-forge fenics-dolfinx dolfinx_mpc (Linux or WSL)"),
     Item("mpi4py", "mpi4py", "package", "mpi4py", "the ranks of morphogen run --mpi",
          "python -m pip install mpi4py"),
-    Item("h5py", "h5py", "package", "h5py", "the MED meshes of Code_Aster",
+    Item("h5py", "h5py", "package", "h5py", "the MED meshes of Code_Aster, laser commands in HDF5",
          "python -m pip install h5py"),
 )  # fmt: skip
 

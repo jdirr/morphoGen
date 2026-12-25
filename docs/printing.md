@@ -2,18 +2,19 @@
 
 The architected materials of morphoGen (strut and plate lattices, TPMS, foams, aperiodic
 tilings...) are made by additive manufacturing, and each process has limits: the thinnest
-wall and strut it builds, the narrowest hole that stays open, the opening through which the
-powder or the resin of a closed cavity is removed, the overhangs it builds without supports.
-`morphogen.printing` checks a part against the limits of a process, makes it printable, and
-writes it for the machine: its closed surface as STL or 3MF, the struts of a lattice as a
-3MF beam lattice, its layers as a 3MF slice stack, its toolpaths (contours and hatches of a
-laser, perimeters and infill of a nozzle) with the toolpath extension of 3MF or as G-code.
-The checks and the fixes live in `morphogen.analysis.printability`, which also measures a
-part against thresholds of one's own without a process ([measures](measures.md)); the files
-in `morphogen.io.printing`, which also writes the bodies of several phases as 3MF (a
-material per body) and STEP ([interoperability](interop.md)); the parts ready to print,
-infills in shapes with shells, skins and supports, are the model `part`
-([models](models.md)).
+wall and strut it builds, the narrowest hole that stays open, the opening through which
+the powder or the resin of a closed cavity is removed, the overhangs it builds without
+supports. `morphogen.printing` checks a part against the limits of a process, makes it
+printable, and writes it for the machine: its closed surface as STL or 3MF, the struts of
+a lattice as a 3MF beam lattice, its layers as a 3MF slice stack, its toolpaths (contours
+and hatches of a laser, perimeters and infill of a nozzle) with the toolpath extension of
+3MF, as G-code or, for a laser, as commands point by point. It also draws parts and
+channels as they are built. The checks and the fixes live in
+`morphogen.analysis.printability`, which also measures a part against thresholds of one's
+own without a process ([measures](measures.md)); the files in `morphogen.io.printing`,
+which also writes the bodies of several phases as 3MF (a material per body) and STEP
+([interoperability](interop.md)); the parts ready to print, infills in shapes with shells,
+skins and supports, are the model `part` ([models](models.md)).
 
 ## The processes and their limits
 
@@ -237,6 +238,47 @@ image = mg.printing.make_printable(part, "pbf_lb_m", fixes=["walls", "trapped", 
 print(image.metadata["printable"]["volume_changes"])
 ```
 
+## Parts and channels as built
+
+Powder bed fusion does not leave the surfaces that were drawn. A roof comes down into the
+powder under it, and the sides of a channel come in. `as_built_part` moves the surface of
+a part by the slope of each of its points, `as_built_channel` gives the section of a
+straight circular channel in closed form, and `compensated_channel` the section to draw so
+that it is built round ([theory notes](theory.md) §371). The process is the `AsBuilt` of
+the struts ([lattices](lattices.md)).
+
+```python
+from morphogen.printing import as_built_channel, as_built_part, compensated_channel
+from morphogen.validation.overhangs import process
+
+surface = process()  # IN625, layers of 20 µm, from scans of NIST: see the limits below
+channel = as_built_channel(2.0, surface)  # drawn 4 mm in diameter, along the plate
+print(channel.width, channel.height, channel.area, channel.hydraulic_diameter)  # 3.86, 3.39...
+as_built_channel(2.0, surface, angle=45)  # its axis at 45° from the plate
+
+drawn = compensated_channel(2.0, surface).drawn_contour  # to draw instead: it ends in a peak
+image = as_built_part(part, surface, voxel_size=0.05)  # voxels, to measure or to homogenize
+```
+
+The displacement has three causes: the `offset` of the contours in the plane of the layers
+(`in_plane`), the depth `sink` to which a pool melts below its layer, and the `dross` of the
+flattest surfaces. `as_built_part` takes a structure of morphoGen, a voxel image or a closed
+triangle surface; it also draws the layers and, where the process has them, the particles and
+beads of the powder. Voxels too coarse for the powder are refused.
+
+These constants were fitted on the channels, 4 mm in diameter, of four parts built and
+scanned by NIST (`morphogen.validation.overhangs`), which they give to 8 to 10 µm (root
+mean square). A face at 45°, left out of the fit, comes out 13 to 20 µm off, for 123 to
+173 µm measured. Before you use them:
+
+* they are those of one alloy, one machine and one diameter. Fit your own with
+  `overhangs.calibrate` on a scan of a channel;
+* on the outer walls of the same parts the metal lies 25 to 52 µm inside the drawing,
+  where the sides of the channel have about 70 µm in excess. One `offset` does not
+  describe both;
+* the law sees the slope of a surface, not the width of its overhang. It does not hold for
+  a wide flat roof, nor for a surface held by supports.
+
 ## STL and 3MF
 
 `mg.export` (`morphogen.io.printing.write_part`) writes the closed surface of the solid of
@@ -293,6 +335,21 @@ of each layer and the travels.
 path.write("bcc_toolpath.gcode", speed=1000, power=200)  # mm/s, the power of the machine
 path.write("bcc_fan.gcode", speed=1000, power=255, on="M106 S{power}", off="M107")
 back = mg.io.read_gcode("bcc_toolpath.gcode")  # back["layers"][0]["paths"]...
+```
+
+The commands of a laser are also written point by point (`.csv`, a file per layer, or
+`.h5`; `morphogen.io.xypt.write_xypt`): the position of the beam, its power and the
+triggers of the instruments every 10 µs, the format in which NIST publishes the builds of
+its testbed. The beam runs at constant speed wherever its power is on, reaches this speed
+before each path and brakes after it, and passes the sharp corners with the power off
+([theory notes](theory.md) §372). `mg.io.read_xypt` reads such files, NIST's zip archives
+included, and `mg.io.xypt_toolpath` makes them a toolpath again. The files are large: 3 MB
+a layer for this lattice, 1 GB in all.
+
+```python
+path.write("bcc_commands.h5", speed=800, power=195)  # mm/s, W; acceleration=1e6 mm/s²
+commands = mg.io.read_xypt("bcc_commands.h5", layers=[1])  # its paths, speeds and powers
+mg.io.xypt_toolpath(commands)
 ```
 
 ## In configurations and on the command line

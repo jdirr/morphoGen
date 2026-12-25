@@ -36364,6 +36364,251 @@ $\sigma_{22} = -1/2$ has the density of the program to $10^{-12}$ and
 $C_{11} = E\rho_x = 1$, $C_{22} = 1/2$; that of a cube under the principal stresses 1, 2 and
 3, the density 6.
 
+## 370. Melt pools with a keyhole, and lack of fusion (`laser.meltpool`)
+
+The moving source of §58 gives the temperatures of a track that hardens a sheet. A track
+that fuses metal, in powder bed fusion or in welding, needs two things more: the cavity
+that the beam opens when it boils the metal, and what neighbouring tracks leave unmelted
+between them.
+
+**The heat of a keyhole.** The absorbed power is spread evenly from the face of the plate
+down to the depth $e$ of the keyhole, with the profile of the beam across it. The kernel
+through the thickness $h$ becomes the mean of that of §58 over the depths of the source,
+
+$$
+Z(z;\tau) = \frac{1}{2e}\sum_{m}\left[
+\operatorname{erf}\frac{z - 2mh + e}{\sqrt{4a\tau}}
+- \operatorname{erf}\frac{z - 2mh - e}{\sqrt{4a\tau}}\right]
+= \frac1h\left(1 + 2\sum_{n\ge1} \frac{\sin(n\pi e/h)}{n\pi e/h}\,
+e^{-n^2\pi^2 a\tau/h^2}\cos\frac{n\pi z}{h}\right),
+$$
+
+the surface source as $e \to 0$ and the line source of a plate melted through at $e = h$
+(`penetration` of `laser.heat.moving_source`). The melt pool is where the quasi-steady
+field passes the melting temperature: its half width at a depth is the largest distance
+from the track whose hottest instant melts.
+
+**The absorption.** The light that a wall of the cavity reflects meets another one. For a
+cone of depth $e$ and radius $r$ (that of the beam at $1/e^2$), $s = e/r$, whose walls
+absorb the fraction $\alpha$, the module takes a form of Gouffé's (1945),
+
+$$
+A(s) = \frac{\alpha\,[1 + (1-\alpha)(G - G_0)]}{\alpha(1-G) + G},\qquad
+G = \frac{1}{1+\sqrt{1+s^2}},\quad G_0 = \frac{1}{1+s^2} .
+$$
+
+$G$ is the share of the opening in the surface of the cavity, and $G_0$ that of the light
+which the bottom sends straight out. The original article was not at hand to check the
+expression of $G_0$; this one gives back the flat surface at $s = 0$, as it must:
+$G = 1/2$, $G_0 = 1$ and $A = \alpha\,(1 + \alpha)/(1+\alpha) = \alpha$.
+
+**The depth of the keyhole.** The cavity deepens until its front wall is at the boiling
+temperature: $e$ solves
+
+$$
+T\big(\xi = f r,\; y = 0,\; z = \tfrac{e}{2};\; e,\, A(e/r)\big) = T_\text{boil},
+$$
+
+the wall $f$ radii ahead of the axis of the beam, its temperature read at half its depth.
+Where the flat surface does not boil at that place, $e = 0$ and the track melts in
+conduction. The model has two numbers to fit, $\alpha$ and $f$.
+
+**What it gives on the tracks of AM-Bench.** Both numbers were fitted on the widths and
+depths of the seven settings of the IN718 tracks of AMB2022-03 (Weaver et al. 2022; bare
+plates of 3.17 mm, a D4σ of 49 to 82 µm), with constant properties of the liquid (29 W m⁻¹
+K⁻¹ and 7400 kg m⁻³, Elahi et al. 2022; 720 J kg⁻¹ K⁻¹, Mills as given by Khorasani et al.
+2021; the boiling point 2847 °C, Fang et al. 2021): $\alpha = 0.388$, $f = 0.281$. The
+widths come out within 14 % (7.5 % root mean square) and the depths within 12.4 % (5.6 %).
+Over other published values of the properties, $f$ stays between 0.27 and 0.31 but
+$\alpha$ goes from 0.22 to 0.62: a fitted absorptivity belongs to the properties it was
+fitted with. The IN625 tracks of AMB2018-02 (Lane et al. 2020) are then computed without a
+new fit, their melting temperature (1320 °C) apart:
+
+| machine, case | computed width, depth, length (µm) | against the measured ones |
+|---|---|---|
+| testbed, A | 160, 49, 259 | +8, +14, −14 % |
+| testbed, B | 150, 38, 295 | +22, +7, −18 % |
+| testbed, C | 136, 28, 266 | +29, −4, −28 % |
+| commercial, A | 159, 105, 411 | −7, −30, −38 % |
+| commercial, B | 130, 64, 423 | −2, −30, −46 % |
+| commercial, C | 109, 43, 347 | +9, −29, −54 % |
+
+Three limits show there. The pools are too short, by 14 to 54 %: the flow of the liquid
+and the latent heat, which stretch the tail, are left out. Shallow keyholes are computed
+in the cases A and B of the testbed, which melted in conduction. On the commercial machine
+the depths are short by 29 to 30 %; its spot of 100 µm was presumed from the
+manufacturer's specification, not measured, and with 73 µm the same model gives the three
+depths within 4 to 11 %. That is a hypothesis which the record cannot confirm.
+
+The scaling law of Gan et al. (2021), $e/r = 0.4\,(Ke - 1.4)$ with
+$Ke = \eta P / \big((T_l - T_0)\pi\rho c\sqrt{a v r^3}\big)$, is given beside the model
+(`keyhole_number`, `keyhole_aspect`). Its constants come from X-ray images of Ti-6Al-4V,
+316 steel and 6061 aluminium. On these IN718 tracks it gives about twice the measured
+depths.
+
+**Lack of fusion.** Tracks at the hatch $H$, in layers of thickness $L$, melt the metal
+through if two neighbouring pools still meet at the depth $L$. For pools whose section is
+a half ellipse of width $W$ and depth $D$ this reads (Tang et al. 2017, known here through
+the works that cite it)
+
+$$
+\left(\frac HW\right)^2 + \left(\frac LD\right)^2 \le 1 .
+$$
+
+Beyond it, a point at the depth $\zeta$ below the top of its layer is $\zeta + jL$ below
+that of the $j$-th layer above. Tracks that lie over one another leave dry there the
+fraction $q(\zeta) = \max\big(0, 1 - \tfrac2H \max_j w(\zeta + jL)\big)$ of the width, $w$
+the half width of the pool. Layers whose directions differ cross at random, so what they
+leave multiplies:
+
+$$
+\varphi = \frac1L\int_0^L \prod_{\text{directions}} q_d(\zeta)\, d\zeta .
+$$
+
+This is exact for tracks that lie over one another, that cross at 90° or that never come
+back to their direction (67°), and an approximation for 60° or 45° (`unmelted_fraction`).
+`track_stack` draws the same tracks as a voxel image, whose pores can be measured or
+homogenized. The section used is that of the model, not an ellipse.
+
+*Checks* (`tests/test_meltpool.py`). The buried source is the mean of point-depth sources,
+tends to the surface source and to the line source, and conserves the energy $P/v$ of a
+section. The pool of a small beam is Rosenthal's. The wall of a computed keyhole is at the
+boiling temperature. The fit gives back the numbers it was given on tracks computed with
+them. The unmelted fraction has its closed forms, vanishes where the index is 1, and
+agrees with the voxel images. On the two pads of AMB2022-03 (tracks 110 µm apart), two
+neighbouring computed pools meet 83 µm deep, where 87 ± 11 and 86 ± 9 µm were measured.
+This is a check of the overlap on which the criterion rests, not of porosity: no build
+with a measured lack of fusion was compared.
+
+## 371. Parts and channels as built by powder bed fusion (`printing.asbuilt`)
+
+§226 draws the struts of a lattice as built. The same process leaves its marks on parts of
+any shape and on the channels inside them, whose roofs face down.
+
+**The displacement.** A point of the drawn surface, of normal $n$ out of the solid, faces
+down by $u = -n\cdot b$, $b$ the build direction. As built it moves along $n$ by
+
+$$
+T(u) = o\,\sqrt{1-u^2} + s\,\langle u\rangle + \delta\,\langle u\rangle^p .
+$$
+
+The three terms are three causes:
+
+* $o$, the offset of the contours. They move in the plane of the layers, so that a wall
+  takes all of it and a horizontal surface, whose height the layers set, none (`in_plane`;
+  without it, the offset is the same on every surface, as in §226). In a section normal to
+  a horizontal axis, this is the support function of a flat ellipse, a segment of half
+  length $o$;
+* $s$ (`sink`), the depth to which a pool melts below its layer. It lowers a downward
+  surface by $s$ along $b$, hence by $s\,u$ along its normal;
+* $\delta$ and $p$, the dross of §226, which hangs under the flattest surfaces.
+
+Both `sink` and `in_plane` are off by default, and the struts of §226 are unchanged by
+them. Struts take them too (`lattices.asbuilt`).
+
+**Channels.** The wall of a circular channel of radius $R$, its axis at $\beta$ from the
+plate, faces down at the angle $\theta$ from its side by $u = \cos\beta\sin\theta$. It is
+built at the radius $R - T(u)$ (`as_built_channel`).
+
+**The section to draw.** To be built round, the channel must be drawn otherwise
+(`compensated_channel`). Let the point of the circle at $\varphi$ come from a drawn point
+whose normal is at $\psi$: $x(\varphi) = R\,e(\varphi) + T(\psi)\,e(\psi)$. As $e(\psi)$
+is normal to the drawn contour, $dx\cdot e(\psi) = 0$, that is
+
+$$
+dT = R\,\sin(\varphi - \psi)\,d\varphi ,
+$$
+
+integrated from the side of the channel, where $\varphi = \psi = 0$ (the offset, an
+ellipse in the section, is added apart: its Minkowski sum is exact). The normal drawn lags
+behind that of the circle, so the drawn roof is steeper, and its two sides meet in a peak.
+Near the top of a horizontal channel, $\varphi = \pi/2 - a$ and $\psi = \pi/2 - ca$
+require $c^2 - (R/T'_1)(c - 1) = 0$, with $T'_1 = s + p\delta$. This has a real solution
+only for $R \ge 4T'_1$: a smaller channel drawn with a smooth top cannot be built round.
+With the constants below $4T'_1$ is 17.6 mm, so every channel of common size needs its
+peak.
+
+**Parts of any shape.** With $d$ the signed distance to the drawn surface and $n$ its
+gradient, the solid as built is $d < T(-n\cdot b)$: each point of space goes with the
+nearest point of the surface (`as_built_part`; structures, voxel images, closed triangle
+surfaces). Three cases need more. Where the roof of a gap comes down past its middle, or
+along a wall, the nearest point is no longer on the roof: the segments of length $T$ under
+the surface are drawn there too. On the ridges of the distance, where two points of the
+surface are as near, the gradient is taken from one side, not from the mean of both. The
+layers are drawn before: each holds the section of the part at its mid-height. Nothing is
+added below the plate. The particles and beads of §226 are spread over the surface, a
+Poisson number in each voxel for its share of the area, corrected by the curvature.
+
+**What scans of NIST give.** The Overhang Part X4 (Praniewicz et al. 2020; IN625, layers
+of 20 µm) holds a horizontal channel 4 mm in diameter and a flat face at 45°; four were
+built and scanned. Each scan, aligned on its drawing, gives the mean displacement in 40
+classes of slope around the channel, and that of the 45° face. The law is fitted on the
+channel alone, with the height of the channel over the horizontal faces as a fifth number:
+
+| part | $o$ (µm) | $s$ (µm) | $\delta$ (µm) | $p$ | rms (µm) | 45° face, computed − measured (µm) |
+|---|---|---|---|---|---|---|
+| 1 | 69.9 | 258 | 391 | 12.6 | 9.5 | 151.0 − 137.2 = +13.8 |
+| 2 | 70.6 | 246 | 345 | 9.6 | 8.9 | 152.7 − 173.0 = −20.3 |
+| 3 | 65.8 | 234 | 394 | 12.0 | 8.8 | 144.9 − 131.5 = +13.4 |
+| 4 | 67.7 | 211 | 371 | 10.4 | 8.0 | 141.7 − 122.9 = +18.7 |
+
+The roof comes down by 0.55 to 0.61 mm, and the fit is off by 24 µm at most. An offset
+equal on every surface fits a little less well (11 to 12 µm); the dross without `sink`,
+much less (24 to 31 µm). With the mean constants (`validation.overhangs.process`), a
+horizontal channel drawn at 4 mm is built 3.86 mm wide and 3.39 mm high, with 85 % of its
+area; one drawn at 2 mm keeps 73 %; one drawn at 1 mm is computed as closed.
+
+These limits hold with it:
+
+* the 45° face does not tell the sink from the dross: the dross alone, worse on the
+  channel, gives that face to 2 to 22 µm;
+* one offset does not hold for a whole part. The sides of the channel have about 70 µm of
+  metal beyond the drawing; the outer walls of the same parts lie 25 to 52 µm *inside* it;
+* the horizontal faces are 28 to 37 µm lower than the channel would have them, one to two
+  layers. The errors of scale and of threshold of the scans are not stated in the record;
+* the constants are those of one alloy, one machine and one diameter. Channels of 1 or 2
+  mm are an extrapolation. The law sees the slope of a surface, not the width of its
+  overhang: it does not hold for a wide flat roof, which curls up or falls, nor for a
+  surface on supports.
+
+*Checks* (`tests/test_printing_asbuilt.py`, `tests/test_overhangs.py`). Flat faces at any
+slope move by $T(u)$. Channels drawn on voxels have the area of the closed form within
+0.1 % (from a level set) and 1.2 % (from a phase image). Compensated sections, built on
+voxels, come out round within about 3 µm in the mean, on voxels of 16 to 23 µm (single
+voxels at the peak, where the drawn contour has no normal, by up to 50 to 80 µm). A strut
+drawn as a part has the section of §226 within 0.6 % and its numbers of particles and
+beads within their scatter. A scan made up from the law, aligned and measured by the same
+chain, gives its constants back.
+
+## 372. Laser commands point by point (`io.xypt`)
+
+G-code gives a path and a speed; what the beam does at the corners is left to the
+controller of the machine. The testbed of NIST is instead driven by the position of the
+beam, its power and the triggers of the instruments at every period of its clock, 10 µs
+(Yeung et al. 2018, 2021), and its public records hold the builds so. `write_xypt` writes
+a toolpath in that format, `read_xypt` and `xypt_toolpath` read it back.
+
+A path of length $\ell$ at the speed $v$ takes
+$N = \operatorname{round}(\ell/(v\,\Delta t))$ periods, at least one, its speed set to
+$\ell/(N\Delta t)$. The power is on from its first row to its last, so that the energy per
+length is even along it. The beam reaches the speed before the path and brakes after it
+with the power off, over $v^2/2a$ on each side for an acceleration $a$; between two paths
+it goes from rest to rest, a trapezoid of speed bounded by $a$ and the jump speed. A
+corner sharper than 30° cuts the path: the beam overshoots, turns with the power off and
+starts again along the next side, as in the records.
+
+Reading does the reverse: the rows with power that follow one another at an even step are
+a path, and its vertices are found again within a tolerance (1 µm by default). The sides
+that follow on are joined, closed paths become contours, lone segments hatches.
+
+*Checks* (`tests/test_xypt.py`, and four of the 250 layers of the Overhang Part X4,
+doi:10.18434/M32233). The power is on only at constant speed; the acceleration and the
+jump speed are never exceeded; a toolpath written and read back keeps its paths, powers
+and speeds in text and in HDF5. Two of the four layers of the record, read, turned into a
+toolpath, written and read again, give the same rows with power at the same positions (372
+paths and 235 320 lit rows in the first layer); the two others are within 4.5 µm. The
+paths between the hatches are not those of NIST, which the format does not need.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -39089,3 +39334,36 @@ See [specification.md](specification.md#14-references). In addition:
 * Sivapuram, R., Picelli, R., Xie, Y. M. (2018). Topology optimization of binary
   microstructures involving various non-volume constraints. *Comput. Mater. Sci.* 154,
   405–425.
+* Elahi, S. M., Tavakoli, R., Boukellal, A. K., Isensee, T., Romero, I., Tourret, D. (2022).
+  Multiscale simulation of powder-bed fusion processing of metallic alloys.
+  arXiv:2203.10370.
+* Fang, L., Cheng, L., Glerum, J. A., Bennett, J., Cao, J., Wagner, G. J. (2021). Data-driven
+  analysis of thermal simulations, microstructure and mechanical properties of Inconel 718
+  thin walls deposited by metal additive manufacturing. arXiv:2110.07108.
+* Gan, Z., Kafka, O. L., Parab, N., Zhao, C., Fang, L., Heinonen, O., Sun, T., Liu, W. K.
+  (2021). Universal scaling laws of keyhole stability and porosity in 3D printing of metals.
+  *Nat. Commun.* 12, 2379.
+* Gouffé, A. (1945). Corrections d'ouverture des corps-noirs artificiels compte tenu des
+  diffusions multiples internes. *Revue d'Optique* 24, 1–10 (cited from later works, not
+  read).
+* Khorasani, M., Ghasemi, A. H., Leary, M., O'Neil, W., Gibson, I., Cordova, L., Rolfe, B.
+  (2021). Numerical and analytical investigation on meltpool temperature of laser-based
+  powder bed fusion of IN718. *Int. J. Heat Mass Transf.* 177, 121477.
+* Lane, B., Heigel, J., Ricker, R., Zhirnov, I., Khromschenko, V., Weaver, J., Phan, T.,
+  Stoudt, M., Mekhontsev, S., Levine, L. (2020). Measurements of melt pool geometry and
+  cooling rates of individual laser traces on IN625 bare plates. *Integr. Mater. Manuf.
+  Innov.* 9, 16–30.
+* Praniewicz, M., Lane, B., Kim, F., Saldana, C. (2020). X-ray computed tomography data of
+  Additive Manufacturing Metrology Testbed (AMMT) parts: "Overhang Part X4". NIST,
+  doi:10.18434/mds2-2291.
+* Tang, M., Pistorius, P. C., Beuth, J. L. (2017). Prediction of lack-of-fusion porosity for
+  powder bed fusion. *Addit. Manuf.* 14, 39–48 (cited from later works, not read).
+* Weaver, J., Williams, M., Ricker, R. E., Deisenroth, D., Mekhontsev, S., Young, S., Lane,
+  B., Levine, L. (2022). AM Bench 2022 Measurement Results Data: Optical Microscopy of
+  Laser-scanned Single Tracks and Pads (AMB2022-03). NIST, doi:10.18434/mds2-2718.
+* Yeung, H., Hutchinson, K., Lin, D. (2021). Design and implementation of laser powder bed
+  fusion additive manufacturing testbed control software. *Proc. 32nd Int. Solid Freeform
+  Fabrication Symposium*, Austin. doi:10.26153/tsw/17660.
+* Yeung, H., Lane, B. M., Donmez, M. A., Fox, J. C., Neira, J. (2018). Implementation of
+  advanced laser control strategies for powder bed fusion systems. *Procedia Manuf.* 26,
+  871–879.

@@ -129,6 +129,26 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* Melt pools of laser tracks, in conduction and with a keyhole, and the metal that
+  overlapping tracks leave unmelted (`morphogen.laser.meltpool`; [theory
+  notes](docs/theory.md) §370; [the page of laser
+  treatment](docs/laser.md#melt-pools-keyholes-and-lack-of-fusion)): `melt_pool`,
+  `fit_melt_pools`, `fusion_index`, `unmelted_fraction` and `track_stack`, for IN718, IN625,
+  Ti-6Al-4V, 316L or an alloy of one's own; `moving_source` spreads its heat over a depth
+  (`penetration`). Compared with the tracks of NIST's AM-Bench
+  (`morphogen.validation.melt_pools`): widths and depths within 14 % on the IN718 tracks it
+  was fitted on, up to 30 % off on IN625 without a new fit, and lengths too short by 14 to
+  54 %.
+* Parts and channels as built by powder bed fusion (`morphogen.printing.as_built_part`,
+  `as_built_channel`; §371; [the page of
+  printing](docs/printing.md#parts-and-channels-as-built)): surfaces moved by their slope,
+  for structures, voxel images and triangle surfaces, and `compensated_channel`, the
+  section to draw so that a channel is built round. `AsBuilt` gains the terms `sink` and
+  `in_plane`, off by default. Fitted on the channels of four parts scanned by NIST
+  (`morphogen.validation.overhangs`) to 8 to 10 µm; the page gives its limits.
+* Laser toolpaths written as commands point by point (`.csv`, `.h5`: the position, the power
+  and the triggers every 10 µs, the format of NIST's public records) by `Toolpath.write` and
+  `morphogen.io.write_xypt`, and read back by `read_xypt` and `xypt_toolpath` (§372).
 
 ### Changed
 

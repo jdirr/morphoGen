@@ -10,7 +10,7 @@ beam (:func:`~morphogen.laser.heat.moving_source`) passes the melting temperatur
 pool is about as deep as half its width at most.
 
 **With a keyhole** the beam boils the metal, and the recoil of the vapour opens a cavity that
-carries the heat down. Three relations close the model (theory notes §360):
+carries the heat down. Three relations close the model (theory notes §370):
 
 * *the heat*: the absorbed power is spread evenly from the surface to the depth ``e`` of the
   keyhole, with the profile of the beam across it (``penetration`` of

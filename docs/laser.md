@@ -289,6 +289,52 @@ morphogen laser laser.yaml            # results/ laser.json, curves, history, G-
 morphogen laser laser.yaml --no-optimization
 ```
 
+### Melt pools, keyholes and lack of fusion
+
+`morphogen.laser.meltpool` computes the melt pool of a track on a plate, in conduction or with
+the keyhole that opens where the beam boils the metal, and what overlapping tracks leave
+unmelted ([theory](theory.md) §370). A pool takes a fraction of a second:
+
+```python
+from morphogen.laser.meltpool import MELTS, fusion_index, melt_pool, track_stack, unmelted_fraction
+
+beam = MELTS["IN718"].beam(power=285.0, speed=960.0, radius=0.0335)  # W, mm/s, mm (1/e²)
+pool = melt_pool(beam, 3.17, "IN718")  # on a plate 3.17 mm thick
+print(pool.regime, pool.width, pool.depth, pool.penetration)  # keyhole, 0.132, 0.140 mm...
+
+print(fusion_index(pool.width, pool.depth, 0.11, 0.04))  # up to 1: melted through
+print(unmelted_fraction(pool, 0.14, 0.04, rotation=67.0))  # a hatch wider than the pool
+image = track_stack(pool, 0.14, 0.04, rotation=67.0)  # the pores between the tracks, voxels
+```
+
+`MELTS` holds IN718, IN625, Ti-6Al-4V and 316L, each value with its source; `Melt` takes
+any other alloy. The absorptivity given is that of a flat surface, and the reflections in
+the keyhole raise it. `fit_melt_pools` fits it, with the place of the front wall of the
+keyhole, on the widths and depths of measured tracks. A fitted absorptivity belongs to the
+thermal properties it was fitted with.
+
+`morphogen.validation.melt_pools` compares the pools with the tracks that NIST measured
+for AM-Bench. The model was fitted on seven settings of IN718, whose widths and depths it
+gives within 14 % (root mean squares of 7.5 and 5.6 %). It was then compared, without a
+new fit, with IN625:
+
+| Tracks | Widths | Depths | Lengths |
+|---|---|---|---|
+| testbed (spot measured) | +8 to +29 % | −4 to +14 % | −14 to −28 % |
+| commercial machine (spot presumed) | −7 to +9 % | −30 to −29 % | −38 to −54 % |
+
+What to expect from it:
+
+* **Widths and depths**: 14 % at worst on the tracks of the fit, 30 % on another alloy or
+  machine. Fit it on a few tracks of your own before you rely on it.
+* **Lengths**: an order of magnitude. The model has no flow of the liquid and no latent heat.
+* **The threshold of the keyhole** is not sharp: shallow keyholes are computed on two tracks
+  that melted in conduction.
+* **Lack of fusion** comes from the geometry of steady pools. The depth at which two
+  tracks 110 µm apart still meet is computed at 83 µm, where 86 and 87 µm were measured on
+  two pads; no porosity was compared. The pores of an unstable keyhole, those of the gas
+  and the spatter are not in it.
+
 ## References
 
 * Wang Z. (2022) *Architecturation de tôles métalliques par traitement laser localisé*.
@@ -344,3 +390,14 @@ morphogen laser laser.yaml --no-optimization
   [10.1007/s11665-008-9225-5](https://doi.org/10.1007/s11665-008-9225-5)
 * Lankford W.T., Snyder S.C., Bauscher J.A. (1950) New criteria for predicting the press
   performance of deep drawing sheets. *Trans. ASM* 42, 1197–1232.
+* Weaver J., et al. (2022) AM Bench 2022 Measurement Results Data: Optical Microscopy of
+  Laser-scanned Single Tracks and Pads (AMB2022-03). NIST.
+  [10.18434/mds2-2718](https://doi.org/10.18434/mds2-2718)
+* Lane B., Heigel J., Ricker R., et al. (2020) Measurements of melt pool geometry and cooling
+  rates of individual laser traces on IN625 bare plates. *Integr. Mater. Manuf. Innov.* 9,
+  16–30. [10.1007/s40192-020-00169-1](https://doi.org/10.1007/s40192-020-00169-1)
+* Gan Z., Kafka O.L., Parab N., et al. (2021) Universal scaling laws of keyhole stability and
+  porosity in 3D printing of metals. *Nat. Commun.* 12, 2379.
+  [10.1038/s41467-021-22704-0](https://doi.org/10.1038/s41467-021-22704-0)
+* Tang M., Pistorius P.C., Beuth J.L. (2017) Prediction of lack-of-fusion porosity for powder
+  bed fusion. *Addit. Manuf.* 14, 39–48.

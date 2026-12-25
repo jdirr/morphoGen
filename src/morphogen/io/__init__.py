@@ -14,6 +14,8 @@ Meshes         ``.inp`` (Abaqus/CalculiX), ``.msh`` (Gmsh 2.2), ``.vtu``, ``.stl
                as the surfaces of the properties in every direction
                (:mod:`morphogen.homogenization.directional`)
 Geometries     ``.json`` (full description), ``.csv`` (tables), ``.geo`` (Gmsh script)
+Toolpaths      ``.gcode`` (:mod:`morphogen.io.gcode`) and the commands of a laser point by
+               point, ``.csv`` or ``.h5`` (:mod:`morphogen.io.xypt`)
 Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials, Neper
                seeds (:mod:`morphogen.io.solvers`); the runs of AMITEX_FFTP and their
                results (:mod:`morphogen.io.amitex`); MFront sources of the nonlinear

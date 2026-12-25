@@ -17,7 +17,7 @@ scan commands of the pads, :func:`cross_sections` reads the first; :func:`calibr
 two numbers of the model on the IN718 tracks and :func:`compare` sets the pools of any tracks
 beside the measured ones.
 
-What comes out (theory notes §360, docs/laser.md): the two numbers fitted on the seven IN718
+What comes out (theory notes §370, docs/laser.md): the two numbers fitted on the seven IN718
 tracks give their depths and widths within 14 % (root mean squares of 6 and 8 %). The same
 numbers on the IN625 of the testbed, without any new fit, give the depths within 14 % and
 the widths 8 to 29 % too large, with shallow keyholes in its cases A and B where the tracks
@@ -54,7 +54,7 @@ from morphogen.validation._records import fetch_files
 from morphogen.validation.alsi_foam import read_xlsx
 
 if TYPE_CHECKING:
-    from morphogen.laser.heat import Beam
+    from morphogen.laser import heat
     from morphogen.laser.meltpool import MeltPool, MeltPoolFit
 
 _DATA = "https://data.nist.gov/od/ds/ark:/88434/"
@@ -94,7 +94,7 @@ class Track:
     depth_deviation: float = math.nan
     measured_spot: bool = True
 
-    def beam(self, absorptivity: float | None = None) -> Beam:
+    def beam(self, absorptivity: float | None = None) -> heat.Beam:
         """The beam of the track (mm), on a melt that absorbs ``absorptivity`` (that of
         :data:`~morphogen.laser.meltpool.MELTS` by default)."""
         from morphogen.laser.meltpool import MELTS

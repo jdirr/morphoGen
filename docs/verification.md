@@ -296,6 +296,17 @@ The case studies that compare are written so that each step can be checked:
   torsions (median 0.96), its multiaxial tests and its plates on the safe side (0.14 to 0.48,
   0.39); the notched strengths of Ti-6Al-4V at 2 × 10⁶ cycles lie within 2 to 33 % of the
   paper's, on the safe side.
+* [The melt pools of single laser tracks](laser.md#melt-pools-keyholes-and-lack-of-fusion)
+  measured by NIST (`morphogen.validation.melt_pools`, [theory notes](theory.md) §370):
+  the two numbers of the model fitted on seven settings of IN718 (widths and depths within
+  14 %), then six settings of IN625 without a new fit. On the machine whose spot was
+  measured the depths are within 14 % and the widths 8 to 29 % too large; on the other the
+  depths are 29 to 30 % too small. The lengths are 14 to 54 % too short.
+* [Channels and overhangs as built](printing.md#parts-and-channels-as-built) on four parts
+  scanned by NIST (`morphogen.validation.overhangs`, [theory notes](theory.md) §371): the
+  law fitted on a channel (8 to 10 µm, root mean square) gives a face at 45° to 13 to 20
+  µm of 123 to 173 µm. That face does not tell two of its terms apart, and the outer walls
+  do not follow the offset of the channel.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out
