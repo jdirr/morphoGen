@@ -551,6 +551,20 @@ class MultivariateFunction(Model):
         return np.array([float(self.component(i).field_thresholds()[0])
                          for i in range(self.n_components)])  # fmt: skip
 
+    def _heights_at(self, i: int, n: int, *levels, strict: bool = True):
+        """Nodes and weights of the heights of the component ``i`` for its sections above the
+        ``levels`` (at them too, unless ``strict``): the rule of ``n`` nodes of their law; for
+        cylinders, whose section is the support or nothing, a height on each side of the levels,
+        with its probability."""
+        law = self.heights[i]
+        if self.primary != "cylinder":
+            return _quadrature(law, n)
+        z = np.unique(np.asarray(levels, dtype=float))
+        below = law.cdf(z if strict else np.nextafter(z, -np.inf))
+        w = np.diff(below, prepend=0.0, append=1.0)
+        sides = [0.5 * z[:1], 0.5 * (z[1:] + z[:-1]), [max(2.0 * z[-1], law.upper())]]
+        return np.concatenate(sides)[w > 0.0], w[w > 0.0]
+
     # -- the joint law at a point -------------------------------------------------------------
 
     def _union_measure(self, levels, n: int = 20) -> float:
@@ -562,7 +576,7 @@ class MultivariateFunction(Model):
         r, wr = _quadrature(self.radius, 2 * n)
         laws = []
         for i in idx:
-            h, wh = _quadrature(self.heights[i], n)
+            h, wh = self._heights_at(i, n, levels[i])
             laws.append((section_fraction(self.primary, self.exponent, float(levels[i]) / h), wh))
         # the heights are independent: the largest section is below s with the product of the
         # probabilities that each one is
@@ -584,10 +598,10 @@ class MultivariateFunction(Model):
         sections = []
         for i in idx:
             comp = self.component(i)
-            h, wh = _quadrature(self.heights[i], 32)
             z = float(levels[i])
 
-            def hit(level, strict, comp=comp, h=h, wh=wh):
+            def hit(level, strict, comp=comp, i=i):
+                h, wh = self._heights_at(i, 32, level, strict=strict)
                 f = section_fraction(comp.primary, comp.profile_exponent, level / h, strict)
                 inside = r[:, None, None] * f[None, :, None] >= rho[None, None, :]
                 return np.sum(wh[None, :, None] * inside, axis=1)  # (n_R, n_shells)
@@ -706,14 +720,14 @@ class MultivariateFunction(Model):
             return self._cross(i, j, h, z1, z2)
         return self._bivariate_common(i, j, h, z1, z2)
 
-    def _pair_nodes(self, i: int, j: int):
+    def _pair_nodes(self, i: int, j: int, zi: float, zj: float, strict: bool = True):
         """Nodes ``(R_i, H_i, R_j, H_j)`` and weights of the primary functions of the
-        components ``i`` and ``j`` of a germ: one radius (common support) or two independent
-        ones (own supports)."""
+        components ``i`` and ``j`` of a germ, for their sections at ``zi`` and ``zj``: one
+        radius (common support) or two independent ones (own supports)."""
         n = 16 if self.supports == "common" else 12  # (three laws, or four)
         r, wr = _quadrature(self.radius, n)
-        hi, wi = _quadrature(self.heights[i], n)
-        hj, wj = _quadrature(self.heights[j], n)
+        hi, wi = self._heights_at(i, n, zi, strict=strict)
+        hj, wj = self._heights_at(j, n, zj, strict=strict)
         if self.supports == "common":
             R, Hi, Hj = (a.ravel() for a in np.meshgrid(r, hi, hj, indexing="ij"))
             w = (wr[:, None, None] * wi[None, :, None] * wj[None, None, :]).ravel()
@@ -726,13 +740,12 @@ class MultivariateFunction(Model):
         """The cross bivariate laws of two components on germs of own supports, or of an
         alternate function: (9.44) with the cross covariogram of the sections, (11.132) and
         (13.30)."""
-        g = self.germs
-        Ri, Hi, Rj, Hj, w = self._pair_nodes(i, j)
+        g, z1, z2 = self.germs, float(z1), float(z2)
+        Ri, Hi, Rj, Hj, w = self._pair_nodes(i, j, z1, z2)
         ci, cj = self.component(i), self.component(j)
-        ai = ci._section(np.asarray(float(z1)), Ri, Hi)
-        aj = cj._section(np.asarray(float(z2)), Rj, Hj)
+        ai, aj = ci._section(z1, Ri, Hi), cj._section(z2, Rj, Hj)
 
-        def mean_cross(r1, r2):
+        def mean_cross(r1, r2, w=w):
             return _mean_covariogram(g, h, r1, r2, w)
 
         if self.combination == "sup":
@@ -747,12 +760,13 @@ class MultivariateFunction(Model):
                    + 2.0 * k0 * ti * tj)  # fmt: skip
             return num / (2.0 * k0 - mean_cross(Ri, Rj))
         p = self.deposit_fraction
-        bi = ci._section(np.asarray(ci.top_level - float(z1)), Ri, Hi, strict=False)
-        bj = cj._section(np.asarray(cj.top_level - float(z2)), Rj, Hj, strict=False)
+        d1, d2 = ci.top_level - z1, cj.top_level - z2  # the depths of the pits
+        Ri, Hi, Rj, Hj, wb = self._pair_nodes(i, j, d1, d2, strict=False)
+        bi, bj = ci._section(d1, Ri, Hi, strict=False), cj._section(d2, Rj, Hj, strict=False)
         k1 = [p * float(np.sum(w * measure(g, a))) for a in (ai, aj)]
-        k2 = [(1.0 - p) * float(np.sum(w * measure(g, b))) for b in (bi, bj)]
+        k2 = [(1.0 - p) * float(np.sum(wb * measure(g, b))) for b in (bi, bj)]
         k1h = p * mean_cross(ai, aj)
-        k2h = (1.0 - p) * mean_cross(bi, bj)
+        k2h = (1.0 - p) * mean_cross(bi, bj, wb)
         t = [k1[k] / (k1[k] + k2[k]) if k1[k] + k2[k] > 0 else 0.0 for k in range(2)]
         beta = k1[0] + k1[1] - k1h + k2[0] + k2[1] - k2h
         return (k1h + (k1[0] - k1h) * t[1] + (k1[1] - k1h) * t[0]) / beta
@@ -762,8 +776,8 @@ class MultivariateFunction(Model):
         same = i == j
         radii, heights = (48, 24) if same else (32, 16)
         r, wr = _quadrature(self.radius, radii)
-        hi, wi = _quadrature(self.heights[i], heights)
-        hj, wj = _quadrature(self.heights[j], heights)
+        hi, wi = self._heights_at(i, heights, *((z1, z2) if same else (z1,)))
+        hj, wj = self._heights_at(j, heights, z2)
         s1 = section_fraction(self.primary, self.exponent, float(z1) / hi)
         s2 = section_fraction(self.primary, self.exponent, float(z2) / hj)
         R = np.repeat(r, len(hi) * (1 if same else len(hj)))

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.distributions import distribution_from_config
 from morphogen.domain import Grid
 from morphogen.models import model_from_config
 from morphogen.models.multivariate_functions import (
@@ -148,6 +149,35 @@ def test_own_supports_and_alternate_components(combination, supports):
     for k in (2, 5):
         emp = (up[0][..., :-k] & up[1][..., k:]).mean()
         assert abs(emp - above_both(model, t, k * step)) < 0.02, (k, emp)
+
+
+def test_cylinders_of_random_heights_in_closed_form():
+    """A point keeps the height of the last cylinder that covered it, or of the one that the
+    alternate deposits and pits let it see: the laws are those of the heights themselves."""
+    heights = U, {"type": "lognormal", "mean": 1.0, "std": 0.3}
+    laws = [distribution_from_config(h) for h in heights]
+    for supports in ("common", "own"):
+        leaves = MultivariateFunction(radius=U, heights=heights, combination="first",
+                                      supports=supports, primary="cylinder",
+                                      thresholds=(1.0, 1.0))  # fmt: skip
+        pits = MultivariateFunction(radius=U, heights=heights, combination="alternate",
+                                    supports=supports, primary="cylinder", deposit_fraction=0.6,
+                                    thresholds=(1.0, 1.0))  # fmt: skip
+        top = pits.component(0).top_level
+        for z in (0.25, 0.9, 1.1717):
+            up = 0.6 * (1.0 - float(laws[0].cdf(z)))
+            down = 0.4 * (1.0 - float(laws[0].cdf(top - z)))  # the pits that reach below z
+            assert pits.joint_exceedance([z, None]) == pytest.approx(up / (up + down), abs=1e-9)
+        for z1, z2 in ((0.913, 0.671), (1.1717, 1.303)):
+            above = [1.0 - float(law.cdf(z)) for law, z in zip(laws, (z1, z2), strict=True)]
+            assert leaves.joint_exceedance([z1, None]) == pytest.approx(above[0], abs=1e-9)
+            assert leaves.joint_exceedance([None, z2]) == pytest.approx(above[1], abs=1e-9)
+            if supports == "common":
+                both = above[0] * above[1]
+                assert leaves.joint_exceedance([z1, z2]) == pytest.approx(both, abs=1e-9)
+                assert leaves.bivariate(0, 1, 0.0, z1, z2) == pytest.approx(both, abs=1e-9)
+                higher = 1.0 - float(laws[1].cdf(max(z1, z2)))
+                assert leaves.bivariate(1, 1, 0.0, z1, z2) == pytest.approx(higher, abs=1e-9)
 
 
 def test_recursion_of_the_first_germs_against_the_common_support():

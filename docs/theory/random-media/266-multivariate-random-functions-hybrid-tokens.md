@@ -33,7 +33,10 @@ intensity of the germs of all the components and `θ_i` that of the single ones:
   covariances `θ E[H_i] E[H_j] E[R^k] g(h / R)` (`θ + θ_i` and `E[H_i^2]` for `i = j`), `g` the
   transitive covariogram of the unit profile; the joint law at a point from 2·10^5 draws.
 
-The fractions of the phases follow from the joint law at a point by inclusion and exclusion.
+The fractions of the phases follow from the joint law at a point by inclusion and exclusion. The
+expectations are sums over the laws of the radii and of the heights (§1, random radii). The section
+of a cylinder is its support or nothing: its heights count by their exact probability to be above
+the levels.
 
 **Hybrid tokens** (`hybrid_tokens`, exercise 15.12.3, p. 553): Poisson spheres of space and
 vertical Poisson cylinders (discs of the horizontal plane extruded), each a token of value 1,
@@ -52,6 +55,8 @@ over the two points. It leaves out one token over both, so that its covariance f
 
 **Checked** (`tests/test_multivariate_functions.py`):
 - the rules of the phases;
+- dead leaves and alternate functions of cylinders of random heights, whose laws at a point are
+  those of the heights themselves, to `10⁻⁹`;
 - single germs alone give the product of the marginals (Proposition 9.8), shared germs a joint
   law above it, and none between points beyond the supports;
 - for each combination, the fractions of the four phases of two components within 0.02 of 6
