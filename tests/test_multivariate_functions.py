@@ -2,6 +2,8 @@
 of spheres and cylinders (exercise 15.12.3): their laws at a point and between two points
 against realizations, the independence of single germs, the rules of the phases."""
 
+import json
+
 import numpy as np
 import pytest
 
@@ -180,6 +182,28 @@ def test_cylinders_of_random_heights_in_closed_form():
                 assert leaves.bivariate(1, 1, 0.0, z1, z2) == pytest.approx(higher, abs=1e-9)
 
 
+@pytest.mark.parametrize("combination", ["first", "sup", "alternate"])
+def test_the_fractions_of_the_components_add_up(combination):
+    """The fraction of a component above its threshold is what the phases above it sum to, as asked
+    where the thresholds are set by the fractions: for ``first``, those of the quantiles."""
+    options = {"sup": {"coverage": 3.0}, "alternate": {"deposit_fraction": 0.6, "top": 2.0}}
+    law = distribution_from_config(U)
+    for asked in ({"thresholds": (0.93, 1.07)}, {"volume_fractions": (0.35, 0.2)}):
+        model = MultivariateFunction(radius=U, heights=(U, U), combination=combination,
+                                     primary="cylinder", **asked,
+                                     **options.get(combination, {}))  # fmt: skip
+        found = model.theory()
+        for i, phases in ((1, (1, 3)), (2, (2, 3))):
+            total = sum(found[f"phase_fraction_{k}"] for k in phases)
+            assert total == pytest.approx(found[f"fraction_above_{i}"], abs=1e-12)
+        if "volume_fractions" in asked:
+            above = [found["fraction_above_1"], found["fraction_above_2"]]
+            assert above == pytest.approx([0.35, 0.2], abs=1e-9)
+        if combination == "first":
+            share = [1.0 - float(law.cdf(t)) for t in model.field_thresholds()]
+            assert share == pytest.approx([found["fraction_above_1"], found["fraction_above_2"]])
+
+
 @pytest.mark.filterwarnings("error")
 @pytest.mark.parametrize("primary", ["cylinder", "sphere"])
 @pytest.mark.parametrize("combination", ["first", "sup", "alternate"])
@@ -235,3 +259,15 @@ def test_own_supports_round_trip_and_points():
     with pytest.raises(ValueError):
         MultivariateFunction(radius=U, combination="alternate", coverage=1.0,
                              volume_fractions=(0.4, 0.3))  # fmt: skip
+
+
+@pytest.mark.parametrize("supports", ["common", "own"])
+def test_a_box_where_no_germ_falls(supports):
+    """The components are zero there, and the realization is saved and read as any other."""
+    model = MultivariateFunction(radius=0.1, heights=(1.0, 2.0, 1.0), coverage=1e-6,
+                                 supports=supports, thresholds=(0.5, 0.5, 0.5))  # fmt: skip
+    s = model.generate(mg.Domain.cube(1.0), seed=1)
+    assert s.n_functions == 0 and s.n_components == 3
+    for micro in (s, type(s).from_dict(json.loads(json.dumps(s.to_dict())))):
+        assert not np.any(micro.values_at([[0.5, 0.5, 0.5]]))
+        assert not np.any(micro.voxelize(8).data) and micro.n_phases == 8

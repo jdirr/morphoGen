@@ -12,6 +12,7 @@ import pytest
 from scipy import stats
 
 import morphogen as mg
+from morphogen._utils import warn_once
 from morphogen.distributions import distribution_from_config
 from morphogen.mesh.surface import surface_mesh
 from morphogen.models import model_from_config, random_functions
@@ -248,7 +249,7 @@ KEPT = {
 def test_thresholds_beside_a_value_of_a_part_of_the_space(name, caplog):
     """The fractions that such values allow are obtained, and the image, the points, the level
     sets and the field of an image, in single precision, tell the same phases."""
-    random_functions._say_once.cache_clear()
+    warn_once.cache_clear()
     settings, fractions = KEPT[name]
     model = model_from_config(settings)
     shares = [model.phase_fraction(k) for k in range(len(fractions))]
@@ -367,7 +368,7 @@ def test_cylinders_whose_heights_are_all_different(height, caplog):
     ("power", 0.8, 0.5034, "the value 0 over 0.49"),
 ])  # fmt: skip
 def test_a_fraction_that_no_threshold_gives_is_told(primary, asked, obtained, value, caplog):
-    random_functions._say_once.cache_clear()
+    warn_once.cache_clear()
     model = model_from_config({"type": "boolean_function", "radius": 0.12, "height": 1.0,
                                "primary": primary, "coverage": 0.7,
                                "volume_fraction": asked})  # fmt: skip
@@ -536,7 +537,7 @@ def test_functions_that_would_not_settle_are_refused_at_once():
 
 def test_fractions_out_of_the_reach_of_the_functions(caplog):
     """The space that no function covers bounds them, and one height holds all that they cover."""
-    random_functions._say_once.cache_clear()
+    warn_once.cache_clear()
     covered = 1.0 - float(model_from_config(
         COVERING["sequential"](1.0, {"thresholds": [0.5]})).distribution(0.5))  # fmt: skip
     model = model_from_config(COVERING["sequential"](1.0, {"volume_fraction": 0.05}))

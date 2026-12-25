@@ -658,8 +658,8 @@ def aggregate(
     deposit = geometry == "deposit"
     single = not deposit and n_seeds == 1
     if not deposit:
-        if n_seeds < 1:
-            raise ValueError("n_seeds: at least 1")
+        if not 1 <= n_seeds <= math.prod(shape):
+            raise ValueError(f"n_seeds: from 1 to the {math.prod(shape)} cells of the lattice")
         if single:
             cells = np.array([[n // 2 for n in shape]])
         else:

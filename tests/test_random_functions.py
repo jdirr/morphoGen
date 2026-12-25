@@ -81,19 +81,18 @@ def test_closed_forms_of_the_book():
     v = 4 / 3 * math.pi
     g = lambda z: np.clip((z - 0.6) / 0.8, 0.0, 1.0)  # noqa: E731
     f = lambda z: np.exp(-0.2 * v * (1 - g(z)))  # noqa: E731
-    assert m.distribution(np.array([0.7, 1.0, 1.3])) == pytest.approx(
-        f(np.array([0.7, 1.0, 1.3])), abs=2e-3
-    )
+    z = np.array([0.7, 1.0, 1.3])
+    assert m.distribution(z) == pytest.approx(f(z), rel=1e-12)
     h = np.array([0.3, 1.0, 1.7])
     book = f(0.8) * f(1.1) * f(1.1) ** (-_ball_covariogram(h))
-    assert m.bivariate(h, 0.8, 1.1) == pytest.approx(book, abs=3e-3)
+    assert m.bivariate(h, 0.8, 1.1) == pytest.approx(book, rel=1e-12)
     # (11.80): dead leaves of cylinders, P(Z(x) >= z1, Z(x + h) >= z2) = [r T(z1 v z2) +
     # 2 (1 - r) T(z1) T(z2)] / (2 - r)
     d = DeadLeavesFunction(radius=1.0, height=UNIFORM, primary="cylinder", volume_fraction=0.3)
     t = lambda z: 1.0 - g(z)  # noqa: E731
     r = _ball_covariogram(h)
     book = (r * t(1.1) + 2 * (1 - r) * t(0.8) * t(1.1)) / (2 - r)
-    assert d.bivariate(h, 0.8, 1.1) == pytest.approx(book, abs=3e-3)
+    assert d.bivariate(h, 0.8, 1.1) == pytest.approx(book, rel=1e-12)
     # 13.8: deposits z1 - a |x|^alpha, pits z2 + a |x|^alpha (z1 = 1, z2 = 0): P(Z > z) =
     # (z1 - z)^(n/alpha) / ((z1 - z)^(n/alpha) + (z - z2)^(n/alpha)); uniform for alpha = n
     z = np.array([0.1, 0.35, 0.6, 0.9])
@@ -111,7 +110,7 @@ def test_closed_forms_of_the_book():
     for z1, z2 in ((0.3, 0.6), (0.5, 0.5), (0.2, 0.2)):
         t1, t2, hi, lo = 1 - z1, 1 - z2, max(z1, z2), min(z1, z2)
         book = (r * (1 - hi) * (1 - t1 - t2) + 2 * t1 * t2) / (2 - r * ((1 - hi) + lo))
-        assert c.bivariate(0.7, z1, z2) == pytest.approx(book, abs=2e-3)
+        assert c.bivariate(0.7, z1, z2) == pytest.approx(book, rel=1e-12)
     # (15.20), (15.23): tokens of value 1, N(x) Poisson of mean c
     n = DilutionFunction(radius=1.0, height=1.0, primary="cylinder", coverage=1.7,
                          thresholds=[0.5, 1.5])  # fmt: skip

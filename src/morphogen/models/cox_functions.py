@@ -368,7 +368,7 @@ class HierarchicalFunction(_PrimaryModel):
     def bivariate(self, h, z1: float, z2: float) -> np.ndarray:
         """``P(Z(x) <= z_1, Z(x + h) <= z_2) = r(h) Φ(E[m(r_1) + m(r_2) - J]) + (1 - r(h))
         Φ(E[m(r_1)]) Φ(E[m(r_2)])`` (ex. 9.15.2 ii)."""
-        R, H, w = self._nodes()
+        R, H, w = self._nodes(at=(z1, z2))
         h = np.atleast_1d(np.asarray(h, dtype=float))
         r1 = self._section(np.asarray(float(z1)), R, H)
         r2 = self._section(np.asarray(float(z2)), R, H)

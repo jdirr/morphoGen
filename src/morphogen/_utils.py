@@ -9,6 +9,7 @@ import fractions
 import functools
 import inspect
 import json
+import logging
 import math
 import numbers
 import os
@@ -17,6 +18,12 @@ from collections.abc import Iterable, Iterator, KeysView, Mapping, ValuesView
 from pathlib import Path
 
 import numpy as np
+
+
+@functools.lru_cache(maxsize=256)
+def warn_once(message: str) -> None:
+    """A warning in the log of the package, once for each message."""
+    logging.getLogger("morphogen").warning(message)
 
 
 def as_triplet(value, name: str, *, positive: bool = False, integer: bool = False) -> tuple:

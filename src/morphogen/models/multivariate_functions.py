@@ -91,6 +91,7 @@ from morphogen.models.random_functions import (
     BooleanFunction,
     DeadLeavesFunction,
     DilutionFunction,
+    _heights_about,
     _mean_covariogram,
     _quadrature,
     _settle,
@@ -160,8 +161,9 @@ class MultivariateRandomFunction(Microstructure):
         self.centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
         n = len(self.centers)
         self.directions = np.ascontiguousarray(directions, dtype=float).reshape(n, 3)
-        self.heights = np.ascontiguousarray(heights, dtype=float).reshape(n, -1)
-        m = self.heights.shape[1]
+        self.thresholds = np.asarray(thresholds, dtype=float).reshape(-1)
+        m = len(self.thresholds)  # (not from the heights: no germ may have fallen)
+        self.heights = np.ascontiguousarray(heights, dtype=float).reshape(n, m)
         r = np.ascontiguousarray(radii, dtype=float)
         # one support per germ (n,), or one of each component (n, m): own supports
         self.radii = r.reshape(n) if r.ndim == 1 else r.reshape(n, m)
@@ -175,7 +177,6 @@ class MultivariateRandomFunction(Microstructure):
         self.primary = str(primary)
         self.exponent = float(exponent)
         self.combination = str(combination)
-        self.thresholds = np.asarray(thresholds, dtype=float).reshape(-1)
         self.rule = str(rule)
         self.scale = float(scale)
 
@@ -556,14 +557,9 @@ class MultivariateFunction(Model):
         ``levels`` (at them too, unless ``strict``): the rule of ``n`` nodes of their law; for
         cylinders, whose section is the support or nothing, a height on each side of the levels,
         with its probability."""
-        law = self.heights[i]
-        if self.primary != "cylinder":
-            return _quadrature(law, n)
-        z = np.unique(np.clip(levels, 0.0, 1e300))  # (the heights are positive and finite)
-        below = law.cdf(z if strict else np.nextafter(z, -np.inf))
-        w = np.diff(below, prepend=0.0, append=1.0)
-        sides = [0.5 * z[:1], 0.5 * (z[1:] + z[:-1]), [max(2.0 * z[-1], law.upper())]]
-        return np.concatenate(sides)[w > 0.0], w[w > 0.0]
+        if self.primary == "cylinder":
+            return _heights_about(self.heights[i], levels, strict)
+        return _quadrature(self.heights[i], n)
 
     # -- the joint law at a point -------------------------------------------------------------
 

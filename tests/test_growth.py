@@ -328,6 +328,8 @@ def test_deposits():
         aggregate((8, 8, 8), np.random.default_rng(0), process="dlca", n_particles=1)
     with pytest.raises(ValueError, match="particles"):
         aggregate((8, 8, 8), np.random.default_rng(0))
+    with pytest.raises(ValueError, match="n_seeds: from 1 to the 8 cells"):
+        aggregate((2, 2, 2), np.random.default_rng(0), n_seeds=9, n_particles=1)
 
 
 def test_aggregation_model(tmp_path):
