@@ -12,9 +12,10 @@ cells (3.0 for 9.5), the leaves of several colours and the superalloys with tert
 (the others announce two phases now); `part` and `hybrid` the growths and the iterated dead leaves
 too. All refuse them now, and their sections are drawn with the three phases. In a union, an
 intersection or a difference (`combination`) such an excursion, such cells, leaves or superalloys
-count by their phase 1, as before, and so does what `coating` hollows (`side: inside`) in a
-structure of three phases or more, which was refused there; the growths and the iterated leaves of
-three phases, the lattice gas and the cross-linked fibres have no function of the phase 1, and are
-refused when the configuration is read, not at the end. The inclusions put in a structure of three
-phases (`combination`) that announced two, a Gaussian excursion for one, have the phase 3 unless
-they are given one: they were merged with its phase 2.
+count by their phase 1, as before, and so do what `coating` hollows (`side: inside`) in a structure
+of three phases or more, the cross-linked fibres and the structures that hold inclusions, of which
+the extended finite elements refused the unions. The growths and the iterated leaves of three phases
+and the lattice gas have no function of the phase 1 that they take: their unions are refused when
+the configuration is read, not at the end. The inclusions put in a structure of three phases
+(`combination`) that announced two, a Gaussian excursion for one, have the phase 3 unless they are
+given one: they were merged with its phase 2.

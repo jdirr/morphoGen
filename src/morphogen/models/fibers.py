@@ -1285,6 +1285,7 @@ class CrossLinkedFibers(Model):
     name = "cross_linked_fibers"
     family = "Fibres and layers"
     phases: ClassVar[dict[int, str]] = {0: "pores", 1: "fibres", 2: "cross-links"}
+    level_set_of_phase_1 = True
     count_label = "fibres"
 
     radius: Distribution = param(

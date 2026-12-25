@@ -359,7 +359,7 @@ class Combination(Model):
 
     @property
     def level_set_of_phase_1(self) -> bool:
-        return self.operation != "inclusions" and all(m.level_set_of_phase_1 for m in self.models)
+        return all(m.level_set_of_phase_1 for m in self.models)
 
     @property
     def phases_of_inclusions(self) -> list[int]:

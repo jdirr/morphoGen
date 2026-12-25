@@ -83,8 +83,11 @@ def test_set_operations_on_the_phase_1_of_several():
     grown = {"type": "nucleation_growth", "cell_size": 0.05, "nucleus_density": 100.0,
              "phase_fractions": [0.4, 0.3, 0.3]}  # fmt: skip
     shells = {"type": "coating", "model": grown, "thickness": 0.02, "side": "inside"}
+    linked = {"type": "cross_linked_fibers", "radius": 0.03, "length": 0.4, "link_radius": 0.05,
+              "volume_fraction": 0.1}  # fmt: skip
+    pierced = {"type": "combination", "operation": "inclusions", "models": [THREE, FIBRES]}
     for several in (THREE, leaves, GRAINS, graded, hollow, nested, mosaic, kept, collectors,
-                    along, shells):  # fmt: skip
+                    along, shells, linked, pierced):  # fmt: skip
         alone = model_from_config(several)
         assert alone.has_level_set == (several is kept)  # (the grains kept, whatever their phase)
         box = mg.Domain.cube(1.0, periodic=several is not mosaic)
