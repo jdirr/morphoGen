@@ -50,7 +50,9 @@ kept), or from their strains where they yield (:mod:`morphogen.homogenization.st
 Smith–Watson–Topper, Fatemi–Socie, Brown–Miller), read over a critical distance where the
 stress peaks over a small volume (:mod:`morphogen.homogenization.critical_distance`), and
 those of a path by the criterion of cleavage of Beremin
-(:mod:`morphogen.homogenization.beremin`: the Weibull stress).
+(:mod:`morphogen.homogenization.beremin`: the Weibull stress). Cells, plates and frames of
+rigid and perfectly plastic phases have their domains of strength bracketed by a static and
+a kinematic bound, by cone programs (:mod:`morphogen.homogenization.limit_analysis`).
 
 Typical use::
 
@@ -159,6 +161,11 @@ from morphogen.homogenization.laws import (
     Viscoelasticity,
     fit_hyperelasticity,
 )
+from morphogen.homogenization.limit_analysis import (
+    FrameLimitAnalysis,
+    LimitAnalysis,
+    LimitCell,
+)
 from morphogen.homogenization.materials import VOID, Material, materials_from_config
 from morphogen.homogenization.mesh_flow import mesh_permeability
 from morphogen.homogenization.nonlinear import KINEMATICS, NonlinearFEProblem, simulate_point
@@ -225,8 +232,11 @@ __all__ = [
     "Findley",
     "FiniteLife",
     "Frame",
+    "FrameLimitAnalysis",
     "Hyperelasticity",
     "LevelSetSample",
+    "LimitAnalysis",
+    "LimitCell",
     "Loading",
     "LoadingPath",
     "Matake",
