@@ -1,7 +1,7 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
 docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
-docs/case_alsi_foam.md, docs/case_electrodes.md) stay correct:
+docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_waam_walls.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -34,6 +34,7 @@ POLYURETHANE = DOCS / "case_polyurethane.md"
 WING_BOX = DOCS / "case_wing_box.md"
 ALSI_FOAM = DOCS / "case_alsi_foam.md"
 ELECTRODES = DOCS / "case_electrodes.md"
+WAAM_WALLS = DOCS / "case_waam_walls.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -86,6 +87,13 @@ PAGES = {
         "for factor in (3, 2, 1):": "for factor in (4, 2, 1):",
     },
     ELECTRODES: {"NAMES = list(be.ELECTRODES)": f"NAMES = {FOUR!r}", "EDGE = None": "EDGE = 64"},
+    WAAM_WALLS: {
+        'for name in ("M1_0", "M1_30", "M1_90", "M1_120", "M1_240", "M2_60"):': "for name in "
+        '("M1_90",):',
+        "for name, wall in walls.items() if len(wall.hardness)}": "for name, wall in walls.items() "
+        'if name in ("M1_30", "M1_60", "M1_90")}',
+        "GRAINS = (4, 6, 8, 10, 12, 14, 16, 20, 30)": "GRAINS = (6, 10, 30)",
+    },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
 #: ``MORPHOGEN_ALSI_FOAM_SCANS``; otherwise its snippets stop before the first that fetches
@@ -443,4 +451,35 @@ def test_electrodes_case_snippets(tmp_path, monkeypatch):
         out = comparison.to_dict()
         assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
     for name in ("electrodes_sections.png", "electrodes_tortuosity.png"):
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_waam_walls_case_snippets(tmp_path, monkeypatch):
+    """The welded walls, the hardness of three of them: the temperatures of the walls with a
+    dwell predicted from one of them, those of the two others missed; the hardness missed by
+    the published laws (farther than the scatter of the indents), nearer with one grain
+    fitted, and nearer still by the copy of another wall."""
+    ns = _run(WAAM_WALLS, tmp_path, monkeypatch)
+    assert ns["efficiency"] == pytest.approx(0.724, abs=0.01)
+    assert ns["support"] == pytest.approx(23.05, abs=1.0)
+    for name, errors in ns["errors"].items():
+        if name.endswith("_0"):
+            assert 40.0 < errors["interpass"] < 55.0, name
+        else:
+            assert errors["interpass"] < 16.0, name
+    assert 0.65 < ns["p"][0] < 0.80 and max(ns["e"]) < 20.0  # calibrated on another wall
+    ww, steels, copied = ns["ww"], ns["steels"], ns["steels"]["M1_60"]
+    assert ns["GRAIN"] == 10
+    for name, wall in steels.items():
+        scatter = wall.hardness[wall.heights > 0].std()
+        assert ww.hardness_error(wall, *ns["free"][name][:2])[0] > 1.5 * scatter, name
+        heights, _, parts = ns["fitted"][name, 10]
+        middle = abs(heights - 0.5 * wall.height) < 0.1 * wall.height
+        assert (parts["ferrite"] + parts["pearlite"])[middle].mean() > 0.8, name
+        assert parts["bainite"][heights < 4.0].mean() > 0.4, name
+        if name != "M1_60":
+            copy = ww.hardness_error(wall, *ww.transferred_profile(copied))[0]
+            assert copy < ns["rms"][name, 10], name
+    for name in ("waam_walls_interpass.png", "waam_walls_hardness.png"):
         assert (tmp_path / name).is_file(), name

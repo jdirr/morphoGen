@@ -248,6 +248,13 @@ The case studies that compare are written so that each step can be checked:
   scans, the plates are isotropic in their plane within 10 %, where the tests find 32 to
   42 %; the walls of their ends that the platens touch make them read as anisotropic as the
   tests (0.44 to 1.58 over the placings), bracketing two plates of three, not the third.
+* [Twelve walls welded bead by bead](case_waam_walls.md): two numbers of the heat of a growing
+  wall fitted on one wall and judged on the eleven others. The temperatures between the
+  layers are predicted within 4 to 15 K on the nine with a dwell; on the two without one the
+  first layers warm the plate more than their logged power can, and the error is 48 K. The
+  hardness over many thermal cycles is a validation that fails: 49 to 74 HV off by published
+  laws, 17 to 25 HV with one grain size fitted on a wall, where the profile measured on that
+  wall, copied, is 14 to 23 HV off.
 * Multiaxial fatigue against three open records (`morphogen.validation.multiaxial_fatigue`,
   [theory notes](theory.md) §315 and §319): the benchmark of COST CA23109, the
   tension–torsion tests of Chen et al. (2024) and the tubes of 18Ni300 maraging steel built

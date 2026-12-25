@@ -83,6 +83,11 @@ with them.
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
   volumes, the nanoindentation of their walls, their compression tests with the strains of
   image correlation, and the authors' homogenization and simulated tests;
+* :mod:`morphogen.validation.waam_walls`: twelve steel walls welded bead by bead, of the
+  Wire-arc Additive Manufacturing Open Repository on Zenodo: the layers, the temperatures of
+  their plates and the hardness of six of them, shipped
+  (:func:`~morphogen.validation.waam_walls.waam_walls`), against which
+  :mod:`morphogen.laser.deposition` and :mod:`morphogen.laser.multicycle` are checked;
 * :mod:`morphogen.validation.fibre_scans`: the scans of carbon fibre composites of Jeppesen
   et al. (2021) on Zenodo and of Emerson et al. (2017) at DTU, fetched at run time
   (:func:`~morphogen.validation.fibre_scans.fetch_jeppesen`,

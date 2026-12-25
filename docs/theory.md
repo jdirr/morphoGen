@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
-| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead |
+| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles |
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
@@ -36427,6 +36427,76 @@ the pauses it grows geometrically.
 * A part that loses nothing ends uniform at the temperature of its enthalpy, below the solidus
   or in the melting range, within 1 K.
 
+## 366. Phases and hardness over many thermal cycles, and the walls that test them (`laser.multicycle`, `validation.waam_walls`)
+
+Each layer of a wall is heated by those that follow it, above `Ac1` two or three times. The
+transformation model of §58 gives a track its martensite by one critical cooling time;
+`MulticycleSteel` follows the phases of a C–Mn or low-alloy steel through any history, each
+step a published law.
+
+**Heating.** Above $A_{c1}$ (Andrews 1965) the lever rule of §58 gives the fraction of
+austenite and its carbon. The new austenite is taken from all that is there alike; what
+the last cycle formed joins the older structure, its hardness frozen, except its martensite,
+whose Hollomon–Jaffe parameter goes on. The grains start at `first_grain` (10 µm, an
+assumption) and grow by the isothermal law of Hodgson & Gibbs (1992) for C–Mn steels,
+$d^7 = d_0^7 + 1.45\times10^{27}\,t\,e^{-400000/RT}$ (µm, s), added up over the steps up to
+the solidus; its authors note that it overestimates short holds.
+
+**Cooling.** The kinetics are those of Li et al. (1998), after Kirkaldy, as Collins et al.
+(2023) print them. The time to transform the fraction $X$ at the temperature $T$ is
+
+$$\tau = \frac{F}{2^{aG}\,\Delta T^n\,e^{-115060/RT}}\,S(X), \qquad
+S(X) = \int_0^X \frac{dX}{X^{0.4(1-X)}(1-X)^{0.4X}},$$
+
+$G$ the ASTM number of the austenite grains, with
+
+| | $a$ | $n$ | $\Delta T$ | $\ln F$ |
+|---|---|---|---|---|
+| ferrite | 0.41 | 3 | $A_{e3} - T$ | 1.00 + 6.31 C + 1.78 Mn + 0.31 Si + 1.12 Ni + 2.70 Cr + 4.06 Mo |
+| pearlite | 0.32 | 3 | $A_{e1} - T$ | −4.25 + 4.12 C + 4.36 Mn + 0.44 Si + 1.71 Ni + 3.33 Cr + 5.19 √Mo |
+| bainite | 0.29 | 2 | $B_s - T$ | −10.23 + 10.18 C + 0.85 Mn + 0.55 Ni + 0.90 Cr + 0.36 Mo |
+
+(wt%), $A_{e1}$ and $A_{e3}$ by Grange (1961) and
+$B_s = 637 - 58\,C - 35\,Mn - 15\,Ni - 34\,Cr - 41\,Mo$ °C. $S(X)$ does not depend on the
+temperature, so Scheil's rule reduces to one clock per reaction, $u = \int dt/(\tau/S)$, and
+$X = S^{-1}(u)$. Ferrite and pearlite form above $B_s$, the ferrite up to the lever rule,
+bainite between $B_s$ and $M_s$ from the austenite left, each no more than the others leave.
+Below $M_s$ comes Koistinen & Marburger's martensite, $M_s$ lowered by the carbon that the
+ferrite rejected.
+
+**Hardness.** Martensite and bainite by Maynier et al. (1978), as in §58 (whose references are on
+the page of [laser treatments](laser.md)). Their formula of
+ferrite–pearlite holds for 0.2 to 0.5 % of carbon and knows no grains; it is replaced by
+Pickering's (1978) tensile strength, $294 + 27.7\,Mn + 83\,Si + 385 f_P + 7.7\,d^{-1/2}$ (MPa, $d$
+in mm), over 3.2 (the ratio of the tables of ISO 18265), the ferrite grain $d$ from the
+austenite's and the cooling rate by Hodgson & Gibbs.
+
+**Checks** (`tests/test_multicycle.py`): the formulas by hand; the time to half the bainite
+in an isothermal hold against $\tau$ within 1 % of the fraction, in 20 steps or 200; the lever
+rule at $A_{e1}$ after a slow cooling; Koistinen & Marburger's fraction after a quench; the
+growth law at one temperature; a heating above $A_{c3}$ that erases the past; the sum of the
+phases at every step of random histories. **On a steel that did not serve to write it**, EN3B
+with grains of ASTM 5.6 (Collins et al. 2023, Fig. 5a, read off to about 2 HV), with nothing
+fitted: from 0.1 to 50 K/s the hardness is 14 HV off in the root mean square and 27 at the
+most (129 measured and 142 computed at 0.1 K/s, 181 and 187 at 20, 224 and 251 at 50), the
+bainite appearing at 20 K/s as in the measured curves. The measured rise between 1 and 10 K/s,
+from 138 to 166 HV, is 146 to 148 in the model.
+
+**On the walls** (`validation.waam_walls`, the [case study](case_waam_walls.md)): twelve walls
+of two steels welded by an arc with dwells of 0 to 240 s, from the Wire-arc Additive
+Manufacturing Open Repository (2025). The heat of §365, its efficiency (0.72) and the exchange
+under the plate (23 W m⁻² K⁻¹) fitted on one wall, predicts the temperatures between the layers of
+the nine other walls with a dwell within 4 to 15 K; the two walls without a dwell are 48 K off,
+their plates warmer after two layers than the whole logged power would make them without any
+loss. The hardness of six walls is not predicted: with the published laws alone it is 49 to
+74 HV off in the root mean square, more than the scatter of the indents about their mean (23 to
+36 HV); the middle of the five walls with a dwell is computed as bainite for the most part, where
+the laboratory of the record describes ferrite and fine pearlite. With one austenite grain
+fitted on one wall (6 to 10 µm) the phases are those described, and the hardness of the five
+others is 20 to 25 HV off in the mean, or 17 to 23 HV once evened out over each layer; the
+indents of the calibrated wall, copied as they are, are 14 to 23 HV off, closer than the model
+from the five walls with a dwell and level with it from the sixth. The model should therefore not be used to predict the hardness of a wall without indents of its wire.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -39156,3 +39226,20 @@ See [specification.md](specification.md#14-references). In addition:
   405–425.
 * Voller, V. R., Swaminathan, C. R. (1991). General source-based method for solidification
   phase change. *Numer. Heat Transfer B* 19, 175–189.
+* Kirkaldy, J. S., Venugopalan, D. (1984). Prediction of microstructure and hardenability in
+  low alloy steels. In *Phase Transformations in Ferrous Alloys* (eds. A. R. Marder, J. I.
+  Goldstein), Metallurgical Society of AIME, Philadelphia, 125–148.
+* Li, M. V., Niebuhr, D. V., Meekisho, L. L., Atteridge, D. G. (1998). A computational model
+  for the prediction of steel hardenability. *Metall. Mater. Trans. B* 29, 661–672.
+* Collins, J., Piemonte, M., Taylor, M., Fellowes, J., Pickering, E. (2023). A rapid,
+  open-source CCT predictor for low-alloy steels, and its application to compositionally
+  heterogeneous material. *Metals* 13, 1168.
+* Grange, R. A. (1961). Estimating critical ranges in heat treatment of steels. *Met. Prog.*
+  79, 73–75.
+* Hodgson, P. D., Gibbs, R. K. (1992). A mathematical model to predict the mechanical
+  properties of hot rolled C–Mn and microalloyed steels. *ISIJ Int.* 32, 1329–1338.
+* Pickering, F. B. (1978). *Physical Metallurgy and the Design of Steels*. Applied Science
+  Publishers, London.
+* Chandrasekhar, A., Barati Farimani, A. (2026). OpenWAAM: an open-source framework linking
+  melt-pool physics, part-scale thermal history and robot motion for wire arc additive
+  manufacturing. arXiv:2612.12145.

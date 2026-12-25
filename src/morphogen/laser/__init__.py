@@ -12,6 +12,8 @@ The chain of a study (after Wang's thesis, PIMM 2022, and the ANR project SCOLAS
 * :mod:`morphogen.laser.metallurgy`: austenite, martensite and tempering of C–Mn steels
   (lever rule, Koistinen–Marburger, Maynier, Hollomon–Jaffe), the peak-temperature
   hardening of ferritic stainless steels, melt-pool carburizing, nitriding and alloying;
+* :mod:`morphogen.laser.multicycle`: ferrite, pearlite, bainite and martensite of a
+  low-alloy steel heated and cooled many times, and its hardness;
 * :mod:`morphogen.laser.materials`: flow laws from tensile properties (Considère), the
   strength of each hardness, the steels of the PIMM studies (AISI 430, annealed
   MS1500, DP1180);
@@ -135,6 +137,7 @@ from morphogen.laser.metallurgy import (
     maynier_hardness,
     sieverts_nitrogen,
 )
+from morphogen.laser.multicycle import MulticycleSteel
 from morphogen.laser.patterns import (
     PATTERNS,
     LaserPath,
@@ -178,6 +181,7 @@ __all__ = [
     "LaserTreatment",
     "Membrane",
     "MetalProperties",
+    "MulticycleSteel",
     "OptimizationResult",
     "Parameter",
     "PeakHardening",

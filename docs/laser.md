@@ -56,7 +56,11 @@ length of the path in the specimen (time and energy).
    laser heating rates), martensite on cooling (Koistinen–Marburger below Andrews's `Ms`
    of the austenite's carbon; bainite beyond a critical cooling time `t8/5`),
    hardnesses of Maynier et al. (1978), tempering of martensite by the Hollomon–Jaffe
-   parameter accumulated by additivity. AISI 430: the hardness gained as a function of
+   parameter accumulated by additivity. For a metal heated many times, as in a wall welded
+   bead by bead, `laser.multicycle` follows the ferrite, pearlite, bainite and martensite
+   along its temperatures ([theory notes](theory.md) §366); set against
+   [welded walls](case_waam_walls.md), it needs indents of the same wire to be of use.
+   AISI 430: the hardness gained as a function of
    the peak temperature (calibrated on the thesis), tempered the same way. Carburizing,
    nitriding and alloying: the coating (or nitrogen, Sieverts) mixed into the melt pool
    of each track by mass balance.
