@@ -78,6 +78,7 @@ class Superalloy(Model):
     name = "superalloy"
     family = "Metallic alloys"
     phases: ClassVar[dict[int, str]] = {0: "gamma", 1: "gamma prime", 2: "tertiary gamma prime"}
+    level_set_of_phase_1 = True
     count_label = "precipitates"
     oriented: ClassVar[bool] = True
 
@@ -131,6 +132,10 @@ class Superalloy(Model):
     tertiary_phase: int = param(
         2, doc="The phase of the tertiary γ' (1: that of the cuboids)", kind="int"
     )
+
+    def active_phases(self) -> dict[int, str]:
+        apart = self.tertiary_fraction > 0.0 and self.tertiary_phase == 2
+        return dict(self.phases) if apart else {k: self.phases[k] for k in (0, 1)}
 
     def _validate(self) -> None:
         if (self.volume_fraction is None) == (self.channel_width is None):

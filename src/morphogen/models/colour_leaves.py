@@ -56,6 +56,7 @@ class ColourDeadLeaves(Model):
     name = "colour_dead_leaves"
     family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1", 2: "liquid"}
+    level_set_of_phase_1 = True
     count_label = "leaves"
 
     phase_radius: tuple[Distribution, ...] = param(

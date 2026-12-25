@@ -163,10 +163,6 @@ class LatticeGas(Model):
         return {k: f"phase {k}" for k in range(self.classes)}
 
     @property
-    def has_level_set(self) -> bool:  # type: ignore[override]
-        return self.classes == 2
-
-    @property
     def classes(self) -> int:
         """The number of phases."""
         if self.mode == "decomposition":

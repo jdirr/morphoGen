@@ -7463,7 +7463,6 @@ morphogen.models.gaussian.GaussianExcursion(correlation_length=1.0, volume_fract
 morphogen.models.gaussian.GaussianExcursion.active_phases(self)
 morphogen.models.gaussian.GaussianExcursion.covariance(self, h, i=None, j=None)
 morphogen.models.gaussian.GaussianExcursion.generate(self, domain, seed=None)
-morphogen.models.gaussian.GaussianExcursion.has_level_set
 morphogen.models.gaussian.GaussianExcursion.integral_range(self)
 morphogen.models.gaussian.GaussianExcursion.level
 morphogen.models.gaussian.GaussianExcursion.levels
@@ -7964,7 +7963,6 @@ morphogen.models.lattice_gas.LatticeGas.active_phases(self)
 morphogen.models.lattice_gas.LatticeGas.classes
 morphogen.models.lattice_gas.LatticeGas.deflection_probability
 morphogen.models.lattice_gas.LatticeGas.generate(self, domain, seed=None)
-morphogen.models.lattice_gas.LatticeGas.has_level_set
 morphogen.models.lattice_gas.LatticeGas.lattice_shape(self, domain)
 morphogen.models.lattice_gas.LatticeGas.node_phases(self, occ, spec, solid, colour=None, fixed=None)
 morphogen.models.lattice_gas.LatticeGas.simulate(self, domain, rng)
@@ -9316,6 +9314,7 @@ morphogen.models.strand.solve_rope(strand, strands, lay_length, direction=1, cor
 morphogen.models.strand.solve_strand(layers, length=None, tolerance=0.1)
 morphogen.models.superalloy.RAFTING
 morphogen.models.superalloy.Superalloy(edge=Constant(value=0.45), volume_fraction=None, channel_width=None, exponent=8.0, disorder=0.0, min_channel=0.0, crystal=None, rafting='none', load_axis=2, raft_length=4.0, tertiary_fraction=0.0, tertiary_diameter=Constant(value=0.03), tertiary_phase=2)
+morphogen.models.superalloy.Superalloy.active_phases(self)
 morphogen.models.superalloy.Superalloy.channel(self)
 morphogen.models.superalloy.Superalloy.expected_count(self, domain)
 morphogen.models.superalloy.Superalloy.generate(self, domain, seed=None)

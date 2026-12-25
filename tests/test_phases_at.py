@@ -224,8 +224,11 @@ def test_the_contract_of_every_structure(case):
     present = {int(k) for k in np.unique(phase)}
     for named in (micro.phase_names, phases, model.active_phases() if model else phases):
         assert present <= set(named)
-    # one level set for the phase 1 and one other at most
+    # one level set for the phase 1 and one other at most; that of the phase 1, where the model
+    # says that it is there
     assert not (model and model.has_level_set) or len(set(phases) - {1}) <= 1
+    if model and (model.has_level_set or model.level_set_of_phase_1):
+        np.testing.assert_array_equal(micro.level_set(grid=grid).data.ravel() < 0, phase == 1)
     # the phases of the part printed or exported
     assert micro.solid_phases == (1,) or set(micro.solid_phases) <= set(phases) - {0}
     # the phase of a point, and phase 1

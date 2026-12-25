@@ -87,6 +87,19 @@ def test_scattered_cuboids_keep_their_channels():
     assert offset.max() <= 0.5 * 0.5 * 0.06 + 1e-9
 
 
+def test_the_phases_announced_are_those_of_the_precipitates():
+    """Two without tertiary precipitates, or with ones merged with the γ' (the materials to
+    give, and one level set for the extended finite elements)."""
+    alloy = {"edge": 0.45, "volume_fraction": 0.6}
+    tertiary = {"tertiary_fraction": 0.01, "tertiary_diameter": 0.05}
+    for settings, phases in ((alloy, {0, 1}), ({**alloy, **tertiary}, {0, 1, 2}),
+                             ({**alloy, **tertiary, "tertiary_phase": 1}, {0, 1})):  # fmt: skip
+        model = mg.models.Superalloy(**settings)
+        assert set(model.active_phases()) == phases and model.has_level_set == (len(phases) == 2)
+        micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+        assert set(np.unique(micro.voxelize(shape=40).data)) == phases
+
+
 def test_tertiary_precipitates_in_the_channels():
     """Tertiary spheres of the phase 2 at 1 % of the box: every one at least its radius and
     the smallest channel from the cuboids, none two closer than it, the fraction within one

@@ -334,6 +334,7 @@ class GaussianExcursion(Model):
     name = "gaussian_excursion"
     family = "Random functions and reconstructions"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "excursion"}
+    level_set_of_phase_1 = True
 
     correlation_length: float = param(
         1.0, doc="Correlation length l of the Gaussian covariance", unit="length"
@@ -398,10 +399,6 @@ class GaussianExcursion(Model):
         if self.fields == 1:
             return {0: "below", 1: "between", 2: "above"}
         return {0: "neither", 1: "first excursion", 2: "second excursion"}
-
-    @property
-    def has_level_set(self) -> bool:  # type: ignore[override]
-        return not self.three_phases
 
     @property
     def three_phases(self) -> bool:

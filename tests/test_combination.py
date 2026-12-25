@@ -59,6 +59,25 @@ def test_set_operations():
     assert set(micro.summary()) == {"c0_n_spheres", "c1_n_segments"}
 
 
+def test_set_operations_on_the_phase_1_of_several():
+    """The solid of a union is the phase 1 of its components: two phases and one level set,
+    where a component of more phases has that of its phase 1."""
+    three = {"type": "gaussian_excursion", "correlation_length": 0.1,
+             "phase_fractions": [0.3, 0.3]}  # fmt: skip
+    leaves = {"type": "colour_dead_leaves", "phase_radius": [0.2, 0.15]}
+    for several in (three, leaves):
+        assert not model_from_config(several).has_level_set
+        for operation in ("union", "intersection", "difference"):
+            model = combination(operation, several, SPHERES)
+            assert model.has_level_set and set(model.active_phases()) == {0, 1}
+            micro = model.generate(CUBE, seed=2)
+            image = micro.voxelize(shape=24)
+            assert np.array_equal(micro.level_set(shape=24).data < 0, image.data == 1)
+        assert not combination("nested", several, SPHERES).has_level_set
+    # (whose functions are those of each phase apart)
+    assert not combination("union", {"type": "three_phase_boolean"}, SPHERES).has_level_set
+
+
 def test_theory_of_set_operations():
     """Union of two Boolean models of spheres: a Boolean model of both; its fraction
     and specific surface follow from those of the components."""

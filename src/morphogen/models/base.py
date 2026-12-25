@@ -216,6 +216,9 @@ class Model(ABC):
     #: True for models whose realizations are meshed grain by grain from exact cells
     #: (Voronoi and Laguerre tessellations, see :mod:`morphogen.mesh.polycrystal`).
     meshed_by_grains: ClassVar[bool] = False
+    #: True for models of more than two phases whose realizations have the level set of their
+    #: phase 1 all the same: a union, an intersection or a difference asks no more of them.
+    level_set_of_phase_1: ClassVar[bool] = False
     #: Objects counted by :meth:`expected_count` (fibres, spheres, cells...).
     count_label: ClassVar[str] = ""
     #: The parameters that are paths of files (or the keys of parameters that are

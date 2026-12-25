@@ -488,6 +488,7 @@ class SeededLaguerre(Model):
     name = "seeded_laguerre"
     family = "Tessellations and polycrystals"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
+    level_set_of_phase_1 = True
     count_label = "grains"
     path_parameters: ClassVar[tuple[str, ...]] = ("texture.file",)
 

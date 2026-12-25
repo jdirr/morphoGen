@@ -338,6 +338,8 @@ Class attributes tell what the model is and what its realizations support:
 * `supports_periodic`: false for models that cannot be periodic (infinite fibres);
 * `has_level_set`: one level set, that of phase 1, describes the realizations, which have one
   other phase at most (a property, read from `active_phases()` unless the model says false);
+* `level_set_of_phase_1`: true for a model of more phases whose realizations have the level set
+  of their phase 1 all the same, which is what a union or a difference asks of its components;
 * `meshed_by_grains`: the realizations are meshed grain by grain (tessellations);
 * `count_label`, with `expected_count(domain)`: the objects counted in RVE sizes;
 * `oriented`: the realizations always give the orientations of their labels (`orientations`:

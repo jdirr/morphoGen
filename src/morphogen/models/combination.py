@@ -352,7 +352,10 @@ class Combination(Model):
 
     @property
     def has_level_set(self) -> bool:
-        return self.operation != "inclusions" and all(m.has_level_set for m in self.models)
+        if self.operation in ("inclusions", "nested"):
+            return self.operation == "nested" and all(m.has_level_set for m in self.models)
+        # two phases, by the function of the phase 1 of each component
+        return all(m.has_level_set or m.level_set_of_phase_1 for m in self.models)
 
     @property
     def phases_of_inclusions(self) -> list[int]:
