@@ -170,8 +170,16 @@ variables from its mid-plane outwards, each laying an allele from a height, so t
 stiffness, the mass and Whitney's buckling are linear in them, and so are the rules. HiGHS
 (`scipy.optimize.milp`) solves the program to a relative gap of 10⁻⁹. `proven.solver`
 tells its status, its bound (no stack that meets the constraints does better) and the gap
-between them, and the programs, cuts and nodes it took. The stack above is proven in one
-program, against the 1092 stacks of the enumeration.
+between them, and the programs, cuts, nodes and modes it took. The stack above is proven in
+one program, against the 1092 stacks of the enumeration.
+- **Long panels.** Whitney's buckling (`whitney_buckling`, in the evaluation of every
+  design) is the least over every number of half-waves. The program holds a row for each
+  mode up to eight half-waves each way to start with; where an optimum buckles in a mode
+  it lacks, under the buckling objective or a smallest load factor, that mode's row is
+  added and the program solved again (`proven.solver.modes` counts them). On a panel of
+  42.5 × 5 in of 0° and 90° plies under `Nx`, the first optimum, all 90°, buckles in 15
+  half-waves at 61 % of what the first rows give it; three modes added, the program proves
+  the optimum of the enumeration.
 - **What is not linear** in the plies, the strength of the load cases, the moduli of the
   membrane or `buckling="ritz"`, is checked on each optimum: one that fails is cut off and
   the program solved again, at most `cuts` times. Where the failure does not depend on the
@@ -436,8 +444,12 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
   - the cross-ply `[0/90]s`, its 90° plies cracking at the exact strain and breaking at
     `Xt/2`.
 - **Kinds of plies:** fabrics, mats, 3D weaves and foams against their laws.
-- **Panels:** Whitney's buckling against `4 pi^2 D / b^2` and against the Ritz panel (1 %).
-- **The genetic algorithm:** against the enumeration of every stack.
+- **Panels:** Whitney's buckling against `4 pi^2 D / b^2`, against every mode up to 100
+  half-waves each way on long and wide panels (`a/b` up to 10, `b/a` 5 and 10, under
+  compressions and transverse tensions; within 1e-12), and against the Ritz panel (1 %).
+- **The genetic algorithm:** against the enumeration of every stack; on a long panel, its
+  evaluation of the 256 stacks of a design against Whitney's load factor over 100
+  half-waves each way, and its optimum.
 - **The integer program:** the stack of six slots proven; on seven designs small enough to
   enumerate (buckling, the least mass under buckling, with and without the rules of
   contiguity and shares, unsymmetric, of two thicknesses, with positions and outer angles),
@@ -446,7 +458,9 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
   that are not linear; two designs too large to enumerate, proven above the genetic
   algorithm, their rules counted on the laminate, and no better stack one swap away; the
   optima that Haftka & Walsh (1991) print (their Figs. 2 to 5) and Nagendra et al. (1992)
-  print (their Table 1), against the enumeration of the 3¹² stacks of the latter.
+  print (their Table 1), against the enumeration of the 3¹² stacks of the latter; on long
+  panels of 0° and 90° plies (`a/b` = 8 and 8.5), the largest buckling load and the fewest
+  plies under a buckling load against the enumeration of every stack, the modes added.
 - **Vessels:**
   - netting;
   - the dome: its height without an opening, `B(3/4, 1/2)/4`; Clairaut's relation;

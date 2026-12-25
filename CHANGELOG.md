@@ -41,10 +41,12 @@ What changed from one version of morphoGen to the next, newest first.
   linear (the strength of the load cases, the moduli of the membrane, `buckling="ritz"`)
   are checked on each optimum, which is cut off when it fails, with every stack of its
   plies where the failure does not depend on their order, and the program solved again;
-  an objective that is not linear takes every stack that meets the rules in turn. HiGHS
-  solves the programs (`scipy.optimize.milp`, no new dependency), to a relative gap of
-  10⁻⁹; the result is that of `optimize_laminate`, with what the programs proved
-  (`MILPReport`: the status, the bound, the gap, the programs, cuts and nodes). The stack
+  an objective that is not linear takes every stack that meets the rules in turn. Whitney's
+  buckling holds the rows of the modes `m, n <= 8` to start with, and the critical mode of
+  an optimum is added where they lack it, the program solved again. HiGHS solves the
+  programs (`scipy.optimize.milp`, no new dependency), to a relative gap of 10⁻⁹; the
+  result is that of `optimize_laminate`, with what the programs proved (`MILPReport`: the
+  status, the bound, the gap, the programs, cuts, nodes and modes added). The stack
   of §230 is proven in one program; on small designs the optimum is that of the
   enumeration of every stack; 64 plies of stacks of two are proven in 17 nodes, above the
   best of the genetic algorithm. Against the two papers (Haftka & Walsh's values from
@@ -135,6 +137,20 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* Whitney's buckling of a simply supported panel (`laminates.optimize.whitney_buckling`,
+  the buckling of `LaminateDesign` and so of the genetic algorithm and of
+  `enumerate_designs`) took the least of the modes of at most 8 half-waves each way, and
+  overrated the long and wide panels whose critical mode has more: an all-90° stack of
+  graphite-epoxy under `Nx` by 1.4 %, 11 % and 51 % at `a/b` = 5, 6 and 8, where it
+  buckles in 9, 11 and 14 half-waves, and more under a transverse tension. It is the least
+  over every mode now ([theory notes](docs/theory.md) §230): at each number of half-waves
+  across the panel the load factor falls, then rises, with the number along it, so it is
+  least at one of the two numbers next to the ratio that minimizes it, and a lower bound on
+  the modes of more half-waves stops the search, which evaluates a few modes where it took
+  64. `modes` is `None` (every mode) by default; `modes=8` keeps the former search. The
+  integer program adds the critical modes of its optima to its rows (`MILPReport.modes`,
+  §341). The results of the theory notes do not change (§230, §341: the panels of the
+  papers buckle in at most 7 half-waves).
 * The laminate of a symmetric string of genes (`LaminateDesign.decode`) was mirrored about
   its first gene, the outer face at the core, while the rules of the design read the genes
   from the outer face: a ply allowed on the faces only (`outer_angles`, `position="outer"`)

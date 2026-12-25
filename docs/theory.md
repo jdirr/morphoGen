@@ -26825,6 +26825,30 @@ $$\lambda = \min_{m,n}\ \frac{\pi^2\left(D_{11}\alpha^4 + 2(D_{12} + 2D_{66})\al
 + D_{22}\beta^4\right)}{-(N_x\alpha^2 + N_y\beta^2)},\qquad \alpha = \frac ma,\
 \beta = \frac nb.$$
 
+The minimum runs over every number of half-waves, among the modes that the resultants
+load. With `u = (mπ/a)²`, `v = (nπ/b)²`, `D3 = D12 + 2 D66`, `px = −Nx` and `py = −Ny`,
+
+$$\lambda = \frac{D_{11}u^2 + 2D_3uv + D_{22}v^2}{p_x u + p_y v} = v\,h\!\left(\frac uv\right),
+\qquad h(r) = \frac{D_{11}r^2 + 2D_3r + D_{22}}{p_x r + p_y},\quad p_x u + p_y v > 0.$$
+
+A positive definite `D` has `D3 > −√(D11 D22)`, so the numerator is positive for `u, v > 0`.
+At a given `n` it is a convex quadratic in `u` over a positive linear function of `u`, whose
+sublevel sets are intervals: `λ` falls, then rises, as `m` grows. Its least value over `u`
+lies at `u = r* v`, `r*` the least point of `h` where `px r + py > 0`: a root of `D11 px r² +
+2 D11 py r + 2 D3 py − D22 px = 0`, or `r → 0` (the limit `D22/py`) where `h` rises from
+there on; `h` grows without bound where `px r + py` vanishes and, for `px > 0`, as `r`
+grows. The least load factor of `n` half-waves across the panel lies then at one of the
+integers `m` next to `n (a/b) √r*`, among those that load the panel, and every mode of `n`
+or more half-waves across has `λ ≥ (nπ/b)² min h`. The scan over `n` = 1, 2, … stops where
+that bound reaches the least load factor found. The scan over `m`, `x` and `y` exchanged
+(`λ = u g(v/u)`, `g(s) = (D22 s² + 2 D3 s + D11)/(py s + px)`) has the bound `(mπ/a)² min
+g`, and the two run side by side until either stops (on the panels of the tests, at their
+second step: six modes evaluated at most). Long panels under `Nx` buckle in about
+`(a/b)(D22/D11)^(1/4)` half-waves along `a`, more under a transverse tension, and wide ones
+under `Ny` in about `(b/a)(D11/D22)^(1/4)` across. The minimum ran over `m, n ≤ 8` before
+(`modes=8` keeps it), which overrates an all-90° stack of graphite-epoxy under `Nx` by
+1.4 %, 11 % and 51 % at `a/b` = 5, 6 and 8, where it buckles in 9, 11 and 14 half-waves.
+
 `buckling="ritz"` uses the panels of §132 instead, with any edges, `D16`, `D26`, the
 coupling and the transverse shear.
 
@@ -26839,7 +26863,13 @@ and hoop.
 **Checked** (`tests/test_laminates.py`): the buckling stack against the enumeration in fewer
 evaluations, no more than four plies of one angle in a row; the lightest stack of four slots
 of glass and carbon at 0° and 90° holding a tension at its first failure, against the
-enumeration.
+enumeration. Whitney's load factor against every mode up to 100 half-waves each way, within
+10⁻¹², on panels of `a/b` = 1, 2, 5, 6, 8 and 10 and `b/a` = 5 and 10, under `Nx`, `Ny`,
+both, and compressions with a transverse tension, of stacks rich in 0°, 90° and ±45° plies
+and quasi-isotropic (their critical modes up to 21 half-waves); the overrating of
+`modes=8` above. On a long panel, 42.5 × 5 in, the evaluation of the 256 stacks of 16
+plies of 0° and 90° against that load factor written in the test on its own, and the
+algorithm finding their optimum.
 
 ## 231. Filament-wound pressure vessels: netting, geodesic isotensoid domes and the burst of the wall (`laminates.vessels`)
 
@@ -35586,7 +35616,19 @@ path, in plies, serves every stack.
 with `L_mn = −(Nx α² + Ny β²) > 0`. The largest load factor is the largest `t` with
 `t L_mn ≤ K_mn` for every mode of every load case, and a load factor of at least `λ0` is
 `K_mn ≥ λ0 L_mn`. `D11`, `D22` and `D12 + 2 D66` are columns of the program, each defined by
-a row, so that the row of each of the 64 modes of a load case holds four terms at most.
+a row, so that the row of a mode holds four terms at most. The program starts with the 64
+modes `m, n ≤ 8` of each load case (where none of them loads the panel, with the critical
+mode of an isotropic plate). The rows of some of the modes make a relaxation: the load
+factor of a stack is at most the least of its rows, so no stack that every mode allows is
+cut off, and the optimum of the program is at least the best of every mode. Each optimum
+is evaluated with the load factor of every mode (§230), and its critical mode checked
+against the rows. Where they lack it and it counts, its row is added and the program
+solved again, the stack not cut off: with the buckling objective, the critical mode of the
+load case of least load factor; under a load factor of at least `λ0`, those of the load
+cases below `λ0`. An optimum whose critical modes are among the rows has its own load
+factor in the program, that of every mode, so it is the optimum. A mode is added once and
+the stacks have finitely many critical modes: none is added on the panels of the papers
+below, three on the long panel after them.
 
 **The rules.** Each rule of §230 is a set of rows:
 - the balance: `A16 = A26 = 0`;
@@ -35620,8 +35662,8 @@ load factor). The loop stops after `cuts` cuts (500).
 
 **The report** (`MILPReport`) gives the status (`optimal`, `infeasible`, `cut limit`,
 `time limit`), the bound (the dual bound of the last program: no stack that meets the
-constraints does better), the gap between them, and the numbers of programs, cuts and
-nodes. The programs are solved to a relative gap of 10⁻⁹.
+constraints does better), the gap between them, and the numbers of programs, cuts, nodes
+and modes added. The programs are solved to a relative gap of 10⁻⁹.
 
 **Results.** The stack of §230, 24 plies of 0°, 90° or ±45° in six slots, all ±45° at 3.14
 times the load, is proven in one program at the root of its tree (49 columns), one stack
@@ -35667,11 +35709,13 @@ the ties and the strains:
 - *The buckling* is their Eq. 1, `D` the same through the integrals `V0`, `V1` and `V3`
   (Haftka & Walsh, Eqs. 2–5 and 11; Nagendra et al., Eqs. 2–3); the largest load factor is
   their Eq. 12, the fewest plies under a load factor of 1 their Eq. 13. They search the
-  half-waves up to `m_f` and `n_f`, not given; the program takes `m, n ≤ 8`, which holds
-  the critical mode of every stack of their panels (`a/b` = 2 and 4: the load factors of
-  the stacks they print do not change with 40 half-waves each way). Longer panels of 90°
-  plies need more: under `Nx` alone, the 64 modes overrate an all-90° stack of `a/b` = 5
-  by 1.4 %, of `a/b` = 6 by 11 %.
+  half-waves up to `m_f` and `n_f`, not given. The program starts with `m, n ≤ 8`, which
+  holds the critical mode of every stack of their panels (`a/b` = 2 and 4: at most 7
+  half-waves along `a`, one across), so it adds no mode and their programs are those of
+  the 64 modes. Longer panels of 90° plies need more: under `Nx` alone, the 64 modes
+  overrate an all-90° stack by 1.4 %, 11 % and 51 % at `a/b` = 5, 6 and 8 (§230), and a
+  transverse tension raises the number of half-waves. There the program adds the critical
+  modes that its optima lack (*Long panels* below).
 - *The balance* is `Σ(f^p − f^m) = 0` there, `A16 = A26 = 0` here: the same for plies of
   one material. *The contiguity*: Haftka & Walsh bound one window, `n4 + … + n8 ≤ 4` (the
   second of their two Eqs. 14), on the one stack that broke the rule; Nagendra et al. every
@@ -35758,6 +35802,20 @@ relation `ε1 = ε2 = (εx + εy)/2` of the ±45° plies; those of the buckling 
 the composition of the better stack that the program finds, not of the stack printed (ten
 and two).
 
+**Long panels.** On 42.5 × 5 in (`a/b` = 8.5), 16 plies of 0° and 90° graphite-epoxy under
+`Nx` alone, the first optimum is all 90°: 465.5 times the load by the 64 modes, 283.0 by
+every mode, in 15 half-waves. The program adds that mode, then those of 11 and 9 half-waves
+of the next two optima, and proves (0/90₂/0/90/0₃)s at 431.0 in four programs, the optimum
+of the 256 stacks; its own critical mode, of 9 half-waves, is beyond the 64 too. On 40 × 5
+in (`a/b` = 8) under `Nx` = −150 lb/in, the fewest plies that do not buckle are 12,
+(90₃/0₃)s at 1.004 (1.021 under a transverse tension of 5 lb/in; (90₂/0₄)s at 1.045 with
+`Ny` = −20 lb/in): the first optimum, 12 plies at 90°, passes the 64 modes and buckles at
+0.80 of the load in 14 half-waves, and the program proves the fewest plies once it holds
+that mode (and one of 11 half-waves with `Ny` = −20 lb/in). With the 64 modes alone, the
+stacks of 90° plies were the answers. On 40 × 5 in under `Nx` alone, the mode `(8, 1)` has
+`α = β`, and its load factor reads `D11 + 2 (D12 + 2 D66) + D22` alone, the same for every
+stack of 0° and 90° plies: 57 stacks share the optimum, 428.6.
+
 **The genes of a symmetric stack.** Until this section, the laminate of a symmetric string
 of genes was mirrored about its first gene, the outer face at the core, while its rules (the
 outer angles, the positions, the contiguity mirrored about the last gene) read the genes
@@ -35790,7 +35848,15 @@ at 0.5 with the contiguity); and their optima at the three ratios, of the buckli
 the contiguity, the strains and both, each that of the enumeration of the 3¹² stacks within
 10⁻⁹, the stack printed found (or one of its load factor) where the paper's optimum is
 one, passed by more than 10⁻⁴ where it is not (the buckling alone at 0.25, the strains and
-the contiguity at 0.125 and 0.25).
+the contiguity at 0.125 and 0.25). On long panels, against the enumeration of every stack
+of 0° and 90° plies by Whitney's load factor written in the test on its own (100
+half-waves each way): the largest buckling load of 16 plies on 42.5 × 5 in, its stack, the
+first optimum all 90° and the modes added, and on 42.5 × 5 and 40 × 5 in under `Nx` alone
+and with a transverse tension; the fewest plies on 40 × 5 in under `Nx` = −150 lb/in,
+alone, with a transverse tension and with a compression, the first optimum buckling below
+the load and its critical mode added, the stack proven above it; and a square panel under a
+transverse tension so strong that no mode `m, n ≤ 8` is loaded, the program started from
+the critical mode of an isotropic plate.
 
 ## 342. Binary designs by sequential integer linear programs: TOBS (`optimization.tobs`)
 
