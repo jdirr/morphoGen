@@ -165,6 +165,26 @@ def test_the_orders_follow_the_load():
     assert panel.static(resultants=(-1.0, 2.0, 0.0)).panel is panel
 
 
+def test_the_orders_follow_the_modes_asked():
+    """The four lowest load factors of a long panel (a/b = 4) of the plate of one cell, of
+    Kirchhoff and Love, under a compression along it: solved on a panel of as many
+    polynomials as those modes need (those of homogenization.panels, whose factors it gives
+    to round-off), where one mode asked keeps the panel; a path from the first of those
+    modes, its coefficients those of that panel, follows it on that panel."""
+    cell = _plate(0.01)
+    panel = Panel(cell, (4.0, 1.0), "SSSS", shear=False)
+    one = panel.buckling(resultants=(-1.0, 0.0, 0.0), modes=1)
+    assert one.panel is panel
+    found = panel.buckling(resultants=(-1.0, 0.0, 0.0), modes=4)
+    assert found.panel.orders[0] > panel.orders[0]
+    ref = panel_buckling(cell, (4.0, 1.0), "SSSS", [-1.0, 0.0, 0.0], modes=4, shear=False)
+    assert ref.orders == found.panel.orders
+    assert found.factors == pytest.approx(ref.values, rel=1e-10)
+    path = panel.path(resultants=(-1.0, 0.0, 0.0), until=0.2, increment=0.1, steps=3,
+                      imperfection=1e-3 * found.modes[:, 0])  # fmt: skip
+    assert path.states[-1].panel is found.panel
+
+
 def _sine_series(young, h, a, b, waves, terms=40):
     """The critical shortening of a plate simply supported, its Young's modulus a function
     of ``y`` (ν = 0) and its unloaded edges free: the deflection ``sin(mπx/a) f(y)``, ``f``

@@ -196,6 +196,19 @@ What changed from one version of morphoGen to the next, newest first.
   load (`resultants`, `temperature`, `content`, `held`). The shells' panels follow the
   membrane forces of their state before buckling (`buckling`, `frequencies` under loads,
   `path`) on a panel of more polynomials, kept for the loads that need it.
+  The orders follow the modes asked as well. With more than one load factor or frequency
+  asked (four and six by default) they also take the half-waves of the lowest modes `sin ·
+  sin` of the plate under its load and are checked as above on every eigenvalue asked: the
+  fourth load factor of a square 90° panel, clamped, was 2.1 % above with the orders of its
+  critical mode, the sixth frequency of a long panel 0.86 %; the defaults come within 8.1 ×
+  10⁻⁵ of every mode asked on the 192 panels of a second study. A call asking several modes
+  takes several solves (the four load factors of a square panel 0.16 s, where one takes
+  0.03 s; 2.2 s at `a/b` = 8); one mode asked keeps the rule, and `LaminateDesign(...,
+  buckling="ritz")` asks one. `PanelModes.orders` gives the orders a call took, and
+  `panel_orders(..., modes=..., vibrations=...)` those it starts from. The shells' modes
+  name their panel (`PanelBuckling.panel`), and `path` takes the coefficients of any of a
+  panel's own. The Legendre polynomials are evaluated by their recurrences, a call of ten
+  polynomials along each edge 30 % faster.
 * The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
   section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
   between the authors, the journal in full, a reprint or the sections of a book left out),

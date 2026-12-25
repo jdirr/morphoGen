@@ -16039,8 +16039,7 @@ plane without their factors —, at least 10 and at most 60 (a warning beyond); 
 with $b/a$, $D_{11}/D_{22}$ and the edges $x = 0$ and $a$. A square panel keeps ten along
 both edges up to four half-waves of the deflection alone, three of the other fields:
 $D_{22}/D_{11}$ up to 256 and 81 between simply supported edges, 15 between clamped ones
-with the shear. The modes asked do not count: the higher modes of a square panel have more
-half-waves, and need an order given.
+with the shear, for its critical mode; its higher modes, asked, may take more (below).
 
 **The load.** A compression with a tension across it shortens the half-waves, so the orders
 follow the load too (the membrane forces of `panel_buckling`, the prestress of
@@ -16067,10 +16066,25 @@ across; a shear with a tension across it buckles in half-waves about half as lon
 plane waves (a long 0°-rich panel under $N_{12} = -N_{22}$, of Kirchhoff and Love: 11 %
 above with the orders of the plate and of its plane waves). The default orders are then
 checked: each edge in turn takes a quarter more polynomials (four at least, 60 at most),
-and the edges that change the critical factor (the lowest squared frequency for
+and the edges that change an eigenvalue asked (a load factor, or a squared frequency for
 `panel_frequencies`) by more than $5 \times 10^{-5}$ keep them, until none does, both edges
-together within $10^{-4}$; the trials compute the least eigenvalue alone. A compression
-alone or two keep the rule.
+together within $10^{-4}$; the trials compute the eigenvalues alone. A compression alone
+or two keep the rule where one mode is asked.
+
+**The modes asked.** The higher modes have more half-waves: the fourth load factor of a
+square 90° panel, clamped, was 2.1 % above with the orders of its critical mode. With more
+than one mode asked (`modes`: four load factors and six frequencies by default), the orders
+also follow the most half-waves of the `modes` lowest modes $\sin(m\pi x/a)\sin(n\pi y/b)$
+of the plate free in its plane, without $D_{16}$, $D_{26}$ and $N_{12}$ (their buckling under
+the load, or their vibrations prestressed by it or not; their wavenumbers $(m + c)\pi/a$ and
+$(n + c)\pi/b$, $c$ a quarter for each clamped edge across them, a beam's), and they are
+checked as above on every eigenvalue asked. One mode asked keeps the rule (the
+`buckling="ritz"` of the designs of §230 asks one). `PanelModes.orders` gives the orders a
+call took; `panel_orders(..., modes=..., vibrations=...)` those it starts from. A call
+asking several modes takes several solves: the four load factors of the square 90° panel
+0.16 s (clamped 0.49 s), where one takes 0.03 s, 0.66 s at $a/b = 4$ and 2.2 s at $a/b = 8$;
+its six frequencies 0.16 s, 0.44 s and 1.7 s. The Legendre polynomials are evaluated by
+their recurrences (ten along each edge: 0.031 s a call, 0.045 s before).
 
 **The convergence.** The rule comes from the least orders along the length that bring the
 critical load factor within $10^{-3}$ and $10^{-4}$ of the converged one, on 686 panels:
@@ -16116,6 +16130,13 @@ Under loads, the rule with the load and its check on 584 more panels:
   alone, whose check keeps ten), where those of the plate alone were up to 53 % above;
 - the lowest frequency of 8 panels prestressed at 0.9 of their buckling by a compression
   with a tension across it: within $1.8 \times 10^{-5}$ (36 % before).
+
+The modes asked, on 192 more panels of the same four stacks with their transverse shear,
+$D_{16}$ and $D_{26}$, SSSS, CCCC, SCSC and CSCS, $a/b$ = 1, 2 and 4: their four lowest load
+factors under $N_{11}$, under two compressions and under a shear, and their six lowest
+frequencies, against a Ritz of 12 and 10 polynomials more along and across: every mode
+asked within $8.1 \times 10^{-5}$, where the orders of the critical mode left them up to 2.1 %
+above (the load factors) and 0.86 % (the frequencies).
 
 A call took 0.23 s at the median on those; the slowest, the quasi-isotropic stack clamped at
 $a/b = 4$ with its shear under a tension across twice the compression, takes 5.8 s (31 × 14
@@ -16181,7 +16202,13 @@ with a tension across them on simply supported and partly clamped panels and a t
 across clamped edges, of Kirchhoff and Love and with the transverse shear, a converged Ritz
 within $10^{-4}$ (11 % above with the orders of the plate and of its plane waves); the lowest
 frequency of a panel prestressed at 0.9 of its buckling by such a load, within $10^{-4}$
-(36 % above); the shells' panels under such a load (§233).
+(36 % above); the shells' panels under such a load (§233). The modes asked: the four lowest
+load factors of a square panel of the 90°-rich stack and of a long one of the 0°-rich
+stack, and the six lowest frequencies of a long panel of the ±45° stack, a converged Ritz
+within $10^{-4}$ (more than $10^{-3}$ off with the orders of one mode asked); squares where
+ten converge the modes asked keep them, and where they do not (the three lowest
+frequencies of the ±45° stack, partly clamped, the second $5 \times 10^{-5}$ off), the order
+10 still gives the values of morphoGen 1.5.0.
 
 ## 133. Periodic plates: their collapse (`homogenization.plate_collapse`)
 
@@ -27424,10 +27451,11 @@ them, of its stiffness at 8 × 8 points of the panel (two more with the shear, o
 plate couples its membrane and its bending), and those of its loads: `buckling`,
 `frequencies` under loads and `path` take the membrane forces of the state before buckling at
 the same points, and where they need more polynomials (the half-waves of their modes at the
-points nearly the most critical, then the check of §132 where they have a tension), they
-solve a panel of the same plate with those, kept for the loads that need it (their states
-and modes its own; `static` keeps the panel's orders); the conditions out of the plane are
-those of §132 (`S`, `C`, `F`). In the plane each edge has its own: free (`F`), its normal
+points nearly the most critical, and those of the modes asked; then the check of §132
+where they have a tension or more than one mode is asked), they solve a panel of the same
+plate with those, kept for the loads that need it (their states and modes its own,
+`PanelBuckling.panel`; `path` takes coefficients of any of those panels; `static` keeps the
+panel's orders); the conditions out of the plane are those of §132 (`S`, `C`, `F`). In the plane each edge has its own: free (`F`), its normal
 displacement held (`N`), its tangential one (`T`), both (`H`), kept straight (`S`: the
 normal displacement uniform along the edge, free to move as a whole: the shape `1 − ξ` or
 `ξ` of the normal coordinate, uniform along the edge, an unknown more, the force on the
@@ -27487,7 +27515,10 @@ plate of one cell, of Kirchhoff and Love, under a compression with a tension acr
 as large (resultants on its edges): buckled on a
 panel of 20 polynomials along it, kept for that load, the factor of §132's panel to
 round-off (ten along each edge more than 1 % above); the panel's own orders and its static
-state unchanged.
+state unchanged. Its four lowest load factors under a compression along it: on a panel of
+more polynomials, those of §132 with the same orders to round-off, where one mode asked keeps
+the panel; a path from the first of those modes, its coefficients those of that panel,
+followed on it.
 
 ## 234. Panels in large deflections, and the arc-length method (`shells.panel`, `shells.continuation`)
 

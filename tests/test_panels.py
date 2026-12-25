@@ -288,8 +288,11 @@ SQUARES = {
 
 
 def test_square_panels_keep_their_basis():
-    """Square panels and near-square ones keep their ten polynomials along each edge: the
-    default is the order 10, its results those of morphoGen 1.5.0."""
+    """Square panels and near-square ones keep their ten polynomials along each edge where
+    those converge the modes asked: the default is the order 10, its results those of
+    morphoGen 1.5.0. Where they do not (the three lowest frequencies of the ±45° stack,
+    partly clamped, the second 5e-5 off), the order 10 still gives those of 1.5.0, and the
+    default, of more polynomials, a converged Ritz within 1e-4."""
     for (name, edges, kind, forces), values in SQUARES.items():
         if name == "unsymmetric":
             plate = Laminate([(GRAPHITE, a) for a in (0.0, 90.0) * 4]).stiffness()
@@ -302,7 +305,11 @@ def test_square_panels_keep_their_basis():
         elif kind == "frequencies":
             found = panel_frequencies(plate, (5.0, 5.0), edges, modes=3).values
             ten = panel_frequencies(plate, (5.0, 5.0), edges, modes=3, order=10).values
-            tol = 1e-8
+            exact = panel_frequencies(plate, (5.0, 5.0), edges, modes=3, order=20).values
+            assert ten == pytest.approx(values, rel=1e-8)
+            assert found == pytest.approx(exact, rel=1e-4)
+            assert np.abs(ten / exact - 1).max() > 4e-5
+            continue
         else:
             found = [panel_deflection(plate, (5.0, 5.0), edges).centre]
             ten = [panel_deflection(plate, (5.0, 5.0), edges, order=10).centre]
@@ -369,6 +376,35 @@ def test_long_panels_deflect_and_vibrate():
     assert found == pytest.approx(omega, rel=1e-4)
     ten = panel_frequencies(plate, (a, b), "SSSS", modes=6, order=10, shear=False).values
     assert np.max(np.abs(ten / omega - 1)) > 1e-3
+
+
+def test_the_orders_follow_the_modes_asked():
+    """Where more than one mode is asked, the default orders follow their half-waves too,
+    checked as under a load with a tension: the four lowest load factors of a square panel
+    of the 90°-rich stack and of a long one of the 0°-rich stack under Nx, and the six
+    lowest frequencies of a long panel of the ±45° stack, all within 1e-4 of a converged
+    Ritz, where the orders of one mode asked (those of the plate's rule) left the higher
+    ones more than 1e-3 off."""
+    for name, size, kind in (("90", (5.0, 5.0), "buckling"), ("0", (20.0, 5.0), "buckling"),
+                             ("45", (20.0, 5.0), "frequencies")):  # fmt: skip
+        plate = _laminate(name).stiffness()
+        if kind == "buckling":
+            forces = (-1.0, 0.0, 0.0)
+            one = panel_buckling(plate, size, "SSSS", forces, modes=1)
+            found = panel_buckling(plate, size, "SSSS", forces, modes=4)
+            larger = (found.orders[0] + 10, found.orders[1] + 8)
+            exact = panel_buckling(plate, size, "SSSS", forces, modes=4, order=larger).values
+            rule = panel_buckling(plate, size, "SSSS", forces, modes=4, order=one.orders).values
+        else:
+            one = panel_frequencies(plate, size, "SSSS", modes=1)
+            found = panel_frequencies(plate, size, "SSSS", modes=6)
+            larger = (found.orders[0] + 10, found.orders[1] + 8)
+            exact = panel_frequencies(plate, size, "SSSS", modes=6, order=larger).values
+            rule = panel_frequencies(plate, size, "SSSS", modes=6, order=one.orders).values
+        assert one.orders == panel_orders(plate, size)
+        assert found.orders[0] > one.orders[0]
+        assert found.values == pytest.approx(exact, rel=1e-4), (name, size, kind)
+        assert np.abs(rule / exact - 1).max() > 1e-3
 
 
 # -- the load: compressions with a tension across them, shears ------------------------------
