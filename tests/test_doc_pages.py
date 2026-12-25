@@ -2,11 +2,13 @@
 the start of a list; the page of models, which has a row for every model of the registry
 under the heading of its family; the tables of the commands and of the packages, which name
 them all; the number of models that the pages give (and the README and the draft of the paper),
-rounded below that of the registry."""
+rounded below that of the registry; no work listed twice in the references of the theory
+notes."""
 
 import re
 import runpy
-from collections import Counter
+import unicodedata
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import pytest
@@ -28,6 +30,8 @@ MODEL_TABLE = "| Model | Description |"
 #: a number if it is 1
 ITEM = re.compile(r"\s*(?:[-+*]|\d+[.)])\s")
 SIGN = re.compile(r"\s*(?:[-+]|1[.)])\s+\S")
+#: The year of an entry of the references, after its authors: "(1999)", "(2024a)"
+YEAR = re.compile(r"\((\d{4}[a-z]?)\)")
 
 
 def test_no_line_of_text_starts_with_a_per_cent_sign():
@@ -167,3 +171,52 @@ def test_the_counts_of_models_are_rounded_below_the_registry():
                 line = text.count("\n", 0, match.start()) + 1
                 wrong.append(f"{page.relative_to(ROOT)}:{line}: {' '.join(match.group(0).split())}")
     assert not wrong, f"morphoGen has {count} models, more than {(count - 1) // 10 * 10}: {wrong}"
+
+
+def _references(page: Path) -> list[tuple[int, str]]:
+    """The entries of the list of a page, each with the number of its first line and its text on
+    one line."""
+    entries, entry = [], None
+    for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith("* "):
+            entry = [number, line[2:].strip()]
+            entries.append(entry)
+        elif entry is not None and line.startswith("  "):
+            entry[1] += " " + line.strip()
+        else:
+            entry = None
+    return [(number, text) for number, text in entries]
+
+
+def _letters(text: str) -> str:
+    """The letters and digits of a text, in lower case and without their accents."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.casefold()) if c.isalnum())
+
+
+def _work(entry: str) -> tuple[str, ...]:
+    """What tells a work of the references from another: its year and the letters and digits
+    of its authors and of its title, the text up to the journal in italics (or the title of a
+    book, in italics). Two copies of a work share it when their punctuation, their journal or
+    their publisher are written otherwise. An entry with no year is told by all its letters
+    and digits."""
+    year = YEAR.search(entry)
+    if year is None:
+        return (_letters(entry),)
+    rest = entry[year.end() :].lstrip(". ")
+    title = rest.split("*")[1] if rest.startswith("*") else rest.split("*")[0]
+    return _letters(entry[: year.start()]), year.group(1), _letters(title)
+
+
+def test_no_work_is_listed_twice_in_the_references_of_the_theory_notes():
+    """Each theory note adds its references to the list that all share, so a work that two notes
+    cite can be listed twice, the second time perhaps with other punctuation or its journal
+    written in full. Two works of the same authors and year whose titles are the same up to the
+    first italics are told apart by a letter after the year (2024a, 2024b)."""
+    page = DOCS / "theory" / "references.md"
+    entries = _references(page)
+    assert entries, f"no references found in {page.relative_to(ROOT)}"
+    works = defaultdict(list)
+    for number, entry in entries:
+        works[_work(entry)].append(f"{page.relative_to(ROOT)}:{number}: {entry[:70]}")
+    twice = [copies for copies in works.values() if len(copies) > 1]
+    assert not twice, f"works listed twice in the references of the theory notes: {twice}"
