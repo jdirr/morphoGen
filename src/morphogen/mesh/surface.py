@@ -46,20 +46,22 @@ def _marching_cubes():
             "pip install 'morphogen[surface]'"
         ) from None
 
-    def of_any_unit(volume, **options):
-        """The vertices, the faces and the normals at the vertices."""
+    def of_any_unit(volume, own=False, **options):
+        """The vertices, the faces and the normals at the vertices (``own``: the samples are
+        of no other use, no copy of them is made)."""
         # (a power of two: the same vertices; those of the values next to the surface: a
         # function divided by its gradient is huge where the gradient vanishes)
         unit = math.ldexp(1.0, -math.frexp(_cell_step(volume))[1])
-        return marching_cubes(volume * volume.dtype.type(unit), 0.0, **options)[:3]
+        volume = np.multiply(volume, volume.dtype.type(unit), out=volume if own else None)
+        return marching_cubes(volume, 0.0, **options)[:3]
 
     return of_any_unit
 
 
-def _cell_step(phi: np.ndarray) -> float:
-    """Typical change of a function from one sample to the next across its zero: the median of
+def _cell_step(phi: np.ndarray, level: float = 0.0) -> float:
+    """Typical change of a function from one sample to the next across a level: the median of
     the differences between neighbours on opposite sides of it (1 without any)."""
-    below = phi < 0.0
+    below = phi < np.float64(level)  # (not the level as the type of the samples holds it)
     steps = []
     for a in range(phi.ndim):
         lo = [slice(None)] * phi.ndim
@@ -70,6 +72,25 @@ def _cell_step(phi: np.ndarray) -> float:
     steps = np.concatenate(steps)
     steps = steps[np.isfinite(steps) & (steps > 0)]
     return float(np.median(steps)) if steps.size else 1.0
+
+
+def _from_level(data: np.ndarray, level: float) -> np.ndarray:
+    """``data - level`` in single precision, in which the digits beside a level are lost: it is
+    subtracted before, plane by plane. Zero where the values are at the level: to the rounding
+    of decimals or of a copy in double precision, and as the type of the values holds it."""
+    if not level:
+        return data.astype(np.float32, copy=False)
+    step = _cell_step(data, level)
+    near = min(abs(level) * 2.0**-22, 1e-3 * step)
+    if np.issubdtype(data.dtype, np.floating):
+        off = abs(float(data.dtype.type(level)) - level)
+        near = max(near, 1.000001 * off if off <= 0.05 * step else 0.0)
+    out = np.empty(data.shape, dtype=np.float32)
+    for k, plane in enumerate(data):
+        beside = np.subtract(plane, level, dtype=np.float64)
+        beside[np.abs(beside) <= near] = 0.0
+        out[k] = beside
+    return out
 
 
 def _level_surface(field: np.ndarray, closed: bool = True):
@@ -85,17 +106,19 @@ def _level_surface(field: np.ndarray, closed: bool = True):
     # to stay distinct in single precision)
     out = np.asarray(field, dtype=np.float32)
     above = np.float32(1e-3 * _cell_step(out))
-    out = np.where(out == 0.0, above, out)
     thin = [k for k in range(3) if closed and out.shape[k] == 1]
     for k in thin:  # one voxel through: the same samples near both of its faces
         out = np.repeat(out, 2, axis=k)
+    out = np.pad(out, 1, mode="edge") if closed else out.copy()
+    out[out == 0.0] = above
     if closed:
-        out = np.pad(out, 1, mode="edge")
         for k in range(3):
             for end in (0, -1):
                 layer = np.moveaxis(out, k, 0)[end]  # (a view)
                 np.abs(layer, out=layer)
-    verts, faces, _ = _marching_cubes()(out, gradient_direction="ascent", allow_degenerate=False)
+    verts, faces, _ = _marching_cubes()(
+        out, own=True, gradient_direction="ascent", allow_degenerate=False
+    )
     verts = verts.astype(float) + (-0.5 if closed else 0.5)
     verts[:, thin] *= 0.5
     return verts, faces.astype(np.int64)
@@ -136,21 +159,21 @@ def surface_mesh(
         field = 0.5 - (data == phase).astype(np.float32)
     elif image.name == "fraction":
         field = 0.5 - data.astype(np.float32)
-    else:  # (the level first: the digits beside it are lost in single precision)
-        field = np.subtract(data, level, dtype=np.float64)
-        if level:  # at the level: to the rounding of decimals, or of a copy in double precision
-            step = _cell_step(field)
-            near = min(abs(level) * 2.0**-22, 1e-3 * step)
-            if np.issubdtype(data.dtype, np.floating):  # and as the values of the image hold it
-                off = abs(float(data.dtype.type(level)) - level)
-                near = max(near, 1.000001 * off if off <= 0.05 * step else 0.0)
-            field[np.abs(field) <= near] = 0.0
-        field = field.astype(np.float32)
+    else:
+        field = _from_level(data, float(level))
     # (a value at the level is outside)
     if not (np.any(field < 0.0) and (closed or np.any(field >= 0.0))):
         raise ValueError("no surface in this image: its voxels are all on one side (a phase "
                          "absent, or thinner than the voxels: give smaller ones)")  # fmt: skip
     verts, faces = _level_surface(field, closed)
+    lost = ~np.isfinite(verts).all(axis=1)
+    if lost.any():  # the faces between the values and those that are missing (NaN)
+        ends = lost[faces]
+        if closed and np.any(ends.any(axis=1) & ~ends.all(axis=1)):
+            raise ValueError("this surface reaches values that are missing (NaN): fill them "
+                             "first, above the level out of the solid")  # fmt: skip
+        used, faces = np.unique(faces[~ends.any(axis=1)], return_inverse=True)
+        verts, faces = verts[used], faces.reshape(-1, 3)
     if closed:
         n = np.array(image.shape, dtype=float)
         low, high = (0.5, n - 0.5) if caps == "centres" else (0.0, n)

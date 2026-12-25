@@ -187,11 +187,19 @@ def test_values_missing_away_from_a_surface_do_not_hide_it():
     x = (np.indices((24,) * 3) + 0.5) / 24 - 0.5
     distance = np.sqrt((x**2).sum(axis=0))
     ball = distance - 0.3
-    for closed in (True, False):
-        whole = surface_mesh(VoxelImage(ball, spacing=1 / 24, name="grey"), closed=closed)
-        masked = VoxelImage(np.where(distance < 0.1, np.nan, ball), spacing=1 / 24, name="grey")
-        ours = surface_mesh(masked, closed=closed)
-        np.testing.assert_array_equal(ours.vertices, whole.vertices)
+    corner = np.zeros(ball.shape, dtype=bool)
+    corner[0, 0, 0] = True
+    for missing in (distance < 0.1, corner, distance > 0.45):  # in the solid, out of it
+        masked = VoxelImage(np.where(missing, np.nan, ball), spacing=1 / 24, name="grey")
+        for closed in (True, False):
+            whole = surface_mesh(VoxelImage(ball, spacing=1 / 24, name="grey"), closed=closed)
+            ours = surface_mesh(masked, closed=closed)
+            assert len(ours.faces) == len(whole.faces) and np.isfinite(ours.vertices).all()
+            assert ours.volume() == pytest.approx(whole.volume(), rel=1e-9)
+    half = VoxelImage(np.where(x[0] > 0.0, np.nan, ball), spacing=1 / 24, name="grey")
+    with pytest.raises(ValueError, match="reaches values that are missing"):
+        surface_mesh(half)
+    assert 0 < len(surface_mesh(half, closed=False).faces) < len(whole.faces)
 
 
 def test_a_steep_place_does_not_hold_the_other_nodes_of_a_surface():
