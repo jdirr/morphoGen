@@ -53,6 +53,9 @@ def _marching_cubes():
         # function divided by its gradient is huge where the gradient vanishes)
         unit = math.ldexp(1.0, -math.frexp(_cell_step(volume))[1])
         volume = np.multiply(volume, volume.dtype.type(unit), out=volume if own else None)
+        endless = np.isinf(volume)
+        if endless.any():  # as large ones: no place is halfway between two infinite values
+            volume[endless] = np.copysign(1e30, volume[endless])
         return marching_cubes(volume, 0.0, **options)[:3]
 
     return of_any_unit
@@ -61,6 +64,7 @@ def _marching_cubes():
 def _cell_step(phi: np.ndarray, level: float = 0.0) -> float:
     """Typical change of a function from one sample to the next across a level: the median of
     the differences between neighbours on opposite sides of it (1 without any)."""
+    phi = phi.transpose(np.argsort(phi.strides)[::-1])  # (in the order of the memory: quicker)
     below = phi < np.float64(level)  # (not the level as the type of the samples holds it)
     steps = []
     for a in range(phi.ndim):
@@ -79,7 +83,7 @@ def _from_level(data: np.ndarray, level: float) -> np.ndarray:
     subtracted before, plane by plane. Zero where the values are at the level: to the rounding
     of decimals or of a copy in double precision, and as the type of the values holds it."""
     if not level:
-        return data.astype(np.float32, copy=False)
+        return np.ascontiguousarray(data, dtype=np.float32)
     step = _cell_step(data, level)
     near = min(abs(level) * 2.0**-22, 1e-3 * step)
     if np.issubdtype(data.dtype, np.floating):
@@ -104,7 +108,7 @@ def _level_surface(field: np.ndarray, closed: bool = True):
     # zeros put vertices on grid nodes, where several edges then share a position and the
     # surface is no longer manifold: push them slightly outside (far enough for the vertices
     # to stay distinct in single precision)
-    out = np.asarray(field, dtype=np.float32)
+    out = np.ascontiguousarray(field, dtype=np.float32)  # (an order that is quicker to mesh)
     above = np.float32(1e-3 * _cell_step(out))
     thin = [k for k in range(3) if closed and out.shape[k] == 1]
     for k in thin:  # one voxel through: the same samples near both of its faces
@@ -122,6 +126,22 @@ def _level_surface(field: np.ndarray, closed: bool = True):
     verts = verts.astype(float) + (-0.5 if closed else 0.5)
     verts[:, thin] *= 0.5
     return verts, faces.astype(np.int64)
+
+
+def _ends_in_missing(field: np.ndarray) -> bool:
+    """Whether the closed surface of a solid (the samples below zero) reaches some missing
+    values (NaN): a region of them that touches the solid, and the void or the outside too."""
+    missing = np.isnan(field)
+    if not missing.any():
+        return False
+    from scipy import ndimage
+
+    region = ndimage.label(missing, np.ones((3, 3, 3), dtype=bool))[0]
+    solid, void = (
+        np.unique(region[missing & ndimage.maximum_filter(side, 3, mode="constant", cval=beyond)])
+        for side, beyond in ((field < 0.0, 0), (field >= 0.0, 1))
+    )
+    return bool(np.intersect1d(solid, void).size)
 
 
 def _ends_on(verts: np.ndarray, shape, low, high) -> np.ndarray:
@@ -165,14 +185,13 @@ def surface_mesh(
     if not (np.any(field < 0.0) and (closed or np.any(field >= 0.0))):
         raise ValueError("no surface in this image: its voxels are all on one side (a phase "
                          "absent, or thinner than the voxels: give smaller ones)")  # fmt: skip
+    if closed and _ends_in_missing(field):
+        raise ValueError("this surface reaches values that are missing (NaN): fill them first, "
+                         "above the level out of the solid")  # fmt: skip
     verts, faces = _level_surface(field, closed)
-    lost = ~np.isfinite(verts).all(axis=1)
-    if lost.any():  # the faces between the values and those that are missing (NaN)
-        ends = lost[faces]
-        if closed and np.any(ends.any(axis=1) & ~ends.all(axis=1)):
-            raise ValueError("this surface reaches values that are missing (NaN): fill them "
-                             "first, above the level out of the solid")  # fmt: skip
-        used, faces = np.unique(faces[~ends.any(axis=1)], return_inverse=True)
+    lost = np.isnan(verts).any(axis=1)
+    if lost.any():  # the faces between the void and missing values
+        used, faces = np.unique(faces[~lost[faces].any(axis=1)], return_inverse=True)
         verts, faces = verts[used], faces.reshape(-1, 3)
     if closed:
         n = np.array(image.shape, dtype=float)

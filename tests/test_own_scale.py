@@ -197,9 +197,40 @@ def test_values_missing_away_from_a_surface_do_not_hide_it():
             assert len(ours.faces) == len(whole.faces) and np.isfinite(ours.vertices).all()
             assert ours.volume() == pytest.approx(whole.volume(), rel=1e-9)
     half = VoxelImage(np.where(x[0] > 0.0, np.nan, ball), spacing=1 / 24, name="grey")
-    with pytest.raises(ValueError, match="reaches values that are missing"):
-        surface_mesh(half)
     assert 0 < len(surface_mesh(half, closed=False).faces) < len(whole.faces)
+    shell = (distance > 0.2) & (distance < 0.4)  # (all of the surface is among them)
+    for hidden, field in ((x[0] > 0.0, ball), (shell, ball), (distance > 0.45, -ball)):
+        for caps in ("box", "centres"):
+            masked = VoxelImage(np.where(hidden, np.nan, field), spacing=1 / 24, name="grey")
+            with pytest.raises(ValueError, match="reaches values that are missing"):
+                surface_mesh(masked, caps=caps)
+
+
+def test_infinite_values_are_large_ones_for_a_surface():
+    """A function known near its zero alone, infinite beyond on one side or on both, on the faces
+    of the box too; and one that is infinite everywhere, whose surface is between the voxels."""
+    x = (np.indices((24,) * 3) + 0.5) / 24 - 0.5
+    for field in (np.sqrt((x**2).sum(axis=0)) - 0.3, np.hypot(x[0], x[1]) - 0.31):
+        far = np.copysign(np.inf, field)
+        for closed in (True, False):
+            whole = surface_mesh(VoxelImage(field, spacing=1 / 24, name="grey"), closed=closed)
+            for beyond in (field < -0.1, field > 0.1, abs(field) > 0.1):
+                known = VoxelImage(np.where(beyond, far, field), spacing=1 / 24, name="grey")
+                ours = surface_mesh(known, closed=closed)
+                assert ours.area() == pytest.approx(whole.area(), rel=1e-9)
+                assert not closed or ours.volume() == pytest.approx(whole.volume(), rel=1e-9)
+        signs = surface_mesh(VoxelImage(far, spacing=1 / 24, name="grey"))
+        assert signs.volume() == pytest.approx(np.mean(field < 0), rel=0.04)
+
+
+def test_a_surface_does_not_depend_on_the_order_of_the_memory():
+    x = (np.indices((20, 24, 28)) + 0.5) / 24 - 0.5
+    field = (np.sin(9 * x[0]) + np.cos(7 * x[1]) * np.sin(8 * x[2])).astype(np.float32)
+    ours = surface_mesh(VoxelImage(field, spacing=1 / 24, name="grey"))
+    for same in (np.asfortranarray(field), field.transpose(2, 0, 1).copy().transpose(1, 2, 0)):
+        other = surface_mesh(VoxelImage(same, spacing=1 / 24, name="grey"))
+        np.testing.assert_array_equal(other.vertices, ours.vertices)
+        np.testing.assert_array_equal(other.faces, ours.faces)
 
 
 def test_a_steep_place_does_not_hold_the_other_nodes_of_a_surface():
