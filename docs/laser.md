@@ -49,6 +49,8 @@ length of the path in the specimen (time and energy).
    (`TrackKernel`). Transient finite volumes of the whole blank (implicit, split
    along x, y and z) check the quasi-steady cycles and give the heat that the
    previous tracks leave.
+   A part that grows bead by bead on a substrate (an arc or a laser melting a wire or a
+   powder) has its own solver, `laser.deposition` ([theory notes](theory.md) §365).
 2. **Metallurgy** (`laser.metallurgy`). C–Mn steels: austenite at the peak of each cycle
    (lever rule with the `A3` line, `Ac1` and `Ac3` of Andrews plus a superheat of the
    laser heating rates), martensite on cooling (Koistinen–Marburger below Andrews's `Ms`
