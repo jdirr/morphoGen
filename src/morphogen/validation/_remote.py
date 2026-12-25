@@ -9,6 +9,7 @@ same way (:func:`nested`)."""
 from __future__ import annotations
 
 import hashlib
+import http.client
 import io
 import struct
 import time
@@ -41,7 +42,7 @@ def request(url: str, *, timeout: float = 120.0, span: tuple[int, int] | None = 
 
 class RemoteFile(io.RawIOBase):
     """A file of a server that answers ranges of bytes, read as a local one; ``start`` and
-    ``size`` keep a part of it."""
+    ``size`` keep a part of it. A transfer cut on the way goes on, up to four times."""
 
     def __init__(
         self, url: str, *, start: int = 0, size: int | None = None, timeout: float = 120.0
@@ -74,8 +75,17 @@ class RemoteFile(io.RawIOBase):
         if count <= 0:
             return 0
         first = self.start + self.place
-        with request(self.url, timeout=self.timeout, span=(first, first + count - 1)) as answer:
-            data = answer.read()
+        last, data = first + count - 1, b""
+        for left in reversed(range(5)):  # a transfer that is cut goes on from where it was
+            try:
+                with request(self.url, timeout=self.timeout, span=(first, last)) as answer:
+                    data += answer.read()
+                break
+            except (http.client.IncompleteRead, ConnectionError, TimeoutError) as error:
+                part = getattr(error, "partial", b"")
+                data, first = data + part, first + len(part)
+                if left == 0:
+                    raise
         if len(data) != count:
             raise OSError(f"{self.url}: {len(data)} bytes received of {count}")
         buffer[:count] = data

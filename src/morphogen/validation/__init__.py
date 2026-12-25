@@ -90,6 +90,10 @@ with them.
   fetched at run time (:func:`~morphogen.validation.ambench_anisotropy.fetch`), and what
   texture and the size of the grains along the slip directions explain of its anisotropy
   (:mod:`morphogen.homogenization.polycrystal_yield` and the FFT solver);
+* :mod:`morphogen.validation.ambench_volumes`: the grains of printed IN625 and IN718 measured in
+  three dimensions (AMB2018-01 and AMB2022-01), fetched at run time
+  (:func:`~morphogen.validation.ambench_volumes.fetch`), their moduli and their yield by the FFT
+  solver, and the tension of AMB2025-02;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

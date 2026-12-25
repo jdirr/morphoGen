@@ -206,9 +206,6 @@ def tension(grains: Texture, axis: str, tau0: float, hall_petch: HallPetch | Non
     ``"Z"``) of a periodic polycrystal of ``side``³ voxels: ``count`` drawn grains, the cells of
     random points under a distance divided along X, Y and Z by the intercepts of the block;
     slip at 0.001 /s without hardening, by the FFT solver in small strains."""
-    from morphogen.homogenization import Material, NonlinearFFTProblem
-    from morphogen.image import VoxelImage
-
     rng = np.random.default_rng(seed)
     g = grains.draw(count, rng)
     centres = (np.indices((side,) * 3).reshape(3, -1).T + 0.5) / side
@@ -218,20 +215,37 @@ def tension(grains: Texture, axis: str, tau0: float, hall_petch: HallPetch | Non
     law = CrystalPlasticity.from_config(
         {"tau0": tau0, "K": 10.0, "n": 15.0, "hall_petch": hall_petch}
     )
-    alloy = Material.from_config({"cubic": [1e3 * c for c in STIFFNESS], "crystal_plasticity": law})
-    image = VoxelImage(np.zeros((side,) * 3, dtype=np.uint8), spacing=(1.0 / side,) * 3)
-    problem = NonlinearFFTProblem(
-        image, {0: alloy}, grains=labels.reshape((side,) * 3), orientations=matrix_to_euler(g)
-    )
-    index = {"X": 0, "Z": 2}[axis]
-    path = {"times": [0.0, 7.0], "increments": 14, "strain": {f"{index + 1}{index + 1}": 0.007}}
+    strain, stress = pull(labels.reshape((side,) * 3), matrix_to_euler(g), (1.0 / side,) * 3,
+                          axis, law, STIFFNESS)  # fmt: skip
+    return stress[1] / strain[1] / 1e3, proof_stress(strain, stress)
+
+
+def pull(labels, orientations, spacing, axis: str, law: CrystalPlasticity, stiffness, *,
+         strain: float = 0.007, increments: int = 14) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """The strains and the stresses (MPa) of a tension at 0.001 /s along ``axis`` (``"X"``,
+    ``"Y"`` or ``"Z"``) of the periodic cell of the grains ``labels`` (voxels of ``spacing``;
+    ``orientations``: Bunge angles, degrees; ``stiffness``: C11, C12 and C44 in GPa), by the
+    FFT solver in small strains."""
+    from morphogen.homogenization import Material, NonlinearFFTProblem
+    from morphogen.image import VoxelImage
+
+    alloy = Material.from_config({"cubic": [1e3 * c for c in stiffness], "crystal_plasticity": law})
+    image = VoxelImage(np.zeros(labels.shape, dtype=np.uint8), spacing=tuple(spacing))
+    problem = NonlinearFFTProblem(image, {0: alloy}, grains=labels, orientations=orientations)
+    k = "XYZ".index(axis)
+    path = {"times": [0.0, 1e3 * strain], "increments": increments,
+            "strain": {f"{k + 1}{k + 1}": strain}}  # fmt: skip
     found = problem.run(path)
-    strain, stress = found.strain[:, index], found.stress[:, index]
-    modulus = stress[1] / strain[1]
-    over = stress - modulus * (strain - 0.002)
+    return found.strain[:, k], found.stress[:, k]
+
+
+def proof_stress(strain, stress, offset: float = 0.002) -> float:
+    """The stress where a curve that starts from rest leaves by ``offset`` the line of its first
+    increment."""
+    over = stress - stress[1] / strain[1] * (strain - offset)
     k = int(np.flatnonzero(over < 0)[0])
     share = over[k - 1] / (over[k - 1] - over[k])
-    return modulus / 1e3, float(stress[k - 1] + share * (stress[k] - stress[k - 1]))
+    return float(stress[k - 1] + share * (stress[k] - stress[k - 1]))
 
 
 def asymmetry() -> Iterator[tuple[float, float, float]]:

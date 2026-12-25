@@ -127,37 +127,38 @@ def _close(a, b, ops, count, cosine) -> bool:
 
 @njit(cache=True)
 def _segment(g, phase, ops, counts, cosine):
-    """The connected sets of neighbouring points of one phase whose disorientation is
-    below the angle of ``cosine``: a label per point (-1: not indexed), from 0."""
-    ny, nx = phase.shape
-    parent = np.arange(ny * nx)
-    for iy in range(ny):
-        for ix in range(nx):
-            p = phase[iy, ix]
-            if p <= 0:
-                continue
-            i = iy * nx + ix
-            if ix + 1 < nx and phase[iy, ix + 1] == p:
-                if _close(g[iy, ix], g[iy, ix + 1], ops[p], counts[p], cosine):
-                    a, b = _root(parent, i), _root(parent, i + 1)
-                    if a != b:
-                        parent[max(a, b)] = min(a, b)
-            if iy + 1 < ny and phase[iy + 1, ix] == p:
-                if _close(g[iy, ix], g[iy + 1, ix], ops[p], counts[p], cosine):
-                    a, b = _root(parent, i), _root(parent, i + nx)
-                    if a != b:
-                        parent[max(a, b)] = min(a, b)
-    labels = np.full(ny * nx, -1, dtype=np.int32)
+    """The connected sets of neighbouring points (along the three axes of a grid) of one
+    phase whose disorientation is below the angle of ``cosine``: a label per point (-1: not
+    indexed), from 0."""
+    nz, ny, nx = phase.shape
+    parent = np.arange(nz * ny * nx)
+    for iz in range(nz):
+        for iy in range(ny):
+            for ix in range(nx):
+                p = phase[iz, iy, ix]
+                if p <= 0:
+                    continue
+                i = (iz * ny + iy) * nx + ix
+                for axis in range(3):
+                    jz, jy, jx = iz + (axis == 2), iy + (axis == 1), ix + (axis == 0)
+                    if jz == nz or jy == ny or jx == nx or phase[jz, jy, jx] != p:
+                        continue
+                    if _close(g[iz, iy, ix], g[jz, jy, jx], ops[p], counts[p], cosine):
+                        a, b = _root(parent, i), _root(parent, (jz * ny + jy) * nx + jx)
+                        if a != b:
+                            parent[max(a, b)] = min(a, b)
+    labels = np.full(nz * ny * nx, -1, dtype=np.int32)
+    flat = phase.ravel()
     count = 0
-    for i in range(ny * nx):
-        if phase[i // nx, i % nx] <= 0:
+    for i in range(nz * ny * nx):
+        if flat[i] <= 0:
             continue
         r = _root(parent, i)
         if labels[r] < 0:
             labels[r] = count
             count += 1
         labels[i] = labels[r]
-    return labels.reshape(ny, nx), count
+    return labels.reshape(nz, ny, nx), count
 
 
 @njit(cache=True)
@@ -167,33 +168,98 @@ def _grain_sums(g, labels, phase, reference, ops, counts, total, angle):
     disorientations from it (``angle``, radians)."""
     total[:, :, :] = 0.0
     angle[:] = 0.0
-    ny, nx = labels.shape
-    for iy in range(ny):
-        for ix in range(nx):
-            k = labels[iy, ix]
-            if k < 0:
-                continue
-            p = phase[iy, ix]
-            best = -4.0
-            which = 0
-            for s in range(counts[p]):
-                trace = 0.0
-                for i in range(3):
-                    for j in range(3):
-                        d = 0.0
-                        for m in range(3):
-                            d += g[iy, ix, j, m] * reference[k, i, m]
-                        trace += ops[p, s, i, j] * d
-                if trace > best:
-                    best = trace
-                    which = s
+    for q in range(len(labels)):
+        k = labels[q]
+        if k < 0:
+            continue
+        p = phase[q]
+        best = -4.0
+        which = 0
+        for s in range(counts[p]):
+            trace = 0.0
             for i in range(3):
-                for m in range(3):
-                    e = 0.0
-                    for j in range(3):
-                        e += ops[p, which, i, j] * g[iy, ix, j, m]
-                    total[k, i, m] += e
-            angle[k] += math.acos(min(1.0, max(-1.0, 0.5 * (best - 1.0))))
+                for j in range(3):
+                    d = 0.0
+                    for m in range(3):
+                        d += g[q, j, m] * reference[k, i, m]
+                    trace += ops[p, s, i, j] * d
+            if trace > best:
+                best = trace
+                which = s
+        for i in range(3):
+            for m in range(3):
+                e = 0.0
+                for j in range(3):
+                    e += ops[p, which, i, j] * g[q, j, m]
+                total[k, i, m] += e
+        angle[k] += math.acos(min(1.0, max(-1.0, 0.5 * (best - 1.0))))
+
+
+def _find_grains(euler, phase, phases, threshold: float, min_size: int, fill: bool, sampling):
+    """The grains of the points of a grid ``phase`` (nz, ny, nx) (see :meth:`EBSDMap.grains`):
+    the label of each point, then the orientation, the phase, the number of points and the
+    spread of each grain; ``sampling``: the steps along the three axes of the array."""
+    if not 0.0 < threshold < 180.0:
+        raise ValueError("threshold: an angle between 0 and 180 degrees")
+    groups = [np.eye(3)[None]] + [symmetries(p.lattice or "triclinic") for p in phases]
+    counts = np.array([len(s) for s in groups], dtype=np.int64)
+    ops = np.zeros((len(groups), counts.max(), 3, 3))
+    for k, s in enumerate(groups):
+        ops[k, : len(s)] = s
+    g = euler_to_matrix(np.reshape(euler, (-1, 3)))
+    labels, count = _segment(
+        g.reshape(*phase.shape, 3, 3), phase, ops, counts, math.cos(math.radians(threshold))
+    )
+    size = np.bincount(labels[labels >= 0], minlength=count)
+    if min_size > 1:  # the small grains: dropped, the others numbered again
+        keep = size >= min_size
+        new = np.where(keep, np.cumsum(keep) - 1, -1).astype(np.int32)
+        labels = np.where(labels >= 0, new[np.maximum(labels, 0)], -1).astype(np.int32)
+        count = int(keep.sum())
+    if count == 0:
+        raise ValueError("grains: no grain in the map (no point indexed, or min_size too large)")
+    of = _grain_means(g, labels.ravel(), phase.ravel(), count, ops, counts)
+    if fill and np.any(labels < 0):
+        nearest = ndimage.distance_transform_edt(
+            labels < 0, sampling=sampling, return_distances=False, return_indices=True
+        )
+        labels = labels[tuple(nearest)]
+    size = np.bincount(labels[labels >= 0], minlength=count)
+    orientations, phase_of, spread = of
+    return np.ascontiguousarray(labels, dtype=np.int32), orientations, phase_of, size, spread
+
+
+def _grain_means(g, labels, phase, count: int, ops, counts):
+    """The mean orientation (Bunge angles, degrees) of each grain, its phase and the mean
+    disorientation of its points from it."""
+    # the phase and a reference of each grain: its first point
+    first = np.full(count, -1, dtype=np.int64)
+    order = np.flatnonzero(labels >= 0)
+    first[labels[order][::-1]] = order[::-1]
+    reference = g[first].copy()
+    total, angle = np.empty((count, 3, 3)), np.empty(count)
+    for _ in range(2):
+        _grain_sums(g, labels, phase, reference, ops, counts, total, angle)
+        reference = np.stack([_nearest_rotation(t) for t in total])
+    _grain_sums(g, labels, phase, reference, ops, counts, total, angle)
+    points = np.bincount(labels[order], minlength=count)
+    spread = np.degrees(angle / np.maximum(points, 1))
+    return matrix_to_euler(reference), phase[first].astype(np.int32), spread
+
+
+def mean_intercepts(labels, steps) -> tuple[float, ...]:
+    """The mean linear intercepts of the grains of an array of ``labels`` (negative: no grain)
+    along each of its axes, of ``steps``: the length of the test lines between neighbouring
+    points that both have a grain, over the boundaries that they cross (infinite: none)."""
+    lab = np.asarray(labels)
+    out = []
+    for axis, step in enumerate(steps):
+        a, b = (np.take(lab, r, axis) for r in (range(lab.shape[axis] - 1),
+                                                range(1, lab.shape[axis])))  # fmt: skip
+        inside = (a >= 0) & (b >= 0)
+        crossed = int(np.count_nonzero(inside & (a != b)))
+        out.append(float(step) * np.count_nonzero(inside) / crossed if crossed else math.inf)
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -499,50 +565,12 @@ class EBSDMap:
         whose disorientation is below ``threshold`` degrees, those of fewer than
         ``min_size`` points dropped; with ``fill`` the points without a grain take that
         of the nearest point that has one."""
-        if not 0.0 < threshold < 180.0:
-            raise ValueError("threshold: an angle between 0 and 180 degrees")
-        ny, nx = self.shape
-        groups = [np.eye(3)[None]] + [symmetries(p.lattice or "triclinic") for p in self.phases]
-        counts = np.array([len(s) for s in groups], dtype=np.int64)
-        ops = np.zeros((len(groups), counts.max(), 3, 3))
-        for k, s in enumerate(groups):
-            ops[k, : len(s)] = s
-        g = euler_to_matrix(self.euler.reshape(-1, 3)).reshape(ny, nx, 3, 3)
-        labels, count = _segment(g, self.phase, ops, counts, math.cos(math.radians(threshold)))
-        size = np.bincount(labels[labels >= 0], minlength=count)
-        if min_size > 1:  # the small grains: dropped, the others numbered again
-            keep = size >= min_size
-            new = np.where(keep, np.cumsum(keep) - 1, -1).astype(np.int32)
-            labels = np.where(labels >= 0, new[np.maximum(labels, 0)], -1).astype(np.int32)
-            count = int(keep.sum())
-        if count == 0:
-            raise ValueError(
-                "grains: no grain in the map (no point indexed, or min_size too large)"
-            )
-        measured = labels >= 0
-        # the phase and a reference of each grain: its first point
-        first = np.full(count, -1, dtype=np.int64)
-        flat = labels.ravel()
-        order = np.flatnonzero(flat >= 0)
-        first[flat[order][::-1]] = order[::-1]
-        phase = self.phase.ravel()[first].astype(np.int32)
-        reference = g.reshape(-1, 3, 3)[first].copy()
-        total, angle = np.empty((count, 3, 3)), np.empty(count)
-        for _ in range(2):
-            _grain_sums(g, labels, self.phase, reference, ops, counts, total, angle)
-            reference = np.stack([_nearest_rotation(t) for t in total])
-        _grain_sums(g, labels, self.phase, reference, ops, counts, total, angle)
-        points = np.bincount(labels[measured], minlength=count)
-        spread = np.degrees(angle / np.maximum(points, 1))
-        if fill and not measured.all():
-            nearest = ndimage.distance_transform_edt(
-                ~measured, sampling=(self.step[1], self.step[0]), return_distances=False,
-                return_indices=True,
-            )  # fmt: skip
-            labels = labels[nearest[0], nearest[1]]
-        size = np.bincount(labels[labels >= 0], minlength=count)
-        return Grains(np.ascontiguousarray(labels, dtype=np.int32), matrix_to_euler(reference),
-                      phase, size, spread, self.step, self.phases, self.unit)  # fmt: skip
+        labels, orientations, phase, size, spread = _find_grains(
+            self.euler, self.phase[None], self.phases, threshold, min_size, fill,
+            (1.0, self.step[1], self.step[0]),
+        )  # fmt: skip
+        return Grains(labels[0], orientations, phase, size, spread, self.step, self.phases,
+                      self.unit)  # fmt: skip
 
 
 # -- the .ang files of EDAX/TSL ------------------------------------------------------------

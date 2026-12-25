@@ -3,6 +3,7 @@
 of remote archives by ranges of bytes, from a server on this machine."""
 
 import hashlib
+import http.client
 import http.server
 import io
 import re
@@ -230,3 +231,32 @@ def test_the_curve_of_the_porous_bars_from_the_pressed_ones(tmp_path):
     limit = 1.43 * (900 / 1.6 + 120) / 100 ** (1 / 6)
     assert curve.stress(1e7, 100.0) == pytest.approx(limit, rel=0.01)
     assert curve.stress(1.0, 100.0) == af.TENSILE["HIP"]
+
+
+def test_a_transfer_that_is_cut_goes_on(monkeypatch):
+    data, spans = bytes(range(200)), []
+
+    class Answer(io.BytesIO):
+        def __init__(self, sent):
+            super().__init__(sent)
+            self.headers = {"Content-Range": f"bytes 0-0/{len(data)}"}
+
+        def read(self):
+            whole = super().read()
+            if len(whole) > 60:
+                raise http.client.IncompleteRead(whole[:60], len(whole) - 60)
+            return whole
+
+    def request(url, *, timeout, span):
+        spans.append(span)
+        return Answer(data[span[0] : span[1] + 1])
+
+    monkeypatch.setattr(_remote, "request", request)
+    file = _remote.RemoteFile("https://somewhere/file")
+    file.seek(10)
+    assert file.read(150) == data[10:160]
+    assert spans == [(0, 0), (10, 159), (70, 159), (130, 159)]
+    monkeypatch.setattr(Answer, "read", lambda self: (_ for _ in ()).throw(ConnectionResetError()))
+    with pytest.raises(ConnectionResetError):
+        file.read(20)
+    assert len(spans) == 4 + 5

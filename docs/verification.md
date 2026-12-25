@@ -311,6 +311,14 @@ The case studies that compare are written so that each step can be checked:
   the size of the grains along each slip direction, for 1.142 measured; the mean of tension and
   compression gives 1.059. The model has no internal stresses, which the difference between
   tension and compression points to. Young's moduli come out 11 to 21 % high.
+* Printed IN625 and IN718 on their real grains (`morphogen.validation.ambench_volumes`, [theory
+  notes](theory.md) §354), from the volumes of AM Bench: IN625 yields 1.040 ± 0.004 times as
+  much across the build direction as along it, IN718 0.962 ± 0.006 times (not tested). Young's
+  modulus of IN718 along it comes out at 207 GPa for 123.6 ± 5.9 reported by AMB2025-02, a value
+  below the softest direction of the crystal (140 GPa): the curves of the tests bend from the
+  first load, from 146 GPa to 110 GPa at 550 MPa, which the model without internal stresses does
+  not reproduce. The grains found agree with those that NIST published for 99.6 % of the pairs of
+  neighbouring voxels.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

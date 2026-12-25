@@ -26,6 +26,15 @@ What changed from one version of morphoGen to the next, newest first.
   along the direction, or of the solidification cells of a printed alloy, in the finite
   elements and the FFT solver; and the yield stress in tension of a textured polycrystal
   between the bounds of Sachs and Taylor (`morphogen.homogenization.polycrystal_yield`).
+* Orientation volumes of serial sectioning read from the files of DREAM.3D 6
+  (`morphogen.io.dream3d`, with h5py; [theory notes](docs/theory.md) §354): the whole or a box,
+  from a disk or a server, their grains, volumes and intercepts, and their polycrystal for every
+  solver.
+* The printed legs of AM Bench grain by grain (`morphogen.validation.ambench_volumes`): the FFT
+  solver on the grains that NIST measured in three dimensions in IN625 and IN718. IN625 yields
+  4 % more across the build direction than along it, IN718 4 % less. Young's modulus of IN718
+  along it is 207 GPa from the crystal, for 124 GPa reported by AMB2025-02, whose curves bend
+  from the first load.
 * The tensile anisotropy of printed IN625, AMB2022-04-MaTTO of AM Bench 2022, with its
   orientation maps read from the NIST Public Data Repository
   (`morphogen.validation.ambench_anisotropy`). A negative result: the grains, two to three

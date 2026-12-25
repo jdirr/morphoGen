@@ -106,6 +106,18 @@ orientations in axes that depend on a setting of the acquisition (`setting: 1` t
 of the map and writes its tables and figures (the map with its grain boundaries, pole
 figures, the disorientations of the boundaries).
 
+Where the block was sectioned and mapped layer by layer, `morphogen.io.dream3d` reads the
+volume that DREAM.3D wrote (version 6; h5py is needed), and gives its grains to the solvers:
+
+```python
+from morphogen.io.dream3d import read_dream3d
+
+volume = read_dream3d("block.dream3d", box=((0, 100), (0, 100), (20, 120)), step=2)
+grains = volume.grains(5.0, min_size=8, fill=True)
+print(grains.count, grains.intercepts)
+polycrystal = grains.microstructure()  # or grains.labels and grains.orientations
+```
+
 A map is a section: where the third dimension matters, a polycrystal of space takes the
 texture of the map, each cell the orientation of a grain drawn with its area:
 

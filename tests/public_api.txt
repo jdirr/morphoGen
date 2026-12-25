@@ -4305,6 +4305,20 @@ morphogen.io.dem.particles(obj, phase=1, *, shape=None, voxel_size=None, connect
 morphogen.io.dem.remesh_surfaces(surfaces, size)
 morphogen.io.dem.sphere_surfaces(spheres, level=2)
 morphogen.io.dem.write_particles(path, obj, phase=1, *, shape=None, voxel_size=None, connectivity=6, min_voxels=1, exact=None, separate=False, clump_spacing=0.5, density=1.0, format=None, elements='triangles', size=None)
+morphogen.io.dream3d.CRYSTAL_STRUCTURES
+morphogen.io.dream3d.OrientationVolume(euler, phase, spacing=(1.0, 1.0, 1.0), phases=None, *, origin=(0.0, 0.0, 0.0), labels=None, unit='um')
+morphogen.io.dream3d.OrientationVolume.box(self, x=slice(None, None, None), y=slice(None, None, None), z=slice(None, None, None))
+morphogen.io.dream3d.OrientationVolume.grains(self, threshold=5.0, *, min_size=1, fill=False)
+morphogen.io.dream3d.OrientationVolume.indexed
+morphogen.io.dream3d.OrientationVolume.shape
+morphogen.io.dream3d.VolumeGrains(labels, orientations, phase, size, spread, spacing, phases=(), unit='um')
+morphogen.io.dream3d.VolumeGrains.count
+morphogen.io.dream3d.VolumeGrains.diameters
+morphogen.io.dream3d.VolumeGrains.intercepts
+morphogen.io.dream3d.VolumeGrains.microstructure(self, *, periodic=False)
+morphogen.io.dream3d.VolumeGrains.table(self)
+morphogen.io.dream3d.VolumeGrains.volumes
+morphogen.io.dream3d.read_dream3d(path, *, container=None, box=None, step=1)
 morphogen.io.ebsd.ANG_SETTINGS
 morphogen.io.ebsd.ANG_SYMMETRY
 morphogen.io.ebsd.AXES
@@ -4332,6 +4346,7 @@ morphogen.io.ebsd.Grains.table(self)
 morphogen.io.ebsd.Phase(name='', lattice='cubic', cell=(1.0, 1.0, 1.0, 90.0, 90.0, 90.0))
 morphogen.io.ebsd.Phase.c_over_a
 morphogen.io.ebsd.example_map(name='ebsd_map.ctf')
+morphogen.io.ebsd.mean_intercepts(labels, steps)
 morphogen.io.ebsd.read_ang(path, *, axes='map', setting=1)
 morphogen.io.ebsd.read_ctf(path, *, axes='map')
 morphogen.io.ebsd.read_ebsd(path, *, axes='map', setting=1)
@@ -10994,6 +11009,8 @@ morphogen.validation.ambench_anisotropy.asymmetry()
 morphogen.validation.ambench_anisotropy.bounds(grains, angle, tau0, hall_petch=None, *, count=450, seed=0)
 morphogen.validation.ambench_anisotropy.fetch(directory, *, every=4)
 morphogen.validation.ambench_anisotropy.intercepts(labels, steps)
+morphogen.validation.ambench_anisotropy.proof_stress(strain, stress, offset=0.002)
+morphogen.validation.ambench_anisotropy.pull(labels, orientations, spacing, axis, law, stiffness, *, strain=0.007, increments=14)
 morphogen.validation.ambench_anisotropy.read_map(path)
 morphogen.validation.ambench_anisotropy.tension(grains, axis, tau0, hall_petch=None, *, count=100, side=12, seed=0)
 morphogen.validation.ambench_anisotropy.texture(directory, block, *, threshold=10.0)
@@ -11023,6 +11040,18 @@ morphogen.validation.ambench_fatigue.porous_curve(sound, *, cycles=10000000.0)
 morphogen.validation.ambench_fatigue.scan(directory, specimen, *, near='ligament', ratio=0.8)
 morphogen.validation.ambench_fatigue.sound_curve(found, *, draws=4000, seed=0)
 morphogen.validation.ambench_fatigue.tests(path)
+morphogen.validation.ambench_volumes.CURVES
+morphogen.validation.ambench_volumes.GAUGE
+morphogen.validation.ambench_volumes.Record(doi, url, stiffness)
+morphogen.validation.ambench_volumes.TENSION
+morphogen.validation.ambench_volumes.TENSION_DOI
+morphogen.validation.ambench_volumes.VOLUMES
+morphogen.validation.ambench_volumes.curves(directory)
+morphogen.validation.ambench_volumes.fetch(directory, alloy, *, every=2)
+morphogen.validation.ambench_volumes.leg(volume, heights=(60.0, 560.0))
+morphogen.validation.ambench_volumes.moduli(grains, stiffness, axes='XYZ')
+morphogen.validation.ambench_volumes.read_volume(path)
+morphogen.validation.ambench_volumes.slopes(strain, stress, bands)
 morphogen.validation.battery_electrodes.COLUMNS_THROUGH_PLANE
 morphogen.validation.battery_electrodes.ELECTRODES
 morphogen.validation.battery_electrodes.FILES
