@@ -576,7 +576,8 @@ class Microstructure(ABC):
         its box. Exact for the structures that answer at points: by a lookup of their own, by
         :meth:`contains` (the phases 0 and 1), or as the phase of the least of
         :meth:`phase_level_sets_at`. The others are read in an image of them made once and kept,
-        of voxels of ``spacing`` (by default 1/128 of the longest edge of the domain)."""
+        of voxels of ``spacing`` (by default 1/128 of the longest edge of the domain; 0: of none,
+        NotImplementedError)."""
         points = self._in_box(points)
         phases = self.implicit_phases()
         if len(phases) == 1:
@@ -624,6 +625,9 @@ class Microstructure(ABC):
         if spacing is None:
             spacing = float(np.max(self.domain.lengths)) / 128.0
         spacing = float(np.min(spacing))
+        if spacing == 0.0:
+            raise NotImplementedError(f"{type(self).__name__}: its phases at points are those of "
+                                      "the voxels of an image")  # fmt: skip
         grid = self.grid(voxel_size=spacing)
         index = np.floor((points - grid.origin) / grid.spacing)
         index = np.clip(index.astype(np.int64), 0, np.asarray(grid.shape) - 1)

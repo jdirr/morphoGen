@@ -205,6 +205,20 @@ def realization(case: str):
     return model, model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=1)
 
 
+@pytest.mark.parametrize("name", [
+    "accumulative_stacking", "activator_inhibitor", "branching", "chocolate_bar", "coextrusion",
+    "composite_laminate", "geodesic_voronoi", "laguerre", "long_fibers", "osteons",
+    "perforated_auxetic", "random_tree", "reaction_diffusion", "strand",
+])  # fmt: skip
+def test_the_phases_a_period_away(name):
+    """Of the kinds whose case below is a window, in a periodic box."""
+    model = model_from_config({"type": name, **CONFIGS[name][0]})
+    micro = model.generate(mg.Domain.cube(8.0, periodic=True), seed=1)
+    points = np.random.default_rng(0).random((2000, 3)) * 8.0
+    away = micro.phases_at(points + 8.0 * np.array([1, -2, 1]))
+    np.testing.assert_array_equal(away, micro.phases_at(points))
+
+
 def test_every_kind_has_a_case():
     assert set(KINDS) == set(_KINDS), "a new kind of structure: give its case in KINDS"
 

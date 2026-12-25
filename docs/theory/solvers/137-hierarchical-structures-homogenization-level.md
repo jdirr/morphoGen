@@ -43,8 +43,12 @@ and in it `−min_{q ≠ p} F_q`: `min_j φ_pj` would vanish on the faces betwee
 places that touch, which are no boundary. A level whose model has no point queries is read
 on the voxels of an image of its cell: `texture` of them along its longest edge, or as fine as
 those of the grid, up to `256³`. So are, on a grid, the functions of the levels that have them
-on grids only (superposed tessellations, plates of alloys); the exact meshes, which ask them
-at points, refuse these.
+on grids only (superposed tessellations, plates of alloys), interpolated between these voxels,
+on the side of the boundary where the phases of the points are; the exact meshes, which ask
+them at points, refuse these. A plate thinner than two voxels is made thinner by the surfaces
+and the cut elements that follow these functions: the closed surface of the β plates of a
+titanium in a gyroid holds 15 % less than they do for plates of 1.6 voxels, 27 % for 1.2, 60 %
+for 0.8 (7, 15 and 34 % without the gyroid).
 
 **Theory.** The levels are independent (each translated at random): the volume fraction
 of the phase 1 of a hierarchy whose levels fill their phase 1 is the product `p = Π_k

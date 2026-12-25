@@ -121,7 +121,7 @@ def phases_of(micro, points, spacing: float | None = None) -> np.ndarray:
     (:meth:`~morphogen.models.base.Microstructure.phases_at`), an object of one's own with
     a ``domain`` and either ``contains`` or the functions of its phases
     (:func:`functions_at`), or a function of the points. ``spacing``: the voxels of the image
-    in which a structure without point queries is read."""
+    in which a structure without point queries is read (0: none, NotImplementedError)."""
     points = np.atleast_2d(np.asarray(points, dtype=float))
     if callable(micro) and not hasattr(micro, "domain"):
         return np.asarray(micro(points), dtype=np.int64)
@@ -169,8 +169,9 @@ def phase_function(micro, phase: int, reach: float, spacing: float | None = None
     """The function of a phase of a structure, to be called with points (rows): its own there,
     exact within ``reach`` (``level_set_at`` for phase 1, which some know without the others),
     or for the structures whose functions are those of grids that of an image of it, made at the
-    first call in voxels of ``spacing`` at most and interpolated between their centres (without a
-    ``spacing``: NotImplementedError)."""
+    first call in voxels of ``spacing`` at most and interpolated between their centres, on the side
+    where the phases of the points are, if they are known there (without a ``spacing``:
+    NotImplementedError)."""
     image = None if spacing is None else _ImageOfFunction(micro, phase, spacing)
 
     def function(points) -> np.ndarray:
@@ -206,7 +207,13 @@ class _ImageOfFunction:
         if self.data is None or ((low < self.low) | (high > self.high)).any():
             self._make(low, high)
         mode = "grid-wrap" if self.micro.domain.periodic else "nearest"
-        return ndimage.map_coordinates(self.data, (index - self.first).T, order=1, mode=mode)
+        values = ndimage.map_coordinates(self.data, (index - self.first).T, order=1, mode=mode)
+        try:  # (a plate thinner than two voxels is lost between their centres)
+            inside = phases_of(self.micro, points, 0.0) == self.phase
+        except NotImplementedError:
+            return values
+        size = np.maximum(np.abs(values), 1e-6 * np.min(self.grid.spacing))
+        return np.where(inside, -size, size)
 
     def _make(self, low: np.ndarray, high: np.ndarray) -> None:
         """The image between the voxels ``low`` and ``high``, or the whole of it."""

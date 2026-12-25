@@ -718,7 +718,7 @@ class ChocolateBarStructure(Microstructure):
     def phases_at(self, points) -> np.ndarray:
         """The phase of each point: air (0) outside the bar, the chocolate (1) or the phase of
         the filling plus one inside."""
-        p = np.asarray(points, dtype=float).reshape(-1, 3)
+        p = self._in_box(points)
         inside = self.bar_distance(p) <= 0.0
         out = np.zeros(len(p), dtype=np.uint8)
         if self.filling is None:
@@ -734,7 +734,7 @@ class ChocolateBarStructure(Microstructure):
         """The implicit functions of the phases: minus that of the bar for the air, that of the
         bar for the chocolate, and the intersections of the bar with the phases of the filling
         (``max``), clipped to ``[-reach, reach]``."""
-        p = np.asarray(points, dtype=float).reshape(-1, 3)
+        p = self._in_box(points)
         bar = self.bar_distance(p)
         out = {0: -bar}
         if self.filling is None:

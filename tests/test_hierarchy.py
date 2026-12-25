@@ -11,6 +11,7 @@ and across the layers of a turned laminate; a realization written and read back 
 same; the function of phase 1 has the sign of the phases.
 """
 
+import gc
 import json
 
 import numpy as np
@@ -483,14 +484,53 @@ def test_a_level_whose_functions_are_those_of_grids():
     its functions are the phases of the voxels."""
     cells = [{"type": "voronoi", "n_cells": 6}, {"type": "voronoi", "n_cells": 10}]
     classes = {"type": "superposed_tessellation", "components": cells}
-    model = Hierarchy(models=[classes, layers(0, 0.5)], cells=[1.0], texture=8)
-    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
-    with pytest.raises(NotImplementedError):
-        micro.level_set_at([[0.5, 0.5, 0.5]])
-    phases = micro.voxelize(24).data
-    for phase in micro.implicit_phases():
-        inside = micro.phase_level_set(phase, 24).data < 0
-        assert np.array_equal(inside, phases == phase)
+    plates = {"type": "titanium", "microstructure": "lamellar", "grain_size": 0.5,
+              "colony_size": 0.25, "alpha_thickness": 0.08, "beta_thickness": 0.02}  # fmt: skip
+    leaves = {"type": "transparent_dead_leaves", "radius": 0.1, "volume_fraction": 0.4}
+    for models in ([classes, layers(0, 0.5)], [layers(0, 0.5), classes], [layers(0, 0.5), plates],
+                   [layers(0, 0.5), leaves]):  # fmt: skip
+        model = Hierarchy(models=models, cells=[1.0], texture=8)
+        micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+        with pytest.raises(NotImplementedError):
+            micro.level_set_at([[0.5, 0.5, 0.5], [0.0, 0.5, 0.5]])
+        phases = micro.voxelize(24).data
+        for phase in micro.implicit_phases():
+            inside = micro.phase_level_set(phase, 24).data < 0
+            assert np.array_equal(inside, phases == phase)
+
+
+def test_a_phase_that_a_realization_lacks():
+    """By chance: its function is positive everywhere, and the sections are drawn."""
+    from morphogen.viz.sections import section
+
+    grains = {"type": "voronoi", "n_cells": 3, "phase_fractions": [0.8, 0.2]}
+    model = Hierarchy(models=[layers(0, 0.5), grains], cells=[1.0])
+    assert model.has_level_set
+    box = mg.Domain.cube(1.0, periodic=True)
+    micro = next(m for m in (model.generate(box, seed=k) for k in range(20))
+                 if m.implicit_phases() == [0])  # fmt: skip
+    assert np.all(micro.level_set(16).data > 0) and np.all(micro.phase_level_set(0, 16).data < 0)
+    drawn = section(micro, resolution=16)
+    assert np.all(drawn.phase == 0) and np.all(drawn.coverage == 0.0)
+    with pytest.raises(ValueError, match="phase 2: the phases of this structure"):
+        micro.phase_level_set(2, 16)
+
+
+def test_the_functions_keep_nothing_of_the_points():
+    """No cycle of references, which would hold the arrays of each block of points until the
+    collector runs: the functions of 256^3 voxels took 0.8 GB instead of 0.1."""
+    micro = Hierarchy(models=[OCTET, CUBIC], scales=[0.1]).generate(
+        mg.Domain.cube(1.0, periodic=True), seed=1
+    )
+    points = np.random.default_rng(0).random((100, 3))
+    micro.phase_level_sets_at(points, 0.1)
+    gc.collect()
+    gc.disable()
+    try:
+        micro.phase_level_sets_at(points, 0.1)
+        assert gc.collect() == 0
+    finally:
+        gc.enable()
 
 
 def test_a_hierarchy_in_a_union():

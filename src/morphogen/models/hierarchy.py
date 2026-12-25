@@ -318,9 +318,10 @@ class _Reader:
         self.finest = float(micro.domain.volume) ** (1.0 / 3.0) / 256.0
 
     def _voxels(self, spacing: float) -> float:
-        return min(self.coarsest, max(spacing, self.finest))
+        return min(self.coarsest, max(spacing, self.finest)) if spacing else 0.0
 
     def __call__(self, points: np.ndarray, spacing: float = np.inf) -> np.ndarray:
+        points = self.micro._in_box(points)
         return phases_of(self.micro, points, self._voxels(spacing)).astype(np.uint8)
 
     @cached_property
@@ -581,7 +582,7 @@ class HierarchicalStructure(Microstructure):
         the level ``depth`` (all of them by default): the points of the phase that the
         next level fills keep that phase (the levels below, homogenized). ``spacing``: the voxels,
         in the units of the domain, of the images of the levels without point queries, if finer
-        than those of the ``texture``."""
+        than those of the ``texture`` (0: none, NotImplementedError)."""
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         depth = self._depth(depth)
         out = np.empty(len(pts), dtype=np.uint8)
@@ -781,12 +782,18 @@ class HierarchicalStructure(Microstructure):
         does not hold the point, or ``beyond`` it too, within ``reach`` (the levels in the global
         frame: the others have no coordinates out of the elements that turn them)."""
         own: dict = {}  # the function of each phase of each level: one for all the calls
+        levels = {i for found in places.values() for i, _ in found}
+        for i in range(len(tree) - 1, 0, -1):  # and those that hold them, before them in the tree
+            if i in levels:
+                levels.add(tree[i][0])
 
         def functions(points: np.ndarray) -> dict[int, np.ndarray]:
+            # of each level: the function of what holds it, the points in it, their coordinates
+            # in its cell, and the size of its units
             held = {0: (np.full(len(points), -np.inf), np.arange(len(points)), points, 1.0)}
 
             def function(i: int, phase: int) -> np.ndarray:
-                above, index, local, size = holding(i)
+                above, index, local, size = held[i]
                 if (i, phase) not in own:
                     voxels = None if spacing is None else spacing / size
                     own[i, phase] = tree[i][2].function(phase, reach / size, voxels)
@@ -794,18 +801,13 @@ class HierarchicalStructure(Microstructure):
                 out[index] = np.maximum(above[index], size * own[i, phase](local))
                 return out
 
-            def holding(i: int) -> tuple:
-                """The function of what holds a level, the points in it, their coordinates in the
-                cell of the level, and the size of its units."""
-                if i not in held:
-                    at, level, _ = tree[i]
-                    above = function(at, level.fill)
-                    _, index, local, size = held[at]
-                    inside = above[index] < (reach if beyond and level.rotations is None else 0.0)
-                    local = self._to_cell(level, at, local[inside])
-                    held[i] = above, index[inside], local, size * level.scale
-                return held[i]
-
+            for i in sorted(levels - {0}):
+                at, level, _ = tree[i]
+                above = function(at, level.fill)
+                _, index, local, size = held[at]
+                inside = above[index] < (reach if beyond and level.rotations is None else 0.0)
+                local = self._to_cell(level, at, local[inside])
+                held[i] = above, index[inside], local, size * level.scale
             return {p: np.minimum.reduce([function(*place) for place in found])
                     for p, found in places.items()}  # fmt: skip
 
@@ -869,11 +871,12 @@ class HierarchicalStructure(Microstructure):
         """The function of a phase at the centres of the voxels, clipped to a band of four of
         them, down to ``depth`` (that of the voxel image of the grid by default). The levels whose
         functions are those of grids only are read in an image of their cell, as fine as the grid
-        and of ``texture`` voxels along its longest edge at least (256^3 at most)."""
+        and of ``texture`` voxels along its longest edge at least (256^3 at most). Positive
+        everywhere for a phase of the model that this realization lacks."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         phase, own, down = int(phase), self.implicit_phases(), self._depth_of(grid, depth)
         shown = list(self._places(self._tree(down)))
-        if phase not in {*own, *shown}:
+        if phase not in {1, *own, *shown, *(self.model.active_phases() if self.model else ())}:
             raise ValueError(f"phase {phase}: the phases of this structure are {own}")
         filled = sorted(set(shown) - set(own))
         if depth is None and filled:
