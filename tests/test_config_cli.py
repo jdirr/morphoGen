@@ -59,8 +59,16 @@ LOADERS = {
 }
 
 
+@pytest.fixture
+def folder(files_named, monkeypatch):
+    """The folder of the files that the configurations name. They are read as where the mesher
+    (MMG) is installed: ``method: auto`` takes voxels without it, which some do not describe."""
+    monkeypatch.setattr("morphogen.mesh.conforming.has_mmg", lambda: True)
+    return files_named
+
+
 @pytest.fixture(scope="session")
-def folder(tmp_path_factory):
+def files_named(tmp_path_factory):
     """A folder with the files that the configurations name: arrangements of spheres, of fibres
     and of grains, an image, a surface, a library of materials."""
     folder = tmp_path_factory.mktemp("study")
