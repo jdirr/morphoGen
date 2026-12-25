@@ -79,7 +79,7 @@ def test_no_sentence_is_cut_into_a_list():
         for page in sorted(DOCS.rglob("*.md"))
         for number in _cut(page.read_text(encoding="utf-8"))
     ]
-    assert not lost, lost
+    assert not lost, f"these lines start a list: their sign goes to the line before: {lost}"
 
 
 def _model_rows() -> list[tuple[str, list[str]]]:

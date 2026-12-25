@@ -77,7 +77,10 @@ def test_a_workflow_installs_every_package_that_a_test_skips_without():
              for name in line.split(", ")}  # fmt: skip
     asked = {name for path in TESTS.glob("*.py") for name in re.findall(
         r'importorskip\("(\w+)"', path.read_text(encoding="utf-8"))}  # fmt: skip
-    assert asked - found == set(BY_HAND)
+    assert asked - found == set(BY_HAND), (
+        "a job of a workflow installs these packages, and its step that lists the packages found "
+        f"imports them: {sorted(asked - found - set(BY_HAND))}"
+    )
 
 
 @in_repository
