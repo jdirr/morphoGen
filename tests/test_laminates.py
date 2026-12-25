@@ -904,6 +904,178 @@ def test_the_integer_program_against_nagendra_haftka_and_gurdal(ny):
             assert -published.objective == pytest.approx(lam, rel=1e-9), kind
 
 
+# -- long and wide panels: Whitney's load factor over every mode ------------------------------
+
+
+def _every_mode(laminate, a, b, N, most=100):
+    """Whitney's load factor over the modes ``m, n <= most``, written here on its own, and
+    the critical mode."""
+    d = laminate.D
+    x = (np.arange(1, most + 1)[:, None] * math.pi / a) ** 2
+    y = (np.arange(1, most + 1)[None, :] * math.pi / b) ** 2
+    load = -(N[0] * x + N[1] * y)
+    k = d[0, 0] * x * x + 2 * (d[0, 1] + 2 * d[2, 2]) * x * y + d[1, 1] * y * y
+    lam = np.where(load > 0, k / np.where(load > 0, load, 1.0), np.inf)
+    m, n = np.unravel_index(np.argmin(lam), lam.shape)
+    return float(lam[m, n]), (int(m) + 1, int(n) + 1)
+
+
+#: Graphite-epoxy stacks for the panels (half stacks from the outer face)
+PANEL_STACKS = {"0°": "0_3/±45/0_3", "90°": "90_3/±45/90_3", "±45°": "±45_3/0/90",
+                "quasi-isotropic": "0/±45/90/0/±45/90"}  # fmt: skip
+
+
+def test_whitney_buckling_over_every_mode():
+    """Whitney's load factor (``whitney_buckling``) is the least over every mode: on panels
+    of ``a/b`` = 1, 2, 5, 6, 8 and 10 and ``b/a`` = 5 and 10, under ``Nx`` alone, ``Ny``
+    alone, biaxial compression and compression with a transverse tension, of stacks rich in
+    0°, 90° and ±45° plies and quasi-isotropic, that of every mode up to 100 half-waves each
+    way within 1e-12 (the critical modes up to 21 half-waves); ``modes=8`` the least of the
+    modes ``m, n <= 8``, as before. Those overrate an all-90° stack under ``Nx`` by 1.4 %,
+    11 % and 51 % at ``a/b`` = 5, 6 and 8, where it buckles in 9, 11 and 14 half-waves,
+    about ``(a/b) (D22/D11)^(1/4)``."""
+    compressions = [(-1.0, 0.0), (0.0, -1.0), (-1.0, -0.5)]  # and with a transverse tension
+    loads = [*compressions, (-1.0, 0.25), (-1.0, 1.0), (0.25, -1.0), (1.0, -1.0)]
+    panels = [(r * 5.0, 5.0) for r in (1, 2, 5, 6, 8, 10)] + [(5.0, 25.0), (5.0, 50.0)]
+    most = 0
+    for text in PANEL_STACKS.values():
+        angles = _stack(text)
+        lam = Laminate([(GRAPHITE, x) for x in angles + angles[::-1]])
+        for (a, b), load in itertools.product(panels, loads):
+            exact, mode = _every_mode(lam, a, b, load)
+            assert whitney_buckling(lam, a, b, load) == pytest.approx(exact, rel=1e-12)
+            most = max(most, *mode)
+            capped = whitney_buckling(lam, a, b, load, modes=8)
+            assert capped == pytest.approx(_every_mode(lam, a, b, load, 8)[0], rel=1e-12)
+        assert whitney_buckling(lam, 40.0, 5.0, (1.0, 0.5)) == math.inf
+    assert most == 21
+    plies = Laminate([(GRAPHITE, 90.0)] * 16)
+    ratio = (plies.D[1, 1] / plies.D[0, 0]) ** 0.25
+    for r, over, waves in ((5, 0.0139, 9), (6, 0.1145, 11), (8, 0.5142, 14)):
+        exact = whitney_buckling(plies, r * 5.0, 5.0, (-1.0, 0.0))
+        capped = whitney_buckling(plies, r * 5.0, 5.0, (-1.0, 0.0), modes=8)
+        assert capped / exact - 1 == pytest.approx(over, abs=1e-4)
+        assert _every_mode(plies, r * 5.0, 5.0, (-1.0, 0.0))[1] == (waves, 1)
+        assert abs(waves - r * ratio) < 1
+
+
+def _every_cross_ply(count):
+    """Every symmetric stack of ``count`` plies a half of 0° and 90° graphite-epoxy on its own:
+    the angles from the mid-plane outwards (rows) and ``D11``, ``D22``, ``D12 + 2 D66``."""
+    nu21 = GRAPHITE.nu12 * GRAPHITE.E2 / GRAPHITE.E1
+    q11, q22 = GRAPHITE.E1 / (1 - GRAPHITE.nu12 * nu21), GRAPHITE.E2 / (1 - GRAPHITE.nu12 * nu21)
+    q3 = GRAPHITE.nu12 * q22 + 2 * GRAPHITE.G12
+    codes = np.indices((2,) * count).reshape(count, -1)  # 0: 0°, 1: 90°
+    k = np.arange(1, count + 1)[:, None]
+    w = 2 * GRAPHITE.thickness**3 / 3 * (k**3 - (k - 1) ** 3)
+    d11 = (w * np.where(codes == 0, q11, q22)).sum(0)
+    d22 = (w * np.where(codes == 0, q22, q11)).sum(0)
+    return np.where(codes == 0, 0.0, 90.0), d11, d22, np.full(d11.shape, q3 * w.sum())
+
+
+def _cross_ply_buckling(stiffness, a, b, N, most=100):
+    """The least load factor of every stack over the modes ``m, n <= most``."""
+    d11, d22, d3 = stiffness
+    best = np.full(d11.shape, np.inf)
+    for m, n in itertools.product(range(1, most + 1), repeat=2):
+        x, y = (m * math.pi / a) ** 2, (n * math.pi / b) ** 2
+        load = -(N[0] * x + N[1] * y)
+        if load > 0:
+            best = np.minimum(best, (d11 * x * x + 2 * d3 * x * y + d22 * y * y) / load)
+    return best
+
+
+def _long_panel(objective="buckling", N=(-1.0, 0.0), panel=(42.5, 5.0)):
+    """Eight slots of 0° or 90° graphite-epoxy plies, symmetric: 16 plies for the largest
+    buckling load, any number for the fewest under a load factor of 1."""
+    rules = Rules(max_contiguous=None, **({"min_plies": 16, "max_plies": 16}
+                                          if objective == "buckling" else {}))  # fmt: skip
+    return LaminateDesign([Option(GRAPHITE, angles=(0.0, 90.0))], 8,
+                          [LoadCase(N=(*N, 0.0))], objective=objective, panel=panel,
+                          buckling_factor=None if objective == "buckling" else 1.0,
+                          rules=rules)  # fmt: skip
+
+
+def test_the_stacks_of_a_long_panel():
+    """The 16-ply stacks of 0° and 90° plies of largest buckling load on a long panel, 42.5 x
+    5 in under ``Nx`` alone: the evaluation of the design, that of the genetic algorithm,
+    gives each of its 256 stacks the load factor of every mode up to 100 half-waves each way,
+    written here on its own (within 1e-12), and the algorithm finds the optimum. The first
+    optimum of the integer program, all 90° (465.5 by the modes ``m, n <= 8``), buckles at
+    283.0 in 15 half-waves: the program adds that mode and the next ones it lacks and proves
+    the optimum of the enumeration, 431.0, its stack. With a transverse tension, and on 40 x
+    5 in (``a/b`` = 8), where the mode ``(8, 1)`` has ``α = β`` and reads ``D11 + 2 (D12 + 2
+    D66) + D22`` alone, the same for every stack, and 57 stacks share the optimum, the
+    program proves the load factor of the enumeration."""
+    angles, *stiffness = _every_cross_ply(8)
+    exact = _cross_ply_buckling(stiffness, 42.5, 5.0, (-1.0, 0.0))
+    design = _long_panel()
+    genes = [tuple(int(g) for g in row) for row in (angles[::-1] == 90.0).T]
+    loads = [-design.evaluate(g).objective for g in genes]
+    assert np.allclose(loads, exact, rtol=1e-12, atol=0.0)
+    best = genes[int(np.argmax(exact))]
+    assert np.sort(exact)[-2] < exact.max() * (1 - 1e-4)  # one optimum
+    assert round(exact.max(), 1) == 431.0
+    found = optimize_laminate(_long_panel(), population=30, generations=100, stall=30, seed=1)
+    assert found.best.genes == best
+    proven = milp_laminate(_long_panel())
+    report = proven.solver
+    assert report.status == "optimal" and proven.best.feasible and proven.best.genes == best
+    assert -proven.best.objective == pytest.approx(exact.max(), rel=1e-9)
+    first = report.log[0]
+    assert first["genes"] == (1,) * 8 and first["modes"] == [(0, 15, 1)]
+    assert (round(-first["objective"], 1), round(-first["evaluated"], 1)) == (465.5, 283.0)
+    assert report.modes == report.solves - 1 >= 1 and report.cuts == 0
+    for n_, panel in (((-1.0, 0.05), (42.5, 5.0)), ((-1.0, 0.0), (40.0, 5.0)),
+                      ((-1.0, 0.05), (40.0, 5.0))):  # fmt: skip
+        exact = _cross_ply_buckling(stiffness, *panel, n_)
+        proven = milp_laminate(_long_panel(N=n_, panel=panel))
+        assert proven.solver.status == "optimal" and proven.solver.modes >= 1
+        assert -proven.best.objective == pytest.approx(exact.max(), rel=1e-9)
+        if n_ == (-1.0, 0.0):
+            assert np.count_nonzero(exact > exact.max() * (1 - 1e-9)) == 57
+
+
+def test_the_fewest_plies_of_a_long_panel():
+    """The fewest plies of 0° and 90° that do not buckle on a panel of 40 x 5 in (``a/b`` =
+    8) under ``Nx`` = -150 lb/in, alone, with a transverse tension and with a compression:
+    the first optimum of the integer program, a stack that the modes ``m, n <= 8`` let pass,
+    buckles below the load (its critical mode not among them); the program adds that mode
+    and proves the fewest plies of the enumeration of every stack, written here on its own,
+    with a stack that does not buckle."""
+    for ny in (0.0, 5.0, -20.0):
+        n_ = (-150.0, ny)
+        for count in range(1, 9):
+            angles, *stiffness = _every_cross_ply(count)
+            exact = _cross_ply_buckling(stiffness, 40.0, 5.0, n_)
+            if exact.max() >= 1.0:
+                break
+        found = milp_laminate(_long_panel("thickness", n_, (40.0, 5.0)))
+        report = found.solver
+        assert report.status == "optimal" and found.best.feasible
+        assert len(found.best.laminate) == 2 * count
+        assert found.best.details["buckling"] >= 1.0
+        half = [x.angle for x in found.best.laminate.layers[count:]]  # from the mid-plane
+        assert exact[np.all(angles.T == half, axis=1)][0] >= 1.0
+        assert report.log[0]["violation"] > 0.0 and report.log[0]["modes"]
+        assert report.modes >= 1 and report.cuts == 0
+
+
+def test_the_integer_program_under_a_strong_transverse_tension():
+    """A square panel of 5 in under ``Nx`` = -1 lb/in and ``Ny`` = 200 lb/in: no mode of
+    eight half-waves or fewer each way loads it (none of fewer than 15 along ``x``). The
+    program starts from the critical mode of an isotropic plate and proves the largest
+    buckling load of the 16-ply stacks of 0° and 90° plies, that of their enumeration."""
+    n_, panel = (-1.0, 200.0), (5.0, 5.0)
+    exact = _cross_ply_buckling(_every_cross_ply(8)[1:], *panel, n_)
+    lam = Laminate([(GRAPHITE, 0.0)] * 16)
+    assert whitney_buckling(lam, *panel, n_, modes=8) == math.inf
+    assert _every_mode(lam, *panel, n_)[1][0] > 14
+    proven = milp_laminate(_long_panel(N=n_, panel=panel))
+    assert proven.solver.status == "optimal" and proven.best.feasible
+    assert -proven.best.objective == pytest.approx(exact.max(), rel=1e-9)
+
+
 def test_netting_of_a_cylinder():
     """The helical and hoop thicknesses of netting carry ``pR/2`` and ``pR`` at the strength
     of their fibres; at 54.74° no hoop layer is needed."""

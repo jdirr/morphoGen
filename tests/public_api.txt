@@ -4863,7 +4863,7 @@ morphogen.laminates.optimize.LaminateDesign.evaluations
 morphogen.laminates.optimize.LaminateDesign.plies(self, genes)
 morphogen.laminates.optimize.LaminateDesign.random(self, rng, empty=0.2)
 morphogen.laminates.optimize.LoadCase(N=(0.0, 0.0, 0.0), M=(0.0, 0.0, 0.0), temperature=0.0, factor=1.0, failure='first', held=False, name='')
-morphogen.laminates.optimize.MILPReport(status, bound, gap, solves=0, cuts=0, nodes=0, variables=0, frames=1, log=<factory>, message='')
+morphogen.laminates.optimize.MILPReport(status, bound, gap, solves=0, cuts=0, nodes=0, modes=0, variables=0, frames=1, log=<factory>, message='')
 morphogen.laminates.optimize.MILPReport.proven
 morphogen.laminates.optimize.OBJECTIVES
 morphogen.laminates.optimize.OptimizationResult(best, history, evaluations, generations, solver=None)
@@ -4873,7 +4873,7 @@ morphogen.laminates.optimize.Rules(symmetric=True, balanced=False, max_contiguou
 morphogen.laminates.optimize.enumerate_designs(design)
 morphogen.laminates.optimize.milp_laminate(design, *, cuts=500, gap=1e-09, time_limit=None)
 morphogen.laminates.optimize.optimize_laminate(design, *, population=60, generations=200, crossover=0.9, mutation=None, swap=0.3, elite=2, stall=50, seed=0, initial=())
-morphogen.laminates.optimize.whitney_buckling(laminate, a, b, N, modes=8)
+morphogen.laminates.optimize.whitney_buckling(laminate, a, b, N, modes=None)
 morphogen.laminates.plies.CATALOG_NAMES
 morphogen.laminates.plies.DEFAULT_CRITERION
 morphogen.laminates.plies.ISOTROPIC

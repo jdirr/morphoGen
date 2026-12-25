@@ -29,8 +29,17 @@ the plate without its terms ``D16``, ``D26`` (Whitney 1987):
     ``lambda = min_(m, n) pi^2 (D11 (m/a)^4 + 2 (D12 + 2 D66) (m/a)^2 (n/b)^2 + D22 (n/b)^4)
     / -(Nx (m/a)^2 + Ny (n/b)^2)``
 
-(``buckling="ritz"``: the panel of :mod:`morphogen.homogenization.panels`, its coupling and
-transverse shear included, its edges any).
+over the modes that the resultants load, every number of half-waves ``m`` and ``n``
+(:func:`whitney_buckling`). With ``u = (m pi/a)^2`` and ``v = (n pi/b)^2`` the load factor
+is ``v h(u/v)``, ``h(r) = (D11 r^2 + 2 (D12 + 2 D66) r + D22) / -(Nx r + Ny)``, least at a
+ratio ``r*`` (a root of a quadratic, or the limit ``r -> 0``). At a given ``n`` it is a
+convex quadratic in ``u`` over a linear function of it, so it falls and then rises with
+``m``: least at one of the integers next to ``n (a/b) sqrt(r*)``. And no mode of ``n``
+half-waves or more is below ``(n pi/b)^2 min h``: the scan over ``n`` stops where that
+passes the least load factor found, or the scan over ``m`` (``x`` and ``y`` exchanged),
+whichever ends first. The critical modes of long and wide panels, of many half-waves, are
+found so. ``buckling="ritz"`` takes the panel of :mod:`morphogen.homogenization.panels`
+instead, its coupling and transverse shear included, its edges any.
 
 :func:`milp_laminate` proves the best stack by integer programming (Haftka & Walsh 1992;
 Nagendra, Haftka & Gürdal 1992). The plies close up towards the outer face, so a symmetric
@@ -38,8 +47,10 @@ stack is a path from its mid-plane outwards: the binary ``x[u, j]`` lays the all
 from the height ``u`` (in plies, or in a common divisor of their thicknesses where the
 bending stiffness counts), and the height of every ply is then known. ``A``, ``D``, the
 mass, the thickness, the cost and the numbers of plies are linear in ``x``, and so are
-Whitney's buckling (a row per mode, ``lambda <= pi^2 (D11 ... ) / -(Nx ... )``) and the rules
-(contiguity across the mid-plane, where the innermost plies double, included). An
+Whitney's buckling (a row per mode, ``lambda <= pi^2 (D11 ... ) / -(Nx ... )``: the modes
+``m, n <= 8`` to start with, and the critical mode of an optimum where the rows lack it,
+the program then solved again) and the rules (contiguity across the mid-plane, where the
+innermost plies double, included). An
 unsymmetric stack is laid from its lower face, one path for each total thickness (its
 mid-plane at half of it). The constraints that are not linear in ``x`` (the strength of the
 load cases, the moduli of the membrane, ``buckling="ritz"``) are checked on each optimum
@@ -152,9 +163,11 @@ class MILPReport:
     not proven); ``bound``: the smallest objective that a stack meeting the constraints may
     reach (the dual bound of the last program), ``gap``: the objective found less the bound,
     relative; ``solves``, ``cuts``, ``nodes``: the programs solved, the stacks and the sets of
-    plies cut off, the nodes of branch and bound; ``variables`` and ``frames`` (the total
-    thicknesses of an unsymmetric stack, one path each) of the program; ``log``: what each
-    program gave (its status, objective and bound, the stack and its evaluation, the cut)."""
+    plies cut off, the nodes of branch and bound; ``modes``: the modes of Whitney's buckling
+    added to the rows of ``m, n <= 8``, the critical modes of optima that they lacked;
+    ``variables`` and ``frames`` (the total thicknesses of an unsymmetric stack, one path
+    each) of the program; ``log``: what each program gave (its status, objective and bound,
+    the stack and its evaluation, the cut or the modes ``(case, m, n)`` added)."""
 
     status: str
     bound: float
@@ -162,6 +175,7 @@ class MILPReport:
     solves: int = 0
     cuts: int = 0
     nodes: int = 0
+    modes: int = 0
     variables: int = 0
     frames: int = 1
     log: list = field(default_factory=list)
@@ -200,23 +214,88 @@ def _better(a: Evaluation, b: Evaluation) -> bool:
     return a.violation < b.violation
 
 
-def whitney_buckling(laminate: Laminate, a: float, b: float, N, modes: int = 8) -> float:
+def whitney_buckling(laminate: Laminate, a: float, b: float, N,
+                     modes: int | None = None) -> float:  # fmt: skip
     """The smallest load factor of a simply supported panel ``a x b`` under ``N`` (``Nx``,
     ``Ny``; negative in compression), its terms ``D16`` and ``D26`` left out (see the
-    module); ``inf`` if nothing compresses it."""
-    d = laminate.D
+    module), over every mode ``(m, n)``, or over ``m, n <= modes`` only; ``inf`` if nothing
+    compresses it."""
+    return _whitney(laminate.D, a, b, N, modes)[0]
+
+
+def _whitney(d, a: float, b: float, N, modes: int | None = None) -> tuple[float, int, int]:
+    """Whitney's load factor of the bending stiffness ``d`` on the panel ``a x b`` under
+    ``N`` and its critical mode ``(m, n)`` (see the module; ``(inf, 0, 0)`` if nothing
+    compresses the panel). Exact over every mode, or over ``m, n <= modes``."""
+    d11, d22, d3 = float(d[0, 0]), float(d[1, 1]), float(d[0, 1] + 2 * d[2, 2])
     nx, ny = float(N[0]), float(N[1])
-    best = math.inf
-    for m in range(1, modes + 1):
-        for n in range(1, modes + 1):
-            alpha, beta = m * math.pi / a, n * math.pi / b
-            load = -(nx * alpha**2 + ny * beta**2)
-            if load <= 0.0:
-                continue
-            k = (d[0, 0] * alpha**4 + 2 * (d[0, 1] + 2 * d[2, 2]) * alpha**2 * beta**2
-                 + d[1, 1] * beta**4)  # fmt: skip
-            best = min(best, k / load)
-    return best
+    best, mode = math.inf, (0, 0)
+
+    def factor(m: int, n: int) -> float:
+        alpha, beta = m * math.pi / a, n * math.pi / b
+        load = -(nx * alpha**2 + ny * beta**2)
+        if load <= 0.0:
+            return math.inf
+        return (d11 * alpha**4 + 2 * d3 * alpha**2 * beta**2 + d22 * beta**4) / load
+
+    if modes is not None:  # the modes m, n <= modes
+        for m in range(1, int(modes) + 1):
+            for n in range(1, int(modes) + 1):
+                value = factor(m, n)
+                if value < best:
+                    best, mode = value, (m, n)
+        return best, *mode
+    px, py = -nx, -ny
+    if px <= 0.0 and py <= 0.0:
+        return best, *mode
+    if not (d11 > 0.0 and d22 > 0.0 and d3 > -math.sqrt(d11 * d22)):
+        raise ValueError("Whitney's buckling needs D11 > 0, D22 > 0 and D12 + 2 D66 > "
+                         "-sqrt(D11 D22), as a positive definite D has")  # fmt: skip
+    # two scans, over n (m chosen) and over m (n chosen, the roles of x and y swapped): the
+    # one that ends first proves the least load factor
+    scans = []
+    for swapped in (False, True):
+        c11, c22, qx, qy, along, across = (
+            (d22, d11, py, px, b, a) if swapped else (d11, d22, px, py, a, b))  # fmt: skip
+        r, low = _whitney_ratio(c11, c22, d3, qx, qy)
+        scans.append((swapped, along / across * math.sqrt(r), across,
+                      low if math.isfinite(low) else 0.0))  # fmt: skip
+    k = 0
+    while True:
+        k += 1
+        for swapped, slope, across, low in scans:
+            if (k * math.pi / across) ** 2 * low * (1.0 - 1e-12) >= best:
+                return best, *mode  # every mode of k half-waves or more is above the best
+            centre = round(k * slope)
+            for j in (centre - 1, centre, centre + 1):
+                if j >= 1:
+                    m, n = (k, j) if swapped else (j, k)
+                    value = factor(m, n)
+                    if value < best:
+                        best, mode = value, (m, n)
+
+
+def _whitney_ratio(d11: float, d22: float, d3: float, px: float,
+                   py: float) -> tuple[float, float]:  # fmt: skip
+    """The ratio ``r = u / v`` at which ``h(r) = (d11 r^2 + 2 d3 r + d22) / (px r + py)`` is
+    least over ``r > 0`` and ``px r + py > 0``, and that least value: a root of ``d11 px r^2
+    + 2 d11 py r + 2 d3 py - d22 px``, or ``r = 0`` and the limit ``d22 / py`` there (``h``
+    grows towards ``px r + py = 0`` and, with ``px > 0``, as ``r`` grows)."""
+    best_r, best_h = 0.0, (d22 / py if py > 0.0 else math.inf)
+    c2, c1, c0 = d11 * px, 2.0 * d11 * py, 2.0 * d3 * py - d22 * px
+    roots: tuple = ()
+    if c2 == 0.0:
+        roots = (-c0 / c1,) if c1 != 0.0 else ()
+    elif c1 * c1 - 4.0 * c2 * c0 >= 0.0:
+        q = -0.5 * (c1 + math.copysign(math.sqrt(c1 * c1 - 4.0 * c2 * c0), c1))
+        roots = (q / c2, c0 / q) if q != 0.0 else ()
+    for r in roots:
+        load = px * r + py
+        if r > 0.0 and load > 0.0:
+            h = (d11 * r * r + 2.0 * d3 * r + d22) / load
+            if h < best_h:
+                best_r, best_h = r, h
+    return best_r, best_h
 
 
 class LaminateDesign:
@@ -519,6 +598,9 @@ _COMPONENTS = {"11": (0, 0), "22": (1, 1), "12": (0, 1), "16": (0, 2), "26": (1,
 _MARGIN = 1e-9
 #: The most variables of a program
 _MAX_VARIABLES = 200_000
+#: The bending stiffness of an isotropic plate (``D12 + 2 D66 = D11 = D22``): its critical
+#: mode starts a load case none of whose modes ``m, n <= 8`` loads the panel
+_ISOTROPIC = np.diag([1.0, 1.0, 0.5])
 
 
 def _common_unit(thicknesses, denominator: int = 1000) -> tuple[float, list[int]]:
@@ -744,24 +826,21 @@ class _Program:
             values = a_arc[:, i, j] if key[0] == "A" else d_arc[:, i, j]
             add(dict(enumerate(values)), low, np.inf)
         self.free: list[int] = []  # the continuous columns of any sign
+        # Whitney's buckling: the load cases that compress the panel, the columns of D11, D22
+        # and D12 + 2 D66, the modes held as rows (case, m, n)
+        self.whitney, self.bounded, self.factor = whitney, bounded, factor
+        self.compressed: dict[int, tuple[float, float]] = {}
+        self.mode_cols: list[int] = []
+        self.modes: set[tuple[int, int, int]] = set()
         if guide or bounded:
-            a, b = d.panel[0], d.panel[1]
-            modes = []  # Whitney's modes: the weights of D11, D22 and D12 + 2 D66
-            for case in d.loads:
+            for c_, case in enumerate(d.loads):
                 nx, ny = case.factor * case.N[0], case.factor * case.N[1]
-                if nx >= 0.0 and ny >= 0.0:
-                    continue
-                for mm_ in range(1, 9):
-                    for nn in range(1, 9):
-                        alpha, beta = mm_ * math.pi / a, nn * math.pi / b
-                        load = -(nx * alpha**2 + ny * beta**2)
-                        if load > 0.0:
-                            modes.append((alpha**4 / load, beta**4 / load,
-                                          2.0 * alpha**2 * beta**2 / load))  # fmt: skip
-            if guide and not modes and whitney:
+                if nx < 0.0 or ny < 0.0:
+                    self.compressed[c_] = (nx, ny)
+            if guide and not self.compressed and whitney:
                 raise ValueError("the buckling objective: no load case compresses the panel")
-            if modes:  # D11, D22 and D12 + 2 D66 as columns: each mode a row of four
-                cols = list(range(self.columns, self.columns + 3))
+            if self.compressed:  # D11, D22 and D12 + 2 D66 as columns: each mode a row of four
+                cols = self.mode_cols = list(range(self.columns, self.columns + 3))
                 self.columns += 3
                 self.free += cols
                 parts = (d_arc[:, 0, 0], d_arc[:, 1, 1], d_arc[:, 0, 1] + 2.0 * d_arc[:, 2, 2])
@@ -770,12 +849,10 @@ class _Program:
                 if guide:
                     self.t_col = self.columns
                     self.columns += 1
-                for weights in modes:
-                    row = {col: w for col, w in zip(cols, weights, strict=True)}
-                    if guide:
-                        add({self.t_col: -1.0, **row}, 0.0, np.inf)
-                    if bounded:
-                        add(row, factor, np.inf)
+                for c_, load in self.compressed.items():  # the modes m, n <= 8 to start with
+                    held = [self.mode(c_, p, q) for p in range(1, 9) for q in range(1, 9)]
+                    if not any(held):  # none loads the panel: an isotropic plate's critical
+                        self.mode(c_, *_whitney(_ISOTROPIC, d.panel[0], d.panel[1], load)[1:])
         # the objective, its largest coefficient 1
         c = np.zeros(self.columns)
         if d.objective in ("mass", "thickness", "cost"):
@@ -804,6 +881,42 @@ class _Program:
             return
         s = max(abs(x) for x in coefs.values()) if scale else 1.0
         self.rows.append(({k: x / s for k, x in coefs.items()}, low / s, high / s))
+
+    def mode(self, case: int, m: int, n: int) -> bool:
+        """The rows of Whitney's mode ``(m, n)`` of the load case ``case``: its load factor
+        at least ``t`` (the buckling objective) and at least the smallest one allowed. False
+        if the mode does not load the panel or its rows are held already."""
+        if (case, m, n) in self.modes:
+            return False
+        nx, ny = self.compressed[case]
+        a, b = self.design.panel[0], self.design.panel[1]
+        alpha, beta = m * math.pi / a, n * math.pi / b
+        load = -(nx * alpha**2 + ny * beta**2)
+        if load <= 0.0:
+            return False
+        weights = (alpha**4 / load, beta**4 / load, 2.0 * alpha**2 * beta**2 / load)
+        row = dict(zip(self.mode_cols, weights, strict=True))
+        if self.t_col is not None:
+            self._add({self.t_col: -1.0, **row}, 0.0, np.inf)
+        if self.bounded:
+            self._add(row, self.factor, np.inf)
+        self.modes.add((case, m, n))
+        return True
+
+    def critical(self, e: Evaluation) -> list[tuple[int, int, int]]:
+        """The rows of the critical modes of Whitney (exact: :func:`whitney_buckling`) that the
+        evaluated stack ``e`` needs and the program lacks, added: with the buckling objective,
+        that of its least load factor (the program's ``t`` is then the load factor of the
+        stack); with a smallest load factor allowed, those of the load cases below it. The
+        modes added, ``(case, m, n)``."""
+        if not (self.whitney and self.mode_cols) or e.laminate is None:
+            return []
+        a, b = self.design.panel[0], self.design.panel[1]
+        found = {c: _whitney(e.laminate.D, a, b, load) for c, load in self.compressed.items()}
+        need = [min(found, key=lambda c: found[c][0])] if self.t_col is not None else []
+        if self.bounded:
+            need += [c for c, (value, _, _) in found.items() if value < self.factor]
+        return [(c, *found[c][1:]) for c in need if self.mode(c, *found[c][1:])]
 
     def _run(self, f: int, cells, most: int) -> None:
         """At most ``most`` of the plies of ``cells`` (kind, height) laid in frame ``f``."""
@@ -961,10 +1074,14 @@ def milp_laminate(design: LaminateDesign, *, cuts: int = 500, gap: float = 1e-9,
     buckling of ``buckling="ritz"``) are checked by evaluating each optimum
     (:meth:`LaminateDesign.evaluate`): one that fails is cut off, with the stacks of the same
     plies where its failure does not depend on their order, and the program solved again, at
-    most ``cuts`` times. An objective that is not linear (a function, the strength, the
-    buckling of ``"ritz"``) takes every stack that meets the linear rules in turn, the best
-    kept. The result is that of :func:`optimize_laminate`: ``history`` the objectives of the
-    stacks evaluated in turn, ``solver`` what the programs proved (:class:`MILPReport`)."""
+    most ``cuts`` times. Whitney's buckling holds the rows of the modes ``m, n <= 8`` to start
+    with; where the critical mode of an optimum (:func:`whitney_buckling`) is not among them
+    and its load factor is the objective or falls below the smallest one allowed, its row is
+    added and the program solved again, so the optimum's load factor is that of every mode. An
+    objective that is not linear (a function, the strength, the buckling of ``"ritz"``) takes
+    every stack that meets the linear rules in turn, the best kept. The result is that of
+    :func:`optimize_laminate`: ``history`` the objectives of the stacks evaluated in turn,
+    ``solver`` what the programs proved (:class:`MILPReport`)."""
     program = _Program(design)
     exhaustive = not program.linear_objective
     report = MILPReport("infeasible", math.inf, math.inf, variables=program.columns,
@@ -993,6 +1110,11 @@ def milp_laminate(design: LaminateDesign, *, cuts: int = 500, gap: float = 1e-9,
         history.append(e.objective)
         if best is None or _better(e, best):
             best = e
+        added = program.critical(e)
+        if added:  # its critical modes were not among the rows: solved again with them
+            entry["modes"] = added
+            report.modes += len(added)
+            continue
         if not exhaustive and e.feasible:
             status = "optimal" if out["status"] == "optimal" else "time limit"
             bound = out["bound"]
