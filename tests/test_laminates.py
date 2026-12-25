@@ -1,10 +1,11 @@
 """Laminates: plies of every kind, the classical lamination theory with its transverse shear,
 the failure criteria and the failure of plies one by one, panels, the genetic algorithm of
 stacking against the enumeration of every stack, the integer program of stacking against
-the enumeration, beyond it and against the optima of Haftka & Walsh and of Nagendra, Haftka
-& Gürdal, filament-wound vessels and their isotensoid domes, and the model
+the enumeration, in several units, beyond it and against the optima of Haftka & Walsh and of
+Nagendra, Haftka & Gürdal, filament-wound vessels and their isotensoid domes, and the model
 ``composite_laminate``."""
 
+import dataclasses
 import itertools
 import math
 
@@ -481,6 +482,23 @@ def test_the_integer_program_cuts_off_the_stacks_that_fail():
     assert short.solver.bound < found.best.objective
 
 
+def test_a_smallest_stiffness_below_zero():
+    """The coupling D16 kept above a value below zero, or above zero: a stack below it is not
+    feasible (its violation was counted with the wrong sign), and the integer program finds the
+    best of the enumeration."""
+    for low in (-0.02, 0.0, 0.02):
+        design = LaminateDesign(
+            [Option(CARBON, angles=(0.0, 45.0, -45.0, 90.0))], 4, [LoadCase(N=(0.0, 0.0, -4e5))],
+            stiffness={"D16": low}, rules=Rules(max_contiguous=None))  # fmt: skip
+        every = enumerate_designs(design)
+        assert every.best.feasible and every.best.laminate.D[0, 2] >= low
+        assert milp_laminate(design).best.objective == pytest.approx(every.best.objective)
+        turned = design.evaluate((design.alleles.index((0, -45.0)),))
+        assert turned.laminate.D[0, 2] < low and turned.violation > 0
+    with pytest.raises(ValueError, match="slots: expected an integer"):
+        LaminateDesign([CARBON], 5.7)
+
+
 def test_the_integer_program_of_an_objective_not_linear():
     """An objective that is not linear in the plies, the strength or a function: every stack
     that meets the rules in turn (every set of plies at once where the order of the plies
@@ -498,6 +516,73 @@ def test_the_integer_program_of_an_objective_not_linear():
         assert found.solver.status == "optimal"
         assert found.best.objective == pytest.approx(min(e.objective for e in feasible), rel=1e-12)
     assert found.solver.solves == len(feasible) + 1  # each stack, and the program left empty
+
+
+#: The units of length (in m) and of stress (in Pa) of a user; the resultants in their product,
+#: the masses in kg
+UNITS = {
+    "m, Pa": (1.0, 1.0),
+    "mm, MPa": (1e-3, 1e6),
+    "µm, MPa": (1e-6, 1e6),
+    "µm, Pa": (1e-6, 1.0),
+    "km, Pa": (1e3, 1.0),
+    "in, psi": (0.0254, 6894.757293168),
+}
+
+
+def _designs_in(length, stress):
+    """Three designs of plies of carbon and glass on a panel of 300 x 200 mm, written in units
+    of length and stress: the largest buckling load, the least mass under a buckling load, and
+    the least mass for given bending stiffnesses, unsymmetric."""
+
+    def ply(p):
+        names = ("E1", "E2", "G12", "G13", "G23", "Xt", "Xc", "Yt", "Yc", "S")
+        values = {k: getattr(p, k) / stress for k in names if getattr(p, k) is not None}
+        return dataclasses.replace(p, thickness=p.thickness / length,
+                                   density=p.density * length**3, **values)  # fmt: skip
+
+    def squeeze(nx, ny):
+        return [LoadCase(N=(nx / (stress * length), ny / (stress * length), 0.0))]
+
+    carbon, glass, panel = ply(CARBON), ply(GLASS), (0.3 / length, 0.2 / length)
+    bending = stress * length**3
+    return {
+        "buckling": LaminateDesign(
+            [Option(carbon, angles=(0.0, 90.0, (45.0, -45.0)))], 5, squeeze(-50e3, -20e3),
+            objective="buckling", panel=panel,
+            rules=Rules(max_contiguous=2, min_share={0.0: 0.125}, min_plies=16, max_plies=16)),
+        "mass under buckling": LaminateDesign(
+            [Option(carbon, angles=(0.0, (45.0, -45.0))), Option(glass, angles=(90.0, 0.0))],
+            4, squeeze(-15e3, -5e3), panel=panel, buckling_factor=0.4),
+        "mass, bending stiffness, unsymmetric": LaminateDesign(
+            [Option(carbon, angles=(0.0, 45.0, -45.0, 90.0))], 5, squeeze(-2e3, -1e3),
+            panel=panel, buckling_factor=0.5, stiffness={"D11": 0.9 / bending,
+                                                         "D66": 0.3 / bending},
+            rules=Rules(symmetric=False, max_contiguous=2)),
+    }  # fmt: skip
+
+
+def test_the_integer_program_in_any_unit():
+    """The best stacks do not depend on the units of the plies, of the panel and of the loads:
+    in metres, millimetres, micrometres, kilometres and inches, with pascals, megapascals and
+    psi, the integer program proves a stack that is, in SI units, the optimum of the
+    enumeration; its load factor is the same, its mass in the units given, and the objective
+    and the bound of the program are those of the evaluation."""
+    si = _designs_in(1.0, 1.0)
+    best = {name: enumerate_designs(design).best for name, design in si.items()}
+    assert all(e.feasible for e in best.values())
+    for length, stress in UNITS.values():
+        for name, design in _designs_in(length, stress).items():
+            result = milp_laminate(design)
+            found, report = result.best, result.solver
+            assert report.status == "optimal" and found.feasible
+            same = si[name].evaluate(found.genes)
+            assert same.feasible
+            assert same.objective == pytest.approx(best[name].objective, rel=1e-9)
+            unit = 1.0 if name == "buckling" else length**2
+            assert found.objective == pytest.approx(best[name].objective * unit, rel=1e-9)
+            assert report.log[-1]["objective"] == pytest.approx(found.objective, rel=1e-8)
+            assert report.bound == pytest.approx(found.objective, rel=1e-8)
 
 
 def _large_designs():
@@ -555,7 +640,7 @@ def test_the_integer_program_refuses():
     """What the program refuses: plies of no common thickness where the bending stiffness
     counts (none needed for their mass), a buckling objective without compression, an unknown
     stiffness, a cost without costs; a design without a stack: proven infeasible, as the
-    enumeration finds it."""
+    enumeration finds it. A program that HiGHS refuses (a bound beyond 1e20) proves nothing."""
     pairs = Option(CARBON, angles=(0.0, 90.0, (45.0, -45.0)))
     odd = Option(GLASS.with_thickness(math.pi * 0.1e-3), angles=(0.0,))
     squeeze = [LoadCase(N=(-1e3, 0.0, 0.0))]
@@ -575,6 +660,9 @@ def test_the_integer_program_refuses():
     assert not found.best.feasible and found.evaluations == 0
     every = enumerate_designs(LaminateDesign([pairs], 3, rules=Rules(min_plies=20)))
     assert not every.best.feasible
+    refused = milp_laminate(LaminateDesign([pairs], 3, stiffness={"A11": 1e30}))
+    assert refused.solver.status == "failed" and not refused.solver.proven
+    assert "Model error" in refused.solver.message
 
 
 # -- the published optima: Haftka & Walsh (1991), Nagendra, Haftka & Gürdal (1992) ----------

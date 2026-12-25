@@ -57,7 +57,10 @@ load cases, the moduli of the membrane, ``buckling="ritz"``) are checked on each
 by :meth:`LaminateDesign.evaluate`; an optimum that fails is cut off, with every stack of
 the same plies where the failure does not depend on their order, and the program solved
 again: the first stack that passes is the best. HiGHS solves the programs
-(:func:`scipy.optimize.milp`). The binaries of the plies of the papers are the arcs of the
+(:func:`scipy.optimize.milp`). Its tolerances are absolute, so every row of quantities that have
+a unit is divided by its largest coefficient, and the bending stiffnesses and the load factor
+are counted in units of the design's own: the optimum does not depend on the units of the
+plies, the panel and the loads. The binaries of the plies of the papers are the arcs of the
 path, their buckling and contiguity the rows above; not among the constraints are the
 limits of Nagendra, Haftka & Gürdal on the strains of the plies (the strength of a load
 case is that of the failure criteria of the plies), nor is Haftka & Walsh's choice, among
@@ -75,6 +78,7 @@ from fractions import Fraction
 
 import numpy as np
 
+from morphogen._utils import as_integer
 from morphogen.laminates.clt import Laminate, Layer
 from morphogen.laminates.plies import Ply
 
@@ -160,8 +164,9 @@ class MILPReport:
     """What the integer programs of :func:`milp_laminate` proved. ``status``: ``"optimal"``
     (no stack of the design is better than the one found), ``"infeasible"`` (no stack meets
     its rules and constraints), ``"cut limit"`` or ``"time limit"`` (the best stack found,
-    not proven); ``bound``: the smallest objective that a stack meeting the constraints may
-    reach (the dual bound of the last program), ``gap``: the objective found less the bound,
+    not proven), ``"failed"`` (a program that HiGHS did not solve, as its ``message`` tells:
+    nothing is proven); ``bound``: the smallest objective that a stack meeting the constraints
+    may reach (the dual bound of the last program), ``gap``: the objective found less the bound,
     relative; ``solves``, ``cuts``, ``nodes``: the programs solved, the stacks and the sets of
     plies cut off, the nodes of branch and bound; ``modes``: the modes of Whitney's buckling
     added to the rows of ``m, n <= 8``, the critical modes of optima that they lacked;
@@ -313,7 +318,7 @@ class LaminateDesign:
         self.options = [o if isinstance(o, Option) else Option(o) for o in options]
         if not self.options:
             raise ValueError("options: at least one ply")
-        self.slots = int(slots)
+        self.slots = as_integer(slots, "slots")
         if self.slots < 1:
             raise ValueError("slots: at least one")
         self.loads = [x if isinstance(x, LoadCase) else LoadCase(**x) for x in loads]
@@ -424,7 +429,7 @@ class LaminateDesign:
                     raise ValueError(f"stiffness: {key!r} not among {sorted(values)}")
                 details[key] = float(values[key])
                 if values[key] < low:
-                    violation += 1.0 - values[key] / low
+                    violation += abs(1.0 - values[key] / low) if low else 1.0
         # the strength of each load case
         strengths = []
         for case in self.loads:
@@ -843,8 +848,16 @@ class _Program:
                 cols = self.mode_cols = list(range(self.columns, self.columns + 3))
                 self.columns += 3
                 self.free += cols
-                parts = (d_arc[:, 0, 0], d_arc[:, 1, 1], d_arc[:, 0, 1] + 2.0 * d_arc[:, 2, 2])
-                for col, values in zip(cols, parts, strict=True):
+                parts = np.array([d_arc[:, 0, 0], d_arc[:, 1, 1],
+                                  d_arc[:, 0, 1] + 2.0 * d_arc[:, 2, 2]])  # fmt: skip
+                # their unit, a thousandth of the largest stiffness that an arc gives, and that of
+                # t, the least load factor of an isotropic plate of that stiffness: the values
+                # that HiGHS compares with its tolerance of 1e-6 are of the order of a thousand
+                self.stiffness = 1e-3 * float(np.abs(parts).max())
+                self.load_factor = min(
+                    _whitney(self.stiffness * _ISOTROPIC, d.panel[0], d.panel[1], load)[0]
+                    for load in self.compressed.values())  # fmt: skip
+                for col, values in zip(cols, parts / self.stiffness, strict=True):
                     add({col: -1.0, **dict(enumerate(values))}, 0.0, 0.0)
                 if guide:
                     self.t_col = self.columns
@@ -862,7 +875,7 @@ class _Program:
                        "cost": (ply.cost or 0.0) * ply.areal_mass}[d.objective]  # fmt: skip
                 c[k] = mult * n[j] * per
         elif self.t_col is not None:
-            c[self.t_col] = -1.0
+            c[self.t_col] = -self.load_factor
         self.scale = float(np.abs(c).max()) or 1.0
         self.c = c / self.scale
         self.count_col: dict[tuple[int, int], int] = {}
@@ -895,9 +908,9 @@ class _Program:
         if load <= 0.0:
             return False
         weights = (alpha**4 / load, beta**4 / load, 2.0 * alpha**2 * beta**2 / load)
-        row = dict(zip(self.mode_cols, weights, strict=True))
+        row = {c: self.stiffness * w for c, w in zip(self.mode_cols, weights, strict=True)}
         if self.t_col is not None:
-            self._add({self.t_col: -1.0, **row}, 0.0, np.inf)
+            self._add({self.t_col: -self.load_factor, **row}, 0.0, np.inf)
         if self.bounded:
             self._add(row, self.factor, np.inf)
         self.modes.add((case, m, n))
@@ -979,6 +992,8 @@ class _Program:
                        constraints=LinearConstraint(matrix, lo, hi), options=options)  # fmt: skip
         names = {0: "optimal", 1: "limit", 2: "infeasible", 3: "unbounded"}
         status = names.get(res.status, "failed")
+        if "Model error" in str(res.message):  # refused by HiGHS: SciPy's status is 2 as well
+            status = "failed"
         fun = getattr(res, "fun", None)
         bound = getattr(res, "mip_dual_bound", None)
         return {

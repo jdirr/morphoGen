@@ -37,6 +37,16 @@ need, and the adding drags on (on the cantilever of 40 x 20 divisions of He et a
 programs against 26 to 35). The program of the bars added is then solved once more for a
 vertex (``method``): the members at their limits, the duals kept central.
 
+**Units.** HiGHS compares its numbers with absolute tolerances (1e-10 here, its smallest). The
+programs are given to it in units of their own: the length of the bars between the nearest
+neighbours (the step of a grid), the larger of the two strengths and the largest force of the
+loads (in a cell, that of the largest stress on the share of a node), the rows of each load
+case in the largest force of its own. They are then the same, to the round-off, whatever the
+units of the lengths, forces and strengths given, in which their solutions are given back.
+HiGHS leaves out the coefficients below 1e-9: under several load cases, a strength that small
+beside the other is none, the bars ties alone, or struts. The virtual displacements of a load
+case less than a millionth of the largest are approximate, its areas and forces are not.
+
 **Periodic cells** (:func:`cell_layout`). The nodes lie in a periodic box of volume ``Y``
 (an area in the plane), every node in equilibrium, and the forces of the bars carry the
 macroscopic stresses ``Σ^c = (1/Y) Σ_i q_i^c L_i t_i ⊗ t_i``. The least relative density
@@ -69,7 +79,7 @@ import scipy.sparse as sp
 from scipy.optimize import OptimizeWarning, linprog
 from scipy.spatial import cKDTree
 
-from morphogen._utils import check_positive
+from morphogen._utils import as_integer, check_positive
 
 #: The share ``α = β`` of eq. 7 of He, Gilbert & Song (2019): an iteration adds ``α`` of
 #: the violated bars, or ``α β`` of the bars left out, the fewer of the two, or all the
@@ -90,6 +100,14 @@ METHODS = ("highs-ipm", "highs-ds", "highs")
 #: The difference of the unit vectors of two bars from a node below which they are
 #: collinear (:func:`ground_structure_of`)
 COLLINEAR = 1e-9
+#: The distance of two nodes below which they coincide, relative to the largest of their
+#: coordinates: the round-off of a node computed in two ways, or read in another unit
+_COINCIDENT = 1e-12
+#: The largest factor on the rows of a load case that brings its loads to the size of those of
+#: the largest one: much larger coefficients make HiGHS fail
+_CASES = 1e9
+#: The tolerances of HiGHS (its smallest) on the programs, whose numbers are of the order of one
+_TOLERANCES = {"primal_feasibility_tolerance": 1e-10, "dual_feasibility_tolerance": 1e-10}
 #: The Voigt order of the stresses and strains: ``11, 22, 12`` in the plane, morphoGen's
 #: ``11, 22, 33, 23, 31, 12`` in space
 VOIGT = {2: ((0, 0), (1, 1), (0, 1)), 3: ((0, 0), (1, 1), (2, 2), (1, 2), (2, 0), (0, 1))}
@@ -122,7 +140,7 @@ class GroundStructure:
         if not np.all(np.isfinite(self.nodes)):
             raise ValueError("ground structure: finite coordinates of the nodes")
         d = self.nodes.shape[1]
-        self.bars = np.asarray(self.bars, dtype=np.int64).reshape(-1, 2)
+        self.bars = _integers(self.bars, "bars").reshape(-1, 2)
         m = len(self.bars)
         if m and (self.bars.min() < 0 or self.bars.max() >= len(self.nodes)):
             raise ValueError("ground structure: bars of indices of the nodes")
@@ -132,14 +150,14 @@ class GroundStructure:
                 raise ValueError(f"ground structure: {d} positive periods of the cell")
         if self.shifts is None:
             self.shifts = np.zeros((m, d), dtype=np.int64)
-        self.shifts = np.asarray(self.shifts, dtype=np.int64).reshape(m, d)
+        self.shifts = _integers(self.shifts, "shifts").reshape(m, d)
         if self.periods is None and np.any(self.shifts):
             raise ValueError("ground structure: shifts of bars without the periods of a cell")
         vectors = self.nodes[self.bars[:, 1]] - self.nodes[self.bars[:, 0]]
         if self.periods is not None:
             vectors = vectors + self.shifts * self.periods
         lengths = np.linalg.norm(vectors, axis=1)
-        if np.any(lengths <= 0):
+        if np.any(_coincide(self.nodes, lengths)):
             raise ValueError("ground structure: bars of zero length")
         self._vectors = vectors
         self._lengths = lengths
@@ -181,17 +199,21 @@ class GroundStructure:
         """The unit vector of each bar."""
         return self._directions
 
-    def neighbours(self, factor: float = 1.0) -> np.ndarray:
-        """The bars between near neighbours (a mask): those no longer than ``factor`` times
-        ``√d`` times the median, over the nodes, of the length of the shortest bar of a node
-        (on a grid, its sides and the diagonals of its squares or cubes)."""
+    def _near(self) -> float:
+        """The length of the bars between the nearest neighbours: the median, over the nodes,
+        of that of the shortest bar of a node (on a grid, its smallest step; 0 without
+        bars)."""
         shortest = np.full(self.n_nodes, np.inf)
         np.minimum.at(shortest, self.bars[:, 0], self._lengths)
         np.minimum.at(shortest, self.bars[:, 1], self._lengths)
         finite = shortest[np.isfinite(shortest)]
-        if not len(finite):
-            return np.zeros(self.n_bars, dtype=bool)
-        reach = float(factor) * math.sqrt(self.dimension) * float(np.median(finite))
+        return float(np.median(finite)) if len(finite) else 0.0
+
+    def neighbours(self, factor: float = 1.0) -> np.ndarray:
+        """The bars between near neighbours (a mask): those no longer than ``factor`` times
+        ``√d`` times the median, over the nodes, of the length of the shortest bar of a node
+        (on a grid, its sides and the diagonals of its squares or cubes)."""
+        reach = float(factor) * math.sqrt(self.dimension) * self._near()
         return self._lengths <= reach * (1.0 + 1e-9)
 
     def subset(self, keep) -> GroundStructure:
@@ -219,6 +241,21 @@ class GroundStructure:
         if self.periods is not None:
             out["periods"] = self.periods.tolist()
         return out
+
+
+def _integers(values, name: str) -> np.ndarray:
+    """``values`` as integers, refused if one is none (cut, it would be another index)."""
+    v = np.asarray(values)
+    if v.dtype.kind not in "iu":
+        v = v.astype(float)
+        if not np.all(np.isfinite(v) & (np.rint(v) == v)):
+            raise ValueError(f"ground structure: {name} of integers")
+    return v.astype(np.int64, copy=False)
+
+
+def _coincide(nodes: np.ndarray, distances: np.ndarray) -> np.ndarray:
+    """Whether ``distances`` between ``nodes`` are zero, to the round-off of these."""
+    return distances <= _COINCIDENT * np.abs(nodes).max()
 
 
 def _offsets(reach) -> np.ndarray:
@@ -250,7 +287,8 @@ def ground_structure(
     cell (``divisions`` nodes along each axis, its upper faces those of its lower faces),
     the bars join each node to the images of the nodes ``level`` steps away at most (by
     default the divisions: a period along each axis)."""
-    n = np.asarray(divisions, dtype=np.int64).reshape(-1)
+    n = [as_integer(v, "divisions") for v in np.ravel(divisions).tolist()]
+    n = np.array(n, dtype=np.int64)
     d = len(n)
     if d not in (2, 3) or np.any(n < 1):
         raise ValueError("ground_structure: two or three divisions, each at least 1")
@@ -260,7 +298,8 @@ def ground_structure(
     origin = np.zeros(d) if origin is None else np.asarray(origin, dtype=float).reshape(-1)
     if origin.shape != (d,):
         raise ValueError(f"ground_structure: an origin of {d} coordinates")
-    if level is not None and int(level) < 1:
+    level = None if level is None else as_integer(level, "level")
+    if level is not None and level < 1:
         raise ValueError("ground_structure: a level of at least 1 (or None: all the pairs)")
     step = size / n
     counts = n if periodic else n + 1
@@ -268,9 +307,9 @@ def ground_structure(
     nodes = origin + grid * step
     index = np.arange(len(grid)).reshape(tuple(counts))
     if periodic:
-        reach = n if level is None else np.full(d, int(level))
+        reach = n if level is None else np.full(d, level)
     else:
-        reach = n if level is None else np.minimum(n, int(level))
+        reach = n if level is None else np.minimum(n, level)
     bars, shifts = [], []
     for o in _offsets(reach):
         if periodic:
@@ -332,30 +371,31 @@ def ground_structure_of(
     if p.ndim != 2 or p.shape[1] not in (2, 3) or len(p) < 2:
         raise ValueError("ground_structure_of: at least two nodes of two or three coordinates")
     d = p.shape[1]
+    if radius is not None:  # (a distance equal to it is within it, whatever its round-off)
+        radius = check_positive(radius, "radius") * (1.0 + 1e-9)
     if periods is None:
         if radius is None:
             i, j = np.triu_indices(len(p), k=1)
             pairs = np.column_stack([i, j])
         else:
-            pairs = cKDTree(p).query_pairs(check_positive(radius, "radius"), output_type="ndarray")
+            pairs = cKDTree(p).query_pairs(radius, output_type="ndarray")
         if not len(pairs):
             raise ValueError("ground_structure_of: no pair of nodes within the radius")
         shift = np.zeros((len(pairs), d), dtype=np.int64)
     else:
         if radius is None:
             raise ValueError("ground_structure_of: a radius for the bars of a cell")
-        r = check_positive(radius, "radius")
         periods = np.asarray(periods, dtype=float).reshape(-1)
         if periods.shape != (d,) or np.any(periods <= 0):
             raise ValueError(f"ground_structure_of: {d} positive periods")
         if np.any(p < 0) or np.any(p >= periods):
             raise ValueError("ground_structure_of: the nodes of a cell inside it, [0, period)")
-        reach = np.ceil(r / periods).astype(np.int64)
+        reach = np.ceil(radius / periods).astype(np.int64)
         images = np.array(list(product(*[range(-k, k + 1) for k in reach])), dtype=np.int64)
         points = (p[None, :, :] + images[:, None, :] * periods).reshape(-1, d)
         owner = np.tile(np.arange(len(p)), len(images))
         image_of = np.repeat(np.arange(len(images)), len(p))
-        near = cKDTree(points).query_ball_point(p, r)
+        near = cKDTree(points).query_ball_point(p, radius)
         src = np.repeat(np.arange(len(p)), [len(x) for x in near])
         hit = np.concatenate([np.asarray(x, dtype=np.int64) for x in near])
         q, s = owner[hit], images[image_of[hit]]
@@ -372,7 +412,7 @@ def ground_structure_of(
     if periods is not None:
         vectors = vectors + shift * periods
     lengths = np.linalg.norm(vectors, axis=1)
-    if np.any(lengths <= 0):
+    if np.any(_coincide(p, lengths)):
         raise ValueError("ground_structure_of: nodes that coincide")
     m = len(pairs)
     source = np.concatenate([pairs[:, 0], pairs[:, 1]])
@@ -473,7 +513,7 @@ def _load_cases(ground: GroundStructure, loads) -> np.ndarray:
 def _as_tensor(stress, d: int) -> np.ndarray:
     s = np.asarray(stress, dtype=float)
     if s.shape == (d, d):
-        if not np.allclose(s, s.T, rtol=1e-12, atol=1e-12 * max(1.0, float(np.abs(s).max()))):
+        if not np.abs(s - s.T).max() <= 1e-12 * np.abs(s).max():
             raise ValueError("stresses: symmetric tensors")
         return 0.5 * (s + s.T)
     pairs = VOIGT[d]
@@ -522,7 +562,9 @@ def _strengths(tension, compression) -> tuple[float, float]:
 
 @dataclass
 class _Program:
-    """The linear program of a layout on some of its bars, and what its solution gives."""
+    """The linear program of a layout on some of its bars, and what its solution gives, in the
+    units of the layout; HiGHS receives it in units of its own (see the module): ``length``,
+    ``strength`` and ``force``, the rows of each load case times its ``weights``."""
 
     ground: GroundStructure
     rows: np.ndarray  # the row of each dof (n * d), -1 when fixed (or dropped)
@@ -532,6 +574,19 @@ class _Program:
     tension: float
     compression: float
     method: str
+
+    def __post_init__(self):
+        g = self.ground
+        given = self.loads if self.stresses is None else self.stresses.reshape(self.n_cases, -1)
+        sizes = np.abs(given).max(axis=1, initial=0.0)
+        self.top = float(sizes.max()) or 1.0  # (0: every load on a support)
+        sizes = np.where(sizes > 0, sizes, self.top)
+        self.weights = self.top / np.maximum(sizes, self.top / _CASES)
+        self.length = g._near() or 1.0
+        self.strength = max(self.tension, self.compression)
+        self.force = self.top  # in a cell, that of the largest stress on the share of a node
+        if self.stresses is not None:
+            self.force *= g.volume / (g.n_nodes * self.length)
 
     @property
     def n_cases(self) -> int:
@@ -551,61 +606,66 @@ class _Program:
         out = sp.csr_matrix((values[keep], (rows[keep], cols[keep])), shape=(self.n_rows, m))
         if self.stresses is None:
             return out
-        # the macroscopic rows of a cell: (1/Y) Σ q L t_a t_b = Σ_ab
-        lengths = g.lengths()[bars] / g.volume
+        # the macroscopic rows of a cell: (1/Y) Σ q L t_a t_b = Σ_ab, over the largest stress
+        lengths = g.lengths()[bars] / (g.n_nodes * self.length)
         macro = np.array([lengths * t[:, a] * t[:, b] for a, b in VOIGT[d]])
         return sp.vstack([out, sp.csr_matrix(macro)]).tocsr()
 
     def _rhs(self) -> np.ndarray:
-        if self.stresses is None:
-            return self.loads
-        d = self.ground.dimension
-        macro = np.array([[s[a, b] for a, b in VOIGT[d]] for s in self.stresses])
-        return np.hstack([self.loads, macro])
+        rhs = self.loads
+        if self.stresses is not None:
+            d = self.ground.dimension
+            macro = np.array([[s[a, b] for a, b in VOIGT[d]] for s in self.stresses])
+            rhs = np.hstack([rhs, macro])
+        return rhs / self.top * self.weights[:, None]
 
     def _linprog(self, central: bool, **problem):
         """HiGHS on ``problem``: by ``method``, or, ``central``, by its interior point
         without the crossover to a vertex (its duals central in the face of the optimal
-        duals; the option passed to HiGHS as it is)."""
-        if not central:
-            return linprog(method=self.method, **problem)
-        with warnings.catch_warnings():
-            warnings.filterwarnings("ignore", "Unrecognized options", OptimizeWarning)
-            res = linprog(method="highs-ipm", options={"run_crossover": "off"}, **problem)
-        return res if res.status == 0 else linprog(method=self.method, **problem)
+        duals; the option passed to HiGHS as it is). The dual simplex solves the program that
+        they do not, as it is given (without the presolve): with two strengths far apart, they
+        find some infeasible that are not."""
+        if central:
+            options = {**_TOLERANCES, "run_crossover": "off"}
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", "Unrecognized options", OptimizeWarning)
+                res = linprog(method="highs-ipm", options=options, **problem)
+            if res.status == 0:
+                return res
+        res = linprog(method=self.method, options=_TOLERANCES, **problem)
+        if res.status == 0:
+            return res
+        return linprog(method="highs-ds", options={**_TOLERANCES, "presolve": False}, **problem)
 
     def solve(self, bars: np.ndarray, central: bool = False) -> dict:
-        """The solution on ``bars`` (indices of the ground structure): areas, forces (cases
-        x bars), objective and the duals of the equilibrium rows (cases x rows); a vertex,
-        or ``central`` duals (:meth:`_linprog`)."""
+        """The solution on ``bars`` (indices of the ground structure): forces (cases x bars),
+        the areas they need, the objective (the volume, or the density of a cell) and the
+        duals of the equilibrium rows (cases x rows): the derivatives of the volume with the
+        loads of the nodes, and of the density with the stresses of a cell; a vertex, or
+        ``central`` duals (:meth:`_linprog`)."""
         g = self.ground
         b = self._equilibrium(bars)
         rhs = self._rhs()
-        lengths = g.lengths()[bars]
-        if self.stresses is not None:
-            lengths = lengths / g.volume
+        lengths = g.lengths()[bars] / self.length
+        tension, compression = self.tension / self.strength, self.compression / self.strength
         m, rows, k = len(bars), b.shape[0], self.n_cases
         if k == 1:
-            c = np.concatenate([lengths / self.tension, lengths / self.compression])
+            c = np.concatenate([lengths / tension, lengths / compression])
             res = self._linprog(
                 central, c=c, A_eq=sp.hstack([b, -b]).tocsc(), b_eq=rhs[0], bounds=(0, None)
             )
             self._check(res)
-            plus, minus = res.x[:m], res.x[m:]
-            forces = (plus - minus)[None]
-            areas = plus / self.tension + minus / self.compression
-            duals = np.asarray(res.eqlin.marginals, dtype=float)[None]
+            forces = (res.x[:m] - res.x[m:])[None]
         else:  # the areas, then the forces of each case: q^c ≤ σ_T a, −q^c ≤ σ_C a
-            eq = sp.hstack([sp.csr_matrix((k * rows, m)), sp.block_diag([b] * k)]).tocsc()
+            each = sp.block_diag([w * b for w in self.weights])
+            eq = sp.hstack([sp.csr_matrix((k * rows, m)), each]).tocsc()
             eye = sp.identity(m, format="csr")
             blocks = []
             for case in range(k):
-                blocks.append(
-                    [-self.tension * eye] + [eye if j == case else None for j in range(k)]
-                )
-                blocks.append(
-                    [-self.compression * eye] + [-eye if j == case else None for j in range(k)]
-                )
+                for strength, sign in ((tension, eye), (compression, -eye)):
+                    blocks.append(
+                        [-strength * eye] + [sign if j == case else None for j in range(k)]
+                    )
             res = self._linprog(
                 central,
                 c=np.concatenate([lengths, np.zeros(k * m)]),
@@ -618,32 +678,39 @@ class _Program:
                 ),
             )
             self._check(res)
-            areas = res.x[:m]
             forces = res.x[m:].reshape(k, m)
-            duals = np.asarray(res.eqlin.marginals, dtype=float).reshape(k, rows)
-        return {"areas": areas, "forces": forces, "objective": float(res.fun), "duals": duals}
+        # back in the units of the layout
+        forces = forces * self.force
+        areas = np.maximum(forces / self.tension, -forces / self.compression).max(axis=0)
+        objective = float(res.fun) * self.length * self.force / self.strength
+        duals = np.asarray(res.eqlin.marginals, dtype=float).reshape(k, rows)
+        duals = duals * self.weights[:, None] / self.strength
+        duals[:, : self.n_rows] *= self.length
+        if self.stresses is not None:
+            objective /= g.volume
+            duals[:, self.n_rows :] /= g.n_nodes
+        return {"areas": areas, "forces": forces, "objective": objective, "duals": duals}
 
     @staticmethod
     def _check(res) -> None:
-        if res.status == 2:
+        # (SciPy gives the status 2 to a program that HiGHS refuses, too: a "Model error")
+        if res.status == 2 and "Model error" not in res.message:
             raise ValueError(
                 "layout: no forces of the bars are in equilibrium with the loads or the "
                 "stresses (supports that leave the structure free to move, loads at nodes "
-                "without bars, or bars too few)"
+                "without bars, bars too few, or one of the strengths next to none beside the "
+                "other)"
             )
         if res.status != 0:
             raise RuntimeError(f"layout: the linear program failed ({res.message})")
 
     def displacements(self, duals: np.ndarray) -> np.ndarray:
         """The virtual displacements of the nodes (cases x n x d) from the duals of the
-        equilibrium rows (zero at the fixed dofs; for a cell, times its volume)."""
-        g = self.ground
-        n, d = g.n_nodes, g.dimension
+        equilibrium rows (zero at the fixed dofs)."""
+        n, d = self.ground.n_nodes, self.ground.dimension
         out = np.zeros((self.n_cases, n * d))
         free = self.rows >= 0
         out[:, free] = duals[:, self.rows[free]]
-        if self.stresses is not None:
-            out *= g.volume
         return out.reshape(self.n_cases, n, d)
 
     def strains(self, duals: np.ndarray) -> np.ndarray | None:
@@ -900,7 +967,7 @@ class TrussLayout:
             ax.add_collection3d(Line3DCollection(lines, colors=list(colors), linewidths=widths))
             ends = lines.reshape(-1, 3) if len(keep) else g.nodes
             lo, hi = ends.min(axis=0), ends.max(axis=0)
-            pad = 1e-9 * max(float(np.max(hi - lo)), 1.0)
+            pad = 1e-9 * (float(np.max(hi - lo)) or 1.0)
             ax.set_xlim(lo[0] - pad, hi[0] + pad)
             ax.set_ylim(lo[1] - pad, hi[1] + pad)
             ax.set_zlim(lo[2] - pad, hi[2] + pad)
@@ -993,7 +1060,7 @@ def _check_options(method: str, tolerance, fraction, iterations) -> None:
     check_positive(tolerance, "tolerance", allow_zero=True)
     if not 0 < float(fraction) <= 1:
         raise ValueError("fraction: in (0, 1]")
-    if int(iterations) < 1:
+    if as_integer(iterations, "iterations") < 1:
         raise ValueError("iterations: at least 1")
 
 

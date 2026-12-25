@@ -6,8 +6,8 @@ cantilever of He et al. by the closed form of Lewiński, Zhou & Rozvany (1994), 
 table of Graczykowski & Lewiński (2010); the cantilever of He et al. against their volumes
 and that exact one; the half strips of unequal strengths against the tables of Graczykowski
 & Lewiński; the member adding against the program on the whole ground structure; periodic
-cells against Michell's bound for a uniform stress; the conversions to lattice structures
-and periodic frames."""
+cells against Michell's bound for a uniform stress; the same layouts in millimetres, metres
+and micrometres; the conversions to lattice structures and periodic frames."""
 
 import math
 
@@ -560,6 +560,198 @@ def test_cells_under_several_stresses():
     assert cell_layout(cell, [1.0, 0.0, 0.0]).density == pytest.approx(1.0, rel=1e-9)
 
 
+# -- units --------------------------------------------------------------------------------------
+
+#: A length, a force and a strength in the units of a user: a part of 100 mm, a bridge, a truss
+#: of micrometres
+UNITS = {
+    "100 mm, 5 kN, 250 MPa in mm, N, MPa": (100.0, 5e3, 250.0),
+    "100 mm, 5 kN, 250 MPa in m, N, Pa": (0.1, 5e3, 250e6),
+    "10 mm, 100 N, 1 GPa in m, N, Pa": (0.01, 100.0, 1e9),
+    "30 m, 2 MN, 355 MPa in m, N, Pa": (30.0, 2e6, 355e6),
+    "50 µm, 1 mN, 100 MPa in m, N, Pa": (50e-6, 1e-3, 100e6),
+    "50 µm, 1 mN, 100 MPa in µm, µN, MPa": (50.0, 1e3, 100.0),
+    "50 µm, 1 mN, 100 MPa in µm, N, N/µm²": (50.0, 1e-3, 1e-4),
+    "10 mm, 100 N, 1 GPa in µm, pN, Pa": (1e4, 1e14, 1e9),
+}
+
+
+def _certified(layout, force):
+    """The volume of a layout of a part, proven the least within 1e-6 by its own numbers: its
+    forces in equilibrium with the loads (within 1e-9 of ``force``) and within the strengths,
+    and the volume no more than the bound of its virtual displacements."""
+    g, t, c = layout.ground, layout.tension, layout.compression
+    for q, loads in zip(layout.forces, layout.loads, strict=True):
+        residual = loads.copy()
+        np.add.at(residual, g.bars[:, 0], q[:, None] * g.directions())
+        np.add.at(residual, g.bars[:, 1], -q[:, None] * g.directions())
+        assert np.abs(residual[~layout.fixed]).max() < 1e-9 * force
+        assert np.all(np.maximum(q / t, -q / c) <= layout.areas + 1e-9 * force / min(t, c))
+    assert layout.converged and layout.violation() <= 1 + 1e-6
+    assert layout.dual() == pytest.approx(layout.volume, rel=1e-6)
+    assert layout.bound() == pytest.approx(layout.volume, rel=2e-6)
+    assert layout.history[-1]["objective"] == pytest.approx(layout.volume, rel=1e-6)
+    return layout.volume
+
+
+@pytest.mark.parametrize("units", list(UNITS))
+def test_the_layouts_of_parts_in_any_unit(units):
+    """The volumes, areas, forces and virtual displacements of the closed forms above in the
+    units of a user: the two-bar cantilever of equal strengths (2PL/σ0, the load going down by
+    2L/σ0) and of unequal ones (2PL/√(σ_T σ_C)), the three bars under two load cases (3PH/√2σ0
+    for a height H); and a cantilever on a grid without a closed form, under one load case and
+    two, its volume proven the least by its own forces and virtual displacements."""
+    length, load, strength = UNITS[units]
+    half = 0.5 * length
+    # two bars at ±45°, L = length
+    g = ground_structure((length, 2 * length), (2, 4), origin=(0.0, -length))
+    wall = [pinned({"plane": {"x": "min"}})]
+    down = [force({"point": [length, 0, 0]}, [0, -load, 0])]
+    for options in ({}, {"adding": False}, {"method": "highs-ds"}):
+        layout = truss_layout(g, wall, down, tension=strength, **options)
+        assert _certified(layout, load) == pytest.approx(2 * load * length / strength, rel=1e-9)
+        members = layout.members()
+        bar = load / math.sqrt(2.0)
+        assert np.allclose(np.abs(layout.forces[0, members]), bar, rtol=1e-9)
+        assert np.allclose(layout.areas[members], bar / strength, rtol=1e-9)
+        assert layout.radii() == pytest.approx(np.sqrt(layout.areas[members] / math.pi))
+        at = np.argmin(np.linalg.norm(g.nodes - [length, 0.0], axis=1))
+        assert layout.displacements[0, at, 1] == pytest.approx(-2 * length / strength, rel=1e-6)
+    # σ_T = 4 σ_C, from the wall at 2L above the load and L/2 below it
+    g = ground_structure((length, 2.5 * length), (2, 5), origin=(0.0, -half))
+    layout = truss_layout(g, wall, down, tension=4 * strength, compression=strength)
+    assert _certified(layout, load) == pytest.approx(load * length / strength, rel=1e-9)
+    # three bars of height H = length under two load cases
+    g = ground_structure_of(length * np.array([[0.0, 0.0], [-1.0, 1.0], [0.0, 1.0], [1.0, 1.0]]))
+    f = np.zeros((2, 4, 2))
+    f[:, 0] = load / math.sqrt(2.0) * np.array([[1.0, -1.0], [-1.0, -1.0]])
+    layout = truss_layout(g, np.array([False, True, True, True]), f, tension=strength)
+    exact = 3 * load * length / math.sqrt(2.0) / strength
+    assert _certified(layout, load) == pytest.approx(exact, rel=1e-9)
+    # a cantilever of span 3/2 on 4 x 2 divisions, one load case and two
+    g = ground_structure((1.5 * length, length), (4, 2))
+    at = np.argmin(np.linalg.norm(g.nodes - [1.5 * length, half], axis=1))
+    f = np.zeros((2, g.n_nodes, 2))
+    f[0, at], f[1, at] = (0.0, -load), (0.3 * load, 0.2 * load)
+    for loads in (f[:1], f):
+        for compression in (strength, 0.5 * strength):
+            layout = truss_layout(g, wall, loads, tension=strength, compression=compression)
+            _certified(layout, load)
+
+
+@pytest.mark.parametrize("units", list(UNITS))
+def test_the_layouts_of_cells_in_any_unit(units):
+    """The relative densities of cells in the units of a user, against the bound that bars
+    along the principal directions reach, 0.01 for a hundredth of the strength along them:
+    one stress on equal and unequal strengths, in cells of 3 x 3 nodes and of one, two
+    uniaxial stresses, a cube; the virtual strains at their limits on the members."""
+    length, _, strength = UNITS[units]
+    n1, n2 = np.array([2.0, 1.0]) / math.sqrt(5.0), np.array([-1.0, 2.0]) / math.sqrt(5.0)
+    square = ground_structure(length, (3, 3), periodic=True, level=2)
+    single = ground_structure(length, (1, 1), periodic=True, level=2)
+    stress = 0.01 * strength * (3.0 * np.outer(n1, n1) - np.outer(n2, n2))
+    uniaxial = 0.01 * strength * np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+    cube = ground_structure(length, (2, 2, 2), periodic=True)
+    for g, stresses, compression, density in (
+        (square, stress, None, 0.04),
+        (square, stress, 0.5 * strength, 0.05),
+        (single, stress, None, 0.04),
+        (square, uniaxial, None, 0.02),
+        (cube, 0.01 * strength * np.diag([1.0, -2.0, 0.5]), None, 0.035),
+    ):
+        layout = cell_layout(g, stresses, tension=strength, compression=compression)
+        assert layout.density == pytest.approx(density, rel=1e-9)
+        assert layout.dual() == pytest.approx(density, rel=1e-6)
+        assert layout.converged and layout.violation() <= 1 + 1e-6
+        # the bars average the stresses: Σ q L t_a t_b = Y Σ_ab
+        t = g.directions()
+        for q, sigma in zip(layout.forces, layout.stresses, strict=True):
+            mean = np.einsum("i,ij,ik->jk", q * g.lengths(), t, t) / g.volume
+            assert np.allclose(mean, sigma, rtol=0, atol=1e-11 * strength)
+        members = layout.members()
+        strain = layout.virtual_strains(members)
+        limit = np.maximum(strength * strain, -layout.compression * strain).sum(axis=0)
+        assert np.allclose(limit, 1.0, rtol=0, atol=1e-5)
+
+
+def test_load_cases_of_very_different_sizes():
+    """Two load cases, the second a share r of the first, each along a bar of its own: the
+    areas and forces of the closed form, P/σ0 and rP/σ0, down to a share of 1e-12, and the
+    virtual displacements, L/σ0 for a bar of length L, that of the second while its part of
+    the volume is beyond the tolerances of HiGHS (1e-9 here)."""
+    g = ground_structure_of([[0.0, 0.0], [2.0, 0.0], [0.0, 3.0]])
+    first, second = (int(np.flatnonzero(np.all(g.bars == b, axis=1))[0]) for b in ((0, 1), (0, 2)))
+    for method in ("highs-ipm", "highs-ds"):
+        for share in (1.0, 1e-3, 1e-6, 1e-9, 1e-12):
+            f = np.zeros((2, 3, 2))
+            f[0, 0], f[1, 0] = (-5e3, 0.0), (0.0, -5e3 * share)
+            fixed = np.array([False, True, True])
+            layout = truss_layout(g, fixed, f, tension=250e6, method=method)
+            assert layout.areas[first] == pytest.approx(2e-5, rel=1e-9)
+            assert layout.areas[second] == pytest.approx(2e-5 * share, rel=1e-9)
+            assert layout.forces[1, second] == pytest.approx(5e3 * share, rel=1e-9)
+            assert layout.displacements[0, 0, 0] == pytest.approx(-2.0 / 250e6, rel=1e-6)
+            if share >= 1e-9:
+                assert layout.displacements[1, 0, 1] == pytest.approx(-3.0 / 250e6, rel=1e-6)
+
+
+def test_strengths_far_apart():
+    """Two load cases on bars almost without strength in compression. A net of cables hung from
+    three sides of a square: ties alone, their volume (1.225 PL/σ0) the same from 1e-6 to 1e-16
+    of the tension and proven the least at each (1.2375, or no layout, when the programs held the
+    forces over the strengths). A cantilever, which needs struts, down to 1e-5: the interior
+    point of HiGHS finds its programs infeasible, the dual simplex solves them."""
+    g = ground_structure(1.0, (4, 4))
+    x, y = g.nodes.T
+    f = np.zeros((2, g.n_nodes, 2))
+    f[0, np.argmin(np.hypot(x - 0.5, y - 0.25))] = (0.2, -1.0)
+    f[1, np.argmin(np.hypot(x - 0.25, y - 0.5))] = (-0.3, -0.8)
+    held = (x == 0) | (x == 1) | (y == 1)
+    for ratio in (1e-6, 1e-9, 1e-10, 1e-12, 1e-16):
+        for options in ({}, {"method": "highs-ds"}, {"adding": False}):
+            layout = truss_layout(g, held, f, tension=2.0, compression=2.0 * ratio, **options)
+            assert _certified(layout, 1.0) == pytest.approx(0.6125, rel=2e-6)
+    f = np.zeros((2, g.n_nodes, 2))
+    f[0, np.argmin(np.hypot(x - 1.0, y - 0.5))] = (0.0, -1.0)
+    f[1, np.argmin(np.hypot(x - 1.0, y - 1.0))] = (0.3, 0.5)
+    for ratio in (1e-4, 1e-5):
+        for t, c in ((1.0, ratio), (ratio, 1.0)):
+            _certified(truss_layout(g, x == 0, f, tension=t, compression=c), 1.0)
+    with pytest.raises(ValueError, match="strengths next to none"):
+        truss_layout(g, x == 0, f, tension=1.0, compression=1e-12)
+
+
+def test_long_cells_under_stresses_of_different_sizes():
+    """A cell ten thousand times longer than wide, under a tension across it and a compression s
+    along it: bars along the axes, of density 1 + s, the few of the small stress as exact as the
+    others."""
+    g = ground_structure((1.0, 1e4), (2, 2), periodic=True, level=1)
+    for s in (1e-2, 1e-4):
+        for options in ({}, {"method": "highs-ds"}):
+            layout = cell_layout(g, [[1.0, 0.0, 0.0], [0.0, -s, 0.0]], **options)
+            assert layout.density - 1.0 == pytest.approx(s, rel=1e-6)
+
+
+def test_the_ground_structures_in_any_unit():
+    """The bars of a set of nodes do not depend on their unit: those within a radius equal to
+    the step of a grid (its sides, to the round-off of their lengths), in a part and in a
+    cell; nodes that coincide to the round-off (0.1 + 0.2 and 0.3), refused; and a stress that
+    is not symmetric, refused too."""
+    for unit in (1.0, 1e-3, 1e-6, 25.4, 1e3):
+        part = ground_structure(unit, (10, 10))
+        assert ground_structure_of(part.nodes, radius=0.1 * unit).n_bars == 220
+        nodes = ground_structure(unit, (10, 10), periodic=True).nodes
+        cell = ground_structure_of(nodes, radius=0.1 * unit, periods=(unit, unit))
+        assert cell.n_bars == 200
+        nodes = np.array([[0.0, 0.0], [0.1 + 0.2, 0.0], [0.3, 0.0], [0.0, 1.0]]) * unit
+        with pytest.raises(ValueError, match="coincide"):
+            ground_structure_of(nodes)
+        with pytest.raises(ValueError, match="zero length"):
+            GroundStructure(nodes, [[0, 1], [1, 2]])
+        with pytest.raises(ValueError, match="symmetric"):
+            least_density(unit * np.array([[1.0, 0.2], [0.2 + 1e-6, -0.5]]))
+
+
 # -- conversions --------------------------------------------------------------------------------
 
 
@@ -612,8 +804,10 @@ def test_the_figure_of_a_layout():
     g, supports, loads = _wall(2)
     ax = truss_layout(g, supports, loads).plot()
     assert len(ax.collections) == 1
-    cube = cell_layout(ground_structure(1.0, (1, 1, 1), periodic=True), np.diag([1.0, -1, 2]))
-    assert cube.plot(case=None) is not None
+    for size in (1.0, 1e-9):  # the axes around the members, whatever their unit
+        cell = ground_structure(size, (1, 1, 1), periodic=True)
+        ax = cell_layout(cell, np.diag([1.0, -1, 2])).plot(case=None)
+        assert np.allclose([*ax.get_xlim(), *ax.get_zlim()], [0, size, 0, size], atol=1e-6 * size)
 
 
 # -- errors -------------------------------------------------------------------------------------
@@ -626,6 +820,17 @@ def test_errors():
         ground_structure(1.0, (2,))
     with pytest.raises(ValueError, match="level"):
         ground_structure(1.0, (2, 2), level=0)
+    with pytest.raises(ValueError, match=r"divisions: expected an integer, got 2\.7"):
+        ground_structure(1.0, (2.7, 2))
+    with pytest.raises(ValueError, match=r"level: expected an integer, got 1\.9"):
+        ground_structure(1.0, (2, 2), level=1.9)
+    with pytest.raises(ValueError, match="iterations: expected an integer"):
+        truss_layout(g, supports, loads, iterations=2.5)
+    for bars, shifts in (([[0, 0.7]], None), ([[0, math.inf]], None), ([[0, 1]], [[0.5, 0]])):
+        with pytest.raises(ValueError, match="of integers"):
+            GroundStructure([[0.0, 0.0], [1.0, 0.0]], bars, shifts, (1.0, 1.0))
+    rows = np.array([[0, 1], [1, 2]], dtype=object)  # as a table read by another library
+    assert GroundStructure([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], rows).n_bars == 2
     with pytest.raises(ValueError, match="positive size"):
         ground_structure(-1.0, (2, 2))
     with pytest.raises(ValueError, match="coincide"):

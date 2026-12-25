@@ -80,9 +80,13 @@ rules in turn, the best kept, until none is left (Ritz's buckling in the order o
 load factor). The loop stops after `cuts` cuts (500).
 
 **The report** (`MILPReport`) gives the status (`optimal`, `infeasible`, `cut limit`,
-`time limit`), the bound (the dual bound of the last program: no stack that meets the
-constraints does better), the gap between them, and the numbers of programs, cuts, nodes
-and modes added. The programs are solved to a relative gap of 10⁻⁹.
+`time limit`, or `failed` where HiGHS gives no answer), the bound (the dual bound of the
+last program: no stack that meets the constraints does better), the gap between them, and
+the numbers of programs, cuts, nodes and modes added. The programs are solved to a relative
+gap of 10⁻⁹. The tolerances of HiGHS are absolute (10⁻⁶), so each row of quantities that have
+a unit is divided by its largest coefficient, `D11`, `D22` and `D12 + 2 D66` are counted in
+thousandths of the largest that one allele gives, and `t` in the load factor of an isotropic
+plate of that stiffness: the program does not depend on the units.
 
 **Results.** The stack of §230, 24 plies of 0°, 90° or ±45° in six slots, all ±45° at 3.14
 times the load, is proven in one program at the root of its tree (49 columns), one stack
@@ -93,12 +97,12 @@ and at 90°, ±45° on the faces:
   proven in 17 nodes (0.05 s), a load factor of 8.640, 0.053 % above the best of the
   algorithm (2109 stacks, seed 0);
 - 32 plies of 0°, 45°, −45° and 90° (4¹⁶ stacks), a tenth at ±45° too, on 0.508 × 0.254 m:
-  proven in 4496 nodes (1.5 s), 0.021 % above the algorithm.
+  proven in 2305 nodes (0.7 s), 0.021 % above the algorithm.
 
 Single plies at `+θ` and `−θ` have the same `D11`, `D22`, `D12` and `D66`, which Whitney's
 load factor reads: only the rules tell them apart, many stacks share the value of the
-optimum, and the tree grows quickly, 22, 4496 and 20 192 nodes for 24, 32 and 40 plies.
-Stacks of two take 0, 17 and 114 nodes for 48, 64 and 80 plies.
+optimum, and the tree grows quickly, 55, 2305 and 11 476 nodes for 24, 32 and 40 plies.
+Stacks of two take 0, 17 and 100 nodes for 48, 64 and 80 plies.
 
 The lightest symmetric stack of glass and carbon at 0° and 90° in five slots that carries
 `(300, 100)` kN/m times 1.5 at its first ply failure, `[0/0/90/90/0/0]` of carbon, takes 12
@@ -107,9 +111,10 @@ failure the plies are discounted one at a time, the stack turns unsymmetric, and
 is cut off alone. Unsymmetric, at the first failure, the same design takes 309 programs
 (35 s, against 0.7 s for the enumeration): where a failure depends on the order of the
 plies, the loop costs a program for each lighter stack that fails. With the foam core of
-the page of laminates (§3 there: carbon, glass and an inner foam, 12 slots, `τ` = 0.025 mm,
-the foam 400 of them), the lightest stack is two 0° carbon plies on each face of the foam,
-3.35 kg/m², proven in two programs.
+the page of laminates (its section 3: carbon, glass and an inner foam, 12 slots, `τ` = 0.025 mm,
+the foam 400 of them), the lightest stacks hold two carbon plies on each face of the foam,
+3.35 kg/m²: 0/0, 0/90 or 90/0 from the face, one of which is proven in one to three
+programs, those of ±45° and 90/90, as light but too weak, being cut off if they come first.
 
 **Against the papers.** The values below are those of the report of Haftka & Walsh (1991,
 NASA TM-104033, also AIAA Paper 91-0970; the paper of 1992 bears its title) and of Nagendra
@@ -226,14 +231,14 @@ and two).
 every mode, in 15 half-waves. The program adds that mode, then those of 11 and 9 half-waves
 of the next two optima, and proves (0/90₂/0/90/0₃)s at 431.0 in four programs, the optimum
 of the 256 stacks; its own critical mode, of 9 half-waves, is beyond the 64 too. On 40 × 5
-in (`a/b` = 8) under `Nx` = −150 lb/in, the fewest plies that do not buckle are 12,
-(90₃/0₃)s at 1.004 (1.021 under a transverse tension of 5 lb/in; (90₂/0₄)s at 1.045 with
-`Ny` = −20 lb/in): the first optimum, 12 plies at 90°, passes the 64 modes and buckles at
-0.80 of the load in 14 half-waves, and the program proves the fewest plies once it holds
-that mode (and one of 11 half-waves with `Ny` = −20 lb/in). With the 64 modes alone, the
-stacks of 90° plies were the answers. On 40 × 5 in under `Nx` alone, the mode `(8, 1)` has
-`α = β`, and its load factor reads `D11 + 2 (D12 + 2 D66) + D22` alone, the same for every
-stack of 0° and 90° plies: 57 stacks share the optimum, 428.6.
+in (`a/b` = 8) under `Nx` = −150 lb/in, the fewest plies that do not buckle are 12: the
+first optimum, 12 plies at 90°, passes the 64 modes and buckles at 0.80 of the load in 14
+half-waves, and the program proves the fewest plies once it holds that mode, by one of the
+51 stacks of 12 plies that do not buckle, (90₃/0₃)s at 1.004 (1.021 under a transverse
+tension of 5 lb/in; with `Ny` = −20 lb/in, by one of 34, (90/0₅)s at 1.028). With the 64
+modes alone, the stacks of 90° plies were the answers. On 40 × 5 in under `Nx` alone, the
+mode `(8, 1)` has `α = β`, and its load factor reads `D11 + 2 (D12 + 2 D66) + D22` alone,
+the same for every stack of 0° and 90° plies: 57 stacks share the optimum, 428.6.
 
 **The genes of a symmetric stack.** Until this section, the laminate of a symmetric string
 of genes was mirrored about its first gene, the outer face at the core, while its rules (the
@@ -246,15 +251,18 @@ within 10⁻⁹), as the enumeration finds it; on seven designs small enough to 
 or 1364 stacks: the largest buckling load and the least mass under a buckling load, with and
 without the rules of contiguity and shares; unsymmetric and balanced; two thicknesses;
 positions, outer angles and a smallest `D66` for the least thickness), the optimum of the
-enumeration within 10⁻⁹, and its stack where no other comes within 10⁻⁶ of it; the cut loop
+enumeration within 10⁻⁹, and its stack where no other comes within 10⁻⁶ of it; three small
+designs in metres, millimetres, micrometres, kilometres and inches, with Pa, MPa and psi, the
+optimum of the enumeration proven in each; the cut loop
 at the first ply failure (sets of plies cut off) and at the last (stacks cut off) against
 the enumeration, and a loop cut short, its bound below the optimum; the objectives of the
 strength and of a function against the enumeration; the two designs too large to enumerate
 above, proven, no worse than the algorithm, their rules counted on the laminate itself, and
 no better stack one swap of two genes or one other allele away; the refusals (plies of no
 common thickness where `D` counts, a buckling objective without compression, an unknown
-stiffness, a cost without costs) and a design without a stack, proven infeasible as the
-enumeration finds it; a symmetric stack's first gene on its faces. Against the papers: the
+stiffness, a cost without costs), a program that HiGHS refuses, nothing proven, and a design
+without a stack, proven infeasible as the enumeration finds it; a symmetric stack's first gene
+on its faces. Against the papers: the
 twelve stacks of Haftka & Walsh's Fig. 2 among the optima, their load factors within 0.01
 of those printed, and the stack itself where the optimum is unique but for the signs of
 the ±45° plies; the three stacks of their Figs. 3 and 4 and the unbalanced optimum of

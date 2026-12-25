@@ -25,7 +25,16 @@ of its first node and $t_i$ on those of its second; the supports remove their ro
 load case, $q = q^+ - q^-$ with $q^\pm \ge 0$:
 $V = \min \sum_i L_i (q_i^+/\sigma_T + q_i^-/\sigma_C)$ subject to $B(q^+ - q^-) = f$, and
 $a = q^+/\sigma_T + q^-/\sigma_C$. The programs are solved by HiGHS (Huangfu & Hall 2018)
-through `scipy.optimize.linprog`, on sparse matrices.
+through `scipy.optimize.linprog`, on sparse matrices. Its tolerances are absolute
+($10^{-10}$ here, its smallest), so it receives the lengths over that of the bars between the
+nearest neighbours (the step of a grid), the strengths over the larger of the two and the
+loads of each case over its largest force (or stress), $10^{-9}$ of that of the largest case
+at least: the program does not depend on the units, and its solution is multiplied back.
+HiGHS leaves out the coefficients below $10^{-9}$: under several load cases, a strength that
+small beside the other is none, the bars ties alone, or struts. Its interior point finds
+infeasible some programs of two strengths $10^4$ apart or more that are not: the dual simplex
+solves them. The virtual displacements of a load case less than a millionth of the largest
+are approximate, its areas and forces are not.
 
 **The duals.** The multipliers of the equilibrium rows are the virtual displacements $u^c$
 of the nodes, zero at the supports (the marginals $\partial V/\partial f^c$ of HiGHS). Since
@@ -252,4 +261,10 @@ carries the load with the axial forces of the program within $(r/L)^2$ ($r/L = 0
 saved, read back and voxelized. The frame of beams of a cell under $\sigma_{11} = 1$,
 $\sigma_{22} = -1/2$ has the density of the program to $10^{-12}$ and
 $C_{11} = E\rho_x = 1$, $C_{22} = 1/2$; that of a cube under the principal stresses 1, 2 and
-3, the density 6.
+3, the density 6. The two bars, the three bars and the cells keep their closed forms in eight
+systems of units, parts of 50 µm to 30 m in millimetres, metres or micrometres, with
+strengths in MPa, Pa or N/µm²: the volumes, the densities, the areas and the forces of the
+two bars within $10^{-9}$, their virtual displacement under the load within $10^{-6}$; a
+cantilever on 4 × 2 divisions has there the bound of its virtual displacements within
+$2 \times 10^{-6}$ of its volume. A load case $10^{-12}$ times the other has the areas and
+the forces of its own closed form.

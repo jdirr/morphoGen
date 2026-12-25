@@ -184,14 +184,15 @@ one program, against the 1092 stacks of the enumeration.
   membrane or `buckling="ritz"`, is checked on each optimum: one that fails is cut off and
   the program solved again, at most `cuts` times. Where the failure does not depend on the
   order of the plies, as the first ply failure of a symmetric stack under resultants, every
-  stack of the same plies is cut off with it. The lightest stack of the first design of
-  this section (`design`), two 0° carbon plies on each face of the foam (3.35 kg/m²),
-  takes two programs.
+  stack of the same plies is cut off with it. In the first design of this section
+  (`design`), the lightest stacks hold two carbon plies on each face of the foam
+  (3.35 kg/m²): 0/0, 0/90 or 90/0, one of which is proven in one to three programs, those
+  of ±45° and 90/90, as light but too weak, being cut off if they come first.
 - **An objective that is not linear** (a function, the strength, Ritz's buckling) takes
   every stack that meets the rules in turn: for small designs.
 - **Single plies at +θ and −θ** have the same bending stiffness, so many stacks share the
   optimum of a buckling load and the tree of branch and bound grows quickly: 32 single
-  plies of four angles take 4496 nodes, 64 plies in stacks of two (0₂, ±45°, 90₂) 17.
+  plies of four angles take 2305 nodes, 64 plies in stacks of two (0₂, ±45°, 90₂) 17.
   `gap` and `time_limit` stop it sooner, the result then not proven.
 - **Against the papers.** The optima that Haftka & Walsh (1991, the report of their paper
   of 1992) and Nagendra, Haftka & Gürdal (1992) print for their graphite-epoxy plates come
