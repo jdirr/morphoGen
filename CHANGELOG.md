@@ -95,6 +95,15 @@ What changed from one version of morphoGen to the next, newest first.
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
+### Fixed
+
+* The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
+  section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
+  between the authors, the journal in full, a reprint or the sections of a book left out),
+  and Levin (1967) once in English and once in Russian, now one entry with both. A test
+  checks that no work is listed twice, its authors, year and title compared without their
+  punctuation.
+
 ## 1.5.0 (2026-12-24)
 
 ### Added
