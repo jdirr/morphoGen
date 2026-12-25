@@ -635,7 +635,7 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
         _values,
     )
     from morphogen.config._files import _read_source
-    from morphogen.fracture.directions import fracture_rose
+    from morphogen.fracture.directions import check_rose, fracture_rose
 
     data, base = _read_source(source, base_dir, "fracture_design")
     _check_keys(
@@ -670,6 +670,10 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
         if "directions" in certify:
             angles = _floats("fracture_design.certify.directions", certify["directions"])
             certify["directions"] = angles
+        try:
+            check_rose(**certify)
+        except ValueError as exc:
+            raise ConfigError(f"fracture_design.certify.{exc}") from None
     motifs = _switch("fracture_design.motifs", spec)
     checkpoint = _switch("fracture_design.checkpoint", spec)
     spec = {k: v for k, v in spec.items() if k not in ("motifs", "checkpoint")}

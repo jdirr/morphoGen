@@ -2060,6 +2060,7 @@ morphogen.fracture.directions.FractureRose.summary(self)
 morphogen.fracture.directions.FractureRose.values(self, quantity, specific=True)
 morphogen.fracture.directions.QUANTITIES
 morphogen.fracture.directions.ROSE
+morphogen.fracture.directions.check_rose(directions=(0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0), realizations=8, strain=0.02, steps=40, sweeps=3, seed=None)
 morphogen.fracture.directions.direction_dependence(values, *, resamples=2000, seed=20261012)
 morphogen.fracture.directions.fracture_rose(density, *, width=1.0, solid=None, disorder=None, directions=(0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0), realizations=8, strain=0.02, steps=40, sweeps=3, seed=None, jobs=1, progress=None)
 morphogen.fracture.disorder.Disorder(correlation_length=0.15, strength_cov=0.25, toughness_cov=0.25, cross_correlation=0.75, energy_fraction=0.99)

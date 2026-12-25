@@ -114,6 +114,7 @@ from morphogen.config._checks import (
     _numbers,
     _optional,
     _positive_float,
+    _positive_int,
     _switch,
     _threads,
 )
@@ -350,10 +351,16 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     if local is not None:
         _check_keys("structure.local", local, LOCAL)
         local = _numbers("structure.local", local, StructuralProblem.solve)
+        for key in local.keys() & {"points", "candidates"}:
+            _positive_int(f"structure.local.{key}", local[key])
     fill = _optional("structure.fill", sec.get("fill"))
     if fill is not None:
         _check_keys("structure.fill", fill, FILL)
         fill = _numbers("structure.fill", fill, fill_part)
+        if not 16 <= _integer("structure.fill.resolution", fill.get("resolution", 128)) <= 1024:
+            raise ConfigError(
+                "structure.fill.resolution: from 16 to 1024 nodes along the longest edge"
+            )
         formats = _list_of("structure.fill.formats", fill.get("formats"), FILL_FORMATS, "stl")
         fill["formats"] = formats
         if fill.get("model") is None:
@@ -468,6 +475,8 @@ def _checked_material(spec, where: str, base: Path) -> dict:
         arch["seed"] = _integer(f"{at}.seed", arch["seed"])
     if arch.get("mesh_size"):
         _positive_float(f"{at}.mesh_size", arch["mesh_size"])
+    if "voxels" in arch:
+        _positive_int(f"{at}.voxels", arch["voxels"])
     if arch.get("cell_size") is not None:
         arch["cell_size"] = _array(f"{at}.cell_size", arch["cell_size"])
     capacity = arch.get("capacity")

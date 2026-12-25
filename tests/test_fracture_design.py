@@ -313,6 +313,21 @@ def test_configuration_and_command(tmp_path, capsys):
         load_fracture_config({"fracture_design": {"grid": 12, "path": {"increments": 3}}})
 
 
+@pytest.mark.parametrize("key, wrong", [
+    ("steps", 0), ("sweeps", -3), ("realizations", 0), ("strain", 0.0), ("strain", -0.01),
+    ("seed", -1), ("directions", [0]),
+])  # fmt: skip
+def test_the_certification_is_checked_before_the_design(key, wrong):
+    """Its numbers are refused when the file is read: the run stopped at them once the design was
+    found, and the design was lost."""
+    from morphogen.config import ConfigError
+
+    with pytest.raises(ConfigError, match=rf"^fracture_design\.certify\.{key}: "):
+        load_fracture_config({"fracture_design": {"grid": 12, "certify": {key: wrong}}})
+    with pytest.raises(ValueError, match=f"^{key}: "):
+        fracture_rose(np.ones((8, 8)), **{key: wrong})
+
+
 def test_tools_of_the_interface(tmp_path):
     """The tool Fracture design of a cell and the tool Fracture of a cell in every direction,
     at small sizes."""

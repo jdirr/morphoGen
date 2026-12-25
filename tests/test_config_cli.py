@@ -1116,7 +1116,10 @@ def _read(value):
         ("part", {"tube": {"radius": 2.0, "length": 9.0, "inner_radius": 2.0}}, "than the radius"),
         ("mesh", {"size": -1.0}, "structure.mesh.size: expected a positive number"),
         ("fill", {"model": {"type": "tpms"}, "resolution": "fine"}, "structure.fill.resolution"),
+        ("fill", {"model": {"type": "tpms"}, "resolution": 8}, "fill.resolution: from 16 to 1024"),
         ("local", {"points": "all"}, "structure.local.points: expected an integer"),
+        ("local", {"points": 0}, "structure.local.points: expected a positive integer"),
+        ("material.architecture.voxels", -4, "architecture.voxels: expected a positive integer"),
     ],
 )  # fmt: skip
 def test_wrong_parts_and_materials_of_a_structure(place, value, message):

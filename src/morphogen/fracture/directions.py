@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen._utils import as_integer, check_positive
 from morphogen.fracture.disorder import Disorder
 from morphogen.fracture.pfczm import CohesiveSolid, FractureCell
 from morphogen.seeding import SeedLike, make_rng
@@ -148,6 +149,23 @@ def _run_direction(cell, density, angle, strength, toughness, path):
     return res.peak, res.work, res.modulus, res.stress, res.damage_field
 
 
+def check_rose(
+    directions=ROSE, realizations: int = 8, strain: float = 0.02, steps: int = 40, sweeps: int = 3,
+    seed: SeedLike = None,
+) -> np.ndarray:  # fmt: skip
+    """The angles of a rose, its numbers looked at (ValueError): those of :func:`fracture_rose`,
+    before anything is computed."""
+    angles = np.array([float(a) for a in directions])
+    if angles.size < 2 or not np.all(np.isfinite(angles)):
+        raise ValueError("directions: two angles at least, in degrees")
+    for name, count in (("realizations", realizations), ("steps", steps), ("sweeps", sweeps)):
+        if as_integer(count, name) < 1:
+            raise ValueError(f"{name}: at least 1")
+    check_positive(strain, "strain")
+    make_rng(seed)
+    return angles
+
+
 def fracture_rose(
     density,
     *,
@@ -176,12 +194,8 @@ def fracture_rose(
         raise ValueError("density: the cell has no solid")
     cell = FractureCell(rho.shape, width, CohesiveSolid.from_config(solid))
     dis = Disorder() if disorder is None else Disorder.from_config(disorder)
-    angles = np.array([float(a) for a in directions])
-    if angles.size < 2:
-        raise ValueError("directions: two at least")
+    angles = check_rose(directions, 1 if dis is None else realizations, strain, steps, sweeps, seed)
     count = 1 if dis is None else int(realizations)
-    if count < 1:
-        raise ValueError("realizations: at least 1")
     if dis is None:
         strengths = toughnesses = np.ones((1, *rho.shape))
     else:
