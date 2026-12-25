@@ -153,6 +153,7 @@ from morphogen.io.vtk import (
     write_vtu,
 )
 from morphogen.io.xdmf import read_xdmf, voxelize_to_file, write_xdmf
+from morphogen.io.xypt import read_xypt, write_xypt, xypt_toolpath
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh
@@ -331,6 +332,7 @@ __all__ = [
     "read_vtp",
     "read_vtu",
     "read_xdmf",
+    "read_xypt",
     "run_calculix",
     "run_code_aster",
     "run_openfoam",
@@ -388,4 +390,6 @@ __all__ = [
     "write_vtu_tet",
     "write_vtu_tri",
     "write_xdmf",
+    "write_xypt",
+    "xypt_toolpath",
 ]

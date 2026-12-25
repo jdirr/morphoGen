@@ -48,7 +48,8 @@ converted. The profiles carry the parameters of the Toolpath extension of 3MF in
 (W, mm/s, mm): by default only the geometric ones known from the process (spot radius;
 bead width and height), the powers and speeds given by ``profiles``.
 :meth:`Toolpath.write` writes a toolpath to a 3MF package
-(:func:`morphogen.io.printing.write_3mf`) or as G-code
+(:func:`morphogen.io.printing.write_3mf`), as the point-by-point commands of NIST's testbed
+(:func:`morphogen.io.xypt.write_xypt`) or as G-code
 (:func:`morphogen.io.gcode.write_gcode`).
 """
 
@@ -192,8 +193,13 @@ class Toolpath:
         the package); or as G-code (``.gcode``, ``.gco`` or ``.nc``,
         :func:`~morphogen.io.gcode.write_gcode`), the title and the metadata as comments,
         with the ``options`` of G-code (speeds, power, commands of the source, filament,
-        retraction, dwell...)."""
+        retraction, dwell...); or as the point-by-point commands of a laser (``.csv``, a file
+        per layer, or ``.h5``, :func:`~morphogen.io.xypt.write_xypt`, with its ``options``:
+        speeds, power, acceleration, rate, triggers...). Returns the file, the first of them
+        when each layer has its own."""
         from morphogen.io.gcode import SUFFIXES, write_gcode
+        from morphogen.io.xypt import SUFFIXES as COMMANDS
+        from morphogen.io.xypt import write_xypt
 
         path = Path(path)
         suffix = path.suffix.lower()
@@ -201,9 +207,14 @@ class Toolpath:
             if mesh is not None:
                 raise ValueError("toolpath: a mesh is written to 3MF packages, not to G-code")
             return write_gcode(path, self, title=title, metadata=metadata, **options)
+        if suffix in COMMANDS:
+            if mesh is not None:
+                raise ValueError("toolpath: a mesh is written to 3MF packages, not to commands")
+            return write_xypt(path, self, title=title, metadata=metadata, **options)[0]
         if suffix != ".3mf":
             raise ValueError(
-                f"toolpath: written to .3mf or G-code ({', '.join(SUFFIXES)}) files, got "
+                f"toolpath: written to .3mf or G-code ({', '.join(SUFFIXES)}) files, or as the "
+                f"commands of a laser ({', '.join(COMMANDS)}), got "
                 f"{path.name!r}"
             )
         if options:

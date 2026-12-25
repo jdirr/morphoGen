@@ -4071,6 +4071,7 @@ morphogen.io: read_vtk_grid
 morphogen.io: read_vtp
 morphogen.io: read_vtu
 morphogen.io: read_xdmf
+morphogen.io: read_xypt
 morphogen.io: run_calculix
 morphogen.io: run_code_aster
 morphogen.io: run_openfoam
@@ -4128,6 +4129,8 @@ morphogen.io: write_vtu
 morphogen.io: write_vtu_tet
 morphogen.io: write_vtu_tri
 morphogen.io: write_xdmf
+morphogen.io: write_xypt
+morphogen.io: xypt_toolpath
 morphogen.io.GEOMETRY_FORMATS
 morphogen.io.IMAGE_FORMATS
 morphogen.io.MESH_FORMATS
@@ -4533,6 +4536,15 @@ morphogen.io.vtk.write_vtu(path, points, cells, cell_type, cell_data=None, *, po
 morphogen.io.xdmf.read_xdmf(path, name=None)
 morphogen.io.xdmf.voxelize_to_file(micro, path, shape=None, *, voxel_size=None, labels=False, slab=None, max_voxels=16777216)
 morphogen.io.xdmf.write_xdmf(path, images)
+morphogen.io.xypt.ACCELERATION
+morphogen.io.xypt.CORNER
+morphogen.io.xypt.DECIMALS
+morphogen.io.xypt.JUMP_SPEED
+morphogen.io.xypt.RATE
+morphogen.io.xypt.SUFFIXES
+morphogen.io.xypt.read_xypt(path, *, layers=None, rate=None, tolerance=0.001, commands=False)
+morphogen.io.xypt.write_xypt(path, toolpath, *, speed=None, power=None, jump_speed=None, acceleration=1000000.0, rate=100000.0, corner=30.0, trigger=0, trigger_rate=None, title=None, metadata=None)
+morphogen.io.xypt.xypt_toolpath(commands, layer=None, *, join=0.01)
 morphogen.kirigami: PET
 morphogen.kirigami: ArchimedeanSheet
 morphogen.kirigami: CheckReport
