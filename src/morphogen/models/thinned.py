@@ -153,7 +153,12 @@ class ThinnedModel(Model):
 
     @property
     def has_level_set(self) -> bool:  # type: ignore[override]
-        return self.model is None or self.model.has_level_set
+        return self.model is None or self.model.level_set_of_phase_1  # (the units kept)
+
+    @property
+    def next_phase(self) -> int:
+        """That of the model: thinning does not number the inclusions anew."""
+        return self.model.next_phase
 
     @property
     def meshed_by_grains(self) -> bool:  # type: ignore[override]

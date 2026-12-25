@@ -1052,11 +1052,15 @@ class NestedGrains(Model):
         """The phase of the inner phase 1 inside filled grains."""
         if self.inner_phase is not None:
             return int(self.inner_phase)
-        return max(self.grains.active_phases()) + 1
+        return self.grains.next_phase
 
     @property
     def has_level_set(self) -> bool:
         return bool(self.grains.has_level_set) if self.subgrains else False
+
+    @property
+    def level_set_of_phase_1(self) -> bool:
+        return bool(self.grains.level_set_of_phase_1) if self.subgrains else False
 
     @property
     def oriented(self) -> bool:  # (a filled grain holds several phases)

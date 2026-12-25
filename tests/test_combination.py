@@ -16,6 +16,8 @@ from morphogen.seeding import derive_seed
 SPHERES = {"type": "boolean_spheres", "radius": 0.06, "volume_fraction": 0.2}
 FIBRES = {"type": "boolean_cylinders", "radius": 0.03, "length": 0.3, "volume_fraction": 0.15}
 FIELD = {"type": "gaussian_excursion", "correlation_length": 0.1, "volume_fraction": 0.5}
+THREE = {"type": "gaussian_excursion", "correlation_length": 0.1, "phase_fractions": [0.3, 0.3]}
+GRAINS = {"type": "seeded_laguerre", "diameter": 0.3, "phase_fractions": [0.4, 0.3, 0.3]}
 CUBE = mg.Domain.cube(1.0, periodic=True)
 
 
@@ -61,21 +63,44 @@ def test_set_operations():
 
 def test_set_operations_on_the_phase_1_of_several():
     """The solid of a union is the phase 1 of its components: two phases and one level set,
-    where a component of more phases has that of its phase 1."""
-    three = {"type": "gaussian_excursion", "correlation_length": 0.1,
-             "phase_fractions": [0.3, 0.3]}  # fmt: skip
+    where a component of more phases has that of its phase 1. The structures that hold another
+    one say what it says."""
     leaves = {"type": "colour_dead_leaves", "phase_radius": [0.2, 0.15]}
-    for several in (three, leaves):
-        assert not model_from_config(several).has_level_set
+    vary = {"parameter": "correlation_length", "values": [0.1, 0.2]}
+    graded = {"type": "graded", "model": THREE, **vary}
+    hollow = {"type": "coating", "model": THREE, "thickness": 0.02, "side": "inside"}
+    nested = {"type": "combination", "operation": "nested", "models": [THREE, SPHERES]}
+    cells = {"type": "stit_tessellation", "surface_density": 3.0}
+    mosaic = {"type": "hierarchical_mosaic", "tessellation": cells, "inner": THREE,
+              "parameter": "correlation_length", "law": {"type": "uniform", "low": 0.1,
+                                                         "high": 0.2}}  # fmt: skip
+    kept = {"type": "thinned", "model": GRAINS, "retention": 0.5}
+    for several in (THREE, leaves, GRAINS, graded, hollow, nested, mosaic, kept):
+        alone = model_from_config(several)
+        assert alone.has_level_set == (several is kept)  # (the grains kept, whatever their phase)
+        box = mg.Domain.cube(1.0, periodic=several is not mosaic)
         for operation in ("union", "intersection", "difference"):
             model = combination(operation, several, SPHERES)
             assert model.has_level_set and set(model.active_phases()) == {0, 1}
-            micro = model.generate(CUBE, seed=2)
+            micro = model.generate(box, seed=2)
             image = micro.voxelize(shape=24)
             assert np.array_equal(micro.level_set(shape=24).data < 0, image.data == 1)
-        assert not combination("nested", several, SPHERES).has_level_set
+        assert combination("nested", several, SPHERES).has_level_set == alone.has_level_set
     # (whose functions are those of each phase apart)
     assert not combination("union", {"type": "three_phase_boolean"}, SPHERES).has_level_set
+
+
+def test_the_inclusions_take_the_phase_after_those_of_the_matrix():
+    """No phase of the matrix, and the same whether an option of it gives one more or not: the
+    materials of a configuration stand by these numbers."""
+    alloy = {"type": "superalloy", "edge": 0.45, "volume_fraction": 0.6}
+    tertiary = {"tertiary_fraction": 0.01, "tertiary_diameter": 0.05}
+    kept = {"type": "thinned", "model": GRAINS, "retention": 0.5}
+    for matrix, phase in ((SPHERES, 2), (THREE, 3), (GRAINS, 3), (alloy, 3),
+                          ({**alloy, **tertiary}, 3), (kept, 3)):  # fmt: skip
+        model = combination("inclusions", matrix, SPHERES, FIBRES)
+        assert model.phases_of_inclusions == [phase, phase + 1]
+        assert max(model_from_config(matrix).active_phases()) < phase
 
 
 def test_theory_of_set_operations():

@@ -216,9 +216,6 @@ class Model(ABC):
     #: True for models whose realizations are meshed grain by grain from exact cells
     #: (Voronoi and Laguerre tessellations, see :mod:`morphogen.mesh.polycrystal`).
     meshed_by_grains: ClassVar[bool] = False
-    #: True for models of more than two phases whose realizations have the level set of their
-    #: phase 1 all the same: a union, an intersection or a difference asks no more of them.
-    level_set_of_phase_1: ClassVar[bool] = False
     #: Objects counted by :meth:`expected_count` (fibres, spheres, cells...).
     count_label: ClassVar[str] = ""
     #: The parameters that are paths of files (or the keys of parameters that are
@@ -247,6 +244,20 @@ class Model(ABC):
         each of their phases has its implicit function (:meth:`Microstructure.phase_level_set`),
         from which they are meshed conformingly."""
         return len(set(self.active_phases()) - {1}) <= 1
+
+    @property
+    def level_set_of_phase_1(self) -> bool:
+        """Whether the realizations have the level set of their phase 1, whatever their other
+        phases: all that a union, an intersection or a difference asks of its components. The
+        models of more phases that have it say so (``level_set_of_phase_1 = True``), and those
+        that hold another model say what it says."""
+        return self.has_level_set
+
+    @property
+    def next_phase(self) -> int:
+        """The phase that inclusions put in this structure take, unless one is given: the one
+        after its own."""
+        return max(self.active_phases()) + 1
 
     @property
     def oriented(self) -> bool:

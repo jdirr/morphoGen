@@ -137,6 +137,11 @@ class Superalloy(Model):
         apart = self.tertiary_fraction > 0.0 and self.tertiary_phase == 2
         return dict(self.phases) if apart else {k: self.phases[k] for k in (0, 1)}
 
+    @property
+    def next_phase(self) -> int:
+        """3, the tertiary γ' there or not: an option does not number the inclusions anew."""
+        return max(self.phases) + 1
+
     def _validate(self) -> None:
         if (self.volume_fraction is None) == (self.channel_width is None):
             raise ValueError("give exactly one of volume_fraction and channel_width")

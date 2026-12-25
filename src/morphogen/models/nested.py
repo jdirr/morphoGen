@@ -764,7 +764,15 @@ class Coating(Model):
 
     @property
     def has_level_set(self) -> bool:  # two phases: hollow members
-        return self.side == "inside" and self.core_phase == 0 and self.model.has_level_set
+        return self._hollow and self.model.has_level_set
+
+    @property
+    def level_set_of_phase_1(self) -> bool:
+        return self._hollow and self.model.level_set_of_phase_1
+
+    @property
+    def _hollow(self) -> bool:
+        return self.side == "inside" and self.core_phase == 0
 
     @property
     def supports_periodic(self) -> bool:

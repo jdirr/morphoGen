@@ -971,6 +971,10 @@ class Graded(Model):
         return all(m.has_level_set for m in self.band_models())
 
     @property
+    def level_set_of_phase_1(self) -> bool:
+        return all(m.level_set_of_phase_1 for m in self.band_models())
+
+    @property
     def oriented(self) -> bool:
         return self.model.oriented
 

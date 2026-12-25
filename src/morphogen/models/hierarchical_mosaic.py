@@ -239,6 +239,11 @@ class HierarchicalMosaic(Model):
         distance to their walls."""
         return bool(self.inner.has_level_set) and self.tessellation.initial not in CELL_INITIALS
 
+    @property
+    def level_set_of_phase_1(self) -> bool:
+        cells = self.tessellation.initial not in CELL_INITIALS
+        return bool(self.inner.level_set_of_phase_1) and cells
+
     def active_phases(self) -> dict[int, str]:
         others = {k: name for k, name in self.inner.active_phases().items() if k > 1}
         return {**self.phases, **others}

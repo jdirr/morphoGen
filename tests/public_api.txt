@@ -6800,6 +6800,8 @@ morphogen.models.base.Model.expected_count(self, domain)
 morphogen.models.base.Model.from_config(cls, cfg)
 morphogen.models.base.Model.generate(self, domain, seed=None)
 morphogen.models.base.Model.has_level_set
+morphogen.models.base.Model.level_set_of_phase_1
+morphogen.models.base.Model.next_phase
 morphogen.models.base.Model.oriented
 morphogen.models.base.Model.parameters(cls)
 morphogen.models.base.Model.theory(self, domain=None)
@@ -7027,6 +7029,7 @@ morphogen.models.combination.Combination(operation='union', models=(), inclusion
 morphogen.models.combination.Combination.active_phases(self)
 morphogen.models.combination.Combination.generate(self, domain, seed=None)
 morphogen.models.combination.Combination.has_level_set
+morphogen.models.combination.Combination.level_set_of_phase_1
 morphogen.models.combination.Combination.phases_of_inclusions
 morphogen.models.combination.Combination.supports_periodic
 morphogen.models.combination.Combination.theory(self, domain=None)
@@ -7523,6 +7526,7 @@ morphogen.models.graded.Graded.count_label
 morphogen.models.graded.Graded.expected_count(self, domain)
 morphogen.models.graded.Graded.generate(self, domain, seed=None)
 morphogen.models.graded.Graded.has_level_set
+morphogen.models.graded.Graded.level_set_of_phase_1
 morphogen.models.graded.Graded.n_bands
 morphogen.models.graded.Graded.oriented
 morphogen.models.graded.Graded.profile_at(self, t)
@@ -7696,6 +7700,7 @@ morphogen.models.hierarchical_mosaic.HierarchicalMosaic.covariance(self, h, dire
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.expected_count(self, domain)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.generate(self, domain, seed=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.has_level_set
+morphogen.models.hierarchical_mosaic.HierarchicalMosaic.level_set_of_phase_1
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.supports_periodic
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.theory(self, domain=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure(domain, outer, inner, values, **kwargs)
@@ -8229,6 +8234,7 @@ morphogen.models.nested.Coating(model, thickness, side='outside', phase=2, core_
 morphogen.models.nested.Coating.active_phases(self)
 morphogen.models.nested.Coating.generate(self, domain, seed=None)
 morphogen.models.nested.Coating.has_level_set
+morphogen.models.nested.Coating.level_set_of_phase_1
 morphogen.models.nested.Coating.supports_periodic
 morphogen.models.nested.Coating.theory(self, domain=None)
 morphogen.models.nested.CoxSpheres(aggregates, radius=Constant(value=1.0), local_fraction=None, intensity=None, outside_fraction=0.0, hardcore=False, min_gap=0.0, aggregate_phase=None, *, anisotropy=None)
@@ -8282,6 +8288,7 @@ morphogen.models.nested_grains.NestedGrains.generate(self, domain, seed=None)
 morphogen.models.nested_grains.NestedGrains.grain_phases
 morphogen.models.nested_grains.NestedGrains.has_level_set
 morphogen.models.nested_grains.NestedGrains.inner_domain(self, domain)
+morphogen.models.nested_grains.NestedGrains.level_set_of_phase_1
 morphogen.models.nested_grains.NestedGrains.oriented
 morphogen.models.nested_grains.NestedGrains.phase_of_inner
 morphogen.models.nested_grains.NestedGrains.subgrain_disorientation_cdf(self, angles, n=128)
@@ -9318,6 +9325,7 @@ morphogen.models.superalloy.Superalloy.active_phases(self)
 morphogen.models.superalloy.Superalloy.channel(self)
 morphogen.models.superalloy.Superalloy.expected_count(self, domain)
 morphogen.models.superalloy.Superalloy.generate(self, domain, seed=None)
+morphogen.models.superalloy.Superalloy.next_phase
 morphogen.models.superalloy.Superalloy.period(self)
 morphogen.models.superalloy.Superalloy.theory(self, domain=None)
 morphogen.models.superalloy.cube_ratio(exponent)
@@ -9610,6 +9618,7 @@ morphogen.models.thinned.ThinnedModel.expected_count(self, domain)
 morphogen.models.thinned.ThinnedModel.generate(self, domain, seed=None)
 morphogen.models.thinned.ThinnedModel.has_level_set
 morphogen.models.thinned.ThinnedModel.meshed_by_grains
+morphogen.models.thinned.ThinnedModel.next_phase
 morphogen.models.thinned.ThinnedModel.oriented
 morphogen.models.thinned.ThinnedModel.retention_at(self, points)
 morphogen.models.thinned.ThinnedModel.retention_values(self)

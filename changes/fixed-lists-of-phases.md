@@ -10,4 +10,6 @@ xfem`, `LevelSetSample.of`) and `level_set_measures` took a Gaussian excursion f
 with the material of the phase 0 (a stiffness of 3.3 in place of 12.5), and so the seeded Laguerre
 cells (3.0 for 9.5), the leaves of several colours and the superalloys with tertiary precipitates
 (the others announce two phases now); `part` and `hybrid` the growths and the iterated dead leaves
-too. All refuse them now, and their sections are drawn with the three phases.
+too. All refuse them now, and their sections are drawn with the three phases. The inclusions put in
+a structure of three phases (`combination`) that announced two, a Gaussian excursion for one, have
+the phase 3 unless they are given one: they were merged with its phase 2.
