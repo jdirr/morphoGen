@@ -234,6 +234,11 @@ class SuperposedTessellation(Model):
         return {k: f"phase {k}" for k, p in enumerate(self.phase_fractions) if p > 0}
 
     @property
+    def next_phase(self) -> int:
+        """2 at least, the phase 1 there or not."""
+        return max(self.phases) + 1
+
+    @property
     def has_level_set(self) -> bool:
         return False  # the functions of the voxels of grids only
 

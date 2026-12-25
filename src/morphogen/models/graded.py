@@ -989,6 +989,10 @@ class Graded(Model):
                 out.setdefault(k, name)
         return dict(sorted(out.items()))
 
+    @property
+    def next_phase(self) -> int:
+        return max(m.next_phase for m in self.band_models())
+
     # -- realizations ------------------------------------------------------------------------
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> GradedStructure:

@@ -157,7 +157,7 @@ class ThinnedModel(Model):
 
     @property
     def next_phase(self) -> int:
-        """That of the model: thinning does not number the inclusions anew."""
+        """That of the model, whose phases above 1 are not left."""
         return self.model.next_phase
 
     @property

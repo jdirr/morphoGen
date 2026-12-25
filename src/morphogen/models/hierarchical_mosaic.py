@@ -249,6 +249,11 @@ class HierarchicalMosaic(Model):
         return {**self.phases, **others}
 
     @property
+    def next_phase(self) -> int:
+        """2, or the first after it that the inner structure does not have."""
+        return max(self.phases) + 1
+
+    @property
     def supports_periodic(self) -> bool:
         return bool(getattr(self.tessellation, "supports_periodic", False))
 

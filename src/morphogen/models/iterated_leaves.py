@@ -116,7 +116,7 @@ class IteratedDeadLeaves(Model):
 
     @property
     def has_level_set(self) -> bool:  # type: ignore[override]
-        return sorted(self.active_phases()) == [0, 1]
+        return set(self.active_phases()) <= {0, 1}
 
     # -- the closed forms -------------------------------------------------------------
 

@@ -6801,6 +6801,7 @@ morphogen.models.base.Microstructure.voxelize(self, shape=None, *, voxel_size=No
 morphogen.models.base.Model()
 morphogen.models.base.Model.active_phases(self)
 morphogen.models.base.Model.expected_count(self, domain)
+morphogen.models.base.Model.free_phases(self, n)
 morphogen.models.base.Model.from_config(cls, cfg)
 morphogen.models.base.Model.generate(self, domain, seed=None)
 morphogen.models.base.Model.has_level_set
@@ -7034,6 +7035,7 @@ morphogen.models.combination.Combination.active_phases(self)
 morphogen.models.combination.Combination.generate(self, domain, seed=None)
 morphogen.models.combination.Combination.has_level_set
 morphogen.models.combination.Combination.level_set_of_phase_1
+morphogen.models.combination.Combination.next_phase
 morphogen.models.combination.Combination.phases_of_inclusions
 morphogen.models.combination.Combination.supports_periodic
 morphogen.models.combination.Combination.theory(self, domain=None)
@@ -7502,6 +7504,7 @@ morphogen.models.geodesic.GeodesicVoronoi.active_phases(self)
 morphogen.models.geodesic.GeodesicVoronoi.expected_count(self, domain)
 morphogen.models.geodesic.GeodesicVoronoi.generate(self, domain, seed=None)
 morphogen.models.geodesic.GeodesicVoronoi.has_level_set
+morphogen.models.geodesic.GeodesicVoronoi.next_phase
 morphogen.models.geodesic.GeodesicVoronoi.theory(self, domain=None)
 morphogen.models.geodesic.GeodesicVoronoi.theta(self, domain=None)
 morphogen.models.geodesic.METRICS
@@ -7532,6 +7535,7 @@ morphogen.models.graded.Graded.generate(self, domain, seed=None)
 morphogen.models.graded.Graded.has_level_set
 morphogen.models.graded.Graded.level_set_of_phase_1
 morphogen.models.graded.Graded.n_bands
+morphogen.models.graded.Graded.next_phase
 morphogen.models.graded.Graded.oriented
 morphogen.models.graded.Graded.profile_at(self, t)
 morphogen.models.graded.Graded.supports_periodic
@@ -7614,6 +7618,7 @@ morphogen.models.growth.NucleationGrowthModel.extended_fraction(self, t, domain=
 morphogen.models.growth.NucleationGrowthModel.generate(self, domain, seed=None)
 morphogen.models.growth.NucleationGrowthModel.grain_density(self, domain=None)
 morphogen.models.growth.NucleationGrowthModel.has_level_set
+morphogen.models.growth.NucleationGrowthModel.next_phase
 morphogen.models.growth.NucleationGrowthModel.theory(self, domain=None)
 morphogen.models.growth.NucleationGrowthModel.transformed_fraction(self, t, domain=None)
 morphogen.models.hardcore.FORCE_BIASED_CONTRACTION
@@ -7705,6 +7710,7 @@ morphogen.models.hierarchical_mosaic.HierarchicalMosaic.expected_count(self, dom
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.generate(self, domain, seed=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.has_level_set
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.level_set_of_phase_1
+morphogen.models.hierarchical_mosaic.HierarchicalMosaic.next_phase
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.supports_periodic
 morphogen.models.hierarchical_mosaic.HierarchicalMosaic.theory(self, domain=None)
 morphogen.models.hierarchical_mosaic.HierarchicalMosaicStructure(domain, outer, inner, values, **kwargs)
@@ -8243,6 +8249,7 @@ morphogen.models.nested.Coating.active_phases(self)
 morphogen.models.nested.Coating.generate(self, domain, seed=None)
 morphogen.models.nested.Coating.has_level_set
 morphogen.models.nested.Coating.level_set_of_phase_1
+morphogen.models.nested.Coating.next_phase
 morphogen.models.nested.Coating.supports_periodic
 morphogen.models.nested.Coating.theory(self, domain=None)
 morphogen.models.nested.CoxSpheres(aggregates, radius=Constant(value=1.0), local_fraction=None, intensity=None, outside_fraction=0.0, hardcore=False, min_gap=0.0, aggregate_phase=None, *, anisotropy=None)
@@ -9350,6 +9357,7 @@ morphogen.models.superposition.SuperposedTessellation.covariance(self, h, *, pha
 morphogen.models.superposition.SuperposedTessellation.expected_count(self, domain)
 morphogen.models.superposition.SuperposedTessellation.generate(self, domain, seed=None)
 morphogen.models.superposition.SuperposedTessellation.has_level_set
+morphogen.models.superposition.SuperposedTessellation.next_phase
 morphogen.models.superposition.SuperposedTessellation.same_class(self, h, *, domain=None)
 morphogen.models.superposition.SuperposedTessellation.theory(self, domain=None)
 morphogen.models.superposition.TESSELLATIONS

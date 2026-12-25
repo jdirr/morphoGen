@@ -55,6 +55,7 @@ class ThreePhaseBoolean(Model):
     phases: ClassVar[dict[int, str]] = {0: "pores (A3)", 1: "cores (A1)",
                                         2: "shells and grains (A2)"}  # fmt: skip
     count_label = "grains"
+    level_set_of_phase_1 = True
 
     core_radius: Distribution = param(1.0, doc="Radius R1 of the cores", kind="distribution",
                                       unit="length")  # fmt: skip

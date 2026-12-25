@@ -767,8 +767,8 @@ class Coating(Model):
         return self._hollow and self.model.has_level_set
 
     @property
-    def level_set_of_phase_1(self) -> bool:
-        return self._hollow and self.model.level_set_of_phase_1
+    def level_set_of_phase_1(self) -> bool:  # (a shell: a distance to the phase 1 of the model)
+        return self._hollow
 
     @property
     def _hollow(self) -> bool:
@@ -787,6 +787,12 @@ class Coating(Model):
         matrix = {0: "matrix"} if 0 in inside or self.core_phase == 0 else {}
         core = {self.core_phase: "core"} if self.core_phase != 0 else {}
         return {**matrix, 1: "shell", **others, **core}
+
+    @property
+    def next_phase(self) -> int:
+        """The one after that of the coating or of the core (2: hollow), or the first after it
+        that the model does not have."""
+        return max(1, self.phase if self.side == "outside" else self.core_phase) + 1
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> CoatedStructure:
         self._check_domain(domain)

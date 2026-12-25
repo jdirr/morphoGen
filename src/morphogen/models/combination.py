@@ -115,10 +115,10 @@ class Combined(Microstructure):
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """Minimum (union), maximum (intersection) or negation (complement) of the level
-        sets of the components."""
-        if self.operation == "inclusions":
-            return super().level_set(shape, voxel_size=voxel_size, grid=grid)
+        sets of the components; inclusions: the function of the phase 1."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        if self.operation == "inclusions":
+            return self.phase_level_set(1, grid=grid)
         fields = [p.level_set(grid=grid).data.astype(np.float32) for p in self.parts]
         if self.operation == "union":
             data = np.minimum.reduce(fields)
@@ -368,8 +368,7 @@ class Combination(Model):
             return []
         if self.inclusion_phases is not None:
             return list(self.inclusion_phases)
-        start = self.models[0].next_phase
-        return list(range(start, start + len(self.models) - 1))
+        return self.models[0].free_phases(len(self.models) - 1)
 
     def active_phases(self) -> dict[int, str]:
         if self.operation == "nested":
@@ -384,6 +383,15 @@ class Combination(Model):
         for model, phase in zip(self.models[1:], self.phases_of_inclusions, strict=True):
             out[phase] = f"inclusions ({model.name})"
         return out
+
+    @property
+    def next_phase(self) -> int:
+        """The one after those of the matrix and of its inclusions, or of the models that fill
+        the first one (2 at least, and for a set operation)."""
+        if self.operation == "inclusions":
+            return max(self.models[0].next_phase, *(k + 1 for k in self.phases_of_inclusions))
+        inside = self.models[1:] if self.operation == "nested" else ()
+        return max([2, *(m.next_phase for m in inside)])
 
     # -- realizations -----------------------------------------------------------------------
 

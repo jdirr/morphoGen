@@ -75,7 +75,16 @@ def test_set_operations_on_the_phase_1_of_several():
               "parameter": "correlation_length", "law": {"type": "uniform", "low": 0.1,
                                                          "high": 0.2}}  # fmt: skip
     kept = {"type": "thinned", "model": GRAINS, "retention": 0.5}
-    for several in (THREE, leaves, GRAINS, graded, hollow, nested, mosaic, kept):
+    collectors = {"type": "three_phase_boolean", "core_radius": 0.1, "shell_thickness": 0.04,
+                  "grain_radius": 0.08, "core_intensity": 20.0, "coated_intensity": 40.0,
+                  "grain_intensity": 30.0}  # fmt: skip
+    along = {"type": "graded", "model": collectors, "parameter": "core_radius",
+             "values": [0.08, 0.1]}  # fmt: skip
+    grown = {"type": "nucleation_growth", "cell_size": 0.05, "nucleus_density": 100.0,
+             "phase_fractions": [0.4, 0.3, 0.3]}  # fmt: skip
+    shells = {"type": "coating", "model": grown, "thickness": 0.02, "side": "inside"}
+    for several in (THREE, leaves, GRAINS, graded, hollow, nested, mosaic, kept, collectors,
+                    along, shells):  # fmt: skip
         alone = model_from_config(several)
         assert alone.has_level_set == (several is kept)  # (the grains kept, whatever their phase)
         box = mg.Domain.cube(1.0, periodic=several is not mosaic)
@@ -86,21 +95,42 @@ def test_set_operations_on_the_phase_1_of_several():
             image = micro.voxelize(shape=24)
             assert np.array_equal(micro.level_set(shape=24).data < 0, image.data == 1)
         assert combination("nested", several, SPHERES).has_level_set == alone.has_level_set
-    # (whose functions are those of each phase apart)
-    assert not combination("union", {"type": "three_phase_boolean"}, SPHERES).has_level_set
+    # (cells of three phases on a lattice, whose phase 1 has no function of its own; of one phase)
+    assert not combination("union", grown, SPHERES).has_level_set
+    assert combination("union", {**grown, "phase_fractions": [1.0]}, SPHERES).has_level_set
 
 
 def test_the_inclusions_take_the_phase_after_those_of_the_matrix():
-    """No phase of the matrix, and the same whether an option of it gives one more or not: the
-    materials of a configuration stand by these numbers."""
+    """No phase of the matrix, and the same whether an option of it gives one more or not, in the
+    structures that hold it too: the materials of a configuration stand by these numbers."""
     alloy = {"type": "superalloy", "edge": 0.45, "volume_fraction": 0.6}
     tertiary = {"tertiary_fraction": 0.01, "tertiary_diameter": 0.05}
     kept = {"type": "thinned", "model": GRAINS, "retention": 0.5}
-    for matrix, phase in ((SPHERES, 2), (THREE, 3), (GRAINS, 3), (alloy, 3),
-                          ({**alloy, **tertiary}, 3), (kept, 3)):  # fmt: skip
+    cells = {"type": "voronoi", "n_cells": 20}
+    alone = {"phase_fractions": [1.0]}
+
+    def within(*models, **extra):
+        return {"type": "combination", "operation": "nested", "models": list(models), **extra}
+
+    graded = {"type": "graded", "model": alloy, "parameter": "volume_fraction",
+              "values": [0.5, 0.6]}  # fmt: skip
+    pierced = {**within(alloy, SPHERES), "operation": "inclusions", "inclusion_phases": [1]}
+    filled = {"type": "hierarchy", "models": [cells, alloy], "cells": [0.45]}
+    shell = {"type": "coating", "model": SPHERES, "thickness": 0.01, "side": "inside"}
+    core = {"type": "coating", "model": {**shell, "core_phase": 3}, "thickness": 0.005,
+            "side": "inside"}  # fmt: skip
+    for matrix, phases in (
+        (SPHERES, [2, 3]), (THREE, [3, 4]), (GRAINS, [3, 4]), (kept, [3, 4]),
+        (alloy, [3, 4]), ({**alloy, **tertiary}, [3, 4]), (graded, [3, 4]), (filled, [3, 4]),
+        (within(SPHERES, alloy), [3, 4]), (within(SPHERES, kept), [3, 4]), (pierced, [3, 4]),
+        ({"type": "geodesic_voronoi", "n_cells": 20, **alone}, [2, 3]),
+        ({"type": "nucleation_growth", "nucleus_density": 100.0, **alone}, [2, 3]),
+        ({"type": "superposed_tessellation", "components": [cells, cells], **alone}, [2, 3]),
+        ({**cells, **alone}, [1, 2]), (shell, [2, 3]), (core, [2, 4]),
+    ):  # fmt: skip
         model = combination("inclusions", matrix, SPHERES, FIBRES)
-        assert model.phases_of_inclusions == [phase, phase + 1]
-        assert max(model_from_config(matrix).active_phases()) < phase
+        assert model.phases_of_inclusions == phases, matrix
+        assert not set(phases) & set(model_from_config(matrix).active_phases())
 
 
 def test_theory_of_set_operations():

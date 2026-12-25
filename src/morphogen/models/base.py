@@ -9,6 +9,7 @@ resolution, queried point-wise, turned into level-set fields and exported.
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import logging
 import warnings
 from abc import ABC, abstractmethod
@@ -255,9 +256,17 @@ class Model(ABC):
 
     @property
     def next_phase(self) -> int:
-        """The phase that inclusions put in this structure take, unless one is given: the one
-        after its own."""
+        """The phase after those of the kind, from which the inclusions put in this structure
+        are numbered, unless theirs are given (:meth:`free_phases`): the kinds of which an option
+        takes a phase away still count it, and so do the structures that hold one."""
         return max(self.active_phases()) + 1
+
+    def free_phases(self, n: int) -> list[int]:
+        """The phases that ``n`` models of inclusions put in this structure take, unless theirs
+        are given: from :attr:`next_phase` on, the first ones that it does not have."""
+        taken = self.active_phases()
+        free = (k for k in itertools.count(self.next_phase) if k not in taken)
+        return list(itertools.islice(free, n))
 
     @property
     def oriented(self) -> bool:

@@ -154,8 +154,13 @@ class NucleationGrowthModel(_LatticeModel):
         return dict(sorted(out.items()))
 
     @property
+    def next_phase(self) -> int:
+        """2 at least, the phase 1 there or not."""
+        return max(self.phases) + 1
+
+    @property
     def has_level_set(self) -> bool:  # type: ignore[override]
-        return sorted(self.active_phases()) == [0, 1]
+        return set(self.active_phases()) <= {0, 1}
 
     # -- kinetics ------------------------------------------------------------------------
 

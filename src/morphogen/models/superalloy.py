@@ -139,7 +139,7 @@ class Superalloy(Model):
 
     @property
     def next_phase(self) -> int:
-        """3, the tertiary γ' there or not: an option does not number the inclusions anew."""
+        """3, the tertiary γ' there or not."""
         return max(self.phases) + 1
 
     def _validate(self) -> None:
