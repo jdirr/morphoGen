@@ -3,7 +3,7 @@
 The union of the struts (spherocylinders: segments of radius ``r`` with round ends) has
 concave creases where they meet: sharp, they concentrate the stresses (singular in a
 linear elastic solid), and printed lattices round them anyway. The smooth union replaces the
-least distance by the polynomial smooth minimum of Quilez, of width ``k``,
+least distance by the polynomial smooth minimum of Quilez, of width ``k``::
 
     smin(a, b) = min(a, b) - k h³ / 6,        h = max(k - |a - b|, 0) / k,
 
