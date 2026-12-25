@@ -96,6 +96,7 @@ from morphogen.homogenization.frames import (
     SpaceFrame,
     _buckling,
     _held,
+    _parts,
     positive_subspace,
 )
 from morphogen.homogenization.plates import _add_plate_strain, _plate_height, _shape_values
@@ -460,6 +461,7 @@ def _frame_cell(frame, strain) -> _Cell:
     however many beams they are cut into: the patterns are the same in metres, millimetres or
     micrometres."""
     unit = wall = 1.0
+    parts = _parts(frame)
     if len(frame.beams):
         lengths = np.linalg.norm(frame.vectors(), axis=1)
         # displacements and rotations weigh alike at about √(ρ L), ρ the radius of gyration of
@@ -467,9 +469,10 @@ def _frame_cell(frame, strain) -> _Cell:
         length = float(lengths.mean())
         gyration = np.sqrt(np.sum(frame.bending) / np.sum(frame.axial))
         weight = 10.0 * np.sqrt(length * max(gyration, 1e-6 * length))
-        # the walls between joints (a chain without any counts as one)
-        inside = np.count_nonzero(np.bincount(frame.beams.ravel()) == 2)
-        mean = lengths.sum() / max(len(lengths) - inside, 1)
+        # the walls between joints: a chain without any counts as one
+        inside = np.bincount(frame.beams.ravel(), minlength=len(frame.nodes)) == 2
+        walls = [len(p.beams) - np.count_nonzero(inside[p.nodes]) for p in parts if len(p.beams)]
+        mean = lengths.sum() / np.maximum(walls, 1).sum()
         unit, wall = (1000.0 ** round(np.log10(x) / 3.0) for x in (weight, mean))
     moves = frame.translations().any(axis=1)
     dofs = np.where(moves, 1.0, 1.0 / unit)
@@ -488,7 +491,7 @@ def _frame_cell(frame, strain) -> _Cell:
         frame.block,
         scaled(frame.stiffness()),
         kg,
-        np.hstack(_held(frame)),
+        np.hstack(_held(frame, parts)),
         dofs=dofs,
         weights=np.where(moves, 1.0, (wall / unit) ** 2),
     )

@@ -391,6 +391,19 @@ def test_the_bifurcations_of_many_chains(split):
     assert first[0] == pytest.approx(lam[0], rel=1e-9) and first[2] == 12
 
 
+@pytest.mark.parametrize("unit, struts", [(10.0, 4), (1.0, 20)])
+def test_the_patterns_of_many_chains(unit, struts):
+    """The rotations count with the length of one chain, not with that of all of them: the
+    smallest energy of a pattern of unit norm is the same for one zigzag and for several."""
+    strain, least = np.diag([-1e-3, 0.0]), []
+    for rows in (1, 2, 3):
+        frame = _zigzags(struts, rows=rows, unit=unit)
+        frame.generators = [(np.eye(2), unit * np.array([0.0, 1.0]))]
+        found = post_bifurcation(frame, strain, bloch=False, patterns="all").patterns
+        least.append(min(p.energy for p in found))
+    assert least == pytest.approx([least[0]] * 3, rel=1e-6)
+
+
 @pytest.mark.parametrize("length, thickness, cuts, change", [
     (1.0, 0.1, (24, 32, 40), 0.02), (1.0, 1e-3, (24, 28, 32), 0.02), (100.0, 2.0, (4, 5, 6), 0.3),
 ])  # fmt: skip
