@@ -180,14 +180,14 @@ def mean_over_directions(function, rate, covariogram, h, orientation, direction=
     from morphogen.orientations import ANGLE_GRID, Isotropic, angle_weights, means_by_direction
 
     h = np.abs(np.asarray(h, dtype=float))
-    rows = h.reshape(-1, 1)
+    rows, out = h.reshape(-1, 1), np.empty(h.size)
     if direction is not None or isinstance(orientation, Isotropic):
-        b, w = angle_weights(orientation, direction)
-        return function(rate * (covariogram(rows, b) @ w)).reshape(h.shape)[()]
-    out = np.empty(len(rows))
+        angles, columns = angle_weights(orientation, direction)
+        columns, weights = columns[:, None], np.ones(1)
+    else:
+        angles, (columns, weights) = ANGLE_GRID, means_by_direction(orientation)
     for some in np.array_split(np.arange(len(rows)), len(rows) // 64 + 1):  # a bounded memory
-        means = means_by_direction(rate * covariogram(rows[some], ANGLE_GRID), orientation)
-        out[some] = sum(function(mean) @ w for mean, w in means)
+        out[some] = function(rate * covariogram(rows[some], angles) @ columns) @ weights
     return out.reshape(h.shape)[()]
 
 

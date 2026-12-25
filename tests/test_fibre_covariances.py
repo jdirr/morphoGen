@@ -20,6 +20,7 @@ from morphogen.orientations import (
     Girdle,
     Isotropic,
     Mixture,
+    OrientationDistribution,
     Planar,
     VonMisesFisher,
     angle_weights,
@@ -73,8 +74,9 @@ def test_von_mises_fisher_and_mixture_laws():
 def test_angle_weights():
     b, w = angle_weights(Aligned((0.0, 0.0, 1.0)), (1.0, 0.0, 1.0))
     assert b == pytest.approx([math.pi / 4]) and w == pytest.approx([1.0])
-    b, w = angle_weights(Beta(0.5))  # without a direction: cos b uniform
-    assert w @ np.cos(b) == pytest.approx(0.5)
+    for grid in (False, True):  # without a direction: cos b uniform
+        b, w = angle_weights(Beta(0.5), grid=grid)
+        assert w @ np.cos(b) == pytest.approx(0.5, abs=2e-6)
 
 
 @pytest.mark.parametrize(
@@ -246,18 +248,26 @@ def test_integral_range_of_long_fibres(length):
         assert model.integral_range() == pytest.approx(q / (1.0 - q) * integral, rel=5e-4)
 
 
-def test_integral_range_of_a_cross_ply():
-    """Half of the fibres along x, half along y: ``e^(a + b) - 1 = (e^a - 1) + (e^b - 1) + (e^a -
-    1)(e^b - 1)``, the first two as above, the last within two radii of both axes."""
+def _two_plies(length, rate, both):
+    """The integral of ``e^(a + b) - 1 = (e^a - 1) + (e^b - 1) + (e^a - 1)(e^b - 1)`` for two sets
+    of aligned fibres, each of half of the ``rate``: the first two as above, the last ``both``."""
+
+    def alone(rho):
+        k = 0.5 * rate * float(theory.disk_intersection_area(rho, 1.0))
+        return 2.0 * math.pi * rho * 2.0 * (math.expm1(k * length) / k - length)
+
+    return 2.0 * integrate.quad(alone, 0.0, 2.0 - 1e-9)[0] + both
+
+
+@pytest.mark.parametrize("copies", (1, 10))
+def test_integral_range_of_a_cross_ply(copies):
+    """Half of the fibres along x, half along y, which share within two radii of both axes: as two
+    laws, and as twenty."""
     q, length = 0.4, 60.0
     rate = -math.log(q) / (math.pi * length)
 
     def lens(d):
         return theory.disk_intersection_area(d, 1.0)
-
-    def alone(rho):
-        k = 0.5 * rate * float(lens(rho))
-        return 2.0 * math.pi * rho * 2.0 * (math.expm1(k * length) / k - length)
 
     t, w = np.polynomial.legendre.leggauss(60)
     x, w = t + 1.0, w
@@ -265,10 +275,53 @@ def test_integral_range_of_a_cross_ply():
     a = 0.5 * rate * (length - x) * lens(np.hypot(y, z))
     b = 0.5 * rate * (length - y) * lens(np.hypot(x, z))
     both = 8.0 * np.einsum("i,j,k,ijk", w, w, w, np.expm1(a) * np.expm1(b))
-    integral = 2.0 * integrate.quad(alone, 0.0, 2.0 - 1e-9)[0] + both
-    law = Mixture((Aligned((1.0, 0.0, 0.0)), Aligned((0.0, 1.0, 0.0))))
+    law = Mixture((Aligned((1.0, 0.0, 0.0)), Aligned((0.0, 1.0, 0.0))) * copies)
     model = BooleanCylinders(radius=1.0, length=length, volume_fraction=1.0 - q, orientation=law)
+    integral = _two_plies(length, rate, both)
     assert model.integral_range() == pytest.approx(q / (1.0 - q) * integral, rel=5e-4)
+
+
+@pytest.mark.parametrize("angle", (0.02, 0.1, 0.4))
+def test_integral_range_of_two_close_axes(angle):
+    """Two sets of aligned fibres whose axes are 1, 6 and 23 degrees apart: what they share, by the
+    midpoints of a grid in the plane of the axes."""
+    q, length = 0.4, 20.0
+    rate = -math.log(q) / (math.pi * length)
+    sine, cosine = math.sin(0.5 * angle), math.cos(0.5 * angle)
+    ends = np.array([length * cosine + 2.0 * sine, 2.0 * cosine + length * sine, 2.0])
+    n = np.array([400, 240, 80])
+    z, x, y = np.meshgrid(*((np.arange(k) + 0.5) * e / k for k, e in zip(n, ends, strict=True)),
+                          indexing="ij", sparse=True)  # fmt: skip
+    share = []
+    for side in (sine, -sine):
+        along, across = np.abs(z * cosine + x * side), np.hypot(x * cosine - z * side, y)
+        lens = theory.disk_intersection_area(across, 1.0)
+        share.append(np.expm1(0.5 * rate * np.maximum(length - along, 0.0) * lens))
+    both = 8.0 * np.prod(ends / n) * np.sum(share[0] * share[1])
+    laws = [Aligned((side, 0.0, cosine)) for side in (sine, -sine)]
+    model = BooleanCylinders(radius=1.0, length=length, volume_fraction=1.0 - q,
+                             orientation=Mixture(tuple(laws)))  # fmt: skip
+    integral = _two_plies(length, rate, both)
+    assert model.integral_range() == pytest.approx(q / (1.0 - q) * integral, rel=2e-3)
+
+
+@pytest.mark.parametrize("narrow, limit", [
+    (Beta(1e7), Planar()), (Girdle(1e-7), Planar()), (Beta(1e-9), Aligned()),
+    (VonMisesFisher(1e14), Aligned()),
+], ids=("beta", "girdle", "beta on its axis", "von Mises-Fisher"))  # fmt: skip
+@pytest.mark.parametrize("length", (0.05, 20.0))
+def test_laws_squeezed_on_a_plane_or_on_an_axis(narrow, limit, length):
+    """The laws whose axes all but lie in a plane, or along an axis, are the planar and the aligned
+    ones, along any direction, averaged over them and in the integral range."""
+    h, models = np.array([0.02, 0.5, 1.5, 6.0]), []
+    for law in (narrow, limit):
+        models.append(BooleanCylinders(radius=1.0, length=length, volume_fraction=0.4,
+                                       orientation=law))  # fmt: skip
+    for direction in (None, (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.4, 0.0, 1.0)):
+        a, b = (model.covariance(h, direction) for model in models)
+        np.testing.assert_allclose(a, b, atol=1e-4)
+    a, b = (model.integral_range() for model in models)
+    assert a == pytest.approx(b, rel=1e-3)
 
 
 @pytest.mark.parametrize(
@@ -356,6 +409,84 @@ def test_covariance_of_thin_platelets(law):
         shared = thick**2 / h * theory.disk_intersection_area(h, 1.0) * circle / total
         value = model.covariance(h, (math.sin(angle), 0.0, math.cos(angle))) - 0.09
         np.testing.assert_allclose(value, 0.49 * np.expm1(model.theta * shared), rtol=0.01)
+
+
+def test_covariance_of_isotropic_platelets():
+    """As above for isotropic axes, whose density on the circle is that of the sphere: platelets of
+    0.002 to 0.02 radii."""
+    h = np.array([0.5, 1.0, 1.5, 1.8])
+    for thick in (0.002, 0.005, 0.02):
+        model = BooleanCylinders(radius=1.0, length=thick, volume_fraction=0.3)
+        shared = 0.5 * thick**2 / h * theory.disk_intersection_area(h, 1.0)
+        exact = 0.49 * np.expm1(model.theta * shared)
+        np.testing.assert_allclose(model.covariance(h) - 0.09, exact, rtol=0.01)
+
+
+@pytest.mark.parametrize("law, spread", [
+    (VonMisesFisher(1.14e4), 1.14e4**-0.5), (Beta(1e-3), None),
+], ids=("von Mises-Fisher", "beta"))  # fmt: skip
+def test_covariance_of_nearly_aligned_platelets_along_oblique_directions(law, spread):
+    """Against the sum over the axes themselves, at 1500 angles to the axis of the law and 720
+    azimuths about it: what two points share ends sharply where ``h cos b`` is the thickness."""
+    u = (np.arange(1500) + 0.5) / 1500
+    if spread is None:  # beta: the tangents of the quantiles of its angle
+        t = np.arctan(1e-3 * np.sqrt(1.0 / (1.0 - u) ** 2 - 1.0))
+    else:
+        t = spread * np.sqrt(-2.0 * np.log1p(-u))
+    phi = (np.arange(720) + 0.5) * 2.0 * math.pi / 720
+    thick, h = 0.235, np.array([0.1, 0.3, 0.42, 0.45, 0.48, 0.55])
+    model = BooleanCylinders(radius=1.0, length=thick, volume_fraction=0.3, orientation=law)
+    for g in (0.3, 1.053):
+        c = math.cos(g) * np.cos(t)[:, None] + math.sin(g) * np.sin(t)[:, None] * np.cos(phi)
+        c = np.abs(c)
+        shared = [np.mean(np.maximum(thick - x * c, 0.0)
+                          * theory.disk_intersection_area(x * np.sqrt(1.0 - c * c), 1.0))
+                  for x in h]  # fmt: skip
+        exact = 0.49 * np.expm1(model.theta * np.array(shared))
+        value = model.covariance(h, (math.sin(g), 0.0, math.cos(g))) - 0.09
+        np.testing.assert_allclose(value, exact, atol=2e-4)
+
+
+class _Orthotropic(Isotropic):
+    """Axes ``(a x, b y, c z) / |...|`` of isotropic ones: a law of the user, without an axis of
+    symmetry nor a rule of its own."""
+
+    kind = "orthotropic of the test"
+
+    def sample(self, rng, n):
+        u = super().sample(rng, n) * (1.0, 0.5, 0.1)
+        return u / np.linalg.norm(u, axis=1, keepdims=True)
+
+    def about(self):
+        return None
+
+    quadrature = OrientationDistribution.quadrature
+
+
+def test_integral_range_of_a_law_without_an_axis_of_symmetry():
+    """The axes of a law of the user, alone and mixed with aligned ones: against the mean over 600
+    directions of what 3000 of its axes share."""
+    rng = np.random.default_rng(5)
+    v = Isotropic().sample(rng, 600)
+    h, wh = np.polynomial.legendre.leggauss(24)
+    h, wh = 0.5 * (h + 1.0), 0.5 * wh
+    axes = _Orthotropic().sample(rng, 3000)
+    cos = np.abs(v @ axes.T)
+    length, p = 3.0, 0.4
+    reach = math.hypot(length, 2.0)
+    for share in (1.0, 0.5):
+        law = _Orthotropic() if share == 1.0 else Mixture((_Orthotropic(), Aligned()))
+        model = BooleanCylinders(radius=1.0, length=length, volume_fraction=p, orientation=law)
+        total = 0.0
+        for x, w in zip(reach * h, reach * wh, strict=True):
+
+            def shared(c, x=x):
+                lens = theory.disk_intersection_area(x * np.sqrt(np.maximum(1.0 - c * c, 0.0)), 1.0)
+                return np.maximum(length - x * c, 0.0) * lens
+
+            mean = share * shared(cos).mean(axis=1) + (1.0 - share) * shared(np.abs(v[:, 2]))
+            total += w * 4.0 * math.pi * x * x * np.mean(np.expm1(model.theta * mean))
+        assert model.integral_range() == pytest.approx((1.0 - p) / p * total, rel=0.02)
 
 
 def test_integral_range_of_a_model_that_fills_the_space():

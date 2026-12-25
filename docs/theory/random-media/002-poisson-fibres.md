@@ -97,42 +97,47 @@ quantiles $w = 1 + \ln(u + (1 - u)e^{-2\kappa})/\kappa$ of $\cos t$ for von Mise
 in the plane; the rules of the components weighted for mixtures (the default of a new law: $8n^2$
 axes drawn from a fixed seed). What two points share is not smooth: at a distance $|h|$ of many
 radii, the fibres within the angle $2r/|h|$ of $h$; for platelets, those whose axis is within
-$l/|h|$ of the plane normal to $h$. For isotropic axes $\cos b$ is uniform: 128 Gauss–Legendre nodes
-of $(1 - \cos b)^{1/4}$. For the others, the axes are taken in polar coordinates about $h$ and
-weighted by the density of the law, the angle $b$ and the azimuth at nodes $x$ that gather at every
+$l/|h|$ of the plane normal to $h$. The angles are therefore taken at nodes $x$ that gather at every
 scale, down to a millionth, at both ends of each interval $[x_0, x_1]$: equal steps of
-$\ln\frac{x - x_0}{x_1 - x}$. The intervals end at 0, at $\pi/2$, at the angles from $h$ to the axis
-of the law and to the plane normal to it, and at the azimuths of this axis and of this plane. The
-weights are gathered on 187 angles of $[0, \pi/2]$, equal steps of $\ln\frac{b}{\pi/2 - b}$ (cubic
-interpolation), on which $E_{r,l}[K(|h|\cos b, |h|\sin b)]$ is tabulated once. Without a direction,
-$Q$ (not $K$) is averaged over the directions of $h$ (`orientations.means_by_direction`): the
-covariance of a uniform direction. For one law, the mean over the axes varies with the angle of $h$
-to its axis alone, the fastest near the axis and near the plane normal to it: 95 such angles, 187
-for aligned and planar axes. For a mixture (cross-plies), these angles about the axis of each law in
-turn, at 36 azimuths, or at azimuths that gather where the planes cross when the axes of a law
-gather about a plane; a direction counts in the rule of a law by the share $a_k/\sum_j a_j$, $a_j$
-the power $-4$ of the sine of its angle to the axis of the law $j$ (or $-2$ of its cosine for axes
-about a plane), which vanishes at the axes of the others: the peak about each axis is integrated by
-the rule that gathers there.
+$\ln\frac{x - x_0}{x_1 - x}$. For isotropic axes, 375 angles $b$ of $[0, \pi/2]$ weighted by
+$\sin b$. For the others, the axes in polar coordinates about $h$, weighted by the density of the
+law, the angle $b$ and the azimuth at such nodes, down to far below the width of the law: the
+intervals end at 0, at $\pi/2$, at the angles from $h$ to the axis of the law and to the plane
+normal to it, and at the azimuths of this axis and of this plane; beyond a thousand, the angles
+close to each other count for two.
+
+Without a direction, $Q$ (not $K$) is averaged over the directions of $h$
+(`orientations.means_by_direction`): the covariance of a uniform direction.
+$E_{r,l}[K(|h|\cos b, |h|\sin b)]$ is tabulated once at 187 angles of $[0, \pi/2]$ gathered in the
+same way (cubic interpolation). For one law, the mean $m$ over the axes varies with the angle of $h$
+to its axis alone, the fastest near the axis and near the plane normal to it: these 187 angles
+again. For a mixture (cross-plies), $m = \sum_i m_i$, one such function for each law. With $c_i$
+what the others share at the axis of the law $i$ (their mean over the plane normal to it for a law
+whose axes gather there), the mean of $f(m)$, $f(x) = e^x - 1$, is the sum of those of $f(m_i +
+c_i)$, integrals over one angle, and of that of what remains, $f(m) - \sum_i f(m_i + c_i)$, which is
+small where $m$ varies the fastest: over 2000 directions spread evenly, and 34 rings of 12 about
+each axis, each $e^{1/4}$ times closer to it than the one before. The laws beyond the sixteen of the
+greatest shares count in $m$ only. For axes without a law of their own (`measured`, a law of the
+user), 12 azimuths at 24 angles to their main axis.
 
 The integral range of Boolean fibres is that of §1, the function $e^x - 1 - x$ averaged over the
 directions in the same way; it tends to $E[V^2]/E[V]$ as $p \to 0$ (to $5\cdot10^{-7}$); 22.85 for
-isotropic cylinders ($r = 1$, $l = 8$, 0.2), 26.61 spherocylinders, 23.2 and 27.1 aligned. Checked:
-the integral ranges, against integrations over 600 distances for isotropic, aligned, planar, β, von
-Mises–Fisher and girdle axes and lengths of 0.2 to 1000 radii, at fractions of 0.5 to 0.99, within
-0.025 % (0.04 % for platelets of 0.05 radii); for lognormal radii and lengths whose standard
-deviations are their means, within 0.015 %, and 0.11 % with round caps; those of two to four
-directions of aligned fibres (0/90, ±45, 0/90/±45, three axes) of 10, 50 and 200 radii, at fractions
-of 0.1 to 0.9, against integrals in the axes of the plies, within 0.002 % (platelets of 0.2 radii at
-a fraction of 0.9, 0.9 % too small); the covariance along the axis of aligned fibres, against closed
-forms, within $1.2\cdot10^{-5}$; along random directions for 160 β, von Mises–Fisher and girdle
-laws, fibres and platelets of lengths of 0.05 to 100 radii, against integrals over 2000 azimuths,
-within 0.3 % of $C - p^2$ where it is above 5 % of $pq$ (half of them within $2\cdot10^{-7}$;
-platelets of 0.2 radii along the axis of a narrow law, 1.1 %); averaged over the directions, against
-integrals over the sphere, within 0.2 % of $C - p^2$ up to 90 radii, and within 0.5 % for mixtures
-of lines, planes and wide laws up to 40 radii; that of isotropic lines up to 3000 radii, within
-0.5 % of $C - p^2$; the mean covariograms of lists of 33 to 2000 lengths, against the sums over
-every one, within $1.5\cdot10^{-5}$ of the mean volume; the moments $E[u_x^2]$, $E[u_z^2]$,
+isotropic cylinders ($r = 1$, $l = 8$, 0.2), 26.61 spherocylinders, 23.2 and 27.1 aligned. Checked,
+against integrals written apart (the axes in polar coordinates about $h$, or in the frame of the
+plies): the integral ranges of 40 β, von Mises–Fisher, girdle and isotropic laws drawn at random,
+nearly aligned and nearly planar ones among them, for lengths of 0.1 to 1000 radii and fractions of
+0.02 to 0.99, within 0.03 %, and of isotropic platelets of 0.001 to 0.3 radii, within 0.07 %; for
+lognormal radii and lengths whose standard deviations are their means, within 0.015 %; isotropic
+spherocylinders of 0.3, 3 and 20 radii, within $10^{-5}$; cross-plies of aligned fibres (0/90, ±45,
+±20, 0/90/±45) of 10, 50 and 200 radii at fractions of 0.1 to 0.9, within 0.003 %; platelets of 0.2
+radii in cross-plies, within 0.05 % (of 0.05 radii, 0.5 % at a fraction of 0.9). The covariance
+along the axis of aligned fibres, against closed forms, within $1.2\cdot10^{-5}$; along random
+directions, 700 β, von Mises–Fisher and girdle laws of fibres and platelets of 0.05 to 100 radii,
+half of the values within $3\cdot10^{-7}$ of $C - p^2$ and all of them, where it is above 5 % of
+$pq$, within 0.25 %; averaged over the directions, of the same 40 laws within 0.35 % of $C - p^2$
+down to $10^{-6}$ of $pq$, of cross-plies within 0.2 % up to 80 radii, and of isotropic lines up to
+3000 radii, within 0.05 %; the mean covariograms of lists of 33 to 2000 lengths, against the sums
+over every one, within $1.5\cdot10^{-5}$ of the mean volume; the moments $E[u_x^2]$, $E[u_z^2]$,
 $E|u_xu_y|$ of every rule within $10^{-3}$ of $4\cdot10^5$ draws; $K(0) = V$; across the axis
 $l\,\mathrm{lens} + $ the covariogram of the ball, along it a capsule of length $l - a$ then the
 lens of two balls (both to $10^{-12}$); every other shift within $2\cdot10^{-5}r^3$ of an adaptive
