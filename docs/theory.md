@@ -37259,8 +37259,14 @@ whose weak section (a yield of 0.9 against 2) breaks under the nonlocal damage: 
 prescribed strain no equilibrium is found past the peak, along its arc length the path
 goes past it and back in displacement (a snap-back) to the stress of a broken bar. The
 work to break it, 8.9 × 10⁻⁴ and 1.0 × 10⁻³ on meshes of 40 and 80 elements along it
-(`ℓ` = 0.4, 4 and 8 elements); a local damage breaks it within one element, for 1.2 and
-1.8 × 10⁻⁴, a share that goes with the mesh. Solved by multigrid, the same bar needs the
+(`ℓ` = 0.4, 4 and 8 elements; on 80 the path stops at 16 % of the peak, where its arcs fall
+below the smallest), moves by 6 % at most when the nodes are moved by 10⁻¹⁰. A local damage
+breaks it within one element, for a work that rounding chooses: the points of its uniform
+weak section break in an order that a move of the nodes of 10⁻¹² can change, and over moves
+of 10⁻¹⁰ the work spans 1.2 to 3.0 × 10⁻⁴ on 20 and 40 elements, 3 paths of 8 on 40
+elements stalling (on 40, 1.8 × 10⁻⁴ here and 2.8 × 10⁻⁴ on the continuous integration's
+machine). No bound holds for it, the ill-posedness that the length removes: the test bounds
+the nonlocal works alone. Solved by multigrid, the same bar needs the
 shift past its peak (10⁻³), for the peak and the work of the direct solver within 10⁻⁴
 and 0.2 %.
 
