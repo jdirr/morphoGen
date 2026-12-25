@@ -2,15 +2,17 @@
 of beads read back to the decimals written, the filament pushed equal to the volume of the
 beads, the lengths of other units in millimetres, relative and absolute lengths of
 filament, the commands that switch the source, arcs cut into chords within their
-tolerance, the units and modes of files of other programs, and the arguments refused."""
+tolerance, the units and modes of files of other programs, the turns of continuous
+spirals, and the arguments refused."""
 
 import math
+from itertools import pairwise
 
 import numpy as np
 import pytest
 
 from morphogen.io import read_gcode, write_gcode
-from morphogen.io.gcode import SUFFIXES
+from morphogen.io.gcode import SUFFIXES, spiral_turns
 from morphogen.printing.toolpaths import Toolpath, ToolpathLayer, toolpath
 from test_toolpaths import FFF, LASER, area, solid, tube
 
@@ -258,6 +260,111 @@ def test_units_modes_and_other_commands(tmp_path):
     bad.write_text("G0 X0 Y0\nG2 X4 Y0 R1 E1\n")
     with pytest.raises(ValueError, match="radius"):
         read_gcode(bad)
+
+
+def spiral(section, turns: float, pitch: float, shrink: float = 0.0):
+    """The points and heights of a spiral over a closed polygon ``section``, climbing by
+    ``pitch`` a turn in proportion to the length traced, its section scaled by
+    ``1 - shrink`` from one turn to the next."""
+    ring = np.vstack([section, section[:1]])
+    arc = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(ring, axis=0).T))]) / length(ring)
+    n = len(section)
+    k = np.arange(round(turns * n) + 1)
+    part = k // n + arc[k % n]
+    return ring[k % n] * (1.0 - shrink * part)[:, None], pitch * part
+
+
+def write_spiral(path, points, heights, *, decimals: int = 6):
+    """A spiral as the G-code of a wall printed in one go, its filament the length of the
+    path in the plane."""
+    e = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(points, axis=0).T))])
+    rows = [f"G1 X{x:.{decimals}f} Y{y:.{decimals}f} Z{z:.{decimals}f} E{f:.9f}"
+            for (x, y), z, f in zip(points[1:], heights[1:], e[1:], strict=True)]  # fmt: skip
+    x, y = points[0]
+    start = f"G0 X{x:.{decimals}f} Y{y:.{decimals}f} Z{heights[0]:.{decimals}f}"
+    path.write_text("\n".join(["G21", "G90", "M82", "G92 E0", start, "F600", *rows]))
+    return path
+
+
+def test_spirals_read_as_turns(tmp_path):
+    """A wall printed in one continuous spiral (each move higher than the last): its turns
+    are its layers, one pitch apart, each as long as the section and with its filament,
+    around a convex section and around one with a deep notch whose walls face each other;
+    the turn left at the end is a last layer."""
+    t = 2 * np.pi * (np.arange(90) + 0.5) / 90
+    circle = 20.0 * np.column_stack([np.cos(t), np.sin(t)])
+    notch = np.array([[0, 0], [30, 0], [30, 20], [18, 20], [18, 4], [12, 4], [12, 20], [0, 20]],
+                     dtype=float)  # fmt: skip
+    # the notch refined, started in the middle of a side
+    ring = np.vstack([notch, notch[:1]])
+    fine = np.concatenate([a + np.linspace(0, 1, 7)[:-1, None] * (b - a)
+                           for a, b in pairwise(ring)])  # fmt: skip
+    for section in (circle, np.roll(fine, -3, axis=0), np.roll(fine, -16, axis=0)):
+        points, heights = spiral(section, 5.4, 0.5)
+        data = read_gcode(write_spiral(tmp_path / "spiral.gcode", points, heights))
+        layers = data["layers"]
+        assert len(layers) == 6 and all(len(layer["paths"]) == 1 for layer in layers)
+        whole = length(np.vstack([section, section[:1]]))
+        for k, layer in enumerate(layers[:5], start=1):
+            assert layer["z"] == pytest.approx(0.5 * k, abs=2e-6)
+            assert length(layer["paths"][0]) == pytest.approx(whole, abs=1e-4)
+            assert layer["extruded"][0] == pytest.approx(whole, abs=1e-4)
+            np.testing.assert_allclose(layer["paths"][0][0], section[0], atol=2e-6)
+            assert np.all(np.diff(layer["heights"][0]) >= 0)
+            assert layer["speeds"] == [10.0]
+        assert layers[5]["z"] == pytest.approx(heights[-1], abs=2e-6)
+        assert sum(layer["extruded"][0] for layer in layers) == pytest.approx(length(points))
+
+
+def test_spirals_that_narrow(tmp_path):
+    """A spiral whose section shrinks by 1 % a turn still has its turns, each cut where
+    the path passes the start of the one before; a ramp that never comes back is one
+    layer."""
+    t = 2 * np.pi * np.arange(120) / 120
+    circle = 20.0 * np.column_stack([np.cos(t), np.sin(t)])
+    points, heights = spiral(circle, 8.5, 0.3, shrink=0.01)
+    data = read_gcode(write_spiral(tmp_path / "cone.gcode", points, heights))
+    z = [layer["z"] for layer in data["layers"]]
+    np.testing.assert_allclose(z[:8], 0.3 * np.arange(1, 9), atol=5e-3)
+    assert len(z) == 9 and z[-1] == pytest.approx(heights[-1], abs=2e-6)
+    ramp = write_spiral(tmp_path / "ramp.gcode", np.column_stack([np.arange(6.0), np.zeros(6)]),
+                        0.1 * np.arange(6))  # fmt: skip
+    (layer,) = read_gcode(ramp)["layers"]
+    assert layer["z"] == pytest.approx(0.5) and len(layer["paths"][0]) == 6
+    np.testing.assert_allclose(layer["heights"][0], 0.1 * np.arange(6))
+
+
+def test_a_climb_between_layers_is_no_spiral(tmp_path):
+    """Two square layers traced without a stop, the first move of the second climbing: two
+    layers at their heights, as printed; the heights of the points kept."""
+    path = tmp_path / "climb.gcode"
+    path.write_text(
+        "G21 G90\nM83\nG0 X0 Y0 Z0.2\n"
+        "G1 X10 Y0 E1\nG1 X10 Y10 E1\nG1 X0 Y10 E1\nG1 X0 Y0 E1\n"
+        "G1 X10 Y0 Z0.4 E1\nG1 X10 Y10 E1\nG1 X0 Y10 E1\nG1 X0 Y0 E1\n"
+    )
+    low, high = read_gcode(path)["layers"]
+    assert (low["z"], high["z"]) == (0.2, 0.4)
+    assert low["extruded"] == high["extruded"] == [4.0]
+    np.testing.assert_allclose(low["heights"][0], [0.2] * 5)
+    np.testing.assert_allclose(high["heights"][0], [0.2, 0.4, 0.4, 0.4, 0.4])
+    np.testing.assert_allclose(high["paths"][0], low["paths"][0])
+
+
+def test_spiral_turns_arguments():
+    """The returns of a path to the start of its turns, exact on a circle of three turns
+    (nothing starts where the path ends); the arguments refused, and the paths without a
+    move."""
+    t = 2 * np.pi * np.arange(0, 25) / 8
+    points = np.column_stack([np.cos(t), np.sin(t)])
+    cuts = spiral_turns(points, t)
+    assert [i + s for i, s in cuts] == pytest.approx([8.0, 16.0])
+    assert spiral_turns(points[:6], t[:6]) == []
+    assert spiral_turns(np.zeros((3, 2)), np.arange(3)) == []
+    with pytest.raises(ValueError, match="a height for each point"):
+        spiral_turns(points, t[:-1])
+    with pytest.raises(ValueError, match="reach"):
+        spiral_turns(points, t, reach=0)
 
 
 def test_arguments_refused(tmp_path):
