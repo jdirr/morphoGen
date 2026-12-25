@@ -9,5 +9,6 @@ in metres), some of the caps stayed half a voxel inside the box: the volume of s
 field at a level other than zero, `surface_mesh(image, level=300.0)`, is that of the field less the
 level, whatever the precision in which the image holds its values: its volume was 12 % smaller for a
 temperature known to 0.01 K. Values that are missing (NaN) away from the surface do not empty it any
-more, and a closed surface that reaches some is refused, one that lies wholly among them too.
-Infinite values count as large ones: the surface came empty or open beside those within the solid.
+more, and a closed surface that reaches some is refused, one that lies wholly among them too: the
+particles as well, whose volumes came as NaN. Infinite values count as large ones: the surface came
+empty or open beside those within the solid.

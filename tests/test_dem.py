@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from morphogen.domain import Domain
+from morphogen.image import VoxelImage
 from morphogen.io import export
 from morphogen.io.dem import (
     particle_spheres,
@@ -66,6 +67,22 @@ def test_particles_cut_by_a_window():
     h = 4.0 - (3.7 - 0.8)
     assert found[1].volume == pytest.approx(math.pi * h * h * (3 * 0.8 - h) / 3, rel=0.01)
     assert found[1].surface.vertices[:, 0].max() == pytest.approx(4.0)
+
+
+def test_particles_of_an_image_with_missing_values():
+    """NaN deep in the particles, or far from them, changes nothing; at the surface of one it is
+    refused, where its volume was NaN."""
+    x = np.indices((24,) * 3) + 0.5
+    balls = [np.sqrt(((x.T - c) ** 2).sum(axis=-1)).T - r for c, r in ((7.0, 4.2), (16.0, 5.1))]
+    two = np.minimum(*balls)
+    whole = [p.volume for p in particles(VoxelImage(two, spacing=1.0, name="grey"))]
+    assert len(whole) == 2
+    for missing in (two < -1.5, two > 1.5, abs(two) > 1.5):
+        found = particles(VoxelImage(np.where(missing, np.nan, two), spacing=1.0, name="grey"))
+        assert [p.volume for p in found] == pytest.approx(whole, rel=1e-9)
+    for missing in (x[0] > 16.0, abs(balls[1]) < 1.5):
+        with pytest.raises(ValueError, match="reaches values that are missing"):
+            particles(VoxelImage(np.where(missing, np.nan, two), spacing=1.0, name="grey"))
 
 
 def test_clusters_that_wind_around_the_box():

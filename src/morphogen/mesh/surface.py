@@ -51,11 +51,12 @@ def _marching_cubes():
         of no other use, no copy of them is made)."""
         # (a power of two: the same vertices; those of the values next to the surface: a
         # function divided by its gradient is huge where the gradient vanishes)
-        unit = math.ldexp(1.0, -math.frexp(_cell_step(volume))[1])
+        step = _cell_step(volume)
+        unit = math.ldexp(1.0, -math.frexp(step)[1])
         volume = np.multiply(volume, volume.dtype.type(unit), out=volume if own else None)
         endless = np.isinf(volume)
-        if endless.any():  # as large ones: no place is halfway between two infinite values
-            volume[endless] = np.copysign(1e30, volume[endless])
+        if endless.any():  # as large as the others beside the surface: about halfway to them
+            volume[endless] = np.copysign(0.5 * step * unit, volume[endless])
         return marching_cubes(volume, 0.0, **options)[:3]
 
     return of_any_unit
@@ -63,7 +64,8 @@ def _marching_cubes():
 
 def _cell_step(phi: np.ndarray, level: float = 0.0) -> float:
     """Typical change of a function from one sample to the next across a level: the median of
-    the differences between neighbours on opposite sides of it (1 without any)."""
+    the differences between neighbours on opposite sides of it (1 without any); twice the distance
+    of the finite one to the level where the other is infinite."""
     phi = phi.transpose(np.argsort(phi.strides)[::-1])  # (in the order of the memory: quicker)
     below = phi < np.float64(level)  # (not the level as the type of the samples holds it)
     steps = []
@@ -72,7 +74,13 @@ def _cell_step(phi: np.ndarray, level: float = 0.0) -> float:
         hi = [slice(None)] * phi.ndim
         lo[a], hi[a] = slice(0, -1), slice(1, None)
         cross = below[tuple(lo)] != below[tuple(hi)]
-        steps.append(np.abs(phi[tuple(hi)][cross] - phi[tuple(lo)][cross]))
+        ends = phi[tuple(lo)][cross], phi[tuple(hi)][cross]
+        step = np.abs(ends[1] - ends[0])
+        endless = np.isinf(step)
+        if endless.any():
+            near = np.minimum(*(np.abs(end[endless] - level) for end in ends))
+            step[endless] = 2.0 * near
+        steps.append(step)
     steps = np.concatenate(steps)
     steps = steps[np.isfinite(steps) & (steps > 0)]
     return float(np.median(steps)) if steps.size else 1.0
@@ -128,20 +136,29 @@ def _level_surface(field: np.ndarray, closed: bool = True):
     return verts, faces.astype(np.int64)
 
 
-def _ends_in_missing(field: np.ndarray) -> bool:
-    """Whether the closed surface of a solid (the samples below zero) reaches some missing
-    values (NaN): a region of them that touches the solid, and the void or the outside too."""
+def _missing_filled(field: np.ndarray, closed: bool = True) -> np.ndarray:
+    """The samples of a function (below zero: the solid) without the missing values (NaN) that its
+    surface does not reach: a region of them whose neighbours are all in the solid is in it, one
+    whose neighbours are all in the void is in the void, as infinite values. The surface crosses the
+    others: refused if it is ``closed``, by an outside that is void."""
     missing = np.isnan(field)
     if not missing.any():
-        return False
+        return field
     from scipy import ndimage
 
-    region = ndimage.label(missing, np.ones((3, 3, 3), dtype=bool))[0]
+    region, n = ndimage.label(missing)  # (neighbours by their faces: the edges that are crossed)
     solid, void = (
-        np.unique(region[missing & ndimage.maximum_filter(side, 3, mode="constant", cval=beyond)])
-        for side, beyond in ((field < 0.0, 0), (field >= 0.0, 1))
-    )
-    return bool(np.intersect1d(solid, void).size)
+        np.bincount(region[missing & ndimage.binary_dilation(side, border_value=beyond)],
+                    minlength=n + 1) > 0
+        for side, beyond in ((field < 0.0, 0), (field >= 0.0, int(closed)))
+    )  # fmt: skip
+    if closed and np.any(solid & void):
+        raise ValueError("this surface reaches values that are missing (NaN): fill them first, "
+                         "above the level out of the solid")  # fmt: skip
+    value = np.where(solid & void, np.nan, np.where(solid, -np.inf, np.inf))
+    field = field.copy()
+    field[missing] = value[region[missing]]
+    return field
 
 
 def _ends_on(verts: np.ndarray, shape, low, high) -> np.ndarray:
@@ -185,10 +202,7 @@ def surface_mesh(
     if not (np.any(field < 0.0) and (closed or np.any(field >= 0.0))):
         raise ValueError("no surface in this image: its voxels are all on one side (a phase "
                          "absent, or thinner than the voxels: give smaller ones)")  # fmt: skip
-    if closed and _ends_in_missing(field):
-        raise ValueError("this surface reaches values that are missing (NaN): fill them first, "
-                         "above the level out of the solid")  # fmt: skip
-    verts, faces = _level_surface(field, closed)
+    verts, faces = _level_surface(_missing_filled(field, closed), closed)
     lost = np.isnan(verts).any(axis=1)
     if lost.any():  # the faces between the void and missing values
         used, faces = np.unique(faces[~lost[faces].any(axis=1)], return_inverse=True)

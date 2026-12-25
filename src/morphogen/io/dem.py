@@ -59,7 +59,7 @@ from scipy import ndimage
 from morphogen._version import __version__
 from morphogen.domain import Domain
 from morphogen.image import VoxelImage
-from morphogen.mesh.surface import SurfaceMesh, _ends_on, _level_surface
+from morphogen.mesh.surface import SurfaceMesh, _ends_on, _level_surface, _missing_filled
 
 #: The suffixes of the surfaces, of the tables and of the sphere files
 SURFACE_FORMATS = (".stl", ".obj", ".vtu", ".msh")
@@ -205,6 +205,7 @@ def particles(
     from morphogen.analysis.connectivity import _structure
 
     field, image = _field(obj, phase, shape, voxel_size)
+    field = _missing_filled(field)
     structure = _structure(connectivity)
     labels, n = ndimage.label(field < 0.0, structure=structure)
     dims = np.array(field.shape)

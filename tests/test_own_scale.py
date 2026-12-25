@@ -196,6 +196,13 @@ def test_values_missing_away_from_a_surface_do_not_hide_it():
             ours = surface_mesh(masked, closed=closed)
             assert len(ours.faces) == len(whole.faces) and np.isfinite(ours.vertices).all()
             assert ours.volume() == pytest.approx(whole.volume(), rel=1e-9)
+    solid = np.pad(ball < 0.0, 1)  # known at the samples whose edges cross the surface alone
+    beside = [np.roll(solid, s, a)[1:-1, 1:-1, 1:-1] for a in range(3) for s in (-1, 1)]
+    hidden = np.all(beside == (ball < 0.0), axis=0)
+    assert hidden.mean() > 0.8
+    whole = surface_mesh(VoxelImage(ball, spacing=1 / 24, name="grey"))
+    ours = surface_mesh(VoxelImage(np.where(hidden, np.nan, ball), spacing=1 / 24, name="grey"))
+    assert ours.volume() == pytest.approx(whole.volume(), rel=1e-6)
     half = VoxelImage(np.where(x[0] > 0.0, np.nan, ball), spacing=1 / 24, name="grey")
     assert 0 < len(surface_mesh(half, closed=False).faces) < len(whole.faces)
     shell = (distance > 0.2) & (distance < 0.4)  # (all of the surface is among them)
@@ -221,6 +228,18 @@ def test_infinite_values_are_large_ones_for_a_surface():
                 assert not closed or ours.volume() == pytest.approx(whole.volume(), rel=1e-9)
         signs = surface_mesh(VoxelImage(far, spacing=1 / 24, name="grey"))
         assert signs.volume() == pytest.approx(np.mean(field < 0), rel=0.04)
+
+
+@pytest.mark.parametrize("value", [1.0, 1e-6, 1e5])
+def test_a_crack_one_voxel_wide_between_infinite_values(value):
+    """And a plate of one voxel among them: closed surfaces, of the volume of the voxels."""
+    for inside, n in ((value, 7**3 - 49), (-value, 49)):
+        field = np.full((7, 7, 7), -np.copysign(np.inf, inside))
+        field[3] = inside
+        ours = surface_mesh(VoxelImage(field, spacing=1.0, name="grey"))
+        assert ours.volume() == pytest.approx(n, rel=1e-5)
+        edges = np.sort(ours.faces[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+        assert np.all(np.unique(edges, axis=0, return_counts=True)[1] == 2)
 
 
 def test_a_surface_does_not_depend_on_the_order_of_the_memory():
