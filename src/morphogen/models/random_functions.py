@@ -125,9 +125,9 @@ def _level_of(distribution, q: float, lo: float, hi: float, rounding: float = 0.
     """The level ``t`` of a law within ``[lo, hi]`` with ``P(Z <= t) = q``. ``hi`` may be far above
     nearly all the values, as the largest height of a law with a long tail: the level is found to
     its own precision, or to the ``rounding`` of the values (small differences of large numbers).
-    Where an atom of the law holds ``q``, the level is beside it (:func:`_above_value`), midway
-    between the values that the function takes there: the images of its values are in single
-    precision, and their surfaces are interpolated."""
+    Where an atom of the law holds ``q``, the level is beside it (:func:`_above_value`). It is
+    midway between the values that the function takes around it, if they leave room: the images of
+    the values are in single precision, and their surfaces are interpolated."""
     span = (hi - lo) or abs(hi) or 1.0
     a, b = lo - 1e-9 * span, hi + 1e-9 * span
     law = lambda z: float(distribution(z))  # noqa: E731
@@ -139,20 +139,34 @@ def _level_of(distribution, q: float, lo: float, hi: float, rounding: float = 0.
     t = brentq(lambda z: law(z) - q, a, b, xtol=small, rtol=digits, maxiter=1000)
     eps = max(4.0 * (small + digits * abs(t)), rounding)
     below, above = law(t - eps), law(t + eps)
+
+    def room(side: float, there: float) -> float:
+        """How far from ``t`` on a side the function takes no value: the law stays ``there``."""
+        free = lambda d: abs(law(t + side * d) - there) <= 1e-9  # noqa: E731
+        far = span
+        while far > eps and not free(far):
+            far *= 0.25
+        if eps < far < span:
+            taken = 4.0 * far
+            for _ in range(16):
+                middle = 0.5 * (far + taken)
+                far, taken = (middle, taken) if free(middle) else (far, middle)
+        return far
+
+    seen = 1e-6 * abs(t)  # (what single precision tells apart, with a margin)
     if above - below <= 1e-9:
-        return float(t)
-    up = _above_value(q, below, above, t if abs(t) > 1e-12 * span else 0.0)
-    side, there = (1.0, above) if up else (-1.0, below)
-    free = lambda d: abs(law(t + side * d) - there) <= 1e-9  # noqa: E731  (no value up to d)
-    far = span
-    while far > eps and not free(far):
-        far *= 0.25
-    if eps < far < span:
-        taken = 4.0 * far
-        for _ in range(16):
-            middle = 0.5 * (far + taken)
-            far, taken = (middle, taken) if free(middle) else (far, middle)
-    return float(t + side * max(0.5 * far, eps))
+        if law(t - seen) < below - 1e-9 and law(t + seen) > above + 1e-9:
+            return float(t)  # among values of every size
+        down, up = room(-1.0, below), room(1.0, above)
+        return float(t + 0.5 * (up - down)) if max(down, up) < span else float(t)
+    side, there = -1.0, below
+    if _above_value(q, below, above, t if abs(t) > 1e-12 * span else 0.0):
+        side, there = 1.0, above
+    away = max(0.5 * room(side, there), eps)
+    # among the other values where hardly any lies that near
+    if away < seen and abs(law(t + side * seen) - there) <= 1e-3 * (above - below):
+        away = seen
+    return float(t + side * away)
 
 
 def _level_of_draws(draws: np.ndarray, q: float) -> float:
@@ -1137,6 +1151,20 @@ def _settle(model: _PrimaryModel, rng, domain: Domain, combination: str, *, draw
 # -- sequential alternate random functions -----------------------------------------------------
 
 
+def _weight_beyond(values, weights, levels, strict: bool = True) -> np.ndarray:
+    """The weight of the values above each level (and at it, unless ``strict``)."""
+    order = np.argsort(values)
+    beyond = np.append(np.cumsum(weights[order][::-1])[::-1], 0.0)
+    return beyond[np.searchsorted(values[order], levels, side="right" if strict else "left")]
+
+
+def _some_of(values: np.ndarray, most: int = 300) -> np.ndarray:
+    """At most ``most`` of the values, evenly among them (a law of thousands of measured ones)."""
+    if len(values) <= most:
+        return values
+    return np.sort(values)[np.linspace(0, len(values) - 1, most).astype(int)]
+
+
 @lru_cache(maxsize=128)
 def _slowest_rate(model: AlternateFunction) -> float:
     """The rate at which the functions settle the points of an alternate function. A point waits
@@ -1148,9 +1176,9 @@ def _slowest_rate(model: AlternateFunction) -> float:
         heights, deposits = model._heights()
         depths, pits = model._heights(model._pits())
         floors = top - depths  # (as the kernel has them)
-        z = np.concatenate([[-np.inf], heights, floors])[:, None]
-        rates = p * np.sum(deposits * (heights > z), axis=1)
-        return float(np.min(rates + (1.0 - p) * np.sum(pits * (floors <= z), axis=1)))
+        z = np.concatenate([[-np.inf], heights, floors])
+        rates = p * _weight_beyond(heights, deposits, z)
+        return float(np.min(rates + (1.0 - p) * _weight_beyond(-floors, pits, -z, strict=False)))
     bottom, highest = model._bottom(), model.max_height()
     if bottom > highest:
         return 0.0
@@ -1159,9 +1187,11 @@ def _slowest_rate(model: AlternateFunction) -> float:
     # laws may have long tails
     low, high = model._range()
     margin = 0.01 * (high - low)
-    levels = [model._heights()[0], model.top_level - model._heights(model._pits())[0]]
-    levels += [np.linspace(low - margin, high + margin, 301), [0.5 * (bottom + highest)]]
-    return float(np.min(np.sum(model._rates(np.concatenate(levels)), axis=0)))
+    heights, depths = model._heights()[0], model._heights(model._pits())[0]
+    levels = [_some_of(heights), model.top_level - _some_of(depths), [0.5 * (bottom + highest)]]
+    z = np.concatenate([*levels, np.linspace(low - margin, high + margin, 301)])
+    blocks = np.array_split(z, 1 + len(z) // 64)
+    return float(min(np.min(np.sum(model._rates(block), axis=0)) for block in blocks))
 
 
 @register
@@ -1403,6 +1433,8 @@ class DilutionFunction(_PrimaryModel):
         primary function (averaged over the directions of the varieties)."""
         s, g1 = _unit_transitive(self.germs, self.primary, self.profile_exponent)
         R, H, w = self._nodes()
+        R, at = np.unique(R, return_inverse=True)  # the heights only weigh the radii
+        w = np.bincount(at, w * H * H)
         k = {"points": 3, "lines": 2, "planes": 1}[self.germs]
         h = np.asarray(h, dtype=float)
 
@@ -1416,7 +1448,7 @@ class DilutionFunction(_PrimaryModel):
             cw = _GL_W.reshape(c.shape)
             proj = np.sqrt(1.0 - c * c) if self.germs == "lines" else c
             vals = np.sum(cw * unit(proj * h[..., None] / R), axis=0)
-        return self.theta * np.sum(w * H * H * R**k * vals, axis=-1)
+        return self.theta * np.sum(w * R**k * vals, axis=-1)
 
     def cumulant(self, order: int) -> float:
         """The cumulant of order ``l`` of ``Z(x)`` (15.25): ``θ E[H^l R^k] ∫ f^l``, ``k`` the
@@ -1528,13 +1560,11 @@ class DilutionFunction(_PrimaryModel):
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         var = float(self.covariance(0.0))
-        r = self.radius.upper()
-        h = np.linspace(0.0, 2.0 * r, 2001)
-        c = self.covariance(h) / var if var > 0 else np.zeros_like(h)
+        area = math.inf  # the varieties: an infinite integral range
         if self.germs == "points":
+            h = np.linspace(0.0, 2.0 * self.radius.upper(), 2001)
+            c = self.covariance(h) / var if var > 0 else np.zeros_like(h)
             area = float(np.trapezoid(c * 4.0 * math.pi * h * h, h))
-        else:
-            area = math.inf  # the varieties: an infinite integral range
         return {
             "intensity": self.theta,
             "coverage": self.mean_coverage,

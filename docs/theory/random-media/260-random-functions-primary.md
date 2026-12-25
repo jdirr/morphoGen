@@ -62,8 +62,8 @@ f^-1(z/H)` the radius of the section `{Z' > z}` of a function:
   Its law at a point comes from 10^6 compound Poisson draws.
 
 The means over the laws of `R` and `H` are sums over 48 of their quantiles, with 25 nodes in the
-place of the last three for the laws without an upper bound (§1, random radii): 39 % of `E[R³]` is
-beyond these quantiles for lognormal radii whose standard deviation is their mean, 3 % for a standard
+place of the last three for the laws without an upper bound (§1, random radii): the quantiles alone
+miss 39 % of `E[R³]` for lognormal radii whose standard deviation is their mean, 3 % for a standard
 deviation of 0.375 times it.
 
 The phases of a realization are classes of thresholds `t1 < … < tm`: a point is of the phase

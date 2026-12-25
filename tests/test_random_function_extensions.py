@@ -4,6 +4,7 @@ towards a Gaussian (§15.10), Cox and hierarchical random functions (§9.12, ex.
 ex. 15.12.2)."""
 
 import math
+import tracemalloc
 from fractions import Fraction
 
 import numpy as np
@@ -434,16 +435,66 @@ def test_deposits_and_pits_that_stop_at_the_same_decimals(low, high):
             assert np.array_equal(structure.voxelize(shape=12).data == 1, above)
 
 
-def test_the_surface_of_tokens_is_theirs():
-    """Between two voxels, one on a token and one beside it: their threshold is midway."""
+@pytest.mark.parametrize("asked", [0.45, -math.expm1(-0.7)], ids=["about", "exact"])
+def test_the_surface_of_tokens_is_theirs(asked):
+    """Between two voxels, one on a token and one beside it: their threshold is midway, also
+    where the fraction asked is that of the tokens, which any level between them gives."""
     pytest.importorskip("skimage")
     model = model_from_config({"type": "boolean_function", **DISCS, "height": 0.2,
-                               "coverage": 0.7, "volume_fraction": 0.45})  # fmt: skip
+                               "coverage": 0.7, "volume_fraction": asked})  # fmt: skip
     assert model.field_thresholds()[0] == pytest.approx(0.1, rel=1e-3)
     structure = model.generate(mg.Domain(1.0), seed=1)
     exact = np.mean(structure.voxelize(shape=96).data == 1)
     volume = surface_mesh(structure.phase_level_set(1, shape=32)).volume()
     assert volume == pytest.approx(exact, rel=0.01)
+
+
+@pytest.mark.parametrize("weight", [0.05, 0.2, 0.8])
+def test_a_level_between_two_heights_is_midway(weight):
+    """Asked the very weight of the highest one, which any level between them gives."""
+    heights = {"type": "discrete", "values": [1.0, 2.0], "weights": [1.0 - weight, weight]}
+    for settings in ({"type": "dead_leaves_function", **DISCS, "height": heights},
+                     {"type": "mosaic_function", "surface_densities": [4.0],
+                      "values": [heights]}):  # fmt: skip
+        model = model_from_config({**settings, "volume_fraction": weight})
+        assert model.field_thresholds()[0] == pytest.approx(1.5, rel=1e-3)
+
+
+def test_a_field_in_single_precision_among_values_of_every_size():
+    """Tokens of one height among tokens of all the others: the level beside the height is where
+    single precision tells them apart."""
+    tokens = {"type": "sequential_cox_boolean", "radius_1": 0.12, "radius_2": 0.1,
+              "coverage_1": 1.0, "coverage_2": 1.0}  # fmt: skip
+    heights = [1.1, {"type": "uniform", "low": 0.5, "high": 1.5}]
+    model = model_from_config({"type": "sequential_cox_function", "primary": "cylinder",
+                               "grains": tokens, "heights": heights,
+                               "volume_fraction": 0.3})  # fmt: skip
+    level = float(model.field_thresholds()[0])
+    assert abs(level / 1.1 - 1.0) == pytest.approx(1e-6, rel=0.1)
+    structure = model.generate(mg.Domain(1.0), seed=1)
+    field = structure.field(shape=24).data
+    assert field.dtype == np.float32
+    assert np.array_equal(field > level, structure.voxelize(shape=24).data == 1)
+
+
+@pytest.mark.parametrize("primary", ["power", "cylinder"])
+def test_thousands_of_measured_heights(primary):
+    """The rate at which their functions settle a domain, in blocks: some megabytes."""
+    values = np.round(np.random.default_rng(0).lognormal(0.0, 0.3, 6000), 6)
+    law = {"type": "discrete", "values": values.tolist(), "weights": [1.0] * len(values)}
+    model = model_from_config({"type": "alternate_function", "primary": primary, "radius": 0.15,
+                               "height": law, "volume_fraction": 0.4})  # fmt: skip
+    few = model_from_config({"type": "alternate_function", "primary": primary, "radius": 0.15,
+                             "height": {"type": "lognormal", "mean": float(values.mean()),
+                                        "std": float(values.std())},
+                             "volume_fraction": 0.4})  # fmt: skip
+    tracemalloc.start()
+    try:
+        rate = random_functions._slowest_rate(model)
+        assert tracemalloc.get_traced_memory()[1] < 1e8
+    finally:
+        tracemalloc.stop()
+    assert rate == pytest.approx(random_functions._slowest_rate(few), rel=0.05)
 
 
 def test_functions_that_would_not_settle_are_refused_at_once():
