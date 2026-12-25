@@ -19,6 +19,12 @@ from morphogen.analysis.correlation import (
     two_point_cluster,
 )
 from morphogen.analysis.covariance import AxisCovariance, AxisFunction, covariance, covariance_map
+from morphogen.analysis.crack_maps import (
+    CrackMap,
+    false_cracks,
+    find_cracks,
+    opening_profile,
+)
 from morphogen.analysis.fibre_orientation import (
     FibreOrientation,
     fibre_orientation,
@@ -124,6 +130,13 @@ from morphogen.analysis.topology import (
     mean_curvature_density,
     section_euler_density,
 )
+from morphogen.analysis.wall_scans import (
+    PathFit,
+    WallScan,
+    register_path,
+    register_wall,
+    straighten_wall,
+)
 
 __all__ = [
     "MEASURES",
@@ -134,6 +147,7 @@ __all__ = [
     "Betti",
     "Capacity",
     "Components",
+    "CrackMap",
     "DirectionalPercolation",
     "Fabric",
     "FibreOrientation",
@@ -144,6 +158,7 @@ __all__ = [
     "Minkowski",
     "MorphologicalCovariance",
     "Particles",
+    "PathFit",
     "PercolationAnisotropy",
     "PercolationExponent",
     "PercolationScaling",
@@ -157,6 +172,7 @@ __all__ = [
     "SkeletonTortuosity",
     "Steinhardt",
     "Unfolding",
+    "WallScan",
     "betti_numbers",
     "bond_order",
     "bond_order_histograms",
@@ -187,7 +203,9 @@ __all__ = [
     "erosion",
     "euler_characteristic",
     "fabric_tensor",
+    "false_cracks",
     "fibre_orientation",
+    "find_cracks",
     "flooding_tree",
     "geodesic_distance",
     "geometric_tortuosity",
@@ -207,6 +225,7 @@ __all__ = [
     "nearest_motif",
     "nearest_tiling",
     "opening",
+    "opening_profile",
     "order_descriptors",
     "orientation_average",
     "particle_sizes",
@@ -221,6 +240,8 @@ __all__ = [
     "radial_distribution",
     "rdf_peaks",
     "reference_tiling",
+    "register_path",
+    "register_wall",
     "rigidity_threshold",
     "saltykov_matrix",
     "scattering",
@@ -233,6 +254,7 @@ __all__ = [
     "solid_particles",
     "specific_surface",
     "steinhardt",
+    "straighten_wall",
     "structure_factor",
     "structure_tensor",
     "two_point_cluster",
