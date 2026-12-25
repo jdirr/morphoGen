@@ -33,7 +33,8 @@ What changed from one version of morphoGen to the next, newest first.
   [theory notes](docs/theory.md) §349): the smooth union of the struts by the polynomial
   smooth minimum of Quilez, of a width over their radius (`morphogen.models.fillets`:
   `FilletedUnion`, its function exact at any point, voxels, files), with lattices of a
-  given density whose fillets are counted in.
+  given density whose fillets are counted in; checked against the octet trusses of Latture
+  et al. (2018), whose fillets of radius 2r hold the material of a width 2r.
 * Meshes of two phases without MMG (`morphogen.mesh.stuffed_mesh`;
   [theory notes](docs/theory.md) §348): isosurface stuffing (Labelle and Shewchuk 2007) of
   a body-centred cubic lattice that fills the box, its vertices near the surface warped

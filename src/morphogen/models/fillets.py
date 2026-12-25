@@ -16,7 +16,10 @@ the more it fills. Between two faces at right angles, its zero set leaves each f
 distance ``k`` from the crease and crosses the bisector where the circular fillet of radius
 ``k / (6 - 3 √2) ≈ 0.569 k`` does: a flatter profile than that arc. Between two struts
 meeting at an angle, the fillet widens as the angle closes (after Aebersold, Bräunlich and
-Fuge 2026, who round their solids by smooth Booleans).
+Fuge 2026, who round their solids by smooth Booleans). In the octet trusses of Latture et
+al. (2018), struts 20 mm long and 1 mm in radius, a width of 2 mm adds the material of their
+circular fillets of radius 2 mm (9.9 % against 9.8 %); in the bulk of an octet, whose nodes
+join twelve struts, the same width adds far more (43 %).
 
 :class:`FilletedUnion` is the union of spheres and segments of
 :class:`~morphogen.models.union.PrimitiveUnion` so rounded, its function exact at any point

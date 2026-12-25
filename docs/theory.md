@@ -35896,25 +35896,65 @@ $C_{11}$:
 
 | Fillet $k/r$ | Radius | Elements, $h$ = 0.025 / 0.0167 | $E_{100}$ | Zener ratio | $\sigma_{\max}/C_{11}$ |
 |---|---|---|---|---|---|
-| 0 (sharp) | 0.0465 | 94,560 / 302,208 | 0.01558 / 0.01537 | 1.87 / 1.86 | 41.6 / 50.9 |
-| 0.5 | 0.0446 | 91,632 / 287,184 | 0.01565 / 0.01562 | 1.87 / 1.86 | 44.5 / 53.2 |
-| 1 | 0.0426 | 89,208 / 296,112 | 0.01587 / 0.01586 | 1.86 / 1.86 | 45.0 / 42.6 |
-| 2 | 0.0384 | 86,976 / 279,192 | 0.01610 / 0.01610 | 1.84 / 1.84 | 38.6 / 39.4 |
+| 0 (sharp) | 0.0465 | 94,860 / 302,208 | 0.01558 / 0.01536 | 1.87 / 1.86 | 41.6 / 50.3 |
+| 0.5 | 0.0446 | 91,632 / 287,364 | 0.01565 / 0.01562 | 1.87 / 1.86 | 44.4 / 53.2 |
+| 1 | 0.0426 | 89,424 / 296,112 | 0.01588 / 0.01586 | 1.86 / 1.86 | 45.0 / 42.6 |
+| 2 | 0.0384 | 86,976 / 279,432 | 0.01610 / 0.01610 | 1.84 / 1.84 | 38.6 / 39.4 |
 
-At equal density the fillets stiffen the cell (on the finer mesh, $E_{100}$ +1.6 % at half
-a radius, +3.2 % at one, +4.7 % at two: material moved from the struts into the nodes)
-and leave its anisotropy as it is. The peak stress of the sharp cell grows by 22 % from one
+At equal density the fillets stiffen the cell (on the finer mesh, $E_{100}$ +1.7 % at half
+a radius, +3.3 % at one, +4.8 % at two: material moved from the struts into the nodes)
+and leave its anisotropy as it is. The peak stress of the sharp cell grows by 21 % from one
 mesh to the next, as at a singular crease (stuffing rounds the crease over a cube, and the
-cube shrinks), and its modulus moves by 1.3 %; so does the peak of the fillets of half a
+cube shrinks), and its modulus moves by 1.4 %; so does the peak of the fillets of half a
 radius, whose width (0.022) the finer mesh barely resolves. Fillets of one and two radii
-hold, their moduli within 0.1 % and their peaks within 5 % from one mesh to the next; at two
-radii the peak is 23 % below that of the sharp cell on the finer mesh. Each cell: its
-density solved in 13 to 40 s, meshed in 9 to 97 s, solved in 44 to 375 s.
+hold, their moduli within 0.1 % and their peaks within 6 % from one mesh to the next; at two
+radii the peak is 22 % below that of the sharp cell on the finer mesh. Each cell: its
+density solved in 13 to 40 s, meshed in 6 to 92 s, solved in 46 to 178 s.
+
+**Against Latture et al. (2018).** They printed octet trusses {2FCC}$^2$ (2 × 2 × 1 cells,
+38 nodes, 128 struts 20 mm long and 1 mm in radius, $\ell/r$ = 20) in a stiff photopolymer
+($E_0$ = 2.56 GPa), with and without circular fillets of radius 2 mm at the nodes, and
+compressed them along $x$; their relative densities, about 0.082 and 0.090; their moduli,
+27 MPa for both ($E/E_0$ = 0.0105; $E/\bar\rho E_0$ ≈ 0.13 against the 1/9 of pin-jointed
+struts, which they put down to the size of the nodes); fracture in the struts normal to the
+load, those along the mid-plane and at the external edges the most strained, at the nodes
+without fillets and near the ends of the fillets with them.
+
+- *Geometry.* The union of their 128 struts fills 0.0814 of the envelope of the nodes
+  ($2^{22}$ Sobol points); the smooth union of width $k = 2r$, 0.0894: 9.9 % more, as their
+  fillets of radius $2r$ add 9.8 % (0.082 to 0.090). This width carries the material of
+  their fillets (the test checks both within 2 and 1 %).
+- *Stiffness.* Their truss as tested, cut through the nodes at the two faces it is pressed
+  on (frictionless platens: the normal displacement prescribed there) and free on its four
+  other faces (the box grown by $2r$ about them, no material on them), meshed by stuffing
+  with curved elements ($\nu$ = 0.35): $E/E_0$ = 0.01017, 0.01011 and 0.01003 at elements of
+  $r$, $0.7r$ and $0.5r$, 5 % below the 0.0105 measured; with the fillets, 0.01104 at $r$ and
+  $0.7r$: 9 % stiffer, for 8 % more material (the faces cut, its density on the envelope 0.0762
+  without and 0.0826 with). Latture et al. measured the same modulus for both; the model
+  sees the fillets stiffen the truss about as much as their material. (Their own beam models
+  needed rigid segments at the nodes to reach the filleted trusses' modulus.)
+- *Where the tension is.* The largest tension (the greatest principal stress over the
+  compressive stress on the envelope) lies in a strut normal to the load, on the mid-plane
+  normal to it, in every mesh of the sharp truss (at $0.7r$, in one that meets an external
+  edge, their first to break); it grows as the mesh refines, 66, 78 and 86 times the stress
+  at 2.8, 2.4 and $2.1r$ from the centre of a node: at the crease, singular. With the
+  fillets it holds, 57 and 60 at 3.0 and $3.1r$ from it: at the end of the fillet, where
+  their filleted trusses broke.
+
+The periodic octet of the same struts (cell of side 1, $r$ = 0.0354) has $E_{100}/\rho E_0$
+= 0.140, the bulk of the lattice stiffer than the 1/9 of pin joints as Latture et al.
+argue; its largest tension under compression along $x$, 75 and 81 times the stress at 2.3
+and $2.1r$ from a node, in a strut normal to the load. There the fold of width $2r$ fills
+its nodes of twelve struts far more than circular fillets would: 43 % more material, against
+9.9 % in their small truss, whose nodes have 3 to 12 struts (4 of the 38 have twelve), and
+$E_{100}/\rho E_0$ = 0.155, the largest tension 40 to 41 times the stress at 3.5 to $3.6r$.
 
 *Limits.* The fold is not a rolling-ball fillet: its profile is flatter, and nodes of many
-struts (twelve in the octet) fill more than nodes of few. The width follows the mean radius
-of the struts. Latture et al. (2018) measured and computed the effect of nodal fillets on
-octet trusses; their paper was not at hand, and the comparison is left to be made.
+struts (twelve in the octet) fill more than nodes of few, so that a width matched to
+circular fillets in one lattice does not carry over to another. The width follows the mean
+radius of the struts. Linear elasticity only: the buckling, bending and nodal rotations
+that Latture et al. measured, and the peak stress some 20 % higher with fillets, are not
+modelled.
 
 ## References
 

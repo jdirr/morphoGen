@@ -99,3 +99,44 @@ def test_lattices_of_a_density():
         mg.models.StrutLattice(cell="octet", strut_radius=0.05, fillet=-1.0)
     with pytest.raises(ValueError, match="solid struts"):
         mg.models.StrutLattice(cell="octet", strut_radius=0.05, fillet=1.0, wall_thickness=0.01)
+
+
+def _latture_truss():
+    """The octet truss {2FCC}^2 of Latture et al. (2018): 2 x 2 x 1 cells of struts 20 mm
+    long and 1 mm in radius (38 nodes, 128 struts), in the box of its nodes grown by 2 mm."""
+    import itertools
+
+    a = 20.0 * math.sqrt(2.0)
+    basis = np.array([[0, 0, 0], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]])
+    nodes = []
+    for i, j, k in itertools.product(range(3), range(3), range(2)):
+        for b in basis:
+            p = (np.array([i, j, k]) + b) * a
+            if np.all(p <= np.array([2 * a, 2 * a, a]) + 1e-9):
+                nodes.append(p)
+    nodes = np.unique(np.round(np.array(nodes), 9), axis=0)
+    d = np.linalg.norm(nodes[:, None] - nodes[None], axis=2)
+    i, j = np.nonzero(np.triu(np.abs(d - 20.0) < 1e-6))
+    segments = Segments(nodes[i], nodes[j], np.ones(len(i)), True)
+    domain = Domain(size=(2 * a + 4, 2 * a + 4, a + 4), origin=(-2.0, -2.0, -2.0),
+                    periodic=False)  # fmt: skip
+    return domain, segments, len(nodes), (2 * a) ** 2 * a
+
+
+def test_the_trusses_of_latture_et_al():
+    """The union of the struts of their truss fills the envelope of its nodes at their
+    relative density (about 0.082), and the smooth union of width 2r adds what their
+    circular fillets of radius 2r add (0.082 to 0.090)."""
+    domain, segments, n_nodes, envelope = _latture_truss()
+    assert (n_nodes, len(segments)) == (38, 128)
+    unit = qmc.Sobol(3, scramble=True, seed=0).random_base2(19)
+    points = domain.lower + unit * domain.lengths
+
+    def density(union):
+        inside = union.level_set_at(points, 1.0) <= 0.0
+        return float(inside.mean()) * float(domain.volume) / envelope
+
+    sharp = density(PrimitiveUnion(domain, segments=segments))
+    rounded = density(FilletedUnion(domain, segments=segments, width=2.0))
+    assert sharp == pytest.approx(0.082, rel=0.02)  # "approximately 0.082"
+    assert rounded / sharp == pytest.approx(0.090 / 0.082, rel=0.01)
