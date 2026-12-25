@@ -413,6 +413,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H109 | The cohesive laws of Yang & Thouless (2001: unrelated trapezoids of the two modes, the point failed by the sum of their works of separation over their toughnesses) and of Camacho & Ortiz (1996: initially rigid, its onset by an effective traction in tension or in compression with friction, the tractions of the onset kept and falling linearly with the opening or the sliding, encoded between the tractions of a step as Papoulia et al. 2003); by name in the mappings of periodic cells | S | Done |
 | FR-H110 | Limit analysis of periodic cells of rigid and perfectly plastic phases (von Mises, Drucker & Prager, pores): the static bound (stresses linear in each simplex, in equilibrium, their tractions continuous and periodic, the criterion at the vertices) and the kinematic bound (periodic quadratic velocities, the flow rule and the power at the vertices) of the limit along a direction of macroscopic stress, the support function and the domain in a plane of two components, by second-order cone programs (Clarabel, the extra `conic`); images (pixels in four or two triangles, voxels in six tetrahedra, refined) and meshes with matching faces; plane strain, plane stress and 3D | S | Done |
 | FR-H111 | The domain of strength of periodic plates in their resultants N11 ... M12 by the two bounds of FR-H110 on the cell of their whole thickness | S | Done |
+| FR-H112 | Loading paths followed by their arc length (`NonlinearFEProblem.run(control=ArcLength(...))`: Crisfield's constraint on the fluctuation of a proportional path of strains, the load factor an unknown of each step, through limit points, snap-backs and the kinks of laws that start to soften), and a nonlocal ductile damage (`DuctileDamage(length=...)`: an implicit gradient of Lemaitre's damage, settled between the equilibria of each step) | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -791,6 +792,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.121 | 2026-12-24 | Fillets at the nodes of strut lattices (`StrutLattice(fillet=...)`, `models.fillets.FilletedUnion`, `smooth_minimum`; checked against Latture et al. 2018; theory §349; FR-G130) |
 | 2.122 | 2026-12-25 | Geometrically nonlinear frames of struts (`lattices.nonlinear.NonlinearFrame`, `strut_strains`, `node_rotations`, `deflection`; the trusses of Latture et al. 2018 in compression; theory §350; FR-T14) |
 | 2.123 | 2026-12-25 | Mixed boundary conditions along loading paths (frictionless platens; FR-H17 widened), struts that break in the nonlinear frames (FR-T14 widened); the trusses of Latture et al. 2018 between frictionless platens, their resin plastic and breaking (theory §350) |
+| 2.125 | 2026-12-25 | Paths by their arc length and a nonlocal ductile damage (`homogenization.nonlinear.ArcLength`, `DuctileDamage(length=...)`); Latture et al.'s trusses through their collapse (theory §351; FR-H112) |
 
 ## 14. References
 

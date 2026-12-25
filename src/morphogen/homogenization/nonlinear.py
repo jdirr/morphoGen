@@ -42,6 +42,14 @@ logarithmic strain.
 For linear behaviours in small strains the solutions are those of the condensation of
 :func:`morphogen.homogenization.core.superpose`.
 
+A path of finite elements may be followed by its arc length (:class:`ArcLength`): the
+load factor of a proportional path of strains becomes an unknown of each step, under
+Crisfield's constraint on the fluctuation, through the limit points and snap-backs of
+structures that buckle, collapse or break. The damages regularized over a length — the
+microdamage of the cleavage planes of crystals, the nonlocal ductile damage
+(:class:`~morphogen.homogenization.laws.DuctileDamage` with a ``length``) — are fields
+of the mesh, settled between the equilibria of each step.
+
 The time stepping and the Newton iterations (:class:`_PathSolver`) are shared with the
 FFT solver of voxel images (:mod:`morphogen.homogenization.fft_nonlinear`), which gives
 its own discretization and linear solver.
@@ -905,6 +913,9 @@ _MICRO_WINDOW = 4
 #: compare its residuals, and the local iterations of the planes resolve their stresses
 #: to 1e-10 of their strength, no further
 _CUT = 1e-3
+#: The largest systems of the fields of the microdamage and of the nonlocal damage factorized
+#: (sparse LU); larger ones by conjugate gradients
+_SMOOTH_DIRECT = 30000
 #: The equilibria of a step between two updates of the microdamage are solved to this
 #: share of the last change of the microdamage (over the damage that breaks a plane), no
 #: looser than :data:`_LOOSE` and no tighter than the tolerance of Newton's iteration,
@@ -1201,6 +1212,84 @@ class _Microdamage:
         return change
 
 
+class _NonlocalDamage:
+    """The fields of the nonlocal damage of the phases whose ductile damage has a
+    ``length`` (:class:`~morphogen.homogenization.laws.DuctileDamage`): ``chi - length^2
+    lap chi = D``, the source the damage ``D`` of their laws (the means of their elements),
+    no flux through the boundaries. As the microdamage of the cleavage planes
+    (:class:`_Microdamage`, the same passes of the steps), the equilibrium is solved for a
+    given field, the field then becomes that of the damage reached, and the equilibrium is
+    solved again until the field settles (a fixed point, by plain updates). The field is an
+    internal variable of the points, which their stress follows, written in the state of
+    the start of the step (which the integration reads) and in that of its end."""
+
+    def __init__(self, solver):
+        from morphogen.homogenization.laws import _PlasticDamage
+        from morphogen.learning.behaviour import _STATE
+
+        beh = solver.behaviours
+        self.solver, self.ng = solver, solver.ng
+        self.tol, self.most = float(solver.microdamage_tol), int(solver.microdamage_passes)
+        self.accelerated = False  # (plain updates: the run keeps its tolerance)
+        #: (length, elements, points, column of the field, column of the law's damage)
+        self.parts: list = []
+        for c, law in enumerate(beh.mfront or []):
+            model = getattr(law, "model", None)
+            core = getattr(model, "law", model)
+            if not isinstance(core, _PlasticDamage) or not core.smoothed:
+                continue
+            elements = np.flatnonzero((beh.kind == MFRONT) & (beh.pmat == c))
+            if elements.size == 0:
+                continue
+            points = (elements[:, None] * self.ng + np.arange(self.ng)).ravel()
+            column = _STATE + core.width
+            self.parts.append((float(core.damage.length), elements, points, column, column + 1))
+        if self.parts and type(solver)._smooth is _PathSolver._smooth:
+            solver._smooth(np.zeros(0, dtype=np.int64), np.zeros(0), 1.0)  # (refuses them)
+        self.kept: list = []
+        self.passes = 0
+        self.unsettled = 0
+        self.key = "nonlocal"  # (of the counts in the information of the paths)
+
+    def __bool__(self) -> bool:
+        return bool(self.parts)
+
+    def begin(self, old) -> None:
+        """The fields of the last converged step (in the points ``old``), kept for the steps
+        that are divided."""
+        self.kept = [old[points, column].copy() for _, _, points, column, _ in self.parts]
+
+    def rollback(self, old) -> None:
+        for (_, _, points, column, _), kept in zip(self.parts, self.kept, strict=True):
+            old[points, column] = kept
+
+    def settle(self, old, new, wts, last: bool = False) -> float:
+        """The fields of the damage reached (``new``), given to the points of the step
+        (``old`` and ``new``): their largest change."""
+        change = 0.0
+        ng = self.ng
+        lengths = sorted({part[0] for part in self.parts})
+        for length in lengths:
+            members = [part for part in self.parts if part[0] == length]
+            means = []
+            for _, elements, points, _, source in members:
+                shape = (elements.size, ng)
+                weights = np.abs(np.asarray(wts)[points]).reshape(shape)
+                values = new[points, source].reshape(shape)
+                means.append((weights * values).sum(axis=1) / weights.sum(axis=1))
+            elements = np.concatenate([part[1] for part in members])
+            smooth = self.solver._smooth(elements, np.concatenate(means), length)
+            start = 0
+            for _, elements, points, column, _ in members:
+                field = np.repeat(np.clip(smooth[start : start + elements.size], 0.0, 1.0), ng)
+                start += elements.size
+                change = max(change, float(np.abs(field - old[points, column]).max()))
+                old[points, column] = field
+                new[points, column] = field
+        self.passes += 1
+        return change
+
+
 # -- driver ------------------------------------------------------------------------------
 
 
@@ -1406,6 +1495,56 @@ def _macro_stress(finite: bool, stress, tangent):
     if not finite:
         return stress, tangent
     return fin.macro_part(stress), _MACRO.T @ tangent @ _MACRO
+
+
+@dataclass(frozen=True)
+class ArcLength:
+    """The control of a loading path by its arc length (Riks 1979; Crisfield 1981), for
+    the paths whose structures snap — buckle, collapse, break — where the prescribed
+    strain has no equilibrium a step further (a snap-back) or Newton's method none close
+    by: the load factor ``λ`` of a proportional path, ``E(λ) = E₀ + λ (E₁ - E₀)`` from
+    its start ``λ = 0`` to its end ``λ = 1``, is an unknown of each step with the
+    fluctuation ``q``, under Crisfield's constraint on their increments over the step,
+    ``|Δq|² + ψ² Δλ² = Δs²``.
+
+    The constraint is on the fluctuation, not on the whole displacement: the affine part of
+    a structure between platens is the motion of the platens, as large in a step where a
+    strut snaps as in any other, which would hide the snap. ``weight``: ``ψ`` over the norm
+    of the fluctuation of a unit load factor at rest (1: both count alike in the elastic
+    steps; 0: Crisfield's cylinder, the fluctuation alone). The first arc is that of a step
+    of ``1/steps`` along the elastic response (``steps``: by default the planned steps of
+    the path); each next one is the last one times ``sqrt(iterations / k)`` for a step of
+    ``k`` Newton iterations (Crisfield's rule), within ``[smallest, largest]`` times the
+    first; a step that fails is tried again with half its arc. The predictor follows the
+    tangent at the last equilibrium in the direction of the last step; each correction
+    takes the root of the constraint that turns its increment the least (Crisfield).
+
+    The path ends at ``λ = 1``, after ``max_steps`` steps, once the stress along the
+    driving (the least of the driven components, signed as their strains) has fallen below
+    ``floor`` times its peak (a broken structure), or where no arc above the smallest is
+    found. A step that turns back against its predictor (the other point of the arc) is
+    taken again with half the arc. The steps of the behaviours
+    last ``|Δλ|`` times the duration of the path (a pseudo-time, always going on)."""
+
+    steps: int | None = None
+    iterations: int = 5
+    weight: float = 1.0
+    smallest: float = 1e-4
+    largest: float = 4.0
+    max_steps: int = 2000
+    floor: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.steps is not None and int(self.steps) < 1:
+            raise ValueError("arc length: steps, at least 1")
+        if int(self.iterations) < 1:
+            raise ValueError("arc length: iterations, at least 1")
+        if not (math.isfinite(self.weight) and self.weight >= 0.0):
+            raise ValueError("arc length: weight, 0 or more")
+        if not 0.0 < self.smallest <= 1.0 <= self.largest:
+            raise ValueError("arc length: 0 < smallest <= 1 <= largest")
+        if self.floor is not None and not 0.0 < self.floor < 1.0:
+            raise ValueError("arc length: floor, a share of the peak in (0, 1)")
 
 
 def simulate_point(
@@ -1750,16 +1889,35 @@ class _PathSolver:
     def _check_path(self, path: LoadingPath) -> None:
         """Refuse a path that the boundary conditions cannot follow (none here)."""
 
-    def run(self, path, *, name: str = "path", fields=False, monitor=None) -> PathResult:
+    def _regularized_damage(self):
+        """The microdamage of the regularized cleavage planes of the crystals
+        (:class:`_Microdamage`), or the fields of the nonlocal damage of the ductile damages
+        that have a length (:class:`_NonlocalDamage`), or None: one of them in a solver."""
+        micro, nonlocal_ = _Microdamage(self), _NonlocalDamage(self)
+        if micro and nonlocal_:
+            raise ValueError(
+                "the microdamage of cleavage planes and a nonlocal ductile damage: not in "
+                "the same problem"
+            )
+        return micro or nonlocal_ or None
+
+    def run(self, path, *, name: str = "path", fields=False, monitor=None,
+            control: ArcLength | None = None) -> PathResult:  # fmt: skip
         """Response of the volume element to a loading path (:class:`LoadingPath`, or a
         mapping for :meth:`LoadingPath.from_spec`). ``fields``: true for the element
         fields at the end of each segment of the path, ``"steps"`` at the end of each of
         its planned steps, or a list of such times. ``monitor``: a function called with the
         :class:`StepState` of every converged step (the stability analyses of
         :func:`morphogen.homogenization.bifurcation.path_bifurcation`); a true return
-        value ends the path there."""
+        value ends the path there. ``control``: :class:`ArcLength` follows the path by its
+        arc length (a proportional path of strains, by finite elements; the times of the
+        result are those of its load factor, which may go back)."""
         path = LoadingPath.from_spec(path)
         self._check_path(path)
+        if control is not None:
+            if fields:
+                raise ValueError("arc length: no fields along the path (use a monitor)")
+            return self._arc_length(path, control, name, monitor)
         t_start = time.perf_counter()
         if self.empty:
             return self._empty_path(path, name)
@@ -1776,7 +1934,7 @@ class _PathSolver:
         field_times = self._field_times(path, fields)
         # the crystals whose cleavage planes are regularized by their microdamage: the
         # step is solved again with the microdamage of the damage reached, until it settles
-        micro = _Microdamage(self) or None
+        micro = self._regularized_damage()
         unloaded = _UNLOADED if micro is None else _CUT
 
         def evaluate(q, e, dtemp, dt, target, guess, ratio):
@@ -2174,12 +2332,248 @@ class _PathSolver:
             result.info.update({f"anderson_{k}": v for k, v in mixing.items()})
         if measured:  # the largest asymmetry, and the linearizations of full tangents
             result.info.update(asymmetry=float(state["asymmetry"]), full_tangents=state["full"])
-        if micro is not None:  # the equilibria solved for the microdamage of the planes
-            result.info["microdamage_passes"] = micro.passes
-            result.info["microdamage_unsettled"] = micro.unsettled
+        if micro is not None:  # the equilibria solved for the microdamage (nonlocal damage)
+            key = getattr(micro, "key", "microdamage")
+            result.info[f"{key}_passes"] = micro.passes
+            result.info[f"{key}_unsettled"] = micro.unsettled
         recycling = getattr(disc, "recycling", None)
         if recycling is not None and recycling.solves:  # GMRES solves from recycled vectors
             result.info["recycled"] = recycling.solves
+        return result
+
+    def _arc_length(self, path: LoadingPath, control: ArcLength, name, monitor) -> PathResult:
+        """The path followed by its arc length (:class:`ArcLength`): each step solves the
+        equilibrium of the fluctuation and the load factor together, ``K δq + f δλ = -r``
+        with ``f = ∂r/∂λ`` (the forces of the driven strains), by two solutions with the
+        tangent (``K δq_r = -r``, ``K δq_f = -f``) and the root of Crisfield's constraint
+        for ``δλ``; the regularizations (:meth:`_regularized_damage`) are settled at the arc
+        of the step, as along the other paths."""
+        t_start = time.perf_counter()
+        if not hasattr(self, "_discretization") or type(self)._smooth is _PathSolver._smooth:
+            raise ValueError("arc length: paths by finite elements")
+        if len(path.times) != 2 or not path.strain_controlled.all():
+            raise ValueError("arc length: a path of one segment whose components are strains")
+        if self.scheme != "newton" or getattr(self, "_settle", None) is not None:
+            raise ValueError("arc length: the scheme 'newton', without a phase field")
+        t0, t1 = float(path.times[0]), float(path.times[1])
+        start, temp0 = path.at(t0)
+        finish, temp1 = path.at(t1)
+        if temp0 != 0.0 or temp1 != 0.0:
+            raise ValueError("arc length: no change of temperature")
+        duration = t1 - t0
+        direction = finish - start
+        driven = np.flatnonzero(direction != 0.0)
+        if driven.size == 0:
+            raise ValueError("arc length: the path drives no strain")
+        if self.empty:
+            return self._empty_path(path, name)
+        finite = self.finite
+        beh = self.behaviours
+        disc = self._discretization()
+        nc = 9 if finite else 6
+        grads, wts, sigma, tangent, old, new = disc.arrays(self.kind.size, nc, beh.width)
+        n_groups = len(self.groups)
+        micro = self._regularized_damage()
+        unloaded = _UNLOADED if micro is None else _CUT  # (as along the other paths)
+        symmetric = self.symmetrize
+        work = {"evaluations": 0, "linearizations": 0, "solves": 0, "lin": 0}
+
+        def evaluate(q_try, lam_try, dt, guess):
+            e_try = start + lam_try * direction
+            disc.measures(q_try, e_try, grads, wts)
+            failed = disc.integrate(grads, 0.0, dt, old, new, sigma, tangent, guess, 1.0)
+            work["evaluations"] += 1
+            if failed:
+                return None
+            r_q, total, fscale = disc.forces(sigma, wts)
+            work["total"] = fin.macro_part(total) if finite else total
+            return r_q, fscale, e_try
+
+        def dissipating(q_f) -> float:
+            """The energy that a unit increase of the load factor along the response ``q_f``
+            of the tangent of the arrays dissipates from the last equilibrium (Gutiérrez
+            2004: the area swept in the plane of the macroscopic stress and strain, ``½
+            (Σ₀·ΔE - E₀·ΔΣ)`` of the volume): positive forward along a branch that softens
+            or hardens, zero along an elastic one."""
+            g, kee = disc.coupling(tangent, wts, np.arange(6))
+            change = times(g.T, q_f) + kee @ direction  # V ΔΣ
+            work_done = float(np.dot(reached_total, direction))
+            return 0.5 * (work_done - float(np.dot(reached_e, change)))
+
+        def solutions(r_q, first: bool, eta: float):
+            """``δq_r`` (None without ``r_q``) and ``δq_f`` of the tangent of the arrays."""
+            solver = disc.linearize(tangent, wts, first, symmetric)
+            work["linearizations"] += 1
+            g, _ = disc.coupling(tangent, wts, driven)
+            force = times(g, direction[driven])
+            q_f, info = solver.solve(-force, tol=self.tol)
+            work["solves"] += 1
+            work["lin"] += info.iterations
+            if r_q is None:
+                return None, q_f
+            q_r, info = solver.solve(-r_q, tol=eta)
+            work["solves"] += 1
+            work["lin"] += info.iterations
+            return q_r, q_f
+
+        n_q = disc.n_q
+        q = np.zeros(n_q)
+        lam = 0.0
+        reached_total, reached_e = np.zeros(6), start.copy()  # (V Σ and E of the last equilibrium)
+        rec = {"t": [], "e": [], "s": [], "T": [], "p": [], "groups": [], "fields": {}}
+        rec.update({"cauchy": [], "log": [], "f": [], "crystals": {}})
+        self._record(rec, t0, start, 0.0, None, None, None, None, n_groups, first=True)
+        self._record_porosity(rec, None, None, n_groups)
+        self._record_crystals(rec, None, None)
+        # the elastic response at rest: the scale of the load factor and the first arc
+        if evaluate(q, 0.0, 0.0, 0) is None:
+            raise FloatingPointError("arc length: the integration failed at rest")
+        _, q_f = solutions(None, True, self.tol)
+        psi2 = (control.weight * norm(q_f)) ** 2
+        planned = int(control.steps or sum(path.increments))
+        first_arc = math.sqrt(dot(q_f, q_f) + psi2) / planned
+        if not first_arc > 0.0:
+            raise ValueError("arc length: the driven strains move nothing")
+        arc = first_arc
+        last = None  # the increments (Δq, Δλ) of the last step
+        probed = None  # after a failure: the response of the tangent ahead, and the sign
+        lams, iterations, cuts, fmax = [0.0], [], 0, 0.0
+        peak, ended = 0.0, "end of the path"
+        while lam < 1.0:
+            if len(iterations) >= control.max_steps:
+                ended = "the most steps"
+                break
+            if probed is None:
+                if last is not None:  # the tangent of the last equilibrium
+                    _, q_f = solutions(None, True, self.tol)
+                along = 1.0 if last is None else dot(last[0], q_f) + psi2 * last[1]
+            else:  # after a failure at a kink: the tangent ahead, the direction that dissipates
+                q_f, along = probed
+            d_lam = math.copysign(arc / math.sqrt(dot(q_f, q_f) + psi2), along or 1.0)
+            dq, dl = d_lam * q_f, d_lam
+            predicted = (dq.copy(), dl)
+            if micro is not None:
+                micro.begin(old)
+            ok, its, passes, total = False, 0, 0, 0
+            while True:
+                ok = False
+                for its in range(1, self.max_newton + 1):
+                    res = evaluate(q + dq, lam + dl, abs(dl) * duration, 0 if its == 1 else 1)
+                    if res is None:
+                        break
+                    r_q, fscale, e_try = res
+                    scale = max(fscale, unloaded * fmax)
+                    if its > 1 and norm(r_q) <= self.newton_tol * scale:
+                        ok = True
+                        break
+                    ratio = norm(r_q) / max(scale, 1e-300)
+                    eta = min(_MAX_FORCING, max(self.tol, 0.1 * ratio))
+                    q_r, q_f = solutions(r_q, False, eta)
+                    u = dq + q_r
+                    a = dot(q_f, q_f) + psi2
+                    b = 2.0 * (dot(u, q_f) + psi2 * dl)
+                    c = dot(u, u) + psi2 * dl * dl - arc * arc
+                    disc_ = b * b - 4.0 * a * c
+                    log.debug("arc length: λ %.6g + %.3g, iteration %d, residual %.3e of "
+                              "%.3e, discriminant %.3e", lam, dl, its, norm(r_q), scale,
+                              disc_)  # fmt: skip
+                    if disc_ >= 0.0:  # the point of the arc that turns the increment least
+                        root_d = math.sqrt(disc_)
+                        roots = ((-b + root_d) / (2.0 * a), (-b - root_d) / (2.0 * a))
+                        turn = [dot(dq, u + r * q_f) + psi2 * dl * (dl + r) for r in roots]
+                        root = roots[int(np.argmax(turn))]
+                    else:  # the correction misses the arc (after an update of a damage):
+                        # Newton's step on the constraint, linearized at the increment
+                        slope = 2.0 * (dot(dq, q_f) + psi2 * dl)
+                        if slope == 0.0:
+                            break
+                        miss = dot(dq, dq) + psi2 * dl * dl - arc * arc
+                        root = -(miss + 2.0 * dot(dq, q_r)) / slope
+                    dq, dl = u + root * q_f, dl + root
+                total += its
+                if ok and dot(dq, predicted[0]) + psi2 * dl * predicted[1] <= 0.0:
+                    ok = False  # turned back against its predictor: the other point of the arc
+                if not ok or micro is None:
+                    break
+                passes += 1
+                change = micro.settle(old, new, wts, passes >= micro.most)
+                if change <= micro.tol:
+                    break
+                if passes >= micro.most:
+                    micro.unsettled += 1
+                    break
+            if not ok:
+                if micro is not None:
+                    micro.rollback(old)
+                if probed is None and last is not None:
+                    # a kink of the path (a law that starts to soften, a strut that snaps):
+                    # its tangent a tenth of the predictor ahead, and the direction along
+                    # which the step dissipates (the angle with the last step misleads
+                    # where the branch turns back), at the same arc
+                    probe = evaluate(q + 0.1 * d_lam * q_f, lam + 0.1 * d_lam,
+                                     0.1 * abs(d_lam) * duration, 0)  # fmt: skip
+                    if probe is not None:
+                        _, ahead = solutions(None, True, self.tol)
+                        energy = dissipating(ahead)
+                        scale_w = abs(float(np.dot(reached_total, direction))) + 1e-300
+                        sign = (math.copysign(1.0, energy) if abs(energy) > 1e-9 * scale_w
+                                else math.copysign(1.0, d_lam))  # fmt: skip
+                        probed = (ahead, sign)
+                        log.info("arc length: step from load factor %.6g not converged: "
+                                 "the tangent ahead, the load factor %s", lam,
+                                 "down" if sign < 0 else "up")  # fmt: skip
+                        continue
+                probed = None
+                cuts += 1
+                arc *= 0.5
+                log.info("arc length: step from load factor %.6g not converged: arc halved",
+                         lam)  # fmt: skip
+                if arc < control.smallest * first_arc:
+                    ended = "no arc above the smallest"
+                    break
+                continue
+            probed = None
+            lam += dl
+            q = q + dq
+            fmax = max(fmax, scale)
+            reached_total, reached_e = work["total"].copy(), e_try.copy()
+            old, new = new, old
+            t = t0 + lam * duration
+            self._record(rec, t, e_try, 0.0, *disc.host(wts, sigma, grads, old[:, STATE_P]),
+                         n_groups)  # fmt: skip
+            if np.any(self.kind == POROUS):
+                self._record_porosity(rec, *disc.host(wts, old[:, : STATE_FN + 1]), n_groups)
+            if rec["crystals"]:
+                self._record_crystals(rec, *disc.host(wts, old))
+            lams.append(lam)
+            iterations.append(total)
+            last = (dq, dl)
+            arc = min(max(arc * math.sqrt(control.iterations / max(its, 1)),
+                          control.smallest * first_arc), control.largest * first_arc)  # fmt: skip
+            # the stress along the driving, the least of the driven components (signed)
+            level = float(np.min(rec["s"][-1][driven] * np.sign(direction[driven])))
+            peak = max(peak, level)
+            reached = StepState(t, e_try.copy(), q.copy(), np.zeros(0, dtype=np.int64), disc,
+                                grads, wts, sigma, tangent)  # fmt: skip
+            if monitor is not None and monitor(reached):
+                ended = "the monitor"
+                break
+            if control.floor is not None and level < control.floor * peak:
+                ended = "the stress below its floor"
+                break
+            if lam < -1e-12:
+                ended = "the load factor back below its start"
+                break
+        result = self._result(rec, path, name, iterations, cuts, work["lin"], n_q, 0,
+                              time.perf_counter() - t_start)  # fmt: skip
+        result.info.update(control="arc length", load_factor=np.array(lams), ended=ended,
+                           evaluations=work["evaluations"],
+                           linearizations=work["linearizations"],
+                           linear_solves=work["solves"])  # fmt: skip
+        if micro is not None:
+            key = getattr(micro, "key", "microdamage")
+            result.info[f"{key}_passes"] = micro.passes
+            result.info[f"{key}_unsettled"] = micro.unsettled
         return result
 
     # -- outputs -------------------------------------------------------------------------
@@ -2937,12 +3331,26 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         if self.bc in ("periodic", "antipodal"):
             reduce = (periodic_map if self.bc == "periodic" else antipodal_map)(mesh)[0]
             operator = reduce.T @ operator @ reduce
-        factor = splu(sp.csc_matrix(operator))
+        if operator.shape[0] <= _SMOOTH_DIRECT:
+            factor = splu(sp.csc_matrix(operator)).solve
+        else:  # conjugate gradients with the diagonal (well conditioned: M + l^2 K)
+            from scipy.sparse.linalg import LinearOperator, cg
+
+            operator = sp.csr_matrix(operator)
+            inverse = 1.0 / operator.diagonal()
+            jacobi = LinearOperator(operator.shape, matvec=lambda x: inverse * x)
+
+            def factor(rhs):
+                x, info = cg(operator, rhs, rtol=1e-11, atol=0.0, maxiter=10000, M=jacobi)
+                if info:
+                    log.warning("the field of length %g: conjugate gradients did not converge "
+                                "in %d iterations", length, info)  # fmt: skip
+                return x
 
         def solve(rhs):
             if reduce is None:
-                return factor.solve(rhs)
-            return reduce @ factor.solve(reduce.T @ rhs)
+                return factor(rhs)
+            return reduce @ factor(reduce.T @ rhs)
 
         found = self._smoothing[length] = (solve, load, volumes)
         return found

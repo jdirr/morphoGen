@@ -167,6 +167,16 @@ What changed from one version of morphoGen to the next, newest first.
   breaking: they fail as the tests did, by their edge struts normal to the load, at strains
   of 0.030 to 0.038; fillets raise the peak by 7 to 9 % in the continuum, against the 20 %
   measured.
+* Loading paths followed by their arc length (`NonlinearFEProblem.run(path,
+  control=ArcLength(...))`; [theory notes](docs/theory.md) §351): the load factor of a
+  proportional path of strains is an unknown of each step, under Crisfield's constraint on
+  the fluctuation (the affine part would hide a strut that snaps), through limit points and
+  snap-backs; after a failure at a kink (a law that starts to soften), the step starts
+  again from the tangent ahead, in the direction along which it dissipates.
+* A nonlocal ductile damage (`DuctileDamage(length=...)`): Lemaitre's damage grows at its
+  point without bound, the source of an implicit-gradient field that degrades the stress,
+  settled between the equilibria of each step on meshes; the energy to break a bar no
+  longer goes with its elements.
 * Mixed boundary conditions along loading paths (`NonlinearFEProblem(mesh, materials,
   "mixed")`; [theory notes](docs/theory.md) §350): on each face of the box the normal
   displacement follows the macroscopic strain and the tangential one is free, so that a

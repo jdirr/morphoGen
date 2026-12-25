@@ -37202,6 +37202,67 @@ break), its damage, local, breaks the points of one element at a time (its crack
 wide as its elements), and its paths end where a strut collapses: Newton's method on its
 equilibria does not follow a strut that snaps, with the viscosity or without it.
 
+## 351. Paths by their arc length, and a nonlocal ductile damage (`homogenization.nonlinear`)
+
+**Why.** The paths of the trusses of §350 ended where a strut collapses: under its
+prescribed strain a structure that snaps has no equilibrium a step further (a snap-back),
+or none that Newton's method finds from the last one, and a viscosity of the material did
+not carry the iterations through. Their damage was local, its cracks one element wide, so
+that the energy to break them went with the mesh.
+
+**The arc length** (Riks 1979; Crisfield 1981; as the panels of §234). On a proportional
+path of strains, `E(λ) = E₀ + λ (E₁ − E₀)`, the load factor `λ` is an unknown of each
+step with the fluctuation `q`, under Crisfield's constraint on their increments over the
+step, `|Δq|² + ψ² Δλ² = Δs²`. It constrains the fluctuation, not the whole displacement:
+the affine part of a specimen between platens is the motion of the platens, as large in a
+step where a strut snaps as in any other, and it would hide the snap. `ψ` is the norm of
+the fluctuation of a unit load factor at rest (both count alike in the elastic steps); the
+first arc is that of a step of `1/n` along the elastic response, each next one the last
+one times `√(5/k)` after `k` iterations (Crisfield), within `[10⁻⁴, 4]` times the first.
+Each iteration solves `K δq + f δλ = −r` (`f = ∂r/∂λ`, the forces of the driven strains)
+by two solutions with the tangent, `K δq_r = −r` and `K δq_f = −f` (conjugate gradients
+and multigrid, as along the other paths), and takes the root `δλ` of the constraint that
+turns the increment least; where the correction misses the arc (after an update of a
+damage), Newton's step on the constraint, linearized at the increment. The predictor
+follows the tangent at the last equilibrium in the direction of the last step.
+
+That direction misleads at a kink, where a law starts to soften and the branch turns back
+by more than a right angle: from the peak of a bar whose section softens, the predictor
+went on loading, and Newton's iterations swung between a section that loads and one that
+unloads. After a failure the step is taken again from the tangent a tenth of the
+predictor ahead, in the direction along which it dissipates (Gutiérrez 2004: the sign of
+`½ (Σ₀·ΔE − E₀·ΔΣ)`, positive forward along a branch that softens or hardens, zero along
+an elastic one); a step that turns back against its predictor (the other point of the arc)
+is taken again with half the arc. The path ends at `λ = 1`, below a share of its peak
+stress (a broken structure), or where no arc is found.
+
+**The nonlocal damage** (an implicit gradient: Peerlings et al. 1996; Engelen, Geers &
+Baaijens 2003). With a `length` `ℓ`, the damage of Lemaitre's law (§83) grows at its point
+without bound, the source of a field `χ − ℓ²Δχ = D` with no flux through the boundaries,
+and the stress is degraded by `min(χ, 1 − residual)`: where the strain localizes, the
+field goes past 1 and the band breaks through, with the width that `ℓ` sets. (Smoothed
+instead, a damage capped at 1 left the centre of a band narrower than `ℓ` at about half,
+and the bar kept half its strength.) As the microdamage of the cleavage planes (§91), the
+equilibrium of a step is solved for a given field, the field becomes that of the damage
+reached (the element means of the points, solved by conjugate gradients with the diagonal
+on large meshes), and again until it settles; `S` sets the plastic strain over which a
+point is damaged, `S/Y`.
+
+**Checks** (the tests). A bar between frictionless platens that hardens follows its
+uniaxial curve within 10⁻⁵ along its arc length, its load factor growing to the end. A bar
+whose weak section (a yield of 0.9 against 2) breaks under the nonlocal damage: under its
+prescribed strain no equilibrium is found past the peak, along its arc length the path
+goes past it and back in displacement (a snap-back) to the stress of a broken bar. The
+work to break it, 8.9 × 10⁻⁴ and 1.0 × 10⁻³ on meshes of 40 and 80 elements along it
+(`ℓ` = 0.4, 4 and 8 elements); a local damage breaks it within one element, for 1.2 and
+1.8 × 10⁻⁴, a share that goes with the mesh.
+
+
+*Limits.* The constraint is global: a crack that runs in a few elements of a large
+structure moves its norm little (the reason of the dissipation control of §329), and
+the arc length then needs small steps; the field of the nonlocal damage is settled by
+plain passes, and a crack that runs at a fixed arc may spend them.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
