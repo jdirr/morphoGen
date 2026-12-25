@@ -230,6 +230,22 @@ def test_auxetic_design():
         CellOptimization((8, 8, 1), 0.3, objective="poisson_ratio", method="oc")
 
 
+@pytest.mark.parametrize("name, wrong", [
+    ("voxel_size", (0.0, -1.0, np.nan, np.inf)), ("move", (0.0, -0.2, np.nan, np.inf)),
+    ("filter_radius", (-1.0, np.nan, np.inf)), ("tolerance", (-1.0, np.nan, np.inf)),
+    ("penalty", (0.5, np.nan, np.inf)), ("projection", (-1.0, np.nan, np.inf)),
+    ("iterations", (0, -1, 2.5)), ("solver_tol", (0.0, 1.0, np.nan)),
+    ("evolution_rate", (0.0, 1.5, np.nan)), ("flip_limit", (0.0, 1.5, np.nan)),
+    ("relaxation", (0.0, 1.5, np.nan)), ("window", (0, 2.5)),
+])  # fmt: skip
+def test_numbers_that_mean_nothing(name, wrong):
+    """Refused by their name when the design is set, not used: voxels of a negative size gave a
+    wrong design without a word, no iteration at all a design of value NaN."""
+    for value in wrong:
+        with pytest.raises(ValueError, match=f"^{name}: "):
+            CellOptimization((8, 8, 1), 0.5, method="tobs", **{name: value})
+
+
 def test_target_tensor():
     target = np.full((6, 6), np.nan)
     target[np.ix_([0, 1], [0, 1])] = [[0.30, 0.05], [0.05, 0.30]]  # an anisotropic goal

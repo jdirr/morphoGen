@@ -9,7 +9,9 @@ they are used: the `steps` of the certification of a design against fracture sto
 the design was found, the `resolution` of a filled part once the part was solved, the shape of the
 `voxels` when the image was computed, an unknown unit of `printability` once the structure was made,
 the `sense`, the `axes` or the nodes of the optimization of a lattice once the lattice was solved. The
-wrong parameter of a model inside another one is told with its place (`model.inner: model.radius: ...`),
+numbers that mean nothing for the design of a cell are refused too: voxels of a negative size gave a
+wrong design without a word, no iteration at all (`iterations: 0`) a design of value NaN. The wrong
+parameter of a model inside another one is told with its place (`model.inner: model.radius: ...`),
 a design made of a void by what its material is (`optimization.material`).
 
 A whole number may be written `64.0`, which stopped the run at places, but `2.7` is no longer cut

@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_integer, as_number, as_numbers
+from morphogen._utils import as_integer, as_number, as_numbers, check_positive
 from morphogen.automata.lattice import kernel_sum, offsets
 from morphogen.homogenization.materials import Material
 from morphogen.optimization.cell import PeriodicCell
@@ -357,13 +357,21 @@ class CellOptimization:
         self.planar = self.shape[2] == 1
         if tolerance is None:  # the change of the design (0.01), of the objective for tobs
             tolerance = 1e-3 if method == "tobs" else 0.01
-        for name, value in (("volume_fraction", volume_fraction), ("voxel_size", voxel_size),
-                            ("penalty", penalty), ("filter_radius", filter_radius),
+        for name, value in (("volume_fraction", volume_fraction), ("penalty", penalty),
                             ("projection", projection), ("stiffness_floor", stiffness_floor),
-                            ("iterations", iterations), ("tolerance", tolerance), ("move", move),
                             ("min_stiffness", min_stiffness), ("solver_tol", solver_tol),
                             ("evolution_rate", evolution_rate)):  # fmt: skip
-            (as_integer if name == "iterations" else as_number)(value, name)
+            as_number(value, name)
+        for name, value in (("voxel_size", voxel_size), ("move", move)):
+            check_positive(value, name)
+        for name, value in (("filter_radius", filter_radius), ("tolerance", tolerance)):
+            check_positive(value, name, allow_zero=True)
+        if as_integer(iterations, "iterations") < 1:
+            raise ValueError("iterations: at least 1")
+        if not 0.0 < float(solver_tol) < 1.0:
+            raise ValueError("solver_tol: in (0, 1), the residual relative to the load")
+        if not 0.0 < float(evolution_rate) <= 1.0:
+            raise ValueError("evolution_rate: in (0, 1], a fraction of the volume an iteration")
         if not 0.0 < volume_fraction < 1.0:
             raise ValueError("volume_fraction: in (0, 1)")
         if objective not in OBJECTIVES:
@@ -394,11 +402,11 @@ class CellOptimization:
                 raise ValueError(f"initial: densities of the shape of the cell {self.shape}")
             if not np.all(np.isfinite(initial)) or initial.min() < 0.0 or initial.max() > 1.0:
                 raise ValueError("initial: densities in [0, 1]")
-        if penalty < 1:
+        if not 1.0 <= penalty < np.inf:
             raise ValueError("penalty: at least 1")
         if not 0 < stiffness_floor < 0.1:
             raise ValueError("stiffness_floor: in (0, 0.1)")
-        if projection < 0:
+        if not 0.0 <= projection < np.inf:
             raise ValueError("projection: a non-negative final sharpness (0: no projection)")
         if target_error not in TARGET_ERRORS:
             raise ValueError(f"target_error: one of {TARGET_ERRORS}")
