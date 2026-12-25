@@ -85,8 +85,9 @@ function of the points) and point `forces`. `static` gives the linear state (its
 and resultants at any point), `buckling` the factors of `(K + λ K_G) φ = 0` with the
 geometric stiffness of that state, `frequencies` the natural frequencies, loaded or not.
 `order` gives the Legendre polynomials along each edge (one number, or a pair along `x` and
-`y`); by default as many as the half-waves of the modes of the plate need, ten on a square
-panel and more along a long one (theory notes, §132 and §233).
+`y`); by default as many as the half-waves of the modes of the plate and of its loads need,
+ten on a square panel and more along a long one or under a compression with a tension
+across it (theory notes, §132 and §233).
 
 ## Steered and sheared plies
 

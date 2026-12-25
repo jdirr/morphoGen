@@ -194,12 +194,9 @@ def _across(first: str, second: str) -> float:
     return 1.0
 
 
-def _half_waves(tensor, a: float, b: float, edges: str) -> tuple[float, float]:
-    """The half-waves along x and along y of the modes of a panel ``a × b`` (``edges``) of
-    the plate of stiffness ``tensor`` (``[[A, B], [Bᵀ, D]]``; several: those of most
-    half-waves): ``f (a/b)(D22/D11)^(1/4)`` along x and ``f (b/a)(D11/D22)^(1/4)`` along y,
-    ``D`` that of the plate free in its plane (``D - Bᵀ A⁻¹ B``), ``f`` of the edges
-    across (:func:`_across`)."""
+def _bending(tensor) -> np.ndarray:
+    """The bending stiffnesses ``D - Bᵀ A⁻¹ B`` of the plates of stiffness ``tensor``
+    (``[[A, B], [Bᵀ, D]]``, one or several) free in their plane (``(k, 3, 3)``)."""
     t = np.asarray(tensor, dtype=float).reshape(-1, 6, 6)
     d = t[:, 3:, 3:]
     try:
@@ -207,6 +204,16 @@ def _half_waves(tensor, a: float, b: float, edges: str) -> tuple[float, float]:
                                                                         t[:, :3, 3:])  # fmt: skip
     except np.linalg.LinAlgError:  # (a membrane that holds nothing: the bending alone)
         pass
+    return d
+
+
+def _half_waves(tensor, a: float, b: float, edges: str) -> tuple[float, float]:
+    """The half-waves along x and along y of the modes of a panel ``a × b`` (``edges``) of
+    the plate of stiffness ``tensor`` (``[[A, B], [Bᵀ, D]]``; several: those of most
+    half-waves): ``f (a/b)(D22/D11)^(1/4)`` along x and ``f (b/a)(D11/D22)^(1/4)`` along y,
+    ``D`` that of the plate free in its plane (``D - Bᵀ A⁻¹ B``), ``f`` of the edges
+    across (:func:`_across`)."""
+    d = _bending(tensor)
     d11, d22 = d[:, 0, 0], d[:, 1, 1]
     good = np.isfinite(d11) & np.isfinite(d22) & (d11 > 0.0) & (d22 > 0.0)
     ratio = (np.where(good, d22, 1.0) / np.where(good, d11, 1.0)) ** 0.25
@@ -215,13 +222,70 @@ def _half_waves(tensor, a: float, b: float, edges: str) -> tuple[float, float]:
     return along_x, along_y
 
 
-def _orders(tensor, a: float, b: float, edges: str, order, fields: bool) -> tuple[int, int]:
+#: The ratios of the wavenumber of a plane wave along an edge to the one across it over
+#: which its least load factor is sought (:func:`_load_waves`)
+_RATIOS = np.geomspace(1e-2, 1e2, 2001)
+
+
+def _load_waves(tensor, forces, a: float, b: float, edges: str) -> tuple[float, float]:
+    """The half-waves along x and along y of the modes that the membrane ``forces`` (``N11,
+    N22, N12``, compressions negative; a row for each plate of ``tensor``, or one for all)
+    buckle on a panel ``a × b`` (``edges``): the plane waves of the plate free in its plane
+    (``D - Bᵀ A⁻¹ B``, with its ``D16`` and ``D26``, inclined either way) of one half-wave
+    across the panel (the wavenumber ``f π/b`` across x, ``f`` of the edges across:
+    :func:`_across`), their wavenumber along it that of their least load factor
+    ``(D11 α⁴ + 4 D16 α³β + 2 (D12 + 2 D66) α²β² + 4 D26 αβ³ + D22 β⁴) / -(N11 α² + 2 N12
+    αβ + N22 β²)``, exactly Whitney's half-waves without ``N12``, ``D16`` and ``D26``
+    between simply supported edges; of several plates, the most half-waves of those whose
+    least factor is within twice the least of all; none (0) along an edge where nothing
+    compresses them."""
+    d = _bending(tensor)
+    count = d.shape[0]
+    n = np.broadcast_to(np.asarray(forces, dtype=float).reshape(-1, 3), (count, 3))
+
+    def column(values):
+        return np.asarray(values)[:, None, None]
+
+    d11, d22, d16, d26 = (column(d[:, i, j]) for i, j in ((0, 0), (1, 1), (0, 2), (1, 2)))
+    d3 = column(d[:, 0, 1] + 2.0 * d[:, 2, 2])
+    n11, n22, n12 = (column(n[:, i]) for i in range(3))
+    out = []
+    for along, length, width, cross in ((0, a, b, _across(edges[1], edges[3])),
+                                        (1, b, a, _across(edges[0], edges[2]))):  # fmt: skip
+        q = cross * np.pi / width
+        r = (_RATIOS * q)[None, :, None]  # (along the edge)
+        s = np.array([q, -q])[None, None, :]  # (across it, either inclination)
+        kx, ky = (r, s) if along == 0 else (s, r)
+        energy = (d11 * kx**4 + 4.0 * d16 * kx**3 * ky + 2.0 * d3 * kx**2 * ky**2
+                  + 4.0 * d26 * kx * ky**3 + d22 * ky**4)  # fmt: skip
+        work = -(n11 * kx**2 + 2.0 * n12 * kx * ky + n22 * ky**2)
+        good = (work > 0.0) & (energy > 0.0)
+        factor = np.where(good, energy / np.where(good, work, 1.0), np.inf).reshape(count, -1)
+        best = factor.argmin(axis=1)
+        least = factor[np.arange(count), best]
+        buckles = np.isfinite(least)
+        if not buckles.any():
+            out.append(0.0)
+            continue
+        waves = _RATIOS[best // 2] * q * length / np.pi
+        near = buckles & (least <= 2.0 * least[buckles].min())
+        out.append(float(waves[near].max()))
+    return out[0], out[1]
+
+
+def _orders(tensor, a: float, b: float, edges: str, order, fields: bool,
+            forces=None) -> tuple[int, int]:  # fmt: skip
     """The polynomials along x and y of a panel (see :func:`panel_orders`; ``fields``: the
-    rotations of the transverse shear or the displacements of the plane among its fields)."""
+    rotations of the transverse shear or the displacements of the plane among its fields;
+    ``forces``: the membrane forces of its load, or None)."""
     if order is None:
         added = _ADDED_FIELDS if fields else _ADDED
+        along = _half_waves(tensor, a, b, edges)
+        if forces is not None:
+            loaded = _load_waves(tensor, forces, a, b, edges)
+            along = (max(along[0], loaded[0]), max(along[1], loaded[1]))
         counts = []
-        for axis, waves in zip("xy", _half_waves(tensor, a, b, edges), strict=True):
+        for axis, waves in zip("xy", along, strict=True):
             count = max(_LEAST, math.ceil(_PER_HALF_WAVE * waves + added - 1e-9))
             if count > _MOST:
                 warnings.warn(f"the panel: {waves:.3g} half-waves along {axis} would take {count} "
@@ -239,6 +303,67 @@ def _orders(tensor, a: float, b: float, edges: str, order, fields: bool) -> tupl
     return int(pair[0]), int(pair[1])
 
 
+#: The relative change of the least eigenvalue of a panel (its critical load factor, or its
+#: lowest squared frequency) under which its default orders are converged where its load
+#: has a tension: the polynomials along either edge grown (:func:`_grown`) change it less
+#: (both edges together, 10⁻⁴ at most)
+_CONVERGED = 5e-5
+#: The tension, over the largest membrane force, from which a load has one (its orders then
+#: checked: :func:`_converged`)
+_TENSION = 1e-3
+
+
+def _tensile(forces) -> bool:
+    """Whether the membrane forces ``(N11, N22, N12)`` (one row or several) have a tension:
+    a larger principal force above :data:`_TENSION` times the largest of them (a load under
+    which the default orders of a panel are checked)."""
+    if forces is None:
+        return False
+    n = np.asarray(forces, dtype=float).reshape(-1, 3)
+    top = np.abs(n).max(axis=1)
+    largest = 0.5 * (n[:, 0] + n[:, 1]) + np.hypot(0.5 * (n[:, 0] - n[:, 1]), n[:, 2])
+    return bool(np.any((top > 0.0) & (largest > _TENSION * top)))
+
+
+def _grown(count: int) -> int:
+    """The polynomials along an edge that the convergence of a panel tries after ``count``:
+    a quarter more, four at least, 60 at most."""
+    return min(_MOST, count + max(4, math.ceil(0.25 * count)))
+
+
+def _converged(least, orders: tuple[int, int], value: float) -> tuple[int, int]:
+    """The orders from which the polynomials grown along either edge (:func:`_grown`) change
+    the least eigenvalue ``least(orders)`` of a panel (``value`` at ``orders``) by less than
+    :data:`_CONVERGED`, relatively: each edge grown in turn, and those that change it more
+    grown, until none does or they hold 60 polynomials (a warning where they still change
+    it more)."""
+    changed = {0: 0.0, 1: 0.0}
+    while True:
+        trials, changes = {}, {}
+        for axis in (0, 1):
+            grown = (_grown(orders[0]), orders[1]) if axis == 0 else (orders[0], _grown(orders[1]))
+            if grown == orders:
+                continue
+            trials[axis] = (grown, least(grown))
+            changes[axis] = abs(1.0 - trials[axis][1] / value)
+        need = [axis for axis, change in changes.items() if change > _CONVERGED]
+        if not need:
+            for axis in (0, 1):
+                if axis not in trials and changed[axis] > _CONVERGED:
+                    warnings.warn(f"the panel: {_MOST} polynomials along {'xy'[axis]} change "
+                                  f"its least eigenvalue by {changed[axis]:.1e} still (give "
+                                  "the order)", RuntimeWarning,
+                                  skip_file_prefixes=(_PACKAGE,))  # fmt: skip
+            return orders
+        for axis in need:
+            changed[axis] = changes[axis]
+        if len(need) == 1:
+            orders, value = trials[need[0]]
+        else:
+            orders = (trials[0][0][0], trials[1][0][1])
+            value = least(orders)
+
+
 def _couples(stiffness: dict) -> bool:
     """Whether the bending of a plate moves its plane: its coupling ``B``, or the first
     moment of its mass (that of its vibrations)."""
@@ -252,7 +377,8 @@ def _couples(stiffness: dict) -> bool:
 
 
 def panel_orders(stiffness: dict, size, edges: str = "SSSS", order=None, *,
-                 shear: bool = True) -> tuple[int, int]:  # fmt: skip
+                 shear: bool = True, resultants=None, temperature: float | None = None,
+                 content: float | None = None, held=None) -> tuple[int, int]:  # fmt: skip
     """The numbers of Legendre polynomials along x and along y of each field of a panel ``a
     × b`` (``size``) of the homogenized plate (``stiffness``, with its transverse shear for
     ``shear``) whose edges are ``edges``: those of ``order`` (a number for both, or a pair)
@@ -261,19 +387,24 @@ def panel_orders(stiffness: dict, size, edges: str = "SSSS", order=None, *,
     (those of its buckling under a compression along x, exactly so between simply supported
     edges ``y = 0`` and ``b``, ``f = 1``; ``f = 1.28`` with one of them clamped and the other
     simply supported, ``1.53`` with both clamped), ``D`` the bending stiffness of the plate
-    free in its plane (``D - Bᵀ A⁻¹ B``); along x, ``2 m + 2`` polynomials, rounded up, for
-    the deflection alone (Kirchhoff and Love's plate, not coupled) and ``2 m + 4`` with the
-    rotations of the transverse shear or the displacements of the plane of a coupled plate
-    (their polynomials of a lower degree at the edges), at least 10 and at most 60 (a
-    warning beyond); along y alike (``b/a``, ``D11/D22``, the edges ``x = 0`` and ``a``).
-    The critical load factor so comes within about 10⁻⁴ of that of the converged order
-    (theory notes §132). A square panel keeps 10 along both edges up to four half-waves of
-    the deflection alone (``D22/D11`` from 1/256 to 256 between simply supported edges),
-    three of the other fields (1/81 to 81); its modes of more half-waves, or a compression
-    with a tension across it (of shorter half-waves), need an order given."""
+    free in its plane (``D - Bᵀ A⁻¹ B``). Under a load (the membrane forces ``resultants``,
+    or a change of ``temperature`` or of ``content`` of the panel ``held`` in its plane, as
+    for :func:`panel_buckling`), ``m`` is the larger of that and of the half-waves of the
+    modes that the load buckles (:func:`_load_waves`: more under a compression with a
+    tension across it, whose half-waves are shorter). Along x, ``2 m + 2`` polynomials,
+    rounded up, for the deflection alone (Kirchhoff and Love's plate, not coupled) and ``2
+    m + 4`` with the rotations of the transverse shear or the displacements of the plane of
+    a coupled plate (their polynomials of a lower degree at the edges), at least 10 and at
+    most 60 (a warning beyond); along y alike (``b/a``, ``D11/D22``, the edges ``x = 0``
+    and ``a``). The critical load factor so comes within about 10⁻⁴ of that of the
+    converged order (theory notes §132). A square panel keeps 10 along both edges up to
+    four half-waves of the deflection alone (``D22/D11`` from 1/256 to 256 between simply
+    supported edges), three of the other fields (1/81 to 81); its higher modes, of more
+    half-waves, need an order given."""
     a, b = _size(size)
     fields = (bool(shear) and stiffness.get("shear_stiffness") is not None) or _couples(stiffness)
-    return _orders(stiffness["tensor"], a, b, _edges(edges), order, fields)
+    forces, _ = _loading(stiffness, resultants, temperature, content, held)
+    return _orders(stiffness["tensor"], a, b, _edges(edges), order, fields, forces)
 
 
 def _basis(count: int, powers: tuple[int, int], xi: np.ndarray) -> tuple[np.ndarray, ...]:
@@ -307,7 +438,7 @@ class _Panel:
     functions at the points of the quadrature, and the matrices of its energies."""
 
     def __init__(self, stiffness: dict, size, edges, *, order, shear: bool,
-                 held: bool = False) -> None:  # fmt: skip
+                 held: bool = False, forces=None) -> None:  # fmt: skip
         a, b = _size(size)
         self.edges = _edges(edges)
         self.a, self.b = a, b
@@ -323,7 +454,8 @@ class _Panel:
         self.moments = None if moments is None else np.asarray(moments, dtype=float)
         # (the first moment of its mass couples its waves too)
         self.inplane = _couples(stiffness)
-        self.nx, self.ny = _orders(abd, a, b, self.edges, order, self.shear or self.inplane)
+        self.nx, self.ny = _orders(abd, a, b, self.edges, order, self.shear or self.inplane,
+                                   forces)  # fmt: skip
         self.held = bool(held)
         if self.held and "F" in self.edges:
             raise ValueError("held: a panel held in its plane by all its edges (S or C)")
@@ -562,8 +694,9 @@ def panel_buckling(stiffness: dict, size, edges: str = "SSSS", resultants=None, 
     ``swelling_resultants``: the factors are then the critical changes over those given),
     and their shapes. ``order``: the Legendre polynomials of each field along each edge, a
     number for both or a pair (along x, along y), by default as many as the half-waves of
-    the modes of a long or wide panel need (:func:`panel_orders`; more for the higher modes
-    of a square one, and under a compression with a tension across it). Simply supported
+    the modes of a long or wide panel and of the modes of its load need (:func:`panel_orders`:
+    more under a compression with a tension across it; more for the higher modes of a
+    square panel). Simply supported
     on all its edges, a plate without coupling buckles as its waves of
     :func:`~morphogen.homogenization.plate_buckling.homogenized_buckling` at ``(mπ/a,
     nπ/b)``."""
@@ -571,20 +704,35 @@ def panel_buckling(stiffness: dict, size, edges: str = "SSSS", resultants=None, 
     if forces is None:
         raise ValueError("panel_buckling: membrane forces, or a change of temperature or of "
                          "content of the panel held in its plane")  # fmt: skip
-    panel = _Panel(stiffness, size, edges, order=order, shear=shear, held=holds)
-    if not panel.supported():
-        raise ValueError("panel_buckling: supports that hold the panel (a clamped edge, or "
-                         "two simply supported)")  # fmt: skip
-    z = panel.free()
-    k, g = _reduced(z, panel.stiffness()), _reduced(z, panel.geometric(forces))
-    mu, vectors = eigh(-g, 0.5 * (k + k.T))
-    floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
-    keep = np.flatnonzero(mu > floor)[::-1][: int(modes)]
-    if keep.size == 0:
-        raise ValueError("panel_buckling: nothing compresses the panel (no mode buckles)")
-    factors = np.full(int(modes), np.nan)
-    factors[: keep.size] = 1.0 / mu[keep]
-    shapes, x, y = _shapes(panel, _expanded(z, vectors[:, keep]), grid)
+
+    def solve(orders, least: bool = False):
+        panel = _Panel(stiffness, size, edges, order=orders, shear=shear, held=holds,
+                       forces=forces)  # fmt: skip
+        if not panel.supported():
+            raise ValueError("panel_buckling: supports that hold the panel (a clamped edge, "
+                             "or two simply supported)")  # fmt: skip
+        z = panel.free()
+        k, g = _reduced(z, panel.stiffness()), _reduced(z, panel.geometric(forces))
+        if least:  # (the critical factor alone: the largest μ)
+            top = eigh(-g, 0.5 * (k + k.T), eigvals_only=True,
+                       subset_by_index=(k.shape[0] - 1, k.shape[0] - 1))[0]  # fmt: skip
+            return 1.0 / top if top > 0.0 else np.inf
+        mu, vectors = eigh(-g, 0.5 * (k + k.T))
+        floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
+        keep = np.flatnonzero(mu > floor)[::-1][: int(modes)]
+        if keep.size == 0:
+            raise ValueError("panel_buckling: nothing compresses the panel (no mode buckles)")
+        factors = np.full(int(modes), np.nan)
+        factors[: keep.size] = 1.0 / mu[keep]
+        return panel, _expanded(z, vectors[:, keep]), factors
+
+    panel, vectors, factors = solve(order)
+    if order is None and _tensile(forces):
+        start = (panel.nx, panel.ny)
+        orders = _converged(lambda o: solve(o, True), start, float(factors[0]))
+        if orders != start:
+            panel, vectors, factors = solve(orders)
+    shapes, x, y = _shapes(panel, vectors, grid)
     return PanelModes(factors, shapes, x, y)
 
 
@@ -601,18 +749,39 @@ def panel_frequencies(stiffness: dict, size, edges: str = "SSSS", *, modes: int 
     panel has its rigid motions among them (zero frequencies). In the units of the plate,
     ``ω² = stress / (density × length²)``."""
     forces, holds = _loading(stiffness, resultants, temperature, content, held)
-    panel = _Panel(stiffness, size, edges, order=order, shear=shear, held=holds)
-    m = panel.mass()
-    z = panel.free(m)
-    k = panel.stiffness()
-    if forces is not None:
-        k = k + panel.geometric(forces)
-    k, m = _reduced(z, k), _reduced(z, m)
-    count = min(int(modes), k.shape[0])
-    values, vectors = eigh(0.5 * (k + k.T), 0.5 * (m + m.T), subset_by_index=(0, count - 1))
-    omega = np.sqrt(np.clip(values, 0.0, None))
-    shapes, x, y = _shapes(panel, _expanded(z, vectors), grid)
-    return PanelModes(omega, shapes, x, y)
+
+    def solve(orders, least: bool = False):
+        panel = _Panel(stiffness, size, edges, order=orders, shear=shear, held=holds,
+                       forces=forces)  # fmt: skip
+        m = panel.mass()
+        z = panel.free(m)
+        k = panel.stiffness()
+        if forces is not None:
+            k = k + panel.geometric(forces)
+        k, m = _reduced(z, k), _reduced(z, m)
+        count = min(int(modes), k.shape[0])
+        if least:  # (the lowest squared frequency above zero)
+            values = eigh(0.5 * (k + k.T), 0.5 * (m + m.T), eigvals_only=True,
+                          subset_by_index=(0, count - 1))  # fmt: skip
+            return _lowest(values)
+        values, vectors = eigh(0.5 * (k + k.T), 0.5 * (m + m.T), subset_by_index=(0, count - 1))
+        return panel, _expanded(z, vectors), values
+
+    panel, vectors, values = solve(order)
+    if order is None and _tensile(forces) and np.isfinite(_lowest(values)):
+        start = (panel.nx, panel.ny)
+        orders = _converged(lambda o: solve(o, True), start, _lowest(values))
+        if orders != start:
+            panel, vectors, values = solve(orders)
+    shapes, x, y = _shapes(panel, vectors, grid)
+    return PanelModes(np.sqrt(np.clip(values, 0.0, None)), shapes, x, y)
+
+
+def _lowest(values) -> float:
+    """The least of the eigenvalues above zero (squared frequencies; NaN if none)."""
+    values = np.asarray(values, dtype=float)
+    positive = values[values > 1e-9 * max(float(np.abs(values).max()), 1e-300)]
+    return float(positive[0]) if positive.size else float("nan")
 
 
 @without_blas_threads

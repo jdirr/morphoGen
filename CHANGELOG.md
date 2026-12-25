@@ -183,6 +183,19 @@ What changed from one version of morphoGen to the next, newest first.
   coupling), their results the same to round-off; the results of the theory notes and of the
   pages do not change (their panels are square or nearly so, or give their order). The
   shells' panels sample the stiffness of their plate at 8 × 8 points for the rule.
+  The orders follow the load too. A compression with a tension across it shortens the
+  half-waves: they take those of the plane waves of its least load factor (Whitney's
+  half-waves, with `D16`, `D26` and `N12`), where the plate's rule takes fewer. Where the load
+  has a tension they are checked as well, a quarter more polynomials along each edge in turn
+  until more change the critical factor (or the lowest frequency) by less than 5 × 10⁻⁵:
+  tensions across clamped edges, and shears with a tension across them, need more than their
+  half-waves. Before, the orders of the plate alone overrated a 0°-rich stack under `Ny =
+  -2 Nx` at `a/b` = 4 by 14 %, a long panel under a shear with a tension across it by 11 %;
+  the defaults come within 1.02 × 10⁻⁴ of the converged factors on the 584 panels of the
+  study (theory notes §132). A compression alone or two keep the rule. `panel_orders` takes the
+  load (`resultants`, `temperature`, `content`, `held`). The shells' panels follow the
+  membrane forces of their state before buckling (`buckling`, `frequencies` under loads,
+  `path`) on a panel of more polynomials, kept for the loads that need it.
 * The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
   section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
   between the authors, the journal in full, a reprint or the sections of a book left out),

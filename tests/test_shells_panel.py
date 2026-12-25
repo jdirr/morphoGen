@@ -143,6 +143,28 @@ def test_long_and_wide_panels():
         assert found == pytest.approx(ref.values, rel=1e-10)
 
 
+def test_the_orders_follow_the_load():
+    """A long panel (a/b = 4) of the plate of one cell, of Kirchhoff and Love, under a
+    compression with a tension across it twice as large (resultants on its edges): its
+    buckling solved on a panel of as many polynomials as the load needs (those of the
+    panels of homogenization.panels, whose factor it gives to round-off; 20 along it, where
+    the plate alone takes 10), kept for that load; the panel's own orders, and its static
+    state, unchanged."""
+    cell = _plate(0.01)
+    panel = Panel(cell, (4.0, 1.0), "SSSS", shear=False)
+    found = panel.buckling(resultants=(-1.0, 2.0, 0.0), modes=1)
+    grown = found.prebuckling.panel
+    assert panel.orders == (10, 10)
+    assert grown.orders == (20, 10)
+    ref = panel_buckling(cell, (4.0, 1.0), "SSSS", [-1.0, 2.0, 0.0], modes=1, shear=False)
+    assert found.factors[0] == pytest.approx(ref.values[0], rel=1e-10)
+    ten = panel_buckling(cell, (4.0, 1.0), "SSSS", [-1.0, 2.0, 0.0], modes=1, shear=False,
+                         order=10)  # fmt: skip
+    assert ten.values[0] / found.factors[0] - 1 > 0.01
+    assert panel.buckling(resultants=(-1.0, 2.0, 0.0), modes=1).prebuckling.panel is grown
+    assert panel.static(resultants=(-1.0, 2.0, 0.0)).panel is panel
+
+
 def _sine_series(young, h, a, b, waves, terms=40):
     """The critical shortening of a plate simply supported, its Young's modulus a function
     of ``y`` (ν = 0) and its unloaded edges free: the deflection ``sin(mπx/a) f(y)``, ``f``

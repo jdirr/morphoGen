@@ -262,7 +262,8 @@ supported, clamped or free, is a panel (module `homogenization.panels`, the meth
 Ritz): `panel_buckling` gives its buckling under membrane forces or held and heated,
 `panel_frequencies` its natural frequencies, prestressed or not, and `panel_deflection`
 its deflection under a uniform pressure, with as many polynomials along each edge as the
-half-waves of its modes need, more along a long panel (`panel_orders`, theory.md §132).
+half-waves of its modes and of those of its load need, more along a long panel and under a
+compression with a tension across it (`panel_orders`, theory.md §132).
 
 When a material swells (`Material(swelling=...)`), the strains and curvatures of the free
 plate per unit content come too (`swelling_strains`, `swelling_curvatures`): hygromorphs,

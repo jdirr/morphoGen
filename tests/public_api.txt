@@ -3305,7 +3305,7 @@ morphogen.homogenization.panels.panel_deflection(stiffness, size, edges='SSSS', 
 morphogen.homogenization.panels.panel_entries(result)
 morphogen.homogenization.panels.panel_entry_names(modes=3, frequencies=False)
 morphogen.homogenization.panels.panel_frequencies(stiffness, size, edges='SSSS', *, modes=6, order=None, shear=True, resultants=None, temperature=None, content=None, held=None, grid=41)
-morphogen.homogenization.panels.panel_orders(stiffness, size, edges='SSSS', order=None, *, shear=True)
+morphogen.homogenization.panels.panel_orders(stiffness, size, edges='SSSS', order=None, *, shear=True, resultants=None, temperature=None, content=None, held=None)
 morphogen.homogenization.panels.panel_result(stiffness, size, edges='SSSS', *, forces=None, temperature=None, content=None, held=None, modes=3, order=None)
 morphogen.homogenization.panels.supports(edges)
 morphogen.homogenization.paths.LoadingPath(times, values, controls, temperature=(), increments=())

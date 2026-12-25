@@ -181,7 +181,7 @@ one program, against the 1092 stacks of the enumeration.
   half-waves at 61 % of what the first rows give it; three modes added, the program proves
   the optimum of the enumeration. The panels of Ritz (`Laminate.buckling`,
   `buckling="ritz"`) take as many polynomials along the length of a long panel as its
-  half-waves need (theory notes, §132).
+  half-waves, and those of each load case, need (theory notes, §132).
 - **What is not linear** in the plies, the strength of the load cases, the moduli of the
   membrane or `buckling="ritz"`, is checked on each optimum: one that fails is cut off and
   the program solved again, at most `cuts` times. Where the failure does not depend on the
