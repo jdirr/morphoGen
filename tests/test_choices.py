@@ -163,14 +163,16 @@ def test_the_values_of_the_units_of_the_forms():
     assert plates.PASCALS == config.STRESS_UNITS
 
 
-def test_every_format_of_an_image_is_written(tmp_path):
+@pytest.mark.parametrize("fmt", (*io.IMAGE_FORMATS, "tiff"))
+def test_every_format_of_an_image_is_written(tmp_path, fmt):
     """The formats that the configurations accept are written by :func:`morphogen.io.save_image`:
     the optimizations accepted ``raw``, which it refuses, and not ``xdmf``."""
     from morphogen.optimization import fracture, run
 
-    image = VoxelImage(np.zeros((2, 3, 4), dtype=np.uint8), spacing=(1.0, 1.0, 1.0))
     for formats in (config._exports.IMAGE_FORMATS, run.IMAGE_FORMATS, fracture.IMAGE_FORMATS):
         assert set(formats) - {"tiff"} == set(io.IMAGE_FORMATS)
-        for fmt in formats:
-            io.save_image(image, tmp_path / f"image.{fmt}")
-            assert (tmp_path / f"image.{fmt}").is_file(), fmt
+    if fmt in ("tif", "tiff"):
+        pytest.importorskip("tifffile")
+    image = VoxelImage(np.zeros((2, 3, 4), dtype=np.uint8), spacing=(1.0, 1.0, 1.0))
+    io.save_image(image, tmp_path / f"image.{fmt}")
+    assert (tmp_path / f"image.{fmt}").is_file()

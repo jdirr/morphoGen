@@ -255,6 +255,7 @@ def _visualization(data, homog: HomogenizationSpec | None) -> VisualizationSpec:
     twice = sorted({label for label, f in files if files.count((label, f)) > 1})
     if twice:
         raise ConfigError(f"visualization: views write the same files {twice}; name them ('name')")
+    cmap = data.get("cmap")
     size = data.get("size", [640, 480])
     size = size if isinstance(size, (list, tuple)) else [size, size]
     size = [_integer("visualization.size", n) for n in size]
@@ -264,7 +265,7 @@ def _visualization(data, homog: HomogenizationSpec | None) -> VisualizationSpec:
         figures=figures,
         videos=videos,
         realizations=_positive_int("visualization.realizations", data.get("realizations", 1)),
-        cmap=_colormap("visualization.cmap", data.get("cmap", "viridis")),
+        cmap="viridis" if cmap is None else _colormap("visualization.cmap", cmap),
         fps=_number("visualization.fps", data.get("fps", 24), 0.0, 240.0),
         size=(int(size[0]), int(size[1])),
         dpi=_positive_int("visualization.dpi", data.get("dpi", 200)),
