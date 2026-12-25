@@ -23979,7 +23979,9 @@ them alike (`StructuralResult.nodal_stresses`), so that the stresses of the two 
 agree as their displacements do. Where the stress is smooth they converge to it, and at a
 free surface they give the peak that the means of the elements miss: the edge of a hole.
 
-**The results file** is in the ASCII format of CGX, the post-processor of CalculiX: its
+**The results file** is in the format of CGX, the post-processor of CalculiX, ASCII (as
+described here) or binary (the same records, their numbers packed in 32-bit integers and in
+single or double precision, each block by the format its first record announces): its
 nodes, its elements with their CGX type, and blocks of nodal results, one field of one
 output each (its step and increment, its time or the frequency of its mode), every value in
 12 characters with six significant digits. The stresses and strains are symmetric tensors in

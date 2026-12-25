@@ -137,6 +137,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* `morphogen.io.calculix.read_frd` reads the binary results files of CalculiX. Files with
+  their coordinates in double precision, as CalculiX 2.22 writes them, were read as empty
+  without an error; a truncated file or an unknown format is now refused.
 * Whitney's buckling of a simply supported panel (`laminates.optimize.whitney_buckling`,
   the buckling of `LaminateDesign` and so of the genetic algorithm and of
   `enumerate_designs`) took the least of the modes of at most 8 half-waves each way, and
