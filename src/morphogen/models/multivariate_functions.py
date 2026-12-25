@@ -559,7 +559,7 @@ class MultivariateFunction(Model):
         law = self.heights[i]
         if self.primary != "cylinder":
             return _quadrature(law, n)
-        z = np.unique(np.asarray(levels, dtype=float))
+        z = np.unique(np.clip(levels, 0.0, 1e300))  # (the heights are positive and finite)
         below = law.cdf(z if strict else np.nextafter(z, -np.inf))
         w = np.diff(below, prepend=0.0, append=1.0)
         sides = [0.5 * z[:1], 0.5 * (z[1:] + z[:-1]), [max(2.0 * z[-1], law.upper())]]
@@ -655,6 +655,8 @@ class MultivariateFunction(Model):
         ):
             kinds, weights, dm = self._touch_kinds(levels, above=False)
             return _first_touches(kinds, weights, dm)
+        if self.combination == "sup" and any(z is not None and z < 0.0 for z in levels):
+            return 0.0  # (zero where no germ falls)
         if self.combination == "sup" and self.supports == "own":
             kinds, weights, dm = self._touch_kinds(levels, above=True)
             up = kinds[0][1]

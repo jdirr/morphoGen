@@ -180,6 +180,27 @@ def test_cylinders_of_random_heights_in_closed_form():
                 assert leaves.bivariate(1, 1, 0.0, z1, z2) == pytest.approx(higher, abs=1e-9)
 
 
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("primary", ["cylinder", "sphere"])
+@pytest.mark.parametrize("combination", ["first", "sup", "alternate"])
+def test_levels_below_and_above_every_value(combination, primary):
+    """A function without negative values is above -1 at every point and never above infinity: the
+    law of two points is that of the other one."""
+    options = {"sup": {"coverage": 1.0}, "alternate": {"deposit_fraction": 0.6, "top": 1.5}}
+    model = MultivariateFunction(radius=U, heights=(U, U), combination=combination,
+                                 primary=primary, thresholds=(1.0, 1.0),
+                                 **options.get(combination, {}))  # fmt: skip
+    for i, h in ((0, 0.0), (0, 0.4), (1, 0.4)):
+        alone = model.joint_distribution([0.9, None])
+        if combination != "sup":  # P(Z > z_1, Z > z_2), and not at or below them
+            alone = model.joint_exceedance([0.9, None])
+        surely, never = (np.inf, -1.0) if combination == "sup" else (-1.0, np.inf)
+        assert model.joint_distribution([-1.0, None]) == pytest.approx(0.0, abs=1e-12)
+        for level, both in ((surely, alone), (surely * 2.0, alone), (never, 0.0)):
+            for pair in ((level, 0.9), (0.9, level)):
+                assert model.bivariate(0, i, h, *pair) == pytest.approx(both, abs=2e-3)
+
+
 def test_recursion_of_the_first_germs_against_the_common_support():
     """The first germs touching the components backwards in time give the joint law of a
     dead leaves function of a common support (11.127) and the fractions of three phases."""
