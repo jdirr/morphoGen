@@ -499,6 +499,44 @@ def test_a_level_whose_functions_are_those_of_grids():
             assert np.array_equal(inside, phases == phase)
 
 
+#: Levels whose functions are those of grids, read in images
+IN_IMAGES = {
+    "titanium": {"type": "titanium", "microstructure": "lamellar", "grain_size": 0.3,
+                 "colony_size": 0.2, "alpha_thickness": 0.06, "beta_thickness": 0.03},
+    "leaves": {"type": "transparent_dead_leaves", "radius": 0.1, "volume_fraction": 0.4},
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("name", IN_IMAGES)
+def test_a_plane_that_holds_none_of_a_level(name, monkeypatch):
+    """A section and a thin block of voxels beside the ball that a level read in an image fills:
+    its functions are asked at no point there. Through the ball, the phases of the level are asked
+    once at the points of the plane, for all of its functions."""
+    from morphogen.viz.sections import section
+
+    ball = {"type": "hardcore_spheres", "radius": 0.2, "volume_fraction": 0.0335}
+    model = Hierarchy(models=[ball, IN_IMAGES[name]], cells=[1.0], texture=24)
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+    height = float(micro.parts[0].spheres.centers[0, 2])
+    beside = (height + 0.5) % 1.0
+    assert np.all(section(micro, axis=2, fraction=beside, resolution=32).phase == 0)
+    low = 0.0 if beside > 0.5 else 0.75  # (a quarter of the box, on the other side)
+    block = Grid(mg.Domain((1.0, 1.0, 0.25), origin=(0.0, 0.0, low), periodic=False), (16, 16, 4))
+    lacks = not np.any(micro.voxelize(grid=block).data)
+    assert np.all(micro.phase_level_set(0, grid=block).data < 0) == lacks
+
+    inner, asked = micro.parts[1], []
+    reader = type(inner).phases_at
+
+    def counted(self, points, *args, **options):
+        asked.append(np.asarray(points).tobytes())
+        return reader(self, points, *args, **options)
+
+    monkeypatch.setattr(type(inner), "phases_at", counted)
+    drawn = section(micro, axis=2, fraction=height, resolution=64)
+    assert len(np.unique(drawn.phase)) >= 2 and 0 < len(asked) == len(set(asked))
+
+
 def test_a_phase_that_a_realization_lacks():
     """By chance: its function is positive everywhere, and the sections are drawn."""
     from morphogen.viz.sections import section

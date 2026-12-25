@@ -84,7 +84,7 @@ from morphogen.models.implicit import (
     band_of,
     fractions_on,
     phase_function,
-    phases_of,
+    phases_at_points,
     sampled_spacing,
 )
 from morphogen.orientations import euler_to_matrix, orthonormal_basis
@@ -321,8 +321,7 @@ class _Reader:
         return min(self.coarsest, max(spacing, self.finest)) if spacing else 0.0
 
     def __call__(self, points: np.ndarray, spacing: float = np.inf) -> np.ndarray:
-        points = self.micro._in_box(points)
-        return phases_of(self.micro, points, self._voxels(spacing)).astype(np.uint8)
+        return phases_at_points(self.micro, self.micro._in_box(points), self._voxels(spacing))
 
     @cached_property
     def phases(self) -> list[int]:
@@ -344,7 +343,7 @@ class _Reader:
         if np.isfinite(reach):  # (else that of the kind: all of the cell, or a part of it)
             reach = min(reach, 0.5 * float(box.lengths.min()))
         function = phase_function(self.micro, phase, reach, voxels)
-        return lambda points: function(box.wrap(points))
+        return lambda points: function(self.micro._in_box(points))
 
 
 # -- the levels ------------------------------------------------------------------------------

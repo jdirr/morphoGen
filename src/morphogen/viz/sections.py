@@ -306,8 +306,7 @@ def _phase_functions(micro, grid: Grid, take) -> dict[int, np.ndarray] | None:
         return take(micro.phase_level_set(phase, grid=grid)).astype(np.float32)
 
     try:
-        with phases_kept():
-            return {int(k): function(k) for k in phases}
+        return {int(k): function(k) for k in phases}
     except NotImplementedError:
         return None
 
@@ -370,7 +369,8 @@ def section(micro, axis: int = 2, fraction: float = 0.5, resolution: int = 512) 
     ):
         on_lattice = isinstance(inner, LatticeField) and tuple(full.shape) == inner.shape
         cells = index if on_lattice else None
-        phase, level, labels, levels = _evaluate(micro, grid, axis, cells=cells, implicit=True)
+        with phases_kept():  # (by the functions of the phases too)
+            phase, level, labels, levels = _evaluate(micro, grid, axis, cells=cells, implicit=True)
         sampling = "plane"
     else:
         phase, level, labels, sampling = _from_volume(micro, full, axis, index)

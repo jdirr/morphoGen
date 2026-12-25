@@ -200,6 +200,8 @@ class _ImageOfFunction:
         self.grid = Grid.for_domain(box, voxel_size=np.minimum(spacing, box.lengths))
 
     def __call__(self, points: np.ndarray) -> np.ndarray:
+        if not len(points):  # (a plane that holds none of the phase that a level fills)
+            return np.zeros(0)
         index = (points - self.grid.origin) / self.grid.spacing - 0.5
         low, high = np.floor(index.min(axis=0)).astype(int), np.ceil(index.max(axis=0)).astype(int)
         if not self.micro.domain.periodic:
@@ -209,7 +211,7 @@ class _ImageOfFunction:
         mode = "grid-wrap" if self.micro.domain.periodic else "nearest"
         values = ndimage.map_coordinates(self.data, (index - self.first).T, order=1, mode=mode)
         try:  # (a plate thinner than two voxels is lost between their centres)
-            inside = phases_of(self.micro, points, 0.0) == self.phase
+            inside = phases_at_points(self.micro, points) == self.phase
         except NotImplementedError:
             return values
         size = np.maximum(np.abs(values), 1e-6 * np.min(self.grid.spacing))
@@ -320,8 +322,9 @@ _KEPT: ContextVar[dict | None] = ContextVar("phases_kept", default=None)
 def phases_kept():
     """While the functions of several phases of a structure are asked, one after the other on the
     same grid: the phases of its voxels, whose distances make those of the structures that have
-    none of their own (:func:`distance_of_voxels`), are computed once. Nothing is kept beyond, so
-    that a structure can be changed."""
+    none of their own (:func:`distance_of_voxels`), and those of the points of the levels read in
+    an image (:func:`phases_at_points`) are computed once. Nothing is kept beyond, so that a
+    structure can be changed."""
     if _KEPT.get() is not None:
         yield
         return
@@ -330,6 +333,21 @@ def phases_kept():
         yield
     finally:
         _KEPT.reset(token)
+
+
+def phases_at_points(micro, points: np.ndarray, spacing: float = 0.0) -> np.ndarray:
+    """:func:`phases_of` (uint8) in the box of a structure, once for the functions of its phases
+    that are asked together at the same points (:func:`phases_kept`)."""
+    kept = _KEPT.get()
+    if kept is None:
+        return phases_of(micro, points, spacing).astype(np.uint8)
+    key = (id(micro), len(points), hash(points.tobytes()))
+    if key not in kept:
+        try:
+            kept[key] = phases_of(micro, points, 0.0).astype(np.uint8), micro
+        except NotImplementedError:  # (read in an image: one for each spacing)
+            return phases_of(micro, points, spacing).astype(np.uint8)
+    return kept[key][0]
 
 
 def distance_of_voxels(micro, phase: int, grid: Grid, band: float, flat=False) -> np.ndarray:
