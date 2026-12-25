@@ -6,6 +6,8 @@ laminates and of layered plates, and the bracket that closes on porous cells."""
 from __future__ import annotations
 
 import math
+import warnings
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -43,6 +45,25 @@ def test_a_homogeneous_cell_in_plane_strain_and_plane_stress(split):
         assert load.lower == pytest.approx(exact, rel=1e-7)
         assert load.upper == pytest.approx(exact, rel=1e-7)
         assert load.lower <= load.upper * (1 + 1e-7)
+
+
+@pytest.mark.parametrize("split", ["crossed", "diagonal"])
+def test_a_cell_one_pixel_long(split):
+    """Where the cell is one pixel long, two vertices of a face are images of each other: the
+    faces and the edges close the torus all the same (none free, Euler's number zero), and
+    layers bear the mean of their strengths along them, the weakest in shear."""
+    dense = la.LimitAnalysis(_cell([[0]], split=split), {0: 1.0}).strength({"11": 1.0})
+    assert [dense.lower, dense.upper] == pytest.approx([2 / S3, 2 / S3], rel=1e-7)
+    layers = np.array([[0, 1, 1, 2]])
+    for image, along in ((layers, "11"), (layers.T, "22")):
+        cell = _cell(image, split=split)
+        analysis = la.LimitAnalysis(cell, {0: 1.0, 1: 2.0, 2: 0.5}, kind="stress")
+        faces = analysis.topology
+        assert len(faces.free) == 0
+        assert len(cell.points) - faces.n_edges + cell.n_elements == 0
+        for direction, exact in (({along: 1.0}, 1.375), ({"12": 1.0}, 0.5 / S3)):
+            load = analysis.strength(direction)
+            assert [load.lower, load.upper] == pytest.approx([exact, exact], rel=1e-6)
 
 
 def test_the_directions_without_limit():
@@ -129,7 +150,7 @@ def test_the_bounds_of_a_porous_cell_close_as_the_mesh_is_refined():
         assert fine.gap < coarse.gap
     net = 0.5 * 2 / S3
     lower, upper = analysis.support([1.0, 0.0, 0.0])  # the most s11 over the domain
-    assert loads[16]["11"].lower * (1 - 1e-6) <= lower <= upper <= loads[16]["11"].upper * 1.01
+    assert loads[16]["11"].lower * (1 - 1e-5) <= lower <= upper <= loads[16]["11"].upper * 1.01
     assert loads[16]["11"].lower == pytest.approx(net, rel=1e-5)
     assert loads[16]["11"].upper == pytest.approx(net, rel=1e-2)
     assert 0.21 < loads[16]["12"].lower < loads[16]["12"].upper < 0.23
@@ -371,6 +392,404 @@ def test_space_frames_against_their_closed_forms():
     for a, b, cc in outer:  # every point of the boundary inside the outer polygon
         assert np.all(a * n + b * m <= cc + 1e-12)
     assert all(cc > 0 for _, _, cc in inner)  # the centre inside the inner polygon
+
+
+# the lengths (millimetres) and the stresses (MPa) of the parts below times these: the same
+# parts in other units, and parts a thousand times smaller or a million times larger in m-N-Pa
+UNITS = {
+    "mm-N-MPa": (1.0, 1.0),
+    "um-uN-MPa": (1e3, 1.0),
+    "m-N-Pa": (1e-3, 1e6),
+    "m-N-Pa-micrometres": (1e-6, 1e6),
+    "m-N-Pa-kilometres": (1e3, 1e6),
+}
+
+
+@pytest.mark.parametrize("units", UNITS)
+def test_the_limits_of_cells_in_any_unit(units):
+    """The bounds do not depend on the units of the lengths, of the strengths and of the
+    direction (1, the strength, 1e-6): homogeneous cells (von Mises's criterion in plane
+    strain, plane stress and space, Drucker and Prager's), a laminate, a square pore whose
+    static bound is the net section of its ligaments, and a mean pressure without limit."""
+    length, stress = UNITS[units]
+    s, alpha = 250.0 * stress, 0.2
+    box = (3.0 * length, 2.0 * length)
+    dense = _cell(np.zeros((2, 2), dtype=int), size=box)
+    cube = _cell(np.zeros((1, 1, 2), dtype=int), size=2.0 * length)
+    layers = np.zeros((2, 4), dtype=int)
+    layers[:, 3] = 1
+    pore = np.zeros((8, 8), dtype=int)
+    pore[2:6, 2:6] = 1
+    strain = la.LimitAnalysis(dense, {0: s})
+    porous = la.LimitAnalysis(_cell(pore, size=2.0 * length), {0: s, 1: None})
+    cases = [
+        (strain, {"11": 1.0}, 2 / S3 * s, 1e-6),
+        (la.LimitAnalysis(dense, {0: s}, kind="stress"), {"11": 1.0, "22": 1.0}, s, 1e-6),
+        (la.LimitAnalysis(cube, {0: s}), {"23": 1.0}, s / S3, 1e-6),
+        (la.LimitAnalysis(cube, {0: la.DruckerPrager(s, alpha)}), {"11": -1.0},
+         s / (1 / S3 - alpha), 1e-6),
+        (la.LimitAnalysis(_cell(layers, size=box), {0: s, 1: 3.0 * s}), {"22": 1.0},
+         2 / S3 * (0.75 * s + 0.25 * 3.0 * s), 1e-6),
+        (porous, {"11": 1.0}, 0.5 * 2 / S3 * s, 0.03),
+    ]  # fmt: skip
+    for analysis, direction, exact, width in cases:
+        for size in (1.0, s, 1e-6):
+            load = analysis.strength({name: size * v for name, v in direction.items()})
+            assert load.lower * size == pytest.approx(exact, rel=1e-5)
+            assert exact * (1 - 1e-6) < load.upper * size < exact * (1 + width)
+            assert all(report["converged"] for report in load.info.values())
+    load = strain.strength({"11": s, "22": s})
+    assert load.lower == math.inf and load.upper == math.inf
+
+
+@pytest.mark.parametrize("units", UNITS)
+def test_the_limits_of_plates_in_any_unit(units):
+    """The resultants of a homogeneous plate, forces and moments per unit length of different
+    dimensions: s h, s h/sqrt 3 and s h²/4 alone, ``n² + m = 1`` together (``n = N/(s h)``, ``m =
+    4 M/(s h²)``), the neutral plane on a face of the mesh; the dissipation of a stretching
+    ``E`` with a curvature ``K``, 2/sqrt 3 s (K h²/4 + E²/K); the domain in the plane of a force
+    and a moment, its rays spread over it whatever the unit."""
+    length, stress = UNITS[units]
+    s, h = 250.0 * stress, 0.5 * length
+    cell = _cell(np.zeros((1, 1, 4), dtype=int), size=(0.4 * length, 0.4 * length, h),
+                 periodic=(True, True, False))  # fmt: skip
+    plate = la.LimitAnalysis(cell, {0: s})
+    cases = [({"N11": 1.0}, s * h), ({"N12": 1.0}, s * h / S3), ({"M11": 1.0}, s * h * h / 4),
+             ({"N11": s * h / 2, "M11": 3 / 4 * s * h * h / 4}, 1.0)]  # fmt: skip
+    for direction, exact in cases:
+        for size in (1.0, s, 1e-6):
+            load = plate.strength({name: size * v for name, v in direction.items()})
+            assert load.lower * size == pytest.approx(exact, rel=1e-6)
+            assert load.upper * size == pytest.approx(exact, rel=1e-6)
+            assert load.direction @ load.rate == pytest.approx(1.0, rel=1e-9)
+    curvature = 0.3 / length
+    stretch = curvature * h / 4
+    exact = 2 / S3 * s * (curvature * h * h / 4 + stretch**2 / curvature)
+    for value in plate.support({"N11": stretch, "M11": curvature}):
+        assert value == pytest.approx(exact, rel=1e-6)
+    domain = plate.domain(("N11", "M11"), points=6)
+    for bound, outside in ((domain.lower, -1.0), (domain.upper, 1.0)):
+        n, m = bound[:, 0] / (s * h), bound[:, 1] / (s * h * h / 4)
+        assert np.all(outside * (n * n + np.abs(m) - 1.0) > -1e-6)
+        assert np.allclose(n * n + np.abs(m), 1.0, atol=0.1)
+        assert np.all(np.abs(n) > 0.1)
+
+
+@pytest.mark.parametrize("units", UNITS)
+def test_the_limits_of_frames_in_any_unit(units):
+    """Frames of slender struts (a thousandth of their length), whose areas and plastic moments
+    scale otherwise than their lengths: a square lattice of walls carries s t/l along its walls
+    and 2 Mp/l² in shear (``Mp = s t²/4``), a cubic lattice of rods s pi r²/l² and 2 Mp/l³ (``Mp =
+    4 s r³/3``), its struts at their plastic forces and moments."""
+    from morphogen.homogenization.frames import Frame, SpaceFrame
+
+    length, stress = UNITS[units]
+    s, period, t, r = 250.0 * stress, 2.0 * length, 0.002 * length, 0.002 * length
+    walls = Frame.lattice_of("square", cells=(1, 1), elements=1, length=period, thickness=t)
+    rods = SpaceFrame.lattice_of("cubic", size=period, radius=r / period, elements=1)
+    plane, space = la.FrameLimitAnalysis(walls, s), la.FrameLimitAnalysis(rods, s)
+    axial, moment = s * np.pi * r**2, 4 / 3 * s * r**3
+    cases = [(plane, "11", s * t / period), (plane, "12", s * t**2 / (2 * period**2)),
+             (space, "11", axial / period**2), (space, "12", 2 * moment / period**3)]  # fmt: skip
+    for analysis, name, exact in cases:
+        for size in (1.0, s, 1e-6):
+            load = analysis.strength({name: size})
+            assert load.lower * size == pytest.approx(exact, rel=1e-6)
+            assert load.upper * size == pytest.approx(exact, rel=1e-6)
+            assert load.stress[analysis.names.index(name)] == pytest.approx(exact, rel=1e-6)
+    forces = space.strength({"11": s}).fields["forces"]  # (N, V1, V2, then the moments)
+    assert np.abs(forces[:, 0]).max() == pytest.approx(axial, rel=1e-6)
+    forces = space.strength({"12": s}).fields["forces"]
+    assert np.abs(forces[:, 3:]).max() == pytest.approx(moment, rel=1e-6)
+
+
+def test_the_solver_receives_the_same_program_in_any_unit(monkeypatch):
+    """The programs of a cell of two criteria and a pore, of a plate and of frames: the same
+    numbers to the round-off in every system of units and along directions of any size."""
+    from morphogen.homogenization.frames import Frame, SpaceFrame
+
+    programs = []
+
+    def record(self, q, a, b, *args):
+        programs.append((q, a, b))
+        return np.zeros(len(q)), "not solved", math.nan, math.nan, {}
+
+    for analysis in (la.LimitAnalysis, la.FrameLimitAnalysis):
+        monkeypatch.setattr(analysis, "_solve", record)
+    image, wall = np.zeros((4, 4), dtype=int), np.zeros((2, 2, 4), dtype=int)
+    image[1:3, 1:3], image[0, 0], wall[0, 0, 1:3] = 1, 2, 1
+
+    def write(length, s, size):  # along directions of this size
+        programs.clear()
+        cell, h = _cell(image, size=(3.0 * length, 2.0 * length)), 0.5 * length
+        plane = la.LimitAnalysis(cell, {0: s, 1: None, 2: la.DruckerPrager(0.4 * s, 0.1)})
+        plane.strength({"11": size, "12": 0.3 * size}, free=("22",))
+        cell = _cell(wall, size=(h, 2.0 * h, h), periodic=(True, True, False))
+        plate = la.LimitAnalysis(cell, {0: s, 1: 0.4 * s}, zr=0.2 * h)
+        plate.strength({"N11": size, "M12": 0.1 * h * size})
+        plate.support({"N11": size, "M11": 2.0 * size / h})
+        walls = Frame.lattice_of("honeycomb", cells=(1, 1), elements=1, length=length,
+                                 thickness=0.05 * length)  # fmt: skip
+        rods = SpaceFrame.lattice_of("kelvin", size=length, radius=0.03, elements=1)
+        for frame in (walls, rods):
+            la.FrameLimitAnalysis(frame, s).strength({"11": size, "12": 0.2 * size})
+        return list(programs)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # nothing is solved
+        reference = write(1.0, 250.0, 1.0)
+        for length, stress in UNITS.values():
+            for size in (1.0, 250.0 * stress, 1e-6):
+                written = write(length, 250.0 * stress, size)
+                for (q, a, b), (q0, a0, b0) in zip(written, reference, strict=True):
+                    assert np.abs(q - q0).max() < 1e-13 and np.abs(b - b0).max() < 1e-13
+                    assert abs(a - a0).max() < 1e-13 * abs(a0).max()
+
+
+@pytest.mark.parametrize("units", UNITS)
+def test_the_fields_come_back_in_the_units_given(units):
+    """A laminate in shear, its weak layers alone flowing: the shear stress ``s/sqrt 3``, the
+    rate ``1/S12`` of a power of 1, and the velocity across the strong layers, which do not
+    shear, the rate times their height. In plane stress, the dissipation of rates of any
+    size, and a component left free, whose stress is found and whose rate is zero."""
+    length, stress = UNITS[units]
+    s, height = 250.0 * stress, 2.0 * length
+    layers = np.zeros((2, 4), dtype=int)
+    layers[:, 3] = 1
+    laminate = la.LimitAnalysis(_cell(layers, size=(length, height)), {0: s, 1: 3.0 * s})
+    shear = 0.8 * s
+    load = laminate.strength({"12": shear})
+    assert load.lower == pytest.approx(s / S3 / shear, rel=1e-6)
+    assert load.stress[2] == pytest.approx(s / S3, rel=1e-6)
+    assert load.rate[2] == pytest.approx(1.0 / shear, rel=1e-6)
+    assert np.ptp(load.fields["kinematic"]) == pytest.approx(0.25 * height / shear, rel=1e-4)
+    stresses = load.fields["static"].reshape(-1, 4)  # s11, s22, s12, s33 at each vertex
+    assert np.abs(stresses[:, 2]).max() == pytest.approx(s / S3, rel=1e-4)
+    dense = la.LimitAnalysis(_cell(np.zeros((2, 2), dtype=int), size=length), {0: s}, kind="stress")
+    for size in (1.0, 1e-8, 1e5):
+        exact = 2 / S3 * s * size * math.sqrt(1.0 + 0.09 + 0.3 + 0.04)
+        for value in dense.support(np.array([1.0, 0.3, 0.4]) * size):
+            assert value == pytest.approx(exact, rel=1e-6)
+    load = dense.strength({"11": s}, free=("22",))
+    assert load.lower == pytest.approx(2 / S3, rel=1e-6)
+    assert load.stress[1] == pytest.approx(s / S3, rel=1e-4)
+    assert abs(load.rate[1]) < 1e-9 * abs(load.rate[0])
+
+
+def _told(call):
+    """The result of ``call()`` and the texts of its warnings."""
+    with warnings.catch_warnings(record=True) as told:
+        warnings.simplefilter("always")
+        result = call()
+    return result, [str(w.message) for w in told]
+
+
+def test_a_program_stopped_short_of_its_optimum():
+    """The solver stopped early: its field, made admissible, gives a bound still, on its side
+    of the exact limit and within the gap reported, with a warning if it is far from the
+    best; the outer program of a frame gives none."""
+    from morphogen.homogenization.frames import SpaceFrame
+
+    cell, exact = _cell(np.zeros((2, 2), dtype=int)), 2 / S3
+    short = "short of its optimum: its bound holds"
+    for iterations in (2, 3, 200):
+        analysis = la.LimitAnalysis(cell, {0: 1.0}, max_iter=iterations)
+        load, told = _told(lambda analysis=analysis: analysis.strength({"11": 1.0}))
+        assert load.lower <= exact * (1 + 1e-6) and load.upper >= exact * (1 - 1e-6)
+        for bound, report in ((load.lower, "static"), (load.upper, "kinematic")):
+            gap = load.info[report]["gap"]
+            assert abs(bound - exact) <= gap * max(bound, exact) + 1e-6
+            assert load.info[report]["converged"] == (gap <= 1e-2)
+            warned = any(report in text and short in text for text in told)
+            assert warned == (gap > 1e-2 and load.gap > 1e-2)
+    assert load.lower == pytest.approx(exact, rel=1e-6)
+    assert load.upper == pytest.approx(exact, rel=1e-6)
+    rods = SpaceFrame.lattice_of("cubic", radius=0.02, elements=1)
+    analysis = la.FrameLimitAnalysis(rods, 1.0, max_iter=1)
+    load, told = _told(lambda: analysis.strength({"12": 1.0}))
+    assert load.lower <= 2 * 4 / 3 * 0.02**3 and math.isnan(load.upper)
+    assert short in told[0] and "no bound from above" in told[1]
+
+
+def test_a_field_off_its_equations_is_made_admissible():
+    """Stresses and velocities off their equations and beyond their criteria by up to a tenth
+    (the solver stops at its tolerance, sometimes far short of it): the bounds of the fields
+    made admissible hold, each within what was added; the exact limit of the exact fields."""
+    rng = np.random.default_rng(3)
+    analysis = la.LimitAnalysis(_cell(np.zeros((3, 3), dtype=int)), {0: 1.0})
+    exact, solve = 2 / S3, la.LimitAnalysis._solve
+    for size in (0.0, 1e-7, 1e-4, 0.1):
+
+        def disturbed(self, q, a, b, n_zero, n_lin, dims, finish, scaled=False, size=size):
+            def finish_disturbed(x, program):
+                return finish(x + size * rng.normal(size=len(x)), program)
+
+            return solve(self, q, a, b, n_zero, n_lin, dims, finish_disturbed, scaled)
+
+        analysis._solve = disturbed.__get__(analysis)
+        load, _ = _told(lambda: analysis.strength({"11": 1.0, "12": 0.2}))
+        assert load.info["static"]["feasible"] and load.info["kinematic"]["feasible"]
+        limit = exact / math.sqrt(1 + 4 * 0.2**2)
+        assert limit * (1 - 20 * size - 1e-6) < load.lower < limit * (1 + 1e-7)
+        assert limit * (1 - 1e-7) < load.upper < limit * (1 + 40 * size + 1e-6)
+
+
+def test_two_composites_on_which_the_solver_stalls():
+    """Ordinary cells in plane stress whose static program ends with a field about 1e-6 off its
+    equations: the field is made admissible, its bound the one of a finer tolerance (1.175175
+    and 2.111085, the bracket of the first; that of the second)."""
+    first = ["11111110", "01000001", "10000111", "01000010", "01100110", "10110110", "10011111",
+             "00101100"]  # fmt: skip
+    analysis = la.LimitAnalysis(_cell([list(map(int, row)) for row in first]), {0: 1.0, 1: 10.0},
+                                kind="stress")  # fmt: skip
+    for size in (-0.5, -1.0, -2.5):
+        load, told = _told(lambda size=size: analysis.strength({"11": size}))
+        assert load.lower * -size == pytest.approx(1.175175, rel=1e-6)
+        assert load.upper * -size == pytest.approx(2.111085, rel=1e-6)
+        assert not told
+
+
+def test_directions_near_a_mean_pressure():
+    """The limit of a dense cell in plane strain grows without bound as the direction nears a
+    mean pressure: the static field, whose mean stress is then up to 1e6 times its strength,
+    satisfies its equations all the same, and its bound stays below the exact limit."""
+    analysis = la.LimitAnalysis(_cell(np.zeros((5, 5), dtype=int)), {0: 1.0})
+    for shift in (1e-2, 1e-4, 1e-6, 1e-7):
+        exact = 2 / S3 / (2 * shift)
+        load, _ = _told(lambda shift=shift: analysis.strength([1 + shift, 1 - shift, 0.0]))
+        assert exact * (1 - 1e-3) < load.lower < exact * (1 + 1e-7)
+        assert load.info["static"]["residuals"]["equalities"] < 1e-6
+
+
+def _thin_walls(t: float, across: int = 4, along: int = 24):
+    """The mesh (triangles) of a square lattice of walls of thickness ``t``, ``across``
+    elements through them, ``along`` them finer near the joints."""
+    from types import SimpleNamespace
+
+    u = 0.5 - 0.5 * np.cos(np.pi * np.arange(1, along + 1) / along)
+    x = np.r_[np.linspace(0, t, across + 1), t + (1 - t) * u]
+    m = len(x) - 1
+    index = np.arange((m + 1) ** 2).reshape(m + 1, m + 1)
+    points = np.stack(np.meshgrid(x, x, indexing="ij"), -1).reshape(-1, 2)
+    i, j = np.indices((m, m)).reshape(2, -1)
+    i, j = i[(i < across) | (j < across)], j[(i < across) | (j < across)]
+    corners = [index[i, j], index[i + 1, j], index[i + 1, j + 1], index[i, j + 1]]
+    centre = len(points) + np.arange(len(i))
+    points = np.concatenate([points, (points[corners[0]] + points[corners[2]]) / 2])
+    triangles = [np.column_stack([corners[k], corners[(k + 1) % 4], centre]) for k in range(4)]
+    used, triangles = np.unique(np.concatenate(triangles), return_inverse=True)
+    triangles = triangles.reshape(-1, 3)
+    return SimpleNamespace(nodes=points[used], elements=triangles, lower=np.zeros(2),
+                           upper=np.ones(2), phase=np.zeros(len(triangles), int))  # fmt: skip
+
+
+@pytest.mark.parametrize(("t", "along"), [(0.0025, 24), (0.0025, 12)])
+def test_the_shear_of_thin_walls(t, along):
+    """A square lattice of walls of a thickness of 0.0025: a limit in shear of 3.6e-6 of their
+    strength (2/sqrt 3 t²/2 for thin walls), far below the tolerances of the solver in the
+    units of the strength, found in units of its size; both bounds near their best (they were
+    0.24 and 5.6 times the exact value in place of 0.69 and 1.005)."""
+    exact = 2 / S3 * t**2 / 2
+    analysis = la.LimitAnalysis(la.LimitCell.from_mesh(_thin_walls(t, along=along)), {0: 1.0})
+    load, told = _told(lambda: analysis.strength({"12": 1.0}))
+    assert 0.65 * exact < load.lower < exact * (1 + t)
+    assert exact * (1 - t) < load.upper < 1.02 * exact
+    assert not told
+
+
+def test_struts_cut_into_many_elements():
+    """The limit of a frame does not depend on the elements of its struts (without loads along
+    them): a cubic lattice in shear, ``2 Mp/l³``, and a Kelvin lattice along a direction of
+    every component, whose bound from above came out as zero at five elements per strut."""
+    from morphogen.homogenization.frames import SpaceFrame
+
+    r = 0.03
+    for elements in (1, 10, 100):
+        frame = SpaceFrame.lattice_of("cubic", radius=r, elements=elements)
+        load = la.FrameLimitAnalysis(frame, 1.0).strength({"12": 1.0})
+        assert [load.lower, load.upper] == pytest.approx([2 * 4 / 3 * r**3] * 2, rel=1e-6)
+    found = []
+    for elements in (1, 4, 5):
+        frame = SpaceFrame.lattice_of("kelvin", radius=r, elements=elements)
+        load = la.FrameLimitAnalysis(frame, 1.0).strength([-0.4, 0.3, 0.0, -0.2, -0.7, -0.3])
+        found.append([load.lower, load.upper])
+    assert np.allclose(found[1:], found[0], rtol=1e-4)
+    assert found[0][0] < found[0][1] < 1.01 * found[0][0]
+
+
+def test_directions_that_nothing_resists():
+    """A cell of layers separated by a pore, a chain of struts: no strength across them, a
+    limit of zero on both bounds, without a warning; the bounds are never below zero."""
+    from morphogen.homogenization.frames import SpaceFrame
+
+    layers = np.zeros((4, 4), dtype=int)
+    layers[:, 2:] = 1
+    for scale in (1.0, 1e8):
+        for criterion in (scale, la.DruckerPrager(scale, 0.2)):
+            analysis = la.LimitAnalysis(_cell(layers), {0: criterion, 1: None})
+            load, told = _told(lambda analysis=analysis: analysis.strength({"22": 1.0}))
+            assert 0 <= load.lower < 1e-9 * scale and 0 <= load.upper < 1e-9 * scale
+            assert not told
+    cubic = SpaceFrame.lattice_of("cubic", radius=0.03, elements=1)
+    along = np.abs(cubic.vectors()[:, 0]) > 1e-9  # its struts along x alone: a chain
+    names = ("beams", "shifts", "axial", "bending", "torsion", "polar", "area")
+    chain = replace(cubic, **{name: getattr(cubic, name)[along] for name in names})
+    analysis = la.FrameLimitAnalysis(chain, 1.0)
+    assert analysis.strength({"11": 1.0}).lower == pytest.approx(math.pi * 0.03**2, rel=1e-6)
+    load, told = _told(lambda: analysis.strength({"22": 1.0}))
+    assert 0 <= load.lower < 1e-9 and 0 <= load.upper < 1e-9 and not told
+
+
+def test_plates_hundreds_of_times_wider_than_thick():
+    """The shear stresses across a plate of period ``L`` are of the order of ``h / L`` times the
+    others: the field made admissible is found on these scales. A plate with holes whose elements
+    carry nothing along a direction has no lower bound above zero, and a sound plate has the one
+    of the same plate ten times narrower."""
+
+    def analysis(image, size, strengths):
+        cell = la.LimitCell.from_image(np.array(image), size=size, periodic=(True, True, False))
+        return la.LimitAnalysis(cell, strengths)
+
+    s = {"N11": -0.6, "N12": -0.9, "M22": 0.8, "M12": -0.2}
+    holes = analysis([[[0, 1], [0, 1]], [[1, 0], [0, 0]]], (650.0, 840.0, 1.0), {0: 1.0, 1: None})
+    load, told = _told(lambda: holes.strength(s))
+    assert 0 <= load.lower < 1e-6 and load.upper > 0.1
+    assert load.info["static"]["converged"] or any("static" in text for text in told)
+
+    image = [[[0, 1], [0, 0], [0, 1]], [[1, 0], [1, 0], [0, 0]], [[0, 0], [0, 0], [0, 0]]]
+    s = {"N11": -0.7, "N12": -0.2, "M11": -0.1, "M22": -0.7, "M12": -0.6}
+    wide, narrower = (
+        _told(lambda f=f: analysis(image, (920 / f, 1300 / f, 1.0), {0: 1.0, 1: 0.24}).strength(s))
+        for f in (1, 10)
+    )
+    assert wide[0].lower == pytest.approx(narrower[0].lower, rel=1e-2)
+    assert wide[0].upper == pytest.approx(narrower[0].upper, rel=1e-3)
+    assert wide[0].lower < wide[0].upper
+
+
+def test_the_dissipation_without_bound_and_its_arguments():
+    """A rate of constant volume of Drucker and Prager's criterion, whose flow dilates: an
+    infinite dissipation, its static bound infinite or, where the solver stops at a large
+    number, told; its arguments refused by name as those of ``strength``."""
+    cube = _cell(np.zeros((2, 2, 2), dtype=int))
+    analysis = la.LimitAnalysis(cube, {0: la.DruckerPrager(1.0, 0.2)})
+    for rate in ([1, -1, 0, 0, 0, 0], [2, -1, -1, 0, 0, 0], [0, 0, 0, 0, 0, 1]):
+        (lower, upper), told = _told(lambda rate=rate: analysis.support(rate))
+        assert upper == math.inf and lower > 1e3
+        assert lower == math.inf or "short of its optimum" in told[0]
+    for call, what in ((analysis.support, "rate"), (analysis.strength, "direction")):
+        with pytest.raises(ValueError, match="'both', 'static' or 'kinematic', got 'upper'"):
+            call({"11": 1.0}, bounds="upper")
+        for wrong in (math.nan, math.inf):
+            with pytest.raises(ValueError, match=f"{what}: finite numbers"):
+                call({"11": 1.0, "12": wrong})
+        with pytest.raises(ValueError, match=f"{what}: components among"):
+            call({"11": 1.0, "xy": 1.0})
+    for wrong in (math.nan, math.inf, -1.0):
+        with pytest.raises(ValueError, match="finite positive strength"):
+            la.VonMises(wrong)
+        with pytest.raises(ValueError, match="both finite"):
+            la.DruckerPrager(1.0, wrong)
 
 
 @pytest.mark.slow

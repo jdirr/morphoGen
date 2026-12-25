@@ -13,7 +13,12 @@ z_r)$ of its linear stresses over each tetrahedron, per unit area. The velocity 
 strain rate $E + (z - z_r) K + \nabla^s v$ of the membrane strain rates and the rates of
 curvature of §122, $v$ periodic along $x$ and $y$. The resultants are `N11`, `N22`,
 `N12`, `M11`, `M22` and `M12`, conjugate to $E_{11}$, $E_{22}$, $2E_{12}$, $K_{11}$,
-$K_{22}$ and $2K_{12}$.
+$K_{22}$ and $2K_{12}$. The programs hold the lengths over the thickness $h$, the forces and
+the moments over $\sigma h$ and $\sigma h^2$ ($\sigma$ the largest strength). In a plate of
+period $L > h$, the shear stresses across it are of the order of $\sigma h/L$ and the normal
+one of $\sigma h^2/L^2$: the closest field in equilibrium (§338) is found on these scales. The
+rays of `domain` in the plane of a force and a moment are evenly spaced with the moment over
+$h$.
 
 **Checked** (`tests/test_limit_analysis.py`). A homogeneous plate of thickness $h$, both
 bounds within $10^{-6}$: $\sigma_0 h$ in tension, $\sigma_0 h/\sqrt3$ in shear,
@@ -29,5 +34,5 @@ holes half its period wide, $h = 0.2$ and $\sigma_y = 2$, gives in tension [0.20
 0.2212] on $4 \times 4 \times 2$ voxels, [0.2000, 0.2098] on $8 \times 8 \times 2$ and
 [0.2002, 0.2069] on $16 \times 16 \times 2$. The collapse of §133 is 2.7 % above the
 net section 0.2 on $4 \times 4$ cells of elements (0.2054), inside the finest bracket.
-In bending the bracket is [0.0103, 0.0113] on $16 \times 16 \times 2$. The cell of a
+In bending the bracket is [0.01036, 0.01133] on $16 \times 16 \times 2$. The cell of a
 plate read from a mesh of 10-node tetrahedra (by their corners) gives its resultants.

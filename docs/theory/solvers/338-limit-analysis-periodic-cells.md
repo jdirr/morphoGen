@@ -63,11 +63,31 @@ is $k\operatorname{tr} d/(3\alpha)$ on the cone $\operatorname{tr} d \ge 3\sqrt2
 |\operatorname{dev} d|$ (Krabbenhøft, Lyamin & Sloan 2007), and $\alpha = 0$ is von
 Mises's criterion of strength $\sqrt3 k$. Both programs are second-order cone programs,
 solved by the interior point method of Clarabel (Goulart & Chen 2024; the optional
-dependency `conic`) with the supernodal factorization of faer, the stresses relative to
-the largest strength. A direction that the cell carries without limit (a mean pressure on
-a dense cell of von Mises's phases) leaves the static program unbounded and the kinematic
-one infeasible: both bounds are infinite. A program that ends `AlmostSolved` has fields
-that are feasible, with an optimality gap of the order of $10^{-6}$, so its bound stands.
+dependency `conic`) with the supernodal factorization of faer. A direction that the cell
+carries without limit (a mean pressure on a dense cell of von Mises's phases) leaves the
+static program unbounded and the kinematic one infeasible: both bounds are infinite. The
+kinematic one alone may be infinite on a coarse mesh that has no flow along the direction.
+
+**Units.** The tolerances of the solver are absolute for small numbers. The programs
+therefore hold the stresses over the largest strength, the lengths over the longest side of
+the cell and the direction over its largest component. The same program is then solved in any
+units, and its results come back in those given. A limit far below the largest strength
+(slender walls, a weak matrix) is a small number on these scales too. A value found below
+$10^{-2}$ is found again with the macroscopic stress in a unit of its size.
+
+**Fields that the solver leaves.** The solver returns fields that satisfy their equations to
+its tolerance only, and it may stop short of the optimum. A bound needs an admissible field,
+not the best one. The stresses found are replaced by the closest ones in equilibrium, over
+how far these exceed the criteria, for the domains hold the stress zero. The velocity found is
+replaced by the closest one of the direction that follows the flow rule, and its power is
+computed again. The equations then hold to $10^{-9}$ of the smallest strength, or to the
+round-off. The dual objective tells how far a bound is from the optimum of its program (`gap`,
+in `info`). Beyond $10^{-2}$, the program is solved again with its rows scaled in another way,
+for the scaling of the solver fails on some meshes of very different elements. A distance
+still beyond it is told in a warning, unless the two bounds are that close. The solver may stall
+on inclusions $10^5$ times stronger than their matrix and more. The distance told is then itself
+too small at times: $4 \cdot 10^{-4}$ in place of $4 \cdot 10^{-2}$ on $6^2$ pixels sheared in
+plane stress, at a contrast of $10^7$.
 
 **The cells.** An image of phases is meshed by its pixels cut into four triangles by their
 centres (or two by a diagonal), or by its voxels cut into the six tetrahedra of their Kuhn
@@ -87,7 +107,9 @@ shear. A mean pressure on dense cells gives both bounds infinite. A laminate of 
 layers (fractions 0.75 and 0.25, strengths 1 and 3, interfaces on edges of the mesh) has
 the exact limits within $10^{-6}$: $\frac{2}{\sqrt3}(c_1 s_1 + c_2 s_2)$ along the layers
 and across them in plane strain (across them, the stresses along the layers balance),
-$\min(s_1, s_2)/\sqrt3$ in shear, and $c_1 s_1 + c_2 s_2$ along them in plane stress.
+$\min(s_1, s_2)/\sqrt3$ in shear, and $c_1 s_1 + c_2 s_2$ along them in plane stress. These
+limits are the same in mm-N-MPa, in µm-µN-MPa and in m-N-Pa, for cells of a few micrometres
+to a few kilometres and directions of any size.
 
 A square pore half the period wide, in plane strain, was computed on nested meshes (the
 crossed triangles of a coarse image are unions of those of the fine one). The static

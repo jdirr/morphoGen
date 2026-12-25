@@ -28,10 +28,15 @@ inside the domain, which is convex, and the tangents at the same points lie outs
 The torque, of plastic value $T_p = 2\pi r^3\sigma_0/(3\sqrt3)$, joins them inside by the
 convex hull $(n, |m|) \in (1 - |t|)\,G^-$ and outside by $|t| \le 1$. The static program
 over the inner domain is a lower bound, and over the outer domain, which contains the
-exact one, an upper bound. Shear forces do not enter the domain (slender struts).
+exact one, an upper bound. Shear forces do not enter the domain (slender struts). The
+programs hold the lengths over the size $\ell = |Y|^{1/d}$ of the cell, the moments over the
+largest $M_p$ and the forces over $M_p/\ell$, and a small limit is found again in a unit of its
+size (§338). A static program bounds the limit from above by its optimum alone, not by the
+field found: `upper` is the optimum that the dual objective tells, and `nan`, with a warning,
+when the solver stops more than 1 % short of it.
 
 **Checked** (`tests/test_limit_analysis.py`). The regular honeycomb of walls $t/l = 0.01$
-carries $0.99992$ and $0.99999$ times Gibson and Ashby's $\frac23 (t/l)^2\sigma_0$ along
+carries $0.999925$ and $0.999992$ times Gibson and Ashby's $\frac23 (t/l)^2\sigma_0$ along
 $x$ and along $y$ (Gibson & Ashby 1997). The value is just below theirs because its
 inclined walls also stretch, and at $t/l = 0.05$ it is 0.19 % below. In isotropic tension
 the honeycomb carries half its relative density, as does the square lattice along its
