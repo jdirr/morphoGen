@@ -105,7 +105,7 @@ from morphogen.mesh.surface import surface_mesh
 
 for n in (24, 48, 96):
     spheres = surface_mesh(micro.phase_level_set(1, shape=n), closed=True)
-    print(n, len(spheres.faces), spheres.volume() / 125 / exact[1])  # 0.968, 0.992, 0.998
+    print(n, len(spheres.faces), spheres.volume() / 125 / exact[1])  # 0.974, 0.994, 0.998
 mg.io.save_mesh(spheres, "spheres.stl")
 ```
 
