@@ -1,6 +1,7 @@
 """Laminates: plies of composites, fabrics, mats, 3D weaves, metals, ceramics and foams
 stacked through the thickness, their stiffness, strength and panels, the choice of their
-plies and stacking sequences by a genetic algorithm, and filament-wound pressure vessels.
+plies and stacking sequences by a genetic algorithm or by integer programming, and
+filament-wound pressure vessels.
 
 * :mod:`morphogen.laminates.plies`: the plies (:class:`Ply`) and their catalog;
 * :mod:`morphogen.laminates.failure`: the failure criteria of plies in plane stress;
@@ -8,7 +9,9 @@ plies and stacking sequences by a genetic algorithm, and filament-wound pressure
   ``[[A, B], [B, D]]`` and transverse shear, its stresses, its first-ply and last-ply
   failures, its panels (buckling, vibrations, deflection);
 * :mod:`morphogen.laminates.optimize`: the choice of the plies and of their stacking
-  (:func:`optimize_laminate`) under loads, strengths, buckling and design rules;
+  under loads, strengths, buckling and design rules, by a genetic algorithm
+  (:func:`~morphogen.laminates.optimize.optimize_laminate`) or proven by integer
+  programming (:func:`~morphogen.laminates.optimize.milp_laminate`);
 * :mod:`morphogen.laminates.vessels`: the netting analysis of filament-wound cylinders,
   geodesic isotensoid domes and the design of composite pressure vessels.
 * :mod:`morphogen.laminates.wwfe`: the World-Wide Failure Exercise, its laminae, laminates

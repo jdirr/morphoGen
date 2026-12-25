@@ -11,13 +11,13 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
-| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas |
-| Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model, [§347](#347-packings-of-non-convex-implicit-particles-modelsimplicit_particles) Packings of non-convex implicit particles |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames |
+| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes |
+| Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations, [§348](#348-meshes-of-two-phases-without-mmg-isosurface-stuffing-meshstuffing) Meshes of two phases without MMG: isosurface stuffing |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
@@ -28,7 +28,7 @@ them by these numbers (§75); by theme:
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
-| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments |
+| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 
 ## 1. Boolean models
@@ -26825,6 +26825,30 @@ $$\lambda = \min_{m,n}\ \frac{\pi^2\left(D_{11}\alpha^4 + 2(D_{12} + 2D_{66})\al
 + D_{22}\beta^4\right)}{-(N_x\alpha^2 + N_y\beta^2)},\qquad \alpha = \frac ma,\
 \beta = \frac nb.$$
 
+The minimum runs over every number of half-waves, among the modes that the resultants
+load. With `u = (mπ/a)²`, `v = (nπ/b)²`, `D3 = D12 + 2 D66`, `px = −Nx` and `py = −Ny`,
+
+$$\lambda = \frac{D_{11}u^2 + 2D_3uv + D_{22}v^2}{p_x u + p_y v} = v\,h\!\left(\frac uv\right),
+\qquad h(r) = \frac{D_{11}r^2 + 2D_3r + D_{22}}{p_x r + p_y},\quad p_x u + p_y v > 0.$$
+
+A positive definite `D` has `D3 > −√(D11 D22)`, so the numerator is positive for `u, v > 0`.
+At a given `n` it is a convex quadratic in `u` over a positive linear function of `u`, whose
+sublevel sets are intervals: `λ` falls, then rises, as `m` grows. Its least value over `u`
+lies at `u = r* v`, `r*` the least point of `h` where `px r + py > 0`: a root of `D11 px r² +
+2 D11 py r + 2 D3 py − D22 px = 0`, or `r → 0` (the limit `D22/py`) where `h` rises from
+there on; `h` grows without bound where `px r + py` vanishes and, for `px > 0`, as `r`
+grows. The least load factor of `n` half-waves across the panel lies then at one of the
+integers `m` next to `n (a/b) √r*`, among those that load the panel, and every mode of `n`
+or more half-waves across has `λ ≥ (nπ/b)² min h`. The scan over `n` = 1, 2, … stops where
+that bound reaches the least load factor found. The scan over `m`, `x` and `y` exchanged
+(`λ = u g(v/u)`, `g(s) = (D22 s² + 2 D3 s + D11)/(py s + px)`) has the bound `(mπ/a)² min
+g`, and the two run side by side until either stops (on the panels of the tests, at their
+second step: six modes evaluated at most). Long panels under `Nx` buckle in about
+`(a/b)(D22/D11)^(1/4)` half-waves along `a`, more under a transverse tension, and wide ones
+under `Ny` in about `(b/a)(D11/D22)^(1/4)` across. The minimum ran over `m, n ≤ 8` before
+(`modes=8` keeps it), which overrates an all-90° stack of graphite-epoxy under `Nx` by
+1.4 %, 11 % and 51 % at `a/b` = 5, 6 and 8, where it buckles in 9, 11 and 14 half-waves.
+
 `buckling="ritz"` uses the panels of §132 instead, with any edges, `D16`, `D26`, the
 coupling and the transverse shear.
 
@@ -26839,7 +26863,13 @@ and hoop.
 **Checked** (`tests/test_laminates.py`): the buckling stack against the enumeration in fewer
 evaluations, no more than four plies of one angle in a row; the lightest stack of four slots
 of glass and carbon at 0° and 90° holding a tension at its first failure, against the
-enumeration.
+enumeration. Whitney's load factor against every mode up to 100 half-waves each way, within
+10⁻¹², on panels of `a/b` = 1, 2, 5, 6, 8 and 10 and `b/a` = 5 and 10, under `Nx`, `Ny`,
+both, and compressions with a transverse tension, of stacks rich in 0°, 90° and ±45° plies
+and quasi-isotropic (their critical modes up to 21 half-waves); the overrating of
+`modes=8` above. On a long panel, 42.5 × 5 in, the evaluation of the 256 stacks of 16
+plies of 0° and 90° against that load factor written in the test on its own, and the
+algorithm finding their optimum.
 
 ## 231. Filament-wound pressure vessels: netting, geodesic isotensoid domes and the burst of the wall (`laminates.vessels`)
 
@@ -35334,6 +35364,1006 @@ results are reproduced on their crop and mask only, with their scales; the glass
 fabric of their paper (6.3 GB, its bundles of several directions) is not used. Emerson et
 al.'s glass fibre scan is incomplete on their server.
 
+## 338. Limit analysis of periodic cells: the static and kinematic bounds of their domains of strength (`homogenization.limit_analysis`)
+
+**The domain of strength of a cell.** The phases of a periodic cell $Y$ are rigid and
+perfectly plastic, each with a convex domain of strength $G(y)$ that contains the zero
+stress: von Mises's criterion, Drucker and Prager's, or nothing but zero in a pore. The
+macroscopic domain of strength gathers the mean stresses of the periodic fields in
+equilibrium that the phases can carry (Suquet 1983; de Buhan 1986; Suquet 1987):
+
+$$G^{hom} = \{\langle\sigma\rangle : \operatorname{div}\sigma = 0 \text{ in } Y,\
+\sigma n \text{ antiperiodic},\ \sigma(y) \in G(y)\},$$
+
+and its support function, the macroscopic dissipation, is the least mean power that the
+phases dissipate in a velocity $D y + v$ of mean strain rate $D$, $v$ periodic,
+
+$$\pi^{hom}(D) = \inf_v \langle \pi(D + \nabla^s v)\rangle,\qquad
+\pi(d) = \sup\{\sigma : d,\ \sigma \in G\}.$$
+
+Along a direction $S$ of macroscopic stress (some components of which may be left free) the
+limit factor $\lambda^* = \max\{\lambda : \lambda S \in G^{hom}\}$ is also
+$\inf\{\pi^{hom}(D) : S \cdot D = 1,\ D = 0 \text{ on the free components}\}$, $S \cdot D$
+the power of the stresses (strain rates in Voigt's notation, engineering shears). The
+limit depends on the strengths alone. §133 approaches it by loading an elastic and
+perfectly plastic cell until its load settles; here two convex programs bound it from
+both sides on the same mesh of simplices, without a path.
+
+**The static bound.** The stress is linear in each element and discontinuous between
+elements: its values at the vertices are the unknowns. A linear field has a constant
+divergence, which is set to zero in each element. Its tractions are linear on a face, so
+that the tractions of the two sides are equal on the whole face when they are equal at
+its vertices. The same holds across the faces of the cell that are periodic images of
+each other, while the tractions vanish on the free faces: those of a pore, and the faces
+of the cell normal to an axis that is not periodic. A convex criterion that holds at the
+vertices holds in the whole element. The field is then admissible, its mean is in
+$G^{hom}$, and the largest such $\lambda^- \le \lambda^*$ (Sloan 1988; Makrodimopoulos &
+Martin 2006). Some rows of tractions depend on the others. At the centre of a pixel cut
+into four triangles, the faces lie on two lines and the rows there are one too many. At
+the corner of a free face of an element, the two faces' rows on the same symmetric stress
+are also one too many. The rows at a vertex involve the stresses at that vertex alone, so
+these dependencies are found vertex by vertex, by a QR factorization with pivoting of
+their block. The equilibrium of one element of each connected part of the solid follows
+from the others and the tractions, and its rows are dropped as well.
+
+**The kinematic bound.** The fluctuation $v$ is periodic, continuous and quadratic in each
+element (6-node triangles, 10-node tetrahedra), so that the strain rate is linear in each
+element. The flow rule of the criterion (no change of volume for von Mises's, the
+dilatancy of Drucker and Prager's) holds everywhere when it holds at the vertices. The
+power dissipated in an element, the integral of a convex function of a linear field, is
+at most $\frac{|e|}{d+1}\sum_{k} \pi(d_k)$ over its $d + 1$ vertices (Jensen's inequality
+on the barycentric coordinates). The least such power is therefore an upper bound,
+$\lambda^+ \ge \lambda^*$ (Makrodimopoulos & Martin 2007). It is computed again from the
+strain rates of the velocity found, rather than read from the solver's objective. A
+translation of each part of the solid connected through its nodes is fixed.
+
+**The criteria as cones.** Von Mises's criterion is $|\operatorname{dev}\sigma| \le
+\sqrt{2/3}\,\sigma_0$ in Mandel's components. In plane strain $\sigma_{33}$ is an unknown
+of each vertex; plane stress has the ellipse $\sigma_{11}^2 - \sigma_{11}\sigma_{22} +
+\sigma_{22}^2 + 3\sigma_{12}^2 \le \sigma_0^2$. Its dissipation is
+$\sqrt{2/3}\,\sigma_0|d|$ under $\operatorname{tr} d = 0$, with $d_{33} = 0$ in plane strain;
+in plane stress, where $d_{33} = -(d_{11} + d_{22})$, it is $\frac{2}{\sqrt3}\sigma_0
+\sqrt{d_{11}^2 + d_{22}^2 + d_{11}d_{22} + d_{12}^2}$. Drucker and Prager's criterion is
+$\sqrt{J_2} + \alpha\operatorname{tr}\sigma \le k$, with $J_2 = s : s / 2$; its dissipation
+is $k\operatorname{tr} d/(3\alpha)$ on the cone $\operatorname{tr} d \ge 3\sqrt2\,\alpha
+|\operatorname{dev} d|$ (Krabbenhøft, Lyamin & Sloan 2007), and $\alpha = 0$ is von
+Mises's criterion of strength $\sqrt3 k$. Both programs are second-order cone programs,
+solved by the interior point method of Clarabel (Goulart & Chen 2024; the optional
+dependency `conic`) with the supernodal factorization of faer, the stresses relative to
+the largest strength. A direction that the cell carries without limit (a mean pressure on
+a dense cell of von Mises's phases) leaves the static program unbounded and the kinematic
+one infeasible: both bounds are infinite. A program that ends `AlmostSolved` has fields
+that are feasible, with an optimality gap of the order of $10^{-6}$, so its bound stands.
+
+**The cells.** An image of phases is meshed by its pixels cut into four triangles by their
+centres (or two by a diagonal), or by its voxels cut into the six tetrahedra of their Kuhn
+triangulation. `refine` cuts each pixel or voxel further before, keeping the geometry
+exact. A mesh of triangles or tetrahedra whose opposite faces have matching nodes is read
+by its corners, its nodes on opposite faces in one class. A part of the solid joined to
+its own images by no chain of faces whose periods add up to more than zero is an island,
+held by nothing but pores. Its stresses, free of tractions all around, average to zero,
+and its velocities are free, so it is left out with a warning.
+
+**Checked** (`tests/test_limit_analysis.py`). Homogeneous cells, both bounds within
+$10^{-7}$: in plane strain $2/\sqrt3$ in tension and $1/\sqrt3$ in shear and in pure shear;
+in plane stress 1 in tension and in equibiaxial tension, $1/\sqrt3$ in shear; in space 1
+and $1/\sqrt3$. With Drucker and Prager's criterion ($k = 1$, $\alpha = 0.2$): $k/3\alpha$
+in isotropic tension, $k/(1/\sqrt3 \pm \alpha)$ in tension and in compression, $k$ in
+shear. A mean pressure on dense cells gives both bounds infinite. A laminate of two
+layers (fractions 0.75 and 0.25, strengths 1 and 3, interfaces on edges of the mesh) has
+the exact limits within $10^{-6}$: $\frac{2}{\sqrt3}(c_1 s_1 + c_2 s_2)$ along the layers
+and across them in plane strain (across them, the stresses along the layers balance),
+$\min(s_1, s_2)/\sqrt3$ in shear, and $c_1 s_1 + c_2 s_2$ along them in plane stress.
+
+A square pore half the period wide, in plane strain, was computed on nested meshes (the
+crossed triangles of a coarse image are unions of those of the fine one). The static
+bound rises and the kinematic one falls. In tension the static bound is the net section
+of the ligaments, $\frac12\frac{2}{\sqrt3} = 0.57735$, and the kinematic one is 0.5944,
+0.5830 and 0.5791 on 8, 16 and 32 pixels across. In shear the bracket is [0.2096, 0.2357],
+[0.2153, 0.2279] and [0.2164, 0.2225]. A mesh of tetrahedra whose interior nodes are moved
+at random keeps the criterion of a homogeneous cell. A solid island is left out, the
+strength of the strip that holds the cell unchanged.
+
+A cubic pore of an eighth of a cell of $6^3$ voxels gives [0.7697, 0.8232] in tension
+(the other stresses zero) and [1.052, 1.326] under a mean stress. Along paths of the
+elastic and perfectly plastic matrix, the FFT solver of voxels (§34; trilinear elements
+with B-bar, another discretization) reaches 0.8179 and 1.257, both inside the brackets.
+On $4^3$ voxels the same pore gives [0.763, 0.835] and [1.033, 1.452], and [0.774, 0.816]
+and [1.066, 1.273] with each voxel cut in eight (`refine=2`).
+
+**Against Gurson's criterion** (§49; `examples/limit_analysis_porous.py`). A spherical pore
+of $8^3$ voxels (a porosity of 0.1094) was loaded along rays $(1, a, a)$ of axisymmetric
+stress, from uniaxial tension to a mean stress. Gurson's criterion was evaluated at the
+same porosity, with $q_1 = q_2 = 1$ (the hollow sphere) and with Tvergaard's $q_1 = 1.5$:
+
+| ray $(1, a, a)$ | triaxiality | static | kinematic | Gurson | $q_1 = 1.5$ |
+|---|---|---|---|---|---|
+| $a = 0$ | 0.33 | 0.7877 | 0.8374 | 0.8785 | 0.8191 |
+| $a = 0.25$ | 0.67 | 0.9805 | 1.0588 | 1.1241 | 1.0294 |
+| $a = 0.5$ | 1.33 | 1.1424 | 1.3316 | 1.4452 | 1.2644 |
+| $a = 0.75$ | 3.33 | 1.1482 | 1.4337 | 1.6240 | 1.3466 |
+| $a = 0.9$ | 9.33 | 1.1482 | 1.4320 | 1.5628 | 1.2790 |
+| $a = 1$ | ∞ | 1.1255 | 1.3884 | 1.4753 | 1.2050 |
+
+Gurson's criterion lies above the kinematic bound of the cell on every ray, by 5 % in
+tension and up to 13 %. The periodic cell is weaker than the hollow sphere, whose velocity
+field Gurson's criterion takes. Tvergaard's $q_1 = 1.5$ falls inside every bracket. The
+static bound is flat at 1.1482 at high triaxialities: on $8^3$ voxels the linear stresses
+are too coarse there, and it rises with `refine`.
+
+**Costs.** In plane strain a cell of $32 \times 32$ pixels (4096 triangles) takes about
+1.5 s for the static bound and 3 s for the kinematic one on one thread. The cell of a plate
+of $8 \times 8 \times 4$ voxels (1536 tetrahedra) takes 12 s and 7 s; the spherical pore of
+$8^3$ voxels (3072 tetrahedra) one to two minutes per ray.
+
+## 339. Plates: the domain of strength of their resultants (`homogenization.limit_analysis`)
+
+The cell of the whole thickness of a plate normal to $z$, periodic along $x$ and $y$, its
+faces $z_0$ and $z_1$ free, carries the resultants per unit area of the plate
+$N_{\alpha\beta} = \langle \int \sigma_{\alpha\beta}\,dz\rangle$ and $M_{\alpha\beta} =
+\langle \int (z - z_r)\,\sigma_{\alpha\beta}\,dz\rangle$ about its reference plane $z_r$
+(its middle unless given). These are the means over the cell of §122, as in §129 and
+§133. Its domain of strength in these six resultants (Bleyer & de Buhan 2014) is
+bounded by the programs of §338 on the cell. The static field is free of
+tractions on the faces of the plate, and its resultants are the integrals
+$\frac{|e|}{4}\sum_k \sigma_k$ and $\frac{|e|}{20}\sum_k \sigma_k (\sum_j (z_j - z_r) + z_k
+- z_r)$ of its linear stresses over each tetrahedron, per unit area. The velocity has the
+strain rate $E + (z - z_r) K + \nabla^s v$ of the membrane strain rates and the rates of
+curvature of §122, $v$ periodic along $x$ and $y$. The resultants are `N11`, `N22`,
+`N12`, `M11`, `M22` and `M12`, conjugate to $E_{11}$, $E_{22}$, $2E_{12}$, $K_{11}$,
+$K_{22}$ and $2K_{12}$.
+
+**Checked** (`tests/test_limit_analysis.py`). A homogeneous plate of thickness $h$, both
+bounds within $10^{-6}$: $\sigma_0 h$ in tension, $\sigma_0 h/\sqrt3$ in shear,
+$\sigma_0 h^2/4$ in bending and $\sigma_0 h^2/(4\sqrt3)$ in twist (Ilyushin's condition),
+the neutral plane on faces of the mesh. The sandwich of §133 has its skins and core fully
+plastic, $\sigma_y t(c + t) + \sigma_c c^2/4$ in bending. The bilayer of §133 under a force
+alone (its moment about the middle zero) has its neutral plane inside the strong layer,
+between the faces of the elements. Its bounds bracket the exact 0.43929 of the uniaxial
+flow of a layered plate: [0.4286, 0.4500], [0.4357, 0.4499], [0.4389, 0.4393] and
+[0.43909, 0.43929] on 4, 8, 16 and 32 layers of voxels. Under a moment alone its neutral
+plane is the interface, and the bounds give 0.06 exactly. The plate of §133 with square
+holes half its period wide, $h = 0.2$ and $\sigma_y = 2$, gives in tension [0.2000,
+0.2212] on $4 \times 4 \times 2$ voxels, [0.2000, 0.2098] on $8 \times 8 \times 2$ and
+[0.2002, 0.2069] on $16 \times 16 \times 2$. The collapse of §133 is 2.7 % above the
+net section 0.2 on $4 \times 4$ cells of elements (0.2054), inside the finest bracket.
+In bending the bracket is [0.0103, 0.0113] on $16 \times 16 \times 2$. The cell of a
+plate read from a mesh of 10-node tetrahedra (by their corners) gives its resultants.
+
+## 340. Frames of struts: their limit analysis (`homogenization.limit_analysis`)
+
+**Statics of a strut.** Without loads along it, a strut of a frame carries a constant
+axial force $N$, a constant torque $T$ in space and a shear force, so that its moment is
+linear along it. The forces that its two nodes apply at its ends balance, $F_a = -F_b$
+and $C_a + C_b + l \times F_b = 0$, $l$ the vector of the strut. In the plane, with the
+end moments $M_a$ and $M_b$, the shear force is $V = -(M_a + M_b)/L$. The node forces of
+the struts are in equilibrium at every node, periodic through the shifts of the struts
+across the cell (:class:`~morphogen.homogenization.frames.Frame`,
+:class:`~morphogen.homogenization.frames.SpaceFrame`). The macroscopic stress is the
+virial $\Sigma = \frac{1}{|Y|}\sum \operatorname{sym}(F_b \otimes l)$ of the forces
+transmitted along the struts, symmetric when the nodes are in equilibrium of moments. A
+convex domain of the section that holds at both ends holds along the whole strut: the
+static program over the forces of the struts is exact for the frame, and its bounds come
+from the domain of the section alone. The forces of one node of each connected part of
+the frame follow from the others and are dropped.
+
+**The domains of the sections.** A wall of rectangular section, thickness $t$ (from its
+$EI$ and $EA$) and area $A$ (`Frame.lattice_of`), has the exact domain
+$(N/N_p)^2 + |M|/M_p \le 1$, with $N_p = \sigma_0 A$ and $M_p = \sigma_0 A t/4$. That domain
+is two second-order cones, so the bound is exact, `lower = upper`. A solid circular
+section of radius $r$ (rods, space frames) carries $N$ and $|M|$ together within the
+domain bounded, for the plastic neutral axis at $c r$ from the centre ($c \in [-1, 1]$),
+by $n = (2(\arccos c - c\sqrt{1 - c^2}) - \pi)/\pi$ and $m = (1 - c^2)^{3/2}$, with
+$N_p = \sigma_0\pi r^2$ and $M_p = 4\sigma_0 r^3/3$; its outward normal there is
+$(-\pi c, 4/3)$ (`disk_interaction`). The polygon through 25 points of the boundary lies
+inside the domain, which is convex, and the tangents at the same points lie outside it.
+The torque, of plastic value $T_p = 2\pi r^3\sigma_0/(3\sqrt3)$, joins them inside by the
+convex hull $(n, |m|) \in (1 - |t|)\,G^-$ and outside by $|t| \le 1$. The static program
+over the inner domain is a lower bound, and over the outer domain, which contains the
+exact one, an upper bound. Shear forces do not enter the domain (slender struts).
+
+**Checked** (`tests/test_limit_analysis.py`). The regular honeycomb of walls $t/l = 0.01$
+carries $0.99992$ and $0.99999$ times Gibson and Ashby's $\frac23 (t/l)^2\sigma_0$ along
+$x$ and along $y$ (Gibson & Ashby 1997). The value is just below theirs because its
+inclined walls also stretch, and at $t/l = 0.05$ it is 0.19 % below. In isotropic tension
+the honeycomb carries half its relative density, as does the square lattice along its
+walls. The triangular and Kagome lattices carry a third of their relative density
+pin-jointed, and 0.58 % and 0.29 % more with their rigid joints: their affine stretching
+turns the chords of the struts against their nodes. In space ($r = 0.02$, cells of edge
+1) the cubic lattice carries a third of its relative density along its struts and
+$2M_p/l^3$ in shear (its struts bent between hinges at their ends). The octet truss
+carries a third of its relative density along a cube axis (Deshpande, Fleck & Ashby
+2001), both bounds within $10^{-6}$. The Kelvin cell in tension bends and twists its
+struts, and its bracket is 0.73 % wide ([3.388, 3.413]·10⁻⁴); the bcc lattice's is
+0.21 % wide. In isotropic tension every one of them carries a third of its relative
+density, its struts all fully stretched. Every point of the boundary of the disk's domain
+lies inside the outer polygon.
+
+## 341. Stacking sequences by integer programming (`laminates.optimize`)
+
+The genetic algorithm of §230 finds good stacks and proves none of them. Haftka & Walsh
+(1992; its report, Haftka & Walsh 1991) wrote the buckling load of a stacking sequence as an
+integer linear program in binary variables of its plies, and Nagendra, Haftka & Gürdal
+(1992) added constraints on its strains. `milp_laminate` solves the designs of §230 so, to
+a proven optimum, by the branch and bound of HiGHS (scipy's `milp`; Huangfu & Hall 2018);
+the strains of Nagendra et al. are not among its constraints (see *Against the papers*
+below).
+
+**The stack as a path.** The empty genes drop out and the plies close up towards the outer
+face (§230), so the innermost ply of a symmetric stack lies on its mid-plane, and the height
+of a ply above the mid-plane is the thickness of the plies inward of it. A symmetric stack
+is then a path from the mid-plane outwards: the binary `x[u, j]` lays the allele `j` (an
+option at one of its angles; a pair `±θ`, two plies) from the height `u` to `u + L_j`, the
+flow is conserved at every height, the path starts at 0, and it holds at most `slots`
+alleles. The heights are counted in plies, or, where the bending stiffness counts and the
+plies differ in thickness, in the largest thickness `τ` of which all are multiples
+(0.025 mm for T700S/epoxy and E-glass/MY750, of 0.15 and 0.125 mm). Every ply lies at a
+known height, and
+
+$$A = 2\sum_{u,j} x_{u,j} \sum_r \bar Q_{jr}\, t_j,\qquad
+D = \frac{2\tau^3}{3} \sum_{u,j} x_{u,j}
+\sum_r \bar Q_{jr}\left[(u_{jr} + m_j)^3 - u_{jr}^3\right]$$
+
+are linear in `x` (`u_jr` the height of the `r`-th ply of the allele laid from `u`, `m_j`
+its thickness in `τ`), as are the mass, the thickness, the cost and the numbers of plies and
+of alleles: one program holds every number of plies. An unsymmetric stack is laid from its
+lower face. Its mid-plane lies at half its thickness `H`, so its `D` is linear in `x` only
+for a given `H`: the program holds one path for each total thickness, its `D` about `H/2`,
+and takes one of them. Where `D` does not count (no buckling, no bending stiffness), one
+path, in plies, serves every stack.
+
+**Buckling.** Whitney's load factor (§230) is the least of `K_mn(D)/L_mn` over the modes
+with `L_mn = −(Nx α² + Ny β²) > 0`. The largest load factor is the largest `t` with
+`t L_mn ≤ K_mn` for every mode of every load case, and a load factor of at least `λ0` is
+`K_mn ≥ λ0 L_mn`. `D11`, `D22` and `D12 + 2 D66` are columns of the program, each defined by
+a row, so that the row of a mode holds four terms at most. The program starts with the 64
+modes `m, n ≤ 8` of each load case (where none of them loads the panel, with the critical
+mode of an isotropic plate). The rows of some of the modes make a relaxation: the load
+factor of a stack is at most the least of its rows, so no stack that every mode allows is
+cut off, and the optimum of the program is at least the best of every mode. Each optimum
+is evaluated with the load factor of every mode (§230), and its critical mode checked
+against the rows. Where they lack it and it counts, its row is added and the program
+solved again, the stack not cut off: with the buckling objective, the critical mode of the
+load case of least load factor; under a load factor of at least `λ0`, those of the load
+cases below `λ0`. An optimum whose critical modes are among the rows has its own load
+factor in the program, that of every mode, so it is the optimum. A mode is added once and
+the stacks have finitely many critical modes: none is added on the panels of the papers
+below, three on the long panel after them.
+
+**The rules.** Each rule of §230 is a set of rows:
+- the balance: `A16 = A26 = 0`;
+- at most `M` plies of one kind (an option at an angle) in a row: `Σ_(q=0..M) σ_k(u + q m_k)
+  ≤ M` at every height `u`, `σ_k(u)` the ply of kind `k` laid from `u`; across the
+  mid-plane, where the innermost plies double, `Σ_(q<p) σ_k(q m_k) + Σ_(q<M+1−p) σ_k(q m_k)
+  ≤ M`;
+- the shares: `n_θ ≥ s_θ n`, `n` the plies that are not isotropic in their plane;
+- the outer angles: an allele whose outer ply may not lie on the face has another laid on
+  it;
+- the positions: at every height, the allele laid on another is not of a later class in the
+  order outer, any, inner (from the face inwards);
+- the numbers of plies.
+
+**What is not linear.** The strength of the load cases (at the first or the last ply
+failure), the moduli of the membrane and the buckling of `buckling="ritz"` are not linear in
+`x`. Each optimum of the program is evaluated as in §230; one that fails is cut off and the
+program solved again. The stacks of the program hold every stack that meets all the
+constraints, and each optimum is the best of those left, so the first stack that passes is
+the optimum. A cut removes the sequence of plies, `Σ_i σ_(k_i)(u_i) − Σ_j x[H, j] ≤ n − 1`
+over its `n` plies (a stack that goes on beyond its height `H` is another stack). Where the
+failure does not depend on the order of the plies (the strength at the first failure of a
+symmetric stack under resultants alone, or of a stack held flat; the moduli of the
+membrane of a symmetric stack; the balance, the shares and the numbers of plies), and
+misses by more than 10⁻⁹, the cut removes every stack of the same numbers of plies of each
+kind: `Σ_k w[k, n_k] ≤ K − 1`, the binaries `w[k, c]` telling the count of each of the `K`
+kinds (`Σ_c w[k, c] = 1`, `Σ_c c w[k, c] = n_k`). An objective that is not linear (a
+function, the strength, the buckling of `"ritz"`) takes every stack that meets the linear
+rules in turn, the best kept, until none is left (Ritz's buckling in the order of Whitney's
+load factor). The loop stops after `cuts` cuts (500).
+
+**The report** (`MILPReport`) gives the status (`optimal`, `infeasible`, `cut limit`,
+`time limit`), the bound (the dual bound of the last program: no stack that meets the
+constraints does better), the gap between them, and the numbers of programs, cuts, nodes
+and modes added. The programs are solved to a relative gap of 10⁻⁹.
+
+**Results.** The stack of §230, 24 plies of 0°, 90° or ±45° in six slots, all ±45° at 3.14
+times the load, is proven in one program at the root of its tree (49 columns), one stack
+evaluated; the enumeration evaluates 1092 stacks, the algorithm 398. Under `Nx = −1000`,
+`Ny = −250` kN/m, balanced, at most four plies of one angle in a row, a tenth of them at 0°
+and at 90°, ±45° on the faces:
+- 64 plies of stacks of two, 0₂, ±45° and 90₂ (3¹⁶ stacks of 16 slots), on 0.508 × 0.127 m:
+  proven in 17 nodes (0.05 s), a load factor of 8.640, 0.053 % above the best of the
+  algorithm (2109 stacks, seed 0);
+- 32 plies of 0°, 45°, −45° and 90° (4¹⁶ stacks), a tenth at ±45° too, on 0.508 × 0.254 m:
+  proven in 4496 nodes (1.5 s), 0.021 % above the algorithm.
+
+Single plies at `+θ` and `−θ` have the same `D11`, `D22`, `D12` and `D66`, which Whitney's
+load factor reads: only the rules tell them apart, many stacks share the value of the
+optimum, and the tree grows quickly, 22, 4496 and 20 192 nodes for 24, 32 and 40 plies.
+Stacks of two take 0, 17 and 114 nodes for 48, 64 and 80 plies.
+
+The lightest symmetric stack of glass and carbon at 0° and 90° in five slots that carries
+`(300, 100)` kN/m times 1.5 at its first ply failure, `[0/0/90/90/0/0]` of carbon, takes 12
+programs, 11 sets of plies cut off (the enumeration evaluates 1364 stacks). At the last ply
+failure the plies are discounted one at a time, the stack turns unsymmetric, and each stack
+is cut off alone. Unsymmetric, at the first failure, the same design takes 309 programs
+(35 s, against 0.7 s for the enumeration): where a failure depends on the order of the
+plies, the loop costs a program for each lighter stack that fails. With the foam core of
+the page of laminates (§3 there: carbon, glass and an inner foam, 12 slots, `τ` = 0.025 mm,
+the foam 400 of them), the lightest stack is two 0° carbon plies on each face of the foam,
+3.35 kg/m², proven in two programs.
+
+**Against the papers.** The values below are those of the report of Haftka & Walsh (1991,
+NASA TM-104033, also AIAA Paper 91-0970; the paper of 1992 bears its title) and of Nagendra
+et al. (1992). Both take a graphite-epoxy of `E1` = 18.5·10⁶ psi, `E2` = 1.89·10⁶ psi,
+`G12` = 0.93·10⁶ psi, `ν12` = 0.3 and plies of 0.005 in, and the tests keep their units
+(psi, in, lb/in; the load factor has none). The formulation is theirs but for two points,
+the ties and the strains:
+- *The variables.* Haftka & Walsh number the plies of the half stack from the mid-plane
+  outwards and give each four binaries, `o_i`, `n_i`, `f_i^p`, `f_i^m` (a 0°, 90°, 45° or
+  −45° ply; their Eqs. 11–12); Nagendra et al. give each stack of two plies (0₂, ±45°, 90₂)
+  three, `o_j`, `n_j`, `f_j` (their Eq. 12). With plies of one thickness, `x[u, j]` is the
+  binary of the ply `u + 1` at the angle `j`, and a stack of two plies is an allele of two
+  plies: the path lays one allele at each height it reaches, as their binaries of a ply sum
+  to one, and its free end leaves their outer plies empty, none inward of a full one (the
+  last row of Haftka & Walsh's Eq. 13).
+- *The buckling* is their Eq. 1, `D` the same through the integrals `V0`, `V1` and `V3`
+  (Haftka & Walsh, Eqs. 2–5 and 11; Nagendra et al., Eqs. 2–3); the largest load factor is
+  their Eq. 12, the fewest plies under a load factor of 1 their Eq. 13. They search the
+  half-waves up to `m_f` and `n_f`, not given. The program starts with `m, n ≤ 8`, which
+  holds the critical mode of every stack of their panels (`a/b` = 2 and 4: at most 7
+  half-waves along `a`, one across), so it adds no mode and their programs are those of
+  the 64 modes. Longer panels of 90° plies need more: under `Nx` alone, the 64 modes
+  overrate an all-90° stack by 1.4 %, 11 % and 51 % at `a/b` = 5, 6 and 8 (§230), and a
+  transverse tension raises the number of half-waves. There the program adds the critical
+  modes that its optima lack (*Long panels* below).
+- *The balance* is `Σ(f^p − f^m) = 0` there, `A16 = A26 = 0` here: the same for plies of
+  one material. *The contiguity*: Haftka & Walsh bound one window, `n4 + … + n8 ≤ 4` (the
+  second of their two Eqs. 14), on the one stack that broke the rule; Nagendra et al. every
+  window of three stacks, `n3 + n4 + n5 ≤ 2` (their Eq. 16), and the two stacks at the
+  mid-plane, `n1 + n2 ≤ 1` (Eq. 17). The
+  rows above are those of Nagendra et al. counted in plies, at every height and for every
+  kind; they imply the one window of Haftka & Walsh, whose optimum meets them all.
+- *The ties.* Haftka & Walsh take `0.001 λ` off the number of plies (their p. 3), so that
+  among the thinnest stacks the one of largest load factor wins; `milp_laminate` returns
+  one of the thinnest stacks, and theirs is a second program, the largest load factor at
+  that number of plies.
+- *The strains.* Nagendra et al. maximize the load factor of failure, `λc ≤ λ_mn` and
+  `λc ε_i ≤ ε_i^u / f` (their Eqs. 12–13): the strains of the plies at `λ = 1` (their
+  Eqs. 5–6, from `A11`, `A12`, `A22`), the limits `ε1^u` = 0.008, `ε2^u` = 0.029 and
+  `γ12^u` = 0.015, the safety factor `f` not given (1.5 by their Table 1, whose strains
+  along the 0° fibres stop at 0.00533 = 0.008/1.5). The product with `λc` is
+  linearized about the design before (`λ0`, their Eqs. 14–15), the strains by a Taylor
+  series in `A11`, `A12`, `A22` (Eqs. 9–11), and the programs repeated within move limits on
+  `A_ij` (Eq. 18). `milp_laminate` has neither strain limits (the strength of its load
+  cases is that of the failure criteria of the plies) nor an objective of failure, the
+  least of the buckling and the strength: open. The strains of a symmetric stack under
+  resultants depend only on its numbers of plies of each angle, so the exact optimum of
+  Nagendra et al. is the best composition, each taken once in the order of its strain
+  factor `λs` (the limits over the strains of the plies present, in their axes), the
+  largest buckling load `λb` of its stacks proven by a program whose shares fix the
+  composition, `λc = min(λb, λs)`, until no `λs` is above the best `λc` (in the tests, 23
+  to 55 programs, 0.5 to 1.3 s).
+- *Their numbers.* Haftka & Walsh print load factors with two decimals, which the stacks
+  they print bear within 0.01 (within 1.6·10⁻⁴ for the loads of 31 to 154 of their Figs. 2
+  to 4); Nagendra et al. print seven digits, which their stacks bear within 6·10⁻⁶
+  (16 120.55 against 16 120.46: the last digits are not reproduced, as by the constants or
+  the precision of their solver). One load factor of Haftka & Walsh's Fig. 5 and the
+  strains of four rows of Nagendra et al.'s Table 1 are not those of the stacks printed
+  (below).
+
+Haftka & Walsh, the plate of 20 × 10 in:
+- 16 plies of 0°, ±45° or 90°, `Nx` = 1 lb/in (their Fig. 2): the twelve stacks printed
+  for `Ny/Nx` from 0.125 to 2.45, from all ±45° (154.06) to all 90° (31.06), are optima of
+  the program (each in 0.01 to 0.2 s), unique but for the signs of the ±45° plies, which
+  Whitney's load factor does not see. Two patterns of angles tie at 0.24 and 0.5, where
+  their 90° plies lie at heights of equal sums of `k³ − (k−1)³` (7 + 91 = 37 + 61, so the
+  same `D`), and at 2.45, where the mode `(2, 1)` of `α = β` reads `D11 + D22` alone, the
+  innermost ply at 0° or 90° alike;
+- at `Ny/Nx` = 2 (Figs. 3 and 4): no more than four plies in a row, (90₄/45/90₂/−45)s
+  (36.59); `A11` at least half that of 16 plies at 0° (their first Eq. 14, linear in the
+  plies by their appendix), (90₄/0₄)s (33.77); both,
+  (90₃/0₂/90/0₂)s (31.36): the stacks printed. Unbalanced, the optimum has three ±45° and
+  five 90° plies a half and gains 0.00995 %, the paper's "less than one hundredth of one
+  percent";
+- the fewest plies under `Nx` = 30 lb/in and `Ny` from 0 to 75 lb/in (Fig. 5): 10, 10, 12,
+  12, 14, 14, 16 and 16 plies, as printed, and the stacks printed of largest load factor at
+  those numbers. The load factor printed for `Ny` = 45 lb/in, 1.02, is not that of the
+  stack printed, (90₃/45/90/−45/90)s, which bears 1.033 by their Eq. 1, but that of
+  (90₃/±45/90₂)s (1.021), another stack of 14 plies.
+
+Nagendra et al., 48 plies in stacks of two on 20 × 5 in, `Nx` = 1 lb/in, `Ny/Nx` = 0.125,
+0.25 and 0.5 (their Table 1 and Fig. 2); every optimum is that of an enumeration of the 3¹²
+stacks by their formulas (in the tests, implemented there on their own):
+- buckling alone: the stacks printed at 0.125 (([±45]₁₂)s, 16 120.55) and at 0.5 (9999.37,
+  one of several stacks of that load factor). At 0.25 the program finds
+  (±45₄/90₂/±45₂/90₂/±45/90₆)s, 13 444.19, 0.017 % above the stack printed: that one,
+  (±45₄/90₂/±45/90₂/±45₅)s, 13 441.90, is the optimum with no more than four plies in a row,
+  which the paper reports changed nothing at 0.125 and 0.25; the better stack has twelve
+  90° plies in a row across the mid-plane;
+- with the contiguity, at 0.5: the stack printed, (90₂/±45₃/90₂/±45/90₄/[±45/90₂]₂)s,
+  9999.15, unique. It exceeds the shear strain of the ±45° plies by 7.7 % (the paper's
+  "only 7 %"); every stack printed for the buckling alone exceeds the strain limits;
+- with the strains: the stacks printed at the three ratios, (±45₆/0₁₂)s (14 977.99),
+  (±45₂/90₂/±45₄/0₁₀)s (12 859.40) and (90₂/±45₂/90₂/±45/90₂/±45₆)s (9998.20), each
+  buckling before its strains reach their limits;
+- with the strains and the contiguity: at 0.5 the same stack. At 0.125 and 0.25 the optima,
+  13 518.66 and 12 678.78, are those of the strain along the 0° fibres, 0.034 % and
+  0.031 % above the stacks of the genetic algorithm that the paper calls the global optima
+  (13 514.13 and 12 674.84), 0.054 % and 0.45 % above those of its linearized programs
+  (13 511.33 and 12 622.44). The stacks of the genetic algorithm have the compositions of
+  the optima (five 0₂, six ±45° and one 90₂ stacks a half at 0.125; four, seven and one at
+  0.25, as the linearized program's), and buckle just below their strain limits; the
+  program finds stackings of the same plies that buckle above them.
+
+The strains of Table 1 are those of the stacks printed but in four rows: for the two stacks
+of the genetic algorithm, and in `ε22` of the strained stack at 0.25, they break their own
+relation `ε1 = ε2 = (εx + εy)/2` of the ±45° plies; those of the buckling alone at 0.25,
+0.01385 and −0.00223 along the axes, are those of seven ±45° and five 90₂ stacks a half,
+the composition of the better stack that the program finds, not of the stack printed (ten
+and two).
+
+**Long panels.** On 42.5 × 5 in (`a/b` = 8.5), 16 plies of 0° and 90° graphite-epoxy under
+`Nx` alone, the first optimum is all 90°: 465.5 times the load by the 64 modes, 283.0 by
+every mode, in 15 half-waves. The program adds that mode, then those of 11 and 9 half-waves
+of the next two optima, and proves (0/90₂/0/90/0₃)s at 431.0 in four programs, the optimum
+of the 256 stacks; its own critical mode, of 9 half-waves, is beyond the 64 too. On 40 × 5
+in (`a/b` = 8) under `Nx` = −150 lb/in, the fewest plies that do not buckle are 12,
+(90₃/0₃)s at 1.004 (1.021 under a transverse tension of 5 lb/in; (90₂/0₄)s at 1.045 with
+`Ny` = −20 lb/in): the first optimum, 12 plies at 90°, passes the 64 modes and buckles at
+0.80 of the load in 14 half-waves, and the program proves the fewest plies once it holds
+that mode (and one of 11 half-waves with `Ny` = −20 lb/in). With the 64 modes alone, the
+stacks of 90° plies were the answers. On 40 × 5 in under `Nx` alone, the mode `(8, 1)` has
+`α = β`, and its load factor reads `D11 + 2 (D12 + 2 D66) + D22` alone, the same for every
+stack of 0° and 90° plies: 57 stacks share the optimum, 428.6.
+
+**The genes of a symmetric stack.** Until this section, the laminate of a symmetric string
+of genes was mirrored about its first gene, the outer face at the core, while its rules (the
+outer angles, the positions, the contiguity mirrored about the last gene) read the genes
+from the outer face. It is mirrored about its last gene now. The results of §230 do not
+change: the stacks of ±45° pairs have the same `D11`, `D22`, `D12` and `D66` either way.
+
+**Checked** (`tests/test_laminates.py`): the stack of §230 proven (its bound the optimum
+within 10⁻⁹), as the enumeration finds it; on seven designs small enough to enumerate (363
+or 1364 stacks: the largest buckling load and the least mass under a buckling load, with and
+without the rules of contiguity and shares; unsymmetric and balanced; two thicknesses;
+positions, outer angles and a smallest `D66` for the least thickness), the optimum of the
+enumeration within 10⁻⁹, and its stack where no other comes within 10⁻⁶ of it; the cut loop
+at the first ply failure (sets of plies cut off) and at the last (stacks cut off) against
+the enumeration, and a loop cut short, its bound below the optimum; the objectives of the
+strength and of a function against the enumeration; the two designs too large to enumerate
+above, proven, no worse than the algorithm, their rules counted on the laminate itself, and
+no better stack one swap of two genes or one other allele away; the refusals (plies of no
+common thickness where `D` counts, a buckling objective without compression, an unknown
+stiffness, a cost without costs) and a design without a stack, proven infeasible as the
+enumeration finds it; a symmetric stack's first gene on its faces. Against the papers: the
+twelve stacks of Haftka & Walsh's Fig. 2 among the optima, their load factors within 0.01
+of those printed, and the stack itself where the optimum is unique but for the signs of
+the ±45° plies; the three stacks of their Figs. 3 and 4 and the unbalanced optimum of
+their p. 4; the numbers of plies of their Fig. 5 and its stacks among those of largest load
+factor at those numbers, within 0.01 of the load factors printed but at `Ny` = 45 lb/in
+(1.033 for the 1.02 printed, which is 90₃/±45/90₂'s); the twelve stacks of Nagendra et
+al.'s Table 1 and Fig. 2 within 10⁻⁵ of their load factors (of the failure where the
+strains count), the ones of the buckling alone beyond the strain limits (by 7.7 % in shear
+at 0.5 with the contiguity); and their optima at the three ratios, of the buckling, with
+the contiguity, the strains and both, each that of the enumeration of the 3¹² stacks within
+10⁻⁹, the stack printed found (or one of its load factor) where the paper's optimum is
+one, passed by more than 10⁻⁴ where it is not (the buckling alone at 0.25, the strains and
+the contiguity at 0.125 and 0.25). On long panels, against the enumeration of every stack
+of 0° and 90° plies by Whitney's load factor written in the test on its own (100
+half-waves each way): the largest buckling load of 16 plies on 42.5 × 5 in, its stack, the
+first optimum all 90° and the modes added, and on 42.5 × 5 and 40 × 5 in under `Nx` alone
+and with a transverse tension; the fewest plies on 40 × 5 in under `Nx` = −150 lb/in,
+alone, with a transverse tension and with a compression, the first optimum buckling below
+the load and its critical mode added, the stack proven above it; and a square panel under a
+transverse tension so strong that no mode `m, n ≤ 8` is loaded, the program started from
+the critical mode of an isotropic plate.
+
+## 342. Binary designs by sequential integer linear programs: TOBS (`optimization.tobs`)
+
+**The method.** The designs of §18 and §323 relax their variables, densities or presences in
+$[0, 1]$, and project them back toward 0 and 1 by continuation; BESO (§18) keeps them binary
+and ranks them by their sensitivities. TOBS, the topology optimization of binary structures
+(Sivapuram & Picelli 2018; for microstructures, Sivapuram, Picelli & Xie 2018; with its
+code, Picelli, Sivapuram & Xie 2021), keeps every variable $x_j \in \{0, 1\}$ at every
+iteration and takes each step by an integer linear program. At the design $x^k$ the
+objective $f$ and the constraints $g_i \le \bar g_i$ are linearized, and the step solves
+
+$$\min_{\Delta x}\; c \cdot \Delta x \quad \text{subject to} \quad a_i \cdot \Delta x \le
+\Delta \bar g_i, \qquad \sum_j w_j\, |\Delta x_j| \le \beta \sum_j w_j, \qquad \Delta x_j \in
+\{-x_j, 0, 1 - x_j\}$$
+
+with $c_j$ and $a_{ij}$ the changes of $f$ and $g_i$ estimated for $x_j$ going from 0 to 1
+(the flip estimates, below) and $w_j$ the voxels of variable $j$, an orbit of the symmetry of
+the cell (§18; `Symmetry.orbits`, 1 for units). For binary $x$, $|\Delta x_j| = (1 - 2x_j)\,
+\Delta x_j$: the truncation limit, which bounds the flips and keeps the linearization valid,
+is linear. It is the 1-norm of the step, $\beta$ times the number of variables, flips either
+way summed (Picelli et al. 2021, eqs. 6, 28 and 29; Sivapuram et al. 2018, eq. 4, which
+replaced the two limits of Sivapuram & Picelli 2018, eq. 12, on the additions and the
+removals apart). Under a symmetry the papers solve for the variables of a half or a quarter of
+the domain (Picelli et al. 2021, §4.4; two or three mirror planes in Sivapuram et al. 2018,
+§6.2), each counting once, which counts the voxels when the orbits are of one size; the
+weights $w_j$ count them when the sizes differ (the orbits of 4 and 8 voxels of the square
+group). The constraints are relaxed (Sivapuram & Picelli 2018, eq. 4; Sivapuram et al. 2018,
+eq. 5; Picelli et al. 2021, eq. 8):
+
+$$\Delta \bar g_i = \min\!\big(\max(\bar g_i - g_i,\, -\delta s_i),\, \delta s_i\big), \qquad
+s_i = \max(|g_i|, |\bar g_i|)$$
+
+The papers take $s_i = g_i$, the value at the current design ($|g_i|$ in the listing of
+Picelli et al. 2021, line 85, after the scaling of each constraint by its largest
+coefficient, lines 79 and 80): a constraint below its bound by more than $\delta g_i$ may
+grow by $\delta g_i$, one above it by more than that must come down by $\delta g_i$ at least
+(a fraction of its value, not of its distance to the bound, as the text of Picelli et al.
+2021, §4.2, has it), and a nearer bound is the limit. The larger of $|g_i|$ and $|\bar g_i|$
+differs only below a positive bound, where it keeps a constraint at 0 free to move (the
+published rule freezes it there): on the cells below it changed nothing where the volume is
+the only constraint, and the conductor insulated across reached 0.299 along x with 35 % of
+the cell, 31 % under the published rule. The volume of a cell, linear and exact, comes down
+from the start by $\delta$ of itself an iteration, "2 % of the current value" in Sivapuram
+et al. (2018, §6.1), as that of BESO comes down by its evolutionary rate (they took $\beta =
+\delta = 0.04$ once, to match the rate of a design by BESO). The program, a knapsack of a
+few rows, is solved to optimality by HiGHS (Huangfu & Hall 2018; `scipy.optimize.milp`, to a
+relative gap of $10^{-9}$), its rows scaled by their largest coefficients (`binary_step`);
+the papers call MATLAB's `intlinprog` (Sivapuram & Picelli 2018, §2.2; Picelli et al. 2021,
+listing lines 94 to 99: intermediate cuts, the primal simplex at the root, at most $10^5$
+nodes) or CPLEX (Sivapuram et al. 2018, §2). None of them says what to do when no step meets
+the relaxed constraints within the truncation limit: $\delta$ is to be small enough for a
+step to exist (Sivapuram & Picelli 2018, after eq. 4; Picelli et al. 2021, after eq. 8;
+Sivapuram et al. 2018, after eq. 5 and in §6.1, where too large a $\delta$ makes the
+programs infeasible), and the listing adds the solver's answer as it comes (line 100). The
+scripts of the authors' repository (github.com/renatopicelli/tobs) multiply the relaxed
+limits, the flip limit with them, by 0.3 and solve again. Here the step is that of the least
+sum of the violations, and of the best objective among those (two more programs, the
+violations as continuous variables). $\beta$ is 0.02 (`flip_limit`; two orbits at least, an
+exchange), as in every microstructure of Sivapuram et al. (2018) but one (0.04) and in the
+MBB beam of Sivapuram & Picelli (2018; 0.05 to 0.2 in their other examples); the examples of
+Picelli et al. (2021) take 0.05. $\delta$ is 0.02 (`relaxation`), as for the volume in
+Sivapuram et al. (2018; 0.04 and 0.01 once each), who give each constraint its own, 0.003 to
+0.005 for moduli and conductivities and 0.1 to 0.2 for the violations of isotropy; Picelli
+et al. (2021) take 0.01 for the volume, 0.0025 to 0.01 for a compliance and 0.05 for a
+displacement. With $\beta = 0.05$, the first steps of the conductor insulated across below
+cut every path at once, as first-order estimates underrate what cutting a path costs, and
+the design lost its conduction.
+
+**The flip estimates.** A voxel conducts or stiffens as $s_e = \varepsilon + (1 - \varepsilon)
+x_e$ (§18, $\varepsilon = 10^{-3}$). Removing a solid voxel changes $f$ by $-(1 - \varepsilon)
+\,\partial f / \partial s_e$ to the first order, its mutual energies (§18): its estimate is
+$c_e = (1 - \varepsilon)\, \partial f / \partial s_e$, not the derivative of SIMP, $p\,
+x_e^{p-1}$ times as much, which would count every flip $p$ times over in the linearized
+constraints. A void voxel has none of its own. There the tangent overestimates a flip by far:
+the homogenized energies are concave in the scales (minima over the fluctuations of functions
+linear in them), so that every tangent bounds the changes from above, and the tangent of a
+void voxel weighs the large strains of the void with the moduli of the solid, whereas a voxel
+added among voids, in series with them, conducts or stiffens little. With the tangents of the
+void, the bulk modulus of the cell of 32² voxels below reached 38 to 79 % of the bound of
+Hashin and Shtrikman with 80 to 320 hinges (checkerboards), and its conductivity 57.5 and
+64.2 % with 144 and 132 hinges (filters of 1.5 to 3 voxels); without them, 95 to 97 % and
+none. On the cell of 100² voxels of Sivapuram et al. (2018) below, with their filter of 5
+voxels, the tangents gave 29 and 46 % (no symmetry, square symmetry) with 130 and 264 hinges,
+against 96 and 97 % without. As in BESO (Huang & Xie 2007), the filter of radius
+`filter_radius` gives the void voxels near the solid the estimates of the solid around them,
+the estimates of the constraints are filtered alike (not the volume, exact), and all are
+averaged with those of the iteration before. The filter is the periodic linear hat of §18,
+the weights of Picelli et al. (2021, eqs. 25 and 26) made periodic as Sivapuram et al. (2018,
+§5) make theirs, which is BESO's, averages at the nodes and then weights over the radius
+(also Sivapuram & Picelli 2018, eqs. 10 and 11). Its radius, 1.5 voxels by default for every
+method, is 5 % of a cell of 32 voxels; Sivapuram et al. (2018) take radii of 4 to 12
+elements on cells of 100 and of 4 on 40.
+
+The papers all make the void a soft solid: 0.001 of the stiffness of the solid in
+Sivapuram & Picelli (2018, §2.3) and in Sivapuram et al. (2018, §6.1, $D_e =
+\max(0.001, \rho_e)\, \bar D$), as $\varepsilon$ here, and $10^{-9}$ under SIMP's penalty $p
+= 3$ in Picelli et al. (2021, eq. 18, listing line 4). The estimates of the solid follow the
+first two, the energy of the strains of the element in the moduli of the solid (Sivapuram &
+Picelli 2018, eq. 5; Sivapuram et al. 2018, eq. 10), and not the derivative of SIMP of the
+third, $p$ times as much (Picelli et al. 2021, eq. 19, listing line 54). Those of the void
+follow BESO, whose analysis Sivapuram & Picelli (2018, §1) say theirs resembles, with the
+sensitivities extrapolated to the void by the filter, and the listing of Picelli et al.
+(2021), where $p\, x_j^{p-1}$ vanishes on the void ($p \ge 2$, they note, keeps $x_j$ in their
+eq. 19) and the filter extrapolates the field into it (§2.4). Equations 5 and 10 do not say
+what a void element takes; read for every element, they give it the tangent of the void with
+the moduli of the solid, which the numbers above rule out here. The mean over two iterations
+is the time stabilization of Picelli et al. (2021, eq. 27, listing line 58, after Huang & Xie
+2007), which they turn off in their example of two constraints, a volume and a displacement
+(§4.6), citing Sivapuram et al. (2018) for sensitivities left unaveraged under several
+constraints; neither of the other two papers mentions one. Here it is kept whatever the
+constraints: without it, the conductor insulated across below lost its paths (a conductivity
+of $10^{-14}$ along x in 29 iterations, against 0.299).
+
+For units (§323), the estimate of unit $i$ is
+
+$$c_i = \sum_e \big[(\rho_e^+)^p - (\rho_e^-)^p\big]\, \bar c_e$$
+
+with $\rho_e^+$ and $\rho_e^-$ the coverage of voxel $e$ with and without unit $i$, the
+others as they are, $1 - (1 - a_{ie}) \prod_{j \ne i} (1 - a_{je} y_j)$ and $1 - \prod_{j \ne
+i} (1 - a_{je} y_j)$, whose difference is $\partial \rho_e / \partial y_i$ (the coverage is
+affine in each presence; for grains, the sum of the others and $a_{ie}$ more;
+`Coverage.flip`), and $\bar c_e$ the filtered estimate of the voxel, its own where the units
+cover it whole. TOBS works on the presences themselves: no projection, whose derivative
+vanishes at 0 and 1, and an absent unit near the units kept has an estimate. The volume of a
+unit flipping alone is exact; units that overlap make a sum of flips inexact (two removed
+take more than their sum, two added give less, an exchange gives more than its estimate),
+which the relaxation corrects the next iteration. With the tangents of the void here too (the
+coverage derivative times the $\partial f / \partial s_e$ of the voxels uncovered), the 36
+spheres below reached 0.75 to 0.92 of the largest $k_x$ of MMA in place, exchanging units at
+the bound for the gains that the tangents promise and the next solve takes back, against
+0.93 to 0.97 with the filtered estimates. Motions, turns and weights are continuous variables:
+TOBS refuses them (MMA moves units). For units, `flip_limit` is 0.05 by default (two units
+at least, an exchange) and `filter_radius` the radius of the median unit: a unit flips whole,
+and the filter must carry the estimates of the units kept into the absent units around them.
+On the 100 grains of §323 (4.3 voxels of radius on 40³), for the largest $k_x$, a filter of
+1.5 voxels and two flips an iteration gave 0.51 of the bound of Wiener, the radius of the
+grains 0.64, and with five flips 0.73 (ten: 0.75).
+
+**The stop.** The objective has settled when the sum of its last 5 values (`window`) lies
+within `tolerance` (0.001 for TOBS) of that of the 5 before (Huang & Xie 2007), the
+constraints met: the volume exactly, the others within 0.1 % of their bounds (`SLACK`). The
+listing of Picelli et al. (2021, lines 45 and 64 to 65; §3.3) compares the same windows
+within $10^{-4}$, of the objective alone; the other two papers state no rule. The tolerance of
+0.001 and a constraint met at 1.001 times its bound are those of the scripts of the authors'
+repository; $10^{-4}$ took 1 and 7 iterations more on the cells of 32² below, for the same
+designs. Every iterate is a design, and the one returned is the best evaluated that meets
+the constraints: binary steps cross a target back and forth, and a target may not settle. A
+design whose variables do not flip is not solved again. A cell starts as BESO does (the void
+ball, solid elsewhere; `uniform`: all solid, whose estimates are uniform: Sivapuram et al.
+2018, §6.1, start from the solid with a small hole at its centre for that reason), units
+from all those of the ground set (its grains of phase 1; `random`: each kept with the
+uniform presence).
+
+**Checked** (`tests/test_optimization.py`, `tests/test_unit_design.py`). The integer step
+against the enumeration of all the flips of 120 random programs of 3 to 9 variables (one or
+two constraints, weights, flip limits): the same optimum, and the least violation where no
+step meets the constraints (5 programs or more). The relaxation and the stopping rule against
+values computed by hand; the orbits of the square group of 32² voxels, 16 of 4 voxels (the
+diagonals) and the others of 8, the average over the group the mean over each orbit. On 32²
+voxels (square symmetry, filter of 1.5 voxels), the bulk modulus at 50 % solid: binary at
+every iteration, the volume coming down by 2 % of itself an iteration to exactly 512
+voxels, at most 2 % of them flipping, 96.1 % of the bound (92.6 % on a grid twice as fine)
+in 36 iterations, against 96.1 % (93.0 %) for BESO at 0.504 and 98.1 % (95.6 %) for MMA at
+its thresholded volume of 0.520; the conductivity at 40 % (408 voxels: 409.6 is no sum of
+orbits), 96.4 % (94.6 %) in 33 iterations against 98.3 % (BESO), 98.1 % (HCA) and 98.7 %
+(MMA); no hinges. The conductor of 0.3 along x kept below 0.05 across (orthotropic, filter
+of 2 voxels, at most 40 % of the cell): 0.299 and 0.000 with 35 % of the cell, as MMA's
+0.302 and 0.000 with 31 %; crossing its target back and forth it did not settle in 120
+iterations. Units: 26 Boolean spheres (radius 0.15 of the box, 40 %, seed 3) on 20³, the
+largest $k_x$ at the volume of the design of MMA in place (0.256, bounded by 0.25): the
+presences 0 or 1 at every step, two flips at most, 21 spheres kept and 1.007 of MMA's $k_x$
+in 13 iterations (a filter of 3 voxels, their radius); on two other realizations (36 and 32
+spheres), 0.969 and 0.977 (0.946 and 0.984 with a filter of 1.5 voxels).
+
+**Against the papers** (`tests/test_optimization.py`, slow). Of the problems of Sivapuram et
+al. (2018), those of their §6.1 that a volume bounds are posed as theirs: 100² voxels, from
+the solid with a hole of 2² voxels at its centre (bulk modulus and $D_{33}$) or of 8² voxels
+(conductivity; their Fig. 2), their filter radius, $\beta = \delta$, no symmetry, and their
+solid, $E = 1$ and $\nu = 0.3$ in plane stress (here the in-plane block of a prismatic cell of
+$E = 1.6/1.69$ and $\nu = 0.3/1.3$, which is the same), conducting 1. Their values against
+those of TOBS here, as fractions of the bound of Hashin and Shtrikman where there is one
+(0.1852 for the bulk modulus at 50 %, which they round to 0.18; 1/3 for the conductivity),
+and the iterations from the start, as their figures count them:
+
+| problem (filter, $\beta = \delta$) | theirs | no symmetry | square symmetry | the defaults here |
+| --- | --- | --- | --- | --- |
+| bulk modulus, $V \le 0.5$ (5, 0.02) | 0.1794 (96.9 %), 39 | 0.1779 (96.1 %), 47 | 0.1792 (96.7 %), 46 | 0.1799 (97.1 %), 36, 40 hinges |
+| $D_{33}$, $V \le 0.45$ (5, 0.02) | 0.1249, 42 | 0.1256, 56 | 0.1268, 47 | 0.1228, 32 |
+| conductivity, $V \le 0.5$ (12, 0.04) | 0.3322 (99.7 %), 21 | 0.3303 (99.1 %), 26 | 0.3305 (99.2 %), 26 | |
+| conductivity, $V \le 0.5$ (12, 0.02) | 0.3327 (99.8 %), 38 | 0.3306 (99.2 %), 43 | 0.3314 (99.4 %), 45 | 0.3282 (98.5 %), 26 |
+
+The defaults are the start from the void ball, a filter of 1.5 voxels, the square symmetry
+and $\beta = \delta = 0.02$; two mirror planes gave the bulk modulus 0.1775 (95.8 %). Posed
+as theirs, every value lies within 0.9 % of theirs, the bulk modulus and the conductivities
+below and $D_{33}$ above; with the square symmetry within 1.5 %, with the defaults 1.7 %. The
+volume comes down as theirs, at its bound after 35, 40, 17 and 34 iterations (theirs after
+34, 39, 17 and 34, read off their figures 3 to 6), and the window of 5 iterations then takes
+9 to 16 more, where they stopped after 3 to 5 by a rule they do not give. The designs of
+$D_{33}$ are theirs, a diamond with four slits along the diagonals; the bulk moduli have more
+and smaller holes than theirs, as the filter of the papers, averages at the nodes and then
+weights over the radius (their eqs. 20 and 21, that of BESO), smooths more than the linear
+hat of the same radius; the conductors with $\delta = 0.04$ have a grid of four holes a cell
+where theirs have one hole and voids at the corners, and those with $\delta = 0.02$ that hole
+and those voids where theirs have one large hole. With the tangents of the void (above), the
+bulk modulus fell to 0.0537 and 0.0847. Their bulk modulus at 20 % under constraints of
+isotropy (figure 7: 120² voxels from a hole of 2², a filter of 6 voxels, $\beta = 0.02$,
+$\delta = 0.01$; 0.0566 against a bound of 0.0575) cannot be posed, as `CellOptimization`
+takes no such constraints; with the square symmetry in their place, TOBS here reached 0.0566
+too (98.5 %, 163 iterations, 17 minutes: not a test), with their design, an octagon held by
+two bars to each side, which meets their constraints as they bound them (the violation of
+square symmetry 0, that of isotropy $(C_{11} + C_{22} - 2C_{12} - 4C_{66})^2 = 1.2 \cdot
+10^{-5} \le 10^{-4}$), its $C_{66}$ though 1.4 times the $(C_{11} - C_{12})/2$ of isotropy:
+a bound of $10^{-4}$ on the square of a difference of moduli of 0.05 is loose. Open: the
+other problems of the paper minimize the volume under bounds of the bulk and shear moduli,
+$D_{33}$ and the conductivity, with the violations of square or cubic symmetry and of
+isotropy as constraints (§6.2 and §6.3, figures 8 to 40, in the plane and on 40³ voxels):
+`CellOptimization` has no objective of the volume and no such constraints.
+
+**Units in place, binary and relaxed.** `examples/unit_designs.py --kinds binary` sets TOBS
+on the three ground sets of §323 against their designs in place by MMA (its table), at the
+same volumes and evaluated alike from their geometry on grids twice as fine. For the largest
+$k_x$ over the bound of Wiener: the 397 particles 0.241 (267 kept; MMA 0.24), not settled in
+300 iterations (with a filter of 1.5 voxels or 2 % of flips, 0.241 and 0.239 in 25); the 85
+fibres 0.299 (54 kept, 26 iterations; MMA 0.31); the 100 grains 0.734 (29 kept, 18
+iterations; MMA 0.65), in 6, 1 and 0.3 minutes on two cores. The method that keeps every unit
+whole at every step does as well as the relaxed one on the particles, a little less well on
+the fibres and better on the grains: a choice among whole units has local optima, which each
+method meets in its own way.
+
+The conductors insulated across of the same script (a target along x and maxima across,
+§323) part the methods more. TOBS meets the maxima everywhere, but of the targets along x
+the particles reach 0.41 with 0.207 of the cell (MMA in place: 0.96 with 0.237), the fibres
+0.64 with 0.161 (0.79 with 0.178) and the grains 1.03 with 0.258 (0.88 with 0.288; 36, 130
+and 300 iterations, the last not settled). Its first steps bring the conductivities
+across down from those of the whole ground set, as the relaxation asks of the constraints
+violated, by removing the units that the first-order estimates find the cheapest along x,
+and these cut the paths along x with them. On 54 Cox particles on 20³ (a target of 0.0488
+along x, at most 0.0037 across), TOBS ends at 0.004 along x where MMA reaches 0.040, whatever
+its relaxation (0.02 or 0.1) and flip limit (0.05 or 0.2). The voxels of the cell above,
+which start from a void ball, kept their paths. Constraints far from met at the start favour
+the relaxed designs, which thin every unit at once before choosing.
+
+**In space, and limits.** On 24³ voxels at 30 % (cubic symmetry), the bulk modulus by TOBS
+reaches 85.9 % of the bound (83.1 % twice as fine; filter of 2 voxels), by BESO 88.0 %
+(86.1 %) and by MMA 96.8 % (93.4 %; projection up to 8): the binary designs, which follow the
+volume down, trail in space. Filters of 1.5 voxels give the binary designs hundreds of hinges
+there (192 to 504). TOBS found no auxetic cell of 32² voxels from the void ball (Poisson's
+ratios of 0.03 to 0.09 at 35 %, where MMA reaches −0.87 to −0.89 on finer grids, §18): its
+authors design microstructures for the least volume under constraints of moduli and
+conductivity (Sivapuram, Picelli & Xie 2018).
+
+## 343. Layouts of trusses: plastic design on ground structures, its members added (`lattices.layout`)
+
+**The ground structure.** The nodes are those of a grid of a box in two or three dimensions
+(`ground_structure`: `divisions` steps along each axis) or any set of nodes
+(`ground_structure_of`). On a grid, the candidate bars join every pair of nodes at most
+`level` steps apart along each axis (all of them by default) whose offset $o$, in steps, has
+greatest common divisor 1: no node lies on them, and the bar along $2o$ would be the chain
+of two bars along $o$, which carries what it carries for the same volume. Among nodes given,
+the bars of all the pairs (or of those within a radius) are kept but the longer of two
+collinear bars from a node. In a periodic box of periods $Y_a$ (a cell, of volume
+$Y = \prod_a Y_a$), a bar joins a node $p$ to the image of a node $r$ shifted by $s$
+periods, its vector $x_r + Y s - x_p$; on a grid each bar once, the first non-zero component
+of its offset positive.
+
+**Plastic design** (Dorn, Gomory & Greenberg 1964). A bar $i$ of length $L_i$, unit vector
+$t_i$ and area $a_i$ carries an axial force $q_i$ (tension positive) within its strengths,
+$-\sigma_C a_i \le q_i \le \sigma_T a_i$. The least volume of the bars that carry the loads
+$f^c$ of the load cases $c$ is the linear program
+
+$$V = \min_{a \ge 0,\; q^c} \sum_i L_i a_i \quad\text{subject to}\quad B q^c = f^c,\quad
+-\sigma_C a \le q^c \le \sigma_T a,$$
+
+$B$ the equilibrium matrix of the free degrees of freedom (bar $i$ puts $-t_i$ on the rows
+of its first node and $t_i$ on those of its second; the supports remove their rows). For one
+load case, $q = q^+ - q^-$ with $q^\pm \ge 0$:
+$V = \min \sum_i L_i (q_i^+/\sigma_T + q_i^-/\sigma_C)$ subject to $B(q^+ - q^-) = f$, and
+$a = q^+/\sigma_T + q^-/\sigma_C$. The programs are solved by HiGHS (Huangfu & Hall 2018)
+through `scipy.optimize.linprog`, on sparse matrices.
+
+**The duals.** The multipliers of the equilibrium rows are the virtual displacements $u^c$
+of the nodes, zero at the supports (the marginals $\partial V/\partial f^c$ of HiGHS). Since
+$f^c \cdot u^c = \sum_i q_i^c L_i \varepsilon_i^c$, with
+$\varepsilon_i^c = (u^c_r - u^c_p)\cdot t_i / L_i$ the virtual strain of the bar $i$ from
+$p$ to $r$, and $q\,\varepsilon \le a \max(\sigma_T \varepsilon, -\sigma_C\varepsilon)$
+within the strengths,
+
+$$\sum_c f^c\cdot u^c \le V \quad\text{whenever}\quad \sum_c \max(\sigma_T\varepsilon_i^c,
+-\sigma_C\varepsilon_i^c) \le 1 \ \text{on every bar},$$
+
+with equality at the optimum (He, Gilbert & Song 2019, Appendix A). For one load case the
+condition is $-1/\sigma_C \le \varepsilon \le 1/\sigma_T$, its limits reached on the bars
+in compression and in tension; for equal strengths it is Michell's (1904),
+$|\varepsilon| \le 1/\sigma_0$ on every bar and $\pm 1/\sigma_0$ on the members with the
+sign of their forces (the optimality criteria of Lewiński, Zhou & Rozvany 1994, eqs 43 and
+44, for one permissible stress). `violation()` is the largest left-hand side over the whole
+ground structure, and `bound()`, $\sum_c f^c\cdot u^c / \max(1, \text{violation})$, the
+work of the loads on the virtual displacements scaled to be admissible: a lower bound of
+the least volume of the whole ground structure.
+
+**Member adding** (Gilbert & Tyas 2003; He, Gilbert & Song 2019). The program is solved on
+the bars between near neighbours first (`neighbours()`: no longer than $\sqrt d$ times the
+median over the nodes of their shortest bar, on a grid the sides and diagonals of its
+squares or cubes; twice as long while they cannot carry the loads). The virtual strains of
+the bars left out are computed from its duals; of the $m_V$ bars whose left-hand side
+exceeds $1 + 10^{-6}$ (`tolerance`) the most violated are added,
+$\lceil \min(m_V, \alpha \max(\beta m_P, m_V))\rceil$ of them, $m_P$ the bars left out and
+$\alpha = \beta = 0.05$ (He et al., eq. 7), and the program is solved again. When none
+exceeds it, $u^c/(1 + 10^{-6})$ is admissible for every bar: the least volume of the whole
+ground structure lies within $[V/(1 + 10^{-6}), V]$. These programs are solved by the
+interior point method of HiGHS, IPX (Schork & Gondzio 2020), without its crossover to a
+vertex. The optimal duals of a degenerate program form a face, and those of a vertex of it
+violate bars that the optimum does not need, so that the adding drags on: on the cantilever
+below at 40 × 20 divisions, 26 and 35 programs with the vertices of the dual simplex and of
+the interior point and its crossover, 8 with central duals. The program of the bars added is
+then solved once more for a vertex (`method`: IPX and its crossover by default), whose
+members are at their limits; its duals are left central, both optimal, together a
+certificate.
+
+**Periodic cells** (`cell_layout`). The forces of the bars carry the macroscopic stresses,
+every node in equilibrium (the rows of one node dropped, their sum vanishing):
+
+$$\rho = \min \frac{1}{Y}\sum_i L_i a_i \quad\text{subject to}\quad \Sigma^c =
+\frac{1}{Y}\sum_i q_i^c L_i\, t_i\otimes t_i,\quad B q^c = 0,\quad -\sigma_C a \le q^c\le
+\sigma_T a.$$
+
+The multipliers $y^c$ of the rows of $\Sigma^c$ (in the Voigt order `11, 22, 12` in the
+plane, `11, 22, 33, 23, 31, 12` in space) give a virtual macroscopic strain,
+$E^c_{aa} = y^c_{aa}$ and $E^c_{ab} = y^c_{ab}/2$, and those of the nodes, times $Y$,
+periodic virtual displacements $w^c$. The virtual strain of a bar is
+$\varepsilon_i^c = t_i\cdot E^c t_i + (w_r^c - w_p^c)\cdot t_i/L_i$; the work of the
+internal forces on periodic displacements vanishes, and $\rho = \sum_c \Sigma^c : E^c$ under
+the condition of the parts.
+
+**Michell's bound for a uniform stress.** For one stress
+$\Sigma = \sum_k \sigma_k\, n_k \otimes n_k$, the strain
+$E^* = \sum_k e_k\, n_k\otimes n_k$, $e_k = 1/\sigma_T$ where $\sigma_k > 0$ and
+$-1/\sigma_C$ where $\sigma_k < 0$, gives every direction $t$ the strain
+$t\cdot E^* t = \sum_k e_k (t\cdot n_k)^2$, a mean of the $e_k$, within the limits. With
+$w = 0$ it is admissible for every bar of every ground structure, and
+
+$$\rho \ \ge\ \Sigma : E^* = \sum_k \max\left(\frac{\sigma_k}{\sigma_T},
+-\frac{\sigma_k}{\sigma_C}\right), \qquad \frac{|\sigma_1| + |\sigma_2| +
+|\sigma_3|}{\sigma_0} \ \text{for}\ \sigma_T = \sigma_C = \sigma_0$$
+
+(`least_density`). In the plane and for equal strengths it is the integrand, at a uniform
+stress, of Michell's problem posed on the stress fields in equilibrium,
+$\min \int_\Omega (|\sigma_1| + |\sigma_2|)\,d\Omega$ for $\sigma_0 = 1$ (Lewiński, Zhou &
+Rozvany 1994, eq. 46). Bars along the principal directions, of densities
+$\sigma_k/\sigma_T$ or $-\sigma_k/\sigma_C$, reach it: the material of Michell's structures,
+whose density along each principal direction is in proportion to the magnitude of its
+principal stress and whose total density is their sum (Sigmund, Aage & Andreassen 2016). In
+the plane, under principal stresses of opposite signs, $t\cdot E^* t$ lies strictly within
+the limits off the principal directions, so that by complementary slackness no optimum
+holds other bars; a ground structure without bars along a principal direction exceeds the
+bound.
+
+**The two-bar cantilever.** A load $P$ parallel to a wall at the distance $L$ from it,
+carried to it by a tie along $e_1$ and a strut along $e_2 \perp e_1$: the uniform virtual
+strain $e_1\otimes e_1/\sigma_T - e_2\otimes e_2/\sigma_C$ and the rotation
+$1/\sqrt{\sigma_T\sigma_C}$ make a displacement gradient $M$ of zero determinant, whose null
+direction $e_1 + \sqrt{\sigma_C/\sigma_T}\,e_2$ is that of the wall: $u = M(x - x_A)$
+vanishes on the wall and is admissible everywhere. The tie and the strut at the angle
+$\alpha$ from the normal to the wall, $\tan\alpha = \sqrt{\sigma_T/\sigma_C}$, of forces
+$P\sin\alpha$ and $-P\cos\alpha$, are at their limits, and their volume
+$PL(\tan\alpha/\sigma_T + \cot\alpha/\sigma_C) = 2PL/\sqrt{\sigma_T\sigma_C}$, the work of
+$P$ on $u$, is the least of any truss of any ground structure that holds them:
+$2PL/\sigma_0$ at ±45° for equal strengths. The field, constant along the third axis, holds
+in space as well. On a support $RN$ of finite depth, $R$ its upper end, two bars parallel
+to $RA$ and $NA$ carry the loads that lie in the right triangle $RAN$ (Graczykowski &
+Lewiński 2010, domain I): its angle at $N$ is $\gamma_1 = \arctan\sqrt{\kappa}$, $\kappa =
+\sigma_T/\sigma_C$, so that the tie, along $RA$, leans at $\gamma_1$ from the normal, as
+$\tan\alpha = \sqrt{\sigma_T/\sigma_C}$ above.
+
+**The cantilever of He et al.** (2019): a rectangle of length $2L$ and height $L$, its side
+$x = 0$ pinned and the load $P$ at the middle of the opposite side, the nodes on a grid of
+$2N \times N$ divisions (their script pins every node of $x = 0$). It is the cantilever of
+a half strip $x > 0$, $|y| \le a/2$, supported along $x = 0$ and loaded on its axis at
+$x_p = 2a$, $a = L$, whose least truss lies within $x \le x_p$, so that the rectangle has
+its least volume: $7.024707829\,PL/\sigma_0$ in the tables of Graczykowski & Lewiński
+(2010, Table 2: $\sigma_T = \sigma_C$, $x_p = 2a$, $y_p = 0$, subdomain DHJG), the value He
+et al. compare with (their Table 2). Lewiński, Zhou & Rozvany (1994) give this layout in
+closed form: the cantilever with a horizontal axis of symmetry, of depth $h$ along its
+support (their Fig. 4; $\theta = \pi/4$ in a rectangle). With
+
+$$G_n(\alpha, \beta) = \left(\frac{\alpha}{\beta}\right)^{n/2}
+I_n\big(2\sqrt{\alpha\beta}\big) = \alpha^n \sum_{k \ge 0} \frac{(\alpha\beta)^k}{k!\,(k+n)!},
+\qquad F_n(\alpha, \beta) = \sum_{m \ge 0} (-1)^m\, G_{2m+n}(\alpha, \beta)$$
+
+(their eqs 1 to 3), the point $\alpha = \beta$ of the axis of their Hencky net lies
+$s = x/r + 1/2$ depths from the support, $h = r\sqrt2$ (eqs 84 and 138, $\varphi = 0$ on
+the axis), with
+
+$$\frac{x}{r} = F_1(\alpha, \alpha) + F_2(\alpha, \alpha) - \left[F_1 + 2F_2 +
+F_3\right](\alpha - \theta, \alpha + \theta),$$
+
+and the volume is the work of $P$ on the virtual deflection $w$ of its point (eq. 157),
+$V\sigma_0/(Ph) = w/h$, with (eqs 161 and 162)
+
+$$\frac{w}{h} = (1 + 2\alpha)\,G_0(\alpha, \alpha) + 2\alpha\,G_1(\alpha, \alpha) -
+\left[2(\alpha - \theta)\,G_0 + 4(\alpha + 1)\,G_1 + 2(\alpha + \theta)\,G_2 -
+4F_1\right](\alpha - \theta, \alpha + \theta),$$
+
+the brackets only in the region DHJG, beyond the point $D$ ($\theta < \alpha \le 2\theta$);
+up to the point $A$, $s = 1/2$, the two bars at ±45° give $w/h = 2s$ (eq. 160). The span 2
+falls at $\alpha = 0.8840966$, where $V = 7.0247078278\,Ph/\sigma_0$, in double precision
+and at 50 digits alike: the 7.024707829 of Graczykowski & Lewiński is one unit high in its
+last digit, and their whole axis (Table 2, $y_p = 0$, $x_p$ from $a$ to $3.25a$) agrees
+within $1.6 \times 10^{-9}$, relative. The same formulas place $D$ at $s = 1.82196$ and
+$J$, the end of the region DHJG, at $s = 3.35889$ with $w/h = 16.44136$, as Fig. 6 of
+Lewiński et al. marks them (16.44137), and give their 13.5972 at the span 3
+($\alpha = 1.39272760$, their Section 9.2); at $D$ their Fig. 6 prints 6.07386, where
+eq. (161) gives 6.073964.
+
+**Half strips of unequal strengths** (Graczykowski & Lewiński 2010). The half strip of
+depth $a$, $R$ the upper end of its support and $N$ the lower, the load $P$ downward at
+$(x_p, y_p)$, $y$ from the axis, and the strengths $\sigma_T = \kappa\,\sigma_C$: their
+Tables 2 to 7 give $V/V_0$, $V_0 = Pa/\sigma_T$, for $\kappa = 1$, 2, 3, 5, 7 and 9 at the
+points $x_p = na/4$, $y_p = \pm ma/4$ ($n \le 13$, $m \le 2$) of the subdomains of their
+nets, from their closed forms: the fans $RBA$ and $NAC$, then $ABDC$, $BDH$, $CDG$ and
+$DHJG$ (their Table 1 places the points), the two-bar layouts left out. The ground structure
+of the rectangle $[0, x_p] \times [-a/2, a/2]$, $x = 0$ pinned, takes $\sigma_T = \kappa$
+and $\sigma_C = 1$. On the axis at $x_p = 2a$, the cantilever of He et al. ($V/V_0$ and its
+excess over theirs):
+
+| $\kappa$ | Graczykowski & Lewiński | 20 × 10 | 40 × 20 | 60 × 30 |
+|---|---|---|---|---|
+| 1 | 7.024707829 | 7.0747 (0.71 %) | 7.0454 (0.30 %) | 7.0376 (0.18 %) |
+| 2 | 10.49966444 | 10.5712 (0.68 %) | 10.5317 (0.31 %) | 10.5192 (0.19 %) |
+| 3 | 13.93605154 | 14.0375 (0.73 %) | 13.9814 (0.33 %) | 13.9630 (0.19 %) |
+| 5 | 20.76569836 | 20.9318 (0.80 %) | 20.8301 (0.31 %) | 20.8063 (0.20 %) |
+| 7 | 27.5736446 | 27.7945 (0.80 %) | 27.6625 (0.32 %) | 27.6273 (0.19 %) |
+| 9 | 34.37285187 | 34.6451 (0.79 %) | 34.4854 (0.33 %) | 34.4423 (0.20 %) |
+
+For $\kappa = 3$ (their Table 4), a load in each subdomain, the depth in 12 or 10
+divisions, then twice as many:
+
+| $(x_p, y_p)/a$ | subdomain | Graczykowski & Lewiński | coarse | fine |
+|---|---|---|---|---|
+| (0.5, 0) | $RBA$ | 1.889624179 | 1.8933 (0.20 %), 6 × 12 | 1.8928 (0.17 %), 12 × 24 |
+| (0.5, −0.5) | $NAC$ | 1.913222955 | 1.9359 (1.19 %), 6 × 12 | 1.9202 (0.37 %), 12 × 24 |
+| (1, 0) | $ABDC$ | 4.774132805 | 4.8063 (0.67 %), 10 × 10 | 4.7866 (0.26 %), 20 × 20 |
+| (1.5, 0.5) | $BDH$ | 9.908893565 | 9.9656 (0.57 %), 18 × 12 | 9.9384 (0.30 %), 36 × 24 |
+| (2, −0.25) | $CDG$ | 13.83152805 | 13.9155 (0.61 %), 24 × 12 | 13.8677 (0.26 %), 48 × 24 |
+| (2, 0.25) | $DHJG$ | 14.28482994 | 14.3758 (0.64 %), 24 × 12 | 14.3210 (0.25 %), 48 × 24 |
+
+Every volume lies above theirs, by about as much as with equal strengths, and falls toward
+it on a grid that holds the nodes of the coarser one (20 × 10 within 40 × 20 and 60 × 30, a
+coarse grid of the second table within its fine one): no ground structure tried falls below
+an exact volume, as none may, its truss lying in the half strip. A grid that does not hold
+them need not lower the volume: the fan $RBA$ takes 0.26 % on 10 × 20 divisions, more than
+on 6 × 12.
+
+**Checked** (`tests/test_lattice_layout.py`): the bars of a grid of 3 × 2 divisions are the
+pairs of nodes with no third node on their segment, counted pair by pair, and those of
+`ground_structure_of` on its nodes; the grids of He et al. have their 231 nodes and 16 290
+bars (20 × 10 divisions), 225 848 bars (40 × 20) and 1 086 938 (60 × 30); a periodic grid of
+4 × 4 nodes has the 64 bars of its level 1, the same from its nodes and their reach. The
+two-bar cantilever weighs $2PL/\sigma_0$ to $10^{-12}$ on grids of 1, 2 and 4 divisions
+along $L$, with and without the adding, its wall pinned or the two supports of its bars
+alone, its members at ±45° of forces $\pm P/\sqrt2$ and of virtual strains $\pm 1/\sigma_0$,
+the violation at most $1 + 10^{-6}$ and the bound within $10^{-6}$ of the volume, also when
+started from the sides of the squares alone (a mechanism, enlarged); with $\sigma_T = 4$ and
+$\sigma_C = 1$ it weighs $2P$ for $L = 2$ (to $10^{-10}$), its tie of force $2P/\sqrt5$ at
+the slope 2 and its strut of $P/\sqrt5$ at the slope 1/2; in space $2PL/\sigma_0$ too, under
+a load along $y$ and along $z$ (heavier in a domain too thin along $z$ for the bars at 45°).
+The three-bar truss below supports at $(-1, 1)$, $(0, 1)$ and $(1, 1)$, loaded at 45° to
+either side in turn, takes the areas $P/2\sigma_0$, $P/\sqrt2\sigma_0$ and $P/2\sigma_0$ and
+the volume $3P/\sqrt2\sigma_0$ to $10^{-12}$, each case alone $\sqrt2 P/\sigma_0$; the
+virtual displacements $(1, -1/2)/\sigma_0$ and their mirror are admissible (the largest
+$\sum_c |\varepsilon^c|$ is 1) and do the work $3P/\sqrt2\sigma_0$. The cantilever of He et
+al. gives their volumes to the four decimals they print, 7.0747, 7.0454 and 7.0376
+$PL/\sigma_0$ at 20 × 10, 40 × 20 and 60 × 30 divisions, 0.71, 0.30 and 0.18 % above the
+exact one, as they find; the adding programs 8 % of the 16 290 bars of 20 × 10 (11 programs,
+half a second), and 40 × 20 takes about 5 seconds, 60 × 30 about 30. The closed form of
+Lewiński, Zhou & Rozvany gives 7.0247078278 at the span 2 (to $10^{-10}$), the axis of
+Graczykowski & Lewiński's Table 2 within $2 \times 10^{-9}$, the points $A$, $D$ and $J$
+and 13.5972 at the span 3. The half strips of unequal strengths give the volumes of the two
+tables above to $10^{-4}$, each above the exact one and the finer of two nested grids
+lower (40 × 20, 60 × 30 and the fine grids of $BDH$, $CDG$ and $DHJG$ in the slow tests:
+8 to 12 seconds on 40 × 20, 45 to 80 on 60 × 30). The adding gives the
+volume of the program on the whole ground structure within $10^{-8}$ (with a tolerance of
+$10^{-9}$): on 53 random nodes under one load case and two, $\sigma_C = 0.6\,\sigma_T$; on a
+grid of 10 × 5 divisions under the two load cases of He et al.'s Fig. 9, started from the
+near neighbours and from the bars of 2.5 steps; in a periodic cell of 14 random nodes. The
+forces of the two cases are in equilibrium with their loads node by node within $10^{-9}$,
+and within their strengths; those of the cell hold every node in equilibrium and average to
+its stress within $10^{-9}$, by the periodic compatibility of `design.frames` (an
+implementation of its own), its density above the bound. In cells, the least density is the
+bound to $10^{-9}$ where the ground structure holds the principal directions: 4, and 3.5
+with $\sigma_T = 2$ and $\sigma_C = 1/2$, under $3\,n_1 \otimes n_1 - n_2\otimes n_2$,
+$n_1 = (2, 1)/\sqrt5$, with the bars of one node at the level 2, the members along $n_1$ and
+$n_2$ alone; 3.5 in space under the principal stresses 1, −2 and 1/2 along $(1, 2, 2)/3$,
+$(2, 1, -2)/3$ and $(2, -2, 1)/3$ (level 2); 2 under a pure shear. $\sigma_{11} = 1$,
+$\sigma_{12} = 1/2$, whose principal directions lie at 22.5° and −67.5°, takes 2 with the
+bars of level 1, by hand the densities $1 - m$, $-m$ and $m \pm 1/2$ along $x$, $y$ and the
+diagonals, of total 2 for every $m$ in $[0, 1/2]$, against $\sqrt2$; and 3/2, 10/7, 17/12
+and 58/41 at the levels 2, 3, 6 and 8. Uniaxial stresses along $x$ and along $y$ as two
+cases need $2\sigma/\sigma_0$, the virtual strains $e_1\otimes e_1/\sigma_0$ and
+$e_2\otimes e_2/\sigma_0$ admissible together, each alone $\sigma/\sigma_0$. The two-bar
+cantilever as struts of radius $\sqrt{a/\pi}$ keeps its volume, and its frame of beams
+carries the load with the axial forces of the program within $(r/L)^2$ ($r/L = 0.011$);
+saved, read back and voxelized. The frame of beams of a cell under $\sigma_{11} = 1$,
+$\sigma_{22} = -1/2$ has the density of the program to $10^{-12}$ and
+$C_{11} = E\rho_x = 1$, $C_{22} = 1/2$; that of a cube under the principal stresses 1, 2 and
+3, the density 6.
+
 ## 344. Sharp edges and named faces of combinations: trees of smooth leaves (`models.trees`, `mesh.conforming`, `mesh.surface`)
 
 **Why.** A part is the solid $\max(s, \min(\varphi, -s-t, \ldots))$ of its shape, its infill,
@@ -38845,6 +39875,58 @@ See [specification.md](specification.md#14-references). In addition:
   reconstruction to multi-directional fiber reinforced composite microstructures. *57th
   AIAA/ASCE/AHS/ASC Structures, Structural Dynamics, and Materials Conference*, AIAA
   2016-1233.
+* Bleyer, J., de Buhan, P. (2014). A computational homogenization approach for the yield
+  design of periodic thin plates. Part I: Construction of the macroscopic strength
+  criterion. *Int. J. Solids Struct.* 51, 2448–2459.
+* de Buhan, P. (1986). *Approche fondamentale du calcul à la rupture des sols renforcés*.
+  Thèse de doctorat d'État, Université Pierre et Marie Curie, Paris.
+* Goulart, P. J., Chen, Y. (2024). Clarabel: an interior-point solver for conic programs
+  with quadratic objectives. arXiv:2405.12762.
+* Krabbenhøft, K., Lyamin, A. V., Sloan, S. W. (2007). Formulation and solution of some
+  plasticity problems as conic programs. *Int. J. Solids Struct.* 44, 1533–1549.
+* Makrodimopoulos, A., Martin, C. M. (2006). Lower bound limit analysis of
+  cohesive-frictional materials using second-order cone programming. *Int. J. Numer.
+  Methods Eng.* 66, 604–634.
+* Makrodimopoulos, A., Martin, C. M. (2007). Upper bound limit analysis using simplex
+  strain elements and second-order cone programming. *Int. J. Numer. Anal. Methods
+  Geomech.* 31, 835–865.
+* Sloan, S. W. (1988). Lower bound limit analysis using finite elements and linear
+  programming. *Int. J. Numer. Anal. Methods Geomech.* 12, 61–77.
+* Suquet, P. (1983). Analyse limite et homogénéisation. *C. R. Acad. Sci. Paris, Série II*
+  296, 1355–1358.
+* Gilbert, M., Tyas, A. (2003). Layout optimization of large-scale pin-jointed frames.
+  *Eng. Comput.* 20, 1044–1064.
+* Graczykowski, C., Lewiński, T. (2010). Michell cantilevers constructed within a half
+  strip. Tabulation of selected benchmark results. *Struct. Multidiscip. Optim.* 42,
+  869–877.
+* Lewiński, T., Zhou, M., Rozvany, G. I. N. (1994). Extended exact solutions for
+  least-weight truss layouts—Part I: Cantilever with a horizontal axis of symmetry. *Int.
+  J. Mech. Sci.* 36, 375–398.
+* He, L., Gilbert, M., Song, X. (2019). A Python script for adaptive layout optimization of
+  trusses. *Struct. Multidiscip. Optim.* 60, 835–847.
+* Huangfu, Q., Hall, J. A. J. (2018). Parallelizing the dual revised simplex method. *Math.
+  Program. Comput.* 10, 119–142.
+* Michell, A. G. M. (1904). The limits of economy of material in frame-structures. *Philos.
+  Mag.* 8, 589–597.
+* Schork, L., Gondzio, J. (2020). Implementation of an interior point method with basis
+  preconditioning. *Math. Program. Comput.* 12, 603–635.
+* Sigmund, O., Aage, N., Andreassen, E. (2016). On the (non-)optimality of Michell
+  structures. *Struct. Multidiscip. Optim.* 54, 361–373.
+* Haftka, R. T., Walsh, J. L. (1992). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. *AIAA J.* 30, 814–819.
+* Haftka, R. T., Walsh, J. L. (1991). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. NASA TM-104033, NASA Langley Research Center,
+  Hampton (AIAA Paper 91-0970).
+* Nagendra, S., Haftka, R. T., Gürdal, Z. (1992). Stacking sequence optimization of simply
+  supported laminates with stability and strain constraints. *AIAA J.* 30, 2132–2137.
+* Picelli, R., Sivapuram, R., Xie, Y. M. (2021). A 101-line MATLAB code for topology
+  optimization using binary variables and integer programming. *Struct. Multidiscip.
+  Optim.* 63, 935–954.
+* Sivapuram, R., Picelli, R. (2018). Topology optimization of binary structures using
+  Integer Linear Programming. *Finite Elem. Anal. Des.* 139, 49–61.
+* Sivapuram, R., Picelli, R., Xie, Y. M. (2018). Topology optimization of binary
+  microstructures involving various non-volume constraints. *Comput. Mater. Sci.* 154,
+  405–425.
 * Rossignac, J. R., Voelcker, H. B. (1989). Active zones in CSG for accelerating boundary
   evaluation, redundancy elimination, interference detection, and shading algorithms. *ACM
   Trans. Graph.* 8, 51–87.

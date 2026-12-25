@@ -6,7 +6,10 @@
 * :mod:`morphogen.optimization.mma`: method of moving asymptotes (Svanberg);
 * :mod:`morphogen.optimization.topology`: objectives (bulk and shear moduli, Poisson's
   ratio, conductivity, target stiffness or conductivity tensor) and methods (OC, MMA,
-  BESO, hybrid cellular automaton); the bounds of two-phase conductors;
+  BESO, hybrid cellular automaton, TOBS); the bounds of two-phase conductors;
+* :mod:`morphogen.optimization.tobs`: topology optimization of binary structures
+  (Sivapuram & Picelli 2018), the variables 0 or 1 at every iteration, each step an
+  integer linear program;
 * :mod:`morphogen.optimization.units`: designs of units, whose variables are the units of
   a microstructure, each kept or removed whole: the particles of Boolean or Cox models and
   packings, the fibres of networks, the struts of lattices, the grains of tessellations;

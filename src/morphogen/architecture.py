@@ -131,7 +131,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "hierarchy_buckling"),
         "instabilities, fatigue and failure": (
             "bifurcation", "fatigue", "sn_curves", "strain_life", "critical_distance",
-            "beremin"),
+            "beremin", "limit_analysis"),
     },
 }  # fmt: skip
 

@@ -2,8 +2,9 @@
 # 3D, cubic symmetry, method of moving asymptotes. The thresholded design reaches about
 # 97 % of the Hashin-Shtrikman upper bound (0.117 E for a solid of Poisson's ratio 0.3)
 # on its grid, 93 % on a grid twice as fine (optimization.json: properties and check),
-# in about a minute. Other methods: oc (optimality criteria), beso (solid/void voxels)
-# and hca (hybrid cellular automaton).
+# in about a minute. Other methods: oc (optimality criteria), beso (solid/void voxels),
+# hca (hybrid cellular automaton) and tobs (solid/void voxels at every iteration, each
+# step an integer linear program).
 optimization:
   objective: bulk_modulus
   volume_fraction: 0.3

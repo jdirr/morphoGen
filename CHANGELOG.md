@@ -6,6 +6,129 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Limit analysis of periodic cells: the domain of strength of cells of rigid and
+  perfectly plastic phases (von Mises's or Drucker and Prager's criterion, pores) between
+  a static and a kinematic bound, by second-order cone programs on the same mesh of
+  simplices (`morphogen.homogenization.LimitAnalysis`, `LimitCell`, and
+  `morphogen.homogenization.limit_analysis`; [theory notes](docs/theory.md) §338). The
+  static bound is a stress field linear in each element, in equilibrium, its tractions
+  continuous and periodic, and the criterion holding at its vertices. The kinematic bound is
+  a periodic velocity quadratic in each element and the power it dissipates. They give
+  the limit along a direction of macroscopic stress (`strength`, some components free if
+  asked), the macroscopic dissipation of a strain rate (`support`) and the domain in a
+  plane of two components (`domain`). Cells are images (pixels cut into four or two
+  triangles, voxels into six tetrahedra, `refine`) or meshes of triangles or tetrahedra
+  with matching faces, in plane strain, plane stress or 3D. The solver is Clarabel, the
+  new optional dependency `conic` (in `all`; `morphogen doctor` reports it).
+* The domain of strength of periodic plates in their resultants `N11` ... `M12`, by the
+  same bounds on the cell of their whole thickness (the kind `"plate"`; §339).
+* The limit analysis of periodic frames of struts (`FrameLimitAnalysis`, §340): the static
+  program over the forces of the struts in equilibrium at their nodes is exact for the
+  frame. Walls of rectangular section have their exact domain of axial force and moment.
+  Circular struts have their domain (`disk_interaction`) bracketed by two polygons, with
+  the torque joined to them.
+* Stacking sequences by integer programming (`morphogen.laminates.optimize.milp_laminate`;
+  [theory notes](docs/theory.md) §341; [the page of
+  laminates](docs/laminates.md#3-choosing-plies-and-stacking-them)), after Haftka & Walsh
+  (1992) and Nagendra, Haftka & Gürdal (1992): the best stack of a `LaminateDesign`
+  proven, where the genetic algorithm finds good ones. A symmetric stack is a path of
+  binary variables from its mid-plane outwards, each laying an allele from a height (in
+  plies, or in a common divisor of their thicknesses where the bending stiffness counts),
+  so that `A`, `D`, the mass, the thickness, the cost and Whitney's buckling are linear in
+  them, and the rules of design are rows: balance, contiguity (across the mid-plane, where
+  the innermost plies double), shares, outer angles, positions, numbers of plies. An
+  unsymmetric stack has a path for each total thickness. The constraints that are not
+  linear (the strength of the load cases, the moduli of the membrane, `buckling="ritz"`)
+  are checked on each optimum, which is cut off when it fails, with every stack of its
+  plies where the failure does not depend on their order, and the program solved again;
+  an objective that is not linear takes every stack that meets the rules in turn. Whitney's
+  buckling holds the rows of the modes `m, n <= 8` to start with, and the critical mode of
+  an optimum is added where they lack it, the program solved again. HiGHS solves the
+  programs (`scipy.optimize.milp`, no new dependency), to a relative gap of 10⁻⁹; the
+  result is that of `optimize_laminate`, with what the programs proved (`MILPReport`: the
+  status, the bound, the gap, the programs, cuts, nodes and modes added). The stack
+  of §230 is proven in one program; on small designs the optimum is that of the
+  enumeration of every stack; 64 plies of stacks of two are proven in 17 nodes, above the
+  best of the genetic algorithm. Against the two papers (Haftka & Walsh's values from
+  their report, NASA TM-104033, 1991), in their units: the formulation is theirs (their
+  ply-identity binaries are the arcs of the path, the rows of contiguity Nagendra et al.'s
+  Eqs. 16–17 at every height), and the optima they print come out, the 16-ply stacks of
+  largest buckling load from `Ny/Nx` = 0.125 to 2.45, with the contiguity or a smallest
+  `A11`, the fewest plies under a buckling load, the 48-ply stacks of two plies; every
+  optimum of Nagendra et al. is that of the enumeration of its 3¹² stacks. Better stacks
+  than those printed: for the buckling alone at `Ny/Nx` = 0.25 (0.017 %; the stack printed
+  is the optimum with the contiguity), and under the strain limits and the contiguity at
+  0.125 and 0.25 (0.03 % over their genetic algorithm, 0.05 % and 0.45 % over their
+  linearized programs). Not in `milp_laminate`: Haftka & Walsh's ties broken by the largest
+  load factor among the thinnest stacks (a second program does it), and Nagendra et al.'s
+  strain limits with their objective of failure, open (the tests reach their exact optimum
+  by the compositions, whose strains do not depend on the order of the plies). Some of
+  their numbers are not those of their stacks: 1.02 for 1.033 at `Ny` = 45 lb/in in Haftka &
+  Walsh's Fig. 5, and the strains of four rows of Nagendra et al.'s Table 1. New public
+  names: `laminates.optimize.milp_laminate` and `laminates.optimize.MILPReport`;
+  `OptimizationResult` takes the field `solver`.
+* Binary designs by sequential integer linear programs: TOBS (topology optimization of
+  binary structures, Sivapuram & Picelli 2018), `method="tobs"` of `CellOptimization` and
+  of `UnitOptimization`. The voxels stay solid or void, and the units kept or removed
+  (presences 0 or 1, without projection), at every iteration; each step is an integer
+  linear program of the linearized objective and constraints, solved by HiGHS
+  (`scipy.optimize.milp`, no new dependency) on the orbits of the symmetry of the cell,
+  with the constraints relaxed toward their bounds (`relaxation`), a limit of the flips
+  (`flip_limit`) and, where no step meets the constraints, the step of their least
+  violation; it stops when the objective settles (`window`, `tolerance`: 0.001 by default
+  for TOBS), and returns the best design evaluated that meets the constraints. The flip
+  estimates are the mutual energies of the solid voxels, none of their own on the void
+  (whose tangents overestimate a flip), filtered and averaged with those of the iteration
+  before; a unit's are the changes of the scales of its voxels with and without it (for
+  units, a filter of their radius and 5 % of flips by default; motions, turns and weights
+  are refused). The history keeps the voxels or units added and removed. On 32² cells, 96 %
+  of the bounds of Hashin and Shtrikman, within 2 to 3 % of BESO and MMA (in space, it
+  trails MMA); on the units in place of the ground sets of §323, the largest conductivity
+  along x reaches 0.24, 0.30 and 0.73 of the bound of Wiener (particles, fibres, grains)
+  against MMA's 0.24, 0.31 and 0.65, and the conductors insulated across 0.41, 0.64 and
+  1.03 of their targets along x against 0.96, 0.79 and 0.88 ([theory notes](docs/theory.md)
+  §342). Checked against its three papers (Sivapuram & Picelli 2018; Sivapuram, Picelli &
+  Xie 2018; Picelli, Sivapuram & Xie 2021, whose listing is their code): the cells of
+  section 6.1 of the second, posed as theirs on 100² voxels, come within 0.9 % of their bulk
+  modulus, D33 and conductivities (slow tests), while its problems of least volume, with
+  constraints of isotropy, stay open; the departures from the papers are stated with their
+  numbers (no estimate of its own on a void voxel, the relaxation of a constraint below its
+  bound, the mean over two iterations whatever the constraints, the step of least violation,
+  a tolerance of 0.001 where the listing takes 10⁻⁴). New:
+  `morphogen.optimization.tobs` (`binary_step`, `relaxed_changes`, `settled`, `SLACK`),
+  `Symmetry.orbits`, `Coverage.flip`, `UNIT_METHODS`, `TOBS_SETTINGS`; in configuration
+  files `method: tobs` with `flip_limit`, `relaxation` and `window`; in the interface, the
+  method *TOBS*, for designs of units too; `examples/unit_designs.py` takes the kind
+  `binary`. The default `tolerance` of `CellOptimization` is now None: 0.01 as before,
+  0.001 for TOBS; `CellOptimization` takes `flip_limit`, `relaxation` and `window`.
+* Layouts of trusses: the pin-jointed truss of least volume chosen among the bars of a
+  ground structure by linear programming (plastic design; Dorn, Gomory & Greenberg 1964),
+  solved by HiGHS through scipy (`morphogen.lattices.truss_layout`, `cell_layout`,
+  `ground_structure`, `ground_structure_of`, `least_density`, `GroundStructure`,
+  `TrussLayout`; [theory notes](docs/theory.md) §343, [lattice structures](docs/lattices.md)
+  section 11). The ground structures are the grids of boxes in the plane or in space (the
+  bars within a `level`, none through a node), any set of nodes, or periodic cells; a part
+  takes the supports and loads of `lattices.conditions` (or masks and nodal forces), under
+  one or several load cases, a cell one or several macroscopic stresses, every node in
+  equilibrium, with strengths in tension and compression. The members are added from the
+  bars between near neighbours by the duals of the program (Gilbert & Tyas 2003; He,
+  Gilbert & Song 2019), central ones from HiGHS's interior point without its crossover
+  (8 programs on the cantilever of 40 x 20 divisions, against 26 to 35 with the duals of
+  vertices), until no bar of the ground structure is violated; the layout gives the areas,
+  the forces of each case, the volume or density, the virtual displacements and strains,
+  the largest violation and a lower bound. Its members become a `LatticeStructure` (struts
+  of radius √(a/π): frames of beams, voxels, 3MF) or, in a cell, a periodic `Framework`
+  (frames and their stiffness), and a figure. Checked against exact layouts (the two-bar
+  cantilever of equal and unequal strengths, 2PL/√(σ_T σ_C), in the plane and in space; the
+  three-bar truss under two load cases, 3P/√2σ0), the cantilever of He et al. at 20 x 10,
+  40 x 20 and 60 x 30 divisions (7.0747, 7.0454 and 7.0376 PL/σ0, theirs, 0.71, 0.30 and
+  0.18 % above the exact 7.024707829 that Graczykowski & Lewiński 2010 tabulate,
+  7.0247078278 by the closed form of Lewiński, Zhou & Rozvany 1994), the half strips of
+  strengths σ_T = κ σ_C of Graczykowski & Lewiński (κ = 2 to 9: 0.68 to 0.80, 0.31 to 0.33
+  and 0.19 to 0.20 % above their volumes on the same grids, and a load in each subdomain of
+  their nets for κ = 3, always from above), the member adding against the program of the
+  whole ground structure, and in cells the bound of a uniform stress,
+  `(|σ1| + |σ2| + |σ3|)/σ0`.
 * Sharp edges and named faces of the combinations of implicit functions: the function of a
   part (its shape, infill, shell, skins and supports) or of a union, intersection,
   difference or complement of models is a tree of smooth leaves
@@ -110,6 +233,27 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* Whitney's buckling of a simply supported panel (`laminates.optimize.whitney_buckling`,
+  the buckling of `LaminateDesign` and so of the genetic algorithm and of
+  `enumerate_designs`) took the least of the modes of at most 8 half-waves each way, and
+  overrated the long and wide panels whose critical mode has more: an all-90° stack of
+  graphite-epoxy under `Nx` by 1.4 %, 11 % and 51 % at `a/b` = 5, 6 and 8, where it
+  buckles in 9, 11 and 14 half-waves, and more under a transverse tension. It is the least
+  over every mode now ([theory notes](docs/theory.md) §230): at each number of half-waves
+  across the panel the load factor falls, then rises, with the number along it, so it is
+  least at one of the two numbers next to the ratio that minimizes it, and a lower bound on
+  the modes of more half-waves stops the search, which evaluates a few modes where it took
+  64. `modes` is `None` (every mode) by default; `modes=8` keeps the former search. The
+  integer program adds the critical modes of its optima to its rows (`MILPReport.modes`,
+  §341). The results of the theory notes do not change (§230, §341: the panels of the
+  papers buckle in at most 7 half-waves).
+* The laminate of a symmetric string of genes (`LaminateDesign.decode`) was mirrored about
+  its first gene, the outer face at the core, while the rules of the design read the genes
+  from the outer face: a ply allowed on the faces only (`outer_angles`, `position="outer"`)
+  ended at the mid-plane, an inner option (a foam core) on the faces, and the contiguity was
+  counted about the other gene. It is mirrored about its last gene now. The results of the
+  theory notes do not change (§230: the stacks of ±45° pairs have the same bending stiffness
+  either way; §231: the wall of the tank is unsymmetric).
 * The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
   section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
   between the authors, the journal in full, a reprint or the sections of a book left out),

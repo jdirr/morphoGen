@@ -38,6 +38,10 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   their nodes;
 * :mod:`~morphogen.lattices.hierarchy`: hierarchical structures with the levels of their
   members: lattices whose struts are lattice beams, and fractal frames;
+* :mod:`~morphogen.lattices.layout`: the layouts of trusses, the pin-jointed truss of least
+  volume chosen among the bars of a ground structure by linear programming, its members
+  added adaptively, for parts under one or several load cases and for periodic cells
+  under macroscopic stresses;
 * :mod:`~morphogen.lattices.run`: the configuration files of ``morphogen lattice``.
 
 Typical use::
@@ -99,6 +103,15 @@ from morphogen.lattices.decomposition import Decomposition, DecompositionResult,
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
 from morphogen.lattices.joints import Joints, joint_lengths
+from morphogen.lattices.layout import (
+    GroundStructure,
+    TrussLayout,
+    cell_layout,
+    ground_structure,
+    ground_structure_of,
+    least_density,
+    truss_layout,
+)
 from morphogen.lattices.nonlinear import FramePath, NonlinearFrame
 from morphogen.lattices.optimization import (
     OptimizationResult,
@@ -128,6 +141,7 @@ __all__ = [
     "Expression",
     "FramePath",
     "Gradient",
+    "GroundStructure",
     "Homogenized",
     "Joints",
     "LatticeBeam",
@@ -143,6 +157,7 @@ __all__ = [
     "SchurSurrogate",
     "StrutFrame",
     "ToleranceStudy",
+    "TrussLayout",
     "UnitCell",
     "analyze",
     "as_built",
@@ -151,6 +166,7 @@ __all__ = [
     "axial_diameter",
     "beam_versus_solid",
     "bending_diameters",
+    "cell_layout",
     "column_conditions",
     "coordinates",
     "cylindrical",
@@ -162,8 +178,11 @@ __all__ = [
     "force",
     "fractal_column",
     "gravity",
+    "ground_structure",
+    "ground_structure_of",
     "joint_lengths",
     "lattice_structure",
+    "least_density",
     "linear_buckling",
     "moment",
     "nested_lattice",
@@ -182,5 +201,6 @@ __all__ = [
     "strut_measures",
     "surface",
     "train_surrogate",
+    "truss_layout",
     "with_plates",
 ]

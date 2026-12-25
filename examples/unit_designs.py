@@ -16,8 +16,11 @@ place by the first comparison):
    units, the better of two starts, the ground set and the design insulated across (the
    choice among whole units has local optima: one start can end below the other).
 
-Besides the units kept or removed in place, the units that move (``motion``: particles and
-fibres translated whole, grains by their germs, within a quarter of the box; ``moving``),
+Besides the units kept or removed in place, by the method of moving asymptotes on presences
+relaxed between 0 and 1 (``units``) and by TOBS on presences 0 or 1 at every iteration
+(``binary``: integer linear programs, theory notes §342), the units that move (``motion``:
+particles and fibres translated whole, grains by their germs, within a quarter of the box;
+``moving``),
 for the particles moving
 with hard cores (``apart``: the centres of two particles 0.9 of the sum of their radii apart
 at least), for the fibres moving and turning about their centres (``turning``), and for the
@@ -34,6 +37,7 @@ run: ``--kinds`` adds kinds of designs to it), the designs (``designs/*.json``) 
     python examples/unit_designs.py --cases particles --kinds moving apart
     python examples/unit_designs.py --cases grains --kinds moving bounded
     python examples/unit_designs.py --problems target   # the conductors insulated across
+    python examples/unit_designs.py --kinds binary      # TOBS: presences 0 or 1
 """
 
 from __future__ import annotations
@@ -102,10 +106,11 @@ CASES = {
 MAX_X = [1.0, None, None]  # a conductivity along x out of reach: the largest one
 #: The problems: the conductor insulated across (``target``), the largest k_x (``max_x``)
 PROBLEMS = ("target", "max_x")
-#: The kinds of designs: units kept or removed in place, moving, moving apart (particles),
-#: moving and turning (fibres), moving within bounds of their sizes (grains), moving and
-#: weighing within those bounds (grains: their Laguerre weights vary too), voxels
-KINDS = ("units", "moving", "apart", "turning", "bounded", "weighted", "voxels")
+#: The kinds of designs: units kept or removed in place (MMA, presences relaxed; TOBS,
+#: presences 0 or 1), moving, moving apart (particles), moving and turning (fibres), moving
+#: within bounds of their sizes (grains), moving and weighing within those bounds (grains:
+#: their Laguerre weights vary too), voxels
+KINDS = ("units", "binary", "moving", "apart", "turning", "bounded", "weighted", "voxels")
 HARD_CORE = 0.9
 SIZE_LIMIT = 4.0  # the grains moving within a factor of 4 of their volumes: bimodal at most
 
@@ -156,6 +161,7 @@ def design(kind: str, case: dict, micro, objective_target, volume, iterations: i
         else:
             start = "start" if initial is None else initial
             motion = {
+                "binary": {"method": "tobs"},  # no projection: the presences themselves
                 "moving": {"motion": True},
                 "apart": {"motion": True, "hard_core": HARD_CORE},
                 "turning": {"motion": True, "turn": True},
@@ -275,7 +281,8 @@ def sections(results: dict, out: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    titles = {"units": "units in place", "moving": "units moving", "apart": "moving apart",
+    titles = {"units": "units in place", "binary": "in place, binary (TOBS)",
+              "moving": "units moving", "apart": "moving apart",
               "turning": "moving, turning", "bounded": "moving, sizes bounded",
               "weighted": "moving, weighing", "voxels": "voxels"}  # fmt: skip
     kinds = [k for k in KINDS if any(k in row.get("max_x", {}) for row in results.values())]

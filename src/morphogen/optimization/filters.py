@@ -97,19 +97,33 @@ class Symmetry:
             for flips in itertools.product((False, True), repeat=len(axes)):
                 self.ops.append((perm, flips))
 
+    def _image(self, x: np.ndarray, perm, flips) -> np.ndarray:
+        """The field ``x`` moved by one operation of the group."""
+        full = tuple(perm) + ((2,) if self.shape[2] == 1 else ())
+        y = np.transpose(x, full)
+        for a, f in enumerate(flips):
+            if f:
+                y = np.flip(y, axis=a)
+        return y
+
     def __call__(self, x: np.ndarray) -> np.ndarray:
         x = np.asarray(x, dtype=float).reshape(self.shape)
         if not self.ops:
             return x.copy()
         acc = np.zeros(self.shape)
-        planar = self.shape[2] == 1
         for perm, flips in self.ops:
-            full = tuple(perm) + ((2,) if planar else ())
-            y = np.transpose(x, full)
-            for a, f in enumerate(flips):
-                if f:
-                    y = np.flip(y, axis=a)
-            acc += y
+            acc += self._image(x, perm, flips)
         return acc / len(self.ops)
 
     transpose = __call__  # an orthogonal projection is self-adjoint
+
+    def orbits(self) -> np.ndarray:
+        """The orbit of every voxel under the group (flat labels from 0, in the order of
+        their first voxels): the designs that the symmetry leaves invariant are those
+        constant on each orbit."""
+        n = int(np.prod(self.shape))
+        index = np.arange(n, dtype=np.int64).reshape(self.shape)
+        first = index.copy()
+        for perm, flips in self.ops:
+            first = np.minimum(first, self._image(index, perm, flips))
+        return np.unique(first.ravel(), return_inverse=True)[1].astype(np.int64)

@@ -547,7 +547,8 @@ optimization:
   turn: false                # units: they turn too about their centres (fibres, struts)
   turn_limit: 90             # turning units: the largest rotation about each axis, degrees
   material: {young: 1.0, poisson: 0.3, conductivity: 1.0}
-  method: mma                # oc | mma | beso | hca (oc, beso, hca: monotone objectives)
+  method: mma                # oc | mma | beso | hca | tobs (oc, beso, hca: monotone
+                             # objectives; units: mma | tobs, presences 0 or 1)
   penalty: 3.0               # SIMP exponent
   filter_radius: 3.0         # voxels
   projection: 8.0            # final Heaviside sharpness (0: none)
@@ -555,7 +556,8 @@ optimization:
   stiffness_floor: 0.001     # SIMP stiffness of void voxels
   min_stiffness: 0.05        # poisson_ratio: mean normal stiffness / E
   iterations: 300
-  tolerance: 0.01            # largest change of the design variables
+  tolerance: 0.01            # largest change of the design variables (tobs: 0.001, the
+                             # change of the objective over two windows)
   move: 0.2
   target: null               # target: a 6 x 6 stiffness (NaN entries ignored);
                              # target_conductivity: [k_x, k_y(, k_z)] or the tensor
@@ -564,6 +566,11 @@ optimization:
   max_conductivity: null     # target_conductivity: the largest conductivities along the
                              # axes, constraints ([null, 0.01, 0.01]: insulated across)
   evolution_rate: 0.02       # beso
+  flip_limit: 0.02           # tobs: the largest fraction of the voxels (units) that flip
+                             # an iteration
+  relaxation: 0.02           # tobs: the fraction of its value by which a constraint moves
+                             # toward its bound an iteration (the volume down from the start)
+  window: 5                  # tobs: the objective settles over twice as many iterations
   initial: centered_void     # centered_void | random | uniform
 seed: 1
 outputs:
