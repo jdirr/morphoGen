@@ -90,6 +90,11 @@ with them.
   archive cut before its directory), the settings of their notebooks and the values of their
   papers, against which :mod:`morphogen.analysis.fibre_orientation` and
   :mod:`morphogen.morphology.fibre_tracking` are checked;
+* :mod:`morphogen.validation.ply_cracking`: the cross-ply laminates of TU Delft whose 90° plies
+  crack in fatigue (Li et al. 2022), fetched at run time
+  (:func:`~morphogen.validation.ply_cracking.fetch`), and a coupon of NASA (Chiachío et al.
+  2014): their stiffness at the density of cracks measured, and the growth of the cracks,
+  against :mod:`morphogen.laminates.cracking`;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

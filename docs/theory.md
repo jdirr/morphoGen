@@ -28,7 +28,7 @@ them by these numbers (§75); by theme:
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
-| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming |
+| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming, [§368](#368-the-stiffness-of-laminates-whose-plies-are-cracked-and-delaminated-laminatescracking-validationply_cracking) The stiffness of laminates whose plies are cracked and delaminated, [§369](#369-the-growth-of-the-cracks-of-a-ply-under-load-and-cycles-laminatescracking-validationply_cracking) The growth of the cracks of a ply under load and cycles |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 
 ## 1. Boolean models
@@ -36364,6 +36364,155 @@ $\sigma_{22} = -1/2$ has the density of the program to $10^{-12}$ and
 $C_{11} = E\rho_x = 1$, $C_{22} = 1/2$; that of a cube under the principal stresses 1, 2 and
 3, the density 6.
 
+## 368. The stiffness of laminates whose plies are cracked and delaminated (`laminates.cracking`, `validation.ply_cracking`)
+
+**The laminate.** A symmetric laminate under membrane loads, its blocks (the runs of the same
+ply at the same angle) cracked along their fibres at a density `ρ` (cracks per unit length
+across them, evenly spaced, those of the two halves facing each other), the interfaces of a
+cracked block open over a share `δ` of their area, by a length `δ/(2ρ)` on both sides of each
+crack. The ply discount of `Laminate.last_ply_failure` is the limit of many cracks.
+
+**The compliance by reciprocity.** In the sound laminate a block bears the uniform stresses
+`τ = (σ₂₂, σ₁₂) = B N + τᵀ ΔT` of the lamination theory across the planes of its cracks, and
+its interfaces bear nothing. The cracks add the fields of these tractions reversed on their
+faces, whose mean opening and sliding are `C τ`, the resultants held. The energy of these
+fields per unit area is `½ ρ t τ · C τ`, `t` the thickness of the plies of the block, so that
+(the reciprocal theorem, as Lundmark and Varna 2005)
+
+    a = a₀ + Σ ρ t Bᵀ C B,     e = e₀ + Σ ρ t Bᵀ C τᵀ,
+
+for the membrane compliance `a` (`ε = a N + e ΔT`). This is exact where one block is cracked;
+several add up, each as if the others were sound.
+
+**The cell** (`opening_compliance`). `C(ρ, δ)` is solved on the section across the cracks,
+from midway between two of them (`x = 0`) to one (`x = l = 1/(2ρ)`) and from the mid-plane to
+the face. The displacements are `(u, v, w)(x, z)` and a uniform strain along the cracks: the
+generalized plane strain of plies at any angle, whose three displacements are coupled. Half a
+turn about the normal, at a crack or midway between two, brings a plate of such plies on
+itself: `u = v = 0` at `x = 0`, and at the crack plane the blocks that hold move as a whole in
+their plane, by unknowns that carry the resultants of the crack faces. The strain along the
+cracks is free. The elements are products of Gauss–Lobatto polynomials (degree 5), their sizes
+growing fourfold from 0.002 of the half-thickness at the tips. Elements of degree 8 from
+0.0001 change the opening by 4·10⁻⁵ at most and the sliding by 2·10⁻⁴, with and without
+delaminations; a cell takes about 0.1 s.
+
+**Against exact solutions and independent elements** (`tests/test_cracking.py`). Where
+`G₁₂ = G₂₃`, the plate sheared along its cracks is homogeneous, whatever its angles: the
+displacement along them is harmonic in the rectangle of the cell, whose conductance `sn²` maps
+on that of two segments of a line, a ratio of complete elliptic integrals. The effective shear
+modulus agrees within 4·10⁻⁵ at nine pairs of spacings and depths. The opening of an isolated
+crack of an isotropic plate is the integral of the energy of Tada's stress intensity of a
+central crack (within 0.1 %). On `[45/0/90]s`, whose 45° plies couple the opening of the
+cracks with their sliding, the membrane stiffness is that of scikit-fem's biquadratic elements,
+under the unit strains of the laminate and without the reciprocal theorem, within 3·10⁻⁵ (the
+cracks take 4 %). The compliance turns with the laminate, whichever block is cracked. Many
+cracks, or an interface open almost throughout, leave the block its stress along the fibres
+alone; a long delamination adds, per unit length, what the laminate and that bare one in series
+differ by (within 0.2 %).
+
+**Against the tests of TU Delft** (Li, Benedictus and Zarouchas 2022; 26 coupons of
+F6376C-HTS, the data CC0, fetched at run time). Nothing is fitted: the constants of the ply are
+the article's. `[0/90₂]s` cracks and hardly delaminates; the modulus over that of the sound
+coupon, by the density counted on the edges (all six coupons):
+
+| cracks per mm | measured | computed |
+|---|---|---|
+| 0.25 | 0.980 | 0.984 |
+| 0.50 | 0.971 | 0.968 |
+| 0.75 | 0.953 | 0.953 |
+| 0.90 | 0.941 | 0.944 |
+| 1.00 | 0.929 | 0.940 |
+
+By coupon, the root mean square error is 0.5 to 1.5 points while the cracks multiply. Once
+they are saturated the modulus goes on falling at a constant density, to 0.4 to 2.8 points
+below that computed. Poisson's ratio is computed to fall from 0.025 to 0.016; measured, it
+falls from 0.034 to 0.040 down to 0.013 to 0.019: the sense, not the size.
+
+`[0₂/90₄]s` delaminates from its cracks, and its edges show more of it than its inside. At the
+saturation of the cracks of 19 coupons (0.21 to 0.37 per mm), the modulus measured is 0.930 on
+the average; computed, 0.964 with the cracks alone and 0.923 with the share open on the edges
+taken over the whole width (13 to 81 %). 16 of the 19 lie between the two within half a point; the
+root mean square error is 3.8 points with the cracks alone and 1.3 with the edges'. An
+earlier article on seven of these coupons (Li et al. 2020) puts the area delaminated at about
+5 % then, which would explain less than a tenth of the gap between the cracks alone and the
+measure: either that area is underestimated, or something else softens these laminates. Their
+Poisson's ratio rises in the tests as they delaminate (to between 0.02 and 0.33); that of the
+model, whose delaminations cross the whole width, falls.
+
+**Against NASA's coupon** L1S19 (Table A.1 of Chiachío et al. 2014, from the data set of Saxena
+et al. 2008; T700G, `[0₂/90₄]s`, notched): the cracks alone leave the laminate 5.3 points too stiff
+on the average, 0.985 for 0.954 measured at the first count (0.098 per mm) and 0.938 for 0.880
+at the last (0.425 per mm). An open share of about 0.8 would explain the last value; the table
+does not give the delaminations, and the notch is not in the model. This coupon does not
+validate the model, then, nor contradict it. Chiachío et al. add a bias of −0.029 to −0.049,
+fitted, to their models.
+
+*Limits.* Even spacing (the cracks of a coupon are not, and close pairs count for less),
+cracks through the whole width, delaminations of one length; faces free of contact; no
+curvature.
+
+## 369. The growth of the cracks of a ply under load and cycles (`laminates.cracking`, `validation.ply_cracking`)
+
+**The energy released.** At given loads, cracks formed midway between those of a block (`ρ` to
+`2ρ`), its delaminated share kept, release per unit of their area
+
+    G = ½ τ · [2 C(2ρ, δ) − C(ρ, δ)] τ,
+
+the difference of the energies of §368. Under `Nx` alone it is Nairn's (1989), written
+`σₓ² h/(2 ρ t₉₀) (1/Eₓ(2ρ) − 1/Eₓ(ρ))` by Chiachío et al. (2014, Eq. 5, with half-thicknesses);
+it holds here with shear and with the stresses of the cure. A stress that would close the cracks
+counts for nothing. `G` is constant while the cracks are far apart (within 1 % up to `ρ t` =
+0.2 in `[0₂/90₄]s`) and falls as they close up (by half at 0.5, to 0.12 of it at 1): the density
+saturates by itself.
+
+**Under a load that rises,** the density is that where `G` equals the toughness of the ply
+(`CrackGrowth.under_load`). **Under cycles** between `R N` and `N`,
+
+    dρ/dn = A ΔG^α,     ΔG = G(N) − G(R N)
+
+(their Eq. 6), so that `n(ρ) = (1/A) ∫ dρ/ΔG^α`: a quadrature, checked against the equation
+marched in time (10⁻⁵), with no step to choose. `C` is tabulated once at 17 densities and
+interpolated by splines (within 3·10⁻⁵ on the compliance, 10⁻³ on `G`). `fit_growth` finds `A`
+and `α` by least squares on the densities of one or several tests. At one load level they are
+hardly told apart: on the seven coupons of `[0₂/90₄]s` at 70 % alone, `α` runs to the bound of
+its search (20).
+
+**What the law predicts** (TU Delft's 26 coupons, as in §368; no stress of the cure, no
+delamination). Fitted at two levels of stress, it is asked for the others; densities in cracks
+per mm, averages over the coupons of a level, `ΔG` in kJ/m²:
+
+| laminate | fitted at | `A` | `α` | level | | bias | rms | modulus, rms |
+|---|---|---|---|---|---|---|---|---|
+| `[0₂/90₄]s` | 70, 66 % | 0.0033 | 7.5 | 74 % | predicted | +0.047 | 0.066 | 0.009 |
+| | | | | 70 % | fitted | +0.013 | 0.065 | 0.018 |
+| | | | | 66 % | fitted | −0.010 | 0.054 | 0.018 |
+| | | | | 63 % | predicted | −0.041 | 0.075 | 0.022 |
+| `[0/90₂]s` | 70, 63 % | 0.0055 | 4.9 | 77 % | predicted | −0.153 | 0.175 | 0.022 |
+| | | | | 70 % | fitted | −0.075 | 0.084 | |
+| | | | | 63 % | fitted | +0.048 | 0.084 | 0.012 |
+
+The coupons of a level themselves scatter by 0.04 to 0.07 about their mean (`[0₂/90₄]s`,
+saturated at 0.2 to 0.37) and by 0.02 to 0.05 (`[0/90₂]s`, at 0.9 to 1.1): the predictions of the
+first are nearly as good as another coupon would be, that of the second at 77 % is not. On all
+the levels at once `α` is 5.7 and 6.0, and `A` 0.00075 and 0.040; the fits at two levels, 7.5 and
+4.9, show how loosely `α` is known.
+
+**What it does not.** `A` does not carry over from one thickness of the block to the other: the
+law of one laminate misses the cracks of the other altogether, `A` being some fifty times larger
+for the block half as thick. The first cracks, from the levels that the article gives as shares
+of the stress of the first crack (about 510 and 626 MPa), release 0.48 and 0.36 kJ/m²: with
+the toughness of the thick laminate, the thin one would first crack at 721 MPa. Neither `A` nor
+the toughness is thus a constant of the ply here; both are to be fitted on the laminate, or on one
+with the same block. The stresses of the cure, unknown here, and the delaminations of the thick
+laminate, which unload its 90° plies, are left out.
+
+NASA's coupon at its one load, `α` and `A` both fitted from its first count on, is followed
+within 0.011 per mm (root mean square); that is a description, not a prediction.
+
+*Limits.* The first cracks are born from flaws whose scatter the law ignores (its density starts
+at once, where some coupons wait for up to 10⁴ cycles); constant amplitude; `A` and `α`
+depend on the frequency, the temperature and the ratio `R`.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -39089,3 +39238,18 @@ See [specification.md](specification.md#14-references). In addition:
 * Sivapuram, R., Picelli, R., Xie, Y. M. (2018). Topology optimization of binary
   microstructures involving various non-volume constraints. *Comput. Mater. Sci.* 154,
   405–425.
+* Chiachío, J., Chiachío, M., Saxena, A., Sankararaman, S., Rus, G., Goebel, K. (2014).
+  Bayesian model selection and parameter estimation for fatigue damage progression models in
+  composites. *Int. J. Fatigue* 70, 361–373.
+* Li, X., Benedictus, R., Zarouchas, D. (2022). Early fatigue damage accumulation of CFRP
+  cross-ply laminates considering size and stress level effects. *Int. J. Fatigue* 159,
+  106811 (the data: 4TU.ResearchData, doi:10.4121/21222371).
+* Li, X., Kupski, J., Teixeira de Freitas, S., Benedictus, R., Zarouchas, D. (2020).
+  Unfolding the early fatigue damage process for CFRP cross-ply laminates. *Int. J. Fatigue*
+  140, 105820.
+* Lundmark, P., Varna, J. (2005). Constitutive relationships for laminates with ply cracks in
+  in-plane loading. *Int. J. Damage Mech.* 14, 235–259.
+* Nairn, J. A. (1989). The strain energy release rate of composite microcracking: a
+  variational approach. *J. Compos. Mater.* 23, 1106–1129.
+* Saxena, A., Goebel, K., Larrosa, C. C., Chang, F.-K. (2008). CFRP Composites Data Set. NASA
+  Ames Prognostics Data Repository, Moffett Field.
