@@ -179,7 +179,9 @@ one program, against the 1092 stacks of the enumeration.
   added and the program solved again (`proven.solver.modes` counts them). On a panel of
   42.5 × 5 in of 0° and 90° plies under `Nx`, the first optimum, all 90°, buckles in 15
   half-waves at 61 % of what the first rows give it; three modes added, the program proves
-  the optimum of the enumeration.
+  the optimum of the enumeration. The panels of Ritz (`Laminate.buckling`,
+  `buckling="ritz"`) take as many polynomials along the length of a long panel as its
+  half-waves need (theory notes, §132).
 - **What is not linear** in the plies, the strength of the load cases, the moduli of the
   membrane or `buckling="ritz"`, is checked on each optimum: one that fails is cut off and
   the program solved again, at most `cuts` times. Where the failure does not depend on the

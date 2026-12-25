@@ -158,6 +158,31 @@ What changed from one version of morphoGen to the next, newest first.
   counted about the other gene. It is mirrored about its last gene now. The results of the
   theory notes do not change (§230: the stacks of ±45° pairs have the same bending stiffness
   either way; §231: the wall of the tank is unsymmetric).
+* The panels of Ritz (`homogenization.panels`: `panel_buckling`, `panel_frequencies`,
+  `panel_deflection`, `panel_result`, and so `Laminate.buckling`, `LaminateDesign(...,
+  buckling="ritz")`, the property `plate_panel` and the tool *Plate buckling and strength*;
+  `shells.panel.Panel`) had ten Legendre polynomials along each edge, which follow about
+  four half-waves, and overrated the buckling of long and wide panels: an all-90° stack of
+  graphite-epoxy (16 plies, `b` = 5 in) under `Nx` by 4.0 %, 6.3 % and 39 % at `a/b` = 4, 5
+  and 8, where it buckles in 7, 9 and 14 half-waves, its clamped panels by up to 320 %, and
+  their deflections and frequencies less. `order` is a number or a pair (along `x`, along
+  `y`), and by default (`None`, `panel_orders`) as many as the half-waves of the modes need
+  ([theory notes](docs/theory.md) §132): `m = f (a/b)(D22/D11)^(1/4)` half-waves along `x`,
+  `f` 1 between simply supported edges across, 1.28 with one clamped and 1.53 with both, `D`
+  that of the plate free in its plane; `2m + 2` polynomials for the deflection alone,
+  `2m + 4` with the rotations of the transverse shear or the displacements of the plane of a
+  coupled plate, at least 10 and at most 60 (a warning beyond); along `y` alike. The rule
+  comes from a convergence study of 686 panels (against Whitney's exact factor where it is
+  exact, against a converged Ritz for clamped edges, the transverse shear, `D16`, `D26` and
+  the coupling), within 1.6 × 10⁻⁴ of the converged factor on all of them; the 90° panel
+  above now within 10⁻⁴ of Whitney's factor without the shear, 0.5 % below it with it, at
+  every `a/b`. A call takes 0.05 to 0.9 s from `a/b` = 1 to 10 for that stack (clamped, up
+  to 2.6 s), as the matrices are now assembled field by field (0.07 s before at every size;
+  24 polynomials along both edges took 4 to 7 s). Square panels keep ten polynomials along
+  each edge (up to four half-waves of the deflection alone, three with the shear or the
+  coupling), their results the same to round-off; the results of the theory notes and of the
+  pages do not change (their panels are square or nearly so, or give their order). The
+  shells' panels sample the stiffness of their plate at 8 × 8 points for the rule.
 * The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
   section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
   between the authors, the journal in full, a reprint or the sections of a book left out),

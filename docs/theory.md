@@ -16000,12 +16000,13 @@ supported (S), clamped (C) or free (F). Its fields — the deflection $w$; with 
 its rotations $\theta_1$, $\theta_2$ (Reissner and Mindlin; without, Kirchhoff and Love's
 $\theta = -\nabla w$); and for an unsymmetric plate, its coupling $B$ or the first moment
 of its mass not zero, its displacements $u_1$, $u_2$ in its plane — are sums of products of
-Legendre polynomials $P_i(2x/a - 1)\,P_j(2y/b - 1)$ times $x^p (a - x)^q y^r (b - y)^s$,
-the powers holding the essential conditions of its edges: $w$ zero on S and C (and its
-slope on C for Kirchhoff and Love), both rotations on C and the tangential one on S (the
-hard simple support), the displacements of the plane on the supported edges of a panel
-held in its plane; the moments of its free and simply supported edges are natural. The
-energy of the generalized strains of §127, integrated by Gauss and Legendre, gives the
+Legendre polynomials $P_i(2x/a - 1)\,P_j(2y/b - 1)$, $i < n_x$ and $j < n_y$, times $x^p
+(a - x)^q y^r (b - y)^s$, the powers holding the essential conditions of its edges: $w$ zero
+on S and C (and its slope on C for Kirchhoff and Love), both rotations on C and the
+tangential one on S (the hard simple support), the displacements of the plane on the
+supported edges of a panel held in its plane; the moments of its free and simply supported
+edges are natural. The energy of the generalized strains of §127, integrated by Gauss and
+Legendre ($n_x + 6$ points along $x$, $n_y + 6$ along $y$), gives the
 stiffness $K$ of this space (the method of Ritz); uniform membrane forces $N$ the geometric
 stiffness $\int \nabla w \cdot N \nabla w$; the mass, its first moment and its rotary
 inertia the matrix $M$. Its buckling is $-K_G\varphi = \mu K\varphi$, $\lambda = 1/\mu$
@@ -16016,6 +16017,61 @@ stiffness, its geometric stiffness and a pressure do not see: they are left out 
 space, orthogonally to the mass for its vibrations (so that its modes are those of the
 panel). Its buckling and its deflection need supports that hold it: a clamped edge, or two
 simply supported.
+
+**The orders.** A long panel buckles in many half-waves along its length: under $N_{11}$,
+between simply supported edges $y = 0$ and $b$, a specially orthotropic plate in the integer
+next to $m = (a/b)(D_{22}/D_{11})^{1/4}$, one across (Whitney's load factor, exact for it,
+§230): 14 for 16 plies of graphite-epoxy at 90° at $a/b = 8$. Ten polynomials along each
+edge, the order of the panels before, follow about four half-waves: they overrated that
+panel by 4.0 %, 6.3 % and 39 % at $a/b$ = 4, 5 and 8 (with its transverse shear, which alone
+lowers it by 0.5 %). `order` gives the orders, one number for both edges or a pair; by
+default (`panel_orders`) they follow the half-waves of the modes of one half-wave across,
+$m = f (a/b)(D_{22}/D_{11})^{1/4}$ along $x$, $D$ the bending stiffness of the plate free in
+its plane ($D - B^T A^{-1} B$), $f$ that of the edges across: 1 between simply supported
+edges, 1.28 with one of them clamped and 1.53 with both (the half-wavelength of a long
+clamped plate, $0.66\,b$ isotropic, Timoshenko & Gere 1961; the least load factor of the
+modes $\sin(\alpha x)\,\varphi(y)$ gives 1.25 to 1.27 and 1.51 to 1.53 for $(D_{12} +
+2D_{66})/\sqrt{D_{11}D_{22}}$ from 0.4 to 2.3). Then $n_x = \lceil 2m + 2\rceil$ for the
+deflection alone (Kirchhoff and Love's plate, not coupled) and $\lceil 2m + 4\rceil$ with
+the rotations of the transverse shear or the displacements of the plane of a coupled plate —
+fields of lower degree at the edges, a rotation free at a simply supported edge and a free
+plane without their factors —, at least 10 and at most 60 (a warning beyond); $n_y$ alike,
+with $b/a$, $D_{11}/D_{22}$ and the edges $x = 0$ and $a$. A square panel keeps ten along
+both edges up to four half-waves of the deflection alone, three of the other fields:
+$D_{22}/D_{11}$ up to 256 and 81 between simply supported edges, 15 between clamped ones
+with the shear. Neither the load nor the modes asked count: a compression with a tension
+across it shortens the half-waves, and the higher modes of a square panel have more of them;
+those need an order given.
+
+**The convergence.** The rule comes from the least orders along the length that bring the
+critical load factor within $10^{-3}$ and $10^{-4}$ of the converged one, on 686 panels:
+- simply supported, specially orthotropic, of Kirchhoff and Love, under $N_{11}$, against
+  Whitney's exact factor (isotropic; $D_{22}/D_{11}$ = 9.8 and 1/9.8; $D_{11} = D_{22}$ and
+  $D_{12} + 2D_{66} = 2.27\sqrt{D_{11}D_{22}}$; $a/b$ from 1 to 12, up to 20 half-waves):
+  ten polynomials hold four half-waves within $10^{-4}$, and then 1.7 to 1.8 more are needed
+  per half-wave (within $10^{-4}$: 14 at six half-waves, 24 at twelve, 36 at twenty);
+- clamped (CCCC, SCSC, CSCS, SSSC), against a Ritz of 72 polynomials along the length
+  (within $1.5 \times 10^{-12}$ of 64): the same, $m$ multiplied by $f$;
+- stacks of 16 plies of graphite-epoxy (all 0°, all 90°, $[\pm 45]_{4s}$ and its $D_{16}$,
+  $D_{26}$, quasi-isotropic, and the coupled $[0/90]_8$ and $[45/-45]_8$), with their
+  transverse shear, simply supported under $N_{11}$ and $N_{12}$ and clamped under
+  $N_{11}$, $a/b$ up to 10, against 60 polynomials along the length: two more than the
+  deflection alone, from $m \approx 3$ on; the coupled stacks of Kirchhoff and Love alike
+  (their displacements in the plane).
+
+The default orders come within $1.6 \times 10^{-4}$ of the factor converged along the length
+on all of them, where ten polynomials were off by up to 320 % (all 90°, clamped, with its
+shear, $a/b = 10$, 27 half-waves). The deflection and the vibrations of a long panel
+converge with them: at $a/b = 8$, ten polynomials left the deflection of a 90°-rich stack
+1.9 % short of Navier's and its six lowest frequencies $1.1 \times 10^{-3}$ off, its 25
+polynomials within $10^{-6}$. A call of the defaults takes, for the 90° stack with its shear
+under $N_{11}$, simply supported, 0.05, 0.06, 0.16, 0.22, 0.56 and 0.91 s at $a/b$ = 1, 2,
+4, 5, 8 and 10 (0.07 s at every $a/b$ with ten polynomials, 4 to 7 s with 24 along both
+edges), and clamped 0.04 to 2.6 s (59 polynomials). The matrices are assembled field by
+field (the products of the functions of two fields only), faster than before for ten
+polynomials, their results the same to round-off ($2 \times 10^{-15}$ for the load factors;
+$3 \times 10^{-8}$ for the frequencies with the transverse shear, whose small rotary inertia
+leaves the mass ill-conditioned).
 
 **The prestress.** Uniform: the membrane forces given, applied along edges that move in
 the plane, or those of the panel held in its plane by all its edges (S or C) under a
@@ -16057,7 +16113,18 @@ described about its middle, simply supported to $10^{-6}$, with free edges withi
 rotations that they carry). A run of a sandwich over foam (`plate_panel`, a clamped square):
 its row the panel of the plate whose stiffness and shear the same row records, to $10^{-6}$.
 The tool *Plate buckling and strength*: the panel of a sandwich, that of its homogenized plate
-(`tests/test_gui_tools_mechanics.py`).
+(`tests/test_gui_tools_mechanics.py`). Long and wide panels ($a/b$ = 4, 5, 8 and 10, $b/a$ =
+4 and 8) of 16 plies of graphite-epoxy rich in 0°, 90° and ±45° plies (their $D_{16}$ and
+$D_{26}$ taken off), simply supported, of Kirchhoff and Love, under $N_{11}$, $N_{22}$ and
+both: Whitney's load factor within $10^{-4}$ (at most $2 \times 10^{-5}$), where ten
+polynomials overrated the 90° stack by 13.6 % at $a/b = 8$ (11 half-waves). Long panels
+clamped all round or along their length, of the 90° stack and of the ±45° one with its
+$D_{16}$ and $D_{26}$, with the transverse shear or without, and a coupled cross-ply: a Ritz
+converged along the length within $10^{-4}$ (ten polynomials 17 % above, clamped, at $a/b =
+4$). A long panel ($a/b = 8$): its deflection at the centre and its six lowest frequencies
+Navier's within $10^{-4}$. Squares and a near square ($a/b = 1.2$) keep ten polynomials
+along each edge, their results those of before to round-off; the orders of `panel_orders`,
+given or by default, and the warning beyond 60.
 
 ## 133. Periodic plates: their collapse (`homogenization.plate_collapse`)
 
@@ -26850,7 +26917,9 @@ under `Ny` in about `(b/a)(D11/D22)^(1/4)` across. The minimum ran over `m, n �
 1.4 %, 11 % and 51 % at `a/b` = 5, 6 and 8, where it buckles in 9, 11 and 14 half-waves.
 
 `buckling="ritz"` uses the panels of §132 instead, with any edges, `D16`, `D26`, the
-coupling and the transverse shear.
+coupling and the transverse shear, their polynomials along each edge as many as the
+half-waves of the panel need (§132; ten along each edge, before, overrated the all-90°
+stack under `Nx` by 39 % at `a/b = 8`).
 
 **Results.** Take a balanced symmetric stack of 24 T700S/epoxy plies, six slots of 0°, 90°
 or ±45°, under `Nx = −175`, `Ny = −21.9` kN/m, on a panel of 0.508 × 0.127 m. The algorithm
@@ -27290,8 +27359,11 @@ there.
 
 **The space of Ritz.** As in §132, each field — `u₁`, `u₂`, `w`, and with the transverse
 shear `θ₁`, `θ₂` — is a sum of `P_i(2x/a − 1) P_j(2y/b − 1)` times the powers of `x`, `a −
-x`, `y`, `b − y` that hold its essential conditions; the conditions out of the plane are
-those of §132 (`S`, `C`, `F`). In the plane each edge has its own: free (`F`), its normal
+x`, `y`, `b − y` that hold its essential conditions, `n_x` polynomials along `x` and `n_y`
+along `y`: by default those of §132 for the half-waves of the plate where it has the most of
+them, of its stiffness at 8 × 8 points of the panel (two more with the shear, or where the
+plate couples its membrane and its bending); the conditions out of the plane are those of
+§132 (`S`, `C`, `F`). In the plane each edge has its own: free (`F`), its normal
 displacement held (`N`), its tangential one (`T`), both (`H`), kept straight (`S`: the
 normal displacement uniform along the edge, free to move as a whole: the shape `1 − ξ` or
 `ξ` of the normal coordinate, uniform along the edge, an unknown more, the force on the
@@ -27309,14 +27381,14 @@ orthogonally, so that the loads in the plane must balance.
 $$\Pi = \int_\Omega \left(\tfrac12 E\cdot C E + E\cdot\lambda N_0\right) \mathrm d\Omega -
 \lambda\,f\cdot c,$$
 
-integrated by Gauss and Legendre (`n + 6` points per interval, the intervals split at the
-breaks of the field), gives `K c = λ (f − g)`: `N₀` the resultants held flat of the
-changes of temperature and content, `g` the forces of the lifts, `f` those of the
-resultants applied along the edges where the plate moves freely, of a pressure (a number
-or a function of the points) and of point forces. The state at `λ = 1` has its resultants
-`N(x, y)` at every point, not uniform when the stiffness varies across the load, nor when
-the edges hold the plate (the transverse compression `N₂₂ = ν N₁₁` of a plate that cannot
-widen).
+integrated by Gauss and Legendre (`n_x + 6` and `n_y + 6` points per interval along `x` and
+`y`, the intervals split at the breaks of the field), gives `K c = λ (f − g)`: `N₀` the
+resultants held flat of the changes of temperature and content, `g` the forces of the lifts,
+`f` those of the resultants applied along the edges where the plate moves freely, of a
+pressure (a number or a function of the points) and of point forces. The state at `λ = 1`
+has its resultants `N(x, y)` at every point, not uniform when the stiffness varies across
+the load, nor when the edges hold the plate (the transverse compression `N₂₂ = ν N₁₁` of a
+plate that cannot widen).
 
 **Buckling and vibrations.** The geometric stiffness of those resultants,
 
@@ -27342,7 +27414,11 @@ the separated problem `w = sin(mπx/a) f(y)` solved by a sine series of 40 terms
 independent solution) within `10⁻⁶`. A cross-ply `[0/90]s` has the `A` and `D` of its plies
 (`10⁻¹²`), no coupling; about its bottom face `B = A h/2`; an isotropic layer heated and
 held, `N = −E α h/(1 − ν)`. The panels A and B of tow-sheared plies of Oliveri and Weaver
-(§236) buckle where the differential quadrature of Groh and Weaver does.
+(§236) buckle where the differential quadrature of Groh and Weaver does. A long panel and
+a wide one (`a/b` and `b/a` = 8), simply supported and shortened along their length, buckle
+at the critical shortening of the uniform compression within `10⁻⁴` with their 18
+polynomials along it, where ten along each edge are 3 % high; the plate of one cell
+everywhere, the panels of §132 of the same orders to round-off.
 
 ## 234. Panels in large deflections, and the arc-length method (`shells.panel`, `shells.continuation`)
 
