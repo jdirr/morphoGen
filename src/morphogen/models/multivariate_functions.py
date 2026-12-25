@@ -569,7 +569,7 @@ class MultivariateFunction(Model):
         idx = [i for i, z in enumerate(levels) if z is not None]
         if not idx:
             return 0.0
-        r, wr = _quadrature(self.radius, 2 * n)
+        r, wr = _quadrature(self.radius, 64)  # (those of ``mean_support``)
         laws = []
         for i in idx:
             h, wh = self._heights_at(i, n, levels[i])
@@ -591,6 +591,7 @@ class MultivariateFunction(Model):
         idx = [i for i, z in enumerate(levels) if z is not None]
         rho, dm = _shells(self.germs, self.radius.upper())
         r, wr = _quadrature(self.radius, 32)
+        own = self.supports == "own"  # independent radii: the marginals over the radius
         sections = []
         for i in idx:
             comp = self.component(i)
@@ -599,19 +600,20 @@ class MultivariateFunction(Model):
             def hit(level, strict, comp=comp, i=i):
                 h, wh = self._heights_at(i, 32, level, strict=strict)
                 f = section_fraction(comp.primary, comp.profile_exponent, level / h, strict)
+                if own:
+                    f, wh = f[f > 0.0], wh[f > 0.0]
+                    return wh @ (1.0 - self.radius.cdf(rho / f[:, None]))[None]  # (1, n_shells)
                 inside = r[:, None, None] * f[None, :, None] >= rho[None, None, :]
                 return np.sum(wh[None, :, None] * inside, axis=1)  # (n_R, n_shells)
 
             cover = (r[:, None] >= rho[None, :]).astype(float)
+            if own:
+                cover = (1.0 - self.radius.cdf(rho))[None]
             if self.combination == "alternate":
                 sections.append((hit(z, True), hit(comp.top_level - z, False), cover))
             else:
                 sections.append((hit(z, True), None, cover))
-        weights = wr
-        if self.supports == "own":  # independent radii: the marginals over the radius
-            sections = [tuple(None if a is None else np.sum(wr[:, None] * a, axis=0)[None, :]
-                              for a in sec) for sec in sections]  # fmt: skip
-            weights = np.ones(1)
+        weights = np.ones(1) if own else wr
         up = np.array([sec[0] for sec in sections])
         zero = np.zeros_like(up)
         if self.combination == "alternate":

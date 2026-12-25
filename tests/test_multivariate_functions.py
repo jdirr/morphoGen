@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
-from morphogen.distributions import distribution_from_config
+from morphogen.distributions import Gamma, LogNormal, distribution_from_config
 from morphogen.domain import Grid
 from morphogen.models import model_from_config
 from morphogen.models.multivariate_functions import (
@@ -202,6 +202,23 @@ def test_the_fractions_of_the_components_add_up(combination):
         if combination == "first":
             share = [1.0 - float(law.cdf(t)) for t in model.field_thresholds()]
             assert share == pytest.approx([found["fraction_above_1"], found["fraction_above_2"]])
+
+
+@pytest.mark.parametrize("supports", ["common", "own"])
+@pytest.mark.parametrize("combination", ["first", "sup"])
+def test_the_fractions_of_the_components_add_up_for_radii_with_a_long_tail(combination, supports):
+    """Whatever the law of the radii, on supports of their own too: exactly for ``first``; for
+    ``sup``, whose joint law is a sum over the shells of the largest support, to 3e-4."""
+    options = {"sup": {"coverage": 1.5}, "first": {}}[combination]
+    for radius in (LogNormal(1.0, 0.6), Gamma(1.0, 0.8)):
+        model = MultivariateFunction(radius=radius, heights=(U, U), combination=combination,
+                                     primary="cylinder", supports=supports,
+                                     thresholds=(0.93, 1.07), **options)  # fmt: skip
+        found = model.theory()
+        for i, phases in ((1, (1, 3)), (2, (2, 3))):
+            total = sum(found[f"phase_fraction_{k}"] for k in phases)
+            within = 1e-12 if combination == "first" else 3e-4
+            assert total == pytest.approx(found[f"fraction_above_{i}"], abs=within)
 
 
 @pytest.mark.filterwarnings("error")

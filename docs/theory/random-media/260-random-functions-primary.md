@@ -93,6 +93,14 @@ law. The implicit function of a phase is `max(t_{k−1} − Z, Z − t_k)`, scal
   0.28 for 0.4 with lognormal radii of mean and standard deviation 0.08 in a box of 1, 0.37 in a box of
   3. A window (`periodic: false`) has 0.4.
 
+- Cut within a quarter of a voxel of the value that it keeps outside the supports (the template
+  `cox_function`, at 0.0002 for cones of 0.02 to 0.04), the function is nearly zero at the centres of
+  the voxels around the supports. The surfaces and the cut elements, which interpolate it between
+  these centres, end there: up to half a voxel too far. The closed surface of this template holds
+  59, 34, 22 and 16 % more than the phase on 32, 64, 96 and 128 voxels, and its cut elements twice
+  the phase on 32. A warning says so; the images have the fraction, and so do the computations on
+  voxels.
+
 **Checked** (`tests/test_random_functions.py`, `examples/random_functions.py`):
 - the lens against (14.58) (1e-12);
 - the transitive covariograms against the integrals of the squared profiles, and the

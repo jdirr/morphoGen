@@ -178,10 +178,12 @@ class CoxFunction(Model):
         reach = f._reach()
         window = domain if domain.periodic else domain.dilated(reach)
         aggregates = self.aggregates.generate(window, int(rng.integers(2**31)))
-        n = int(rng.poisson(f._hits(domain, theta)))
+        # as many germs everywhere as where they are the densest, then thinned
+        densest = max(1.0, self.outside_ratio)
+        n = int(rng.poisson(f._hits(domain, densest * theta)))
         centers, directions, R, H = f._draw(rng, domain, n)
         rate = np.where(aggregates.contains(centers), 1.0, self.outside_ratio)
-        keep = rng.random(n) < rate
+        keep = densest * rng.random(n) < rate
         return RandomFunction(
             domain, centers[keep], directions[keep], R[keep], H[keep], None, germs="points",
             primary=f.primary, exponent=f.profile_exponent, combination=self.combination,
@@ -368,6 +370,8 @@ class HierarchicalFunction(_PrimaryModel):
     def bivariate(self, h, z1: float, z2: float) -> np.ndarray:
         """``P(Z(x) <= z_1, Z(x + h) <= z_2) = r(h) Φ(E[m(r_1) + m(r_2) - J]) + (1 - r(h))
         Φ(E[m(r_1)]) Φ(E[m(r_2)])`` (ex. 9.15.2 ii)."""
+        if min(z1, z2) < 0.0:
+            return np.zeros(np.atleast_1d(h).shape)  # (zero where no germ falls)
         R, H, w = self._nodes(at=(z1, z2))
         h = np.atleast_1d(np.asarray(h, dtype=float))
         r1 = self._section(np.asarray(float(z1)), R, H)

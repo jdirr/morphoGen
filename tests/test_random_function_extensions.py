@@ -82,6 +82,28 @@ def test_cox_random_functions():
     assert np.mean(v > drf.field_thresholds()[0]) == pytest.approx(0.3, abs=0.02)
 
 
+@pytest.mark.parametrize("ratio", [0.0, 0.5, 3.0])
+def test_the_germs_of_a_cox_function_outside_its_aggregates(ratio):
+    """As many per volume as asked, inside and outside: ``outside_ratio`` times as many outside,
+    above one too (they were as many as inside)."""
+    model = model_from_config({
+        "type": "cox_function", "outside_ratio": ratio,
+        "aggregates": {"type": "boolean_spheres", "radius": 2.0, "volume_fraction": 0.3},
+        "function": {"type": "boolean_function", "radius": 0.2, "intensity": 6.0,
+                     "thresholds": [0.5]},
+    })  # fmt: skip
+    box, germs, volumes = mg.Domain.cube(12.0, periodic=True), np.zeros(2), np.zeros(2)
+    for seed in range(4):
+        # the aggregates of this seed: the first number that it draws
+        first = int(np.random.default_rng(seed).integers(2**31))
+        aggregates = model.aggregates.generate(box, first)
+        inside = aggregates.contains(model.generate(box, seed=seed).centers)
+        share = np.mean(aggregates.voxelize(shape=64).data == 1)
+        germs += [np.count_nonzero(inside), np.count_nonzero(~inside)]
+        volumes += [share * 12.0**3, (1.0 - share) * 12.0**3]
+    assert germs / volumes == pytest.approx([6.0, 6.0 * ratio], rel=0.05)
+
+
 def test_hierarchical_boolean_random_function():
     """Exercise 9.15.2: ``F(z) = Φ(E m(r(z)))`` and the bivariate law, Boolean functions of
     random intensities uniform on [0, 0.3] in the classes of a Poisson-Voronoi tessellation."""
@@ -363,6 +385,53 @@ def test_cylinders_whose_heights_are_all_different(height, caplog):
     assert not caplog.text
 
 
+@pytest.mark.parametrize("radius", [
+    {"type": "uniform", "low": 0.05, "high": 0.15},
+    {"type": "lognormal", "mean": 0.1, "std": 0.05},
+    {"type": "discrete", "values": [0.08, 0.1, 0.13], "weights": [5, 3, 2]},
+], ids=["uniform", "lognormal", "discrete"])  # fmt: skip
+def test_cylinders_as_high_as_wide(radius):
+    """Without a law of heights, a cylinder is as high as its radius ``R``: those above ``z``
+    cover ``E[R^3; R > z] / E[R^3]`` of what all cover; at two points in the same place, the law of
+    one."""
+    law = distribution_from_config(radius)
+    if radius["type"] == "discrete":
+        values, weights = np.array(law.values), np.array(law.weights)
+        above = [weights @ (values**3 * (values > z)) for z in (0.0, 0.07, 0.1, 0.12)]
+    else:  # E[R^3; R > z] = z^3 P(R > z) + the integral of 3 r^2 P(R > r) from z
+        above = []
+        for z in (0.0, 0.07, 0.1, 0.12):
+            r = np.linspace(z, max(law.upper(), 0.2), 200_001)
+            tail = np.trapezoid(3.0 * r**2 * (1.0 - law.cdf(r)), r)
+            above.append(z**3 * (1.0 - float(law.cdf(z))) + tail)
+    for name in ("boolean_function", "dead_leaves_function"):
+        model = model_from_config({"type": name, "radius": radius, "primary": "cylinder",
+                                   "coverage": 1.5, "thresholds": [0.1]})  # fmt: skip
+        for z, part in zip((0.07, 0.1, 0.12), above[1:], strict=True):
+            share = part / above[0]
+            exact = -np.expm1(-1.5) * share
+            if name == "boolean_function":
+                exact = -np.expm1(-1.5 * share)
+                both = float(model.bivariate(0.0, z, z))
+                assert both == pytest.approx(float(model.distribution(z)), abs=1e-5)
+            assert 1.0 - float(model.distribution(z)) == pytest.approx(exact, abs=5e-5)
+
+
+def test_levels_below_zero_are_met_everywhere():
+    """No germ, a value of zero: nothing is at or below a level under it."""
+    common = {"radius": U, "thresholds": [0.5]}
+    boolean = model_from_config({"type": "boolean_function", "coverage": 1.0, **common})
+    cells = model_from_config({
+        "type": "hierarchical_function", "cell_intensity": 0.02,
+        "intensity": {"type": "uniform", "low": 0.0, "high": 0.3}, **common,
+    })  # fmt: skip
+    for model in (boolean, cells):
+        assert float(model.distribution(-0.1)) == 0.0
+        for levels in ((-0.1, 0.5), (0.5, -0.1), (-0.1, -0.2)):
+            assert np.all(model.bivariate(np.array([0.0, 0.7, 50.0]), *levels) == 0.0)
+    assert boolean.supremum_on_ball(0.3, -0.1) == 0.0 < boolean.supremum_on_ball(0.3, 0.0)
+
+
 @pytest.mark.parametrize("primary, asked, obtained, value", [
     ("cylinder", 0.3, 0.5034, "the value 1 over 0.503"),
     ("power", 0.8, 0.5034, "the value 0 over 0.49"),
@@ -375,6 +444,31 @@ def test_a_fraction_that_no_threshold_gives_is_told(primary, asked, obtained, va
     for _ in range(2):  # (told once)
         assert model.phase_fraction(1) == pytest.approx(obtained, abs=1e-4)
     assert caplog.text.count("random function: a fraction") == 1 and value in caplog.text
+
+
+def test_a_level_beside_the_value_outside_the_functions_is_told(caplog):
+    """Its function is close to zero at the voxels around the supports, where a surface ends, half
+    a voxel too far: said once, where the function keeps that value over a part of the space."""
+    warn_once.cache_clear()
+    box = mg.Domain.cube(1.0, periodic=True)
+    for name, options, level, told in (
+        ("boolean_function", {"coverage": 0.3}, 1e-4, True),
+        ("boolean_function", {"coverage": 0.3}, 0.02, False),
+        ("dilution_function", {"coverage": 0.3}, 2e-4, True),
+        ("dead_leaves_function", {}, 1e-5, False),  # (every point is covered)
+    ):
+        caplog.clear()
+        micro = model_from_config({"type": name, "radius": 0.1, "thresholds": [level],
+                                   **options}).generate(box, seed=1)  # fmt: skip
+        phase = micro.voxelize(48).data == 1
+        assert not caplog.text
+        for _ in range(2):
+            function = micro.phase_level_set(1, 48)
+        assert caplog.text.count("hold up to half a voxel too much") == told
+        np.testing.assert_array_equal(function.data < 0, phase)
+        if name == "boolean_function":
+            excess = surface_mesh(function, closed=True).volume() / np.mean(phase) - 1.0
+            assert (excess > 0.1) == told
 
 
 #: Alternate functions whose last points wait for long, with a seed that was refused by chance

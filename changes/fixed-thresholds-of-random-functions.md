@@ -20,4 +20,6 @@ threshold, and the surface of cylinders of one height passes halfway between the
 cover and the others. Cylinders of one height over 0.86466 of the space gave no solid at all for
 `volume_fraction: 0.86466`; the template `hierarchical_function` asked for 30 % of functions that
 cover 16 % of the space, and has more of them now. The fractions of `sequential_cox_function` and
-`coupled_alternate` with cylinders of all heights were up to 0.009 off.
+`coupled_alternate` with cylinders of all heights were up to 0.009 off. Where a threshold is about
+the value of the function outside its supports (the template `cox_function`), a warning says that
+the surfaces and the cut elements made from it hold up to half a voxel too much around them.

@@ -223,6 +223,19 @@ def _heights_about(height: Distribution, levels, strict: bool = True):
     return np.concatenate(sides)[w > 0.0], w[w > 0.0]
 
 
+def _radii_about(radius: Distribution, rule, levels, strict: bool = True):
+    """The ``rule`` (nodes and weights) of the radii of cylinders as high as wide, for their
+    sections above the ``levels`` (at them too, unless ``strict``): beside each level, the
+    probability that the nodes leave on its wrong side."""
+    r, w = rule
+    z = np.unique(np.clip(levels, 0.0, 1e300))
+    above = r > z[:, None] if strict else r >= z[:, None]
+    missing = _higher(radius, z, strict) - np.sum(w * above, axis=1)
+    z, missing = z[(z > 0.0) & (missing != 0.0)], missing[(z > 0.0) & (missing != 0.0)]
+    sides = (np.nextafter(z, np.inf), z) if strict else (z, np.nextafter(z, 0.0))
+    return np.concatenate([r, *sides]), np.concatenate([w, missing, -missing])
+
+
 def _share_above(primary, exponent, radius, height, level, strict: bool) -> np.ndarray:
     """``E[m(R r(level / H))] / E[m(R)]``: the mean share of the supports (balls) where a function
     ``H f(d / R)``, of independent laws, exceeds ``level`` (reaches it, unless ``strict``)."""
@@ -490,8 +503,25 @@ class RandomFunction(Microstructure):
                              f"{self.implicit_phases()}")  # fmt: skip
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         z, _ = self._evaluate(grid)
+        self._tell_near_the_floor(z, grid)
         data = self._functions(z)[phase].astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+
+    def _tell_near_the_floor(self, z: np.ndarray, grid: Grid) -> None:
+        """Says that a level is within a quarter of a voxel of the value that ``Z`` keeps where no
+        primary function is: its function is as close to zero at the centres of the voxels around
+        the supports, where the surfaces and the cut elements that follow it end, half a voxel
+        beyond the supports on average."""
+        floor = 0.0 if self.combination == "sum" else self.sign * self.floor
+        close = self.scale * np.abs(self.thresholds - floor) < 0.25 * np.min(grid.spacing)
+        if np.any(close) and np.any(z == floor):
+            level = self.thresholds[close][0]
+            warn_once(
+                f"random function: a threshold, {level:.3g}, close to {floor:g}, the value where "
+                "no primary function is: the surfaces and the cut elements that follow its "
+                "function (outputs.surface, method: xfem) hold up to half a voxel too much around "
+                "the primary functions, the voxels (method: fft) do not"
+            )
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         if self.n_phases != 2:
@@ -688,12 +718,16 @@ class _PrimaryModel(Model):
         """Nodes ``(R, H)`` and weights of the joint law of the primary functions (``laws``:
         radius and height, those of the model by default; ``H = R`` without a law of heights,
         independent otherwise); for their sections above the levels ``at`` alone (at them too,
-        unless ``strict``), those of cylinders are exact (:func:`_heights_about`)."""
+        unless ``strict``), those of cylinders are exact (:func:`_heights_about`,
+        :func:`_radii_about`)."""
         (r, w), heights = self._rules(laws, n)
+        radius, height = laws or self._laws()
+        about = self.primary == "cylinder" and at is not None
         if heights is None:
+            r, w = _radii_about(radius, (r, w), at, strict) if about else (r, w)
             return r, r.copy(), w
-        if self.primary == "cylinder" and at is not None:
-            heights = _heights_about((laws or self._laws())[1], at, strict)
+        if about:
+            heights = _heights_about(height, at, strict)
         h, v = heights
         return (np.repeat(r, len(h)), np.tile(h, len(r)), np.outer(w, v).ravel())
 
@@ -710,9 +744,15 @@ class _PrimaryModel(Model):
         sections of a height are the same part of all the supports."""
         z = np.asarray(z, dtype=float)
         h, support = self._heights(laws)
-        height = (laws or self._laws())[1]
+        radius, height = laws or self._laws()
         if self.primary == "cylinder" and height is not None:
             return np.sum(support) * _higher(height, z, strict)
+        if self.primary == "cylinder":  # as high as wide: the probability beside the level too
+            (r, w), _ = self._rules(laws)
+            above = r > z[..., None] if strict else r >= z[..., None]
+            missing = _higher(radius, z, strict) - np.sum(w * above, axis=-1)
+            beside = measure(self.germs, np.minimum(z, radius.upper()))
+            return np.sum(support * above, axis=-1) + missing * beside
         part = section_fraction(self.primary, self.profile_exponent, z[..., None] / h, strict)
         whole = measure(self.germs, 1.0)
         return np.sum(support * measure(self.germs, part) / whole, axis=-1)
@@ -938,6 +978,8 @@ class BooleanFunction(_PrimaryModel):
         """``P(S_∨(B_ρ) <= z)`` (9.8): the supremum over a ball of radius ``ρ`` (a disc in the
         plane orthogonal to lines, a segment along the normal of planes), ``exp(-θ E[m(r(z) +
         ρ)])`` over the functions above ``z``."""
+        if z < 0.0:
+            return 0.0  # (zero where no germ falls)
         R, H, w = self._nodes(at=(z,))
         r = self._section(np.asarray(float(z)), R, H)
         reach = np.where(H > z, r + float(rho), 0.0)
