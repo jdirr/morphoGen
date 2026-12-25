@@ -10225,6 +10225,7 @@ morphogen.optimization.intensity.statistics(found)
 morphogen.optimization.mma.MMA(n, m, xmin, xmax, *, move=0.5, asyinit=0.5, asyincr=1.2, asydecr=0.7, c=1000.0)
 morphogen.optimization.mma.MMA.reset(self, fresh=None)
 morphogen.optimization.mma.MMA.update(self, x, f0, df0, fval, dfdx)
+morphogen.optimization.mma.check_move(move, tolerance, name='tolerance')
 morphogen.optimization.morphing.MorphingDesign(density, solid, design, objective, displacement, reached, wanted, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0)
 morphogen.optimization.morphing.MorphingDesign.grey
 morphogen.optimization.morphing.MorphingDesign.phases(self, threshold=0.5)
@@ -10266,6 +10267,7 @@ morphogen.optimization.topology.CellOptimization.initial_design(self, rng)
 morphogen.optimization.topology.CellOptimization.objective_value(self, tensor, cell, energies, iteration)
 morphogen.optimization.topology.CellOptimization.run(self, rng=None, callback=None)
 morphogen.optimization.topology.CellOptimization.settings(self)
+morphogen.optimization.topology.CellOptimization.tell(self, extra, binary_tensor=None)
 morphogen.optimization.topology.INITIAL
 morphogen.optimization.topology.METHODS
 morphogen.optimization.topology.MONOTONE

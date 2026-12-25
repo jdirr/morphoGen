@@ -165,7 +165,11 @@ orbits), 96.4 % (94.6 %) in 33 iterations against 98.3 % (BESO), 98.1 % (HCA) an
 (MMA); no hinges. The conductor of 0.3 along x kept below 0.05 across (orthotropic, filter
 of 2 voxels, at most 40 % of the cell): 0.299 and 0.000 with 35 % of the cell, as MMA's
 0.302 and 0.000 with 31 %; crossing its target back and forth it did not settle in 120
-iterations. Units: 26 Boolean spheres (radius 0.15 of the box, 40 %, seed 3) on 20³, the
+iterations. The objective `target_conductivity` is beyond it from its default start: of 18 cells of
+16² to 48² voxels (same symmetry, filter and volume; targets of 0.3 and 0.1, of 0.2 and 0.05, and of
+0.25 along x alone), 14 ended without a path along x and 3 more without one along y, settled there,
+as the estimates no longer say where to lay one again; MMA kept them all in 17. A warning says so.
+Units: 26 Boolean spheres (radius 0.15 of the box, 40 %, seed 3) on 20³, the
 largest $k_x$ at the volume of the design of MMA in place (0.256, bounded by 0.25): the
 presences 0 or 1 at every step, two flips at most, 21 spheres kept and 1.007 of MMA's $k_x$
 in 13 iterations (a filter of 3 voxels, their radius); on two other realizations (36 and 32

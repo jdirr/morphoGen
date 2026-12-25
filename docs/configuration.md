@@ -602,10 +602,11 @@ optimization:
   symmetry: cubic            # none | orthotropic | cubic (square in 2D)
   stiffness_floor: 0.001     # SIMP stiffness of void voxels
   min_stiffness: 0.05        # poisson_ratio: mean normal stiffness / E
-  iterations: 300
-  tolerance: 0.01            # largest change of the design variables (tobs: 0.001, the
-                             # change of the objective over two windows)
-  move: 0.2
+  iterations: 300            # (0: the start as it is, evaluated)
+  tolerance: 0.01            # the iterations end when no design variable changes by more
+                             # (below the move; tobs: 0.001, the change of the objective
+                             # over two windows)
+  move: 0.2                  # mma, oc, hca: the largest change of a variable an iteration
   target: null               # target: a 6 x 6 stiffness (null: a free entry; one of the
                              # two sides of the diagonal is enough);
                              # target_conductivity: [k_x, k_y(, k_z)] or the tensor

@@ -524,8 +524,9 @@ def optimize(
         if not np.array_equal(last["x"], history[-1]["x"]):
             record(last)
         return last["x"], history, bool(result.success), str(result.message)
-    from morphogen.optimization.mma import MMA
+    from morphogen.optimization.mma import MMA, check_move
 
+    check_move(move, tolerance)
     x = x0.copy()
     m = max(len(first["g"]), 1)
     if m >= len(x):

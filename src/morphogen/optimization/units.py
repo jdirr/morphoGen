@@ -91,11 +91,11 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from morphogen._jit import njit
-from morphogen._utils import as_numbers
+from morphogen._utils import as_integer, as_numbers
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA
-from morphogen.optimization.topology import CellDesign, CellOptimization
+from morphogen.optimization.topology import CellDesign, CellOptimization, _cell_shape
 
 #: Starts of a design of units: the units as the morphology has them (all its spheres and
 #: segments, its grains of phase 1), a uniform presence (the volume fraction over that of
@@ -1054,7 +1054,7 @@ class UnitSet:
         ``width``; :data:`GRAIN_SAMPLES` samples a voxel along each axis at most), with what
         the derivatives with respect to the germs and weights need (:attr:`Coverage.soft`)."""
         shape = tuple(int(n) for n in shape)
-        ss = int(supersampling)
+        ss = as_integer(supersampling, "supersampling")
         if not 1 <= ss <= 6:
             raise ValueError("supersampling: an integer between 1 and 6")
         h = np.asarray(self.domain.lengths, dtype=float) / np.asarray(shape)
@@ -1113,10 +1113,8 @@ class UnitSet:
         from morphogen.domain import Grid
         from morphogen.models.tessellation import Tessellation
 
-        shape = tuple(int(n) for n in shape)
-        if len(shape) != 3 or min(shape) < 1:
-            raise ValueError("shape: three positive numbers of voxels")
-        ss = int(supersampling)
+        shape = _cell_shape(shape)
+        ss = as_integer(supersampling, "supersampling")
         if not 1 <= ss <= 6:
             raise ValueError("supersampling: an integer between 1 and 6")
         fine = tuple(n * ss for n in shape)
@@ -1442,9 +1440,7 @@ class UnitOptimization(CellOptimization):
                     "size_limit: for grains that move or weigh (particles and fibres keep their "
                     "sizes)"
                 )
-        shape = tuple(int(n) for n in shape)
-        if len(shape) != 3 or min(shape) < 1:
-            raise ValueError("shape: three positive numbers of voxels")
+        shape = _cell_shape(shape)
         if shape[2] == 1:
             raise ValueError("units: a cell in space (nz > 1), as the units are solids")
         spacing = np.asarray(domain.lengths, dtype=float) / np.asarray(shape)
@@ -1472,10 +1468,12 @@ class UnitOptimization(CellOptimization):
             kwargs.setdefault("filter_radius", max(1.5, unit_set.size(float(spacing[0]))))
         else:  # the units are their own scale
             kwargs.pop("filter_radius", None)
-        kwargs.pop("voxel_size", None)  # that of the domain and the grid
+        if kwargs.pop("voxel_size", None) is not None:
+            warnings.warn("voxel_size: a design of units has that of its domain and of its grid",
+                          stacklevel=2)  # fmt: skip
         self.units = unit_set
         self.domain = domain
-        self.supersampling = int(supersampling)
+        self.supersampling = as_integer(supersampling, "supersampling")
         self.coverage = unit_set.coverage(shape, supersampling=supersampling)
         everything = np.ones(unit_set.n)
         self.full_fraction = float(self.coverage.union(everything)[0].mean())
@@ -1811,6 +1809,7 @@ class UnitOptimization(CellOptimization):
         scale0 = None
         converged = False
         it = 0
+        extra = []
         tensor = np.full((6, 6), np.nan)
         value = np.nan
         shifts = turns = powers = None
@@ -1952,7 +1951,7 @@ class UnitOptimization(CellOptimization):
                     mma.reset(fresh=np.arange(len(z)) < n_units)
                 else:
                     mma.reset()
-        if sized:  # the last step, never evaluated, may throw sizes past their bounds
+        if sized and it > 0:  # the last step, never evaluated, may throw sizes past their bounds
             z = seen
         kept = z[:n_units] > 0.5  # the presences projected above 1/2
         shifts, turns, powers = self._places(z)
@@ -1975,7 +1974,11 @@ class UnitOptimization(CellOptimization):
             material=self.material,
             tol=1e-6,
         )
-        design_tensor, _ = dcell.solve(eps + (1.0 - eps) * density**p)
+        design_tensor, energies = dcell.solve(eps + (1.0 - eps) * density**p)
+        if it == 0:  # no iteration: the units of the start
+            tensor = design_tensor
+            value, _, extra = self.objective_value(tensor, dcell, energies, 0)
+        self.tell(extra)
         return UnitDesign(
             density=density,
             design=z,
@@ -2052,6 +2055,7 @@ class UnitOptimization(CellOptimization):
         converged = False
         best = None  # the best units evaluated that meet the constraints
         it = 0
+        extra = []
         tensor = np.full((6, 6), np.nan)
         value = np.nan
         for it in range(1, self.iterations + 1):
@@ -2112,6 +2116,7 @@ class UnitOptimization(CellOptimization):
                 evaluated = None
         if best is not None:
             value, y, tensor = best
+            extra = []  # (met)
         kept = y > 0.5
         density = cov.union(kept.astype(float))[0].reshape(self.shape)
         # the units kept, every one whole, with the rule of the optimization
@@ -2122,7 +2127,11 @@ class UnitOptimization(CellOptimization):
             material=self.material,
             tol=1e-6,
         )
-        design_tensor, _ = dcell.solve(eps + (1.0 - eps) * density**p)
+        design_tensor, energies = dcell.solve(eps + (1.0 - eps) * density**p)
+        if it == 0:  # no iteration: the units of the start
+            tensor = design_tensor
+            value, _, extra = self.objective_value(tensor, dcell, energies, 0)
+        self.tell(extra)
         return UnitDesign(
             density=density,
             design=y.copy(),

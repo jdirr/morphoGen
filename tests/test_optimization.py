@@ -230,20 +230,64 @@ def test_auxetic_design():
         CellOptimization((8, 8, 1), 0.3, objective="poisson_ratio", method="oc")
 
 
-@pytest.mark.parametrize("name, wrong", [
-    ("voxel_size", (0.0, -1.0, np.nan, np.inf)), ("move", (0.0, -0.2, np.nan, np.inf)),
-    ("filter_radius", (-1.0, np.nan, np.inf)), ("tolerance", (-1.0, np.nan, np.inf)),
-    ("penalty", (0.5, np.nan, np.inf)), ("projection", (-1.0, np.nan, np.inf)),
-    ("iterations", (0, -1, 2.5)), ("solver_tol", (0.0, 1.0, np.nan)),
-    ("evolution_rate", (0.0, 1.5, np.nan)), ("flip_limit", (0.0, 1.5, np.nan)),
-    ("relaxation", (0.0, 1.5, np.nan)), ("window", (0, 2.5)),
+@pytest.mark.parametrize("method, name, wrong", [
+    ("mma", "voxel_size", (0.0, -1.0, np.nan, np.inf)), ("mma", "move", (0.0, -0.2, np.nan)),
+    ("mma", "filter_radius", (-1.0, np.nan, np.inf)), ("oc", "tolerance", (0.2, np.nan, np.inf)),
+    ("mma", "penalty", (0.5, np.nan, np.inf)), ("mma", "projection", (-1.0, np.nan)),
+    ("tobs", "iterations", (-1, 2.5)), ("beso", "solver_tol", (0.0, 1.0, np.nan)),
+    ("beso", "evolution_rate", (0.0, 1.5, np.nan)), ("tobs", "flip_limit", (0.0, 1.5, np.nan)),
+    ("tobs", "relaxation", (0.0, 1.5, np.nan)), ("tobs", "window", (0, 2.5)),
+    ("tobs", "tolerance", (np.nan,)),
 ])  # fmt: skip
-def test_numbers_that_mean_nothing(name, wrong):
+def test_numbers_that_mean_nothing(method, name, wrong):
     """Refused by their name when the design is set, not used: voxels of a negative size gave a
-    wrong design without a word, no iteration at all a design of value NaN."""
+    wrong design without a word, a tolerance of the move or more the start for a design."""
     for value in wrong:
         with pytest.raises(ValueError, match=f"^{name}: "):
-            CellOptimization((8, 8, 1), 0.5, method="tobs", **{name: value})
+            CellOptimization((8, 8, 1), 0.5, method=method, **{name: value})
+    for shape in ((8.5, 8, 1), (8, 8), 8, (0, 8, 1)):
+        with pytest.raises(ValueError, match=r"^shape: "):
+            CellOptimization(shape, 0.5, method=method)
+
+
+@pytest.mark.parametrize("method", ["mma", "oc", "hca", "beso", "tobs"])
+def test_without_iterations_the_start_is_evaluated(method):
+    """Its tensor, its objective and its black-and-white cell, for a comparison with the design;
+    the numbers of the options of the other methods are not looked at."""
+    others = {"move": 0.0} if method in ("beso", "tobs") else {"evolution_rate": 0.0}
+    d = CellOptimization((12, 12, 1), 0.4, method=method, iterations=0, **others).run()
+    assert (d.iterations, d.converged) == (0, False) and d.history["objective"] == []
+    assert d.objective == pytest.approx(-np.mean(d.tensor[:2, :2])) and d.objective < 0
+    assert 0.0 < -d.objective < 0.4 and np.all(np.linalg.eigvalsh(d.binary_tensor) > 0)
+
+
+def test_a_move_below_the_tolerance():
+    """The iterations end on changes below the move: a move of 0.01 gave the start for a design,
+    converged in one iteration."""
+    start, short, whole = (
+        CellOptimization((16, 16, 1), 0.4, filter_radius=1.5, **options).run()
+        for options in ({"iterations": 0}, {"move": 0.01, "iterations": 60}, {})
+    )
+    assert short.iterations == 60 and not short.converged and whole.converged
+    assert whole.objective < 0.9 * start.objective and short.objective < 0.8 * start.objective
+
+
+def test_a_design_that_misses_what_was_asked_says_so():
+    """A stiffness out of reach, and the last path cut along an axis whose conductivity is
+    aimed at."""
+    stiff = {"objective": "poisson_ratio", "min_stiffness": 0.9}
+    with pytest.warns(UserWarning, match=r"misses min_stiffness \(0.9\) by \d\d %"):
+        d = CellOptimization((12, 12, 1), 0.4, iterations=20, **stiff).run()
+    assert 0.5 < d.history["constraint"][-1] < 1.0
+    target = {"objective": "target_conductivity", "target": [0.3, 0.1]}
+    cell = {"symmetry": "orthotropic", "filter_radius": 2.0, "iterations": 60}
+    with pytest.warns(UserWarning, match="no path along x nor y"):
+        d = CellOptimization((16, 16, 1), 0.4, method="tobs", **target, **cell).run()
+    assert np.diag(d.binary_tensor)[:2] == pytest.approx([0.0, 0.0], abs=1e-9)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        d = CellOptimization((16, 16, 1), 0.4, **target, **cell).run()
+    assert d.objective < 0.05 and np.diag(d.binary_tensor)[:2].min() > 0.05
 
 
 def test_target_tensor():

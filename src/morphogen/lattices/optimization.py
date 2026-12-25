@@ -476,8 +476,9 @@ class RadiusOptimization:
 
         converged, message = False, ""
         if method == "mma" and self.parameters.size >= 2:
-            from morphogen.optimization.mma import MMA
+            from morphogen.optimization.mma import MMA, check_move
 
+            check_move(move, tol, "tol")
             mma = MMA(self.parameters.size, 1, self.lower, self.upper, move=move)
             ev = first
             for it in range(1, maxiter + 1):

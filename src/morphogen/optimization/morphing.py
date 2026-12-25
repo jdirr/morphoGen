@@ -63,7 +63,7 @@ from morphogen.homogenization.solvers import LinearSolver
 from morphogen.image import VoxelImage
 from morphogen.mesh.voxel import HEX_CORNERS
 from morphogen.optimization.filters import heaviside, heaviside_derivative
-from morphogen.optimization.mma import MMA
+from morphogen.optimization.mma import MMA, check_move
 
 STIMULI = ("temperature", "activity")
 
@@ -270,6 +270,7 @@ class MorphingOptimization:
         self.continuation = int(continuation)
         self.move, self.iterations = float(move), int(iterations)
         self.tolerance = float(tolerance)
+        check_move(self.move, self.tolerance)
         self._mechanics()
         self._targets(targets)
         if self.transient:

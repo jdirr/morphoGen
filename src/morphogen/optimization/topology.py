@@ -46,9 +46,11 @@ objective and constraints, any objective; :mod:`morphogen.optimization.tobs`).
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import math
 import time
+import warnings
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -64,7 +66,8 @@ from morphogen.optimization.filters import (
     heaviside,
     heaviside_derivative,
 )
-from morphogen.optimization.mma import MMA
+from morphogen.optimization.mma import MMA, check_move
+from morphogen.optimization.tobs import SLACK
 
 OBJECTIVES = (
     "bulk_modulus",
@@ -277,6 +280,15 @@ def conductivity_bounds(conductivities, fraction: float, low: float, high: float
     return lower, upper
 
 
+def _cell_shape(shape) -> tuple[int, int, int]:
+    """The numbers of voxels of a cell, or a ``ValueError``."""
+    with contextlib.suppress(TypeError):  # (one number)
+        shape = tuple(as_integer(n, "shape") for n in shape)
+        if len(shape) == 3 and min(shape) > 0:
+            return shape
+    raise ValueError("shape: three positive numbers of voxels")
+
+
 def initial_density(micro, shape, *, phase: int = 1, supersampling: int = 4) -> np.ndarray:
     """The densities of a microstructure on the grid of a cell optimization (``shape``;
     ``nz = 1``: its middle section, a slab one voxel thick): the fraction of ``phase`` in
@@ -284,9 +296,7 @@ def initial_density(micro, shape, *, phase: int = 1, supersampling: int = 4) -> 
     ``initial`` of :class:`CellOptimization`)."""
     from morphogen.domain import Domain, Grid
 
-    shape = tuple(int(n) for n in shape)
-    if len(shape) != 3 or min(shape) < 1:
-        raise ValueError("shape: three positive numbers of voxels")
+    shape = _cell_shape(shape)
     domain = micro.domain
     if shape[2] == 1:
         lower, lengths = np.asarray(domain.lower, float), np.asarray(domain.lengths, float)
@@ -297,7 +307,7 @@ def initial_density(micro, shape, *, phase: int = 1, supersampling: int = 4) -> 
             origin=(lower[0], lower[1], middle),
             periodic=domain.periodic,
         )
-    n = int(supersampling)
+    n = as_integer(supersampling, "supersampling")
     if n < 1:
         raise ValueError("supersampling: 1 or more")
     fine = micro.voxelize(grid=Grid(domain, tuple(n * k for k in shape)))
@@ -306,9 +316,30 @@ def initial_density(micro, shape, *, phase: int = 1, supersampling: int = 4) -> 
     return parts.mean(axis=(1, 3, 5), dtype=np.float32).astype(float)
 
 
+def _tolerance_of(method: str, move, tolerance) -> float:
+    """The change below which the iterations of ``method`` end: of the design, whose variables
+    change by ``move`` at most an iteration, or of the objective (``tobs``, ``beso``)."""
+    by_steps = method not in ("tobs", "beso")
+    if tolerance is None:
+        tolerance = 1e-3 if method == "tobs" else 0.01
+        tolerance = min(tolerance, 0.5 * float(move)) if by_steps else tolerance
+    tolerance = as_number(tolerance, "tolerance")
+    if np.isnan(tolerance):
+        raise ValueError("tolerance: a number, the change below which the iterations end")
+    if by_steps:
+        check_move(move, tolerance)
+    return tolerance
+
+
 class CellOptimization:
     """Settings of the optimization of a periodic cell of ``shape`` voxels (``nz = 1``
     for planar cells), and :meth:`run`.
+
+    The iterations of the methods ``mma``, ``oc`` and ``hca``, which change each variable by
+    ``move`` at most, end when none changes by ``tolerance`` (0.01 by default, half the move for a
+    move below 0.02; it is below the move, or the first iteration would end them), those of ``beso``
+    when the objective of the last ten is within ``tolerance`` of its value; without any
+    (``iterations=0``) the design is the start, evaluated.
 
     ``method="tobs"`` keeps the voxels solid or void at every iteration (TOBS,
     :mod:`morphogen.optimization.tobs`): ``flip_limit``, the largest fraction of the voxels
@@ -351,33 +382,28 @@ class CellOptimization:
         relaxation: float = 0.02,
         window: int = 5,
     ):
-        self.shape = tuple(int(n) for n in shape)
-        if len(self.shape) != 3 or min(self.shape) < 1:
-            raise ValueError("shape: three positive numbers of voxels")
+        self.shape = _cell_shape(shape)
         self.planar = self.shape[2] == 1
-        if tolerance is None:  # the change of the design (0.01), of the objective for tobs
-            tolerance = 1e-3 if method == "tobs" else 0.01
-        for name, value in (("volume_fraction", volume_fraction), ("penalty", penalty),
-                            ("projection", projection), ("stiffness_floor", stiffness_floor),
-                            ("min_stiffness", min_stiffness), ("solver_tol", solver_tol),
-                            ("evolution_rate", evolution_rate)):  # fmt: skip
-            as_number(value, name)
-        for name, value in (("voxel_size", voxel_size), ("move", move)):
-            check_positive(value, name)
-        for name, value in (("filter_radius", filter_radius), ("tolerance", tolerance)):
-            check_positive(value, name, allow_zero=True)
-        if as_integer(iterations, "iterations") < 1:
-            raise ValueError("iterations: at least 1")
-        if not 0.0 < float(solver_tol) < 1.0:
-            raise ValueError("solver_tol: in (0, 1), the residual relative to the load")
-        if not 0.0 < float(evolution_rate) <= 1.0:
-            raise ValueError("evolution_rate: in (0, 1], a fraction of the volume an iteration")
-        if not 0.0 < volume_fraction < 1.0:
-            raise ValueError("volume_fraction: in (0, 1)")
         if objective not in OBJECTIVES:
             raise ValueError(f"objective: one of {OBJECTIVES}")
         if method not in METHODS:
             raise ValueError(f"method: one of {METHODS}")
+        for name, value in (("volume_fraction", volume_fraction), ("penalty", penalty),
+                            ("projection", projection), ("stiffness_floor", stiffness_floor),
+                            ("min_stiffness", min_stiffness), ("solver_tol", solver_tol),
+                            ("evolution_rate", evolution_rate), ("move", move)):  # fmt: skip
+            as_number(value, name)
+        check_positive(voxel_size, "voxel_size")
+        check_positive(filter_radius, "filter_radius", allow_zero=True)
+        if as_integer(iterations, "iterations") < 0:
+            raise ValueError("iterations: 0 (the start as it is) or more")
+        if not 0.0 < float(solver_tol) < 1.0:
+            raise ValueError("solver_tol: in (0, 1), the residual relative to the load")
+        if method == "beso" and not 0.0 < float(evolution_rate) <= 1.0:
+            raise ValueError("evolution_rate: in (0, 1], a fraction of the volume an iteration")
+        if not 0.0 < volume_fraction < 1.0:
+            raise ValueError("volume_fraction: in (0, 1)")
+        tolerance = _tolerance_of(method, move, tolerance)
         if method not in ("mma", "tobs") and objective not in MONOTONE:
             raise ValueError(
                 f"method {method} needs a monotone objective {MONOTONE}; use mma or tobs"
@@ -406,7 +432,7 @@ class CellOptimization:
             raise ValueError("penalty: at least 1")
         if not 0 < stiffness_floor < 0.1:
             raise ValueError("stiffness_floor: in (0, 0.1)")
-        if not 0.0 <= projection < np.inf:
+        if not projection >= 0.0:
             raise ValueError("projection: a non-negative final sharpness (0: no projection)")
         if target_error not in TARGET_ERRORS:
             raise ValueError(f"target_error: one of {TARGET_ERRORS}")
@@ -517,8 +543,6 @@ class CellOptimization:
                        "the design (symmetry: none, to aim at them)"),
         ):  # fmt: skip
             if np.any(zero):
-                import warnings
-
                 names = (f"C{a}{b}" for a, b in zip(i[zero] + 1, j[zero] + 1, strict=True))
                 warnings.warn(f"target: {why.format(', '.join(names))}", stacklevel=3)
         return tensor
@@ -585,8 +609,6 @@ class CellOptimization:
             _, upper = conductivity_bounds(np.maximum(principal, across), f, low, k)
             self.reachable = bool(upper <= 1e-9 and principal.min() >= -small)
             if not self.reachable:
-                import warnings
-
                 warnings.warn(
                     "target: no cell of the solid and the void reaches these conductivities "
                     f"at a volume fraction of {self.volume_fraction:g} (the bounds of Lurie "
@@ -709,6 +731,32 @@ class CellOptimization:
         scale2 = np.outer(d, d)  # S_ij^2 = T_ii T_jj
         return 1.0 / (max(int(mask.sum()), 1) * scale2)
 
+    def tell(self, extra, binary_tensor=None) -> None:
+        """Warns of a design that is not what was asked: of the constraints that it does not meet
+        (``extra``, those of :meth:`objective_value`), and of the axes along which its solid has no
+        path (``binary_tensor``: that of the design in black and white) though the conductivity
+        targeted is not zero: with the last path cut, no derivative tells where to build one."""
+        names = [f"min_stiffness ({self.min_stiffness:g})"]
+        if self.objective == "target_conductivity":
+            names = [f"max_conductivity along {'xyz'[i]} ({self.ceiling[i]:g})"
+                     for i in self.cases if np.isfinite(self.ceiling[i])]  # fmt: skip
+        worst = {}  # (those of every realization of a design of intensity, in turn)
+        for name, (excess, _) in zip(itertools.cycle(names), extra, strict=False):
+            worst[name] = max(excess, worst.get(name, excess))
+        missed = [f"{name} by {100.0 * e:.2g} %" for name, e in worst.items() if e > SLACK]
+        if missed:
+            warnings.warn(f"the design misses {', '.join(missed)}", stacklevel=3)
+        if self.objective != "target_conductivity" or binary_tensor is None:
+            return
+        k = float(self.material.conductivity)
+        aimed = [i for i in self.normal if self.target[i, i] > self.eps * k]
+        cut = [i for i in aimed if not binary_tensor[i, i] > 1e-6 * k]  # (one voxel carries more)
+        if cut:
+            axes = " nor ".join("xyz"[i] for i in cut)
+            warnings.warn(f"the solid of the design has no path along {axes}, where the target is "
+                          "not zero: with the last one cut, no derivative tells where to build "
+                          "another (another start, or the method mma)", stacklevel=3)  # fmt: skip
+
     # -- design --------------------------------------------------------------------------
 
     def initial_design(self, rng: np.random.Generator) -> np.ndarray:
@@ -780,10 +828,13 @@ class CellOptimization:
             "beta": [],
             "solver_iterations": [],
         }
+        if self.extra_constraints():
+            hist["constraint"] = []  # the largest, relative: met at 0 and below
         scale0 = None
         alpha_old = None
         converged = False
         it = 0
+        extra = []
         density = x
         tensor = np.full((6, 6), np.nan)
         value = np.nan
@@ -831,6 +882,8 @@ class CellOptimization:
             hist["change"].append(change)
             hist["beta"].append(beta)
             hist["solver_iterations"].append(cell.iterations - before)
+            if "constraint" in hist:
+                hist["constraint"].append(float(max(c for c, _ in extra)))
             if callback is not None and callback(it, density, value) is True:
                 break  # stopped by the caller: the design so far
             if beso:
@@ -851,6 +904,9 @@ class CellOptimization:
                     mma.reset()
         xt = filt(x) if use_filter else x
         density = heaviside(xt, beta) if beta > 0 else xt
+        if it == 0:  # no iteration: the start as it is
+            tensor, energies = cell.solve(eps + (1.0 - eps) * density**p)
+            value, _, extra = self.objective_value(tensor, cell, energies, 0)
         binary = density > 0.5
         # the black-and-white design, with true voids and a tight tolerance
         bcell = PeriodicCell(
@@ -861,6 +917,7 @@ class CellOptimization:
             tol=1e-6,
         )
         binary_tensor, _ = bcell.solve(binary.astype(float))
+        self.tell(extra, binary_tensor)
         return CellDesign(
             density=density,
             design=x,
@@ -911,7 +968,7 @@ class CellOptimization:
         :meth:`objective_value`.
         Every iterate is a design: the one returned is the best evaluated that meets the
         constraints (the last, when none does)."""
-        from morphogen.optimization.tobs import SLACK, binary_step, relaxed_changes, settled
+        from morphogen.optimization.tobs import binary_step, relaxed_changes, settled
 
         t0 = time.perf_counter()
         n = int(np.prod(self.shape))
@@ -941,8 +998,9 @@ class CellOptimization:
         converged = False
         best = None  # the best design evaluated that meets the constraints
         it = 0
-        tensor = np.full((6, 6), np.nan)
-        value = np.nan
+        if self.iterations == 0:  # the start as it is
+            tensor, energies = cell.solve(eps + (1.0 - eps) * x)
+            value, _, extra = self.objective_value(tensor, cell, energies, 0)
         for it in range(1, self.iterations + 1):
             if evaluated is None:
                 before = cell.iterations
@@ -997,6 +1055,7 @@ class CellOptimization:
                 evaluated = None
         if best is not None:
             value, x, tensor = best
+            extra = []  # (met)
         # the black-and-white design, with true voids and a tight tolerance
         bcell = PeriodicCell(
             self.shape,
@@ -1006,6 +1065,7 @@ class CellOptimization:
             tol=1e-6,
         )
         binary_tensor, _ = bcell.solve(x)
+        self.tell(extra, binary_tensor)
         return CellDesign(
             density=x.copy(),
             design=x.copy(),

@@ -52,11 +52,11 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen._utils import as_number, as_triplet
+from morphogen._utils import as_integer, as_number, as_triplet
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA
-from morphogen.optimization.topology import CellDesign, CellOptimization
+from morphogen.optimization.topology import CellDesign, CellOptimization, _cell_shape
 from morphogen.optimization.units import UnitDesign
 
 #: Starts of a design of intensity: a uniform retention, of the volume fraction, or noise
@@ -133,9 +133,7 @@ class IntensityOptimization(CellOptimization):
         from morphogen.seeding import derive_seed
 
         model, domain = _domain_and_model(model, domain)
-        shape = tuple(int(n) for n in shape)
-        if len(shape) != 3 or min(shape) < 1:
-            raise ValueError("shape: three positive numbers of voxels")
+        shape = _cell_shape(shape)
         lengths = np.asarray(domain.lengths, dtype=float)
         spacing = lengths / np.asarray(shape, dtype=float)
         if not np.allclose(spacing, spacing[0], rtol=1e-6, atol=0.0):
@@ -171,7 +169,7 @@ class IntensityOptimization(CellOptimization):
         self.model = model
         self.domain = domain
         self.seed = int(seed)
-        self.supersampling = int(supersampling)
+        self.supersampling = as_integer(supersampling, "supersampling")
         self.samples = [self._sample(derive_seed(self.seed, TRAINING, r), shape)
                         for r in range(self.n_realizations)]  # fmt: skip
         sizes = [sample.units.size(1.0) for sample in self.samples]
@@ -449,7 +447,10 @@ class IntensityOptimization(CellOptimization):
             if beta > 0 and not sharp and (done or it % 40 == 0):
                 beta = min(2.0 * beta, self.projection)
                 mma.reset()
-        relaxed = np.mean(tensors, axis=0) if tensors else np.full((6, 6), np.nan)
+        if it == 0:  # no iteration: the field of the start
+            value, _, _, _, extra, tensors, _, _ = self.evaluate(theta, beta, cells, 0, samples)
+        self.tell(extra)
+        relaxed = np.mean(tensors, axis=0)
         design = IntensityDesign(
             density=np.zeros(self.shape),
             design=theta,

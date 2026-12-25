@@ -1641,8 +1641,9 @@ def topology(
     over ``radius`` and projected (``beta`` doubled every 10 iterations up to
     ``beta_max``), the mixture ``w^q``, the derivatives of the replays, MMA under the
     budget constraint; the result rounded to two phases at the budget."""
-    from morphogen.optimization.mma import MMA
+    from morphogen.optimization.mma import MMA, check_move
 
+    check_move(move, tol, "tol")
     t0 = time.perf_counter()
     grid = problem.grid
     n = grid.count

@@ -15,6 +15,16 @@ from __future__ import annotations
 import numpy as np
 
 
+def check_move(move, tolerance, name: str = "tolerance") -> None:
+    """The iterations that change each variable by ``move`` at most and end when none changes by
+    ``tolerance``: a tolerance of the move or more would end them at the first (ValueError)."""
+    if not float(move) > 0.0:
+        raise ValueError("move: positive, the largest change of a variable an iteration")
+    if not float(tolerance) < float(move):
+        raise ValueError(f"{name}: below the move ({float(move):g}), the largest change of an "
+                         "iteration: the first would end the design")  # fmt: skip
+
+
 class MMA:
     """Optimizer state: call :meth:`update` with the current point, objective and
     constraint values and gradients; it returns the next point."""
