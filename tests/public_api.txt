@@ -4931,6 +4931,7 @@ morphogen.laminates.wwfe.laminate(name)
 morphogen.laminates.wwfe.scores(criterion=None, *, cooled=False, tests=None, **kwargs)
 morphogen.laser: LOADINGS
 morphogen.laser: MEASURES
+morphogen.laser: MELTS
 morphogen.laser: METHODS
 morphogen.laser: OBJECTIVES
 morphogen.laser: PATTERNS
@@ -4949,6 +4950,9 @@ morphogen.laser: GaussianProcess
 morphogen.laser: LPlate
 morphogen.laser: LaserPath
 morphogen.laser: LaserTreatment
+morphogen.laser: Melt
+morphogen.laser: MeltPool
+morphogen.laser: MeltPoolFit
 morphogen.laser: Membrane
 morphogen.laser: OptimizationResult
 morphogen.laser: Parameter
@@ -4977,6 +4981,7 @@ morphogen.laser: andrews_ms
 morphogen.laser: band_fractions
 morphogen.laser: beso
 morphogen.laser: case_volume
+morphogen.laser: cavity_absorptivity
 morphogen.laser: cell_test
 morphogen.laser: clip_path
 morphogen.laser: contrast_phases
@@ -4985,16 +4990,22 @@ morphogen.laser: design_membrane
 morphogen.laser: design_tracks
 morphogen.laser: distance_to_polyline
 morphogen.laser: failure_measures
+morphogen.laser: fit_melt_pools
 morphogen.laser: flow_parameters
 morphogen.laser: flow_plasticity
+morphogen.laser: fusion_index
 morphogen.laser: hca
 morphogen.laser: hill48
 morphogen.laser: hill_from_r
+morphogen.laser: keyhole_aspect
+morphogen.laser: keyhole_depth
+morphogen.laser: keyhole_number
 morphogen.laser: lattice
 morphogen.laser: load_laser_config
 morphogen.laser: load_test
 morphogen.laser: make_pattern
 morphogen.laser: maynier_hardness
+morphogen.laser: melt_pool
 morphogen.laser: moving_source
 morphogen.laser: moving_source_grid
 morphogen.laser: optimize
@@ -5015,8 +5026,10 @@ morphogen.laser: three_point_bending
 morphogen.laser: topology
 morphogen.laser: track_kernel
 morphogen.laser: track_membrane
+morphogen.laser: track_stack
 morphogen.laser: treatable
 morphogen.laser: treatment_measures
+morphogen.laser: unmelted_fraction
 morphogen.laser: volume_tension
 morphogen.laser: wang_phases
 morphogen.laser: yld2000_from_data
@@ -5144,8 +5157,8 @@ morphogen.laser.heat.TransientHeat(size, thickness, props, *, cell, layers=1, or
 morphogen.laser.heat.TransientHeat.run(self, segments, *, configuration='single', model=None, state=None, dt_max=0.5, cooling=None, substeps=4, callback=None)
 morphogen.laser.heat.TransientHeat.shape
 morphogen.laser.heat.TransientResult(temperature, peak, time, steps, state=None)
-morphogen.laser.heat.moving_source(xi, y, z, beam, thickness, props, *, bottom=None, configuration='single', ambient=20.0, nodes=1600, chunk=4096)
-morphogen.laser.heat.moving_source_grid(xi, y, z, beam, thickness, props, *, bottom=None, configuration='single', ambient=20.0, nodes=1600)
+morphogen.laser.heat.moving_source(xi, y, z, beam, thickness, props, *, bottom=None, configuration='single', ambient=20.0, nodes=1600, chunk=4096, penetration=0.0)
+morphogen.laser.heat.moving_source_grid(xi, y, z, beam, thickness, props, *, bottom=None, configuration='single', ambient=20.0, nodes=1600, penetration=0.0)
 morphogen.laser.heat.rosenthal_line(xi, y, power, speed, thickness, props, ambient=20.0, *, losses=True)
 morphogen.laser.heat.rosenthal_point(xi, y, z, power, speed, props, ambient=20.0)
 morphogen.laser.heat.track_kernel(beam, thickness, props, *, bottom=None, configuration='single', layers=1, ambient=20.0, cutoff=None, distances=48, times=240, nodes=1200, max_reach=None)
@@ -5195,6 +5208,29 @@ morphogen.laser.mechanics.replay(membrane, history, law=None, critical=None, ani
 morphogen.laser.mechanics.tensile_test(specimen, membrane, *, max_strain=0.3, step=0.002, max_step=0.01, drop=0.02, beyond=0.02, tol=1e-05, max_iterations=20, max_steps=600, callback=None, keep_fields=True, failure_margin=None, record_history=False)
 morphogen.laser.mechanics.yld2000_from_data(s0, s45, s90, sb, r0, r45, r90, rb=1.0, a=6.0, angle=0.0)
 morphogen.laser.mechanics.yld2000_profile(alpha, a, angles=(0.0, 45.0, 90.0))
+morphogen.laser.meltpool.FRONT
+morphogen.laser.meltpool.GAN
+morphogen.laser.meltpool.MELTS
+morphogen.laser.meltpool.Melt(props, melting, boiling=None, absorptivity=None, sources=())
+morphogen.laser.meltpool.Melt.beam(self, power, speed, radius, **options)
+morphogen.laser.meltpool.MeltPool(beam, melt, thickness, ambient, width, depth, length, penetration, absorptivity, depths, half_widths)
+morphogen.laser.meltpool.MeltPool.area
+morphogen.laser.meltpool.MeltPool.aspect
+morphogen.laser.meltpool.MeltPool.half_width(self, z)
+morphogen.laser.meltpool.MeltPool.number
+morphogen.laser.meltpool.MeltPool.regime
+morphogen.laser.meltpool.MeltPoolFit(absorptivity, front, pools, errors)
+morphogen.laser.meltpool.MeltPoolFit.rms
+morphogen.laser.meltpool.NODES
+morphogen.laser.meltpool.cavity_absorptivity(flat, aspect)
+morphogen.laser.meltpool.fit_melt_pools(tracks, thickness, melt, *, ambient=20.0, absorptivity=None, front=None, nodes=400)
+morphogen.laser.meltpool.fusion_index(width, depth, hatch, layer)
+morphogen.laser.meltpool.keyhole_aspect(number, slope=0.4, threshold=1.4)
+morphogen.laser.meltpool.keyhole_depth(beam, thickness, melt, *, ambient=20.0, front=0.28, nodes=400)
+morphogen.laser.meltpool.keyhole_number(beam, melt, ambient=20.0, *, absorptivity=None)
+morphogen.laser.meltpool.melt_pool(beam, thickness, melt, *, ambient=20.0, front=0.28, penetration=None, section=24, nodes=400)
+morphogen.laser.meltpool.track_stack(pool, hatch, layer, *, rotation=0.0, shift=0.0, size=None, voxel_size=None)
+morphogen.laser.meltpool.unmelted_fraction(pool, hatch, layer, *, rotation=0.0, shift=0.0, samples=400)
 morphogen.laser.metallurgy.Alloying(kind='carburizing', coating=20.0, elements=<factory>, efficiency=0.5, pressure=1.0, faces='both')
 morphogen.laser.metallurgy.Alloying.from_config(cls, data)
 morphogen.laser.metallurgy.Alloying.mix(self, state, melted, weights, surface, *, density, melt_temperature, chromium=0.0)
@@ -11037,6 +11073,21 @@ morphogen.validation.mechanical_mnist.moduli(bitmap)
 morphogen.validation.mechanical_mnist.read_bitmaps(archive, *, split='test', rows=None)
 morphogen.validation.mechanical_mnist.read_reactions(archive, *, split='test', axis='y', rows=None)
 morphogen.validation.mechanical_mnist.uniaxial_reaction(bitmap, displacement=0.01, *, refine=4, poisson=0.3)
+morphogen.validation.melt_pools.AMBIENT
+morphogen.validation.melt_pools.FILES
+morphogen.validation.melt_pools.HATCH
+morphogen.validation.melt_pools.IN625
+morphogen.validation.melt_pools.IN718
+morphogen.validation.melt_pools.PADS
+morphogen.validation.melt_pools.PLATE
+morphogen.validation.melt_pools.Track(alloy, machine, case, power, speed, diameter, width, depth, length=nan, width_deviation=nan, depth_deviation=nan, measured_spot=True)
+morphogen.validation.melt_pools.Track.beam(self, absorptivity=None)
+morphogen.validation.melt_pools.calibrate(tracks=(Track(alloy='IN718', machine='AMMT', case='0', power=285.0, speed=960.0, diameter=67.0, width=136.3, depth=139.7, length=nan, width_deviation=2.9, depth_deviation=1.9, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='1.1', power=285.0, speed=960.0, diameter=49.0, width=106.2, depth=227.2, length=nan, width_deviation=3.6, depth_deviation=3.2, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='1.2', power=285.0, speed=960.0, diameter=82.0, width=141.7, depth=102.4, length=nan, width_deviation=1.8, depth_deviation=1.1, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='2.1', power=285.0, speed=1200.0, diameter=67.0, width=112.9, depth=109.7, length=nan, width_deviation=1.7, depth_deviation=1.7, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='2.2', power=285.0, speed=800.0, diameter=67.0, width=156.1, depth=176.5, length=nan, width_deviation=4.9, depth_deviation=2.6, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='3.1', power=325.0, speed=960.0, diameter=67.0, width=134.3, depth=166.1, length=nan, width_deviation=2.5, depth_deviation=2.0, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='3.2', power=245.0, speed=960.0, diameter=67.0, width=129.4, depth=116.9, length=nan, width_deviation=1.6, depth_deviation=1.2, measured_spot=True)), **options)
+morphogen.validation.melt_pools.compare(tracks=(Track(alloy='IN718', machine='AMMT', case='0', power=285.0, speed=960.0, diameter=67.0, width=136.3, depth=139.7, length=nan, width_deviation=2.9, depth_deviation=1.9, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='1.1', power=285.0, speed=960.0, diameter=49.0, width=106.2, depth=227.2, length=nan, width_deviation=3.6, depth_deviation=3.2, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='1.2', power=285.0, speed=960.0, diameter=82.0, width=141.7, depth=102.4, length=nan, width_deviation=1.8, depth_deviation=1.1, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='2.1', power=285.0, speed=1200.0, diameter=67.0, width=112.9, depth=109.7, length=nan, width_deviation=1.7, depth_deviation=1.7, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='2.2', power=285.0, speed=800.0, diameter=67.0, width=156.1, depth=176.5, length=nan, width_deviation=4.9, depth_deviation=2.6, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='3.1', power=325.0, speed=960.0, diameter=67.0, width=134.3, depth=166.1, length=nan, width_deviation=2.5, depth_deviation=2.0, measured_spot=True), Track(alloy='IN718', machine='AMMT', case='3.2', power=245.0, speed=960.0, diameter=67.0, width=129.4, depth=116.9, length=nan, width_deviation=1.6, depth_deviation=1.2, measured_spot=True), Track(alloy='IN625', machine='AMMT', case='A', power=137.9, speed=400.0, diameter=170.0, width=147.9, depth=42.5, length=300.0, width_deviation=nan, depth_deviation=nan, measured_spot=True), Track(alloy='IN625', machine='AMMT', case='B', power=179.2, speed=800.0, diameter=170.0, width=123.5, depth=36.0, length=359.0, width_deviation=nan, depth_deviation=nan, measured_spot=True), Track(alloy='IN625', machine='AMMT', case='C', power=179.2, speed=1200.0, diameter=170.0, width=106.0, depth=29.6, length=370.0, width_deviation=nan, depth_deviation=nan, measured_spot=True), Track(alloy='IN625', machine='CBM', case='A', power=150.0, speed=400.0, diameter=100.0, width=171.0, depth=151.0, length=659.0, width_deviation=nan, depth_deviation=nan, measured_spot=False), Track(alloy='IN625', machine='CBM', case='B', power=195.0, speed=800.0, diameter=100.0, width=133.0, depth=91.0, length=780.0, width_deviation=nan, depth_deviation=nan, measured_spot=False), Track(alloy='IN625', machine='CBM', case='C', power=195.0, speed=1200.0, diameter=100.0, width=100.0, depth=60.0, length=754.0, width_deviation=nan, depth_deviation=nan, measured_spot=False)), *, absorptivity=None, **options)
+morphogen.validation.melt_pools.cross_sections(path)
+morphogen.validation.melt_pools.fetch(directory, names='cross_sections', *, timeout=120.0)
+morphogen.validation.melt_pools.pad_overlaps(path)
+morphogen.validation.melt_pools.pool(track, *, absorptivity=None, **options)
 morphogen.validation.mixed_mode.EDGES
 morphogen.validation.mixed_mode.FACES
 morphogen.validation.mixed_mode.MIXED_MODE_TESTS

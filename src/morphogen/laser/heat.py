@@ -20,7 +20,10 @@ exp(−βτ)`` after a time ``τ``:
 * through the thickness, the adiabatic faces reflect the source: images at ``z = 2mh``,
   ``Z = Σ 2 exp(−(z − 2mh)²/(4aτ)) / √(4πaτ) = (1/h)(1 + 2 Σ exp(−n²π²aτ/h²)
   cos(nπz/h))`` (the series where it converges faster); a beam on the lower face adds
-  ``Z(h − z)``;
+  ``Z(h − z)``; the heat of a keyhole of depth ``e``, spread evenly from the face down to
+  it, gives the mean of these over ``0 <= z' <= e``, ``Z = Σ (erf((z − 2mh + e)/√(4aτ)) −
+  erf((z − 2mh − e)/√(4aτ)))/(2e)``, the terms of the series times
+  ``sin(nπe/h)/(nπe/h)``;
 * the faces lose heat by convection and linearized radiation, ``h_f (T − T0)`` each,
   approximated by the uniform loss rate ``β = 2 h_f/(ρc h)`` of a thin plate.
 
@@ -203,9 +206,11 @@ def rosenthal_line(
 # -- the quasi-steady field of a moving beam -----------------------------------------------
 
 
-def _depth(z, tau, a: float, h: float):
+def _depth(z, tau, a: float, h: float, penetration: float = 0.0):
     """``Z(z; τ)`` of a source on the face ``z = 0`` of a plate ``0 <= z <= h`` with
-    adiabatic faces (1/mm): images for short times, the cosine series for long ones."""
+    adiabatic faces (1/mm), or spread evenly from this face down to ``penetration``:
+    images for short times, the cosine series for long ones."""
+    e = float(penetration)
     u = a * tau / (h * h)
     out = np.empty(np.broadcast(z, tau).shape)
     short = np.broadcast_to(u < 0.2, out.shape)
@@ -214,15 +219,23 @@ def _depth(z, tau, a: float, h: float):
         zs, ts = zz[short], tt[short]
         s = np.zeros_like(zs)
         four_at = 4.0 * a * ts
-        for m in range(-3, 4):
-            d = zs - 2.0 * m * h
-            s += np.exp(-d * d / four_at)
-        out[short] = 2.0 * s / np.sqrt(math.pi * four_at)
+        if e > 0:
+            root = np.sqrt(four_at)
+            for m in range(-3, 4):
+                d = zs - 2.0 * m * h
+                s += erf((d + e) / root) - erf((d - e) / root)
+            out[short] = s / (2.0 * e)
+        else:
+            for m in range(-3, 4):
+                d = zs - 2.0 * m * h
+                s += np.exp(-d * d / four_at)
+            out[short] = 2.0 * s / np.sqrt(math.pi * four_at)
     if (~short).any():
         zl, ul = zz[~short], np.broadcast_to(u, out.shape)[~short]
         s = np.ones_like(zl)
         for n in range(1, 9):
-            s += 2.0 * np.exp(-((n * math.pi) ** 2) * ul) * np.cos(n * math.pi * zl / h)
+            mean = float(np.sinc(n * e / h))  # of the cosine over the depth of the source
+            s += 2.0 * mean * np.exp(-((n * math.pi) ** 2) * ul) * np.cos(n * math.pi * zl / h)
         out[~short] = s / h
     return out
 
@@ -279,16 +292,22 @@ def moving_source(
     ambient: float = 20.0,
     nodes: int = 1600,
     chunk: int = 4096,
+    penetration: float = 0.0,
 ):
     """Quasi-steady temperature (°C) at the points ``(ξ, y, z)`` (mm) in the frame of a
     beam moving along +x on a plate of thickness ``thickness``, its upper face at
     ``z = 0``: one beam on the upper face (``single``), the same beam on both faces
     (``symmetric``), or ``bottom``, another beam aligned with it on the lower face (a
-    fibre laser above and a diode below, say)."""
+    fibre laser above and a diode below, say). ``penetration`` (mm) spreads the heat of the
+    upper beam evenly from its face down to this depth, the depth of a keyhole
+    (:mod:`morphogen.laser.meltpool`); down to the lower face, it is the line source of a
+    fully penetrated plate."""
     top, bottom = _beams(beam, bottom, configuration)
-    h = float(thickness)
+    h, penetration = float(thickness), float(penetration)
     if not h > 0:
         raise ValueError("thickness must be positive")
+    if not 0 <= penetration <= h:
+        raise ValueError("penetration: from 0 to the thickness")
     xi, y, z = np.broadcast_arrays(*(np.asarray(v, dtype=float) for v in (xi, y, z)))
     shape = xi.shape
     xi, y, z = xi.ravel(), y.ravel(), z.ravel()
@@ -300,7 +319,7 @@ def moving_source(
     # the depth factor depends on z and tau only: once per depth
     zu, zi = np.unique(z, return_inverse=True)
     damp = (w * np.exp(-beta * tau))[None, :]
-    faces = [(top, _depth(zu[:, None], tau[None, :], a, h) * damp)]
+    faces = [(top, _depth(zu[:, None], tau[None, :], a, h, penetration) * damp)]
     if bottom is not None:
         zb = _depth(h - zu[:, None], tau[None, :], a, h) * damp
         same = (
@@ -338,14 +357,17 @@ def moving_source_grid(
     configuration: str = "single",
     ambient: float = 20.0,
     nodes: int = 1600,
+    penetration: float = 0.0,
 ) -> np.ndarray:
     """:func:`moving_source` on the grid ``xi x y x z`` (1D arrays), shape
     ``(len(xi), len(y), len(z))``: the plane kernel is separable, so that the integral
     over the delays is a product of matrices for each depth (no exponential per point)."""
     top, bottom = _beams(beam, bottom, configuration)
-    h = float(thickness)
+    h, penetration = float(thickness), float(penetration)
     if not h > 0:
         raise ValueError("thickness must be positive")
+    if not 0 <= penetration <= h:
+        raise ValueError("penetration: from 0 to the thickness")
     xi, y, z = (np.atleast_1d(np.asarray(v, dtype=float)) for v in (xi, y, z))
     a = props.diffusivity
     beta = props.loss_rate(h, ambient)
@@ -355,10 +377,10 @@ def moving_source_grid(
     damp = w * np.exp(-beta * tau)
     out = np.zeros((xi.size, y.size, z.size))
     v = top.speed
-    for b, zz in ((top, z), (bottom, h - z)):
+    for b, zz, e in ((top, z, penetration), (bottom, h - z, 0.0)):
         if b is None or b.absorbed == 0:
             continue
-        ztab = _depth(zz[:, None], tau[None, :], a, h) * damp[None, :]
+        ztab = _depth(zz[:, None], tau[None, :], a, h, e) * damp[None, :]
         gx, gy = _plane_factors_moving(xi, y, tau, v, a, b)
         for k in range(z.size):
             out[:, :, k] += b.absorbed * ((gx * ztab[k][None, :]) @ gy.T)

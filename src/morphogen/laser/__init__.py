@@ -7,6 +7,9 @@ The chain of a study (after Wang's thesis, PIMM 2022, and the ANR project SCOLAS
 * :mod:`morphogen.laser.heat`: the moving beams on a plate (one face, or both faces at
   once), quasi-steady cycles of a track (Rosenthal's limits) and transient finite volumes
   of a whole blank;
+* :mod:`morphogen.laser.meltpool`: the melt pool of a track, in conduction and with a
+  keyhole (its width, depth and length), and the metal that overlapping tracks and layers
+  leave unmelted;
 * :mod:`morphogen.laser.metallurgy`: austenite, martensite and tempering of C–Mn steels
   (lever rule, Koistinen–Marburger, Maynier, Hollomon–Jaffe), the peak-temperature
   hardening of ferritic stainless steels, melt-pool carburizing, nitriding and alloying;
@@ -112,6 +115,21 @@ from morphogen.laser.mechanics import (
     yld2000_from_data,
     yld2000_profile,
 )
+from morphogen.laser.meltpool import (
+    MELTS,
+    Melt,
+    MeltPool,
+    MeltPoolFit,
+    cavity_absorptivity,
+    fit_melt_pools,
+    fusion_index,
+    keyhole_aspect,
+    keyhole_depth,
+    keyhole_number,
+    melt_pool,
+    track_stack,
+    unmelted_fraction,
+)
 from morphogen.laser.metallurgy import (
     Alloying,
     PeakHardening,
@@ -141,6 +159,7 @@ from morphogen.laser.structures import CompactTension, LPlate, TensionCase, load
 __all__ = [
     "LOADINGS",
     "MEASURES",
+    "MELTS",
     "METHODS",
     "OBJECTIVES",
     "PATTERNS",
@@ -159,6 +178,9 @@ __all__ = [
     "LPlate",
     "LaserPath",
     "LaserTreatment",
+    "Melt",
+    "MeltPool",
+    "MeltPoolFit",
     "Membrane",
     "OptimizationResult",
     "Parameter",
@@ -187,6 +209,7 @@ __all__ = [
     "band_fractions",
     "beso",
     "case_volume",
+    "cavity_absorptivity",
     "cell_test",
     "clip_path",
     "contrast_phases",
@@ -195,16 +218,22 @@ __all__ = [
     "design_tracks",
     "distance_to_polyline",
     "failure_measures",
+    "fit_melt_pools",
     "flow_parameters",
     "flow_plasticity",
+    "fusion_index",
     "hca",
     "hill48",
     "hill_from_r",
+    "keyhole_aspect",
+    "keyhole_depth",
+    "keyhole_number",
     "lattice",
     "load_laser_config",
     "load_test",
     "make_pattern",
     "maynier_hardness",
+    "melt_pool",
     "moving_source",
     "moving_source_grid",
     "optimize",
@@ -225,8 +254,10 @@ __all__ = [
     "topology",
     "track_kernel",
     "track_membrane",
+    "track_stack",
     "treatable",
     "treatment_measures",
+    "unmelted_fraction",
     "volume_tension",
     "wang_phases",
     "yld2000_from_data",
