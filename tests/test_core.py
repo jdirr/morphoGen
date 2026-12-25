@@ -184,6 +184,21 @@ def test_the_largest_values_of_a_law_are_counted(law):
     assert np.sum(law.quadrature(512)[1]) == pytest.approx(1.0)
 
 
+def test_long_lists_of_sizes_are_grouped():
+    """Thousands of measured sizes, in the integrals over their pairs: 64 at the most, that keep
+    their number, mean, variance and third moment; a short list keeps its own values."""
+    rng = np.random.default_rng(2)
+    for sizes in (rng.lognormal(0.0, 1.0, 3000), np.append(rng.uniform(0.0, 1.0, 500), 1000.0)):
+        x, w = dist.grouped_sizes(dist.Discrete(tuple(sizes), (1.0,) * len(sizes)), 32)
+        assert len(x) <= 64 and np.all(np.diff(x) >= 0.0) and np.all(w > 0.0)
+        assert x[0] >= sizes.min() * (1.0 - 1e-12) and x[-1] <= sizes.max() * (1.0 + 1e-12)
+        for k in range(7):  # the square of the volume, nearly all in the largest
+            precision = 1e-12 if k < 4 else 2e-4
+            assert np.sum(w * x**k) == pytest.approx(np.mean(sizes**k), rel=precision)
+    x, w = dist.grouped_sizes(dist.Discrete((2.0, 1.0, 2.0), (1.0, 1.0, 2.0)), 32)
+    assert x.tolist() == [1.0, 2.0] and w.tolist() == [0.25, 0.75]
+
+
 def test_distribution_config_parsing():
     assert dist.distribution_from_config(2) == dist.Constant(2.0)
     u = dist.distribution_from_config({"type": "uniform", "low": 1, "high": 2})

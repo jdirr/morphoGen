@@ -64,12 +64,13 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import ClassVar
 
 import numpy as np
 
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, grouped_sizes
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
@@ -92,30 +93,53 @@ VARIETIES = (
 PLANAR = ("lines", "points_on_lines")
 #: Points evaluated at once on grids
 _CHUNK = 1 << 18
-#: The most pieces of an integral over the offsets
-_PIECES = 64
+#: Chords computed at once in the integrals over the offsets
+_CHORDS = 1 << 20
 
 
+@lru_cache(maxsize=8)
 def _legendre(n: int):
-    x, w = np.polynomial.legendre.leggauss(int(n))
-    return x, w
+    return np.polynomial.legendre.leggauss(int(n))
 
 
-def _integral(func, breaks) -> np.ndarray:
-    """``∫ func(t) dt`` from zero to the largest of the ``breaks``, by Gauss–Legendre on the
-    pieces between them, where the chords ``√(ρ² - t²)`` of ``func`` vanish like square roots:
-    on each piece ``[a, b]``, ``t = b - (b - a)(1 - u)²`` makes them, and their slopes in
-    ``1/√(ρ² - t²)``, smooth at ``b``. The breaks of thousands of measured radii are too close
-    to matter one by one: one in so many of them is kept. ``func`` maps an array of ``t`` (last
-    axis) to values of the same shape, with leading axes of its own."""
-    cuts = np.unique(np.append(np.maximum(breaks, 0.0), 0.0))
-    if len(cuts) > _PIECES + 1:
-        cuts = cuts[np.linspace(0, len(cuts) - 1, _PIECES + 1).round().astype(int)]
-    x, w = _legendre(40 if len(cuts) < 19 else 8)
-    u = 0.5 * (x + 1.0)
-    a, b = cuts[:-1, None], cuts[1:, None]
-    t = b - (b - a) * (1.0 - u) ** 2
-    return np.sum(((b - a) * (1.0 - u) * w).ravel() * func(t.ravel()), axis=-1)
+def _offsets(reach) -> tuple[np.ndarray, np.ndarray]:
+    """Nodes ``t`` and weights of the integrals from zero to the last of the ``reach`` (increasing,
+    last axis), by Gauss–Legendre on the pieces between them, where the chords ``√(ρ² - t²)``
+    vanish like square roots: on a piece ``[a, b]``, ``t = b - (b - a) s⁴`` makes them, and their
+    slopes in ``1/√(ρ² - t²)``, smooth at ``b``, near which the chords of dense germs are met."""
+    x, w = _legendre(40 if reach.shape[-1] < 19 else 12)
+    s = 0.5 * (1.0 - x)
+    length = np.diff(reach, axis=-1, prepend=0.0)[..., None]
+    t, dt = reach[..., None] - length * s**4, 2.0 * length * s**3 * w
+    return tuple(a.reshape(*reach.shape[:-1], -1) for a in (t, dt))
+
+
+def _met(reach, moved, weights, rate: float, *, discs=False, ring=False) -> np.ndarray:
+    """``∫ [1 - exp(-m(t))] dt`` over the offsets ``t >= 0``, for each row of ``reach`` (the radii
+    ``ρ``, increasing, of the ``weights``), and its derivative: the integral of the probability to
+    meet one of the germs, ``m(t)`` of them on average, ``rate`` times the mean of the chords
+    ``2 √(ρ² - t²)``, or of the ``discs`` ``π (ρ² - t²)``; weighted by ``2π t`` on a ``ring``.
+    ``ρ²`` grows by ``2 moved`` per unit of the size of the element."""
+    out = np.empty((2, len(reach)))
+    step = max(1, _CHORDS // (40 * reach.shape[1] ** 2))
+    for start in range(0, len(reach), step):
+        some = slice(start, start + step)
+        rho, slope = reach[some], (weights * moved[some])[:, None, :]
+        t, dt = _offsets(rho)
+        gap = np.maximum(rho[:, :, None] ** 2 - t[:, None, :] ** 2, 0.0)
+        if discs:
+            mean = math.pi * rate * (weights @ gap)
+            growth = 2.0 * math.pi * rate * (slope @ (gap > 0.0))[:, 0]
+        else:
+            half = np.sqrt(gap)
+            mean = 2.0 * rate * (weights @ half)
+            inverse = np.divide(1.0, half, out=np.zeros_like(half), where=half > 0.0)
+            growth = 2.0 * rate * (slope @ inverse)[:, 0]
+        if ring:
+            dt = 2.0 * math.pi * t * dt
+        out[0, some] = np.sum(dt * -np.expm1(-mean), axis=-1)
+        out[1, some] = np.sum(dt * growth * np.exp(-mean), axis=-1)
+    return out
 
 
 def _disc_covariogram(t, radius) -> np.ndarray:
@@ -288,49 +312,36 @@ class BooleanVarieties(Model):
 
     def _psi(self, r, density: float) -> np.ndarray:
         """``ψ(r) = -log P(B_r misses the union)`` for flats of ``density``."""
+        return density * self._psi_and_slope(r)[0]
+
+    def _psi_and_slope(self, r) -> np.ndarray:
+        """``ψ(r)`` and its derivative ``ψ'(r)`` for flats of density one, at the sizes ``r``."""
         r = np.atleast_1d(np.asarray(r, dtype=float))
-        return density * np.array([self._psi_and_slope(ri)[0] for ri in r])
-
-    def _psi_and_slope(self, r: float) -> np.ndarray:
-        """``ψ(r)`` and its derivative ``ψ'(r)`` for flats of density one."""
-        nodes, weights = self.radius.quadrature(32)
-        reach = nodes + r
         v, theta = self.variety, self.point_density
+        mean = self.radius.moment(1)
         if v == "planes" or (v == "lines" and self.dimension == 2):
-            return 2.0 * np.array([reach @ weights, 1.0])
+            return 2.0 * np.stack([mean + r, np.ones_like(r)])
         if v == "lines":
-            return math.pi * np.array([(reach * reach) @ weights, 2.0 * (reach @ weights)])
-
-        # the mean number of germs met at the offsets t and its slope with r, then the
-        # probability 1 - exp(-mean) to meet one, and its slope
-        def chords(t, rate, reach=reach, moved=reach):  # E 2 √(reach² - t²)+
-            half = np.sqrt(np.maximum(reach[:, None] ** 2 - t**2, 0.0))
-            slope = np.divide(moved[:, None], half, out=np.zeros_like(half), where=half > 0.0)
-            return 2.0 * rate * np.stack([weights @ half, weights @ slope])
-
-        def discs(t):  # E π (reach² - t²)+
-            gap = np.maximum(reach[:, None] ** 2 - t**2, 0.0)
-            return math.pi * theta * np.stack([weights @ gap, (2.0 * weights * reach) @ (gap > 0)])
-
-        def met(means):
-            return np.stack([-np.expm1(-means[0]), means[1] * np.exp(-means[0])])
-
-        def lines(t):  # the lines of a plane at the offset t, at s from its foot
-            means = np.empty((2, len(t)))
-            for j, tj in enumerate(t):
-                left = np.sqrt(np.maximum(reach**2 - tj**2, 0.0))
-                means[:, j] = _integral(lambda s, left=left: met(chords(s, theta, left)), left)
-            return 2.0 * self.line_density * means
-
-        if v == "points_on_lines" and self.dimension == 3:
-            return _integral(lambda d: 2.0 * math.pi * d * met(chords(d, theta)), reach)
-        met_at = {
-            "points_on_lines": lambda t: met(chords(t, theta)),
-            "points_on_planes": lambda t: met(discs(t)),
-            "lines_in_planes": lambda t: met(chords(t, self.line_density)),
-            "points_on_lines_in_planes": lambda t: met(lines(t)),
-        }[v]
-        return 2.0 * _integral(met_at, reach)
+            square = self.radius.moment(2) + r * (2.0 * mean + r)
+            return math.pi * np.stack([square, 2.0 * (mean + r)])
+        nodes, weights = grouped_sizes(self.radius, 32)
+        reach = np.maximum(nodes + r[:, None], 0.0)
+        if v == "points_on_planes":
+            return 2.0 * _met(reach, reach, weights, theta, discs=True)
+        if v == "lines_in_planes":
+            return 2.0 * _met(reach, reach, weights, self.line_density)
+        if v == "points_on_lines":
+            if self.dimension == 3:
+                return _met(reach, reach, weights, theta, ring=True)
+            return 2.0 * _met(reach, reach, weights, theta)
+        out = []
+        for rho in reach:  # the lines of a plane at the offset t: chords about its foot
+            t, dt = _offsets(rho)
+            left = np.sqrt(np.maximum(rho**2 - t[:, None] ** 2, 0.0))
+            met = _met(left, np.broadcast_to(rho, left.shape), weights, theta)
+            lines, growth = 2.0 * self.line_density * met
+            out.append([dt @ -np.expm1(-lines), dt @ (growth * np.exp(-lines))])
+        return 2.0 * np.transpose(out)
 
     def flat_density(self) -> float:
         """The density of the first flats (given, or from the volume fraction)."""
@@ -382,7 +393,7 @@ class BooleanVarieties(Model):
     def specific_surface(self) -> float:
         """``S_V = T'(0)``: the area of the boundary of the union per unit volume."""
         density = self.flat_density()
-        psi, slope = density * self._psi_and_slope(0.0)
+        psi, slope = density * self._psi_and_slope(0.0)[:, 0]
         if self.variety == "lines" and self.dimension == 3:
             slope = 2.0 * math.pi * self.radius.moment(1) * density
         return float(slope * math.exp(-psi))

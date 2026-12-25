@@ -10,8 +10,8 @@ import pytest
 from scipy import integrate, special
 
 import morphogen as mg
-from morphogen.distributions import Constant, Uniform
-from morphogen.models import BooleanVarieties, PoissonFibers, SlabUnion
+from morphogen.distributions import Constant, Discrete, Uniform
+from morphogen.models import BooleanVarieties, PoissonFibers, SlabUnion, varieties
 
 
 def test_strata_fibres_and_strips_in_closed_form():
@@ -74,6 +74,63 @@ def test_the_surface_of_balls_of_a_law_of_radii(dimension):
     theory = model.theory()
     assert theory["volume_fraction"] == pytest.approx(-np.expm1(-psi), rel=2e-3)
     assert theory["specific_surface"] == pytest.approx(slope * np.exp(-psi), rel=2e-3)
+
+
+@pytest.mark.parametrize("points", (3.0, 100.0))
+@pytest.mark.parametrize("dimension", (2, 3))
+def test_the_surface_of_balls_of_measured_radii(dimension, points):
+    """A list of 2,000 radii, each with its own end of the chords: the same integrals, as sums
+    over the radii in 4,000 intervals of the offsets, ``∫ R / √(R² - t²) dt`` as arcs."""
+    density = 0.05
+    radii = np.random.default_rng(5).lognormal(0.0, 0.3, 2000)
+    edges, step = np.linspace(0.0, radii.max(), 4001, retstep=True)
+    t = 0.5 * (edges[1:] + edges[:-1])
+    chord = 2.0 * np.sqrt(np.maximum(radii**2 - t[:, None] ** 2, 0.0)).mean(axis=1)
+    arcs = radii * np.arcsin(np.minimum(edges[:, None] / radii, 1.0))
+    growth = 2.0 * np.diff(arcs, axis=0).mean(axis=1)
+    around = 2.0 * np.pi * t if dimension == 3 else 2.0
+    psi = density * step * np.sum(around * -np.expm1(-points * chord))
+    slope = density * np.sum(around * points * growth * np.exp(-points * chord))
+    law = Discrete(tuple(radii), (1.0,) * len(radii))
+    model = BooleanVarieties(variety="points_on_lines", dimension=dimension, radius=law,
+                             density=density, point_density=points)  # fmt: skip
+    theory = model.theory()
+    assert theory["volume_fraction"] == pytest.approx(-np.expm1(-psi), rel=1e-3)
+    assert theory["specific_surface"] == pytest.approx(slope * np.exp(-psi), rel=1e-3)
+
+
+@pytest.mark.parametrize("points", (1.0, 30.0, 1000.0))
+def test_dense_germs_in_closed_form(points):
+    """Up to a thousand germs per radius, where only the last thousandth of the chords is met by
+    chance: on the lines of space ``ψ = 2π L [R²/2 - (1 - (1 + c) exp(-c)) / (4 θ²)]``, of slope
+    ``2π L R (1 - exp(-c))``, ``c = 2 θ R``; on planes ``ψ = 2 S (R - F(x) R / x)``, of slope
+    ``4 S x F(x)``, ``x = R √(π θ)``, ``F`` the function of Dawson."""
+    density, radius = 0.1, 1.5
+    c, x = 2.0 * points * radius, radius * math.sqrt(math.pi * points)
+    within = 0.5 * radius**2 - (1.0 - (1.0 + c) * math.exp(-c)) / (4.0 * points**2)
+    lines = 2.0 * math.pi * within, 2.0 * math.pi * radius * -math.expm1(-c)
+    dawson = float(special.dawsn(x))
+    planes = 2.0 * radius * (1.0 - dawson / x), 4.0 * x * dawson
+    for variety, (psi, slope) in {"points_on_lines": lines, "points_on_planes": planes}.items():
+        theory = BooleanVarieties(variety=variety, radius=radius, density=density,
+                                  point_density=points).theory()  # fmt: skip
+        assert theory["volume_fraction"] == pytest.approx(-math.expm1(-density * psi), rel=1e-6)
+        surface = density * slope * math.exp(-density * psi)
+        assert theory["specific_surface"] == pytest.approx(surface, rel=1e-4)
+
+
+@pytest.mark.parametrize("variety", varieties.VARIETIES)
+def test_the_sizes_of_the_balls_are_computed_together(variety, monkeypatch):
+    """The capacities at many sizes, whatever their shape, are those at each of them."""
+    germs = {"point_density": 2.0} if variety.startswith("points") else {}
+    germs |= {"line_density": 1.0} if "lines_in_planes" in variety else {}
+    model = BooleanVarieties(variety=variety, radius=Uniform(0.5, 1.5), density=0.1, **germs)
+    sizes = np.array([[0.0, 0.3], [2.0, 0.01]])
+    together = model.choquet_capacity("ball", sizes)
+    alone = [float(model.choquet_capacity("ball", r)) for r in sizes.ravel()]
+    assert together.shape == sizes.shape and together.ravel() == pytest.approx(alone, rel=1e-12)
+    monkeypatch.setattr(varieties, "_CHORDS", 1)  # one row at a time
+    assert model.choquet_capacity("ball", sizes) == pytest.approx(together, rel=1e-12)
 
 
 def test_iterated_varieties_against_the_generating_functions_of_the_book():

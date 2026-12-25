@@ -81,12 +81,14 @@ integrals over the law of `R`:
 | points on lines in planes | `S_V ∫_ℝ [1 − exp(−L_A ∫_ℝ [1 − exp(−θ E 2√((R+r)² − t² − s²)⁺)] ds)] dt` | (5.47), p. 147 |
 | points on lines of the plane | `L_A ∫_ℝ [1 − exp(−θ E 2√((R+r)² − s²)⁺)] ds` | (5.41), p. 144 |
 
-The integrals are computed by Gauss–Legendre on pieces split at the breaks of the law of
-the radii. On each piece `[a, b]`, the substitution `t = b − (b − a)(1 − u)²` smooths the
-square-root endpoints of the chords. The volume fraction is `T(B_0)`. The specific surface
-`T'(0)` is a one-sided difference of step `10⁻⁴ E R`. The variance of the volume fraction
-scales as that of the first flats (§6.13.5): `γ = 2/3` on lines of space, `1/3` in planes,
-`1/2` in the plane.
+The integrals are computed by Gauss–Legendre on pieces that end at each of the radii that stand
+for their law (§1, random radii). On each piece `[a, b]`, the substitution `t = b − (b − a) s⁴`
+smooths the square-root endpoints of the chords, and gathers the offsets near `b`: everywhere else
+dense germs are met with near certainty. Lists of more than 64 measured radii are grouped as in §1.
+The volume fraction is `T(B_0)`. The specific surface `T'(0)` is `ψ'(0) e^{−ψ(0)}`, the derivative
+taken under the integrals: `d/dr 2√((R+r)² − t²) = 2(R+r)/√((R+r)² − t²)`. The variance of the
+volume fraction scales as that of the first flats (§6.13.5): `γ = 2/3` on lines of space, `1/3` in
+planes, `1/2` in the plane.
 
 **Realizations.** The flats that hit a ball about the box, enlarged by the largest radius,
 are drawn exactly:
@@ -105,6 +107,11 @@ extruded along `z`.
 **Checked.**
 - With the radii tending to zero, ψ equals the book's generating functions (5.41), (5.43)
   (with Dawson's integral), (5.45) and (5.47), evaluated independently.
+- For a constant radius, `ψ(0)` and `ψ'(0)` of the points on lines of space and on planes are
+  integrals in closed form (with Dawson's function for the planes): the volume fraction to
+  `10⁻⁶` and the specific surface to `10⁻⁴`, up to 1500 germs per radius.
+- For lists of 30 to 3000 measured radii, against integrals over every radius: `ψ(0)` and `ψ'(0)`
+  within `10⁻⁴` up to 10 germs per radius, and `10⁻³` for 100.
 - For lines of space, the volume fraction, specific surface, capacities of balls and
   covariance equal those of `poisson_fibers`.
 - For strata and strips, `T(B_r)`, `Q(h)` on both sides of `2R` and the specific surface

@@ -686,6 +686,35 @@ class _Shifted(Distribution):
         return {"type": "shifted", "law": self.law.to_config(), "shift": self.shift}
 
 
+def grouped_sizes(law: Distribution, n: int, most: int = 64) -> tuple[np.ndarray, np.ndarray]:
+    """The rule of ``n`` nodes of a law, in increasing order, ``most`` of them at the most: for the
+    integrals whose cost grows with the square of their number. A longer rule, that of a list of
+    measured sizes, is cut into ``most / 2`` groups, equal shares of ``E[X^2]`` and of ``E[X^6]``
+    (the square of the volumes, which the few largest bear), each replaced by the two sizes that
+    have its number, its mean, its variance and its third moment."""
+    x, w = law.quadrature(n)
+    x, place = np.unique(x, return_inverse=True)
+    w = np.bincount(place, w)
+    if len(x) <= most:
+        return x, w
+    shares = [np.cumsum(w * (x / x[-1]) ** k) for k in (2, 6)]
+    share = sum(s / s[-1] for s in shares) / len(shares)
+    _, group = np.unique((share * (most // 2) * (1.0 - 1e-12)).astype(int), return_inverse=True)
+    weight = np.bincount(group, w)
+    mean = np.bincount(group, w * x) / weight
+    away = x - mean[group]
+    variance = np.bincount(group, w * away**2) / weight
+    third = np.bincount(group, w * away**3) / weight
+    skew = np.divide(third, 2.0 * variance, out=np.zeros_like(third), where=variance > 0.0)
+    root = np.sqrt(skew**2 + variance)
+    upper = np.divide(root - skew, 2.0 * root, out=np.zeros_like(root), where=root > 0.0)
+    sizes = np.concatenate([mean + skew - root, mean + skew + root])
+    weights = np.concatenate([weight * (1.0 - upper), weight * upper])
+    order = np.argsort(sizes)
+    order = order[weights[order] > 0.0]
+    return sizes[order], weights[order]
+
+
 def ks_statistic(values, law: Distribution) -> float:
     """The Kolmogorov–Smirnov distance ``sup |F_n - F|`` between the empirical distribution
     of ``values`` and a continuous law (NaN for a constant or a discrete law, whose steps it
