@@ -36443,8 +36443,8 @@ depths within 4 to 11 %. That is a hypothesis which the record cannot confirm.
 The scaling law of Gan et al. (2021), $e/r = 0.4\,(Ke - 1.4)$ with
 $Ke = \eta P / \big((T_l - T_0)\pi\rho c\sqrt{a v r^3}\big)$, is given beside the model
 (`keyhole_number`, `keyhole_aspect`). Its constants come from X-ray images of Ti-6Al-4V,
-316 steel and 6061 aluminium. On these IN718 tracks it gives about twice the measured
-depths.
+316 steel and 6061 aluminium. On these IN718 tracks, with the absorptivity of the model,
+its keyholes are 1.8 to 2.4 times as deep as the measured pools.
 
 **Lack of fusion.** Tracks at the hatch $H$, in layers of thickness $L$, melt the metal
 through if two neighbouring pools still meet at the depth $L$. For pools whose section is
@@ -36525,7 +36525,7 @@ behind that of the circle, so the drawn roof is steeper, and its two sides meet 
 Near the top of a horizontal channel, $\varphi = \pi/2 - a$ and $\psi = \pi/2 - ca$
 require $c^2 - (R/T'_1)(c - 1) = 0$, with $T'_1 = s + p\delta$. This has a real solution
 only for $R \ge 4T'_1$: a smaller channel drawn with a smooth top cannot be built round.
-With the constants below $4T'_1$ is 17.6 mm, so every channel of common size needs its
+With the constants below $4T'_1$ is 17.7 mm, so every channel of common size needs its
 peak.
 
 **Parts of any shape.** With $d$ the signed distance to the drawn surface and $n$ its
