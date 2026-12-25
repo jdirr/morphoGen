@@ -195,13 +195,21 @@ class CrackMap:
         return out
 
     def stiffness(self, spacing: float | None = None, *, poisson_ratio: float = 0.3,
+                  thickness: float | None = None, depths=None,
                   tol: float = 1e-4) -> dict[str, float]:  # fmt: skip
         """The moduli of the cracked wall over those of the sound one (the keys of
         :meth:`moduli`), the cracks as they lie, with their interactions: the window
-        repeated in its plane, in plane stress, solved by
+        repeated in its plane, solved by
         :func:`~morphogen.homogenization.apparent.homogenize` (FFT) on the :meth:`image` of
         the cracks at about ``spacing`` (a twentieth of their mean length by default; the
         numbers of pixels are the next ones that the Fourier transforms take fast).
+
+        The cracks run through the wall (plane stress) unless ``thickness``, that of the
+        wall, and ``depths`` are given: the depth of all the cracks, in the middle of the
+        wall, or the two limits of each, ``(cracks, 2)``, from the middle of the wall
+        (:func:`crack_limits`). Each crack is then a rectangle in a plate with free faces,
+        solved in three dimensions, its limits on the nearest layers of twice ``spacing``:
+        cracks that do not reach the faces cost much less.
 
         A crack drawn one pixel wide is a slot, more compliant than a crack by a share in
         proportion to the pixel (at a twentieth of its length, 4 % in tension and 25 % in
@@ -211,34 +219,84 @@ class CrackMap:
         two cracks are drawn too long or too short by a pixel: a finer spacing tells whether
         they matter."""
         nu = float(poisson_ratio)
+        if (thickness is None) != (depths is None):
+            raise ValueError(
+                "stiffness: the depths of the cracks go with the thickness of the wall"
+            )
         if not len(self):
             return {"young_along": 1.0, "young_up": 1.0, "shear": 1.0}
         h = float(self.lengths.mean()) / 20.0 if spacing is None else float(spacing)
-        s = 2.0 * self._compliance(h, tol) - self._compliance(2.0 * h, tol)
-        # the compliance added by the cracks is that of any Poisson's ratio
-        return {
-            "young_along": 1.0 / float(s[0, 0]),
-            "young_up": 1.0 / float(s[1, 1]),
-            "shear": 2.0 * (1.0 + nu) / (2.0 * nu + float(s[2, 2])),
-        }
+        if depths is not None:
+            limits = np.asarray(depths, dtype=float)
+            limits = limits[..., None] * [-0.5, 0.5] if limits.ndim < 2 else limits
+            limits = np.broadcast_to(limits, (len(self), 2))
+            if not np.all(limits[:, 0] < limits[:, 1]):
+                raise ValueError("stiffness: the limits of a crack in increasing order")
+            n = max(3, round(float(thickness) / (2.0 * h)))  # the layers of the coarse grid
+            # the limits on its layers, the same on both grids: nearest, at least one layer
+            edges = limits / float(thickness) * n + 0.5 * n
+            low = np.clip(np.round(edges[:, 0]), 0, n - 1)
+            high = np.clip(np.maximum(np.round(edges[:, 1]), low + 1), 1, n)
+            limits = (np.column_stack([low, high]) / n - 0.5) * float(thickness)
+            s = 2.0 * self._plate(h, nu, tol, float(thickness), limits, 2 * n)
+            s = s - self._plate(2.0 * h, nu, tol, float(thickness), limits, n)
+            shear = 2.0 * (1.0 + nu) / float(s[2, 2])
+        else:
+            s = 2.0 * self._compliance(h, tol) - self._compliance(2.0 * h, tol)
+            # the compliance added by the cracks is that of any Poisson's ratio
+            shear = 2.0 * (1.0 + nu) / (2.0 * nu + float(s[2, 2]))
+        return {"young_along": 1.0 / float(s[0, 0]), "young_up": 1.0 / float(s[1, 1]),
+                "shear": shear}  # fmt: skip
+
+    def _grid(self, spacing: float) -> tuple[list[int], list[float]]:
+        """The numbers of pixels of the window, fast to transform, and their sizes."""
+        from scipy.fft import next_fast_len
+
+        shape = [next_fast_len(max(1, math.ceil(s / spacing)), real=True) for s in self.size]
+        return shape, [s / n for s, n in zip(self.size, shape, strict=True)]
 
     def _compliance(self, spacing: float, tol: float) -> np.ndarray:
         """The compliance in plane stress of the image of the cracks, for a metal of Young's
         modulus 1 and Poisson's ratio 0: a layer of voxels in plane strain, which is then in
         plane stress too."""
+        from morphogen.homogenization.apparent import homogenize
+        from morphogen.homogenization.materials import VOID, Material
+        from morphogen.image import VoxelImage
+
+        _, h = self._grid(spacing)
+        image = VoxelImage((~self.image(h)).astype(np.uint8)[:, :, None], (*h, min(h)))
+        materials = {0: VOID, 1: Material(young=1.0, poisson=0.0)}
+        result = homogenize(image, materials, properties=("stiffness",), solver="fft", tol=tol)
+        plane = np.ix_([0, 1, 5], [0, 1, 5])  # 11, 22 and 12 of Voigt's order
+        return np.linalg.inv(np.asarray(result["stiffness.periodic"]["tensor"])[plane])
+
+    def _plate(self, spacing: float, nu: float, tol: float, thickness: float, limits,
+               n: int) -> np.ndarray:  # fmt: skip
+        """The compliance in its plane of a plate with free faces, ``n`` layers of voxels,
+        each crack drawn in those whose middles its ``limits`` hold, for a metal of Young's
+        modulus 1; layers of air between the plate and its copy."""
         from scipy.fft import next_fast_len
 
         from morphogen.homogenization.apparent import homogenize
         from morphogen.homogenization.materials import VOID, Material
         from morphogen.image import VoxelImage
 
-        shape = [next_fast_len(max(1, math.ceil(s / spacing)), real=True) for s in self.size]
-        h = [s / n for s, n in zip(self.size, shape, strict=True)]
-        image = VoxelImage((~self.image(h)).astype(np.uint8)[:, :, None], (*h, min(h)))
-        materials = {0: VOID, 1: Material(young=1.0, poisson=0.0)}
-        result = homogenize(image, materials, properties=("stiffness",), solver="fft", tol=tol)
-        plane = np.ix_([0, 1, 5], [0, 1, 5])  # 11, 22 and 12 of Voigt's order
-        return np.linalg.inv(np.asarray(result["stiffness.periodic"]["tensor"])[plane])
+        shape, h = self._grid(spacing)
+        dz = thickness / n
+        z = (np.arange(n) + 0.5) * dz - 0.5 * thickness
+        total = next_fast_len(n + 2, real=True)
+        metal = np.zeros((*shape, total), dtype=np.uint8)
+        metal[:, :, :n] = 1
+        for i, (low, high) in enumerate(limits):
+            cut = np.flatnonzero((z > low) & (z < high))
+            if len(cut):
+                metal[:, :, cut[0] : cut[-1] + 1][self.select([i]).image(h)] = 0
+        materials = {0: VOID, 1: Material(young=1.0, poisson=nu)}
+        result = homogenize(VoxelImage(metal, (*h, dz)), materials, properties=("stiffness",),
+                            solver="fft", tol=tol)  # fmt: skip
+        plane = np.ix_([0, 1, 5], [0, 1, 5])
+        c = np.asarray(result["stiffness.periodic"]["tensor"])[plane] * total / n
+        return np.linalg.inv(c)
 
     def model(self, *, law: str = "lognormal", orientation: str | None = "von_mises_fisher",
               **options):  # fmt: skip
@@ -423,6 +481,67 @@ def opening_profile(sheet, spacing, cracks: CrackMap, *, positions=None, wide: f
         weight[ok] += w
     with np.errstate(invalid="ignore", divide="ignore"):
         return u, total / weight
+
+
+def openings_through(wall, cracks: CrackMap, *, step: float = 0.2, reach: float | None = None,
+                     flatten: float | None = None, wide: float | None = None):  # fmt: skip
+    """The openings of the cracks through the thickness of a wall: ``(x, w)``, the distances
+    from the path (every ``step``, up to ``reach`` on each side, by default the window of the
+    scan) and the mean opening of each crack in the layer ``step`` thick there,
+    ``(cracks, x)``, NaN where the layer is not seen.
+
+    ``wall``: the :class:`~morphogen.analysis.wall_scans.WallScan` in whose
+    :meth:`~morphogen.analysis.wall_scans.WallScan.sheet` the cracks were found, their
+    positions those of the wall; ``flatten`` and ``wide``: as for the sheet and for
+    :func:`find_cracks`."""
+    ds, _, dz = wall.spacing
+    reach = float(min(-wall.across[0], wall.across[-1])) if reach is None else float(reach)
+    n = math.floor((reach - 0.5 * step) / step + 1e-9)
+    if n < 1:
+        raise ValueError("openings_through: a reach of more than a step and a half")
+    x = step * np.arange(-n, n + 1)
+    half = 0.5 * (6.0 * min(ds, dz) if wide is None else float(wide))
+    ends = cracks.ends - np.array([wall.along[0], wall.up[0]])
+    out = np.full((len(cracks), len(x)), np.nan)
+    for k, at in enumerate(x):
+        grey = wall.sheet(band=(at - 0.5 * step, at + 0.5 * step), flatten=flatten)
+        hole = (1.0 if flatten else float(np.nanmedian(grey))) - grey
+        for i, e in enumerate(ends):
+            out[i, k] = _opening(hole, e, (ds, dz), wall.closed, half)
+    return x, out
+
+
+def crack_limits(x, openings, *, low=None, high=None, middle: float = 0.6) -> np.ndarray:
+    """The limits of cracks through the thickness of a wall, ``(cracks, 2)``: where their
+    ``openings`` at the distances ``x`` from the path (:func:`openings_through`) fall to half of
+    their mean over the ``middle`` of the wall (mm), on each side of it; ``low`` and ``high``:
+    the faces of the wall, where a crack still open runs out (by default the ends of ``x``).
+
+    As along its length, a crack that closes as an ellipse ends beyond that."""
+    x = np.asarray(x, dtype=float)
+    w = np.nan_to_num(np.asarray(openings, dtype=float)).reshape(-1, len(x))
+    step = float(x[1] - x[0])
+    near = np.flatnonzero(np.abs(x) <= 0.5 * float(middle) + 1e-9)
+    low = float(x[0] - 0.5 * step) if low is None else float(low)
+    high = float(x[-1] + 0.5 * step) if high is None else float(high)
+    out = np.empty((len(w), 2))
+    for i, q in enumerate(w):
+        half = 0.5 * float(q[near].mean())
+        for side, sense, face in ((0, -1, low), (1, 1, high)):
+            k = near[0] if sense < 0 else near[-1]
+            while (
+                0 <= k + sense < len(x)
+                and q[k + sense] > half
+                and x[k + sense] * sense < face * sense
+            ):
+                k += sense
+            if not 0 <= k + sense < len(x) or x[k + sense] * sense >= face * sense:
+                out[i, side] = face
+                continue
+            a, b = q[k], q[k + sense]
+            part = (a - half) / (a - b) if a > b else 0.5
+            out[i, side] = x[k] + sense * step * float(np.clip(part, 0.0, 1.0))
+    return out
 
 
 def find_cracks(sheet, spacing, *, width: float | None = None, wide: float | None = None,

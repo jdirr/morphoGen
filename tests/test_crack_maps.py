@@ -13,10 +13,13 @@ from scipy import ndimage
 from morphogen import Domain
 from morphogen.analysis.crack_maps import (
     CrackMap,
+    crack_limits,
     false_cracks,
     find_cracks,
     opening_profile,
+    openings_through,
 )
+from morphogen.analysis.wall_scans import WallScan
 from morphogen.models.cracks import Cracks
 
 H = 0.1  # mm
@@ -173,6 +176,56 @@ def test_stiffness_of_few_cracks_is_the_estimate():
             assert 1 / exact[key] - 1 == pytest.approx(1 / close[key] - 1, rel=0.08)
     none = CrackMap(np.zeros((0, 2, 2)), 1.0, (1.0, 1.0))
     assert none.stiffness() == none.moduli() == {"young_along": 1.0, "young_up": 1.0, "shear": 1.0}
+
+
+def test_stiffness_of_cracks_that_do_not_reach_the_faces():
+    """In a plate with free faces, cracks through all of its thickness cost what they cost in
+    plane stress; the less deep, the less; a small deep-lying one what a penny of its area
+    costs in an infinite solid, within the difference of a square to a disc."""
+    w, long, t = 6.0, 9.0, 2.8
+    m = CrackMap([[[long / 2, 1.5], [long / 2, 4.5]]], long * w, (long, w))
+    added = {}
+    for depth in (2.8, 2.24, 1.68):
+        added[depth] = 1 / m.stiffness(0.15, thickness=t, depths=depth)["young_along"] - 1
+    plane = 1 / m.stiffness(0.15)["young_along"] - 1
+    assert added[2.8] == pytest.approx(plane, rel=0.03)
+    assert added[1.68] < 0.3 * added[2.8] and added[1.68] < 0.6 * added[2.24]
+    # one limit at a face, a crack that runs out: more than the same depth in the middle
+    edge = m.stiffness(0.15, thickness=t, depths=[[-1.4, 0.28]])["young_along"]
+    assert 1 / edge - 1 > 1.2 * added[1.68]
+    small = CrackMap([[[2.57, 1.93], [2.57, 3.13]]], 25.0, (5.0, 5.0))
+    one = 1 / small.stiffness(0.1, thickness=4.8, depths=1.2)["young_along"] - 1
+    radius = 1.2 / math.sqrt(math.pi)  # of the disc of its area
+    penny = 16 * (1 - 0.3**2) * radius**3 / (3 * 5.0**2 * 4.8)
+    assert one == pytest.approx(penny, rel=0.05)
+    with pytest.raises(ValueError, match="thickness"):
+        m.stiffness(depths=1.0)
+    with pytest.raises(ValueError, match="increasing"):
+        m.stiffness(thickness=1.0, depths=[[0.5, -0.5]])
+
+
+def test_depth_of_cracks_through_a_wall():
+    """Slots drawn in a wall 3 mm thick, blurred: one through it, one in its middle, one that
+    runs out at a face: their openings layer by layer and their limits."""
+    along, across, up = 0.1 * np.arange(300), 0.1 * np.arange(-24, 25), 0.1 * np.arange(200)
+    grey = np.zeros((300, 49, 200), dtype=np.float32)
+    grey[:, np.abs(across) < 1.51] = 1.0
+    limits = [(-1.5, 1.5), (-0.8, 0.8), (-1.5, 0.4)]
+    ends = np.array([[[x, 6.0], [x, 12.0]] for x in (6.0, 15.0, 24.0)])
+    for (low, high), e in zip(limits, ends, strict=True):
+        cut = (across > low - 0.01) & (across < high + 0.01)
+        grey[round(e[0, 0] / 0.1), cut, 60:121] = 0.5  # half a voxel open: 50 µm
+    grey = ndimage.gaussian_filter(grey, 0.8)
+    wall = WallScan(grey, along, across, up, closed=False)
+    m = CrackMap(ends, 600.0, (30.0, 20.0))
+    x, w = openings_through(wall, m, step=0.2, flatten=2.0, reach=1.5)
+    assert w.shape == (3, len(x)) and np.allclose(np.diff(x), 0.2)
+    np.testing.assert_allclose(w[:, np.abs(x) < 0.25], 0.05, rtol=0.12)
+    found = crack_limits(x, w, low=-1.5, high=1.5)
+    np.testing.assert_allclose(found, limits, atol=0.12)
+    assert np.all(np.nan_to_num(w[1, np.abs(x) > 1.05]) < 0.01)
+    with pytest.raises(ValueError, match="reach"):
+        openings_through(wall, m, step=0.5, reach=0.5)
 
 
 def test_image_of_cracks_cuts_the_wall():

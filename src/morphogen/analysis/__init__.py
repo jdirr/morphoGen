@@ -21,9 +21,11 @@ from morphogen.analysis.correlation import (
 from morphogen.analysis.covariance import AxisCovariance, AxisFunction, covariance, covariance_map
 from morphogen.analysis.crack_maps import (
     CrackMap,
+    crack_limits,
     false_cracks,
     find_cracks,
     opening_profile,
+    openings_through,
 )
 from morphogen.analysis.fibre_orientation import (
     FibreOrientation,
@@ -197,6 +199,7 @@ __all__ = [
     "covariance",
     "covariance_map",
     "covariance_minima",
+    "crack_limits",
     "crofton_weights",
     "dilation",
     "directional_percolation",
@@ -226,6 +229,7 @@ __all__ = [
     "nearest_tiling",
     "opening",
     "opening_profile",
+    "openings_through",
     "order_descriptors",
     "orientation_average",
     "particle_sizes",
