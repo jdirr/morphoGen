@@ -1,0 +1,41 @@
+# The grains of nickel superalloy IN625 printed by laser powder bed fusion, 195 W and
+# 800 mm/s, its layers scanned along x and y in turn. Each track melts what lies under its
+# pool again, and the liquid takes the crystals at its border: those whose <100> axes lie
+# along the heat flow win from a layer to the next. The melt pool is the one measured on
+# single tracks (AM Bench 2018), and nothing is fitted to the grains: columns along z, high in
+# a part a third wider and twice as tall as those of the blocks of AM Bench 2022. Nuclei in the
+# liquid (nuclei: 1.0e-4 per um3) bring them close to the measured size (theory notes, 355).
+#
+# Try angles: [0.0] (the same scan in every layer: a <100> axis along the tracks), rotation:
+# 67.0 with angles: [0.0], or hatch: 150.0 (powder left between the tracks: pores).
+model:
+  type: laser_grains
+  width: 133.0                 # um: the melt pool, measured on sections of single tracks
+  depth: 38.0
+  length: 782.0                # um: by thermography
+  speed: 800.0                 # mm/s
+  cooling_rate: 9.35e+5        # K/s
+  hatch: 100.0                 # um between the tracks
+  layer: 20.0                  # um
+  angles: [0.0, 90.0]          # degrees: along x, then along y
+  cell: 4.0                    # um
+  run_in: 200.0                # um printed under the domain
+domain:
+  size: [160.0, 160.0, 160.0]
+  periodic: false
+  unit: um
+seed: 2026
+voxels:
+  voxel_size: 4.0              # the cells of the computation
+homogenization:
+  method: fft
+  materials:
+    0: void                               # powder left unmelted (none with this hatch)
+    1: {cubic: [243.3, 156.7, 117.8]}     # IN625, GPa
+  properties: [bulk_modulus, shear_modulus, stiffness]
+outputs:
+  directory: out/laser_grains
+  name: laser_grains
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

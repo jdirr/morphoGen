@@ -94,6 +94,11 @@ with them.
   three dimensions (AMB2018-01 and AMB2022-01), fetched at run time
   (:func:`~morphogen.validation.ambench_volumes.fetch`), their moduli and their yield by the FFT
   solver, and the tension of AMB2025-02;
+* :mod:`morphogen.validation.ambench_grains`: the grains of IN625 printed with two scans, grown
+  by :mod:`morphogen.models.laser_grains` from a melt pool measured on single tracks, against
+  those of NIST's maps (AMB2022-04-MaTTO);
+* :mod:`morphogen.validation.ambench_polymers`: Young's modulus of extruded polycarbonate and of
+  sintered polyamide 12 (AMB2018-03 and AMB2018-04) from their pores measured by tomography;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

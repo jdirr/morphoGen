@@ -448,6 +448,10 @@ FAMILIES = [
             ("ebsd", "A measured polycrystal: windows of an orientation map (EBSD, an .ang "
              "or a .ctf file), its grains found from the disorientations of its points, "
              "each with its mean orientation; their stiffness by FFT."),
+            ("laser_grains", "The grains of IN625 printed by laser powder bed fusion, layers "
+             "scanned along x and y in turn: grown track by track from the crystals at the "
+             "border of the melt pool, columns along the build direction; their stiffness by "
+             "FFT."),
         ],
     ),
     (

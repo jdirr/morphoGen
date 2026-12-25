@@ -35,6 +35,15 @@ What changed from one version of morphoGen to the next, newest first.
   4 % more across the build direction than along it, IN718 4 % less. Young's modulus of IN718
   along it is 207 GPa from the crystal, for 124 GPa reported by AMB2025-02, whose curves bend
   from the first load.
+* The grains of a metal printed by laser, grown from its scan (the model `laser_grains` and its
+  template; [theory notes](docs/theory.md) §355): each track melts again what lies under its pool,
+  and the dendrites grow from the crystals at its border, computed event by event without a time
+  step. Compared with the maps of IN625 of AM Bench 2022 (`morphogen.validation.ambench_grains`):
+  the columns and the texture come out of the measured melt pool alone, the sizes only once a
+  density of nuclei is fitted.
+* Two printed polymers of AM Bench 2018 (`morphogen.validation.ambench_polymers`; [theory
+  notes](docs/theory.md) §356): Young's modulus from the pores of the scans, against the tests.
+  The pores alone explain a quarter to a half of the loss of the extruded polycarbonate.
 * The tensile anisotropy of printed IN625, AMB2022-04-MaTTO of AM Bench 2022, with its
   orientation maps read from the NIST Public Data Repository
   (`morphogen.validation.ambench_anisotropy`). A negative result: the grains, two to three

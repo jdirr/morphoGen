@@ -2261,6 +2261,30 @@ morphogen run ebsd.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-laser-grains
+
+```{image} _static/gallery/laser_grains.png
+:alt: laser_grains
+:loading: lazy
+```
+
+**`laser_grains`** — The grains of IN625 printed by laser powder bed fusion, layers scanned along x and y in turn: grown track by track from the crystals at the border of the melt pool, columns along the build direction; their stiffness by FFT.
+
+```bash
+morphogen template laser_grains -o laser_grains.yaml
+morphogen run laser_grains.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/laser_grains.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Metallic alloys

@@ -183,6 +183,8 @@
                              Markov) embedded in space by random walks, as tubes (Jeulin)
 ``ebsd``                     Polycrystal of a measured orientation map (EBSD): its grains
                              and their orientations, in windows of the map
+``laser_grains``             Grains of a metal printed by laser, grown track by track and layer
+                             by layer behind the melt pool (epitaxy, competition of <100>)
 ``image``                    The microstructure of an image (a tomography, a stack of
                              sections), segmented into phases with implicit functions at
                              any point, in windows of the image
@@ -364,6 +366,7 @@ from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
 from morphogen.models.iterated_leaves import IteratedDeadLeaves
 from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
+from morphogen.models.laser_grains import LaserGrains
 from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.lattice_gas import LatticeGas, LatticeGasStructure
@@ -566,6 +569,7 @@ __all__ = [
     "KirigamiSheet",
     "Laguerre",
     "Laminate",
+    "LaserGrains",
     "LatticeField",
     "LatticeGas",
     "LatticeGasStructure",

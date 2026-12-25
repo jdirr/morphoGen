@@ -6514,6 +6514,7 @@ morphogen.models: Kirigami
 morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
 morphogen.models: Laminate
+morphogen.models: LaserGrains
 morphogen.models: LatticeField
 morphogen.models: LatticeGas
 morphogen.models: LatticeGasStructure
@@ -7897,6 +7898,9 @@ morphogen.models.laminate.RandomLaminate.expected_count(self, domain)
 morphogen.models.laminate.RandomLaminate.generate(self, domain, seed=None)
 morphogen.models.laminate.RandomLaminate.period
 morphogen.models.laminate.RandomLaminate.theory(self, domain=None)
+morphogen.models.laser_grains.LaserGrains(width=133.0, depth=38.0, length=782.0, speed=800.0, cooling_rate=935000.0, hatch=100.0, layer=20.0, angles=(0.0, 90.0), rotation=0.0, shift=0.0, alternate=True, cell=4.0, growth=(0.0022196, 0.00010533, -1.0302e-07), freezing_range=210.0, nuclei=0.0, nucleation=(5.0, 0.5), substrate_grain=20.0, run_in=200.0)
+morphogen.models.laser_grains.LaserGrains.generate(self, domain, seed=None)
+morphogen.models.laser_grains.METRES
 morphogen.models.lattice.CELLS
 morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
 morphogen.models.lattice.CellSpec.plain
@@ -11040,6 +11044,23 @@ morphogen.validation.ambench_fatigue.porous_curve(sound, *, cycles=10000000.0)
 morphogen.validation.ambench_fatigue.scan(directory, specimen, *, near='ligament', ratio=0.8)
 morphogen.validation.ambench_fatigue.sound_curve(found, *, draws=4000, seed=0)
 morphogen.validation.ambench_fatigue.tests(path)
+morphogen.validation.ambench_grains.FILTER
+morphogen.validation.ambench_grains.GrainShape(lengths, rough, alignment)
+morphogen.validation.ambench_grains.POOL
+morphogen.validation.ambench_grains.SCANS
+morphogen.validation.ambench_grains.alignment(rotations, weights)
+morphogen.validation.ambench_grains.grown(block, *, seed=0, size=(320.0, 320.0, 320.0), run_in=720.0, **changes)
+morphogen.validation.ambench_grains.measured(directory, block)
+morphogen.validation.ambench_grains.smooth(labels, steps, width=10.0)
+morphogen.validation.ambench_polymers.BEADS
+morphogen.validation.ambench_polymers.POLYAMIDE
+morphogen.validation.ambench_polymers.POLYCARBONATE
+morphogen.validation.ambench_polymers.PRESSED
+morphogen.validation.ambench_polymers.Sintered(angle, porosity, length, width, modulus)
+morphogen.validation.ambench_polymers.Sintered.aspect
+morphogen.validation.ambench_polymers.bead_moduli(angles=(0.0, 45.0, 90.0), *, modulus=2.73, poisson=0.4, **section)
+morphogen.validation.ambench_polymers.beads(shape='triangle', *, porosity=0.069, points=176)
+morphogen.validation.ambench_polymers.flat_pore_moduli(porosity, aspect, angles=(0.0, 45.0, 90.0), *, modulus=2.375, poisson=0.4)
 morphogen.validation.ambench_volumes.CURVES
 morphogen.validation.ambench_volumes.GAUGE
 morphogen.validation.ambench_volumes.Record(doi, url, stiffness)

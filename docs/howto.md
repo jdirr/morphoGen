@@ -106,16 +106,33 @@ orientations in axes that depend on a setting of the acquisition (`setting: 1` t
 of the map and writes its tables and figures (the map with its grain boundaries, pole
 figures, the disorientations of the boundaries).
 
-Where the block was sectioned and mapped layer by layer, `morphogen.io.dream3d` reads the
-volume that DREAM.3D wrote (version 6; h5py is needed), and gives its grains to the solvers:
+Where a block was sectioned and mapped layer by layer, `morphogen.io.dream3d` reads the volume
+that DREAM.3D wrote (version 6; h5py is needed), whole or by a box and a step:
+`read_dream3d("block.dream3d", box=((0, 100), (0, 100), (20, 120)), step=2)`. Its method
+`grains(5.0, min_size=8, fill=True)` finds the grains, with their volumes, their `intercepts` and
+their `microstructure()` for the solvers ([theory](theory.md), §354).
+
+The grains of a printed metal can also be grown from its scan (the model `laser_grains`, the
+template of the same name; lengths in micrometres):
 
 ```python
-from morphogen.io.dream3d import read_dream3d
+import morphogen as mg
+from morphogen.models import LaserGrains
 
-volume = read_dream3d("block.dream3d", box=((0, 100), (0, 100), (20, 120)), step=2)
-grains = volume.grains(5.0, min_size=8, fill=True)
-print(grains.count, grains.intercepts)
-polycrystal = grains.microstructure()  # or grains.labels and grains.orientations
+scan = LaserGrains(
+    width=133,
+    depth=38,
+    length=782,
+    speed=800,
+    cooling_rate=9.35e5,
+    hatch=100,
+    layer=20,
+    angles=(0, 90),
+    nuclei=1e-4,
+    run_in=100,
+)
+built = scan.generate(mg.Domain((100, 100, 100), periodic=False, unit="um"), seed=0)
+print(len(built.orientations), built.attributes)
 ```
 
 A map is a section: where the third dimension matters, a polycrystal of space takes the
