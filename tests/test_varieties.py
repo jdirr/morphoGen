@@ -10,7 +10,14 @@ import pytest
 from scipy import integrate, special
 
 import morphogen as mg
-from morphogen.distributions import Constant, Discrete, Uniform
+from morphogen.distributions import (
+    Constant,
+    Discrete,
+    Gamma,
+    LogNormal,
+    TruncatedNormal,
+    Uniform,
+)
 from morphogen.models import BooleanVarieties, PoissonFibers, SlabUnion, varieties
 
 
@@ -47,6 +54,22 @@ def test_strata_fibres_and_strips_in_closed_form():
         1.0 - 2.0 * q + q * q * math.exp(0.3 * (1.0 - 1.0 / math.pi)), rel=1e-5
     )
     assert strips.theory()["variance_exponent"] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("law", [LogNormal(1.0, 1.0), Gamma(1.0, 1.0), TruncatedNormal(1.0, 0.4)])
+def test_the_covariance_of_radii_with_a_long_tail(law):
+    """At one point, the fraction; the strata at any distance, a sum over 40,000 classes of their
+    radii up to the largest that is drawn."""
+    for variety, dimension in (("planes", 3), ("lines", 3), ("lines", 2)):
+        m = BooleanVarieties(variety=variety, radius=law, volume_fraction=0.6, dimension=dimension)
+        assert float(m.covariance(0.0)) == pytest.approx(0.6, abs=1e-12)
+    m = BooleanVarieties(variety="planes", radius=law, volume_fraction=0.6)
+    edges = np.append(0.0, np.geomspace(1e-4, law.upper(), 40_000))
+    radii, weights = 0.5 * (edges[1:] + edges[:-1]), np.diff(law.cdf(edges))
+    for h in (0.5, 3.0, 20.0):
+        shared = np.where(2 * radii > h, 2 * radii - h / 2, 2 * radii**2 / h) @ weights
+        exact = 1 - 2 * 0.4 + 0.4**2 * math.exp(m.flat_density() * shared)
+        assert float(m.covariance(h)) - 0.36 == pytest.approx(exact - 0.36, rel=2e-3)
 
 
 def _chords_disc(lam, r):

@@ -376,7 +376,10 @@ class BooleanVarieties(Model):
             raise ValueError(f"variety {self.variety}: no closed form of the covariance")
         h = np.abs(np.asarray(h, dtype=float))
         density = self.flat_density()
-        nodes, weights = self.radius.quadrature(32)
+        nodes, weights = self.radius.quadrature(96)
+        # the mean section of the rule is made that of the law, which the fraction counts
+        power = 2 if self.variety == "lines" and self.dimension == 3 else 1
+        weights = weights * (self.radius.moment(power) / float(weights @ nodes**power))
         q = math.exp(-float(self._psi(0.0, density)[0]))
         two_r = 2.0 * nodes
         hh = h[..., None]

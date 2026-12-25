@@ -121,8 +121,10 @@ extruded along `z`.
   integrals in closed form (with Dawson's function for the planes): the volume fraction to
   `10⁻⁶` and the specific surface to `10⁻⁴`, up to 1500 germs per radius.
 - For lists of 25 to 1000 measured radii (lognormal, exponential, power law, in clusters, one radius
-  30 times the others, two coarse ones among fines a thousand times smaller) and 0.1 to 1000 germs
-  per mean radius, against integrals over every radius: `ψ(0)` and `ψ'(0)` within `4·10⁻⁵`.
+  30 times the others, two coarse ones among fines a thousand times smaller) and 0.1 to 100 germs
+  per mean radius, against integrals over every radius: `ψ(0)` and `ψ'(0)` within `4·10⁻⁵`. For 450
+  lists of 50 to 1200 radii drawn at random, with unequal weights, some up to 160 times their mean,
+  and `10⁻³` to 1000 germs: within `4·10⁻⁴` and `7·10⁻⁴`, the largest differences beyond 300 germs.
 - For uniform, lognormal, gamma, Weibull and normal laws of the radii: within `10⁻⁴` up to 1 germ
   per mean radius, `2·10⁻⁴` for 10 and `5·10⁻⁴` for 100, the largest differences for lognormal radii
   whose standard deviation is their mean.
