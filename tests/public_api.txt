@@ -5493,12 +5493,13 @@ morphogen.lattices.analysis.relative_motion(lengths)
 morphogen.lattices.analysis.section_compliances(radii, young, poisson, kappa=None)
 morphogen.lattices.analysis.shear_coefficients(shear, poisson)
 morphogen.lattices.analysis.strut_materials(indices, materials=(), material=None, units=None)
-morphogen.lattices.asbuilt.AsBuilt(layer=0.03, powder=(0.015, 0.03, 0.055), coverage=(0.15, 0.3, 0.6), embedding=0.1, dross=0.3, dross_exponent=5.0, beads=0.75, offset=-0.02, roughness=None, build='+z')
+morphogen.lattices.asbuilt.AsBuilt(layer=0.03, powder=(0.015, 0.03, 0.055), coverage=(0.15, 0.3, 0.6), embedding=0.1, dross=0.3, dross_exponent=5.0, beads=0.75, offset=-0.02, roughness=None, build='+z', sink=0.0, in_plane=False)
 morphogen.lattices.asbuilt.AsBuilt.coverage_at(self, u)
 morphogen.lattices.asbuilt.AsBuilt.deepest_at(self, u)
 morphogen.lattices.asbuilt.AsBuilt.direction
 morphogen.lattices.asbuilt.AsBuilt.dross_at(self, u)
 morphogen.lattices.asbuilt.AsBuilt.from_dict(cls, data)
+morphogen.lattices.asbuilt.AsBuilt.fused_at(self, u)
 morphogen.lattices.asbuilt.AsBuilt.largest_particle(self)
 morphogen.lattices.asbuilt.AsBuilt.particle_area(self)
 morphogen.lattices.asbuilt.AsBuilt.particle_diameters(self, n, rng)
@@ -10278,6 +10279,7 @@ morphogen.primitives.with_periodic_images(prims, domain, margin=0.0)
 morphogen.printing: CHECKS
 morphogen.printing: FIXES
 morphogen.printing: LABELS
+morphogen.printing: Channel
 morphogen.printing: Comparison
 morphogen.printing: Evidence
 morphogen.printing: Finding
@@ -10285,8 +10287,11 @@ morphogen.printing: Printability
 morphogen.printing: Process
 morphogen.printing: Toolpath
 morphogen.printing: ToolpathLayer
+morphogen.printing: as_built_channel
+morphogen.printing: as_built_part
 morphogen.printing: build_directions
 morphogen.printing: compare_literature
+morphogen.printing: compensated_channel
 morphogen.printing: deposited_wall
 morphogen.printing: evidence
 morphogen.printing: get_process
@@ -10305,6 +10310,19 @@ morphogen.printing: stair_step_roughness
 morphogen.printing: surface_roughness
 morphogen.printing: toolpath
 morphogen.printing: write_part
+morphogen.printing.asbuilt.Channel(theta, drawn, built, angle=0.0)
+morphogen.printing.asbuilt.Channel.area
+morphogen.printing.asbuilt.Channel.closed
+morphogen.printing.asbuilt.Channel.contour
+morphogen.printing.asbuilt.Channel.drawn_contour
+morphogen.printing.asbuilt.Channel.height
+morphogen.printing.asbuilt.Channel.hydraulic_diameter
+morphogen.printing.asbuilt.Channel.perimeter
+morphogen.printing.asbuilt.Channel.width
+morphogen.printing.asbuilt.as_built_channel(radius, surface, *, angle=0.0, points=720)
+morphogen.printing.asbuilt.as_built_part(part, surface, *, phase=1, shape=None, voxel_size=None, plate=None, seed=0, field='phase')
+morphogen.printing.asbuilt.compensated_channel(radius, surface, *, angle=0.0, points=720)
+morphogen.printing.asbuilt.displacement(surface, u)
 morphogen.printing.literature.ANGLES
 morphogen.printing.literature.CONFIDENCE
 morphogen.printing.literature.Comparison(process, criterion, value, unit, verdict, evidence)
@@ -11293,6 +11311,26 @@ morphogen.validation.opensg_cases.references(files)
 morphogen.validation.opensg_cases.solve(sg, *, tol=1e-12)
 morphogen.validation.opensg_cases.table(comparisons)
 morphogen.validation.opensg_cases.to_opensg_axes(value, axes)
+morphogen.validation.overhangs.AXIS
+morphogen.validation.overhangs.FILES
+morphogen.validation.overhangs.LAYER
+morphogen.validation.overhangs.LENGTH
+morphogen.validation.overhangs.MEASURED
+morphogen.validation.overhangs.OVERHANG
+morphogen.validation.overhangs.Offsets(channel, walls, face, floors=(0.0, 0.0))
+morphogen.validation.overhangs.OverhangFit(surface, height, rms, error)
+morphogen.validation.overhangs.RADIUS
+morphogen.validation.overhangs.SIZE
+morphogen.validation.overhangs.STEP
+morphogen.validation.overhangs.Scan(points, normals, areas)
+morphogen.validation.overhangs.align(scan)
+morphogen.validation.overhangs.calibrate(measured, *, in_plane=True, sink=True)
+morphogen.validation.overhangs.compare(measured=None, **options)
+morphogen.validation.overhangs.drawn(voxel_size=0.05, *, margin=0.0)
+morphogen.validation.overhangs.fetch(directory, names='part1', *, timeout=600.0)
+morphogen.validation.overhangs.offsets(scan)
+morphogen.validation.overhangs.process()
+morphogen.validation.overhangs.read_scan(path, *, triangles=1500000)
 morphogen.validation.patchy_assembly.BLOCKS
 morphogen.validation.patchy_assembly.COMMIT
 morphogen.validation.patchy_assembly.FILES

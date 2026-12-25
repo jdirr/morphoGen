@@ -497,3 +497,23 @@ def test_struts_as_built_bear_less_than_they_measure():
     assert lying["bending_vertical"] > lying["bending_horizontal"] + 0.01
     # upright, the particles and the roughness add volume, not stiffness
     assert upright["mechanical"] == pytest.approx(0.3, rel=0.02)
+
+
+def test_the_reach_of_the_melt_and_the_offset_in_the_plane():
+    # the melt below its layer: a vertical shift, sink u along the normal, dense
+    s = SMOOTH.replace(sink=0.05, dross=0.1, beads=0.6)
+    assert s.fused_at([-1.0, 0.0, 0.5, 1.0]) == pytest.approx([0.0, 0.0, 0.035, 0.09])
+    assert s.deepest_at(1.0) == pytest.approx(0.05 + 0.1 * (0.4 + 0.6 * 0.055 / 0.03))
+    # an offset in the plane of the layers: none on the horizontal surfaces
+    p = SMOOTH.replace(offset=0.02, in_plane=True)
+    assert 0.02 + p.fused_at([-1.0, 0.0, 0.6, 1.0]) == pytest.approx([0.0, 0.02, 0.016, 0.0])
+    with pytest.raises(ValueError, match="sink"):
+        AsBuilt(sink=-0.1)
+    assert AsBuilt.from_dict(p.to_dict()) == p
+    # the section of a lying strut: that of its radius by angle
+    theta = np.linspace(0.0, 2.0 * np.pi, 3601)[:-1]
+    for surface in (SMOOTH.replace(sink=0.05), p):
+        image = strut_image(0.4, 0.0, surface, length=0.02, voxel_size=0.005)
+        r = 0.2 + surface.offset + surface.fused_at(-np.cos(theta))
+        area = image.data.mean() * image.size[0] * image.size[1]
+        assert area == pytest.approx(0.5 * np.mean(r**2) * 2.0 * np.pi, rel=0.004)

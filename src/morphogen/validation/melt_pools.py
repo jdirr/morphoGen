@@ -46,13 +46,16 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from morphogen.laser.heat import Beam
-from morphogen.laser.meltpool import MELTS, MeltPool, MeltPoolFit, fit_melt_pools, melt_pool
 from morphogen.validation._records import fetch_files
 from morphogen.validation.alsi_foam import read_xlsx
+
+if TYPE_CHECKING:
+    from morphogen.laser.heat import Beam
+    from morphogen.laser.meltpool import MeltPool, MeltPoolFit
 
 _DATA = "https://data.nist.gov/od/ds/ark:/88434/"
 
@@ -94,6 +97,8 @@ class Track:
     def beam(self, absorptivity: float | None = None) -> Beam:
         """The beam of the track (mm), on a melt that absorbs ``absorptivity`` (that of
         :data:`~morphogen.laser.meltpool.MELTS` by default)."""
+        from morphogen.laser.meltpool import MELTS
+
         options = {} if absorptivity is None else {"absorptivity": absorptivity}
         return MELTS[self.alloy].beam(self.power, self.speed, self.diameter / 2e3, **options)
 
@@ -175,6 +180,8 @@ def calibrate(tracks=IN718, **options) -> MeltPoolFit:
     """The fit of the absorptivity of the flat melt and of the place of the front wall of the
     keyhole on ``tracks``, all of one alloy (``options`` of
     :func:`~morphogen.laser.meltpool.fit_melt_pools`)."""
+    from morphogen.laser.meltpool import fit_melt_pools
+
     alloys = {t.alloy for t in tracks}
     if len(alloys) != 1:
         raise ValueError("calibrate: the tracks of one alloy")
@@ -187,6 +194,8 @@ def calibrate(tracks=IN718, **options) -> MeltPoolFit:
 def pool(track: Track, *, absorptivity: float | None = None, **options) -> MeltPool:
     """The melt pool computed for a track (``options`` of
     :func:`~morphogen.laser.meltpool.melt_pool`)."""
+    from morphogen.laser.meltpool import melt_pool
+
     options.setdefault("ambient", AMBIENT)
     beam = track.beam(absorptivity)
     return melt_pool(beam, PLATE[track.alloy], track.alloy, **options)

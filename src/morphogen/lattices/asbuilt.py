@@ -20,6 +20,11 @@ strut as built bears its load.
   many as cover that surface once over with their discs (none whose median is below the
   ``d10``). The beads hold to the core, hardly to one another: they add volume and
   roughness under the downward surfaces, little stiffness;
+* the reach of the melt pool below its layer: a pool melting the depth ``sink`` under each
+  layer shifts the downward surfaces down by it, a thickening ``sink · max(u, 0)`` of the
+  core along their normals (0 by default: the dross alone). With ``in_plane``, the offset
+  is that of the contours in the plane of the layers: ``offset · √(1 - u²)`` along the
+  normal, all of it on an upright surface, none on a horizontal one;
 * a residual roughness of the melted surface: the self-affine field of
   :class:`~morphogen.lattices.roughness.Roughness` added to its radius, drawn apart (the
   particles and the beads of a seed the same with it or without it);
@@ -139,7 +144,10 @@ class AsBuilt:
     dross in beads (0: dense, a thickening of the core; 1: all beads); ``offset``, the
     change of the radius of the melted core; ``roughness``, the residual roughness of the
     melted surface (a :class:`~morphogen.lattices.roughness.Roughness`, its ``keep``
-    unused) or None; ``build``, the build direction (``"+z"``...).
+    unused) or None; ``build``, the build direction (``"+z"``...); ``sink``, the depth to
+    which the melt reaches below each layer, on every downward surface; ``in_plane``,
+    whether the offset is that of the contours in the plane of the layers (none on a
+    horizontal surface) or the same on every surface.
 
     The defaults, in millimetres, are those of Ti-6Al-4V in layers of 30 µm from a powder
     of 15 to 55 µm: the dross, three quarters beads, fits the excess thickness measured by
@@ -158,6 +166,8 @@ class AsBuilt:
     offset: float = -0.02
     roughness: Roughness | None = None
     build: object = "+z"
+    sink: float = 0.0
+    in_plane: bool = False
 
     def __post_init__(self):
         if not self.layer >= 0:
@@ -174,6 +184,8 @@ class AsBuilt:
             raise ValueError("as built: embedding in (0, 0.5), a fraction of the diameter")
         if not self.dross >= 0 or not self.dross_exponent > 0:
             raise ValueError("as built: dross >= 0 and dross_exponent > 0")
+        if not self.sink >= 0:
+            raise ValueError("as built: sink >= 0")
         if not 0 <= self.beads <= 1:
             raise ValueError("as built: beads in [0, 1], the part of the dross in beads")
         if self.roughness is not None and not isinstance(self.roughness, Roughness):
@@ -233,15 +245,25 @@ class AsBuilt:
         return np.interp(np.asarray(u, dtype=float), (-1.0, 0.0, 1.0), self.coverage)
 
     def dross_at(self, u) -> np.ndarray:
-        """The thickening of the core where its surface faces down by ``u``."""
+        """The depth of the dross where the surface faces down by ``u``."""
         u = np.clip(np.asarray(u, dtype=float), 0.0, 1.0)
         return self.dross * u**self.dross_exponent
 
+    def fused_at(self, u) -> np.ndarray:
+        """The dense thickening of the core, beyond its ``offset``, where its surface faces
+        down by ``u``: the reach of the melt below its layer, the dense part of the dross
+        and, for an offset in the plane of the layers, what it lacks along the normal."""
+        u = np.clip(np.asarray(u, dtype=float), -1.0, 1.0)
+        out = self.sink * np.maximum(u, 0.0) + (1.0 - float(self.beads)) * self.dross_at(u)
+        if self.in_plane:
+            out = out + self.offset * (np.sqrt(1.0 - u**2) - 1.0)
+        return out
+
     def deepest_at(self, u) -> np.ndarray:
         """The farthest the dross reaches where the surface faces down by ``u``: its
-        depth, its largest beads beyond it."""
+        depth under that of the melt, its largest beads beyond it."""
         _, d50, d90 = self.powder
-        return self.dross_at(u) * (1.0 + self.beads * (d90 / d50 - 1.0))
+        return self.fused_at(u) + self.dross_at(u) * float(self.beads) * d90 / d50
 
     def particle_diameters(self, n: int, rng) -> np.ndarray:
         """``n`` diameters of the log-normal law of the powder, within half its d10 and
@@ -328,15 +350,14 @@ def _particles(surface: AsBuilt, length, r0, b1, b2, height, stream):
     width = 2.0 * np.pi / _SECTORS
     theta0 = -np.pi + (np.arange(_SECTORS) + 0.5) * width
     u = -(b1 * np.cos(theta0) + b2 * np.sin(theta0))
-    dense = 1.0 - float(surface.beads)
-    radius = r0 + dense * surface.dross_at(u)
+    radius = r0 + surface.fused_at(u)
     expected = surface.coverage_at(u) / surface.particle_area() * radius * width * length
     sector, place, along, deviate = _coupled_points(stream, _PARTICLES, expected)
     theta = -np.pi + (sector + place) * width
     s = along * length
     r = 0.5 * _powder_diameters(surface, deviate)
     u = -(b1 * np.cos(theta) + b2 * np.sin(theta))
-    base = r0 + dense * surface.dross_at(u)
+    base = r0 + surface.fused_at(u)
     if height is not None and len(s):
         base = base + height(s, theta)
     return s, theta, base + r * (1.0 - 2.0 * surface.embedding), r
@@ -360,20 +381,22 @@ def _beads(surface: AsBuilt, length, r0, b1, b2, height, stream):
     spread = surface.powder_law()[1]
     width = 2.0 * np.pi / _SECTORS
     theta0 = -np.pi + (np.arange(_SECTORS) + 0.5) * width
-    depth = surface.dross_at(-(b1 * np.cos(theta0) + b2 * np.sin(theta0)))
+    u = -(b1 * np.cos(theta0) + b2 * np.sin(theta0))
+    depth = surface.dross_at(u)
     diameter = beta * depth / (1.0 - sink)
     big = diameter >= surface.powder[0]
     area = 0.25 * np.pi * np.where(big, diameter, 1.0) ** 2 * math.exp(2.0 * spread**2)
-    base = r0 + (1.0 - beta) * depth
+    base = r0 + surface.fused_at(u)
     expected = np.where(big, BEAD_COVER * base * width * length / area, 0.0)
     sector, place, along, deviate = _coupled_points(stream, _BEADS, expected)
     theta = -np.pi + (sector + place) * width
     s = along * length
-    depth = surface.dross_at(-(b1 * np.cos(theta) + b2 * np.sin(theta)))
+    u = -(b1 * np.cos(theta) + b2 * np.sin(theta))
+    depth = surface.dross_at(u)
     d10, d50, d90 = surface.powder
     factor = np.clip(np.exp(spread * deviate), d10 / d50, d90 / d50)
     r = 0.5 * beta * depth / (1.0 - sink) * factor
-    base = r0 + (1.0 - beta) * depth
+    base = r0 + surface.fused_at(u)
     if height is not None and len(s):
         base = base + height(s, theta)
     return s, theta, base + r * (1.0 - 2.0 * sink), r
@@ -455,7 +478,7 @@ def strut_image(
     y = origin[1] + (np.arange(ny) + 0.5) * h
     gx, gy = np.meshgrid(x, y, indexing="ij")
     theta = np.arctan2(gy, gx)
-    thick = r0 + (1.0 - float(surface.beads)) * surface.dross_at(-ca * np.cos(theta))
+    thick = r0 + surface.fused_at(-ca * np.cos(theta))
     if coefficients is not None:
         nn = (coefficients.shape[1] - 1) // 2
         around = np.exp(1j * np.outer(theta.ravel(), np.arange(-nn, nn + 1)))
@@ -930,7 +953,6 @@ def as_built_image(
     canvas = _Canvas(origin, spacing, dims, periodic, 4.0 * float(spacing.max()))
     band = canvas.band
     axes, lengths = local_axes(vectors)
-    dense = 1.0 - float(surface.beads)
 
     def stepped(points):
         if layer <= 0:
@@ -946,7 +968,7 @@ def as_built_image(
         stream = (int(seed), k, 1)  # its particles and beads (its roughness apart)
         field_rng = np.random.default_rng([int(seed), k, 2])
         height, _, reach_h = _height_function(surface, length, core[k], field_rng)
-        reach = core[k] + float(surface.dross) + reach_h + band + 0.5 * layer
+        reach = core[k] + float(surface.sink + surface.dross) + reach_h + band + 0.5 * layer
         ends = np.stack([a, a + v])
         idx, points = canvas.candidates(ends.min(axis=0) - reach, ends.max(axis=0) + reach)
         d = points - a
@@ -958,7 +980,7 @@ def as_built_image(
             rho = np.linalg.norm(ds - np.outer(ds @ t, t), axis=1)
             theta = np.arctan2(across[near] @ e2, across[near] @ e1)
             u = -(b1 * np.cos(theta) + b2 * np.sin(theta))
-            level = rho - core[k] - dense * surface.dross_at(u)
+            level = rho - core[k] - surface.fused_at(u)
             if height is not None:
                 level = level - height(s[near], theta)
             canvas.scatter(idx[near], level)

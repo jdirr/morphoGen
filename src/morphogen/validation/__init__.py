@@ -84,6 +84,11 @@ with them.
   (:func:`~morphogen.validation.melt_pools.fetch`), the fit of the model of
   :mod:`morphogen.laser.meltpool` on the first and its errors on the others
   (:func:`~morphogen.validation.melt_pools.compare`);
+* :mod:`morphogen.validation.overhangs`: the channel and the face at 45° of four parts of
+  nickel alloy 625 built and scanned by NIST (Overhang Part X4), their surfaces fetched at run
+  time (:func:`~morphogen.validation.overhangs.fetch`), placed on the drawing and measured by
+  slope, the law of :mod:`morphogen.printing.asbuilt` fitted on the channel and its error on
+  the face (:func:`~morphogen.validation.overhangs.compare`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
