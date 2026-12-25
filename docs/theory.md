@@ -16071,6 +16071,17 @@ and the edges that change an eigenvalue asked (a load factor, or a squared frequ
 together within $10^{-4}$; the trials compute the eigenvalues alone. A compression alone
 or two keep the rule where one mode is asked.
 
+**Plates soft in shear.** The rule counts the half-waves of the bending alone. A core soft in
+transverse shear brings the factor near its shear stiffness (the shear crimping of a
+sandwich), where modes of many short waves have nearly the factor of the critical one: ten
+polynomials left the clamped squares of 200 and 300 mm of the sandwich over foam of the
+tutorial of plates 0.2 to 0.3 % above (0.649 where 0.6465 converges, at 47 to 50 polynomials
+along x). Where the bending stiffness of the plane wave of the rule (its half-waves, one
+across), $D_{11}\alpha^4 + 2(D_{12} + 2D_{66})\alpha^2\beta^2 + D_{22}\beta^4$, exceeds its
+shear stiffness $k \cdot F k$ by more than 2 % (the softening of the factor by the shear; 1 to
+6 for that sandwich, 0.004 to 0.007 for the laminates of graphite-epoxy of the checks
+below), the orders are checked as above, whatever the load and the modes asked.
+
 **The modes asked.** The higher modes have more half-waves: the fourth load factor of a
 square 90° panel, clamped, was 2.1 % above with the orders of its critical mode. With more
 than one mode asked (`modes`: four load factors and six frequencies by default), the orders
@@ -16220,7 +16231,9 @@ stack, and the six lowest frequencies of a long panel of the ±45° stack, a con
 within $10^{-4}$ (more than $10^{-3}$ off with the orders of one mode asked); squares where
 ten converge the modes asked keep them, and where they do not (the three lowest
 frequencies of the ±45° stack, partly clamped, the second $5 \times 10^{-5}$ off), the order
-10 still gives the values of morphoGen 1.5.0.
+10 still gives the values of morphoGen 1.5.0. A sandwich near the shear crimping of its core,
+one load factor asked: a converged Ritz within $10^{-4}$, where the rule left it $1.5$ to
+$3.8 \times 10^{-3}$ above.
 
 ## 133. Periodic plates: their collapse (`homogenization.plate_collapse`)
 

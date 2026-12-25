@@ -439,6 +439,34 @@ def test_the_buckling_condensed_onto_the_deflection():
         assert found.values == pytest.approx(whole, rel=1e-10)
 
 
+def test_the_orders_of_plates_soft_in_shear():
+    """A sandwich, its faces 250 times stiffer than its core, on squares of 2 and 10 times
+    its thickness, simply supported and clamped, near the shear crimping of its core: one
+    load factor asked, the rule of the bending alone (ten polynomials along each edge) left
+    it 1.5e-3 to 3.8e-3 above; its transverse shear soft at the scale of the panel, its
+    orders are checked, a converged Ritz within 1e-4."""
+    from morphogen.homogenization.panels import _soft
+
+    face = Material(young=50.0, poisson=0.3, density=1.0)
+    core = Material(young=0.2, poisson=0.25, density=0.1)
+    mesh = box_mesh((2, 2, 18), upper=(0.2, 0.2, 0.9), order=2,
+                    phase=lambda x: ((x[:, 2] < 0.05) | (x[:, 2] > 0.85)).astype(int))  # fmt: skip
+    sandwich = plate_stiffness(mesh, {0: core, 1: face}, shear=True)
+    for side, edges in ((2.0, "SSSS"), (10.0, "CCCC")):
+        assert _soft(sandwich["tensor"], sandwich["shear_stiffness"], side, side, edges)
+        found = panel_buckling(sandwich, (side, side), edges, [-1.0, 0.0, 0.0], modes=1)
+        larger = (found.orders[0] + 12, found.orders[1] + 12)
+        exact = panel_buckling(sandwich, (side, side), edges, [-1.0, 0.0, 0.0], modes=1,
+                               order=larger).values[0]  # fmt: skip
+        assert found.values[0] == pytest.approx(exact, rel=1e-4)
+        orders = panel_orders(sandwich, (side, side), edges)
+        rule = panel_buckling(sandwich, (side, side), edges, [-1.0, 0.0, 0.0], modes=1,
+                              order=orders).values[0]  # fmt: skip
+        assert rule / exact - 1 > 1e-3
+    laminate = _laminate("90").stiffness()  # (a laminate: stiff in shear, the rule unchecked)
+    assert not _soft(laminate["tensor"], laminate["shear_stiffness"], 20.0, 5.0, "SSSS")
+
+
 # -- the load: compressions with a tension across them, shears ------------------------------
 
 

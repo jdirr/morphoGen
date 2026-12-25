@@ -210,7 +210,12 @@ What changed from one version of morphoGen to the next, newest first.
   buckling="ritz")` asks one. `PanelModes.orders` gives the orders a call took, and
   `panel_orders(..., modes=..., vibrations=...)` those it starts from. The shells' modes
   name their panel (`PanelBuckling.panel`), and `path` takes the coefficients of any of a
-  panel's own. The Legendre polynomials are evaluated by their recurrences.
+  panel's own. The Legendre polynomials are evaluated by their recurrences. Where the
+  transverse shear softens the plate at the scale of the panel (a sandwich over foam: the
+  bending stiffness of the critical wave over its shear stiffness above 2 %), the orders are
+  checked too, whatever the load and the modes asked: near the shear crimping of its core,
+  ten polynomials left the clamped squares of the sandwich of the tutorial of plates 0.3 %
+  above (0.649, where 0.6465 converges).
 * The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
   section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
   between the authors, the journal in full, a reprint or the sections of a book left out),

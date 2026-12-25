@@ -356,6 +356,36 @@ _CONVERGED = 5e-5
 _TENSION = 1e-3
 
 
+#: The softening by the transverse shear (:func:`_soft`) from which the default orders of a
+#: panel are checked: its rule, of the half-waves of the bending alone, misses the short
+#: waves of a core soft in shear
+_SOFT = 0.02
+
+
+def _soft(tensor, shear, a: float, b: float, edges: str) -> bool:
+    """Whether the transverse shear softens the plate (``tensor``; ``shear``: its shear
+    stiffness ``F``, or None) at the scale of its panel: the bending stiffness of the plane
+    wave of the half-waves of the rule (:func:`_half_waves`, one half-wave across), ``D11
+    α⁴ + 2 (D12 + 2 D66) α²β² + D22 β⁴``, over its shear stiffness ``k · F k`` (the ratio
+    of a Kirchhoff and Love's factor to that of Reissner and Mindlin, less one) above
+    :data:`_SOFT` at a point of the plate (a sandwich over foam: 1 to 6)."""
+    if shear is None:
+        return False
+    d = _bending(tensor)
+    f = np.asarray(shear, dtype=float).reshape(-1, 2, 2)
+    along_x, along_y = _half_waves(tensor, a, b, edges)
+    if along_x >= along_y:  # (the waves along x, one half-wave across)
+        alpha, beta = max(along_x, 1.0) * np.pi / a, _across(edges[1], edges[3]) * np.pi / b
+    else:
+        alpha, beta = _across(edges[0], edges[2]) * np.pi / a, max(along_y, 1.0) * np.pi / b
+    k = np.array([alpha, beta])
+    bending = (d[:, 0, 0] * alpha**4 + 2.0 * (d[:, 0, 1] + 2.0 * d[:, 2, 2]) * alpha**2 * beta**2
+               + d[:, 1, 1] * beta**4)  # fmt: skip
+    sheared = np.einsum("i,kij,j->k", k, f, k)
+    good = np.isfinite(bending) & (sheared > 0.0)
+    return bool(np.any(bending[good] > _SOFT * sheared[good]))
+
+
 def _tensile(forces) -> bool:
     """Whether the membrane forces ``(N11, N22, N12)`` (one row or several) have a tension:
     a larger principal force above :data:`_TENSION` times the largest of them (a load under
@@ -844,7 +874,9 @@ def panel_buckling(stiffness: dict, size, edges: str = "SSSS", resultants=None, 
         return panel, expand(vectors[:, keep]), factors
 
     panel, vectors, factors = solve(order)
-    if order is None and (int(modes) > 1 or _tensile(forces)):
+    soft = shear and _soft(stiffness["tensor"], stiffness.get("shear_stiffness"), panel.a,
+                           panel.b, panel.edges)  # fmt: skip
+    if order is None and (int(modes) > 1 or _tensile(forces) or soft):
         start = (panel.nx, panel.ny)
         orders = _converged(lambda o: solve(o, True), start, factors)
         if orders != start:
@@ -884,7 +916,10 @@ def panel_frequencies(stiffness: dict, size, edges: str = "SSSS", *, modes: int 
         return panel, _expanded(z, vectors), values
 
     panel, vectors, values = solve(order)
-    if order is None and (int(modes) > 1 or _tensile(forces)) and np.isfinite(_lowest(values)):
+    soft = shear and _soft(stiffness["tensor"], stiffness.get("shear_stiffness"), panel.a,
+                           panel.b, panel.edges)  # fmt: skip
+    if (order is None and (int(modes) > 1 or _tensile(forces) or soft)
+            and np.isfinite(_lowest(values))):  # fmt: skip
         start = (panel.nx, panel.ny)
         orders = _converged(lambda o: solve(o, True), start, values)
         if orders != start:

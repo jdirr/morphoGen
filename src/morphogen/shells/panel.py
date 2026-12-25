@@ -60,6 +60,7 @@ from morphogen.homogenization.panels import (
     _edges,
     _lowest,
     _orders,
+    _soft,
     _tensile,
 )
 from morphogen.shells.continuation import ContinuationPath, arc_length
@@ -386,11 +387,13 @@ class Panel:
         """The panel that the ``loads`` and the ``modes`` asked need: this one, or, if its
         orders are its defaults, one of the same plate, edges and quadrature with more
         polynomials (kept for the loads that need it): the half-waves of the modes that the
-        membrane forces of the state before buckling buckle, and where they have a tension
-        or more than one mode is asked, the orders from which more polynomials along either
-        edge change none of the ``modes`` lowest eigenvalues of the ``kind`` (``"buckling"``:
-        the load factors; ``"frequencies"``: the squared frequencies) by more than 5 x 10⁻⁵
-        (:func:`~morphogen.homogenization.panels._converged`)."""
+        membrane forces of the state before buckling buckle, and where they have a tension,
+        more than one mode is asked or the plate is soft in shear at the scale of the panel
+        (:func:`~morphogen.homogenization.panels._soft`), the orders from which more
+        polynomials along either edge change none of the ``modes`` lowest eigenvalues of the
+        ``kind`` (``"buckling"``: the load factors; ``"frequencies"``: the squared
+        frequencies) by more than 5 x 10⁻⁵ (:func:`~morphogen.homogenization.panels.
+        _converged`)."""
         if not self._follows:
             return self
         forces = None
@@ -399,7 +402,11 @@ class Panel:
             forces = self._static(loads).resultants(x, y)["N"]
         orders = self._orders(None, forces, modes, kind == "frequencies")
         orders = (max(orders[0], self.orders[0]), max(orders[1], self.orders[1]))
-        if int(modes) <= 1 and not _tensile(forces):
+        soft = False
+        if self.shear:  # (a plate soft in shear at the scale of the panel: a sandwich)
+            data = self.plate.at(*self._samples())
+            soft = _soft(data["tensor"], data.get("shear_stiffness"), self.a, self.b, self.edges)
+        if int(modes) <= 1 and not _tensile(forces) and not soft:
             return self._panel_of(orders)
 
         def eigenvalues(orders):
