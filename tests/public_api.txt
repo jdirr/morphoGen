@@ -3555,7 +3555,7 @@ morphogen.homogenization.solvers.GMRES_DEFLATE
 morphogen.homogenization.solvers.GMRES_RESTART
 morphogen.homogenization.solvers.GMRES_STAGNATION
 morphogen.homogenization.solvers.LinearSolver(matrix, *, method='auto', tol=1e-08, maxiter=None, near_null=None, coarse=None, symmetric=True, dofs=None)
-morphogen.homogenization.solvers.LinearSolver.solve(self, rhs, x0=None, tol=None)
+morphogen.homogenization.solvers.LinearSolver.solve(self, rhs, x0=None, tol=None, maxiter=None)
 morphogen.homogenization.solvers.LinearSolver.updated(self, matrix, symmetric=None)
 morphogen.homogenization.solvers.LinearSolver.worn(self)
 morphogen.homogenization.solvers.METHODS
