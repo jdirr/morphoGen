@@ -40,7 +40,13 @@ samples):
   their rotation from one layer to the next, 90 degrees by default) spaced by the bead
   width divided by the density ``infill``, clipped to the last perimeter like the
   hatches, each line joined to the next into a polyline where its end lies within two
-  spacings of the start of the next and the move between them stays inside.
+  spacings of the start of the next and the move between them stays inside. Other patterns
+  of infill (``pattern``, :data:`morphogen.models.infills.PATTERNS`) lay the same length
+  of bead at the same density: several families of lines in each layer (grid, triangles,
+  trihexagon), families that shift with the height (cubic, octet, quarter cubic), the
+  sections of a gyroid (iso-lines sampled on the grid of the layer, cut where they leave
+  the inside), or the outline repeated inwards (concentric: closed polylines, their last
+  point the first).
 
 Lengths are in the unit of the part (``Domain.unit``, ``unit=`` otherwise, millimetres by
 default); the limits of the process (:mod:`morphogen.printing.processes`), in metres, are
@@ -64,6 +70,7 @@ import numpy as np
 from scipy import ndimage
 
 from morphogen.image import VoxelImage
+from morphogen.models import infills
 from morphogen.printing.processes import Process, get_process, length_unit
 
 #: The most samples of the grid of a layer (the resolution is coarsened beyond).
@@ -343,6 +350,11 @@ class _Section:
         out[padded] = -depth[padded]
         return out
 
+    def interpolated(self, values: np.ndarray, points: np.ndarray) -> np.ndarray:
+        """The values given on the padded grid at points of the plane (bilinear)."""
+        coords = [(points[:, 0] - self.x[0]) / self.hx, (points[:, 1] - self.y[0]) / self.hy]
+        return ndimage.map_coordinates(values, coords, order=1, mode="nearest")
+
 
 def _signed_distance(phi: np.ndarray, hx: float, hy: float, depths=()) -> np.ndarray | None:
     """The signed distance to the zero line of ``phi`` on its grid (node ``(i, j)`` at
@@ -542,10 +554,12 @@ def _cleaned(loops: list[np.ndarray], min_size: float) -> list[np.ndarray]:
 # -- hatches and infill ----------------------------------------------------------------------
 
 
-def _lines(loops: list[np.ndarray], angle: float, spacing: float, centre: np.ndarray):
+def _lines(loops: list[np.ndarray], angle: float, spacing: float, centre: np.ndarray,
+           shortest: float | None = None):  # fmt: skip
     """The lines of direction ``angle`` (degrees) spaced by ``spacing`` (at half-integer
     multiples of it from ``centre``) clipped to the inside of the loops: the segments
-    ``(m, 2, 2)`` no shorter than the spacing, in a zig-zag, and the index of their line."""
+    ``(m, 2, 2)`` no shorter than ``shortest`` (the spacing by default), in a zig-zag, and
+    the index of their line."""
     empty = (np.empty((0, 2, 2)), np.empty(0, dtype=np.int64))
     if not loops:
         return empty
@@ -574,7 +588,7 @@ def _lines(loops: list[np.ndarray], angle: float, spacing: float, centre: np.nda
     if not np.array_equal(line[0::2], line[1::2]):  # pragma: no cover - parity is exact
         raise RuntimeError("hatching: a line crosses the contours an odd number of times")
     line, t0, t1 = line[0::2], t[0::2], t[1::2]
-    long = t1 - t0 >= spacing
+    long = t1 - t0 >= (spacing if shortest is None else shortest)
     line, t0, t1 = line[long], t0[long], t1[long]
     if not len(line):
         return empty
@@ -600,6 +614,80 @@ def _joined(segments: np.ndarray, line: np.ndarray, spacing: float, inside) -> l
         near[np.flatnonzero(near)] = inside(pts.reshape(-1, 2)).reshape(-1, len(s)).all(axis=1)
     groups = _split(np.arange(len(segments)), np.r_[0, np.flatnonzero(~near) + 1])
     return [segments[g].reshape(-1, 2) for g in groups]
+
+
+def _cut(loops: list[np.ndarray], inside, shortest: float) -> list[np.ndarray]:
+    """The parts of closed iso-lines where the function ``inside`` of their points is
+    negative, as polylines ending where it vanishes along an edge (linear interpolation),
+    those shorter than ``shortest`` dropped; a loop that never leaves is closed by its first
+    point."""
+    out = []
+    for loop in loops:
+        f = inside(loop)
+        within = f < 0
+        if within.all():
+            out.append(np.vstack([loop, loop[:1]]))
+            continue
+        if not within.any():
+            continue
+        first = int(np.flatnonzero(~within)[0])  # start outside, so that no part wraps
+        loop, f = np.roll(loop, -first, axis=0), np.roll(f, -first)
+        loop, f = np.vstack([loop, loop[:1]]), np.append(f, f[0])
+        within = f < 0
+        change = np.flatnonzero(within[1:] != within[:-1])
+        t = f[change] / (f[change] - f[change + 1])
+        crossing = loop[change] + t[:, None] * (loop[change + 1] - loop[change])
+        for k in range(0, len(change), 2):
+            part = loop[change[k] + 1 : change[k + 1] + 1]
+            out.append(np.vstack([crossing[k : k + 1], part, crossing[k + 1 : k + 2]]))
+    return [p for p in out if np.linalg.norm(np.diff(p, axis=0), axis=1).sum() >= shortest]
+
+
+class _Pattern:
+    """The paths of an infill pattern other than the zig-zag in the layers of a part: beads
+    of ``width`` laid at ``spacing`` (the distance between the lines of one family of the
+    same density) inside the region at the depth ``level``, the lines from the point
+    ``centre`` at the height ``base``."""
+
+    def __init__(self, name, spacing, width, level, centre, base, rotation, section):
+        self.name, self.spacing, self.width, self.level = name, spacing, width, level
+        self.centre, self.base, self.rotation, self.section = centre, base, rotation, section
+        self.rise = infills.rise(name, spacing)
+
+    def angle(self, k: int) -> float:
+        return 0.0 if self.name == "gyroid" else INFILL_START + self.rotation * k
+
+    def paths(self, k: int, zmid: float, d: np.ndarray, region: list[np.ndarray]):
+        if self.name == "concentric":
+            return self._concentric(d)
+        phase = 0.0 if self.rise is None else (zmid - self.base) / self.rise
+        if self.name == "gyroid":
+            return self._gyroid(phase, d)
+        families = infills.line_families(self.name, self.spacing, phase,
+                                         direction=self.angle(k), width=self.width)  # fmt: skip
+        out = []
+        for f in families:  # _lines sets its lines at half-integer multiples of the pitch
+            origin = self.centre + (f.shift - 0.5) * f.pitch * f.normal
+            out += list(_lines(region, f.angle, f.pitch, origin, self.width)[0])
+        return out
+
+    def _gyroid(self, phase: float, d: np.ndarray) -> list[np.ndarray]:
+        s = self.section
+        period = infills.gyroid_period(self.spacing)
+        x, y = (s.x - self.centre[0]) / period, (s.y - self.centre[1]) / period
+        values = infills.gyroid_function(x[:, None], y[None, :], phase, 1.0)
+        values[[0, -1], :] = values[:, [0, -1]] = 1.0  # the border outside closes the loops
+        return _cut(_iso_loops(values, s.x[0], s.y[0], s.hx, s.hy),
+                    lambda p: s.interpolated(d, p) + self.level, self.width)  # fmt: skip
+
+    def _concentric(self, d: np.ndarray) -> list[np.ndarray]:
+        s = self.section
+        out, level = [], self.level + self.spacing
+        while level < -float(d.min()):
+            loops = _cleaned(_iso_loops(d + level, s.x[0], s.y[0], s.hx, s.hy), self.width)
+            out += [np.vstack([lp, lp[:1]]) for lp in loops]
+            level += self.spacing
+        return out
 
 
 # -- the toolpath ----------------------------------------------------------------------------
@@ -689,6 +777,8 @@ def toolpath(
     offset: float | None = None,
     perimeters: int = 2,
     infill: float | None = None,
+    pattern: str = "zigzag",
+    overlap: float = 1.0,
     profiles: Mapping | None = None,
     resolution: float | None = None,
     solid=1,
@@ -712,7 +802,9 @@ def toolpath(
     angle
         The rotation of the lines from one layer to the next, degrees: 67 for laser
         processes (the first layer along x), 90 for extrusion (the first layer at 45
-        degrees: lines at +45 and -45 degrees in turn).
+        degrees: lines at +45 and -45 degrees in turn). The patterns of several families of
+        lines do not turn by default (their walls stand one above the other), and those that
+        follow the height or the outline take no angle.
     contours
         Laser: the number of contours (0: hatches only, clipped at the offset).
     offset
@@ -723,6 +815,16 @@ def toolpath(
     infill
         Extrusion: the density of the infill (1: solid, the default; 0: none), the lines
         spaced by the bead width over it.
+    pattern
+        Extrusion: the pattern of the infill, one of :data:`morphogen.models.infills.
+        PATTERNS`: ``"zigzag"`` (the default: lines turned from layer to layer, joined where
+        they can be), ``"lines"`` (the same, each line its own path), ``"grid"``,
+        ``"triangles"``, ``"trihexagon"``, ``"cubic"``, ``"quarter_cubic"``, ``"octet"``,
+        ``"gyroid"`` or ``"concentric"``.
+    overlap
+        Extrusion: how far the lines of the infill run into the last perimeter, as a
+        fraction of the bead width: 1 (the default), up to its axis; 0, a bead short of it,
+        so that the turns of the infill lie side by side with the perimeter.
     profiles
         Parameters of the profiles in the units of the Toolpath extension (laserpower in W,
         laserspeed and jumpspeed in mm/s...), added to the default ones (laser: "contour"
@@ -747,7 +849,13 @@ def toolpath(
     density = 1.0 if infill is None else float(infill)
     if not 0.0 <= density <= 1.0:
         raise ValueError(f"toolpath: infill is a density from 0 to 1, got {infill!r}")
-    default_rotation = LASER_ROTATION if kind == "laser" else INFILL_ROTATION
+    pattern = infills.check_pattern(pattern)
+    lines = pattern in ("zigzag", "lines")
+    if kind == "laser" and pattern != "zigzag":
+        raise ValueError("toolpath: pattern is that of the infill of an extrusion")
+    if angle is not None and (pattern in infills.RISING or pattern in ("gyroid", "concentric")):
+        raise ValueError(f"toolpath: the pattern {pattern} does not turn between layers (angle)")
+    default_rotation = LASER_ROTATION if kind == "laser" else INFILL_ROTATION if lines else 0.0
     rotation = default_rotation if angle is None else float(angle)
     if not math.isfinite(rotation):
         raise ValueError("toolpath: angle must be finite")
@@ -771,9 +879,21 @@ def toolpath(
     count = int(contours) if kind == "laser" else int(perimeters)
     levels = [offset_ + k * spacing for k in range(count)]
     clip_level = levels[-1] if levels else offset_
+    if not 0.0 <= float(overlap) <= 1.0:
+        raise ValueError(f"toolpath: overlap is a fraction from 0 to 1, got {overlap!r}")
+    if kind == "extrusion" and levels:
+        clip_level += (1.0 - float(overlap)) * spacing
     x0, y0, hx, hy = float(section.x[0]), float(section.y[0]), section.hx, section.hy
     min_size = 2.0 * max(hx, hy)
     centre = 0.5 * (section.lower[:2] + section.upper[:2])
+    depths = [*levels, clip_level]
+    other = None
+    if pattern != "zigzag" and line_spacing > 0:
+        other = _Pattern(pattern, line_spacing, spacing, clip_level, centre,
+                         float(section.lower[2]), rotation, section)  # fmt: skip
+        if pattern == "concentric":  # the levels of the infill need the refined distance too
+            deepest = 0.5 * float(np.min(section.upper[:2] - section.lower[:2]))
+            depths += np.arange(clip_level, deepest, line_spacing).tolist()
     layers = []
     for k in range(section.n_layers):
         zmid = float(section.lower[2] + (k + 0.5) * thickness)
@@ -783,7 +903,7 @@ def toolpath(
                             hatch_profile=names[1], polyline_profile=names[1],
                             ranks=[])  # fmt: skip
         layers.append(lay)
-        d = _signed_distance(section.values(k, zmid), hx, hy, [*levels, clip_level])
+        d = _signed_distance(section.values(k, zmid), hx, hy, depths)
         if d is None:
             continue
         loops_at = {}
@@ -796,15 +916,17 @@ def toolpath(
         region = loops_at.get(clip_level)
         if region is None:
             region = _cleaned(_iso_loops(d + clip_level, x0, y0, hx, hy), min_size)
+        if other is not None:
+            lay.angle = float(other.angle(k) % 180.0)
+            lay.polylines = other.paths(k, zmid, d, region)
+            continue
         segments, line = _lines(region, lay.angle, line_spacing, centre)
         if kind == "laser":
             lay.hatches = segments
             continue
 
         def inside(points, d=d):
-            coords = [(points[:, 0] - x0) / hx, (points[:, 1] - y0) / hy]
-            values = ndimage.map_coordinates(d, coords, order=1, mode="nearest")
-            return values <= -clip_level + 0.5 * min(hx, hy)
+            return section.interpolated(d, points) <= -clip_level + 0.5 * min(hx, hy)
 
         lay.polylines = _joined(segments, line, line_spacing, inside)
     return Toolpath(unit=unit, layer=thickness, layers=layers, profiles=profile_map, kind=kind)

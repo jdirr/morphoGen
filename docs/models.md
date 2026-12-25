@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 140 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 141 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -69,6 +69,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `composite_laminate` | Multilayer composite laminates: plies of unidirectional composites, fabrics, mats, 3D weaves, metals, ceramics and foams (the catalog of `morphogen.laminates`, or plies given by their values) at their angles, repeated and mirrored, stacked along an axis as slabs of their phases; the classical lamination theory as their theory: thickness, mass per unit area, moduli, `A`, `B`, `D`, the share of each phase; their failure ply by ply, the choice of their plies by a genetic algorithm and filament-wound pressure vessels in [laminates.md](laminates.md) ([theory notes](theory.md) §229 to §231) |
 | `strand` | Stranded structures: layers of helical wires about a straight core, laid Z or S, cross-lay (each layer on the envelope of the one below, its wires crossing those below at points) or equal lay (Seale and filler wires in the valleys of the layer below, touching two of its wires), closed side by side or at given radii and lay angles; periodic along the axis of a periodic domain (the lay lengths of each lay made whole numbers of their periods in the cell); the phases by layer or merged; the exact distances to the tubes of the wires; the mechanics of the cell of a strand, its wires beams in contact and friction (Durville), in the runs (`strand_mechanics`) and the interface (tab Cables) |
 | `wire_rope` | Ropes of strands (wire ropes, cables of strands): `strands` strands of given layers laid in helices about a core strand (an independent wire rope core, the layers of another strand, or none), on the core or closed side by side, regular or Lang's lay; each wire along a nested helix, a helix about the axis of its strand in the Frenet frame of the helix of that axis; periodic along the axis (the lay of the rope and those of the layers of its strands); the phases of the layers of the core strand, then of the strands |
+| `printed_beads` | The inside of parts built by material extrusion: beads of a width and a height, their section rounded, laid in layers along rasters turned from layer to layer (air gaps, overlaps, stagger) or along infill patterns (grid, triangles, trihexagon, cubic, octet, quarter cubic, gyroid) of a given density; the volume fraction of the lines and of the grid exactly; the solid of a toolpath or of a file of G-code by `printing.printed_solid` |
 | `coextrusion` | Wires of accumulative drawing and bundling (Cu-Nb conductors): `elements` hexagonal elements (85) stacked and drawn `stages` times, `elements^stages` filaments in a hierarchy of channels (Cu-0 between the filaments, Cu-k between the bundles of stage k, the jacket), at the volume fractions of the phases and the diameter of the wire; co-cylindrical filaments (tubes about cores); a prism along the axis, or twisted stage by stage (`twist`: the lay lengths, the filaments along nested helices). Its multiscale homogenization (textured polycrystals, composite cylinders scale by scale, the size effects of the channels on conduction and strength, the proof stress) in the runs (`coextrusion`) |
 
 ### Tessellations and polycrystals
@@ -2024,6 +2025,39 @@ res.curve  # the moment against the curvature: the hysteresis of the slips
 In a run, the section `strand_mechanics:` of a configuration does the same for each
 realization (the template `strand`, [configuration](configuration.md)), and the tab
 Cables of the interface for a strand of the workspace.
+
+## Printed beads
+
+A part built by material extrusion is lighter and softer than its material by the place that
+its beads leave between them. `printed_beads` lays beads of `width` and `height`, their
+section rounded (`rounding` 1: half-round sides; 0: sharp, no gap between neighbours), along
+the lines of an infill `pattern` ([theory notes](theory.md) §373 and §374). The `lines` turn
+by the `angles` from layer to layer, at a density `infill` or an air `gap` from edge to edge;
+the other patterns are `grid`, `triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet`
+and `gyroid`. `cell` gives the smallest periodic box.
+
+```python
+import morphogen as mg
+from morphogen.homogenization import VOID, Material, homogenize
+from morphogen.homogenization.postprocess import engineering_constants
+
+raster = mg.models.PrintedBeads(width=0.5, height=0.25, gap=0.25, angles=(45, -45))
+beads = raster.generate(raster.cell(unit="mm"))
+print(raster.theory()["volume_fraction"])  # 0.595: 2/3 less the rounded corners
+image = beads.voxelize(voxel_size=0.05)
+phases = {0: VOID, 1: Material(young=2300.0, poisson=0.36)}  # MPa
+found = homogenize(image, phases, properties=("stiffness",))
+print(engineering_constants(found["stiffness.periodic"]["tensor"])["G12"])  # in the plane, MPa
+
+cubes = mg.models.PrintedBeads(width=0.45, height=0.2, pattern="cubic", infill=0.2)
+print(cubes.cell().size)  # the cubes repeat after 48 layers
+```
+
+`BeadStructure` takes beads given by their segments, and
+[`printing.printed_solid`](printing.md#toolpaths) those of a toolpath or of the G-code of a
+slicer, with their perimeters. A bar holds its contour as well as its infill: against the
+tests of Forés-Garriga et al. (2020), the moduli of the sparse bars come within 10 % on
+average with it, and several times too low from the cell of the rasters alone (§375).
 
 ## Wires of accumulative drawing and bundling
 

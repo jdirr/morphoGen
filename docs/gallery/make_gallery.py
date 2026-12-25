@@ -66,7 +66,7 @@ SURFACE = {
     "aggregation", "vascular_tree", "random_tree", "delaunay_network", "trabecular_bone",
     "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
-    "strand", "wire_rope", "accumulative_stacking", "rock_cracks", "joint_sets",
+    "strand", "wire_rope", "printed_beads", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
     "aperiodic_tiling", "sheet_indentation", "roughness_transfer",
 }  # fmt: skip
@@ -647,6 +647,9 @@ FAMILIES = [
             ("part", "A sandwich beam ready to print: a gyroid core between skins, with "
              "solid supports at its ends, written as STL and as a STEP solid (cylinders, "
              "tubes, spheres and closed surfaces of one's own are filled alike)."),
+            ("printed_beads", "The beads of a part printed by material extrusion along a cubic "
+             "infill at 20 %: three families of lines in each layer, which shift with the "
+             "height; one period of the pattern and its stiffness by FFT."),
             ("tpms_layers", "A composite of three materials in the layers of a gyroid: the "
              "closed bodies of the three phases share their surfaces and tile the box, in one "
              "3MF file for multi-material printing and as STEP solids."),

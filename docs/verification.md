@@ -238,6 +238,10 @@ The case studies that compare are written so that each step can be checked:
   lie within twice the validation uncertainty (with the smaller brackets), and the twist of
   the torque at the tip a hundred times outside it: an error of the beam's form, whose
   sections keep their shape where those of the open tip do not.
+* Bars of ULTEM 9085 printed with air gaps ([theory notes](theory.md) §375): the moduli of the
+  sparse bars of Forés-Garriga et al. (2020) from the beads of their toolpaths, the two
+  parameters of the beads identified on the solid bars; within 10 % on average, too soft by a
+  third for the widest gap lying flat in tension.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

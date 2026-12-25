@@ -104,7 +104,7 @@ outputs:
                        # spherocylinders), <name>_<index>_beams.3mf (docs/printing.md)
   toolpath: {layer: 0.03}  # its toolpath as 3MF, <name>_<index>_toolpath.3mf: true, a
                        # process, or the options of morphogen.printing.toolpath (process,
-                       # layer, hatch, angle...; the process of printability by default)
+                       # layer, hatch, angle, infill, pattern...; that of printability by default)
 analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cells]
                        # on the voxels; on the implicit geometry itself, without voxels:
                        # exact_fraction, exact_surface (with the deviations of their
