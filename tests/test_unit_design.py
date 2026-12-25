@@ -769,3 +769,96 @@ def test_motion_settings():
         UnitOptimization(micro, (20, 20, 20), motion=True, hard_core=1.5)
     with pytest.raises(ValueError, match="travel"):
         UnitOptimization(micro, (20, 20, 20), motion=True, travel=0.8)
+
+
+# -- binary presences (TOBS) ---------------------------------------------------------------
+
+
+def test_coverage_with_and_without_a_unit():
+    """The coverage of every voxel with and without each unit, the others as they are: what
+    the union of the presences flipped gives (exactly, one unit at a time), their difference
+    the derivative of the coverage, which a unit absent keeps (particles, grains)."""
+    rng = np.random.default_rng(5)
+    particles = PrimitiveUnion(BOX, spheres=Spheres(rng.random((10, 3)), np.full(10, 0.2)))
+    for units in (particles, _grains(cells=12)):
+        cov = UnitSet(units).coverage((10, 10, 10), supersampling=2)
+        y = (rng.random(cov.n_units) < 0.5).astype(float)
+        without, with_unit = cov.flip(y)
+        for i in range(cov.n_units):
+            mine, rows = cov.cols == i, cov.rows[cov.cols == i]
+            up, down = y.copy(), y.copy()
+            up[i], down[i] = 1.0, 0.0
+            np.testing.assert_allclose(with_unit[mine], cov.union(up)[0][rows], atol=1e-12)
+            np.testing.assert_allclose(without[mine], cov.union(down)[0][rows], atol=1e-12)
+        _, other = cov.union(y)
+        np.testing.assert_allclose(with_unit - without, cov.values * other, atol=1e-12)
+        assert np.all(with_unit[y[cov.cols] == 0] >= without[y[cov.cols] == 0])
+
+
+def test_binary_units_against_relaxed_ones(monkeypatch):
+    """TOBS on the presences of 26 Boolean spheres for the largest conductivity along x, at
+    the volume of the design of MMA in place: the presences 0 or 1 at every iteration, two
+    of them flipping at most, the volume of the units kept within that bound, and a
+    conductivity within 5 % of MMA's (above it here: a choice among whole units has local
+    optima, which each method meets in its own way)."""
+    import morphogen.optimization.tobs as tobs
+
+    micro = mg.model_from_config(
+        {"type": "boolean_spheres", "radius": 0.15, "volume_fraction": 0.4}
+    ).generate(BOX, 3)
+    common = {"objective": "target_conductivity", "target": [1.0, None, None]}
+    with pytest.warns(UserWarning, match="only lowers them"):
+        relaxed = UnitOptimization(micro, (20, 20, 20), 0.25, **common)
+    mma = relaxed.run(np.random.default_rng(0))
+    steps, step = [], tobs.binary_step
+
+    def recorded(x, *args, **kwargs):
+        steps.append(np.array(x))
+        return step(x, *args, **kwargs)
+
+    monkeypatch.setattr(tobs, "binary_step", recorded)
+    with pytest.warns(UserWarning, match="only lowers them"):
+        binary = UnitOptimization(micro, (20, 20, 20), mma.volume_fraction, method="tobs", **common)
+    design = binary.run(np.random.default_rng(0))
+    assert len(steps) >= 5 and all(set(np.unique(y)) <= {0.0, 1.0} for y in steps)
+    assert np.array_equal(design.design, design.kept.astype(float))
+    assert design.volume_fraction <= mma.volume_fraction + 1e-12
+    flips = np.add(design.history["added"], design.history["removed"])
+    assert flips.max() <= 2 and design.history["kept"][0] == len(micro.spheres)
+    k_tobs, k_mma = design.binary_tensor[0, 0], mma.binary_tensor[0, 0]
+    assert k_tobs > 0.95 * k_mma
+    assert design.settings["method"] == "tobs" and "projection" not in design.settings
+    assert design.settings["filter_radius"] == pytest.approx(3.0)  # the radius of the spheres
+    assert design.settings["flip_limit"] == 0.05
+    kept = design.to_microstructure()
+    np.testing.assert_array_equal(kept.spheres.centers, micro.spheres.centers[design.kept])
+
+
+def test_binary_unit_settings(tmp_path):
+    """TOBS takes the presences alone: units that move, turn or weigh are refused under it;
+    ``method: tobs`` in a configuration of units."""
+    micro = _cox()
+    for key in ("motion", "turn"):
+        with pytest.raises(ValueError, match="method tobs"):
+            UnitOptimization(_fibres(), (20, 20, 20), method="tobs", **{key: True})
+    with pytest.raises(ValueError, match="method tobs"):
+        UnitOptimization(_grains(), (16, 16, 16), 0.4, method="tobs", weights=True)
+    with pytest.raises(ValueError, match="method"):
+        UnitOptimization(micro, (20, 20, 20), method="beso")
+    io.save_microstructure(micro, tmp_path / "cox.json")
+    cfg = load_optimization_config(
+        {"optimization": {"design": "units", "start": "cox.json", "grid": [20, 20, 20],
+                          "objective": "conductivity", "volume_fraction": 0.3,
+                          "method": "tobs", "flip_limit": 0.1, "filter_radius": 2.0}},
+        base_dir=tmp_path,
+    )  # fmt: skip
+    opt = cfg.optimization
+    assert isinstance(opt, UnitOptimization) and opt.method == "tobs"
+    assert opt.flip_limit == 0.1 and opt.filter_radius == 2.0
+    start = opt._binary_presence(np.random.default_rng(0))
+    np.testing.assert_array_equal(start, np.ones(len(micro.spheres)))  # all its particles
+    with pytest.raises(ConfigError, match="method tobs"):
+        load_optimization_config(
+            {"optimization": {"design": "units", "start": "cox.json", "grid": [20, 20, 20],
+                              "method": "tobs", "motion": True}}, base_dir=tmp_path,
+        )  # fmt: skip

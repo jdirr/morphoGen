@@ -1049,6 +1049,45 @@ def test_interface_actions(tmp_path):
         api.check_memory(1e18, "a voxel image")
 
 
+def test_binary_designs_from_the_page(tmp_path):
+    """TOBS from the page: a cell solid or void at every iteration, at its volume fraction
+    exactly; the particles of a morphology kept or removed by TOBS (the method passed on, the
+    filter of the voxels not: that of units is their radius), and refused when they move."""
+    session = api.Session(tmp_path)
+    cell = api.OptimizationJob(
+        {"grid": [16, 16, 1], "volume_fraction": 0.5,
+         "settings": {"method": "tobs", "iterations": 40}},
+        session,
+    )  # fmt: skip
+    cell._run()
+    found = cell.status()["result"]
+    assert found["binary_fraction"] == found["volume_fraction"] == 0.5
+    assert found["properties"]["bulk_modulus"] > 0
+    coarse = api.generate(
+        {"model": "boolean_spheres", "domain": {"size": 1.0}, "seed": 3, "resolution": 32,
+         "params": {"radius": 0.15, "volume_fraction": 0.4}},
+        session,
+    )  # fmt: skip
+    units = api.OptimizationJob(
+        {"start": coarse["item"]["key"], "grid": [16, 16, 16], "design": "units",
+         "volume_fraction": 0.25,
+         "settings": {"objective": "conductivity", "method": "tobs", "filter_radius": 3.0,
+                      "iterations": 6}},
+        session,
+    )  # fmt: skip
+    assert units.optimization.method == "tobs"  # the filter of the page not passed on:
+    assert units.optimization.filter_radius == pytest.approx(2.4)  # the radius of the spheres
+    units._run()
+    kept = units.status()["result"]["units"]
+    assert 0 < kept["kept"] <= kept["of"]
+    with pytest.raises(ValueError, match="method tobs"):
+        api.OptimizationJob(
+            {"start": coarse["item"]["key"], "grid": [16, 16, 16], "design": "units",
+             "motion": True, "settings": {"method": "tobs"}},
+            session,
+        )  # fmt: skip
+
+
 #: The output of macOS's vm_stat on an arm64 machine (its first lines)
 VM_STAT = """Mach Virtual Memory Statistics: (page size of 16384 bytes)
 Pages free:                                3711.

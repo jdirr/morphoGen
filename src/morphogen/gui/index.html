@@ -494,7 +494,8 @@
           <option value="target_conductivity">conductivity tensor (target)</option></select></div>
         <div id="opt-method-box"><label>Method</label><select id="opt-method">
           <option value="mma">MMA</option><option value="oc">optimality criteria</option>
-          <option value="beso">BESO</option><option value="hca">hybrid cellular automaton</option></select></div>
+          <option value="beso">BESO</option><option value="hca">hybrid cellular automaton</option>
+          <option value="tobs" title="solid or void voxels, units kept or removed, at every iteration: each step an integer linear program">TOBS (binary, integer programs)</option></select></div>
       </div>
       <div class="row" id="opt-target-row" hidden>
         <div><label>Target conductivities <small>(along x, y; and z for a cell in space: in units of the solid's; - for a free one)</small></label><input id="opt-target" value="0.3, 0.1"></div>
@@ -513,7 +514,7 @@
           <option>orthotropic</option><option>none</option></select></div>
         <div><label>Iterations</label><input id="opt-iterations" type="number" value="300"></div>
       </div>
-      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels. A target conductivity tensor makes anisotropic conductors (the symmetry orthotropic or none, the method MMA); the targets out of reach of any cell at the volume fraction are told. From a morphology of units (the particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the grains of tessellations), the design may be its units: each is kept or removed whole (a curved fibre at once, a grain turned to phase 0), on a grid in space of 3 voxels or more per radius, and the design is the units kept (the volume fraction bounds theirs; MMA, no filter nor symmetry). Particles and fibres may move too, each whole within a quarter of the box, and grains by their germs (their faces follow, the volume of each within a size limit if given), with hard cores for particles that may touch but not enter each other (1) or a little (0.9), and fibres may turn about their centres. From the realization of a model of units, the design may be the intensity of the model: the probability of keeping a unit, a field of values at nodes along each axis, trained on several realizations of the model at once and checked on others it never saw; the design is a random model (thinned: for Boolean models, an inhomogeneous Boolean model), kept with its first realization.</p>
+      <p class="doc">Densities on a grid, from a void ball, noise, or a morphology of the workspace (the fraction of its solid phase in each voxel; from a simulation, its morphology and solid material). Planar grids (nz = 1) take the middle section of a 3D morphology; the symmetry chosen averages the start. A projection of 32 makes stiff designs black and white; auxetic designs need a softer one (8) and a filter radius of 2 to 3 voxels. A target conductivity tensor makes anisotropic conductors (the symmetry orthotropic or none, the method MMA or TOBS); the targets out of reach of any cell at the volume fraction are told. TOBS keeps every voxel solid or void at every iteration, each step an integer linear program of the linearized objective and constraints, the volume coming down to its fraction (Sivapuram &amp; Picelli 2018). From a morphology of units (the particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the grains of tessellations), the design may be its units: each is kept or removed whole (a curved fibre at once, a grain turned to phase 0), on a grid in space of 3 voxels or more per radius, and the design is the units kept (the volume fraction bounds theirs; MMA on presences between 0 and 1, or TOBS on presences 0 or 1; no filter nor symmetry). Particles and fibres may move too, each whole within a quarter of the box, and grains by their germs (their faces follow, the volume of each within a size limit if given), with hard cores for particles that may touch but not enter each other (1) or a little (0.9), and fibres may turn about their centres. From the realization of a model of units, the design may be the intensity of the model: the probability of keeping a unit, a field of values at nodes along each axis, trained on several realizations of the model at once and checked on others it never saw; the design is a random model (thinned: for Boolean models, an inhomogeneous Boolean model), kept with its first realization.</p>
       <div class="runbar"><button class="go" id="opt-go">Optimize</button></div>
     </div>
     <div class="panel results" id="opt-out"><p class="muted">Inverse homogenization with the FFT solver: the cell evolves live. The design is kept in the workspace as a morphology (its level set: the densities about 1/2), to simulate on a conforming mesh or to export.</p></div>
@@ -1563,10 +1564,14 @@ function optStart() {
   optObjective();
 }
 $("opt-start").onchange = optStart;
-function optDesign() {  // the units of the start: a grid in space, MMA, no filter nor symmetry
+function optDesign() {  // the units of the start: a grid in space, MMA or TOBS, no filter nor symmetry
   const design = $("opt-design-row").hidden ? "voxels" : $("opt-design").value;
   const units = design === "units", intensity = design === "intensity";  // its model's intensity
-  for (const id of ["opt-method-box", "opt-filter-box", "opt-symmetry-box"]) $(id).hidden = units || intensity;
+  for (const id of ["opt-filter-box", "opt-symmetry-box"]) $(id).hidden = units || intensity;
+  $("opt-method-box").hidden = intensity;  // units: MMA or TOBS
+  for (const o of $("opt-method").options) o.hidden = units && !["mma", "tobs"].includes(o.value);
+  if (units && !["mma", "tobs"].includes($("opt-method").value)) $("opt-method").value = "mma";
+  const binary = units && $("opt-method").value === "tobs";  // the presences alone, 0 or 1
   $("opt-intensity-row").hidden = $("opt-risk-row").hidden = !intensity;
   if (intensity) {  // several realizations, each solved: a grid of 32 voxels at first
     $("opt-method").value = "mma";
@@ -1575,7 +1580,7 @@ function optDesign() {  // the units of the start: a grid in space, MMA, no filt
   }
   const it = item($("opt-start").value);
   const grains = !!it && (it.traits || []).includes("grains");  // they move by their germs, points
-  $("opt-motion-row").hidden = !units;
+  $("opt-motion-row").hidden = !units || binary;
   $("opt-turn-label").hidden = $("opt-hardcore-box").hidden = grains;  // that neither turn nor touch
   $("opt-size-box").hidden = !grains;  // their cells grow or shrink as the germs move
   $("opt-weights-label").hidden = !grains;  // or as their weights vary
@@ -1583,17 +1588,17 @@ function optDesign() {  // the units of the start: a grid in space, MMA, no filt
   if ($("opt-motion-row").hidden) $("opt-motion").checked = false;
   if ($("opt-motion-row").hidden || grains) $("opt-turn").checked = false;
   if (!units) return;
-  $("opt-method").value = "mma";
   const grid = numbers($("opt-grid").value);  // units of 3 voxels or more per radius
   if (grid.length !== 3 || Math.min(...grid) < 48) $("opt-grid").value = "48, 48, 48";
 }
 $("opt-design").onchange = optDesign;
+$("opt-method").onchange = optDesign;
 $("opt-risk").onchange = () => { $("opt-alpha-box").hidden = $("opt-risk").value !== "cvar"; };
 function optObjective() {  // a target conductivity: its values, a symmetry and a method that allow it
   const target = $("opt-objective").value === "target_conductivity";
   $("opt-target-row").hidden = !target;
   if (target && $("opt-symmetry").value === "cubic") $("opt-symmetry").value = "orthotropic";
-  if (target && $("opt-method").value !== "mma") $("opt-method").value = "mma";
+  if (target && !["mma", "tobs"].includes($("opt-method").value)) $("opt-method").value = "mma";
 }
 $("opt-objective").onchange = optObjective;
 function chart(values) {

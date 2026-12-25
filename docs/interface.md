@@ -329,14 +329,17 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
    morphology or simulation of the workspace (its densities, its solid material), for a
    maximal modulus or conductivity, a negative Poisson's ratio or target conductivities
    along the axes (anisotropic conductors; - leaves an axis free), with conductivities at
-   most along others (*At most*: a conductor insulated across); the
+   most along others (*At most*: a conductor insulated across), by the *Method* of moving
+   asymptotes, optimality criteria, BESO, the hybrid cellular automaton or TOBS (the
+   voxels solid or void at every iteration, each step an integer linear program); the
    design joins the workspace as a morphology (its level set: the densities about 1/2),
    to simulate on a conforming mesh or to export. From a morphology of units (the
    particles of Boolean or Cox spheres and packings, fibres, the struts of lattices, the
    grains of tessellations), the *Design* may be its units, each kept or removed whole on
-   a grid in space: the design is then the units kept, seen in 3D; particles and fibres
-   may move too (*the units move too*), particles with a hard core, and fibres turn (*and
-   turn*); grains move by their germs, their faces following, and their Laguerre weights
+   a grid in space (by MMA, or by TOBS on presences 0 or 1): the design is then the units
+   kept, seen in 3D; particles and fibres may move too (*the units move too*, by MMA),
+   particles with a hard core, and fibres turn (*and turn*); grains move by their germs,
+   their faces following, and their Laguerre weights
    vary (*the weights of the grains vary*), the volume of each within a *Size limit* if
    given (a polycrystal of one phase starts at random, told under the progress); from the
    realization of a model of units, the *Design* may be the intensity of the model (*the

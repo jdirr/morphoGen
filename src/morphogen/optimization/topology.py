@@ -37,8 +37,11 @@ density filter, a Heaviside projection with continuation and a symmetry group.
 Methods: ``oc`` (optimality criteria, monotone objectives), ``mma`` (method of moving
 asymptotes, any objective), ``beso`` (bi-directional evolutionary structural
 optimization: solid or void voxels, the volume decreasing to the target, Huang and Xie
-2010) and ``hca`` (hybrid cellular automaton, Tovar et al. 2006: every voxel adjusts its
-density to bring the mean stimulus of its Moore neighbourhood to a common set point).
+2010), ``hca`` (hybrid cellular automaton, Tovar et al. 2006: every voxel adjusts its
+density to bring the mean stimulus of its Moore neighbourhood to a common set point) and
+``tobs`` (topology optimization of binary structures, Sivapuram and Picelli 2018: solid or
+void voxels at every iteration, each step an integer linear program of the linearized
+objective and constraints, any objective; :mod:`morphogen.optimization.tobs`).
 """
 
 from __future__ import annotations
@@ -75,7 +78,7 @@ OBJECTIVES = (
 THERMAL = ("conductivity", "target_conductivity")
 #: The misfits of the target objectives: absolute, or each entry relative to its target
 TARGET_ERRORS = ("absolute", "relative")
-METHODS = ("oc", "mma", "beso", "hca")
+METHODS = ("oc", "mma", "beso", "hca", "tobs")
 INITIAL = ("centered_void", "random", "uniform")
 #: Monotone objectives (negative sensitivities), as needed by oc, beso and hca.
 MONOTONE = ("bulk_modulus", "shear_modulus", "conductivity")
@@ -305,7 +308,20 @@ def initial_density(micro, shape, *, phase: int = 1, supersampling: int = 4) -> 
 
 class CellOptimization:
     """Settings of the optimization of a periodic cell of ``shape`` voxels (``nz = 1``
-    for planar cells), and :meth:`run`."""
+    for planar cells), and :meth:`run`.
+
+    ``method="tobs"`` keeps the voxels solid or void at every iteration (TOBS,
+    :mod:`morphogen.optimization.tobs`): ``flip_limit``, the largest fraction of the voxels
+    that flip an iteration (the truncation limit, an exchange of two orbits of the symmetry
+    at least; 0.02 as in Sivapuram, Picelli & Xie 2018); ``relaxation``, the fraction of its
+    value by which a constraint moves toward its bound an iteration at most (the volume, from
+    the start down to the volume fraction; 0.02 as theirs for the volume); ``filter_radius``,
+    that of the filter of the flip estimates, which the void voxels take from the solid around
+    them; and the stopping rule, the sum of the objectives of the last ``window`` iterations
+    within ``tolerance`` (0.001 by default for TOBS, as in the scripts of the authors'
+    repository, against 1e-4 in the listing of Picelli, Sivapuram & Xie 2021; 0.01 for the
+    other methods, whose rules differ) of that of the ``window`` before, the constraints
+    met."""
 
     def __init__(
         self,
@@ -322,7 +338,7 @@ class CellOptimization:
         symmetry: str = "cubic",
         stiffness_floor: float = 1e-3,
         iterations: int = 200,
-        tolerance: float = 0.01,
+        tolerance: float | None = None,
         move: float = 0.2,
         target=None,
         min_stiffness: float = 0.05,
@@ -331,11 +347,16 @@ class CellOptimization:
         solver_tol: float = 1e-4,
         target_error: str = "absolute",
         max_conductivity=None,
+        flip_limit: float = 0.02,
+        relaxation: float = 0.02,
+        window: int = 5,
     ):
         self.shape = tuple(int(n) for n in shape)
         if len(self.shape) != 3 or min(self.shape) < 1:
             raise ValueError("shape: three positive numbers of voxels")
         self.planar = self.shape[2] == 1
+        if tolerance is None:  # the change of the design (0.01), of the objective for tobs
+            tolerance = 1e-3 if method == "tobs" else 0.01
         for name, value in (("volume_fraction", volume_fraction), ("voxel_size", voxel_size),
                             ("penalty", penalty), ("filter_radius", filter_radius),
                             ("projection", projection), ("stiffness_floor", stiffness_floor),
@@ -349,8 +370,19 @@ class CellOptimization:
             raise ValueError(f"objective: one of {OBJECTIVES}")
         if method not in METHODS:
             raise ValueError(f"method: one of {METHODS}")
-        if method != "mma" and objective not in MONOTONE:
-            raise ValueError(f"method {method} needs a monotone objective {MONOTONE}; use mma")
+        if method not in ("mma", "tobs") and objective not in MONOTONE:
+            raise ValueError(
+                f"method {method} needs a monotone objective {MONOTONE}; use mma or tobs"
+            )
+        if not 0.0 < flip_limit <= 1.0:
+            raise ValueError("flip_limit: in (0, 1], a fraction of the variables an iteration")
+        if not 0.0 < relaxation <= 1.0:
+            raise ValueError("relaxation: in (0, 1], a fraction of the value of a constraint")
+        if isinstance(window, bool) or int(window) != window or window < 1:
+            raise ValueError("window: a positive number of iterations")
+        self.flip_limit = float(flip_limit)
+        self.relaxation = float(relaxation)
+        self.window = int(window)
         if symmetry not in SYMMETRIES:
             raise ValueError(f"symmetry: one of {SYMMETRIES}")
         if isinstance(initial, str):
@@ -563,6 +595,10 @@ class CellOptimization:
         if np.isfinite(self.ceiling).any():
             d = len(self.normal)
             maxima = [float(v) if np.isfinite(v) else None for v in self.ceiling[:d]]
+        binary = {}  # the settings of TOBS
+        if self.method == "tobs":
+            binary = {"flip_limit": self.flip_limit, "relaxation": self.relaxation,
+                      "window": self.window, "tolerance": self.tolerance}  # fmt: skip
         return {
             "shape": list(self.shape),
             "volume_fraction": self.volume_fraction,
@@ -580,6 +616,7 @@ class CellOptimization:
             **({"target": target} if target is not None else {}),
             **({"target_error": self.target_error} if target is not None else {}),
             **({"max_conductivity": maxima} if maxima is not None else {}),
+            **binary,
         }
 
     def _reference_scale(self) -> float:
@@ -693,6 +730,8 @@ class CellOptimization:
         and stops the optimization there when it returns True (the design so far, not
         converged)."""
         rng = np.random.default_rng() if rng is None else rng
+        if self.method == "tobs":
+            return self._tobs(rng, callback)
         t0 = time.perf_counter()
         n = int(np.prod(self.shape))
         cell = PeriodicCell(
@@ -822,6 +861,151 @@ class CellOptimization:
             objective=float(value),
             volume_fraction=float(density.mean()),
             binary_fraction=float(binary.mean()),
+            iterations=it,
+            converged=converged,
+            history=hist,
+            settings=self.settings(),
+            time_s=time.perf_counter() - t0,
+        )
+
+    # -- binary designs (TOBS) -------------------------------------------------------------
+
+    def _flip_estimates(self, gradient, solid, filt: DensityFilter | None = None) -> np.ndarray:
+        """The changes of a function of the voxel scales estimated for every voxel turning
+        solid, from its derivatives ``gradient`` with respect to the scales (the flip
+        estimates of TOBS): ``(1 - eps) dF / ds_e`` on the ``solid`` voxels, the change of
+        their removal to the first order reversed (their mutual energies, as eq. 5 of
+        Sivapuram & Picelli 2018 and eq. 10 of Sivapuram, Picelli & Xie 2018: the derivative
+        of SIMP, ``p`` times more, eq. 19 of Picelli et al. 2021, would count every flip ``p``
+        times over), and none of its own on a void voxel, whose tangent at the floor would
+        weigh the large strains of the void with the moduli of the solid (SIMP's derivative
+        vanishes there too); the filter ``filt`` then gives the void voxels near the solid the
+        estimates of the solid around them (Huang and Xie 2007)."""
+        g = np.asarray(gradient, dtype=float).reshape(self.shape)
+        out = np.where(np.asarray(solid, dtype=bool).reshape(self.shape), (1.0 - self.eps) * g, 0.0)
+        return out if filt is None else filt(out)
+
+    def _binary_start(self, rng, sym: Symmetry) -> np.ndarray:
+        """The binary start of TOBS: as for BESO, the voxels of the start below the volume
+        fraction void and the others solid (``uniform``: all solid; densities given: those
+        of 1/2 or more solid), then the voxels of 1/2 or more of its mean over the symmetry
+        group."""
+        start = self.initial_design(rng)
+        solid = start >= (self.volume_fraction if isinstance(self.initial, str) else 0.5)
+        return (sym(solid.astype(float)) >= 0.5).astype(float)
+
+    def _tobs(self, rng, callback) -> CellDesign:
+        """TOBS (:mod:`morphogen.optimization.tobs`): voxels solid or void at every
+        iteration, the steps integer linear programs on the orbits of the symmetry, the flip
+        estimates filtered (:meth:`_flip_estimates`) and averaged with those of the iteration
+        before (eq. 27 of Picelli et al. 2021, whatever the constraints: they turn it off with
+        two, their section 4.6); the volume exact, the other constraints those of
+        :meth:`objective_value`.
+        Every iterate is a design: the one returned is the best evaluated that meets the
+        constraints (the last, when none does)."""
+        from morphogen.optimization.tobs import SLACK, binary_step, relaxed_changes, settled
+
+        t0 = time.perf_counter()
+        n = int(np.prod(self.shape))
+        cell = PeriodicCell(
+            self.shape,
+            (self.voxel_size,) * 3,
+            physics=self.physics,
+            material=self.material,
+            cases=self.cases,
+            tol=self.solver_tol,
+        )
+        filt = DensityFilter(self.shape, self.filter_radius)
+        sym = Symmetry(self.shape, self.symmetry)
+        orbit = sym.orbits()
+        size = np.bincount(orbit).astype(float)  # the voxels of each orbit
+        first = np.unique(orbit, return_index=True)[1]  # a voxel of each
+        eps = self.eps
+        x = self._binary_start(rng, sym)
+        flips = max(self.flip_limit * n, 2.0 * float(size.max()))  # an exchange at least
+        keys = ("iteration", "objective", "volume", "change", "beta", "solver_iterations",
+                "added", "removed")  # fmt: skip
+        hist = {key: [] for key in keys}
+        if self.extra_constraints():
+            hist["constraint"] = []  # the largest, relative: met at 0 and below
+        previous = None
+        evaluated = None  # the solution of the design, kept while no voxel flips
+        converged = False
+        best = None  # the best design evaluated that meets the constraints
+        it = 0
+        tensor = np.full((6, 6), np.nan)
+        value = np.nan
+        for it in range(1, self.iterations + 1):
+            if evaluated is None:
+                before = cell.iterations
+                tensor, energies = cell.solve(eps + (1.0 - eps) * x)
+                evaluated = (tensor, energies, cell.iterations - before)
+                solved = evaluated[2]
+            else:  # the same design: its solution again
+                tensor, energies, _ = evaluated
+                solved = 0
+            value, grad_s, extra = self.objective_value(tensor, cell, energies, it)
+            solid = x > 0.5
+            gradients = [grad_s, *(g for _, g in extra)]
+            estimates = [self._flip_estimates(g, solid, filt) for g in gradients]
+            if previous is not None:  # the mean with the last iteration's, for stability
+                estimates = [0.5 * (a + b) for a, b in zip(estimates, previous, strict=True)]
+            previous = estimates
+            volume = float(x.mean())
+            hist["iteration"].append(it)
+            hist["objective"].append(float(value))
+            hist["volume"].append(volume)
+            hist["beta"].append(0.0)
+            hist["solver_iterations"].append(solved)
+            if "constraint" in hist:
+                hist["constraint"].append(float(max(c for c, _ in extra)))
+            met = volume <= self.volume_fraction + 1e-12 and all(c <= SLACK for c, _ in extra)
+            if met and (best is None or value < best[0]):
+                best = (float(value), x.copy(), tensor)
+            done = met and settled(hist["objective"], self.window, self.tolerance)
+            stop = callback is not None and callback(it, x, value) is True
+            if done or stop or it == self.iterations:
+                converged = done
+                for key in ("added", "removed", "change"):
+                    hist[key].append(0)
+                break
+            values = [volume, *(c + 1.0 for c, _ in extra)]  # the others: g / G - 1 <= 0
+            limits = [self.volume_fraction] + [1.0] * len(extra)
+            rows = [size / n] + [np.bincount(orbit, e.ravel(), len(size)) for e in estimates[1:]]
+            dx, _ = binary_step(
+                x.ravel()[first],
+                np.bincount(orbit, estimates[0].ravel(), len(size)),
+                np.array(rows),
+                relaxed_changes(values, limits, self.relaxation),
+                flips,
+                weights=size,
+            )
+            added, removed = int(size[dx > 0].sum()), int(size[dx < 0].sum())
+            hist["added"].append(added)
+            hist["removed"].append(removed)
+            hist["change"].append((added + removed) / n)
+            if added + removed:
+                x = (x.ravel()[first] + dx)[orbit].reshape(self.shape).astype(float)
+                evaluated = None
+        if best is not None:
+            value, x, tensor = best
+        # the black-and-white design, with true voids and a tight tolerance
+        bcell = PeriodicCell(
+            self.shape,
+            (self.voxel_size,) * 3,
+            physics=self.physics,
+            material=self.material,
+            tol=1e-6,
+        )
+        binary_tensor, _ = bcell.solve(x)
+        return CellDesign(
+            density=x.copy(),
+            design=x.copy(),
+            tensor=tensor,
+            binary_tensor=binary_tensor,
+            objective=float(value),
+            volume_fraction=float(x.mean()),
+            binary_fraction=float(x.mean()),
             iterations=it,
             converged=converged,
             history=hist,

@@ -59,6 +59,10 @@ io = ["tifffile>=2024.1", "meshio>=5.3", "olefile>=0.46"]
 plot = ["matplotlib>=3.8"]
 # Videos and 3D views: VTK (off-screen rendering) and a bundled ffmpeg (if none on the PATH).
 video = ["vtk>=9.3", "imageio-ffmpeg>=0.4"]
+# The conic solver Clarabel (Apache-2.0): the limit analysis of cells, plates and frames
+# (morphogen.homogenization.limit_analysis), its static and kinematic bounds by
+# second-order cone programs.
+conic = ["clarabel>=0.11"]
 # Conforming tetrahedral meshes (MMG mesher, LGPL), used by the finite element solver.
 # Binary wheels for Windows, macOS and Linux x86-64; elsewhere, install mmg3d and set
 # MORPHOGEN_MMG3D.
@@ -66,7 +70,7 @@ mesh = ["pymmg>=1.0; platform_machine != 'aarch64'"]
 # CAD files (morphogen.io.cad, morphogen.structures): STEP, IGES and BREP read by the
 # OpenCascade kernel of gmsh, and the tetrahedral meshes of their solids.
 cad = ["gmsh>=4.13"]
-all = ["morphogen[surface,io,plot,mesh]"]
+all = ["morphogen[surface,io,plot,mesh,conic]"]
 # The stand-alone application (morphogen desktop, morphogen-desktop): the interface in a
 # window of its own through pywebview, with the web engine of the system (WebView2 on
 # Windows, WebKit on macOS); on Linux, Qt WebEngine from its wheels.

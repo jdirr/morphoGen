@@ -7,12 +7,12 @@ package computes:
 - its stresses, and the failure of its plies one by one;
 - its panels: buckling, vibrations, deflection;
 - the plies and the stacking sequence that a genetic algorithm chooses under loads, strengths
-  and rules of design.
+  and rules of design, or that integer programming proves the best.
 
 It also designs filament-wound pressure vessels: the netting of their cylinder, their
 geodesic isotensoid domes and the burst of their wall. The model `composite_laminate` makes
 a laminate a microstructure of morphoGen. The formulas are in the
-[theory notes](theory.md) (§229 to §231, §326), the classes and functions in the
+[theory notes](theory.md) (§229 to §231, §326, §341), the classes and functions in the
 [API reference](api.md).
 
 Units are those of the [library of materials](library.md): Pa, m, kg/m³, 1/K; resultants in
@@ -147,6 +147,66 @@ weights, and it crosses, mutates and swaps them, keeping the best. `enumerate_de
 evaluates every stack of a small design. On the stacks of six slots of 0°, 90° and ±45°
 plies that best resist buckling, the algorithm finds the optimum of the enumeration in a
 third of its evaluations (`tests/test_laminates.py`).
+
+```python
+from morphogen.laminates.optimize import milp_laminate
+
+buckling_design = LaminateDesign(
+    [Option(carbon, angles=(0.0, 90.0, (45.0, -45.0)))],
+    6,
+    [LoadCase(N=(-175e3, -21.875e3, 0))],
+    objective="buckling",
+    panel=(0.508, 0.127),
+    rules=Rules(symmetric=True, balanced=True, min_plies=24, max_plies=24),
+)
+proven = milp_laminate(buckling_design)
+proven.best.laminate.code(), -proven.best.objective  # all ±45°, 3.14 times the load
+proven.solver.status, proven.solver.bound, proven.solver.gap  # 'optimal', -3.1419, 0.0
+```
+
+`milp_laminate` proves the best stack by integer programming (Haftka & Walsh 1992;
+Nagendra, Haftka & Gürdal 1992; theory notes, §341). A symmetric stack is a path of binary
+variables from its mid-plane outwards, each laying an allele from a height, so that the
+stiffness, the mass and Whitney's buckling are linear in them, and so are the rules. HiGHS
+(`scipy.optimize.milp`) solves the program to a relative gap of 10⁻⁹. `proven.solver`
+tells its status, its bound (no stack that meets the constraints does better) and the gap
+between them, and the programs, cuts, nodes and modes it took. The stack above is proven in
+one program, against the 1092 stacks of the enumeration.
+- **Long panels.** Whitney's buckling (`whitney_buckling`, in the evaluation of every
+  design) is the least over every number of half-waves. The program holds a row for each
+  mode up to eight half-waves each way to start with; where an optimum buckles in a mode
+  it lacks, under the buckling objective or a smallest load factor, that mode's row is
+  added and the program solved again (`proven.solver.modes` counts them). On a panel of
+  42.5 × 5 in of 0° and 90° plies under `Nx`, the first optimum, all 90°, buckles in 15
+  half-waves at 61 % of what the first rows give it; three modes added, the program proves
+  the optimum of the enumeration.
+- **What is not linear** in the plies, the strength of the load cases, the moduli of the
+  membrane or `buckling="ritz"`, is checked on each optimum: one that fails is cut off and
+  the program solved again, at most `cuts` times. Where the failure does not depend on the
+  order of the plies, as the first ply failure of a symmetric stack under resultants, every
+  stack of the same plies is cut off with it. The lightest stack of the first design of
+  this section (`design`), two 0° carbon plies on each face of the foam (3.35 kg/m²),
+  takes two programs.
+- **An objective that is not linear** (a function, the strength, Ritz's buckling) takes
+  every stack that meets the rules in turn: for small designs.
+- **Single plies at +θ and −θ** have the same bending stiffness, so many stacks share the
+  optimum of a buckling load and the tree of branch and bound grows quickly: 32 single
+  plies of four angles take 4496 nodes, 64 plies in stacks of two (0₂, ±45°, 90₂) 17.
+  `gap` and `time_limit` stop it sooner, the result then not proven.
+- **Against the papers.** The optima that Haftka & Walsh (1991, the report of their paper
+  of 1992) and Nagendra, Haftka & Gürdal (1992) print for their graphite-epoxy plates come
+  out of `milp_laminate`, in their units (psi, in, lb/in): the 16-ply stacks of largest
+  buckling load from `Ny/Nx` = 0.125 to 2.45, with the contiguity or a smallest `A11`, the
+  fewest plies under a buckling load, and the 48-ply stacks of two plies. Two of their
+  devices are not those of `milp_laminate`. Among the thinnest stacks, Haftka & Walsh keep
+  the one of largest buckling load: a second program gives it, `objective="buckling"` at
+  that number of plies. Nagendra et al. limit the strains of the plies (a maximum strain
+  criterion) and maximize the load of failure by buckling or by strain, which
+  `milp_laminate` does not: in the tests, each composition's strain limit is computed once
+  (the strains of a symmetric stack under resultants depend on its numbers of plies alone)
+  and the largest buckling load of its stacks proven by the program. The optima pass the
+  stacks that Nagendra et al. print where the strain limits and the contiguity meet, those
+  of their genetic algorithm too, by 0.03 % (theory notes, §341).
 
 ## 4. A hydrogen tank: the isotensoid vessel
 
@@ -384,8 +444,23 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
   - the cross-ply `[0/90]s`, its 90° plies cracking at the exact strain and breaking at
     `Xt/2`.
 - **Kinds of plies:** fabrics, mats, 3D weaves and foams against their laws.
-- **Panels:** Whitney's buckling against `4 pi^2 D / b^2` and against the Ritz panel (1 %).
-- **The genetic algorithm:** against the enumeration of every stack.
+- **Panels:** Whitney's buckling against `4 pi^2 D / b^2`, against every mode up to 100
+  half-waves each way on long and wide panels (`a/b` up to 10, `b/a` 5 and 10, under
+  compressions and transverse tensions; within 1e-12), and against the Ritz panel (1 %).
+- **The genetic algorithm:** against the enumeration of every stack; on a long panel, its
+  evaluation of the 256 stacks of a design against Whitney's load factor over 100
+  half-waves each way, and its optimum.
+- **The integer program:** the stack of six slots proven; on seven designs small enough to
+  enumerate (buckling, the least mass under buckling, with and without the rules of
+  contiguity and shares, unsymmetric, of two thicknesses, with positions and outer angles),
+  the optimum of the enumeration, and its stack where it is unique; the strength checked on
+  each optimum, at the first and the last ply failure, against the enumeration; objectives
+  that are not linear; two designs too large to enumerate, proven above the genetic
+  algorithm, their rules counted on the laminate, and no better stack one swap away; the
+  optima that Haftka & Walsh (1991) print (their Figs. 2 to 5) and Nagendra et al. (1992)
+  print (their Table 1), against the enumeration of the 3¹² stacks of the latter; on long
+  panels of 0° and 90° plies (`a/b` = 8 and 8.5), the largest buckling load and the fewest
+  plies under a buckling load against the enumeration of every stack, the modes added.
 - **Vessels:**
   - netting;
   - the dome: its height without an opening, `B(3/4, 1/2)/4`; Clairaut's relation;
@@ -428,10 +503,17 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
 * Deshpande, V. S., Fleck, N. A. (2000). Isotropic constitutive models for metallic foams.
   *J. Mech. Phys. Solids* 48, 1253–1283.
 * Gibson, L. J., Ashby, M. F. (1997). *Cellular Solids*, 2nd ed. Cambridge University Press.
+* Haftka, R. T., Walsh, J. L. (1992). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. *AIAA J.* 30, 814–819.
+* Haftka, R. T., Walsh, J. L. (1991). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. NASA TM-104033, NASA Langley Research Center,
+  Hampton (AIAA Paper 91-0970).
 * Halpin, J. C., Kardos, J. L. (1978). Strength of discontinuous reinforced composites: I.
   Fiber reinforced composites. *Polym. Eng. Sci.* 18, 496–504.
 * Hashin, Z. (1980). Failure criteria for unidirectional fiber composites. *J. Appl. Mech.*
   47, 329–334.
+* Huangfu, Q., Hall, J. A. J. (2018). Parallelizing the dual revised simplex method. *Math.
+  Program. Comput.* 10, 119–142.
 * Ichihara, N., Ueda, M., Ogihara, S., Pinho, S. T., Pimenta, S. (2026). Estimation of
   axial compressive strength of unidirectional carbon fiber-reinforced plastics using
   deviation angles. *Compos. Part A* 210, 110136.
@@ -448,6 +530,8 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
   characterize the behavior and properties of IM7-8552 composite. NASA/TM-20230001560.
 * Murphey, T. W., Peterson, M. E., Grigoriev, M. M. (2015). Large strain four-point bending
   of thin unidirectional composites. *J. Spacecr. Rockets* 52, 882–895.
+* Nagendra, S., Haftka, R. T., Gürdal, Z. (1992). Stacking sequence optimization of simply
+  supported laminates with stability and strain constraints. *AIAA J.* 30, 2132–2137.
 * Pinho, S. T., Dávila, C. G., Camanho, P. P., Iannucci, L., Robinson, P. (2005). Failure
   models and criteria for FRP under in-plane or three-dimensional stress states including
   shear non-linearity. NASA/TM-2005-213530.

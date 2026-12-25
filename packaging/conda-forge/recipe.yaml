@@ -48,6 +48,7 @@ requirements:
     - meshio >=5.3  # io
     - olefile >=0.46  # io (Zeiss TXM scans)
     - matplotlib-base >=3.8  # plot
+    - clarabel >=0.11  # conic (limit analysis)
     - vtk >=9.3  # video
     - imageio-ffmpeg >=0.4  # video
     - pywebview >=5.0  # desktop (the stand-alone application)

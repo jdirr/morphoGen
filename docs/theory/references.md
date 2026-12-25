@@ -2673,3 +2673,55 @@ See [specification.md](../specification.md#14-references). In addition:
   reconstruction to multi-directional fiber reinforced composite microstructures. *57th
   AIAA/ASCE/AHS/ASC Structures, Structural Dynamics, and Materials Conference*, AIAA
   2016-1233.
+* Bleyer, J., de Buhan, P. (2014). A computational homogenization approach for the yield
+  design of periodic thin plates. Part I: Construction of the macroscopic strength
+  criterion. *Int. J. Solids Struct.* 51, 2448–2459.
+* de Buhan, P. (1986). *Approche fondamentale du calcul à la rupture des sols renforcés*.
+  Thèse de doctorat d'État, Université Pierre et Marie Curie, Paris.
+* Goulart, P. J., Chen, Y. (2024). Clarabel: an interior-point solver for conic programs
+  with quadratic objectives. arXiv:2405.12762.
+* Krabbenhøft, K., Lyamin, A. V., Sloan, S. W. (2007). Formulation and solution of some
+  plasticity problems as conic programs. *Int. J. Solids Struct.* 44, 1533–1549.
+* Makrodimopoulos, A., Martin, C. M. (2006). Lower bound limit analysis of
+  cohesive-frictional materials using second-order cone programming. *Int. J. Numer.
+  Methods Eng.* 66, 604–634.
+* Makrodimopoulos, A., Martin, C. M. (2007). Upper bound limit analysis using simplex
+  strain elements and second-order cone programming. *Int. J. Numer. Anal. Methods
+  Geomech.* 31, 835–865.
+* Sloan, S. W. (1988). Lower bound limit analysis using finite elements and linear
+  programming. *Int. J. Numer. Anal. Methods Geomech.* 12, 61–77.
+* Suquet, P. (1983). Analyse limite et homogénéisation. *C. R. Acad. Sci. Paris, Série II*
+  296, 1355–1358.
+* Gilbert, M., Tyas, A. (2003). Layout optimization of large-scale pin-jointed frames.
+  *Eng. Comput.* 20, 1044–1064.
+* Graczykowski, C., Lewiński, T. (2010). Michell cantilevers constructed within a half
+  strip. Tabulation of selected benchmark results. *Struct. Multidiscip. Optim.* 42,
+  869–877.
+* Lewiński, T., Zhou, M., Rozvany, G. I. N. (1994). Extended exact solutions for
+  least-weight truss layouts—Part I: Cantilever with a horizontal axis of symmetry. *Int.
+  J. Mech. Sci.* 36, 375–398.
+* He, L., Gilbert, M., Song, X. (2019). A Python script for adaptive layout optimization of
+  trusses. *Struct. Multidiscip. Optim.* 60, 835–847.
+* Huangfu, Q., Hall, J. A. J. (2018). Parallelizing the dual revised simplex method. *Math.
+  Program. Comput.* 10, 119–142.
+* Michell, A. G. M. (1904). The limits of economy of material in frame-structures. *Philos.
+  Mag.* 8, 589–597.
+* Schork, L., Gondzio, J. (2020). Implementation of an interior point method with basis
+  preconditioning. *Math. Program. Comput.* 12, 603–635.
+* Sigmund, O., Aage, N., Andreassen, E. (2016). On the (non-)optimality of Michell
+  structures. *Struct. Multidiscip. Optim.* 54, 361–373.
+* Haftka, R. T., Walsh, J. L. (1992). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. *AIAA J.* 30, 814–819.
+* Haftka, R. T., Walsh, J. L. (1991). Stacking-sequence optimization for buckling of
+  laminated plates by integer programming. NASA TM-104033, NASA Langley Research Center,
+  Hampton (AIAA Paper 91-0970).
+* Nagendra, S., Haftka, R. T., Gürdal, Z. (1992). Stacking sequence optimization of simply
+  supported laminates with stability and strain constraints. *AIAA J.* 30, 2132–2137.
+* Picelli, R., Sivapuram, R., Xie, Y. M. (2021). A 101-line MATLAB code for topology
+  optimization using binary variables and integer programming. *Struct. Multidiscip.
+  Optim.* 63, 935–954.
+* Sivapuram, R., Picelli, R. (2018). Topology optimization of binary structures using
+  Integer Linear Programming. *Finite Elem. Anal. Des.* 139, 49–61.
+* Sivapuram, R., Picelli, R., Xie, Y. M. (2018). Topology optimization of binary
+  microstructures involving various non-volume constraints. *Comput. Mater. Sci.* 154,
+  405–425.

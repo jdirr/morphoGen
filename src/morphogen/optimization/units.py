@@ -71,6 +71,15 @@ coincident germs make volumes that jump at the slightest move. With ``weights``,
 Laguerre weight of each grain varies too, ``d d_ab / d w_a = 1 / (2 |g_a - g_b|) = -d d_ab
 / d w_b`` (a cell weighing more pushes its faces away), the design the Laguerre
 tessellation of the weights found.
+
+With ``method="tobs"`` the presences are 0 or 1 at every iteration, without projection
+(:mod:`morphogen.optimization.tobs`): each step an integer linear program of the flip
+estimates of the units, ``c_i = sum_e (rho_e^+^p - rho_e^-^p) alpha_e``, ``rho_e^+`` and
+``rho_e^-`` the coverage of voxel ``e`` with and without unit ``i`` (the others as they are:
+their difference is ``d rho_e / d y_i``, which an absent unit keeps) and ``alpha_e`` the
+estimate of the voxel (``(1 - eps) dF / ds_e`` on the voxels covered whole, none of its own
+elsewhere, then filtered: the voxels near the units kept take the estimates of those), the
+volume of each unit flipping alone exact.
 """
 
 from __future__ import annotations
@@ -92,6 +101,9 @@ from morphogen.optimization.topology import CellDesign, CellOptimization
 #: segments, its grains of phase 1), a uniform presence (the volume fraction over that of
 #: all the units), or presences at random around it
 UNIT_INITIAL = ("start", "uniform", "random")
+#: The methods of a design of units: moving asymptotes on presences in [0, 1], projected with
+#: continuation, or TOBS on presences 0 or 1 (:mod:`morphogen.optimization.tobs`)
+UNIT_METHODS = ("mma", "tobs")
 #: The sum of the squares of the relative lacks of distance that the hard cores allow: a
 #: pair of particles 2 % closer than their hard cores, or many pairs less
 HARD_CORE_SLACK = 0.02**2
@@ -179,6 +191,21 @@ class Coverage:
     def per_unit(self) -> np.ndarray:
         """The volume of each unit in voxels (its periodic images included)."""
         return np.bincount(self.cols, weights=self.values, minlength=self.n_units)
+
+    def flip(self, presence, density=None, other=None) -> tuple[np.ndarray, np.ndarray]:
+        """The coverage of the voxel of every entry ``(e, i)`` without its unit and with it,
+        the other units as they are: ``1 - prod_{j != i} (1 - a_je y_j)`` and ``1 - (1 -
+        a_ie) prod_{j != i} (1 - a_je y_j)`` for units that may overlap (their difference is
+        ``d rho_e / d y_i``, as the coverage is affine in each presence), the sum of the other
+        units and ``a_ie`` more for a partition (``density`` and ``other``: from
+        :meth:`union` at the same presences)."""
+        y = np.asarray(presence, dtype=float)
+        if density is None or other is None:
+            density, other = self.union(y)
+        if self.partition:
+            without = np.maximum(np.asarray(density)[self.rows] - self.values * y[self.cols], 0.0)
+            return without, np.minimum(without + self.values, 1.0)
+        return 1.0 - other, 1.0 - (1.0 - self.values) * other
 
     def transpose_ends(self, g, other, presence, n_primitives: int):
         """The derivatives of a function of the densities with respect to the two ends of
@@ -1329,7 +1356,17 @@ class UnitOptimization(CellOptimization):
     within ``weight_limit`` times the square of the mean spacing ``D`` of the germs of its
     start (a face moves by the changes of weight of its two cells over twice the distance of
     their germs), its faces by ``step`` voxels at most an iteration (the weight of each grain
-    by the distance to the nearest germ of another grain times that)."""
+    by the distance to the nearest germ of another grain times that).
+
+    ``method="tobs"`` keeps the presences 0 or 1 at every iteration, without projection
+    (TOBS, :mod:`morphogen.optimization.tobs`; the presences alone: motion, turns and
+    weights are refused): each step an integer linear program of the flip estimates of the
+    units (the changes of the scales of their voxels, the coverage with and without each,
+    times the estimates of the voxels of :class:`CellOptimization`, filtered over
+    ``filter_radius`` voxels, by default the radius of the median unit: the estimates of an
+    absent unit reach into it from the units kept around it), the volume of every unit
+    flipping alone exact; ``flip_limit`` 0.05 by default (two units at least: an
+    exchange), ``relaxation``, ``window`` and ``tolerance`` as for cells."""
 
     def __init__(
         self,
@@ -1416,14 +1453,25 @@ class UnitOptimization(CellOptimization):
                 "shape: cubic voxels, the numbers of voxels in the ratios of the sides of the "
                 f"domain {tuple(float(v) for v in domain.lengths)}"
             )
-        for key, allowed in (("method", "mma"), ("symmetry", "none")):
-            if kwargs.get(key, allowed) != allowed:
-                raise ValueError(
-                    f"{key}: a design of units takes {allowed!r} (method of moving "
-                    "asymptotes; a random set of units has no symmetry)"
-                )
-        kwargs.update(method="mma", symmetry="none")
-        kwargs.pop("filter_radius", None)  # the units are their own scale
+        method = kwargs.get("method", "mma")
+        if method not in UNIT_METHODS:
+            raise ValueError(
+                f"method: a design of units takes one of {UNIT_METHODS} (the method of moving "
+                "asymptotes on presences in [0, 1], or TOBS on presences 0 or 1)"
+            )
+        if kwargs.get("symmetry", "none") != "none":
+            raise ValueError("symmetry: a design of units takes 'none' (a random set has none)")
+        if method == "tobs" and (self.motion or self.turn or self.reweight):
+            raise ValueError(
+                "method tobs: the presences of the units alone, 0 or 1 at every iteration; "
+                "motion, turn and weights are continuous variables (method mma)"
+            )
+        kwargs.update(method=method, symmetry="none")
+        if method == "tobs":  # few flips, of whole units; estimates reaching into a unit
+            kwargs.setdefault("flip_limit", 0.05)
+            kwargs.setdefault("filter_radius", max(1.5, unit_set.size(float(spacing[0]))))
+        else:  # the units are their own scale
+            kwargs.pop("filter_radius", None)
         kwargs.pop("voxel_size", None)  # that of the domain and the grid
         self.units = unit_set
         self.domain = domain
@@ -1506,7 +1554,10 @@ class UnitOptimization(CellOptimization):
 
     def settings(self) -> dict:
         out = super().settings()
-        out.pop("filter_radius", None)
+        if self.method == "tobs":  # the presences themselves, binary: no projection
+            out.pop("projection", None)
+        else:
+            out.pop("filter_radius", None)
         out.update(
             design="units",
             units=self.units.noun,
@@ -1705,6 +1756,8 @@ class UnitOptimization(CellOptimization):
         every iteration and stops the optimization there when it returns True (the units of
         presence above 1/2 so far)."""
         rng = np.random.default_rng() if rng is None else rng
+        if self.method == "tobs":
+            return self._tobs(rng, callback)
         t0 = time.perf_counter()
         n = int(np.prod(self.shape))
         n_units = self.units.n
@@ -1941,4 +1994,148 @@ class UnitOptimization(CellOptimization):
             shifts=shifts,
             turns=turns,
             powers=powers,
+        )
+
+    # -- binary presences (TOBS) -----------------------------------------------------------
+
+    def _binary_presence(self, rng: np.random.Generator) -> np.ndarray:
+        """The presences that TOBS starts from, 0 or 1: those of the start (its units, the
+        presences given of 1/2 or more), all the units (``uniform``), or each unit at random
+        with the probability of the uniform presence (``random``)."""
+        if isinstance(self.initial, str) and self.initial == "uniform":
+            return np.ones(self.units.n)
+        if isinstance(self.initial, str) and self.initial == "random":
+            v = min(1.0, self.volume_fraction / max(self.full_fraction, 1e-12))
+            return (rng.random(self.units.n) < v).astype(float)
+        return (self.initial_presence(rng) >= 0.5).astype(float)
+
+    def _unit_estimates(self, gradient, solid, change, filt) -> np.ndarray:
+        """The flip estimates of the units: the sum over the voxels of each of the changes of
+        their scales when it alone flips (``change``, entry by entry, over ``1 - eps``) times
+        the estimates of the voxels (those of :class:`CellOptimization`: of their own on the
+        voxels covered whole, ``solid``, none elsewhere, then filtered)."""
+        voxels = self._flip_estimates(gradient, solid, filt).ravel()
+        cov = self.coverage
+        return np.bincount(cov.cols, weights=voxels[cov.rows] * change, minlength=self.units.n)
+
+    def _tobs(self, rng, callback) -> UnitDesign:
+        """TOBS on the presences of the units (:mod:`morphogen.optimization.tobs`): 0 or 1 at
+        every iteration, the flip estimates of the units averaged with those of the iteration
+        before, the volume of each unit flipping alone exact (its coverage with and without
+        it, the others as they are). Returns the best units evaluated that meet the
+        constraints (the last, when none do)."""
+        from morphogen.optimization.filters import DensityFilter
+        from morphogen.optimization.tobs import SLACK, binary_step, relaxed_changes, settled
+
+        t0 = time.perf_counter()
+        n_units = self.units.n
+        cov = self.coverage
+        cell = PeriodicCell(
+            self.shape,
+            (self.voxel_size,) * 3,
+            physics=self.physics,
+            material=self.material,
+            cases=self.cases,
+            tol=self.solver_tol,
+        )
+        filt = DensityFilter(self.shape, self.filter_radius)
+        p, eps = self.penalty, self.eps
+        y = self._binary_presence(rng)
+        flips = max(self.flip_limit * n_units, 2.0)  # an exchange of two units at least
+        keys = ("iteration", "objective", "volume", "change", "beta", "solver_iterations",
+                "kept", "added", "removed")  # fmt: skip
+        hist = {key: [] for key in keys}
+        if self.extra_constraints():
+            hist["constraint"] = []  # the largest, relative: met at 0 and below
+        previous = None
+        evaluated = None  # the solution of the design, kept while no unit flips
+        converged = False
+        best = None  # the best units evaluated that meet the constraints
+        it = 0
+        tensor = np.full((6, 6), np.nan)
+        value = np.nan
+        for it in range(1, self.iterations + 1):
+            density, other = cov.union(y)
+            if evaluated is None:
+                before = cell.iterations
+                s = eps + (1.0 - eps) * density.reshape(self.shape) ** p
+                tensor, energies = cell.solve(s)
+                evaluated = (tensor, energies)
+                solved = cell.iterations - before
+            else:  # the same units: their solution again
+                tensor, energies = evaluated
+                solved = 0
+            value, grad_s, extra = self.objective_value(tensor, cell, energies, it)
+            without, with_unit = cov.flip(y, density, other)
+            change = with_unit**p - without**p  # the scales over 1 - eps, a unit flipping
+            solid = density >= 1.0 - 1e-9  # the voxels covered whole
+            gradients = [grad_s, *(g for _, g in extra)]
+            estimates = [self._unit_estimates(g, solid, change, filt) for g in gradients]
+            if previous is not None:  # the mean with the last iteration's, for stability
+                estimates = [0.5 * (a + b) for a, b in zip(estimates, previous, strict=True)]
+            previous = estimates
+            volume = float(density.mean())
+            hist["iteration"].append(it)
+            hist["objective"].append(float(value))
+            hist["volume"].append(volume)
+            hist["beta"].append(0.0)
+            hist["solver_iterations"].append(solved)
+            hist["kept"].append(int(y.sum()))
+            if "constraint" in hist:
+                hist["constraint"].append(float(max(c for c, _ in extra)))
+            met = volume <= self.volume_fraction + 1e-12 and all(c <= SLACK for c, _ in extra)
+            if met and (best is None or value < best[0]):
+                best = (float(value), y.copy(), tensor)
+            done = met and settled(hist["objective"], self.window, self.tolerance)
+            stop = callback is not None and callback(it, density.reshape(self.shape), value)
+            if done or stop is True or it == self.iterations:
+                converged = done
+                for key in ("added", "removed", "change"):
+                    hist[key].append(0)
+                break
+            volumes = np.bincount(cov.cols, weights=with_unit - without, minlength=n_units)
+            values = [volume, *(c + 1.0 for c, _ in extra)]  # the others: g / G - 1 <= 0
+            limits = [self.volume_fraction] + [1.0] * len(extra)
+            dy, _ = binary_step(
+                y,
+                estimates[0],
+                np.array([volumes / cov.n_voxels, *estimates[1:]]),
+                relaxed_changes(values, limits, self.relaxation),
+                flips,
+            )
+            added, removed = int(np.count_nonzero(dy > 0)), int(np.count_nonzero(dy < 0))
+            hist["added"].append(added)
+            hist["removed"].append(removed)
+            hist["change"].append((added + removed) / n_units)
+            if added + removed:
+                y = y + dy
+                evaluated = None
+        if best is not None:
+            value, y, tensor = best
+        kept = y > 0.5
+        density = cov.union(kept.astype(float))[0].reshape(self.shape)
+        # the units kept, every one whole, with the rule of the optimization
+        dcell = PeriodicCell(
+            self.shape,
+            (self.voxel_size,) * 3,
+            physics=self.physics,
+            material=self.material,
+            tol=1e-6,
+        )
+        design_tensor, _ = dcell.solve(eps + (1.0 - eps) * density**p)
+        return UnitDesign(
+            density=density,
+            design=y.copy(),
+            tensor=tensor,
+            binary_tensor=design_tensor,
+            objective=float(value),
+            volume_fraction=float(density.mean()),
+            binary_fraction=float(np.mean(density > 0.5)),
+            iterations=it,
+            converged=converged,
+            history=hist,
+            settings=self.settings(),
+            time_s=time.perf_counter() - t0,
+            units=self.units,
+            kept=kept,
         )

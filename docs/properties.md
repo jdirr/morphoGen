@@ -587,6 +587,72 @@ energies over the axes are NaN. The tool draws its beams alone under such a stre
 softening along that axis is refused. One that crosses its cell along one axis only, a chain
 of struts, turns about it at no energy: its motions are given without this rotation.
 
+## Strength domains by limit analysis
+
+A cell whose phases are rigid and perfectly plastic has a domain of strength: the mean
+stresses that its phases can carry together, periodic and in equilibrium.
+`homogenization.limit_analysis` brackets it by two cone programs on the same mesh of
+simplices (theory notes §338 to §340), without following a loading path. The **static**
+bound is a stress field linear in each element and in equilibrium, admissible everywhere.
+The **kinematic** bound is a velocity field quadratic in each element, with the power it
+dissipates. The exact limit lies between them, and they close on it as the mesh is
+refined. The solver is Clarabel, the optional dependency `conic` (`python -m pip install
+"morphogen[conic]"`, in `all`).
+
+```python
+import numpy as np
+from morphogen.homogenization import limit_analysis as la
+
+# a square pore half the period wide, in a von Mises matrix of yield stress 1, plane strain
+image = np.zeros((16, 16), dtype=int)
+image[4:12, 4:12] = 1
+cell = la.LimitCell.from_image(image)  # each pixel cut into four triangles
+analysis = la.LimitAnalysis(cell, {0: la.VonMises(1.0), 1: None}, kind="strain")
+tension = analysis.strength({"11": 1.0})  # the other components held at zero
+tension.lower, tension.upper  # 0.5774 (the ligaments) and 0.5830
+analysis.domain(("11", "22"), points=12)  # rays in the plane of two components
+analysis.support([1.0, 0.0, 0.0])  # the dissipation of a strain rate
+```
+
+Images of 2D cells are cut into triangles (plane strain or plane stress), those of 3D
+cells into the six tetrahedra of each voxel (`refine` cuts each pixel or voxel further,
+the same geometry on a finer mesh). Meshes of triangles or tetrahedra with matching
+opposite faces are read by `LimitCell.from_mesh`. The phases follow von Mises's criterion
+or Drucker and Prager's (`la.DruckerPrager(k, alpha)`, plane strain and 3D), or are
+pores (`None`). Parts of the solid held by nothing but pores are left out, with a
+warning, since they carry no mean stress.
+
+**Plates.** The cell of the whole thickness of a plate, periodic along `x` and `y` and
+free on its faces, gives the domain of the resultants `N11` ... `M12` per unit length (the
+kind `"plate"`, the default for a cell periodic along `x` and `y` only). The collapse
+of §133 reaches the same limits by loading the elastic and perfectly plastic cell until
+its resultants settle; the bounds bracket them without a path.
+
+```python
+image = np.zeros((1, 1, 8), dtype=int)
+image[:, :, 1:7] = 1  # a sandwich: skins of 2, a core of 0.1
+cell = la.LimitCell.from_image(image, size=(0.3, 0.3, 0.4), periodic=(True, True, False))
+plate = la.LimitAnalysis(cell, {0: 2.0, 1: 0.1})
+plate.strength({"M11": 1.0}).lower  # 0.03725: its skins and core fully plastic
+```
+
+**Frames.** `FrameLimitAnalysis` takes the periodic frames of `homogenization.frames`. Their
+struts are rigid and perfectly plastic, with axial forces, moments and torques only. The
+static program over the forces of the struts is exact for the frame, and the bounds come
+from the domain of the section. Walls of rectangular section (`Frame.lattice_of`) have
+the exact parabola of their axial force and moment, `lower = upper`. Circular struts
+(space frames, `Frame.from_framework`) have their domain bracketed by two polygons, with
+the torque joined to them. A honeycomb of thin walls carries Gibson and Ashby's
+`(2/3) (t/l)^2` of the yield stress, and an octet truss a third of its relative density
+along a cube axis.
+
+```python
+from morphogen.homogenization.frames import SpaceFrame
+
+octet = SpaceFrame.lattice_of("octet", radius=0.02, elements=1)
+la.FrameLimitAnalysis(octet, 1.0).strength({"11": 1.0}).lower  # 0.00711 = rho / 3
+```
+
 ## Waves in periodic media
 
 Band structures of the elastic waves of periodic cells (meshes or voxel images) along the
