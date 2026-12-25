@@ -209,6 +209,8 @@ def test_long_lists_of_sizes_are_grouped():
     assert x[0] >= 0.7 and np.sum(w * x) == pytest.approx(counts @ classes / counts.sum())
     x, w = dist.grouped_sizes(_listed((2.0, 1.0, 2.0, 2.0)), 32, 64)
     assert x.tolist() == [1.0, 2.0] and w.tolist() == [0.25, 0.75]
+    empty = dist.Discrete((0.5, 1.0, 2.0, 9.0), (0.0, 1.0, 3.0, 0.0))  # its largest size is 2
+    assert empty.values == (1.0, 2.0) and empty.weights == (0.25, 0.75) and empty.upper() == 2.0
 
 
 def test_what_a_law_has_beyond_a_value():

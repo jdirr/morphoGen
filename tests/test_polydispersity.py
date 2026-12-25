@@ -128,6 +128,36 @@ def test_distribution_functions(law):
         assert ks_statistic(x, law) < 0.01
 
 
+def test_the_radius_of_a_listed_volume_is_at_its_own_value():
+    """The distribution function of the radii of listed volumes steps where they are drawn: at
+    the radii, that a cube and its root would miss by their round-off."""
+    volumes = (0.1, 0.7, 1.0, 2.3, 5.0, 11.0)
+    law = RadiusOfVolume(Discrete(volumes, (1.0,) * 6))
+    radii = np.unique(law.sample(np.random.default_rng(0), 200))
+    np.testing.assert_allclose(law.cdf(radii), np.arange(1, 7) / 6.0, rtol=1e-12)
+    below = np.nextafter(radii, 0.0)
+    np.testing.assert_allclose(law.cdf(below), np.arange(6) / 6.0, atol=1e-12)
+    alone = RadiusOfVolume(Constant(2.3))
+    at = float(alone.sample(np.random.default_rng(0), 1)[0])
+    assert float(alone.cdf(at)) == 1.0 and float(alone.cdf(np.nextafter(at, 0.0))) == 0.0
+
+
+def test_the_empty_classes_of_a_histogram_hold_no_size():
+    """A sieve curve whose last classes are empty is the same law without them, for its largest
+    size too: the boxes and the cells of the grids are those of the sizes that are drawn."""
+    full, bare = Discrete((1.0, 2.0, 9.0), (3, 7, 0)), Discrete((1.0, 2.0), (3, 7))
+    assert full == bare and full.upper() == 2.0
+    draws = [law.sample(np.random.default_rng(4), 50) for law in (full, bare)]
+    np.testing.assert_array_equal(*draws)
+    box = mg.Domain.cube(9.0, periodic=False)
+    for name in ("boolean_spheres", "poisson_fibers"):
+        models = [mg.models.model_from_config({"type": name, "volume_fraction": 0.3, "radius": law})
+                  for law in (full, bare)]  # fmt: skip
+        images = [model.generate(box, seed=1).voxelize(24).data for model in models]
+        np.testing.assert_array_equal(*images)
+        assert models[0].theory() == models[1].theory()
+
+
 def test_sizes_of_two_fibres_in_contact():
     """The moments of D = R1 + R2 + gap of two independent radii against Monte Carlo; the
     sizes drawn and summarized only for a law that is not a constant."""

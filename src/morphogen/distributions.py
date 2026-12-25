@@ -21,6 +21,7 @@ model can bound the extent of its grains (needed to generate unbiased samples).
 
 from __future__ import annotations
 
+import itertools
 import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -92,7 +93,7 @@ class Distribution(ABC):
     def cdf(self, x) -> np.ndarray:
         """The distribution function ``P(X <= x)`` (here from the quadrature of the law; in
         closed form for the laws of this module)."""
-        nodes, w = self.quadrature(257)
+        nodes, w = self.quadrature(512)
         order = np.argsort(nodes)
         c = np.cumsum(np.asarray(w, dtype=float)[order])
         k = np.searchsorted(np.asarray(nodes, dtype=float)[order], np.asarray(x, dtype=float),
@@ -401,6 +402,9 @@ class RadiusOfVolume(Distribution):
 
     def cdf(self, x):
         r = np.asarray(x, dtype=float)
+        if isinstance(self.volume, (Constant, Discrete)):  # the radii as they are drawn
+            v, w = self.volume.quadrature()
+            return Discrete(tuple(self._radius(v)), tuple(w)).cdf(r)
         return self.volume.cdf(4.0 / 3.0 * math.pi * np.maximum(r, 0.0) ** 3)
 
     @property
@@ -486,8 +490,9 @@ class Discrete(Distribution):
             raise ValueError("discrete: 'values' and 'weights' must have the same non-zero length")
         if np.any(w < 0) or not w.sum() > 0:
             raise ValueError("discrete: weights must be non-negative and not all zero")
-        object.__setattr__(self, "values", v)
-        object.__setattr__(self, "weights", tuple(float(x) for x in w / w.sum()))
+        held = w > 0.0  # (the empty classes of a histogram hold no size: its largest among them)
+        object.__setattr__(self, "values", tuple(itertools.compress(v, held)))
+        object.__setattr__(self, "weights", tuple(float(x) for x in w[held] / w.sum()))
 
     def sample(self, rng, n):
         return rng.choice(np.array(self.values), size=int(n), p=np.array(self.weights))
